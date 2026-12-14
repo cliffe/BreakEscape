@@ -1,0 +1,13 @@
+{
+  "key": "f8025c78ced5d37022450cecfe89ee2c",
+  "npc": "kit_anjali_rao",
+  "text": "Over here. A colleague's account was broken into overnight.",
+  "voice": "Kore",
+  "style": "Quayholt's information security analyst, about 35, who moved to the UK from Bengaluru; calm and attentive. Speak with a consistent educated Indian English accent, softened by years in the UK, throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca03_helpdesk_reset",
+  "source": "generate",
+  "generated": "2026-12-14",
+  "recorded_at": "2026-12-14T01:31:41Z"
+}

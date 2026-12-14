@@ -24,7 +24,7 @@ export default async (page, bridge, mark) => {
   await at(0.4); await pressButton(page, /Open the inbox/); mark('inbox-open');
   await at(1.3); await pressButton(page, /^Start$/); mark('start');
   await waitVisible(page, '.mail-row'); const rows = await page.$$eval('.mail-row', els => els.filter(e => e.offsetParent).length);
-  if (rows !== 6) throw new Error('expected 6 inbox rows, saw ' + rows);
+  if (rows !== 7) throw new Error('expected 7 inbox rows, saw ' + rows);
   mark('list-up', { rows });
   await at(4.2); mark('hover-lure-row');
   await mouseClick(page, '.mail-row', /Updated bank details/i, { steps: 14, dwell: 350, click: false });

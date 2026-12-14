@@ -100,7 +100,7 @@ const IMPORTS = { isGone, ...tapPick, ...reachMod, reachX: legacyOr(reachMod.rea
 const IMPORT_NAMES = ['isGone', 'tapPickList', 'farUnderTap', 'npcYieldsToObject', 'npcYieldTarget', 'opaqueAt', 'opaqueNear', 'objectStandPoint',
     'createPendingTapUse', 'aimX', 'reachX', 'reachY', 'withoutChairsIfOthers', 'takeablesBeforeChairs', 'npcGivesWay', 'objectIdOf',
     'withoutLeavingNpcsIfObjects', 'openHandIcon', 'jabHandIcon', 'talkIcon', 'pixelHits', 'soleHit', 'overlapStandPoint', 'overlapRetryTarget',
-    'seatsGiveWay', 'occupantUnderTap', 'npcStandPoint', 'npcStandPointAllSides'];
+    'seatsGiveWay', 'occupantUnderTap', 'npcStandPoint', 'npcStandPointAllSides', 'sharedTwinYieldsToCurrentRoom'];
 const body = [
     ...HELPERS.map(fnSource),
     stmtSource('const pendingTapUse = createPendingTapUse({'),
@@ -112,6 +112,7 @@ const body = [
     src.match(/^const RETRY_GRACE_MS = \d+;$/m)[0],
     'let overlapRetry = { stand: null, used: false };',
     stmtSource('const pendingOverlapWalk = createPendingTapUse({'),
+    stmtSource('const pendingHandoverWalk = createPendingTapUse({'),
     `const handler = ${handlerSource()};`,
     'return { handler, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan };'
 ].join('\n\n');

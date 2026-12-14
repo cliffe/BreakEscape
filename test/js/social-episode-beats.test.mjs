@@ -214,7 +214,7 @@ test('E3 model: stepAway true normalises to the single post-defend beat', () => 
     assert.deepEqual(beats, [{
         id: 'found_stick', after: 'defend', event: 'episode_step_away', readyGlobal: 'kit_defend_done', doneGlobal: null,
         pickedKey: 'stepAwayPicked', strings: 'stepAway', facilitated: true, resumeOnDone: false, role: 'practice',
-        resumeGraceMs: null, resumeAfterGlobal: null, outcomeGlobal: null, holdDebrief: false
+        resumeGraceMs: null, resumeAfterGlobal: null, outcomeGlobal: null, holdDebrief: false, slipGlobal: null, slipOnly: false
     }]);
     assert.equal(M.stepAwayOn(legacyEpisode()), true);
     assert.equal(M.postDefendBeat(legacyEpisode()).id, 'found_stick');
@@ -636,6 +636,22 @@ test('E3 watcher: another open of the runner stops it and clears the spot with n
     assert.equal(pendingTimers(), 0);
 });
 
+test('E3 watcher: giving up after four hours logs a warning and reopens nothing', () => {
+    lookUp();
+    const warns = [];
+    const orig = console.warn;
+    console.warn = (...a) => { warns.push(a.join(' ')); };
+    try {
+        let n = 0;
+        while (pendingTimers() && n < 50000) { tick(); n++; }
+        assert.ok(n > 40000 && n < 50000, `stopped after ${n} ticks`);
+    } finally { console.warn = orig; }
+    assert.equal(pendingTimers(), 0);
+    assert.ok(warns.some((w) => w.includes('step-away watch gave up')), warns.join('\n'));
+    assert.equal(calls.returns, 0);
+    assert.equal(cur(), null);
+});
+
 test('E3 watcher: no spot is touched when no Look up recorded one', () => {
     finishMistake();
     click('.epr-carry-on');
@@ -685,6 +701,24 @@ test('E3 twin: Look up on the twin starts the watcher; kit_ca16_done then reopen
     assert.equal(epState().stepAwayPanel, false, 'the debrief, not the panel');
     assert.equal(calls.debrief.length, 1, 'the debrief rendered');
     assert.equal(stored('e1_fixture_defend').stepAwayPickedVia, 'resumed');
+});
+
+test('E3 twin: the kiosk does not reopen while the learner is walking; the grace restarts when the walk ends', async () => {
+    twinLookUp();
+    let walking = true;
+    window.isPlayerWalking = () => walking;
+    window.gameState.globalVariables.kit_ca16_done = true;
+    tick(); tick(3000); tick(3000); tick(3000);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(cur(), null, 'still walking: the kiosk stays shut');
+    assert.equal(calls.returns, 0, 'and nobody is moved back');
+    walking = false;
+    tick(); tick(3000);
+    assert.equal(cur(), null, 'a fresh grace starts when the walk ends');
+    tick(1000);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(scene(), 'episode-runner');
+    delete window.isPlayerWalking;
 });
 
 test('E3 twin: a reload while the ask is held restarts the watcher; the debrief resumes after the answer', async () => {

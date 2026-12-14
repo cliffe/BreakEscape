@@ -1,0 +1,10 @@
+{
+  "mission": "scenarios/ca04_exec_whaling",
+  "globals": { "kit_ep": "ca04", "kit_defend_done": true, "kit_key_caught": true, "kit_ca04_out": true, "kit_ca04_asked": true, "kit_ca04_done": false, "kit_ca04_wire_choice": "" },
+  "steps": [
+    { "note": "A clean run that somehow reaches the knot hears no consequence lines" },
+    { "talk": "julian", "knot": "ca04_visit" },
+    { "notSaid": ["Catherine landed", "The retainer for Atelier Ribeira"] },
+    { "maxRun": 9 }
+  ]
+}

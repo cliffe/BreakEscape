@@ -278,6 +278,7 @@ module BreakEscape
           login_failures.delete(k)
           login_lockouts.delete(k)
         end
+        write_reset_mail_globals!(npc_id)
         body = helpdesk_grant_body(npc, what, desk_id)
         drop_pending_second_steps!(npc_id)
       else
@@ -308,10 +309,86 @@ module BreakEscape
     def helpdesk_grant_body(npc, what, desk_id)
       ids = { npcId: npc['id'].to_s, deskId: desk_id.to_s }
       if what == 'password'
-        { granted: true, what: 'password', password: npc['creds']['resetPassword'], lockoutPcIds: lockout_pcs_for_client }.merge(ids)
+        body = { granted: true, what: 'password', password: npc['creds']['resetPassword'], lockoutPcIds: lockout_pcs_for_client }.merge(ids)
+        mail = reset_mail_globals(npc['id'])
+        body[:globals] = mail unless mail.empty?
+        body
       else
         { granted: true, what: 'mfa' }.merge(ids)
       end
+    end
+
+    # Found mailboxes a password reset opens (personal quests slice 2): a mailClient account with
+    # `unlockedByReset: <npc id>` and an `unlockedBy` global is the mailbox the desk mails the reset to.
+    # { global name => true } for the NPC, from the authored scenario only.
+    def reset_mail_globals(npc_id)
+      accounts = scenario_data.dig('social', 'mailClient', 'accounts')
+      Array(accounts).each_with_object({}) do |acct, out|
+        next unless acct.is_a?(Hash) && acct['unlockedByReset'] == npc_id.to_s
+        next unless acct['unlockedBy'].is_a?(String) && !acct['unlockedBy'].empty?
+
+        out[acct['unlockedBy']] = true
+      end
+    end
+
+    # Every `unlockedBy` global of a mailClient account with `unlockedByReset`: server-owned, so a sync
+    # cannot open the mailbox the desk reset is meant to open. [] for a scenario with no such account.
+    # Mirrored by scenario_server_owned_globals (scripts/server_owned_globals.rb).
+    # sync_state's narrow load has no scenario_data, so the list is memoised into player_state at creation
+    # (seed_reset_mail_globals!) and read from there, like server_lure_global_names; a game stored before
+    # the memo falls back to the scenario when it is loaded. Only a scenario with such an account stores it,
+    # the list is bounded by authorship and server-written only, so it never grows or rides a sync.
+    def server_reset_mail_global_names
+      names = player_state.is_a?(Hash) ? player_state['serverResetMailGlobals'] : nil
+      return names.grep(String) if names.is_a?(Array)
+      return [] unless has_attribute?(:scenario_data) && scenario_data.is_a?(Hash) && player_state.is_a?(Hash)
+
+      found = self.class.reset_mail_global_names_in(scenario_data)
+      player_state['serverResetMailGlobals'] = found unless found.empty?
+      found
+    end
+
+    # Writes the memo once for a game stored without it (called from ensure_current_format!, scenario
+    # loaded), under the row lock, only when the scenario has a reset-opened mailbox.
+    def memoise_reset_mail_globals!
+      return unless has_attribute?(:scenario_data) && scenario_data.is_a?(Hash) && player_state.is_a?(Hash)
+      return if player_state['serverResetMailGlobals'].is_a?(Array)
+      return if self.class.reset_mail_global_names_in(scenario_data).empty?
+
+      with_lock do
+        reload
+        seed_reset_mail_globals!(scenario_data) unless player_state['serverResetMailGlobals'].is_a?(Array)
+        save!
+      end
+    end
+
+    def seed_reset_mail_globals!(data)
+      found = self.class.reset_mail_global_names_in(data)
+      player_state['serverResetMailGlobals'] = found unless found.empty?
+    end
+
+    class_methods do
+      def reset_mail_global_names_in(data)
+        social = data.is_a?(Hash) ? data['social'] : nil
+        mail = social.is_a?(Hash) ? social['mailClient'] : nil
+        accounts = mail.is_a?(Hash) ? mail['accounts'] : nil
+        Array(accounts).filter_map do |acct|
+          next unless acct.is_a?(Hash) && acct['unlockedByReset'].is_a?(String) && !acct['unlockedByReset'].empty?
+
+          acct['unlockedBy'] if acct['unlockedBy'].is_a?(String) && !acct['unlockedBy'].empty?
+        end.uniq.sort
+      end
+    end
+
+    # Writes those globals on the server's own copy, so the found mailbox is served by GET /found_mail.
+    # The caller saves.
+    def write_reset_mail_globals!(npc_id)
+      mail = reset_mail_globals(npc_id)
+      return if mail.empty?
+
+      globals = (player_state['globalVariables'] ||= {})
+      mail.each_key { |name| globals[name] = true }
+      record_server_global_writes(mail.keys)
     end
 
     def log_helpdesk_request(desk_id, typed, what, result)

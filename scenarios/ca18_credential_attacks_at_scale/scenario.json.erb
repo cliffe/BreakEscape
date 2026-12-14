@@ -91,7 +91,9 @@
     "kit_ca18_done": false,
     "kit_ca18_reset_choice": "",
     "kit_ca18_host_said": false,
-    "kit_key_caught": false
+    "kit_key_caught": false,
+    "kit_ca18_reset_talked": false,
+    "kit_ca18_called": false
   },
   "chatter": {
     "kit_merrin": {
@@ -123,7 +125,8 @@
       "condition": "globalVars.kit_ca18_reset_choice === ''",
       "setGlobal": {
         "kit_ca18_reset_choice": "silent"
-      }
+      },
+      "idleForMs": 45000
     },
     {
       "id": "kit_ca18_t_done",
@@ -132,7 +135,9 @@
       "condition": "!globalVars.kit_ca18_done",
       "setGlobal": {
         "kit_ca18_done": true
-      }
+      },
+      "idleForMs": 45000,
+      "idleMaxWaitMs": 45000
     },
     {
       "id": "kit_ca18_t_done_out",
@@ -141,7 +146,8 @@
       "condition": "!globalVars.kit_ca18_done && globalVars.kit_ca18_asked !== true && globalVars.kit_ca18_there !== true",
       "setGlobal": {
         "kit_ca18_done": true
-      }
+      },
+      "waitUntilIdle": true
     },
     {
       "id": "kit_ca18_t_done_late",
@@ -150,7 +156,9 @@
       "condition": "!globalVars.kit_ca18_done",
       "setGlobal": {
         "kit_ca18_done": true
-      }
+      },
+      "idleForMs": 45000,
+      "idleMaxWaitMs": 30000
     }
   ],
   "social": {
@@ -452,7 +460,7 @@
           "opened": "opened",
           "trying": "did not open",
           "switchOff": "Finish and see the results",
-          "rosterMissing": "No address list yet: it needs the staff names from the People page and the email pattern from the Contact page.",
+          "rosterMissing": "No address list yet: it needs the staff names from the People page and the email pattern, still to find.",
           "wordListMissing": "Not collected yet: this word comes from a page you have not read.",
           "sprayMissing": "This password can't be tried yet: the address list, or the word it is built from, is still missing."
         },
@@ -579,7 +587,7 @@
             "folder": "inbox",
             "subject": "New sign-in to your account",
             "time": "08:50",
-            "note": "An alert about a sign-in; genuine ones send you to the real site, fakes to a look-alike."
+            "note": "An alert about a sign-in."
           },
           {
             "id": "fa_lockout",
@@ -595,6 +603,9 @@
       "strings": {
         "stepAway": "Go and see Lorna at the reception desk for a minute. She's just had to reset her password and will ask your advice. Your place on the kiosk is saved.",
         "stepAwayGo": "Check the new password",
+        "stepAwaySlipHeading": "Sign-in trouble at reception",
+        "stepAwaySlip": "Lorna's at the reception desk and needs a word. That lockout email has gone round the building and caused a mess. Go and see. Your place on the kiosk is saved.",
+        "stepAwaySlipGo": "Go and see Lorna",
         "brief": "You're on a training day at Merrin & Sallow Architects. First you play the attacker: you don't go after one person, you go after the whole practice at once. Gather the staff and how their email addresses are built, build a word list from the practice's own website, then try one likely password against every account, and a stolen breach list across many services. Then it's your own seat: the alerts arrive, and you tell the real from the fake. Only that part is scored.",
         "stages": {
           "osint": {
@@ -612,9 +623,11 @@
         "flipLandedNoTells": "It opened the predictable accounts with nothing clever at all, just reuse and words off the website. Next, you tell the real alerts from the fakes.",
         "noBlameLine": "Reusing a password, or using a word off the website, is ordinary and common; this is how accounts are opened at scale, not a sign anyone was careless. A miss here just shows what to change tonight.",
         "allPhishRight": "Every fake was caught, with every sign named.",
-        "teamLine": "By reporting or checking {n} of these rather than acting on them, you kept a fake away from the rest of your team.",
+        "teamLine": "By reporting or checking {n} of these rather than doing as they asked, you kept them away from the rest of your team.",
         "mondayCard": "On Monday, three things at home: switch on a password manager and let it make a different password for every account, starting with your email; check your personal email address on a breach-checking site (the NCSC suggests Have I Been Pwned); and turn on 2-step verification, or a passkey, for your email first. Report anything at work using the route in the box below.",
         "endCardHabit": "Use a password manager for a different password on every account, starting with your email.",
+        "endCardResearch": "Find out whether your organisation checks if staff passwords have appeared in known data breaches.",
+        "endCardNext": "One password, a thousand doors tried. Your other episodes hold more attackers working at scale. Stay a step ahead.",
         "defendOnly": "These alerts follow an attack on the whole practice, and anyone can be caught out by a convincing fake. Any you were caught out by are shown below, with what gave each one away.",
         "conceptPanel": [
           {
@@ -655,7 +668,7 @@
           },
           {
             "heading": "What the new season gave away",
-            "text": "Lorna kept her old password with a small change on the end. The reset page turned down the old password itself, but not a small change to it, and small changes are exactly an attacker's first tries after a reset: the next season, the next year, a number on the end, a few per account so nothing locks. Only the sign-in prompt on her phone now stands between them and her mail, and sending prompts until someone taps Approve is the next move. Fenlow locked her account until she sets a password that shares nothing with the old one, and told her to turn down and report any prompt she didn't start.",
+            "text": "Lorna kept her old password with a small change on the end. The reset page turned down the old password itself, but not a small change to it, and small changes are exactly an attacker's first tries after a reset: the next season, the next year, a number on the end, a few per account so nothing locks. Only the sign-in prompt on her phone now stands between them and her mail, and they will keep sending prompts until someone taps Approve. Fenlow locked her account until she sets a password that shares nothing with the old one, and told her to turn down and report any prompt she didn't start.",
             "condition": "globalVars.kit_ca18_reset_choice === 'save' || globalVars.kit_ca18_reset_choice === 'silent'"
           }
         ]
@@ -664,12 +677,26 @@
         "mondayCard": "slot:customer_report_route",
         "noBlameLine": true
       },
-      "stepAway": true
+      "stepAways": [
+        {
+          "id": "found_stick",
+          "after": "defend",
+          "event": "episode_step_away",
+          "readyGlobal": "kit_defend_done",
+          "doneGlobal": "kit_ca18_done",
+          "slipGlobal": "kit_key_caught",
+          "pickedKey": "stepAwayPicked",
+          "strings": "stepAway",
+          "resumeOnDone": true,
+          "facilitated": true
+        }
+      ]
     },
     "people": [
       {
         "id": "catherine",
         "kind": "cast",
+        "character": "helen_carver",
         "address": "catherine.merrin@merrinsallow.example",
         "forms": {
           "first": "Catherine",
@@ -680,6 +707,7 @@
       {
         "id": "julian",
         "kind": "cast",
+        "character": "julian_sallow",
         "address": "julian.sallow@merrinsallow.example",
         "forms": {
           "first": "Julian",
@@ -690,6 +718,7 @@
       {
         "id": "yasmin",
         "kind": "cast",
+        "character": "yasmin_chaudhry",
         "address": "yasmin.chaudhry@merrinsallow.example",
         "forms": {
           "first": "Yasmin",
@@ -700,6 +729,7 @@
       {
         "id": "thandiwe",
         "kind": "cast",
+        "character": "thandiwe_moyo",
         "address": "thandiwe.moyo@merrinsallow.example",
         "forms": {
           "first": "Thandiwe",
@@ -710,6 +740,7 @@
       {
         "id": "dani",
         "kind": "cast",
+        "character": "jesse_tran",
         "address": "dani.fenwick@merrinsallow.example",
         "forms": {
           "first": "Dani",
@@ -782,7 +813,8 @@
                   "name": "Catherine Merrin",
                   "role": "Managing Partner",
                   "address": "catherine.merrin@merrinsallow.example",
-                  "note": "A staff email address, built as firstname.lastname. Worth having: every name on the team page turns into an address this way."
+                  "fact": "ms_email_pattern",
+                  "alsoAwards": true
                 },
                 {
                   "id": "blk_staff_julian",
@@ -791,7 +823,8 @@
                   "name": "Julian Sallow",
                   "role": "Partner",
                   "address": "julian.sallow@merrinsallow.example",
-                  "note": "A staff email address, built as firstname.lastname. Worth having: every name on the team page turns into an address this way."
+                  "fact": "ms_email_pattern",
+                  "alsoAwards": true
                 },
                 {
                   "id": "blk_staff_dani",
@@ -800,7 +833,8 @@
                   "name": "Dani Fenwick",
                   "role": "Junior Architect",
                   "address": "dani.fenwick@merrinsallow.example",
-                  "note": "A staff email address, built as firstname.lastname. Worth having: every name on the team page turns into an address this way."
+                  "fact": "ms_email_pattern",
+                  "alsoAwards": true
                 }
               ]
             },
@@ -875,6 +909,7 @@
       ]
     },
     "awareness": {
+      "checkedFirstWording": true,
       "ruleOfThumb": {
         "heading": "The habit to keep",
         "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
@@ -1091,19 +1126,22 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca18_out",
-              "condition": "value === true && globalVars.kit_ca18_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca18_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Fenlow have made me reset my password after this morning."
             },
             {
               "eventPattern": "global_variable_changed:kit_ca18_there",
-              "condition": "value === true && globalVars.kit_ca18_out === true && globalVars.kit_ca18_reset_choice === '' && !globalVars.kit_ca18_done",
+              "condition": "value === true && globalVars.kit_ca18_out === true && globalVars.kit_ca18_reset_choice === '' && globalVars.kit_key_caught === true && !globalVars.kit_ca18_done && globalVars.kit_ca18_reset_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Kept my old one, changed the season. One less thing to remember. That'll do, won't it?",
-              "targetKnot": "ca18_reset",
-              "whenPerceivable": true
+              "targetKnot": "ca18_visit",
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca18_called": true
+              }
             },
             {
               "eventPattern": "global_variable_changed:kit_ca18_there",
@@ -1121,9 +1159,9 @@
             {
               "eventPattern": "conversation_closed:kit_lorna_easton",
               "condition": "globalVars.kit_ca18_reset_choice === 'asked' && globalVars.kit_ca18_out === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca18_reset_choice": "silent"
+                "kit_ca18_reset_talked": true,
+                "kit_ca18_reset_choice": ""
               }
             },
             {
@@ -1163,11 +1201,11 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca18_there === true && globalVars.kit_ca18_out === true && !globalVars.kit_ca18_done && globalVars.kit_ca18_reset_choice === '' && globalVars.kit_ca18_asked !== true",
+              "condition": "globalVars.kit_ca18_there === true && globalVars.kit_ca18_out === true && !globalVars.kit_ca18_done && globalVars.kit_ca18_reset_choice === '' && globalVars.kit_ca18_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca18_reset_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Kept my old one, changed the season. One less thing to remember. That'll do, won't it?",
-              "targetKnot": "ca18_reset",
+              "targetKnot": "ca18_visit",
               "whenPerceivable": true
             },
             {
@@ -1204,6 +1242,34 @@
               "whenInView": true,
               "askCueUntil": "kit_ca18_reset_choice",
               "askCueMs": 15000
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca18_there",
+              "condition": "value === true && globalVars.kit_ca18_out === true && globalVars.kit_ca18_reset_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca18_done && globalVars.kit_ca18_reset_talked !== true",
+              "onceOnly": true,
+              "delayMs": 5600,
+              "bark": "Got a minute? IT have just been on about that \"account locked\" email.",
+              "targetKnot": "ca18_visit",
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca18_called": true
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca18_there === true && globalVars.kit_ca18_out === true && !globalVars.kit_ca18_done && globalVars.kit_ca18_reset_choice === '' && globalVars.kit_key_caught !== true && globalVars.kit_ca18_called !== true && globalVars.kit_ca18_reset_talked !== true",
+              "onceOnly": true,
+              "delayMs": 5600,
+              "bark": "Got a minute? IT have just been on about that \"account locked\" email.",
+              "targetKnot": "ca18_visit",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca18_out",
+              "condition": "value === true && globalVars.kit_ca18_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "bark": "Not another sign-in prompt. Deny."
             }
           ]
         },
@@ -1350,6 +1416,10 @@
               "value": "Lorna's PC. She's cleared the 'Choose a new password' page and is typing three random words, with nothing carried over from her old password."
             },
             {
+              "condition": "globalVars.kit_ca18_out === true && globalVars.kit_key_caught !== true",
+              "value": "Lorna's PC. The Merrin & Sallow 'Choose a new password' page, filled in and waiting for Save. Her phone lies beside the keyboard, lighting up with another 'Approve sign-in?' prompt she didn't start."
+            },
+            {
               "condition": "globalVars.kit_ca18_out === true",
               "value": "Lorna's PC. The Merrin & Sallow 'Choose a new password' page, filled in and waiting for her to press Save."
             }
@@ -1366,6 +1436,10 @@
             },
             {
               "condition": "globalVars.kit_ca18_reset_choice === 'words'",
+              "value": "pc1"
+            },
+            {
+              "condition": "globalVars.kit_ca18_out === true && globalVars.kit_key_caught !== true",
               "value": "pc1"
             },
             {

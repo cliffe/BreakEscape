@@ -514,6 +514,56 @@ test('a stale answer with phoneResync is read before the stale return; notSaved 
   assert.equal(required.length, 1, 'and nothing is flagged');
 });
 
+// MCI J2 (R1 M2): the answer's routeFaded ids join window.routeFadedIds, in memory only (mirrors routeHeld)
+test('the answer routeFaded ids join window.routeFadedIds; a missing set is created, nothing is sent back, a stale answer adds none', async () => {
+  const sync = resetGame();
+  delete globalThis.window.routeFadedIds;
+  reply = () => ({ ok: true, json: { success: true, routeFaded: ['lodge_a', 'lodge_b', 7, ''] } });
+  await sync.sync();
+  assert.deepEqual([...globalThis.window.routeFadedIds].sort(), ['lodge_a', 'lodge_b'], 'created, strings only');
+
+  globalThis.window.routeFadedIds = new Set(['keep_me']);
+  window.gameState.globalVariables.c = 2;
+  reply = () => ({ ok: true, json: { success: true, routeFaded: ['lodge_c'] } });
+  await sync.sync();
+  assert.deepEqual([...globalThis.window.routeFadedIds].sort(), ['keep_me', 'lodge_c'], 'added to the existing set');
+  assert.ok(!JSON.stringify(requests.at(-1).body).includes('routeFaded'), 'the set is never sent back');
+
+  window.gameState.globalVariables.d = 3;
+  reply = () => ({ ok: true, json: { success: true, stale: true, routeFaded: ['lodge_d'] } });
+  await sync.sync();
+  assert.ok(!globalThis.window.routeFadedIds.has('lodge_d'), 'a stale answer is not read');
+  delete globalThis.window.routeFadedIds;
+});
+
+// MCI J3 (J2 R1 m4): a sync answer that lists held or faded ids raises one window event, so an open screen can update its line
+test('an answer with routeHeld or routeFaded ids raises break-escape:route-info with those ids; one with none raises nothing', async () => {
+  const sync = resetGame();
+  const seen = [];
+  const oldCE = globalThis.CustomEvent;
+  globalThis.CustomEvent = class { constructor(type, init) { this.type = type; this.detail = init?.detail; } };
+  globalThis.window.dispatchEvent = (ev) => { if (ev.type === 'break-escape:route-info') seen.push(ev); };
+  try {
+    reply = () => ({ ok: true, json: { success: true, routeHeld: ['lodge_a', 7], routeFaded: ['lodge_b'] } });
+    await sync.sync();
+    assert.equal(seen.length, 1);
+    assert.equal(seen[0].type, 'break-escape:route-info');
+    assert.deepEqual(seen[0].detail.ids, ['lodge_a', 'lodge_b']);
+    window.gameState.globalVariables.e = 5;
+    reply = () => ({ ok: true, json: { success: true } });
+    await sync.sync();
+    assert.equal(seen.length, 1, 'nothing listed, nothing raised');
+    window.gameState.globalVariables.f = 6;
+    reply = () => ({ ok: true, json: { success: true, stale: true, routeHeld: ['lodge_z'] } });
+    await sync.sync();
+    assert.equal(seen.length, 1, 'a stale answer is not read');
+  } finally {
+    delete globalThis.window.dispatchEvent;
+    globalThis.CustomEvent = oldCE;
+    delete globalThis.window.routeHeldIds; delete globalThis.window.routeFadedIds;
+  }
+});
+
 // MCI J (B): a sync answer's routeHeld ids join window.routeHeldIds, in memory only
 test('the answer routeHeld ids join window.routeHeldIds; nothing is sent back, and a stale answer adds none', async () => {
   const sync = resetGame();

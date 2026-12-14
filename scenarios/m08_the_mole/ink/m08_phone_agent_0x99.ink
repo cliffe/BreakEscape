@@ -34,6 +34,8 @@ VAR server_room_entered = false
 
 VAR first_call = true
 VAR all_flags_submitted = false
+VAR named_on_evidence = false // Synced scenario global: named from the door audit (Netherton then says the suite code aloud)
+VAR suite_code_found = false // Synced scenario global: the suite code has been read (M8-7)
 VAR fate_decided = false
 VAR netherton_ko = false
 // PASS 4 (fixes 1 and 2): the Director's card is cloned, after the interviews.
@@ -54,10 +56,16 @@ VAR nightshade_ko = false
 VAR audit_misread = false
 VAR audit_closed = false
 // PASS 5 (alignment C2, J3, J5): the reading HaX takes when the Director is
-// down, and the Director's warning at the second misread.
+// down, and the Director's warning at the first wrong name.
 VAR asked_really = false
 VAR named_by_hax = false // Synced scenario global: the door audit read to HaX
 VAR audit_warned = false // Synced scenario global
+// Case board (slice 3): the server's record of the reports, synced in as the eh_lodge handler's are.
+VAR deduction_closed = false
+VAR deduction_wrong_calls = 0
+VAR deduction_outcome_agent_vector = ""
+VAR deduction_outcome_agent_phantom = ""
+VAR deduction_outcome_agent_nightshade = ""
 // Design C1 (D1): punched and left standing (hostile for good). Synced scenario
 // globals, latched with HaX's controls texts.
 VAR netherton_hostile = false
@@ -74,7 +82,7 @@ VAR nightshade_hostile = false
 -> hub
 
 === first_call_text ===
-Line's open. Same as Portland, except this time the target has a SAFETYNET lanyard and {mole_identified:a name I know|a name I probably know}.
+Line's open. Same as Portland, except this time the target wears a SAFETYNET lanyard, and I know all three names.
 So I'm going to be very professional tonight. Bear with me.
 -> hub
 
@@ -98,7 +106,7 @@ So I'm going to be very professional tonight. Bear with me.
     We did survival training together. He carried me two miles once.
     // Phase 4 dialogue C1 (D8-23): the m03 badge line, moved here from the clone text, after the naming.
     { netherton_card_cloned:
-        He told you once it'd be our badge somebody clones. You cloned the Director's tonight.
+        He told you once it'd be our badge somebody clones. You cloned the Netherton Keycard tonight.
     }
     // Design C1 (m4): true before the flags are in (the room is empty) and after a reload mid-scene.
     {all_flags_submitted:Get in there. He's waiting at the table.|Finish the chain first.} I'll be fine. I'll be fine after.
@@ -114,24 +122,24 @@ So I'm going to be very professional tonight. Bear with me.
 + { not mole_identified and not audit_closed } [What does the Director need from me?]
     {
     - (netherton_ko or netherton_hostile) and not found_badge_audit:
-        {netherton_ko:He's on his floor|He won't hear it from you now}, so it's me you read it to. Doors before faces. The archives keep the door audits.
+        {netherton_ko:He's on his floor|He won't hear it from you now}, so it's me you read it to.
+        Read the door log, not the faces. The door audits are in the Security Archives.
     // PASS 5 (alignment C3, K2): the KO reading needs a clock source too.
     - (netherton_ko or netherton_hostile) and not (found_timeline or found_access_logs_hint or found_access_logs):
-        You've got the door. Now the clock: when was the plan opened? Somebody in this building wrote it down.
+        You've got the door. Now the clock: when was the plan opened? My timeline's on the break-room table.
     - netherton_ko or netherton_hostile:
         {netherton_ko:He's on his floor|He won't hear it from you now}, so it's me you read it to.
-        Tell me you can name the leak, and I'll ask you what he would.
+        Tell me who it is when you're sure.
     - not found_badge_audit:
-        A name he can stand behind, and you haven't got one yet. Doors before faces. The archives keep the door audits.
+        A name he can stand behind, and you haven't got one yet.
+        Read the door log, not the faces. The door audits are in the Security Archives.
     - not (found_timeline or found_access_logs_hint or found_access_logs):
-        You've got the door. Now you need the clock: when was the plan opened? Somebody in this building wrote it down.
+        You've got the door. Now you need the clock: when was the plan opened? My timeline's on the break-room table.
     // Design C1 (D1): both lab-door men down or hostile skips the confirmation, as in his audit_case.
     - not (vector_audit_confirmed or nightshade_audit_confirmed or ((vector_ko or vector_hostile) and (nightshade_ko or nightshade_hostile))):
         Door and clock. Ask the men who badge through the lab door. He'll want one of them to stand behind his own row.
     - audit_warned:
         He's warned you. One more miss and {found_access_logs:he reads it himself|he takes it off you, and the floor will know}. Every row against the minute. Who stayed inside?
-    - audit_misread:
-        He's said no once. Three misses and {found_access_logs:he reads it himself|he takes it off you, and the floor will know}. Every row against the minute. Who stayed inside?
     - else:
         Door, clock, a confirmed row. Take it to him. Read the door against the minute, not the man.
     }
@@ -140,21 +148,18 @@ So I'm going to be very professional tonight. Bear with me.
     He has. He'll put the name to it himself once the box gives him its logs. Get root.
     And he's asking questions on the floor now, so don't expect anyone to stay surprised.
     -> hub
-// PASS 3 (P4, R2-m3, R3-m12): the suite is a keypad. Before flag 4 HaX
-// points at the safe without spelling out how it opens; after, the full method.
-+ { not mole_identified } [How do I get into the interrogation suite?]
-    Keypad, south of the Crypto Lab. The code's in the Director's safe.
-    How his safe opens is the building's worst-kept secret. Ask ATHENA, or look at what he signs.
-    -> hub
+// PASS 3 (P4, R2-m3, R3-m12): the suite is a keypad. M8-7 (12 Dec): no
+// suite question before the naming (the safe is ATHENA's topic until then);
+// after it, the method, until the code has been read aloud or the chain is in.
 // Phase 4 dialogue C1 (D8-22): retires once the fate is entered.
-+ { mole_identified and not fate_decided } [How do I get into the interrogation suite?]
++ { mole_identified and not named_on_evidence and not fate_decided and not suite_code_found and not all_flags_submitted } [How do I get into the interrogation suite?]
     Keypad, south of the Crypto Lab. The code's in the Director's office safe.
     His safe opens on his service number. He signs it on every personnel printout, and there's one in the ops-floor tray.
     -> hub
 // PASS 3 (P5): the door audit and the lab's single door.
 + { not found_badge_audit } [Where would the door logs be?]
     Security Archives, south of the ops floor. Facilities set the passphrase, and facilities write things down. Try the break room, round the coffee machine.
-    The lab's got one door. Whatever that door saw, it saw everyone.
+    The lab has one door, so its log covers everyone who went in.
     -> hub
 // PASS 5 (puzzle chains C1, F1): the VM ladder shows only the current step.
 // The box topic opens on entering the server room and closes at flag 1 (the
@@ -186,7 +191,7 @@ So I'm going to be very professional tonight. Bear with me.
     -> hub
 + { found_architect_comms and not found_access_logs } [The mail's real. How do I make it stick?]
     You need root. A user shell shows you the drop. Root shows you the logs, and logs put an account at a terminal.
-    Not from their account, it hasn't got any.
+    Their account has no sudo rights.
     The web service you first landed as has a sudo rule begging to be abused. Go back to your foothold and take it.
     -> hub
 // Puzzle chains R1 browser (P1): retires once the player has been inside;
@@ -199,27 +204,29 @@ So I'm going to be very professional tonight. Bear with me.
     // before the clone, since the cloner needs the darkside attack.
     {
     - netherton_card_cloned:
-        Reader's east of the ops floor. Open the cloner, pick his card from Saved, emulate it.
+        Reader's east of the ops floor. Open the cloner, pick the Netherton Keycard from Saved, emulate it.
         With the keys cracked, the reader can't tell a copy from his own card. Our top card, and it fell in half a minute.
     - netherton_card_taken or badge_cloned:
         Reader's east of the ops floor. You've already got what it wants.
     - netherton_ko:
-        His card's on the floor beside him. Or the visitor printer at reception: a badge behind a facilities PIN. Facilities write PINs down.
+        His keycard's on the floor beside him. Or the visitor printer at reception: a badge behind a facilities PIN. Facilities write PINs down.
     // Design C1 (D1): punched and left standing, he won't talk, so no clone.
     - netherton_hostile:
-        He won't let you near him now. The visitor printer at reception, or put him down for his card. Facilities write PINs down.
+        He won't let you near him now. Try the visitor printer at reception. Facilities write PINs down.
     - vector_seen and phantom_seen and nightshade_seen:
-        You've seen all three. Back to the Director, and stand close with the cloner. Or the visitor printer at reception.
-        His card isn't the EM4100 you've been reading all year. It's MIFARE Classic with its own keys, so the cloner can't just copy it.
-        Run the darkside attack to crack the keys first, then read it. Half a minute beside him.
+        You've seen all three. Go back to the Director with the cloner on you and stand beside him while you talk.
+        His keycard is MIFARE Classic with its own keys, not EM4100. Run the Darkside attack to crack the keys, then read it.
+        Or the visitor printer at reception.
     - else:
-        See all three suspects, then clone the Director's card. Or try the visitor printer at reception. Facilities write their PINs down.
+        See all three suspects, then talk to the Director again.
+        You clone a card by talking to its holder while you carry the cloner.
+        Or try the visitor printer at reception. Facilities write their PINs down.
     }
     -> hub
 // Round 2 (playtest): only while there is a guide on offer and not yet taken.
 + { (recon_guide_offered and not recon_guide_hint_given) or (scanning_guide_offered and not scanning_guide_hint_given) or (vulnanalysis_guide_offered and not vulnanalysis_guide_hint_given) or (cyberchef_guide_offered and not cyberchef_guide_hint_given) or (gitsecrets_guide_offered and not gitsecrets_guide_hint_given) or (privesc_guide_offered and not privesc_guide_hint_given) } [I need a field guide.] -> guides
 + [Nothing right now.]
-    I'm here. Always am.
+    I'm here.
     #exit_conversation
     -> hub
 
@@ -229,47 +236,51 @@ So I'm going to be very professional tonight. Bear with me.
     #exit_conversation
     -> DONE
 }
-{ hax_read_1 > 1:
-    Again, then. When was the plan opened?
-- else:
-    Two questions, the ones he'd ask. When was the plan opened?
-}
-+ [10:15 UTC.] -> hax_read_wrong_time
-+ [10:32 UTC.] -> hax_read_wrong_time
-+ [10:38 UTC.] -> hax_read_2
-+ [11:25 UTC.] -> hax_read_wrong_time
-+ [Let me read it again.]
+// A reload while "Logging it." was on screen restarts the story with the server's record of the
+// call but none of the globals the next knot sets, so the record decides where to go. A wrong call
+// goes straight to hax_read_miss; a right one is offered again below (no second report).
+{ deduction_wrong_calls >= 1 and not audit_misread: -> hax_read_miss }
+Who opened the plan?
+-> names
+
+// Each name is a #verdict:report on a line of its own, then the outcome is read; the else branch has a
+// line of its own because ink reads ahead past a tagged line. A name already called is hidden. A wrong
+// report is on the case record (she cannot warn or take over); the names stay open for the next try.
+= names
++ { deduction_outcome_agent_nightshade == "right_guilty" } [Nightshade.]
+    -> hax_read_right
++ { deduction_outcome_agent_vector == "" and deduction_outcome_agent_nightshade == "" } [Vector.]
+    Logging it. #verdict:report:agent_vector
+    { deduction_outcome_agent_vector:
+    - "wrong_guilty": -> hax_read_miss
+    - else: Hold on.
+    }
+    -> hax_read_1.names
++ { deduction_outcome_agent_phantom == "" and deduction_outcome_agent_nightshade == "" } [Phantom.]
+    Logging it. #verdict:report:agent_phantom
+    { deduction_outcome_agent_phantom:
+    - "wrong_guilty": -> hax_read_miss
+    - else: Hold on.
+    }
+    -> hax_read_1.names
++ { deduction_outcome_agent_nightshade == "" } [Nightshade.]
+    Logging it. #verdict:report:agent_nightshade
+    { deduction_outcome_agent_nightshade:
+    - "right_guilty": -> hax_read_right
+    - "wrong_guilty": -> hax_read_miss
+    - else: Hold on.
+    }
+    -> hax_read_1.names
++ [Not yet.]
     Take your time. I'm not going anywhere.
     #exit_conversation
     -> DONE
 
-=== hax_read_wrong_time ===
+=== hax_read_miss ===
 // lint: call-knot
-That's a door moving or the file closing. When did it open? Read it again and call me back.
-#exit_conversation
--> DONE
-
-=== hax_read_2 ===
-// lint: call-knot
-{ mole_identified:
-    #exit_conversation
-    -> DONE
-}
-Who was behind the lab door at 10:38, and still inside?
-+ [Vector.] -> hax_read_wrong_who
-+ [Nightshade.] -> hax_read_right
-+ [Phantom.] -> hax_read_wrong_who
-+ [None of them.] -> hax_read_wrong_who
-+ [Let me read it again.]
-    Go on. The minute's there.
-    #exit_conversation
-    -> DONE
-
-=== hax_read_wrong_who ===
-// lint: call-knot
-Read the door against the minute, not the man. Who was still inside at 10:38? Call me back.
-#exit_conversation
--> DONE
+#set_global:audit_misread:true
+That's a miss, and it's on the record. Read the door against the minute, not the man.
+-> hax_read_1.names
 
 === hax_read_right ===
 // lint: call-knot
@@ -278,7 +289,7 @@ Read the door against the minute, not the man. Who was still inside at 10:38? Ca
 #complete_task:name_the_mole
 #set_global:named_by_hax:true
 #set_global:mole_identified:true
-In at 10:15, out at 11:43. Vector was gone by 10:32, and Phantom was on a plane.
+In at 10:15, out at 11:43. Vector was gone by 10:32, and Phantom was on a plane. #verdict_close
 Nightshade. I trained with him.
 { - netherton_ko:
     I'll put it in front of the Director when he can stand.

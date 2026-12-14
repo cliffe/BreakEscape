@@ -354,6 +354,10 @@ app/models/break_escape/ops_log.rb#collect_authored_collisions:
   action: keep
   why: reads accounts or an authored record; an account-only account is an account
     holder and stays
+app/models/break_escape/quest_evidence.rb#scenario_item_type:
+  action: keep
+  why: walks objects or items held, not people; an account holds none that a player
+    can reach
 app/models/break_escape/social_feed.rb#declared_friendface_phones:
   action: keep
   why: reads or edits a record by id from a room answer that already left the account
@@ -383,6 +387,10 @@ app/services/break_escape/tts_line_extractor.rb#characters:
 app/services/break_escape/tts_line_extractor.rb#each_room_npc:
   action: keep
   why: voice and story tooling; an account has no lines
+app/services/break_escape/tts_line_extractor.rb#reveal_hostiles_targets:
+  action: keep
+  why: voice tooling; collects ids that reveal_hostiles names so a revealed hidden
+    NPC's chatter is counted; an account has no lines and is never revealed
 app/services/break_escape/tts_line_resolver.rb#narrator_line_in_stories:
   action: keep
   why: voice and story tooling; an account has no lines
@@ -486,6 +494,10 @@ lib/break_escape/credential_model.rb#account_npc:
 lib/break_escape/credential_model.rb#room_npcs:
   action: keep
   why: reads accounts or cards from the NPC record; an account keeps it
+lib/break_escape/deduction_dealer.rb#r11_identities:
+  action: keep
+  why: collects every spelling of a member's identity for the log-row name scan; an
+    account named for a member is still that member's name, so it stays in
 lib/break_escape/deduction_routes.rb#card_holder_room:
   action: keep
   why: walks items held and rfidCard on the caller's own scenario hash (DeductionCase#deduction_claim_ok? on this game's scenario_data, or the validator); returns a room id for the server's claim check and ships nothing to a client; an account-only NPC carries neither (privilege_account_only)
@@ -579,3 +591,7 @@ lib/break_escape/npc_records.rb#entries:
 lib/break_escape/npc_records.rb#scenario_npc_records:
   action: keep
   why: the records of NpcRecords.entries without room ids; same reason as entries
+app/models/break_escape/game.rb#apply_finale_payload!:
+  action: keep
+  why: removes or scales named rite figures, bosses and wave NPCs of the finale by id; an account-only NPC is already
+    left out of the room before this runs

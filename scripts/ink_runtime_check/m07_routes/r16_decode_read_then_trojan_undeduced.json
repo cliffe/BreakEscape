@@ -41,7 +41,8 @@
    "talk": "phone",
    "picks": [
     "ready to make the call",
-    "Trojan"
+    "Trojan",
+    "Yes. Send them"
    ]
   },
   {
@@ -87,7 +88,7 @@
     1,
     0,
     1,
-    "Nothing on the record",
+    "Nothing more from me",
     "I made the call",
     0
    ]

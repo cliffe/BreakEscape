@@ -313,6 +313,18 @@ export function endingIsAsking() {
 }
 
 /**
+ * Answer the open question "Keep going" because the thing that raised it has gone (the phone
+ * closed under its own question). Without this, "End the mission now" later commits an ending
+ * whose choice was never taken, so nothing starts the debrief (m03 blind, c3e4).
+ * Returns whether a question was open.
+ */
+export function dismissEndingQuestion() {
+    if (showing === null || !finishOpen) return false;
+    try { overlayVanished = true; finishOpen(false); } finally { overlayVanished = false; }
+    return true;
+}
+
+/**
  * Draw the player's eye back to the open question (a choice clicked, or its number pressed,
  * while it is up): focus "Keep going" and pulse the frame. Returns whether it is up.
  */
@@ -638,6 +650,10 @@ function showCaConclusion(screen, deps = {}) {
     // A debrief episode's body is blanked (the send-off showed in the question); it gets the recap instead.
     let recap = null;
     if (!episodeNoDebrief()) { try { recap = win()?.episodeEndRecap?.() || null; } catch (e) { recap = null; } }
+    else {
+        // A no-debrief episode (ca00) keeps its body; it gets a recap block only when it carries a research cue.
+        try { const r = win()?.episodeEndRecap?.(); recap = r?.research ? { research: r.research, habit: r.habit } : null; } catch (e) { recap = null; }
+    }
     caScreenOpen = true;
     openModal([], () => {
         caScreenOpen = false;
@@ -858,7 +874,7 @@ function openModal(open, done, copy = null) {
         content.appendChild(p);
     }
 
-    // The CA recap (a debrief episode's end card): band headline, the score row, one habit line. textContent only.
+    // The CA recap (a debrief episode's end card): band headline, the score row, one habit line, an optional research cue and an optional next line. textContent only.
     if (copy?.recap) {
         const r = copy.recap;
         const box = doc.createElement('div');
@@ -873,6 +889,8 @@ function openModal(open, done, copy = null) {
         add('ca-end-recap-headline', r.headline);
         if (Number.isFinite(r.percent)) add('ca-end-recap-score', `How much you read right: ${r.percent}%`);
         add('ca-end-recap-habit', r.habit);
+        if (r.research) add('ca-end-recap-research', `This week: ${r.research}`);
+        add('ca-end-recap-next', r.next);
         if (box.childNodes.length) content.appendChild(box);
     }
 
@@ -995,6 +1013,7 @@ if (typeof window !== 'undefined') {
         endHeld: endHeldEnding,
         needsAnswer: endingNeedsAnswer,
         isAsking: endingIsAsking,
+        dismissQuestion: dismissEndingQuestion,
         nudge: nudgeEndingCheck,
         openOptional: openOptionalObjectives,
         enabled: endingCheckEnabled,

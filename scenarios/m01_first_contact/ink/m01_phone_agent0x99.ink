@@ -69,6 +69,8 @@ VAR contingency_file_read = false
 VAR has_lockpick = false
 VAR server_room_entered = false
 VAR derek_office_entered = false
+VAR derek_cabinet_opened = false
+VAR cabinet_hint_given = false
 VAR whiteboard_cipher_seen = false
 VAR password_list_found = false
 VAR cyberchef_guide_offered = false
@@ -159,12 +161,6 @@ They'll be a while, so finish up in there. Call me when you want the debrief.
 === support_hub ===
 #speaker:agent_0x99
 
-+ {lockpicking_guide_offered and not lockpicking_guide_hint_given} [Send me the lockpicking field guide]
-    -> request_lockpicking_guide
-+ {field_guide_offered and not field_guide_hint_given} [I'd like that ops manual]
-    -> request_field_guide
-+ {priv_esc_guide_offered and not priv_esc_guide_hint_given} [I need the privilege escalation guide]
-    -> request_priv_esc_guide
 // The debrief waits for the report: the player has to tell SAFETYNET what ENTROPY planned first.
 + {entropy_reveal_read and operation_shatter_reported and (player_aborted_attack or player_launched_attack)} [Operation Shatter resolved, I'm ready for debrief]
     #place_call:closing_debrief
@@ -175,6 +171,15 @@ They'll be a while, so finish up in there. Call me when you want the debrief.
     -> framing_evidence_briefing
 + {derek_office_locked_seen and not derek_office_entered} [Derek's office is locked, how do I get in?]
     -> event_derek_office_locked
+// Guide requests sit below the story options, so a skimming player meets the plot first.
++ {lockpicking_guide_offered and not lockpicking_guide_hint_given} [Send me the lockpicking field guide]
+    -> request_lockpicking_guide
++ {field_guide_offered and not field_guide_hint_given} [I'd like that ops manual]
+    -> request_field_guide
++ {priv_esc_guide_offered and not priv_esc_guide_hint_given} [I need the privilege escalation guide]
+    -> request_priv_esc_guide
++ {derek_office_entered and not derek_cabinet_opened and not cabinet_hint_given} [Derek's filing cabinet has a keypad. Any ideas?]
+    -> cabinet_help
 + {has_lockpick and not derek_office_entered and not lockpick_hint_given} [Lockpicking guidance]
     -> lockpick_help
 + {server_room_entered and not ssh_flag_submitted and not ssh_hint_given} [SSH brute force help]
@@ -192,6 +197,23 @@ They'll be a while, so finish up in there. Call me when you want the debrief.
 + [I'm good for now]
     #exit_conversation
     Copy that. I'm a message away.
+    -> support_hub
+
+// ================================================
+// DEREK'S FILING CABINET (opt-in hint, never states the code)
+// ================================================
+
+=== cabinet_help ===
+~ cabinet_hint_given = true
+
+People like Derek reuse what they know by heart.
+
+He keys dates month first, then day.
+
+Look at what's lying around his office. A date that matters to him might open more than one lock.
+
++ [Got it, thanks]
+    Copy that.
     -> support_hub
 
 // ================================================
@@ -416,13 +438,7 @@ Operation Shatter. Christ.
 
 What exactly are they planning?
 
-+ [Fake crisis messages targeting vulnerable populations]
-    -> shatter_details_2
-
-=== shatter_details_2 ===
-What did you find?
-
-+ [Over two million profiles. Fake hospital closures, bank failures, infrastructure attacks.]
++ [Fake crisis messages. Two million profiles. Hospital closures, bank failures, infrastructure attacks.]
     -> shatter_casualties
 
 === shatter_casualties ===
@@ -442,8 +458,7 @@ They're mass murderers with spreadsheets.
 
 {player_name}, listen carefully. Your mission just changed priority.
 
-+ [What do I need to do?]
-    -> updated_objectives
+-> updated_objectives
 
 === updated_objectives ===
 New priority objective: Stop Operation Shatter before deployment.
@@ -472,9 +487,8 @@ Good work discovering this. Now we know what we're dealing with.
 
 Message me if you need support. We're on the clock now.
 
-+ [Understood. I'll stop it.]
-    #exit_conversation
-    -> support_hub
+#exit_conversation
+-> support_hub
 
 // ================================================
 // EVENT: DEREK OFFICE DOOR ATTEMPT (LOCKED)

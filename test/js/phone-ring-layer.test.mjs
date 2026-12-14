@@ -366,6 +366,22 @@ test('A8: with the ringtone not loaded the banner falls back to phone_vibrate ev
     } finally { w.restore(); }
 });
 
+test('call waiting: a call falling due behind an open chat buzzes once with the pill, then rings with the ringtone', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const log = fakeSoundManager(w.win);
+        w.fw.startMinigame('person-chat', null, { npcId: 'x' });
+        w.nm._handleEventMapping('caller', 'room_entered', ringConfig(), {});
+        await w.advance(3000);
+        assert.ok(w.win.document.querySelector('#phone-ring-layer .incoming-call-waiting'), 'the pill shows');
+        assert.equal(log.filter((e) => e[0] === 'play' && e[1] === 'phone_vibrate').length, 1, 'one buzz, not one a tick');
+        assert.equal(playing(log), 0, 'no ringtone while blocked');
+        w.fw.endMinigame(true);
+        await w.advance(900);
+        assert.equal(playing(log), 1, 'the ringtone starts when the chat closes');
+    } finally { w.restore(); }
+});
+
 // A2b R2 m1: plan 2.4, "stops on any outcome and while paused". The exits the A8 tests did not cover.
 async function ringing(opts = {}) {
     const w = makeWorld({ npcs: [npc] });

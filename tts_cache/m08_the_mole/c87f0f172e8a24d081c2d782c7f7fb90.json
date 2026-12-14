@@ -1,0 +1,13 @@
+{
+  "key": "c87f0f172e8a24d081c2d782c7f7fb90",
+  "npc": "closing_debrief",
+  "text": "The court has him, and we have no claim on him after that. I do not care.",
+  "voice": "Charon",
+  "style": "SAFETYNET's director. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried. His own briefing was turned into a weapon; he does not raise his voice and he does not soften anything, and under the control is a cold fury that this came from inside his house.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m08_the_mole",
+  "source": "generate",
+  "generated": "2026-12-13",
+  "recorded_at": "2026-12-13T04:39:09Z"
+}

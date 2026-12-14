@@ -218,6 +218,7 @@ export class PlayerCombat {
       this.faceNearestHostile(COMBAT_CONFIG.player.punchRange + 32);
     }
 
+    const before = { comboStep: this.comboStep, comboCarry: this.comboCarry, loneArmed: this.loneArmed };
     this.comboStep = step;
     // From here this call really throws (the call that only queued a press returned above), so only it sets, clears or spends the carry.
     // A fresh press is a real press that throws at once (not from the queued-press timer, nothing already queued), or a queued press
@@ -228,7 +229,7 @@ export class PlayerCombat {
     // one lone credit per combo: only the press after a cross or a block release can use it (it is spent by every throw)
     this.loneArmed = kind === 'cross';
     const thrown = this.punch(kind);
-    if (!thrown) this.pendingThrow = null;
+    if (!thrown) { this.pendingThrow = null; Object.assign(this, before); } // a throw that did not happen spends no carry and arms no credit
     if (thrown && window.getTutorialManager) window.getTutorialManager().notifyAttackedInCombatMode();
     return thrown;
   }
@@ -316,7 +317,8 @@ export class PlayerCombat {
         openAtThrow: rec?.snapshotOpen?.has(h.npcId) === true,
         carried: rec?.carryOpen?.has(h.npcId) === true
       });
-      const unguarded = !npcCombat.isGuarding(h.npcId);
+      // A foe in a phase change's beat counts as guarded: it never takes a cleave split
+      const unguarded = !npcCombat.isGuarding(h.npcId) && !npcCombat.inPhaseBeat?.(h.npcId);
       const closed = !open && unguarded;
       if (closed) closedCount++;
       out.set(h.npcId, { open, closed });
@@ -366,7 +368,7 @@ export class PlayerCombat {
   faceNearestHostile(range) {
     const target = this.nearestHostile(range);
     if (!target || !window.player) return false;
-    const dir = directionToward(target.x - window.player.x, target.y - window.player.y);
+    const dir = directionToward(target.x - window.player.x, target.y + (target._reachDy || 0) - window.player.y);
     window.player.lastDirection = dir;
     window.player.direction = dir;
     return true;
@@ -690,12 +692,13 @@ export class PlayerCombat {
       }
 
       this.scene.time.delayedCall(COMBAT_CONFIG.player.punchAnimationDuration, () => {
-        if (token !== this.punchAnimToken) return;
-        this.checkForHits();
-        this.finishPunch();
+        // The tint goes whether or not this punch is still the newest
         if (window.spriteEffects && player && !isGone(player)) {
           window.spriteEffects.clearAttackTint(player);
         }
+        if (token !== this.punchAnimToken) return;
+        this.checkForHits();
+        this.finishPunch();
       });
     }
   }
@@ -799,7 +802,7 @@ export class PlayerCombat {
       const gated = hits.filter(h => !h.isHostile && ded.fightGate(h.npcId) === 'confirm');
       if (gated.length) {
         const away = (h) => {
-          const d = Math.hypot((h.npcSprite.x ?? 0) - playerX, (h.npcSprite.y ?? 0) - playerY);
+          const d = Math.hypot((h.npcSprite.x ?? 0) - playerX, (h.npcSprite.y ?? 0) + (h.npcSprite._reachDy || 0) - playerY);
           return Number.isFinite(d) ? d : Infinity;
         };
         const nearest = gated.reduce((a, b) => (away(b) < away(a) ? b : a));
@@ -1080,9 +1083,11 @@ export class PlayerCombat {
     // carries on with its swing. Punches into a guard add strain, and enough of it breaks the guard.
     const authored = window.npcHostileSystem?.getState?.(npcId)?.bystander === false && !!npcCombat;
     // The riposte after a parry (any fight, bystanders too): its multiplier once, inside the stagger
-    const riposte = npcCombat?.takeRiposte?.(npcId) === true;
+    // A punch inside a boss phase change's beat spends no riposte or guard-break double
+    const inBeat = authored && npcCombat.inPhaseBeat?.(npcId) === true;
+    const riposte = !inBeat && npcCombat?.takeRiposte?.(npcId) === true;
     // The punch after a guard break does double damage. A riposte replaces it and the double stays unspent for the next punch (R1 m3)
-    const doubled = authored && !riposte && npcCombat.takeDoublePunch?.(npcId);
+    const doubled = authored && !inBeat && !riposte && npcCombat.takeDoublePunch?.(npcId);
     if (doubled || riposte) damage *= (riposte ? COMBAT_CONFIG.block.parryRiposteMult : 2);
     let guarded = false;
     let guardBroke = false;
@@ -1108,7 +1113,8 @@ export class PlayerCombat {
       const ruleOn = window.gameScenario?.combat?.glancingHits !== false && window.__test?.combat?.glancingRuleOff !== true && !(floor !== null && floor >= 1);
       const open = info.open || riposte || doubled;
       if (guarded) {
-        npcCombat.landedChain(npcId, { advances: false });
+        // a beat hit leaves the chain alone: it times out exactly as if the hit had not landed
+        npcCombat.landedChain(npcId, { advances: false, refresh: !inBeat });
         npcCombat.countGlance(npcId, 'guardedHits');
       } else if (open || !ruleOn) {
         npcCombat.landedChain(npcId, { advances: false });
@@ -1132,7 +1138,12 @@ export class PlayerCombat {
 
     // Check if NPC is now KO (after damage)
     const isKO = window.npcHostileSystem && window.npcHostileSystem.isNPCKO(npcId);
+    // A hit that took a boss across a phase threshold (read once; never on a KO). It takes the flash mode below, so the
+    // boss is not shoved or flinched as the beat starts, and the swing the crossing called off cannot stagger it
+    const crossed = !isKO && (window.npcHostileSystem.takeCrossing?.(npcId) || 0) > 0;
 
+    // A crossing hit that also breaks the guard takes this branch and returns: the guard-break stagger and hit animation play at the
+    // crossing. That is chosen (the stagger is earned); only a crossing hit that breaks nothing takes the flash mode below.
     if (guarded && !isKO) {
       if (guardBroke) {
         // The guard breaks: a grey flash, the heavy knock, the hit animation and a hit-stop, no push (it stays in reach)
@@ -1154,7 +1165,9 @@ export class PlayerCombat {
     // 'hit' (hit animation and a push; rule 6 limits it to one push per pushCooldownMs).
     let mode = 'hit';
     if (!isKO) {
-      if (armoured) {
+      if (crossed) {
+        mode = 'flash';
+      } else if (armoured) {
         mode = 'flash';
       } else if (window.npcHostileSystem?.getState?.(npcId)?.bystander === false && npcCombat) {
         if (npcCombat.isStaggered?.(npcId)) mode = 'flash';                                // rule 2

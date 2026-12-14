@@ -34,7 +34,7 @@ const stubs = {
     './biometrics.js': 'export function collectFingerprint(){} export function handleBiometricScan(){}',
     './inventory.js': 'export function addToInventory(){return true;} export function createItemIdentifier(){return "";}',
     './ui-sounds.js': 'export function playUISound(){} export function playGameSound(){}',
-    '../utils/conditional-text.js': 'export function resolveObjectField(obj,key){ return obj ? obj[key] : undefined; }',
+    '../utils/conditional-text.js': 'export function resolveObjectField(obj,key){ return obj ? obj[key] : undefined; } export function routeInfoOf(){ return ""; }',
     '../utils/flag-lock.js': 'export function isRemoteFlagLock(){return false;} export function remoteFlagLockMessage(){return "";}',
     './npc-reach.js': read('systems/npc-reach.js'),
     './examine.js': 'export function shouldExamine(){return false;} export function startExamine(){return false;}',

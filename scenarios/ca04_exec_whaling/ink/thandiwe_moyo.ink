@@ -15,6 +15,8 @@ VAR kit_defend_done = false
 VAR kit_caught = false
 VAR kit_key_caught = false
 VAR kit_ca04_host_said = false
+VAR kit_ca04_out = false  // Synced scenario global
+VAR kit_ca04_done = false  // Synced scenario global
 VAR ca04_sent_diary = false
 VAR hub_quiet = false
 
@@ -25,6 +27,9 @@ VAR hub_quiet = false
 { hub_quiet:
     ~ hub_quiet = false
 - else:
+  { kit_ca04_out && not kit_ca04_done:
+    Thandiwe Moyo: Julian's waiting for you at his desk.
+  - else:
     { kit_defend_done && not kit_ca04_host_said:
         { ca04_sent_diary:
             Thandiwe Moyo: Your own email only asked Tomás for a diary, so there was nothing in it for him to pay. The emails that work mention her trip and ask for money.
@@ -38,7 +43,7 @@ VAR hub_quiet = false
             Thandiwe Moyo: A voice can be copied. Ring her back on a number you already hold before anything leaves the account.
         - else:
             Thandiwe Moyo: That payment went out on an email that only looked like hers, straight to an account the attacker holds.
-            Thandiwe Moyo: A name can be copied as easily as a voice. Ring her back on a number you already hold before anything leaves the account.
+            Thandiwe Moyo: Check the address it came from, not just whose name is on it. Ring her back on a number you already hold before anything leaves the account.
         }
         ~ kit_ca04_host_said = true
     - else:
@@ -53,6 +58,7 @@ VAR hub_quiet = false
         }
     }
     }
+  }
 }
 + [Thanks, Thandiwe.]
     Thandiwe Moyo: Shout if anything else comes in.

@@ -1,0 +1,56 @@
+{
+  "mission": "ca14_social_media",
+  "globals": {
+    "kit_defend_done": true,
+    "kit_ep": "ca14",
+    "kit_key_caught": false,
+    "kit_ca14_out": true,
+    "kit_ca14_asked": true
+  },
+  "steps": [
+    {
+      "note": "Slip, and the 45 s tail timer fires in the middle of the scene: the choice is already 'asked', so the timer does nothing and the practice still runs"
+    },
+    {
+      "talk": "lorna",
+      "knot": "start"
+    },
+    {
+      "said": [
+        "IT could have warned us all",
+        "Right. I've got a team photo",
+        "It's all of us at our desks"
+      ]
+    },
+    {
+      "expect": {
+        "kit_ca14_photo_choice": "asked"
+      }
+    },
+    {
+      "tailTimer": {
+        "key": "kit_ca14_photo_choice",
+        "to": "silent"
+      }
+    },
+    {
+      "expect": {
+        "kit_ca14_photo_choice": "asked"
+      }
+    },
+    {
+      "talk": "lorna",
+      "picks": [
+        "Post it"
+      ]
+    },
+    {
+      "expect": {
+        "kit_ca14_photo_choice": "post"
+      }
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

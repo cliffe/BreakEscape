@@ -104,6 +104,9 @@ export const COMBAT_CONFIG = {
     firstSwingDelayMs: 300,               // an NPC's first wind-up waits this long after it first arrives in range
     restFloorMs: 400,                     // shortest rest between the end of a swing and the next wind-up
     restJitter: 0.15,                     // +-15% on each rest, seeded by npcId and attack count
+    phaseBeatMs: 700,                     // a boss phase change: it holds this long (no swing, no ring, no chase), never open
+    phaseHitStopMs: 150,                  // hit-stop on a boss as its phase changes
+    phaseBeatDamageScale: 0.2,            // a punch landing during that beat is a guarded hit at this share (min 1 damage)
     pushCooldownMs: 1000,                 // a hostile NPC is pushed by a punch at most once per this long
     // Reactive guard and counter-jab (slice 3)
     guardAfterHits: 2,                    // hits within guardHitWindowMs that can raise a reactive guard

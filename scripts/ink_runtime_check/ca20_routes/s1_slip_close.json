@@ -1,0 +1,51 @@
+{
+ "mission": "scenarios/ca20_remote_and_mobile_working",
+ "globals": {
+  "kit_ep": "ca20",
+  "kit_defend_done": true,
+  "kit_key_caught": false,
+  "kit_ca20_out": true,
+  "kit_ca20_asked": true,
+  "kit_ca20_done": false,
+  "kit_ca20_login_choice": ""
+ },
+ "steps": [
+  {
+   "note": "Slip run: the right pick, ask the service desk to lock it"
+  },
+  {
+   "talk": "chidi",
+   "knot": "start",
+   "picks": [
+    "service desk to lock it"
+   ]
+  },
+  {
+   "said": [
+    "Right. I'll ring the service desk now."
+   ]
+  },
+  {
+   "expect": {
+    "kit_ca20_login_choice": "close"
+   }
+  },
+  {
+   "set": {
+    "kit_ca20_done": true
+   }
+  },
+  {
+   "talk": "chidi",
+   "knot": "start"
+  },
+  {
+   "said": [
+    "The service desk locked it. They're checking your mail for forwarding rules."
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

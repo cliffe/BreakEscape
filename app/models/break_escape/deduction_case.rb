@@ -23,9 +23,11 @@ module BreakEscape
 
     # §4.1 "Kept as authored"; everything else in social.deduction stays on the server.
     PUBLIC_KEYS = %w[title verdictNoun suspects slots clues profiles guiltyCount brief verdicts closeHint closeRoute
-                     tamperText nudge strings showMarked markedLabel earlyCollapse countsView verdictBeat boardView countTip witnesses].freeze
+                     tamperText nudge strings showMarked markedLabel earlyCollapse countsView verdictBeat boardView countTip witnesses cluePopup skin
+                     cultists gate gates tiers].freeze
     PUBLIC_STAKES_KEYS = %w[rigidity disclosure briefText scoreLine retry solvedTask].freeze
     PUBLIC_FAVOUR_KEYS = %w[unlockFact room item].freeze
+    PUBLIC_QUEST_KEYS = %w[title want unlockFact room item].freeze # personal quests (S4): the rest stays on the server
     PUBLIC_DEBRIEF_KEYS = %w[heading finishGoesOnLine finishEndsLine].freeze
 
     # The authored case, or nil (no case, or scenario_data not loaded on this row).
@@ -112,7 +114,7 @@ module BreakEscape
       return if rec['disclosed'] == true
 
       suspect = BreakEscape::DeductionRoutes.intel_facts(scenario_data).dig(cell, 'deduction', 'suspect')
-      return if suspect.is_a?(String) && npc_defeated?(suspect)
+      return if suspect.is_a?(String) && deduction_knockouts != 'fight' && npc_defeated?(suspect)
 
       run_deduction_actions!(list.select { |a| a.is_a?(Hash) && a['type'] == 'set_global' }, token)
     end
@@ -142,14 +144,23 @@ module BreakEscape
       { 'verdicts' => verdicts.transform_values { |v| v.is_a?(Hash) ? v.slice('value', 'kind') : {} },
         'closed' => rec['closed'] == true, 'retry' => rec['retry'] || 'none', 'disclosed' => disclosed,
         'finished' => rec['finished'] == true, 'favours' => Array(rec['favours']), 'outcomes' => outcomes, 'deduced' => deduced,
-        'earned' => earned, 'fadedEarned' => earned.select { |id| deduction_cell_faded?(id) } }
+        'earned' => earned, 'fadedEarned' => earned.select { |id| deduction_cell_faded?(id) } }.tap do |view|
+        if deduction_config&.dig('quests').is_a?(Hash) # personal quests (S4): handed ids; S5: accused members and the finale stamp (no role, no state)
+          view['quests'] = Array(rec['quests'])
+          view['accused'] = deduction_accused_members
+          view['finale'] = deduction_finale?
+          # PQ S7a: the open accusations (a reload mid-fight settles after the KO) and, once stamped, the credits
+          view['fighting'] = deduction_accusations.select { |_s, a| a.is_a?(Hash) && a['state'] == 'open' }.keys.sort
+          view['credits'] = Array(rec.dig('finale', 'credits')).map(&:deep_dup) if deduction_finale?
+        end
+      end
     end
 
     # Issued client effects whose `ded_ran:<token>` mark is not stored (§5.14 "Reload"): the payload only.
     def deduction_pending_effects
       rec = deduction_record || {}
       globals = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
-      Array(rec['effects']).select { |e| e.is_a?(Hash) && globals["ded_ran:#{e['token']}"] != true }.map(&:deep_dup)
+      Array(rec['effects']).select { |e| e.is_a?(Hash) && !deduction_effect_ran?(e['token'], globals) }.map(&:deep_dup)
     end
 
     # The reveal (§5.14 "The reveal's key layout"), once disclosed; nil before.
@@ -218,6 +229,9 @@ module BreakEscape
       if config['favours'].is_a?(Hash)
         view['favours'] = config['favours'].transform_values { |f| f.is_a?(Hash) ? f.slice(*PUBLIC_FAVOUR_KEYS).deep_dup : {} }
       end
+      if config['quests'].is_a?(Hash)
+        view['quests'] = config['quests'].transform_values { |q| q.is_a?(Hash) ? q.slice(*PUBLIC_QUEST_KEYS).deep_dup : {} }
+      end
       view['skeleton'] = deduction_skeleton
       view
     end
@@ -269,8 +283,20 @@ module BreakEscape
           payload[key] = payload[key].reject { |h| case_hook?(h, hook_re) } if payload[key].is_a?(Array)
         end
       end
-      withhold_ties_walk(payload, nil, cells, unearned, hook_re, unearned_re)
+      # One cell list and one fact map for the whole payload walk (J3 R2 m2): withhold_route_facts! asks
+      # route_object_faded? for every route object, which would otherwise rebuild both per missing fact.
+      with_route_walk(cells) { withhold_ties_walk(payload, nil, cells, unearned, hook_re, unearned_re) }
       payload
+    end
+
+    # Runs the block with one memoised cell list and fact map, and puts back whatever memo was there before (J3 R1 m3), so
+    # a walk nested in another leaves the outer walk's memo alone.
+    def with_route_walk(cell_ids)
+      previous = @route_walk
+      @route_walk = { cell_ids: cell_ids, facts: BreakEscape::DeductionRoutes.intel_facts(scenario_data) }
+      yield
+    ensure
+      @route_walk = previous
     end
 
     # POST deduction/fact (§5.14 "Earning a cell"). Returns { status:, body: }; saves on an earn.
@@ -303,28 +329,49 @@ module BreakEscape
     # the player holds, minus those marked `routeKeepsText`, in rooms the player has reached. Computed from the stored
     # scenario, never sent whole.
     def route_held_object_ids
+      route_object_ids { |node| route_object_held?(node) }
+    end
+
+    # MCI J2 (J R1 m4): the ids of the route objects whose preview is dead: not held, and every fact still missing is a
+    # cell a tamper destroyed (deduction_faded_*), so nothing is left to learn there. Same scope as route_held_object_ids.
+    def route_faded_object_ids
+      route_object_ids { |node| route_object_faded?(node) }
+    end
+
+    def route_object_ids
       return [] unless deduction_case?
 
-      out = []
-      (scenario_data['rooms'] || {}).each do |room_id, room|
-        # Only rooms the player has reached (as the room fetch reads it): an unreached room's objects pick up their flag
-        # from the bootstrap or the room fetch when it loads, and a claim answer must not name them (m1)
-        next unless player_reached_room?(room_id)
+      # One cell list and one fact map for the whole walk (J2 R1 m3), not one rebuild per fact per object.
+      with_route_walk(deduction_cell_ids) do
+        out = []
+        (scenario_data['rooms'] || {}).each do |room_id, room|
+          # Only rooms the player has reached (as the room fetch reads it): an unreached room's objects pick up their flag
+          # from the bootstrap or the room fetch when it loads, and a claim answer must not name them (m1)
+          next unless player_reached_room?(room_id)
 
-        Array(room.is_a?(Hash) ? room['objects'] : nil).each do |obj|
-          next unless obj.is_a?(Hash)
+          Array(room.is_a?(Hash) ? room['objects'] : nil).each do |obj|
+            next unless obj.is_a?(Hash)
 
-          out << obj['id'] if obj['id'].is_a?(String) && route_object_held?(obj)
-          Array(obj['contents']).each { |c| out << c['id'] if c.is_a?(Hash) && c['id'].is_a?(String) && route_object_held?(c) }
+            out << obj['id'] if obj['id'].is_a?(String) && yield(obj)
+            Array(obj['contents']).each { |c| out << c['id'] if c.is_a?(Hash) && c['id'].is_a?(String) && yield(c) }
+          end
         end
+        out.uniq
       end
-      out.uniq
+    end
+
+    def route_cell_ids
+      @route_walk ? @route_walk[:cell_ids] : deduction_cell_ids
+    end
+
+    def route_intel_facts
+      @route_walk ? @route_walk[:facts] : BreakEscape::DeductionRoutes.intel_facts(scenario_data)
     end
 
     # An intel fact the player holds: an earned cell, or a non-cell fact whose se_intel_ global is true or that sits on
     # the earned list.
     def route_fact_held?(id)
-      return deduction_earned_cells.include?(id) if deduction_cell_ids.include?(id)
+      return deduction_earned_cells.include?(id) if route_cell_ids.include?(id)
 
       global_true?("#{CELL_GLOBAL_PREFIX}#{id}") || Array(player_state['earnedFacts']).include?(id)
     end
@@ -338,16 +385,47 @@ module BreakEscape
       facts.all? { |f| route_fact_held?(f) }
     end
 
+    # True when the node lists routeFacts, does not keep its own text, is not held, and every fact it still lacks is a
+    # cell that a tamper destroyed: every one of its routes is closed, and every global closing them is a fade global
+    # (J2 R1 B1). A fade that leaves a route open (a second object, a person) does not destroy the cell, so the object
+    # keeps its normal preview. A held object reads as held first; one fact still open keeps the "may show" preview.
+    def route_object_faded?(node)
+      facts = node['routeFacts']
+      return false unless facts.is_a?(Array) && facts.any? && facts.all? { |f| f.is_a?(String) && !f.empty? }
+      return false if node['routeKeepsText'] == true
+
+      missing = facts.reject { |f| route_fact_held?(f) }
+      missing.any? && missing.all? { |f| route_cell_ids.include?(f) && deduction_cell_destroyed?(f, route_intel_facts) }
+    end
+
+    FADE_GLOBAL_PREFIXES = [FADE_PREFIX, 'ded_faded:'].freeze
+
+    # Every route of the cell is closed by a true global (the route test of deduction_cell_out_of_reach?, without its
+    # fade shortcut), and the globals doing the closing are all fade globals. A cell with no routes is never gone.
+    def deduction_cell_destroyed?(fact, facts)
+      routes = facts.dig(fact, 'deduction', 'routes')
+      return false unless routes.is_a?(Array) && routes.any?
+
+      closing = routes.map do |r|
+        r.is_a?(Hash) ? Array(r['closedBy']).select { |g| g.is_a?(String) && global_true?(g) } : []
+      end
+      return false if closing.any?(&:empty?)
+
+      closing.flatten.all? { |g| FADE_GLOBAL_PREFIXES.any? { |pre| g.start_with?(pre) } }
+    end
+
     # §4.1 for the route list: the ids of the cells an object offers never ship. The shipped copy carries only
     # `routeHeld: true` once every one is held, and nothing otherwise.
     def withhold_route_facts!(node)
       held = route_object_held?(node)
+      faded = !held && route_object_faded?(node)
       node.delete('routeFacts')
       node.delete('routeKeepsText')
       # A bare marker (MCI J, finding A): a terminal that opens straight into a minigame shows the object's preview or held
       # line there. It says an object is a route object, not what it offers.
       node['routeObject'] = true
       node['routeHeld'] = true if held
+      node['routeFaded'] = true if faded
     end
 
     # The author-note-free entries of the given cells the player has earned; with `all`, of every given
@@ -371,6 +449,8 @@ module BreakEscape
                       'missed_guilty' => 'onMissedGuilty', 'right_clear' => 'onRightClear' }.freeze
     WRONG_OUTCOMES = %w[wrong_guilty missed_guilty].freeze
     VERDICT_KINDS = %w[accuse report ko act trust final].freeze
+    # PQ S7a: the finale's fixed server-written globals (the stamp's display values and the opt-in latch)
+    FINALE_SERVER_GLOBALS = %w[pq_all_revealed pq_finale_tier pq_altar_waves pq_wrong_kos].freeze
     FIXED_SERVER_GLOBALS = %w[deduction_closed deduction_wrong_calls deduction_missed deduction_right
                               deduction_solved].freeze
     # Keys a server-run action loses before it goes to the browser as an effect (already read here).
@@ -395,6 +475,17 @@ module BreakEscape
         (config['favours'].is_a?(Hash) ? config['favours'] : {}).each_value do |f|
           lists.push(f['reward'], f['onBackfire']) if f.is_a?(Hash)
         end
+        (config['quests'].is_a?(Hash) ? config['quests'] : {}).each_value do |q|
+          lists.push(q['reward'], q['onReveal'], q['onBeaten'], q['onWronged']) if q.is_a?(Hash)
+        end
+        if config['accusation'].is_a?(Hash)
+          acc = config['accusation']
+          lists << acc['onLost']
+          # PQ S7a: the go-below lists run on the server too (their set_global keys become server-owned)
+          og = acc['onGoBelow'].is_a?(Hash) ? acc['onGoBelow'] : {}
+          lists.push(og['always'], og['perStanding'], og['perAltar'])
+          (og['byTier'].is_a?(Hash) ? og['byTier'] : {}).each_value { |l| lists << l }
+        end
         lists.select { |l| l.is_a?(Array) }
       end
 
@@ -410,6 +501,14 @@ module BreakEscape
         names = FIXED_SERVER_GLOBALS.dup
         Array(config['suspects']).grep(String).each do |s|
           names.push("deduction_verdict_#{s}", "deduction_outcome_#{s}", "deduction_favour_#{s}")
+        end
+        # Personal quests (S4): role-neutral, the same list for every deal
+        if config['quests'].is_a?(Hash) && config['quests'].any?
+          config['quests'].each_key { |s| names.push("pq_#{s}_handed", "pq_#{s}_revealed") }
+          names.push('pq_gate_count', 'pq_seal', 'pq_finale', 'pq_wrong_ko_finale', *FINALE_SERVER_GLOBALS)
+          fg = config.dig('accusation', 'finaleGlobals')
+          fg.each_key { |k| names << k.to_s } if fg.is_a?(Hash)
+          config['quests'].each_key { |s| names.push("pq_#{s}_beaten", "pq_#{s}_wronged") }
         end
         deduction_actions_of_type(config, 'set_global').each { |a| names << a['key'].to_s if a['key'].present? }
         names.uniq.sort
@@ -433,6 +532,8 @@ module BreakEscape
       return [] unless player_state.is_a?(Hash)
 
       names = player_state['serverDeductionGlobals']
+      # A game made before the finale engine holds an older memo: once it is stamped, the fixed finale names are owned too
+      return (names.grep(String) | FINALE_SERVER_GLOBALS) if names.is_a?(Array) && names.include?('pq_finale')
       return names.grep(String) if names.is_a?(Array)
       return [] unless deduction_case?
 
@@ -442,6 +543,7 @@ module BreakEscape
     # POST deduction/verdict { suspect, value, kind, source } (§5.14 "Verdicts").
     def record_deduction_verdict!(params)
       return deduction_no_case unless deduction_case?
+      return deduction_not_available if deduction_quests_case? # personal quests S5: the fight settles, not a verdict
 
       prune_deduction_effects!
       s = params['suspect'].to_s
@@ -494,6 +596,7 @@ module BreakEscape
 
     # POST deduction/close { verdicts?: [{ suspect, value }], ko?: [suspect] } (§5.14 "Close").
     def close_deduction_case!(params)
+      return deduction_not_available if deduction_quests_case? # personal quests S5: shut for a quests case
       return deduction_no_case unless deduction_case?
 
       prune_deduction_effects!
@@ -510,7 +613,7 @@ module BreakEscape
 
         store_deduction_verdict!(s, v['value'] == 'guilty' ? 'guilty' : 'clear', 'final', v['profile'])
       end
-      if attacks_on?
+      if ko_verdicts?
         Array(params['ko']).grep(String).each do |s|
           # F8: only a knockout the server has recorded (npc_defeated?); an honest browser's ko verdict
           # reaches /verdict first through its ordered queue, so an unknown claim here is ignored
@@ -533,6 +636,7 @@ module BreakEscape
 
     # POST deduction/retry { choice: "retry" | "decline" } (§5.14 "Retry").
     def retry_deduction_case!(params)
+      return deduction_not_available if deduction_quests_case? # personal quests S5: shut for a quests case
       return deduction_no_case unless deduction_case?
 
       prune_deduction_effects!
@@ -568,6 +672,7 @@ module BreakEscape
 
     # POST deduction/favour { suspect } (§5.14 "Favours").
     def do_deduction_favour!(params)
+      return deduction_not_available if deduction_quests_case? # personal quests S5: shut for a quests case
       return deduction_no_case unless deduction_case?
 
       prune_deduction_effects!
@@ -631,6 +736,7 @@ module BreakEscape
     # onClose's gate set_globals just before them, then always rechecks a pending conclusion, then (settled
     # only) onClose's other actions (token close). `endingConfirmed` is read by nothing here.
     def finish_deduction_case!(_params = {})
+      return deduction_not_available if deduction_quests_case? # personal quests S5: shut for a quests case
       return deduction_no_case unless deduction_case?
 
       adopt_legacy_restart! # a row reset before the restart key existed: Finish can conclude with no task step
@@ -766,6 +872,20 @@ module BreakEscape
       scenario_data['disableAttacks'] != true
     end
 
+    # The case's `verdicts.knockouts`, with the runtime's default (deduction-runtime.js `knockouts`): only 'fight'
+    # opts out; anything else, a missing value included, is 'verdict' (a suspect's KO is a verdict).
+    # A quests case ignores the key (its KO is a fight's end, never a verdict), as the client does.
+    def deduction_knockouts
+      return 'verdict' if deduction_config&.dig('quests').is_a?(Hash)
+
+      deduction_config.dig('verdicts', 'knockouts') == 'fight' ? 'fight' : 'verdict'
+    end
+
+    # Whether a suspect's KO can be a verdict: attacks on and the case has not opted out (knockouts "fight").
+    def ko_verdicts?
+      attacks_on? && deduction_knockouts != 'fight'
+    end
+
     def deduction_truth
       @deduction_truth ||= BreakEscape::DeductionEval.truth(deduction_config, BreakEscape::DeductionRoutes.intel_facts(scenario_data)) ||
                            raise(InvalidCase, 'a profile rule is invalid, so the case cannot be graded')
@@ -779,7 +899,7 @@ module BreakEscape
       return 'case closed' if deduction_record['closed'] == true
       return 'verdict already given' if stored
       return 'unknown kind' unless VERDICT_KINDS.include?(kind)
-      return 'kind not allowed' unless kind == 'ko' ? attacks_on? : allowed.include?(kind)
+      return 'kind not allowed' unless kind == 'ko' ? ko_verdicts? : allowed.include?(kind)
       return 'not before the final call' if deduction_when == 'final' && %w[accuse act trust].include?(kind)
       return 'value does not fit the kind' unless %w[guilty clear].include?(value)
       return 'value does not fit the kind' if value == 'clear' && !%w[trust final].include?(kind)
@@ -1122,6 +1242,8 @@ module BreakEscape
       gen.zero? ? "v:#{suspect}" : "v#{gen + 1}:#{suspect}"
     end
 
+    # The raw `ded_ran` test is deliberate: a repeat hand-in answer must not replay a reveal that is already running
+    # on screen. The bootstrap and the prune use deduction_effect_ran?, which also waits for the reveal chat to finish.
     def deduction_effects_for(token)
       g = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
       Array(deduction_record&.dig('effects')).select { |e| e['token'] == token && g["ded_ran:#{token}"] != true }.map(&:deep_dup)
@@ -1134,7 +1256,7 @@ module BreakEscape
       return unless rec.is_a?(Hash) && rec['effects'].is_a?(Array)
 
       g = player_state['globalVariables'].is_a?(Hash) ? player_state['globalVariables'] : {}
-      kept = rec['effects'].reject { |e| e.is_a?(Hash) && g["ded_ran:#{e['token']}"] == true }
+      kept = rec['effects'].reject { |e| e.is_a?(Hash) && deduction_effect_ran?(e['token'], g) }
       return if kept.length == rec['effects'].length
 
       rec['effects'] = kept

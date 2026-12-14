@@ -113,7 +113,7 @@ Agent HaX: There you are. Sit down before you fall down.
     { guard_knocked_out:
         Agent HaX: The guard caught you once, and then you put him on the floor. The log's mostly about that now.
     - else:
-        Agent HaX: Security flagged one run-in with the guard that turned ugly. You got clear of him, but it's on the log.
+        Agent HaX: Security flagged one run-in with the guard that turned ugly. It's on the log.
     }
 }
 { guard_detection_count > 1:
@@ -138,7 +138,11 @@ Agent HaX: There you are. Sit down before you fall down.
     }
 }
 { sterling_alerted and not terry_to_sterling and not guard_told_safetynet:
-    Agent HaX: When you ran from the guard, he radioed Sterling.
+    { guard_knocked_out:
+        Agent HaX: When you fought the guard, he got a call out to Sterling before he went down.
+    - else:
+        Agent HaX: When you ran from the guard, he radioed Sterling.
+    }
     Agent HaX: That's what put her car out front.
 }
 // D187 (owner-approved): only a player who lied to Terry and was believed, with no walk
@@ -255,7 +259,8 @@ Agent HaX: We've got the evidence and the name either way. The Architect loses a
 // The bag line needs bag_seen: the player read the bag, so it is not news.
 Agent HaX: Sterling's in the wind.
 { sterling_gone:
-    Agent HaX: She left before you got to her.
+    Agent HaX: She left before you got to her. Our car watched her go.
+    Agent HaX: That's the cost. No interview, no arrest, and no deal.
 }
 { bag_seen:
     Agent HaX: That bag under her desk was packed for Friday. She went early.
@@ -560,6 +565,8 @@ Agent HaX: {reception_badge_cloned or victoria_card_cloned or draft_seen or rost
         Agent HaX: You said you'd stay flexible and read the situation. Sterling's deal only happened because you did.
     - victoria_fate == "arrested":
         Agent HaX: You said you'd stay flexible and read the situation. You read it, and it said handcuffs. Fair.
+    - victoria_fate == "escaped" and sterling_gone:
+        Agent HaX: You said you'd stay flexible and read the situation. Sterling's clock ran out before you reached her.
     - victoria_fate == "escaped":
         Agent HaX: You said you'd stay flexible and read the situation. You read it as letting her walk. I'd have read it differently.
     - else:

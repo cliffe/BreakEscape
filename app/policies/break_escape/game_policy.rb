@@ -75,6 +75,10 @@ module BreakEscape
       show?
     end
 
+    def log_read?
+      show?
+    end
+
     def complete_task?
       show?
     end

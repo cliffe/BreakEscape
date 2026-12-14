@@ -69,6 +69,7 @@ require 'base64'
     "rate_of_change_viewed": false,
     "compare_racks_viewed": false,
     "gauge_verdict": "",
+    "helen_gauge_asked": false,
     "shutdown_argument": "",
 
     "jump_server_confirmed": false,
@@ -97,11 +98,15 @@ require 'base64'
     (the trip's shutdown routine overwrites the registers). entered_hall_in_gas_alarm and
     esd_pressed_inside_in_alarm record going into Hall 1, or using its inside station, in a gas alarm.
     facility_evacuated = the gas reached 2.0% by volume before any ESD: Helen
-    presses the console station on the way out and Hall 1 is lost (decision 7); the debrief still runs. %>
+    presses the console station on the way out and Hall 1 is lost (decision 7); the debrief still runs.
+    Backing the screen makes Helen hold off pressing until the historian or the gas alarm; no station is locked. %>
     "esd_stations_live": true,
     "early_esd_activation": false,
     "esd_before_dial": false,
     "esd_activated": false,
+    "esd_held_by_helen": false,
+    "hold_ended_by_alarm": false,
+    "h2_trace": false,
     "evidence_before_esd": "",
     "bms_registers_exported": false,
     "bms_registers_saved": false,
@@ -126,6 +131,27 @@ require 'base64'
     "nis_notified": false,
     "nis_initial_choice": "",
     "nis_deadline_missed": false,
+    "nis_report_done": false,
+    "nis_briefed": false,
+    "nis_report_picked_what_historian": false,
+    "nis_report_picked_what_sis_tamper": false,
+    "nis_report_picked_what_jump": false,
+    "nis_report_picked_what_jump_claim": false,
+    "nis_report_picked_unk_entry": false,
+    "nis_report_picked_unk_entry_stale": false,
+    "nis_report_picked_unk_safety": false,
+    "nis_report_picked_unk_safety_stale": false,
+    "nis_report_picked_aff_hall1": false,
+    "nis_report_picked_aff_impact": false,
+    "nis_report_picked_unk_data": false,
+    "nis_report_picked_done_esd": false,
+    "nis_report_picked_done_isolated": false,
+    "nis_report_picked_done_evac": false,
+    "nis_report_picked_when_detected": false,
+    "nis_report_picked_when_historian": false,
+    "nis_report_picked_when_session": false,
+    "nis_report_picked_verdict_ransomware": false,
+    "nis_report_picked_verdict_contained": false,
     "trent_water_notified": false,
     "trent_water_raised": false,
     "trent_water_verify_first": false,
@@ -169,6 +195,62 @@ require 'base64'
       "observations": "The facility duty phone. Contacts: Marcus Webb (OT Security Manager), CastleTech SOC, and Helen Marsh's texts."
     }
   ],
+
+  "social": {
+    "exercises": [
+      {
+        "id": "nis_initial",
+        "scene": "concern-form",
+        "setGlobalPrefix": "nis_report_",
+        "config": {
+          "strings": {
+            "title": "NIS initial notification: Albion Energy Storage",
+            "intro": "Marcus's draft. It goes to Ofgem as written.",
+            "heading": "Marcus's draft",
+            "factsHeading": "What the draft can say",
+            "reportHeading": "The draft as it stands",
+            "reportFacts": "In the draft",
+            "feedbackRequired": "Ofgem will ask what we don't know yet. Look down the Not yet known list again.",
+            "feedbackFactsMissing": "Nearly there. The draft still leaves something out."
+          },
+          "kinds": [
+            { "id": "what", "label": "What happened" },
+            { "id": "affected", "label": "What's affected" },
+            { "id": "done", "label": "What we've done" },
+            { "id": "when", "label": "When" },
+            { "id": "unknown", "label": "Not yet known" }
+          ],
+          "minFacts": 4,
+          "requireNoConclusion": true,
+          "factChips": [
+            { "id": "what_historian", "kind": "what", "label": "Historian feed frozen; operator screens showed false readings", "showIf": "historian_flatline_found", "prefilled": true },
+            { "id": "what_sis_tamper", "kind": "what", "label": "Safety system logic changed without authorisation", "showIf": "sis_tamper_confirmed" },
+            { "id": "what_jump", "kind": "what", "label": "Unauthorised remote session on the engineering jump server", "showIf": "jump_server_confirmed" },
+            { "id": "what_jump_claim", "kind": "what", "label": "They got in through the engineering jump server", "showIf": {"jump_server_confirmed": false}, "prefilled": true },
+            { "id": "aff_hall1", "kind": "affected", "label": "Hall 1 battery storage control and safety systems", "prefilled": true },
+            { "id": "aff_impact", "kind": "affected", "label": "Hall 1 overcharged; frequency blip on the local feeder" },
+            { "id": "done_esd", "kind": "done", "label": "Hall 1 shut down on the emergency stop", "showIf": "esd_activated" },
+            { "id": "done_isolated", "kind": "done", "label": "Jump server isolated from the control network", "showIf": "network_isolated" },
+            { "id": "done_evac", "kind": "done", "label": "Site evacuated; fire service called", "showIf": "facility_evacuated" },
+            { "id": "when_detected", "kind": "when", "label": "Detected this morning at the Hall 1 battery storage", "prefilled": true },
+            { "id": "when_historian", "kind": "when", "label": "Historian readings frozen from 23:12", "showIf": "historian_flatline_found" },
+            { "id": "when_session", "kind": "when", "label": "Remote session on the jump server from 01:47", "showIf": "jump_server_confirmed" },
+            { "id": "unk_entry", "kind": "unknown", "label": "How they got in", "showIf": {"jump_server_confirmed": false}, "required": true },
+            { "id": "unk_entry_stale", "kind": "unknown", "label": "How they got in", "showIf": "jump_server_confirmed" },
+            { "id": "unk_safety", "kind": "unknown", "label": "Whether the safety system was changed", "showIf": {"sis_tamper_confirmed": false}, "required": true },
+            { "id": "unk_safety_stale", "kind": "unknown", "label": "Whether the safety system was changed", "showIf": "sis_tamper_confirmed" },
+            { "id": "unk_data", "kind": "unknown", "label": "Whether data was taken", "required": true }
+          ],
+          "conclusionChips": [
+            { "id": "verdict_ransomware", "label": "Cause: ransomware attack", "prefilled": true,
+              "feedback": "Nobody has seen a ransom note or an encrypted file. Ofgem would plan for the wrong attack." },
+            { "id": "verdict_contained", "label": "Incident contained, no further risk",
+              "feedback": "Nobody knows how far they got. Ofgem would stop watching for more." }
+          ]
+        }
+      }
+    ]
+  },
 
   "objectives": [
 
@@ -334,9 +416,9 @@ require 'base64'
     },
 
     {
-      "aimId": "isolate_network",
-      "title": "Isolate the Attacker",
-      "description": "Pull the jump server's network cable. Get CastleTech to shut the enterprise side off from SCADA: they will check with Marcus before they change anything.",
+      "aimId": "cut_jump_server",
+      "title": "Cut the Jump Server Off",
+      "description": "Pull the jump server's network cable in the engineering workshop. That ends the attacker's remote session.",
       "status": "locked",
       "order": 6,
       "unlockCondition": { "aimCompleted": "contact_marcus_investigate" },
@@ -346,7 +428,18 @@ require 'base64'
           "title": "Pull the jump server's network cable",
           "type": "manual",
           "status": "active"
-        },
+        }
+      ]
+    },
+
+    {
+      "aimId": "isolate_network",
+      "title": "Isolate the Attacker",
+      "description": "Get CastleTech to shut the enterprise side off from SCADA: they will check with Marcus before they change anything.",
+      "status": "locked",
+      "order": 7,
+      "unlockCondition": { "aimCompleted": "contact_marcus_investigate" },
+      "tasks": [
         {
           "taskId": "contact_castletech",
           "title": "Get Tom Hadley (CastleTech SOC) to isolate the enterprise side",
@@ -360,14 +453,14 @@ require 'base64'
     {
       "aimId": "nis_notification",
       "title": "Send the NIS Notification",
-      "description": "Read the NIS form on the clipboard by the workshop door. Then message Marcus Webb: he signs it off and sends it to Ofgem, with the NCSC copied. Send what you know now; it can be updated later.",
+      "description": "Read the NIS form on the clipboard by the workshop door. Then message Marcus Webb: check his draft against what the team knows, then tell him whether to send it to Ofgem now or hold it. It goes with the NCSC copied, and it can be updated later.",
       "status": "locked",
-      "order": 7,
+      "order": 8,
       "unlockCondition": { "aimCompleted": "contact_marcus_investigate" },
       "tasks": [
         {
           "taskId": "complete_nis_form",
-          "title": "Read the NIS form, then message Marcus Webb to send it",
+          "title": "Read the NIS form, then finish Marcus Webb's draft",
           "type": "manual",
           "status": "active"
         }
@@ -379,7 +472,7 @@ require 'base64'
       "title": "(Optional) Warn Trent Water",
       "description": "Trent Water shares Albion's file server. Decide whether CastleTech should warn them, and when.",
       "status": "locked",
-      "order": 8,
+      "order": 9,
       // No unlockCondition: Tom's jump_server_confirmed mapping (unlockAim) opens it, with his text
       // about the shared server. Opening it after the dial gave the jump server away early.
       "tasks": [
@@ -408,8 +501,8 @@ require 'base64'
     when Priya S. appears (priya_s_visible): on the safe state, or after the Hall 1 evacuation. %>
       "description": "Priya S. from the NCSC is in the control room. Go through the incident with her when you are ready.",
       "status": "locked",
-      "order": 9,
-      "unlockCondition": { "aimsCompleted": ["initiate_esd", "isolate_network"] },
+      "order": 10,
+      "unlockCondition": { "aimsCompleted": ["initiate_esd", "cut_jump_server", "isolate_network"] },
       "tasks": [
         {
           "taskId": "talk_to_priya_s",
@@ -433,9 +526,10 @@ require 'base64'
     credits line. It never opens or forces the debrief (the old forced-debrief mapping is gone). %>
     {
       "id": "nis_deadline",
-      "label": "NIS notification clock (game time)",
+      "label": "Notify Ofgem without undue delay",
       "startOnGlobal": "incident_aware",
       "delayMs": 2700000,
+      "countdownHours": 72,
       "condition": "!globalVars.nis_notified",
       "setGlobal": { "nis_deadline_missed": true },
       "showCountdown": true,
@@ -465,6 +559,16 @@ require 'base64'
           "pulse": true
         }
       ]
+    },
+    {
+      "id": "h2_trace",
+      "label": "Hydrogen trace on the Hall 1 sensor",
+      "startOnGlobal": "helen_briefed",
+      "delayMs": 900000,
+      "cancelOnGlobal": "esd_activated",
+      "setGlobal": { "h2_trace": true },
+      "showCountdown": false,
+      "onceOnly": true
     },
     {
       "id": "h2_evacuation",
@@ -539,7 +643,8 @@ require 'base64'
           { "text": "Shutdown held back for evidence first", "style": "entry", "condition": "globalVars.shutdown_argument === 'evidence' && !(globalVars.esd_activated && !globalVars.hydrogen_alarm)" },
           { "text": "Logs asked for first; the ESD still went in before the gas", "style": "entry", "condition": "globalVars.shutdown_argument === 'evidence' && globalVars.esd_activated && !globalVars.hydrogen_alarm" },
           { "text": "ESD pressed before anyone had read the dial: a precaution that happened to be right", "style": "entry", "condition": "globalVars.esd_before_dial && globalVars.early_esd_activation && !globalVars.hydrogen_alarm" },
-          { "text": "ESD pressed on the dial reading, before the historian was checked", "style": "entry", "condition": "globalVars.early_esd_activation && !globalVars.esd_before_dial && !globalVars.hydrogen_alarm" },
+          { "text": "ESD pressed on the dial reading, before the historian was checked", "style": "entry", "condition": "globalVars.early_esd_activation && !globalVars.esd_before_dial && !globalVars.hydrogen_alarm && !globalVars.esd_held_by_helen" },
+          { "text": "ESD pressed on the dial while Helen held off: anyone may press on a credible hazard", "style": "entry", "condition": "globalVars.esd_held_by_helen && globalVars.early_esd_activation && !globalVars.hydrogen_alarm" },
           { "text": "ESD pressed before the hydrogen alarm: Racks A1 to A4 off charge and cooling", "style": "entry", "condition": "globalVars.esd_activated && !globalVars.hydrogen_alarm" },
           { "text": "ESD pressed after the hydrogen alarm (1.0% by volume): Hall 1 saved, margin spent", "style": "entry", "condition": "globalVars.esd_activated && globalVars.hydrogen_alarm && !globalVars.facility_evacuated" },
           { "text": "Hydrogen reached 2.0% by volume: everyone out, Helen pressed the ESD on the way, Hall 1 lost to fire, fire service attending", "style": "entry", "condition": "globalVars.facility_evacuated" },
@@ -569,6 +674,8 @@ require 'base64'
 
           { "text": "── NOTIFICATIONS ──", "style": "section-header" },
           { "text": "NIS initial notification sent to Ofgem, NCSC copied, inside the clock", "style": "entry", "condition": "globalVars.nis_notified && !globalVars.nis_deadline_missed" },
+          { "text": "Initial NIS notice: facts stated, unknowns marked", "style": "entry", "condition": "globalVars.nis_notified && globalVars.nis_report_done && !globalVars.nis_report_picked_what_jump_claim && !globalVars.nis_report_picked_unk_entry_stale && !globalVars.nis_report_picked_unk_safety_stale" },
+          { "text": "Initial NIS notice named an entry route nobody had checked", "style": "entry", "condition": "globalVars.nis_notified && globalVars.nis_report_picked_what_jump_claim" },
           { "text": "NIS notification sent after the clock ran out", "style": "entry", "condition": "globalVars.nis_notified && globalVars.nis_deadline_missed" },
           { "text": "NIS notification held back to wait for the full picture", "style": "entry", "condition": "!globalVars.nis_notified && globalVars.nis_initial_choice === 'wait'" },
           { "text": "NIS notification not sent", "style": "entry", "condition": "!globalVars.nis_notified && globalVars.nis_initial_choice !== 'wait'" },
@@ -752,7 +859,7 @@ require 'base64'
               "condition": "value === true",
               "onceOnly": true,
               "setGlobal": { "incident_aware": true },
-              "unlockAim": ["investigate_sis", "isolate_network"]
+              "unlockAim": ["investigate_sis", "cut_jump_server", "isolate_network"]
             },
             {
               "eventPattern": "global_variable_changed:esd_activated",
@@ -959,6 +1066,15 @@ require 'base64'
               "condition": "value === true && globalVars.isolation_scope === 'historian'",
               "onceOnly": true,
               "setGlobal": { "historian_leg_cut": true }
+            },
+            {
+              // Minors 1212 (cable pull feedback): the cost and the evidence, said by Helen on the radio
+              // when the cable comes out. Appended last: once-only records are keyed by handler index.
+              "eventPattern": "global_variable_changed:jump_server_isolated",
+              "condition": "value === true",
+              "onceOnly": true,
+              "bark": "Whoever's on that server is cut off. They'll know we've seen them, and we can't watch what they do next. Leave the box powered on. Its memory is evidence.",
+              "barkDelay": 600
             }
           ]
         },
@@ -1024,12 +1140,14 @@ require 'base64'
           "eventMappings": [
             {
               // The dial has been read: the historian and the ESD aims open. Helen asks a question
-              // instead of deciding for the player (HEL-1); her hub then holds the gauge decision.
+              // instead of deciding for the player (HEL-1); her hub then holds the gauge decision. Not once Helen has
+              // asked in person (helen_gauge_asked, set on entry to gauge_decision): skipIfGlobal drops the text at delivery
+              // and again if it was queued behind a conversation, so the radio never repeats her question.
               // R2-1 (round 2): not in a gas alarm, where Helen offers no gauge debate (D3-2).
               "eventPattern": "global_variable_changed:anomaly_detected",
               "condition": "value === true && globalVars.esd_before_dial !== true && globalVars.hydrogen_alarm !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 3000, "message": "Fifty-one on that dial? Come and tell me which one you believe." }
+              "sendTimedMessage": { "delay": 3000, "skipIfGlobal": "helen_gauge_asked", "message": "Fifty-one on that dial? Come and tell me which one you believe." }
             },
             {
               // P7 (round 1b): the ESD went in before anyone read the dial ("Go and see if we needed
@@ -1043,13 +1161,13 @@ require 'base64'
               // P4 (round 1b): "message Marcus" only if nobody has yet. Four radios, disjoint on
               // esd_activated and marcus_webb_contacted.
               "eventPattern": "global_variable_changed:historian_flatline_found",
-              "condition": "value === true && globalVars.esd_activated !== true && globalVars.marcus_webb_contacted !== true",
+              "condition": "value === true && globalVars.esd_activated !== true && globalVars.marcus_webb_contacted !== true && globalVars.esd_held_by_helen !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "Dead flat since twelve minutes past eleven. Somebody's writing it. Get that ESD in, then message Marcus." }
             },
             {
               "eventPattern": "global_variable_changed:historian_flatline_found",
-              "condition": "value === true && globalVars.esd_activated !== true && globalVars.marcus_webb_contacted === true",
+              "condition": "value === true && globalVars.esd_activated !== true && globalVars.marcus_webb_contacted === true && globalVars.esd_held_by_helen !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "Dead flat since twelve minutes past eleven. Somebody's writing it. Get that ESD in." }
             },
@@ -1080,7 +1198,7 @@ require 'base64'
               // esd_pressed_inside_in_alarm, network_isolated, jump_server_confirmed); the overlap
               // warning comes from the safe-state setGlobal mapping, which is meant to fire with them.
               "eventPattern": "global_variable_changed:esd_activated",
-              "condition": "value === true && globalVars.early_esd_activation === true && globalVars.esd_before_dial !== true && globalVars.hydrogen_alarm !== true && globalVars.facility_evacuated !== true",
+              "condition": "value === true && globalVars.early_esd_activation === true && globalVars.esd_before_dial !== true && globalVars.hydrogen_alarm !== true && globalVars.facility_evacuated !== true && globalVars.esd_held_by_helen !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2000, "message": "ESD's in. Good call. We'll find out why later." }
             },
@@ -1114,7 +1232,7 @@ require 'base64'
               // Hydrogen at 1.0% by volume (S1, S2): stay out, use a station outside, fire service called.
               // mn11: fires with the N1 skipTask/unlockAim mapping further down; intended.
               "eventPattern": "global_variable_changed:hydrogen_alarm",
-              "condition": "value === true",
+              "condition": "value === true && globalVars.esd_held_by_helen !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 1000, "message": "Hydrogen alarm in Hall 1. One per cent and rising. Stay out of the hall and use the station by the door. I'm ringing the fire service." }
             },
@@ -1129,7 +1247,7 @@ require 'base64'
               "eventPattern": "global_variable_changed:facility_safe_state",
               "condition": "value === true && globalVars.facility_evacuated !== true && globalVars.nis_notified !== true && globalVars.nis_form_read === true && globalVars.nis_initial_choice !== 'wait'",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5000, "message": "That's the hall safe and them out of our network. Now the notification. Message Marcus and he'll sign it." }
+              "sendTimedMessage": { "delay": 5000, "message": "That's the hall safe and them out of our network. Now the notification. Message Marcus. He has a draft for you to check." }
             },
             {
               "eventPattern": "global_variable_changed:facility_safe_state",
@@ -1142,6 +1260,57 @@ require 'base64'
               "condition": "value === true && globalVars.facility_evacuated !== true && globalVars.nis_notified === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 5000, "message": "That's the hall safe and them out of our network. Good work, all of you." }
+            },
+            {
+              // Slice 3: the cost of the hold shows at T+15, ten minutes before the advisory. Sent only
+              // while Helen is still holding on the player's word about the screen.
+              "eventPattern": "global_variable_changed:h2_trace",
+              "condition": "value === true && globalVars.esd_held_by_helen === true && globalVars.esd_activated !== true && globalVars.historian_flatline_found !== true && globalVars.shutdown_argument !== 'hazard'",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1000, "message": "Trace of hydrogen on the Hall 1 sensor. Not at alarm yet. I'm still holding, on your word." }
+            },
+            {
+              // The historian ends the hold (she changes her mind on evidence). Not after the gas alarm,
+              // which already ended it.
+              "eventPattern": "global_variable_changed:historian_flatline_found",
+              "condition": "value === true && globalVars.esd_held_by_helen === true && globalVars.esd_activated !== true && globalVars.hydrogen_alarm !== true && globalVars.marcus_webb_contacted !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "Dead flat since twelve minutes past eleven. I'm taking my hold off. Get that ESD in, then message Marcus." }
+            },
+            {
+              "eventPattern": "global_variable_changed:historian_flatline_found",
+              "condition": "value === true && globalVars.esd_held_by_helen === true && globalVars.esd_activated !== true && globalVars.hydrogen_alarm !== true && globalVars.marcus_webb_contacted === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "Dead flat since twelve minutes past eleven. I'm taking my hold off. Get that ESD in." }
+            },
+            {
+              // Gas alarm while the hold is live: the dial was right.
+              "eventPattern": "global_variable_changed:hydrogen_alarm",
+              "condition": "value === true && globalVars.esd_held_by_helen === true && globalVars.historian_flatline_found !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1000, "message": "Gas alarm in Hall 1. The dial was right. Door station, now. I'm ringing the fire service." }
+            },
+            {
+              // Gas alarm after the hold was already lifted at the historian: the usual radio.
+              "eventPattern": "global_variable_changed:hydrogen_alarm",
+              "condition": "value === true && globalVars.esd_held_by_helen === true && globalVars.historian_flatline_found === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1000, "message": "Hydrogen alarm in Hall 1. One per cent and rising. Stay out of the hall and use the station by the door. I'm ringing the fire service." }
+            },
+            {
+              // Pressed over the hold, on the dial, before the historian.
+              "eventPattern": "global_variable_changed:esd_activated",
+              "condition": "value === true && globalVars.esd_held_by_helen === true && globalVars.early_esd_activation === true && globalVars.hydrogen_alarm !== true && globalVars.facility_evacuated !== true && globalVars.shutdown_argument !== 'hazard'",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "ESD's in. I held off, and you didn't need my say-so. Right call." }
+            },
+            {
+              // Slice 5: records that the gas alarm, not the historian, ended Helen's hold, so Priya can
+              // say "Helen waited" even when the historian is read afterwards. Appended last; no speech.
+              "eventPattern": "global_variable_changed:hydrogen_alarm",
+              "condition": "value === true && globalVars.esd_held_by_helen === true && globalVars.historian_flatline_found !== true",
+              "onceOnly": true,
+              "setGlobal": { "hold_ended_by_alarm": true }
             }
           ]
         },
@@ -1459,7 +1628,7 @@ require 'base64'
           "puzzle_graph_aim": "nis_notification",
           "puzzle_graph_reveals": "What an initial NIS notification asks for; Marcus Webb signs it off and sends it",
           "observations": "A printed form on a wall clipboard by the workshop door: NIS Regulations 2018, Operator of Essential Services incident notification. Blank. Marcus Webb signs these off.",
-          "text": "NIS REGULATIONS 2018: INCIDENT NOTIFICATION\nOperator of Essential Services, Electricity\n\nOperator: Albion Energy Storage Ltd (designated OES)\nOES reference: OES-EN-0471\nSend to: Ofgem, for the competent authority (DESNZ and Ofgem jointly)\nCopy to: NCSC\n\nType: [INITIAL / UPDATE / FINAL]\nWhen did you become aware? [TO COMPLETE]\nWhen did it start, if known? [TO COMPLETE]\n\nWhat happened, what is affected, how they got in (if known):\n[TO COMPLETE]\n\nSafety systems affected? [YES / NO / NOT YET KNOWN]\nEffect on the essential service (grid services, capacity lost): [TO COMPLETE]\nActions taken so far: [TO COMPLETE]\nWhat you don't know yet: [TO COMPLETE]\n\nAlso told: Fire and rescue [ ]  HSE [ ]  NESO [ ]  Others sharing your systems [ ]\n\nSigned off by: ______________ (OT Security Manager)",
+          "text": "NIS REGULATIONS 2018: INCIDENT NOTIFICATION\nOperator of Essential Services, Electricity\n\nOperator: Albion Energy Storage Ltd (designated OES)\nOES reference: OES-EN-0471\nSend to: Ofgem, for the competent authority (DESNZ and Ofgem jointly)\nCopy to: NCSC\n\nType: [INITIAL / UPDATE / FINAL]\nWhen did you become aware? [TO COMPLETE]\nWhen did it start, if known? [TO COMPLETE]\n\nWhat happened, what is affected, how they got in (if known):\n[TO COMPLETE]\n\nSafety systems affected? [YES / NO / NOT YET KNOWN]\nEffect on the essential service (grid services, capacity lost): [TO COMPLETE]\nActions taken so far: [TO COMPLETE]\nWhat you don't know yet: [TO COMPLETE]\n\nAlso told: Fire and rescue [ ]  HSE [ ]  NESO [ ]  Others sharing your systems [ ]\n\nSigned off by: ______________ (OT Security Manager)\n\nNext: you can't fill this in here. Message Marcus Webb on your phone: he has a draft for you to check, then he will sign it off and send it.",
           "onRead": { "setVariable": { "nis_form_read": true } }
         },
 
@@ -2165,7 +2334,7 @@ require 'base64'
           "takeable": false,
           "readable": true,
           "puzzle_graph_role": "item",
-          "puzzle_graph_aim": "isolate_network",
+          "puzzle_graph_aim": "cut_jump_server",
           "puzzle_graph_reveals": "Physically severs the jump server SCADA network connection — terminates attacker RDP pathway",
           "observations": "The Ethernet cable connecting the jump server to the SCADA network switch. Labelled: JS-SCADA-LAN.",
           "observationVariants": [
@@ -2177,7 +2346,7 @@ require 'base64'
           "triggerOnInteract": [
             {
               "type": "confirm_action",
-              "text": "Disconnect cable JS-SCADA-LAN?",
+              "text": "Disconnect cable JS-SCADA-LAN? This ends the remote session now. Whoever is on it will see the link drop, and you lose the chance to watch what they do next. The server stays powered, so its memory is kept.",
               "confirmLabel": "Disconnect",
               "closeX": true,
               "onConfirm": [

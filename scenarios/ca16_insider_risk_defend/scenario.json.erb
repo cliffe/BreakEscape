@@ -68,7 +68,9 @@
     "kit_ca16_done": false,
     "kit_ca16_signin_choice": "",
     "kit_ca16_host_said": false,
-    "kit_key_caught": false
+    "kit_key_caught": false,
+    "kit_ca16_signin_talked": false,
+    "kit_ca16_called": false
   },
   "chatter": {
     "kit_quayholt": {
@@ -109,7 +111,8 @@
       "condition": "globalVars.kit_ca16_signin_choice === ''",
       "setGlobal": {
         "kit_ca16_signin_choice": "silent"
-      }
+      },
+      "idleForMs": 45000
     },
     {
       "id": "kit_ca16_t_done",
@@ -118,7 +121,9 @@
       "condition": "!globalVars.kit_ca16_done",
       "setGlobal": {
         "kit_ca16_done": true
-      }
+      },
+      "idleForMs": 45000,
+      "idleMaxWaitMs": 45000
     },
     {
       "id": "kit_ca16_t_done_out",
@@ -127,7 +132,8 @@
       "condition": "!globalVars.kit_ca16_done && globalVars.kit_ca16_asked !== true && globalVars.kit_ca16_there !== true",
       "setGlobal": {
         "kit_ca16_done": true
-      }
+      },
+      "waitUntilIdle": true
     },
     {
       "id": "kit_ca16_t_done_late",
@@ -136,7 +142,9 @@
       "condition": "!globalVars.kit_ca16_done",
       "setGlobal": {
         "kit_ca16_done": true
-      }
+      },
+      "idleForMs": 45000,
+      "idleMaxWaitMs": 30000
     }
   ],
   "resources": {
@@ -318,7 +326,7 @@
               "whyFine": {
                 "urgencyCalibrated": "The hurry is real and human: he has a report due at ten. What makes this one risky is the request to borrow your login, not the deadline."
               },
-              "ifTrusted": "His actions for those two minutes are logged as yours, and he may reach data he has no business in. That is why going along with it counts as a miss here, even though Reuben means no harm: lending a login is never the safe answer. Decline, and point him to the service desk.",
+              "ifTrusted": "His two minutes are logged as yours, and he could reach data he shouldn't. Lending a login is never safe: decline and point him to the service desk.",
               "reportReply": "Thanks. The service desk reset Reuben's own login in minutes, so he wasn't left stuck and nobody had to share yours. He's a genuine colleague, and nobody is in trouble.",
               "reportReplyByVerdict": {
                 "report": "Thanks. The service desk reset Reuben's own login in minutes, so he wasn't left stuck and nobody had to share yours. He's a genuine colleague, and nobody is in trouble.",
@@ -527,8 +535,9 @@
                 "verify": "Thanks for checking before you helped. Hana was genuine, and the service desk reset her login in minutes."
               },
               "whyFine": {
+                "shared_login_request": "Hana wanted her own login reset, not to use someone else's, so this tell does not apply to her.",
                 "secrecy_or_bypass": "Hana is asking for help, but she accepts the ring-back and the desk. Nothing is hidden and no step is skipped.",
-                "default": "Genuine and awkward, not a trick: she lets you ring back on the number on file, which is the difference from an impostor. The safe route still serves her: the service desk resets her login in minutes, or a manager can arrange temporary access. Refusing flat, with no safe route offered, helps nobody."
+                "default": "Genuine and awkward, not a trick: she lets you ring back on the number on file, which an impostor would not. The safe route still serves her: the service desk resets her login in minutes, or a manager arranges temporary access. Refusing flat, with no safe route, helps nobody."
               }
             }
           }
@@ -569,8 +578,10 @@
         "noBlameLineCritical": "Offers and requests like these catch decent people, and a colleague asking for a login or a favour usually means well, so a miss here is no judgement on anyone. The points only show where to look next time.",
         "mondayCard": "On Monday, if a message like the one that offered you money for access turns up, screenshot it and send it to security without replying. If someone asks to borrow your login, point them to the service desk.",
         "endCardHabit": "Offered money for access? Screenshot it and send it to security without replying.",
+        "endCardResearch": "Ask how to raise a concern about a colleague confidentially where you work.",
+        "habitLine": "Raise a worry about a colleague as facts, not a verdict. You don't have to be sure, but you do have to be fair.",
         "defendOnly": "The offers and the rumours here are the kind that catch decent people. The ones you were caught out by are shown below, with what good looks like, and a fair way to raise a concern.",
-        "teamLine": "By reporting or checking {n} of these rather than acting on them, you warned the team where it mattered and pointed colleagues to the safe route, without treating anyone as a suspect.",
+        "teamLine": "By reporting or checking {n} of this week's messages rather than acting on them, you warned the team where it mattered and pointed colleagues to the safe route, without treating anyone as a suspect.",
         "stepAway": "Go and see Niamh Doherty at her desk in the training room for a minute. She wants a quick word. Your place on the kiosk is saved.",
         "stepAwayGo": "Go to Niamh's desk",
         "conceptPanel": [
@@ -584,7 +595,7 @@
           },
           {
             "heading": "Keeping your login",
-            "text": "You flagged Reuben's request in the sort and sent Niamh to the service desk: the same answer both times. They reset her own login in minutes, and everything she did is logged under her name.",
+            "text": "Reuben's request came through the sort before Niamh's, and when Niamh asked you sent her to the service desk: the safe answer to a request to share a login. They reset her own login in minutes, and everything she did is logged under her name.",
             "condition": "globalVars.kit_ca16_signin_choice === 'desk' && globalVars.kit_key_caught === true"
           },
           {
@@ -594,7 +605,7 @@
           },
           {
             "heading": "Keeping your login",
-            "text": "You flagged Reuben's request in the sort, but with Niamh you said nothing, and she rang the service desk herself in the end. Saying it out loud helps: silence leaves a colleague guessing.",
+            "text": "Reuben's request came through the sort before Niamh's, but with her you said nothing, and she rang the service desk herself in the end. Saying it out loud helps: silence leaves a colleague guessing.",
             "condition": "globalVars.kit_ca16_signin_choice === 'silent' && globalVars.kit_key_caught === true"
           },
           {
@@ -604,17 +615,13 @@
           },
           {
             "heading": "A borrowed login",
-            "text": "You flagged Reuben's request in the sort, then Niamh worked the afternoon under your sign-in anyway. Whatever she opened, sent or deleted is logged as you. A colleague in front of you is harder than a card on a screen, but it is the same request.",
+            "text": "Reuben's request came through the sort before Niamh's, then she worked the afternoon under your sign-in anyway. Whatever she opened, sent or deleted is logged as you. A colleague in front of you is harder than a card on a screen, but it is the same request.",
             "condition": "globalVars.kit_ca16_signin_choice === 'lend' && globalVars.kit_key_caught === true"
           },
           {
             "heading": "A borrowed login",
             "text": "Reuben's request got past you in the sort, and then Niamh worked the afternoon under your sign-in: the same request, twice in one week. Whatever she opened, sent or deleted is logged as you, so the record points at the wrong person.",
             "condition": "globalVars.kit_ca16_signin_choice === 'lend' && globalVars.kit_key_caught !== true"
-          },
-          {
-            "heading": "Three things to keep",
-            "text": "Your login is you: never share it, never borrow one. Offers get reported: don't reply, screenshot and send it on. Concerns go to the right person as facts, not a verdict on anyone. You don't have to be sure; you do have to be fair."
           }
         ],
         "defendIntro": "Raise a concern as facts, not a verdict on anyone, then go through the messages and decide what to do with each one. Keep your login to yourself, report what gets offered to you, and deny any sign-in prompt you didn't start. There's no clock on you here, and you are not being asked to investigate anyone."
@@ -984,7 +991,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca16_out",
-              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Hang on, my screen's thrown me out."
@@ -1027,12 +1034,15 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca16_there",
-              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_ca16_signin_choice === '' && !globalVars.kit_ca16_done",
+              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_key_caught === true && !globalVars.kit_ca16_done && globalVars.kit_ca16_signin_talked !== true",
               "onceOnly": true,
               "delayMs": 2000,
               "bark": "It won't take my password at all. Could I borrow your login for an hour?",
-              "targetKnot": "ca16_signin",
-              "whenPerceivable": true
+              "targetKnot": "ca16_visit",
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca16_called": true
+              }
             },
             {
               "eventPattern": "global_variable_changed:kit_ca16_there",
@@ -1050,9 +1060,9 @@
             {
               "eventPattern": "conversation_closed:kit_niamh_doherty",
               "condition": "globalVars.kit_ca16_signin_choice === 'asked' && globalVars.kit_ca16_out === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca16_signin_choice": "silent"
+                "kit_ca16_signin_talked": true,
+                "kit_ca16_signin_choice": ""
               }
             },
             {
@@ -1097,11 +1107,11 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca16_there === true && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_ca16_asked !== true",
+              "condition": "globalVars.kit_ca16_there === true && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_ca16_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca16_signin_talked !== true",
               "onceOnly": true,
               "delayMs": 2000,
               "bark": "It won't take my password at all. Could I borrow your login for an hour?",
-              "targetKnot": "ca16_signin",
+              "targetKnot": "ca16_visit",
               "whenPerceivable": true
             },
             {
@@ -1138,6 +1148,27 @@
               "whenInView": true,
               "askCueUntil": "kit_ca16_signin_choice",
               "askCueMs": 15000
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca16_there",
+              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca16_done && globalVars.kit_ca16_signin_talked !== true",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "bark": "Got a minute? Something's happened with a borrowed login.",
+              "targetKnot": "ca16_visit",
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca16_called": true
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca16_there === true && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_ca16_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca16_signin_talked !== true",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "bark": "Got a minute? Something's happened with a borrowed login.",
+              "targetKnot": "ca16_visit",
+              "whenPerceivable": true
             }
           ]
         }

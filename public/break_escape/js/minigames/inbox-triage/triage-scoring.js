@@ -665,6 +665,18 @@ export function genuineFeedback({ messages, answers, profile = 'awareness', titl
 }
 
 /**
+ * Wrong ticks, kept out of the per-skill rows (which count only messages that carry the skill).
+ * One entry per message that had a tick it does not carry: { id, genuine, flags }, in message order.
+ * `genuine` is true on a real item (the tick was a false alarm), false on a phish (a tick that is
+ * not one of its tells). Unanswered items and items with no wrong tick are left out.
+ */
+export function wrongTickEntries(perMessage) {
+    return (Array.isArray(perMessage) ? perMessage : [])
+        .filter((m) => m && m.answered !== false && Array.isArray(m.falseClaims) && m.falseClaims.length)
+        .map((m) => ({ id: m.id, genuine: !m.isPhish, flags: [...m.falseClaims] }));
+}
+
+/**
  * The phish the learner trusted, for the result line a set opts into with `missedPhishLine`
  * (lab R20 F20-1). `perMessage` is scoreTriage()'s list or the result's `answers`; `titleOf` names a message. Pure.
  *   missedPhishText(perMessage, messages, titleOf) -> '' | "You trusted these phish: 'A' and 'B'."
@@ -695,8 +707,8 @@ export const GENUINE_WHY_LINE = 'Both halves matter: catching a phish stops the 
  *     trusted: string, flaggedLead: string, items: [{ id, text }], cost: string, why: string
  *   }
  *
- * `trusted` says which real ones were trusted and which were checked by another route first
- * (both right). `flaggedLead` keeps a report on a real one apart from a delete (P5-3): a report
+ * `trusted` says which real ones were trusted and which were checked first ("by another route
+ * first" unless opts.checkedFirst, see checkedFirstWordingOf) (both right). `flaggedLead` keeps a report on a real one apart from a delete (P5-3): a report
  * counts as handled right on the result grid, so it is "reported just in case, which is fine
  * when unsure", never "treated as a phish"; a delete or refusal is "treated as a phish".
  * detail false (immediate feedback: each card already said what made the item safe) names the
@@ -706,7 +718,7 @@ export const GENUINE_WHY_LINE = 'Both halves matter: catching a phish stops the 
  * strings.reportCostOnlyWhenMarkedDown === true: a report whose flagged entry has fullMarks does not
  * count towards the report half of the cost line (an empty `cost` when nothing counts).
  */
-export function genuineFeedbackText(fb, { detail = false, strings = null } = {}) {
+export function genuineFeedbackText(fb, { detail = false, strings = null, checkedFirst = false } = {}) {
     if (!fb || typeof fb !== 'object') return null;
     // batch-6 (C1): the phish-worded lines are overridable per set (set.genuineCopy), so a
     // non-phishing episode (acceptable use) reads without "phish". Defaults are unchanged.
@@ -734,11 +746,15 @@ export function genuineFeedbackText(fb, { detail = false, strings = null } = {})
             const all = groups.size === 1 && items.length === realTotal && items.length > 1;
             trustedSentences.push(`You ${verb} ${these(items.length, all)}: ${names(items)}.`);
         }
-        sentences.push(`Right call. ${trustedSentences.join(' ')}`);
+        sentences.push(`${pick('trustedLead', 'Right call.')} ${trustedSentences.join(' ')}`);
     }
     if (checked.length) {
         const all = checked.length === realTotal && checked.length > 1;
-        sentences.push(`You checked ${these(checked.length, all)} by another route first, which is just as right: ${names(checked)}.`);
+        // checkedFirst (social.awareness.checkedFirstWording): "You checked X first", plain words that
+        // match the Verify / Ring back / Check first buttons. Off keeps "by another route first".
+        sentences.push(checkedFirst === true
+            ? `You checked ${these(checked.length, all)} first, which is just as right: ${names(checked)}.`
+            : `You checked ${these(checked.length, all)} by another route first, which is just as right: ${names(checked)}.`);
     }
     out.trusted = sentences.join(' ');
     if (flagged.length) {
@@ -827,7 +843,7 @@ export function dedupeSentences(lines, seen = []) {
  * "2 went the trusted way"). It returns a past-tense phrase or a falsy value to keep the default
  * word; the caller builds it from the set's own labels. Default (no verbOf) is unchanged.
  */
-export function caughtHow(result, kindOfId, verbOf = null) {
+export function caughtHow(result, kindOfId, verbOf = null, checkedFirst = false) {
     const total = Number(result?.phishTotal);
     if (!(Number.isFinite(total) && total > 0)) return [];
     const reported = Number.isFinite(result.reportCount) ? result.reportCount : Math.round((result.reportRate || 0) * total);
@@ -865,11 +881,31 @@ export function caughtHow(result, kindOfId, verbOf = null) {
     };
     const how = [];
     if (reported) how.push(`${reported} ${verb('report', kindFor('report'), 'reported')}`);
-    if (checked) how.push(`${checked} ${verb('verify', kindFor('verify'), 'checked by another route')}`);
+    if (checked) how.push(`${checked} ${verb('verify', kindFor('verify'), checkedFirst === true ? 'checked first' : 'checked by another route')}`);
     if (refused) how.push(`${refused} ${verb('delete', 'call', 'turned away')}`);
     if (denied) how.push(`${denied} ${verb('delete', 'push', 'denied')}`);
     if (deleted) how.push(`${deleted} ${verb('delete', 'email', 'deleted')}`);
     return how;
+}
+
+/**
+ * Opt-in plain wording for the checks the learner made (Verify, Ring back, Check first): when
+ * `social.awareness.checkedFirstWording` is true, "checked by another route" reads "checked first"
+ * and the team line says what the player did and who it protected. Only the combined awareness
+ * shells set it; every other shell keeps the old words. The host page's
+ * `breakEscapeConfig.awareness.checkedFirstWording` wins when it is a boolean, as for the other
+ * awareness keys. Pure.
+ */
+export function checkedFirstWordingOf(social, config = null) {
+    const host = isObj(config?.awareness) ? config.awareness.checkedFirstWording : undefined;
+    if (typeof host === 'boolean') return host;
+    return isObj(social?.awareness) && social.awareness.checkedFirstWording === true;
+}
+
+/** checkedFirstWordingOf() for the live page: window.gameScenario.social and window.breakEscapeConfig. */
+export function checkedFirstWordingNow() {
+    if (typeof window === 'undefined') return false;
+    return checkedFirstWordingOf(window.gameScenario?.social, window.breakEscapeConfig);
 }
 
 /**

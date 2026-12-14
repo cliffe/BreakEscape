@@ -37,6 +37,7 @@ VAR nightshade_audit_confirmed = false
 VAR vector_ko = false
 VAR nightshade_ko = false
 VAR named_on_evidence = false
+VAR heard_reading = false // Synced scenario global: he has read the door against the minute (the payoff of the naming)
 VAR audit_misread = false
 VAR audit_closed = false
 VAR suite_code_found = false
@@ -50,18 +51,16 @@ VAR nightshade_interviewed = false
 VAR phantom_ko = false
 VAR badge_cloned = false
 // Local to this NPC (persisted with his ink state, commit 1de257bb).
-VAR audit_misreads = 0
 VAR audit_reply = 0
-VAR audit_skip_step4 = false
 VAR access_offered = false
 // PASS 5 (alignment B1, Option B): the box gives a terminal and a time, not a
 // name. Naming is required and comes through the door-audit check here. Synced
 // scenario globals:
 VAR found_access_logs = false // set by the flag-4 mappings: the box's minute and terminal
 VAR named_before_box = false // named on the audit before flag 4 (credits, debrief)
-VAR named_by_director = false // Synced scenario global: three misreads after flag 4: he reads it himself
-VAR nightshade_tipped_off = false // Synced scenario global: three misreads before flag 4: he takes it over, and it gets noticed
-// PASS 5 (alignment C2, J5, N6): the warning at the second misread (read by
+VAR named_by_director = false // Synced scenario global: two wrong names after flag 4: he reads it himself
+VAR nightshade_tipped_off = false // Synced scenario global: two wrong names before flag 4: he takes it over, and it gets noticed
+// PASS 5 (alignment C2, J5, N6): the warning at the first wrong name (read by
 // HaX's ladder), and the relay line after the whole chain is in.
 VAR audit_warned = false // Synced scenario global: he has warned the player once
 VAR all_flags_submitted = false // Synced scenario global
@@ -77,6 +76,12 @@ VAR tipoff_source = "" // Synced scenario global (design C2, N2): the first tip-
 // the conversation and every exit comes through back, so the hub's re-entry
 // line (the old return_visit) plays only on a re-talk: a reopen lands on hub.
 VAR hub_quiet = false
+// Case board (slice 3): the server's record of the reports, synced in as the eh_lodge handler's are.
+VAR deduction_closed = false
+VAR deduction_wrong_calls = 0
+VAR deduction_outcome_agent_vector = ""
+VAR deduction_outcome_agent_phantom = ""
+VAR deduction_outcome_agent_nightshade = ""
 
 === start ===
 { met: -> hub }
@@ -88,18 +93,18 @@ Director Magnus Netherton: Agent. Nine days ago I sent you to Portland.
 
 Director Magnus Netherton: What I did not tell you, because I did not yet know it, is that ENTROPY had your name before I signed the order.
 
-Narrator: Now he turns.
-
 Director Magnus Netherton: They did not out-think us at Portland. They were handed the board: your assignment, your timing, your identity on the ground.
 Director Magnus Netherton: Two of ours are dead at the sites the team could not reach.
 
 Director Magnus Netherton: I have run field operations for five years. I have never had to say the next sentence.
-Director Magnus Netherton: There is a mole in SAFETYNET. I am reasonably certain they are within a hundred metres of where you are standing.
-Director Magnus Netherton: Ask me what you need. Then go and prove something.
-// Engine robustness audit (m01-m08): set after the opening lines, not before them, so an
-// Esc and a reload mid-opening replay it instead of losing it.
-~ met = true
--> back
++ [Say it, sir.]
+    Director Magnus Netherton: There is a mole in SAFETYNET. I am reasonably certain they are within a hundred metres of where you are standing.
+    Director Magnus Netherton: This is the inquiry file. What you find on the three suspects goes in it. When it gives you a name, bring the name to me. #give_item:case-file:m08_leak_inquiry
+    Director Magnus Netherton: Ask me what you need. Then go and prove something.
+    // Engine robustness audit (m01-m08): set after the opening lines, not before them, so an
+    // Esc and a reload mid-opening replay it instead of losing it.
+    ~ met = true
+    -> back
 
 === back ===
 ~ hub_quiet = true
@@ -108,7 +113,7 @@ Director Magnus Netherton: Ask me what you need. Then go and prove something.
 === hub ===
 { not hub_quiet:
     { found_access_logs and not mole_identified and not audit_closed:
-        Director Magnus Netherton: {You've been in the logs. I can see it on you. A terminal and a time is not a man. Read me the door.|The door, Agent. Read it to me when you can.}
+        Director Magnus Netherton: {You've been in the logs. Now read me the door.|The door, Agent. Read it to me when you can.}
     - else:
         Director Magnus Netherton: {&Agent. What do you need?|Agent. Go on.}
     }
@@ -143,12 +148,20 @@ Director Magnus Netherton: Ask me what you need. Then go and prove something.
     Director Magnus Netherton: I would rather talk you out of a mistake than read about it.
     -> back
 + { not netherton_card_taken and not badge_cloned and not access_offered } [I'll need access.] -> access_request
-+ { access_offered and not netherton_card_taken } [Step up beside him and let the cloner read his card.] -> clone_card
+// Blind m08 M1: once the three interviews are done the clone is offered at once,
+// without the "I'll need access" step (clone_card sets access_offered itself).
++ { (access_offered or (interviews_done() and not badge_cloned)) and not netherton_card_taken } [Step up beside him and let the cloner read his keycard.] -> clone_card
 + { interviews_done() and (suspect_theory == "") and not mole_identified } [I have a name forming.] -> name_forming
 // PASS 5 (B1): the naming. The root logs no longer name anyone, so the old
 // "[It's Nightshade, sir. The root logs name his account.]" is gone; the name
 // comes only from the door audit.
-+ { (found_badge_audit or found_access_logs) and not mole_identified and not audit_closed } [I can name the leak, sir.] -> audit_case
+// Blind m08 N2: "[I can name the leak]" only once a row is confirmed (or both men are down);
+// until then the same knot is offered as a plain question about the audit.
++ { (found_badge_audit or found_access_logs) and not mole_identified and not audit_closed and audit_ready() } [I can name the leak, sir.] -> audit_case
++ { (found_badge_audit or found_access_logs) and not mole_identified and not audit_closed and not audit_ready() } [About the door audit, sir.] -> audit_case
+// Slice 3 fix 3: a reload or a closed chat while the minute question was open must not lose the
+// reading. The player's own line re-asks it; he speaks nothing new and no verdict tag fires again.
++ { named_on_evidence and not heard_reading } [About when the plan was opened, sir.] -> audit_right.when
 + { named_on_evidence and not suite_code_found } [The suite code again, sir?] -> repeat_code
 + [I'm ready. Let me work.] -> done
 
@@ -168,10 +181,14 @@ Director Magnus Netherton: Already? Say it. Not for the file. For me. Who is you
     Director Magnus Netherton: A man asking too many questions is either the leak or the only other person hunting it.
     Director Magnus Netherton: I have not decided which, and neither, yet, have you. Bring me the door log. #set_global:suspect_theory:phantom
     -> back
-+ [Nightshade. Too calm, and ATHENA's log has his PIN device still out.]
++ [Nightshade. Too calm, and his PIN device is still signed out.]
     ~ suspect_theory = "nightshade"
     Director Magnus Netherton: An instinct is not evidence. Calm is a temperament, and half this floor keeps kit it should have returned.
-    Director Magnus Netherton: If it is him, he has been careful for years. Careful men leave exactly one mistake. Find it. #set_global:suspect_theory:nightshade
+    {found_badge_audit:
+        Director Magnus Netherton: You are already carrying the door audit. Read what the lab door saw, and who it saw last. Go by the record, not by how he acts. #set_global:suspect_theory:nightshade
+    - else:
+        Director Magnus Netherton: If it is him, he has been careful for years. Careful men leave exactly one mistake. The doors keep their own records. Find it. #set_global:suspect_theory:nightshade
+    }
     -> back
 + [Not yet, sir.]
     Director Magnus Netherton: Good. Keep it to yourself until it is more than a feeling.
@@ -186,15 +203,15 @@ Director Magnus Netherton: Already? Say it. Not for the file. For me. Who is you
 // early route for a player who won't wait.
 === access_request ===
 { interviews_done(): -> access_offer }
-Director Magnus Netherton: Not yet. Talk to all three first. I want them to have seen you on the floor before anyone sees you at the server room.
+Director Magnus Netherton: Not yet. I want all three to have seen you on the floor before anyone sees you at the server room.
 { not (vector_interviewed or vector_ko or vector_hostile):
-    Director Magnus Netherton: You have not seen Vector. Operations floor.
+    Director Magnus Netherton: You have not seen Vector.
 }
 { not (phantom_interviewed or phantom_ko or phantom_hostile):
-    Director Magnus Netherton: You have not seen Phantom. Intelligence analysis, north of the operations floor.
+    Director Magnus Netherton: You have not seen Phantom.
 }
 { not (nightshade_interviewed or nightshade_ko or nightshade_hostile):
-    Director Magnus Netherton: You have not seen Nightshade. The Crypto Lab, west of the lobby.
+    Director Magnus Netherton: You have not seen Nightshade.
 }
 -> back
 
@@ -207,6 +224,11 @@ Director Magnus Netherton: Stand where you like, Agent. I shall be looking out o
 -> back
 
 === clone_card ===
+{ not access_offered:
+    ~ access_offered = true
+    Director Magnus Netherton: Then, access. I am not handing my card to anyone tonight. The mole reads this building's paperwork, and a hand-over is paperwork.
+    Narrator: He turns back to the window and parts two slats of the blind with a finger. His lanyard hangs at his chest, card outward, well inside a cloner's reach.
+}
 Narrator: You step up beside him, as if to look out through the slats. The cloner in your jacket comes within an inch of his lanyard.
 #clone_keycard:server_zone_badge
 Narrator: He does not look down.
@@ -221,7 +243,6 @@ Narrator: He does not look down.
     -> back
 }
 Director Magnus Netherton: The server room is east of the operations floor. The archives take a passphrase, and the suite takes a code from my safe.
-Director Magnus Netherton: The safe you can work out. Everyone here has the same bad habit, myself included.
 Director Magnus Netherton: Whatever you are carrying, Agent, I did not see it.
 + [Understood, Director.]
     Director Magnus Netherton: Go.
@@ -251,115 +272,96 @@ Director Magnus Netherton: Whatever you are carrying, Agent, I did not see it.
     Director Magnus Netherton: Doors keep their own records. Bring me the door's.
     -> back
 }
-Director Magnus Netherton: Then don't give me a suspect. Give me a reading.
 // The box's minute stands in for the timeline (step 1).
 { not (found_timeline or found_access_logs_hint or found_access_logs):
-    Director Magnus Netherton: You've brought me a door. Bring me a clock. When was the plan opened? Somebody in this building has written it down.
+    Director Magnus Netherton: You've brought me a door. Bring me a clock. When was the plan opened? Agent HaX is keeping a timeline in the break room.
     -> back
 }
-~ audit_skip_step4 = false
 { not (vector_audit_confirmed or nightshade_audit_confirmed):
     { (vector_ko or vector_hostile) and (nightshade_ko or nightshade_hostile):
         // R3-m3: both men on the audit are down; nobody can confirm it. Three steps.
         // Design C1 (D1): or hostile (punched, standing, won't talk): the same.
-        ~ audit_skip_step4 = true
+        // Neither can confirm it; the check goes ahead without an owned row.
     - else:
         // PASS 5 (puzzle chains C1, m1): "the men who went through that lab door", so
         // Phantom's travel-desk row (circular at step 4) is plainly not the one.
         { stopping:
-        - Director Magnus Netherton: Before you read it to me, take it to the men who went through that lab door. Come back when one of them has told you his row is right.
+        - Director Magnus Netherton: Take it to Vector and Nightshade, the two men on that lab door. Come back when one of them has told you his row is right.
         - Director Magnus Netherton: Not yet. A row nobody has owned is only paper. Put the log in front of Vector or Nightshade.
         - Director Magnus Netherton: Still nothing from the lab door. Vector or Nightshade, Agent. One of them has to say "that row is mine" before I will weigh it.
         - Director Magnus Netherton: Take the printout to the men on it: Vector on the operations floor, Nightshade in the Crypto Lab. Ask each about the lab door. Then come back.
+        - Director Magnus Netherton: Vector, Nightshade, the lab door. Go.
         }
         -> back
     }
 }
--> audit_c1
+-> audit_report
 
-=== audit_c1 ===
+=== audit_report ===
 { mole_identified or audit_closed or named_on_evidence: -> hub }
-Director Magnus Netherton: When was the plan opened?
-+ [10:15 UTC.]
-    ~ audit_reply = 1
-    -> audit_wrong
-+ [10:32 UTC.]
-    ~ audit_reply = 1
-    -> audit_wrong
-+ [10:38 UTC.]
-    -> audit_c2
-+ [11:25 UTC.]
-    ~ audit_reply = 2
-    -> audit_wrong
-+ [Let me read it again.]
-    -> back
-
-=== audit_c2 ===
-{ mole_identified or audit_closed or named_on_evidence: -> hub }
-Director Magnus Netherton: Which of the three was behind that door at 10:38?
-+ [Vector.]
-    ~ audit_reply = 3
-    -> audit_wrong
-+ [Nightshade.]
-    -> audit_c3
-+ [Phantom.]
-    ~ audit_reply = 3
-    -> audit_wrong
-+ [None of them.]
-    ~ audit_reply = 4
-    -> audit_wrong
-+ [Let me read it again.]
-    -> back
-
-=== audit_c3 ===
-{ mole_identified or audit_closed or named_on_evidence: -> hub }
-Director Magnus Netherton: Vector badged through the same door that morning. Why not him?
-+ [The door log has him out of the lab at 10:32.]
-    { audit_skip_step4:
-        -> audit_right
+// A reload while "He writes it down." was on screen restarts the story with the server's record
+// of the call but none of the globals the next knot sets, so the record decides where to go. A wrong
+// call goes straight to audit_wrong; a right one is offered again below (no second report).
+{ deduction_wrong_calls >= 2 or (deduction_wrong_calls == 1 and not audit_misread):
+    // The hint line is picked from the server's record of which name was wrong.
+    { deduction_outcome_agent_vector == "wrong_guilty":
+        ~ audit_reply = 5
+    - else:
+        { deduction_outcome_agent_phantom == "wrong_guilty":
+            ~ audit_reply = 3
+        }
     }
-    -> audit_c4
-+ [The door log has him in at 10:24, before the file was opened.]
-    ~ audit_reply = 5
     -> audit_wrong
-+ [His desk is out on the ops floor, not in the lab.]
-    ~ audit_reply = 6
-    -> audit_wrong
-+ [He told me he spent that morning in the library.]
-    ~ audit_reply = 7
-    -> audit_wrong
-+ [Let me read it again.]
-    -> back
+}
+Director Magnus Netherton: Then give me the name.
+-> names
 
-=== audit_c4 ===
-{ mole_identified or audit_closed or named_on_evidence: -> hub }
-Director Magnus Netherton: That audit is Phantom's query, off Phantom's printer. Why trust it?
-+ [The people on it confirm their own rows.]
+// Each call is a #verdict:report on a line of its own; the outcome is read after it. The else
+// branch has a line of its own: ink reads ahead past a tagged line, so a silent else would be
+// passed before the verdict lands. A name already called is hidden (the engine refuses a second).
+= names
++ { deduction_outcome_agent_nightshade == "right_guilty" } [Nightshade.]
     -> audit_right
-+ [Phantom's own row puts him on a plane.]
-    ~ audit_reply = 8
-    -> audit_wrong
-+ [A second printout from Phantom agrees with it.]
-    ~ audit_reply = 9
-    -> audit_wrong
-+ [It looks like a straight badge-system printout.]
-    ~ audit_reply = 10
-    -> audit_wrong
-+ [Let me read it again.]
++ { deduction_outcome_agent_vector == "" and deduction_outcome_agent_nightshade == "" } [Vector.]
+    ~ audit_reply = 5
+    Narrator: He writes it down. #verdict:report:agent_vector
+    { deduction_outcome_agent_vector:
+    - "wrong_guilty": -> audit_wrong
+    - else: Director Magnus Netherton: Noted.
+    }
+    -> audit_report.names
++ { deduction_outcome_agent_phantom == "" and deduction_outcome_agent_nightshade == "" } [Phantom.]
+    ~ audit_reply = 3
+    Narrator: He writes it down. #verdict:report:agent_phantom
+    { deduction_outcome_agent_phantom:
+    - "wrong_guilty": -> audit_wrong
+    - else: Director Magnus Netherton: Noted.
+    }
+    -> audit_report.names
++ { deduction_outcome_agent_nightshade == "" } [Nightshade.]
+    ~ audit_reply = 0
+    Narrator: He writes it down. #verdict:report:agent_nightshade
+    { deduction_outcome_agent_nightshade:
+    - "right_guilty": -> audit_right
+    - "wrong_guilty": -> audit_wrong
+    - else: Director Magnus Netherton: Noted.
+    }
+    -> audit_report.names
++ [Not yet, sir.]
     -> back
 
 === audit_wrong ===
-~ audit_misreads = audit_misreads + 1
 ~ audit_misread = true
-// PASS 5 (B1): the third misread closes the check, and the fallback costs
-// something. After flag 4 he reads it against the box himself, here
-// (named_by_director; no suite code aloud). Before flag 4 he takes the audit
-// over, which gets noticed (nightshade_tipped_off: whatever is still in the
-// locker is cleared), and names him when the box comes in (flag-4 mapping B).
-{ audit_misreads == 2:
+// The ladder is the server's count of wrong calls (deduction_wrong_calls), so ink and the
+// server agree after a reload. The first wrong name is a warning; the second closes the
+// check, and the fallback costs something. After flag 4 he reads it against the box himself,
+// here (named_by_director; no suite code aloud). Before flag 4 he takes the audit over, which
+// gets noticed (nightshade_tipped_off: whatever is still in the locker is cleared), and names
+// him when the box comes in (flag-4 mapping B).
+{ deduction_wrong_calls == 1:
     ~ audit_warned = true
 }
-{ audit_misreads >= 3:
+{ deduction_wrong_calls >= 2:
     ~ audit_closed = true
     { found_access_logs:
         ~ mole_identified = true
@@ -373,21 +375,14 @@ Director Magnus Netherton: That audit is Phantom's query, off Phantom's printer.
     }
 }
 #set_global:audit_misread:true
+{ deduction_wrong_calls == 1:
 { audit_reply:
-- 1: Director Magnus Netherton: That's a door moving, not a file opening.
-- 2: Director Magnus Netherton: That's when it was closed.
 - 3: Director Magnus Netherton: Read the door against the minute, not the man.
-- 4: Director Magnus Netherton: Somebody opened it, Agent.
 - 5: Director Magnus Netherton: Before it opened. Was he there when it did?
-- 6: Director Magnus Netherton: Desks don't open files.
-- 7: Director Magnus Netherton: He told you. What does the door say?
-- 8: Director Magnus Netherton: That clears him of the leak, not of the printout.
-- 9: Director Magnus Netherton: Then it agrees with Phantom twice.
-- 10: Director Magnus Netherton: Paper says what the man at the printer wants it to. Who else will swear to it?
-- else: Director Magnus Netherton: Somebody chose the query, Agent, and the window.
 }
-// PASS 5 (alignment C2, J5): the third misread is never a surprise.
-{ audit_misreads == 2:
+}
+// PASS 5 (alignment C2, J5): the second wrong name is never a surprise.
+{ deduction_wrong_calls == 1:
     { found_access_logs:
         Director Magnus Netherton: Once more like that and I read it myself, and the file will say that I had to. #set_global:audit_warned:true
     - else:
@@ -409,7 +404,7 @@ Director Magnus Netherton: That audit is Phantom's query, off Phantom's printer.
             Director Magnus Netherton: The suite code is in my safe. Take it with you.
         }
     - else:
-        Director Magnus Netherton: Enough. You've read me that log three ways. I shall take it from here, and that means asking questions on this floor. #set_global:audit_closed:true #set_global:nightshade_tipped_off:true
+        Director Magnus Netherton: Enough. Two wrong names. I shall take it from here, and that means asking questions on this floor. #set_global:audit_closed:true #set_global:nightshade_tipped_off:true
         Director Magnus Netherton: People will notice. If he did not know we were looking, he will soon. Get root on the box. When its logs come in, I will name him.
     }
 }
@@ -418,6 +413,9 @@ Director Magnus Netherton: That audit is Phantom's query, off Phantom's printer.
 === audit_right ===
 // PASS 5 (B1): this is now where the mole is named (mole_identified moved
 // here off the flag-4 mapping). The old told_him beat is folded in.
+// Case board: the name and its globals stand as soon as the call is right. He then asks the
+// minute once (the wrong times loop; nothing is gated), so the reading below is earned and
+// does not give the minute away first. #verdict_close sits on the unconditional question line.
 ~ named_on_evidence = true
 ~ mole_identified = true
 ~ told_name = true
@@ -430,13 +428,32 @@ Director Magnus Netherton: That audit is Phantom's query, off Phantom's printer.
 #complete_task:name_the_mole
 #set_global:named_on_evidence:true
 #set_global:mole_identified:true
+Director Magnus Netherton: When was the plan opened? #verdict_close
+-> when
+
+= when
++ [10:15 UTC.]
+    Director Magnus Netherton: That's a door moving, not a file opening.
+    -> when
++ [10:32 UTC.]
+    Director Magnus Netherton: That's a door moving, not a file opening.
+    -> when
++ [10:38 UTC.]
+    -> reading
++ [11:25 UTC.]
+    Director Magnus Netherton: That's when it was closed.
+    -> when
+
+= reading
+~ heard_reading = true
+#set_global:heard_reading:true
 Director Magnus Netherton: He walked into his own lab twenty-three minutes before that plan opened, and out again eighteen minutes after it closed.
 { found_access_logs:
     Director Magnus Netherton: And the box has an account on that terminal for those forty-seven minutes. That I can act on.
 - else:
-    Director Magnus Netherton: A door is not a login, and a court will want both. Get root on the box and bring me its logs.
+    Director Magnus Netherton: A court will want the login as well. Get root on the box and bring me its logs.
 }
-Narrator: He puts one hand flat on the desk, as if the floor has moved.
+Narrator: He puts one hand flat on the desk.
 Director Magnus Netherton: I sealed a warning about him a year ago and told myself it was prudence.
 // PASS 5 (round 1 browser N6): "through the relay" only while it isn't.
 // m08 blind part 2: nothing he repeats once the player holds it. The code card
@@ -456,7 +473,7 @@ Director Magnus Netherton: I sealed a warning about him a year ago and told myse
     }
 }
 { not suite_code_found and not found_nightshade_profile:
-    Director Magnus Netherton: The code card is in my safe as well, with Dr Okafor's evaluation. Read hers before you face him.
+    Director Magnus Netherton: Dr Okafor's evaluation is in my safe. Read it before you face him.
 }
 { suite_code_found and not found_nightshade_profile:
     Director Magnus Netherton: Dr Okafor's evaluation is in that safe as well. Read hers before you face him.
@@ -476,6 +493,10 @@ Director Magnus Netherton: {suite_code}. Commit it to memory this time, Agent.
 }
 #exit_conversation
 -> back
+
+// Blind m08 N2: true once a lab-door witness has owned his row, or both men are down or hostile.
+=== function audit_ready() ===
+~ return vector_audit_confirmed or nightshade_audit_confirmed or ((vector_ko or vector_hostile) and (nightshade_ko or nightshade_hostile))
 
 // PASS 4: true once each suspect has been interviewed or knocked down.
 // Design C2 (N1): or punched and left standing (he won't talk again tonight).

@@ -1,0 +1,13 @@
+{
+  "key": "27b1ac350f3888cfa4a8db481e466bed",
+  "npc": "agnieszka_duda",
+  "text": "Another pallet backlog.",
+  "voice": "Callirrhoe",
+  "style": "A customer waiting in the queue, in her 30s, calm and matter-of-fact. Speak with a consistent, lightly Polish-accented English throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T00:56:16Z"
+}

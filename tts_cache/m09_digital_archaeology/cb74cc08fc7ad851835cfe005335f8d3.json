@@ -1,0 +1,13 @@
+{
+  "key": "cb74cc08fc7ad851835cfe005335f8d3",
+  "npc": "jesse_tran",
+  "text": "The console's locked to my session. Nobody stops it but me, and I'm not stopping.",
+  "voice": "Puck",
+  "style": "IT contractor in his late twenties from Seattle. Consistent Pacific Northwest American accent throughout -- do not shift to any other accent. Fast, ironic, contemptuous, very online; talks to everyone as a tourist.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m09_digital_archaeology",
+  "source": "generate",
+  "generated": "2026-12-14",
+  "recorded_at": "2026-12-14T04:47:54Z"
+}

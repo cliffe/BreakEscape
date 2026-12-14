@@ -1,0 +1,13 @@
+{
+  "key": "9dab079d04bcc5f8a9f195c503b96dc2",
+  "npc": "director_netherton",
+  "text": "This is the inquiry file. What you find on the three suspects goes in it. When it gives you a name, bring the name to me.",
+  "voice": "Charon",
+  "style": "SAFETYNET's director. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried. His own briefing was turned into a weapon; he does not raise his voice and he does not soften anything, and under the control is a cold fury that this came from inside his house.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m08_the_mole",
+  "source": "generate",
+  "generated": "2026-12-13",
+  "recorded_at": "2026-12-13T10:45:25Z"
+}

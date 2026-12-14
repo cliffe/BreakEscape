@@ -10,14 +10,22 @@ VAR kit_ca02_asked = false
 VAR kit_ca02_cv_choice = ""  // Synced scenario global
 VAR kit_ca02_moved = false
 VAR kit_ca02_done = false
+VAR kit_ca20_out = false  // Synced scenario global
+VAR kit_ca20_asked = false  // Synced scenario global
+VAR kit_ca20_login_choice = ""  // Synced scenario global
+VAR kit_ca20_done = false  // Synced scenario global
 
 === start ===
 { kit_ca09_asked:
-    -> ca09_note
+    -> ca09_visit
 }
 // A click before the request bark lands (or the ask flag is set) still opens the request, so an early click never strands it.
 { kit_ca02_asked || (kit_ca02_out && not kit_ca02_done):
-    -> ca02_cv
+    -> ca02_visit
+}
+// Same for the ca20 slip scene: an early click never strands the visit.
+{ kit_ca20_asked || (kit_ca20_out && not kit_ca20_done):
+    -> ca20_visit
 }
 { kit_defend_done:
     { kit_ep == "ca02": -> ca02 }
@@ -70,6 +78,15 @@ Chidi Okeke: Cheers for getting through that lot. And I shouldn't have asked you
 Chidi Okeke: The service desk can give you proper access to my inbox, so there's no need to pass passwords about.
 -> bye
 
+=== ca09_visit ===
+{ kit_ep == "ca09" && not kit_key_caught && kit_ca09_note_choice == "":
+    ~ kit_ca09_note_choice = "asked"
+    Chidi Okeke: IT rang round just now. That sign-in message was a fake, and someone's used your account this morning to get into the shared fleet login. #delivery: easy-going, serious
+    Chidi Okeke: Half the drivers are locked out of the rota while it's reset.
+    Chidi Okeke: They've had me change my password and all.
+}
+-> ca09_note
+
 // Reached from the request bark. A bark's knot sticks, so a second entry never re-answers.
 // Once the beat is over a late click gets the stub, so no answer lands after the recap.
 === ca09_note ===
@@ -102,6 +119,15 @@ Chidi Okeke: Right, sorted. New one's on a sticky note on my screen so I don't f
     #exit_conversation
     -> DONE
 
+=== ca02_visit ===
+{ kit_ep == "ca02" && not kit_key_caught && kit_ca02_cv_choice == "":
+    ~ kit_ca02_cv_choice = "asked"
+    Chidi Okeke: That was IT on the phone. That protected CV from the recruitment inbox was opened, and it's let someone onto Fatima's machine. #delivery: easy-going, serious
+    Chidi Okeke: They're pulling Fatima's machine off the network now, and the candidate records on it have to be treated as exposed.
+    Chidi Okeke: And there's another CV just landed on my screen for the driver job.
+}
+-> ca02_cv
+
 // Reached from the request bark. A bark's knot sticks, so a second entry never re-answers.
 // Once the beat is over a late click gets the stub, so no answer lands after the recap.
 === ca02_cv ===
@@ -132,6 +158,56 @@ Chidi Okeke: Microsoft's blocked it. The email says how to get round it. Do I?
     ~ kit_ca02_cv_choice = "silent"
     #exit_conversation
     -> DONE
+
+// Reached only through the ca20 branch of start or the ca20 slip bark, so it never fires in another shell.
+// The first line inside the block marks the question asked, so a tail timer cannot cut the scene short.
+=== ca20_visit ===
+{ not kit_ca20_done && not kit_key_caught && kit_ca20_login_choice == "":
+    ~ kit_ca20_login_choice = "asked"
+    Chidi Okeke: The service desk flagged a sign-in to your work account from another town.
+    Chidi Okeke: Someone got it from that Wi-Fi page that asked for your password.
+    Chidi Okeke: They have your password and are reading your mail now.
+}
+-> ca20_login
+
+// Reached from the visit knot. A bark's knot sticks, so a second entry never re-answers.
+// Once the beat is over, or the player has answered, a late click gets the after line.
+=== ca20_login ===
+{ kit_ca20_login_choice == "close" || kit_ca20_login_choice == "signin" || kit_ca20_login_choice == "silent" || kit_ca20_done:
+    -> ca20_after
+}
+Chidi Okeke: What do you do about the account?
+{ kit_ca20_login_choice == "":
+    ~ kit_ca20_login_choice = "asked"
+}
++ [Ask the service desk to lock it]
+    { kit_ca20_login_choice != "asked": -> ca20_login }
+    ~ kit_ca20_login_choice = "close"
+    Chidi Okeke: Right. I'll ring the service desk now.
+    #exit_conversation
+    -> DONE
++ [Change my password and carry on]
+    { kit_ca20_login_choice != "asked": -> ca20_login }
+    ~ kit_ca20_login_choice = "signin"
+    Chidi Okeke: Right. Change it now and crack on.
+    #exit_conversation
+    -> DONE
++ [\[Say nothing\]]
+    { kit_ca20_login_choice != "asked": -> ca20_login }
+    ~ kit_ca20_login_choice = "silent"
+    #exit_conversation
+    -> DONE
+
+=== ca20_after ===
+{
+    - kit_ca20_login_choice == "close":
+        Chidi Okeke: The service desk locked it. They're checking your mail for forwarding rules.
+    - kit_ca20_login_choice == "signin":
+        Chidi Okeke: You only changed the password. Someone set your mail to forward, and it still does.
+    - else:
+        Chidi Okeke: The service desk are locking your account while we sort this out.
+}
+-> bye
 
 // Every knot ends on this choice: a knot that prints its line and ends at DONE with no
 // choice is reported as ended on that same continue, and person-chat then shows only

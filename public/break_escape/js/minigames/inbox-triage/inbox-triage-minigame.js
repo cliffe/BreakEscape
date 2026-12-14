@@ -42,7 +42,7 @@
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { MailReader } from '../mail-client/mail-reader.js';
 import { scoreTriage, weakestFactor, bandFor, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, CRITICAL_PENALTY, criticalWhat,
-    genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, caughtHow, notCaughtText } from './triage-scoring.js';
+    genuineFeedback, genuineFeedbackText, dedupeSentences, missedPhishText, wrongTickEntries, caughtHow, notCaughtText, checkedFirstWordingOf } from './triage-scoring.js';
 import { buildTriageMessages, resolveTruth } from './triage-messages.js';
 import { buildHeaderPanel } from './header-panel.js';
 import { buildTriageResult } from './triage-result.js';
@@ -125,6 +125,11 @@ export class InboxTriageMinigame extends SocialOverlayScene {
 
     get social() {
         return this.params.social || (typeof window !== 'undefined' ? window.gameScenario?.social : null) || {};
+    }
+
+    /** social.awareness.checkedFirstWording (opt-in plain "checked first" wording); off by default. */
+    get checkedFirst() {
+        return checkedFirstWordingOf(this.social, typeof window !== 'undefined' ? window.breakEscapeConfig : null);
     }
 
     get globals() {
@@ -722,7 +727,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         // batch-12 item 2: a set whose badge says only "reported" (not "stopped" / "reported or
         // checked") can opt out of counting a Verify, so the number matches the word (E12 F4, E16
         // B3). Default true → report and verify both count, byte-identical with the default badge
-        // and its "reported or checked by another route" hover text.
+        // and its "reported or checked by another route" (or "checked first") hover text.
         const countChecked = this.labels?.teamBadgeCountsChecked !== false;
         let n = 0;
         for (const m of this.messages) {
@@ -746,7 +751,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
         if (n > 0) this.teamEl.append(icon('mark-tick'));
         this.teamEl.append(el('span', 'aw-team-tally-text', badge));
         this.teamEl.title = typeof own?.teamBadgeTitle === 'string' && own.teamBadgeTitle.trim()
-            ? own.teamBadgeTitle : 'Phish you reported or checked by another route this round';
+            ? own.teamBadgeTitle : (this.checkedFirst ? 'Phish you reported or checked first this round' : 'Phish you reported or checked by another route this round');
         this.teamEl.classList.remove('aw-team-pop');
         if (pop) {
             void this.teamEl.offsetWidth; // restart the animation
@@ -1940,7 +1945,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             if (rc.caughtBreakdown === true) {
                 // batch-12 item 16: relabel the split's verbs for a set that renamed its verdicts.
                 const how = caughtHow(result, (id) => kindOf(this.messages.find((m) => m.id === id)),
-                    verdictVerbOverride(this.labels));
+                    verdictVerbOverride(this.labels), this.checkedFirst);
                 const noted = notCaughtText(result, this.set?.scoring, (id) => kindOf(this.messages.find((m) => m.id === id)));
                 const parts = how.length ? how.join(', ') + (noted ? `; ${noted}` : '') : noted;
                 if (parts) caughtValue += ` (${parts})`;
@@ -1950,7 +1955,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             // A phish checked by another route (Verify, Ring back) was caught, not missed: say so
             // on the same line, so "1 of 4" beside two correct Ring backs is not read as a miss (N7).
             addNum(info.reportLabel, `${result.reportCount} of ${result.phishTotal}` +
-                (result.phishVerified ? `, and ${result.phishVerified} more checked by another route` : ''), 'reported');
+                (result.phishVerified ? `, and ${result.phishVerified} more ${this.checkedFirst ? 'checked first' : 'checked by another route'}` : ''), 'reported');
             const handledRightLabel = isStr(rc.handledRightLabel) && rc.handledRightLabel.trim()
                 ? rc.handledRightLabel.split('{real}').join(info.real) : `${info.real} handled right`;
             addNum(handledRightLabel, `${result.realHandledRight} of ${result.realTotal}`, 'realTrusted');
@@ -1958,7 +1963,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
             // E11 m4: this row sits beside "reported ... and N more checked by another route", which
             // counts phish checked (phishVerified). Count the same thing here so the two agree; a
             // Verify on a genuine item is a "handled right", not a phish caught by another route.
-            if (this.verifyEnabled && result.phishVerified) addNum('Checked by another route', String(result.phishVerified), 'verify');
+            if (this.verifyEnabled && result.phishVerified) addNum(this.checkedFirst ? 'Checked first' : 'Checked by another route', String(result.phishVerified), 'verify');
         }
         if (appendNums) p.appendChild(nums);
 
@@ -2063,6 +2068,23 @@ export class InboxTriageMinigame extends SocialOverlayScene {
                         ul.appendChild(li);
                     }
                     p.appendChild(ul);
+                    // Wrong ticks sit apart from the skill rows above: those count only messages
+                    // that carry the skill, so a tick on a genuine message never reads as a miss.
+                    const wrong = wrongTickEntries(this.messages.map((m) => this._scoreOne(m)));
+                    if (wrong.length) {
+                        const wl = el('ul', 'tri-wrong-ticks');
+                        wl.setAttribute('aria-label', 'Ticks that did not apply');
+                        for (const w of wrong) {
+                            const m = this.messages.find((x) => x.id === w.id);
+                            const title = m ? (shortTitle(m) || this._cardTitle(m)) : w.id;
+                            const what = w.flags.map((f) => chipLabel(this.set, f)).join('; ');
+                            const li = el('li', 'tri-wrong-tick',
+                                `${w.genuine ? 'Ticked on a genuine message' : 'Ticked, but not a tell here'}: ‘${title}’ (${what}).`);
+                            li.dataset.message = w.id;
+                            wl.appendChild(li);
+                        }
+                        p.appendChild(wl);
+                    }
                     const weak = weakestFactor(result.perFactor);
                     if (weak) {
                         const nudges = isObj(this.set.nudges) ? this.set.nudges : {};
@@ -2239,7 +2261,7 @@ export class InboxTriageMinigame extends SocialOverlayScene {
      * episode debrief follows (params.debriefFollows), the cost and why lines are left to it.
      */
     _genuineSummary(genuine) {
-        const text = genuineFeedbackText(genuine, { detail: false, strings: this.set?.genuineCopy });
+        const text = genuineFeedbackText(genuine, { detail: false, strings: this.set?.genuineCopy, checkedFirst: this.checkedFirst });
         if (!text) return null;
         const box = el('section', 'tri-genuine');
         box.setAttribute('aria-label', 'The real ones');

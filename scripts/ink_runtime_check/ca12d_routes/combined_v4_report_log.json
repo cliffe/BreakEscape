@@ -1,0 +1,13 @@
+{
+  "mission": "ca12_visitor_tailgater",
+  "dirs": { "v4": "ca12_visitor_tailgater_defend", "lorna": "ca12_visitor_tailgater" },
+  "globals": {},
+  "steps": [
+    {"note": "combined: a later visitor's pending log is reached from start, with no earlier log pending"},
+    {"set": {"ca12d_v4_there": true}},
+    {"talk": "v4", "knot": "start", "picks": ["call facilities"]},
+    {"talk": "lorna", "knot": "start", "picks": ["That's it"]},
+    {"expect": {"ca12d_v4_flags": "-"}},
+    {"maxRun": 9}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "key": "c80923e8b4a71c76fcac35201fa37e0c",
+  "npc": "ca12d_v3",
+  "text": "Deadline on the Harbour job.",
+  "voice": "Fenrir",
+  "style": "A man in his 50s in hi-vis and a hard hat, brisk and a little officious. Speak with a consistent Black Country accent from the West Midlands throughout, and do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater_defend",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T00:55:09Z"
+}

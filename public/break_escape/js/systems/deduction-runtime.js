@@ -16,7 +16,7 @@
  */
 
 import * as D from './social-deduction.js';
-import { deductionStrings, fillString, firstPunchNotice, grantNotice, kindWord, nudgeHowLine, outcomeToast } from './deduction-strings.js';
+import { deductionStrings, fillString, belowNowView, questActCounts, firstPunchNotice, grantNotice, kindWord, nudgeHowLine, outcomeToast } from './deduction-strings.js';
 import { writeGlobal } from './global-writer.js';
 import { playerBusy } from './player-idle.js';
 import { grantFact as grantIntelFact, intelGlobal } from './social-intel.js';
@@ -27,6 +27,8 @@ export const PREFIX = {
     fight: 'ded_fight:', fl: 'ded_fl:', dseen: 'ded_dseen:', hsStruck: 'ded_hs_struck'
 };
 export const VERDICT_LIMIT_MS = 5000;
+/** How long the chat waits for the quest ticks before it opens anyway (syncQuestReady). */
+const QUEST_READY_MS = 2500;
 /** The success screen's idle rule (ui/success-screen.js): 1 s of continuous idle, polled every 250 ms. */
 export const IDLE_MS = 1000;
 export const POLL_MS = 250;
@@ -122,6 +124,7 @@ function defaultApi() {
  * @param {Object} [opts.dispatcher] the event dispatcher (defaults to window.eventDispatcher)
  * @param {number} [opts.verdictLimitMs] the ink wait for a verdict answer (5 s; tests shorten it)
  * @param {number} [opts.idleMs], [opts.pollMs], [opts.finishRetryMs], [opts.creditsWaitMs]  timings (tests shorten them)
+ * @param {Object} [opts.riteTimings]  { capMs, settleMs, retryMs, hudWaitMs } for whenRiteMayOpen (tests shorten them)
  * @param {Function} [opts.loadRegistry]  resolves the launch registry module (default: import('./minigame-registry.js'))
  * @param {Object} [opts.api]        transport `{ post(endpoint, body) }` shaped like ApiClient.post
  *                                   (resolves the JSON of a 2xx, throws an error with `.status`)
@@ -130,7 +133,7 @@ function defaultApi() {
 export function installDeductionRuntime({
     scenario = null, dispatcher = null, api = null, verdictLimitMs = VERDICT_LIMIT_MS,
     idleMs = IDLE_MS, pollMs = POLL_MS, finishRetryMs = FINISH_RETRY_MS, creditsWaitMs = CREDITS_WAIT_MS,
-    loadRegistry = null
+    loadRegistry = null, riteTimings = null, questReadyMs = QUEST_READY_MS
 } = {}) {
     const deduction = scenario?.social?.deduction;
     if (!isObj(deduction)) return null;
@@ -149,6 +152,9 @@ export function installDeductionRuntime({
     // MCI J (m4): route objects held per this game, in memory only; a new game or a load starts with none
     const routeHeldSet = new Set();
     window.routeHeldIds = routeHeldSet;
+    // MCI J2: route objects a tamper destroyed this session (a sync answer lists them); the bootstrap flag covers a reload
+    const routeFadedSet = new Set();
+    window.routeFadedIds = routeFadedSet;
     const publishedStrings = S;
     const social = scenario.social;
     const suspects = Array.isArray(deduction.suspects) ? deduction.suspects.slice() : [];
@@ -158,6 +164,11 @@ export function installDeductionRuntime({
     // 'final' is final; anything else, a missing value included, is 'anytime' (milestone R1 F4).
     const when = verdictsCfg.when === 'final' ? 'final' : 'anytime';
     const revealMode = verdictsCfg.reveal === 'now' ? 'now' : 'end';
+    // The one default for `verdicts.knockouts`, shared with the server (deduction_case.rb `deduction_knockouts`): only
+    // 'fight' opts out; anything else, a missing value included, is 'verdict' (a suspect's KO is a verdict).
+    const knockouts = verdictsCfg.knockouts === 'fight' ? 'fight' : 'verdict';
+    // A quests case ignores the opt-out (its KO is a fight's end, never a verdict), so the key is a no-op there.
+    const fightOptOut = () => knockouts === 'fight' && !Array.isArray(kase.quests);
 
     let kase = Object.assign(emptyCaseView(), clone(isObj(scenario.deductionCase) ? scenario.deductionCase : {}));
     // Whether Finish reaches the ending: from the close answer; on a reload, from the bootstrap when it
@@ -304,7 +315,14 @@ export function installDeductionRuntime({
         if (typeof window.applyActions !== 'function') { console.warn('[deduction] applyActions missing; effect not run'); return; }
         try { await window.applyActions(actions, opts); } catch (e) { console.warn('[deduction] effect failed', e); }
     }
-    async function runEffects(list, extra) {
+    // Every runEffects call is counted while it runs, so the rite can wait for a reveal's effects (whenRiteMayOpen)
+    let effectsInFlight = 0;
+    const trackEffects = (promise) => {
+        effectsInFlight += 1;
+        return Promise.resolve(promise).finally(() => { effectsInFlight -= 1; });
+    };
+    function runEffects(list, extra) { return trackEffects(runEffectsRaw(list, extra)); }
+    async function runEffectsRaw(list, extra) {
         for (const e of Array.isArray(list) ? list : []) {
             if (!e || typeof e.token !== 'string' || !installed) continue;
             const key = `${PREFIX.ran}${e.token}`;
@@ -382,6 +400,7 @@ export function installDeductionRuntime({
     function localRefusal(s, value, kind, { fromClose = false } = {}) {
         if (!suspects.includes(s)) return 'unknown suspect';
         if (kind === 'none' && !fromClose) return 'kind';
+        if (kind === 'ko' && !koVerdicts()) return 'kind'; // knockouts "fight" (or attacks off): the server refuses it too
         if (kind !== 'ko' && kind !== 'none' && !allowed.includes(kind)) return 'kind';
         if (when === 'final' && ['accuse', 'act', 'trust'].includes(kind)) return 'kind';
         if (value !== 'guilty' && value !== 'clear') return 'value';
@@ -517,13 +536,16 @@ export function installDeductionRuntime({
     // ---- knockouts (§5.5 "Knockouts"): the sweep; U2 wires its listeners --------------------------
     function reconcileKOs() {
         const hostile = window.npcHostileSystem;
-        if (!hostile || typeof hostile.isNPCKO !== 'function' || kase.closed || !attacksOn()) return [];
+        if (!hostile || typeof hostile.isNPCKO !== 'function' || kase.closed || !koVerdicts()) return [];
         const out = [];
         for (const s of suspects) {
             let ko = false;
             try { ko = hostile.isNPCKO(s) === true; } catch (e) { ko = false; }
             if (!ko || kase.verdicts?.[s]) continue;
             out.push(s);
+            // Quests case: a KO is a fight's end, never a verdict (S5). settleAfterKo ignores a member with no open
+            // accusation and one already settling, so the sweep and onKO cannot settle twice.
+            if (Array.isArray(kase.quests)) { settleAfterKo(s); continue; }
             if (readG(`${PREFIX.pv}${s}`) === undefined) recordVerdict(s, 'guilty', 'ko', { source: 'ko' });
         }
         return out;
@@ -555,6 +577,11 @@ export function installDeductionRuntime({
             if (Array.isArray(answer.routeHeld) && typeof window !== 'undefined') {
                 window.routeHeldIds = window.routeHeldIds || new Set();
                 for (const id of answer.routeHeld) if (typeof id === 'string') window.routeHeldIds.add(id);
+                // An open lock screen or panel showing that object's line follows it (MCI J3; conditional-text.js watchRouteInfo)
+                if (answer.routeHeld.length && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+                    const ids = answer.routeHeld.filter((id) => typeof id === 'string' && id);
+                    if (ids.length) window.dispatchEvent(new CustomEvent('break-escape:route-info', { detail: { ids } }));
+                }
             }
             const facts = await grantEntries(answer.facts, options);
             // A route claim (ded_pr:) remembers the cells it earned, so a repeat click on the same source can say
@@ -616,7 +643,7 @@ export function installDeductionRuntime({
     /** grantFact for the board and `#grant_fact`: a cell goes through claimCell (social-intel's branch). */
     function grantFact(factId, options = {}) {
         const result = grantIntelFact(factId, { ...options, scenario: window.gameScenario || scenario });
-        if (result.granted) window.gameAlert?.(result.label, 'info', 'Noted', 4000, clueToastOptions(factId));
+        if (result.granted && !cluePopupCovers(factId)) window.gameAlert?.(result.label, 'info', 'Noted', 4000, clueToastOptions(factId));
         return result;
     }
 
@@ -687,7 +714,7 @@ export function installDeductionRuntime({
      *  boss suspect must not rely on a suspect staying hostile across a reload). A fight-verdict suspect also walks out
      *  at the close (the calm clears her ded_fl pending), accepted: CONTRACT.md section 8. */
     function standDownHostiles() {
-        if (!kase.closed) return [];
+        if (!kase.closed || fightOptOut()) return []; // knockouts "fight": fights are not the case's business
         const out = [];
         for (const s of suspects) {
             if (!hostileNow(s) || koNow(s)) continue;
@@ -760,7 +787,7 @@ export function installDeductionRuntime({
         const open = suspects.filter((s) => !kase.verdicts?.[s]);
         // A KO'd or pending suspect gets its verdict from the KO or the queue, not from a mark
         const koNow = (s) => { try { return window.npcHostileSystem?.isNPCKO?.(s) === true; } catch (e) { return false; } };
-        if (fc.requiresAll === true && open.some((s) => !isLocked(s) && !koNow(s) && markOf(s).mark === 'undecided')) return { ok: false, reason: 'requiresAll' };
+        if (fc.requiresAll === true && open.some((s) => !isLocked(s) && !(!fightOptOut() && koNow(s)) && markOf(s).mark === 'undecided')) return { ok: false, reason: 'requiresAll' };
         const ko = reconcileKOs();
         const verdicts = open.filter((s) => !ko.includes(s))
             .map((s) => {
@@ -789,6 +816,32 @@ export function installDeductionRuntime({
         const c = cell ? (isObj(deduction.clues) ? deduction.clues[cell.clue] : null) : null;
         const icon = isObj(c) && typeof c.icon === 'string' && /^[a-z0-9-]+(\/none)?$/.test(c.icon) ? c.icon.split('/')[0] : null;
         return icon ? { icon: `/break_escape/assets/icons/deduction/${icon}.png` } : {};
+    }
+
+    /**
+     * The clue popup's card for a fact (ui/clue-popup.js), or null. Only a case with `cluePopup: true` has one. A cell gives
+     * { kind: 'cell', suspect, name, npcId, total, of }, `total` being the cells of that suspect the player holds now (never a
+     * count of unseen ones). A hearsay item gives { kind: 'hearsay', suspect, name, npcId } with no total. Reads held state only.
+     */
+    function clueCard(factId) {
+        if (deduction.cluePopup !== true) return null;
+        const bare = String(factId || '').replace(/^(se_)?intel_/, '');
+        const cell = D.cellsOf(deduction, intelFacts()).find((c) => c.clue && c.fact === bare);
+        if (cell) {
+            const total = heldCells().filter((c) => c.suspect === cell.suspect).length;
+            // `of`: the public slot count (the same for every suspect and every role), never a count of unseen cells
+            const of = Array.isArray(deduction.slots) && deduction.slots.length > 0 ? deduction.slots.length : null;
+            return { kind: 'cell', fact: bare, suspect: cell.suspect, name: nameOf(cell.suspect), npcId: personNpcId(cell.suspect), total, of };
+        }
+        const hs = D.hearsayOf(deduction, intelFacts()).find((h) => h.fact === bare);
+        if (hs) return { kind: 'hearsay', fact: bare, suspect: hs.suspect, name: nameOf(hs.suspect), npcId: personNpcId(hs.suspect) };
+        return null;
+    }
+    // Only while the popup is running (hud.js started it): a failed import or __cluePopupDisabled leaves the "Noted" toast
+    const cluePopupCovers = (factId) => !!window.__cluePopupStarted && clueCard(factId) !== null;
+    function personNpcId(s) {
+        const p = (Array.isArray(social.people) ? social.people : []).find((x) => x && x.id === s) || {};
+        return p.npcId || p.npc || s;
     }
 
     /** The one-time count tip (plan 1.9): `ded_tip:count`, not `ded_seen:`, so getState().seen never lists it. */
@@ -1155,12 +1208,14 @@ export function installDeductionRuntime({
     const DECIDABLE = 'deduction_decidable_';
     const bareId = (id) => (typeof id === 'string' && id.startsWith('se_intel_') ? id.slice('se_intel_'.length) : id);
     const attacksOn = () => (window.gameScenario || scenario)?.disableAttacks !== true;
+    /** Whether a suspect's KO is a verdict: attacks on and the case has not opted out with `knockouts: "fight"`. */
+    const koVerdicts = () => attacksOn() && !fightOptOut();
     const isChat = (m) => !!m && CHAT_SCENES.includes(m._sceneType);
     // A favour's removal waits for any open minigame except the chat it was asked in (F2: remove_item
     // with a chat open removes at once and the chat stays open)
     const minigameBlocks = () => { const m = currentMinigame(); return !!m && !isChat(m); };
     const koNow = (s) => { try { return window.npcHostileSystem?.isNPCKO?.(s) === true; } catch (e) { return false; } };
-    const judged = (s) => !!kase.verdicts?.[s] || readG(`${PREFIX.pv}${s}`) !== undefined || koNow(s);
+    const judged = (s) => !!kase.verdicts?.[s] || readG(`${PREFIX.pv}${s}`) !== undefined || (!fightOptOut() && koNow(s));
     const truthy = (name) => readG(name) === true;
     /** Several writes, one sync, so they travel in one delta (§4.5). */
     function writeTogether(pairs) {
@@ -1171,12 +1226,13 @@ export function installDeductionRuntime({
     // Knockouts: a suspect's KO is a `ko` verdict whatever `allowed` and `when` say, with attacks on.
     function onKO(data) {
         const s = data && data.npcId;
-        if (!installed || !suspects.includes(s) || !attacksOn()) return;
+        if (!installed || !suspects.includes(s) || !koVerdicts()) return;
+        if (Array.isArray(kase.quests)) { settleAfterKo(s); return; } // a fight, not a verdict (S5)
         recordVerdict(s, 'guilty', 'ko', { source: 'ko' });
     }
     /** The first punch on a calm suspect: one warning per suspect (`ded_kow:<s>`), alert node, 10 s. */
     function onFirstPunch(s, data) {
-        if (!installed || !data || data.wasFriendly !== true || !attacksOn()) return;
+        if (!installed || !data || data.wasFriendly !== true || !koVerdicts()) return;
         if (kase.closed || kase.verdicts?.[s]) return;
         const key = `${PREFIX.kow}${s}`;
         if (truthy(key)) return;
@@ -1235,6 +1291,7 @@ export function installDeductionRuntime({
     /** "confirm" for a calm case suspect with no verdict while the case is open and attacks are on; "hold" while
      *  that suspect's fight request is still pending (combat drops them from the swing and lands the rest); else "pass". */
     function fightGate(s) {
+        if (fightOptOut()) return 'pass';
         if (!installed || !suspects.includes(s) || !attacksOn() || kase.closed) return 'pass';
         if (isLocked(s) || hostileNow(s) || koNow(s)) return 'pass';
         return fightPending.has(s) ? 'hold' : 'confirm';
@@ -1257,6 +1314,146 @@ export function installDeductionRuntime({
             if (playerGone(s)) settleWalkOut(s);
         } catch (e) { /* the verdict stands either way */ }
     }
+    // ---- ending a quests-case fight (S5): the member's KO settles it; the player's KO loses it -------------
+    // openAccusations: member -> when the accusation was made (memory only; a reload is settled by the server's
+    // case-read sweep). The calls ride the existing events: npc_ko and player_ko. Nothing here reads a role.
+    const openAccusations = new Map();
+    const settleBusy = new Set();
+    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const MIN_FIGHT_MS = 4000;
+    /** The KO POSTs in flight, then a confirmed sync, so the server holds what the settle reads (a KO before a settle). */
+    async function koSyncConfirmed() {
+        try { await Promise.allSettled(window.npcHostileSystem?.pendingKoSyncs?.() || []); } catch (e) { /* ask anyway */ }
+        try { await window.stateSync?.syncConfirmed?.(); } catch (e) { /* the retry below covers a late sync */ }
+    }
+    const settleDone = (s) => { openAccusations.delete(s); };
+    /** A member was knocked out: settle once the server holds the KO and 4 s have passed; retry on too_soon. */
+    async function settleAfterKo(s) {
+        if (!installed || !openAccusations.has(s) || settleBusy.has(s)) return;
+        settleBusy.add(s);
+        try {
+            await koSyncConfirmed();
+            for (let attempt = 0; attempt < 5 && installed; attempt++) {
+                const wait = MIN_FIGHT_MS - (Date.now() - (openAccusations.get(s) || 0));
+                if (wait > 0) await sleep(wait + 100);
+                const out = await doSettle(s);
+                if (out.ok) { settleDone(s); return; }
+                // a network blip ('request') is retried too; after the last try the entry stays and the next reload's sweep settles it
+                if (out.error !== 'too_soon' && out.error !== 'not_defeated' && out.error !== 'request') { settleDone(s); return; }
+                await sleep(1000);
+            }
+        } finally { settleBusy.delete(s); }
+    }
+    /** The player went down mid-fight: the sync of any member KO goes first, then `lost`; the member is calmed. */
+    async function loseFights() {
+        for (const s of [...openAccusations.keys()]) {
+            if (!installed || settleBusy.has(s) || !hostileNow(s)) continue;
+            if (koNow(s)) { settleAfterKo(s); continue; }
+            settleBusy.add(s);
+            let koLanded = false;
+            try {
+                await koSyncConfirmed();
+                const out = await doSettle(s, { lost: true });
+                if (out.ok) {
+                    settleDone(s);
+                    try { window.npcHostileSystem?.setNPCHostile?.(s, false); } catch (e) { /* calm is best effort */ }
+                } else if (out.error === 'too_soon') {
+                    // The member's own KO landed during the sync above, so the server read this as a settle that came
+                    // early. Keep the entry and let the KO settle it, after the 4 s.
+                    koLanded = true;
+                } else if (out.error !== 'request' && out.error !== 'busy') settleDone(s);
+            } finally { settleBusy.delete(s); }
+            if (koLanded && koNow(s)) settleAfterKo(s);
+        }
+    }
+    /**
+     * A reload mid-fight: the case view's `fighting` lists the members whose accusation is open (no role, time or count).
+     * They go back into openAccusations so the member's KO, or the player's, settles them as in the same session; one whose
+     * KO already stands settles at once (a settle too early answers too_soon and is retried).
+     */
+    function seedFightingAccusations() {
+        if (!installed || kase.finale === true || !Array.isArray(kase.fighting)) return;
+        for (const s of kase.fighting) {
+            if (typeof s !== 'string' || !suspects.includes(s) || openAccusations.has(s)) continue;
+            openAccusations.set(s, Date.now());
+            if (koNow(s)) settleAfterKo(s);
+        }
+    }
+    /** Quests cases: confirm, then POST /deduction/accuse. { started: true } only when the server answered ok. */
+    async function startAccusation(s, ask) {
+        if (fightAsking || fightPending.has(s)) return { started: false, reason: 'asking' };
+        // Below, the case is frozen: say so before a confirm the server would only refuse
+        if (kase.finale === true) { warn(S.fightRefused); return { started: false, reason: 'finale' }; }
+        fightAsking = s;
+        try {
+            let yes = false;
+            // The corner X is the way out (one-X rule): one named button, no Cancel
+            try { yes = await ask(fillString(S.accuseConfirm, { name: nameOf(s) }), S.accuseConfirmYes, S.fightConfirmNotYet, { closeX: true }); } catch (e) { yes = false; }
+            if (yes !== true) return { started: false, reason: 'not yet' };
+            if (hostileNow(s)) return { started: false, reason: 'hostile' };
+            if (typeof navigator !== 'undefined' && navigator && navigator.onLine === false) { warn(S.fightRefused); return { started: false, reason: 'offline' }; }
+            fightPending.add(s);
+            let answer = null;
+            try { answer = await request('accuse', { suspect: s }); } catch (e) { answer = null; } finally { fightPending.delete(s); }
+            if (answer && answer.ok === true) { openAccusations.set(s, Date.now()); return { started: true }; }
+            warn(S.fightRefused);
+            return { started: false, reason: 'refused' };
+        } finally {
+            fightAsking = null;
+        }
+    }
+    /** Settle a fight at the server: { lost: true } when the player was beaten. Role-blind: the answer's effects play. */
+    function doSettle(s, opts = {}) {
+        if (!installed || !s) return Promise.resolve({ ok: false, error: 'busy' });
+        return (async () => {
+            const { answer, error } = await queued('settle', opts.lost ? { suspect: s, lost: true } : { suspect: s });
+            if (error || !answer) return { ok: false, error: error && isObj(error.body) && typeof error.body.reason === 'string' ? error.body.reason : 'request' };
+            grantFavourFacts(s, answer.facts);
+            await whenFree();
+            if (installed) await runEffects(answer.effects);
+            return { ok: true, settled: answer.settled === true, lost: answer.lost === true };
+        })();
+    }
+    /** Go below: the server checks a finale trigger. Resolves { ok, trigger? } or { ok: false, error }. */
+    let goingBelow = false;      // a go_below call is in flight: a pq_finale write inside it must not close the rite out from under it
+    let afterRiteClose = null;   // the stamp's effects, to run once the rite screen has closed (the scene is resumed by then)
+    function runGoBelowEffects(list) {
+        if (!installed || !Array.isArray(list) || !list.length) return Promise.resolve();
+        return runEffects(list); // runEffects runs every action with source 'deduction_server'
+    }
+    /**
+     * After the stamp the finale room and its figures differ, so a copy of an unloaded room cached before it is dropped.
+     * A room already in window.rooms is kept on purpose: the finale room is locked until the stamp, so it cannot be loaded
+     * yet, and dropping a live room's data would pull it from under its sprites. It would show the new payload on a reload.
+     */
+    function evictFinaleRoomCache() {
+        try {
+            const cache = window.roomDataCache;
+            if (!cache || typeof cache.keys !== 'function') return;
+            for (const id of [...cache.keys()]) if (!window.rooms || !window.rooms[id]) cache.delete(id);
+        } catch (e) { /* the next room load asks the server */ }
+    }
+    function doGoBelow() {
+        if (!installed) return Promise.resolve({ ok: false, error: 'busy' });
+        goingBelow = true;
+        return (async () => {
+            try {
+                const { answer, error } = await queued('go_below', {});
+                if (error || !answer) return { ok: false, error: error && isObj(error.body) && typeof error.body.reason === 'string' ? error.body.reason : 'request' };
+                if (answer.ok === true) {
+                    kase.finale = true; // the rite is entered: a late openRite must not reopen it (S6c R2 m2)
+                    if (Array.isArray(answer.credits)) kase.credits = clone(answer.credits);
+                    evictFinaleRoomCache();
+                    const list = Array.isArray(answer.effects) ? answer.effects : [];
+                    if (riteHandle && typeof riteHandle.isOpen === 'function' && riteHandle.isOpen()) afterRiteClose = list;
+                    else setTimeout(() => { runGoBelowEffects(list); }, 0);
+                }
+                return { ok: answer.ok === true, trigger: answer.trigger };
+            } finally {
+                goingBelow = false;
+            }
+        })();
+    }
     /** The confirm, then the verdict. Resolves { started: true } only when the server recorded it. */
     async function startFight(s) {
         if (fightGate(s) === 'hold') return { started: false, reason: 'asking' };
@@ -1264,6 +1461,9 @@ export function installDeductionRuntime({
         if (fightAsking || fightPending.has(s)) return { started: false, reason: 'asking' };
         const ask = window.gameConfirm;
         if (typeof ask !== 'function') { console.warn('[deduction] gameConfirm missing; no fight'); return { started: false, reason: 'no confirm' }; }
+        // Personal quests (S5): the first punch is an accusation, not a verdict. The server holds it open until
+        // the fight is settled; nothing here names a role and no verdict is posted.
+        if (Array.isArray(kase.quests)) return startAccusation(s, ask);
         fightAsking = s;
         // The default text has no strict warning; a mission's own fightConfirm is used as written (R1-4)
         const strictFight = deduction.stakes?.rigidity === 'strict' && !(isObj(deduction.strings) && deduction.strings.fightConfirm);
@@ -1378,13 +1578,15 @@ export function installDeductionRuntime({
         live.intelFacts = live.intelFacts || {};
         if (live !== social) social.intelFacts = live.intelFacts;
         let n = 0;
+        let uncovered = 0;
         for (const [raw, entry] of Object.entries(map)) {
             const id = bareId(raw);
             if (isObj(entry) && !Object.prototype.hasOwnProperty.call(live.intelFacts, id)) live.intelFacts[id] = clone(entry);
             const r = grantIntelFact(id, { scenario: window.gameScenario || scenario, source: 'deduction_favour', npcId: s });
-            if (r && r.granted) n += 1;
+            if (r && r.granted) { n += 1; if (!cluePopupCovers(id)) uncovered += 1; }
         }
-        if (n > 0) toast(grantNotice(S, n, fillString(S.placeFavour, { name: nameOf(s) })), { ms: 4000 });
+        // A case with the clue popup shows each clue as a card: no second batch toast for facts the cards cover
+        if (n > 0 && uncovered > 0) toast(grantNotice(S, uncovered, fillString(S.placeFavour, { name: nameOf(s) })), { ms: 4000 });
         return n;
     }
     /** One deduction/favour; the facts with one batch toast, then the effects (the server puts remove_item first). */
@@ -1403,6 +1605,56 @@ export function installDeductionRuntime({
                 favourRunning.delete(s);
             }
         })();
+    }
+    /**
+     * One deduction/quest (personal quests, S4). Same shape as doFavour but keyed by the quest map: the
+     * server checks the steps, earns the cells and, for the guilty only, answers with the reveal effects.
+     * Resolves { ok, error? }; an `error` string is the server's refusal ('steps', 'item not held', 'cap', ...).
+     */
+    const questRunning = new Set();
+    function doQuest(s) {
+        if (!installed || !s || questRunning.has(s)) return Promise.resolve({ ok: false, error: 'busy' });
+        questRunning.add(s);
+        return (async () => {
+            try {
+                const { answer, error } = await queued('quest', { suspect: s });
+                if (error || !answer) {
+                    const code = error && isObj(error.body) && typeof error.body.error === 'string' ? error.body.error : 'request';
+                    if (code === 'request') warn(S.reachFailed);
+                    return { ok: false, error: code };
+                }
+                const granted = grantFavourFacts(s, answer.facts);
+                await whenFree();
+                if (installed) await runEffects(answer.effects);
+                return { ok: true, granted };
+            } finally {
+                questRunning.delete(s);
+            }
+        })();
+    }
+    /**
+     * Report in (PQ S7a): the player's opt-in call. The server answers { ok: true } in every deal and writes
+     * pq_all_revealed only when every cultist is already public; nothing here reads a role. On a failed call the client
+     * global pq_report_failed is set (and cleared again on the next try) for the ink to read.
+     */
+    let reporting = null;
+    function reportIn() {
+        if (!installed) return Promise.resolve({ ok: false, error: 'busy' });
+        if (reporting) return reporting;
+        writeState('pq_report_failed', false);
+        reporting = (async () => {
+            try {
+                const { answer, error } = await queued('report_in', {});
+                if (error || !answer || answer.ok !== true) {
+                    writeState('pq_report_failed', true);
+                    return { ok: false, error: 'request' };
+                }
+                return { ok: true };
+            } finally {
+                reporting = null;
+            }
+        })();
+        return reporting;
     }
     /** Re-removal: a pickup of a done favour's item (a restore after a lost flush, or a later pickup). */
     function onPickup(data) {
@@ -1470,6 +1722,8 @@ export function installDeductionRuntime({
         if (truthy(`${PREFIX.fl}${id}`)) writeState(`${PREFIX.fl}${id}`, null);
         onKO(data);
     });
+    // Only a quests case listens: the lodge's listener set stays as it was
+    if (Array.isArray(kase.quests)) on('player_ko', () => { if (installed && openAccusations.size) loseFights(); });
     on('npc_hostile_state_changed', (data) => {
         if (!data || !suspects.includes(data.npcId)) return;
         if (data.isHostile === true) promoteWalkOut(data.npcId);
@@ -1496,7 +1750,209 @@ export function installDeductionRuntime({
     });
     repairFades();
 
+
+    // ---- the Quests page: step ticks (read-only, role-neutral) and the "Below now" line ------------
+    let questStepsCache = null;
+    /** Ask the server for the two ticks per quest; cached for the board. Resolves to the cache (null when there is nothing to show). */
+    function refreshQuestSteps() {
+        if (!isObj(deduction.quests) || !Object.keys(deduction.quests).length) return Promise.resolve(null);
+        return enqueue(async () => {
+            try {
+                const a = await request('quest_steps', {});
+                if (a && isObj(a.steps)) questStepsCache = clone(a.steps);
+            } catch (e) { /* keep the last ticks */ }
+            return questStepsCache;
+        });
+    }
+    /**
+     * Writes pq_<npc>_ready (a scenario global the ink reads) for one quest giver: true only when the server says both steps
+     * are ticked and the quest item (if any) is in the inventory. Role-neutral. Resolves the value, or null for a non-quest NPC.
+     * The chat calls it before the story loads, so the hand-in choice is hidden until it can land. It waits at most questReadyMs (about 2.5 s)
+     * for the server; on a timeout or a failed request the flag stays as it was.
+     */
+    async function syncQuestReady(npcId) {
+        if (!isObj(deduction.quests) || !isObj(deduction.quests[npcId])) return null;
+        // A hung or failed request must not stop the chat or hide the hand-in: wait a short while, then leave the flag as it was.
+        let timer = null;
+        const steps = await Promise.race([
+            refreshQuestSteps(),
+            new Promise((resolve) => { timer = setTimeout(() => resolve(null), questReadyMs); })
+        ]);
+        clearTimeout(timer);
+        if (!steps) return readG(`pq_${npcId}_ready`) === true;
+        const t = steps[npcId];
+        const item = typeof deduction.quests[npcId].item === 'string' ? deduction.quests[npcId].item : '';
+        const inv = Array.isArray(window.inventory?.items) ? window.inventory.items : [];
+        const held = inv.some((it) => { const d = it && (it.scenarioData || it); return d && (d.id === item || d.type === item); });
+        const ready = Array.isArray(t) && t[0] === true && t[1] === true && (!item || held);
+        const name = `pq_${npcId}_ready`;
+        if (readG(name) !== ready) writeState(name, ready);
+        return ready;
+    }
+    /** "Below now" for the gauge popover: { tierLine, because } or null (not a quests case, or no tide marks). */
+    function belowNow() {
+        try {
+            if (!isObj(deduction.quests) || !Object.keys(deduction.quests).length) return null;
+            const bar = window.doomBar;
+            if (!bar || typeof bar.getView !== 'function') return null;
+            const v = bar.getView();
+            if (v.shown !== true) return null;
+            const g = {};
+            for (const s of Object.keys(deduction.quests)) for (const k of ['wronged', 'handed', 'revealed']) g[`pq_${s}_${k}`] = readG(`pq_${s}_${k}`);
+            return belowNowView({ level: v.level, tiers: deduction.tiers, ...questActCounts(deduction, g) });
+        } catch (e) { return null; }
+    }
+
+    /** Default restart for the rite screen: a fresh game with new suspects (POST new_session), then the new game's page. */
+    async function defaultRestart() {
+        const cfg = window.breakEscapeConfig || {};
+        const res = await fetch(`${cfg.apiBasePath || ''}/new_session`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': cfg.csrfToken || '' },
+            credentials: 'same-origin'
+        });
+        const body = await res.json();
+        if (!res.ok || !body || body.success === false || typeof body.redirect_url !== 'string') throw new Error('new_session failed');
+        window.location.href = body.redirect_url;
+    }
+
+    /** Open the rite screen (personal quests S6c). `trigger` decides whether it has an X (rite-screen.js). Resolves the handle or null. */
+    let riteHandle = null;   // the open screen, so a second call returns it instead of stacking another
+    let riteOpening = null;  // the open in flight, same reason
+    // Every trigger asked for while one open is in flight. A trigger with no X (the tide, all unmasked) outranks one with an X,
+    // so a wrong-KO open waiting its turn is upgraded when the tide crosses before it shows, and the player cannot close it
+    let riteWants = [];
+    let riteNoXFn = null; // set once rite-screen.js has loaded (the first openRiteOnce); a handle exists only after that
+    const riteNoX = (t) => (typeof riteNoXFn === 'function' ? riteNoXFn(t) === false : false);
+    function openRite(opts = {}) {
+        if (kase.finale === true) return Promise.resolve(null);
+        if (riteHandle && riteHandle.isOpen()) {
+            // A screen already up with an X loses it when a no-X trigger (the tide, all unmasked) arrives
+            if (typeof riteHandle.hasX === 'function' && riteHandle.hasX() && riteNoX(opts.trigger || 'tide')) riteHandle.dropX();
+            return Promise.resolve(riteHandle);
+        }
+        if (riteOpening) { riteWants.push(opts.trigger || 'tide'); return riteOpening; }
+        riteWants = [opts.trigger || 'tide'];
+        riteOpening = openRiteOnce(opts).then((h) => { riteHandle = h; return h; }).finally(() => { riteOpening = null; riteWants = []; });
+        return riteOpening;
+    }
+    /** The tide standing opened the screen (a no-X trigger) and it did not come up: let a reload offer the effect again. */
+    function unmarkTideEffect(trigger) {
+        if (trigger === 'tide' && readG('doom_ran:doom:rite') === true) writeState('doom_ran:doom:rite', null);
+    }
+    const RITE_WAIT_CAP_MS = 30000;
+    const RITE_HUD_WAIT_MS = 10000;
+    const RITE_SETTLE_MS = 300;
+    const RITE_RETRY_MS = 250;
+    const RITE_REFETCH_MS = 2000; // a wait longer than this after the fetch means the tide level may be stale
+    const holdSize = () => { try { return typeof window.questLeaveHoldSize === 'function' ? window.questLeaveHoldSize() : 0; } catch (e) { return 0; } };
+    // Never dropped, cap or no cap: a no-X modal over a brief, an overlay, the game menu or a half-played chat is the failure to avoid
+    const riteBlockedForGood = () => !!currentMinigame() || window.missionBriefPending === true
+        || window.breakEscapeSessionOverlayShowing === true || window.gameMenuOpen === true;
+    /**
+     * Resolves true when the rite may open: the load has settled, the player has been idle, no reveal effects run, no reveal
+     * chat is held and nothing else is up (checked twice, RITE_SETTLE_MS apart). The 30 s cap drops only the effects and hold
+     * checks; a trigger with an X that reaches the cap resolves false (the player can ask again), one without opens late.
+     * Resolves false when the runtime goes or the mission has concluded.
+     * @param {{ x?: boolean, capMs?: number, settleMs?: number, retryMs?: number, hudWaitMs?: number }} [o]
+     */
+    async function whenRiteMayOpen(o = {}) {
+        const T = { ...(isObj(riteTimings) ? riteTimings : {}), ...o };
+        const capMs = Number.isFinite(T.capMs) ? T.capMs : RITE_WAIT_CAP_MS;
+        const settleMs = Number.isFinite(T.settleMs) ? T.settleMs : RITE_SETTLE_MS;
+        const retryMs = Number.isFinite(T.retryMs) ? T.retryMs : RITE_RETRY_MS;
+        const hudWaitMs = Number.isFinite(T.hudWaitMs) ? T.hudWaitMs : RITE_HUD_WAIT_MS;
+        await loadSettledPromise;
+        if (!installed) return false;
+        const started = Date.now();
+        const capped = () => Date.now() - started >= capMs;
+        const quiet = () => {
+            if (riteBlockedForGood() || pendingCount() !== 0) return false;
+            return capped() || (effectsInFlight === 0 && holdSize() === 0);
+        };
+        for (;;) {
+            const why = await idleWait();
+            if (why !== 'idle' || !installed) return false;
+            if ((typeof o.x === 'function' ? o.x() === true : o.x === true) && capped() && (effectsInFlight !== 0 || holdSize() !== 0)) return false;
+            if (quiet()) {
+                await sleep(settleMs);
+                if (!installed) return false;
+                if (quiet()) break;
+            } else {
+                await sleep(retryMs);
+            }
+        }
+        // The HUD's scene must exist for the pause to take; wait a little for it, then open anyway
+        const hudPending = () => !!(window.game || window.playerHUD) && !window.playerHUD?.scene;
+        const hudStart = Date.now();
+        while (installed && hudPending() && Date.now() - hudStart < hudWaitMs) await sleep(100);
+        return installed;
+    }
+    /** On install: a reload lands back on the rite when it is due and nothing is stamped, never over a reveal or its walk-out. */
+    function reopenRiteIfDue() {
+        if (!isObj(deduction.quests) || !Object.keys(deduction.quests).length) return;
+        if (kase.finale === true) return;
+        if (readG('pq_all_revealed') === true) openRite({ trigger: 'all_revealed' });
+        else if (readG('doom_threshold_rite') === true) openRite({ trigger: 'tide' });
+    }
+    async function openRiteOnce({ trigger = 'tide', restart = defaultRestart, doc } = {}) {
+        if (!installed || !isObj(deduction.quests) || !Object.keys(deduction.quests).length) return null;
+        try {
+            const riteMod = await import('../ui/rite-screen.js');
+            const { openRiteScreen, riteView } = riteMod;
+            riteNoXFn = (t) => (typeof riteMod.triggerHasX === 'function' ? riteMod.triggerHasX(t) === true : false);
+            const xOf = (t) => (typeof riteMod.triggerHasX === 'function' ? riteMod.triggerHasX(t) === true : false);
+            // The strongest trigger asked for so far: the first one with no X, else the one that started the open
+            const strongest = () => riteWants.find((t) => !xOf(t)) || trigger;
+            const giveUp = () => { for (const t of new Set([trigger, ...riteWants])) unmarkTideEffect(t); };
+            const mayOpen = () => whenRiteMayOpen({ x: () => xOf(strongest()) });
+            if (!(await mayOpen())) { giveUp(); return null; }
+            if (kase.finale === true) return null; // stamped while it waited
+            let { answer } = await queued('rite', {});
+            // The fetch is a round trip: a minigame, brief or overlay opened during it blocks the open again
+            if (riteBlockedForGood()) {
+                const waitFrom = Date.now();
+                if (!(await mayOpen())) { giveUp(); return null; }
+                if (kase.finale === true) return null;
+                // A long wait leaves the tide level fetched before it out of date: ask again
+                if (Date.now() - waitFrom > (isObj(riteTimings) && Number.isFinite(riteTimings.refetchMs) ? riteTimings.refetchMs : RITE_REFETCH_MS)) {
+                    // queued answers {error} rather than throwing: only a good answer replaces the earlier one
+                    try { const again = await queued('rite', {}); if (again && again.answer && again.answer.ok === true) answer = again.answer; } catch (e) { /* keep the earlier answer */ }
+                    if (kase.finale === true) return null;
+                }
+            }
+            trigger = strongest();
+            const g = {};
+            for (const s of Object.keys(deduction.quests)) for (const k of ['wronged', 'handed', 'revealed']) g[`pq_${s}_${k}`] = readG(`pq_${s}_${k}`);
+            const atRite = Object.keys(deduction.quests).filter((s) => g[`pq_${s}_handed`] === true && g[`pq_${s}_revealed`] === true).map(nameOf);
+            const view = riteView({ trigger, data: answer && answer.ok === true ? answer : {}, unavailable: !(answer && answer.ok === true), tiers: deduction.tiers, atRite, ...questActCounts(deduction, g) });
+            return openRiteScreen({
+                doc: doc || document,
+                view,
+                onGoBelow: async () => {
+                    try { await window.stateSync?.syncConfirmed?.(); } catch (e) { /* the server answers either way */ }
+                    return doGoBelow();
+                },
+                onRestart: restart,
+                confirm: window.gameConfirm,
+                // The go-below effects wait for the screen to close, so the scene is already running when doors open
+                onClose: () => { const list = afterRiteClose; afterRiteClose = null; if (list) runGoBelowEffects(list); }
+            });
+        } catch (e) {
+            console.warn('[deduction] rite screen failed:', e);
+            for (const t of new Set([trigger, ...riteWants])) unmarkTideEffect(t);
+            return null;
+        }
+    }
+
     const runtime = {
+        openRite,
+        whenRiteMayOpen,
+        reportIn,
+        refreshQuestSteps,
+        syncQuestReady,
+        questSteps: () => questStepsCache,
+        belowNow,
         recordVerdict,
         fightGate,
         fightHeld,
@@ -1510,6 +1966,9 @@ export function installDeductionRuntime({
         reconcileKOs,
         tamper,
         doFavour,
+        doQuest,
+        doSettle,
+        doGoBelow,
         grantFact,
         setMark,
         markSeen,
@@ -1518,6 +1977,8 @@ export function installDeductionRuntime({
         markDeducedSeen,
         markHearsayStruck,
         lastVerdict,
+        clueCard,
+        cluePopupCovers,
         clueIcon: (factId) => clueToastOptions(factId).icon || null,
         getState,
         /** True while a first-punch confirm or its verdict request is unsettled: a doom threshold's confirm waits (doom/CONTRACT.md section 8). */
@@ -1552,10 +2013,23 @@ export function installDeductionRuntime({
             if (window.deductionRuntime === runtime) delete window.deductionRuntime;
             if (window.deductionStrings === publishedStrings) delete window.deductionStrings;
             if (window.routeHeldIds === routeHeldSet) delete window.routeHeldIds;
+            if (window.routeFadedIds === routeFadedSet) delete window.routeFadedIds;
         }
     };
     Object.defineProperty(runtime, 'case', { get: () => clone(kase) });
     window.deductionRuntime = runtime;
+    try { Promise.resolve(loadSettledPromise).then(() => { if (installed) { seedFightingAccusations(); reopenRiteIfDue(); } }); } catch (e) { /* no reopen */ }
+    // The stamp landed (here or from another tab): drop stale copies of unloaded rooms, and close a rite that is not
+    // the one a go_below call is closing itself
+    on('global_variable_changed:pq_finale', () => {
+        if (!installed || readG('pq_finale') !== true) return;
+        evictFinaleRoomCache();
+        if (!goingBelow && riteHandle && riteHandle.isOpen()) riteHandle.close();
+    });
+    // Wrong KO with the flag on: the server publishes pq_wrong_ko_finale; the screen opens with an X
+    if (isObj(deduction.quests) && Object.keys(deduction.quests).length) {
+        on('global_variable_changed:pq_wrong_ko_finale', () => { if (installed && readG('pq_wrong_ko_finale') === true) openRite({ trigger: 'wrong_ko' }); });
+    }
     if (isObj(scenario.deductionCase)) clearDeducedSeen(); // the bootstrap adopts a case too (a retry done elsewhere); no case at all adopts nothing, so no mark goes
     syncPoll();
     return runtime;

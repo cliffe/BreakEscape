@@ -1,0 +1,13 @@
+{
+  "key": "c671a110b5b0da167a7e84873a508ecc",
+  "npc": "julian_sallow",
+  "text": "Give me the printers, any night.",
+  "voice": "Rasalgethi",
+  "style": "SAFETYNET's senior night-duty officer, in his mid 60s, calm, measured and a little wry. Speak with a consistent southern English accent throughout -- do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m08_the_mole",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T20:16:02Z"
+}

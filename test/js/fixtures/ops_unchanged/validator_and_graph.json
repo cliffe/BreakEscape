@@ -2027,7 +2027,7 @@
       "graphHtmlHash": "4f43936fe4ad542cc678f1899c5ec65e12e199cb832eb819bfb3554c82dfdd01"
     },
     "ca20_remote_and_mobile_working": {
-      "sourceHash": "f3a616e524aa0bef55f439a5e802b610637638e7159db81caaef95f90c489801",
+      "sourceHash": "0864dfa2c3c22978778359e415c1119c4a39845b2940c56b57890b0881b33479",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca20_remote_and_mobile_working/scenario.json.erb",
@@ -2070,9 +2070,9 @@
         "    ...and 8 more",
         "  exit-no-reply (4):",
         "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/cafe_barista.ink:31  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | That's all, thanks.",
-        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:129  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | On it.",
-        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:155  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Back to the kiosk.",
-        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:170  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Will do.",
+        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:135  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | On it.",
+        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:161  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Back to the kiosk.",
+        "    WARN  <scenarios>/ca20_remote_and_mobile_working/ink/zainab_hussain.ink:176  the player's words show as their own bubble and the chat closes with no answer; give the NPC a one-line reply before the exit  | Will do.",
         "  blank-reentry (1):",
         "    CHECK <scenarios>/ca20_remote_and_mobile_working/ink/cafe_barista.ink:32  the chat parks at \"hub\" and a re-talk re-enters it, but it prints nothing before its choices. Add a re-entry line for better context, skipped once aft...  | -> hub",
         "",
@@ -2129,12 +2129,12 @@
         "34. ℹ️ NPC needs kit_fatima_begum.thirst: T1 = 0.5 min to first use, P = 1.67 min between uses (via 'kit_vending', restores 70).",
         "35. ℹ️ NPC needs kit_chidi_okeke.thirst: T1 = 0.33 min to first use, P = 1.67 min between uses (via 'kit_vending', restores 70).",
         "36. ⚠️ WARNING: phone calls: 'rooms/training_room/npcs[3]' (lorna_easton) eventMappings[0]: ring.untilAnswered, but the call never reads call_answer_seconds; add a line for a long wait (plan 3.1, 2.11)",
-        "37. 💡 SUGGESTION: global 'kit_quiet' is set (/rooms/training_room/npcs[0]/eventMappings[1]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "38. 💡 SUGGESTION: global 'kit_attack_done' is set (/rooms/training_room/npcs[0]/eventMappings[2]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "39. 💡 SUGGESTION: global 'ca20_trap_on' is set (/rooms/training_room/npcs[0]/eventMappings[6]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "40. 💡 SUGGESTION: global 'ca20_laptop_left_lit' is set (/rooms/training_room/npcs[0]/eventMappings[19]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "41. 💡 SUGGESTION: global 'ca20_outside' is set (/rooms/training_room/npcs[0]/eventMappings[22]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "42. ⚠️ WARNING: 'scenarios/ca20_remote_and_mobile_working/ink/lorna_easton.ink:11': VAR ca20_call_pick is assigned in this ink (line 33, 44, 56) and is also scenario global 'ca20_call_pick', which /rooms/training_room/npcs[3]/eventMappings[1]/setGlobal and /rooms/training_room/npcs[3]/eventMappings[2]/setGlobal also set. The engine syncs an ink VAR to the global of the same name, so if this ink means its own flag the two overwrite each other (m03 guard_hostile, P1-38). Rename the ink VAR if it is a different thing; if it is the scenario's global, say so in a comment on the VAR's line or directly above it (e.g. \"// Synced scenario global\").",
+        "37. 💡 SUGGESTION: global 'kit_attack_done' is set (/rooms/training_room/npcs[0]/eventMappings[2]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "38. 💡 SUGGESTION: global 'ca20_trap_on' is set (/rooms/training_room/npcs[0]/eventMappings[6]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "39. 💡 SUGGESTION: global 'ca20_laptop_left_lit' is set (/rooms/training_room/npcs[0]/eventMappings[19]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "40. 💡 SUGGESTION: global 'ca20_outside' is set (/rooms/training_room/npcs[0]/eventMappings[22]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "41. ⚠️ WARNING: 'scenarios/ca20_remote_and_mobile_working/ink/lorna_easton.ink:11': VAR ca20_call_pick is assigned in this ink (line 33, 44, 56) and is also scenario global 'ca20_call_pick', which /rooms/training_room/npcs[3]/eventMappings[1]/setGlobal and /rooms/training_room/npcs[3]/eventMappings[2]/setGlobal also set. The engine syncs an ink VAR to the global of the same name, so if this ink means its own flag the two overwrite each other (m03 guard_hostile, P1-38). Rename the ink VAR if it is a different thing; if it is the scenario's global, say so in a comment on the VAR's line or directly above it (e.g. \"// Synced scenario global\").",
+        "42. ⚠️ SOCIAL: awarenessEpisode: text budget: whyFine at social.triageSets[0].messages[0].truth.whyFine.default is 100 words; budget 50",
         "",
         "ℹ Office-life sync budget (V8): office-life onceOnly mappings 3/10; small keys 3/64",
         "",
@@ -2145,7 +2145,7 @@
         "ℹ Desk boxes: legacy in 3 map(s) (hall_1x2gu, room_aw_tarrowby, room_ca20_cafe); footprint in 0",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 22 warnings",
+        "Result: 0 errors (0 known), 23 warnings",
         ""
       ],
       "graphExit": 0,
@@ -2229,11 +2229,11 @@
           }
         ]
       },
-      "graphMdHash": "4d6230ff130d5a0cb3ec74f3e5351b920bb6e4b7be0b6bb89b41a2036f06cee2",
-      "graphHtmlHash": "4c217fa524926f6dc00817fbe452875d60e4756fe494a90712a125d800496cd9"
+      "graphMdHash": "c120f2e27a93fb7a6abcfc898f55cd0838b58494b74133b6bdc7dd5f9eb959c4",
+      "graphHtmlHash": "8e22c491db918aafbdf6d35678cf1b739a0e4094eda9ae872f5ed7c96e175909"
     },
     "ca20_remote_and_mobile_working_defend": {
-      "sourceHash": "1c6196a085c9c481a7c9ec9d2e50682ebf17781a8b939e0767aab4c09ed0999f",
+      "sourceHash": "36945c22af024a0e7b7e998e0375f639dac6fe486bc33963455677b68918d8a0",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca20_remote_and_mobile_working_defend/scenario.json.erb",
@@ -2281,7 +2281,7 @@
         "Checking for common issues...",
         "Checking recommended fields...",
         "✓ Schema validation passed!",
-        "⚠️ Found 34 issue(s) and suggestion(s):",
+        "⚠️ Found 35 issue(s) and suggestion(s):",
         "",
         "1. ✅ GOOD PRACTICE: Scenario uses the music system — dynamic music changes based on in-game events significantly enhance immersion.",
         "2. 💡 SUGGESTION: Consider adding VM launcher terminals (type: 'vm-launcher') for hacking challenges. See scenarios/m01_first_contact/scenario.json.erb (server_room) for example",
@@ -2317,6 +2317,7 @@
         "32. ℹ️ NPC needs kit_chidi_okeke.thirst: T1 = 0.33 min to first use, P = 1.67 min between uses (via 'kit_vending', restores 70).",
         "33. 💡 SUGGESTION: global 'kit_quiet' is set (/rooms/training_room/npcs[0]/eventMappings[1]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
         "34. 💡 SUGGESTION: global 'kit_caught' is set (/rooms/training_room/npcs[0]/eventMappings[3]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "35. ⚠️ SOCIAL: awarenessEpisode: text budget: whyFine at social.triageSets[0].messages[0].truth.whyFine.default is 100 words; budget 50",
         "",
         "⚠️ Found 1 missing recommended field(s):",
         "",
@@ -2325,7 +2326,7 @@
         "ℹ Desk boxes: legacy in 1 map(s) (room_aw_tarrowby); footprint in 0",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 10 warnings",
+        "Result: 0 errors (0 known), 11 warnings",
         ""
       ],
       "graphExit": 0,
@@ -3108,7 +3109,7 @@
       "graphHtmlHash": "de715f00a2bfcb71533e240d359f2f47dbf7e7cb6e96da0aeeec42cdbd0a2ff9"
     },
     "ca03_helpdesk_reset": {
-      "sourceHash": "58977530c91d5f857c082d7c5b2e6d5e33df6010cdc41d825bf452756b400615",
+      "sourceHash": "41cad28dc7ac2773ecd7651302aa28c5eaacde42f1f24914bb6120f7d2febe1e",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca03_helpdesk_reset/scenario.json.erb",
@@ -3222,7 +3223,7 @@
       "graphHtmlHash": "651a960a79a052f66b24188b7dca91baa70f5625b8d23b66739d843b6ab389b2"
     },
     "ca12_visitor_tailgater": {
-      "sourceHash": "7342b3a5516d1750ccce572e052e63717893fbf776dc250772a975ed0091d3ed",
+      "sourceHash": "94ecced3b5e34b5a71f41e1e14e5bafd030f75cd7536efc6eff8497f373d7afe",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca12_visitor_tailgater/scenario.json.erb",
@@ -3363,8 +3364,8 @@
           }
         ]
       },
-      "graphMdHash": "0c4a671e2082c703529cd655667d628cd940cb8bd2c5e8a8c94af86d03f1945a",
-      "graphHtmlHash": "89a130cb86a03288febedba216ca4c9514a2f26b8591beec4d4b91e60052eeb2"
+      "graphMdHash": "cf5d2a037db1229be5257860d9f3ded5bc1cc3a89e76f55d1cc6813ba3e00e6b",
+      "graphHtmlHash": "5ad5e5d4b86c58c775cf2ff8244d6affc8c9c84d9bacd61bd735c2161aa406c9"
     },
     "test_dm_social": {
       "sourceHash": "46d2107e49a0cd79cd3e31a57bb4a2d43c71a6f1825fc2355c1047b3a4bc36f4",
@@ -4904,7 +4905,7 @@
       "graphHtmlHash": "02177eb9ea4abf1f0a9f927ac60a56d70cea3ea12478bc8a885bb4444267294f"
     },
     "m01_first_contact": {
-      "sourceHash": "e924589fc16d79e03590ce2c3d70c414993940b13958b83c8600f9405818c4e9",
+      "sourceHash": "ab61d6ba395cb01fb5ee673ae8aadaa3498b0b27a05b50d9be59836c2ba79500",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/m01_first_contact/scenario.json.erb",
@@ -4933,14 +4934,14 @@
         "Checking ink files...",
         "⚠️ Found 1 ink file warning(s):",
         "",
-        "1. 💡 SUGGESTION: 'scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink' line 271: 'Command:' looks like a speaker prefix but matches no NPC. If it is a label (e.g. 'Command: nmap ...') this is fine and renders as written; if it is meant to be dialogue, use the NPC's exact displayName.",
+        "1. 💡 SUGGESTION: 'scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink' line 293: 'Command:' looks like a speaker prefix but matches no NPC. If it is a label (e.g. 'Command: nmap ...') this is fine and renders as written; if it is meant to be dialogue, use the NPC's exact displayName.",
         "",
         "DIALOGUE LINT (scripts/ink_runtime_check/dialoguelint.mjs; advisory, does not affect the result)",
         "⚠️ WARNING: 14 dialogue lint finding(s)",
         "  Totals by rule: choice-len=2 banned-word=2 not-x-but-y=2 you-after-choice=2 inflated=2 blank-reentry=2 transition=1 exit-no-reply=1",
         "  choice-len (2):",
         "    WARN  <scenarios>/m01_first_contact/ink/m01_derek_confrontation.ink:65  21 words (cap 15)  | I have everything. The archive. The network map. The Archite...",
-        "    WARN  <scenarios>/m01_first_contact/ink/m01_phone_agent0x99.ink:435  22 words (cap 15)  | They've calculated acceptable casualties. Vulnerable demogra...",
+        "    WARN  <scenarios>/m01_first_contact/ink/m01_phone_agent0x99.ink:451  22 words (cap 15)  | They've calculated acceptable casualties. Vulnerable demogra...",
         "  banned-word (2):",
         "    WARN  <scenarios>/m01_first_contact/ink/m01_derek_confrontation.ink:204  \"leverage\"  | The cohorts we're profiling? Vulnerable demographics: statis...",
         "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:309  \"enhanced\"  | At first he seemed normal. Then he started requesting \"enhan...",
@@ -4999,7 +5000,7 @@
         "Checking for common issues...",
         "Checking recommended fields...",
         "✓ Schema validation passed!",
-        "⚠️ Found 33 issue(s) and suggestion(s):",
+        "⚠️ Found 35 issue(s) and suggestion(s):",
         "",
         "1. ⚠️ WARNING: objectives[4] (capture_technical_evidence) contains submit_flags task(s) but non-flag tasks [access_server_room] also have onComplete actions — players may advance the scenario without submitting VM flags. If VM completion is mandatory for this aim, ensure non-flag tasks do not independently unlock subsequent aims or tasks.",
         "2. ✅ GOOD PRACTICE: Scenario uses event-driven cutscene architecture with 2 person-chat cutscene(s). Ensure corresponding phone NPCs use #set_global tags to trigger these cutscenes",
@@ -5021,19 +5022,21 @@
         "18. ℹ️ NPC needs maya_chen.thirst: T1 = 700.0 min to first use, P = 700.0 min between uses (via 'office_cooler', restores 70).",
         "19. ⚠️ WARNING: NPC 'maya_chen' need 'thirst' target 'office_cooler' is in room 'main_office_area', not the NPC's home room 'maya_office'; it may be unloaded when needed.",
         "20. ⚠️ WARNING: NPC 'maya_chen' need 'thirst' target 'office_cooler' is in locked room 'main_office_area'; the NPC cannot reach it until the door is open (the selector skips it until then).",
-        "21. ⚠️ WARNING: office life V4: needs NPC 'fatima_begum' can be attacked mid-walk (no disableAttacks, not koImmune) and the E1 attack probe has not passed. KO globals fatima_ko, KO tasks -, held items -.",
-        "22. ⚠️ WARNING: office life V4: needs NPC 'graham_whitfield' can be attacked mid-walk (no disableAttacks, not koImmune) and the E1 attack probe has not passed. KO globals graham_ko, KO tasks -, held items -.",
-        "23. ⚠️ WARNING: office life V4: needs NPC 'maya_chen' can be attacked mid-walk (no disableAttacks, not koImmune) and the E1 attack probe has not passed. KO globals maya_ko, KO tasks -, held items -.",
-        "24. ⚠️ WARNING: event 'conversation_closed:agent_0x99' can send timed texts less than 4 s apart that fire together: agent_0x99 @1500 ms \"Now get a feel for the place. 🦎 Chec\" + agent_0x99 @2500 ms \"Call me when you're ready for the de\". Their toasts stack and the first is gone before it can be read. Space them 4-6 s apart, or fold them into one message.",
-        "25. 💡 SUGGESTION: global 'derek_notes_read' is set (/rooms/reception_area/npcs[2]/eventMappings[22]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "26. 💡 SUGGESTION: global 'lockpicking_guide_requested' is set (scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink:306) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "27. 💡 SUGGESTION: global 'field_guide_requested' is set (scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink:326) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "28. 💡 SUGGESTION: global 'priv_esc_guide_requested' is set (scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink:348) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "29. 💡 SUGGESTION: global 'cyberchef_guide_requested' is set (scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink:366) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "30. 💡 SUGGESTION: global 'derek_knows_safetynet' is set (scenarios/m01_first_contact/ink/m01_derek_confrontation.ink:55) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "31. 💡 SUGGESTION: credits section \"EVIDENCE\" (/music/events[6]/credits) has 5 entries and every one is conditional, with no unconditional fallback line. If no condition holds the heading prints over nothing (m05 Recruiter). Add an unconditional line, or make sure the conditions cover every path.",
-        "32. 💡 SUGGESTION: credits section \"EVIDENCE\" (/music/events[7]/credits) has 5 entries and every one is conditional, with no unconditional fallback line. If no condition holds the heading prints over nothing (m05 Recruiter). Add an unconditional line, or make sure the conditions cover every path.",
-        "33. ⚠️ WARNING: 'scenarios/m01_first_contact/ink/m01_closing_debrief.ink:26': VAR kevin_choice is assigned in this ink (line 57) and is also scenario global 'kevin_choice', which scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink and scenarios/m01_first_contact/ink/m01_npc_kevin.ink also set. The engine syncs an ink VAR to the global of the same name, so if this ink means its own flag the two overwrite each other (m03 guard_hostile, P1-38). Rename the ink VAR if it is a different thing; if it is the scenario's global, say so in a comment on the VAR's line or directly above it (e.g. \"// Synced scenario global\").",
+        "21. ⚠️ WARNING: phone calls: 'rooms/reception_area/npcs[2]' (agent_0x99) eventMappings[57]: ring.untilAnswered, but the call never reads call_answer_seconds; add a line for a long wait (plan 3.1, 2.11)",
+        "22. ⚠️ WARNING: phone calls: 'rooms/reception_area/npcs[2]' (agent_0x99) eventMappings[58]: ring.untilAnswered, but the call never reads call_answer_seconds; add a line for a long wait (plan 3.1, 2.11)",
+        "23. ⚠️ WARNING: office life V4: needs NPC 'fatima_begum' can be attacked mid-walk (no disableAttacks, not koImmune) and the E1 attack probe has not passed. KO globals fatima_ko, KO tasks -, held items -.",
+        "24. ⚠️ WARNING: office life V4: needs NPC 'graham_whitfield' can be attacked mid-walk (no disableAttacks, not koImmune) and the E1 attack probe has not passed. KO globals graham_ko, KO tasks -, held items -.",
+        "25. ⚠️ WARNING: office life V4: needs NPC 'maya_chen' can be attacked mid-walk (no disableAttacks, not koImmune) and the E1 attack probe has not passed. KO globals maya_ko, KO tasks -, held items -.",
+        "26. ⚠️ WARNING: event 'conversation_closed:agent_0x99' can send timed texts less than 4 s apart that fire together: agent_0x99 @1500 ms \"Now get a feel for the place. 🦎 Chec\" + agent_0x99 @2500 ms \"Call me when you're ready for the de\". Their toasts stack and the first is gone before it can be read. Space them 4-6 s apart, or fold them into one message.",
+        "27. 💡 SUGGESTION: global 'derek_notes_read' is set (/rooms/reception_area/npcs[2]/eventMappings[22]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "28. 💡 SUGGESTION: global 'lockpicking_guide_requested' is set (scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink:328) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "29. 💡 SUGGESTION: global 'field_guide_requested' is set (scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink:348) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "30. 💡 SUGGESTION: global 'priv_esc_guide_requested' is set (scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink:370) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "31. 💡 SUGGESTION: global 'cyberchef_guide_requested' is set (scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink:388) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "32. 💡 SUGGESTION: global 'derek_knows_safetynet' is set (scenarios/m01_first_contact/ink/m01_derek_confrontation.ink:55) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "33. 💡 SUGGESTION: credits section \"EVIDENCE\" (/music/events[6]/credits) has 5 entries and every one is conditional, with no unconditional fallback line. If no condition holds the heading prints over nothing (m05 Recruiter). Add an unconditional line, or make sure the conditions cover every path.",
+        "34. 💡 SUGGESTION: credits section \"EVIDENCE\" (/music/events[7]/credits) has 5 entries and every one is conditional, with no unconditional fallback line. If no condition holds the heading prints over nothing (m05 Recruiter). Add an unconditional line, or make sure the conditions cover every path.",
+        "35. ⚠️ WARNING: 'scenarios/m01_first_contact/ink/m01_closing_debrief.ink:26': VAR kevin_choice is assigned in this ink (line 57) and is also scenario global 'kevin_choice', which scenarios/m01_first_contact/ink/m01_phone_agent0x99.ink and scenarios/m01_first_contact/ink/m01_npc_kevin.ink also set. The engine syncs an ink VAR to the global of the same name, so if this ink means its own flag the two overwrite each other (m03 guard_hostile, P1-38). Rename the ink VAR if it is a different thing; if it is the scenario's global, say so in a comment on the VAR's line or directly above it (e.g. \"// Synced scenario global\").",
         "",
         "ℹ Office-life sync budget (V8): heard_ globals 2/8; office-life onceOnly mappings 1/10; small keys 3/64",
         "",
@@ -5042,7 +5045,7 @@
         "ℹ Desk boxes: legacy in 11 map(s) (hall_1x2gu, room_break, room_it, room_meeting, room_office, room_reception, room_servers, small_office_room1_1x1gu, small_office_room2_1x1gu, small_office_room3_1x1gu, small_room_storage_1x1gu); footprint in 0",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 20 warnings",
+        "Result: 0 errors (0 known), 22 warnings",
         ""
       ],
       "graphExit": 0,
@@ -5681,11 +5684,11 @@
           }
         ]
       },
-      "graphMdHash": "fb973f84d9e336723f15d015850181a7875c2c06d93e92b1a39c8b28ff35f371",
-      "graphHtmlHash": "a34f9d2a8549c1dd05d097f5c3a05119923a4fd92ca25ba75aad9195581d589a"
+      "graphMdHash": "c539070b10a77e4ff85ccfb4652b9398c912b97ac928c78bf8d0e84bb88d1b76",
+      "graphHtmlHash": "553e8d6e9a95ae701db369f276b57f813ab40d6c1663780d75e549efafe50c05"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "b927ead353e7af8f3283c8511e06871f41b51e3f5882c4b9439497a7a7457371",
+      "sourceHash": "a37c8159debcf517e6b426d4793b0eacc478954b6a9061d165e7060eea1b5700",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -5714,7 +5717,7 @@
         "Checking ink files...",
         "⚠️ Found 1 ink file warning(s):",
         "",
-        "1. 💡 SUGGESTION: 'scenarios/m02_ransomed_trust/ink/m02_object_press_terminal.ink' lines 468, 470: 'Status:' looks like a speaker prefix but matches no NPC. If it is a label (e.g. 'Command: nmap ...') this is fine and renders as written; if it is meant to be dialogue, use the NPC's exact displayName.",
+        "1. 💡 SUGGESTION: 'scenarios/m02_ransomed_trust/ink/m02_object_press_terminal.ink' lines 475, 477: 'Status:' looks like a speaker prefix but matches no NPC. If it is a label (e.g. 'Command: nmap ...') this is fine and renders as written; if it is meant to be dialogue, use the NPC's exact displayName.",
         "",
         "DIALOGUE LINT (scripts/ink_runtime_check/dialoguelint.mjs; advisory, does not affect the result)",
         "⚠️ WARNING: 1 dialogue lint finding(s)",
@@ -5806,7 +5809,7 @@
         "Checking for common issues...",
         "Checking recommended fields...",
         "✓ Schema validation passed!",
-        "⚠️ Found 34 issue(s) and suggestion(s):",
+        "⚠️ Found 33 issue(s) and suggestion(s):",
         "",
         "1. ⚠️ WARNING: 'rooms/office_corridor/npcs[0]/eventMappings[0]' is a person-chat cutscene without 'onceOnly: true'. Cutscenes typically should only trigger once. Add 'onceOnly: true' unless you want the cutscene to repeat",
         "2. ⚠️ WARNING: 2 items all point to the same unlock target 'vm_launcher_rooting_for_a_win' — multiple solution paths exist. Sources: [rooms/it_department/objects[6], startItemsInInventory[2]]. If one path is intentionally optional, add puzzle_graph_optional: true to that item. Otherwise this may allow players to bypass a challenge.",
@@ -5836,12 +5839,11 @@
         "26. ⚠️ WARNING: office life V4: needs NPC 'ernesto_bautista' can be attacked mid-walk (no disableAttacks, not koImmune) and the E1 attack probe has not passed. KO globals ernesto_bautista_ko, KO tasks -, held items -.",
         "27. ⚠️ WARNING: office life V4: needs NPC 'hodan_warsame' can be attacked mid-walk (no disableAttacks, not koImmune) and the E1 attack probe has not passed. KO globals hodan_warsame_ko, KO tasks -, held items -.",
         "28. ⚠️ WARNING: event 'global_variable_changed:restore_aftermath_shown' can send timed texts less than 4 s apart that fire together: agent_0x99 @2000 ms \"Ward 3's desk isn't answering. Word \" + agent_0x99 @2000 ms \"Ward 3's desk isn't answering. Word \"; agent_0x99 @2000 ms \"Ward 3 just rang. Bay B's lost one o\" + agent_0x99 @2000 ms \"Ward 3 just rang. Bay B's lost one o\". Their toasts stack and the first is gone before it can be read. Space them 4-6 s apart, or fold them into one message.",
-        "29. 💡 SUGGESTION: global 'relay_closed' is set (scenarios/m02_ransomed_trust/ink/m02_object_press_terminal.ink:437) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "30. 💡 SUGGESTION: credits section \"DECISION\" (/music/events[6]/credits) has 8 entries and every one is conditional, with no unconditional fallback line. If no condition holds the heading prints over nothing (m05 Recruiter). Add an unconditional line, or make sure the conditions cover every path.",
-        "31. ❌ ERROR: importGlobals[0]: source mission 'm01_first_contact' not found (no m01_first_contact/scenario.json.erb next to this mission).",
-        "32. ❌ ERROR: importGlobals[1]: source mission 'm01_first_contact' not found (no m01_first_contact/scenario.json.erb next to this mission).",
-        "33. ❌ ERROR: importGlobals[2]: source mission 'm01_first_contact' not found (no m01_first_contact/scenario.json.erb next to this mission).",
-        "34. ❌ ERROR: importGlobals[3]: source mission 'm01_first_contact' not found (no m01_first_contact/scenario.json.erb next to this mission).",
+        "29. 💡 SUGGESTION: credits section \"DECISION\" (/music/events[6]/credits) has 8 entries and every one is conditional, with no unconditional fallback line. If no condition holds the heading prints over nothing (m05 Recruiter). Add an unconditional line, or make sure the conditions cover every path.",
+        "30. ❌ ERROR: importGlobals[0]: source mission 'm01_first_contact' not found (no m01_first_contact/scenario.json.erb next to this mission).",
+        "31. ❌ ERROR: importGlobals[1]: source mission 'm01_first_contact' not found (no m01_first_contact/scenario.json.erb next to this mission).",
+        "32. ❌ ERROR: importGlobals[2]: source mission 'm01_first_contact' not found (no m01_first_contact/scenario.json.erb next to this mission).",
+        "33. ❌ ERROR: importGlobals[3]: source mission 'm01_first_contact' not found (no m01_first_contact/scenario.json.erb next to this mission).",
         "",
         "ℹ Office-life sync budget (V8): heard_ globals 3/8; reveal and left-behind globals 1/6; office-life onceOnly mappings 2/10; office-life items 1/4; small keys 6/64",
         "",
@@ -7383,6 +7385,77 @@
       ],
       "reason": "m02 appended Reeves ambush safeguard mapping (633e53dd8f)",
       "date": "2026-12-07"
+    },
+    {
+      "scenarios": [
+        "ca03_helpdesk_reset",
+        "ca20_remote_and_mobile_working",
+        "ca20_remote_and_mobile_working_defend"
+      ],
+      "reason": "B1 text budgets (a766b93e0f)",
+      "date": "2026-12-13"
+    },
+    {
+      "scenarios": [
+        "ca03_helpdesk_reset",
+        "ca12_visitor_tailgater",
+        "ca20_remote_and_mobile_working"
+      ],
+      "reason": "E end-card next line (134a55858e)",
+      "date": "2026-12-13"
+    },
+    {
+      "scenarios": [
+        "ca03_helpdesk_reset",
+        "ca12_visitor_tailgater",
+        "ca20_remote_and_mobile_working"
+      ],
+      "reason": "E end-card next line names Courses (BE0)",
+      "date": "2026-12-13"
+    },
+    {
+      "scenarios": [
+        "ca03_helpdesk_reset",
+        "ca12_visitor_tailgater",
+        "ca20_remote_and_mobile_working"
+      ],
+      "reason": "E end-card next line points to episodes (BE0)",
+      "date": "2026-12-13"
+    },
+    {
+      "scenarios": [
+        "ca03_helpdesk_reset"
+      ],
+      "reason": "ca03 slip scene: erb strings, beat, bark (90485a40e3)",
+      "date": "2026-12-13"
+    },
+    {
+      "scenarios": [
+        "ca12_visitor_tailgater"
+      ],
+      "reason": "D2 ca12 desk (823014b7ca)",
+      "date": "2026-12-14"
+    },
+    {
+      "scenarios": [
+        "ca20_remote_and_mobile_working"
+      ],
+      "reason": "ca20 slip scene R1 wording fixes",
+      "date": "2026-12-14"
+    },
+    {
+      "scenarios": [
+        "ca20_remote_and_mobile_working"
+      ],
+      "reason": "ca20 slip scene R2 wording fix",
+      "date": "2026-12-14"
+    },
+    {
+      "scenarios": [
+        "ca03_helpdesk_reset"
+      ],
+      "reason": "B2 text trims (99f2e88060)",
+      "date": "2026-12-14"
     }
   ]
 }

@@ -176,6 +176,13 @@ const STEP_AWAY_COPY = Object.freeze({
 // E3: copy for a beat that is not the post-defend one (strings.<prefix>, <prefix>Heading and <prefix>Waiting replace
 // it; <prefix>Go, <prefix>Skip (choose mode) and <prefix>Back (waiting mode) replace the labels).
 // The held-debrief card (a beat with holdDebrief: true) has its own default text: it names the I'm done button it shows.
+// A1: how long the saving card waits for the defend round's save before today's card (with Skip) returns.
+export const SLIP_SAVE_WAIT_MS = 20000;
+// A1: the event the triage save raises when its confirmed sync gave up (systems/triage-starter.js savingNotifier).
+export const SAVE_FAILED_EVENT = 'triage_save_failed';
+const SLIP_COPY = Object.freeze({
+    saving: 'Saving your result. The next step opens in a moment.'
+});
 const HOLD_COPY = Object.freeze({
     waiting: "The scene is still playing out in the room. The kiosk brings you back for the debrief when it is over. Press I'm done out there to leave now, which ends the scene."
 });
@@ -324,6 +331,9 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         this.pauseAfter = null;
         this.stepAwayPanel = false;
         this._steppedAways = new Set(); // E3: beat ids Look up was picked on, in this runner
+        this._slipFellBack = new Set(); // A1: beat ids whose saving card gave up waiting (this page only, never stored)
+        this._slipTimer = null;
+        this._gone = false;
         this._beatPanel = null;         // E3: { beat, mode: 'choose' | 'waiting' } for a beat that is not post-defend
         this._debriefShown = false;
         this._readyOff = null;
@@ -494,6 +504,10 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
     }
 
     cleanup() {
+        this._gone = true;
+        this._clearSlipTimer();
+        // A real close (not a child launch suspending this overlay) drops the kept compose picks.
+        if (this.params?.suspended !== true && this.episode?.id) composeDrafts.delete(this.episode.id);
         const fromDebrief = this._debriefShown;
         // r1205 m1: the last brief card was reached, then the kiosk was closed with the X. Count the
         // brief as read (write the done global) instead of discarding the place and reopening on card 1.
@@ -592,7 +606,14 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             this._focus();
         }, 'epr-resume');
         // EC1 (e): in an opted-in shell, the pause after the defend stage also offers Look up.
-        if (after === 'defend' && stepAwayOn(this.episode) && this.state.done.includes('defend') && this._defendBeat()?.facilitated && !this._stepped(this._defendBeat())) this._lookUpButton(panel);
+        if (after === 'defend' && stepAwayOn(this.episode) && this.state.done.includes('defend') && this._defendBeat()?.facilitated && !this._stepped(this._defendBeat()) && this._slipOnlyShowsLookUp()) this._lookUpButton(panel);
+    }
+
+    /** A1: a slipOnly beat's facilitated Look up shows only once the result is ready and slipped (a clean run has nothing to see). */
+    _slipOnlyShowsLookUp() {
+        const beat = this._defendBeat();
+        if (!beat?.slipOnly) return true;
+        return this._stepAwayReady(beat) && this.globals?.[beat.slipGlobal] !== true;
     }
 
     // ── the step-away panel (EC1) ────────────────────────────────────────────
@@ -600,6 +621,11 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
     _renderStepAway() {
         const s = this.strings;
         const beat = this._defendBeat();
+        // A1: a slip-gated beat decides from the saved result (saving, then slip or clean)
+        const phase = this._slipPhase(beat);
+        if (phase === 'saving') { this._renderSlipSaving(beat); return; }
+        if (phase === 'clean' && beat.slipOnly) { this._carryOn(beat); return; }
+        if (phase === 'slip') { this._renderSlipCard(beat); return; }
         const panel = this._panel(isStr(s.stepAwayHeading) ? s.stepAwayHeading : STEP_AWAY_COPY.heading,
             isStr(s.stepAway) ? s.stepAway : STEP_AWAY_COPY.text);
         panel.classList.add('epr-step-away');
@@ -607,6 +633,86 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         this._lookUpButton(panel, beat);
         const skip = s[`${beat ? beat.strings : 'stepAway'}Skip`];
         this._button(panel, isStr(skip) ? skip : STEP_AWAY_COPY.carryOn, () => this._carryOn(beat), 'epr-carry-on aw-button-secondary');
+    }
+
+    /**
+     * A1: where a slip-gated post-defend beat stands, from synced globals alone (never stored):
+     * null when the beat has no slipGlobal, the run is facilitated, the scene is done, the debrief was seen or
+     * the saving card gave up (then today's card shows); 'saving' until readyGlobal is true; then 'slip' or 'clean'.
+     */
+    _slipPhase(beat) {
+        if (!beat || !beat.slipGlobal || this.facilitated) return null;
+        const g = this.globals;
+        if (beat.doneGlobal && g?.[beat.doneGlobal] === true) return null;
+        if (this.state?.debriefSeen === true) return null;
+        if (this._slipFellBack.has(beat.id)) return null;
+        if (!this._stepAwayReady(beat)) return 'saving';
+        return g?.[beat.slipGlobal] === true ? 'clean' : 'slip';
+    }
+
+    /** A1: the saving card: heading, line, no buttons. Re-renders once the result has saved; falls back after SLIP_SAVE_WAIT_MS or a failed save. */
+    _renderSlipSaving(beat) {
+        const s = this.strings;
+        const p = beat.strings;
+        const heading = isStr(s[`${p}Heading`]) ? s[`${p}Heading`] : (isStr(s.stepAwayHeading) ? s.stepAwayHeading : STEP_AWAY_COPY.heading);
+        const text = isStr(s[`${p}Saving`]) ? s[`${p}Saving`] : SLIP_COPY.saving;
+        const panel = this._panel(heading, text);
+        panel.classList.add('epr-step-away', 'epr-slip-saving');
+        panel.querySelector('.epr-text')?.setAttribute('aria-live', 'polite');
+        this._beatTagAndTime(panel, beat, false);
+        this._watchReady(() => {
+            if (this._gone || !this._stepAwayReady(beat)) return;
+            this._clearSlipTimer();
+            this._render();
+            this._focus();
+        }, beat.readyGlobal);
+        const events = win().eventDispatcher;
+        if (typeof events?.on === 'function') {
+            const h = () => this._slipFallBack();
+            events.on(SAVE_FAILED_EVENT, h);
+            const prev = this._readyOff;
+            this._readyOff = () => { prev?.(); try { events.off?.(SAVE_FAILED_EVENT, h); } catch (e) { /* no dispatcher */ } };
+        }
+        if (!this._slipTimer) {
+            this._slipTimer = this.deps.schedule(() => { this._slipTimer = null; this._slipFallBack(); }, SLIP_SAVE_WAIT_MS);
+        }
+    }
+
+    _clearSlipTimer() {
+        if (this._slipTimer === null) return;
+        try { this.deps.clearScheduled(this._slipTimer); } catch (e) { /* nothing to clear */ }
+        this._slipTimer = null;
+    }
+
+    /**
+     * A1: the result did not save in time (20 s, or the save gave up): today's card with Skip comes back, normal copy.
+     * Its Go stays disabled until the result lands (the usual ready wait), so Go before the save does nothing.
+     * A slipOnly beat carries on to the debrief. Once fallen back the card does not change in this page; a reload decides again.
+     */
+    _slipFallBack() {
+        if (this._gone || !this.stepAwayPanel || this.state?.stage !== 'debrief') return;
+        const beat = this._defendBeat();
+        if (!beat || !beat.slipGlobal || this._slipFellBack.has(beat.id) || this._slipPhase(beat) !== 'saving') return;
+        this._slipFellBack.add(beat.id);
+        this._clearSlipTimer();
+        if (beat.slipOnly) { this._carryOn(beat); return; }
+        this._render();
+        this._focus();
+    }
+
+    /** A1: the slip card: the beat's slip heading and line, the Go button only (no Skip). Go is the usual Look up. */
+    _renderSlipCard(beat) {
+        const s = this.strings;
+        const p = beat.strings;
+        const base = isStr(s.stepAwayHeading) ? s.stepAwayHeading : STEP_AWAY_COPY.heading;
+        const heading = isStr(s[`${p}SlipHeading`]) ? s[`${p}SlipHeading`] : (isStr(s[`${p}Heading`]) ? s[`${p}Heading`] : base);
+        const line = isStr(s[`${p}Slip`]) ? s[`${p}Slip`] : (isStr(s[p]) ? s[p] : STEP_AWAY_COPY.text);
+        const panel = this._panel(heading, line);
+        panel.classList.add('epr-step-away', 'epr-slip-card');
+        this._beatTagAndTime(panel, beat, true);
+        const goOwn = s[`${p}SlipGo`];
+        const goLabel = isStr(goOwn) ? goOwn : (isStr(s[`${p}Go`]) ? s[`${p}Go`] : STEP_AWAY_COPY.lookUp);
+        this._button(panel, goLabel, () => this._lookUp(beat), 'epr-look-up');
     }
 
     /**
@@ -620,10 +726,19 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
     _debriefHeld() {
         if (this.facilitated || this.alreadySeen) return false;
         const beat = this._defendBeat();
-        if (!beat || !beat.holdDebrief || !beat.resumeOnDone || !beat.doneGlobal) return false;
+        if (!beat || !beat.resumeOnDone || !beat.doneGlobal) return false;
         const s = this.state;
-        if (s[beat.pickedKey] !== true || s[`${beat.pickedKey}Via`] === 'carry') return false;
-        return this.globals?.[beat.doneGlobal] !== true;
+        if (beat.holdDebrief) {
+            if (s[beat.pickedKey] !== true || s[`${beat.pickedKey}Via`] === 'carry') return false;
+            return this.globals?.[beat.doneGlobal] !== true;
+        }
+        // A1: a slip beat holds the debrief behind its scene for a slipped player who pressed Go (Via lookup or resumed).
+        // A missing Via counts as carry here, so a save picked before the shell gained slipGlobal is never held.
+        if (!beat.slipGlobal) return false;
+        const via = s[`${beat.pickedKey}Via`];
+        if (s[beat.pickedKey] !== true || (via !== 'lookup' && via !== 'resumed')) return false;
+        const g = this.globals;
+        return g?.[beat.slipGlobal] !== true && g?.[beat.doneGlobal] !== true;
     }
 
     /** The held debrief's waiting card. It re-renders to the debrief once the beat's done global lands. */
@@ -922,6 +1037,8 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         }
         Promise.resolve(run).then((r) => {
             if (Array.isArray(r?.emitted) && r.emitted.length) REEMITTED.add(id);
+            // A1: the re-emit's own save gave up (not a skip): a saving card falls back at once, not after the timer
+            if (r && r.confirmed === false && !r.skipped) this._slipFallBack();
         }).catch((e) => console.error('[episode] re-emitting the defend round failed:', e));
     }
 
@@ -1220,6 +1337,12 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         }
         const keep = debriefAfter(this.episode, 'defend') ? { defendProgress: answers } : {};
         this._saveState(completeStage(this.episode, this._readState(), 'defend', { defend: defendSummary(result), ...keep }));
+        // D1: a full episode's post-defend beat opens in place after the desk, as it does after the triage round
+        // (the same memory flag init sets; a reload derives it from the stored state). A twin keeps today's behaviour.
+        if (variantOf(this.episode) === 'full' && !this.facilitated && stepAwayOn(this.episode) && this.state.stage === 'debrief'
+            && this.state[this._defendBeat().pickedKey] !== true && this.state.debriefSeen !== true) {
+            this.stepAwayPanel = true;
+        }
         this._render();
         this._focus();
         return true;
@@ -1609,6 +1732,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
     }
 
     _complete(stageId, patch = {}) {
+        composeDrafts.delete(this.episode.id);
         this._saveState(completeStage(this.episode, this._readState(), stageId, patch));
         this.pauseAfter = this.facilitated && this.state.stage ? stageId : null;
         this._beatPanel = this._pendingBeat();
@@ -1640,12 +1764,18 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                 // 2b: an empty Compose offers "Back to research". Mail closes as a normal exit; the reopened
                 // runner sees this mark and opens research on its first site.
                 // Only an episode with a research stage offers it (m6): otherwise the button would only reopen write.
-                ...(stagesFor(this.episode).includes('osint') ? { onBackToResearch: () => { researchNext.add(this.episode.id); } } : {}),
+                // The picks made so far ride back to the next compose open, in memory only (composeDrafts).
+                ...(stagesFor(this.episode).includes('osint') ? { onBackToResearch: (picks) => {
+                    researchNext.add(this.episode.id);
+                    if (picks && typeof picks === 'object') composeDrafts.set(this.episode.id, picks); else composeDrafts.delete(this.episode.id);
+                } } : {}),
+                ...(this.state.stage === 'write' && composeDrafts.has(this.episode.id) ? { initialDraft: composeDrafts.get(this.episode.id) } : {}),
                 // Record the send the moment it goes, not when the client closes: a reload with the
                 // client open would otherwise lose it and leave write open for a second send.
                 onSend: (message, composer, client, sendInfo) => {
                     const id = sendInfo?.record?.id;
                     if (sendInfo?.lockedOut || typeof id !== 'string') return;
+                    composeDrafts.delete(this.episode.id);
                     this._recordWriteSend(target, [id]);
                 },
                 onComplete: (success, result) => {
@@ -1661,7 +1791,9 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
             child = this.launchChild(spec.sceneType, socialOverlayParams({
                 ...spec.params,
                 onComplete: (success, result) => {
-                    if (isNormal(success, result)) this._completeWhileAway('build');
+                    // Closing the builder without attaching a page leaves Build open: an unscored page
+                    // is not built, so Write would get no link. Reopening resumes the builder.
+                    if (isNormal(success, result) && this._pageBuilt(result)) this._completeWhileAway('build');
                 }
             }));
         } else if (spec.kind === 'mfa') {
@@ -1696,6 +1828,9 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                 ...(isStr(landedGlobal) ? { landedGlobal } : {}),
                 ...spec.params,
                 unsafeBeats: unsafeBeatsOf(this._readState()),
+                // The finished hour is kept from the end card until Continue, so a reload returns to the card.
+                hourProgress: this._readState().hourProgress || null,
+                onProgress: (ids) => this._saveHourProgress(ids),
                 onComplete: (success, result) => {
                     if (isNormal(success, result) && result?.finished === true) {
                         this._completeWhileAway('play', { sent: { kind: 'play' } });
@@ -1971,6 +2106,15 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         win().stateSync?.sync?.();
     }
 
+    /** True when the episode's landing page is attached: the builder said so, or its stored record is built. */
+    _pageBuilt(result) {
+        if (result?.saved === true) return true;
+        const pageId = this.episode?.attack?.landingPageId;
+        if (typeof pageId !== 'string') return false;
+        const rec = this.globals?.se_landing_pages?.[pageId];
+        return !!rec && typeof rec === 'object' && rec.built === true;
+    }
+
     /** A child's onComplete runs after this overlay has closed: save from the stored state. */
     _completeWhileAway(stageId, patch = {}) {
         this._saveState(completeStage(this.episode, this._readState(), stageId, patch));
@@ -2049,6 +2193,17 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         }
     }
 
+    /** The play stage's finished hour (action ids), or null to drop it (Go again). Does not advance the stage. */
+    _saveHourProgress(ids) {
+        try {
+            const s = { ...this._readState() };
+            if (Array.isArray(ids) && ids.length) s.hourProgress = ids; else delete s.hourProgress;
+            this._saveState(s);
+        } catch (e) {
+            console.error('[episode] saving the kept hour failed:', e);
+        }
+    }
+
     _triageDone(stage, options, holder, reopenBase, episode, set, success, result) {
         if (!isNormal(success, result)) return; // closed mid-round: the stage stays
         const readOnly = holder.launched?.readOnly === true || result?.reopened === true;
@@ -2097,6 +2252,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
                 facilitated: this.facilitated,
                 paused: !!(this.pauseAfter && s.stage),
                 stepAwayPanel: !!(this.stepAwayPanel && s.stage === 'debrief'),
+                slipPhase: this._slipPhase(this._defendBeat()),
                 stepAwayReady: this._stepAwayReady(),
                 beatPanel: this._beatPanel ? { id: this._beatPanel.beat.id, mode: this._beatPanel.mode } : null,
                 debriefSeen: s.debriefSeen === true
@@ -2108,6 +2264,7 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
 // ── the call watcher (module level: the runner is closed while the call runs) ─────
 
 const callWatches = new Map(); // episode id -> { stop }
+const composeDrafts = new Map(); // episode id -> compose picks kept across Back to research (memory only, never stored)
 const researchNext = new Set(); // 2b: episode ids whose mail asked to go back to research
 const worldAway = new Set();   // episode ids whose learner this module has moved into the world room (ENG-05a)
 const stepAwayWatches = new Map(); // E3: episode id -> { stop }, the resumeOnDone watcher
@@ -2203,6 +2360,7 @@ export function watchCall({ episode, callId, before = null, reopen = {}, handBac
             return;
         }
         if (++ticks > CALL_WAIT_LIMIT) {
+            console.warn(`[episode] ${episode.id}: call watch gave up after ${CALL_WAIT_LIMIT} ticks`);
             stopCallWatch(episode.id);
             // Only a heard call ends the hold: a learner who never finished the chat can retry and hold then.
             if (isStr(g[key]) && (heard || g[key] !== before)) endHold(g);
@@ -2224,7 +2382,7 @@ export function stopStepAwayWatch(episodeId) {
 /**
  * E3 (resumeOnDone): after Look up on a beat with a done global, wait for that global to turn
  * true. Then, once no minigame is open for the grace (RESUME_GRACE_MS, so a closing bark finishes;
- * a chat that opens restarts the grace; a beat's own resumeGraceMs replaces it, and a beat's
+ * a chat that opens, or a walk under way, restarts the grace; a beat's own resumeGraceMs replaces it, and a beat's
  * resumeAfterGlobal holds the whole return until that global is true), move the learner to the recorded spot (`returnToSpot`,
  * which also forgets it) and reopen the runner at the next stage. Another open of the runner
  * (anything but `opener`, which is still closing) ends the watch with no move. Started by Look up
@@ -2254,7 +2412,10 @@ export function watchStepAway({ episode, beat, reopen = {}, opener = null, globa
         }
         const g = globals() || {};
         const done = g[beat.doneGlobal] === true && (!beat.resumeAfterGlobal || g[beat.resumeAfterGlobal] === true);
-        if (done && !current) {
+        // A learner still walking (to a character, say) is not free: the kiosk would open over the tap
+        // that ends the walk, and the tap on the character would come back unrelated-minigame.
+        const walking = typeof w.isPlayerWalking === 'function' && w.isPlayerWalking() === true;
+        if (done && !current && !walking) {
             if (graceAt === null) graceAt = now();
             if (now() - graceAt >= (Number.isFinite(beat.resumeGraceMs) ? beat.resumeGraceMs : graceMs)) {
                 end();
@@ -2267,7 +2428,10 @@ export function watchStepAway({ episode, beat, reopen = {}, opener = null, globa
         } else {
             graceAt = null;
         }
-        if (++ticks > CALL_WAIT_LIMIT) { end(); return; }
+        if (++ticks > CALL_WAIT_LIMIT) {
+            console.warn(`[episode] step-away watch gave up after ${CALL_WAIT_LIMIT} ticks; the episode stays closed`);
+            end(); return;
+        }
         timer = schedule(tick, CALL_WAIT_MS);
     };
     stepAwayWatches.set(episode.id, { stop, tick });

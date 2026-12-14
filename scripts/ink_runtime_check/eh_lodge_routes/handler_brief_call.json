@@ -1,0 +1,86 @@
+{
+ "steps": [
+  {
+   "note": "the ringing call, answered fast, slow, as a callback; ends with the exit tag and never reaches the hub"
+  },
+  {
+   "set": {
+    "call_answer_seconds": 3
+   }
+  },
+  {
+   "talk": "handler",
+   "knot": "brief_call",
+   "picks": [
+    "Who opened it"
+   ]
+  },
+  {
+   "said": [
+    "same minute",
+    "That's what you're for",
+    "Three warnings"
+   ],
+   "notSaid": [
+    "Took your sweet time",
+    "You called back"
+   ]
+  },
+  {
+   "expect": {
+    "eh_briefing_done": true
+   }
+  },
+  {
+   "maxRun": 9
+  },
+  {
+   "note": "slow answer"
+  },
+  {
+   "set": {
+    "call_answer_seconds": 30,
+    "eh_briefing_done": false
+   }
+  },
+  {
+   "talk": "handler",
+   "knot": "brief_call",
+   "reload": "wipe",
+   "picks": [
+    "Go on"
+   ]
+  },
+  {
+   "said": [
+    "Took your sweet time",
+    "Cultists, a sea god"
+   ]
+  },
+  {
+   "note": "callback"
+  },
+  {
+   "set": {
+    "call_is_callback": true,
+    "eh_briefing_done": false
+   }
+  },
+  {
+   "talk": "handler",
+   "knot": "brief_call",
+   "reload": "wipe",
+   "picks": [
+    0
+   ]
+  },
+  {
+   "said": [
+    "You called back"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

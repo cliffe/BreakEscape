@@ -1,0 +1,13 @@
+{
+  "key": "0932afe4825f47efd5be5fae8ca95b8a",
+  "npc": "darren_price",
+  "text": "They're still in the account. IT are signing everyone out.",
+  "voice": "Orus",
+  "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca03_helpdesk_reset",
+  "source": "generate",
+  "generated": "2026-12-14",
+  "recorded_at": "2026-12-14T01:31:37Z"
+}

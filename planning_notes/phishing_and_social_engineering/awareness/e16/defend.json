@@ -131,7 +131,7 @@
             "whyFine": {
               "urgencyCalibrated": "The hurry is real and human: he has a report due at ten. What makes this one risky is the request to borrow your login, not the deadline."
             },
-            "ifTrusted": "His actions for those two minutes are logged as yours, and he may reach data he has no business in. That is why going along with it counts as a miss here, even though Reuben means no harm: lending a login is never the safe answer. Decline, and point him to the service desk.",
+            "ifTrusted": "His two minutes are logged as yours, and he could reach data he shouldn't. Lending a login is never safe: decline and point him to the service desk.",
             "reportReply": "Thanks. The service desk reset Reuben's own login in minutes, so he wasn't left stuck and nobody had to share yours. He's a genuine colleague, and nobody is in trouble.",
             "reportReplyByVerdict": { "report": "Thanks. The service desk reset Reuben's own login in minutes, so he wasn't left stuck and nobody had to share yours. He's a genuine colleague, and nobody is in trouble.", "verify": "Thanks for checking. Reuben is a genuine colleague, but lending a login puts whatever he opens on your record. The service desk can reset his own login in minutes, and nobody is in trouble." },
             "kindLine": "Reuben is a genuine colleague, but lending your login puts whatever he opens on your record.",
@@ -236,8 +236,9 @@
             "flags": [],
             "reportReplyByVerdict": { "report": "Thanks. Hana was genuine and glad to be rung back on her own number, and the service desk reset her login in minutes. A quick check with her was all it needed.", "verify": "Thanks for checking before you helped. Hana was genuine, and the service desk reset her login in minutes." },
             "whyFine": {
+              "shared_login_request": "Hana wanted her own login reset, not to use someone else's, so this tell does not apply to her.",
               "secrecy_or_bypass": "Hana is asking for help, but she accepts the ring-back and the desk. Nothing is hidden and no step is skipped.",
-              "default": "Genuine and awkward, not a trick: she lets you ring back on the number on file, which is the difference from an impostor. The safe route still serves her: the service desk resets her login in minutes, or a manager can arrange temporary access. Refusing flat, with no safe route offered, helps nobody."
+              "default": "Genuine and awkward, not a trick: she lets you ring back on the number on file, which an impostor would not. The safe route still serves her: the service desk resets her login in minutes, or a manager arranges temporary access. Refusing flat, with no safe route, helps nobody."
             }
           }
         }
@@ -264,22 +265,24 @@
       "noBlameLineCritical": "Offers and requests like these catch decent people, and a colleague asking for a login or a favour usually means well, so a miss here is no judgement on anyone. The points only show where to look next time.",
       "mondayCard": "On Monday, if a message like the one that offered you money for access turns up, screenshot it and send it to security without replying. If someone asks to borrow your login, point them to the service desk.",
       "endCardHabit": "Offered money for access? Screenshot it and send it to security without replying.",
+      "endCardResearch": "Ask how to raise a concern about a colleague confidentially where you work.",
+      "habitLine": "Raise a worry about a colleague as facts, not a verdict. You don't have to be sure, but you do have to be fair.",
       "defendOnly": "The offers and the rumours here are the kind that catch decent people. The ones you were caught out by are shown below, with what good looks like, and a fair way to raise a concern.",
       "_teamLine": "F-E16-1 (E15_E16_PLAYTEST_P1): the debrief team line defaults to 'kept {n} phish away from your team' (debrief-view.js teamLine). This set includes genuine colleagues, so the override drops 'phish' and keeps the no-blame register. {n} is the count.",
-      "teamLine": "By reporting or checking {n} of these rather than acting on them, you warned the team where it mattered and pointed colleagues to the safe route, without treating anyone as a suspect.",
+      "teamLine": "By reporting or checking {n} of this week's messages rather than acting on them, you warned the team where it mattered and pointed colleagues to the safe route, without treating anyone as a suspect.",
       "stepAway": "Go and see Niamh Doherty at her desk in the training room for a minute. She wants a quick word. Your place on the kiosk is saved.",
-      "flipMontageTagUnsafe": "Your call: the risky route",
+      "flipMontageTagUnsafe": "Your call",
+      "flipMontageTagSafe": "Your call",
       "stepAwayGo": "Go to Niamh's desk",
       "conceptPanel": [
         { "heading": "What insider risk means", "text": "Insider risk is harm from people who already have access, mostly through an accident or a careless favour and sometimes on purpose. Either way, take the facts to the right person and leave suspicion of colleagues out of it." },
         { "heading": "Seen, said, true", "text": "The colleague the office was whispering about, Samira: what people saw was her in early, taking calls in the stairwell, visiting HR. What was said was that she was leaving with Ross, a manager also on his way out. What was true was that her father was in hospital all week. Unusual is not the same as wrong, and a kind word comes first. Rumours tend to land on the person already having the hardest week." },
-        {"heading": "Keeping your login", "text": "You flagged Reuben's request in the sort and sent Niamh to the service desk: the same answer both times. They reset her own login in minutes, and everything she did is logged under her name.", "condition": "globalVars.kit_ca16_signin_choice === 'desk' && globalVars.kit_key_caught === true"},
+        {"heading": "Keeping your login", "text": "Reuben's request came through the sort before Niamh's, and when Niamh asked you sent her to the service desk: the safe answer to a request to share a login. They reset her own login in minutes, and everything she did is logged under her name.", "condition": "globalVars.kit_ca16_signin_choice === 'desk' && globalVars.kit_key_caught === true"},
         {"heading": "Keeping your login", "text": "Reuben's request got past you in the sort, but you sent Niamh to the service desk when it came up face to face. They reset her own login in minutes. Reuben and Niamh asked for the same thing, and the desk was the answer for both.", "condition": "globalVars.kit_ca16_signin_choice === 'desk' && globalVars.kit_key_caught !== true"},
-        {"heading": "Keeping your login", "text": "You flagged Reuben's request in the sort, but with Niamh you said nothing, and she rang the service desk herself in the end. Saying it out loud helps: silence leaves a colleague guessing.", "condition": "globalVars.kit_ca16_signin_choice === 'silent' && globalVars.kit_key_caught === true"},
+        {"heading": "Keeping your login", "text": "Reuben's request came through the sort before Niamh's, but with her you said nothing, and she rang the service desk herself in the end. Saying it out loud helps: silence leaves a colleague guessing.", "condition": "globalVars.kit_ca16_signin_choice === 'silent' && globalVars.kit_key_caught === true"},
         {"heading": "Keeping your login", "text": "Reuben's request got past you in the sort, and you said nothing to Niamh either. She rang the service desk herself in the end. Saying no out loud helps: a borrowed login is never the quick favour it looks like.", "condition": "globalVars.kit_ca16_signin_choice === 'silent' && globalVars.kit_key_caught !== true"},
-        {"heading": "A borrowed login", "text": "You flagged Reuben's request in the sort, then Niamh worked the afternoon under your sign-in anyway. Whatever she opened, sent or deleted is logged as you. A colleague in front of you is harder than a card on a screen, but it is the same request.", "condition": "globalVars.kit_ca16_signin_choice === 'lend' && globalVars.kit_key_caught === true"},
-        {"heading": "A borrowed login", "text": "Reuben's request got past you in the sort, and then Niamh worked the afternoon under your sign-in: the same request, twice in one week. Whatever she opened, sent or deleted is logged as you, so the record points at the wrong person.", "condition": "globalVars.kit_ca16_signin_choice === 'lend' && globalVars.kit_key_caught !== true"},
-        { "heading": "Three things to keep", "text": "Your login is you: never share it, never borrow one. Offers get reported: don't reply, screenshot and send it on. Concerns go to the right person as facts, not a verdict on anyone. You don't have to be sure; you do have to be fair." }
+        {"heading": "A borrowed login", "text": "Reuben's request came through the sort before Niamh's, then she worked the afternoon under your sign-in anyway. Whatever she opened, sent or deleted is logged as you. A colleague in front of you is harder than a card on a screen, but it is the same request.", "condition": "globalVars.kit_ca16_signin_choice === 'lend' && globalVars.kit_key_caught === true"},
+        {"heading": "A borrowed login", "text": "Reuben's request got past you in the sort, and then Niamh worked the afternoon under your sign-in: the same request, twice in one week. Whatever she opened, sent or deleted is logged as you, so the record points at the wrong person.", "condition": "globalVars.kit_ca16_signin_choice === 'lend' && globalVars.kit_key_caught !== true"}
       ]
     },
     "_defendOnly": {

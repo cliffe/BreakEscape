@@ -96,6 +96,59 @@ module BreakEscape
       assert_not filtered["rooms"]["start"].key?("chatBackground")
     end
 
+    test 'filtered_scenario_for_bootstrap keeps a room doorStyle' do
+      mission = break_escape_missions(:ceo_exfil)
+      player = break_escape_demo_users(:test_user)
+      data = @scenario_data.deep_dup
+      data["rooms"]["next_room"]["doorStyle"] = { "style" => "default", "tint" => "#7a6a8a" }
+
+      game = Game.new(mission: mission, player: player, scenario_data: data)
+      game.save(validate: false)
+
+      filtered = game.filtered_scenario_for_bootstrap
+      assert_equal({ "style" => "default", "tint" => "#7a6a8a" }, filtered["rooms"]["next_room"]["doorStyle"])
+      assert_not filtered["rooms"]["start"].key?("doorStyle")
+    end
+
+    test 'filtered_scenario_for_bootstrap slices every doorStyle to style and tint' do
+      mission = break_escape_missions(:ceo_exfil)
+      player = break_escape_demo_users(:test_user)
+      data = @scenario_data.deep_dup
+      data["doorStyle"] = { "style" => "default", "tint" => "#111111", "extra" => "top-secret" }
+      data["rooms"]["next_room"]["doorStyle"] = { "style" => "default", "tint" => "#7a6a8a", "nested" => { "a" => "hidden-room" } }
+      data["rooms"]["next_room"]["doors"] = [
+        { "connectedRoom" => "start", "direction" => "west", "doorStyle" => { "style" => "default", "tint" => "#3a8a6a", "note" => "hidden-door" } }
+      ]
+
+      game = Game.new(mission: mission, player: player, scenario_data: data)
+      game.save(validate: false)
+
+      filtered = game.filtered_scenario_for_bootstrap
+      assert_equal({ "style" => "default", "tint" => "#111111" }, filtered["doorStyle"])
+      assert_equal({ "style" => "default", "tint" => "#7a6a8a" }, filtered["rooms"]["next_room"]["doorStyle"])
+      assert_equal [{ "connectedRoom" => "start", "direction" => "west", "doorStyle" => { "style" => "default", "tint" => "#3a8a6a" } }], filtered["rooms"]["next_room"]["doorStyles"]
+      assert_not_includes filtered.to_json, "hidden-"
+      assert_not_includes filtered.to_json, "top-secret"
+    end
+
+    test 'filtered_scenario_for_bootstrap sends doors[] doorStyle entries as doorStyles and nothing else of the door' do
+      mission = break_escape_missions(:ceo_exfil)
+      player = break_escape_demo_users(:test_user)
+      data = @scenario_data.deep_dup
+      data["rooms"]["next_room"]["doors"] = [
+        { "connectedRoom" => "start", "direction" => "west", "doorStyle" => { "style" => "default", "tint" => "#3a8a6a" }, "locked" => true, "requires" => "secret-value" },
+        { "connectedRoom" => "elsewhere", "direction" => "east", "locked" => true }
+      ]
+
+      game = Game.new(mission: mission, player: player, scenario_data: data)
+      game.save(validate: false)
+
+      room = game.filtered_scenario_for_bootstrap["rooms"]["next_room"]
+      assert_equal [{ "connectedRoom" => "start", "direction" => "west", "doorStyle" => { "style" => "default", "tint" => "#3a8a6a" } }], room["doorStyles"]
+      assert_not room.key?("doors")
+      assert_not game.filtered_scenario_for_bootstrap["rooms"]["start"].key?("doorStyles")
+    end
+
     test 'filtered_scenario_for_bootstrap keeps a room lockedHint' do
       # lockedHint is the door's "how to get the key" line. unlock-system.js appends it
       # to the locked-door toast, so it must survive the bootstrap filter (lab R3 F1):
@@ -112,6 +165,38 @@ module BreakEscape
       assert_equal "Collect the key from Ruth once your plan is signed off.",
                    filtered["rooms"]["next_room"]["lockedHint"]
       assert_not filtered["rooms"]["start"].key?("lockedHint")
+    end
+
+    test 'filtered_scenario_for_bootstrap keeps a room wrongPinHint' do
+      # wrongPinHint is a PIN door's line after a wrong PIN (never the code); a door pad that
+      # opens before its room loads reads it from the bootstrap room data (m10 blind R1 m1).
+      mission = break_escape_missions(:ceo_exfil)
+      player = break_escape_demo_users(:test_user)
+      data = @scenario_data.deep_dup
+      data["rooms"]["next_room"]["wrongPinHint"] = "Not the code. Read the face plate again."
+
+      game = Game.new(mission: mission, player: player, scenario_data: data)
+      game.save(validate: false)
+
+      filtered = game.filtered_scenario_for_bootstrap
+      assert_equal "Not the code. Read the face plate again.", filtered["rooms"]["next_room"]["wrongPinHint"]
+      assert_not filtered["rooms"]["start"].key?("wrongPinHint")
+    end
+
+    test 'filtered_scenario_for_bootstrap keeps a room outdoor block and adds none otherwise' do
+      # outdoor (open sides, backdrop key) is not secret: the client needs it for a neighbour before it loads
+      mission = break_escape_missions(:ceo_exfil)
+      player = break_escape_demo_users(:test_user)
+      data = @scenario_data.deep_dup
+      data["rooms"]["next_room"]["outdoor"] = { "openSides" => ["south"], "joinFeatherPx" => 48, "_comment" => "authoring note", "extra" => 1 }
+
+      game = Game.new(mission: mission, player: player, scenario_data: data)
+      game.save(validate: false)
+
+      filtered = game.filtered_scenario_for_bootstrap
+      # only openSides, backdrop and joinFeatherPx travel: an authoring _comment (or anything else) stays on the server
+      assert_equal({ "openSides" => ["south"], "joinFeatherPx" => 48 }, filtered["rooms"]["next_room"]["outdoor"])
+      assert_not filtered["rooms"]["start"].key?("outdoor")
     end
 
     test 'filtered_scenario_for_bootstrap removes objects and npcs' do

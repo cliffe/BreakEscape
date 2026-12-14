@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -60,7 +61,7 @@ function playBound(s, knot, vars = {}, choose = null) {
 }
 
 test('parity: Menon and Oduya share the knot structure and mechanic lines with Quayle and Hargreaves, apart from names', () => {
-    const knots = (s) => [...src(s).matchAll(/^=== (?:function )?(\w+)/gm)].map((m) => m[1].replace(s, 'X')).filter((k) => /show|gossip|push|stage|odds|hub|start/.test(k)).sort();
+    const knots = (s) => [...src(s).matchAll(/^=== (?:function )?(\w+)/gm)].map((m) => m[1].replace(s, 'X')).filter((k) => /show|gossip|push|stage|odds|hub|start/.test(k) && !/show_refused/.test(k)).sort();
     const ref = knots('quayle').filter((k) => !/lead|ask_|says/.test(k));
     for (const s of [...DONE, 'hargreaves']) assert.deepEqual(knots(s).filter((k) => !/lead|ask_|says/.test(k)), ref, s);
     const norm = (id) => src(id).split(/\r?\n/).filter((l) => /se_influence\(|push_odds|lodge_nar_|lodge_push_/.test(l)).map((l) => l.replace(new RegExp(id, 'g'), 'X').trim()).filter((l) => !/^VAR /.test(l));
@@ -127,13 +128,11 @@ test('the lies are flat, with no giveaway: no hedge on the true line, no "but I 
     const lines = (s) => src(s).split(/\r?\n/).filter((l) => /#grant_fact:lodge_hs_/.test(l));
     const [flask, vestry] = lines('menon');
     assert.ok(!/\b(I think|probably|I believe|apparently|might|maybe)\b/i.test(flask), 'H7 flat');
-    assert.ok(/dark coat/.test(vestry) && /one just like it/.test(vestry), 'H8 carries its honest reason');
-    const [codex, deepone] = lines('oduya');
-    assert.ok(!/\b(I think|probably|I believe|apparently|might|maybe)\b/i.test(codex), 'H9 flat');
-    // "I believe" is allowed on H10 (plan 11 m4: a hedge may fall on a cultist); an outright tell is not.
+    assert.ok(/dark coat/.test(vestry) && /can't swear to more/.test(vestry), 'H8 carries its honest reason (R1: neutral, no coat match)');
+    // PQ slice 7: Oduya's Codex hearsay is gone; her one remaining line (H10) is checked on its own.
+    const [deepone] = lines('oduya');
+    assert.ok(deepone, 'Oduya still gives the one hearsay line');
     assert.ok(!/\b(lie|lying|untrue|not sure|may be wrong|mistaken)\b/i.test(deepone), 'H10 no tell');
-    assert.ok(/I believe/.test(deepone), 'H10 keeps its hedge');
-    assert.ok(/Mei Lin/.test(codex) && /\bshe\b/.test(deepone), 'H9 names her, H10 follows with "she"');
 });
 
 test('the Cold greeting closes show-me, gossip and ask-about; a Cold NPC offers no push', () => {
@@ -168,7 +167,7 @@ test('B1: a granted push from 0 leaves Friendly (-10): no Cool line, and the cos
         assert.equal(r.v('lodge_nar_cool'), false, `${s} ${k}: no Cool beat`);
         const note = r.text.indexOf('It worked, but it cost you');
         assert.ok(note > 0, `${s} ${k}: cost note`);
-        const grant = r.text.search(/tilted the laptop|turned her phone|keeps a flask|photocopied leaf|Tomasz keeps|That girl/);
+        const grant = r.text.search(/tilted the laptop|turned her phone|keeps a flask|photocopied leaf|Tomasz keeps|That girl|had his bag open/);
         assert.ok(grant >= 0 && grant < note, `${s} ${k}: information first`);
     }
 });
@@ -257,27 +256,26 @@ test('thaw triggers exist for both suspects (lure and thaw, cool and cold) and t
     }
 });
 
-test('the show-me routes close when the NPC is Cold or has refused; the old gossip via-npc routes are gone', () => {
-    for (const s of DONE) {
-        const i = sc.indexOf(`"${SHOW_CELL[s]}": {`);
-        assert.ok(i > 0, s);
-        assert.match(sc.slice(i, i + 2500), new RegExp(`"closedBy": \\[[^\\]]*ded_l_${s}_cold[^\\]]*ded_l_${s}_show_refused`), `${s}: closedBy`);
+// PQ 7e: the dealt case keeps NPC routes on two bag cells only (Quayle and Hargreaves show-me). Menon's and Oduya's show-me and
+// gossip routes are gone from the data; the old online cells (lodge_<s>_online) are the dealt O cells, reached by objects.
+test('the show-me routes close when the NPC is Cold or has refused; Menon and Oduya have no NPC cell route left', () => {
+    const J = JSON.parse(spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: sc, encoding: 'utf8', maxBuffer: 1 << 28 }).stdout);
+    const facts = J.social.intelFacts;
+    const npcRoutes = (who) => Object.entries(facts).flatMap(([id, f]) => ((f.deduction && f.deduction.routes) || []).filter((r) => r.via === 'npc' && r.id === `ded_l_${who}`).map((r) => ({ id, ...r })));
+    for (const s of DONE) assert.deepEqual(npcRoutes(s), [], `${s}: no NPC route on any cell`);
+    for (const s of ['quayle', 'hargreaves']) {
+        const rs = npcRoutes(s);
+        assert.equal(rs.length, 1, `${s}: one show-me route (the bag cell)`);
+        assert.deepEqual(rs[0].closedBy, [`ded_l_${s}_cold`, `ded_l_${s}_show_refused`], `${s}: closedBy`);
     }
-    for (const id of ['lodge_wrona_have_2', 'lodge_hargreaves_have_1']) {
-        const i = sc.indexOf(`"${id}": {`);
-        assert.ok(i > 0, id);
-        assert.ok(!/"via": "npc"[^}]*ded_l_(menon|oduya)/.test(sc.slice(i, i + 3000).split(/\n      "lodge_/)[0]), `${id}: no Menon/Oduya gossip route`);
-    }
+    for (const id of ['lodge_wrona_have_2', 'lodge_hargreaves_have_1']) assert.equal(facts[id], undefined, `${id} is gone`);
 });
 
-test('F1 pair untouched: Oduya show-me still strikes H6 (same suspect and slot, and a live show-me route on the cell)', () => {
-    assert.ok(new RegExp(`#grant_fact:${SHOW_CELL.oduya}`).test(src('oduya')), 'the show-me grant is kept');
-    const h6 = sc.slice(sc.indexOf('"lodge_hs_quayle_oduya_own_name": {'));
-    assert.match(h6.slice(0, 900), /"hearsay": \{\s*"suspect": "ded_l_oduya",\s*"clue": "own_name",\s*"slot": "online"/, 'H6 sits on Oduya online');
-    const cell = sc.slice(sc.indexOf('"lodge_oduya_online": {'));
-    const head = cell.slice(0, 2600);
-    assert.match(head, /"suspect": "ded_l_oduya",\s*"clue": "posts_as_deepone"/, 'the cell is her online clue');
-    assert.match(head, /"via": "npc",\s*"id": "ded_l_oduya",[\s\S]*?"closedBy": \["ded_l_oduya_cold", "ded_l_oduya_show_refused"\]/, 'Oduya show-me route is present');
+test('F1 pair: Oduya has no show-me route on a cell now; her hearsay cards are dealt on her O and M cells', () => {
+    const J = JSON.parse(spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: sc, encoding: 'utf8', maxBuffer: 1 << 28 }).stdout);
+    const cards = J.social.deduction.roleSets.hearsay.filter((c) => c.dealFrom.subject === 'ded_l_oduya');
+    assert.deepEqual(cards.map((c) => c.dealFrom.slot).sort(), ['M', 'O']);
+    assert.ok(!J.social.intelFacts.lodge_oduya_o.deduction.routes.some((r) => r.via === 'npc'), 'the O cell is reached by an object, not by asking');
 });
 
 // ---- MCI F2 minors: lure, Cold thaw, T805 wary ownership, the phone tap ------------------------------------

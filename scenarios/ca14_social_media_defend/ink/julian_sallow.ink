@@ -22,13 +22,13 @@ VAR hub_quiet = false
     { episode_e14_social_media_defend_defend_complete:
         { kit_key_caught:
             Julian Sallow: You checked that new contact by a known route, so the account wearing a partner's name got nothing out of the studio.
-            Julian Sallow: A senior name on a days-old account is the classic fake. Her real profile is the one you already follow.
+            Julian Sallow: A senior name on an account made this week, with three connections, is the classic fake.
         - else:
             Julian Sallow: That second account in a partner's name, new this week with three connections, was the one to doubt.
             Julian Sallow: Once connected, a fake in a partner's name can approach the rest of us, and any later scam borrows her standing.
         }
     - else:
-        Julian Sallow: You're on a training day. Some posts in the feed give too much away, and some messages in the inbox fish for how we work.
+        Julian Sallow: You're on a training day. Go through the feed and the inbox the way you would at your own desk.
     }
 }
 + [Thanks, Julian.]

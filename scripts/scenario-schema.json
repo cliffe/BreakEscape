@@ -178,6 +178,26 @@
       "description": "Top-level VM flag data, keyed by VM name. Use ERB helper vm_flags_json() to populate. Server-only (hardening step 6a-1): deleted from the bootstrap, served by no route.",
       "additionalProperties": true
     },
+    "colorGrade": {
+      "type": "object",
+      "description": "Per-scenario colour grade on the main camera (systems/color-grade.js): saturation and contrast only. Darkness and tint stay with room lighting ambient. Off unless set. ?grade=off or localStorage breakEscapeGrade=off switches it off.",
+      "properties": {
+        "saturation": { "type": "number", "minimum": -0.8, "maximum": 0.3, "description": "0 = no change; negative dulls the colours." },
+        "contrast": { "type": "number", "minimum": -0.3, "maximum": 0.3, "description": "0 = no change." }
+      },
+      "additionalProperties": false
+    },
+    "doorStyle": { "$ref": "#/definitions/doorStyle" },
+    "propAnimations": {
+      "type": "object",
+      "description": "Animated props (systems/prop-animations.js). Present: the catalogued sheets (spooky-candles, spooky-candles2) animate. Each key is a texture key: { \"fps\": 1-8 } overrides that sheet's rate, false turns it off. One rate per sheet, never per object. Reduced motion holds frame 0.",
+      "additionalProperties": {
+        "oneOf": [
+          { "type": "boolean", "enum": [false] },
+          { "type": "object", "properties": { "fps": { "type": "number", "minimum": 1, "maximum": 8 } }, "additionalProperties": false }
+        ]
+      }
+    },
     "lighting": {
       "type": "object",
       "description": "Room lighting (systems/lighting.js). Off unless enabled. Rooms can override in their own 'lighting' block.",
@@ -983,7 +1003,8 @@
             "showRedFlagMeter": {"type": "boolean"},
             "doneClosesClient": {"type": "boolean", "description": "After a send that landed, the checklist's \"Done\" also closes the mail client, as the concern form's Done closes its window (mail-client-minigame.js _showChecklist). Default false: Done returns to the inbox"},
             "bodyMode": {"type": "string", "enum": ["templates", "freeText"], "description": "Body composition (design 01 §2 Body; mail-composer.js). templates (default): scored template parts only. freeText: the template parts plus one unscored free-text box; the templated slots still decide the result. Linted by validate_social/options.rb"},
-            "freeTextFlavour": {"type": "boolean", "description": "Alternate switch for the unscored free-text box (design 01 §2 Body); equivalent to bodyMode freeText. The box is shown when either is set. Its text is shown in the sent mail but never judged and never read by the ink (00 §13). Linted by validate_social/options.rb"}
+            "freeTextFlavour": {"type": "boolean", "description": "Alternate switch for the unscored free-text box (design 01 §2 Body); equivalent to bodyMode freeText. The box is shown when either is set. Its text is shown in the sent mail but never judged and never read by the ink (00 §13). Linted by validate_social/options.rb"},
+            "emptyToText": {"type": "string", "maxLength": 140, "description": "Optional wording for the Compose To picker while nobody is noted (default: \"Nobody to write to yet — find who to send it to first.\"). Plain text; say what to note, not who (mail-composer.js _renderTo)"}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
@@ -997,6 +1018,7 @@
         "triageSets": {"type": "array", "items": {"$ref": "#/definitions/socialTriageSet"}},
         "exercises": {"type": "array", "description": "Named exercise configs an exercise-station object (or an ink tag, or an event mapping) opens by id: each { id, scene, config }. Linted by scripts/validate_social/exercises.rb.", "items": {"$ref": "#/definitions/socialExercise"}},
         "pretextNpcs": {"type": "array", "items": {"$ref": "#/definitions/socialPretextCall"}},
+        "trackLogReads": {"type": "boolean", "description": "Personal quests (slice 2): true makes an ops_log_terminal tell the server when its rows were served, so a log_read quest step can tick (POST /log_read). Public and the same in every deal. The server also logs reads for a case with deduction.quests or roleSets, but the browser posts only when this flag is true, so a log_read quest step needs it set. Absent leaves the log terminal exactly as before (the live lodge until slice 7)."},
         "awarenessEpisode": {"$ref": "#/definitions/socialAwarenessEpisode"},
         "deduction": {"$ref": "#/definitions/socialDeduction"},
         "awareness": {
@@ -1017,7 +1039,8 @@
                 {"type": "object", "required": ["text"], "properties": {"heading": {"type": "string"}, "text": {"type": "string"}}, "patternProperties": {"^_": {}}, "additionalProperties": false}
               ]
             },
-            "teamSize": {"type": "integer", "minimum": 2, "maximum": 100000, "description": "aw6: the people on the learner's team, named in the debrief's team line"}
+            "teamSize": {"type": "integer", "minimum": 2, "maximum": 100000, "description": "aw6: the people on the learner's team, named in the debrief's team line"},
+            "checkedFirstWording": {"type": "boolean", "description": "Slice C: opt-in plain wording for the checks the learner made. true reads 'checked first' where the default reads 'checked by another route' (result card, debrief caught line, genuine feedback, team badge title) and the debrief team line becomes 'You reported or checked N phish this round, so they never reached the {teamSize} people on your team.' Unset or false keeps today's words. Set by the combined awareness shells only; pinned pre, post and annual shells leave it unset"}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
@@ -1321,7 +1344,17 @@
           },
           "waitUntilIdle": {
             "type": "boolean",
-            "description": "When due, the timer holds while the player is in the VM context (flag station, VM launcher, popped-out console), a person-chat, a phone chat or the notes screen (also a child opened from a chat), and fires on the first idle frame. The backup-recovery console does not hold it. A visible timer that has been held for about half a second reads WAITING in the HUD."
+            "description": "When due, the timer holds while the player is in the VM context (flag station, VM launcher, popped-out console), a person-chat, a phone chat or the notes screen (also a child opened from a chat), and fires on the first idle frame. An open modal (the modal stack or a game confirm) and the rite screen hold it too, in every scenario that uses it (m02 and m03 included). The backup-recovery console does not hold it. A visible timer that has been held for about half a second reads WAITING in the HUD."
+          },
+          "idleForMs": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Like waitUntilIdle (an open modal holds it too), and when due the timer also waits until the player has been idle (not busy, as waitUntilIdle reads it) for this long without a break, so a lapse counts from the last time a chat closed. The delay is never shortened, only added to. A reload restarts the idle run."
+          },
+          "idleMaxWaitMs": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Caps the idleForMs wait: once the timer has been due this long it needs only a quiet spell of min(idleForMs, 30000) ms since the player was last busy (a chat, phone chat, notes screen, VM context or modal), restarting if they become busy again. After two caps the spell is dropped for notes, modal and VM closes (unless a chat closed within its spell, min(idleForMs, 30 s), which still gets it), but a chat or phone chat close always gets it. Use it on a backstop that must arrive."
           }
         },
         "type": "object",
@@ -1332,6 +1365,30 @@
     "phoneNPCs": {"type": "array", "items": {"$ref": "#/definitions/npc"}, "description": "Legacy and wrong: the validator reports an ERROR for it. Put phone NPCs in rooms[*].npcs with npcType phone."}
   },
   "definitions": {
+    "doorStyle": {
+      "description": "Door art (systems/door-styles.js): a style id, or { style, tint }. Top level, on a room, or on a doors[] entry. A doorway takes the first of: its doors[] entry (the owner room's if both have one), the owner room's doorStyle (the south room for north/south doors, the east room for east/west doors), the scenario's, then \"default\". tint is #rrggbb, multiplied over the door (the wall cut is never tinted); a bad value is ignored by the engine and warned about by the validator.",
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "object", "properties": { "style": { "type": "string", "minLength": 1 }, "tint": { "type": "string" } }, "additionalProperties": false }
+      ]
+    },
+    "hostileDifficultySet": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "fightStyle": {"type": "string", "enum": ["brawler", "guarded", "slugger", "cower"]},
+        "poise": {"type": "number", "minimum": 0, "maximum": 200},
+        "staggerMs": {"type": "number", "minimum": 200, "maximum": 2000},
+        "guardReactivity": {"type": "number", "minimum": 0, "maximum": 1},
+        "guardBreakAt": {"type": "number", "minimum": 20, "maximum": 400},
+        "attackCooldown": {"type": "number", "exclusiveMinimum": 0},
+        "windupScale": {"type": "number", "minimum": 0.5, "maximum": 1.5, "description": "Multiplies the fight style's melee wind-up (below 1 is faster)."},
+        "recoveryMs": {"type": "number", "minimum": 300, "maximum": 3000, "description": "The open time after a swing (guard down, punish window). Widens the open window; it does not lengthen the rest between swings."},
+        "openAfterSwingMs": {"type": "integer", "minimum": 0, "maximum": 2000},
+        "tint": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "A resting tint for the sprite while this applies (hex, for example #7fb069). It survives the NPC's swings."},
+        "areaAttack": {"type": "object", "additionalProperties": false, "description": "A patch of the base areaAttack: only these three keys. The validator checks the merged result against the area attack ranges (windUpMs floor for the radius, cooldownMs at least 6000).", "properties": {"cooldownMs": {"type": "number", "minimum": 6000, "maximum": 60000}, "damage": {"type": "number", "minimum": 1, "maximum": 15}, "windUpMs": {"type": "number", "minimum": 1000, "maximum": 5000}}}
+      }
+    },
     "respawnPoint": {
       "type": "object",
       "description": "One combat.respawnCheckpoint entry.",
@@ -1579,6 +1636,85 @@
         }
       }
     },
+    "lightingRects": {
+      "type": "array",
+      "description": "Rects in tiles from the room's top-left: [x, y, w, h].",
+      "maxItems": 8,
+      "items": { "type": "array", "items": { "type": "number" }, "minItems": 4, "maxItems": 4 }
+    },
+    "lightingLantern": {
+      "description": "Opt-in carried lantern (systems/lighting.js): a warm pool that follows the player with a gentle flicker. true takes the defaults; null or false turns it off (a variant can).",
+      "oneOf": [
+        { "type": "boolean" },
+        { "type": "null" },
+        { "type": "object",
+          "properties": {
+            "color": { "type": "string" },
+            "radius": { "type": "number", "minimum": 16, "maximum": 200 },
+            "intensity": { "type": "number", "minimum": 0, "maximum": 1.5 },
+            "flicker": { "type": "boolean", "description": "false holds the lantern steady." }
+          },
+          "additionalProperties": false }
+      ]
+    },
+    "lightingFog": {
+      "description": "Opt-in drifting fog: slow translucent wisps over the room or the named rects. null turns it off.",
+      "oneOf": [
+        { "type": "null" },
+        { "type": "object",
+          "properties": {
+            "color": { "type": "string" },
+            "alpha": { "type": "number", "minimum": 0, "maximum": 0.5 },
+            "speed": { "type": "number", "minimum": 0, "maximum": 40, "description": "Pixels a second." },
+            "direction": { "type": "number", "description": "Degrees, 0 is east." },
+            "above": { "type": "boolean", "description": "true: ADD-blended over the light map, so it stays visible in the dark." },
+            "rects": { "$ref": "#/definitions/lightingRects" }
+          },
+          "additionalProperties": false }
+      ]
+    },
+    "lightingShimmer": {
+      "description": "Opt-in water shimmer: soft moving glints on the named rects, over the light map. null turns it off.",
+      "oneOf": [
+        { "type": "null" },
+        { "type": "object",
+          "properties": {
+            "rects": { "$ref": "#/definitions/lightingRects" },
+            "color": { "type": "string" },
+            "alpha": { "type": "number", "minimum": 0, "maximum": 0.8 }
+          },
+          "required": ["rects"],
+          "additionalProperties": false }
+      ]
+    },
+    "lightingGlow": {
+      "type": "array",
+      "description": "Opt-in emissive glows drawn above the light map: each a point (x, y in tiles), or every object whose texture key starts with prefix, or the object with id. At most 32 entries; a room shows at most 32 glow sprites.",
+      "maxItems": 32,
+      "items": {
+        "type": "object",
+        "minProperties": 1,
+        "anyOf": [
+          { "required": ["x", "y"] },
+          { "required": ["prefix"] },
+          { "required": ["id"] }
+        ],
+        "properties": {
+          "x": { "type": "number" },
+          "y": { "type": "number" },
+          "prefix": { "type": "string", "minLength": 1 },
+          "id": { "type": "string", "minLength": 1 },
+          "color": { "type": "string" },
+          "radius": { "type": "number", "minimum": 4, "maximum": 160 },
+          "intensity": { "type": "number", "minimum": 0, "maximum": 1 },
+          "effect": { "type": "string", "enum": ["breathe", "pulse", "fire"] },
+          "offsetX": { "type": "number" },
+          "offsetY": { "type": "number" },
+          "condition": { "type": "string", "description": "globalVars syntax: the glow shows only while it holds." }
+        },
+        "additionalProperties": false
+      }
+    },
     "flickerOptions": {
       "type": "object",
       "description": "Tuned faulty panel; the engine clamps values for photosensitivity. Omitted fields take the stock panel's values, so { \"depth\": 0.7 } is the stock panel but deeper.",
@@ -1618,7 +1754,7 @@
         "revealsOutcome": {"type": "boolean", "description": "doom_add: the author accepts that this rise's timing gives away a hidden outcome (turns DB10's error into a warning). The server and browser ignore it."},
         "type": {
           "type": "string",
-          "enum": ["set_global", "emit_event", "complete_task", "unlock_task", "unlock_aim", "confirm_action", "unlock_object", "unlock_door", "give_item", "tint_objects", "show_end_screen", "lighting_dip", "grant_fact", "add_capture", "set_costume", "clear_costume", "hint", "wear", "take_off", "grant_foothold", "remove_item", "remove_world_item", "revoke_card", "grant_facts", "verdict", "verdict_close", "deduction_tamper", "fail_mission", "reveal_hostiles", "lose_ally", "influence", "open_wifi_panel", "lock_screen", "doom_add", "start_patrol", "resume_patrol"]
+          "enum": ["set_global", "emit_event", "complete_task", "unlock_task", "unlock_aim", "confirm_action", "unlock_object", "unlock_door", "give_item", "tint_objects", "show_end_screen", "lighting_dip", "grant_fact", "add_capture", "set_costume", "clear_costume", "hint", "wear", "take_off", "grant_foothold", "remove_item", "remove_world_item", "revoke_card", "grant_facts", "verdict", "verdict_close", "deduction_tamper", "fail_mission", "reveal_hostiles", "lose_ally", "quest_reveal", "influence", "open_wifi_panel", "lock_screen", "doom_add", "start_patrol", "resume_patrol", "open_rite"]
         },
         "pc": { "type": "string", "description": "grant_foothold (slice 9.3b I): the sign-in PC whose own network the implant foothold reaches. Never the sign-in PC's own actions (it sits on a separate prop or a timer)." },
         "needsDropped": { "type": "string", "description": "grant_foothold dropped shape: the item id the player must have dropped (an NPC then uses it). One of needsDropped or needsSession, never both." },
@@ -1629,6 +1765,7 @@
         "condition": { "type": "string", "minLength": 1, "description": "Any action: run it only while this holds, read when the action is reached. globalVars terms (globalVars.x, !globalVars.x, or a comparison with true, false, null, a number or a quoted string) joined by && and ||, no parentheses. Anything else never holds. Read by the client only: the server ignores it." },
         "message": { "type": "string", "description": "hint: the toast text. Its heading is `title` (default 'Intelligence Received')." },
         "display": { "type": "string", "enum": ["panel"], "description": "hint: \"panel\" opens the examine panel (title, the object's observations, the message) instead of a toast; a repeat click adds a line when every fact the same list grants is already held. Without it the hint is a toast." },
+        "tone": { "type": "string", "enum": ["warning", "error"], "description": "hint: the toast tone. Without it the toast is the usual info tone; \"error\" is the red danger toast for a cost the player must notice (sis01 failed restore)." },
         "fact": { "type": "string", "description": "grant_fact: the social intel fact id (00 S15)" },
         "facts": { "x-id-map": false, "description": "grant_facts: the bare social.intelFacts ids granted under one 'Case file' toast; deduction_tamper: the facts that fade (apply-actions.js)." },
         "place": { "x-id-map": false, "description": "grant_facts: where the clues came from, for the one 'Case file' toast (apply-actions.js)." },
@@ -1807,6 +1944,7 @@
         "kind": {"type": "string"},
         "address": {"type": "string"},
         "avatar": {"type": "string"},
+        "character": {"type": "string", "description": "Sprite key of the character whose headshot (assets/characters/<key>_headshot.png) the OSINT profile and posts show"},
         "name": {"type": "string"},
         "role": {"type": "string"},
         "forms": {
@@ -1906,7 +2044,7 @@
           "description": "Clue id -> clue. Ids are authored, so no _ note keys here.",
           "additionalProperties": {
             "type": "object",
-            "required": ["slot", "label", "count"],
+            "required": ["slot", "label"],
             "properties": {
               "slot": {"type": "string"},
               "label": {"type": "string"},
@@ -1952,6 +2090,7 @@
         "solution": {
           "type": "object",
           "x-id-map": true,
+          "x-serverOnly": true,
           "description": "Suspect id -> the first matching profile id, or null for a clear suspect. Never shipped.",
           "additionalProperties": {"type": ["string", "null"]}
         },
@@ -1968,6 +2107,8 @@
             "allowed": {"type": "array", "minItems": 1, "items": {"type": "string", "enum": ["accuse", "report", "ko", "act", "trust", "final"]}},
             "when": {"type": "string", "enum": ["anytime", "final"]},
             "reveal": {"type": "string", "enum": ["now", "end"]},
+            "knockouts": {"type": "string", "enum": ["verdict", "fight"], "description": "Opt-in. \"verdict\" (the default, the same as the key being absent): a suspect's knockout is a guilty verdict. \"fight\": a knockout is only a fight. It records no verdict, raises no first-punch warning or fight confirm, and closing the case does not calm a hostile suspect. 'ko' must not be in verdicts.allowed (DL11). No effect on a quests case."},
+            "closeBeat": {"type": "string", "enum": ["player", "story"], "description": "Opt-in, validator only. \"player\" (the default, the same as the key being absent): a close is the player's own verdict, so DL12 wants it warned (a confirm_action, or a 'Not yet' choice beside the #verdict_close line). \"story\": the story closes the case, and DL12 exempts exactly two shapes: a verdict_close action in a top-level trigger whose `on` is global_variable_changed:<key>, and a #verdict_close ink line wrapped in { not deduction_closed: ... } on the same line. Every other DL12 check is unchanged. A warning when no close has either shape."},
             "finalCall": {
               "type": "object",
               "properties": {"requiresAll": {"type": "boolean"}, "requireGlobal": {"type": ["string", "null"]}},
@@ -2054,11 +2195,77 @@
             "additionalProperties": false
           }
         },
+        "quests": {
+          "type": "object",
+          "x-id-map": true,
+          "description": "Personal quests (personal-quests plan 1.2-1.4, slice 4): member or staff id -> the quest the person asks. Replaces `favours` for a dealt case. Only title, want, unlockFact, room and item reach the browser (PUBLIC_QUEST_KEYS); steps, cells, reward, onReveal and countsToGate stay on the server.",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "title": {"type": "string"},
+              "want": {"type": "string"},
+              "unlockFact": {"type": "string"},
+              "room": {"type": "string"},
+              "item": {"type": "string"},
+              "steps": {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "description": "Two pieces of server evidence, ticked when the server already holds the record. kind is one of signed_in, helpdesk_reset, capture, cracked, unlocked, held, log_read, feed_fact, talked.",
+                "items": {
+                  "type": "object",
+                  "required": ["kind", "id"],
+                  "properties": {
+                    "kind": {"type": "string", "enum": ["signed_in", "helpdesk_reset", "capture", "cracked", "unlocked", "held", "log_read", "feed_fact", "talked"]},
+                    "id": {"type": "string", "minLength": 1}
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "cells": {"type": "object", "x-free-data": true, "description": "Step index (\"0\", \"1\") -> the slots that step reaches. The dealer derives R3 from it (a member's steps reach exactly their quest-only pair)."},
+              "reward": {"$ref": "#/definitions/socialDeductionActions"},
+              "onReveal": {"$ref": "#/definitions/socialDeductionActions"},
+              "onBeaten": {"$ref": "#/definitions/socialDeductionActions", "description": "Slice 5: the list the server runs when the member was accused and knocked out and was a cultist (a `beat_<member>` tide source, never client-visible)."},
+              "onWronged": {"$ref": "#/definitions/socialDeductionActions", "description": "Slice 5: the list the server runs when the member was accused and knocked out and was innocent (a `wronged_<member>` source and the tool lost)."},
+              "countsToGate": {"type": "boolean", "description": "A member hand-in that counts towards the seal (innocent members only). Staff leave it false."}
+            },
+            "patternProperties": {"^_": {}},
+            "additionalProperties": false
+          }
+        },
+        "accusation": {
+          "type": "object",
+          "description": "Personal quests slice 5, server-side only (never in the public view). Accusation by fight for a `quests` case: wrongKoTriggersFinale is the owner's open call Q3 (default false: one wrong KO does not end the evening); minFightMs is the wait between the fight-start record and a settle; onLost the list a lost fight runs; finaleRoom the room go below unlocks.",
+          "properties": {
+            "wrongKoTriggersFinale": {"type": "boolean"},
+            "minFightMs": {"type": "integer", "minimum": 0},
+            "onLost": {"$ref": "#/definitions/socialDeductionActions"},
+            "finaleRoom": {"type": "string", "minLength": 1},
+            "riteMembers": {"type": "object", "additionalProperties": {"type": "string"}, "description": "S7 finale: member id to the rite figure NPC id removed from the payload before the finale stamp (server-side only)."},
+            "altarObjects": {"type": "object", "additionalProperties": {"type": "string"}, "description": "S7 finale: member id to the altar object id kept only for members on the altar."},
+            "finaleBoss": {"type": "array", "items": {"type": "string"}, "description": "S7 finale: boss NPC ids; their hostile HP scales with wrong KOs."},
+            "waveNpcs": {"type": "array", "items": {"type": "string"}, "description": "S7 finale: wave NPC ids; their hostile HP scales past the overflow."},
+            "waveOverflowHp": {"type": "number", "minimum": 0},
+            "bossPerWrongKo": {"type": "number", "minimum": 0},
+            "onGoBelow": {"type": "object", "x-free-data": true, "description": "S7 finale action lists: always, byTier (tier label or index), perStanding and perAltar ({s} is the member). Checked by DL52."},
+            "finaleGlobals": {"type": "object", "additionalProperties": {"type": "string"}, "description": "S7 finale: global name to kind (tier_index, tier_index_ge_1, standing, wronged, altar, none_standing, fed). Checked by DL52."},
+            "credits": {"type": "object", "x-free-data": true, "description": "S7 finale credits text per member and outcome (beaten, wronged, handed_cultist, helped_innocent, standing, untouched)."}
+          },
+          "patternProperties": {"^_": {}},
+          "additionalProperties": false
+        },
         "tamperText": {"type": "string"},
         "nudge": {"oneOf": [{"type": "boolean"}, {"type": "string", "enum": ["summary", "afterTip", "afterFull"]}], "description": "true: a per-card nudge (opt-in, text view only); false: none; \"summary\": one nameless line counting unmarked suspects you could settle. Absent means \"summary\". Icon board: \"summary\" shows the ready chip from the start, \"afterTip\" once the count tip has been shown, \"afterFull\" on the first row-full pulse; the text view treats \"afterTip\" and \"afterFull\" like false"},
         "witnesses": {"type": "array", "maxItems": 4, "items": {"type": "string", "minLength": 1}, "description": "Casebook (mistakes-cost plan 8): people who are not suspects whose mood pip the board shows once they move (wary, refuses, reported). Each is a social.people id with an influence number in the globals"},
+        "skin": {"type": "string", "enum": ["paper", "safetynet"], "description": "Colour skin of the board. \"paper\" or absent: the aged-paper look (Eldritch Hacker). \"safetynet\": the spy UI theme's dark kit (for SAFETYNET missions). Text board only for now."},
         "boardView": {"type": "string", "enum": ["icons", "text"], "description": "Which board the player sees. \"icons\": the icon board (every clue and slot needs an icon); \"text\": the text board. Absent means \"text\" until the default flips"},
+        "cluePopup": {"type": "boolean", "description": "Opt in to the clue achievement popup (ui/clue-popup.js): a card with the NPC headshot, the clue title and 'n/of clues from <NPC>' with a pip per slot, that flies into the casebook button, in place of the 'Noted' toast for this case's clues (while the popup runs; a favour's batch toast is skipped too). Absent means false"},
         "countTip": {"type": "boolean", "description": "Icon board: the one-time count tip when a row becomes full while a pip is still empty. Absent means true in the icon view; ignored in the text view"},
+        "cultists": {"type": "object", "required": ["min", "max"], "properties": {"min": {"type": "integer", "minimum": 0}, "max": {"type": "integer", "minimum": 0}}, "patternProperties": {"^_": {}}, "additionalProperties": false, "description": "Dealt case (personal-quests plan 2.1): the range the server draws the cultist count from at game creation. Public by design; the draw never is. Needs roleSets and maxRangeProven covering it."},
+        "gate": {"type": "integer", "minimum": 0, "description": "Dealt case: innocent member hand-ins needed for the seal. Fixed per scenario range, never per deal; innocents at the range maximum must be at least gate + 1 (R12)."},
+        "tiers": {"type": "array", "items": {"type": "object", "required": ["at", "label"], "properties": {"at": {"type": "integer", "minimum": 0}, "label": {"type": "string"}}, "additionalProperties": false}, "description": "Quests case (personal-quests S6b): the named tide tiers the casebook's Below now line reads, ascending by `at`, the first at 0. Public and role-neutral."},
+        "gates": {"type": "object", "x-id-map": true, "propertyNames": {"pattern": "^[0-9]+$"}, "additionalProperties": {"type": "integer", "minimum": 0}, "description": "Dealt case: a range-specific gate keyed by the range maximum (\"3\": 1). Chosen by the range, not the draw."},
+        "roleSets": {"type": "object", "x-free-data": true, "x-serverOnly": true, "description": "Dealt case (personal-quests plan 3.3), withheld from the browser: cells (member to slot to intelFact id), questOnly, rules (marksPerCultist, maxGeneralMarks, herrings, hearsayTrue, maxRangeProven, circleAt, clearAt, stepsPerMember, cellsPerMember, cultistPool, handInCap), tide, handInCap, cultistPool, fixtures, templates, cleanFor, dealVars, documents, hearsay, requiredLocks, openingCells. Read by lib/break_escape/deduction_dealer.rb; checked by validator rule DL50 (R1 to R12). Each member's steps and effects are derived from social.deduction.quests. The suspect pool is social.deduction.suspects; rules.cultistPool (a list of ids) widens who can be dealt guilty."},
         "favourGrants": {"type": "string", "enum": ["cells", "reward"], "description": "What a favour pays. \"cells\" (absent: the default) earns the suspect's cells as well as the reward; \"reward\" pays only the favour's own reward and backfire, and unlockFact may then be left out (the favour is offered once the suspect is met)"},
         "countsView": {"type": "string", "enum": ["grid", "list"], "description": "Clue counts view: \"grid\" is pips and found names only; \"list\" is the sentence view (opt-in, names whose clue is hidden). Absent means \"grid\""},
         "strings": {
@@ -2079,11 +2286,14 @@
             "fightConfirm": {"type": "string", "minLength": 1},
             "fightConfirmFight": {"type": "string", "minLength": 1},
             "fightConfirmNotYet": {"type": "string", "minLength": 1},
+            "accuseConfirm": {"type": "string", "minLength": 1},
+            "accuseConfirmYes": {"type": "string", "minLength": 1},
             "debriefNamedByFight": {"type": "string", "minLength": 1},
             "makeCall": {"type": "string", "minLength": 1, "description": "The button that opens the call"},
             "confirmCall": {"type": "string", "minLength": 1, "description": "The button that confirms the call"},
             "clueAlreadyHeld": {"type": "string", "minLength": 1, "description": "The line an examine panel adds when the clicked object's clues are already held"},
             "routeHeld": {"type": "string", "minLength": 1, "description": "The examine line of a route object once every intel fact it offers is held (default: Nothing here you don't already have.)"},
+            "routeFaded": {"type": "string", "minLength": 1, "description": "The examine line of a route object whose every missing intel cell was destroyed by a tamper (default: The trace here has been destroyed.)"},
             "countsHeadingGrid": {"type": "string", "minLength": 1, "description": "The heading of the grid counts view (countsView: grid)"},
             "nudgeSummary": {"type": "string", "minLength": 1, "description": "The summary nudge line (nudge: summary); <n> is the number of unmarked suspects you could settle"},
             "truthGuiltyCount": {"type": "string", "minLength": 1, "description": "The debrief truth line for a rightly named guilty suspect when nothing the player held met a profile; <noun> is the guilty noun"},
@@ -2242,6 +2452,7 @@
         },
         "text": {"type": "string"},
         "fact": {"type": "string"},
+        "alsoAwards": {"type": "boolean", "description": "true on a block that credits a fact another block (the fact's source) already awards; the validator allows it as a second award path"},
         "note": {"type": "string"},
         "showIf": {"type": "string", "description": "A global name; the block shows only when it is true (osint-model.js)"},
         "name": {"type": "string"},
@@ -2288,6 +2499,7 @@
         "showIf": {"type": "string"},
         "name": {"type": "string"},
         "avatar": {"type": "string"},
+        "character": {"type": "string", "description": "Sprite key whose <key>_headshot.png this profile shows; overrides the person's"},
         "handle": {"type": "string"},
         "bio": {"type": "string"},
         "posts": {"type": "array", "items": {"$ref": "#/definitions/socialOsintBlock"}},
@@ -2412,6 +2624,7 @@
         "person": {"type": ["string", "null"]},
         "spoofsFrom": {"type": "boolean"},
         "unlockedBy": {"type": "string", "description": "Global that unlocks the account"},
+        "unlockedByReset": {"type": "string", "description": "NPC id: a helpdesk password reset for this NPC writes the unlockedBy global on the server (the desk mails the reset to this found mailbox)"},
         "createMenu": {
           "type": "array",
           "items": {
@@ -2944,6 +3157,11 @@
         "sentLines": {
           "type": "object",
           "description": "batch-5 (E13 F-2): the send-result banner by the sent template id, a fallback for when the replies.byChoice entry is a plain-string reply with no room for a sentLine. A plain string overrides the landing banner only; { landed, missed } picks by whether the send landed.",
+          "additionalProperties": {"oneOf": [{"type": "string"}, {"type": "object", "properties": {"landed": {"type": "string"}, "missed": {"type": "string"}}, "patternProperties": {"^_": {}}, "additionalProperties": false}]}
+        },
+        "sentLinesByHost": {
+          "type": "object",
+          "description": "The send-result banner by the page host id the learner chose (check.hosts[].id, or the look-alike domain option id). Wins over replies.byChoice sentLine and sentLines; a host with no entry falls through. A plain string overrides the landing banner only; { landed, missed } picks by whether the send landed.",
           "additionalProperties": {"oneOf": [{"type": "string"}, {"type": "object", "properties": {"landed": {"type": "string"}, "missed": {"type": "string"}}, "patternProperties": {"^_": {}}, "additionalProperties": false}]}
         },
         "outcome": {
@@ -3619,7 +3837,8 @@
               "kind": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "One of the form's kinds: what, when, where and who by default, or an id from config.kinds. The validator lint (awareness.rb concern_form_config_checks) checks it against that list."},
               "required": {"type": "boolean", "description": "batch-12 item 15: this fact must be in the report before Done is offered (the outside offer in E16, so a report of only the colleague's hard week cannot be finished — E16 B4 minor 1). strings.feedbackRequired ({missing} = the missing labels) names what is still needed. Default (unset): no fact is compulsory, so Done appears after any non-empty check, as before."},
               "showIf": {"oneOf": [{"type": "string", "minLength": 1}, {"x-free-data": true, "type": "object", "minProperties": 1}], "description": "R3-6.2 (opt-in): the chip shows only while this holds, read once when the form opens. A global's name (shown when truthy), or a { name: value } object (shown when every named global equals its value). A hidden chip is not drawn and not counted toward minFacts. validate_social awareness.rb checks each name is a declared global. Default (unset): always shown."},
-              "feedback": {"type": "string", "minLength": 1, "description": "R3-6.2 (opt-in): this chip's own reason. On a picked fact chip it shows as a note under the report after Check and never holds Done back. On a picked conclusion chip it replaces strings.mustRemoveConclusion while the chip is picked (needs requireNoConclusion to matter). Default (unset): only the generic lines."}
+              "feedback": {"type": "string", "minLength": 1, "description": "R3-6.2 (opt-in): this chip's own reason. On a picked fact chip it shows as a note under the report after Check and never holds Done back. On a picked conclusion chip it replaces strings.mustRemoveConclusion while the chip is picked (needs requireNoConclusion to matter). Default (unset): only the generic lines."},
+              "prefilled": {"type": "boolean", "description": "Opt-in: the chip starts picked when the form opens, seeded once, and the player can take it out. A prefilled chip hidden by showIf is never picked. At most one conclusion chip may be prefilled. Default (unset): starts unpicked."}
             },
             "patternProperties": {"^_": {}},
             "additionalProperties": false
@@ -3634,7 +3853,8 @@
               "id": {"type": "string", "minLength": 1},
               "label": {"type": "string", "minLength": 1},
               "showIf": {"oneOf": [{"type": "string", "minLength": 1}, {"x-free-data": true, "type": "object", "minProperties": 1}], "description": "R3-6.2 (opt-in): the chip shows only while this holds, read once when the form opens. A global's name (shown when truthy), or a { name: value } object (shown when every named global equals its value). A hidden chip is not drawn and not counted toward minFacts. validate_social awareness.rb checks each name is a declared global. Default (unset): always shown."},
-              "feedback": {"type": "string", "minLength": 1, "description": "R3-6.2 (opt-in): this chip's own reason. On a picked fact chip it shows as a note under the report after Check and never holds Done back. On a picked conclusion chip it replaces strings.mustRemoveConclusion while the chip is picked (needs requireNoConclusion to matter). Default (unset): only the generic lines."}
+              "feedback": {"type": "string", "minLength": 1, "description": "R3-6.2 (opt-in): this chip's own reason. On a picked fact chip it shows as a note under the report after Check and never holds Done back. On a picked conclusion chip it replaces strings.mustRemoveConclusion while the chip is picked (needs requireNoConclusion to matter). Default (unset): only the generic lines."},
+              "prefilled": {"type": "boolean", "description": "Opt-in: the chip starts picked when the form opens, seeded once, and the player can take it out. A prefilled chip hidden by showIf is never picked. At most one conclusion chip may be prefilled. Default (unset): starts unpicked."}
             },
             "patternProperties": {"^_": {}},
             "additionalProperties": false
@@ -4440,9 +4660,12 @@
             "mondayCard": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}]},
             "habitLine": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "Launch pick (2026-11-01): a short per-episode habit line drawn under the shared rule-of-thumb box (debrief-view.js .aw-habit-line). One action in plain English. Set only on episodes whose lesson is not an incoming message (E15, E17, E20, E11), where the shared money-and-codes rule reads off-topic; absent elsewhere, so the shared line stands alone"},
             "endCardHabit": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The single habit line shown on a debrief episode's end card (ending-check.js showCaConclusion, via episode-starter.js episodeEndRecap). One concrete action in plain English, 8 to 15 words. Falls back to habitLine where only that is set; the long mondayCard is never machine-truncated onto the card"},
+            "endCardResearch": {"type": "string", "description": "Optional research cue on the CA end card (ending-check.js showCaConclusion, via episode-starter.js episodeEndRecap): one plain-English line telling the player what to look up or check in their own workplace, shown after the habit line under a \"Look up:\" label. Keep it under 90 characters (about 15 words); one sentence, no trailing full stop needed. Absent: the card is unchanged. A no-debrief episode (ca00) shows a recap block only when this is set"},
+            "endCardNext": {"type": "string", "description": "Optional last line of the CA end card (episode-starter.js episodeEndRecap, drawn under the research line by ending-check.js): one course-agnostic line from the attacker's side that sends the player back to their course list without naming or promising a next episode. Keep it to 20 words or fewer. Absent: the card is unchanged. A no-debrief episode (ca00) never shows it. The validator warns when a combined shell has none"},
             "debriefCardsFold": {"type": "boolean", "description": "ca19 m3 (opt-in): a debrief card whose verdict earned full points keeps its title, 'You chose' line, any route line and every missed 'Look for:' row, and folds the caught rows, the score and any why-right line into a closed details (debrief-view.js .aw-card-fold; no details when nothing is left to fold). Cards with a wrong or unknown verdict stay open. For an episode whose immediate feedback already showed the same text. Absent or false: cards are drawn in full"},
             "debriefCardsFoldLabel": {"type": "string", "description": "The summary text of a folded debrief card (default 'Why'); only read with debriefCardsFold"},
             "weakestFirst": {"type": "boolean", "description": "ca12 m4 (opt-in): true puts the weakest-skill line ('The tell most often missed ...') straight after the score summary, before the per-item cards (debrief-view.js). Absent or false: it follows the cards"},
+            "sandboxRecap": {"type": "boolean", "description": "ca19 (opt-in): false leaves the whole 'Choices worth a second look' sandbox recap out of the debrief, for an episode whose flip already walked every choice; the afternoon tally still draws. Absent or true: the recap is drawn"},
             "sandboxRecapReason": {"type": "boolean", "description": "ca19 m3 (opt-in): false leaves the 'where it led' line (flipMontageByChoice) out of the sandbox recap in the debrief, for an episode whose flip already showed it. Absent or true: the line is drawn"},
             "defendOnly": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}]},
             "allRight": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The debrief line on a round with nothing to review (default 'You read every one of these the right way. Nothing to pick over here.'). Honoured by debrief-view.js; add here so an episode can set it (E19 B1)"},
@@ -4459,6 +4682,10 @@
             "stepAwayReadyWait": {"type": "string", "description": "E3: the post-defend beat's line while Look up is not ready yet (default '<Go label> is ready once your result has saved.')"},
             "stepAwayGo": {"type": "string", "description": "The post-defend card's Go button label (default 'Go and see')"},
             "stepAwaySkip": {"type": "string", "description": "The post-defend card's Skip button label (default 'Straight to the debrief')"},
+            "stepAwaySlip": {"type": "string", "description": "A1: the post-defend card's line when the player slipped (a slipGlobal beat; falls back to the normal line)"},
+            "stepAwaySlipHeading": {"type": "string", "description": "A1: the slip card's heading (falls back to the normal heading)"},
+            "stepAwaySlipGo": {"type": "string", "description": "A1: the slip card's one button label (falls back to the Go label)"},
+            "stepAwaySaving": {"type": "string", "description": "A1: the saving card's line while the defend result saves (default 'Saving your result. The next step opens in a moment.')"},
             "stepAwayTag": {"type": "string", "description": "The post-defend card's tag line above the heading (default by role; '' drops it)"},
             "stepAwayTime": {"type": "string", "description": "The post-defend card's time line under the body, shown while the card offers the choice (no default)"},
             "worldBeat": {"type": "string", "description": "E3: the default panel line for a stepAways beat after a stage other than defend (a beat's `strings` names another prefix; <prefix>, <prefix>Heading, <prefix>Waiting and <prefix>ReadyWait are the four keys). A custom prefix matches the worldBeat[A-Z]... pattern below"},
@@ -4801,6 +5028,8 @@
               "resumeGraceMs": {"type": "integer", "minimum": 2000, "maximum": 20000, "description": "resumeOnDone beats only: milliseconds the kiosk waits after doneGlobal lands (and no minigame is open) before it returns the learner. Default 4000. Raise it so an outcome toast or note stays on screen"},
               "outcomeGlobal": {"type": "string", "minLength": 1, "description": "resumeOnDone beats only: a declared global the world sets when the outcome has happened but doneGlobal has not landed yet. While it is true the waiting card shows strings.<prefix>WaitingOutcome (if given) instead of <prefix>Waiting, so a learner camping at the kiosk learns the outcome"},
               "holdDebrief": {"type": "boolean", "description": "Post-defend resumeOnDone beats only, default false: while Look up was picked and doneGlobal is not yet true, reopening the kiosk shows a waiting card (with an I'm done out there button) instead of the debrief. Opt-in; ca07 sets it"},
+              "slipGlobal": {"type": "string", "description": "A1: post-defend beat only. A declared global (normally kit_key_caught). Once readyGlobal is true, a slip means this is not true: the card is the slip card (Go only, no Skip) and the debrief is held behind the scene. Needs readyGlobal, doneGlobal, resumeOnDone: true and a timer that sets doneGlobal"},
+              "slipOnly": {"type": "boolean", "description": "A1: with slipGlobal. A clean run gets no card and goes straight to the debrief; only a slip is offered the scene"},
               "resumeAfterGlobal": {"type": "string", "minLength": 1, "description": "resumeOnDone beats only: a declared global that must also be true before the kiosk returns the learner (for example one an eventMapping sets when the outcome note is read). The grace then runs from that moment"}
             },
             "patternProperties": {"^_": {}},
@@ -4900,6 +5129,7 @@
             "costReport": {"type": "string", "description": "The cost line when only a report happened"},
             "costBin": {"type": "string", "description": "The cost line when only a delete/refuse happened"},
             "whyBothHalves": {"type": "string", "description": "The 'both halves matter' closing line (default mentions catching a phish)"},
+            "trustedLead": {"type": "string", "description": "Opening words of the line on real items the learner trusted (default 'Right call.'). Set it where trusting without a check should not read as praise."},
             "reportCostOnlyWhenMarkedDown": {"type": "boolean", "description": "Opt-in: a report on a real item that scored full marks adds no report cost to the cost line. Default false."}
           },
           "patternProperties": {"^_": {}},
@@ -5595,6 +5825,7 @@
         "currentCount": { "type": "integer" },
         "showProgress": { "type": "boolean" },
         "completionText": { "type": "string", "description": "The line the Task Complete toast shows instead of repeating the title (ca16)" },
+        "titleWhenGlobal": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Opt-in, any task. Maps a global variable name to a replacement title: while that global is truthy the objectives panel row reads the new title (first match wins), and redraws when the global changes. Presentational only; the task keeps its status and toasts. sis01 uses it so a ticked restore task reads \"Restore failed\"." },
         "waitingLine": { "type": "string", "description": "Opt-in, collect_items tasks. While the task is found complete on load and waits for an NPC to hear its completion (the server's waitFor), the objectives panel shows it ticked-pending with this line under it, e.g. \"Go and tell the locksmith.\" Scenario text so it can be voiced and translated; with no line the task shows as an ordinary open task." },
         "skippedLabel": { "type": "string", "description": "The word the objectives panel shows beside this task when it is skipped (default \"skipped\"), e.g. \"lost\"." },
         "requireServerGlobal": { "type": "string", "description": "Opt-in. The task completes only while this server-written global is true (complete_task! refuses otherwise; a forged client write never counts). A locked task carrying it may be completed. The global must be one a server list writes (a deduction onClose set_global, DL33)." },
@@ -5639,6 +5870,7 @@
           }
         },
         "locked": { "type": "boolean" },
+        "doorStyle": { "$ref": "#/definitions/doorStyle" },
         "doors": {
           "type": "array",
           "description": "Entries for this room's doorways, matched by connectedRoom and direction (first match wins). An entry carries a gate; lock fields (locked, lockType, requires, keyPins and the rest) belong on the room the door leads into, because the game never reads them on a door entry. Optional.",
@@ -5647,6 +5879,7 @@
             "type": "object",
             "properties": {
               "connectedRoom": { "type": "string" },
+              "doorStyle": { "$ref": "#/definitions/doorStyle" },
               "direction": { "type": "string", "enum": ["north", "south", "east", "west"] },
               "gate": {
                 "type": "object",
@@ -5747,6 +5980,17 @@
         "dustHint": { "type": "string", "description": "PIN door only: shown after dusting, for example to say a digit repeats." },
         "lockedHint": { "type": "string", "minLength": 1, "description": "Opt-in: appended to the Requires key and wrong-key alerts of a locked key lock, to say where the key comes from (utils/locked-hint.js). Linted by scripts/validate_social/options.rb" },
         "wrongPinHint": { "type": "string", "minLength": 1, "description": "Opt-in: PIN keypad only; shown on its own line under each \"Incorrect PIN\" message (not the final lockout), to say where the code can be found. Absent means no extra line." },
+        "outdoor": {
+          "type": "object",
+          "description": "Opt-in outdoor room (systems/outdoor-rooms.js): sides listed in openSides lose their wall tiles; a side shared with a neighbour that opens the matching side is an open join with no door. backdrop (a preloaded texture key) replaces the back wall rows and needs an open north side with no north connection. joinFeatherPx is reserved for the lighting follow-up.",
+          "properties": {
+            "openSides": { "type": "array", "items": { "type": "string", "enum": ["north", "south", "east", "west"] }, "uniqueItems": true },
+            "backdrop": { "type": "string", "minLength": 1 },
+            "joinFeatherPx": { "type": "number", "minimum": 0 },
+            "_comment": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
         "difficulty": {
           "type": "string",
           "enum": ["easy", "medium", "hard", "tutorial"]
@@ -5764,6 +6008,10 @@
             "panels": { "type": "boolean", "description": "false: no ceiling panel pools." },
             "ambient": { "type": "string" },
             "darkAmbient": { "type": "string" },
+            "playerLantern": { "$ref": "#/definitions/lightingLantern" },
+            "fog": { "$ref": "#/definitions/lightingFog" },
+            "shimmer": { "$ref": "#/definitions/lightingShimmer" },
+            "glow": { "$ref": "#/definitions/lightingGlow" },
             "lights": {
               "type": "array",
               "items": {
@@ -5802,6 +6050,10 @@
                   "panels": { "type": "boolean" },
                   "ambient": { "type": "string" },
                   "darkAmbient": { "type": "string" },
+                  "playerLantern": { "$ref": "#/definitions/lightingLantern" },
+                  "fog": { "$ref": "#/definitions/lightingFog" },
+                  "shimmer": { "$ref": "#/definitions/lightingShimmer" },
+                  "glow": { "$ref": "#/definitions/lightingGlow" },
                   "lights": {
                     "type": "array",
                     "items": {
@@ -5891,7 +6143,11 @@
               "type": "string",
               "description": "Protocol decides how the clone works: EM4100 and MIFARE_Classic_Weak_Defaults clone instantly, MIFARE_Classic_Custom_Keys needs a key attack, MIFARE_DESFire is UID-only. Defaults to EM4100 when cloning."
             },
-            "name": { "type": "string", "description": "Display name of the card" }
+            "name": { "type": "string", "description": "Display name of the card" },
+            "rfid_hex": { "type": "string", "description": "The card's hex ID, read by rfid-data.js (the legacy form; rfid_data.hex is the newer one)." },
+            "rfid_facility": { "type": "number", "x-id-map": false, "description": "The EM4100 facility code, read by rfid-data.js." },
+            "rfid_card_number": { "type": "number", "x-id-map": false, "description": "The EM4100 card number, read by rfid-data.js." },
+            "rfid_data": { "type": "object", "x-id-map": false, "description": "Attack-progress data for the card (cardId, hex, facility, cardNumber, uid, sectors, masterKeyKnown), read by rfid-data.js and saved by game.rb." }
           },
           "additionalProperties": true
         },
@@ -6088,6 +6344,51 @@
                     "glanceFloor": {"type": "number", "minimum": 0.1, "maximum": 1, "description": "A floor on the scale of a glancing hit on this NPC (0.1 to 1). 1 turns glancing hits off for this NPC (a scripted one-punch KO). Absent: the difficulty's glancing scales."},
                     "guardReactivity": {"type": "number", "minimum": 0, "maximum": 1, "description": "Chance that a second hit within 1.2 s raises a reactive guard (takes 25% of a punch for up to 0.7 s, then an armoured counter-jab for twice its damage). Style default: brawler 0.5, guarded 1, slugger 0, cower 0. The Story dial sets it to 0."},
                     "guardBreakAt": {"type": "number", "minimum": 20, "maximum": 400, "description": "Guard strain that breaks its guard (a jab adds 10, a cross 40; held 4 s, then drains 10 a second). Default 30 for a reactive guard, 50 for a guarded style."},
+                    "phases": {
+                      "type": "array",
+                      "maxItems": 3,
+                      "description": "Boss phases (hostile-phases.js). Phase 1 is this block. Entry i is phase i + 2 and applies from the HP at or below atHPFraction of maxHP, keeping the earlier entries' changes. Fractions strictly fall, each between 0 and 1. A phase is worked out from HP, so a reload or Restart lands in the right one. A crossing is a 0.7 s beat in which the boss holds and takes punches at 0.2, then the new numbers apply. A byDifficulty key still wins over a phase.",
+                      "items": {
+                        "type": "object",
+                        "required": ["atHPFraction", "set"],
+                        "additionalProperties": false,
+                        "properties": {
+                          "atHPFraction": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1},
+                          "set": {
+                            "type": "object",
+                            "additionalProperties": false,
+                            "description": "What changes. Only these keys; rings, radius and blockedBy of the ring cannot change.",
+                            "properties": {
+                              "fightStyle": {"type": "string", "enum": ["brawler", "guarded", "slugger", "cower"]},
+                              "poise": {"type": "number", "minimum": 0, "maximum": 200},
+                              "staggerMs": {"type": "number", "minimum": 200, "maximum": 2000},
+                              "guardReactivity": {"type": "number", "minimum": 0, "maximum": 1},
+                              "guardBreakAt": {"type": "number", "minimum": 20, "maximum": 400},
+                              "attackDamage": {"type": "number", "exclusiveMinimum": 0, "description": "The melee damage in this phase. The fight difficulty scales it once, as it does the base number."},
+                              "attackCooldown": {"type": "number", "exclusiveMinimum": 0},
+                              "windupScale": {"type": "number", "minimum": 0.5, "maximum": 1.5, "description": "Multiplies the fight style's melee wind-up (below 1 is faster)."},
+                              "recoveryMs": {"type": "number", "minimum": 300, "maximum": 3000, "description": "The open time after a swing (guard down, punish window). Widens the open window; it does not lengthen the rest between swings."},
+                              "openAfterSwingMs": {"type": "integer", "minimum": 0, "maximum": 2000},
+                              "tint": {"type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "A resting tint for the sprite while this applies (hex, for example #7fb069). It survives the NPC's swings."},
+                              "areaAttack": {"type": "object", "additionalProperties": false, "description": "A patch of the base areaAttack: only these three keys. The validator checks the merged result against the area attack ranges (windUpMs floor for the radius, cooldownMs at least 6000).", "properties": {"cooldownMs": {"type": "number", "minimum": 6000, "maximum": 60000}, "damage": {"type": "number", "minimum": 1, "maximum": 15}, "windUpMs": {"type": "number", "minimum": 1000, "maximum": 5000}}}
+                            }
+                          }
+                        }
+                      }
+                    },
+                    "byDifficulty": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "description": "Per fight difficulty (story, standard, hard) patches, applied after every phase: each key an entry names is final across all phases. The same keys as a phase set, minus attackDamage (the dial already scales melee). Authored NPCs only.",
+                      "properties": {
+                        "story": {"$ref": "#/definitions/hostileDifficultySet"},
+                        "standard": {"$ref": "#/definitions/hostileDifficultySet"},
+                        "hard": {"$ref": "#/definitions/hostileDifficultySet"}
+                      }
+                    },
+                    "bossBar": {"description": "true, or a title string: a boss bar under the top bar while this NPC is engaged or hurt, in its room, awake and not KO'd. The overhead bar is not drawn for it.", "oneOf": [{"type": "boolean"}, {"type": "string", "minLength": 1, "maxLength": 60}]},
+                    "keepDamageOnRespawn": {"type": "boolean", "description": "Restart after a KO leaves this NPC at its current HP (and phase) instead of resetting it. Without it a Restart resets HP and puts the NPC back in phase 1, so crossings can happen again: events re-emit but onceOnly barks stay silent and a once trigger does not re-fire."},
+                    "keptDamageLine": {"type": "string", "maxLength": 120, "description": "Shown on the KO card when a keepDamageOnRespawn NPC is hostile and below its starting HP. Scenario text, not voiced."},
                     "areaAttack": {
                       "type": "object",
                       "description": "Opt-in telegraphed area attack (npc-area-attack.js, EP3): a ring on the floor fills in for windUpMs, then the player takes damage if still inside radius tiles of it. Walls stop it; it reaches through an open doorway; furniture does not block it. Out-of-range values are clamped, and the wind-up is never shorter than the walk out of the ring plus 500 ms. The validator checks blockedBy and the room fit.",
@@ -6302,6 +6603,10 @@
         "unlockableAvatar": {
           "type": "boolean",
           "description": "false: this NPC's sprite sheet is never offered as a player avatar (AvatarUnlocks). Atlases with a large frameSize/feetY (dagon, deep_one) are refused regardless, because the player body is built for 80px."
+        },
+        "ttsChatter": {
+          "type": "boolean",
+          "description": "Only matters for an NPC with behavior.initiallyHidden. TTS voicing (TtsLineExtractor) counts a hidden NPC's chatter clips as requested only when the scenario can reveal the NPC, which it detects from setVisible and walkIn mappings and from reveal_hostiles. true: count the chatter clips anyway. false: leave them out. Use it only where that detection is wrong. No effect on a visible NPC."
         },
         "koImmune": {
           "type": "boolean",
@@ -6594,6 +6899,18 @@
           "type": "boolean",
           "description": "false: this mapping's completeTask raises no task toast, no aim toast and no chime. Use it when the task closes on an outcome the player should not be told is a success (nothing synced)."
         },
+        "askCueAwayGlobal": {
+          "type": "string",
+          "description": "With askCue: a global set true, and the marker cleared, once the player has been out of the colleague's room or more than 8 tiles away for askCueAwayMs. A timer starting on this global can then lapse the choice; keep a long timer from the ask as a backstop."
+        },
+        "askCueAwayMs": {
+          "type": "number",
+          "description": "How long (ms) the player must stay away before askCueAwayGlobal is set (default 5000)."
+        },
+        "askCueAwayPx": {
+          "type": "number",
+          "description": "How far (px) from the colleague counts as away for askCueAwayGlobal (default 256). The watch pauses while a minigame, chat or popup is open."
+        },
         "askCueQuiet": {
           "type": "boolean",
           "description": "Marker only, no toast. For a reload that restores an ask already announced."
@@ -6657,7 +6974,7 @@
         "actions": {
           "type": "array",
           "description": "E4: apply-actions.js actions (hint, take_off, remove_item, remove_world_item, start_patrol, resume_patrol, ...) run once per firing, after the mapping's own condition, onceOnly and cooldown. Each may carry its own `condition`. The validator checks each action's keys against scripts/action_key_table.json.",
-          "items": {"type": "object", "required": ["type"], "properties": {"type": {"type": "string"}, "condition": {"type": "string"}, "message": {"type": "string", "description": "hint: the toast text"}, "title": {"type": "string", "description": "hint: the toast heading"}, "itemId": {"type": "string", "description": "wear / take_off: the item id"}, "costume": {"type": "string", "description": "set_costume: the disguises key (id and value are accepted aliases)"}, "roomId": {"type": "string", "description": "remove_world_item: one room to remove it from"}, "roomIds": {"type": "array", "items": {"type": "string"}, "description": "remove_world_item: several rooms"}, "npc": {"type": "string", "description": "start_patrol / resume_patrol: the NPC id"}, "speed": {"type": "number", "description": "start_patrol / resume_patrol: optional walking speed"}, "key": {"type": "string", "description": "set_global: the global to write"}, "value": {"x-free-data": true, "description": "set_global: the value to write"}, "item": {"x-free-data": true, "description": "give_item: the item object to add; remove_item / remove_world_item: an item id (remove_item also takes an array of ids) to remove"}, "default": {"type": "boolean", "description": "ca20 E2: on an object's `actions` menu entry (not a mapping action), true makes the entry run the object's normal interaction (for a takeable, the take) instead of its own do/actions list."}}, "additionalProperties": true}
+          "items": {"type": "object", "required": ["type"], "properties": {"type": {"type": "string"}, "condition": {"type": "string"}, "message": {"type": "string", "description": "hint: the toast text"}, "title": {"type": "string", "description": "hint: the toast heading"}, "tone": {"type": "string", "enum": ["warning", "error"], "description": "hint: the toast tone (without it, the usual info tone)"}, "itemId": {"type": "string", "description": "wear / take_off: the item id"}, "costume": {"type": "string", "description": "set_costume: the disguises key (id and value are accepted aliases)"}, "roomId": {"type": "string", "description": "remove_world_item: one room to remove it from"}, "roomIds": {"type": "array", "items": {"type": "string"}, "description": "remove_world_item: several rooms"}, "npc": {"type": "string", "description": "start_patrol / resume_patrol: the NPC id"}, "speed": {"type": "number", "description": "start_patrol / resume_patrol: optional walking speed"}, "key": {"type": "string", "description": "set_global: the global to write"}, "value": {"x-free-data": true, "description": "set_global: the value to write"}, "item": {"x-free-data": true, "description": "give_item: the item object to add; remove_item / remove_world_item: an item id (remove_item also takes an array of ids) to remove"}, "default": {"type": "boolean", "description": "ca20 E2: on an object's `actions` menu entry (not a mapping action), true makes the entry run the object's normal interaction (for a takeable, the take) instead of its own do/actions list."}}, "additionalProperties": true}
         },
         "patrolOverride": {
           "type": "object",
@@ -7218,6 +7535,10 @@
           "type": "string",
           "description": "launch-device: the status line shown after the player launches (plain words: what is now happening). A neutral default is used when absent"
         },
+        "promptText": {
+          "type": "string",
+          "description": "launch-device: the status line under the code prompt (where the code comes from; never the code). A neutral default is used when absent"
+        },
         "itemsHeld": {
           "type": "array",
           "items": { "$ref": "#/definitions/item" }
@@ -7538,6 +7859,7 @@
         "puzzle_graph_unlocks": {"x-id-map": false, "description": "Author metadata for the dungeon graph (the validator's graph generator). The client also reads it to tell a prop with a role from a plain one (consumables.js)."},
         "puzzle_graph_reveals": {"x-id-map": false, "description": "Author metadata for the dungeon graph (the validator's graph generator). Not read by the game."},
         "puzzle_graph_optional": {"x-id-map": false, "description": "Author metadata for the dungeon graph (the validator's graph generator). Not read by the game."},
+        "puzzle_graph_pick_only": {"x-id-map": false, "description": "Author metadata for the validator. true on a key lock that is meant to be lockpicked, so no item has to declare opens_lock for it. Not read by the game."},
         "puzzle_graph_note": {"x-id-map": false, "description": "Author metadata for the dungeon graph (the validator's graph generator). Not read by the game."},
         "puzzle_graph_aim": {"x-id-map": false, "description": "Author metadata for the dungeon graph (the validator's graph generator). Not read by the game."},
         "puzzle_graph_and_with": {"x-id-map": false, "description": "Author metadata for the dungeon graph (the validator's graph generator). Not read by the game."},
@@ -7549,6 +7871,7 @@
         "rfid_hex": {"type": "string", "description": "Legacy keycard data: the card's hex (rfid-data.js; rfid_data.hex is the newer form)."},
         "rfid_facility": {"x-id-map": false, "description": "Legacy keycard data: the facility code (rfid-data.js)."},
         "rfid_card_number": {"x-id-map": false, "description": "Legacy keycard data: the card number (rfid-data.js)."},
+        "rfid_data": {"type": "object", "x-id-map": false, "description": "Keycard attack-progress data (rfid-data.js): cardId, hex, facility, cardNumber, uid, sectors, masterKeyKnown."},
         "saved_cards": {"type": "array", "x-id-map": false, "description": "The cards a card cloner starts with (rfid-data.js)."},
         "tableItems": {"type": "array", "x-id-map": false, "description": "Objects placed on this table (rooms.js)."},
         "uuids": {"x-id-map": false, "description": "BLE scanner: the service UUIDs this device advertises (ble-scanner-minigame.js)."},

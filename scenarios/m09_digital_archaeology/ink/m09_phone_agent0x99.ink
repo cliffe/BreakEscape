@@ -28,6 +28,9 @@ VAR raid_team_answer = ""
 VAR tran_outcome = "left"
 VAR reading_told_hax = false
 VAR schedule_read = false
+VAR hr_choice_offered = false
+VAR hr_schedule_taken = false
+VAR hr_defences_taken = false
 VAR flag1_submitted = false
 VAR flag2_submitted = false
 VAR flag3_submitted = false
@@ -78,6 +81,7 @@ VAR alpha_annotations_read = false
 VAR start_debrief = false
 VAR debrief_notice_before = false
 VAR report_done = false
+VAR status_early_row = 0   // blind m09 m2: the early status rows give a more specific line on a re-ask
 VAR catalogue_guide_offered = false
 // Synced scenario global (playtest R1 A-M3): set on the dock call's last line,
 // so a reload before it rings the call again.
@@ -200,15 +204,15 @@ Night guard. Twenty-four. Not ours, not theirs. Don't hurt him.
     #set_global:dock_done:true
     A clerk's on tonight, and an IT contractor, Jesse Tran. Maya's list has a Tran on it.
     // Scenario design R3 m1: the first job, said aloud.
-    Once you're in, set the laptop up in the reading room and get me into their catalogue. It's how we find out what Sorensen's burning.
+    Once you're in, use the laptop in the reading room and get me into their catalogue. It's how we find out what Sorensen's burning.
 - m01_maya_ko:
     #set_global:dock_done:true
     A clerk's on tonight, and an IT contractor, Jesse Tran. Maya Chen would have flagged him. We don't have Maya's names.
-    Once you're in, set the laptop up in the reading room and get me into their catalogue. It's how we find out what Sorensen's burning.
+    Once you're in, use the laptop in the reading room and get me into their catalogue. It's how we find out what Sorensen's burning.
 - else:
     #set_global:dock_done:true
     A clerk's on tonight, and an IT contractor, Jesse Tran. Viral Dynamics' staff files have a Tran in them.
-    Once you're in, set the laptop up in the reading room and get me into their catalogue. It's how we find out what Sorensen's burning.
+    Once you're in, use the laptop in the reading room and get me into their catalogue. It's how we find out what Sorensen's burning.
 }
 // Final playtest: the thread closed ~3 ms after the last line, so the call
 // ends on a one-word reply (m01/m05 pattern) and the line can be read.
@@ -679,12 +683,16 @@ He'll call it full disclosure.
 }
 
 = realisation_choice
+~ hr_choice_offered = true
 // Puzzle chains R1 P3: the schedule ticks the cage; it's his cage it skips.
+// Blind leg 2 f3: whichever is taken, the other stays on offer until it is taken too.
 + [Her schedule. His cage has no tick.]
+    ~ hr_schedule_taken = true
     #set_global:hour_read_done:true
     No. It hasn't. He shredded everyone but himself.
     -> read_close
 + [Read me the defences.]
+    ~ hr_defences_taken = true
     #set_global:hour_read_done:true
     They're ours, turned round. We wrote the manuals. He read them more carefully than we did.
     -> read_close
@@ -692,6 +700,14 @@ He'll call it full disclosure.
 // Final playtest: the thread closed ~3 ms after the last line, so the call
 // ends on a one-word reply (m01/m05 pattern) and the line can be read.
 = read_close
++ {hr_choice_offered and not hr_schedule_taken} [Her schedule. His cage has no tick.]
+    ~ hr_schedule_taken = true
+    No. It hasn't. He shredded everyone but himself.
+    -> read_close
++ {hr_choice_offered and not hr_defences_taken} [Read me the defences.]
+    ~ hr_defences_taken = true
+    They're ours, turned round. We wrote the manuals. He read them more carefully than we did.
+    -> read_close
 + [Understood.]
     #exit_conversation
     -> DONE
@@ -876,7 +892,7 @@ Netherton's on the ground at Helena. Tell me when you're ready to come in.
 // 11. The hand on his file, the honest three-way answer (stage 4 P17).
 + {nightshade_file_held and not hand_matched and not hand_answered_here} [The hand on Nightshade's file.]
     {not notebook_read:
-        Read the notebook scan in my case file first. Then look again.
+        Read the notebook scan in my case file first, on the desk in the reading room. Then look again.
         -> support_hub
     - else:
         You've got both in front of you. Tell me.
@@ -1046,7 +1062,7 @@ Sent. He'll read it tonight.
     Flag three's in. Bring me Nightshade's file from the plan cabinet in the cage. Then we say the name.
 // N1: file taken after flag 3, hand not matched yet; the scene waits for it.
 - hand_before_name:
-    Flag three's in. Before the name, put his file beside the notebook scan in my case file. Then tell me what you see.
+    Flag three's in. Put his file beside the notebook scan in my case file, in the reading room. Then tell me what you see.
 - flag3_submitted:
     Flag three's in. Stay on. I'm ringing you.
 // VM settled 2026-10-23: find the enrolment site before anything else on his box (tomb_beta_login_found latches the binder read).
@@ -1094,10 +1110,23 @@ Sent. He'll read it tonight.
 // Playtest round 2: the slip row retires once the slip is read.
 - catalogue_guide_offered and not catalogue_login_found:
     The laptop's live. The catalogue's staff login is on the slip at the drop desk. Use it, then bring me what you find.
+    {status_early_row == 1:
+        // Blind m09 m2: second layer. Where to look, not what to conclude.
+        The reading room has a drop desk. The slip's among the papers on it. Read it properly, host, user and all.
+    }
+    ~ status_early_row = 1
 - catalogue_guide_offered:
     The laptop's live. You've got the catalogue's staff login. Use it, then bring me what you find.
+    {status_early_row == 2:
+        Sign in from the laptop's terminal. Once you're in, look through the catalogue for what isn't public.
+    }
+    ~ status_early_row = 2
 - else:
-    Get inside, set up the laptop on a reading desk, and get into the catalogue.
+    Get inside, go to the reading room, use the laptop on the desk, and get into the catalogue.
+    {status_early_row == 3:
+        The dock and the open stacks lead through to it. Start with the laptop on the desk, and I'll point you at the next thing.
+    }
+    ~ status_early_row = 3
 }
 -> support_hub
 

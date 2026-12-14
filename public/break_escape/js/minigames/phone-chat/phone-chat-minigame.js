@@ -16,7 +16,7 @@ import { attachPretext } from '../person-chat/person-chat-pretext.js';
 import { processGameActionTags, pushSetGlobalsToStory, isVerdictTag, pushDeductionGlobalsToStory, choiceAsksEnding, confirmEndingBeforeChoice } from '../helpers/chat-helpers.js';
 import { partitionSlowTags } from '../person-chat/person-chat-pending-reply.js';
 import { classifyPhoneLine, displayPhoneLine, phoneStepLines } from './phone-chat-speaker.js';
-import { choiceIndexFromKey } from './phone-chat-choices.js';
+import { choiceIndexFromKey, menuShouldLapse, isKeepOpenTag } from './phone-chat-choices.js';
 import { whenSessionOverlayClosed } from '../../utils/session-overlay-pause.js';
 import { openModalCount } from '../../ui/modal-stack.js';
 import { displayDashes } from '../../utils/display-dashes.js';
@@ -1306,6 +1306,8 @@ export class PhoneChatMinigame extends MinigameScene {
             console.log(`🔁 Previous conversation had ended - restarting ${npcId} at knot: ${npc.currentKnot}`);
             this.continueStory();
         } else {
+            // A choices-only menu left open while a newer text arrived has lapsed: rest on the home menu
+            this.lapseStaleMenu?.();
             // Show current choices without continuing
             this.showCurrentChoices();
         }
@@ -1316,6 +1318,66 @@ export class PhoneChatMinigame extends MinigameScene {
         if (onlyPreloaded && npc.voiced === true && isVoicedCall(this.params) && !this._pretext?.resuming) {
             this._speakPreloadedOpening(conversationHistory);
         }
+    }
+
+    /**
+     * A choices-only menu (it printed nothing of its own) left unanswered while a newer text from
+     * the contact reached the thread lapses: the story moves to the contact's home menu, so the
+     * newer message's own choices are what the player sees (m03: the field-guide offer stayed in
+     * front of HaX's next text). Never in a call, never for a menu with lines of its own, never
+     * for a knot tagged #keep_open, and never when the home knot would print something unseen
+     * (settleOnSeenLines leaves the story where it was). Moves the story only; the live caller
+     * redraws the choices.
+     * @returns {boolean} true when the story now rests on the home menu
+     */
+    lapseStaleMenu() {
+        if (typeof menuShouldLapse !== 'function') return false;
+        const story = this.conversation?.engine?.story;
+        const npcId = this.currentNPCId;
+        if (!story || !npcId || story.canContinue || !story.currentChoices?.length) return false;
+        // A choice is being taken (opening fast-forward or an ending question awaiting): the buttons
+        // are live and the pending index belongs to this menu, so it must not be swapped.
+        if (this._handlingChoice || this._endingAsking) return false;
+        if (this.params?.ringerCall || this.ui?.isCallMode) return false;
+        const npc = this.npcManager?.getNPC?.(npcId);
+        const home = callHomeKnot(npc);
+        const parts = String(story.currentChoices[0]?.sourcePath || '').split('.');
+        const knot = parts[0];
+        if (!knot || knot === home) return false;
+        // A pending knot move (an event mapping set currentKnot while the thread was open) is not ours to overwrite
+        if (npc && npc.currentKnot !== npc.lastEnteredKnot) return false;
+        let keepOpen = false;
+        const paths = [knot];
+        if (parts[1] && !/^\d+$/.test(parts[1])) paths.push(`${knot}.${parts[1]}`); // a stitch container
+        for (const path of paths) {
+            try { if ((story.TagsForContentAtPath(path) || []).some(isKeepOpenTag)) keepOpen = true; } catch (e) { /* no tags there: not opted out */ }
+        }
+        const rows = this.npcManager?.getConversationHistory?.(npcId) || [];
+        if (!menuShouldLapse(rows, { keepOpen })) return false;
+        const before = story.state.ToJson();
+        const savedKnots = npc ? { currentKnot: npc.currentKnot, lastEnteredKnot: npc.lastEnteredKnot } : null;
+        let settled = false;
+        try {
+            settled = this.conversation.goToKnot(home) && this.conversation.settleOnSeenLines(rows);
+        } catch (e) { settled = false; }
+        if (!settled) {
+            try { story.state.LoadJson(before); } catch (e) { /* keep what we have */ }
+            if (npc && savedKnots) Object.assign(npc, savedKnots);
+            return false;
+        }
+        console.log(`📱 ${npcId}: menu in ${knot} lapsed; resting on ${home}`);
+        return true;
+    }
+
+    /** A newer text reached the open thread: lapse a stale menu and redraw the choices of the home menu. */
+    onNewThreadMessage() {
+        if (this._handlingChoice || this._endingAsking) return false;
+        if (!this.isConversationActive || !this.ui?.elements?.choicesContainer?.querySelector?.('.choice-button')) return false;
+        if (!this.lapseStaleMenu()) return false;
+        this.ui.clearChoices();
+        this.showCurrentChoices();
+        this.saveStoryState();
+        return true;
     }
 
     /**
@@ -2512,7 +2574,7 @@ export class PhoneChatMinigame extends MinigameScene {
      */
     cleanup() {
         console.log('🧹 PhoneChatMinigame cleaning up');
-        
+
         // A conversation still open at teardown counts as closed (closeConversation()
         // clears currentNPCId/conversation, so this can't double-emit)
         this._flushPendingMessages();
@@ -2524,6 +2586,13 @@ export class PhoneChatMinigame extends MinigameScene {
         this._stopDial?.();          // a dial still running (the call closed while ringing)
         if (this._callWatch) { window.eventDispatcher?.off?.('global_variable_changed:*', this._callWatch); this._callWatch = null; }
         this._endSocialRun();      // end any live influence run (00 §8)
+
+        // The phone closing under its own ending question: answer it "Keep going", or a later
+        // "End the mission now" commits an ending whose choice this phone can no longer take.
+        if (this._endingAsking) {
+            try { window.endingCheck?.dismissQuestion?.(); } catch (e) { /* best effort */ }
+            this._endingAsking = false;
+        }
 
         if (this.ui) {
             this.ui.cleanup();

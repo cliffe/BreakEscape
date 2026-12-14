@@ -1,0 +1,13 @@
+{
+  "key": "845a775d16270c5fe8ff5b670f5d5e12",
+  "npc": "ca12d_v6",
+  "text": "Client's in this morning.",
+  "voice": "Laomedeia",
+  "style": "A visitor in her 30s, Spanish-British, relaxed and unhurried, waiting at a desk. Speak with a consistent Bristol accent throughout, and do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater_defend",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T00:55:43Z"
+}

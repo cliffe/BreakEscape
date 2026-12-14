@@ -1,0 +1,307 @@
+/**
+ * Door styles: a code-only catalogue of door art, so scenarios name a style and never a file.
+ *
+ * Scenario data (top level, on a room, or on a doors[] entry):
+ *   "doorStyle": "default"
+ *   "doorStyle": { "style": "default", "tint": "#b8a890" }
+ *
+ * resolveDoorStyle(scenario, roomA, roomB, direction) picks the first of:
+ *   1. a doors[] entry for the pair (if both rooms have one, the owner room's wins);
+ *   2. the owner room's doorStyle;
+ *   3. the scenario's doorStyle;
+ *   4. "default".
+ * The owner room is the south room for N/S doors (the door stands in its back wall) and
+ * the east room for E/W doors (the door is in its west wall), so both sides of a doorway
+ * get the same style.
+ *
+ * A style without an `ns` or `side` entry falls back to the default for that axis, and an
+ * unknown style id falls back to the default style. No Phaser import at top level, so node
+ * can test this file. Reached through window (set by the import in main.js), so doors.js,
+ * door-gates.js and game.js gain no import:
+ *   window.DoorStyles.resolveDoorStyle / normaliseDoorStyle / doorParts / createAnimations
+ */
+
+export const TINT_RE = /^#[0-9a-f]{6}$/i;
+
+export const DOOR_STYLES = {
+    default: {
+        ns: { closed: 'door_32', sheet: 'door_sheet', openAnim: 'door_open', topAnim: 'door_top', staticOpenFrame: 5, staticTopFrame: 4 },
+        side: { kind: 'flat', sheet: 'door_side_sheet_32', closedFrame: 0, openAnim: 'door_side_open', openFrame: 4 }
+    },
+    // The sloped lodge door (R4 plan section 6): a 32x64 leaf (frames 0 shut, 1-3 swing, 4 open) and a
+    // separate square block. Only valid on a shared column; see slopedEligible for the flat fallback.
+    sd2: {
+        side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf', leaf: 'door_sd2_leaf', square: 'door_sd2_square', closedFrame: 0, openAnim: 'door_sd2_open', openFrame: 4 }
+    }
+};
+
+const OPPOSITE = { north: 'south', south: 'north', east: 'west', west: 'east' };
+
+/** { style, tint } from a string or an object, or null when there is nothing usable. A bad tint is dropped. */
+export function normaliseDoorStyle(spec) {
+    if (typeof spec === 'string') return spec ? { style: spec, tint: null } : null;
+    if (!spec || typeof spec !== 'object' || Array.isArray(spec)) return null;
+    const style = typeof spec.style === 'string' && spec.style ? spec.style : 'default';
+    let tint = null;
+    if (spec.tint !== undefined && spec.tint !== null) {
+        if (typeof spec.tint === 'string' && TINT_RE.test(spec.tint)) tint = spec.tint.toLowerCase();
+        else if (typeof console !== 'undefined') console.warn(`doorStyle tint '${spec.tint}' is not #rrggbb; ignored`);
+    }
+    return { style, tint };
+}
+
+/** The owner room id of a doorway: the south room (N/S) or the east room (E/W). `direction` is a's door toward b. */
+export function doorOwner(roomA, roomB, direction) {
+    return (direction === 'north' || direction === 'west') ? roomA : roomB;
+}
+
+function doorEntry(scenario, from, to, direction) {
+    // The client bootstrap drops `doors`, so the server sends the styled entries as `doorStyles`.
+    const room = scenario?.rooms?.[from];
+    const list = [...(Array.isArray(room?.doors) ? room.doors : []), ...(Array.isArray(room?.doorStyles) ? room.doorStyles : [])];
+    if (!list.length) return null;
+    return list.find(d => d && d.connectedRoom === to && d.direction === direction && d.doorStyle !== undefined && d.doorStyle !== null) || null;
+}
+
+/** Resolve the style of the doorway between roomA and roomB; `direction` is roomA's door toward roomB. Always { style, tint }. */
+export function resolveDoorStyle(scenario, roomA, roomB, direction) {
+    const owner = doorOwner(roomA, roomB, direction);
+    const other = owner === roomA ? roomB : roomA;
+    const dirOf = (id) => (id === roomA ? direction : OPPOSITE[direction]);
+    const own = doorEntry(scenario, owner, other, dirOf(owner));
+    const far = doorEntry(scenario, other, owner, dirOf(other));
+    const candidates = [own?.doorStyle, far?.doorStyle, scenario?.rooms?.[owner]?.doorStyle, scenario?.doorStyle];
+    for (const c of candidates) {
+        const n = normaliseDoorStyle(c);
+        if (n) return n;
+    }
+    return { style: 'default', tint: null };
+}
+
+/**
+ * The parts of a style for one axis ('ns' or 'side'), always complete: missing pieces come from
+ * the default. `closed` is the key the shut door shows, `sheet` the spritesheet the open frames
+ * come from (the same for side doors).
+ */
+export function doorParts(styleSpec, axis) {
+    const n = normaliseDoorStyle(styleSpec) || { style: 'default', tint: null };
+    const entry = DOOR_STYLES[n.style] || DOOR_STYLES.default;
+    const part = entry[axis] || DOOR_STYLES.default[axis];
+    const out = { ...part, style: DOOR_STYLES[n.style] ? n.style : 'default', tint: n.tint };
+    if (axis === 'side') out.closed = part.sheet;
+    return out;
+}
+
+/** Build every catalogue animation. The default names (door_open, door_top, door_side_open) are unchanged. */
+export function createAnimations(scene) {
+    const seen = new Set();
+    for (const entry of Object.values(DOOR_STYLES)) {
+        const ns = entry.ns;
+        if (ns && !seen.has(ns.openAnim)) {
+            seen.add(ns.openAnim);
+            scene.anims.create({ key: ns.openAnim, frames: scene.anims.generateFrameNumbers(ns.sheet, { start: 0, end: 4 }), frameRate: 8, repeat: 0 });
+            scene.anims.create({ key: ns.topAnim, frames: [{ key: ns.sheet, frame: 5 }], frameRate: 1, repeat: 0 });
+        }
+        const side = entry.side;
+        if (side && !seen.has(side.openAnim)) {
+            seen.add(side.openAnim);
+            // frames 1-4: frame 0 is the shut door
+            scene.anims.create({ key: side.openAnim, frames: scene.anims.generateFrameNumbers(side.sheet, { start: 1, end: side.openFrame }), frameRate: 8, repeat: 0 });
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Sloped door (sd2): pure helpers. Phaser-free, so node tests exercise them directly.
+// ---------------------------------------------------------------------------------------------
+
+/** The lowest opaque row of each column of one w x h frame (alpha is a flat w*h array, 0-255), or -1 for an empty column. */
+export function cutProfileFromAlpha(alpha, w, h) {
+    const out = new Array(w).fill(-1);
+    for (let x = 0; x < w; x++) {
+        for (let y = h - 1; y >= 0; y--) {
+            if (alpha[y * w + x] > 0) { out[x] = y; break; }
+        }
+    }
+    return out;
+}
+
+/** Column-wise maximum of several profiles: the lowest opaque row over every frame. */
+export function unionProfiles(profiles) {
+    const w = Math.max(0, ...profiles.map(p => p.length));
+    const out = new Array(w).fill(-1);
+    for (const p of profiles) for (let x = 0; x < p.length; x++) if (p[x] > out[x]) out[x] = p[x];
+    return out;
+}
+
+/** A profile for a flipX sprite: the columns run the other way. */
+export function mirrorProfile(profile) {
+    return profile.slice().reverse();
+}
+
+/**
+ * Depths of the three parts of a sloped doorway, relative to its centre doorY. The leaf sits above both
+ * sheet layers and below any figure in the gap; the square and the wall cut sit above any figure in the
+ * gap and below any figure south of the south bar. A figure's depth is its body bottom + k, and every
+ * figure with -2.5 < k < 15.5 sorts correctly (SLOPED_K_RANGE).
+ */
+export const SLOPED_K_RANGE = { min: -2.5, max: 15.5 };
+export function slopedDoorDepths(doorY) {
+    return { leaf: doorY - 15.55, square: doorY + 27.5, cut: doorY + 27.5 };
+}
+
+/** Is k = (depth - body bottom) inside the range the sloped depths keep in order? */
+export function figureKInRange(k) {
+    return k > SLOPED_K_RANGE.min && k < SLOPED_K_RANGE.max;
+}
+
+/**
+ * May this door draw sloped? The six rules of the plan plus rule 7 (locked or gated), first failure wins. Input:
+ *   shared        the door stands on a column two rooms share
+ *   doorYA/doorYB the y each room places the door at
+ *   posYA/posYB   the two rooms' top y
+ *   neighbourYs   y of every other sloped door on the same wall column
+ *   ownerHasTile  the owner room has a visible non-walls tile at the door cell
+ *   formatOk / formatReason   the owner map's wall-cut format check
+ *   lockedOrGated the doorway is locked, or a gate sits on it (rule 7, until the animated leaf of S6b)
+ * Returns { ok, rule, reason }.
+ */
+export function slopedEligible(i) {
+    const no = (rule, reason) => ({ ok: false, rule, reason });
+    if (!i.shared) return no(1, 'it is not on a shared wall column (use an 11, 16 or 21 wide sheet)');
+    if (i.doorYA !== i.doorYB) return no(2, `the two rooms place it at different heights (${i.doorYA} and ${i.doorYB})`);
+    const floorY = Math.max(i.posYA, i.posYB) + 80;
+    if (i.doorYA < floorY) return no(3, `its centre ${i.doorYA} is above ${floorY}, so the leaf would sit under a sheet layer`);
+    const near = (i.neighbourYs || []).find(y => Math.abs(y - i.doorYA) < 96);
+    if (near !== undefined) return no(4, `another sloped door on the same wall is ${Math.abs(near - i.doorYA)} px away (96 needed)`);
+    if (!i.ownerHasTile) return no(5, 'the owner room has no visible tile at the door cell');
+    if (!i.formatOk) return no(6, i.formatReason || 'the owner map cannot be read by the wall-cut builder');
+    if (i.lockedOrGated) return no(7, SLOPED_LOCKED_REASON);
+    return { ok: true, rule: 0, reason: '' };
+}
+export const SLOPED_LOCKED_REASON = 'locked or gated sd2 waits for the animated leaf (S6b)';
+
+/**
+ * Rule 7 input: is the doorway between rooms `a` and `b` locked or gated? Reads, from a scenario's rooms map,
+ * either room's `locked` and any door entry (`doors[]`, when the caller has it) between the two with `locked` or
+ * `gate`. A room's lock is the lock on the door into it, so either room being locked makes the doorway locked.
+ */
+export function doorwayLockedOrGated(rooms, a, b, extraDoors = []) {
+    if (rooms?.[a]?.locked || rooms?.[b]?.locked) return true;
+    const entries = [...extraDoors, ...(rooms?.[a]?.doors || []), ...(rooms?.[b]?.doors || [])];
+    return entries.some(d => d && (d.connectedRoom === a || d.connectedRoom === b) && (d.locked === true || !!d.gate));
+}
+
+/** Does removeTilesUnderDoor take this layer's tile for a door of this style? A sloped door keeps the sheet tile. */
+export function tilesToRemoveForDoor(style, layerKind) {
+    if (style === 'sloped') return layerKind === 'walls';
+    return true;
+}
+
+/** The engine's layer class from a Tiled layer name (rooms.js order of tests). */
+export function layerKindOf(name) {
+    const n = String(name || '').toLowerCase();
+    if (n.includes('floor')) return 'floor';
+    if (n.includes('walls')) return 'walls';
+    if (n.includes('collision')) return 'collision';
+    if (n.includes('props')) return 'props';
+    return 'other';
+}
+const KIND_ORDER = { floor: 0, collision: 1, walls: 2, props: 3, other: 4 };
+const GID_MASK = 0x1FFFFFFF;
+
+/** The tileset filter rooms.js uses (2291-2299): which tilesets become layer textures. */
+export function tilesetUsable(ts) {
+    const name = String(ts?.name ?? '');
+    return !name.includes('Interiors_48x48') && name !== 'objects' && name !== 'tables' &&
+        !name.includes('../objects/') && !name.includes('../tables/') && (ts?.columns ?? 0) > 0;
+}
+
+/** Strict check of a raw Tiled map for the wall-cut builder. { ok, reason }; the reason names the first problem. */
+export function checkTiledFormat(json, mapName = 'map') {
+    const bad = (why) => ({ ok: false, reason: `${mapName}: ${why}` });
+    if (!json || typeof json !== 'object') return bad('no map data');
+    if (json.infinite) return bad('infinite maps are not supported');
+    if (!Array.isArray(json.layers) || !Array.isArray(json.tilesets)) return bad('no layers or tilesets');
+    // Phaser flattens a group layer, with its offsets, into real tile layers the builder would never see
+    if (json.layers.some(l => l.type === 'group')) return bad('a group layer is not supported');
+    // A tile of another size is drawn by Phaser bottom-aligned, not top-aligned at its source size
+    const usedSets = json.tilesets.filter(tilesetUsable);
+    const oddSet = usedSets.find(t => t.tilewidth !== json.tilewidth || t.tileheight !== json.tileheight);
+    if (oddSet) return bad(`tileset '${oddSet.name}' is ${oddSet.tilewidth}x${oddSet.tileheight}, the map is ${json.tilewidth}x${json.tileheight}`);
+    for (const l of json.layers) {
+        if (l.type !== 'tilelayer') continue;
+        if (l.chunks) return bad(`layer '${l.name}' uses chunks`);
+        if (l.compression || (l.encoding && l.encoding !== 'csv') || !Array.isArray(l.data)) return bad(`layer '${l.name}' data is not an uncompressed array`);
+        if ((l.offsetx || 0) !== 0 || (l.offsety || 0) !== 0) return bad(`layer '${l.name}' has an offset`);
+        for (let i = 0; i < l.data.length; i++) {
+            if (l.data[i] > GID_MASK) return bad(`layer '${l.name}' has a flipped tile`);
+        }
+    }
+    return { ok: true, reason: '' };
+}
+
+/** The tileset a gid belongs to (largest firstgid not above it), or null. */
+export function tilesetForGid(json, gid) {
+    let best = null;
+    for (const ts of json.tilesets) if (ts.firstgid <= gid && (!best || ts.firstgid > best.firstgid)) best = ts;
+    return best;
+}
+
+/** Source rect in the tileset image for a gid: margin and spacing as Tiled defines them. */
+export function tileSourceRect(ts, gid) {
+    const local = gid - ts.firstgid;
+    const tw = ts.tilewidth, th = ts.tileheight, cols = ts.columns;
+    const margin = ts.margin || 0, spacing = ts.spacing || 0;
+    const col = local % cols, row = Math.floor(local / cols);
+    return { key: ts.name, sx: margin + col * (tw + spacing), sy: margin + row * (th + spacing), sw: tw, sh: th };
+}
+
+/** The visible, non-walls tile layers in engine draw order (stable by map order within one class). */
+function cutLayers(json) {
+    return json.layers
+        .map((l, index) => ({ l, index, kind: layerKindOf(l.name) }))
+        .filter(({ l, kind }) => l.type === 'tilelayer' && !String(l.name).toLowerCase().includes('doors') && kind !== 'walls')
+        .sort((a, b) => (KIND_ORDER[a.kind] - KIND_ORDER[b.kind]) || (a.index - b.index));
+}
+
+/** Is there a tile of any non-walls, non-doors layer at (col, row)? Rule 5 of slopedEligible. */
+export function hasVisibleTileAt(json, col, row) {
+    for (const { l } of cutLayers(json)) {
+        const gid = l.data?.[row * l.width + col] & GID_MASK;
+        if (gid > 0) {
+            const ts = tilesetForGid(json, gid);
+            if (ts && tilesetUsable(ts)) return true;
+        }
+    }
+    return false;
+}
+
+/**
+ * Draw list for the wall cut: the tiles of column `col` that touch pixel rows y0..y0+h of the map, in
+ * engine order. Each entry is { key, sx, sy, sw, sh, dx, dy } with dx, dy relative to the cut canvas.
+ */
+export function wallCutDrawList(json, col, y0, h) {
+    const out = [];
+    const th = json.tileheight, tw = json.tilewidth;
+    const rowA = Math.max(0, Math.floor(y0 / th)), rowB = Math.floor((y0 + h - 1) / th);
+    for (const { l } of cutLayers(json)) {
+        for (let row = rowA; row <= rowB; row++) {
+            if (col < 0 || col >= l.width || row >= l.height) continue;
+            const gid = l.data[row * l.width + col] & GID_MASK;
+            if (!(gid > 0)) continue;
+            const ts = tilesetForGid(json, gid);
+            if (!ts || !tilesetUsable(ts)) continue;
+            out.push({ ...tileSourceRect(ts, gid), dx: 0, dy: row * th - y0, dw: tw });
+        }
+    }
+    return out;
+}
+
+if (typeof window !== 'undefined') {
+    window.DoorStyles = {
+        DOOR_STYLES, resolveDoorStyle, normaliseDoorStyle, doorParts, doorOwner, createAnimations,
+        cutProfileFromAlpha, unionProfiles, mirrorProfile, slopedDoorDepths, slopedEligible, tilesToRemoveForDoor,
+        checkTiledFormat, hasVisibleTileAt, wallCutDrawList, layerKindOf, tilesetUsable, doorwayLockedOrGated
+    };
+}

@@ -1,0 +1,13 @@
+{
+  "key": "06476c01e24bbc7beebc25f9574fee4a",
+  "npc": "kit_chidi_okeke",
+  "text": "Someone got it from that Wi-Fi page that asked for your password.",
+  "voice": "Zubenelgenubi",
+  "style": "Tarrowby's fleet coordinator at the Shipley depot, in his 40s, easy-going and knows every driver. Speak with a consistent West Yorkshire accent with a light Nigerian inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca09_passwords_defend",
+  "source": "generate",
+  "generated": "2026-12-14",
+  "recorded_at": "2026-12-14T12:22:08Z"
+}

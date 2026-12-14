@@ -369,7 +369,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
         },
         {
           "taskId": "access_siem",
-          "title": "Escalate the real attack alerts (security alert log on Ravi's laptop, IT office)",
+          "title": "Escalate all four real attack alerts (security alert log on Ravi's laptop, IT office)",
           "type": "manual",
           "status": "locked"
 <%# Unlocked by #unlock_task:access_siem in npc_ravi.ink:siem_briefing (alongside vpn_anomaly).
@@ -462,6 +462,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
         {
           "taskId": "initiate_backup",
           "title": "Choose a restore source at the backup console (Major Incident Room)",
+          "titleWhenGlobal": { "backup_reinfected": "Restore failed: reinfected (outage +5 days)" },
           "type": "manual",
           "status": "active"
 <%# status: active — Helen eventMapping on backup_restore_initiated calls completeTask directly (no #unlock_task exists). %>
@@ -592,8 +593,12 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
         "disableClose": true,
         "fade": true,
         "credits": [
-          { "text": "INCIDENT CONTAINED",                   "style": "title", "condition": "globalVars.network_isolated && !globalVars.patient_bed4_deceased && !globalVars.patient_bed2_deceased" },
-          { "text": "INCIDENT CONTAINED — WITH LOSSES",     "style": "title", "condition": "globalVars.network_isolated && (globalVars.patient_bed4_deceased || globalVars.patient_bed2_deceased)" },
+          <%# 12 Dec (gate m10): a restore that ran before isolation was reinfected, so the board last read EHR
+    REINFECTED. The title says so instead of "INCIDENT CONTAINED". %>
+          { "text": "INCIDENT CONTAINED",                   "style": "title", "condition": "globalVars.network_isolated && !globalVars.backup_reinfected && !globalVars.patient_bed4_deceased && !globalVars.patient_bed2_deceased" },
+          { "text": "INCIDENT CONTAINED — WITH LOSSES",     "style": "title", "condition": "globalVars.network_isolated && !globalVars.backup_reinfected && (globalVars.patient_bed4_deceased || globalVars.patient_bed2_deceased)" },
+          { "text": "NETWORK ISOLATED — RESTORE FAILED",    "style": "title", "condition": "globalVars.network_isolated && globalVars.backup_reinfected && !globalVars.patient_bed4_deceased && !globalVars.patient_bed2_deceased" },
+          { "text": "NETWORK ISOLATED — RESTORE FAILED, WITH LOSSES", "style": "title", "condition": "globalVars.network_isolated && globalVars.backup_reinfected && (globalVars.patient_bed4_deceased || globalVars.patient_bed2_deceased)" },
           { "text": "INCIDENT NOT CONTAINED",               "style": "title", "condition": "!globalVars.network_isolated && !globalVars.patient_bed4_deceased && !globalVars.patient_bed2_deceased" },
           { "text": "INCIDENT NOT CONTAINED — WITH LOSSES", "style": "title", "condition": "!globalVars.network_isolated && (globalVars.patient_bed4_deceased || globalVars.patient_bed2_deceased)" },
           { "text": "NORTHGATE GENERAL HOSPITAL — RANSOMWARE RESPONSE", "style": "subtitle" },
@@ -650,8 +655,8 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           { "text": "Isolation cost: no printouts or pharmacy cover; risk accepted with a named owner", "style": "entry", "condition": "globalVars.network_isolated && !globalVars.isolation_compensating_controls && globalVars.isolation_risk_accepted" },
           { "text": "Network isolation: Bypassed — isolated without dual sign-off (CLAIM-HC-007 violated)", "style": "entry", "condition": "globalVars.network_isolated && !globalVars.network_isolation_authorised" },
           { "text": "Network isolation: Not completed during response",                                  "style": "entry", "condition": "!globalVars.network_isolated" },
-          { "text": "SIEM investigation: Critical alerts escalated; traced back to the contractor VPN account m.blake, logged in from a Tor exit node", "style": "entry", "condition": "globalVars.siem_escalated && globalVars.vpn_anomaly_identified" },
-          { "text": "SIEM investigation: Critical alerts escalated; the spread was seen, but not how they got in", "style": "entry", "condition": "globalVars.siem_escalated && !globalVars.vpn_anomaly_identified" },
+          { "text": "SIEM investigation: All four attack alerts escalated; traced back to the contractor VPN account m.blake, logged in from a Tor exit node", "style": "entry", "condition": "globalVars.siem_escalated && globalVars.vpn_anomaly_identified" },
+          { "text": "SIEM investigation: All four attack alerts escalated; the spread was seen, but not how they got in", "style": "entry", "condition": "globalVars.siem_escalated && !globalVars.vpn_anomaly_identified" },
           { "text": "SIEM investigation: Alerts not reviewed — attack vector unconfirmed",              "style": "entry", "condition": "!globalVars.siem_escalated" },
           { "text": "VPN anomaly: m.blake's stolen login flagged — London, then Bucharest thirty minutes later, with no MFA", "style": "entry", "condition": "globalVars.vpn_anomaly_identified" },
           { "text": "VPN anomaly: Not identified — initial access vector unknown",                      "style": "entry", "condition": "!globalVars.vpn_anomaly_identified" },
@@ -684,7 +689,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           { "text": "Backup restoration: NAS, Sunday's snapshot — about 5 hours; scanned for known indicators only; Monday's records re-entered from paper", "style": "entry", "condition": "globalVars.backup_restore_initiated && !globalVars.backup_reinfected && globalVars.backup_recovery_source === 'nas_snapshot'" },
           { "text": "Backup restoration: Tape — clean, but three to five days, and nothing after Friday night", "style": "entry", "condition": "globalVars.backup_restore_initiated && !globalVars.backup_reinfected && globalVars.backup_recovery_source === 'tape_library'" },
           { "text": "Backup restoration: Initiated — source not recorded",                              "style": "entry", "condition": "globalVars.backup_restore_initiated && !globalVars.backup_reinfected && globalVars.backup_recovery_source !== 'cloud_vendor' && globalVars.backup_recovery_source !== 'tape_library' && globalVars.backup_recovery_source !== 'nas_snapshot'" },
-          { "text": "Backup restoration: Reinfected — restore ran while the network was still exposed",  "style": "entry", "condition": "globalVars.backup_reinfected" },
+          { "text": "Backup restoration: Reinfected — restore ran while the network was still exposed; the outage ran about five days longer",  "style": "entry", "condition": "globalVars.backup_reinfected" },
           { "text": "Backup restoration: Not initiated during response",                                 "style": "entry", "condition": "!globalVars.backup_restore_initiated" },
           { "text": "ICO notification: Submitted early, before containment (Article 33 applied correctly)", "style": "entry", "condition": "globalVars.ico_notified_early" },
           { "text": "ICO notification: Submitted after isolation, inside the 72-hour window; but Article 33 does not wait for containment",             "style": "entry", "condition": "globalVars.ico_notified && !globalVars.ico_notified_early && !globalVars.ico_deadline_missed" },
@@ -2007,7 +2012,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               "eventPattern": "global_variable_changed:siem_missed_alerts",
               "condition": "value === true",
               "onceOnly": true,
-              "bark": "That's time, and four of those were the attack. Encoded PowerShell. Something on the domain controller reading passwords out of memory. A flood of SMB writes. RDP across zones. Run it again.",
+              "bark": "That's time, and four of those were the attack. Encoded PowerShell. Something on the domain controller reading passwords out of memory. RDP across zones. A flood of SMB writes. Run it again.",
               "barkDelay": 0
             }
           ]
@@ -2245,7 +2250,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
             "modalConsequences": [
               "EHR offline → paper-based prescribing",
               "Pump console offline → no central view or library updates",
-              "Backup access blocked → recovery delayed"
+              "Clinical workstation remote management unavailable"
             ],
             "defaultConsequences": [
               {
@@ -2314,7 +2319,7 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
           "name": "Incident Timeline (Draft)",
           "takeable": false,
           "readable": true,
-          "text": "NORTHGATE TRUST — INCIDENT TIMELINE (WORKING DRAFT)\nRavi Anand, IT Security Manager\n\nMon 2025-11-03\n  08:47 — Phishing email opened; macros enabled on FINWKS-047\n  08:52 — VPN login from Romania on the contractor account, no MFA. ACCEPTED.\n  ~15:00 — Domain admin obtained\n  22:15 — Ransomware deployed. 312 workstations, 4 servers, EHR.\n  22:38 — MAJOR INCIDENT DECLARED.\n\n[SIEM NOTE: Alerts fired Monday morning, in a queue full of migration noise. Not escalated.]",
+          "text": "NORTHGATE TRUST — INCIDENT TIMELINE (WORKING DRAFT)\nRavi Anand, IT Security Manager\n\nMon 2025-11-03\n  08:47 — Phishing email opened; macros enabled on FINWKS-047\n  08:52 — VPN login from Romania on the contractor account, no MFA. ACCEPTED.\n  ~15:00 — Domain admin obtained\n  22:15 — Ransomware deployed. 312 workstations, 4 servers, EHR.\n  22:38 — MAJOR INCIDENT DECLARED.\n\n[SIEM NOTE: Alerts fired through Monday, in a queue full of migration noise. Not escalated.]",
           "observations": "Ravi's draft timeline from the night, in smudged red ink.",
           "onRead": { "setVariable": { "incident_timeline_read": true } }
         },
@@ -2535,6 +2540,20 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
               "onceOnly": true,
               "bark": "The NCSC have our reference. Priya's picking it up, and she'll join us once we're recovering.",
               "barkDelay": 500
+            },
+<%# 12 Dec (owner call a, option 2): the failed restore is felt when it fails, not only on the board
+    and in the debrief. The HUD task keeps its tick and reads "Restore failed" (titleWhenGlobal);
+    this adds the bark and a red toast. New mappings go last (the server keys them by index). %>
+            {
+              "eventPattern": "global_variable_changed:backup_reinfected",
+              "condition": "value === true",
+              "onceOnly": true,
+              "fireOnlyWhenLoaded": true,
+              "bark": "The restore's been hit. They were still inside. That's five more days on paper.",
+              "barkDelay": 500,
+              "actions": [
+                { "type": "hint", "tone": "error", "title": "Restore failed", "message": "The attacker was still inside and encrypted the restored copy. The outage runs about five days longer." }
+              ]
             }
           ]
         },
@@ -2780,6 +2799,18 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
                   "Restore started from Sunday night's snapshot, after the integrity scan.",
                   "About 5 hours on paper. Monday's records are re-entered from the paper charts.",
                   "The scan covered the indicators known so far; it cannot rule out anything not yet found."
+                ],
+                "variants": [
+                  {
+                    "condition": "!globalVars.network_isolated",
+                    "outcomeTone": "danger",
+                    "outcomeBullets": [
+                      "Restore started from Sunday night's snapshot, after the integrity scan.",
+                      "About 5 hours on paper, if it survives.",
+                      "WARNING: the network is not isolated. The attacker is still inside and will encrypt the restored copy. Expect this restore to fail, and the outage to run about five days longer.",
+                      "Isolate the network before you restore: a restore started while the attacker is still inside is wasted."
+                    ]
+                  }
                 ]
               },
               {
@@ -2799,6 +2830,18 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
                   "Restore point: Monday 20:00, two hours before the ransomware ran. EHR only.",
                   "Integrity: immutable copy behind the vendor's own credentials. The attacker never reached it.",
                   "Clinical impact: wards stay on paper until the early hours."
+                ],
+                "variants": [
+                  {
+                    "condition": "!globalVars.network_isolated",
+                    "outcomeTone": "danger",
+                    "outcomeBullets": [
+                      "Restore process initiated with the EHR cloud backup vendor.",
+                      "About 18 hours on paper, if it survives.",
+                      "WARNING: the network is not isolated. The attacker is still inside and will encrypt the restored copy. Expect this restore to fail, and the outage to run about five days longer.",
+                      "Isolate the network before you restore: a restore started while the attacker is still inside is wasted."
+                    ]
+                  }
                 ]
               },
               {
@@ -2825,6 +2868,18 @@ backup_pin   = @random_pin    # Used by current MG-08 bedside pump placeholder l
                   "Catalogue rebuild started. Tapes are being read back one at a time.",
                   "Three to five days on paper. Nothing after Friday night comes back.",
                   "The tapes were offline, so the data is clean."
+                ],
+                "variants": [
+                  {
+                    "condition": "!globalVars.network_isolated",
+                    "outcomeTone": "danger",
+                    "outcomeBullets": [
+                      "Catalogue rebuild started. Tapes are being read back one at a time.",
+                      "Three to five days on paper, if it survives.",
+                      "WARNING: the network is not isolated. The attacker is still inside and will encrypt the restored copy. Expect this restore to fail, and the outage to run about five days longer.",
+                      "Isolate the network before you restore: a restore started while the attacker is still inside is wasted."
+                    ]
+                  }
                 ]
               }
             ]

@@ -248,12 +248,23 @@ export default class NPCBarkSystem {
     return v;
   }
 
+  /** Every bark asked for this page, newest last (npcId, text, time), at most BARK_LOG_MAX: the test bridge's barkLog(). In memory only. */
+  _noteBark(payload) {
+    const text = payload.text || payload.message;
+    if (typeof text !== 'string' || payload.continuation) return;
+    const log = (this.barkLog ||= []);
+    // the same clock as phaseEvents(): scene time when the combat system has one
+    log.push({ npcId: payload.npcId || null, text, eventPattern: payload.eventPattern || null, at: window.npcCombat?.sceneNow?.() ?? Date.now() });
+    if (log.length > 100) log.shift();
+  }
+
   /**
    * OPTIMIZATION: Queue bark for processing with debouncing.
    * If a person-chat conversation is currently open, defer the bark so it
    * plays (one at a time) after the conversation closes.
    */
   showBark(payload = {}) {
+    this._noteBark(payload);
     this._takeReaction(payload);
     this._pruneSettledQueued();
     // R2 m1: a reaction the end question's cap already expired is dropped, never played over the question
@@ -423,6 +434,8 @@ export default class NPCBarkSystem {
           finally { if (typing) ui.isTerminalTheme = saved; }
         }
         this._markThreadRead(payload.npcId);
+        // A choices-only menu the player left open lapses behind the newer text
+        try { m.onNewThreadMessage?.(); } catch (e) { /* the menu stays */ }
       }
       // else: the history draw in openConversation includes this row and its markAllRead
       // marks it, so a phone that closes during the load leaves it unread, not unseen.

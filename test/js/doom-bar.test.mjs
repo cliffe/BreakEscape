@@ -997,3 +997,22 @@ test('quiet entries stay silent as the three-entry window slides past loud and q
     assert.equal(alerts.length, 1, 'a quiet entry after a loud one stays silent, and a repeated view adds nothing');
     h.uninstall();
 });
+
+// ---- S6c: an open_rite effect waits for an idle player like a confirm_action ---------------------------------
+const RITE_EFF = { token: 'doom:rite', actions: [{ type: 'open_rite' }] };
+test('S6c: an open_rite effect holds while a conversation is open, is not marked while it waits, then runs once after the idle window', async () => {
+    reset();
+    const sync = wired();
+    const h = install(DOOM, { opts: FAST_IDLE });
+    window.MinigameFramework.currentMinigame = { name: 'person-chat' };
+    sync.applyServerWrites(verdictAnswer(65, ['stirs', 'bells'], [], [RITE_EFF]), sync.nextClientTs());
+    await sleep(80);
+    assert.equal(applied.length, 0, 'held behind the open conversation');
+    assert.equal(globalsOf()['doom_ran:doom:rite'], undefined, 'not marked while it waits');
+    window.MinigameFramework.currentMinigame = null;
+    await sleep(90);
+    assert.equal(applied.length, 1);
+    assert.equal(applied[0].actions[0].type, 'open_rite');
+    assert.equal(globalsOf()['doom_ran:doom:rite'], true);
+    h.uninstall();
+});

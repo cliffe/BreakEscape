@@ -1,0 +1,13 @@
+{
+  "key": "109243980bc1e0b4a2f9dedee90563eb",
+  "npc": "ca12d_holder",
+  "text": "Printer's warm again.",
+  "voice": "Achernar",
+  "style": "A studio architect in her 30s, brisk and friendly, badging in on a busy morning. Speak with a consistent Glasgow accent throughout, and do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater_defend",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T00:54:39Z"
+}

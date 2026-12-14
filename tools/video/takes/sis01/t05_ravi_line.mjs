@@ -39,7 +39,7 @@ export default async (page, bridge, mark) => {
   if (!d) throw new Error('chat never opened (gate?)');
   mark('chat-open', { speaker: d.speaker });
   mark('bar-rect', { bar: await rectOf(page, BAR_SEL), portrait: await rectOf(page, PORTRAIT_SEL) });
-  await line(page, mark, vw, /waiting for someone who can make a call/i, 'ravi1', [0.5, 1.5, 2.5, 3.5, 4.5]);
+  // fdd5cf (ravi1) is gone from the ink (7 Dec): no line to wait for, skip to the choice list.
   // skip through the next lines to the choice list
   const t0 = Date.now();
   for (;;) {

@@ -83,7 +83,11 @@ def dims_for(room, rid=''):
             f"room '{rid}' uses type '{room['type']}', which has no tilemap in "
             f"public/break_escape/assets/rooms/ and no explicit \"dimensions\" in the "
             f"scenario. Add a tilemap or dimensions to predict its doors.")
-    return {'w': wt*TILE, 'stack': (ht-VISUAL_TOP)*TILE, 'wt': wt, 'ht': ht}
+    # 'sw' is the placement width: a sheet 11, 16 or 21 tiles wide (wt % 5 == 1) shares its last wall column
+    # with its east neighbour and steps by one tile less (core/rooms.js stackingWidthPx). Placement uses 'sw';
+    # 'w' stays the full sheet width.
+    sw = (wt - 1 if wt % 5 == 1 else wt) * TILE
+    return {'w': wt*TILE, 'sw': sw, 'stack': (ht-VISUAL_TOP)*TILE, 'wt': wt, 'ht': ht}
 
 def align(x, y):
     return ((x // GU_W) * GU_W if x >= 0 else -((-x + GU_W - 1)//GU_W)*GU_W if x % GU_W else x,
@@ -100,34 +104,34 @@ def grid_sum(x, y):
     return floordiv(x, GU_W) + floordiv(y, GU_H)
 
 def edge_x(cd, kd, cpos):
-    if cd['w'] == kd['w']:
+    if cd['sw'] == kd['sw']:
         return cpos[0]
     s = grid_sum(cpos[0], cpos[1])
-    return cpos[0] + cd['w'] - kd['w'] if ((s % 2)+2) % 2 == 1 else cpos[0]
+    return cpos[0] + cd['sw'] - kd['sw'] if ((s % 2)+2) % 2 == 1 else cpos[0]
 
 def place_single(direction, cd, kd, cpos):
     if direction == 'north': return align2(edge_x(cd, kd, cpos), cpos[1] - kd['stack'])
     if direction == 'south': return align2(edge_x(cd, kd, cpos), cpos[1] + cd['stack'])
-    if direction == 'east':  return align2(cpos[0] + cd['w'], cpos[1])
-    if direction == 'west':  return align2(cpos[0] - kd['w'], cpos[1])
+    if direction == 'east':  return align2(cpos[0] + cd['sw'], cpos[1])
+    if direction == 'west':  return align2(cpos[0] - kd['sw'], cpos[1])
 
 def place_multi(direction, cd, kds, cpos):
     out = {}
     if direction in ('north', 'south'):
-        total = sum(k['w'] for k in kds.values())
-        ax = align2(cpos[0] + (cd['w']-total)//2, 0)[0]
+        total = sum(k['sw'] for k in kds.values())
+        ax = align2(cpos[0] + (cd['sw']-total)//2, 0)[0]
         first = list(kds.values())[0]
-        fo = min(ax+first['w'], cpos[0]+cd['w']) - max(ax, cpos[0])
-        if fo < GU_W: ax = align2(cpos[0]-first['w']+GU_W, 0)[0]
+        fo = min(ax+first['sw'], cpos[0]+cd['sw']) - max(ax, cpos[0])
+        if fo < GU_W: ax = align2(cpos[0]-first['sw']+GU_W, 0)[0]
         last = list(kds.values())[-1]
-        ls = ax+total-last['w']
-        lo = min(ax+total, cpos[0]+cd['w']) - max(ls, cpos[0])
-        if lo < GU_W: ax = align2(cpos[0]+cd['w']-total-last['w']+GU_W, 0)[0]
+        ls = ax+total-last['sw']
+        lo = min(ax+total, cpos[0]+cd['sw']) - max(ls, cpos[0])
+        if lo < GU_W: ax = align2(cpos[0]+cd['sw']-total-last['sw']+GU_W, 0)[0]
         cx = ax
         ay = align2(0, cpos[1]+cd['stack'])[1] if direction == 'south' else None
         for rid, kd in kds.items():
             ry = align2(0, cpos[1]-kd['stack'])[1] if direction == 'north' else ay
-            out[rid] = (cx, ry); cx += kd['w']
+            out[rid] = (cx, ry); cx += kd['sw']
     else:
         total = sum(k['stack'] for k in kds.values())
         ay = align2(0, cpos[1] + (cd['stack']-total)//2)[1]
@@ -140,7 +144,7 @@ def place_multi(direction, cd, kds, cpos):
         if lo < GU_H: ay = align2(0, cpos[1]+cd['stack']-total-last['stack']+GU_H)[1]
         cy = ay
         for rid, kd in kds.items():
-            x = align2(cpos[0]+cd['w'], 0)[0] if direction == 'east' else align2(cpos[0]-kd['w'], 0)[0]
+            x = align2(cpos[0]+cd['sw'], 0)[0] if direction == 'east' else align2(cpos[0]-kd['sw'], 0)[0]
             out[rid] = (x, cy); cy += kd['stack']
     return out
 
@@ -168,6 +172,16 @@ def compute(scn):
                     pos[rid] = p; processed.add(rid); q.append(rid)
     return sc, rooms, D, pos
 
+def open_join(rooms, a, d):
+    """Mirror of systems/outdoor-rooms.js openJoinPair: an outdoor open join has no door."""
+    opp = {'north': 'south', 'south': 'north', 'east': 'west', 'west': 'east'}
+    ra = rooms.get(a) or {}
+    to = (ra.get('connections') or {}).get(d)
+    if ra.get('locked') or d not in ((ra.get('outdoor') or {}).get('openSides') or []) or not isinstance(to, str): return None
+    rb = rooms.get(to) or {}
+    if rb.get('locked') or opp[d] not in ((rb.get('outdoor') or {}).get('openSides') or []): return None
+    return to if (rb.get('connections') or {}).get(opp[d]) == a else None
+
 def door_report(scn):
     sc, rooms, D, pos = compute(scn)
     print(f"{'room':26}{'grid':>10}  doors")
@@ -182,6 +196,8 @@ def door_report(scn):
         for d in ('north', 'south', 'east', 'west'):
             c = conns.get(d)
             if not c: continue
+            if isinstance(c, str) and open_join(rooms, rid, d):
+                notes.append(f'{d}=OPEN JOIN (no door)'); continue
             lst = c if isinstance(c, list) else [c]
             if d in ('north', 'south'):
                 # does the neighbour have a multi array on the opposite side? -> aligned

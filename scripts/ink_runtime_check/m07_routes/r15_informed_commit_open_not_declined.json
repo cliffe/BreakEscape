@@ -49,7 +49,8 @@
    "talk": "phone",
    "picks": [
     "ready to make the call",
-    "Fracture"
+    "Fracture",
+    "Yes. Send them"
    ]
   },
   {
@@ -96,7 +97,7 @@
     0,
     1,
     0,
-    "Nothing on the record",
+    "Nothing more from me",
     "I want the numbers",
     1
    ]

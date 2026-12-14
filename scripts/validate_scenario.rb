@@ -35,6 +35,7 @@ require_relative 'validate_helpdesk'
 require_relative 'validate_realism_skin'
 require_relative 'validate_secret_leaks'
 require_relative 'validate_area_attack'
+require_relative 'validate_hostile_phases'
 require_relative 'validate_wearable'
 require_relative 'validate_plant_hiding'
 require_relative 'validate_phone_calls'
@@ -716,6 +717,164 @@ def check_fight_difficulty(json_data)
   return [] if %w[story standard hard].include?(v)
 
   ["❌ ERROR: combat.fightDifficulty must be \"story\", \"standard\" or \"hard\" (got #{v.inspect})"]
+end
+
+# Outdoor rooms (systems/outdoor-rooms.js). Errors: an open side whose neighbour does not open the facing side
+# (one-sided: the engine would put a void guard across the door); an open side with a list connection; a lock on
+# either room of a join; a doors[] entry (lock or gate) for a join's connection (an open join has no door, so
+# playerMayPassIf / openFor / activeIf would vanish silently); a backdrop with no open north side, with a north
+# connection or with no preload in core/game.js. Warning: an open side with no connection and no collision
+# rectangle in the room's map within 3 tiles of that edge (the engine's void guard stops the player there, with
+# no scenery to explain why).
+OUTDOOR_OPP = { 'north' => 'south', 'south' => 'north', 'east' => 'west', 'west' => 'east' }.freeze
+OUTDOOR_SCENERY_REACH = 96 # 3 tiles
+
+# Does the room type's map hold a collision rectangle within 3 tiles of `side`?
+def outdoor_edge_scenery?(type, side, repo_root, type_map, cache)
+  file = type_map[type]
+  path = file && File.join(repo_root, 'public/break_escape/assets/rooms', file)
+  return true unless path && File.exist?(path) # cannot tell: stay quiet
+
+  map = (cache[path] ||= (JSON.parse(File.read(path)) rescue nil))
+  return true unless map.is_a?(Hash) && map['width'] && map['height']
+
+  w = map['width'] * 32
+  h = map['height'] * 32
+  (map['layers'] || []).any? do |layer|
+    (layer['objects'] || []).any? do |o|
+      next false unless o['name'] == 'collision'
+
+      x = o['x'].to_f
+      y = o['y'].to_f
+      case side
+      when 'north' then y < OUTDOOR_SCENERY_REACH
+      when 'south' then y + o['height'].to_f > h - OUTDOOR_SCENERY_REACH
+      when 'west' then x < OUTDOOR_SCENERY_REACH
+      else x + o['width'].to_f > w - OUTDOOR_SCENERY_REACH
+      end
+    end
+  end
+end
+
+def outdoor_door_entry?(room, target, side)
+  return false unless room.is_a?(Hash) && room['doors'].is_a?(Array)
+
+  room['doors'].any? { |d| d.is_a?(Hash) && d['connectedRoom'] == target && (d['direction'].nil? || d['direction'] == side) }
+end
+
+def check_outdoor_rooms(json_data, repo_root = nil)
+  issues = []
+  rooms = json_data.is_a?(Hash) ? json_data['rooms'] : nil
+  return issues unless rooms.is_a?(Hash)
+
+  type_map = repo_root ? geom_type_to_tilemap(repo_root) : {}
+  map_cache = {}
+  game_js = repo_root ? File.join(repo_root, 'public/break_escape/js/core/game.js') : nil
+  preloaded = game_js && File.exist?(game_js) ? File.read(game_js).scan(/load\.image\('([^']+)'/).flatten : nil
+
+  rooms.each do |id, r|
+    next unless r.is_a?(Hash) && r['outdoor'].is_a?(Hash)
+
+    open = Array(r['outdoor']['openSides'])
+    bad = open - OUTDOOR_OPP.keys
+    issues << "❌ ERROR: Room '#{id}' outdoor.openSides has an unknown side #{bad.inspect} (use north, south, east, west)" unless bad.empty?
+    conns = r['connections'].is_a?(Hash) ? r['connections'] : {}
+    open.each do |side|
+      next unless OUTDOOR_OPP.key?(side)
+
+      target = conns[side]
+      if target.nil?
+        unless outdoor_edge_scenery?(r['type'], side, repo_root, type_map, map_cache)
+          issues << "⚠️ WARNING: Room '#{id}' opens its #{side} side with no connection there and no collision rectangle within 3 tiles of that edge: " \
+                    'the engine closes the edge with an invisible void guard, so add scenery (water, rail, cliff) with a collision rectangle if the player can reach it'
+        end
+        next
+      end
+      unless target.is_a?(String)
+        issues << "❌ ERROR: Room '#{id}' opens its #{side} side but that connection is a list; an open join needs exactly one neighbour"
+        next
+      end
+      other = rooms[target]
+      oconns = other.is_a?(Hash) && other['connections'].is_a?(Hash) ? other['connections'] : {}
+      oopen = other.is_a?(Hash) && other['outdoor'].is_a?(Hash) ? Array(other['outdoor']['openSides']) : []
+      facing = OUTDOOR_OPP[side]
+      if other.is_a?(Hash) && !oopen.include?(facing)
+        issues << "❌ ERROR: Room '#{id}' opens its #{side} side towards '#{target}', which does not open its #{facing} side: a one-sided open side would " \
+                  'leave a door under the engine void guard that nobody can reach; open both sides, or close this one'
+        next
+      end
+      next unless other.is_a?(Hash) && oconns[facing] == id
+
+      [[id, r, target], [target, other, id]].each do |rid, room, to|
+        next unless outdoor_door_entry?(room, to, rid == id ? side : facing)
+
+        issues << "❌ ERROR: Room '#{rid}' has a doors[] entry for its open join with '#{to}': an open join has no door, so its lock or gate " \
+                  '(playerMayPassIf, openFor, activeIf) would silently vanish; move the gate into the scenery or make this an ordinary door'
+      end
+      if other['locked'] || r['locked']
+        issues << "❌ ERROR: Room '#{id}' opens its #{side} side towards '#{target}' but one of the two rooms is locked: an open join cannot be locked"
+      end
+    end
+    next unless r['outdoor']['backdrop']
+
+    if !open.include?('north') || r.dig('connections', 'north')
+      issues << "❌ ERROR: Room '#{id}' has an outdoor.backdrop, which needs an open north side with no north connection"
+    end
+    if preloaded && !preloaded.include?(r['outdoor']['backdrop'])
+      issues << "❌ ERROR: Room '#{id}' outdoor.backdrop '#{r['outdoor']['backdrop']}' is not preloaded in core/game.js (this.load.image('#{r['outdoor']['backdrop']}', ...)), so no backdrop would be drawn"
+    end
+  end
+  issues
+end
+
+# doorStyle tint (systems/door-styles.js): #rrggbb, or the engine ignores it. A doorStyle can sit on the scenario,
+# on a room or on a doors[] entry, as a style id or { style, tint }.
+DOOR_TINT_RE = /\A#[0-9a-f]{6}\z/i
+
+# The style ids the engine knows: read from the catalogue itself (the top-level keys of DOOR_STYLES in
+# systems/door-styles.js), so this list cannot drift from the code.
+DOOR_STYLES_JS = File.expand_path('../public/break_escape/js/systems/door-styles.js', __dir__)
+
+def known_door_style_ids
+  src = File.read(DOOR_STYLES_JS)
+  body = src[/export const DOOR_STYLES = \{\n(.*?)^\};/m, 1].to_s
+  ids = body.scan(/^    (\w+): \{/).flatten
+  ids.empty? ? ['default'] : ids
+end
+
+def check_door_styles(json_data)
+  issues = []
+  return issues unless json_data.is_a?(Hash)
+
+  known = known_door_style_ids
+
+  bad_tint = lambda do |spec, where|
+    id = spec.is_a?(String) ? spec : (spec.is_a?(Hash) ? spec['style'] : nil)
+    if id.is_a?(String) && !id.empty? && !known.include?(id)
+      issues << "⚠️ WARNING: doorStyle #{id.inspect} on #{where} is not in the door style catalogue (#{known.join(', ')}); the engine uses the default"
+    end
+    next unless spec.is_a?(Hash) && spec.key?('tint')
+
+    tint = spec['tint']
+    next if tint.is_a?(String) && DOOR_TINT_RE.match?(tint)
+
+    issues << "⚠️ WARNING: doorStyle tint #{tint.to_s.inspect} on #{where} is not #rrggbb; the engine ignores it"
+  end
+  bad_tint.call(json_data['doorStyle'], 'the scenario')
+  rooms = json_data['rooms']
+  return issues unless rooms.is_a?(Hash)
+
+  rooms.each do |id, room|
+    next unless room.is_a?(Hash)
+
+    bad_tint.call(room['doorStyle'], id)
+    Array(room['doors']).each do |d|
+      next unless d.is_a?(Hash)
+
+      bad_tint.call(d['doorStyle'], "#{id} (door to #{d['connectedRoom']})")
+    end
+  end
+  issues
 end
 
 # combat.maxAttackers (attack tokens, slice 5) must be a whole number from 1 to 8 (systems/attack-tokens.js).
@@ -1902,6 +2061,19 @@ def check_objectives_wiring(json_data, base_dir)
   issues = []
   return issues unless json_data['objectives']&.any?
 
+  # titleWhenGlobal keys must be declared globals, or the retitle silently never happens
+  declared_globals = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+  json_data['objectives'].each do |aim|
+    next unless aim.is_a?(Hash)
+    Array(aim['tasks']).each do |task|
+      next unless task.is_a?(Hash) && task['titleWhenGlobal'].is_a?(Hash)
+      task['titleWhenGlobal'].each_key do |name|
+        next if declared_globals.key?(name)
+        issues << "⚠️ WARNING: objectives/#{aim['aimId']}/tasks/#{task['taskId']}/titleWhenGlobal key '#{name}' is not in globalVariables, so the title never changes"
+      end
+    end
+  end
+
   # Build lookup maps from room contents
   npc_info_by_id = {}       # npc_id => { story_path:, task_on_ko:, room_id: }
   all_objects_by_id = {}    # object_id => object hash
@@ -2597,6 +2769,8 @@ def check_lock_credentials(json_data)
   # An rfid lock's 'requires' may be a single id or (unlock-system.js) an array
   # of accepted ids -- flatten either into the set.
   credential_requires = { 'key' => Set.new, 'rfid' => Set.new }
+  # A lock marked puzzle_graph_pick_only: true is meant to be lockpicked, so no item has to open it.
+  pick_only = { 'key' => Set.new, 'rfid' => Set.new }
   walk_locks = lambda do |node|
     case node
     when Array then node.each { |n| walk_locks.call(n) }
@@ -2604,6 +2778,7 @@ def check_lock_credentials(json_data)
       lt = node['lockType']
       if credential_requires.key?(lt) && node['requires']
         Array(node['requires']).each { |r| credential_requires[lt] << r }
+        Array(node['requires']).each { |r| pick_only[lt] << r } if node['puzzle_graph_pick_only'] == true
       end
       node.each_value { |v| walk_locks.call(v) }
     end
@@ -2777,7 +2952,7 @@ def check_lock_credentials(json_data)
   quote = ->(ids) { ids.map { |r| "'#{r}'" }.join(', ') }
   %w[key rfid].each do |lock_kind|
     credential_requires[lock_kind].each do |req|
-      next if declared[lock_kind].include?(req)
+      next if declared[lock_kind].include?(req) || pick_only[lock_kind].include?(req)
 
       gap = lock_kind == 'rfid' ? npc_card_gaps[req.to_s] : nil
       if gap
@@ -4490,7 +4665,7 @@ def check_common_issues(json_data, valid_item_types = nil)
 
             # Track dead-end locks: locked containers where no content is useful to the player
             if obj['locked']
-              clue_types = %w[notes notes2 notes3 notes4 notes5 text_file key lockpick
+              clue_types = %w[notes notes2 notes3 notes4 notes5 text_file key lockpick ops_log_terminal
                               fingerprint_kit rfid_cloner pin-cracker bluetooth_scanner phone]
               useful = obj['contents'].any? { |c| c['takeable'] || c['readable'] || clue_types.include?(c['type']) }
               locked_objects_info << { path: path, name: (obj['name'] || obj['type']), useful: useful }
@@ -4837,14 +5012,14 @@ def check_common_issues(json_data, valid_item_types = nil)
                   # Event mappings that produce no visible effect are likely broken/incomplete.
                   # phone-chat trigger mappings are self-evidently visible (they open the chat), so skip that check.
                   has_effect = phone_chat_trigger || mapping['setGlobal'] || mapping['sendTimedMessage'] ||
-                               mapping['completeTask'] || mapping['unlockTask'] || mapping['unlockAim'] ||
+                               mapping['completeTask'] || mapping['skipTask'] || mapping['unlockTask'] || mapping['unlockAim'] ||
                                mapping['unlockDoor'] || mapping['bark'] || mapping['sendEmail']
                   # A mapping retired in place (a "Retired ..." _comment and a condition that can never be
                   # true) is an inert slot kept so later mappings keep their once-only index: not a defect.
                   retired_slot = mapping['_comment'].to_s.start_with?('Retired') &&
                                  mapping['condition'].to_s.include?('retired_')
                   unless has_effect || retired_slot
-                    issues << "⚠️ WARNING: '#{mapping_path}' is a phone NPC event mapping with no visible effect (no setGlobal, sendTimedMessage, completeTask, unlockTask, unlockAim, unlockDoor, bark or phone-chat trigger). Use 'sendTimedMessage' to notify the player, and 'setGlobal' to flag that a new hub option is available. Example: { \"eventPattern\": \"...\", \"onceOnly\": true, \"setGlobal\": { \"flag_var\": true }, \"sendTimedMessage\": { \"delay\": 1000, \"message\": \"...\" } }"
+                    issues << "⚠️ WARNING: '#{mapping_path}' is a phone NPC event mapping with no visible effect (no setGlobal, sendTimedMessage, completeTask, skipTask, unlockTask, unlockAim, unlockDoor, bark or phone-chat trigger). Use 'sendTimedMessage' to notify the player, and 'setGlobal' to flag that a new hub option is available. Example: { \"eventPattern\": \"...\", \"onceOnly\": true, \"setGlobal\": { \"flag_var\": true }, \"sendTimedMessage\": { \"delay\": 1000, \"message\": \"...\" } }"
                   end
                 end
               end
@@ -6330,6 +6505,10 @@ def check_recurring_bugs(json_data, repo_root)
       ids = Array(json_data.dig('social', 'exercises')).filter_map { |e| e['id'] if e.is_a?(Hash) }
       if ex_id && !ids.include?(ex_id.delete('"'))
         issues << "❌ ERROR: '#{rel}' has #trigger_minigame:#{param.strip}, but exerciseId '#{ex_id}' is not in social.exercises."
+      elsif ex_id
+        tag_prefix = param[/[\s|]setGlobalPrefix="?([^|\s"]+)"?/, 1] || param[/"setGlobalPrefix"\s*:\s*"([^"]+)"/, 1]
+        ValidateSocial::Exercises.ink_tag_picked_checks(json_data['globalVariables'] || {}, json_data.dig('social', 'exercises'), ex_id.delete('"'), tag_prefix,
+                                                        "'#{rel}' #trigger_minigame:#{param.strip}").each { |m| issues << m }
       elsif ex_id.nil? && !param.include?('"config"')
         issues << "❌ ERROR: '#{rel}' has #trigger_minigame:#{param.strip}, which names no exerciseId; the station would open on nothing."
       end
@@ -7196,6 +7375,7 @@ end
 # ============================================================================
 
 GEOM_TILE_SIZE   = 32
+GEOM_GRID_W_TILES = 5   # GRID_UNIT_WIDTH_TILES
 GEOM_GU_W_PX     = 160  # GRID_UNIT_WIDTH_TILES(5)  * TILE_SIZE
 GEOM_GU_H_PX     = 128  # GRID_UNIT_HEIGHT_TILES(4) * TILE_SIZE
 GEOM_VISUAL_TOP  = 2    # VISUAL_TOP_TILES
@@ -7306,6 +7486,9 @@ def geom_room_dimensions(type, type_map, repo_root, cache)
         wt = tj['width']; ht = tj['height']
         dims = {
           width_px: wt * GEOM_TILE_SIZE,
+          # Placement width: a sheet 11, 16 or 21 tiles wide shares its last wall column with the room to its
+          # east, so it steps by one tile less (mirrors core/rooms.js stackingWidthPx). width_px stays the sheet.
+          stack_w_px: (wt % GEOM_GRID_W_TILES == 1 ? wt - 1 : wt) * GEOM_TILE_SIZE,
           # Vertical extent used for both placement and overlap is the
           # "stacking height" — full height minus the top visual wall rows.
           stack_px: (ht - GEOM_VISUAL_TOP) * GEOM_TILE_SIZE,
@@ -7330,10 +7513,10 @@ end
 # Parity-based edge alignment for north/south single placement when the two
 # rooms differ in width (mirrors positionNorth/SouthSingle).
 def geom_edge_x(cd, kd, cpos)
-  return cpos[0] if cd[:width_px] == kd[:width_px]
+  return cpos[0] if cd[:stack_w_px] == kd[:stack_w_px]
   sum = geom_world_to_grid_sum(cpos[0], cpos[1])
   use_right = ((sum % 2) + 2) % 2 == 1
-  use_right ? cpos[0] + cd[:width_px] - kd[:width_px] : cpos[0]
+  use_right ? cpos[0] + cd[:stack_w_px] - kd[:stack_w_px] : cpos[0]
 end
 
 def geom_place_single(dir, cur, con, cpos, dims)
@@ -7341,8 +7524,8 @@ def geom_place_single(dir, cur, con, cpos, dims)
   case dir
   when 'north' then geom_align(geom_edge_x(cd, kd, cpos), cpos[1] - kd[:stack_px])
   when 'south' then geom_align(geom_edge_x(cd, kd, cpos), cpos[1] + cd[:stack_px])
-  when 'east'  then geom_align(cpos[0] + cd[:width_px], cpos[1])
-  when 'west'  then geom_align(cpos[0] - kd[:width_px], cpos[1])
+  when 'east'  then geom_align(cpos[0] + cd[:stack_w_px], cpos[1])
+  when 'west'  then geom_align(cpos[0] - kd[:stack_w_px], cpos[1])
   end
 end
 
@@ -7353,23 +7536,23 @@ def geom_place_multiple(dir, cur, list, cpos, dims)
   cd = dims[cur]
   out = {}
   if dir == 'north' || dir == 'south'
-    total = list.sum { |r| dims[r][:width_px] }
-    ax = geom_align(cpos[0] + (cd[:width_px] - total) / 2.0, 0)[0]
+    total = list.sum { |r| dims[r][:stack_w_px] }
+    ax = geom_align(cpos[0] + (cd[:stack_w_px] - total) / 2.0, 0)[0]
     min_ov = GEOM_GU_W_PX
     first = dims[list.first]
-    first_ov = [ax + first[:width_px], cpos[0] + cd[:width_px]].min - [ax, cpos[0]].max
-    ax = geom_align(cpos[0] - first[:width_px] + min_ov, 0)[0] if first_ov < min_ov
+    first_ov = [ax + first[:stack_w_px], cpos[0] + cd[:stack_w_px]].min - [ax, cpos[0]].max
+    ax = geom_align(cpos[0] - first[:stack_w_px] + min_ov, 0)[0] if first_ov < min_ov
     last = dims[list.last]
-    last_start = ax + total - last[:width_px]
-    last_ov = [ax + total, cpos[0] + cd[:width_px]].min - [last_start, cpos[0]].max
-    ax = geom_align(cpos[0] + cd[:width_px] - total - last[:width_px] + min_ov, 0)[0] if last_ov < min_ov
+    last_start = ax + total - last[:stack_w_px]
+    last_ov = [ax + total, cpos[0] + cd[:stack_w_px]].min - [last_start, cpos[0]].max
+    ax = geom_align(cpos[0] + cd[:stack_w_px] - total - last[:stack_w_px] + min_ov, 0)[0] if last_ov < min_ov
     cx = ax
     ay = dir == 'south' ? geom_align(0, cpos[1] + cd[:stack_px])[1] : nil
     list.each do |rid|
       kd = dims[rid]
       ry = dir == 'north' ? geom_align(0, cpos[1] - kd[:stack_px])[1] : ay
       out[rid] = [cx, ry]
-      cx += kd[:width_px]
+      cx += kd[:stack_w_px]
     end
   else # east / west
     total = list.sum { |r| dims[r][:stack_px] }
@@ -7385,7 +7568,7 @@ def geom_place_multiple(dir, cur, list, cpos, dims)
     cy = ay
     list.each do |rid|
       kd = dims[rid]
-      x = dir == 'east' ? geom_align(cpos[0] + cd[:width_px], 0)[0] : geom_align(cpos[0] - kd[:width_px], 0)[0]
+      x = dir == 'east' ? geom_align(cpos[0] + cd[:stack_w_px], 0)[0] : geom_align(cpos[0] - kd[:stack_w_px], 0)[0]
       out[rid] = [x, cy]
       cy += kd[:stack_px]
     end
@@ -7396,10 +7579,227 @@ end
 def geom_boxes_overlap(a, b, positions, dims)
   p1 = positions[a]; d1 = dims[a]
   p2 = positions[b]; d2 = dims[b]
-  !(p1[0] + d1[:width_px] <= p2[0] ||
-    p2[0] + d2[:width_px] <= p1[0] ||
+  !(p1[0] + d1[:stack_w_px] <= p2[0] ||
+    p2[0] + d2[:stack_w_px] <= p1[0] ||
     p1[1] + d1[:stack_px]  <= p2[1] ||
     p2[1] + d2[:stack_px]  <= p1[1])
+end
+
+# Width rule and shared wall column (R4 plan, section 4). A room sheet is a multiple of 5 tiles wide, or one
+# more (11, 16, 21): the extra column is shared with the room to the east. Any other width is an error (the
+# engine only warns, and then lays the room out wrongly). Each east connection from a stacked room gets one
+# info line, because the art of the two sheets must agree on that column.
+def check_room_widths(json_data, repo_root)
+  issues = []
+  rooms = json_data['rooms']
+  return issues unless rooms.is_a?(Hash) && repo_root
+
+  type_map = geom_type_to_tilemap(repo_root)
+  cache = {}
+  dims = {}
+  rooms.each do |id, r|
+    next unless r.is_a?(Hash) && r['type'].is_a?(String)
+
+    dims[id] = geom_room_dimensions(r['type'], type_map, repo_root, cache)
+  end
+  dims.each do |id, d|
+    next unless d
+    next if [0, 1].include?(d[:w_tiles] % GEOM_GRID_W_TILES)
+
+    issues << "❌ ERROR: room #{id} is #{d[:w_tiles]} tiles wide: use a multiple of 5, or one more (11, 16, 21) " \
+              'for a shared east wall'
+  end
+  rooms.each do |id, r|
+    d = dims[id]
+    next unless d && d[:w_tiles] % GEOM_GRID_W_TILES == 1
+
+    east = r['connections'].is_a?(Hash) ? r['connections']['east'] : nil
+    Array(east).each do |to|
+      next unless to.is_a?(String) && rooms.key?(to)
+
+      issues << "ℹ️ INFO: rooms #{id} and #{to} share #{id}'s last wall column; the east room's art wins; draw it " \
+                'the same in both sheets (tools/eh_art/check_shared_columns.py)'
+    end
+  end
+  issues
+end
+
+# Sloped doors (R4 plan section 6, door style sd2): the seven rules of slopedEligible in door-styles.js, in Ruby, so a
+# scenario that asks for a sloped door that the engine will draw flat is told why. Only east/west connections can be
+# sloped; the owner room is the east room (the door stands in its west wall).
+SD2_GID_MASK = 0x1FFFFFFF
+
+def sloped_door_style?(json_data, room_a, room_b)
+  spec = nil
+  [[room_b, room_a, 'west'], [room_a, room_b, 'east']].each do |from, to, dir|
+    r = json_data.dig('rooms', from)
+    list = Array(r && r['doors']) + Array(r && r['doorStyles'])
+    hit = list.find { |d| d.is_a?(Hash) && d['connectedRoom'] == to && d['direction'] == dir && !d['doorStyle'].nil? }
+    if hit
+      spec = hit['doorStyle']
+      break
+    end
+  end
+  spec ||= json_data.dig('rooms', room_b, 'doorStyle')
+  spec = json_data['doorStyle'] if spec.nil?
+  id = spec.is_a?(String) ? spec : (spec.is_a?(Hash) ? spec['style'] : nil)
+  id == 'sd2'
+end
+
+# Door y of each east door of `rid` (side E) or west door (side W), by the engine's single / multiple rule.
+def geom_side_door_ys(rooms, rid, side, positions, dims)
+  list = Array(rooms[rid]['connections'].is_a?(Hash) ? rooms[rid]['connections'][side] : nil)
+  pos = positions[rid]
+  return {} if list.empty? || pos.nil?
+
+  top = pos[1] + 80
+  return { list[0] => top } if list.size == 1
+
+  bottom = pos[1] + dims[rid][:h_tiles] * GEOM_TILE_SIZE - 80
+  spacing = (bottom - top).to_f / (list.size - 1)
+  list.each_with_index.to_h { |to, i| [to, top + spacing * i] }
+end
+
+# The tileset filter rooms.js uses: which tilesets become layer textures.
+def sloped_tileset_usable?(ts)
+  n = ts['name'].to_s
+  !n.include?('Interiors_48x48') && !%w[objects tables].include?(n) && !n.include?('../objects/') &&
+    !n.include?('../tables/') && ts['columns'].to_i.positive?
+end
+
+# Rule 7: the doorway between a and b is locked, or a gate sits on it (a room's `locked`, or a door entry of either room
+# with `locked` or `gate`). The engine draws such a door flat until the animated leaf of S6b.
+def sloped_doorway_locked_or_gated?(rooms, a, b)
+  return true if rooms[a]['locked'] || rooms[b]['locked']
+
+  [[a, b], [b, a]].any? do |from, to|
+    Array(rooms[from]['doors']).any? { |d| d.is_a?(Hash) && d['connectedRoom'] == to && (d['locked'] == true || d['gate']) }
+  end
+end
+
+# [ok, reason] for the owner map: rule 5 (a visible non-walls tile at the door cell) and rule 6 (the wall-cut builder's format).
+def sloped_owner_map_check(path, col, row)
+  return [false, 'the owner room map could not be read'] unless path && File.exist?(path)
+
+  map = JSON.parse(File.read(path))
+  name = File.basename(path)
+  return [false, "#{name}: infinite maps are not supported"] if map['infinite']
+
+  # Phaser flattens a group layer, with its offsets, into real tile layers the wall-cut builder never sees
+  return [false, "#{name}: a group layer is not supported"] if Array(map['layers']).any? { |l| l['type'] == 'group' }
+
+  layers = Array(map['layers']).select { |l| l['type'] == 'tilelayer' }
+  # A tile of another size is drawn by Phaser bottom-aligned, not top-aligned at its source size
+  odd = Array(map['tilesets']).find { |t| sloped_tileset_usable?(t) && (t['tilewidth'] != map['tilewidth'] || t['tileheight'] != map['tileheight']) }
+  return [false, "#{name}: tileset '#{odd['name']}' is #{odd['tilewidth']}x#{odd['tileheight']}, the map is #{map['tilewidth']}x#{map['tileheight']}"] if odd
+
+  layers.each do |l|
+    return [false, "#{name}: layer '#{l['name']}' uses chunks"] if l['chunks']
+    return [false, "#{name}: layer '#{l['name']}' data is not an uncompressed array"] if l['compression'] || (l['encoding'] && l['encoding'] != 'csv') || !l['data'].is_a?(Array)
+    return [false, "#{name}: layer '#{l['name']}' has an offset"] if l['offsetx'].to_i != 0 || l['offsety'].to_i != 0
+    return [false, "#{name}: layer '#{l['name']}' has a flipped tile"] if l['data'].any? { |g| g.to_i > SD2_GID_MASK }
+  end
+  sets = Array(map['tilesets']).select { |t| t['firstgid'] }.sort_by { |t| -t['firstgid'] }
+  usable = lambda do |gid|
+    ts = sets.find { |t| t['firstgid'] <= gid }
+    n = ts && ts['name'].to_s
+    ts && sloped_tileset_usable?(ts)
+  end
+  seen = layers.any? do |l|
+    ln = l['name'].to_s.downcase
+    next false if ln.include?('doors') || ln.include?('walls')
+
+    gid = l['data'][row * l['width'] + col].to_i & SD2_GID_MASK
+    gid.positive? && usable.call(gid)
+  end
+  seen ? [true, ''] : [false, 'the owner room has no visible tile at the door cell']
+end
+
+def check_sloped_doors(json_data, repo_root)
+  issues = []
+  rooms = json_data.is_a?(Hash) ? json_data['rooms'] : nil
+  start = json_data.is_a?(Hash) ? json_data['startRoom'] : nil
+  return issues unless rooms.is_a?(Hash) && start && rooms[start] && repo_root
+
+  pairs = []
+  rooms.each do |a, r|
+    next unless r.is_a?(Hash) && r['connections'].is_a?(Hash)
+
+    Array(r['connections']['east']).each do |b|
+      pairs << [a, b] if b.is_a?(String) && rooms.key?(b) && sloped_door_style?(json_data, a, b)
+    end
+  end
+  return issues if pairs.empty?
+
+  type_map = geom_type_to_tilemap(repo_root)
+  cache = {}
+  dims = {}
+  rooms.each { |id, r| dims[id] = geom_room_dimensions(r['type'], type_map, repo_root, cache) if r.is_a?(Hash) }
+  return issues if dims.values.any?(&:nil?)
+
+  positions = geom_layout_positions(rooms, start, dims)
+  pairs.each do |a, b|
+    next unless positions[a] && positions[b] # a room the layout does not reach is never drawn
+
+    ya = geom_side_door_ys(rooms, a, 'east', positions, dims)[b]
+    yb = geom_side_door_ys(rooms, b, 'west', positions, dims)[a]
+    next unless ya
+
+    reason = nil
+    if dims[a][:w_tiles] % GEOM_GRID_W_TILES != 1
+      reason = 'it is not on a shared wall column (use an 11, 16 or 21 wide sheet)'
+    elsif ya != yb
+      reason = "the two rooms place it at different heights (#{ya.inspect} and #{yb.inspect})"
+    elsif ya < [positions[a][1], positions[b][1]].max + 80
+      reason = "its centre #{ya} is above #{[positions[a][1], positions[b][1]].max + 80}, so the leaf would sit under a sheet layer"
+    end
+    unless reason
+      # Both rooms' doors on the column, as the engine counts them: a's east doors and b's west doors
+      others = geom_side_door_ys(rooms, a, 'east', positions, dims).filter_map { |to, y| y if to != b && sloped_door_style?(json_data, a, to) } +
+               geom_side_door_ys(rooms, b, 'west', positions, dims).filter_map { |to, y| y if to != a && sloped_door_style?(json_data, to, b) }
+      near = others.find { |y| (y - ya).abs < 96 && (y - ya).abs >= 1 }
+      reason = "another sloped door on the same wall is #{(near - ya).abs.to_i} px away (96 needed)" if near
+    end
+    unless reason
+      file = type_map[rooms[b]['type']]
+      path = file && File.join(repo_root, 'public/break_escape/assets/rooms', file)
+      ok, why = sloped_owner_map_check(path, 0, ((ya - positions[b][1]) / GEOM_TILE_SIZE).floor)
+      reason = why unless ok
+    end
+    reason ||= 'locked or gated sd2 waits for the animated leaf (S6b)' if sloped_doorway_locked_or_gated?(rooms, a, b)
+    issues << "⚠️ WARNING: door #{a}–#{b} uses sd2 but #{reason}; it will draw flat" if reason
+  end
+  issues
+end
+
+# Breadth-first placement from startRoom (mirrors calculateRoomPositions). Returns { room id => [x, y] } in px.
+def geom_layout_positions(rooms, start, dims)
+  positions = { start => [0, 0] }
+  processed = { start => true }
+  queue = [start]
+  until queue.empty?
+    cid = queue.shift
+    conns = rooms[cid]['connections']
+    next unless conns.is_a?(Hash)
+
+    cpos = positions[cid]
+    %w[north south east west].each do |dir|
+      con = conns[dir]
+      next unless con
+
+      list = (con.is_a?(Array) ? con : [con]).reject { |rid| processed[rid] || !rooms[rid] }
+      next if list.empty?
+
+      placed = list.size == 1 ? { list[0] => geom_place_single(dir, cid, list[0], cpos, dims) } \
+                              : geom_place_multiple(dir, cid, list, cpos, dims)
+      placed.each do |rid, pos|
+        positions[rid] = pos
+        processed[rid] = true
+        queue.push(rid)
+      end
+    end
+  end
+  positions
 end
 
 # Returns a list of issue strings (warnings). Empty when the layout is clean
@@ -7428,29 +7828,7 @@ def check_room_geometry(json_data, repo_root)
     return issues
   end
 
-  # Breadth-first placement from startRoom (mirrors calculateRoomPositions).
-  positions = { start => [0, 0] }
-  processed = { start => true }
-  queue = [start]
-  until queue.empty?
-    cid = queue.shift
-    conns = rooms[cid]['connections']
-    next unless conns.is_a?(Hash)
-    cpos = positions[cid]
-    %w[north south east west].each do |dir|
-      con = conns[dir]
-      next unless con
-      list = (con.is_a?(Array) ? con : [con]).reject { |rid| processed[rid] || !rooms[rid] }
-      next if list.empty?
-      placed = list.size == 1 ? { list[0] => geom_place_single(dir, cid, list[0], cpos, dims) } \
-                              : geom_place_multiple(dir, cid, list, cpos, dims)
-      placed.each do |rid, pos|
-        positions[rid] = pos
-        processed[rid] = true
-        queue.push(rid)
-      end
-    end
-  end
+  positions = geom_layout_positions(rooms, start, dims)
 
   ids = positions.keys
   ids.combination(2).each do |a, b|
@@ -7773,6 +8151,7 @@ def check_engine_limits(json_data)
   walk.call(json_data.reject { |k, _| k == 'objectives' }, '', nil)
 
   issues.concat(check_or_in_global_conditions(json_data))
+  issues.concat(check_lighting_atmosphere(json_data))
   issues.concat(check_action_conditions(json_data))
   issues.concat(check_recovery_console_conditions(json_data))
   issues.concat(check_wake_hold_globals(json_data))
@@ -7955,6 +8334,166 @@ def check_action_conditions(json_data)
     end
   end
   walk.call(json_data, '')
+  issues
+end
+
+# Atmosphere keys of a room's lighting block (and its variants), the schema cannot say all of: a
+# fog or shimmer rect needs a positive width and height, a glow needs a point (both x and y) or a
+# prefix or an id, and a glow that names an object the room does not hold shows nothing.
+# Rects and points sit in tiles from the room's top-left (the top two rows are the back wall).
+# Engine budgets from lighting.js (FOG_ROOM_MAX_SPRITES, SHIMMER_ROOM_MAX_SPRITES, GLOW_MAX_ITEMS)
+# and the per-rect counts of fogPuffs and shimmerGlints. Keep these in step with that file.
+LIGHTING_FOG_ROOM_MAX = 48
+LIGHTING_SHIMMER_ROOM_MAX = 80
+LIGHTING_GLOW_MAX = 32
+
+# Wisps the engine makes for one fog rect of pixel size w x h: clamp(round(area / 96^2) + 2, 3, 14).
+def lighting_wisps_for(w_px, h_px)
+  (((w_px * h_px) / (96.0 * 96.0)).round + 2).clamp(3, 14)
+end
+
+# Glints for one shimmer rect: clamp(round(area / 48^2), 3, 40).
+def lighting_glints_for(w_px, h_px)
+  ((w_px * h_px) / (48.0 * 48.0)).round.clamp(3, 40)
+end
+
+# The pixel rects the engine would keep from a tile rect list (atmosphereRects): the first 8
+# valid ones, clamped to the room when its size is known. nil list = the whole room (when known).
+def lighting_pixel_rects(list, room_px)
+  unless list.is_a?(Array)
+    return room_px ? [[room_px[0], room_px[1]]] : []
+  end
+
+  out = []
+  list.each do |r|
+    break if out.size >= 8
+    next unless r.is_a?(Array) && r.size >= 4 && r.first(4).all?(Numeric)
+
+    x, y, w, h = r.first(4).map(&:to_f)
+    next if w <= 0 || h <= 0
+
+    if room_px
+      px = (x * 32).clamp(0, room_px[0])
+      py = (y * 32).clamp(0, room_px[1])
+      pw = ((x + w) * 32).clamp(0, room_px[0]) - px
+      ph = ((y + h) * 32).clamp(0, room_px[1]) - py
+      out << [pw, ph] if pw > 0 && ph > 0
+    else
+      out << [w * 32, h * 32]
+    end
+  end
+  out
+end
+
+# The texture keys the engine could give a scenario object, as lighting.js emitterKey reads them:
+# the sprite key, which is the object's `sprite`, else its `type` (rooms.js), or any of its
+# spriteVariants values. A Tiled-placed object or a screen-state swap can use another key, so
+# a prefix that finds nothing here "may" match nothing.
+def lighting_object_keys(obj)
+  keys = [obj['sprite'].is_a?(String) ? obj['sprite'] : obj['type']]
+  Array(obj['spriteVariants']).each { |v| keys << v['value'] if v.is_a?(Hash) }
+  keys.select { |k| k.is_a?(String) && !k.empty? }
+end
+
+def check_lighting_atmosphere(json_data, repo_root = File.expand_path('..', __dir__))
+  issues = []
+  rooms = json_data['rooms']
+  return issues unless rooms.is_a?(Hash)
+
+  type_map = nil
+  dim_cache = {}
+  rooms.each do |room_id, room|
+    next unless room.is_a?(Hash) && room['lighting'].is_a?(Hash)
+
+    ids = []
+    keys = []
+    collect = nil
+    collect = lambda do |node|
+      case node
+      when Array then node.each { |v| collect.call(v) }
+      when Hash
+        ids << node['id'] if node['id'].is_a?(String)
+        keys.concat(lighting_object_keys(node)) if node['type'].is_a?(String)
+        node.each_value { |v| collect.call(v) if v.is_a?(Array) || v.is_a?(Hash) }
+      end
+    end
+    collect.call(room['objects'])
+    top_keys = Array(room['objects']).select { |o| o.is_a?(Hash) && o['type'].is_a?(String) }.map { |o| lighting_object_keys(o) }
+    room_px = nil
+    if room['type'].is_a?(String)
+      type_map ||= geom_type_to_tilemap(repo_root)
+      d = geom_room_dimensions(room['type'], type_map, repo_root, dim_cache)
+      room_px = [d[:w_tiles] * 32, d[:h_tiles] * 32] if d
+    end
+    blocks = [['lighting', room['lighting']]]
+    Array(room['lighting']['variants']).each_with_index { |v, i| blocks << ["lighting/variants[#{i}]", v] if v.is_a?(Hash) }
+    blocks.each do |where, blk|
+      path = "rooms/#{room_id}/#{where}"
+      # More than 8 rects or 32 glow entries is refused by the schema (maxItems), so it is not checked here.
+      %w[fog shimmer].each do |name|
+        next unless blk[name].is_a?(Hash)
+
+        rects = blk[name]['rects']
+        if rects.is_a?(Array)
+          rects.each_with_index do |r, i|
+            next unless r.is_a?(Array) && r.size == 4 && r.all?(Numeric)
+
+            if r[2] <= 0 || r[3] <= 0
+              issues << "❌ ERROR: '#{path}/#{name}/rects[#{i}]' #{r.inspect} has a width or height of zero or less, so the engine drops it."
+            end
+          end
+        end
+        px = lighting_pixel_rects(name == 'fog' ? rects : (rects.is_a?(Array) ? rects : []), room_px)
+        if name == 'fog'
+          total = px.sum { |w, h| lighting_wisps_for(w, h) }
+          if total > LIGHTING_FOG_ROOM_MAX
+            issues << "⚠️ WARNING: '#{path}/fog' would make about #{total} wisps (a room shows at most #{LIGHTING_FOG_ROOM_MAX}); " \
+                      "the engine silently drops the rest, so later rects get thinner or empty. Use fewer or smaller rects."
+          end
+        else
+          total = px.sum { |w, h| lighting_glints_for(w, h) }
+          if total > LIGHTING_SHIMMER_ROOM_MAX
+            issues << "⚠️ WARNING: '#{path}/shimmer' would make about #{total} glints (a room shows at most #{LIGHTING_SHIMMER_ROOM_MAX}); " \
+                      "the engine silently drops the rest, so later rects get fewer or none. Use fewer or smaller rects."
+          end
+        end
+      end
+      glows = blk['glow']
+      next unless glows.is_a?(Array)
+
+      glow_total = 0
+      glows.each_with_index do |g, i|
+        next unless g.is_a?(Hash)
+
+        has_xy = g['x'].is_a?(Numeric) && g['y'].is_a?(Numeric)
+        if has_xy
+          glow_total += 1
+        elsif g['id'] && g['id'].is_a?(String)
+          glow_total += 1 if ids.include?(g['id'])
+        elsif g['prefix'].is_a?(String)
+          matched = top_keys.count { |ks| ks.any? { |k| k.start_with?(g['prefix']) } }
+          glow_total += matched
+          if matched > LIGHTING_GLOW_MAX
+            issues << "⚠️ WARNING: '#{path}/glow[#{i}]' prefix '#{g['prefix']}' matches #{matched} objects in room '#{room_id}'; " \
+                      "a room shows at most #{LIGHTING_GLOW_MAX} glow sprites, so the rest get none."
+          end
+        end
+        if !has_xy && !g['prefix'] && !g['id']
+          issues << "❌ ERROR: '#{path}/glow[#{i}]' has no x and y, prefix or id, so it names nothing to glow."
+        elsif g['id'] && !has_xy && !ids.include?(g['id'])
+          issues << "⚠️ WARNING: '#{path}/glow[#{i}]' id '#{g['id']}' matches no object in room '#{room_id}'."
+        elsif g['prefix'] && !has_xy && keys.none? { |k| k.start_with?(g['prefix']) }
+          issues << "⚠️ WARNING: '#{path}/glow[#{i}]' prefix '#{g['prefix']}' may match no object in room '#{room_id}'. " \
+                    "The engine matches an object's texture key (its sprite, else its type; spriteVariants values too), " \
+                    "and none of those starts with it. A Tiled-placed object or a screen-state swap can use another key."
+        end
+      end
+      if glow_total > LIGHTING_GLOW_MAX && glows.none? { |g| g.is_a?(Hash) && g['prefix'].is_a?(String) && top_keys.count { |ks| ks.any? { |k| k.start_with?(g['prefix']) } } > LIGHTING_GLOW_MAX }
+        issues << "⚠️ WARNING: '#{path}/glow' can reach #{glow_total} glow sprites (points plus every object a prefix or id finds); " \
+                  "a room shows at most #{LIGHTING_GLOW_MAX}, so the rest get none."
+      end
+    end
+  end
   issues
 end
 
@@ -10818,7 +11357,11 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_retired_keys') { check_retired_keys(json_data) }
   run.call('check_respawn_checkpoint') { check_respawn_checkpoint(json_data, repo_root) }
   run.call('check_fight_difficulty') { check_fight_difficulty(json_data) }
+  run.call('check_outdoor_rooms') { check_outdoor_rooms(json_data, repo_root) }
   run.call('check_max_attackers') { check_max_attackers(json_data) }
+  run.call('check_door_styles') { check_door_styles(json_data) }
+  run.call('check_room_widths') { check_room_widths(json_data, repo_root) }
+  run.call('check_sloped_doors') { check_sloped_doors(json_data, repo_root) }
   run.call('check_hostile_poise') { check_hostile_poise(json_data) }
   run.call('check_glancing_hits') { check_glancing_hits(json_data) }
   run.call('check_resume_spawn') { check_resume_spawn(json_data, repo_root) }
@@ -10841,6 +11384,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_task_complete_requires') { check_task_complete_requires(json_data) }
   run.call('check_npc_give_requires') { check_npc_give_requires(json_data, repo_root) }
   run.call('ValidateAreaAttack') { ValidateAreaAttack.check(json_data, repo_root) }
+  run.call('ValidateHostilePhases') { ValidateHostilePhases.check(json_data) }
   run.call('check_speaker_id_name_clashes') { check_speaker_id_name_clashes(json_data) }
   run.call('check_network_model') { check_network_model(json_data, scenario_dir) }
   run.call('check_capture_log') { check_capture_log(json_data) }

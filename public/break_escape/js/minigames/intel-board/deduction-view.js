@@ -31,6 +31,14 @@ import { renderIconBoard, closeIconLayers, newIconState, iconTestState, stopWatc
 const ICON = '/break_escape/assets/icons/';
 export const DEDUCTION_VIEWS = ['board', 'retry', 'debrief'];
 export const DEDUCTION_ROOT_CLASS = 'ded-root';
+
+/** The case's board skin (social.deduction.skin): "safetynet" re-colours the text board in the spy theme's kit;
+    absent, "paper" or anything else is today's paper look (returns null, so the root gets no attribute). */
+export const DEDUCTION_SKINS = ['safetynet'];
+export function deductionSkin(social) {
+    const skin = social?.deduction?.skin;
+    return DEDUCTION_SKINS.includes(skin) ? skin : null;
+}
 /** The icon art size in px: the one source is icon-art.js (the board shows it at 1x, and at 2x when the board's measured width fits). */
 export const ICON_PX = ICON_ART_PX;
 
@@ -590,6 +598,18 @@ export function renderDebrief(root, dm, handlers) {
  * Drive the deduction views inside the intel board scene. `model` is the deduction-model.js module.
  * The scene forwards requestClose(), showView() and getTestState() here.
  */
+/** Ids and types of the items in the player's inventory (the server matches a quest item by either). */
+function heldItemIds() {
+    const items = typeof window !== 'undefined' && Array.isArray(window.inventory?.items) ? window.inventory.items : [];
+    const out = [];
+    for (const it of items) {
+        const d = it && (it.scenarioData || it);
+        if (d && typeof d.id === 'string') out.push(d.id);
+        if (d && typeof d.type === 'string') out.push(d.type);
+    }
+    return out;
+}
+
 export class DeductionBoard {
     constructor(scene, model) {
         this.scene = scene;
@@ -676,6 +696,8 @@ export class DeductionBoard {
         const head = h('header', { class: 'ib-head ded-head' }, this.title, this.progress, sc.buildCloseControl());
         this.moreCue = moreBelowCue();
         sc.root = h('div', { class: `ib-root ${DEDUCTION_ROOT_CLASS}`, tabindex: '-1', 'data-mode': 'deduction' }, head, this.live, this.body, this.moreCue);
+        const skin = deductionSkin(this.social);
+        if (skin) sc.root.setAttribute('data-skin', skin);
         sc.gameContainer.appendChild(sc.root);
         this._watchMore();
         this.showView(this.pickView(sc.params.view));
@@ -715,6 +737,17 @@ export class DeductionBoard {
         if (el) el.focus();
     }
 
+    /** Quests page ticks: ask on a render at most once per 2 s, redraw only when the answer changed (so it never loops). */
+    _askQuestSteps() {
+        const rt = this.runtime;
+        if (!rt || typeof rt.refreshQuestSteps !== 'function' || this._stepsAsked) return;
+        this._stepsAsked = true;
+        const before = JSON.stringify(rt.questSteps ? rt.questSteps() : null);
+        Promise.resolve(rt.refreshQuestSteps()).then(() => {
+            if (JSON.stringify(rt.questSteps ? rt.questSteps() : null) !== before && this.view === 'board' && this.body && this.body.isConnected !== false) this.render();
+        }).catch(() => {}).finally(() => { setTimeout(() => { this._stepsAsked = false; }, 2000); });
+    }
+
     render() {
         const key = this._focusKey();
         // The rebuild empties the body, which would drop the scroll position: keep it across re-renders of the
@@ -730,8 +763,11 @@ export class DeductionBoard {
         if (icons && this.view === 'board') {
             Object.assign(opts, {
                 iconSession: { baseline: session.baseline, tipSeen: (this.scene.globals || {})['ded_tip:count'] === true, fullPulsed: session.fullPulsed, readySeen: session.readySeen },
-                lastVerdicts: this.lastVerdicts(), doomView: this.doomView()
+                lastVerdicts: this.lastVerdicts(), doomView: this.doomView(),
+                questSteps: (typeof this.runtime?.questSteps === 'function' ? this.runtime.questSteps() : null),
+                itemsHeld: heldItemIds()
             });
+            this._askQuestSteps();
         }
         this.model = this.M.buildDeductionModel(this.social, this.scene.globals, cv, opts);
         // The intro stays for this visit once shown: dropping it on the first mark would move every row up.

@@ -2,6 +2,7 @@
 
 require_relative '../../lib/break_escape/deduction_eval' unless defined?(BreakEscape::DeductionEval)
 require_relative '../../lib/break_escape/deduction_routes' unless defined?(BreakEscape::DeductionRoutes)
+require_relative '../../lib/break_escape/deduction_dealer' unless defined?(BreakEscape::DeductionDealer)
 require_relative '../../lib/break_escape/action_condition' unless defined?(BreakEscape::ActionCondition)
 require_relative '../../lib/break_escape/network_model' unless defined?(BreakEscape::NetworkModel)
 require_relative '../../lib/break_escape/credential_model' unless defined?(BreakEscape::CredentialModel)
@@ -80,7 +81,8 @@ module ValidateSocial
       issues.concat(dl5(d)) if shape_ok
       issues.concat(dl6(d)) if shape_ok
       issues.concat(dl7(d))
-      issues.concat(dl8(d)) if shape_ok
+      # DL8 reads the evaluator, which needs clue counts; a dealt case authors none, and R4 (DL50) is its dealt version
+      issues.concat(dl8(d)) if shape_ok && !BreakEscape::DeductionDealer.role_sets?(d.json)
       issues.concat(dl46(d)) if shape_ok
       issues.concat(dl9(d))
       issues.concat(dl10(d))
@@ -116,6 +118,10 @@ module ValidateSocial
       issues.concat(dl44(d))
       issues.concat(dl47(d))
       issues.concat(dl49(d))
+      issues.concat(dl50(d))
+      issues.concat(dl51(d))
+      issues.concat(dl52(d))
+      issues.concat(dl53(d))
       issues
     end
 
@@ -451,6 +457,7 @@ module ValidateSocial
         issues << err("DL1: deduction 'boardView' must be \"icons\" or \"text\"")
       end
       issues << err("DL1: deduction 'countTip' must be true or false") if ded.key?('countTip') && ![true, false].include?(ded['countTip'])
+      issues << err("DL1: deduction 'cluePopup' must be true or false") if ded.key?('cluePopup') && ![true, false].include?(ded['cluePopup'])
       issues << err("DL1: deduction 'title' must be a non-empty string") if ded.key?('title') && !text?(ded['title'])
       if ded.key?('verdictNoun')
         vn = ded['verdictNoun'].is_a?(Hash) ? ded['verdictNoun'] : {}
@@ -489,6 +496,9 @@ module ValidateSocial
       d.clues.each do |id, c|
         issues << err("DL2: clue id '#{id}' must match ^[a-z][a-z0-9_]*$") unless id.match?(CLUE_ID)
         issues << err("DL2: clue '#{id}' names slot '#{c['slot']}', which is not declared") unless d.slot_ids.include?(c['slot'])
+        # A dealt case (roleSets) authors no count: a clue's count would show how many cultists were dealt (DL50, plan 4.6)
+        next if BreakEscape::DeductionDealer.role_sets?(d.json)
+
         issues << err("DL2: clue '#{id}' count must be a whole number of at least 1") unless c['count'].is_a?(Integer) && c['count'] >= 1
       end
       issues
@@ -542,6 +552,7 @@ module ValidateSocial
         errors = EVAL.validate_rule(p['rule'], d.clues.keys)
         errors.each { |e| issues << err("DL4: profile '#{p['id']}' #{e}") }
         next unless errors.empty?
+        next if BreakEscape::DeductionDealer.role_sets?(d.json) # satisfiability reads clue counts; a dealt case has none
 
         sat = EVAL.profile_satisfiable(p, d.ded, d.intel_facts)
         issues << warn_("DL4: profile '#{p['id']}' can be true for nobody: #{sat['reason']}") unless sat['ok']
@@ -551,12 +562,30 @@ module ValidateSocial
 
     # ---- DL11: KO ------------------------------------------------------------------------------------------
 
+    # verdicts.knockouts (m08 case-board slice 1): "verdict" (the default) or "fight". The runtime and the server
+    # read anything but "fight" as "verdict" (deduction-runtime.js `knockouts`, deduction_case.rb `deduction_knockouts`).
+    KNOCKOUTS = %w[verdict fight].freeze
+    CLOSE_BEATS = %w[player story].freeze
+
+    def self.knockouts_fight?(d)
+      d.hash_at('verdicts')['knockouts'] == 'fight'
+    end
+
     def self.dl11(d)
       issues = []
       attacks_off = d.json['disableAttacks'] == true
+      ko_mode = d.hash_at('verdicts')['knockouts']
+      quests = d.ded['quests'].is_a?(Hash) && d.ded['quests'].any?
+      if d.hash_at('verdicts').key?('knockouts') && !KNOCKOUTS.include?(ko_mode)
+        issues << err("DL11: verdicts.knockouts is #{ko_mode.inspect}: use \"verdict\" (the default) or \"fight\"")
+      end
+      issues << warn_('DL11: note: verdicts.knockouts has no effect on a quests case (a knockout there only ends a fight)') if quests && KNOCKOUTS.include?(ko_mode)
       if d.allowed.include?('ko') && attacks_off
         issues << err("DL11: verdict kind 'ko' is allowed but disableAttacks is true: nobody can be knocked out")
-      elsif !attacks_off && !d.allowed.include?('ko')
+      elsif d.allowed.include?('ko') && knockouts_fight?(d)
+        issues << err("DL11: verdicts.knockouts is \"fight\", so a knockout is never a verdict: remove 'ko' from verdicts.allowed")
+      elsif !attacks_off && !knockouts_fight?(d) && !d.allowed.include?('ko') && !quests
+        # (a quests case ends a fight with settle, never a ko verdict: the server answers a ko verdict not_available)
         issues << err("DL11: attacks are on, so a knockout counts as a verdict: add 'ko' to verdicts.allowed")
       end
       d.npcs.each do |n|
@@ -604,6 +633,12 @@ module ValidateSocial
       return true if JSON.generate(rest).match?(/\b#{Regexp.escape(name)}\b/)
 
       ink_texts(d).any? { |t| t.match?(/\b#{Regexp.escape(name)}\b/) }
+    end
+
+    # One NPC's ink text: its story file and what it INCLUDEs.
+    def self.npc_ink_texts(d, npc)
+      src = ValidateSocial.ink_source_path(d.ctx.repo_root, npc['storyPath'])
+      src && File.exist?(src) ? ValidateSocial.ink_files(src).map { |f| File.read(f, encoding: 'UTF-8') } : []
     end
 
     def self.ink_texts(d)
@@ -931,6 +966,8 @@ module ValidateSocial
       d.suspects.each { |s| server.push("deduction_verdict_#{s}", "deduction_outcome_#{s}") }
       d.hash_at('favours').each_key { |s| server << "deduction_favour_#{s}" }
       each_hash(d.ded) { |h| server << h['key'] if h['type'] == 'set_global' && h['key'].is_a?(String) }
+      fg = d.ded.dig('accusation', 'finaleGlobals')
+      fg.each_key { |k| server << k.to_s } if fg.is_a?(Hash)
       (server.uniq - ['mission_failed']).to_set
     end
 
@@ -1543,7 +1580,7 @@ module ValidateSocial
             issues << err("DL14: reveal_hostiles names '#{n}', which needs to be a room NPC with behavior.initiallyHidden and hostile.startHostile (or no hostile block)")
           end
         when 'lose_ally'
-          issues << err("DL14: lose_ally names '#{h['npc']}', which is not an NPC") unless d.npcs.any? { |n| n['id'] == h['npc'] }
+          issues << err("DL14: lose_ally names '#{h['npc']}', which is not an NPC") unless h['npc'] == '{s}' || d.npcs.any? { |n| n['id'] == h['npc'] }
           issues << err("DL14: lose_ally global '#{h['global']}' is not declared") if h['global'].is_a?(String) && !d.declared?(h['global'])
         end
       end
@@ -2086,6 +2123,8 @@ module ValidateSocial
     # ---- the gate_splits? mirrors (§5.14 "Mirrors") --------------------------------------------------------
 
     SERVER_FIXED = %w[deduction_closed deduction_wrong_calls deduction_missed deduction_right deduction_solved].freeze
+    # twin of DeductionCase::FINALE_SERVER_GLOBALS (PQ S7a)
+    FINALE_SERVER_GLOBALS = %w[pq_all_revealed pq_finale_tier pq_altar_waves pq_wrong_kos].freeze
     OUTCOME_KEYS = %w[onRightGuilty onWrongGuilty onMissedGuilty onRightClear].freeze
 
     # [globals, tasks] the server owns for a case, as DeductionCase.deduction_global_names_in and
@@ -2099,6 +2138,15 @@ module ValidateSocial
       globals = SERVER_FIXED.dup
       Array(config['suspects']).grep(String).each do |s|
         globals.push("deduction_verdict_#{s}", "deduction_outcome_#{s}", "deduction_favour_#{s}")
+      end
+      # Personal quests (DeductionCase.deduction_global_names_in): per-quest handed/revealed, then the gate pair.
+      quests = config['quests'].is_a?(Hash) ? config['quests'] : {}
+      if quests.any?
+        quests.each_key { |s| globals.push("pq_#{s}_handed", "pq_#{s}_revealed") }
+        globals.push('pq_gate_count', 'pq_seal', 'pq_finale', 'pq_wrong_ko_finale', *FINALE_SERVER_GLOBALS)
+        fg = config.dig('accusation', 'finaleGlobals')
+        fg.each_key { |k| globals << k.to_s } if fg.is_a?(Hash)
+        quests.each_key { |s| globals.push("pq_#{s}_beaten", "pq_#{s}_wronged") }
       end
       actions.each { |a| globals << a['key'] if a['type'] == 'set_global' && text?(a['key']) }
       tasks = actions.filter_map { |a| a['taskId'] if a['type'] == 'complete_task' && text?(a['taskId']) }
@@ -2120,6 +2168,15 @@ module ValidateSocial
       (config['onEarn'].is_a?(Hash) ? config['onEarn'] : {}).each_value { |l| lists << l }
       (config['favours'].is_a?(Hash) ? config['favours'] : {}).each_value do |f|
         lists.push(f['reward'], f['onBackfire']) if f.is_a?(Hash)
+      end
+      (config['quests'].is_a?(Hash) ? config['quests'] : {}).each_value do |q|
+        lists.push(q['reward'], q['onReveal'], q['onBeaten'], q['onWronged']) if q.is_a?(Hash)
+      end
+      if config['accusation'].is_a?(Hash)
+        acc = config['accusation']
+        og = acc['onGoBelow'].is_a?(Hash) ? acc['onGoBelow'] : {}
+        lists.push(acc['onLost'], og['always'], og['perStanding'], og['perAltar'])
+        (og['byTier'].is_a?(Hash) ? og['byTier'] : {}).each_value { |l| lists << l }
       end
       lists.grep(Array)
     end
@@ -2892,6 +2949,9 @@ module ValidateSocial
 
     def self.dl46(d, table = PICK_BASELINE)
       return [] unless start_lockpick?(d)
+      # A dealt case authors no clue counts, so the evaluator cannot grade it from the base clues; R4 (DL50) is its version,
+      # and its cells stay behind quest steps rather than key locks (PQ 7b).
+      return [] if BreakEscape::DeductionDealer.role_sets?(d.json)
 
       base, listed = baseline_of(d, table)
       got = pick_verdicts(d)
@@ -3743,6 +3803,10 @@ module ValidateSocial
         end
       end
       out << { where: 'the final call', unlocks: [] } if d.allowed.include?('final')
+      # A quests case with a finale ends at the rite (Go below stamps the finale on the server): no verdict_close is needed
+      if d.ded['quests'].is_a?(Hash) && d.ded['quests'].any? && d.ded['accusation'].is_a?(Hash) && text?(d.ded['accusation']['finaleRoom'])
+        out << { where: 'the rite (Go below)', unlocks: [] }
+      end
       out
     end
 
@@ -3752,7 +3816,9 @@ module ValidateSocial
       issues << err('DL12: the case has no close route: add #verdict_close, a verdict_close action or the final call') if routes.empty?
       routes.select { |r| r[:line] }.each do |r|
         l = r[:line]
-        issues << err("DL12: #verdict_close in knot '#{l[:knot]}' has no 'Not yet' choice beside it") unless close_warned?(r[:story], l)
+        unless close_warned?(r[:story], l) || story_close_line?(d, l)
+          issues << err("DL12: #verdict_close in knot '#{l[:knot]}' has no 'Not yet' choice beside it")
+        end
         after = l[:text].split(CLOSE_TAG, 2)[1].to_s.scan(/#\s*([\w-]+(?::[^#]*)?)/).flatten.map(&:strip)
         after.reject { |t| t == 'exit_conversation' }.first(1).each do |t|
           issues << warn_("DL12: tag '##{t}' follows #verdict_close in knot '#{l[:knot]}': put it first")
@@ -3762,9 +3828,56 @@ module ValidateSocial
         end
       end
       issues.concat(dl12_confirms(d))
+      issues.concat(dl12_close_beat(d))
       issues.concat(dl12_ending(d, routes))
       issues.concat(dl12_close_calls(d))
       issues.concat(dl12_nudge_reads(d))
+    end
+
+    # verdicts.closeBeat "story" (m08 case-board slice 1): the story closes the case, not a player's verdict, so
+    # two shapes are exempt from the "warned close" checks of DL12 and nothing else is. (1) A verdict_close action in
+    # a top-level trigger whose `on` is global_variable_changed:<key>. (2) A #verdict_close ink line wrapped, on the
+    # same line, in a block guarded on deduction_closed being false: { not deduction_closed: ... #verdict_close }, on a
+    # plain line (outside any choice, no '|' else branch before the tag, no #verdict: tag).
+    # Put the guard on its own line after the spoken line ({ not deduction_closed: #verdict_close } alone), so the
+    # voiced line keeps its text and tags. Known limit: the check reads the shape, not who reaches it. A confirm
+    # choice that diverts to a knot whose first line is the guarded close passes as a story close; authors must not
+    # do that (the story close must not hang off a player's confirm).
+    STORY_CLOSE_EVENT = /\Aglobal_variable_changed:\w+\z/.freeze
+    STORY_CLOSE_INK = /\{\s*(?:not\s+deduction_closed|!\s*deduction_closed|deduction_closed\s*==\s*false)\s*:[^{}|]*#\s*verdict_close\b[^{}]*\}/.freeze
+
+    def self.close_beat_story?(d)
+      d.hash_at('verdicts')['closeBeat'] == 'story'
+    end
+
+    # object_ids of the verdict_close actions the story-close exemption covers (empty unless closeBeat is "story")
+    def self.story_close_actions(d)
+      out = Set.new
+      return out unless close_beat_story?(d)
+
+      Array(d.json['triggers']).grep(Hash).each do |t|
+        next unless t['on'].to_s.match?(STORY_CLOSE_EVENT)
+
+        each_hash(t['actions']) { |h| out.add(h.object_id) if h['type'] == 'verdict_close' }
+      end
+      out
+    end
+
+    def self.story_close_line?(d, line)
+      return false unless close_beat_story?(d) && line[:text].match?(STORY_CLOSE_INK)
+
+      # A story close is a plain line: not inside a choice, not a choice line, and no player verdict tag on it.
+      line[:open].empty? && !line[:text].match?(/\A\s*[*+]/) && !line[:text].match?(/#\s*verdict\s*:/)
+    end
+
+    def self.dl12_close_beat(d)
+      v = d.hash_at('verdicts')
+      return [] unless v.key?('closeBeat')
+      return [err("DL12: verdicts.closeBeat is #{v['closeBeat'].inspect}: use \"player\" (the default) or \"story\"")] unless CLOSE_BEATS.include?(v['closeBeat'])
+      return [] unless close_beat_story?(d)
+
+      used = story_close_actions(d).any? || close_routes(d).any? { |r| r[:line] && story_close_line?(d, r[:line]) }
+      used ? [] : [warn_('DL12: verdicts.closeBeat is "story" but no close is a story close (a verdict_close in a global_variable_changed trigger, or a #verdict_close line inside { not deduction_closed: ... }): the opt-in does nothing')]
     end
 
     # A verdict_close action sits in a confirm_action's onConfirm; a confirm that also runs a verdict names the suspect
@@ -3783,8 +3896,9 @@ module ValidateSocial
           issues << warn_("DL12: confirm_action closing on a verdict for '#{a['suspect']}' does not name #{name} in its text")
         end
       end
+      story = story_close_actions(d)
       each_hash(d.json) do |h|
-        next unless h['type'] == 'verdict_close' && !inside.include?(h.object_id)
+        next unless h['type'] == 'verdict_close' && !inside.include?(h.object_id) && !story.include?(h.object_id)
 
         issues << err('DL12: a verdict_close action must sit in a confirm_action\'s onConfirm')
       end
@@ -4372,9 +4486,363 @@ module ValidateSocial
       out
     end
 
+    # DL53: a quest `item` is what the hand-in checks the inventory for (DeductionCase#deduction_holds_item?, by id or type),
+    # so the player must be able to obtain it: a takeable world item or container content (id or type match), a start
+    # item, an NPC itemsHeld entry, a declared give_item grant, or an ink #give_item tag. Without one the quest can never finish.
+    def self.dl53(d)
+      quests = d.ded['quests']
+      return [] unless quests.is_a?(Hash)
+
+      sources = []
+      rooms = d.json['rooms']
+      each_hash(rooms) { |h| sources << h if h['takeable'] == true } if rooms
+      Array(d.json['startItemsInInventory']).each { |i| sources << i if i.is_a?(Hash) }
+      ValidateSocial.npc_records(d.json).each { |n| Array(n['itemsHeld']).each { |i| sources << i if i.is_a?(Hash) } }
+      carried_items(d).each { |_l, i| sources << i }
+      names = sources.flat_map { |h| [h['id'], h['type']] }.compact.map(&:to_s)
+      ink = ink_texts(d).join("\n")
+      quests.each_with_object([]) do |(q, def_), issues|
+        item = def_.is_a?(Hash) ? def_['item'] : nil
+        next unless item.is_a?(String) && !item.empty?
+        next if names.include?(item) || ink.match?(/#give_item:[^\n]*\b#{Regexp.escape(item)}\b/)
+
+        issues << err("DL53: quest '#{q}' needs the item '#{item}' for its hand-in, but no world item, container content, start item, itemsHeld entry or give_item grant makes it; the player can never hold it (leave `item` out for a talk quest)")
+      end
+    end
+
+    # ---- DL50: dealt cases (personal-quests plan 3.3, 4.6, 4.7) -------------------------------------------------------
+    # Silent without `social.deduction.roleSets`. With one: the dealer enumerates every deal the rules can draw for the
+    # scenario's `cultists` range and for `maxRangeProven`, and each of R1 to R12 must hold for each; the fixtures must
+    # pass too. A dealt case authors neither `guiltyCount` nor a clue `count`, which would show the drawn count (plan 4.6).
+    # Prints one INFO line with the deal count and the failure count.
+    def self.dl50(d)
+      dealer = BreakEscape::DeductionDealer
+      return [] unless d.ded.key?('roleSets')
+
+      return [err('DL50: roleSets must be an object')] unless dealer.role_sets?(d.json)
+
+      issues = []
+      issues << err('DL50: a dealt case must not author guiltyCount (the drawn count would show)') if d.ded.key?('guiltyCount')
+      d.clues.each_key do |id|
+        issues << err("DL50: clue '#{id}' authors a count, which would show how many cultists were dealt") if d.clues[id].key?('count')
+      end
+      %w[cultists gate].each { |k| issues << err("DL50: a dealt case needs '#{k}'") unless d.ded.key?(k) }
+      rs = d.ded['roleSets']
+      issues << err("DL50: a dealt case needs roleSets.tide (the Q2a numbers are data, never a code default)") unless rs['tide'].is_a?(Hash)
+      %w[marksPerCultist herrings hearsayTrue].each do |k|
+        issues << err("DL50: a dealt case needs roleSets.rules.#{k} written out (never a code default)") unless rs['rules'].is_a?(Hash) && rs['rules'].key?(k)
+      end
+      issues.concat(dl50_quest_page(d))
+      opening = begin
+        opening_facts(d).to_a
+      rescue StandardError
+        nil
+      end
+      # The derived list wins when the lock graph yields one, or when nothing is written by hand; an empty derivation
+      # leaves a hand-written requiredLocks (the fixture scenarios) in force as the fallback.
+      derived = derived_required_locks(d)
+      hand = d.json.dig('social', 'deduction', 'roleSets', 'requiredLocks')
+      locks = derived.empty? && hand.is_a?(Hash) && !hand.empty? ? nil : derived
+      if derived.empty? && !(hand.is_a?(Hash) && !hand.empty?) && d.ded['quests'].is_a?(Hash) && !d.ded['quests'].empty?
+        issues << err("R12: a case with quests has no lock a quest tool opens; gate a real lock with a quest reward that sets pq_<member>_tool and unlocks the object, so R12 has something to check")
+      elsif !derived.empty?
+        issues << "ℹ️ INFO: SOCIAL: deduction: R12: required locks #{derived.keys.sort.join(', ')}"
+      end
+      issues.concat(dl51_route_text(d))
+      result = dealer.run(d.json, opening: opening, locks: locks)
+      result[:failures].each { |f| issues << err("DL50: #{f.rule}: #{f.message}") }
+      counts = result[:counts].map { |r, n| "#{n} for #{r}" }.join(', ')
+      issues << "ℹ️ INFO: SOCIAL: deduction: DL50: #{result[:deals]} deals counted (#{counts}; per-member checks cover every deal), " \
+                "#{result[:failures].size} failure(s), #{dealer.fixtures(d.json).size} fixture(s) checked"
+      issues
+    rescue BreakEscape::DeductionDealer::RangeRefused, BreakEscape::DeductionDealer::BadRoleSets => e
+      [err("DL50: #{e.message}")]
+    end
+
+    # R12's required locks, derived from the scenario's own locks (PQ 7b). R12 says no member's tool may be the only way
+    # into a lock the case needs, so a required lock is one whose requirement (`requires`, `requiresGlobal`,
+    # `requireGlobal`, `targetFlags`) names a quest tool global (`pq_<member>_tool`, set by a quest `reward`). Its routes
+    # are every way in: each item that carries a key or card id the lock asks for, a lockpick for a pickable key lock,
+    # each NPC whose `unlockable` lists the room, and one route per tool global it names. Returns {} when no lock is gated
+    # by a tool yet (the dealer then has nothing to check, and says so in roleSets._why).
+    def self.derived_required_locks(d)
+      tool = /\Apq_\w+_tool\z/
+      items = []
+      each_hash(d.json) { |h| items << h if h['type'].is_a?(String) }
+      out = {}
+      add = lambda do |id, owner, rid|
+        asked = %w[requires requireGlobal targetFlags].flat_map { |k| strings(owner[k]) }
+        # `requiresGlobal` (top level, or under minigameData where the engine reads it) is an AND gate: the lock stays shut
+        # until that global is true, so a tool named there is not a way in, it is a second thing every route must also have.
+        and_gate = (strings(owner['requiresGlobal']) + strings(owner.dig('minigameData', 'requiresGlobal'))).grep(tool)
+        tools = asked.grep(tool)
+        next if owner['locked'] != true || (tools.empty? && and_gate.empty?)
+
+        keys = asked - tools
+        routes = tools.map { |t| "tool:#{t}" }
+        routes += items.reject { |i| i.equal?(owner) }.select { |i| (%w[id key_id card_id].map { |k| i[k]&.to_s } & keys).any? }
+                       .map { |i| (i['id'] || i['name'] || i['key_id'] || i['card_id']).to_s }
+        routes << 'lockpick' if key_lock?(owner['lockType']) && owner['pickable'] != false
+        routes += d.npcs.select { |n| rid && strings(n['unlockable']).include?(rid) }.map { |n| "npc:#{n['id']}" }
+        routes = [] unless and_gate.empty? # every route is behind the tool: no way in without it
+        out[id.to_s] = routes.uniq
+      end
+      ValidateSocial.rooms(d.json).each do |rid, room|
+        add.call(rid, room, rid)
+        each_hash(room) { |h| add.call(h['id'], h, nil) if h['id'].is_a?(String) && h.key?('locked') }
+      end
+      # A quest whose reward sets its tool global and unlocks an object is a server-applied way in: the reward's
+      # `unlock_object` opens that lock for real (DeductionCase applies it), so the object is a required lock with the
+      # tool as one route, beside whatever other ways the lock has (a key item, a lockpick, a helpful NPC).
+      quests = d.ded['quests']
+      if quests.is_a?(Hash)
+        quests.each_value do |q|
+          reward = q.is_a?(Hash) && q['reward'].is_a?(Array) ? q['reward'] : []
+          globals = reward.select { |r| r.is_a?(Hash) && r['type'] == 'set_global' && r['value'] == true && r['key'].to_s.match?(tool) }.map { |r| r['key'] }
+          reward.each do |r|
+            next unless r.is_a?(Hash) && r['type'] == 'unlock_object' && !globals.empty?
+
+            id = r['objectId'].to_s
+            owner = nil
+            each_hash(d.json) { |h| owner = h if h['id'] == id && h.key?('locked') }
+            next unless owner && owner['locked'] == true
+            next if out[id] == [] # an AND-gated lock has no way in; leave it empty so R12 errors
+
+            routes = (out[id] || []) + globals.map { |g| "tool:#{g}" }
+            routes += items.reject { |i| i.equal?(owner) }.select { |i| ([i['id'], i['key_id'], i['card_id']].compact.map(&:to_s) & strings(owner['requires'])).any? }
+                           .map { |i| (i['id'] || i['name']).to_s }
+            routes << 'lockpick' if key_lock?(owner['lockType']) && owner['pickable'] != false
+            out[id] = routes.uniq
+          end
+        end
+      end
+      out
+    end
+
+    # Words a role-neutral text must not carry. A readable object, an OSINT block or a mail in a dealt case holds in every
+    # deal, so its text may not state a mark or a clean value (the deal's templates and the cell text say those). DL51.
+    # The list is derived from the template mark and clean lines (every segment of a line that is not a header, a
+    # placeholder or a bare common word), then topped up with these words that the templates only imply.
+    ROUTE_TEXT_EXTRA = [
+      'codex', 'leaf', 'leaves', 'flask', 'tattoo', 'proxy', 'reading glasses', 'glasses case', 'below board',
+      'hidden board', 'deepone', 'rite moved', '21:40', 'administrator login', 'seen 21:20', 'at the vestry reader',
+      'no account', 'second login', 'hidden from the directory', 'a handle', 'not on the forum', 'own name', 'real name', 'hall door', 'never opened', 'deleted',
+      'unopened'
+    ].freeze
+    # A mail that is itself the lure (it reaches every member the same way) may carry its own subject words; the lectern is
+    # the Codex prop itself, the same in every deal.
+    ROUTE_TEXT_ALLOWED_IN = { 'lodge_g_rite_time' => ['rite moved', '21:40'], 'lodge_codex_lectern' => ['codex'] }.freeze
+    ROUTE_TEXT_SKIP_KEYS = %w[id url type handle person logo kind via mailbox address time folder fact grants].freeze
+
+    def self.dl51_banned(d)
+      rs = d.ded['roleSets']
+      phrases = ROUTE_TEXT_EXTRA.dup
+      (rs['templates'].is_a?(Hash) ? rs['templates'] : {}).each_value do |t|
+        next unless t.is_a?(Hash)
+
+        nodes = [t['mark']] + (t['clean'].is_a?(Hash) ? t['clean'].values : [])
+        nodes.flatten.each do |n|
+          next unless n.is_a?(Hash)
+
+          Array(n['lines']).each_with_index do |line, i|
+            next unless line.is_a?(String)
+            next if i.zero? && line == line.upcase
+
+            line.split(/\s{2,}|[,;]\s*|:\s+/).each do |seg|
+              next if seg.include?('{') || seg == seg.upcase && seg =~ /[A-Z]{2}/
+
+              seg = seg.downcase.gsub(/['"]/, '').sub(/\A(a|an|the)\s+/, '').strip
+              phrases << seg if seg.split.size > 1 || seg =~ /\d/
+            end
+          end
+        end
+      end
+      phrases.uniq.reject(&:empty?).map { |w| [w, Regexp.new("(?<![[:alnum:]])#{Regexp.escape(w)}(?![[:alnum:]])", Regexp::IGNORECASE)] }
+    end
+
+    def self.dl51_route_text(d)
+      return [] unless d.ded['roleSets'].is_a?(Hash)
+
+      banned = dl51_banned(d)
+      issues = []
+      check = lambda do |where, id, key, str|
+        next unless str.is_a?(String)
+
+        allowed = ROUTE_TEXT_ALLOWED_IN[id.to_s] || []
+        hit = banned.find { |w, re| !allowed.include?(w) && re.match?(str) }
+        next unless hit
+
+        issues << err("DL51: #{where} '#{id}' says '#{hit[0]}' in its #{key}: a text that holds in every deal may not state or imply a mark or a clean value")
+      end
+      ValidateSocial.rooms(d.json).each do |rid, room|
+        each_hash(room) do |h|
+          next unless h['type'].is_a?(String)
+
+          %w[name text observations].each { |k| check.call("object in room '#{rid}'", h['id'] || h['name'], k, h[k]) }
+        end
+      end
+      scan = lambda do |node, owner|
+        case node
+        when Hash
+          owner = node['id'] if node['id'].is_a?(String)
+          node.each { |k, v| v.is_a?(String) && !ROUTE_TEXT_SKIP_KEYS.include?(k) ? check.call('social text', owner, k, v) : scan.call(v, owner) }
+        when Array then node.each { |v| scan.call(v, owner) }
+        end
+      end
+      scan.call(d.json.dig('social', 'osint'), nil)
+      # Account profiles and an NPC's feed posts are static text too: they hold in every deal.
+      scan.call(d.json['accountProfiles'], nil)
+      d.npcs.each do |n|
+        posts = n.dig('feed', 'posts')
+        Array(posts).each { |post| check.call('feed post of NPC ' + n['id'].to_s, post['id'] || n['id'], 'text', post['text']) if post.is_a?(Hash) }
+      end
+      # The mail lives in seededMessages. The allowance is keyed on the root message id, so a nested highlight id
+      # does not hide the message's own words.
+      Array(d.json.dig('social', 'mailClient', 'seededMessages')).each do |m|
+        next unless m.is_a?(Hash)
+
+        %w[subject body].each { |k| check.call('mail', m['id'], k, m[k]) }
+        Array(m['highlights']).each { |h| check.call('mail', m['id'], 'highlight text', h['text']) if h.is_a?(Hash) }
+      end
+      issues + dl51_mail_state(d)
+    end
+
+    # A message that grants a dealt cell may not sit in the inbox of the suspect who owns the mailbox: its read-state
+    # (unread, or read) would state that member's mark or clean value before the dealt note does. A sent copy has no
+    # read-state, and a shared box (the guest address) reads the same in every deal.
+    def self.dl51_mail_state(d)
+      cells = d.ded.dig('roleSets', 'cells')
+      return [] unless cells.is_a?(Hash)
+
+      cell_owner = {}
+      cells.each { |sid, slots| slots.each_value { |f| cell_owner[f] = sid } if slots.is_a?(Hash) }
+      owners = Array(d.json.dig('social', 'mailClient', 'mailboxes')).filter_map { |b| [b['id'], b['owner']] if b.is_a?(Hash) && b['owner'] }.to_h
+      Array(d.json.dig('social', 'mailClient', 'seededMessages')).flat_map do |m|
+        next [] unless m.is_a?(Hash) && m['folder'] != 'sent'
+
+        owner = owners[m['mailbox']]
+        Array(m['highlights']).filter_map do |h|
+          next unless h.is_a?(Hash) && cell_owner.key?(h['grants']) && owner
+
+          err("DL51: mail '#{m['id']}' grants the dealt cell '#{h['grants']}' from the inbox of #{owner}: its unread/read state would give that member's value away; put it in a shared box or a sent folder")
+        end
+      end
+    end
+
+    # The casebook Quests page (PQ S6b): every quest needs a `pq_<id>_taken` global that some story's ink sets (otherwise
+    # its row never shows), and the case needs explicit `tiers` (ascending, first at 0) for the Below now line.
+    def self.dl50_quest_page(d)
+      quests = d.ded['quests']
+      return [] unless quests.is_a?(Hash) && !quests.empty?
+
+      issues = []
+      all_texts = ink_texts(d).join("\n")
+      globals = d.json['globalVariables'].is_a?(Hash) ? d.json['globalVariables'] : {}
+      quests.each_key do |q|
+        g = "pq_#{q}_taken"
+        issues << err("DL50: quest '#{q}' needs a global #{g} (the casebook row shows only once it is set)") unless globals.key?(g)
+        # The giver is the NPC the quest id names: its own story must set the global, not another giver's
+        # (a tag copied between stories would otherwise satisfy two quests). A quest id that is no NPC id falls
+        # back to every story.
+        giver = d.npcs.find { |n| n['id'] == q }
+        texts = giver ? npc_ink_texts(d, giver).join("\n") : all_texts
+        where = giver ? "#{q}'s own ink" : 'ink'
+        issues << err("DL50: #{where} does not set #{g}; the Quests page row for '#{q}' would never show") unless texts.match?(/#set_global:#{Regexp.escape(g)}:true/)
+      end
+      tiers = d.ded['tiers']
+      if !tiers.is_a?(Array) || tiers.empty?
+        issues << err('DL50: a quests case needs social.deduction.tiers ([{at, label}], ascending, first at 0) for the Below now line')
+      else
+        ats = tiers.map { |t| t.is_a?(Hash) ? t['at'] : nil }
+        labels_ok = tiers.all? { |t| t.is_a?(Hash) && t['label'].is_a?(String) && !t['label'].strip.empty? }
+        issues << err('DL50: tiers need an integer `at` and a text `label` each') unless ats.all? { |a| a.is_a?(Integer) } && labels_ok
+        issues << err('DL50: tiers must ascend and the first must be at 0') unless ats.all?(Integer) && ats.first == 0 && ats.each_cons(2).all? { |a, b| a < b }
+      end
+      issues
+    end
+
     # ---- DL49: the casebook (mistakes-cost plan 8) -------------------------------------------------------------------
     # A lead's `leadFor` must name a cell (an intel fact with a `deduction` block), and the lead itself must not be a cell
     # or hearsay; `deduction.witnesses` must name social.people ids, and none may be a suspect (a suspect has a card).
+    # DL52 (PQ S7a): the finale config under `accusation`. `finaleGlobals` values are known kinds; every `onGoBelow` list
+    # holds only the allowed action types, a `set_global` carries no condition (its value comes from `finaleGlobals`), a
+    # `lose_ally` carries no `text` (a replay would speak it twice), and `byTier` names real tiers.
+    FINALE_KINDS = %w[tier_index tier_index_ge_1 standing wronged altar none_standing fed].freeze
+    GO_BELOW_TYPES = %w[unlock_door set_global lose_ally reveal_hostiles hint lighting_dip complete_task].freeze
+    FINALE_ROLE_KEYS = %w[riteMembers altarObjects].freeze
+
+    def self.dl52(d)
+      acc = d.ded['accusation']
+      return [] unless acc.is_a?(Hash)
+
+      issues = []
+      fg = acc['finaleGlobals']
+      if fg
+        if fg.is_a?(Hash)
+          fg.each do |k, kind|
+            issues << err("DL52: finaleGlobals '#{k}' has kind #{kind.inspect}; use one of #{FINALE_KINDS.join(', ')}") unless FINALE_KINDS.include?(kind)
+          end
+        else
+          issues << err('DL52: accusation.finaleGlobals must be an object { global: kind }')
+        end
+      end
+      og = acc['onGoBelow']
+      if og
+        return issues << err('DL52: accusation.onGoBelow must be an object') unless og.is_a?(Hash)
+
+        labels = Array(d.ded['tiers']).filter_map { |t| t['label'].to_s.downcase if t.is_a?(Hash) }
+        lists = { 'always' => og['always'], 'perStanding' => og['perStanding'], 'perAltar' => og['perAltar'] }
+        (og['byTier'].is_a?(Hash) ? og['byTier'] : {}).each do |tier, list|
+          lists["byTier.#{tier}"] = list
+          unless labels.include?(tier.to_s.downcase) || tier.to_s.match?(/\A\d\z/)
+            issues << err("DL52: onGoBelow.byTier '#{tier}' is not one of the tiers (#{labels.join(', ')})")
+          end
+        end
+        lists.each do |name, list|
+          next if list.nil?
+          next issues << err("DL52: onGoBelow.#{name} must be a list of actions") unless list.is_a?(Array)
+
+          list.each do |a|
+            next issues << err("DL52: onGoBelow.#{name} holds a non-object entry") unless a.is_a?(Hash)
+
+            issues << err("DL52: onGoBelow.#{name} may not run '#{a['type']}' (allowed: #{GO_BELOW_TYPES.join(', ')})") unless GO_BELOW_TYPES.include?(a['type'])
+            issues << err("DL52: onGoBelow.#{name} has a set_global ('#{a['key']}') with a condition; use accusation.finaleGlobals for a value that depends on the record") if a['type'] == 'set_global' && a.key?('condition')
+            issues << err("DL52: onGoBelow.#{name} has a lose_ally with `text`; a replay would repeat it") if a['type'] == 'lose_ally' && a.key?('text')
+            issues << err("DL52: onGoBelow.#{name} uses {s} but only perStanding and perAltar expand it") if !%w[perStanding perAltar].include?(name) && a.to_s.include?('{s}')
+          end
+        end
+      end
+      FINALE_ROLE_KEYS.each do |k|
+        next unless acc[k]
+
+        issues << err("DL52: accusation.#{k} must be an object { member: id }") unless acc[k].is_a?(Hash) && acc[k].values.all? { |v| v.is_a?(String) }
+      end
+      %w[finaleBoss waveNpcs].each do |k|
+        issues << err("DL52: accusation.#{k} must be a list of NPC ids") if acc[k] && !(acc[k].is_a?(Array) && acc[k].all?(String))
+      end
+      issues
+    end
+
+    # DL51 (personal quests plan 4.6, "Fight behaviour"): nothing a member does in a fight may read a role. A member's
+    # NPC record (hostile block, barks, chatter, event mappings, anything but the ink path and start knot) names no
+    # role global (`pq_*_revealed|beaten|wronged`, `pq_finale`) and no role word; the dealer writes none of these, and a
+    # fight cue that read one would show the role before the KO. The ink itself may read `_revealed`: it is true only
+    # after the member's own reveal, which is public.
+    FIGHT_ROLE_READ = /pq_[a-z0-9_]*(?:revealed|beaten|wronged)|pq_finale|pq_wrong_ko_finale|roleSets|\b(?:cultist|guilty|innocent|dealt)\b/i.freeze
+
+    def self.dl51(d)
+      return [] unless d.ded['quests'].is_a?(Hash)
+
+      d.suspects.filter_map do |s|
+        npc = d.npcs.find { |n| n['id'] == s }
+        next unless npc
+
+        text = JSON.generate(npc.reject { |k, _| %w[storyPath currentKnot].include?(k) })
+        hit = text[FIGHT_ROLE_READ]
+        err("DL51: member '#{s}' has a fight-side field that reads a role ('#{hit}'); nothing in a fight may differ by role") if hit
+      end
+    end
+
     def self.dl49(d)
       out = []
       cells = d.intel_facts.select { |_id, f| f.is_a?(Hash) && f['deduction'].is_a?(Hash) }.keys

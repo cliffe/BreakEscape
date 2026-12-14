@@ -1,0 +1,21 @@
+{
+  "key": "80c9099f7297cf65ccb315db646cea14",
+  "npc": "the_architect",
+  "text": "That was your host, not anyone at the console. I felt it go from here.",
+  "voice": "Sadaltager",
+  "style": "ENTROPY's planner, a man in his sixties, on a handset he took without being invited. Deliberately unplaceable -- an educated, faintly mid-Atlantic English with every regional marker sanded off, which could be Western European or North American; keep it consistent throughout. Low pitch that never lifts; quiet, slow, deliberate pace with a lecturer's precision. Faintly amused. Nothing that happens tonight surprises him, including losing.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T12:53:08Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/80c9099f7297cf65ccb315db646cea14.mp3",
+    "clean_md5": "681c1b9c14191b19a98bc238ccd098b3",
+    "baked_md5": "68d5333f314be7926b83f43a07a8b004",
+    "baked": "2026-12-12"
+  }
+}

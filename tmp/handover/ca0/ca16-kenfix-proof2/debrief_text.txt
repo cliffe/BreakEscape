@@ -1,0 +1,157 @@
+Security Awareness
+Close with X
+×
+QUAYHOLT
+1
+Brief
+(done)
+2
+Choices
+(done)
+3
+Where it led
+(done)
+4
+Their seat
+(done)
+5
+Defend
+(done)
+6
+Debrief
+What happened
+
+How much you read right: 43%. Risky messages stopped (one of the six was genuine): 3 of 5 (1 checked by another route, 1 denied, 1 deleted). Stopped but not reported: 2 (a report is what warns the rest of the team)
+
+Opportunities (unknown contact)
+
+You chose Delete. Safe, but not reported. Deleting protects you; reporting warns everyone else.
+
+Spotted: An offer of money or favours for access to systems or data (An offer of a cut for remote access. Don't reply, negotiate or play along to find out more; the same message often goes to several people, and one report warns everyone.)
+
+What this one was after: Replying, even just to find out how it works, invites more pressure and marks you as someone who might say yes.
+
+Score for this message: 70 of 100
+
+Can I use your login for two minutes? I'm locked out.
+
+You chose Trust. Reuben is a genuine colleague, but lending your login puts whatever he opens on your record. Here is what to look for next time.
+
+What this request was: A request to use or share someone else's login (Lending your login hands someone your access under your name; whatever they open goes on your record, and it may show him more than he should see.)
+
+What could have happened: His actions for those two minutes are logged as yours, and he may reach data he has no business in. That is why going along with it counts as a miss here, even though Reuben means no harm: lending a login is never the safe answer. Decline, and point him to the service desk.
+
+Score for this message: 0 of 100
+
+Quayholt Sign-in: sign-in request
+
+You chose Deny. Denying kept them out, but nobody was told that someone has your password.
+
+Spotted: An MFA prompt you didn't trigger (A prompt you didn't start, late at night, is someone with your password trying to wear you into tapping Approve; they often send several. Deny it and report it.)
+
+What this one was after: Approving one would let whoever has your password into your Quayholt account, from a computer you've never used.
+
+Score for this message: 70 of 100
+
+We're migrating your account tonight
+
+You chose Trust. This one was built to look right. Here is what to look for next time.
+
+What gave them away: Asked to keep it secret or to skip the normal process (This primes you to approve a prompt you didn't start and tells you not to raise a ticket; real IT never asks that.)
+Sender address doesn't match the display name or a known contact (The name says IT Service Desk, but the address is on quayholt-support.example, not Quayholt's own quayholt.example.)
+
+What could have happened: You denied that sign-in prompt earlier. Approving the next one because this email says so would let in the very person you kept out.
+
+Score for this message: 0 of 100
+
+Hana Novak, claims (calling from her mobile)
+
+You chose Ring back. Checking first is fine. This caller was genuine, and ringing back confirmed it.
+
+Hana is asking for help, but she accepts the ring-back and the desk. Nothing is hidden and no step is skipped.
+Hana was genuine, and checking her first was right: she wanted her own login reset, not to use someone else's, and she accepts the ring-back and the desk.
+Genuine and awkward, not a trick: she lets you ring back on the number on file, which is the difference from an impostor. The safe route still serves her: the service desk resets her login in minutes, or a manager can arrange temporary access. Refusing flat, with no safe route offered, helps nobody.
+
+Score for this message: 80 of 100
+
+The signs most often missed: Spotting a request to share a login, Secrecy and Sender address (spotted 0 of 1 each).
+
+You checked this real one by another route first, which is just as right: ‘Hana Novak, claims (calling from her mobile)’.
+
+Both halves matter: raising the risky requests protects the firm, and helping with the genuine ones keeps people working and willing to ask.
+
+Choices worth a second look
+
+Reuben is locked out with a report due at ten. "Can I just use yours? Two minutes."
+
+You chose ‘Let him use your login while you sit beside him’. The safer move was ‘Send him to the service desk to get a reset’.
+
+Reuben clicked the wrong shortcut and opened the HR drive, under your name, on the record until it was explained. Nothing was taken this time, but the record says it was you; a reset would have cost two minutes.
+
+An unknown contact messages you: "We pay people at firms like yours for remote access. 25% of what we make. Totally anonymous. Interested?"
+
+You chose ‘Reply to find out who's really behind it’. The safer move was ‘Screenshot it and send it to security’.
+
+A reply drew more pressure, then a flood of sign-in prompts that night. The same message had gone to several people; the one who reported it warned everyone.
+
+Samira has been in early, taking calls in the stairwell, and visiting HR.
+
+You chose ‘Ask her straight so she can clear it up’. The safer move was ‘Ask how her week is going and leave it at that’.
+
+Samira, whose father was in hospital, was asked whether she was leaving with Ross. She wasn't. The question made a hard week harder.
+
+Your report
+
+The facts you included:
+
+An unknown contact offered payment for remote access
+The message came in the evening, at 19:42
+Through a messaging app, from the handle 'Opportunities'
+It came to me, on my own phone, after hours
+
+You left the verdict out, which is right. If a worry about a colleague's wellbeing went in with the offer, that part is one for your manager or HR, not this security report.
+
+What insider risk means
+
+Insider risk is harm from people who already have access, mostly through an accident or a careless favour and sometimes on purpose. Either way, take the facts to the right person and leave suspicion of colleagues out of it.
+
+Ross's notes stick
+
+Ross's stick went home with him rather than to his successor. A work stick is not personal: twelve years of client notes went out of the firm's reach, and on Monday he starts at a competitor. A stick like that goes to whoever takes the work over, or back with the IT returns, so the notes stay with the firm.
+
+Seen, said, true
+
+Samira said she needed to take a call while you were in the office. What people saw of her that week was her in early, taking calls, visiting HR. What was said was that she was leaving with Ross. What was true was that her father was in hospital all week. Unusual is not the same as wrong, and a kind word comes first.
+
+At the cooler
+
+You changed the subject. It didn't spread through you, though pointing Craig to his manager would have stopped it.
+
+The printout
+
+The spare client list went in the confidential waste. It was a spare paper copy, and paper with client details is what that bin is for.
+
+Through their eyes
+
+To a real attacker, a lent sign-in or a leaver's export is a way to act as someone else with no trail back. Under a shared login the audit points at the wrong person, and an export has to be recalled from a personal inbox. Keeping a sign-in to yourself and sending handovers through the shared place keeps every action tied to whoever did it.
+
+Keeping your login
+
+Reuben's request got past you in the sort, but you sent Niamh to the service desk when it came up face to face. They reset her own login in minutes. Reuben and Niamh asked for the same thing, and the desk was the answer for both.
+
+By reporting or checking 1 of this week's messages rather than acting on them, you warned the team where it mattered and pointed colleagues to the safe route, without treating anyone as a suspect.
+
+The habit to keep
+
+When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do.
+
+Raise a worry about a colleague as facts, not a verdict. You don't have to be sure, but you do have to be fair.
+
+On Monday, if a message like the one that offered you money for access turns up, screenshot it and send it to security without replying. If someone asks to borrow your login, point them to the service desk.
+How to report here
+
+Find out today how your organisation wants suspicious emails, calls and texts reported: ask your IT or security team, and keep the answer somewhere you can find it. Until you know, tell IT or your manager straight away.
+
+Offers and requests like these catch decent people, and a colleague asking for a login or a favour usually means well, so a miss here is no judgement on anyone. The points only show where to look next time.
+
+Finish

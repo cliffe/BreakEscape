@@ -142,8 +142,192 @@
   "setPieces": {
     "ca04_full": {
       "_note": "The ca04 full shell's set piece: writes only kit_ca04_vm_caught (true when the copied-voice voicemail e4_vm_gate was reported, deleted or verified, false when trusted or left), so Lorna's and Julian's after-episode lines can name a missed voicemail only when one was.",
-      "globals": { "kit_ca04_vm_caught": false },
-      "messageGlobals": { "e4_vm_gate": "kit_ca04_vm_caught" }
+      "_slipNote": "ca04 slip scene (PLAN_ca01_ca04_ca20_v4). Slip-only: a clean run never fires episode_step_away, so none of this runs. A slipped run: Julian stops his needs, walks to his desk (6,8), says one line, and the visit knot asks what to do before the next payment goes out. ring is right, reply is wrong, silent is [Say nothing] or no answer. The choice sets done 4 s later; he resumes and speaks one closing line 1 s after done (right, wrong, or X-closed with the question open). A silent answer gets no closing line. The slip bark is a late key; so is the asked-to-silent write.",
+      "globals": {
+        "kit_ca04_vm_caught": false,
+        "kit_ca04_there": false,
+        "kit_ca04_asked": false,
+        "kit_ca04_done": false,
+        "kit_ca04_wire_choice": ""
+      },
+      "messageGlobals": {
+        "e4_vm_gate": "kit_ca04_vm_caught"
+      },
+      "heldAskAware": true,
+      "replyMs": 75000,
+      "lateKeys": [
+        "chg_ca04_there_knot_ca04_visit_slip",
+        "chg_ca04_done_slip_silent"
+      ],
+      "timers": [
+        {
+          "id": "kit_ca04_t_there",
+          "startOnGlobal": "{out}",
+          "delayMs": 4000,
+          "condition": "!globalVars.kit_ca04_there",
+          "setGlobal": {
+            "kit_ca04_there": true
+          }
+        },
+        {
+          "id": "kit_ca04_t_tail",
+          "startOnGlobal": "kit_ca04_asked",
+          "delayMs": 20000,
+          "condition": "globalVars.kit_ca04_wire_choice === '' && globalVars.kit_key_caught === true",
+          "setGlobal": {
+            "kit_ca04_wire_choice": "silent"
+          }
+        },
+        {
+          "id": "kit_ca04_t_tail_slip",
+          "startOnGlobal": "kit_ca04_asked",
+          "delayMs": 75000,
+          "condition": "globalVars.kit_ca04_wire_choice === '' && globalVars.kit_key_caught !== true",
+          "setGlobal": {
+            "kit_ca04_wire_choice": "silent"
+          }
+        },
+        {
+          "id": "kit_ca04_t_done",
+          "startOnGlobal": "{out}",
+          "delayMs": 40000,
+          "condition": "!globalVars.kit_ca04_done",
+          "setGlobal": {
+            "kit_ca04_done": true
+          }
+        }
+      ],
+      "mappings": [
+        {
+          "_kitKey": "step_away_unlocks_see_wire_ca04",
+          "eventPattern": "episode_step_away",
+          "condition": "globalVars.kit_defend_done === true && globalVars.kit_key_caught !== true",
+          "onceOnly": true,
+          "unlockAim": "see_the_wire_aim",
+          "unlockTask": "see_wire_ca04"
+        },
+        {
+          "_kitKey": "chg_ca04_done_completes_see_wire_ca04",
+          "eventPattern": "global_variable_changed:kit_ca04_done",
+          "condition": "value === true && globalVars.kit_ca04_out === true",
+          "onceOnly": true,
+          "completeTask": "see_wire_ca04"
+        }
+      ],
+      "staff": {
+        "julian_sallow": {
+          "eventMappings": [
+            {
+              "_kitKey": "chg_ca04_out",
+              "eventPattern": "global_variable_changed:{out}",
+              "condition": "value === true && globalVars.kit_ca04_out === true",
+              "onceOnly": true,
+              "needs": "suspend"
+            },
+            {
+              "_kitKey": "chg_ca04_out_2",
+              "eventPattern": "global_variable_changed:{out}",
+              "condition": "value === true && globalVars.kit_ca04_out === true",
+              "onceOnly": true,
+              "delayMs": 1000,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 6,
+                  "y": 8
+                },
+                "speed": 90
+              }
+            },
+            {
+              "_kitKey": "chg_ca04_out_sets_ca04_there",
+              "eventPattern": "global_variable_changed:{out}",
+              "condition": "value === true && globalVars.kit_ca04_out === true",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "setGlobal": {
+                "kit_ca04_there": true
+              }
+            },
+            {
+              "_kitKey": "chg_ca04_there_sets_ca04_asked",
+              "eventPattern": "global_variable_changed:kit_ca04_there",
+              "condition": "value === true && globalVars.kit_ca04_out === true && globalVars.kit_quiet === true",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "setGlobal": {
+                "kit_ca04_asked": true
+              }
+            },
+            {
+              "_kitKey": "conversation_closed_julian_sallow_sets_ca04_wire_choice",
+              "eventPattern": "conversation_closed:kit_julian_sallow",
+              "condition": "globalVars.kit_ca04_wire_choice === 'asked' && globalVars.kit_ca04_out === true",
+              "setGlobal": {
+                "kit_ca04_wire_choice": ""
+              }
+            },
+            {
+              "_kitKey": "chg_ca04_wire_choice_sets_ca04_done",
+              "eventPattern": "global_variable_changed:kit_ca04_wire_choice",
+              "condition": "value !== '' && value !== 'asked' && globalVars.kit_ca04_out === true && !globalVars.kit_ca04_done",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "setGlobal": {
+                "kit_ca04_done": true
+              }
+            },
+            {
+              "_kitKey": "chg_ca04_done",
+              "eventPattern": "global_variable_changed:kit_ca04_done",
+              "condition": "value === true && globalVars.kit_ca04_out === true",
+              "onceOnly": true,
+              "needs": "resume"
+            },
+            {
+              "_kitKey": "chg_ca04_done_says_ring",
+              "eventPattern": "global_variable_changed:kit_ca04_done",
+              "condition": "value === true && globalVars.kit_ca04_out === true && globalVars.kit_ca04_wire_choice === 'ring' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 1000,
+              "bark": "Catherine confirmed she sent nothing. The next payment is on hold."
+            },
+            {
+              "_kitKey": "chg_ca04_done_says_reply",
+              "eventPattern": "global_variable_changed:kit_ca04_done",
+              "condition": "value === true && globalVars.kit_ca04_out === true && globalVars.kit_ca04_wire_choice === 'reply' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 1000,
+              "bark": "The reply went to the fake inbox. The second payment's gone too."
+            },
+            {
+              "_kitKey": "chg_ca04_done_says_xclose",
+              "eventPattern": "global_variable_changed:kit_ca04_done",
+              "condition": "value === true && globalVars.kit_ca04_out === true && globalVars.kit_ca04_wire_talked === true && globalVars.kit_ca04_wire_choice !== 'ring' && globalVars.kit_ca04_wire_choice !== 'reply' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 1000,
+              "bark": "I'll ring Catherine on the number we hold, then."
+            },
+            {
+              "_kitKey": "chg_ca04_there_knot_ca04_visit_slip",
+              "eventPattern": "global_variable_changed:kit_ca04_there",
+              "condition": "value === true && globalVars.kit_ca04_out === true && globalVars.kit_quiet === true && globalVars.kit_ca04_wire_choice === '' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "bark": "Come over here. A payment from this morning looks wrong.",
+              "targetKnot": "ca04_visit"
+            },
+            {
+              "_kitKey": "chg_ca04_done_slip_silent",
+              "eventPattern": "global_variable_changed:kit_ca04_done",
+              "condition": "value === true && globalVars.kit_ca04_out === true && globalVars.kit_ca04_wire_choice === 'asked' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca04_wire_choice": "silent"
+              }
+            }
+          ]
+        }
+      }
     },
     "ca04_defend_react": {
       "globals": { "kit_ca04_vm_caught": false },
@@ -392,9 +576,8 @@
               "_kitKey": "conversation_closed_camila_ospina_sets_ca12_door_choice",
               "eventPattern": "conversation_closed:kit_camila_ospina",
               "condition": "globalVars.kit_ca12_door_choice === 'asked' && globalVars.kit_ca12_out === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca12_door_choice": "silent"
+                "kit_ca12_door_choice": ""
               }
             },
             {
@@ -722,6 +905,35 @@
               "condition": "value === true",
               "onceOnly": true,
               "needs": "resume"
+            },
+            {
+              "_kitKey": "chg_ca12d_desk",
+              "_comment": "D2 desk: Julian's rest trips took him to the visitors' standing spot (tile 7.6,6.3), so a tap in front of a visitor opened his chat (persona run, 14 Dec). Hold him at his own desk while the desk runs; the kiosk save frees him.",
+              "eventPattern": "global_variable_changed:ca12d_desk_started",
+              "condition": "value === true",
+              "onceOnly": true,
+              "needs": "suspend"
+            },
+            {
+              "_kitKey": "chg_ca12d_desk_2",
+              "eventPattern": "global_variable_changed:ca12d_desk_started",
+              "condition": "value === true",
+              "onceOnly": true,
+              "delayMs": 500,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 6.0,
+                  "y": 8.0
+                },
+                "speed": 90
+              }
+            },
+            {
+              "_kitKey": "chg_ca12d_desk_done",
+              "eventPattern": "global_variable_changed:kit_defend_done",
+              "condition": "value === true",
+              "onceOnly": true,
+              "needs": "resume"
             }
           ]
         }
@@ -825,6 +1037,8 @@
     },
     "ca14_team_photo": {
       "heldAskAware": true,
+      "rearmBarkGuard": "globalVars.kit_key_caught === true",
+      "lateKeys": ["chg_ca14_there_knot_ca14_visit_slip", "chg_ca14_there_knot_ca14_visit_slip_reload"],
       "_note": "ca14 colleague request (WAVE5_BUILD.md s5). Lorna has a team photo for the studio page with the Harbour job's project board in shot. Wrong or no answer: Delphine says the new Catherine Merrin account has liked the photo and asked to connect (row 8), and the PC shows the photo live (moved). Right answer (crop): done after 4 s. The learner has to look at the PC or the board first (seen gate, host mappings): the crop option and the unseen-close timer depend on it. Lorna is frozen on needs and never suspended; Delphine is suspended and walked to her post (7.0, 4.5). No mapping reads her arrival. The board has no position and claims the art canvas's spot. Do not delete Delphine's chg_ca14_seen mapping (index 4, condition value === 'never', so it never fires): it is a deliberate no-op that keeps the later mapping indexes stable, because the server keys eventMappings by index; the photo tick is appended last.",
       "globals": {
         "kit_ca14_there": false,
@@ -832,6 +1046,7 @@
         "kit_ca14_seen": false,
         "kit_ca14_closed_unseen": false,
         "kit_ca14_moved": false,
+        "kit_ca14_called": false,
         "kit_ca14_done": false,
         "kit_ca14_photo_choice": ""
       },
@@ -858,19 +1073,27 @@
           "requiresItemHintVariants": [
             {
               "condition": "globalVars.kit_ca14_moved === true",
-              "value": "Lorna's PC. The team photo is live on the studio page, the project board readable behind them."
+              "value": "Lorna's PC. The team photo is live on the studio page, the project board on the wall behind them."
             },
             {
               "condition": "globalVars.kit_ca14_photo_choice === 'crop'",
               "value": "Lorna's PC. The team photo, cropped to the four of them."
             },
             {
+              "condition": "globalVars.kit_ca14_out === true && globalVars.kit_key_caught !== true && globalVars.kit_ca14_photo_choice === 'asked' && !globalVars.kit_ca14_done",
+              "value": "Lorna's PC. IT's warning is open on screen: a screenshot of the fake Catherine Merrin account's message to Dani, with his reply under it. Beside it, the team photo Lorna wants to post: Lorna, Delphine and two colleagues at their desks, the project board on the wall behind them. Lorna is waiting to hear whether she can post it."
+            },
+            {
+              "condition": "globalVars.kit_ca14_out === true && globalVars.kit_key_caught !== true",
+              "value": "Lorna's PC. IT's warning is open on screen: a screenshot of the fake Catherine Merrin account's message to Dani, with his reply under it. Beside it, the team photo Lorna wants to post: Lorna, Delphine and two colleagues at their desks, the project board on the wall behind them."
+            },
+            {
               "condition": "globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice === 'asked' && !globalVars.kit_ca14_done",
-              "value": "Lorna's PC. A team photo ready for the studio page: Lorna, Delphine and two colleagues at their desks. The project board behind them is readable: the Harbour job's client name and its handover date. Lorna is waiting to hear whether she can post it."
+              "value": "Lorna's PC. A team photo ready for the studio page: Lorna, Delphine and two colleagues at their desks. The project board is on the wall behind them. Lorna is waiting to hear whether she can post it."
             },
             {
               "condition": "globalVars.kit_ca14_out === true",
-              "value": "Lorna's PC. A team photo ready for the studio page: Lorna, Delphine and two colleagues at their desks. The project board behind them is readable: the Harbour job's client name and its handover date."
+              "value": "Lorna's PC. A team photo ready for the studio page: Lorna, Delphine and two colleagues at their desks. The project board is on the wall behind them."
             }
           ],
           "position": {
@@ -885,6 +1108,14 @@
             },
             {
               "condition": "globalVars.kit_ca14_photo_choice === 'crop'",
+              "value": "pc1"
+            },
+            {
+              "condition": "globalVars.kit_ca14_out === true && globalVars.kit_key_caught !== true && globalVars.kit_ca14_photo_choice === 'asked' && !globalVars.kit_ca14_done",
+              "value": "pc1"
+            },
+            {
+              "condition": "globalVars.kit_ca14_out === true && globalVars.kit_key_caught !== true",
               "value": "pc1"
             },
             {
@@ -976,6 +1207,20 @@
           "setGlobal": {
             "kit_ca14_seen": true
           }
+        },
+        {
+          "_kitKey": "defend_done_unlock_debrief_aim",
+          "eventPattern": "global_variable_changed:episode_e14_social_media_defend_complete",
+          "condition": "value === true",
+          "onceOnly": true,
+          "unlockAim": "debrief_aim"
+        },
+        {
+          "_kitKey": "state_debrief_complete_go_through_debrief",
+          "eventPattern": "global_variable_changed:episode_e14_social_media_state",
+          "condition": "data.value.done.includes('debrief')",
+          "onceOnly": true,
+          "completeTask": "go_through_debrief"
         }
       ],
       "staff": {
@@ -1015,7 +1260,7 @@
             {
               "_kitKey": "chg_ca14_photo_choice",
               "eventPattern": "global_variable_changed:kit_ca14_photo_choice",
-              "condition": "value !== '' && value !== 'asked' && value !== 'crop' && globalVars.kit_ca14_out === true && globalVars.kit_quiet === true && globalVars.kit_ca14_photo_choice !== 'crop'",
+              "condition": "value !== '' && value !== 'asked' && value !== 'crop' && globalVars.kit_ca14_out === true && globalVars.kit_quiet === true && globalVars.kit_ca14_photo_choice !== 'crop' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 8000,
               "bark": "Odd. Catherine's got a new account. It's just liked Lorna's photo and asked to connect with me."
@@ -1047,6 +1292,14 @@
               "condition": "value !== '' && value !== 'asked' && value !== 'silent' && globalVars.kit_ca14_closed_unseen === true",
               "onceOnly": true,
               "completeTask": "look_at_team_photo"
+            },
+            {
+              "_kitKey": "chg_ca14_photo_choice_slip",
+              "eventPattern": "global_variable_changed:kit_ca14_photo_choice",
+              "condition": "value !== '' && value !== 'asked' && value !== 'crop' && globalVars.kit_ca14_out === true && globalVars.kit_quiet === true && globalVars.kit_ca14_photo_choice !== 'crop' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 8000,
+              "bark": "That fake Catherine account's just liked Lorna's photo, and now it's asking everyone in the photo to connect."
             }
           ]
         },
@@ -1077,7 +1330,7 @@
             {
               "_kitKey": "chg_out",
               "eventPattern": "global_variable_changed:{out}",
-              "condition": "value === true && globalVars.kit_ca14_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca14_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Got a lovely one of the team for the studio page."
@@ -1085,11 +1338,11 @@
             {
               "_kitKey": "chg_ca14_there_knot_ca14_photo",
               "eventPattern": "global_variable_changed:kit_ca14_there",
-              "condition": "value === true && globalVars.kit_ca14_out === true && globalVars.kit_quiet === true && globalVars.kit_ca14_photo_choice === ''",
+              "condition": "value === true && globalVars.kit_ca14_out === true && globalVars.kit_quiet === true && globalVars.kit_ca14_photo_choice === '' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "It's all of us at our desks. Fine to post?",
-              "targetKnot": "ca14_photo"
+              "targetKnot": "ca14_visit"
             },
             {
               "_kitKey": "chg_ca14_there_sets_ca14_asked",
@@ -1105,9 +1358,8 @@
               "_kitKey": "conversation_closed_lorna_easton_sets_ca14_photo_choice",
               "eventPattern": "conversation_closed:kit_lorna_easton",
               "condition": "globalVars.kit_ca14_photo_choice === 'asked' && globalVars.kit_ca14_out === true && globalVars.kit_ca14_seen === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca14_photo_choice": "silent"
+                "kit_ca14_photo_choice": ""
               }
             },
             {
@@ -1158,6 +1410,27 @@
                 "kit_ca14_closed_unseen": true
               },
               "unlockTask": "look_at_team_photo"
+            },
+            {
+              "_kitKey": "chg_ca14_there_knot_ca14_visit_slip",
+              "eventPattern": "global_variable_changed:kit_ca14_there",
+              "condition": "value === true && globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca14_done",
+              "onceOnly": true,
+              "delayMs": 5600,
+              "bark": "Got a minute? IT have just been round about that new Catherine Merrin account.",
+              "targetKnot": "ca14_visit",
+              "whenPerceivable": true,
+              "setGlobal": { "kit_ca14_called": true }
+            },
+            {
+              "_kitKey": "chg_ca14_there_knot_ca14_visit_slip_reload",
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca14_there === true && globalVars.kit_ca14_out === true && !globalVars.kit_ca14_done && globalVars.kit_ca14_photo_choice === '' && globalVars.kit_key_caught !== true && globalVars.kit_ca14_called !== true",
+              "onceOnly": true,
+              "delayMs": 5600,
+              "bark": "Got a minute? IT have just been round about that new Catherine Merrin account.",
+              "targetKnot": "ca14_visit",
+              "whenPerceivable": true
             }
           ]
         }
@@ -1165,11 +1438,14 @@
     },
     "ca18_reset_password": {
       "heldAskAware": true,
+      "rearmBarkGuard": "globalVars.kit_key_caught === true",
+      "lateKeys": ["chg_ca18_there_knot_ca18_visit_slip", "chg_ca18_there_knot_ca18_visit_slip_reload", "chg_out_phone_ca18"],
       "_note": "ca18 colleague request (WAVE6_BUILD.md s6, D259 wording). Lorna has reset her password after the morning's spray and typed her old one with the season moved on. The room teaches NCSC-style advice: do not just tweak the old password, make a new one (three random words). Wrong or no answer: Ama (host, row 8) says this morning's attackers have already guessed the new password and to turn down sign-in prompts nobody started, and the PC shows Fenlow's lock notice (moved). Right answer (words): done after 4 s. Lorna is frozen on needs and never suspended; Delphine is moved to (4.5, 4.5), suspended and walked there. No mapping reads her arrival.",
       "globals": {
         "kit_ca18_there": false,
         "kit_ca18_asked": false,
         "kit_ca18_moved": false,
+        "kit_ca18_called": false,
         "kit_ca18_done": false,
         "kit_ca18_reset_choice": ""
       },
@@ -1203,6 +1479,10 @@
               "value": "Lorna's PC. She's cleared the 'Choose a new password' page and is typing three random words, with nothing carried over from her old password."
             },
             {
+              "condition": "globalVars.kit_ca18_out === true && globalVars.kit_key_caught !== true",
+              "value": "Lorna's PC. The Merrin & Sallow 'Choose a new password' page, filled in and waiting for Save. Her phone lies beside the keyboard, lighting up with another 'Approve sign-in?' prompt she didn't start."
+            },
+            {
               "condition": "globalVars.kit_ca18_out === true",
               "value": "Lorna's PC. The Merrin & Sallow 'Choose a new password' page, filled in and waiting for her to press Save."
             }
@@ -1219,6 +1499,10 @@
             },
             {
               "condition": "globalVars.kit_ca18_reset_choice === 'words'",
+              "value": "pc1"
+            },
+            {
+              "condition": "globalVars.kit_ca18_out === true && globalVars.kit_key_caught !== true",
               "value": "pc1"
             },
             {
@@ -1358,7 +1642,7 @@
             {
               "_kitKey": "chg_out",
               "eventPattern": "global_variable_changed:{out}",
-              "condition": "value === true && globalVars.kit_ca18_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca18_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Fenlow have made me reset my password after this morning."
@@ -1366,11 +1650,11 @@
             {
               "_kitKey": "chg_ca18_there_knot_ca18_reset",
               "eventPattern": "global_variable_changed:kit_ca18_there",
-              "condition": "value === true && globalVars.kit_ca18_out === true && globalVars.kit_quiet === true && globalVars.kit_ca18_reset_choice === ''",
+              "condition": "value === true && globalVars.kit_ca18_out === true && globalVars.kit_quiet === true && globalVars.kit_ca18_reset_choice === '' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Kept my old one, changed the season. One less thing to remember. That'll do, won't it?",
-              "targetKnot": "ca18_reset"
+              "targetKnot": "ca18_visit"
             },
             {
               "_kitKey": "chg_ca18_there_sets_ca18_asked",
@@ -1386,9 +1670,8 @@
               "_kitKey": "conversation_closed_lorna_easton_sets_ca18_reset_choice",
               "eventPattern": "conversation_closed:kit_lorna_easton",
               "condition": "globalVars.kit_ca18_reset_choice === 'asked' && globalVars.kit_ca18_out === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca18_reset_choice": "silent"
+                "kit_ca18_reset_choice": ""
               }
             },
             {
@@ -1429,6 +1712,35 @@
               "setGlobal": {
                 "kit_ca18_reset_choice": "silent"
               }
+            },
+            {
+              "_kitKey": "chg_ca18_there_knot_ca18_visit_slip",
+              "eventPattern": "global_variable_changed:kit_ca18_there",
+              "condition": "value === true && globalVars.kit_ca18_out === true && globalVars.kit_ca18_reset_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca18_done",
+              "onceOnly": true,
+              "delayMs": 5600,
+              "bark": "Got a minute? IT have just been on about that \"account locked\" email.",
+              "targetKnot": "ca18_visit",
+              "whenPerceivable": true,
+              "setGlobal": { "kit_ca18_called": true }
+            },
+            {
+              "_kitKey": "chg_ca18_there_knot_ca18_visit_slip_reload",
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca18_there === true && globalVars.kit_ca18_out === true && !globalVars.kit_ca18_done && globalVars.kit_ca18_reset_choice === '' && globalVars.kit_key_caught !== true && globalVars.kit_ca18_called !== true",
+              "onceOnly": true,
+              "delayMs": 5600,
+              "bark": "Got a minute? IT have just been on about that \"account locked\" email.",
+              "targetKnot": "ca18_visit",
+              "whenPerceivable": true
+            },
+            {
+              "_kitKey": "chg_out_phone_ca18",
+              "eventPattern": "global_variable_changed:{out}",
+              "condition": "value === true && globalVars.kit_ca18_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "bark": "Not another sign-in prompt. Deny."
             }
           ]
         }

@@ -1,0 +1,6 @@
+{
+  "display_name": "Test: boss phases",
+  "description": "Engine check for combat slice 7: a guarded boss with the boss bar, two phases, a phase add, kept damage and a story entry, for the live probe gate P0.",
+  "difficulty_level": 1,
+  "collection": "testing"
+}

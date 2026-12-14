@@ -10,8 +10,12 @@ module BreakEscape
     include CaptureProofs
     include CredentialKeyring
     include EarnedFacts
+    include QuestEvidence
     include FoundMail # found-account mailboxes: withheld until the account is found
     include DeductionCase # P10-S1: the deduction case's public view, withholding and cells
+    include DeductionQuests # personal quests slice 4: deduction/quest hand-ins (no-op without social.deduction.quests)
+    include DeductionAccusation # personal quests slice 5: accuse, settle, go below (no-op without social.deduction.quests)
+    include DeductionDeal # personal quests slice 3: a roleSets case is dealt once at creation (no-op without roleSets)
     include Doom # doom bar: the server-owned meter, its record and routes (a no-op without a doom block)
     include OpsCracking
     include CachedCredentials # S5b
@@ -247,6 +251,7 @@ module BreakEscape
         server_doom_global_names + # doom bar: the level, its thresholds' globals and set_global keys ([] without it)
         server_lure_global_names + # LJ-B: a serverJudge lure's landed global (readable by the client, writable only by the server)
         deduction_earned_fade_global_names + # P10-S: an earned cell cannot be faded; [] without a case
+        server_reset_mail_global_names + # personal quests (slice 2): a desk reset's found-mailbox global; [] without one
         self.class::SERVER_OWNED_GLOBAL_NAMES
     end
 
@@ -985,8 +990,8 @@ module BreakEscape
     # that committed after the load. This decides from the loaded copy whether any
     # bootstrap repair is needed; each predicate reads only the loaded copy and
     # writes nothing. When none holds, it returns without a lock. Otherwise it takes
-    # the row lock (reloading the row), repeats each check, runs the writers (none of
-    # which saves) and saves once. Steps 4 (P1 repair_saved_cards!) and 6a (R2
+    # the row lock (reloading the row), repeats each check, runs the writers (most do not
+    # save; the deduction settle writer saves inside, harmless under the lock) and saves once. Steps 4 (P1 repair_saved_cards!) and 6a (R2
     # migrate_legacy_captures!, record_shared_logins!, stamp_proven_captures!) add
     # their predicates and writers here; until then nothing needs a write.
     def prepare_bootstrap_state!
@@ -1167,6 +1172,14 @@ module BreakEscape
           current = globals[REVOKED_CARDS_GLOBAL].is_a?(Array) ? globals[REVOKED_CARDS_GLOBAL].map(&:to_s) : []
           merged = (current + incoming).uniq
           globals[REVOKED_CARDS_GLOBAL] = merged unless merged == current
+          next
+        end
+        # MCI J2 (R1 M1): a fade global the server holds as true is sticky against a client write: a sync may set it, never
+        # clear it. Nothing in the engine or server clears the fade of an unearned cell (the client's one clear, in
+        # reconcileEarned, is for an earned cell, already read-only above), so a forged true can no longer be probed and
+        # taken back to read which route objects a cell closes.
+        if BreakEscape::DeductionCase::FADE_GLOBAL_PREFIXES.any? { |pre| key.to_s.start_with?(pre) } &&
+           globals[key.to_s] == true && value != true
           next
         end
         if read_only.include?(key.to_s)
@@ -2267,7 +2280,7 @@ module BreakEscape
     def bootstrap_state_needs_write?
       cards_need_repair? || legacy_cloned_cards? || legacy_captures? || legacy_phish_evidence? ||
         unrecorded_shared_logins? || stampable_captures? || stranded_npc_carries? ||
-        credential_end_globals_stale? || ops_log_clock_stale?
+        credential_end_globals_stale? || ops_log_clock_stale? || deduction_settle_due?
     end
 
     # True when the ops log clock key exists and was set ten seconds ago or more, so a reload loop is
@@ -2321,6 +2334,8 @@ module BreakEscape
       # global is already true.
       changed = record_credential_end_globals!(scenario: scenario) || changed
       changed = refresh_ops_log_clock! || changed
+      # Personal quests S5: a settle call lost on the network still lands, as pending effects the bootstrap sends
+      changed = deduction_settle_due! || changed
       changed
     end
 
@@ -2808,6 +2823,15 @@ module BreakEscape
       AvatarUnlocks.catalogue.key?(key) ? key : nil
     end
 
+    # A doorStyle value as the browser may see it: a style id string, or a Hash cut to the two
+    # documented keys (style, tint; systems/door-styles.js). Anything else becomes nil.
+    def self.slice_door_style(spec)
+      return spec if spec.is_a?(String)
+      return spec.slice('style', 'tint') if spec.is_a?(Hash)
+
+      nil
+    end
+
     # Removes the tooling-only marker from scenario data (template output, bootstrap JSON).
     def self.strip_pinned_sprite!(sd)
       sd['player'].delete('pinnedSprite') if sd.is_a?(Hash) && sd['player'].is_a?(Hash)
@@ -2990,6 +3014,7 @@ module BreakEscape
       raise BreakEscape::FormatUpgrade::TooNew.new(stored, cur) if stored > cur
       if stored == cur
         memoise_lure_globals!
+        memoise_reset_mail_globals!
         return
       end
 
@@ -3003,6 +3028,7 @@ module BreakEscape
         result = BreakEscape::FormatUpgrade.upgrade!(scenario_data, player_state)
         prepare_scenario_data! if result[:scenario_changed]
         seed_lure_globals!(scenario_data) # L2: an upgrade may have added or renamed a lure target
+        seed_reset_mail_globals!(scenario_data)
         save!
       end
     end
@@ -3078,6 +3104,7 @@ module BreakEscape
       # This significantly reduces initial payload by only sending metadata
       filtered = scenario_data.deep_dup
       self.class.strip_pinned_sprite!(filtered) # tooling state, not for the browser
+      filtered['doorStyle'] = self.class.slice_door_style(filtered['doorStyle']) if filtered.key?('doorStyle')
 
       # The fight difficulty over the whole scenario (the NPCs are stripped below, so the browser
       # cannot work it out from rooms it has not loaded). A plain word, never in player_state.
@@ -3119,14 +3146,31 @@ module BreakEscape
           # requiresSample (and, only when it is true, biometricMatchThreshold): a biometric door's S10
           # flag and its match threshold (neither is secret), so the reader's refusal path and its
           # threshold match the server's. Non-opted doors keep the client default threshold.
+          # wrongPinHint: a PIN door's opt-in line after a wrong PIN (not secret, never the code), so a door pad that opens before its room loads shows it.
+          # outdoor: an outdoor room's open sides, backdrop key and feather width (systems/outdoor-rooms.js; not secret), so
+          # a room's open joins are known before its neighbour loads. Present only on rooms that opt in.
           # cryptexConfig: a cryptex door's wheels (wheelCount, alphabets, hintStrip, wornRings,
           # maxAttempts), so its pad shows the right wheels before the room loads (unlock gaps
           # R1 M2). Its old `answer` field is stripped here and again by the controller filter.
+          # doorStyle: a room's door style and tint (not secret), so the doorway drawn from a loaded
+          # neighbour already shows the owner room's tint (door-styles.js, S2).
           %w[type connections locked lockType requires difficulty door_sign keyPins lockedHint pickable wardedMessage ambientSound ambientVolume
-             maxAttempts lockoutSeconds passwordHint showHint postitNote showPostit showKeyboard pinLength chatBackground lighting
-             access acceptsUIDOnly cryptexConfig dustable dustHint requiresSample].each do |field|
+             maxAttempts lockoutSeconds passwordHint showHint postitNote showPostit showKeyboard pinLength chatBackground lighting doorStyle
+             access acceptsUIDOnly cryptexConfig dustable dustHint requiresSample wrongPinHint].each do |field|
             kept_fields[field] = room_data[field] if room_data.key?(field)
           end
+          # doorStyle travels as a style id or { style, tint } only; anything else nested in it stays server-side
+          kept_fields['doorStyle'] = self.class.slice_door_style(room_data['doorStyle']) if room_data.key?('doorStyle')
+          # doorStyles: the doors[] entries that carry a doorStyle, as { connectedRoom, direction, doorStyle }
+          # only (the bootstrap drops `doors`, which may hold locks), so both sides of a doorway resolve the
+          # same style before either room loads.
+          if room_data['doors'].is_a?(Array)
+            styled = room_data['doors'].select { |d| d.is_a?(Hash) && !d['doorStyle'].nil? }
+                                       .map { |d| d.slice('connectedRoom', 'direction').merge('doorStyle' => self.class.slice_door_style(d['doorStyle'])) }
+            kept_fields['doorStyles'] = styled unless styled.empty?
+          end
+          # Only the three documented keys (an authoring `_comment` or anything else stays server-side)
+          kept_fields['outdoor'] = room_data['outdoor'].slice('openSides', 'backdrop', 'joinFeatherPx') if room_data['outdoor'].is_a?(Hash)
           # The threshold travels only with an opted-in lock; every other biometric door keeps the
           # client's 0.4 default exactly as before S10 (R2 MINOR 1).
           if room_data['requiresSample'] == true && room_data.key?('biometricMatchThreshold')
@@ -3472,6 +3516,9 @@ module BreakEscape
       # S5c: an account with no person behind it is never a room NPC in any answer.
       room['npcs'].reject! { |npc| AccessIdentities.account_only?(npc) } if room['npcs'].is_a?(Array)
 
+      # PQ S7a: rite figures, altar objects and the boss and wave scaling exist only after the stamp
+      apply_finale_payload!(room)
+
       # Remove ONLY the 'requires' field (the solution) and locked 'contents'
       # Keep lockType, locked, observations visible to client. The work plans built on the way
       # share one object index (review R1 M1).
@@ -3506,6 +3553,41 @@ module BreakEscape
       mark_referenced_objects!(room)
 
       room
+    end
+
+    # The finale payload (PQ S7a, plan 2.5). Before the stamp every rite NPC and altar object is removed, the same in every
+    # deal. After it, rite figures stay for the standing members, altar objects for the altar members, each boss's HP is
+    # scaled by the wrong KOs, and every wave NPC's HP by the waves over three. Reads only the stamped record.
+    def apply_finale_payload!(room)
+      return unless respond_to?(:deduction_quests_case?) && deduction_quests_case?
+
+      cfg = deduction_accusation_config
+      rite = cfg['riteMembers'].is_a?(Hash) ? cfg['riteMembers'] : {}
+      altar = cfg['altarObjects'].is_a?(Hash) ? cfg['altarObjects'] : {}
+      bosses = Array(cfg['finaleBoss'])
+      waves = Array(cfg['waveNpcs'])
+      return if rite.empty? && altar.empty? && bosses.empty? && waves.empty?
+
+      finale = deduction_finale? ? deduction_record['finale'] : nil
+      keep_figures = finale ? rite.select { |m, _| Array(finale['standing']).include?(m) }.values : []
+      keep_altar = finale ? altar.select { |m, _| Array(finale['altar']).include?(m) }.values : []
+      room['npcs'].reject! { |n| n.is_a?(Hash) && rite.value?(n['id']) && !keep_figures.include?(n['id']) } if room['npcs'].is_a?(Array)
+      room['objects'].reject! { |o| o.is_a?(Hash) && altar.value?(o['id']) && !keep_altar.include?(o['id']) } if room['objects'].is_a?(Array)
+      return unless finale && room['npcs'].is_a?(Array)
+
+      boss_mult = 1 + (cfg['bossPerWrongKo'] || 0.2).to_f * Array(finale['wronged']).length
+      tier_waves = [finale['tierIndex'].to_i, 3].min
+      over = [tier_waves + Array(finale['altar']).length - 3, 0].max
+      wave_mult = 1 + (cfg['waveOverflowHp'] || 0.25).to_f * over
+      room['npcs'].each do |n|
+        next unless n.is_a?(Hash) && n['behavior'].is_a?(Hash) && n['behavior']['hostile'].is_a?(Hash)
+
+        mult = bosses.include?(n['id']) ? boss_mult : (waves.include?(n['id']) ? wave_mult : 1)
+        next if mult == 1
+
+        h = n['behavior']['hostile']
+        %w[maxHP startHP].each { |k| h[k] = (h[k] * mult).round if h[k].is_a?(Numeric) }
+      end
     end
 
     # Overlay the current scenario's phone-call config onto a room's NPCs, so a game
@@ -9338,6 +9420,10 @@ module BreakEscape
       # Inject player preferences into scenario
       inject_player_preferences(self.scenario_data)
 
+      # Personal quests (plan 3.4): a case with social.deduction.roleSets draws its cultists now, on the server, and
+      # rewrites its cells, hearsay, documents and solution. Returns at once without roleSets.
+      deal_deduction_case!(seed: DeductionDeal.new_seed)
+
       # Normalise the access model fields and stamp stable object IDs into
       # scenario_data now, once, so every downstream code path (item_in_room?,
       # apply_room_state_changes!, client fetch) reads the same data without ever
@@ -9515,6 +9601,7 @@ module BreakEscape
         end
         seed_doom_state!(scenario_data) # doom bar: the record and memos, only for a doom scenario
         seed_lure_globals!(scenario_data) # LJ-B: the landed globals of serverJudge lures, only when there are any
+        seed_reset_mail_globals!(scenario_data) # personal quests slice 2: the reset-opened mailbox globals, only when there are any
       end
     end
 

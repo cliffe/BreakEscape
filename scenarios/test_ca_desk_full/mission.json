@@ -1,0 +1,7 @@
+{
+  "display_name": "Test: desk mode in a full episode (D1)",
+  "description": "Fixture for D1: a full awareness episode whose defend stage is a reception desk driven by timers. Stub content. Not a mission.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

@@ -1,0 +1,15 @@
+{"steps":[
+{"note":"R49 (blind m11, m9): the hub answers the executive reader refusing the CTO clone (before the fund, then after it), without needing the toast; the signing-case hint says it is on display, not on the desk."},
+{"set":{"irina_badge_cloned":true,"guard_resolved":true}},
+{"talk":"phone","picks":["The executive wing reader","Thanks"]},
+{"said":["not the CTO one","Find the fund first"]},
+{"set":{"found_architects_fund":true}},
+{"talk":"phone","picks":["The executive wing reader","Thanks"]},
+{"said":["She's on the trading floor. Ask her"]},
+{"set":{"irina_exec_badge_given":true}},
+{"talk":"phone","picks":["I'm good for now"]},
+{"notSaid":["The executive wing reader"]},
+{"set":{"resolve_aim_open":true}},
+{"talk":"phone","picks":["Remind me where we are","I'm good for now"]},
+{"said":["Not the desk"]}
+]}

@@ -277,7 +277,8 @@ def scenario(mission, name, brief, end_goal, aim, task, done, globals_, social, 
         sc.update(extra)
     sc['social'] = social
     # aw4: the deployment-wide rule of thumb, identical in every awareness shell.
-    sc['social']['awareness'] = awareness_deploy.awareness_block()
+    # Slice C: ca00 opts in to the checked-first debrief wording (not in awareness_block, which feeds PINNED shells).
+    sc['social']['awareness'] = {'checkedFirstWording': True, **awareness_deploy.awareness_block()}
     company = social['awarenessEpisode']['company']
     sc['music'] = awareness_deploy.music_block()
     sc['lighting'] = training_room.scenario_lighting(company)
@@ -369,6 +370,17 @@ def build(bare=False):
         'se_awareness_records': [],
         f'episode_{ep_id}_state': {},
         DONE: False,
+        # Glimpse beat (R3 / Option B1): the se_intel_* flags are written by grantFact
+        # (systems/social-intel.js) as each post is noted. osint_done is NOT flipped by
+        # evaluateReadiness (no intelBoard in Option B1); it is set by the three fact->osint_done
+        # eventMappings appended in build(). Declared so the save shape is stable. kit_ep is
+        # appended after these by the office kit.
+        'osint_done': False,
+        'wrap_heard': False,      # set by Anjali's wrap-up line (anjali_rao.ink); gates the ending
+        'se_intel_ff_niamh_role': False,
+        'se_intel_ff_niamh_townhall': False,
+        'se_intel_ff_niamh_away': False,
+        'se_osint_state': {},     # OSINT browser visited-pages state (validate_social/osint.rb)
     }
     row = None if bare else office_kit.row_for(MISSION)   # None: tier 'none', no kit
     if row and row.get('handAuthored'):
@@ -377,11 +389,11 @@ def build(bare=False):
         MISSION, 'Before you start: how this works',
         "You're on a training day at Quayholt Insurance. This is a short brief before your first episode: how the course works, what is recorded, and how to report. Nothing real is asked for and there is nothing to get wrong.",
         'Read the brief at the training kiosk.',
-        ('finish_brief_aim', 'Read the brief', 'Read the brief at the kiosk.'),
+        ('finish_brief_aim', 'Get set for your first episode', 'Read the brief at the kiosk.'),
         (TASK, 'Read the brief'), DONE, globals_, {'awarenessEpisode': EP}, HOST, HOST['id'],
         ('A touch-screen kiosk with a short brief for new learners, ready to read.',
          "A touch-screen kiosk. The brief is read. Your first episode is waiting back in your episode list whenever you're ready."),
-        ("You're set", "Start your first episode whenever you're ready."),
+        ("You're set", "Episode 1, Invoice fraud, is next in your episode list. Start whenever you're ready."),
         tier=office_kit.tier_of(row), kit_row=row)
     # scenario() keys the kiosk's "done" variant on episode_<id>_defend_done; a brief has none, so use DONE.
     for o in sc['rooms']['training_room']['objects']:
@@ -403,7 +415,59 @@ def build(bare=False):
     host_mappings = next(n for n in sc['rooms']['training_room']['npcs'] if n['id'] == HOST['id'])['eventMappings']
     for colleague in ('kit_niamh_doherty', 'kit_darren_price', HOST['id']):
         host_mappings.append({'eventPattern': f'conversation_closed:{colleague}', 'onceOnly': True,
-                              'completeTask': 'say_hello'})
+                              'completeTask': 'say_hello', 'toast': False})
+    # --- Glimpse beat (R3 / Option B1): the attacker-side practice at the training terminal ---
+    # social recon block (people, intelFacts, conceptCards, osint), merged after awareness so the
+    # keys land social: awarenessEpisode, awareness, then the glimpse keys. No intelBoard,
+    # readinessSlots or phishTargets: the glimpse is recon-only (grantFact writes se_intel_* and
+    # the notes without a board, social-intel.js:244), so no HUD board button and no ready toast.
+    sc['social'].update(strip_private(copy.deepcopy(frag['glimpse'])))
+    # Required to finish: the learner cannot conclude without noting all three facts (osint_done).
+    # The ending also waits for Anjali's wrap-up line (wrap_heard, set by her #set_global tag), so the
+    # learner hears the lesson's payoff first; the success screen then opens when that chat closes.
+    sc['objectives'][0]['concludeRequires']['globals'].extend(['osint_done', 'wrap_heard'])
+    # The task shows the next step in the HUD after the kiosk is read.
+    tasks.append({'taskId': 'see_attacker_glimpse', 'title': "Tap each of Niamh's three posts",
+                  'description': 'Look up a colleague on the training terminal and see what a stranger could do with it.',
+                  'type': 'custom', 'status': 'active'})
+    # The osint-workstation prop opens the browser on Niamh's profile (start = <siteId>.<person>).
+    # No sprite: the object type supplies its own art. Position checked against the room render
+    # (at least 2.5 tiles from Anjali, the cooler use point, Niamh and Darren).
+    sc['rooms']['training_room']['objects'].append({
+        'type': 'osint-workstation', 'id': 'ff_lookup_desk', 'name': 'Training terminal',
+        'takeable': False, 'interactable': True, 'active': True,
+        'position': {'x': 4.2, 'y': 7.1, 'elevation': 26},   # top-left, on the meeting table's right end; elevation draws it over the table (table depth 270.5)
+        'observations': "A training terminal with a colleague's public posts open in the browser. "
+                        "Anjali set it up to show what a stranger could piece together.",
+        'minigameData': {'siteIds': ['niamh_friendface'], 'start': 'niamh_friendface.niamh_doherty'},
+    })
+    tasks.append({'taskId': 'tell_anjali', 'title': 'Tell Anjali what you found',
+                  'description': 'Go back to Anjali at the front of the room.',
+                  'type': 'custom', 'status': 'active'})
+    # The osint_done flip ticks the task (appended before the fact mappings; the osint_done event
+    # these emit arrives after they run, so index order does not matter).
+    host_mappings.append({'eventPattern': 'global_variable_changed:osint_done', 'condition': 'value === true',
+                          'onceOnly': True, 'completeTask': 'see_attacker_glimpse'})
+    # Option B1: with no intelBoard, osint_done is not flipped by evaluateReadiness. One mapping per
+    # fact (grantFact emits global_variable_changed:se_intel_<factId> through the shared writer,
+    # global-writer.js step 4) sets osint_done once all three se_intel flags are true. One per fact,
+    # each guarded on all three plus !osint_done, so whichever post is tapped last completes it and
+    # the flip happens only once. delayMs 0, so the mapping runs synchronously during the open OSINT
+    # browser minigame (npc-manager.js:894,898) and the reveal (showIf: osint_done) renders in place.
+    # Appended last (the server keys eventMappings by index).
+    se_intel = ['se_intel_ff_niamh_role', 'se_intel_ff_niamh_townhall', 'se_intel_ff_niamh_away']
+    all_three = ' && '.join(f'globalVars.{g} === true' for g in se_intel)
+    for g in se_intel:
+        host_mappings.append({
+            'eventPattern': f'global_variable_changed:{g}',
+            'condition': f'value === true && {all_three} && !globalVars.osint_done',
+            'onceOnly': True,
+            'setGlobal': {'osint_done': True},
+        })
+    # Appended last (the server keys eventMappings by index): Anjali's wrap-up line sets wrap_heard,
+    # which ticks the last task and lets the ending fire once that chat closes.
+    host_mappings.append({'eventPattern': 'global_variable_changed:wrap_heard', 'condition': 'value === true',
+                          'onceOnly': True, 'completeTask': 'tell_anjali'})
     ink = open(f'{AW}/core00/ink/anjali_rao.ink').read()
     return MISSION, sc, META, HOST['id'], ink
 

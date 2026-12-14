@@ -1,0 +1,14 @@
+{
+  "key": "d7fb1934d1369dfb31aa182168d72120",
+  "npc": "kit_graham_whitfield",
+  "text": "Agnieszka's ringing round the contacts to warn them.",
+  "delivery": "tired, matter-of-fact",
+  "voice": "Umbriel",
+  "style": "Brightwell's finance training lead, in his early 60s, unhurried and kind. Speak with a consistent West Yorkshire accent from Halifax throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca07_voice_ceo",
+  "source": "generate",
+  "generated": "2026-12-14",
+  "recorded_at": "2026-12-14T06:11:48Z"
+}

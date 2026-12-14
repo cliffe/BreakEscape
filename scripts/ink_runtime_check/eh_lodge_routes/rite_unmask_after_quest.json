@@ -1,0 +1,90 @@
+{
+ "steps": [
+  {
+   "note": "rite figures after a cultist hand-in: 'You already knew'"
+  },
+  {
+   "set": {
+    "pq_ded_l_quayle_revealed": true
+   }
+  },
+  {
+   "talk": "rite",
+   "knot": "quayle_unmask",
+   "picks": []
+  },
+  {
+   "said": [
+    "lowers its hood",
+    "You already knew"
+   ]
+  },
+  {
+   "set": {
+    "pq_ded_l_menon_revealed": true
+   }
+  },
+  {
+   "talk": "rite",
+   "knot": "menon_unmask",
+   "picks": []
+  },
+  {
+   "said": [
+    "lowers its hood",
+    "You already knew"
+   ]
+  },
+  {
+   "set": {
+    "pq_ded_l_oduya_revealed": true
+   }
+  },
+  {
+   "talk": "rite",
+   "knot": "oduya_unmask",
+   "picks": []
+  },
+  {
+   "said": [
+    "lowers its hood",
+    "You already knew"
+   ]
+  },
+  {
+   "set": {
+    "pq_ded_l_wrona_revealed": true
+   }
+  },
+  {
+   "talk": "rite",
+   "knot": "wrona_unmask",
+   "picks": []
+  },
+  {
+   "said": [
+    "lowers its hood",
+    "You already knew"
+   ]
+  },
+  {
+   "set": {
+    "pq_ded_l_hargreaves_revealed": true
+   }
+  },
+  {
+   "talk": "rite",
+   "knot": "hargreaves_unmask",
+   "picks": []
+  },
+  {
+   "said": [
+    "lowers its hood",
+    "You already knew"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

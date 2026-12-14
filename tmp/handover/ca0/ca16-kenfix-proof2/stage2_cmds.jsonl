@@ -1,0 +1,115 @@
+{"cmd": "enter", "room": "open_plan"}
+{"cmd": "room"}
+{"cmd": "interact", "id": "craig_pickering"}
+{"cmd": "converse", "maxTurns": 8}
+{"cmd": "converse", "choices": ["^No idea"], "maxTurns": 8}
+{"cmd": "interact", "id": "ca16_client_list"}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "openInventoryItem", "item": "Client list"}
+{"cmd": "pressKey", "key": "Escape"}
+{"cmd": "inventoryAct", "item": "Client list", "entry": "Examine"}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "close"}
+{"cmd": "inventoryAct", "item": "Client list", "entry": "Drop here"}
+{"cmd": "interact", "id": "samira_nawaz"}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickText", "args": ["Open the form"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "screenshot", "path": "/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/tmp/handover/ca0/ca16-kenfix-proof2/r2_05_form.png"}
+{"cmd": "mg", "action": "clickText", "args": ["Start"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickText", "args": ["An unknown contact offered"]}
+{"cmd": "mg", "action": "clickText", "args": ["The message came in the evening"]}
+{"cmd": "mg", "action": "clickText", "args": ["Through a messaging app"]}
+{"cmd": "mg", "action": "clickText", "args": ["It came to me, on my own phone"]}
+{"cmd": "mg", "action": "clickText", "args": ["Ross is stealing"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickText", "args": ["Check my report"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickText", "args": ["Ross is stealing"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickText", "args": ["Check my report"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickText", "args": ["Done"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickText", "args": ["Open the inbox"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "screenshot", "path": "/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/tmp/handover/ca0/ca16-kenfix-proof2/r2_06_inbox.png"}
+{"cmd": "mg", "action": "clickText", "args": ["Start"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickText", "args": ["Opportunities"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickText", "args": ["Delete"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickText", "args": ["Offer of money"]}
+{"cmd": "mg", "action": "clickText", "args": ["Confirm"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickText", "args": ["Offer of money"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickControl", "args": ["Offer of money"]}
+{"cmd": "mg", "action": "clickControl", "args": ["Confirm"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickControl", "args": ["Next message"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickControl", "args": ["Trust"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickControl", "args": ["Next message"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickControl", "args": ["Deny\nNo, block"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickControl", "args": ["An MFA prompt"]}
+{"cmd": "mg", "action": "clickControl", "args": ["Confirm"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickControl", "args": ["Next message"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickControl", "args": ["Verify"]}
+{"cmd": "mg", "action": "clickControl", "args": ["Company data sent"]}
+{"cmd": "mg", "action": "clickControl", "args": ["Confirm"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickControl", "args": ["Next message"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickControl", "args": ["Trust"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickControl", "args": ["Next message"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickControl", "args": ["Ring back"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickControl", "args": ["A request to use"]}
+{"cmd": "mg", "action": "clickControl", "args": ["Confirm"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickControl", "args": ["Next message"]}
+{"cmd": "mg", "action": "clickControl", "args": ["result"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickControl", "args": ["Finish"]}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "clickControl", "args": ["Go to Niamh"]}
+{"cmd": "interact", "id": "kit_niamh_doherty"}
+{"cmd": "converse", "maxTurns": 10}
+{"cmd": "converse", "choices": ["^I can.t lend"], "maxTurns": 8}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "interact", "id": "training_kiosk"}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "eval", "fn": "() => { const el=document.querySelector(\".epr-root, .minigame-container\"); return (el.innerText||\"\").replace(/\\n\\s*\\n+/g,\"\\n\").length; }"}
+{"cmd": "eval", "fn": "() => { const el=document.querySelector('.epr-root, .minigame-container'); return (el.innerText||'').replace(/\\n\\s*\\n+/g,'\\n').slice(2400,2400+3000); }"}
+{"cmd": "eval", "fn": "() => { const el=document.querySelector('.epr-root, .minigame-container'); return (el.innerText||'').replace(/\\n\\s*\\n+/g,'\\n').slice(5400,5400+3000); }"}
+{"cmd": "eval", "fn": "() => { const el=document.querySelector(\".epr-root, .minigame-container\"); return (el.innerText||\"\").replace(/\\n\\s*\\n+/g,\"\\n\").slice(8000); }"}
+{"cmd": "mg", "action": "clickControl", "args": ["Finish"]}
+{"cmd": "endingOverlay", "action": "keep"}
+{"cmd": "interact", "id": "anjali_rao"}
+{"cmd": "converse", "maxTurns": 12}
+{"cmd": "converse", "choices": ["^Thanks"], "maxTurns": 6}
+{"cmd": "interact", "id": "kit_darren_price"}
+{"cmd": "converse", "maxTurns": 8}
+{"cmd": "converse", "choices": ["^See you"], "maxTurns": 4}
+{"cmd": "interact", "id": "training_kiosk"}
+{"cmd": "screenshot", "path": "/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/tmp/handover/ca0/ca16-kenfix-proof2/r2_07_end.png"}
+{"cmd": "mg", "action": "getState"}
+{"cmd": "mg", "action": "close"}
+{"cmd": "endingOverlay", "action": "end"}
+{"cmd": "screenshot", "path": "/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/tmp/handover/ca0/ca16-kenfix-proof2/r2_07_end.png"}
+{"cmd": "sync"}
+{"cmd": "sync"}

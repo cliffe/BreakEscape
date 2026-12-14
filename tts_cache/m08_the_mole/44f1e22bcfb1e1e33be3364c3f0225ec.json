@@ -1,0 +1,13 @@
+{
+  "key": "44f1e22bcfb1e1e33be3364c3f0225ec",
+  "npc": "opening_briefing_cutscene",
+  "text": "Portland happened. Four sites in one night, one team to send, and an enemy who had the deployment before we did.",
+  "voice": "Kore",
+  "style": "SAFETYNET's building AI, running at a heightened security posture. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Smooth, corporate-calm, faintly wrong -- a voice built to reassure, doing it in a building where nobody is reassured.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m08_the_mole",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T20:13:46Z"
+}

@@ -1,0 +1,35 @@
+{
+ "steps": [
+  {
+   "note": "Trent Water never told, player answers Yes: no past tense about telling them"
+  },
+  {
+   "set": {
+    "trent_water_raised": true,
+    "trent_water_notified": false,
+    "trent_water_verify_first": true
+   }
+  },
+  {
+   "talk": "priya",
+   "knot": "notifications",
+   "picks": [
+    "Yes. Water supply"
+   ]
+  },
+  {
+   "said": [
+    "You waited to be sure before telling Trent Water",
+    "Telling them is still right"
+   ]
+  },
+  {
+   "notSaid": [
+    "Telling them was still right"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

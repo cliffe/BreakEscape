@@ -45,6 +45,13 @@ BreakEscape::Engine.routes.draw do
       post 'deduction/close', to: 'games#deduction_close', as: 'deduction_close'       # Close the case (P10-S2, §5.14)
       post 'deduction/retry', to: 'games#deduction_retry', as: 'deduction_retry'       # Retry or decline (P10-S2, §5.14)
       post 'deduction/favour', to: 'games#deduction_favour', as: 'deduction_favour'    # A suspect's favour (P10-S2, §5.14)
+      post 'deduction/quest', to: 'games#deduction_quest', as: 'deduction_quest'      # A personal quest's hand-in (PQ S4)
+      post 'deduction/accuse', to: 'games#deduction_accuse', as: 'deduction_accuse'    # Accuse a member to their face (PQ S5)
+      post 'deduction/settle', to: 'games#deduction_settle', as: 'deduction_settle'    # Settle a fight's outcome (PQ S5)
+      post 'deduction/go_below', to: 'games#deduction_go_below', as: 'deduction_go_below' # Go below: the finale stamp (PQ S5)
+      post 'deduction/report_in', to: 'games#deduction_report_in', as: 'deduction_report_in' # Report in: the player's opt-in (PQ S7a)
+      post 'deduction/rite', to: 'games#deduction_rite', as: 'deduction_rite' # The rite screen's tide causes (PQ S6c, read-only)
+      post 'deduction/quest_steps', to: 'games#deduction_quest_steps', as: 'deduction_quest_steps' # Step ticks for the casebook's Quests page (PQ S6b, read-only)
       post 'deduction/finish', to: 'games#deduction_finish', as: 'deduction_finish'    # The debrief's Finish (P10-S3, §5.14)
       post 'doom/add',  to: 'games#doom_add',  as: 'doom_add'   # Apply a doom source (doom bar, design §3.6)
       post 'doom/tick', to: 'games#doom_tick', as: 'doom_tick'  # Drift tick on the narrow row (design §3.3)
@@ -77,6 +84,7 @@ BreakEscape::Engine.routes.draw do
       # Objectives system
       get 'objectives'                                      # Get current objective state
       get 'capture_secrets'   # SE: authored secret for each earned credential capture (stripped from the bootstrap)
+      post 'log_read'         # Personal quests (slice 2): records a served log source in logsRead, after repeating log_rows' checks
       get 'log_rows'          # Ops log reader (OPS_LOG_ROWS_PLAN.md section 6): the rows of an ops_log_terminal's source
       get 'found_mail'        # SE: seeded mail of a found account, served once the account is found (stripped from the bootstrap)
       get 'keyring'           # Credential keyring (CREDENTIAL_KEYRING_PLAN.md K1): the player's earned credentials, computed server-side

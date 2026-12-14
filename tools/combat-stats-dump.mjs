@@ -84,6 +84,12 @@ function resolve(behavior, globals, npcId, damageScale = 1, poiseScale = 1, reac
   if (scaled.bystander) { row.openAfterSwingMs = null; row.glanceFloor = null; }
   if (scaled.bystander) { row.poise = null; row.restMs = null; row.guardReactivity = null; row.guardBreakAt = null; }
   if (parsed.areaAttack) row.areaAttack = parsed.areaAttack;
+  // Boss phases (slice 7): the authored phase tables, difficulty patches and boss flags, as parsed
+  if (parsed.phases) row.phases = parsed.phases;
+  if (parsed.byDifficulty) row.byDifficulty = parsed.byDifficulty;
+  if (parsed.bossBar !== undefined) row.bossBar = parsed.bossBar;
+  if (parsed.keepDamageOnRespawn !== undefined) row.keepDamageOnRespawn = parsed.keepDamageOnRespawn;
+  if (parsed.keptDamageLine !== undefined) row.keptDamageLine = parsed.keptDamageLine;
   if (parsed.statsWhen) row.statsWhenRows = parsed.statsWhen.map((r) => Object.keys(r || {}).sort().join(','));
   return row;
 }

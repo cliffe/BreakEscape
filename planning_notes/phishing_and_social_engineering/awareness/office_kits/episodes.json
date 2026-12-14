@@ -59,7 +59,7 @@
       ],
       "setPiece": "ca01_recall_fallback",
       "attack": true,
-      "stepAway": false,
+      "stepAway": true,
       "keyMessage": "e1_lookalike_bank",
       "hostLine": true
     },
@@ -213,7 +213,7 @@
       ],
       "setPiece": "ca04_full",
       "attack": true,
-      "stepAway": false,
+      "stepAway": true,
       "keyMessage": "e4_boarding_payment",
       "hostLine": true
     },
@@ -444,7 +444,7 @@
       ],
       "setPiece": "ca20_host_hotel",
       "attack": true,
-      "stepAway": false,
+      "stepAway": true,
       "keyMessage": "e20_wifi_page_fake",
       "hostLine": true
     },
@@ -613,7 +613,7 @@
       "setPiece": "ca14_defend_react",
       "attack": false,
       "stepAway": false,
-      "keyMessage": "e14_fake_merrin",
+      "keyMessage": "e14t_fake_headhunter",
       "hostLine": true
     },
     {

@@ -1797,7 +1797,7 @@ test('X12 G15: beyond_close counts a room stakes.onClose unlocks', { skip }, () 
   assert.deepEqual(JSON.parse(r.stdout.trim().split('\n').pop()), ['b_vault']);
 });
 
-test('G15 on the lodge (L7): DL6 counts stakes.onClose as a close list, so the vestry, sea steps and undercroft are beyond the close; without onClose none is', { skip }, () => {
+test('G15 on the lodge (PQ 7e): the lodge has no stakes.onClose now (go-below replaced it), so nothing is beyond the close', { skip }, () => {
   const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
     require 'erb'
     j = JSON.parse(ERB.new(File.read(${JSON.stringify(join(root, 'scenarios/eh_lodge/scenario.json.erb'))})).result(binding))
@@ -1807,11 +1807,10 @@ test('G15 on the lodge (L7): DL6 counts stakes.onClose as a close list, so the v
       ValidateSocial::Deduction.beyond_close(d).to_a.sort
     end
     with = run.call(j)
-    j['social']['deduction']['stakes']['onClose'] = []
-    puts JSON.generate([with, run.call(j)])`;
+    puts JSON.generate([with, j['social']['deduction']['stakes'].key?('onClose')])`;
   const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env });
   assert.equal(r.status, 0, r.stderr);
-  assert.deepEqual(JSON.parse(r.stdout.trim().split('\n').pop()), [['lodge_sea_steps', 'lodge_undercroft', 'lodge_vestry'], []]);
+  assert.deepEqual(JSON.parse(r.stdout.trim().split('\n').pop()), [[], false]);
 });
 
 // ---- lints_extra X16 (P10-C2b): DL36, an onEarn global read without a deduction_closed guard -------------------
@@ -2412,8 +2411,8 @@ test('DL46: allowEarly suspects are not counted; a cascade (picked box yields th
 });
 
 // M-2: the default PICK_BASELINE rows are found and read on the real scenarios (full checkout only)
-test('DL46: the default PICK_BASELINE has a row for eh_lodge, test_social_deduction_a and _c, each read as a known gap', { skip }, (t) => {
-  const paths = ['eh_lodge', 'test_social_deduction_a', 'test_social_deduction_c'].map((n) => join(root, 'scenarios', n, 'scenario.json.erb'));
+test('DL46: the default PICK_BASELINE has a row for test_social_deduction_a and _c, each read as a known gap, and a dealt eh_lodge is skipped', { skip }, (t) => {
+  const paths = ['test_social_deduction_a', 'test_social_deduction_c'].map((n) => join(root, 'scenarios', n, 'scenario.json.erb'));
   if (!paths.every((p) => existsSync(p))) return t.skip('sparse checkout: the lodge is not here');
   const out = rubyEval(`
     D = ValidateSocial::Deduction
@@ -2427,6 +2426,13 @@ test('DL46: the default PICK_BASELINE has a row for eh_lodge, test_social_deduct
     end
     puts JSON.generate(res)`);
   for (const r of out) assert.deepEqual(r, { row: true, same: true, errors: 0, gaps: 1 });
+  const lodge = join(root, 'scenarios', 'eh_lodge', 'scenario.json.erb');
+  if (!existsSync(lodge)) return;
+  const dealt = rubyEval(`
+    j = render_erb_to_json(${JSON.stringify(lodge)})
+    ctx = ValidateSocial::Context.new(json: j, repo_root: ${JSON.stringify(root)}, imports: j['importGlobals'], social: j['social'], scenario_dir: File.dirname(${JSON.stringify(lodge)}))
+    puts JSON.generate(ValidateSocial::Deduction.dl46(ValidateSocial::Deduction::Data.new(ctx, j['social']['deduction'])))`);
+  assert.deepEqual(dealt, []);
 });
 
 // m-6: the walking_pick flag is restored by facts_at (and a pick walk leaves DL8's lures_landable alone)
@@ -2465,4 +2471,97 @@ test('DL46: the pick walk does not write d.memo[:lures_landable]', { skip }, () 
     assert.deepEqual(out.after, out.plain);
     assert.ok(out.landed > 0, 'the plain walk lands a lure, so the check is not vacuous');
   } finally { rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test('DL51: a quests case member whose NPC block reads a role global or word is an error; the ink path is not read', { skip }, () => {
+  const clean = mut((j) => { ded(j).quests = {}; });
+  assert.equal(lintAll([{ json: clean }])[0].some((s) => rule(s) === 51), false);
+  const j = mut((x) => {
+    ded(x).quests = {};
+    const holder = [];
+    const walk = (n) => { if (Array.isArray(n)) n.forEach(walk); else if (n && typeof n === 'object') { if (n.id === 'ded_b_okoro' && n.storyPath) holder.push(n); Object.values(n).forEach(walk); } };
+    walk(x.rooms);
+    assert.ok(holder.length, 'the fixture has the NPC in a room');
+    holder[0].fightBark = 'He is a cultist, then pq_ded_b_okoro_revealed.';
+  });
+  const [issues] = lintAll([{ json: j }]);
+  assert.ok(issues.some((s) => rule(s) === 51 && s.includes('ded_b_okoro')), issues.join('\n'));
+});
+
+// ---- verdicts.knockouts and verdicts.closeBeat (m08 case-board slice 1) --------------------------------------
+
+test('DL11: verdicts.knockouts "fight" skips the attacks-on error, errors with ko in allowed, rejects an unknown value; unchanged without the key', { skip }, () => {
+  const attacksOn = (j) => { delete j.disableAttacks; };
+  const r = lintAll([
+    { json: mut((j) => { attacksOn(j); }) },
+    { json: mut((j) => { attacksOn(j); ded(j).verdicts.knockouts = 'fight'; }) },
+    { json: mut((j) => { attacksOn(j); ded(j).verdicts.knockouts = 'verdict'; }) },
+    { json: mut((j) => { attacksOn(j); ded(j).verdicts.knockouts = 'fight'; ded(j).verdicts.allowed.push('ko'); }) },
+    { json: mut((j) => { attacksOn(j); ded(j).verdicts.knockouts = 'sideways'; }) },
+    { json: mut((j) => { ded(j).verdicts.knockouts = 'fight'; ded(j).quests = { x: {} }; }) },
+    { json: mut((j) => { ded(j).verdicts.knockouts = 'fight'; ded(j).verdicts.allowed.push('ko'); }) },
+  ]);
+  const dl11 = (iss) => iss.filter((s) => rule(s) === 11);
+  assert.ok(dl11(r[0]).some((s) => s.includes('attacks are on, so a knockout counts as a verdict')), 'absent key: unchanged');
+  assert.deepEqual(dl11(r[1]), [], 'fight: DL11 skipped');
+  assert.ok(dl11(r[2]).some((s) => s.includes('attacks are on, so a knockout counts as a verdict')), '"verdict" is the same as absent');
+  assert.ok(dl11(r[3]).some((s) => s.includes('verdicts.knockouts is "fight", so a knockout is never a verdict')), 'fight with ko in allowed');
+  assert.ok(!dl11(r[3]).some((s) => s.includes('attacks are on')));
+  assert.ok(dl11(r[4]).some((s) => s.includes('verdicts.knockouts is "sideways"')), 'unknown value');
+  assert.ok(dl11(r[5]).some((s) => s.includes('no effect on a quests case')), 'the quests note');
+  assert.ok(dl11(r[6]).some((s) => s.includes("allowed but disableAttacks is true")), 'attacks off keeps its own error');
+});
+
+test('DL12: verdicts.closeBeat "story" exempts a global_variable_changed trigger close and a guarded #verdict_close line, and nothing else', { skip }, () => {
+  const nair = (from, to) => (dir) => {
+    const f = join(dir, 'ded_b_security_manager.ink');
+    writeFileSync(f, readFileSync(f, 'utf8').replace(from, to));
+  };
+  const noNotYet = (dir) => nair('+ [Not yet] -> END\n', '')(dir);
+  const guarded = (cond) => (dir) => { noNotYet(dir); nair('Priya Nair: Sent. #verdict_close', `{ ${cond}: Priya Nair: Sent. #verdict_close }`)(dir); };
+  const trig = (on) => (j) => { j.triggers.push({ id: 't_story_close', on, actions: [{ type: 'verdict_close' }] }); };
+  const story = (j) => { ded(j).verdicts.closeBeat = 'story'; };
+  const closeErr = (iss) => iss.filter((s) => rule(s) === 12 && s.includes("a verdict_close action must sit in a confirm_action's onConfirm"));
+  const notYetErr = (iss) => iss.filter((s) => rule(s) === 12 && s.includes("has no 'Not yet' choice beside it"));
+  const r = lintAll([
+    { json: mut(trig('global_variable_changed:b_x')) },                                     // 0 absent: trigger close errors
+    { json: mut((j) => { story(j); trig('global_variable_changed:b_x')(j); }) },             // 1 story: exempt
+    { json: mut((j) => { story(j); trig('item_picked_up:notes')(j); }) },                    // 2 story, other event: errors
+    { json: mut((j) => { ded(j).verdicts.closeBeat = 'player'; trig('global_variable_changed:b_x')(j); }) }, // 3 "player" = absent
+    { json: B(), inkEdit: guarded('not deduction_closed') },                                 // 4 absent: guarded line errors
+    { json: mut(story), inkEdit: guarded('not deduction_closed') },                          // 5 story: guarded passes
+    { json: mut(story), inkEdit: noNotYet },                                                 // 6 story: unguarded still errors
+    { json: mut(story), inkEdit: guarded('deduction_closed') },                              // 7 story: wrong guard errors
+    { json: mut((j) => { ded(j).verdicts.closeBeat = 'sometimes'; }) },                      // 8 unknown value
+    { json: mut(story) },                                                                    // 9 story with no story close: warning
+    { json: mut((j) => { story(j); trig('global_variable_changed:b_x')(j); }), inkEdit: guarded('deduction_closed == false') }, // 10
+    { json: mut((j) => { story(j); j.rooms.b_office.objects = [...(j.rooms.b_office.objects || []), { id: 'b_auto', type: 'notes', name: 'Auto', triggerOnInteract: [{ type: 'verdict_close' }] }]; }) }, // 11 ordinary auto-close
+    { json: mut(story), inkEdit: (dir) => { noNotYet(dir); nair('Priya Nair: Sent. #verdict_close', '{ not deduction_closed: Priya Nair: Sent. | #verdict_close }')(dir); } }, // 12 tag in the else branch
+    { json: mut(story), inkEdit: (dir) => { noNotYet(dir); nair('Priya Nair: Sent. #verdict_close', 'Priya Nair: Sent.')(dir); nair('+ [Yes, send it] -> send', '+ [Yes, send it]\n    { not deduction_closed: Priya Nair: Sent. #verdict_close }\n    -> END')(dir); } }, // 13 inside a choice
+    { json: mut(story), inkEdit: (dir) => { noNotYet(dir); nair('Priya Nair: Sent. #verdict_close', '{ not deduction_closed: Priya Nair: Sent. #verdict:report:ded_b_morgan #verdict_close }')(dir); } }, // 14 carries a player verdict tag
+    { json: mut(story), inkEdit: (dir) => { noNotYet(dir); nair('Priya Nair: Sent. #verdict_close', 'Priya Nair: Sent.\n{ not deduction_closed: #verdict_close }')(dir); } }, // 15 own-line guard after the spoken line (the m08 shape)
+  ]);
+  assert.equal(closeErr(r[0]).length, 1, r[0].join('\n'));
+  assert.equal(closeErr(r[1]).length, 0, r[1].join('\n'));
+  assert.equal(closeErr(r[2]).length, 1, 'a trigger on any other event still errors');
+  assert.equal(closeErr(r[3]).length, 1, '"player" is the same as absent');
+  assert.equal(notYetErr(r[4]).length, 1, 'absent: a guarded line is still an error');
+  assert.equal(notYetErr(r[5]).length, 0, r[5].join('\n'));
+  assert.equal(notYetErr(r[6]).length, 1);
+  assert.equal(notYetErr(r[7]).length, 1, 'a guard on deduction_closed being true is no exemption');
+  assert.ok(r[8].some((s) => rule(s) === 12 && s.includes('verdicts.closeBeat is "sometimes"')));
+  assert.ok(r[9].some((s) => rule(s) === 12 && s.includes('verdicts.closeBeat is "story" but no close is a story close')));
+  assert.ok(!r[1].some((s) => s.includes('no close is a story close')));
+  assert.ok(!r[5].some((s) => s.includes('no close is a story close')));
+  assert.equal(notYetErr(r[10]).length, 0);
+  assert.equal(notYetErr(r[12]).length, 1, 'a tag in the else branch is no story close: ' + r[12].join('\n'));
+  assert.equal(notYetErr(r[13]).length, 1, 'a guarded line inside a choice is no story close: ' + r[13].join('\n'));
+  assert.equal(notYetErr(r[14]).length, 1, 'a line with a #verdict: tag is no story close: ' + r[14].join('\n'));
+  assert.equal(notYetErr(r[15]).length, 0, 'the guard on its own line after the spoken line is a story close: ' + r[15].join('\n'));
+  assert.ok(!r[15].some((s) => s.includes('no close is a story close')), r[15].join('\n'));
+  // known limit: the check reads the shape, not who reaches it. A confirm choice that diverts to a knot whose first line
+  // is the guarded close passes as a story close (authors must not do that); the fixture's own `send` knot is that shape.
+  assert.equal(closeErr(r[11]).length, 1, 'an ordinary auto-close still fails DL12 under "story"');
+  // every other DL12 check is unchanged by the key: the clean fixture with "story" differs only by the warning
+  assert.deepEqual(r[9].filter((s) => !s.includes('no close is a story close')), lintAll([{ json: B() }])[0]);
 });

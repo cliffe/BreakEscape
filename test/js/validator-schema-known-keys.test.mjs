@@ -129,7 +129,7 @@ test('timer actions of every action type give no unknown-key warning, and roomId
 const VALIDATOR_ONLY = ['fireOnlyWhenLoaded', 'mutuallyExclusiveGlobals',
   // E3 step-away strings: episode-runner-minigame.js reads them as `${prefix}Waiting`, `${prefix}ReadyWait`
   // and `${prefix}Heading` (the prefix is a beat's `strings`), so the literal key never appears.
-  'stepAwayWaiting', 'stepAwayWaitingOutcome', 'stepAwayReadyWait', 'worldBeat', 'worldBeatHeading', 'worldBeatWaiting', 'worldBeatReadyWait', 'worldBeatGo', 'worldBeatSkip', 'worldBeatBack', 'worldBeatTag', 'worldBeatTime',
+  'stepAwayWaiting', 'stepAwaySlip', 'stepAwaySlipHeading', 'stepAwaySlipGo', 'stepAwaySaving', 'stepAwayWaitingOutcome', 'stepAwayReadyWait', 'worldBeat', 'worldBeatHeading', 'worldBeatWaiting', 'worldBeatReadyWait', 'worldBeatGo', 'worldBeatSkip', 'worldBeatBack', 'worldBeatTag', 'worldBeatTime',
   'worldBeatTrap', 'worldBeatTrapHeading', 'worldBeatTrapWaiting', 'worldBeatCafe', 'worldBeatCafeHeading', 'worldBeatCafeWaiting'];
 
 // Keys the schema declares that nothing reads (no engine, server or tools source names them).
@@ -399,4 +399,13 @@ test('the E-A1 task, action and conclusionScreen keys are declared in the schema
   assert.ok(text.includes('"syncSoon"') && /action\.syncSoon/.test(clientText), 'syncSoon is read by applyActions');
   assert.ok(text.includes('"deferToMusic"') && /screen\.deferToMusic/.test(clientText), 'deferToMusic is read by handleMissionConcluded');
   assert.ok(Object.keys(schema.properties?.music?.properties?.events?.items?.properties || {}).includes('caseClosedLine'));
+});
+
+// sis01 review R1 m1: an eventMapping's inline action items declare a hint's `tone`, as /definitions/action does,
+// so the validator does not warn that the engine ignores it (apply-actions.js reads it).
+test('eventMapping action items declare tone like the action definition', () => {
+  const schema = schemaJson();
+  const items = schema.definitions.eventMapping.properties.actions.items.properties;
+  assert.deepEqual(items.tone.enum, ['warning', 'error']);
+  assert.deepEqual(items.tone.enum, schema.definitions.action.properties.tone.enum);
 });

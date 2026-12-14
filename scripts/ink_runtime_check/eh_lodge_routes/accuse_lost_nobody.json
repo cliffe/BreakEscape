@@ -1,0 +1,31 @@
+{
+ "steps": [
+  {
+   "note": "fed with nobody wronged or helped: the cutscene still ends cleanly"
+  },
+  {
+   "set": {
+    "lodge_fed": false
+   }
+  },
+  {
+   "talk": "foes",
+   "knot": "fed",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "struck for nothing",
+    "helped along"
+   ]
+  },
+  {
+   "expect": {
+    "lodge_lost": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

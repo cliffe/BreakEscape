@@ -31,7 +31,7 @@ import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { MailReader } from './mail-reader.js';
 import { MailComposer } from './mail-composer.js';
 import { registerOpenClient, notifyAccountCreated } from './mail-notification.js';
-import { performSend, renderChecklist, rejudgeForChecklist, resolveTarget, applyFactorBias, sentTemplateIdOf } from './mail-bridge.js';
+import { performSend, renderChecklist, rejudgeForChecklist, resolveTarget, applyFactorBias, sentTemplateIdOf, sentHostIdWithFallback } from './mail-bridge.js';
 import { evaluateMessage } from '../../systems/phish-rules.js';
 import { writeGlobal } from '../../systems/global-writer.js';
 import { contactMode, isPlainThreadKey, parsePlainThreadKey, contactForNpc, plainLabels } from '../../systems/mail-ink.js';
@@ -180,6 +180,7 @@ export class MailClientMinigame extends SocialOverlayScene {
             info.textContent = this.params.routeInfo;
             info.setAttribute('data-route-info', '');
             root.appendChild(info);
+            this.params.routeInfoBind?.(this.gameContainer);
         }
         this.noticeEl = el('p', 'mail-notice');
         this.noticeEl.setAttribute('aria-live', 'polite');
@@ -251,6 +252,9 @@ export class MailClientMinigame extends SocialOverlayScene {
     }
 
     start() {
+        // The episode's flipPage, loaded lazily (keeps the runner off the shell's static graph). It
+        // names the page host for a send whose email carries no link; absent, the banner reads as before.
+        import('../episode-runner/episode-model.js').then((m) => { this._flipPage = m.flipPage; }).catch(() => {});
         super.start();
         this._unregister = registerOpenClient(this);
         // A delivery job that finishes while the client is open (a reply, or a silent job that
@@ -317,6 +321,7 @@ export class MailClientMinigame extends SocialOverlayScene {
     }
 
     cleanup() {
+        this.gameContainer?.__routeInfoOff?.(); // J3 R1 M2: end the live route-line watch
         if (this._unregister) { this._unregister(); this._unregister = null; }
         if (this._offJobs) { this._offJobs(); this._offJobs = null; }
         this.closeCreateAccount(false);
@@ -772,7 +777,9 @@ export class MailClientMinigame extends SocialOverlayScene {
         const social = this.social;
         // A judged follow-up does not reuse the unsent draft of a fresh message.
         // A preset recipient (an ink reply, composeTo) never reuses an unsent draft: the draft's own contact would win.
-        const draft = (extra.forceTargetId || extra.presetContactId) ? null : (this.mailState.drafts && this.mailState.drafts[this.account.id]);
+        // A draft kept in memory by the host across "Back to research" (params.initialDraft) is the fallback.
+        const kept = this.params.initialDraft && typeof this.params.initialDraft === 'object' ? this.params.initialDraft : null;
+        const draft = (extra.forceTargetId || extra.presetContactId) ? null : ((this.mailState.drafts && this.mailState.drafts[this.account.id]) || kept);
         this.composer = new MailComposer(this.root, {
             people: social.people,
             templates: social.templates,
@@ -785,6 +792,7 @@ export class MailClientMinigame extends SocialOverlayScene {
             onSendAs: (id) => this.switchAccount(id),
             onAttachLink: (kit) => this._launchBuilderForLink(kit),
             contacts: this.contacts(),
+            emptyToText: typeof this.config.emptyToText === 'string' ? this.config.emptyToText : '',
             globals: this.globals,
             draft,
             forceTargetId: extra.forceTargetId || null,
@@ -818,7 +826,10 @@ export class MailClientMinigame extends SocialOverlayScene {
 
     /** 2b: tell the host, then leave mail as a normal exit so the host's returnTo reopens it. */
     _backToResearch() {
-        try { this.params.onBackToResearch?.(); } catch (err) { console.error('mail onBackToResearch failed:', err); }
+        // Hand the host the picks so far (only when there are some); it keeps them in memory only.
+        const c = this.composer;
+        const picks = c && typeof c.draft === 'function' && (c.edited || c._draftRestored) ? c.draft() : null;
+        try { this.params.onBackToResearch?.(picks); } catch (err) { console.error('mail onBackToResearch failed:', err); }
         this.requestClose();
     }
 
@@ -1045,6 +1056,8 @@ export class MailClientMinigame extends SocialOverlayScene {
             // The banner may read per the pretext the learner sent (E13 F-2), matching the
             // immediate reply's byChoice branch (sentTemplateIdOf resolves the same pick).
             sentTemplateId: sentTemplateIdOf(sendInfo.record || this.lastComposed),
+            // The page host the learner chose, so sentLinesByHost can match the flip's per-host line.
+            hostId: sentHostIdWithFallback([this.lastComposed, sendInfo.record], this.social, this.globals, this._flipPage),
             onEdit: () => {
                 this._dismissChecklist();
                 const landed = !!(sendInfo.result && sendInfo.result.landed);

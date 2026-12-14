@@ -20,6 +20,8 @@ Each entry: a short title, where it came from, the idea in two or three sentence
 
 ## Engine and UI
 
+- **Credits: pause the cyber filler ticker while log credits run** (sis02 release-gate playtest, 12 Dec; S to M). The cyber theme's `logMessages` ticker (`public/break_escape/js/music/credits-theme.js:70-77`, `bond-visualiser.js:1890-1900`) interleaves generic lines such as EVIDENCE PRESERVED with the scenario's own credits, so they read as part of the report. Pause the tick while `logCredits` credits are running, or allow a per-scenario `logMessages` override. A flat section header always shows alone for about 3.5 s (450 ms fade plus 3000 ms hold), which is normal.
+
 - **Voice the ca03 defend-queue calls** (ca03 voiced call, AC0 2026-11-24; M). The attack half's call with Leila is now a voiced phone call (3538b7dfa). The defend half (`scenarios/ca03_helpdesk_reset_defend`) still shows its queued help-desk calls as text cards. Voicing them needs engine work so a queue card can play as a voiced call (caller voice, TTS lines, the same call UI), then the call lines voiced and their routes tested.
 
 From the PIN cracker fix (2026-10-10), found but not fixed:
@@ -350,3 +352,15 @@ Opt-in flag in `table_surfaces.json`, not built. Today a person behind a counter
 
 ## Shared engine shoulder-surf watch point (EH office-life D6 b)
 A reusable watch point for m01–m10 and the awareness course, with tests, test scenario and live proof.
+
+## Show an item to a suspect (m08 blind playtest, m3; not built)
+Let the player hold up an inventory item (the badge audit, the access log) in a conversation, so "take it to Vector or Nightshade" has a direct control instead of relying on the talk options that fire once the item is held.
+
+## NPC eventMappings wait for the NPC's room to load (sis02 live, 12 Dec)
+An NPC's eventMappings are registered only when its room loads: `npc-lazy-loader.js:96-103` calls `registerNPC`, which runs `_setupEventMappings` (`npc-manager.js:413`). A global that changes before the player has entered that room fires nothing for that NPC. In sis02, Helen's cable-pull bark was lost when the player pulled the cable without visiting the SCADA control room first (the validator warns "outside the start room" for Helen and Priya). Options: register mappings for every NPC at scenario load and keep only sprite/ink loading lazy; or have the loader replay globals that changed before the room loaded through the mapping conditions (onceOnly-aware). Needs a test scenario where the global changes in another room first, plus live proof.
+
+## Test bridge: move the scenario clock (sis02 Slice 3 proof, 12 Dec)
+Add `window.__test.advanceScenarioClock(ms)` in `systems/test-bridge/`. It would move `ScenarioTimerDispatcher`'s own clock (`ui/scenario-timer-dispatcher.js`) by `ms` and run the timed radios and messages that fall due. Shifting `gameClock` alone does not reach the dispatcher, so a live proof cannot get to a timed radio (sis02's Helen trace and "taking my hold off" texts) without a real wait. Needs a unit test, a line in the test-bridge docs, and a check that timers fire once and in order after a large jump.
+
+## Playtest driver: opt-in flag to skip the tutorial prompt (sis02 Slice 3 proof, 12 Dec)
+`tutorial:"decline"` in the playtest driver answers the tutorial modal but does not stop it appearing (`playtest-session.js:364`, `:557`), so every live proof spends steps on it. Add an opt-in driver flag that presets localStorage `tutorial_declined` before the first page load, as `tools/overlap_survey.mjs:106` already does. Default stays as now, so runs that test the tutorial itself are unchanged. Needs a note in the playtest-scenario skill and one proof run with the flag on.

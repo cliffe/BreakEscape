@@ -17,11 +17,11 @@ export const OVERRIDABLE_KEYS = [
     'stakesStrict', 'stakesCostly', 'stakesHidden', 'verdictRecorded', 'finalConfirm', 'favourNoLine',
     'retryBody', 'noBlameMissedClue', 'noBlameRuleMisread', 'noBlameAllRight', 'noBlameWorkedOut', 'notesHow',
     // EP1 (lodge plan §8.1, d17): the first-punch confirm, its two buttons and the debrief's line
-    'fightConfirm', 'fightConfirmFight', 'fightConfirmNotYet', 'debriefNamedByFight',
+    'fightConfirm', 'fightConfirmFight', 'fightConfirmNotYet', 'accuseConfirm', 'accuseConfirmYes', 'debriefNamedByFight',
     // BF-E2 (showcase fixes E2-a): a mission can rename the two call buttons
     'makeCall', 'confirmCall', 'clueAlreadyHeld',
     // MCI J (m2): a route object's examine line once everything it offers is held
-    'routeHeld',
+    'routeHeld', 'routeFaded',
     // BF-R3 (R3-E1): the grid counts heading and the summary nudge line
     'countsHeadingGrid', 'nudgeSummary',
     // LODGE_FIX_PLAN L E4/E5: the debrief's no-profile truth line and the held/why headings, with the empty-held line
@@ -122,6 +122,8 @@ const TABLE = {
     firstPunchStrict: ' A wrong one loses the mission.',
     // the first-punch confirm (EP1, lodge plan §8.1): the punch is held until the player answers
     fightConfirm: "Start a fight with <name>? They'll fight back, and once it starts you won't easily stop. It counts as naming them, with everything that follows.",
+    accuseConfirm: "Accuse <name> to their face? They'll fight, and their errand is off either way. If they're innocent, you'll have beaten an honest person.",
+    accuseConfirmYes: 'Accuse',
     fightConfirmFight: 'Fight',
     fightConfirmNotYet: 'Not yet',
     fightRefused: "You can't start that now.",
@@ -143,6 +145,7 @@ const TABLE = {
     boardIntro: 'Check each suspect against what to look for. Mark everyone, then make the call below.',
     clueAlreadyHeld: 'Noted: already in your case file.',
     routeHeld: "Nothing here you don't already have.",
+    routeFaded: 'The trace here has been destroyed.',
     // truth and early calls (debrief)
     truthGuilty: 'The evidence says: <noun> (matched the <profile label> profile)',
     truthGuiltyOne: 'The evidence says: <noun> (matched the profile)',
@@ -355,4 +358,95 @@ export function outcomeToast(S, outcome, { name, profileLabel, early } = {}) {
     if (early && (outcome === 'right_guilty' || outcome === 'right_clear')) return S.toastRightEarly;
     const key = { right_guilty: 'toastRightGuilty', wrong_guilty: 'toastWrongGuilty', missed_guilty: 'toastMissed', right_clear: 'toastRightClear' }[outcome];
     return key ? fillString(S[key], { name, 'profile label': profileLabel }) : '';
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Personal quests (PQ S6b): the casebook's Quests page, its two-line key, the row stamps and the "Below now" line.
+// Fixed text in the narrator's register, short. Nothing here reads a role: every input is something the player did
+// (a hand-in, a settled fight) or the server's public view of the case, so no line, order or count can tell a
+// cultist from an innocent before that member's own reveal.
+
+export const QUESTS_STRINGS = Object.freeze({
+    heading: 'Quests',
+    empty: 'Nobody has asked you for anything yet.',
+    keyOne: 'Two marks: in the circle. Three clean: cleared.',
+    keyTwo: 'One mark proves nothing.',
+    gate: 'Members who trust you: <n> of <k>',
+    stepsDone: 'Both steps done',
+    stepsSome: 'One step done',
+    stepsNone: 'Not started',
+    stepAria: 'Step <i>: <state>',
+    stepYes: 'done',
+    stepNo: 'to do',
+    ready: 'Ready to hand over. You cannot take it back.',
+    bring: 'Both steps done. Bring what was asked for.',
+    closed: 'Closed.',
+    summaryReady: 'Quests (<n> ready)',
+    summaryOpen: 'Quests (<n> open)',
+    handed: 'Handed over',
+    stampCircle: 'In the circle',
+    stampHelped: 'Helped',
+    stampBeaten: 'Beaten',
+    stampWronged: 'Wronged',
+    belowNow: 'Below now: <tier>',
+    because: 'Harder because: <parts>',
+    becauseNone: 'Nothing makes it harder yet.',
+    wrongedOne: '1 innocent knocked out',
+    wrongedMany: '<n> innocents knocked out',
+    helpedOne: '1 cultist helped',
+    helpedMany: '<n> cultists helped'
+});
+
+/**
+ * The tier for a tide level from the case's own `tiers` ([{at, label}], ascending, the first at 0; social.deduction.tiers,
+ * checked by the validator): the last one whose `at` the level has reached. Null when the case authors none.
+ */
+export function tierFor(level, tiers) {
+    const list = (Array.isArray(tiers) ? tiers : []).filter((t) => t && typeof t.at === 'number' && Number.isFinite(t.at) && typeof t.label === 'string' && t.label);
+    if (!list.length || typeof level !== 'number' || !Number.isFinite(level)) return null;
+    list.sort((a, b) => a.at - b.at);
+    let idx = 0;
+    list.forEach((t, i) => { if (level >= t.at) idx = i; });
+    return { index: idx, label: list[idx].label };
+}
+
+/**
+ * The "Below now" lines: { tier, tierLine, because }. `wronged` and `helped` are counts of the player's own settled
+ * acts (an innocent knocked out, a cultist helped by hand-in); both are public the moment they happen. Null when the
+ * case authors no tiers, so a scenario without them shows nothing.
+ */
+export function belowNowView({ level, tiers, wronged = 0, helped = 0 } = {}) {
+    const t = tierFor(level, tiers);
+    if (t === null) return null;
+    const Q = QUESTS_STRINGS;
+    const idx = t.index;
+    const tier = t.label.toUpperCase();
+    const parts = [];
+    const w = Math.max(0, Math.floor(Number(wronged) || 0));
+    const hp = Math.max(0, Math.floor(Number(helped) || 0));
+    if (w) parts.push(w === 1 ? Q.wrongedOne : fillString(Q.wrongedMany, { n: w }));
+    if (hp) parts.push(hp === 1 ? Q.helpedOne : fillString(Q.helpedMany, { n: hp }));
+    return { tier, tierIndex: idx, tierLine: fillString(Q.belowNow, { tier }), because: parts.length ? fillString(Q.because, { parts: parts.join(', ') }) : Q.becauseNone };
+}
+
+/**
+ * Row stamps for one member or staff id, from the player's own acts only: ids in order, never an empty-string slot.
+ * `wronged` and `beaten` come from the settle (slice 5); `revealed` and `handed` from the hand-in.
+ */
+export function questStampIds({ revealed = false, handed = false, beaten = false, wronged = false } = {}) {
+    if (wronged) return ['wronged'];
+    if (beaten) return ['circle', 'beaten'];
+    if (revealed) return ['circle'];
+    if (handed) return ['helped'];
+    return [];
+}
+
+/** Counts of the player's own settled acts, for the "Below now" line: wrongs (an innocent knocked out) and cultists helped. */
+export function questActCounts(ded, g) {
+    let wronged = 0; let helped = 0;
+    for (const s of Object.keys((ded && ded.quests) || {})) {
+        if (g[`pq_${s}_wronged`] === true) wronged++;
+        else if (g[`pq_${s}_handed`] === true && g[`pq_${s}_revealed`] === true) helped++;
+    }
+    return { wronged, helped };
 }

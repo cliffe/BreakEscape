@@ -14,6 +14,7 @@
 VAR episode_core_00_first_play_done = false
 VAR hub_quiet = false
 VAR greeted = false
+VAR osint_done = false
 
 === start ===
 -> hub
@@ -23,12 +24,16 @@ VAR greeted = false
     ~ hub_quiet = false
 - else:
     { episode_core_00_first_play_done:
-        Anjali Rao: That's you set. Start your first episode whenever you're ready, and report anything that doesn't sit right.
+        { osint_done:
+            Anjali Rao: Unsettling, isn't it? None of it was secret, but it's enough to fake a message from her. That's why we check before acting. You're all set. #set_global:wrap_heard:true
+        - else:
+            Anjali Rao: One last thing. Have a look at the training terminal on the table. I've pulled up a colleague's posts, so you can see what a stranger could piece together.
+        }
     - else:
         { greeted:
-            Anjali Rao: Take your time. Say hello to one of the team, then open the kiosk when you're ready.
+            Anjali Rao: Take your time. The kiosk is ready when you are.
         - else:
-            Anjali Rao: Welcome. I'm Anjali, I look after security here. Say hello to one of the team before you sit down, then open the kiosk for a quick brief.
+            Anjali Rao: Welcome. I'm Anjali, I look after security here. The kiosk has a quick brief, and the team here are friendly if you want to say hello first.
             ~ greeted = true
         }
     }

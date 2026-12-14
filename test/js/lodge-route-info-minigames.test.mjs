@@ -48,33 +48,32 @@ const imp = (rel) => import(pathToFileURL(join(dir, rel)).href);
 const { OpsLogMinigame } = await imp('minigames/ops-log/ops-log-minigame.js');
 const { MailClientMinigame } = await imp('minigames/mail-client/mail-client-minigame.js');
 const { OsintBrowserMinigame } = await imp('minigames/osint-browser/osint-browser-minigame.js');
-const { resolveObjectField, ROUTE_HELD_TEXT } = await imp('utils/conditional-text.js');
-// The helper both starters carry, lifted from the real source so the test runs what ships
-const helperSrc = (rel) => { const m = read(rel).match(/const routeInfoOf = [^\n]*;/); assert.ok(m, `${rel} defines routeInfoOf`); return m[0]; };
-const routeInfoText = new Function('resolveObjectField', `${helperSrc('systems/minigame-starters.js')} return routeInfoOf;`)(resolveObjectField);
-assert.equal(helperSrc('systems/minigame-starters.js'), helperSrc('systems/interactions.js'), 'both files carry the same helper');
+const { resolveObjectField, ROUTE_HELD_TEXT, ROUTE_FADED_TEXT, routeInfoOf: routeInfoText, routeInfoBinderOf } = await imp('utils/conditional-text.js');
 const mailData = await imp('minigames/mail-client/mail-data.js');
 
 const PREVIEW = 'The vestry reader log. It may show where people were, or what they have with them.';
 const route = (extra = {}) => ({ id: 'lodge_vestry_reader', observations: PREVIEW, routeObject: true, ...extra });
 const hostEl = () => { const h = document.getElementById('host'); h.textContent = ''; return h; };
 
-function openOps(info) {
+function openOps(info, bind) {
     const params = { sprite: { scenarioData: { id: 'r', type: 'ops_log_terminal', name: 'Reader', minigameData: { logSource: 'x' } } } };
     if (info !== undefined) params.routeInfo = info;
+    if (bind) params.routeInfoBind = bind;
     const m = new OpsLogMinigame(hostEl(), params); m.init?.(); m.start(); return m;
 }
-function openMail(info) {
+function openMail(info, bind) {
     window.gameState = { globalVariables: {} };
     const params = { mailClient: mailFixture(), mailState: mailData.emptyMailState(), accountIds: ['guest'] };
     if (info !== undefined) params.routeInfo = info;
+    if (bind) params.routeInfoBind = bind;
     const m = new MailClientMinigame(hostEl(), params); window.MinigameFramework.currentMinigame = m; m.init(); m.start(); return m;
 }
-function openOsint(info) {
+function openOsint(info, bind) {
     const social = osintFixture();
     window.gameState = { globalVariables: {} }; window.gameScenario = { social };
     const params = {};
     if (info !== undefined) params.routeInfo = info;
+    if (bind) params.routeInfoBind = bind;
     const m = new OsintBrowserMinigame(hostEl(), params); m._sceneType = 'osint-browser';
     window.MinigameFramework.currentMinigame = m; m.init(); m.start(); return m;
 }
@@ -92,6 +91,34 @@ test('routeInfoText: the preview for a route object, the held line once held, no
     assert.equal(routeInfoText({ id: 'x', observations: 'A log.' }), '', 'no marker, no line: other missions are unchanged');
     assert.equal(routeInfoText(null), '');
     assert.equal(routeInfoText(route({ routeHeld: false })), PREVIEW, 'a tray copy is never held');
+    assert.equal(routeInfoText({ id: 'x', observations: PREVIEW, routeObject: false }), '', 'routeObject must be exactly true');
+    assert.equal(routeInfoText({ id: 'x', routeObject: true }), '', 'a route object with no observations gives an empty line');
+    assert.equal(routeInfoText({ id: 'x', routeObject: true, observations: 'Base.', observationVariants: [{ condition: 'globalVars.seen_it === true', value: 'Variant.' }] }), 'Base.', 'no global true: the base text');
+    window.gameState = { globalVariables: { seen_it: true } };
+    assert.equal(routeInfoText({ id: 'x', routeObject: true, observations: 'Base.', observationVariants: [{ condition: 'globalVars.seen_it === true', value: 'Variant.' }] }), 'Variant.', 'resolved by resolveObjectField');
+    window.gameState = { globalVariables: {} };
+});
+
+test('routeInfoText: a faded route object shows the destroyed line, held wins, the tray copy and variants keep their text', () => {
+    window.gameState = { globalVariables: {} };
+    delete window.routeHeldIds; delete window.routeFadedIds; delete window.deductionStrings;
+    assert.equal(ROUTE_FADED_TEXT, 'The trace here has been destroyed.');
+    assert.equal(routeInfoText(route({ routeFaded: true })), ROUTE_FADED_TEXT, 'the server flag switches it');
+    assert.equal(routeInfoText(route({ routeFaded: true, routeHeld: true })), ROUTE_HELD_TEXT, 'held wins over faded');
+    assert.equal(routeInfoText(route({ routeFaded: true, routeHeld: false })), PREVIEW, 'a tray copy never shows it');
+    assert.equal(routeInfoText(route({ routeFaded: false })), PREVIEW);
+    window.routeFadedIds = new Set(['lodge_vestry_reader']);
+    assert.equal(routeInfoText(route()), ROUTE_FADED_TEXT, 'a sync answer names it with no reload');
+    window.routeHeldIds = new Set(['lodge_vestry_reader']);
+    assert.equal(routeInfoText(route()), ROUTE_HELD_TEXT, 'and held still wins');
+    delete window.routeHeldIds;
+    window.deductionStrings = { routeFaded: 'Burnt out.' };
+    assert.equal(routeInfoText(route()), 'Burnt out.', 'the mission can word it');
+    assert.equal(routeInfoText({ id: 'z', observations: 'A log.', routeFaded: true }), '', 'no routeObject marker: no line');
+    delete window.routeFadedIds; delete window.deductionStrings;
+    const own = route({ routeFaded: true, observationVariants: [{ condition: 'never', value: 'Own.' }] });
+    assert.equal(routeInfoText(own), PREVIEW, 'an object with its own variants keeps its text');
+    assert.equal(resolveObjectField(route({ routeFaded: true }), 'text', 'T'), 'T', 'only observations change');
 });
 
 test('ops log terminal: the line shows as plain text, and is absent without routeInfo', () => {
@@ -142,4 +169,29 @@ test('the starters and the ops log dispatch pass routeInfo from the object, and 
         assert.match(body, /border[^;]*2px/, `${sel}: 2px border`);
         assert.doesNotMatch(body, /border-radius:\s*[1-9]/, `${sel}: no radius`);
     }
+});
+
+// MCI J3 (J2 R1 m4): with the screen open, a sync that holds or fades the object changes the line, no reopen. The screens
+// get the binder through params (the starters pass it) and call it themselves.
+test('ops log, mail and OSINT screens follow a sync that holds or fades the object', () => {
+    window.gameState = { globalVariables: {} };
+    const data = route();
+    const fire = () => window.dispatchEvent(new window.CustomEvent('break-escape:route-info', { detail: { ids: [data.id] } }));
+    for (const [name, open] of [['ops log', openOps], ['mail', openMail], ['osint', openOsint]]) {
+        delete window.routeHeldIds; delete window.routeFadedIds; delete window.deductionStrings;
+        const m = open(PREVIEW, routeInfoBinderOf(data));
+        const note = () => m.gameContainer.querySelector('[data-route-info]');
+        assert.equal(note().textContent, PREVIEW, `${name}: preview first`);
+        window.routeFadedIds = new Set([data.id]); fire();
+        assert.equal(note().textContent, ROUTE_FADED_TEXT, `${name}: faded line, no reopen`);
+        window.routeHeldIds = new Set([data.id]); fire();
+        assert.equal(note().textContent, ROUTE_HELD_TEXT, `${name}: held line`);
+    }
+    delete window.routeHeldIds; delete window.routeFadedIds;
+});
+
+test('a screen with no binder (an ordinary object) is untouched by a route event', () => {
+    const m = openOps(PREVIEW);
+    window.dispatchEvent(new window.CustomEvent('break-escape:route-info', { detail: { ids: ['lodge_vestry_reader'] } }));
+    assert.equal(m.gameContainer.querySelector('[data-route-info]').textContent, PREVIEW);
 });

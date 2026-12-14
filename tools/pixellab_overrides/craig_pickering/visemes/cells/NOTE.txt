@@ -1,4 +1,3 @@
-Hand cells (128x128, rest cell plus edits to the mouth/eyes only, nose rows above 23 untouched).
-teeth, round, small_open, medium_open: drawn by hand over the rest mouth because the talk-frame takes gave a pink blob (teeth), a barely changed lip (small_open) and a round/medium pair that looked alike.
-blink: skin lids with a dark lash line, drawn over rest.
-wide_open comes from talk frame wide_open_t01_f1 (--top 23 --chin wide_open=2).
+Cells (128x128, rest cell plus mouth/jaw edits only). 12 Dec 2026: teeth, round, small_open, medium_open, wide_open are PixelLab edit_image_pro_flash edits of craig_pickering_talk_init pasted over the rest cell (teeth: a hand-drawn teeth row, rows 27-28). They replace the earlier hand cells. blink: skin lids with a dark lash line, drawn over rest.
+ v3: teeth redrawn as a hand cell (lips, two tooth rows, dark corners); small/medium/wide openings rounded with hand-drawn oval outlines (owner, 12 Dec).
+ v4: teeth = 1px tooth band between lips; round = small dark O on the init (BE0, 12 Dec).

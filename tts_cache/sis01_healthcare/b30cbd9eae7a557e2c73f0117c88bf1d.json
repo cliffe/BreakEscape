@@ -1,0 +1,13 @@
+{
+  "key": "b30cbd9eae7a557e2c73f0117c88bf1d",
+  "npc": "sarah_mitchell",
+  "text": "Ravi's signed for IT. David Osei signs for the clinical side, and he and Helen Carver are in the incident room, through the back of the IT office.",
+  "voice": "Kore",
+  "style": "Black British charge nurse in her mid-40s, calm, tired but professional. Speak with a consistent Leeds, West Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T15:00:03Z"
+}

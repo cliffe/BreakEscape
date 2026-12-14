@@ -28,7 +28,11 @@ TMAP = dict(re.findall(r"tilemapTiledJSON\('([^']+)',\s*'rooms/([^']+)'\)", game
 def dims(rtype):
     d = json.load(open(os.path.join(ROOT, 'public/break_escape/assets/rooms', TMAP[rtype])))
     w, h = d['width'], d['height']
-    return dict(w=w*TILE, h=h*TILE, stack=(h-VTOP)*TILE, wt=w, ht=h)
+    # sw is the width a room takes up when placed: a sheet 11, 16 or 21 tiles wide (w % 5 == 1) shares its last
+    # wall column with its east neighbour, so it steps by one tile less (R4 plan, section 4; core/rooms.js
+    # stackingWidthPx). Door positions below use w (full sheet) except N/S right-hand doors, which use sw.
+    sw = (w - 1 if w % 5 == 1 else w) * TILE
+    return dict(w=w*TILE, sw=sw, h=h*TILE, stack=(h-VTOP)*TILE, wt=w, ht=h)
 
 def grid(x, y): return (x // GUW, y // GUH)
 def par(x, y):
@@ -40,27 +44,27 @@ def pos_single(d, cur, con, cp, D):
     if d == 'south':
         y = cp[1] + c['stack']
         x = cp[0]
-        if c['w'] != n['w'] and par(cp[0], cp[1]) == 1:
-            x = cp[0] + c['w'] - n['w']
+        if c['sw'] != n['sw'] and par(cp[0], cp[1]) == 1:
+            x = cp[0] + c['sw'] - n['sw']
     elif d == 'north':
         y = cp[1] - n['stack']
         x = cp[0]
-        if c['w'] != n['w'] and par(cp[0], cp[1]) == 1:
-            x = cp[0] + c['w'] - n['w']
+        if c['sw'] != n['sw'] and par(cp[0], cp[1]) == 1:
+            x = cp[0] + c['sw'] - n['sw']
     elif d == 'east':
-        x, y = cp[0] + c['w'], cp[1]
+        x, y = cp[0] + c['sw'], cp[1]
     else:
-        x, y = cp[0] - n['w'], cp[1]
+        x, y = cp[0] - n['sw'], cp[1]
     return align(x, y)
 
 def door(rid, d, P, D):
     p, m = P[rid], D[rid]
     if d == 'north':
         right = par(p[0], p[1]) == 1
-        return (p[0] + m['w'] - 48 if right else p[0] + 48, p[1] + TILE)
+        return (p[0] + m['sw'] - 48 if right else p[0] + 48, p[1] + TILE)
     if d == 'south':
         right = par(p[0], p[1] + m['stack']) == 1
-        return (p[0] + m['w'] - 48 if right else p[0] + 48, p[1] + m['h'] - TILE)
+        return (p[0] + m['sw'] - 48 if right else p[0] + 48, p[1] + m['h'] - TILE)
     if d == 'east':
         return (p[0] + m['w'] - 16, p[1] + 80)
     return (p[0] + 16, p[1] + 80)
@@ -71,6 +75,19 @@ OPP = dict(north='south', south='north', east='west', west='east')
 # BreakEscape::ScenarioBinding (it loses the old trim_mode: '-'; no template uses -%>).
 SCENARIO_BINDING_RB = os.path.join(ROOT, 'lib', 'break_escape', 'scenario_binding.rb')
 RENDER_RB = r"print BreakEscape::ScenarioBinding.render(File.read(ARGV[0]), {})"
+
+def open_join(rooms, a, d):
+    """The neighbour id when side `d` of room `a` is an outdoor open join (mirrors systems/outdoor-rooms.js
+    openJoinPair): both rooms open the facing side, hold each other as the single connection there, and neither
+    is locked. A join has no door, so the door checks skip it."""
+    ra = rooms.get(a) or {}
+    open_a = (ra.get('outdoor') or {}).get('openSides') or []
+    to = (ra.get('connections') or {}).get(d)
+    if ra.get('locked') or d not in open_a or not isinstance(to, str) or not to: return None
+    rb = rooms.get(to) or {}
+    open_b = (rb.get('outdoor') or {}).get('openSides') or []
+    if rb.get('locked') or OPP[d] not in open_b: return None
+    return to if (rb.get('connections') or {}).get(OPP[d]) == a else None
 
 def load_scenario(path):
     if not path.endswith('.erb'):
@@ -112,6 +129,7 @@ def run(path, as_json=False):
         for d, con in v.get('connections', {}).items():
             if isinstance(con, list): continue
             b = con
+            if open_join(rooms, a, d): continue  # an open outdoor join has no door
             if a not in P or b not in P: continue
             back = rooms[b].get('connections', {}).get(OPP[d])
             if back != a:
@@ -121,6 +139,13 @@ def run(path, as_json=False):
             da, db = door(a, d, P, D), door(b, OPP[d], P, D)
             axis = 0 if d in ('north', 'south') else 1
             ok = da[axis] == db[axis]
+            if ok and axis == 1:
+                # E/W: the two doors must also meet along x. Rooms that abut put their doors one tile apart
+                # (east door at x+w-16, west door at x'+16); when the west room is stacked (11/16/21 wide)
+                # the rooms share a wall column and the two doors are one door at the same x.
+                west, east = (a, b) if d == 'east' else (b, a)
+                want = 0 if D[west]['w'] != D[west]['sw'] else TILE
+                ok = abs(da[0] - db[0]) == want
             if not ok: bad += 1
             line = (f"{a}({D[a]['wt']}x{D[a]['ht']}) {d}->{b}({D[b]['wt']}x{D[b]['ht']}): "
                     f"door {da} vs {db}")

@@ -2,15 +2,11 @@
 
 # eh_lodge — Scenario Graph Reference
 
-You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at a quiet harbour-town society. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion. Look around, talk to people, and find out who serves Father Dagon. Then go below and send him back to the deep.
+You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at a quiet harbour-town society. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion, and one or two of them serve Father Dagon. Look around, talk to people, and find out who. Then go below and send him back to the deep.
 
-The key on your board shows the circle's three signs:
-Sworn: Carries the Drowned Star sigil.
-Scribe: Posts as DeepOne, and holds a leaf of the Codex (or a copy of one) or has borrowed from the restricted shelf.
-Tidemarked: Has a wave tattoo or holds the Tidemark degree, and was at the vestry door when the tide bell rang (21:13).
-A member belongs to the circle only when their row shows a whole line of the key.
+The key on your board: a member belongs to the circle with two marks of: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, followed the rite-moved link. Two of the four marks is enough. One mark proves nothing, and three clean cells clear them.
 
-Stakes: Every innocent you name warns the circle and brings the tide in sooner, and Dagon will rise stronger for it. Vouch for a cultist and they walk into the circle, and the tide comes in even faster. Start a fight with any member and you have named them. Every cultist you name is one fewer voice at the rite. Vouch for one of the circle, or do one of them a favour, and they will be stronger below. Get every call wrong and you may not stop Dagon. Watch the tide.
+Stakes: Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Every cultist you beat is one fewer voice at the rite. Watch the tide.
 
 ## Scenario Statistics
 
@@ -19,10 +15,10 @@ Stakes: Every innocent you name warns the circle and brings the tide in sooner, 
 | Story aims | 2 |
 | Total tasks | 8 (2 optional) |
 | VM flag challenges | 0 |
-| Physical locks | 17 |
+| Physical locks | 30 |
 | AND-gate convergences | 0 |
-| Rooms | 12 |
-| Puzzle graph nodes / edges | 45 / 57 |
+| Rooms | 15 |
+| Puzzle graph nodes / edges | 83 / 109 |
 | Story graph nodes / edges | 2 / 0 |
 
 ## Critical Path
@@ -49,7 +45,11 @@ Stakes: Every innocent you name warns the circle and brings the tide in sooner, 
 | Rounded rectangle | Amber | NPC in room (Rooms & Contents only) |
 
 Edges: `-->` solid = hard dependency; `-.->` dashed = soft / narrative dependency or optional path.
+  Network edges: `-.-` link: two networks joined; crossed by a pivot, or by a signed-in desktop mapping an access-listed share.
   Network edges: `-.-` log: a log source (a note) and a reader that shows it; it gates nothing.
+  Network edges: + then `pivot`: the network reached and a session at that host open the linked network.
+  Network edges: weak_ node: a weakness a check can find on a host or device, hung from it or from its network.
+  Network edges: tech_ node: a technique card, drawn to each weakness it matches; a weakness may grant a session (to the host sign-in) or a credential.
 
 The `▶` node marks the player's starting room.
 
@@ -96,34 +96,72 @@ flowchart TD
   lock_lodge_wrona_duffel["Lodge Wrona Duffel"]
   lock_lodge_quayle_handbag["Lodge Quayle Handbag"]
   lock_lodge_hargreaves_tote["Lodge Hargreaves Tote"]
+  lock_lodge_menon_flightcase["Lodge Menon Flightcase"]
   lock_lodge_library_drawer["Lodge Library Drawer"]
+  lock_wrona_tablet_case["Wrona Tablet Case"]
+  lock_lodge_relay_cabinet["Lodge Relay Cabinet"]
+  lock_lectern_laptop["Lectern Laptop"]
   casebook{"Casebook"}
   lodge_foyer("Foyer")
   lock_lodge_portal_pc["Members' portal PC<br/>Sign-in"]
+  lock_front_desk_pc["Front-desk PC<br/>Sign-in"]
   lock_lodge_key_safe["Key safe<br/>PIN lock"]
   key_safe{"Key safe"}
   lodge_hall("Great Hall")
   coffee_cup{"Coffee cup"}
   lock_lodge_av_laptop["AV laptop<br/>Password lock"]
   lodge_bar("Bar")
+  lock_lodge_till["Bar till<br/>PIN lock"]
   sherry_glass{"Sherry glass"}
+  lock_wrona_tablet["Wrona's tablet<br/>PIN lock"]
   lock_lodge_oduya_phone["Oduya's phone<br/>PIN lock"]
   lock_lodge_hargreaves_phone["Hargreaves's phone<br/>PIN lock"]
+  lock_lodge_forum_pc["Forum admin PC<br/>Sign-in"]
+  lock_lodge_doorctl_pc["Door controller PC<br/>Sign-in"]
   mug{"Mug"}
   lock_lodge_siobhan_pc["Siobhan's PC<br/>Password lock"]
-  tobacco_tin{"Tobacco tin"}
+  signin_ded_l_steward{"Gwen Pryce sign-in<br/>(g.pryce)"}
   signin_ded_l_menon{"Ravi Menon sign-in<br/>(r.menon)"}
   signin_ded_l_oduya{"Delphine Oduya sign-in<br/>(d.oduya)"}
   signin_ded_l_wrona{"Tomasz Wrona sign-in<br/>(t.wrona)"}
   signin_ded_l_quayle{"Prof. Harriet Quayle sign-in<br/>(h.quayle)"}
   lodge_library("Library")
   signin_ded_l_hargreaves{"Mei Lin Hargreaves sign-in<br/>(m.hargreaves)"}
+  signin_ded_l_secretary{"Siobhan Doyle sign-in<br/>(s.doyle)"}
+  device_kit_dropbox{"Network drop box<br/>(rogue device)"}
+  jack_lodge_hall_jack["Spare wall port<br/>Network jack"]
+  net_office_lan("Lodge office LAN<br/>Network<br/>(sweep to list)")
+  net_members_lan("Members' network<br/>Network")
+  resource_lodge_files[["Lodge-Files<br/>(file share)"]]
+  host_doorctl01[["Door controller<br/>(device)"]]
+  host_forum01[["Members' forum<br/>(device)"]]
+  weak_doorctl01_door_admin_old_firmware["Door controller<br/>Door admin :8080<br/>unpatched / medium<br/>(report only)"]
+  weak_forum01_forum_web_old_build["Members' forum<br/>Forum :443<br/>unpatched / high<br/>(report only)"]
+  net_guest_wifi("Lodge guest Wi-Fi<br/>Network")
+  wifiap_lodge_guest_ap["Guest Wi-Fi router<br/>Wi-Fi access point"]
+  wifikey_guest_wifi{"Wi-Fi key<br/>(Lodge-Guest)"}
+  clue_lodge_wifi_card{"Wi-Fi card"}
+  pivot_lodge_doorctl_pc((" + "))
   lodge_porch("Porch")
   lodge_terrace("Terrace")
+  log_forum_signins[("Forum sign-in log<br/>signin_*, session_*")]
   log_door_controller[("Door controller<br/>badge_swipe")]
   log_vestry_reader[("Vestry reader<br/>badge_swipe")]
+  log_members_proxy[("Mail link log<br/>link_followed")]
+  log_oduya_mail_relay[("Mail relay<br/>link_followed")]
+  reader_lodge_relay_log{"Mail relay panel<br/>(log reader)"}
+  reader_lodge_proxy_log{"Mail link log<br/>(log reader)"}
+  reader_lodge_forum_log{"Forum sign-in log<br/>(log reader)"}
+  reader_lodge_forum_mail_log{"Forum mailer log<br/>(log reader)"}
+  reader_lodge_doorctl_log{"Reader log<br/>(log reader)"}
   reader_lodge_door_log{"Door controller<br/>(log reader)"}
   reader_lodge_vestry_reader{"Vestry reader log<br/>(log reader)"}
+  cred_till_hash{"Kwame Mensah hash<br/>(k.mensah)"}
+  cred_src_lodge_till_slip{"Till admin printout"}
+  crackpw_ded_l_barman{"Kwame Mensah password"}
+  tech_forum_module{"Forum reset module"}
+  cred_src_card_forum{"Field note: old forum builds"}
+  desk_lodge_desk_ded_l_quayle_password{"Siobhan Doyle<br/>resets password"}
 
   door_lodge_office --> lodge_office
   door_lodge_cloakroom --> lodge_cloakroom
@@ -137,31 +175,43 @@ flowchart TD
   lockpick --> lock_lodge_wrona_duffel
   lockpick --> lock_lodge_quayle_handbag
   lockpick --> lock_lodge_hargreaves_tote
+  lockpick --> lock_lodge_menon_flightcase
   lockpick --> lock_lodge_library_drawer
+  lockpick --> lock_wrona_tablet_case
+  lockpick --> lock_lodge_relay_cabinet
+  lockpick --> lock_lectern_laptop
   lodge_quay --> casebook
   casebook --> door_lodge_undercroft
   lodge_foyer --> lock_lodge_portal_pc
+  lodge_foyer --> lock_lodge_relay_cabinet
+  lodge_foyer --> lock_front_desk_pc
   lodge_foyer --> lock_lodge_key_safe
   lodge_foyer --> key_safe
   key_safe --> door_lodge_office
   lodge_hall --> coffee_cup
   coffee_cup --> door_lodge_vestry
   lodge_hall --> lock_lodge_av_laptop
+  lodge_hall --> lock_lodge_menon_flightcase
   lodge_hall --> lock_lodge_menon_bag
+  lodge_bar --> lock_lodge_till
   lodge_bar --> sherry_glass
   sherry_glass --> door_lodge_vestry
+  lodge_bar --> lock_wrona_tablet_case
+  lodge_bar --> lock_wrona_tablet
   lodge_bar --> lock_lodge_oduya_briefcase
   lodge_bar --> lock_lodge_oduya_phone
   lodge_bar --> lock_lodge_wrona_duffel
+  lodge_library --> lock_lectern_laptop
   lodge_library --> lock_lodge_quayle_handbag
   lodge_library --> lock_lodge_hargreaves_tote
   lodge_library --> lock_lodge_hargreaves_phone
   lodge_library --> lock_lodge_library_drawer
+  lodge_office --> lock_lodge_forum_pc
   lodge_office --> mug
   mug --> door_lodge_vestry
   lodge_office --> lock_lodge_siobhan_pc
-  lodge_cloakroom --> tobacco_tin
-  tobacco_tin --> door_lodge_sea_steps
+  lodge_foyer --> signin_ded_l_steward
+  signin_ded_l_steward --> lock_front_desk_pc
   lodge_hall --> signin_ded_l_menon
   signin_ded_l_menon --> lock_lodge_portal_pc
   lodge_bar --> signin_ded_l_oduya
@@ -172,22 +222,64 @@ flowchart TD
   signin_ded_l_quayle --> lock_lodge_portal_pc
   lodge_library --> signin_ded_l_hargreaves
   signin_ded_l_hargreaves --> lock_lodge_portal_pc
+  lodge_office --> signin_ded_l_secretary
+  signin_ded_l_secretary --> lock_lodge_forum_pc
+  signin_ded_l_secretary --> lock_lodge_doorctl_pc
+  lodge_quay --> device_kit_dropbox
+  lodge_hall --> jack_lodge_hall_jack
+  device_kit_dropbox --> jack_lodge_hall_jack
+  jack_lodge_hall_jack --> net_office_lan
+  net_members_lan -->|exposes| resource_lodge_files
+  net_office_lan -->|exposes| host_doorctl01
+  net_office_lan -->|exposes| host_forum01
+  net_office_lan -->|exposes| lock_lodge_doorctl_pc
+  host_doorctl01 --> weak_doorctl01_door_admin_old_firmware
+  host_forum01 --> weak_forum01_forum_web_old_build
+  net_members_lan -.-|link| net_office_lan
+  net_guest_wifi -.-|link| net_members_lan
+  lodge_foyer --> wifiap_lodge_guest_ap
+  wifiap_lodge_guest_ap --> net_guest_wifi
+  lodge_foyer --> clue_lodge_wifi_card
+  clue_lodge_wifi_card --> wifikey_guest_wifi
+  wifikey_guest_wifi --> wifiap_lodge_guest_ap
+  net_office_lan --> pivot_lodge_doorctl_pc
+  lock_lodge_doorctl_pc --> pivot_lodge_doorctl_pc
+  pivot_lodge_doorctl_pc -->|pivot| net_members_lan
   lodge_quay --> lodge_porch
   lodge_porch --> lodge_foyer
   lodge_foyer --> lodge_hall
   lodge_hall --> lodge_library
   lodge_hall --> lodge_bar
   lodge_bar --> lodge_terrace
+  lock_lodge_relay_cabinet --> reader_lodge_relay_log
+  log_oduya_mail_relay -.- reader_lodge_relay_log
+  lock_front_desk_pc --> reader_lodge_proxy_log
+  log_members_proxy -.- reader_lodge_proxy_log
+  lock_lodge_forum_pc --> reader_lodge_forum_log
+  log_forum_signins -.- reader_lodge_forum_log
+  lock_lodge_forum_pc --> reader_lodge_forum_mail_log
+  log_oduya_mail_relay -.- reader_lodge_forum_mail_log
+  lock_lodge_doorctl_pc --> reader_lodge_doorctl_log
+  log_door_controller -.- reader_lodge_doorctl_log
   lodge_office --> reader_lodge_door_log
   log_door_controller -.- reader_lodge_door_log
   lodge_vestry --> reader_lodge_vestry_reader
   log_vestry_reader -.- reader_lodge_vestry_reader
+  cred_src_lodge_till_slip --> cred_till_hash
+  cred_till_hash -->|crack (easy)| crackpw_ded_l_barman
+  cred_src_card_forum --> tech_forum_module
+  tech_forum_module --> weak_doorctl01_door_admin_old_firmware
+  tech_forum_module --> weak_forum01_forum_web_old_build
+  lodge_office --> desk_lodge_desk_ded_l_quayle_password
+  desk_lodge_desk_ded_l_quayle_password -->|password reset| lock_lodge_portal_pc
 
-  class door_lodge_office,door_lodge_cloakroom,door_lodge_vestry,door_lodge_sea_steps,door_lodge_undercroft,lock_lodge_menon_bag,lock_lodge_oduya_briefcase,lock_lodge_wrona_duffel,lock_lodge_quayle_handbag,lock_lodge_hargreaves_tote,lock_lodge_library_drawer,lock_lodge_portal_pc,lock_lodge_key_safe,lock_lodge_av_laptop,lock_lodge_oduya_phone,lock_lodge_hargreaves_phone,lock_lodge_siobhan_pc lock
-  class lodge_office,lodge_cloakroom,lodge_vestry,lodge_sea_steps,lodge_undercroft,lodge_quay,lodge_foyer,lodge_hall,lodge_bar,lodge_library,lodge_porch,lodge_terrace room
-  class lockpick,signin_ded_l_menon,signin_ded_l_oduya,signin_ded_l_wrona,signin_ded_l_quayle,signin_ded_l_hargreaves key
-  class casebook,key_safe,coffee_cup,sherry_glass,mug,tobacco_tin,reader_lodge_door_log,reader_lodge_vestry_reader item
-  class log_door_controller,log_vestry_reader note
+  class door_lodge_office,door_lodge_cloakroom,door_lodge_vestry,door_lodge_sea_steps,door_lodge_undercroft,lock_lodge_menon_bag,lock_lodge_oduya_briefcase,lock_lodge_wrona_duffel,lock_lodge_quayle_handbag,lock_lodge_hargreaves_tote,lock_lodge_menon_flightcase,lock_lodge_library_drawer,lock_wrona_tablet_case,lock_lodge_relay_cabinet,lock_lectern_laptop,lock_lodge_portal_pc,lock_front_desk_pc,lock_lodge_key_safe,lock_lodge_av_laptop,lock_lodge_till,lock_wrona_tablet,lock_lodge_oduya_phone,lock_lodge_hargreaves_phone,lock_lodge_forum_pc,lock_lodge_doorctl_pc,lock_lodge_siobhan_pc,jack_lodge_hall_jack,weak_doorctl01_door_admin_old_firmware,weak_forum01_forum_web_old_build,wifiap_lodge_guest_ap lock
+  class lodge_office,lodge_cloakroom,lodge_vestry,lodge_sea_steps,lodge_undercroft,lodge_quay,lodge_foyer,lodge_hall,lodge_bar,lodge_library,net_office_lan,net_members_lan,net_guest_wifi,lodge_porch,lodge_terrace room
+  class lockpick,signin_ded_l_steward,signin_ded_l_menon,signin_ded_l_oduya,signin_ded_l_wrona,signin_ded_l_quayle,signin_ded_l_hargreaves,signin_ded_l_secretary,device_kit_dropbox,wifikey_guest_wifi,cred_till_hash,crackpw_ded_l_barman,tech_forum_module,desk_lodge_desk_ded_l_quayle_password key
+  class casebook,key_safe,coffee_cup,sherry_glass,mug,clue_lodge_wifi_card,reader_lodge_relay_log,reader_lodge_proxy_log,reader_lodge_forum_log,reader_lodge_forum_mail_log,reader_lodge_doorctl_log,reader_lodge_door_log,reader_lodge_vestry_reader,cred_src_lodge_till_slip,cred_src_card_forum item
+  class resource_lodge_files,host_doorctl01,host_forum01 container
+  class pivot_lodge_doorctl_pc gate
+  class log_forum_signins,log_door_controller,log_vestry_reader,log_members_proxy,log_oduya_mail_relay note
   class node_start start
 ```
 
@@ -263,34 +355,72 @@ flowchart TD
   lock_lodge_wrona_duffel["Lodge Wrona Duffel"]
   lock_lodge_quayle_handbag["Lodge Quayle Handbag"]
   lock_lodge_hargreaves_tote["Lodge Hargreaves Tote"]
+  lock_lodge_menon_flightcase["Lodge Menon Flightcase"]
   lock_lodge_library_drawer["Lodge Library Drawer"]
+  lock_wrona_tablet_case["Wrona Tablet Case"]
+  lock_lodge_relay_cabinet["Lodge Relay Cabinet"]
+  lock_lectern_laptop["Lectern Laptop"]
   casebook{"Casebook"}
   lodge_foyer("Foyer")
   lock_lodge_portal_pc["Members' portal PC<br/>Sign-in"]
+  lock_front_desk_pc["Front-desk PC<br/>Sign-in"]
   lock_lodge_key_safe["Key safe<br/>PIN lock"]
   key_safe{"Key safe"}
   lodge_hall("Great Hall")
   coffee_cup{"Coffee cup"}
   lock_lodge_av_laptop["AV laptop<br/>Password lock"]
   lodge_bar("Bar")
+  lock_lodge_till["Bar till<br/>PIN lock"]
   sherry_glass{"Sherry glass"}
+  lock_wrona_tablet["Wrona's tablet<br/>PIN lock"]
   lock_lodge_oduya_phone["Oduya's phone<br/>PIN lock"]
   lock_lodge_hargreaves_phone["Hargreaves's phone<br/>PIN lock"]
+  lock_lodge_forum_pc["Forum admin PC<br/>Sign-in"]
+  lock_lodge_doorctl_pc["Door controller PC<br/>Sign-in"]
   mug{"Mug"}
   lock_lodge_siobhan_pc["Siobhan's PC<br/>Password lock"]
-  tobacco_tin{"Tobacco tin"}
+  signin_ded_l_steward{"Gwen Pryce sign-in<br/>(g.pryce)"}
   signin_ded_l_menon{"Ravi Menon sign-in<br/>(r.menon)"}
   signin_ded_l_oduya{"Delphine Oduya sign-in<br/>(d.oduya)"}
   signin_ded_l_wrona{"Tomasz Wrona sign-in<br/>(t.wrona)"}
   signin_ded_l_quayle{"Prof. Harriet Quayle sign-in<br/>(h.quayle)"}
   lodge_library("Library")
   signin_ded_l_hargreaves{"Mei Lin Hargreaves sign-in<br/>(m.hargreaves)"}
+  signin_ded_l_secretary{"Siobhan Doyle sign-in<br/>(s.doyle)"}
+  device_kit_dropbox{"Network drop box<br/>(rogue device)"}
+  jack_lodge_hall_jack["Spare wall port<br/>Network jack"]
+  net_office_lan("Lodge office LAN<br/>Network<br/>(sweep to list)")
+  net_members_lan("Members' network<br/>Network")
+  resource_lodge_files[["Lodge-Files<br/>(file share)"]]
+  host_doorctl01[["Door controller<br/>(device)"]]
+  host_forum01[["Members' forum<br/>(device)"]]
+  weak_doorctl01_door_admin_old_firmware["Door controller<br/>Door admin :8080<br/>unpatched / medium<br/>(report only)"]
+  weak_forum01_forum_web_old_build["Members' forum<br/>Forum :443<br/>unpatched / high<br/>(report only)"]
+  net_guest_wifi("Lodge guest Wi-Fi<br/>Network")
+  wifiap_lodge_guest_ap["Guest Wi-Fi router<br/>Wi-Fi access point"]
+  wifikey_guest_wifi{"Wi-Fi key<br/>(Lodge-Guest)"}
+  clue_lodge_wifi_card{"Wi-Fi card"}
+  pivot_lodge_doorctl_pc((" + "))
   lodge_porch("Porch")
   lodge_terrace("Terrace")
+  log_forum_signins[("Forum sign-in log<br/>signin_*, session_*")]
   log_door_controller[("Door controller<br/>badge_swipe")]
   log_vestry_reader[("Vestry reader<br/>badge_swipe")]
+  log_members_proxy[("Mail link log<br/>link_followed")]
+  log_oduya_mail_relay[("Mail relay<br/>link_followed")]
+  reader_lodge_relay_log{"Mail relay panel<br/>(log reader)"}
+  reader_lodge_proxy_log{"Mail link log<br/>(log reader)"}
+  reader_lodge_forum_log{"Forum sign-in log<br/>(log reader)"}
+  reader_lodge_forum_mail_log{"Forum mailer log<br/>(log reader)"}
+  reader_lodge_doorctl_log{"Reader log<br/>(log reader)"}
   reader_lodge_door_log{"Door controller<br/>(log reader)"}
   reader_lodge_vestry_reader{"Vestry reader log<br/>(log reader)"}
+  cred_till_hash{"Kwame Mensah hash<br/>(k.mensah)"}
+  cred_src_lodge_till_slip{"Till admin printout"}
+  crackpw_ded_l_barman{"Kwame Mensah password"}
+  tech_forum_module{"Forum reset module"}
+  cred_src_card_forum{"Field note: old forum builds"}
+  desk_lodge_desk_ded_l_quayle_password{"Siobhan Doyle<br/>resets password"}
   aim_lodge_members_night{{"Members' Night"}}
   aim_lodge_stop_the_rite{{"Stop the rite"}}
 
@@ -306,31 +436,43 @@ flowchart TD
   lockpick --> lock_lodge_wrona_duffel
   lockpick --> lock_lodge_quayle_handbag
   lockpick --> lock_lodge_hargreaves_tote
+  lockpick --> lock_lodge_menon_flightcase
   lockpick --> lock_lodge_library_drawer
+  lockpick --> lock_wrona_tablet_case
+  lockpick --> lock_lodge_relay_cabinet
+  lockpick --> lock_lectern_laptop
   lodge_quay --> casebook
   casebook --> door_lodge_undercroft
   lodge_foyer --> lock_lodge_portal_pc
+  lodge_foyer --> lock_lodge_relay_cabinet
+  lodge_foyer --> lock_front_desk_pc
   lodge_foyer --> lock_lodge_key_safe
   lodge_foyer --> key_safe
   key_safe --> door_lodge_office
   lodge_hall --> coffee_cup
   coffee_cup --> door_lodge_vestry
   lodge_hall --> lock_lodge_av_laptop
+  lodge_hall --> lock_lodge_menon_flightcase
   lodge_hall --> lock_lodge_menon_bag
+  lodge_bar --> lock_lodge_till
   lodge_bar --> sherry_glass
   sherry_glass --> door_lodge_vestry
+  lodge_bar --> lock_wrona_tablet_case
+  lodge_bar --> lock_wrona_tablet
   lodge_bar --> lock_lodge_oduya_briefcase
   lodge_bar --> lock_lodge_oduya_phone
   lodge_bar --> lock_lodge_wrona_duffel
+  lodge_library --> lock_lectern_laptop
   lodge_library --> lock_lodge_quayle_handbag
   lodge_library --> lock_lodge_hargreaves_tote
   lodge_library --> lock_lodge_hargreaves_phone
   lodge_library --> lock_lodge_library_drawer
+  lodge_office --> lock_lodge_forum_pc
   lodge_office --> mug
   mug --> door_lodge_vestry
   lodge_office --> lock_lodge_siobhan_pc
-  lodge_cloakroom --> tobacco_tin
-  tobacco_tin --> door_lodge_sea_steps
+  lodge_foyer --> signin_ded_l_steward
+  signin_ded_l_steward --> lock_front_desk_pc
   lodge_hall --> signin_ded_l_menon
   signin_ded_l_menon --> lock_lodge_portal_pc
   lodge_bar --> signin_ded_l_oduya
@@ -341,23 +483,65 @@ flowchart TD
   signin_ded_l_quayle --> lock_lodge_portal_pc
   lodge_library --> signin_ded_l_hargreaves
   signin_ded_l_hargreaves --> lock_lodge_portal_pc
+  lodge_office --> signin_ded_l_secretary
+  signin_ded_l_secretary --> lock_lodge_forum_pc
+  signin_ded_l_secretary --> lock_lodge_doorctl_pc
+  lodge_quay --> device_kit_dropbox
+  lodge_hall --> jack_lodge_hall_jack
+  device_kit_dropbox --> jack_lodge_hall_jack
+  jack_lodge_hall_jack --> net_office_lan
+  net_members_lan -->|exposes| resource_lodge_files
+  net_office_lan -->|exposes| host_doorctl01
+  net_office_lan -->|exposes| host_forum01
+  net_office_lan -->|exposes| lock_lodge_doorctl_pc
+  host_doorctl01 --> weak_doorctl01_door_admin_old_firmware
+  host_forum01 --> weak_forum01_forum_web_old_build
+  net_members_lan -.-|link| net_office_lan
+  net_guest_wifi -.-|link| net_members_lan
+  lodge_foyer --> wifiap_lodge_guest_ap
+  wifiap_lodge_guest_ap --> net_guest_wifi
+  lodge_foyer --> clue_lodge_wifi_card
+  clue_lodge_wifi_card --> wifikey_guest_wifi
+  wifikey_guest_wifi --> wifiap_lodge_guest_ap
+  net_office_lan --> pivot_lodge_doorctl_pc
+  lock_lodge_doorctl_pc --> pivot_lodge_doorctl_pc
+  pivot_lodge_doorctl_pc -->|pivot| net_members_lan
   lodge_quay --> lodge_porch
   lodge_porch --> lodge_foyer
   lodge_foyer --> lodge_hall
   lodge_hall --> lodge_library
   lodge_hall --> lodge_bar
   lodge_bar --> lodge_terrace
+  lock_lodge_relay_cabinet --> reader_lodge_relay_log
+  log_oduya_mail_relay -.- reader_lodge_relay_log
+  lock_front_desk_pc --> reader_lodge_proxy_log
+  log_members_proxy -.- reader_lodge_proxy_log
+  lock_lodge_forum_pc --> reader_lodge_forum_log
+  log_forum_signins -.- reader_lodge_forum_log
+  lock_lodge_forum_pc --> reader_lodge_forum_mail_log
+  log_oduya_mail_relay -.- reader_lodge_forum_mail_log
+  lock_lodge_doorctl_pc --> reader_lodge_doorctl_log
+  log_door_controller -.- reader_lodge_doorctl_log
   lodge_office --> reader_lodge_door_log
   log_door_controller -.- reader_lodge_door_log
   lodge_vestry --> reader_lodge_vestry_reader
   log_vestry_reader -.- reader_lodge_vestry_reader
+  cred_src_lodge_till_slip --> cred_till_hash
+  cred_till_hash -->|crack (easy)| crackpw_ded_l_barman
+  cred_src_card_forum --> tech_forum_module
+  tech_forum_module --> weak_doorctl01_door_admin_old_firmware
+  tech_forum_module --> weak_forum01_forum_web_old_build
+  lodge_office --> desk_lodge_desk_ded_l_quayle_password
+  desk_lodge_desk_ded_l_quayle_password -->|password reset| lock_lodge_portal_pc
   door_lodge_undercroft -.-> aim_lodge_stop_the_rite
 
-  class door_lodge_office,door_lodge_cloakroom,door_lodge_vestry,door_lodge_sea_steps,door_lodge_undercroft,lock_lodge_menon_bag,lock_lodge_oduya_briefcase,lock_lodge_wrona_duffel,lock_lodge_quayle_handbag,lock_lodge_hargreaves_tote,lock_lodge_library_drawer,lock_lodge_portal_pc,lock_lodge_key_safe,lock_lodge_av_laptop,lock_lodge_oduya_phone,lock_lodge_hargreaves_phone,lock_lodge_siobhan_pc lock
-  class lodge_office,lodge_cloakroom,lodge_vestry,lodge_sea_steps,lodge_undercroft,lodge_quay,lodge_foyer,lodge_hall,lodge_bar,lodge_library,lodge_porch,lodge_terrace room
-  class lockpick,signin_ded_l_menon,signin_ded_l_oduya,signin_ded_l_wrona,signin_ded_l_quayle,signin_ded_l_hargreaves key
-  class casebook,key_safe,coffee_cup,sherry_glass,mug,tobacco_tin,reader_lodge_door_log,reader_lodge_vestry_reader item
-  class log_door_controller,log_vestry_reader note
+  class door_lodge_office,door_lodge_cloakroom,door_lodge_vestry,door_lodge_sea_steps,door_lodge_undercroft,lock_lodge_menon_bag,lock_lodge_oduya_briefcase,lock_lodge_wrona_duffel,lock_lodge_quayle_handbag,lock_lodge_hargreaves_tote,lock_lodge_menon_flightcase,lock_lodge_library_drawer,lock_wrona_tablet_case,lock_lodge_relay_cabinet,lock_lectern_laptop,lock_lodge_portal_pc,lock_front_desk_pc,lock_lodge_key_safe,lock_lodge_av_laptop,lock_lodge_till,lock_wrona_tablet,lock_lodge_oduya_phone,lock_lodge_hargreaves_phone,lock_lodge_forum_pc,lock_lodge_doorctl_pc,lock_lodge_siobhan_pc,jack_lodge_hall_jack,weak_doorctl01_door_admin_old_firmware,weak_forum01_forum_web_old_build,wifiap_lodge_guest_ap lock
+  class lodge_office,lodge_cloakroom,lodge_vestry,lodge_sea_steps,lodge_undercroft,lodge_quay,lodge_foyer,lodge_hall,lodge_bar,lodge_library,net_office_lan,net_members_lan,net_guest_wifi,lodge_porch,lodge_terrace room
+  class lockpick,signin_ded_l_steward,signin_ded_l_menon,signin_ded_l_oduya,signin_ded_l_wrona,signin_ded_l_quayle,signin_ded_l_hargreaves,signin_ded_l_secretary,device_kit_dropbox,wifikey_guest_wifi,cred_till_hash,crackpw_ded_l_barman,tech_forum_module,desk_lodge_desk_ded_l_quayle_password key
+  class casebook,key_safe,coffee_cup,sherry_glass,mug,clue_lodge_wifi_card,reader_lodge_relay_log,reader_lodge_proxy_log,reader_lodge_forum_log,reader_lodge_forum_mail_log,reader_lodge_doorctl_log,reader_lodge_door_log,reader_lodge_vestry_reader,cred_src_lodge_till_slip,cred_src_card_forum item
+  class resource_lodge_files,host_doorctl01,host_forum01 container
+  class pivot_lodge_doorctl_pc gate
+  class log_forum_signins,log_door_controller,log_vestry_reader,log_members_proxy,log_oduya_mail_relay note
   class aim_lodge_members_night,aim_lodge_stop_the_rite aim
   class node_start start
 ```
@@ -465,154 +649,195 @@ flowchart TD
   rc_npc_net_mender_5("Net-mender")
   rc_lodge_porch_notice_6{"Notice case"}
   rc_lodge_porch_bellpull_7{"Bell-pull"}
-  rc_lodge_guest_pc_8{"Guest PC"}
-  rc_lodge_portal_pc_9{"Members' portal PC"}
-  rc_lodge_phone_10{"Lodge phone"}
-  rc_lodge_key_safe_11[["Key safe"]]
-  rc_lodge_spare_card_12{"Spare staff card"}
-  rc_lodge_notice_board_13{"Notice board"}
-  rc_lodge_tide_board_14{"Brass tide board"}
-  rc_lodge_raffle_drum_15{"Raffle drum"}
-  rc_lodge_visitors_stand_16{"Visitors' book stand"}
-  rc_lodge_av_cupboard_17{"AV cupboard"}
-  rc_lodge_lv_oduya_1_18{"Oduya's first-edition catalogue"}
-  rc_lodge_lv_wrona_1_19{"Wrona's tide table"}
-  rc_lodge_lv_hargreaves_1_20{"Hargreaves's copy of the speaker's book"}
-  rc_lodge_raffle_card_quayle_21{"Raffle card: Prof. H. Quayle"}
-  rc_lodge_raffle_card_menon_22{"Raffle card: R. Menon"}
-  rc_lodge_raffle_card_oduya_23{"Raffle card: D. Oduya"}
-  rc_lodge_raffle_card_wrona_24{"Raffle card: T. Wrona"}
-  rc_lodge_raffle_card_hargreaves_25{"Raffle card: M. L. Hargreaves"}
-  rc_npc_gwen_pryce_26("Gwen Pryce")
-  rc_lodge_gwen_keys_27{"Gwen's keys"}
-  rc_lodge_lv_quayle_2_28{"Quayle's running order"}
-  rc_lodge_lv_menon_2_29{"Menon's HDMI adaptor"}
-  rc_lodge_lv_oduya_2_30{"Oduya's display-case label"}
-  rc_lodge_lv_wrona_2_31{"Wrona's notice to mariners"}
-  rc_lodge_lv_hargreaves_2_32{"Hargreaves's bookplate"}
-  rc_lodge_lv_siobhan_2_33{"Siobhan's membership forms"}
-  rc_lodge_lv_quayle_4_34{"Quayle's spare running order"}
-  rc_lodge_lv_menon_4_35{"Menon's spare HDMI adaptor"}
-  rc_lodge_lv_oduya_4_36{"Oduya's spare display-case label"}
-  rc_lodge_lv_wrona_4_37{"Wrona's spare notice to mariners"}
-  rc_lodge_lv_hargreaves_4_38{"Hargreaves's spare bookplate"}
-  rc_lodge_coffee_cup_39{"Coffee cup"}
-  rc_lodge_lectern_40{"Lectern"}
-  rc_lodge_side_table_41{"Side table by the lectern"}
-  rc_lodge_signing_table_42{"Signing table"}
-  rc_lodge_display_case_43{"Society display case"}
-  rc_lodge_tide_clock_44{"Pilots' tide clock"}
-  rc_lodge_av_laptop_45[["AV laptop"]]
-  rc_lodge_item_07_46{"Key-loan log"}
-  rc_lodge_item_17_47{"Recording"}
-  rc_lodge_av_dock_48{"AV desk keyboard dock"}
-  rc_lodge_menon_bag_49[["Menon's laptop bag"]]
-  rc_lodge_item_06_50{"Ring of keys"}
-  rc_lodge_item_19_51{"Card"}
-  rc_lodge_item_26_52{"Cables"}
-  rc_lodge_item_27_53{"Lunch"}
-  rc_lodge_item_47_54{"Website proof"}
-  rc_npc_ravi_menon_55("Ravi Menon")
-  rc_lodge_keepsake_menon_56{"Spare charger"}
-  rc_lodge_sherry_glass_57{"Sherry glass"}
-  rc_lodge_bar_fridge_58{"Bar fridge"}
-  rc_lodge_bar_nibbles_59{"Empty snack dish"}
-  rc_lodge_bar_kettle_60{"Kettle"}
-  rc_lodge_oduya_briefcase_61[["Oduya's briefcase"]]
-  rc_lodge_item_22_62{"Invoices"}
-  rc_lodge_item_23_63{"Sandwich"}
-  rc_lodge_item_13_64{"Brittle sheet"}
-  rc_lodge_item_40_65{"Forum printout"}
-  rc_lodge_oduya_phone_66[["Oduya's phone"]]
-  rc_lodge_item_08_67{"Selfie"}
-  rc_lodge_item_14_68{"Note"}
-  rc_lodge_wrona_duffel_69[["Wrona's duffel"]]
-  rc_lodge_item_21_70{"Oilskins"}
-  rc_lodge_item_11_71{"Flask"}
-  rc_lodge_item_41_72{"Bar receipt"}
-  rc_lodge_lv_quayle_1_73{"Quayle's spare speaker notes"}
-  rc_lodge_lv_menon_1_74{"Menon's slide clicker"}
-  rc_lodge_lv_siobhan_1_75{"Siobhan's sign-in sheet"}
-  rc_npc_kwame_mensah_76("Kwame Mensah")
-  rc_lodge_lv_quayle_3_77{"Quayle's vote-of-thanks card"}
-  rc_lodge_lv_menon_3_78{"Menon's microphone batteries"}
-  rc_lodge_lv_oduya_3_79{"Oduya's handling gloves"}
-  rc_lodge_lv_wrona_3_80{"Wrona's night rota"}
-  rc_lodge_lv_hargreaves_3_81{"Hargreaves's signing pen"}
-  rc_lodge_lv_siobhan_3_82{"Siobhan's raffle book"}
-  rc_npc_delphine_oduya_83("Delphine Oduya")
-  rc_lodge_keepsake_oduya_84{"Dealer's catalogue"}
-  rc_npc_tomasz_wrona_85("Tomasz Wrona")
-  rc_lodge_harbour_lamp_86{"Harbour lamp"}
-  rc_lodge_item_12_87{"Flask"}
-  rc_lodge_smokers_bench_88{"Smokers' bench"}
-  rc_lodge_catalogue_pc_89{"Catalogue PC"}
-  rc_lodge_quayle_handbag_90[["Quayle's handbag"]]
-  rc_lodge_item_20_91{"Glasses case"}
-  rc_lodge_item_10_92{"Heavy ring"}
-  rc_lodge_item_39_93{"Chapter summons"}
-  rc_lodge_hargreaves_tote_94[["Hargreaves's tote"]]
-  rc_lodge_item_24_95{"Notes"}
-  rc_lodge_item_25_96{"Snacks"}
-  rc_lodge_item_15_97{"Photocopy"}
-  rc_lodge_item_38_98{"Loan slip"}
-  rc_lodge_hargreaves_phone_99[["Hargreaves's phone"]]
-  rc_lodge_item_18_100{"Photo"}
-  rc_lodge_item_46_101{"Photo, zoomed"}
-  rc_lodge_item_16_102{"Picture"}
-  rc_lodge_copier_103{"Copier"}
-  rc_lodge_library_drawer_104[["Library cabinet"]]
-  rc_lodge_item_37_105{"Loan register"}
-  rc_lodge_item_35_106{"Printout"}
-  rc_npc_prof_harriet_quayle_107("Prof. Harriet Quayle")
-  rc_lodge_keepsake_quayle_108{"Society badge"}
-  rc_npc_mei_lin_hargreaves_109("Mei Lin Hargreaves")
-  rc_lodge_ward_charm_110{"Lucky charm"}
-  rc_lodge_tea_mug_111{"Mug"}
-  rc_lodge_siobhan_pc_112[["Siobhan's PC"]]
-  rc_lodge_item_28_113{"Membership roll"}
-  rc_lodge_item_36_114{"Member file: Quayle"}
-  rc_lodge_item_42_115{"Member file: Menon"}
-  rc_lodge_item_43_116{"Member file: Oduya"}
-  rc_lodge_item_44_117{"Member file: Wrona"}
-  rc_lodge_item_45_118{"Member file: Hargreaves"}
-  rc_lodge_siobhan_dock_119{"Siobhan's keyboard"}
-  rc_lodge_siobhan_drawer_120[["Siobhan's desk drawer"]]
-  rc_lodge_siobhan_note_121{"Sticky note"}
-  rc_lodge_booking_sheet_122{"Booking sheet"}
-  rc_lodge_door_log_123{"Door controller"}
-  rc_npc_siobhan_doyle_124("Siobhan Doyle")
-  rc_lodge_coat_rail_125{"Coat tree"}
-  rc_lodge_lost_property_126{"Lost property"}
-  rc_lodge_fav_cane_127{"Cane"}
-  rc_lodge_fav_cable_128{"Projector cable"}
-  rc_lodge_fav_umbrella_129{"Umbrella"}
-  rc_lodge_fav_tin_130{"Tobacco tin"}
-  rc_lodge_fav_notebook_131{"Notebook"}
-  rc_lodge_vestry_reader_132{"Vestry reader log"}
-  rc_lodge_reader_display_133{"Reader display"}
-  rc_lodge_robing_chest_134[["Robing chest"]]
-  rc_lodge_item_09_135{"Officer's robe"}
-  rc_lodge_codex_lectern_136{"Codex lectern"}
-  rc_lodge_culvert_grille_137{"Rusted grille"}
-  rc_lodge_font_138{"The font"}
-  rc_lodge_hook_a_139{"Robe hook"}
-  rc_lodge_hook_b_140{"Robe hook"}
-  rc_lodge_tide_gate_141{"Tide gate"}
-  rc_npc_robed_doorman_142("Robed doorman")
-  rc_npc_robed_doorman_143("Robed doorman")
-  rc_npc_one_of_the_circle_144("One of the circle")
-  rc_npc_one_of_the_circle_145("One of the circle")
-  rc_npc_one_of_the_circle_146("One of the circle")
-  rc_npc_one_of_the_circle_147("One of the circle")
-  rc_npc_a_deep_one_148("A deep one")
-  rc_npc_a_deep_one_149("A deep one")
-  rc_npc_a_deep_one_150("A deep one")
-  rc_npc_the_shadow_of_dagon_151("The shadow of Dagon")
-  rc_npc_dagon_152("Dagon")
-  rc_npc_dagon_of_the_deep_153("Dagon of the Deep")
-  rc_npc_father_dagon_154("Father Dagon")
-  rc_npc_father_dagon_in_full_flood_155("Father Dagon in full flood")
+  rc_lodge_guest_ap_8{"Guest Wi-Fi router"}
+  rc_lodge_wifi_card_9{"Wi-Fi card"}
+  rc_lodge_guest_pc_10{"Guest PC"}
+  rc_lodge_portal_pc_11{"Members' portal PC"}
+  rc_lodge_relay_cabinet_12[["Mail relay cabinet"]]
+  rc_lodge_relay_log_13{"Mail relay panel"}
+  rc_front_desk_pc_14[["Front-desk PC"]]
+  rc_lodge_proxy_log_15{"Mail link log"}
+  rc_lodge_phone_16{"Lodge phone"}
+  rc_lodge_key_safe_17[["Key safe"]]
+  rc_lodge_spare_card_18{"Spare staff card"}
+  rc_lodge_notice_board_19{"Notice board"}
+  rc_lodge_tide_board_20{"Brass tide board"}
+  rc_lodge_raffle_drum_21{"Raffle drum"}
+  rc_lodge_visitors_stand_22{"Visitors' book stand"}
+  rc_lodge_av_cupboard_23{"AV cupboard"}
+  rc_lodge_lv_oduya_1_24{"Oduya's first-edition catalogue"}
+  rc_lodge_lv_wrona_1_25{"Wrona's tide table"}
+  rc_lodge_lv_hargreaves_1_26{"Hargreaves's copy of the speaker's book"}
+  rc_lodge_raffle_card_quayle_27{"Raffle card: Prof. H. Quayle"}
+  rc_lodge_raffle_card_menon_28{"Raffle card: R. Menon"}
+  rc_lodge_raffle_card_oduya_29{"Raffle card: D. Oduya"}
+  rc_lodge_raffle_card_wrona_30{"Raffle card: T. Wrona"}
+  rc_lodge_raffle_card_hargreaves_31{"Raffle card: M. L. Hargreaves"}
+  rc_npc_gwen_pryce_32("Gwen Pryce")
+  rc_lodge_gwen_keys_33{"Gwen's keys"}
+  rc_lodge_lv_quayle_2_34{"Quayle's running order"}
+  rc_lodge_lv_menon_2_35{"Menon's HDMI adaptor"}
+  rc_lodge_lv_oduya_2_36{"Oduya's display-case label"}
+  rc_lodge_lv_wrona_2_37{"Wrona's notice to mariners"}
+  rc_lodge_lv_hargreaves_2_38{"Hargreaves's bookplate"}
+  rc_lodge_lv_siobhan_2_39{"Siobhan's membership forms"}
+  rc_lodge_lv_quayle_4_40{"Quayle's spare running order"}
+  rc_lodge_lv_menon_4_41{"Menon's spare HDMI adaptor"}
+  rc_lodge_lv_oduya_4_42{"Oduya's spare display-case label"}
+  rc_lodge_lv_wrona_4_43{"Wrona's spare notice to mariners"}
+  rc_lodge_lv_hargreaves_4_44{"Hargreaves's spare bookplate"}
+  rc_lodge_hall_jack_45{"Spare wall port"}
+  rc_lodge_coffee_cup_46{"Coffee cup"}
+  rc_lodge_lectern_47{"Lectern"}
+  rc_lodge_side_table_48{"Side table by the lectern"}
+  rc_lodge_signing_table_49{"Signing table"}
+  rc_lodge_display_case_50{"Society display case"}
+  rc_lodge_tide_clock_51{"Pilots' tide clock"}
+  rc_lodge_av_laptop_52[["AV laptop"]]
+  rc_lodge_item_07_53{"Key-loan log"}
+  rc_lodge_item_17_54{"Recording"}
+  rc_lodge_item_52_55{"Saved session"}
+  rc_lodge_av_dock_56{"AV desk keyboard dock"}
+  rc_lodge_menon_flightcase_57[["Menon's flight case"]]
+  rc_lodge_item_64_58{"Cable list"}
+  rc_lodge_item_65_59{"Rack label sheet"}
+  rc_lodge_menon_bag_60[["Menon's laptop bag"]]
+  rc_lodge_q_stick_61{"Memory stick"}
+  rc_lodge_item_06_62{"Ring of keys"}
+  rc_lodge_item_62_63{"Side pocket"}
+  rc_lodge_item_19_64{"Card"}
+  rc_lodge_item_26_65{"Cables"}
+  rc_lodge_item_27_66{"Lunch"}
+  rc_lodge_item_47_67{"Website proof"}
+  rc_npc_ravi_menon_68("Ravi Menon")
+  rc_lodge_keepsake_menon_69{"Spare charger"}
+  rc_lodge_till_70[["Bar till"]]
+  rc_lodge_till_float_71{"Float tally"}
+  rc_lodge_cashup_slip_72{"Cash-up slip"}
+  rc_lodge_till_slip_73{"Till admin printout"}
+  rc_lodge_sherry_glass_74{"Sherry glass"}
+  rc_lodge_bar_fridge_75{"Bar fridge"}
+  rc_lodge_bar_nibbles_76{"Empty snack dish"}
+  rc_lodge_bar_kettle_77{"Kettle"}
+  rc_wrona_tablet_case_78[["Wrona's tablet case"]]
+  rc_lodge_item_55_79{"Inner pouch"}
+  rc_lodge_item_58_80{"PIN card"}
+  rc_wrona_tablet_81[["Wrona's tablet"]]
+  rc_lodge_q_tide_82{"Tide table"}
+  rc_lodge_item_56_83{"Location history"}
+  rc_lodge_oduya_briefcase_84[["Oduya's briefcase"]]
+  rc_lodge_q_trace_85{"Printout of the trace"}
+  rc_lodge_item_54_86{"Trace printout"}
+  rc_lodge_item_22_87{"Invoices"}
+  rc_lodge_item_23_88{"Sandwich"}
+  rc_lodge_item_13_89{"Folder"}
+  rc_lodge_item_40_90{"Forum printout"}
+  rc_lodge_oduya_phone_91[["Oduya's phone"]]
+  rc_lodge_item_08_92{"Selfie"}
+  rc_lodge_item_14_93{"Note"}
+  rc_lodge_wrona_duffel_94[["Wrona's duffel"]]
+  rc_lodge_item_21_95{"Oilskins"}
+  rc_lodge_item_11_96{"Thermos"}
+  rc_lodge_item_41_97{"Bar receipt"}
+  rc_lodge_lv_quayle_1_98{"Quayle's spare speaker notes"}
+  rc_lodge_lv_menon_1_99{"Menon's slide clicker"}
+  rc_lodge_lv_siobhan_1_100{"Siobhan's sign-in sheet"}
+  rc_npc_kwame_mensah_101("Kwame Mensah")
+  rc_lodge_lv_quayle_3_102{"Quayle's vote-of-thanks card"}
+  rc_lodge_lv_menon_3_103{"Menon's microphone batteries"}
+  rc_lodge_lv_oduya_3_104{"Oduya's handling gloves"}
+  rc_lodge_lv_wrona_3_105{"Wrona's night rota"}
+  rc_lodge_lv_hargreaves_3_106{"Hargreaves's signing pen"}
+  rc_lodge_lv_siobhan_3_107{"Siobhan's raffle book"}
+  rc_npc_delphine_oduya_108("Delphine Oduya")
+  rc_lodge_oduya_feed_phone_109{"Oduya's Tidings phone"}
+  rc_lodge_keepsake_oduya_110{"Dealer's catalogue"}
+  rc_npc_tomasz_wrona_111("Tomasz Wrona")
+  rc_lodge_harbour_lamp_112{"Harbour lamp"}
+  rc_lodge_item_12_113{"Tobacco tin"}
+  rc_lodge_smokers_bench_114{"Smokers' bench"}
+  rc_lectern_laptop_115[["Lectern cupboard"]]
+  rc_lodge_q_slides_116{"Quayle's slides"}
+  rc_lodge_item_50_117{"Calendar"}
+  rc_lodge_item_51_118{"Mail client"}
+  rc_lodge_item_60_119{"Forum printout"}
+  rc_lodge_item_61_120{"Directory printout"}
+  rc_lodge_catalogue_pc_121{"Catalogue PC"}
+  rc_lodge_quayle_handbag_122[["Quayle's handbag"]]
+  rc_lodge_item_20_123{"Zipped pouch"}
+  rc_lodge_item_10_124{"Heavy ring"}
+  rc_lodge_item_39_125{"Chapter summons"}
+  rc_lodge_hargreaves_tote_126[["Hargreaves's tote"]]
+  rc_lodge_item_24_127{"Notes"}
+  rc_lodge_item_25_128{"Snacks"}
+  rc_lodge_item_15_129{"Photocopy"}
+  rc_lodge_item_38_130{"Loan slip"}
+  rc_lodge_hargreaves_phone_131[["Hargreaves's phone"]]
+  rc_lodge_q_phone_132{"Hargreaves's phone"}
+  rc_lodge_item_18_133{"Photo"}
+  rc_lodge_item_46_134{"Photo, zoomed"}
+  rc_lodge_item_16_135{"Message thread"}
+  rc_lodge_copier_136{"Copier"}
+  rc_lodge_library_drawer_137[["Library cabinet"]]
+  rc_lodge_item_37_138{"Loan register"}
+  rc_lodge_item_35_139{"Printout"}
+  rc_npc_prof_harriet_quayle_140("Prof. Harriet Quayle")
+  rc_lodge_keepsake_quayle_141{"Society badge"}
+  rc_npc_mei_lin_hargreaves_142("Mei Lin Hargreaves")
+  rc_lodge_hargreaves_feed_phone_143{"Hargreaves's Tidings phone"}
+  rc_lodge_forum_pc_144[["Forum admin PC"]]
+  rc_lodge_forum_log_145{"Forum sign-in log"}
+  rc_lodge_forum_mail_log_146{"Forum mailer log"}
+  rc_lodge_doorctl_pc_147[["Door controller PC"]]
+  rc_lodge_doorctl_log_148{"Reader log"}
+  rc_lodge_tea_mug_149{"Mug"}
+  rc_lodge_siobhan_pc_150[["Siobhan's PC"]]
+  rc_lodge_item_28_151{"Membership roll"}
+  rc_lodge_item_36_152{"Member file: Quayle"}
+  rc_lodge_item_42_153{"Member file: Menon"}
+  rc_lodge_item_43_154{"Member file: Oduya"}
+  rc_lodge_item_44_155{"Member file: Wrona"}
+  rc_lodge_item_45_156{"Member file: Hargreaves"}
+  rc_lodge_siobhan_dock_157{"Siobhan's keyboard"}
+  rc_lodge_siobhan_drawer_158[["Siobhan's desk drawer"]]
+  rc_lodge_siobhan_note_159{"Sticky note"}
+  rc_lodge_doorctl_manual_160{"Door controller manual"}
+  rc_lodge_booking_sheet_161{"Booking sheet"}
+  rc_lodge_door_log_162{"Door controller"}
+  rc_npc_siobhan_doyle_163("Siobhan Doyle")
+  rc_lodge_coat_rail_164{"Coat tree"}
+  rc_lodge_lost_property_165{"Lost property"}
+  rc_lodge_vestry_reader_166{"Vestry reader log"}
+  rc_lodge_reader_display_167{"Reader display"}
+  rc_lodge_robing_chest_168[["Robing chest"]]
+  rc_lodge_item_09_169{"Officer's robe"}
+  rc_lodge_codex_lectern_170{"Codex lectern"}
+  rc_lodge_culvert_grille_171{"Rusted grille"}
+  rc_lodge_altar_quayle_172{"Altar: Prof. Quayle"}
+  rc_lodge_altar_menon_173{"Altar: Ravi Menon"}
+  rc_lodge_altar_oduya_174{"Altar: Delphine Oduya"}
+  rc_lodge_altar_wrona_175{"Altar: Tomasz Wrona"}
+  rc_lodge_altar_hargreaves_176{"Altar: Mei Lin Hargreaves"}
+  rc_lodge_font_177{"The font"}
+  rc_lodge_hook_a_178{"Robe hook"}
+  rc_lodge_hook_b_179{"Robe hook"}
+  rc_lodge_tide_gate_180{"Tide gate"}
+  rc_npc_robed_doorman_181("Robed doorman")
+  rc_npc_robed_doorman_182("Robed doorman")
+  rc_npc_prof_harriet_quayle_robed_183("Prof. Harriet Quayle (robed)")
+  rc_npc_ravi_menon_robed_184("Ravi Menon (robed)")
+  rc_npc_delphine_oduya_robed_185("Delphine Oduya (robed)")
+  rc_npc_tomasz_wrona_robed_186("Tomasz Wrona (robed)")
+  rc_npc_mei_lin_hargreaves_robed_187("Mei Lin Hargreaves (robed)")
+  rc_npc_a_deep_one_188("A deep one")
+  rc_npc_a_deep_one_189("A deep one")
+  rc_npc_a_deep_one_190("A deep one")
+  rc_npc_the_shadow_of_dagon_191("The shadow of Dagon")
+  rc_npc_dagon_192("Dagon")
+  rc_npc_dagon_of_the_deep_193("Dagon of the Deep")
+  rc_npc_father_dagon_194("Father Dagon")
+  rc_npc_a_deep_one_195("A deep one")
+  rc_npc_father_dagon_in_full_flood_196("Father Dagon in full flood")
 
   lodge_quay --> lodge_porch
   lodge_porch --> lodge_foyer
@@ -634,159 +859,200 @@ flowchart TD
   lodge_quay --> rc_npc_net_mender_5
   lodge_porch --> rc_lodge_porch_notice_6
   lodge_porch --> rc_lodge_porch_bellpull_7
-  lodge_foyer --> rc_lodge_guest_pc_8
-  lodge_foyer --> rc_lodge_portal_pc_9
-  lodge_foyer --> rc_lodge_phone_10
-  lodge_foyer --> rc_lodge_key_safe_11
-  rc_lodge_key_safe_11 --> rc_lodge_spare_card_12
-  lodge_foyer --> rc_lodge_notice_board_13
-  lodge_foyer --> rc_lodge_tide_board_14
-  lodge_foyer --> rc_lodge_raffle_drum_15
-  lodge_foyer --> rc_lodge_visitors_stand_16
-  lodge_foyer --> rc_lodge_av_cupboard_17
-  lodge_foyer --> rc_lodge_lv_oduya_1_18
-  lodge_foyer --> rc_lodge_lv_wrona_1_19
-  lodge_foyer --> rc_lodge_lv_hargreaves_1_20
-  lodge_foyer --> rc_lodge_raffle_card_quayle_21
-  lodge_foyer --> rc_lodge_raffle_card_menon_22
-  lodge_foyer --> rc_lodge_raffle_card_oduya_23
-  lodge_foyer --> rc_lodge_raffle_card_wrona_24
-  lodge_foyer --> rc_lodge_raffle_card_hargreaves_25
-  lodge_foyer --> rc_npc_gwen_pryce_26
-  rc_npc_gwen_pryce_26 --> rc_lodge_gwen_keys_27
-  rc_npc_gwen_pryce_26 --> rc_lodge_lv_quayle_2_28
-  rc_npc_gwen_pryce_26 --> rc_lodge_lv_menon_2_29
-  rc_npc_gwen_pryce_26 --> rc_lodge_lv_oduya_2_30
-  rc_npc_gwen_pryce_26 --> rc_lodge_lv_wrona_2_31
-  rc_npc_gwen_pryce_26 --> rc_lodge_lv_hargreaves_2_32
-  rc_npc_gwen_pryce_26 --> rc_lodge_lv_siobhan_2_33
-  rc_npc_gwen_pryce_26 --> rc_lodge_lv_quayle_4_34
-  rc_npc_gwen_pryce_26 --> rc_lodge_lv_menon_4_35
-  rc_npc_gwen_pryce_26 --> rc_lodge_lv_oduya_4_36
-  rc_npc_gwen_pryce_26 --> rc_lodge_lv_wrona_4_37
-  rc_npc_gwen_pryce_26 --> rc_lodge_lv_hargreaves_4_38
-  lodge_hall --> rc_lodge_coffee_cup_39
-  lodge_hall --> rc_lodge_lectern_40
-  lodge_hall --> rc_lodge_side_table_41
-  lodge_hall --> rc_lodge_signing_table_42
-  lodge_hall --> rc_lodge_display_case_43
-  lodge_hall --> rc_lodge_tide_clock_44
-  lodge_hall --> rc_lodge_av_laptop_45
-  rc_lodge_av_laptop_45 --> rc_lodge_item_07_46
-  rc_lodge_av_laptop_45 --> rc_lodge_item_17_47
-  lodge_hall --> rc_lodge_av_dock_48
-  lodge_hall --> rc_lodge_menon_bag_49
-  rc_lodge_menon_bag_49 --> rc_lodge_item_06_50
-  rc_lodge_menon_bag_49 --> rc_lodge_item_19_51
-  rc_lodge_menon_bag_49 --> rc_lodge_item_26_52
-  rc_lodge_menon_bag_49 --> rc_lodge_item_27_53
-  rc_lodge_menon_bag_49 --> rc_lodge_item_47_54
-  lodge_hall --> rc_npc_ravi_menon_55
-  rc_npc_ravi_menon_55 --> rc_lodge_keepsake_menon_56
-  lodge_bar --> rc_lodge_sherry_glass_57
-  lodge_bar --> rc_lodge_bar_fridge_58
-  lodge_bar --> rc_lodge_bar_nibbles_59
-  lodge_bar --> rc_lodge_bar_kettle_60
-  lodge_bar --> rc_lodge_oduya_briefcase_61
-  rc_lodge_oduya_briefcase_61 --> rc_lodge_item_22_62
-  rc_lodge_oduya_briefcase_61 --> rc_lodge_item_23_63
-  rc_lodge_oduya_briefcase_61 --> rc_lodge_item_13_64
-  rc_lodge_oduya_briefcase_61 --> rc_lodge_item_40_65
-  lodge_bar --> rc_lodge_oduya_phone_66
-  rc_lodge_oduya_phone_66 --> rc_lodge_item_08_67
-  rc_lodge_oduya_phone_66 --> rc_lodge_item_14_68
-  lodge_bar --> rc_lodge_wrona_duffel_69
-  rc_lodge_wrona_duffel_69 --> rc_lodge_item_21_70
-  rc_lodge_wrona_duffel_69 --> rc_lodge_item_11_71
-  rc_lodge_wrona_duffel_69 --> rc_lodge_item_41_72
-  lodge_bar --> rc_lodge_lv_quayle_1_73
-  lodge_bar --> rc_lodge_lv_menon_1_74
-  lodge_bar --> rc_lodge_lv_siobhan_1_75
-  lodge_bar --> rc_npc_kwame_mensah_76
-  rc_npc_kwame_mensah_76 --> rc_lodge_lv_quayle_3_77
-  rc_npc_kwame_mensah_76 --> rc_lodge_lv_menon_3_78
-  rc_npc_kwame_mensah_76 --> rc_lodge_lv_oduya_3_79
-  rc_npc_kwame_mensah_76 --> rc_lodge_lv_wrona_3_80
-  rc_npc_kwame_mensah_76 --> rc_lodge_lv_hargreaves_3_81
-  rc_npc_kwame_mensah_76 --> rc_lodge_lv_siobhan_3_82
-  lodge_bar --> rc_npc_delphine_oduya_83
-  rc_npc_delphine_oduya_83 --> rc_lodge_keepsake_oduya_84
-  lodge_bar --> rc_npc_tomasz_wrona_85
-  rc_npc_tomasz_wrona_85 --> rc_lodge_harbour_lamp_86
-  lodge_terrace --> rc_lodge_item_12_87
-  lodge_terrace --> rc_lodge_smokers_bench_88
-  lodge_library --> rc_lodge_catalogue_pc_89
-  lodge_library --> rc_lodge_quayle_handbag_90
-  rc_lodge_quayle_handbag_90 --> rc_lodge_item_20_91
-  rc_lodge_quayle_handbag_90 --> rc_lodge_item_10_92
-  rc_lodge_quayle_handbag_90 --> rc_lodge_item_39_93
-  lodge_library --> rc_lodge_hargreaves_tote_94
-  rc_lodge_hargreaves_tote_94 --> rc_lodge_item_24_95
-  rc_lodge_hargreaves_tote_94 --> rc_lodge_item_25_96
-  rc_lodge_hargreaves_tote_94 --> rc_lodge_item_15_97
-  rc_lodge_hargreaves_tote_94 --> rc_lodge_item_38_98
-  lodge_library --> rc_lodge_hargreaves_phone_99
-  rc_lodge_hargreaves_phone_99 --> rc_lodge_item_18_100
-  rc_lodge_hargreaves_phone_99 --> rc_lodge_item_46_101
-  rc_lodge_hargreaves_phone_99 --> rc_lodge_item_16_102
-  lodge_library --> rc_lodge_copier_103
-  lodge_library --> rc_lodge_library_drawer_104
-  rc_lodge_library_drawer_104 --> rc_lodge_item_37_105
-  lodge_library --> rc_lodge_item_35_106
-  lodge_library --> rc_npc_prof_harriet_quayle_107
-  rc_npc_prof_harriet_quayle_107 --> rc_lodge_keepsake_quayle_108
-  lodge_library --> rc_npc_mei_lin_hargreaves_109
-  rc_npc_mei_lin_hargreaves_109 --> rc_lodge_ward_charm_110
-  lodge_office --> rc_lodge_tea_mug_111
-  lodge_office --> rc_lodge_siobhan_pc_112
-  rc_lodge_siobhan_pc_112 --> rc_lodge_item_28_113
-  rc_lodge_siobhan_pc_112 --> rc_lodge_item_36_114
-  rc_lodge_siobhan_pc_112 --> rc_lodge_item_42_115
-  rc_lodge_siobhan_pc_112 --> rc_lodge_item_43_116
-  rc_lodge_siobhan_pc_112 --> rc_lodge_item_44_117
-  rc_lodge_siobhan_pc_112 --> rc_lodge_item_45_118
-  lodge_office --> rc_lodge_siobhan_dock_119
-  lodge_office --> rc_lodge_siobhan_drawer_120
-  rc_lodge_siobhan_drawer_120 --> rc_lodge_siobhan_note_121
-  lodge_office --> rc_lodge_booking_sheet_122
-  lodge_office --> rc_lodge_door_log_123
-  lodge_office --> rc_npc_siobhan_doyle_124
-  lodge_cloakroom --> rc_lodge_coat_rail_125
-  lodge_cloakroom --> rc_lodge_lost_property_126
-  lodge_cloakroom --> rc_lodge_fav_cane_127
-  lodge_cloakroom --> rc_lodge_fav_cable_128
-  lodge_cloakroom --> rc_lodge_fav_umbrella_129
-  lodge_cloakroom --> rc_lodge_fav_tin_130
-  lodge_cloakroom --> rc_lodge_fav_notebook_131
-  lodge_vestry --> rc_lodge_vestry_reader_132
-  lodge_vestry --> rc_lodge_reader_display_133
-  lodge_vestry --> rc_lodge_robing_chest_134
-  rc_lodge_robing_chest_134 --> rc_lodge_item_09_135
-  lodge_vestry --> rc_lodge_codex_lectern_136
-  lodge_culvert --> rc_lodge_culvert_grille_137
-  lodge_undercroft --> rc_lodge_font_138
-  lodge_undercroft --> rc_lodge_hook_a_139
-  lodge_undercroft --> rc_lodge_hook_b_140
-  lodge_undercroft --> rc_lodge_tide_gate_141
-  lodge_undercroft --> rc_npc_robed_doorman_142
-  lodge_undercroft --> rc_npc_robed_doorman_143
-  lodge_undercroft --> rc_npc_one_of_the_circle_144
-  lodge_undercroft --> rc_npc_one_of_the_circle_145
-  lodge_undercroft --> rc_npc_one_of_the_circle_146
-  lodge_undercroft --> rc_npc_one_of_the_circle_147
-  lodge_undercroft --> rc_npc_a_deep_one_148
-  lodge_undercroft --> rc_npc_a_deep_one_149
-  lodge_undercroft --> rc_npc_a_deep_one_150
-  lodge_undercroft --> rc_npc_the_shadow_of_dagon_151
-  lodge_undercroft --> rc_npc_dagon_152
-  lodge_undercroft --> rc_npc_dagon_of_the_deep_153
-  lodge_undercroft --> rc_npc_father_dagon_154
-  lodge_undercroft --> rc_npc_father_dagon_in_full_flood_155
+  lodge_foyer --> rc_lodge_guest_ap_8
+  lodge_foyer --> rc_lodge_wifi_card_9
+  lodge_foyer --> rc_lodge_guest_pc_10
+  lodge_foyer --> rc_lodge_portal_pc_11
+  lodge_foyer --> rc_lodge_relay_cabinet_12
+  rc_lodge_relay_cabinet_12 --> rc_lodge_relay_log_13
+  lodge_foyer --> rc_front_desk_pc_14
+  rc_front_desk_pc_14 --> rc_lodge_proxy_log_15
+  lodge_foyer --> rc_lodge_phone_16
+  lodge_foyer --> rc_lodge_key_safe_17
+  rc_lodge_key_safe_17 --> rc_lodge_spare_card_18
+  lodge_foyer --> rc_lodge_notice_board_19
+  lodge_foyer --> rc_lodge_tide_board_20
+  lodge_foyer --> rc_lodge_raffle_drum_21
+  lodge_foyer --> rc_lodge_visitors_stand_22
+  lodge_foyer --> rc_lodge_av_cupboard_23
+  lodge_foyer --> rc_lodge_lv_oduya_1_24
+  lodge_foyer --> rc_lodge_lv_wrona_1_25
+  lodge_foyer --> rc_lodge_lv_hargreaves_1_26
+  lodge_foyer --> rc_lodge_raffle_card_quayle_27
+  lodge_foyer --> rc_lodge_raffle_card_menon_28
+  lodge_foyer --> rc_lodge_raffle_card_oduya_29
+  lodge_foyer --> rc_lodge_raffle_card_wrona_30
+  lodge_foyer --> rc_lodge_raffle_card_hargreaves_31
+  lodge_foyer --> rc_npc_gwen_pryce_32
+  rc_npc_gwen_pryce_32 --> rc_lodge_gwen_keys_33
+  rc_npc_gwen_pryce_32 --> rc_lodge_lv_quayle_2_34
+  rc_npc_gwen_pryce_32 --> rc_lodge_lv_menon_2_35
+  rc_npc_gwen_pryce_32 --> rc_lodge_lv_oduya_2_36
+  rc_npc_gwen_pryce_32 --> rc_lodge_lv_wrona_2_37
+  rc_npc_gwen_pryce_32 --> rc_lodge_lv_hargreaves_2_38
+  rc_npc_gwen_pryce_32 --> rc_lodge_lv_siobhan_2_39
+  rc_npc_gwen_pryce_32 --> rc_lodge_lv_quayle_4_40
+  rc_npc_gwen_pryce_32 --> rc_lodge_lv_menon_4_41
+  rc_npc_gwen_pryce_32 --> rc_lodge_lv_oduya_4_42
+  rc_npc_gwen_pryce_32 --> rc_lodge_lv_wrona_4_43
+  rc_npc_gwen_pryce_32 --> rc_lodge_lv_hargreaves_4_44
+  lodge_hall --> rc_lodge_hall_jack_45
+  lodge_hall --> rc_lodge_coffee_cup_46
+  lodge_hall --> rc_lodge_lectern_47
+  lodge_hall --> rc_lodge_side_table_48
+  lodge_hall --> rc_lodge_signing_table_49
+  lodge_hall --> rc_lodge_display_case_50
+  lodge_hall --> rc_lodge_tide_clock_51
+  lodge_hall --> rc_lodge_av_laptop_52
+  rc_lodge_av_laptop_52 --> rc_lodge_item_07_53
+  rc_lodge_av_laptop_52 --> rc_lodge_item_17_54
+  rc_lodge_av_laptop_52 --> rc_lodge_item_52_55
+  lodge_hall --> rc_lodge_av_dock_56
+  lodge_hall --> rc_lodge_menon_flightcase_57
+  rc_lodge_menon_flightcase_57 --> rc_lodge_item_64_58
+  rc_lodge_menon_flightcase_57 --> rc_lodge_item_65_59
+  lodge_hall --> rc_lodge_menon_bag_60
+  rc_lodge_menon_bag_60 --> rc_lodge_q_stick_61
+  rc_lodge_menon_bag_60 --> rc_lodge_item_06_62
+  rc_lodge_menon_bag_60 --> rc_lodge_item_62_63
+  rc_lodge_menon_bag_60 --> rc_lodge_item_19_64
+  rc_lodge_menon_bag_60 --> rc_lodge_item_26_65
+  rc_lodge_menon_bag_60 --> rc_lodge_item_27_66
+  rc_lodge_menon_bag_60 --> rc_lodge_item_47_67
+  lodge_hall --> rc_npc_ravi_menon_68
+  rc_npc_ravi_menon_68 --> rc_lodge_keepsake_menon_69
+  lodge_bar --> rc_lodge_till_70
+  rc_lodge_till_70 --> rc_lodge_till_float_71
+  lodge_bar --> rc_lodge_cashup_slip_72
+  lodge_bar --> rc_lodge_till_slip_73
+  lodge_bar --> rc_lodge_sherry_glass_74
+  lodge_bar --> rc_lodge_bar_fridge_75
+  lodge_bar --> rc_lodge_bar_nibbles_76
+  lodge_bar --> rc_lodge_bar_kettle_77
+  lodge_bar --> rc_wrona_tablet_case_78
+  rc_wrona_tablet_case_78 --> rc_lodge_item_55_79
+  rc_wrona_tablet_case_78 --> rc_lodge_item_58_80
+  lodge_bar --> rc_wrona_tablet_81
+  rc_wrona_tablet_81 --> rc_lodge_q_tide_82
+  rc_wrona_tablet_81 --> rc_lodge_item_56_83
+  lodge_bar --> rc_lodge_oduya_briefcase_84
+  rc_lodge_oduya_briefcase_84 --> rc_lodge_q_trace_85
+  rc_lodge_oduya_briefcase_84 --> rc_lodge_item_54_86
+  rc_lodge_oduya_briefcase_84 --> rc_lodge_item_22_87
+  rc_lodge_oduya_briefcase_84 --> rc_lodge_item_23_88
+  rc_lodge_oduya_briefcase_84 --> rc_lodge_item_13_89
+  rc_lodge_oduya_briefcase_84 --> rc_lodge_item_40_90
+  lodge_bar --> rc_lodge_oduya_phone_91
+  rc_lodge_oduya_phone_91 --> rc_lodge_item_08_92
+  rc_lodge_oduya_phone_91 --> rc_lodge_item_14_93
+  lodge_bar --> rc_lodge_wrona_duffel_94
+  rc_lodge_wrona_duffel_94 --> rc_lodge_item_21_95
+  rc_lodge_wrona_duffel_94 --> rc_lodge_item_11_96
+  rc_lodge_wrona_duffel_94 --> rc_lodge_item_41_97
+  lodge_bar --> rc_lodge_lv_quayle_1_98
+  lodge_bar --> rc_lodge_lv_menon_1_99
+  lodge_bar --> rc_lodge_lv_siobhan_1_100
+  lodge_bar --> rc_npc_kwame_mensah_101
+  rc_npc_kwame_mensah_101 --> rc_lodge_lv_quayle_3_102
+  rc_npc_kwame_mensah_101 --> rc_lodge_lv_menon_3_103
+  rc_npc_kwame_mensah_101 --> rc_lodge_lv_oduya_3_104
+  rc_npc_kwame_mensah_101 --> rc_lodge_lv_wrona_3_105
+  rc_npc_kwame_mensah_101 --> rc_lodge_lv_hargreaves_3_106
+  rc_npc_kwame_mensah_101 --> rc_lodge_lv_siobhan_3_107
+  lodge_bar --> rc_npc_delphine_oduya_108
+  rc_npc_delphine_oduya_108 --> rc_lodge_oduya_feed_phone_109
+  rc_npc_delphine_oduya_108 --> rc_lodge_keepsake_oduya_110
+  lodge_bar --> rc_npc_tomasz_wrona_111
+  rc_npc_tomasz_wrona_111 --> rc_lodge_harbour_lamp_112
+  lodge_terrace --> rc_lodge_item_12_113
+  lodge_terrace --> rc_lodge_smokers_bench_114
+  lodge_library --> rc_lectern_laptop_115
+  rc_lectern_laptop_115 --> rc_lodge_q_slides_116
+  rc_lectern_laptop_115 --> rc_lodge_item_50_117
+  rc_lectern_laptop_115 --> rc_lodge_item_51_118
+  lodge_library --> rc_lodge_item_60_119
+  lodge_library --> rc_lodge_item_61_120
+  lodge_library --> rc_lodge_catalogue_pc_121
+  lodge_library --> rc_lodge_quayle_handbag_122
+  rc_lodge_quayle_handbag_122 --> rc_lodge_item_20_123
+  rc_lodge_quayle_handbag_122 --> rc_lodge_item_10_124
+  rc_lodge_quayle_handbag_122 --> rc_lodge_item_39_125
+  lodge_library --> rc_lodge_hargreaves_tote_126
+  rc_lodge_hargreaves_tote_126 --> rc_lodge_item_24_127
+  rc_lodge_hargreaves_tote_126 --> rc_lodge_item_25_128
+  rc_lodge_hargreaves_tote_126 --> rc_lodge_item_15_129
+  rc_lodge_hargreaves_tote_126 --> rc_lodge_item_38_130
+  lodge_library --> rc_lodge_hargreaves_phone_131
+  rc_lodge_hargreaves_phone_131 --> rc_lodge_q_phone_132
+  rc_lodge_hargreaves_phone_131 --> rc_lodge_item_18_133
+  rc_lodge_hargreaves_phone_131 --> rc_lodge_item_46_134
+  rc_lodge_hargreaves_phone_131 --> rc_lodge_item_16_135
+  lodge_library --> rc_lodge_copier_136
+  lodge_library --> rc_lodge_library_drawer_137
+  rc_lodge_library_drawer_137 --> rc_lodge_item_37_138
+  lodge_library --> rc_lodge_item_35_139
+  lodge_library --> rc_npc_prof_harriet_quayle_140
+  rc_npc_prof_harriet_quayle_140 --> rc_lodge_keepsake_quayle_141
+  lodge_library --> rc_npc_mei_lin_hargreaves_142
+  rc_npc_mei_lin_hargreaves_142 --> rc_lodge_hargreaves_feed_phone_143
+  lodge_office --> rc_lodge_forum_pc_144
+  rc_lodge_forum_pc_144 --> rc_lodge_forum_log_145
+  rc_lodge_forum_pc_144 --> rc_lodge_forum_mail_log_146
+  lodge_office --> rc_lodge_doorctl_pc_147
+  rc_lodge_doorctl_pc_147 --> rc_lodge_doorctl_log_148
+  lodge_office --> rc_lodge_tea_mug_149
+  lodge_office --> rc_lodge_siobhan_pc_150
+  rc_lodge_siobhan_pc_150 --> rc_lodge_item_28_151
+  rc_lodge_siobhan_pc_150 --> rc_lodge_item_36_152
+  rc_lodge_siobhan_pc_150 --> rc_lodge_item_42_153
+  rc_lodge_siobhan_pc_150 --> rc_lodge_item_43_154
+  rc_lodge_siobhan_pc_150 --> rc_lodge_item_44_155
+  rc_lodge_siobhan_pc_150 --> rc_lodge_item_45_156
+  lodge_office --> rc_lodge_siobhan_dock_157
+  lodge_office --> rc_lodge_siobhan_drawer_158
+  rc_lodge_siobhan_drawer_158 --> rc_lodge_siobhan_note_159
+  rc_lodge_siobhan_drawer_158 --> rc_lodge_doorctl_manual_160
+  lodge_office --> rc_lodge_booking_sheet_161
+  lodge_office --> rc_lodge_door_log_162
+  lodge_office --> rc_npc_siobhan_doyle_163
+  lodge_cloakroom --> rc_lodge_coat_rail_164
+  lodge_cloakroom --> rc_lodge_lost_property_165
+  lodge_vestry --> rc_lodge_vestry_reader_166
+  lodge_vestry --> rc_lodge_reader_display_167
+  lodge_vestry --> rc_lodge_robing_chest_168
+  rc_lodge_robing_chest_168 --> rc_lodge_item_09_169
+  lodge_vestry --> rc_lodge_codex_lectern_170
+  lodge_culvert --> rc_lodge_culvert_grille_171
+  lodge_undercroft --> rc_lodge_altar_quayle_172
+  lodge_undercroft --> rc_lodge_altar_menon_173
+  lodge_undercroft --> rc_lodge_altar_oduya_174
+  lodge_undercroft --> rc_lodge_altar_wrona_175
+  lodge_undercroft --> rc_lodge_altar_hargreaves_176
+  lodge_undercroft --> rc_lodge_font_177
+  lodge_undercroft --> rc_lodge_hook_a_178
+  lodge_undercroft --> rc_lodge_hook_b_179
+  lodge_undercroft --> rc_lodge_tide_gate_180
+  lodge_undercroft --> rc_npc_robed_doorman_181
+  lodge_undercroft --> rc_npc_robed_doorman_182
+  lodge_undercroft --> rc_npc_prof_harriet_quayle_robed_183
+  lodge_undercroft --> rc_npc_ravi_menon_robed_184
+  lodge_undercroft --> rc_npc_delphine_oduya_robed_185
+  lodge_undercroft --> rc_npc_tomasz_wrona_robed_186
+  lodge_undercroft --> rc_npc_mei_lin_hargreaves_robed_187
+  lodge_undercroft --> rc_npc_a_deep_one_188
+  lodge_undercroft --> rc_npc_a_deep_one_189
+  lodge_undercroft --> rc_npc_a_deep_one_190
+  lodge_undercroft --> rc_npc_the_shadow_of_dagon_191
+  lodge_undercroft --> rc_npc_dagon_192
+  lodge_undercroft --> rc_npc_dagon_of_the_deep_193
+  lodge_undercroft --> rc_npc_father_dagon_194
+  lodge_undercroft --> rc_npc_a_deep_one_195
+  lodge_undercroft --> rc_npc_father_dagon_in_full_flood_196
 
   class lodge_quay,lodge_porch,lodge_foyer,lodge_hall,lodge_bar,lodge_terrace,lodge_library,lodge_culvert room
   class lodge_office,lodge_cloakroom,lodge_vestry,lodge_sea_steps,lodge_undercroft lock
-  class rc_lodge_quay_dottle_1,rc_lodge_quay_tidepost_2,rc_lodge_porch_notice_6,rc_lodge_porch_bellpull_7,rc_lodge_guest_pc_8,rc_lodge_portal_pc_9,rc_lodge_phone_10,rc_lodge_spare_card_12,rc_lodge_notice_board_13,rc_lodge_tide_board_14,rc_lodge_raffle_drum_15,rc_lodge_visitors_stand_16,rc_lodge_av_cupboard_17,rc_lodge_lv_oduya_1_18,rc_lodge_lv_wrona_1_19,rc_lodge_lv_hargreaves_1_20,rc_lodge_raffle_card_quayle_21,rc_lodge_raffle_card_menon_22,rc_lodge_raffle_card_oduya_23,rc_lodge_raffle_card_wrona_24,rc_lodge_raffle_card_hargreaves_25,rc_lodge_gwen_keys_27,rc_lodge_lv_quayle_2_28,rc_lodge_lv_menon_2_29,rc_lodge_lv_oduya_2_30,rc_lodge_lv_wrona_2_31,rc_lodge_lv_hargreaves_2_32,rc_lodge_lv_siobhan_2_33,rc_lodge_lv_quayle_4_34,rc_lodge_lv_menon_4_35,rc_lodge_lv_oduya_4_36,rc_lodge_lv_wrona_4_37,rc_lodge_lv_hargreaves_4_38,rc_lodge_coffee_cup_39,rc_lodge_lectern_40,rc_lodge_side_table_41,rc_lodge_signing_table_42,rc_lodge_display_case_43,rc_lodge_tide_clock_44,rc_lodge_item_07_46,rc_lodge_item_17_47,rc_lodge_av_dock_48,rc_lodge_item_06_50,rc_lodge_item_19_51,rc_lodge_item_26_52,rc_lodge_item_27_53,rc_lodge_item_47_54,rc_lodge_keepsake_menon_56,rc_lodge_sherry_glass_57,rc_lodge_bar_fridge_58,rc_lodge_bar_nibbles_59,rc_lodge_bar_kettle_60,rc_lodge_item_22_62,rc_lodge_item_23_63,rc_lodge_item_13_64,rc_lodge_item_40_65,rc_lodge_item_08_67,rc_lodge_item_14_68,rc_lodge_item_21_70,rc_lodge_item_11_71,rc_lodge_item_41_72,rc_lodge_lv_quayle_1_73,rc_lodge_lv_menon_1_74,rc_lodge_lv_siobhan_1_75,rc_lodge_lv_quayle_3_77,rc_lodge_lv_menon_3_78,rc_lodge_lv_oduya_3_79,rc_lodge_lv_wrona_3_80,rc_lodge_lv_hargreaves_3_81,rc_lodge_lv_siobhan_3_82,rc_lodge_keepsake_oduya_84,rc_lodge_harbour_lamp_86,rc_lodge_item_12_87,rc_lodge_smokers_bench_88,rc_lodge_catalogue_pc_89,rc_lodge_item_20_91,rc_lodge_item_10_92,rc_lodge_item_39_93,rc_lodge_item_24_95,rc_lodge_item_25_96,rc_lodge_item_15_97,rc_lodge_item_38_98,rc_lodge_item_18_100,rc_lodge_item_46_101,rc_lodge_item_16_102,rc_lodge_copier_103,rc_lodge_item_37_105,rc_lodge_item_35_106,rc_lodge_keepsake_quayle_108,rc_lodge_ward_charm_110,rc_lodge_tea_mug_111,rc_lodge_item_28_113,rc_lodge_item_36_114,rc_lodge_item_42_115,rc_lodge_item_43_116,rc_lodge_item_44_117,rc_lodge_item_45_118,rc_lodge_siobhan_dock_119,rc_lodge_siobhan_note_121,rc_lodge_booking_sheet_122,rc_lodge_door_log_123,rc_lodge_coat_rail_125,rc_lodge_lost_property_126,rc_lodge_fav_cane_127,rc_lodge_fav_cable_128,rc_lodge_fav_umbrella_129,rc_lodge_fav_tin_130,rc_lodge_fav_notebook_131,rc_lodge_vestry_reader_132,rc_lodge_reader_display_133,rc_lodge_item_09_135,rc_lodge_codex_lectern_136,rc_lodge_culvert_grille_137,rc_lodge_font_138,rc_lodge_hook_a_139,rc_lodge_hook_b_140,rc_lodge_tide_gate_141 item
-  class rc_npc_handler_3,rc_npc_siobhan_s_desk_line_4,rc_npc_net_mender_5,rc_npc_gwen_pryce_26,rc_npc_ravi_menon_55,rc_npc_kwame_mensah_76,rc_npc_delphine_oduya_83,rc_npc_tomasz_wrona_85,rc_npc_prof_harriet_quayle_107,rc_npc_mei_lin_hargreaves_109,rc_npc_siobhan_doyle_124,rc_npc_robed_doorman_142,rc_npc_robed_doorman_143,rc_npc_one_of_the_circle_144,rc_npc_one_of_the_circle_145,rc_npc_one_of_the_circle_146,rc_npc_one_of_the_circle_147,rc_npc_a_deep_one_148,rc_npc_a_deep_one_149,rc_npc_a_deep_one_150,rc_npc_the_shadow_of_dagon_151,rc_npc_dagon_152,rc_npc_dagon_of_the_deep_153,rc_npc_father_dagon_154,rc_npc_father_dagon_in_full_flood_155 npc
-  class rc_lodge_key_safe_11,rc_lodge_av_laptop_45,rc_lodge_menon_bag_49,rc_lodge_oduya_briefcase_61,rc_lodge_oduya_phone_66,rc_lodge_wrona_duffel_69,rc_lodge_quayle_handbag_90,rc_lodge_hargreaves_tote_94,rc_lodge_hargreaves_phone_99,rc_lodge_library_drawer_104,rc_lodge_siobhan_pc_112,rc_lodge_siobhan_drawer_120,rc_lodge_robing_chest_134 container
+  class rc_lodge_quay_dottle_1,rc_lodge_quay_tidepost_2,rc_lodge_porch_notice_6,rc_lodge_porch_bellpull_7,rc_lodge_guest_ap_8,rc_lodge_wifi_card_9,rc_lodge_guest_pc_10,rc_lodge_portal_pc_11,rc_lodge_relay_log_13,rc_lodge_proxy_log_15,rc_lodge_phone_16,rc_lodge_spare_card_18,rc_lodge_notice_board_19,rc_lodge_tide_board_20,rc_lodge_raffle_drum_21,rc_lodge_visitors_stand_22,rc_lodge_av_cupboard_23,rc_lodge_lv_oduya_1_24,rc_lodge_lv_wrona_1_25,rc_lodge_lv_hargreaves_1_26,rc_lodge_raffle_card_quayle_27,rc_lodge_raffle_card_menon_28,rc_lodge_raffle_card_oduya_29,rc_lodge_raffle_card_wrona_30,rc_lodge_raffle_card_hargreaves_31,rc_lodge_gwen_keys_33,rc_lodge_lv_quayle_2_34,rc_lodge_lv_menon_2_35,rc_lodge_lv_oduya_2_36,rc_lodge_lv_wrona_2_37,rc_lodge_lv_hargreaves_2_38,rc_lodge_lv_siobhan_2_39,rc_lodge_lv_quayle_4_40,rc_lodge_lv_menon_4_41,rc_lodge_lv_oduya_4_42,rc_lodge_lv_wrona_4_43,rc_lodge_lv_hargreaves_4_44,rc_lodge_hall_jack_45,rc_lodge_coffee_cup_46,rc_lodge_lectern_47,rc_lodge_side_table_48,rc_lodge_signing_table_49,rc_lodge_display_case_50,rc_lodge_tide_clock_51,rc_lodge_item_07_53,rc_lodge_item_17_54,rc_lodge_item_52_55,rc_lodge_av_dock_56,rc_lodge_item_64_58,rc_lodge_item_65_59,rc_lodge_q_stick_61,rc_lodge_item_06_62,rc_lodge_item_62_63,rc_lodge_item_19_64,rc_lodge_item_26_65,rc_lodge_item_27_66,rc_lodge_item_47_67,rc_lodge_keepsake_menon_69,rc_lodge_till_float_71,rc_lodge_cashup_slip_72,rc_lodge_till_slip_73,rc_lodge_sherry_glass_74,rc_lodge_bar_fridge_75,rc_lodge_bar_nibbles_76,rc_lodge_bar_kettle_77,rc_lodge_item_55_79,rc_lodge_item_58_80,rc_lodge_q_tide_82,rc_lodge_item_56_83,rc_lodge_q_trace_85,rc_lodge_item_54_86,rc_lodge_item_22_87,rc_lodge_item_23_88,rc_lodge_item_13_89,rc_lodge_item_40_90,rc_lodge_item_08_92,rc_lodge_item_14_93,rc_lodge_item_21_95,rc_lodge_item_11_96,rc_lodge_item_41_97,rc_lodge_lv_quayle_1_98,rc_lodge_lv_menon_1_99,rc_lodge_lv_siobhan_1_100,rc_lodge_lv_quayle_3_102,rc_lodge_lv_menon_3_103,rc_lodge_lv_oduya_3_104,rc_lodge_lv_wrona_3_105,rc_lodge_lv_hargreaves_3_106,rc_lodge_lv_siobhan_3_107,rc_lodge_oduya_feed_phone_109,rc_lodge_keepsake_oduya_110,rc_lodge_harbour_lamp_112,rc_lodge_item_12_113,rc_lodge_smokers_bench_114,rc_lodge_q_slides_116,rc_lodge_item_50_117,rc_lodge_item_51_118,rc_lodge_item_60_119,rc_lodge_item_61_120,rc_lodge_catalogue_pc_121,rc_lodge_item_20_123,rc_lodge_item_10_124,rc_lodge_item_39_125,rc_lodge_item_24_127,rc_lodge_item_25_128,rc_lodge_item_15_129,rc_lodge_item_38_130,rc_lodge_q_phone_132,rc_lodge_item_18_133,rc_lodge_item_46_134,rc_lodge_item_16_135,rc_lodge_copier_136,rc_lodge_item_37_138,rc_lodge_item_35_139,rc_lodge_keepsake_quayle_141,rc_lodge_hargreaves_feed_phone_143,rc_lodge_forum_log_145,rc_lodge_forum_mail_log_146,rc_lodge_doorctl_log_148,rc_lodge_tea_mug_149,rc_lodge_item_28_151,rc_lodge_item_36_152,rc_lodge_item_42_153,rc_lodge_item_43_154,rc_lodge_item_44_155,rc_lodge_item_45_156,rc_lodge_siobhan_dock_157,rc_lodge_siobhan_note_159,rc_lodge_doorctl_manual_160,rc_lodge_booking_sheet_161,rc_lodge_door_log_162,rc_lodge_coat_rail_164,rc_lodge_lost_property_165,rc_lodge_vestry_reader_166,rc_lodge_reader_display_167,rc_lodge_item_09_169,rc_lodge_codex_lectern_170,rc_lodge_culvert_grille_171,rc_lodge_altar_quayle_172,rc_lodge_altar_menon_173,rc_lodge_altar_oduya_174,rc_lodge_altar_wrona_175,rc_lodge_altar_hargreaves_176,rc_lodge_font_177,rc_lodge_hook_a_178,rc_lodge_hook_b_179,rc_lodge_tide_gate_180 item
+  class rc_npc_handler_3,rc_npc_siobhan_s_desk_line_4,rc_npc_net_mender_5,rc_npc_gwen_pryce_32,rc_npc_ravi_menon_68,rc_npc_kwame_mensah_101,rc_npc_delphine_oduya_108,rc_npc_tomasz_wrona_111,rc_npc_prof_harriet_quayle_140,rc_npc_mei_lin_hargreaves_142,rc_npc_siobhan_doyle_163,rc_npc_robed_doorman_181,rc_npc_robed_doorman_182,rc_npc_prof_harriet_quayle_robed_183,rc_npc_ravi_menon_robed_184,rc_npc_delphine_oduya_robed_185,rc_npc_tomasz_wrona_robed_186,rc_npc_mei_lin_hargreaves_robed_187,rc_npc_a_deep_one_188,rc_npc_a_deep_one_189,rc_npc_a_deep_one_190,rc_npc_the_shadow_of_dagon_191,rc_npc_dagon_192,rc_npc_dagon_of_the_deep_193,rc_npc_father_dagon_194,rc_npc_a_deep_one_195,rc_npc_father_dagon_in_full_flood_196 npc
+  class rc_lodge_relay_cabinet_12,rc_front_desk_pc_14,rc_lodge_key_safe_17,rc_lodge_av_laptop_52,rc_lodge_menon_flightcase_57,rc_lodge_menon_bag_60,rc_lodge_till_70,rc_wrona_tablet_case_78,rc_wrona_tablet_81,rc_lodge_oduya_briefcase_84,rc_lodge_oduya_phone_91,rc_lodge_wrona_duffel_94,rc_lectern_laptop_115,rc_lodge_quayle_handbag_122,rc_lodge_hargreaves_tote_126,rc_lodge_hargreaves_phone_131,rc_lodge_library_drawer_137,rc_lodge_forum_pc_144,rc_lodge_doorctl_pc_147,rc_lodge_siobhan_pc_150,rc_lodge_siobhan_drawer_158,rc_lodge_robing_chest_168 container
   class node_start start
 ```

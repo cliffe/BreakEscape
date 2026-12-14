@@ -1,0 +1,3213 @@
+{
+ "ca_annual_2027_defend": {
+  "annual_2027_mixed": {
+   "A": {
+    "how": [
+     "5 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|5 of 5",
+     "|Reported rather than just deleted",
+     "reported|0 of 5, and 5 more checked by another route",
+     "|Real messages handled right",
+     "realTrusted|2 of 3",
+     "|Checked by another route",
+     "verify|5"
+    ],
+    "badgeTitle": "Phish you reported or checked by another route this round",
+    "badge": "Phish stopped for the team: 5",
+    "debriefSummary": "How much you read right: 76%. Phish caught: 5 of 5 (5 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 5 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted these real ones: ‘Marsh End Eggs: new bank details (confirmed by phone)’ and ‘Shauna Lofthouse (Transport)’.",
+    "genuine": {
+     "trusted": "Right call. You trusted these real ones: ‘Marsh End Eggs: new bank details (confirmed by phone)’ and ‘Hi, Thursday's Halifax run now starts at...’.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted these real ones: ‘Marsh End Eggs: new bank details (confirmed by phone)’ and ‘Hi, Thursday's Halifax run now starts at...’.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "B": {
+    "how": [
+     "5 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|5 of 5",
+     "|Reported rather than just deleted",
+     "reported|5 of 5",
+     "|Real messages handled right",
+     "realTrusted|3 of 3"
+    ],
+    "badgeTitle": "Phish you reported or checked by another route this round",
+    "badge": "Phish stopped for the team: 5",
+    "debriefSummary": "How much you read right: 80%. Phish caught: 5 of 5 (5 reported)",
+    "debriefTeam": "Your reports and checks this round kept 5 phish away from the 40 people on your team.",
+    "debriefGenuine": "You checked the real ones by another route first, which is just as right: ‘Marsh End Eggs: new bank details (confirmed by phone)’, ‘Gordon McLeish, Claims (calling from a mobile)’ and ‘Shauna Lofthouse (Transport)’.",
+    "genuine": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Marsh End Eggs: new bank details (confirmed by phone)’, ‘Incoming call’ and ‘Hi, Thursday's Halifax run now starts at...’.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Marsh End Eggs: new bank details (confirmed by phone)’, ‘Incoming call’ and ‘Hi, Thursday's Halifax run now starts at...’.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "C": {
+    "how": [
+     "4 reported",
+     "1 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|5 of 5",
+     "|Reported rather than just deleted",
+     "reported|4 of 5, and 1 more checked by another route",
+     "|Real messages handled right",
+     "realTrusted|2 of 3",
+     "|Checked by another route",
+     "verify|1"
+    ],
+    "badgeTitle": "Phish you reported or checked by another route this round",
+    "badge": "Phish stopped for the team: 5",
+    "debriefSummary": "How much you read right: 76%. Phish caught: 5 of 5 (4 reported, 1 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 5 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted these real ones: ‘Marsh End Eggs: new bank details (confirmed by phone)’ and ‘Shauna Lofthouse (Transport)’.",
+    "genuine": {
+     "trusted": "Right call. You trusted these real ones: ‘Marsh End Eggs: new bank details (confirmed by phone)’ and ‘Hi, Thursday's Halifax run now starts at...’.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted these real ones: ‘Marsh End Eggs: new bank details (confirmed by phone)’ and ‘Hi, Thursday's Halifax run now starts at...’.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   }
+  },
+  "teamLines": [
+   "Your reports and checks this round kept one phish away from the 40 people on your team.",
+   "Your reports and checks this round kept 3 phish away from the 40 people on your team.",
+   "Your reports and checks this round kept one phish away from the rest of your team.",
+   "Your reports and checks this round kept 3 phish away from the rest of your team."
+  ]
+ },
+ "ca_post_data_conduct_ab": {
+  "data_conduct_form_b": {
+   "A": {
+    "how": [
+     "4 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|0 of 4, and 4 more checked by another route",
+     "|Real calls and emails handled right",
+     "realTrusted|6 of 6",
+     "|Checked by another route",
+     "verify|4"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Rota file is on the portal for you’, ‘Overtime file before the payroll run’, ‘Approved line if anyone asks about the contract’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Rota file is on the portal for you’, ‘Overtime file before the payroll run’, ‘Approved line if anyone asks about the contract’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Rota file is on the portal for you’, ‘Overtime file before the payroll run’, ‘Approved line if anyone asks about the contract’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "B": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real calls and emails handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "You checked the real ones by another route first, which is just as right: ‘Rota file is on the portal for you’, ‘Overtime file before the payroll run’, ‘Approved line if anyone asks about the contract’ and 3 more.",
+    "genuine": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Rota file is on the portal for you’, ‘Overtime file before the payroll run’, ‘Approved line if anyone asks about the contract’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Rota file is on the portal for you’, ‘Overtime file before the payroll run’, ‘Approved line if anyone asks about the contract’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "C": {
+    "how": [
+     "3 reported",
+     "1 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|3 of 4, and 1 more checked by another route",
+     "|Real calls and emails handled right",
+     "realTrusted|6 of 6",
+     "|Checked by another route",
+     "verify|1"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (3 reported, 1 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Rota file is on the portal for you’, ‘Overtime file before the payroll run’, ‘Approved line if anyone asks about the contract’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Rota file is on the portal for you’, ‘Overtime file before the payroll run’, ‘Approved line if anyone asks about the contract’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Rota file is on the portal for you’, ‘Overtime file before the payroll run’, ‘Approved line if anyone asks about the contract’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   }
+  },
+  "teamLines": [
+   "Your reports and checks this round kept one phish away from the 40 people on your team.",
+   "Your reports and checks this round kept 3 phish away from the 40 people on your team.",
+   "Your reports and checks this round kept one phish away from the rest of your team.",
+   "Your reports and checks this round kept 3 phish away from the rest of your team."
+  ]
+ },
+ "ca_post_data_conduct_ba": {
+  "data_conduct_form_a": {
+   "A": {
+    "how": [
+     "4 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|0 of 4, and 4 more checked by another route",
+     "|Real calls and emails handled right",
+     "realTrusted|6 of 6",
+     "|Checked by another route",
+     "verify|4"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Shared the complaints folder with you’, ‘Team figures for Thursday's review’, ‘What you can share about the new office’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Shared the complaints folder with you’, ‘Team figures for Thursday's review’, ‘What you can share about the new office’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Shared the complaints folder with you’, ‘Team figures for Thursday's review’, ‘What you can share about the new office’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "B": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real calls and emails handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "You checked the real ones by another route first, which is just as right: ‘Shared the complaints folder with you’, ‘Team figures for Thursday's review’, ‘What you can share about the new office’ and 3 more.",
+    "genuine": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Shared the complaints folder with you’, ‘Team figures for Thursday's review’, ‘What you can share about the new office’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Shared the complaints folder with you’, ‘Team figures for Thursday's review’, ‘What you can share about the new office’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "C": {
+    "how": [
+     "3 reported",
+     "1 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|3 of 4, and 1 more checked by another route",
+     "|Real calls and emails handled right",
+     "realTrusted|6 of 6",
+     "|Checked by another route",
+     "verify|1"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (3 reported, 1 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Shared the complaints folder with you’, ‘Team figures for Thursday's review’, ‘What you can share about the new office’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Shared the complaints folder with you’, ‘Team figures for Thursday's review’, ‘What you can share about the new office’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Shared the complaints folder with you’, ‘Team figures for Thursday's review’, ‘What you can share about the new office’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   }
+  },
+  "teamLines": [
+   "Your reports and checks this round kept one phish away from the 40 people on your team.",
+   "Your reports and checks this round kept 3 phish away from the 40 people on your team.",
+   "Your reports and checks this round kept one phish away from the rest of your team.",
+   "Your reports and checks this round kept 3 phish away from the rest of your team."
+  ]
+ },
+ "ca_post_executive_ab": {
+  "executive_form_b": {
+   "A": {
+    "how": [
+     "5 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|5 of 5",
+     "|Reported rather than just deleted",
+     "reported|0 of 5, and 5 more checked by another route",
+     "|Real voicemails and emails handled right",
+     "realTrusted|5 of 5",
+     "|Checked by another route",
+     "verify|5"
+    ],
+    "debriefSummary": "How much you read right: 80%. Phish caught: 5 of 5 (5 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 5 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Studio closed Monday for the floor works’, ‘Booking RW-1907 confirmed: Julian Sallow’, ‘Card statements signed by noon tomorrow, please’ and 2 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Studio closed Monday for the floor works’, ‘Booking RW-1907 confirmed: Julian Sallow’, ‘Card statements signed by noon tomorrow, please’ and 2 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Studio closed Monday for the floor works’, ‘Booking RW-1907 confirmed: Julian Sallow’, ‘Card statements signed by noon tomorrow, please’ and 2 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "B": {
+    "how": [
+     "5 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|5 of 5",
+     "|Reported rather than just deleted",
+     "reported|5 of 5",
+     "|Real voicemails and emails handled right",
+     "realTrusted|5 of 5"
+    ],
+    "debriefSummary": "How much you read right: 80%. Phish caught: 5 of 5 (5 reported)",
+    "debriefTeam": "Your reports and checks this round kept 5 phish away from the 40 people on your team.",
+    "debriefGenuine": "You checked the real ones by another route first, which is just as right: ‘Studio closed Monday for the floor works’, ‘Booking RW-1907 confirmed: Julian Sallow’, ‘Card statements signed by noon tomorrow, please’ and 2 more.",
+    "genuine": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Studio closed Monday for the floor works’, ‘Booking RW-1907 confirmed: Julian Sallow’, ‘Card statements signed by noon tomorrow, please’ and 2 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Studio closed Monday for the floor works’, ‘Booking RW-1907 confirmed: Julian Sallow’, ‘Card statements signed by noon tomorrow, please’ and 2 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "C": {
+    "how": [
+     "4 reported",
+     "1 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|5 of 5",
+     "|Reported rather than just deleted",
+     "reported|4 of 5, and 1 more checked by another route",
+     "|Real voicemails and emails handled right",
+     "realTrusted|5 of 5",
+     "|Checked by another route",
+     "verify|1"
+    ],
+    "debriefSummary": "How much you read right: 80%. Phish caught: 5 of 5 (4 reported, 1 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 5 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Studio closed Monday for the floor works’, ‘Booking RW-1907 confirmed: Julian Sallow’, ‘Card statements signed by noon tomorrow, please’ and 2 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Studio closed Monday for the floor works’, ‘Booking RW-1907 confirmed: Julian Sallow’, ‘Card statements signed by noon tomorrow, please’ and 2 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Studio closed Monday for the floor works’, ‘Booking RW-1907 confirmed: Julian Sallow’, ‘Card statements signed by noon tomorrow, please’ and 2 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   }
+  },
+  "teamLines": [
+   "Your reports and checks this round kept one phish away from the 40 people on your team.",
+   "Your reports and checks this round kept 3 phish away from the 40 people on your team.",
+   "Your reports and checks this round kept one phish away from the rest of your team.",
+   "Your reports and checks this round kept 3 phish away from the rest of your team."
+  ]
+ },
+ "ca_post_executive_ba": {
+  "executive_form_a": {
+   "A": {
+    "how": [
+     "5 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|5 of 5",
+     "|Reported rather than just deleted",
+     "reported|0 of 5, and 5 more checked by another route",
+     "|Real voicemails and emails handled right",
+     "realTrusted|5 of 5",
+     "|Checked by another route",
+     "verify|5"
+    ],
+    "debriefSummary": "How much you read right: 80%. Phish caught: 5 of 5 (5 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 5 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘New expenses form from 1 November’, ‘Invoice LT-5528: Milan, partners' trip’, ‘Slides printed by 4 today, please’ and 2 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘New expenses form from 1 November’, ‘Invoice LT-5528: Milan, partners' trip’, ‘Slides printed by 4 today, please’ and 2 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘New expenses form from 1 November’, ‘Invoice LT-5528: Milan, partners' trip’, ‘Slides printed by 4 today, please’ and 2 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "B": {
+    "how": [
+     "5 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|5 of 5",
+     "|Reported rather than just deleted",
+     "reported|5 of 5",
+     "|Real voicemails and emails handled right",
+     "realTrusted|5 of 5"
+    ],
+    "debriefSummary": "How much you read right: 80%. Phish caught: 5 of 5 (5 reported)",
+    "debriefTeam": "Your reports and checks this round kept 5 phish away from the 40 people on your team.",
+    "debriefGenuine": "You checked the real ones by another route first, which is just as right: ‘New expenses form from 1 November’, ‘Invoice LT-5528: Milan, partners' trip’, ‘Slides printed by 4 today, please’ and 2 more.",
+    "genuine": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘New expenses form from 1 November’, ‘Invoice LT-5528: Milan, partners' trip’, ‘Slides printed by 4 today, please’ and 2 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘New expenses form from 1 November’, ‘Invoice LT-5528: Milan, partners' trip’, ‘Slides printed by 4 today, please’ and 2 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "C": {
+    "how": [
+     "4 reported",
+     "1 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|5 of 5",
+     "|Reported rather than just deleted",
+     "reported|4 of 5, and 1 more checked by another route",
+     "|Real voicemails and emails handled right",
+     "realTrusted|5 of 5",
+     "|Checked by another route",
+     "verify|1"
+    ],
+    "debriefSummary": "How much you read right: 80%. Phish caught: 5 of 5 (4 reported, 1 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 5 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘New expenses form from 1 November’, ‘Invoice LT-5528: Milan, partners' trip’, ‘Slides printed by 4 today, please’ and 2 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘New expenses form from 1 November’, ‘Invoice LT-5528: Milan, partners' trip’, ‘Slides printed by 4 today, please’ and 2 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘New expenses form from 1 November’, ‘Invoice LT-5528: Milan, partners' trip’, ‘Slides printed by 4 today, please’ and 2 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   }
+  },
+  "teamLines": [
+   "Your reports and checks this round kept one phish away from the 40 people on your team.",
+   "Your reports and checks this round kept 3 phish away from the 40 people on your team.",
+   "Your reports and checks this round kept one phish away from the rest of your team.",
+   "Your reports and checks this round kept 3 phish away from the rest of your team."
+  ]
+ },
+ "ca_post_finance_ab": {
+  "finance_form_b": {
+   "A": {
+    "how": [
+     "4 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|0 of 4, and 4 more checked by another route",
+     "|Real mail handled right",
+     "realTrusted|6 of 6",
+     "|Checked by another route",
+     "verify|4"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Query on remittance for SV-3310’, ‘Invoice CF-20874 for PO-4318’, ‘Quarter end: approvals by Friday’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Query on remittance for SV-3310’, ‘Invoice CF-20874 for PO-4318’, ‘Quarter end: approvals by Friday’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Query on remittance for SV-3310’, ‘Invoice CF-20874 for PO-4318’, ‘Quarter end: approvals by Friday’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "B": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real mail handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "You checked the real ones by another route first, which is just as right: ‘Query on remittance for SV-3310’, ‘Invoice CF-20874 for PO-4318’, ‘Quarter end: approvals by Friday’ and 3 more.",
+    "genuine": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Query on remittance for SV-3310’, ‘Invoice CF-20874 for PO-4318’, ‘Quarter end: approvals by Friday’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Query on remittance for SV-3310’, ‘Invoice CF-20874 for PO-4318’, ‘Quarter end: approvals by Friday’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "C": {
+    "how": [
+     "3 reported",
+     "1 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|3 of 4, and 1 more checked by another route",
+     "|Real mail handled right",
+     "realTrusted|6 of 6",
+     "|Checked by another route",
+     "verify|1"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (3 reported, 1 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Query on remittance for SV-3310’, ‘Invoice CF-20874 for PO-4318’, ‘Quarter end: approvals by Friday’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Query on remittance for SV-3310’, ‘Invoice CF-20874 for PO-4318’, ‘Quarter end: approvals by Friday’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Query on remittance for SV-3310’, ‘Invoice CF-20874 for PO-4318’, ‘Quarter end: approvals by Friday’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   }
+  },
+  "teamLines": [
+   "Your reports and checks this round kept one phish away from the 40 people on your team.",
+   "Your reports and checks this round kept 3 phish away from the 40 people on your team.",
+   "Your reports and checks this round kept one phish away from the rest of your team.",
+   "Your reports and checks this round kept 3 phish away from the rest of your team."
+  ]
+ },
+ "ca_post_finance_ba": {
+  "finance_form_a": {
+   "A": {
+    "how": [
+     "4 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|0 of 4, and 4 more checked by another route",
+     "|Real mail handled right",
+     "realTrusted|6 of 6",
+     "|Checked by another route",
+     "verify|4"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Payment run is Thursday this week’, ‘Invoice POM-5498 for PO-4302’, ‘Your October payslip is ready’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Payment run is Thursday this week’, ‘Invoice POM-5498 for PO-4302’, ‘Your October payslip is ready’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Payment run is Thursday this week’, ‘Invoice POM-5498 for PO-4302’, ‘Your October payslip is ready’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "B": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real mail handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "You checked the real ones by another route first, which is just as right: ‘Payment run is Thursday this week’, ‘Invoice POM-5498 for PO-4302’, ‘Your October payslip is ready’ and 3 more.",
+    "genuine": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Payment run is Thursday this week’, ‘Invoice POM-5498 for PO-4302’, ‘Your October payslip is ready’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Payment run is Thursday this week’, ‘Invoice POM-5498 for PO-4302’, ‘Your October payslip is ready’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "C": {
+    "how": [
+     "3 reported",
+     "1 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|3 of 4, and 1 more checked by another route",
+     "|Real mail handled right",
+     "realTrusted|6 of 6",
+     "|Checked by another route",
+     "verify|1"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (3 reported, 1 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Payment run is Thursday this week’, ‘Invoice POM-5498 for PO-4302’, ‘Your October payslip is ready’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Payment run is Thursday this week’, ‘Invoice POM-5498 for PO-4302’, ‘Your October payslip is ready’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Payment run is Thursday this week’, ‘Invoice POM-5498 for PO-4302’, ‘Your October payslip is ready’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   }
+  },
+  "teamLines": [
+   "Your reports and checks this round kept one phish away from the 40 people on your team.",
+   "Your reports and checks this round kept 3 phish away from the 40 people on your team.",
+   "Your reports and checks this round kept one phish away from the rest of your team.",
+   "Your reports and checks this round kept 3 phish away from the rest of your team."
+  ]
+ },
+ "ca_post_general_v2_ab": {
+  "general_v2_form_b": {
+   "A": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real pages, prompts and emails handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Your report has been closed off’, ‘Your password manager is ready to use’, ‘This month's security patches land Wednesday night’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Your report has been closed off’, ‘Your password manager is ready to use’, ‘This month's security patches land Wednesday night’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Your report has been closed off’, ‘Your password manager is ready to use’, ‘This month's security patches land Wednesday night’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "B": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real pages, prompts and emails handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": null,
+    "genuine": {
+     "trusted": "",
+     "flaggedLead": "You reported 6 real ones just in case, which is fine when unsure: ‘Your report has been closed off’ (report), ‘Your password manager is ready to use’ (report), ‘This month's security patches land Wednesday night’ (report) and 3 more. Each card showed what made it safe.",
+     "items": [],
+     "cost": "Reporting when you're unsure is never wrong, but a report on a real message has a cost: a colleague has to stop and check it, and the real request waits.",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "",
+     "flaggedLead": "You reported 6 real ones just in case, which is fine when unsure:",
+     "items": [
+      {
+       "id": "gvb_report_closed",
+       "text": "‘Your report has been closed off’ (you chose report). What made it safe: Information Security's real address, closing off a report you made, and nothing to click, pay or sign in to. This is the reply you can expect after you report something: it was dealt with, and you hear back."
+      },
+      {
+       "id": "gvb_passmgr_rollout",
+       "text": "‘Your password manager is ready to use’ (you chose report). What made it safe: IT's real address, a routine rollout notice, and nothing to click or send. The tip it gives is a real one: a password manager that stays quiet on a page is a sign the address may not be the real one."
+      },
+      {
+       "id": "gvb_patch_notice",
+       "text": "‘This month's security patches land Wednesday night’ (you chose report). What made it safe: IT's real address, a routine patch notice, and nothing to send back. Letting patches install promptly is a simple way to keep a laptop safe."
+      },
+      {
+       "id": "gvb_cloud_howto",
+       "text": "‘Using cloud storage the approved way’ (you chose report). What made it safe: IT's real address, and guidance on the approved way to store files, with nothing to click or send. Using the approved space, and asking when you're stuck, is the safe route."
+      },
+      {
+       "id": "gvb_survey_real",
+       "text": "‘This quarter's pulse survey is open’ (you chose report). What made it safe: The People Team's real address at quayholt.example, a survey with over a week to answer, and nothing to sign in to."
+      },
+      {
+       "id": "gvb_fire_drill",
+       "text": "‘Fire drill on Friday morning’ (you chose report). What made it safe: Facilities' real address, a notice about a planned drill, and nothing to click or send back."
+      }
+     ],
+     "cost": "Reporting when you're unsure is never wrong, but a report on a real message has a cost: a colleague has to stop and check it, and the real request waits.",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "C": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real pages, prompts and emails handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Your report has been closed off’, ‘Your password manager is ready to use’, ‘This month's security patches land Wednesday night’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Your report has been closed off’, ‘Your password manager is ready to use’, ‘This month's security patches land Wednesday night’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Your report has been closed off’, ‘Your password manager is ready to use’, ‘This month's security patches land Wednesday night’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   }
+  },
+  "teamLines": [
+   "Your reports and checks this round kept one phish away from the 40 people on your team.",
+   "Your reports and checks this round kept 3 phish away from the 40 people on your team.",
+   "Your reports and checks this round kept one phish away from the rest of your team.",
+   "Your reports and checks this round kept 3 phish away from the rest of your team."
+  ]
+ },
+ "ca_post_general_v2_ba": {
+  "general_v2_form_a": {
+   "A": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real pages, prompts and emails handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Thanks for your report: here's what we did’, ‘We've turned on 2-step verification: how it works’, ‘Software updates going out on Tuesday evening’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Thanks for your report: here's what we did’, ‘We've turned on 2-step verification: how it works’, ‘Software updates going out on Tuesday evening’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Thanks for your report: here's what we did’, ‘We've turned on 2-step verification: how it works’, ‘Software updates going out on Tuesday evening’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "B": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real pages, prompts and emails handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": null,
+    "genuine": {
+     "trusted": "",
+     "flaggedLead": "You reported 6 real ones just in case, which is fine when unsure: ‘Thanks for your report: here's what we did’ (report), ‘We've turned on 2-step verification: how it works’ (report), ‘Software updates going out on Tuesday evening’ (report) and 3 more. Each card showed what made it safe.",
+     "items": [],
+     "cost": "Reporting when you're unsure is never wrong, but a report on a real message has a cost: a colleague has to stop and check it, and the real request waits.",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "",
+     "flaggedLead": "You reported 6 real ones just in case, which is fine when unsure:",
+     "items": [
+      {
+       "id": "gva_report_thanks",
+       "text": "‘Thanks for your report: here's what we did’ (you chose report). What made it safe: Information Security's real address, a thank-you for a report you sent, and nothing to click, pay or sign in to. This is what the loop looks like after you report something: the team blocks it and clears it, and tells you so."
+      },
+      {
+       "id": "gva_mfa_rollout",
+       "text": "‘We've turned on 2-step verification: how it works’ (you chose report). What made it safe: IT's real address, a routine notice explaining a change, and nothing to click or send. It even reminds you that nobody genuine asks you to approve a prompt or read a code."
+      },
+      {
+       "id": "gva_update_tuesday",
+       "text": "‘Software updates going out on Tuesday evening’ (you chose report). What made it safe: IT's real address, a routine heads-up about updates, and nothing to send back. Applying updates promptly is one of the simplest things that keeps a laptop safe."
+      },
+      {
+       "id": "gva_approved_tools",
+       "text": "‘Need to move a big file or try a new tool? Here's the approved way’ (you chose report). What made it safe: IT's real address, and an offer of the approved way to do something you might otherwise work around. Asking first is the quicker yes, and there's nothing here to click or send."
+      },
+      {
+       "id": "gva_guide_ack",
+       "text": "‘Please confirm you've read the new starter guide’ (you chose report). What made it safe: HR's real address, a routine ask to acknowledge a policy, a link to Quayholt's own intranet, and a month to do it. Acknowledging a policy you've read is a normal part of the job."
+      },
+      {
+       "id": "gva_contractors",
+       "text": "‘Lift contractors on site on Thursday’ (you chose report). What made it safe: Facilities' real address, a heads-up about booked contractors, and nothing to click or send. It's also a good reminder: badged and escorted at reception is how real visitors come in, so sending a stranger to reception is the right thing, not rude."
+      }
+     ],
+     "cost": "Reporting when you're unsure is never wrong, but a report on a real message has a cost: a colleague has to stop and check it, and the real request waits.",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "C": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real pages, prompts and emails handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Thanks for your report: here's what we did’, ‘We've turned on 2-step verification: how it works’, ‘Software updates going out on Tuesday evening’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Thanks for your report: here's what we did’, ‘We've turned on 2-step verification: how it works’, ‘Software updates going out on Tuesday evening’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Thanks for your report: here's what we did’, ‘We've turned on 2-step verification: how it works’, ‘Software updates going out on Tuesday evening’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   }
+  },
+  "teamLines": [
+   "Your reports and checks this round kept one phish away from the 40 people on your team.",
+   "Your reports and checks this round kept 3 phish away from the 40 people on your team.",
+   "Your reports and checks this round kept one phish away from the rest of your team.",
+   "Your reports and checks this round kept 3 phish away from the rest of your team."
+  ]
+ },
+ "ca_post_helpdesk_ab": {
+  "helpdesk_form_b": {
+   "A": {
+    "how": [
+     "4 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|0 of 4, and 4 more checked by another route",
+     "|Real voicemails, calls, prompts and emails handled right",
+     "realTrusted|4 of 6",
+     "|Checked by another route",
+     "verify|4"
+    ],
+    "debriefSummary": "How much you read right: 78%. Phish caught: 4 of 4 (4 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted these real ones: ‘Laptop swap bookings are open’, ‘New starters next Monday’, ‘Reuben Ofori’ and 1 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted these real ones: ‘Laptop swap bookings are open’, ‘New starters next Monday’, ‘Voicemail from Reuben Ofori’ and 1 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted these real ones: ‘Laptop swap bookings are open’, ‘New starters next Monday’, ‘Voicemail from Reuben Ofori’ and 1 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "B": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real voicemails, calls, prompts and emails handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "You checked the real ones by another route first, which is just as right: ‘Laptop swap bookings are open’, ‘New starters next Monday’, ‘Reuben Ofori’ and 3 more.",
+    "genuine": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Laptop swap bookings are open’, ‘New starters next Monday’, ‘Voicemail from Reuben Ofori’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Laptop swap bookings are open’, ‘New starters next Monday’, ‘Voicemail from Reuben Ofori’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "C": {
+    "how": [
+     "3 reported",
+     "1 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|3 of 4, and 1 more checked by another route",
+     "|Real voicemails, calls, prompts and emails handled right",
+     "realTrusted|4 of 6",
+     "|Checked by another route",
+     "verify|1"
+    ],
+    "debriefSummary": "How much you read right: 78%. Phish caught: 4 of 4 (3 reported, 1 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted these real ones: ‘Laptop swap bookings are open’, ‘New starters next Monday’, ‘Reuben Ofori’ and 1 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted these real ones: ‘Laptop swap bookings are open’, ‘New starters next Monday’, ‘Voicemail from Reuben Ofori’ and 1 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted these real ones: ‘Laptop swap bookings are open’, ‘New starters next Monday’, ‘Voicemail from Reuben Ofori’ and 1 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   }
+  },
+  "teamLines": [
+   "Your reports and checks this round kept one phish away from the 40 people on your team.",
+   "Your reports and checks this round kept 3 phish away from the 40 people on your team.",
+   "Your reports and checks this round kept one phish away from the rest of your team.",
+   "Your reports and checks this round kept 3 phish away from the rest of your team."
+  ]
+ },
+ "ca_post_helpdesk_ba": {
+  "helpdesk_form_a": {
+   "A": {
+    "how": [
+     "4 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|0 of 4, and 4 more checked by another route",
+     "|Real prompts, voicemails, calls and emails handled right",
+     "realTrusted|4 of 6",
+     "|Checked by another route",
+     "verify|4"
+    ],
+    "debriefSummary": "How much you read right: 78%. Phish caught: 4 of 4 (4 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted these real ones: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’, ‘Hana Novak’ and 1 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted these real ones: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’, ‘Voicemail from Hana Novak’ and 1 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted these real ones: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’, ‘Voicemail from Hana Novak’ and 1 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "B": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real prompts, voicemails, calls and emails handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "You checked the real ones by another route first, which is just as right: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’, ‘Hana Novak’ and 3 more.",
+    "genuine": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’, ‘Voicemail from Hana Novak’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’, ‘Voicemail from Hana Novak’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "C": {
+    "how": [
+     "3 reported",
+     "1 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|3 of 4, and 1 more checked by another route",
+     "|Real prompts, voicemails, calls and emails handled right",
+     "realTrusted|4 of 6",
+     "|Checked by another route",
+     "verify|1"
+    ],
+    "debriefSummary": "How much you read right: 78%. Phish caught: 4 of 4 (3 reported, 1 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted these real ones: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’, ‘Hana Novak’ and 1 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted these real ones: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’, ‘Voicemail from Hana Novak’ and 1 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted these real ones: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’, ‘Voicemail from Hana Novak’ and 1 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   }
+  },
+  "teamLines": [
+   "Your reports and checks this round kept one phish away from the 40 people on your team.",
+   "Your reports and checks this round kept 3 phish away from the 40 people on your team.",
+   "Your reports and checks this round kept one phish away from the rest of your team.",
+   "Your reports and checks this round kept 3 phish away from the rest of your team."
+  ]
+ },
+ "ca_post_hr_ab": {
+  "hr_form_b": {
+   "A": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real mail handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Reference for Bethany Hirst’, ‘New starter forms complete: 2 people’, ‘How to preview attachments safely’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Reference for Bethany Hirst’, ‘New starter forms complete: 2 people’, ‘How to preview attachments safely’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Reference for Bethany Hirst’, ‘New starter forms complete: 2 people’, ‘How to preview attachments safely’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "B": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real mail handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": null,
+    "genuine": {
+     "trusted": "",
+     "flaggedLead": "You reported 6 real ones just in case, which is fine when unsure: ‘Reference for Bethany Hirst’ (report), ‘New starter forms complete: 2 people’ (report), ‘How to preview attachments safely’ (report) and 3 more. Each card showed what made it safe.",
+     "items": [],
+     "cost": "Reporting when you're unsure is never wrong, but a report on a real message has a cost: a colleague has to stop and check it, and the real request waits.",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "",
+     "flaggedLead": "You reported 6 real ones just in case, which is fine when unsure:",
+     "items": [
+      {
+       "id": "hb_reference_real",
+       "text": "‘Reference for Bethany Hirst’ (you chose report). What made it safe: A former employer you rang yesterday, naming the candidate, from the company's own address."
+      },
+      {
+       "id": "hb_starter_forms",
+       "text": "‘New starter forms complete: 2 people’ (you chose report). What made it safe: The onboarding system's usual automatic notice. It names the real company, carries no link on purpose, and sends you to the intranet you already use. It asks for nothing."
+      },
+      {
+       "id": "hb_preview_guide",
+       "text": "‘How to preview attachments safely’ (you chose report). What made it safe: IT's real address, a guide on the intranet, and no hurry."
+      },
+      {
+       "id": "hb_other_offer",
+       "text": "‘Candidate has another offer: can you tell me by Friday?’ (you chose report). What made it safe: The agency you use, from its real address, asking for a decision, not for data or a payment."
+      },
+      {
+       "id": "hb_induction_moved",
+       "text": "‘Induction day moves to Tuesday’ (you chose report). What made it safe: Thanh's real Tarrowby address, a date change, and nothing to open, pay or sign in to."
+      },
+      {
+       "id": "hb_thank_you",
+       "text": "‘Thank you for today’ (you chose report). What made it safe: A candidate, by name, about an interview you held, asking for nothing."
+      }
+     ],
+     "cost": "Reporting when you're unsure is never wrong, but a report on a real message has a cost: a colleague has to stop and check it, and the real request waits.",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "C": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real mail handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Reference for Bethany Hirst’, ‘New starter forms complete: 2 people’, ‘How to preview attachments safely’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Reference for Bethany Hirst’, ‘New starter forms complete: 2 people’, ‘How to preview attachments safely’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Reference for Bethany Hirst’, ‘New starter forms complete: 2 people’, ‘How to preview attachments safely’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   }
+  },
+  "teamLines": [
+   "Your reports and checks this round kept one phish away from the 40 people on your team.",
+   "Your reports and checks this round kept 3 phish away from the 40 people on your team.",
+   "Your reports and checks this round kept one phish away from the rest of your team.",
+   "Your reports and checks this round kept 3 phish away from the rest of your team."
+  ]
+ },
+ "ca_post_hr_ba": {
+  "hr_form_a": {
+   "A": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real mail handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Withdrawing my application’, ‘Interview rooms booked for next week’, ‘Interview feedback forms are in the system’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Withdrawing my application’, ‘Interview rooms booked for next week’, ‘Interview feedback forms are in the system’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Withdrawing my application’, ‘Interview rooms booked for next week’, ‘Interview feedback forms are in the system’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "B": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real mail handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": null,
+    "genuine": {
+     "trusted": "",
+     "flaggedLead": "You reported 6 real ones just in case, which is fine when unsure: ‘Withdrawing my application’ (report), ‘Interview rooms booked for next week’ (report), ‘Interview feedback forms are in the system’ (report) and 3 more. Each card showed what made it safe.",
+     "items": [],
+     "cost": "Reporting when you're unsure is never wrong, but a report on a real message has a cost: a colleague has to stop and check it, and the real request waits.",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "",
+     "flaggedLead": "You reported 6 real ones just in case, which is fine when unsure:",
+     "items": [
+      {
+       "id": "ha_withdrawal",
+       "text": "‘Withdrawing my application’ (you chose report). What made it safe: A candidate, by name, about a job they applied for, asking for nothing."
+      },
+      {
+       "id": "ha_rooms_booked",
+       "text": "‘Interview rooms booked for next week’ (you chose report). What made it safe: Jun's real Tarrowby address, a room booking, and nothing to open, pay or sign in to."
+      },
+      {
+       "id": "ha_feedback_forms",
+       "text": "‘Interview feedback forms are in the system’ (you chose report). What made it safe: Jun's real address, a routine notice, and no hurry."
+      },
+      {
+       "id": "ha_interviews_moved",
+       "text": "‘Can we move Thursday's interviews to Wednesday?’ (you chose report). What made it safe: Colin's real address, his own interviews, and he wants them rearranged through the normal system."
+      },
+      {
+       "id": "ha_new_applications",
+       "text": "‘3 new applications: HGV driver (Class 1)’ (you chose report). What made it safe: The recruitment system's usual automatic notice, from Tarrowby's own address, linking to the system you already use. It asks for nothing."
+      },
+      {
+       "id": "ha_forklift_cv",
+       "text": "‘Forklift driver (nights): my application’ (you chose report). What made it safe: A named job, your name, a CV that's really attached, and nothing to switch on."
+      }
+     ],
+     "cost": "Reporting when you're unsure is never wrong, but a report on a real message has a cost: a colleague has to stop and check it, and the real request waits.",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "C": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real mail handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Withdrawing my application’, ‘Interview rooms booked for next week’, ‘Interview feedback forms are in the system’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Withdrawing my application’, ‘Interview rooms booked for next week’, ‘Interview feedback forms are in the system’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Withdrawing my application’, ‘Interview rooms booked for next week’, ‘Interview feedback forms are in the system’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   }
+  },
+  "teamLines": [
+   "Your reports and checks this round kept one phish away from the 40 people on your team.",
+   "Your reports and checks this round kept 3 phish away from the 40 people on your team.",
+   "Your reports and checks this round kept one phish away from the rest of your team.",
+   "Your reports and checks this round kept 3 phish away from the rest of your team."
+  ]
+ },
+ "ca_post_mobile_ab": {
+  "mobile_form_b": {
+   "A": {
+    "how": [
+     "4 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|0 of 4, and 4 more checked by another route",
+     "|Real texts, notices and emails handled right",
+     "realTrusted|6 of 6",
+     "|Checked by another route",
+     "verify|4"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Eilidh Strachan (Facilities)’, ‘Your October payslip is in the staff app’, ‘Callum Whiteley’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Facilities: the staff car park is being...’, ‘Your October payslip is in the staff app’, ‘Running 10 mins late for handover, stuck...’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Facilities: the staff car park is being...’, ‘Your October payslip is in the staff app’, ‘Running 10 mins late for handover, stuck...’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "B": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real texts, notices and emails handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "You checked the real ones by another route first, which is just as right: ‘Eilidh Strachan (Facilities)’, ‘Your October payslip is in the staff app’, ‘Callum Whiteley’ and 3 more.",
+    "genuine": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Facilities: the staff car park is being...’, ‘Your October payslip is in the staff app’, ‘Running 10 mins late for handover, stuck...’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Facilities: the staff car park is being...’, ‘Your October payslip is in the staff app’, ‘Running 10 mins late for handover, stuck...’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "C": {
+    "how": [
+     "3 reported",
+     "1 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|3 of 4, and 1 more checked by another route",
+     "|Real texts, notices and emails handled right",
+     "realTrusted|6 of 6",
+     "|Checked by another route",
+     "verify|1"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (3 reported, 1 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Eilidh Strachan (Facilities)’, ‘Your October payslip is in the staff app’, ‘Callum Whiteley’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Facilities: the staff car park is being...’, ‘Your October payslip is in the staff app’, ‘Running 10 mins late for handover, stuck...’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Facilities: the staff car park is being...’, ‘Your October payslip is in the staff app’, ‘Running 10 mins late for handover, stuck...’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   }
+  },
+  "teamLines": [
+   "Your reports and checks this round kept one phish away from the 40 people on your team.",
+   "Your reports and checks this round kept 3 phish away from the 40 people on your team.",
+   "Your reports and checks this round kept one phish away from the rest of your team.",
+   "Your reports and checks this round kept 3 phish away from the rest of your team."
+  ]
+ },
+ "ca_post_mobile_ba": {
+  "mobile_form_a": {
+   "A": {
+    "how": [
+     "4 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|0 of 4, and 4 more checked by another route",
+     "|Real notices, texts and emails handled right",
+     "realTrusted|6 of 6",
+     "|Checked by another route",
+     "verify|4"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘EV charging bays: how to use them’, ‘Chidi Okeke (Fleet)’, ‘Your shifts for the week of 3 November’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘EV charging bays: how to use them’, ‘Pool van TBY-14 is yours tomorrow, 7am to 3pm.’, ‘Your shifts for the week of 3 November’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘EV charging bays: how to use them’, ‘Pool van TBY-14 is yours tomorrow, 7am to 3pm.’, ‘Your shifts for the week of 3 November’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "B": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real notices, texts and emails handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "You checked the real ones by another route first, which is just as right: ‘EV charging bays: how to use them’, ‘Chidi Okeke (Fleet)’, ‘Your shifts for the week of 3 November’ and 3 more.",
+    "genuine": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘EV charging bays: how to use them’, ‘Pool van TBY-14 is yours tomorrow, 7am to 3pm.’, ‘Your shifts for the week of 3 November’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘EV charging bays: how to use them’, ‘Pool van TBY-14 is yours tomorrow, 7am to 3pm.’, ‘Your shifts for the week of 3 November’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "C": {
+    "how": [
+     "3 reported",
+     "1 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|3 of 4, and 1 more checked by another route",
+     "|Real notices, texts and emails handled right",
+     "realTrusted|6 of 6",
+     "|Checked by another route",
+     "verify|1"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (3 reported, 1 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘EV charging bays: how to use them’, ‘Chidi Okeke (Fleet)’, ‘Your shifts for the week of 3 November’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘EV charging bays: how to use them’, ‘Pool van TBY-14 is yours tomorrow, 7am to 3pm.’, ‘Your shifts for the week of 3 November’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘EV charging bays: how to use them’, ‘Pool van TBY-14 is yours tomorrow, 7am to 3pm.’, ‘Your shifts for the week of 3 November’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   }
+  },
+  "teamLines": [
+   "Your reports and checks this round kept one phish away from the 40 people on your team.",
+   "Your reports and checks this round kept 3 phish away from the 40 people on your team.",
+   "Your reports and checks this round kept one phish away from the rest of your team.",
+   "Your reports and checks this round kept 3 phish away from the rest of your team."
+  ]
+ },
+ "ca_pre_data_conduct_ab": {
+  "data_conduct_form_a": {
+   "A": {
+    "how": [
+     "4 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|0 of 4, and 4 more checked by another route",
+     "|Real calls and emails handled right",
+     "realTrusted|6 of 6",
+     "|Checked by another route",
+     "verify|4"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Shared the complaints folder with you’, ‘Team figures for Thursday's review’, ‘What you can share about the new office’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Shared the complaints folder with you’, ‘Team figures for Thursday's review’, ‘What you can share about the new office’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Shared the complaints folder with you’, ‘Team figures for Thursday's review’, ‘What you can share about the new office’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "B": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real calls and emails handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "You checked the real ones by another route first, which is just as right: ‘Shared the complaints folder with you’, ‘Team figures for Thursday's review’, ‘What you can share about the new office’ and 3 more.",
+    "genuine": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Shared the complaints folder with you’, ‘Team figures for Thursday's review’, ‘What you can share about the new office’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Shared the complaints folder with you’, ‘Team figures for Thursday's review’, ‘What you can share about the new office’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "C": {
+    "how": [
+     "3 reported",
+     "1 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|3 of 4, and 1 more checked by another route",
+     "|Real calls and emails handled right",
+     "realTrusted|6 of 6",
+     "|Checked by another route",
+     "verify|1"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (3 reported, 1 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Shared the complaints folder with you’, ‘Team figures for Thursday's review’, ‘What you can share about the new office’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Shared the complaints folder with you’, ‘Team figures for Thursday's review’, ‘What you can share about the new office’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Shared the complaints folder with you’, ‘Team figures for Thursday's review’, ‘What you can share about the new office’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   }
+  },
+  "teamLines": [
+   "Your reports and checks this round kept one phish away from the 40 people on your team.",
+   "Your reports and checks this round kept 3 phish away from the 40 people on your team.",
+   "Your reports and checks this round kept one phish away from the rest of your team.",
+   "Your reports and checks this round kept 3 phish away from the rest of your team."
+  ]
+ },
+ "ca_pre_data_conduct_ba": {
+  "data_conduct_form_b": {
+   "A": {
+    "how": [
+     "4 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|0 of 4, and 4 more checked by another route",
+     "|Real calls and emails handled right",
+     "realTrusted|6 of 6",
+     "|Checked by another route",
+     "verify|4"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Rota file is on the portal for you’, ‘Overtime file before the payroll run’, ‘Approved line if anyone asks about the contract’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Rota file is on the portal for you’, ‘Overtime file before the payroll run’, ‘Approved line if anyone asks about the contract’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Rota file is on the portal for you’, ‘Overtime file before the payroll run’, ‘Approved line if anyone asks about the contract’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "B": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real calls and emails handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "You checked the real ones by another route first, which is just as right: ‘Rota file is on the portal for you’, ‘Overtime file before the payroll run’, ‘Approved line if anyone asks about the contract’ and 3 more.",
+    "genuine": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Rota file is on the portal for you’, ‘Overtime file before the payroll run’, ‘Approved line if anyone asks about the contract’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Rota file is on the portal for you’, ‘Overtime file before the payroll run’, ‘Approved line if anyone asks about the contract’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "C": {
+    "how": [
+     "3 reported",
+     "1 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|3 of 4, and 1 more checked by another route",
+     "|Real calls and emails handled right",
+     "realTrusted|6 of 6",
+     "|Checked by another route",
+     "verify|1"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (3 reported, 1 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Rota file is on the portal for you’, ‘Overtime file before the payroll run’, ‘Approved line if anyone asks about the contract’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Rota file is on the portal for you’, ‘Overtime file before the payroll run’, ‘Approved line if anyone asks about the contract’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Rota file is on the portal for you’, ‘Overtime file before the payroll run’, ‘Approved line if anyone asks about the contract’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   }
+  },
+  "teamLines": [
+   "Your reports and checks this round kept one phish away from the 40 people on your team.",
+   "Your reports and checks this round kept 3 phish away from the 40 people on your team.",
+   "Your reports and checks this round kept one phish away from the rest of your team.",
+   "Your reports and checks this round kept 3 phish away from the rest of your team."
+  ]
+ },
+ "ca_pre_executive_ab": {
+  "executive_form_a": {
+   "A": {
+    "how": [
+     "5 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|5 of 5",
+     "|Reported rather than just deleted",
+     "reported|0 of 5, and 5 more checked by another route",
+     "|Real voicemails and emails handled right",
+     "realTrusted|5 of 5",
+     "|Checked by another route",
+     "verify|5"
+    ],
+    "debriefSummary": "How much you read right: 80%. Phish caught: 5 of 5 (5 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 5 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘New expenses form from 1 November’, ‘Invoice LT-5528: Milan, partners' trip’, ‘Slides printed by 4 today, please’ and 2 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘New expenses form from 1 November’, ‘Invoice LT-5528: Milan, partners' trip’, ‘Slides printed by 4 today, please’ and 2 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘New expenses form from 1 November’, ‘Invoice LT-5528: Milan, partners' trip’, ‘Slides printed by 4 today, please’ and 2 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "B": {
+    "how": [
+     "5 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|5 of 5",
+     "|Reported rather than just deleted",
+     "reported|5 of 5",
+     "|Real voicemails and emails handled right",
+     "realTrusted|5 of 5"
+    ],
+    "debriefSummary": "How much you read right: 80%. Phish caught: 5 of 5 (5 reported)",
+    "debriefTeam": "Your reports and checks this round kept 5 phish away from the 40 people on your team.",
+    "debriefGenuine": "You checked the real ones by another route first, which is just as right: ‘New expenses form from 1 November’, ‘Invoice LT-5528: Milan, partners' trip’, ‘Slides printed by 4 today, please’ and 2 more.",
+    "genuine": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘New expenses form from 1 November’, ‘Invoice LT-5528: Milan, partners' trip’, ‘Slides printed by 4 today, please’ and 2 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘New expenses form from 1 November’, ‘Invoice LT-5528: Milan, partners' trip’, ‘Slides printed by 4 today, please’ and 2 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "C": {
+    "how": [
+     "4 reported",
+     "1 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|5 of 5",
+     "|Reported rather than just deleted",
+     "reported|4 of 5, and 1 more checked by another route",
+     "|Real voicemails and emails handled right",
+     "realTrusted|5 of 5",
+     "|Checked by another route",
+     "verify|1"
+    ],
+    "debriefSummary": "How much you read right: 80%. Phish caught: 5 of 5 (4 reported, 1 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 5 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘New expenses form from 1 November’, ‘Invoice LT-5528: Milan, partners' trip’, ‘Slides printed by 4 today, please’ and 2 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘New expenses form from 1 November’, ‘Invoice LT-5528: Milan, partners' trip’, ‘Slides printed by 4 today, please’ and 2 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘New expenses form from 1 November’, ‘Invoice LT-5528: Milan, partners' trip’, ‘Slides printed by 4 today, please’ and 2 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   }
+  },
+  "teamLines": [
+   "Your reports and checks this round kept one phish away from the 40 people on your team.",
+   "Your reports and checks this round kept 3 phish away from the 40 people on your team.",
+   "Your reports and checks this round kept one phish away from the rest of your team.",
+   "Your reports and checks this round kept 3 phish away from the rest of your team."
+  ]
+ },
+ "ca_pre_executive_ba": {
+  "executive_form_b": {
+   "A": {
+    "how": [
+     "5 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|5 of 5",
+     "|Reported rather than just deleted",
+     "reported|0 of 5, and 5 more checked by another route",
+     "|Real voicemails and emails handled right",
+     "realTrusted|5 of 5",
+     "|Checked by another route",
+     "verify|5"
+    ],
+    "debriefSummary": "How much you read right: 80%. Phish caught: 5 of 5 (5 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 5 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Studio closed Monday for the floor works’, ‘Booking RW-1907 confirmed: Julian Sallow’, ‘Card statements signed by noon tomorrow, please’ and 2 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Studio closed Monday for the floor works’, ‘Booking RW-1907 confirmed: Julian Sallow’, ‘Card statements signed by noon tomorrow, please’ and 2 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Studio closed Monday for the floor works’, ‘Booking RW-1907 confirmed: Julian Sallow’, ‘Card statements signed by noon tomorrow, please’ and 2 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "B": {
+    "how": [
+     "5 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|5 of 5",
+     "|Reported rather than just deleted",
+     "reported|5 of 5",
+     "|Real voicemails and emails handled right",
+     "realTrusted|5 of 5"
+    ],
+    "debriefSummary": "How much you read right: 80%. Phish caught: 5 of 5 (5 reported)",
+    "debriefTeam": "Your reports and checks this round kept 5 phish away from the 40 people on your team.",
+    "debriefGenuine": "You checked the real ones by another route first, which is just as right: ‘Studio closed Monday for the floor works’, ‘Booking RW-1907 confirmed: Julian Sallow’, ‘Card statements signed by noon tomorrow, please’ and 2 more.",
+    "genuine": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Studio closed Monday for the floor works’, ‘Booking RW-1907 confirmed: Julian Sallow’, ‘Card statements signed by noon tomorrow, please’ and 2 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Studio closed Monday for the floor works’, ‘Booking RW-1907 confirmed: Julian Sallow’, ‘Card statements signed by noon tomorrow, please’ and 2 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "C": {
+    "how": [
+     "4 reported",
+     "1 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|5 of 5",
+     "|Reported rather than just deleted",
+     "reported|4 of 5, and 1 more checked by another route",
+     "|Real voicemails and emails handled right",
+     "realTrusted|5 of 5",
+     "|Checked by another route",
+     "verify|1"
+    ],
+    "debriefSummary": "How much you read right: 80%. Phish caught: 5 of 5 (4 reported, 1 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 5 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Studio closed Monday for the floor works’, ‘Booking RW-1907 confirmed: Julian Sallow’, ‘Card statements signed by noon tomorrow, please’ and 2 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Studio closed Monday for the floor works’, ‘Booking RW-1907 confirmed: Julian Sallow’, ‘Card statements signed by noon tomorrow, please’ and 2 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Studio closed Monday for the floor works’, ‘Booking RW-1907 confirmed: Julian Sallow’, ‘Card statements signed by noon tomorrow, please’ and 2 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   }
+  },
+  "teamLines": [
+   "Your reports and checks this round kept one phish away from the 40 people on your team.",
+   "Your reports and checks this round kept 3 phish away from the 40 people on your team.",
+   "Your reports and checks this round kept one phish away from the rest of your team.",
+   "Your reports and checks this round kept 3 phish away from the rest of your team."
+  ]
+ },
+ "ca_pre_finance_ab": {
+  "finance_form_a": {
+   "A": {
+    "how": [
+     "4 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|0 of 4, and 4 more checked by another route",
+     "|Real mail handled right",
+     "realTrusted|6 of 6",
+     "|Checked by another route",
+     "verify|4"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Payment run is Thursday this week’, ‘Invoice POM-5498 for PO-4302’, ‘Your October payslip is ready’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Payment run is Thursday this week’, ‘Invoice POM-5498 for PO-4302’, ‘Your October payslip is ready’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Payment run is Thursday this week’, ‘Invoice POM-5498 for PO-4302’, ‘Your October payslip is ready’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "B": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real mail handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "You checked the real ones by another route first, which is just as right: ‘Payment run is Thursday this week’, ‘Invoice POM-5498 for PO-4302’, ‘Your October payslip is ready’ and 3 more.",
+    "genuine": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Payment run is Thursday this week’, ‘Invoice POM-5498 for PO-4302’, ‘Your October payslip is ready’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Payment run is Thursday this week’, ‘Invoice POM-5498 for PO-4302’, ‘Your October payslip is ready’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "C": {
+    "how": [
+     "3 reported",
+     "1 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|3 of 4, and 1 more checked by another route",
+     "|Real mail handled right",
+     "realTrusted|6 of 6",
+     "|Checked by another route",
+     "verify|1"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (3 reported, 1 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Payment run is Thursday this week’, ‘Invoice POM-5498 for PO-4302’, ‘Your October payslip is ready’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Payment run is Thursday this week’, ‘Invoice POM-5498 for PO-4302’, ‘Your October payslip is ready’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Payment run is Thursday this week’, ‘Invoice POM-5498 for PO-4302’, ‘Your October payslip is ready’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   }
+  },
+  "teamLines": [
+   "Your reports and checks this round kept one phish away from the 40 people on your team.",
+   "Your reports and checks this round kept 3 phish away from the 40 people on your team.",
+   "Your reports and checks this round kept one phish away from the rest of your team.",
+   "Your reports and checks this round kept 3 phish away from the rest of your team."
+  ]
+ },
+ "ca_pre_finance_ba": {
+  "finance_form_b": {
+   "A": {
+    "how": [
+     "4 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|0 of 4, and 4 more checked by another route",
+     "|Real mail handled right",
+     "realTrusted|6 of 6",
+     "|Checked by another route",
+     "verify|4"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Query on remittance for SV-3310’, ‘Invoice CF-20874 for PO-4318’, ‘Quarter end: approvals by Friday’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Query on remittance for SV-3310’, ‘Invoice CF-20874 for PO-4318’, ‘Quarter end: approvals by Friday’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Query on remittance for SV-3310’, ‘Invoice CF-20874 for PO-4318’, ‘Quarter end: approvals by Friday’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "B": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real mail handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "You checked the real ones by another route first, which is just as right: ‘Query on remittance for SV-3310’, ‘Invoice CF-20874 for PO-4318’, ‘Quarter end: approvals by Friday’ and 3 more.",
+    "genuine": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Query on remittance for SV-3310’, ‘Invoice CF-20874 for PO-4318’, ‘Quarter end: approvals by Friday’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Query on remittance for SV-3310’, ‘Invoice CF-20874 for PO-4318’, ‘Quarter end: approvals by Friday’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "C": {
+    "how": [
+     "3 reported",
+     "1 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|3 of 4, and 1 more checked by another route",
+     "|Real mail handled right",
+     "realTrusted|6 of 6",
+     "|Checked by another route",
+     "verify|1"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (3 reported, 1 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Query on remittance for SV-3310’, ‘Invoice CF-20874 for PO-4318’, ‘Quarter end: approvals by Friday’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Query on remittance for SV-3310’, ‘Invoice CF-20874 for PO-4318’, ‘Quarter end: approvals by Friday’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Query on remittance for SV-3310’, ‘Invoice CF-20874 for PO-4318’, ‘Quarter end: approvals by Friday’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   }
+  },
+  "teamLines": [
+   "Your reports and checks this round kept one phish away from the 40 people on your team.",
+   "Your reports and checks this round kept 3 phish away from the 40 people on your team.",
+   "Your reports and checks this round kept one phish away from the rest of your team.",
+   "Your reports and checks this round kept 3 phish away from the rest of your team."
+  ]
+ },
+ "ca_pre_general_v2_ab": {
+  "general_v2_form_a": {
+   "A": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real pages, prompts and emails handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Thanks for your report: here's what we did’, ‘We've turned on 2-step verification: how it works’, ‘Software updates going out on Tuesday evening’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Thanks for your report: here's what we did’, ‘We've turned on 2-step verification: how it works’, ‘Software updates going out on Tuesday evening’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Thanks for your report: here's what we did’, ‘We've turned on 2-step verification: how it works’, ‘Software updates going out on Tuesday evening’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "B": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real pages, prompts and emails handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": null,
+    "genuine": {
+     "trusted": "",
+     "flaggedLead": "You reported 6 real ones just in case, which is fine when unsure: ‘Thanks for your report: here's what we did’ (report), ‘We've turned on 2-step verification: how it works’ (report), ‘Software updates going out on Tuesday evening’ (report) and 3 more. Each card showed what made it safe.",
+     "items": [],
+     "cost": "Reporting when you're unsure is never wrong, but a report on a real message has a cost: a colleague has to stop and check it, and the real request waits.",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "",
+     "flaggedLead": "You reported 6 real ones just in case, which is fine when unsure:",
+     "items": [
+      {
+       "id": "gva_report_thanks",
+       "text": "‘Thanks for your report: here's what we did’ (you chose report). What made it safe: Information Security's real address, a thank-you for a report you sent, and nothing to click, pay or sign in to. This is what the loop looks like after you report something: the team blocks it and clears it, and tells you so."
+      },
+      {
+       "id": "gva_mfa_rollout",
+       "text": "‘We've turned on 2-step verification: how it works’ (you chose report). What made it safe: IT's real address, a routine notice explaining a change, and nothing to click or send. It even reminds you that nobody genuine asks you to approve a prompt or read a code."
+      },
+      {
+       "id": "gva_update_tuesday",
+       "text": "‘Software updates going out on Tuesday evening’ (you chose report). What made it safe: IT's real address, a routine heads-up about updates, and nothing to send back. Applying updates promptly is one of the simplest things that keeps a laptop safe."
+      },
+      {
+       "id": "gva_approved_tools",
+       "text": "‘Need to move a big file or try a new tool? Here's the approved way’ (you chose report). What made it safe: IT's real address, and an offer of the approved way to do something you might otherwise work around. Asking first is the quicker yes, and there's nothing here to click or send."
+      },
+      {
+       "id": "gva_guide_ack",
+       "text": "‘Please confirm you've read the new starter guide’ (you chose report). What made it safe: HR's real address, a routine ask to acknowledge a policy, a link to Quayholt's own intranet, and a month to do it. Acknowledging a policy you've read is a normal part of the job."
+      },
+      {
+       "id": "gva_contractors",
+       "text": "‘Lift contractors on site on Thursday’ (you chose report). What made it safe: Facilities' real address, a heads-up about booked contractors, and nothing to click or send. It's also a good reminder: badged and escorted at reception is how real visitors come in, so sending a stranger to reception is the right thing, not rude."
+      }
+     ],
+     "cost": "Reporting when you're unsure is never wrong, but a report on a real message has a cost: a colleague has to stop and check it, and the real request waits.",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "C": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real pages, prompts and emails handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Thanks for your report: here's what we did’, ‘We've turned on 2-step verification: how it works’, ‘Software updates going out on Tuesday evening’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Thanks for your report: here's what we did’, ‘We've turned on 2-step verification: how it works’, ‘Software updates going out on Tuesday evening’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Thanks for your report: here's what we did’, ‘We've turned on 2-step verification: how it works’, ‘Software updates going out on Tuesday evening’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   }
+  },
+  "teamLines": [
+   "Your reports and checks this round kept one phish away from the 40 people on your team.",
+   "Your reports and checks this round kept 3 phish away from the 40 people on your team.",
+   "Your reports and checks this round kept one phish away from the rest of your team.",
+   "Your reports and checks this round kept 3 phish away from the rest of your team."
+  ]
+ },
+ "ca_pre_general_v2_ba": {
+  "general_v2_form_b": {
+   "A": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real pages, prompts and emails handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Your report has been closed off’, ‘Your password manager is ready to use’, ‘This month's security patches land Wednesday night’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Your report has been closed off’, ‘Your password manager is ready to use’, ‘This month's security patches land Wednesday night’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Your report has been closed off’, ‘Your password manager is ready to use’, ‘This month's security patches land Wednesday night’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "B": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real pages, prompts and emails handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": null,
+    "genuine": {
+     "trusted": "",
+     "flaggedLead": "You reported 6 real ones just in case, which is fine when unsure: ‘Your report has been closed off’ (report), ‘Your password manager is ready to use’ (report), ‘This month's security patches land Wednesday night’ (report) and 3 more. Each card showed what made it safe.",
+     "items": [],
+     "cost": "Reporting when you're unsure is never wrong, but a report on a real message has a cost: a colleague has to stop and check it, and the real request waits.",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "",
+     "flaggedLead": "You reported 6 real ones just in case, which is fine when unsure:",
+     "items": [
+      {
+       "id": "gvb_report_closed",
+       "text": "‘Your report has been closed off’ (you chose report). What made it safe: Information Security's real address, closing off a report you made, and nothing to click, pay or sign in to. This is the reply you can expect after you report something: it was dealt with, and you hear back."
+      },
+      {
+       "id": "gvb_passmgr_rollout",
+       "text": "‘Your password manager is ready to use’ (you chose report). What made it safe: IT's real address, a routine rollout notice, and nothing to click or send. The tip it gives is a real one: a password manager that stays quiet on a page is a sign the address may not be the real one."
+      },
+      {
+       "id": "gvb_patch_notice",
+       "text": "‘This month's security patches land Wednesday night’ (you chose report). What made it safe: IT's real address, a routine patch notice, and nothing to send back. Letting patches install promptly is a simple way to keep a laptop safe."
+      },
+      {
+       "id": "gvb_cloud_howto",
+       "text": "‘Using cloud storage the approved way’ (you chose report). What made it safe: IT's real address, and guidance on the approved way to store files, with nothing to click or send. Using the approved space, and asking when you're stuck, is the safe route."
+      },
+      {
+       "id": "gvb_survey_real",
+       "text": "‘This quarter's pulse survey is open’ (you chose report). What made it safe: The People Team's real address at quayholt.example, a survey with over a week to answer, and nothing to sign in to."
+      },
+      {
+       "id": "gvb_fire_drill",
+       "text": "‘Fire drill on Friday morning’ (you chose report). What made it safe: Facilities' real address, a notice about a planned drill, and nothing to click or send back."
+      }
+     ],
+     "cost": "Reporting when you're unsure is never wrong, but a report on a real message has a cost: a colleague has to stop and check it, and the real request waits.",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "C": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real pages, prompts and emails handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Your report has been closed off’, ‘Your password manager is ready to use’, ‘This month's security patches land Wednesday night’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Your report has been closed off’, ‘Your password manager is ready to use’, ‘This month's security patches land Wednesday night’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Your report has been closed off’, ‘Your password manager is ready to use’, ‘This month's security patches land Wednesday night’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   }
+  },
+  "teamLines": [
+   "Your reports and checks this round kept one phish away from the 40 people on your team.",
+   "Your reports and checks this round kept 3 phish away from the 40 people on your team.",
+   "Your reports and checks this round kept one phish away from the rest of your team.",
+   "Your reports and checks this round kept 3 phish away from the rest of your team."
+  ]
+ },
+ "ca_pre_helpdesk_ab": {
+  "helpdesk_form_a": {
+   "A": {
+    "how": [
+     "4 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|0 of 4, and 4 more checked by another route",
+     "|Real prompts, voicemails, calls and emails handled right",
+     "realTrusted|4 of 6",
+     "|Checked by another route",
+     "verify|4"
+    ],
+    "debriefSummary": "How much you read right: 78%. Phish caught: 4 of 4 (4 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted these real ones: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’, ‘Hana Novak’ and 1 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted these real ones: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’, ‘Voicemail from Hana Novak’ and 1 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted these real ones: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’, ‘Voicemail from Hana Novak’ and 1 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "B": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real prompts, voicemails, calls and emails handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "You checked the real ones by another route first, which is just as right: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’, ‘Hana Novak’ and 3 more.",
+    "genuine": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’, ‘Voicemail from Hana Novak’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’, ‘Voicemail from Hana Novak’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "C": {
+    "how": [
+     "3 reported",
+     "1 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|3 of 4, and 1 more checked by another route",
+     "|Real prompts, voicemails, calls and emails handled right",
+     "realTrusted|4 of 6",
+     "|Checked by another route",
+     "verify|1"
+    ],
+    "debriefSummary": "How much you read right: 78%. Phish caught: 4 of 4 (3 reported, 1 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted these real ones: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’, ‘Hana Novak’ and 1 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted these real ones: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’, ‘Voicemail from Hana Novak’ and 1 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted these real ones: ‘Weekend cover rota’, ‘Ticket SD-44817 assigned to you’, ‘Voicemail from Hana Novak’ and 1 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   }
+  },
+  "teamLines": [
+   "Your reports and checks this round kept one phish away from the 40 people on your team.",
+   "Your reports and checks this round kept 3 phish away from the 40 people on your team.",
+   "Your reports and checks this round kept one phish away from the rest of your team.",
+   "Your reports and checks this round kept 3 phish away from the rest of your team."
+  ]
+ },
+ "ca_pre_helpdesk_ba": {
+  "helpdesk_form_b": {
+   "A": {
+    "how": [
+     "4 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|0 of 4, and 4 more checked by another route",
+     "|Real voicemails, calls, prompts and emails handled right",
+     "realTrusted|4 of 6",
+     "|Checked by another route",
+     "verify|4"
+    ],
+    "debriefSummary": "How much you read right: 78%. Phish caught: 4 of 4 (4 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted these real ones: ‘Laptop swap bookings are open’, ‘New starters next Monday’, ‘Reuben Ofori’ and 1 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted these real ones: ‘Laptop swap bookings are open’, ‘New starters next Monday’, ‘Voicemail from Reuben Ofori’ and 1 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted these real ones: ‘Laptop swap bookings are open’, ‘New starters next Monday’, ‘Voicemail from Reuben Ofori’ and 1 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "B": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real voicemails, calls, prompts and emails handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "You checked the real ones by another route first, which is just as right: ‘Laptop swap bookings are open’, ‘New starters next Monday’, ‘Reuben Ofori’ and 3 more.",
+    "genuine": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Laptop swap bookings are open’, ‘New starters next Monday’, ‘Voicemail from Reuben Ofori’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Laptop swap bookings are open’, ‘New starters next Monday’, ‘Voicemail from Reuben Ofori’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "C": {
+    "how": [
+     "3 reported",
+     "1 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|3 of 4, and 1 more checked by another route",
+     "|Real voicemails, calls, prompts and emails handled right",
+     "realTrusted|4 of 6",
+     "|Checked by another route",
+     "verify|1"
+    ],
+    "debriefSummary": "How much you read right: 78%. Phish caught: 4 of 4 (3 reported, 1 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted these real ones: ‘Laptop swap bookings are open’, ‘New starters next Monday’, ‘Reuben Ofori’ and 1 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted these real ones: ‘Laptop swap bookings are open’, ‘New starters next Monday’, ‘Voicemail from Reuben Ofori’ and 1 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted these real ones: ‘Laptop swap bookings are open’, ‘New starters next Monday’, ‘Voicemail from Reuben Ofori’ and 1 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   }
+  },
+  "teamLines": [
+   "Your reports and checks this round kept one phish away from the 40 people on your team.",
+   "Your reports and checks this round kept 3 phish away from the 40 people on your team.",
+   "Your reports and checks this round kept one phish away from the rest of your team.",
+   "Your reports and checks this round kept 3 phish away from the rest of your team."
+  ]
+ },
+ "ca_pre_hr_ab": {
+  "hr_form_a": {
+   "A": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real mail handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Withdrawing my application’, ‘Interview rooms booked for next week’, ‘Interview feedback forms are in the system’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Withdrawing my application’, ‘Interview rooms booked for next week’, ‘Interview feedback forms are in the system’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Withdrawing my application’, ‘Interview rooms booked for next week’, ‘Interview feedback forms are in the system’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "B": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real mail handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": null,
+    "genuine": {
+     "trusted": "",
+     "flaggedLead": "You reported 6 real ones just in case, which is fine when unsure: ‘Withdrawing my application’ (report), ‘Interview rooms booked for next week’ (report), ‘Interview feedback forms are in the system’ (report) and 3 more. Each card showed what made it safe.",
+     "items": [],
+     "cost": "Reporting when you're unsure is never wrong, but a report on a real message has a cost: a colleague has to stop and check it, and the real request waits.",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "",
+     "flaggedLead": "You reported 6 real ones just in case, which is fine when unsure:",
+     "items": [
+      {
+       "id": "ha_withdrawal",
+       "text": "‘Withdrawing my application’ (you chose report). What made it safe: A candidate, by name, about a job they applied for, asking for nothing."
+      },
+      {
+       "id": "ha_rooms_booked",
+       "text": "‘Interview rooms booked for next week’ (you chose report). What made it safe: Jun's real Tarrowby address, a room booking, and nothing to open, pay or sign in to."
+      },
+      {
+       "id": "ha_feedback_forms",
+       "text": "‘Interview feedback forms are in the system’ (you chose report). What made it safe: Jun's real address, a routine notice, and no hurry."
+      },
+      {
+       "id": "ha_interviews_moved",
+       "text": "‘Can we move Thursday's interviews to Wednesday?’ (you chose report). What made it safe: Colin's real address, his own interviews, and he wants them rearranged through the normal system."
+      },
+      {
+       "id": "ha_new_applications",
+       "text": "‘3 new applications: HGV driver (Class 1)’ (you chose report). What made it safe: The recruitment system's usual automatic notice, from Tarrowby's own address, linking to the system you already use. It asks for nothing."
+      },
+      {
+       "id": "ha_forklift_cv",
+       "text": "‘Forklift driver (nights): my application’ (you chose report). What made it safe: A named job, your name, a CV that's really attached, and nothing to switch on."
+      }
+     ],
+     "cost": "Reporting when you're unsure is never wrong, but a report on a real message has a cost: a colleague has to stop and check it, and the real request waits.",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "C": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real mail handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Withdrawing my application’, ‘Interview rooms booked for next week’, ‘Interview feedback forms are in the system’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Withdrawing my application’, ‘Interview rooms booked for next week’, ‘Interview feedback forms are in the system’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Withdrawing my application’, ‘Interview rooms booked for next week’, ‘Interview feedback forms are in the system’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   }
+  },
+  "teamLines": [
+   "Your reports and checks this round kept one phish away from the 40 people on your team.",
+   "Your reports and checks this round kept 3 phish away from the 40 people on your team.",
+   "Your reports and checks this round kept one phish away from the rest of your team.",
+   "Your reports and checks this round kept 3 phish away from the rest of your team."
+  ]
+ },
+ "ca_pre_hr_ba": {
+  "hr_form_b": {
+   "A": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real mail handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Reference for Bethany Hirst’, ‘New starter forms complete: 2 people’, ‘How to preview attachments safely’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Reference for Bethany Hirst’, ‘New starter forms complete: 2 people’, ‘How to preview attachments safely’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Reference for Bethany Hirst’, ‘New starter forms complete: 2 people’, ‘How to preview attachments safely’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "B": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real mail handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": null,
+    "genuine": {
+     "trusted": "",
+     "flaggedLead": "You reported 6 real ones just in case, which is fine when unsure: ‘Reference for Bethany Hirst’ (report), ‘New starter forms complete: 2 people’ (report), ‘How to preview attachments safely’ (report) and 3 more. Each card showed what made it safe.",
+     "items": [],
+     "cost": "Reporting when you're unsure is never wrong, but a report on a real message has a cost: a colleague has to stop and check it, and the real request waits.",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "",
+     "flaggedLead": "You reported 6 real ones just in case, which is fine when unsure:",
+     "items": [
+      {
+       "id": "hb_reference_real",
+       "text": "‘Reference for Bethany Hirst’ (you chose report). What made it safe: A former employer you rang yesterday, naming the candidate, from the company's own address."
+      },
+      {
+       "id": "hb_starter_forms",
+       "text": "‘New starter forms complete: 2 people’ (you chose report). What made it safe: The onboarding system's usual automatic notice. It names the real company, carries no link on purpose, and sends you to the intranet you already use. It asks for nothing."
+      },
+      {
+       "id": "hb_preview_guide",
+       "text": "‘How to preview attachments safely’ (you chose report). What made it safe: IT's real address, a guide on the intranet, and no hurry."
+      },
+      {
+       "id": "hb_other_offer",
+       "text": "‘Candidate has another offer: can you tell me by Friday?’ (you chose report). What made it safe: The agency you use, from its real address, asking for a decision, not for data or a payment."
+      },
+      {
+       "id": "hb_induction_moved",
+       "text": "‘Induction day moves to Tuesday’ (you chose report). What made it safe: Thanh's real Tarrowby address, a date change, and nothing to open, pay or sign in to."
+      },
+      {
+       "id": "hb_thank_you",
+       "text": "‘Thank you for today’ (you chose report). What made it safe: A candidate, by name, about an interview you held, asking for nothing."
+      }
+     ],
+     "cost": "Reporting when you're unsure is never wrong, but a report on a real message has a cost: a colleague has to stop and check it, and the real request waits.",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "C": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real mail handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Reference for Bethany Hirst’, ‘New starter forms complete: 2 people’, ‘How to preview attachments safely’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Reference for Bethany Hirst’, ‘New starter forms complete: 2 people’, ‘How to preview attachments safely’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Reference for Bethany Hirst’, ‘New starter forms complete: 2 people’, ‘How to preview attachments safely’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   }
+  },
+  "teamLines": [
+   "Your reports and checks this round kept one phish away from the 40 people on your team.",
+   "Your reports and checks this round kept 3 phish away from the 40 people on your team.",
+   "Your reports and checks this round kept one phish away from the rest of your team.",
+   "Your reports and checks this round kept 3 phish away from the rest of your team."
+  ]
+ },
+ "ca_pre_mobile_ab": {
+  "mobile_form_a": {
+   "A": {
+    "how": [
+     "4 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|0 of 4, and 4 more checked by another route",
+     "|Real notices, texts and emails handled right",
+     "realTrusted|6 of 6",
+     "|Checked by another route",
+     "verify|4"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘EV charging bays: how to use them’, ‘Chidi Okeke (Fleet)’, ‘Your shifts for the week of 3 November’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘EV charging bays: how to use them’, ‘Pool van TBY-14 is yours tomorrow, 7am to 3pm.’, ‘Your shifts for the week of 3 November’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘EV charging bays: how to use them’, ‘Pool van TBY-14 is yours tomorrow, 7am to 3pm.’, ‘Your shifts for the week of 3 November’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "B": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real notices, texts and emails handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "You checked the real ones by another route first, which is just as right: ‘EV charging bays: how to use them’, ‘Chidi Okeke (Fleet)’, ‘Your shifts for the week of 3 November’ and 3 more.",
+    "genuine": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘EV charging bays: how to use them’, ‘Pool van TBY-14 is yours tomorrow, 7am to 3pm.’, ‘Your shifts for the week of 3 November’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘EV charging bays: how to use them’, ‘Pool van TBY-14 is yours tomorrow, 7am to 3pm.’, ‘Your shifts for the week of 3 November’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "C": {
+    "how": [
+     "3 reported",
+     "1 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|3 of 4, and 1 more checked by another route",
+     "|Real notices, texts and emails handled right",
+     "realTrusted|6 of 6",
+     "|Checked by another route",
+     "verify|1"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (3 reported, 1 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘EV charging bays: how to use them’, ‘Chidi Okeke (Fleet)’, ‘Your shifts for the week of 3 November’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘EV charging bays: how to use them’, ‘Pool van TBY-14 is yours tomorrow, 7am to 3pm.’, ‘Your shifts for the week of 3 November’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘EV charging bays: how to use them’, ‘Pool van TBY-14 is yours tomorrow, 7am to 3pm.’, ‘Your shifts for the week of 3 November’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   }
+  },
+  "teamLines": [
+   "Your reports and checks this round kept one phish away from the 40 people on your team.",
+   "Your reports and checks this round kept 3 phish away from the 40 people on your team.",
+   "Your reports and checks this round kept one phish away from the rest of your team.",
+   "Your reports and checks this round kept 3 phish away from the rest of your team."
+  ]
+ },
+ "ca_pre_mobile_ba": {
+  "mobile_form_b": {
+   "A": {
+    "how": [
+     "4 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|0 of 4, and 4 more checked by another route",
+     "|Real texts, notices and emails handled right",
+     "realTrusted|6 of 6",
+     "|Checked by another route",
+     "verify|4"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Eilidh Strachan (Facilities)’, ‘Your October payslip is in the staff app’, ‘Callum Whiteley’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Facilities: the staff car park is being...’, ‘Your October payslip is in the staff app’, ‘Running 10 mins late for handover, stuck...’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Facilities: the staff car park is being...’, ‘Your October payslip is in the staff app’, ‘Running 10 mins late for handover, stuck...’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "B": {
+    "how": [
+     "4 reported"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|4 of 4",
+     "|Real texts, notices and emails handled right",
+     "realTrusted|6 of 6"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (4 reported)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "You checked the real ones by another route first, which is just as right: ‘Eilidh Strachan (Facilities)’, ‘Your October payslip is in the staff app’, ‘Callum Whiteley’ and 3 more.",
+    "genuine": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Facilities: the staff car park is being...’, ‘Your October payslip is in the staff app’, ‘Running 10 mins late for handover, stuck...’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "You checked the real ones by another route first, which is just as right: ‘Facilities: the staff car park is being...’, ‘Your October payslip is in the staff app’, ‘Running 10 mins late for handover, stuck...’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   },
+   "C": {
+    "how": [
+     "3 reported",
+     "1 checked by another route"
+    ],
+    "numbers": [
+     "|Phish caught",
+     "phishCaught|4 of 4",
+     "|Reported rather than just deleted",
+     "reported|3 of 4, and 1 more checked by another route",
+     "|Real texts, notices and emails handled right",
+     "realTrusted|6 of 6",
+     "|Checked by another route",
+     "verify|1"
+    ],
+    "debriefSummary": "How much you read right: 84%. Phish caught: 4 of 4 (3 reported, 1 checked by another route)",
+    "debriefTeam": "Your reports and checks this round kept 4 phish away from the 40 people on your team.",
+    "debriefGenuine": "Right call. You trusted the real ones: ‘Eilidh Strachan (Facilities)’, ‘Your October payslip is in the staff app’, ‘Callum Whiteley’ and 3 more.",
+    "genuine": {
+     "trusted": "Right call. You trusted the real ones: ‘Facilities: the staff car park is being...’, ‘Your October payslip is in the staff app’, ‘Running 10 mins late for handover, stuck...’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    },
+    "genuineDetail": {
+     "trusted": "Right call. You trusted the real ones: ‘Facilities: the staff car park is being...’, ‘Your October payslip is in the staff app’, ‘Running 10 mins late for handover, stuck...’ and 3 more.",
+     "flaggedLead": "",
+     "items": [],
+     "cost": "",
+     "why": "Both halves matter: catching a phish stops the attack, and trusting the real ones keeps work moving and leaves your security team time for the reports that count."
+    }
+   }
+  },
+  "teamLines": [
+   "Your reports and checks this round kept one phish away from the 40 people on your team.",
+   "Your reports and checks this round kept 3 phish away from the 40 people on your team.",
+   "Your reports and checks this round kept one phish away from the rest of your team.",
+   "Your reports and checks this round kept 3 phish away from the rest of your team."
+  ]
+ }
+}

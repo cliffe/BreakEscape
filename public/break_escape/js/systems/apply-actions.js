@@ -81,6 +81,32 @@ if (typeof window !== 'undefined') window.sendInventoryRemove = sendInventoryRem
 export const plantsInFlight = new Set();   // object ids with a gated remove awaiting its answer
 export const itemsInFlight = new Set();    // item ids with a gated remove awaiting its answer
 
+// Personal quests: members whose walk-out waits for their reveal chat to close, and how long a replayed reveal
+// waits for that chat to open before the member leaves anyway.
+const questLeaveHold = new Set();
+/** How many reveal chats are held right now (the rite waits for them to finish). */
+export function questLeaveHoldSize() { return questLeaveHold.size; }
+if (typeof window !== 'undefined') window.questLeaveHoldSize = questLeaveHoldSize;
+
+// open_rite triggers an action may name (PQ S7a). Anything missing or unknown means `tide`. `auto` picks the first that
+// holds from public globals, in the server's order (deduction_accusation.rb deduction_finale_trigger).
+const RITE_TRIGGERS = new Set(['tide', 'all_revealed', 'seal', 'last_bell', 'wrong_ko', 'auto']);
+const RITE_AUTO_ORDER = [['pq_all_revealed', 'all_revealed'], ['doom_threshold_rite', 'tide'], ['pq_seal', 'seal'], ['pq_last_bell', 'last_bell'], ['pq_wrong_ko_finale', 'wrong_ko']];
+/** The trigger an open_rite action opens with, or null when `auto` finds nothing standing. */
+export function resolveRiteTrigger(raw, globals) {
+    const t = typeof raw === 'string' && RITE_TRIGGERS.has(raw) ? raw : 'tide';
+    if (t !== 'auto') return t;
+    const g = globals && typeof globals === 'object' ? globals : {};
+    const hit = RITE_AUTO_ORDER.find(([name]) => g[name] === true || g[name] === 'true');
+    return hit ? hit[1] : null;
+}
+// A lose_ally toast for a member whose reveal chat is still up waits here and shows when the hold is released
+const questHeldToast = new Map();
+const QUEST_REVEAL_WAIT_MS = 4000;
+const QUEST_REVEAL_POLL_MS = 400;
+// A reveal that cannot open (a knocked-out member, a mapping with no chat) is given up after this many 4 s fallbacks
+const QUEST_REVEAL_MAX_FALLBACKS = 3;
+const QUEST_REVEAL_SETTLE_MS = 250;
 const REMOVE_FAILED_LINE = 'That did not go through. Try again.';
 
 /**
@@ -189,8 +215,8 @@ function runtimeCall(fn, type) {
  *
  * Supported action types:
  *   set_global     { key, value, syncSoon? } — patches gameState.globalVariables and fires
- *                                      global_variable_changed:<key>; syncSoon: true also asks
- *                                      stateSync.requestSoon()
+ *                                      global_variable_changed:<key>; a changed value asks for a
+ *                                      soon sync; syncSoon: true does so for a same-value re-set too
  *   grant_fact     { fact }          — grants an intel fact once (note, readiness) and
  *                                      toasts "Noted: <fact label>" (00 S15)
  *   emit_event     { event_name }    — fires a raw eventDispatcher event
@@ -212,6 +238,7 @@ function runtimeCall(fn, type) {
  *   lighting_dip   { level?, ms? }   — one slow brownout dip of the room lights
  *   Deduction board (plan 5.4; the runtime, window.deductionRuntime, does the work):
  *   verdict        { suspect, value?, kind? }  verdict_close {}
+ *   open_rite      { trigger? }  — opens the rite screen (personal quests). trigger: tide (default) | all_revealed | seal | last_bell | wrong_ko | auto; only the `rite` doom threshold of a quests case may hold a tide one, the others sit in a `quests` case's eventMappings (DB22)
  *   grant_facts    { facts, place?, route?, entries? } — one "Case file" toast for the batch
  *   deduction_tamper { facts, text?, emptyText? }  fail_mission { reason }
  *   reveal_hostiles { npcs }        lose_ally { npc, global?, leave?, text? }
@@ -282,6 +309,10 @@ function clueToastOptions(factId) {
         return icon ? { icon } : {};
     } catch (e) { return {}; }
 }
+/** True when the clue popup (ui/clue-popup.js, a case that opts in with `cluePopup: true`) shows this clue, so no "Noted" toast does. */
+function popupCovers(factId) {
+    try { return window.deductionRuntime?.cluePopupCovers?.(factId) === true; } catch (e) { return false; }
+}
 const CLUE_ALREADY_HELD = 'Noted: already in your case file.';
 // The same words as conditional-text.js ROUTE_HELD_TEXT (not imported: test stubs of that module carry no such export)
 const ROUTE_HELD_FALLBACK = "Nothing here you don't already have.";
@@ -325,8 +356,8 @@ export function applyActions(actions, options = {}) {
                     // left as before (openChat: false).
                     writeGlobal(action.key, action.value, { emitAlways: true, openChat: false });
                     console.log(`[applyActions] set_global ${action.key} =`, action.value);
-                    // syncSoon (opt-in): ask for a sync soon, so the server holds the value before the
-                    // next step reads it (the periodic sync would take up to 30 s). No state is added.
+                    // syncSoon (opt-in) is now redundant for a changed value (writeGlobal asks for a soon sync);
+                    // kept for a same-value re-set, so the server still holds it before the next step reads it.
                     if (action.syncSoon === true) {
                         try { window.stateSync?.requestSoon?.(); } catch (e) { /* the periodic sync saves it */ }
                     }
@@ -347,9 +378,11 @@ export function applyActions(actions, options = {}) {
                     if (granted.granted && options?.batch) {
                         options.batch.add(granted); // a claimed cell inside a grant_facts batch (R2-1)
                     } else if (granted.granted) {
+                        if (!popupCovers(granted.id)) {
                         // Title "Noted", body the fact label: the toast reads "Noted: <label>"
                         // once, not doubled (P1-T T5).
                         window.gameAlert?.(granted.label, 'info', 'Noted', 4000, clueToastOptions(granted.id));
+                        }
                         // If this fact just made a target ready, point the player at the
                         // place to act on it (P1-T T8): the target's channel, or the
                         // scenario's intelBoard.readyToast.
@@ -446,13 +479,16 @@ export function applyActions(actions, options = {}) {
                     // was gone before it could be read (lab_physical_pentest playtest N11).
                     // Where the rule is not loaded the toast keeps its default duration.
                     const hintMs = window.hintToastMs?.(action.message);
+                    // action.tone: 'warning' or 'error' for a cost the player must notice (sis01: a failed
+                    // restore); anything else is the usual 'info'
+                    const hintTone = (action.tone === 'warning' || action.tone === 'error') ? action.tone : 'info';
                     // A hint on an object the player just clicked (triggerOnInteract) answers that
                     // click, so it skips the waiting line behind aim and task toasts. Hints from
                     // events and timers keep their place in it.
-                    if (source === 'object_interact') window.gameAlert?.(action.message, 'info', action.title || 'Intelligence Received',
+                    if (source === 'object_interact') window.gameAlert?.(action.message, hintTone, action.title || 'Intelligence Received',
                         Number.isFinite(hintMs) ? hintMs : 5000, { immediate: true, hint: true });
-                    else if (Number.isFinite(hintMs)) window.gameAlert?.(action.message, 'info', action.title || 'Intelligence Received', hintMs, { hint: true });
-                    else window.gameAlert?.(action.message, 'info', action.title || 'Intelligence Received', undefined, { hint: true });
+                    else if (Number.isFinite(hintMs)) window.gameAlert?.(action.message, hintTone, action.title || 'Intelligence Received', hintMs, { hint: true });
+                    else window.gameAlert?.(action.message, hintTone, action.title || 'Intelligence Received', undefined, { hint: true });
                     console.log('[applyActions] hint:', action.message);
                 }
                 break;
@@ -596,9 +632,10 @@ export function applyActions(actions, options = {}) {
             // `roomIds` name them; with neither, every room the scenario declares. Per room: a
             // loaded room's sprite is destroyed, then the server's room state is told (a stick
             // in a room that is not loaded is only in saved state, so the removal always goes).
-            // A room that never held it costs one POST: the server answers `success: false`, or
-            // 403 for a room the learner has not unlocked (games_controller); either is ignored
-            // (a console warning from RoomStateSync, no toast). A no-op when the object was
+            // A loaded room without the sprite is skipped (nothing to take back). A room that is
+            // not loaded cannot be checked, so it costs one POST: the server answers `success:
+            // false`, or 403 for a room the learner has not unlocked (games_controller); either is
+            // ignored (a console warning from RoomStateSync, no toast). A no-op when the object was
             // picked up, consumed or never dropped. An item an NPC carries is out of
             // `room.objects` (npc-needs.js), so it is not taken. A drop still being saved
             // (`sprite._dropSync`: texture loading, add_object in flight) is waited for first,
@@ -614,6 +651,12 @@ export function applyActions(actions, options = {}) {
                 for (const rid of roomIds) {
                     const objs = window.rooms?.[rid]?.objects;
                     const sp = objs?.[wantedId];
+                    // A room that is loaded here and holds no such sprite has nothing to take back:
+                    // the item was never dropped there, or was picked up (the pickup already told the
+                    // server). Posting a remove for it was a 422 "not found" (ca16: the printout list
+                    // named open_plan and training_room, and only one held it). An unloaded room cannot
+                    // be told apart, so it still goes to the server.
+                    if (window.rooms?.[rid] && !sp) continue;
                     const takeBack = () => {
                         const cur = window.rooms?.[rid]?.objects;
                         const here = cur?.[wantedId];
@@ -778,6 +821,14 @@ export function applyActions(actions, options = {}) {
                 runtimeCall(() => window.deductionRuntime?.close?.({ source }), 'verdict_close');
                 break;
 
+            // action: { type: 'open_rite' } on the `rite` doom threshold of a quests case (DB22). The rite screen
+            // reads its own data from the server; `trigger` 'tide' means no X (the tide stands).
+            case 'open_rite': {
+                const riteTrigger = resolveRiteTrigger(action.trigger, window.gameState?.globalVariables);
+                if (riteTrigger) runtimeCall(() => window.deductionRuntime?.openRite?.({ trigger: riteTrigger, source }), 'open_rite');
+                break;
+            }
+
             // Several clues from one record: each through grantFact with no toast of its own,
             // then one "Case file" toast counting the new ones. `entries` (a server effect) is
             // merged first; a numeric `route` claims the withheld cells through the runtime.
@@ -806,12 +857,12 @@ export function applyActions(actions, options = {}) {
                     },
                     add(granted) {
                         if (this.shown) { // a claim that settled after the flush limit: its own toast
-                            if (granted?.label) window.gameAlert?.(granted.label, 'info', 'Noted', 4000, clueToastOptions(granted.id));
+                            if (granted?.label && !popupCovers(granted.id)) window.gameAlert?.(granted.label, 'info', 'Noted', 4000, clueToastOptions(granted.id));
                             const late = granted?.readiness?.newlyReady || [];
                             if (late.length) window.gameAlert?.(readyToastText(late), 'success', readyToastTitle(), 6000);
                             return;
                         }
-                        this.count++;
+                        if (!popupCovers(granted?.id)) this.count++;
                         for (const t of granted?.readiness?.newlyReady || []) if (!this.ready.includes(t)) this.ready.push(t);
                     },
                 };
@@ -884,14 +935,119 @@ export function applyActions(actions, options = {}) {
                     writeGlobal(action.global, true, { emitAlways: true, openChat: false });
                 }
                 // deferLeave(npc) true: the caller (a fight verdict, d17) keeps the walk-out for when the fight ends
-                if (action.leave !== false && !(typeof deferLeave === 'function' && deferLeave(action.npc))) {
+                if (action.leave !== false && !questLeaveHold.has(action.npc) && !(typeof deferLeave === 'function' && deferLeave(action.npc))) {
                     const bm = window.npcBehaviorManager;
                     const registered = !!window.npcManager?.getNPC?.(action.npc);
                     if (registered && typeof bm?.walkNPCOut === 'function') bm.walkNPCOut(action.npc, {});
                     else if (typeof bm?.setNPCVisible === 'function') bm.setNPCVisible(action.npc, false);
                     else console.warn('[applyActions] lose_ally: no behaviour manager');
                 }
-                if (typeof action.text === 'string' && action.text) window.gameAlert?.(action.text, 'info', '', 5000);
+                if (typeof action.text === 'string' && action.text) {
+                    // The reveal chat is still to be read: the toast would land before her lines, so it waits for the close
+                    if (questLeaveHold.has(action.npc)) questHeldToast.set(action.npc, action.text);
+                    else window.gameAlert?.(action.text, 'info', '', 5000);
+                }
+                break;
+            }
+
+            // Personal quests (S4): the server sends this only to the guilty hand-in, ahead of its lose_ally. The
+            // member's walk-out is held until the reveal chat closes, so she never leaves mid-speech. With the chat
+            // already open the ink is on its reveal lines; otherwise (a reload with the effect still pending) emit
+            // quest_reveal:<npc>, which the NPC's eventMappings point at its reveal chat (conversationMode person-chat).
+            // The chat waits its turn: while the Resume session card is up, the mission brief is pending or another
+            // minigame (the title screen's Continue card) is open, nothing is emitted, since opening a minigame ends
+            // the one running. A reload therefore always shows the replay once those are dealt with.
+            // The reveal counts as seen only when the player ends the chat (X / Esc) or it reaches its last line:
+            // the server tags the action with `quest`, and the release sets pq_<quest>_seen (synced) and walks the
+            // member out. A chat ended because another minigame took over, or by a hit or a knockout, is not seen:
+            // the hold stays and the reveal opens again when that minigame closes (or on the next reload).
+            // If no chat opens within QUEST_REVEAL_WAIT_MS of the emit (and nothing blocks it) the walk-out runs
+            // anyway, so nothing hangs; that fallback does not set seen, so a reload shows the reveal, up to
+            // QUEST_REVEAL_MAX_FALLBACKS times for one member (counted in pq_<quest>_reveal_tries), then it counts as seen.
+            // action: { type: 'quest_reveal', npc, quest }
+            case 'quest_reveal': {
+                if (typeof action.npc !== 'string' || !action.npc) { console.warn('[applyActions] quest_reveal: no npc'); break; }
+                const npcId = action.npc;
+                const chatOpen = () => window.MinigameFramework?.currentMinigame?.npcId === npcId;
+                const otherOpen = () => {
+                    const m = window.MinigameFramework?.currentMinigame;
+                    return !!m && !m._ending && m.npcId !== npcId;
+                };
+                const blocked = () => window.breakEscapeSessionOverlayShowing === true
+                    || window.missionBriefPending === true || window.riteScreenOpen === true || otherOpen();
+                // One watcher per member: a second dispatch while the hold is set would leave two sets of listeners
+                if (questLeaveHold.has(npcId)) break;
+                questLeaveHold.add(npcId);
+                let timer = null;
+                const schedule = (ms) => {
+                    if (timer) clearTimeout(timer);
+                    timer = setTimeout(attempt, ms);
+                    timer?.unref?.();
+                };
+                const stop = () => {
+                    if (timer) clearTimeout(timer);
+                    timer = null;
+                    window.eventDispatcher?.off?.('minigame_ended', onEnded);
+                    window.removeEventListener?.('break-escape:session-overlay-closed', onOverlayClosed);
+                };
+                // markSeen false: the 4 s fallback, where no chat was seen to open. The member still leaves, but a
+                // reload replays the reveal, since only a closed or finished chat counts as read.
+                const release = (markSeen = true) => {
+                    if (!questLeaveHold.delete(npcId)) return;
+                    stop();
+                    const heldToast = questHeldToast.get(npcId);
+                    questHeldToast.delete(npcId);
+                    if (heldToast) window.gameAlert?.(heldToast, 'info', '', 5000);
+                    const seenKey = markSeen && typeof action.quest === 'string' && action.quest ? `pq_${action.quest}_seen` : null;
+                    if (seenKey && window.gameState?.globalVariables && window.gameState.globalVariables[seenKey] !== true) {
+                        writeGlobal(seenKey, true, { emitAlways: true, openChat: false });
+                    }
+                    const bm = window.npcBehaviorManager;
+                    if (window.npcManager?.getNPC?.(npcId) && typeof bm?.walkNPCOut === 'function') bm.walkNPCOut(npcId, {});
+                    else if (typeof bm?.setNPCVisible === 'function') bm.setNPCVisible(npcId, false);
+                };
+                // Open the reveal chat when nothing else is up; otherwise look again shortly
+                function attempt() {
+                    timer = null;
+                    if (!questLeaveHold.has(npcId) || chatOpen()) return;
+                    if (blocked()) { schedule(QUEST_REVEAL_POLL_MS); return; }
+                    // An onceOnly reveal mapping counts its first fire even when the chat was cut short, so clear the
+                    // count here or every re-emit would be a no-op
+                    const fired = window.npcManager?.triggeredEvents;
+                    if (fired && typeof fired.keys === 'function') {
+                        for (const key of [...fired.keys()]) if (key.startsWith(`${npcId}:quest_reveal`)) fired.delete(key);
+                    }
+                    window.eventDispatcher?.emit?.(`quest_reveal:${npcId}`, { npc: npcId });
+                    window.eventDispatcher?.emit?.('quest_reveal', { npc: npcId });
+                    timer = setTimeout(() => {
+                        timer = null;
+                        if (!questLeaveHold.has(npcId) || chatOpen()) return;
+                        if (blocked()) { attempt(); return; }
+                        // Count the fallback in the game's own globals (a small integer per member, never grown past the
+                        // cap); the third one counts the reveal as seen, so a reveal that can never open stops replaying
+                        const gv = window.gameState?.globalVariables;
+                        const triesKey = typeof action.quest === 'string' && action.quest ? `pq_${action.quest}_reveal_tries` : null;
+                        const tries = triesKey && gv ? (Number(gv[triesKey]) || 0) + 1 : 0;
+                        if (triesKey && gv && tries < QUEST_REVEAL_MAX_FALLBACKS) writeGlobal(triesKey, tries, { emitAlways: false, openChat: false });
+                        release(tries >= QUEST_REVEAL_MAX_FALLBACKS);
+                    }, QUEST_REVEAL_WAIT_MS);
+                    timer?.unref?.();
+                }
+                function onEnded(detail) {
+                    if (!questLeaveHold.has(npcId) || chatOpen()) return;
+                    if (detail && detail.npcId === npcId) {
+                        // Our chat ended: the player's own close or the last line is seen; anything else
+                        // (another minigame displacing it, a hit, a knockout) leaves the reveal pending
+                        const own = detail.closedByPlayer === true || detail.conversationEnded === true
+                            || (detail.success === true && detail.displaced !== true);
+                        if (own) { release(); return; }
+                    }
+                    schedule(QUEST_REVEAL_SETTLE_MS);
+                }
+                function onOverlayClosed() { schedule(QUEST_REVEAL_SETTLE_MS); }
+                window.eventDispatcher?.on?.('minigame_ended', onEnded);
+                window.addEventListener?.('break-escape:session-overlay-closed', onOverlayClosed);
+                if (!chatOpen()) attempt();
                 break;
             }
 

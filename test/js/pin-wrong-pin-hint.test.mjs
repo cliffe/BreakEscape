@@ -41,6 +41,8 @@ test('a wrongPinHint on the lock follows the attempts line, on its own line', ()
     const hint = 'The notice board lists who holds what.';
     assert.equal(failWith({ scenarioData: { wrongPinHint: hint } }), `Incorrect PIN. 4 attempts remaining.\n${hint}`);
     assert.equal(failWith({ wrongPinHint: hint }), `Incorrect PIN. 4 attempts remaining.\n${hint}`);
+    // A door pad's lockable is the door sprite: the hint lives on its doorProperties (m10 blind R1 m1)
+    assert.equal(failWith({ doorProperties: { wrongPinHint: hint } }), `Incorrect PIN. 4 attempts remaining.\n${hint}`);
 });
 
 test('without a wrongPinHint the line is identical to main, even when lockedHint is set', () => {

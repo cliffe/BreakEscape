@@ -33,7 +33,7 @@
       "tasks": [
         {
           "taskId": "send_signin_phish",
-          "title": "Send your link to the staff member",
+          "title": "Send your link to the staff member from the training kiosk",
           "type": "manual",
           "status": "active"
         }
@@ -109,7 +109,10 @@
     "kit_ca05_done": false,
     "kit_ca05_prompt_choice": "",
     "kit_ca05_host_said": false,
-    "kit_key_caught": false
+    "kit_key_caught": false,
+    "kit_ca05_away": false,
+    "kit_ca05_prompt_talked": false,
+    "kit_ca05_called": false
   },
   "chatter": {
     "kit_quayholt": {
@@ -137,42 +140,59 @@
     {
       "id": "kit_ca05_t_tail",
       "startOnGlobal": "kit_ca05_asked",
-      "delayMs": 45000,
+      "delayMs": 300000,
       "condition": "globalVars.kit_ca05_prompt_choice === ''",
       "setGlobal": {
         "kit_ca05_prompt_choice": "silent"
-      }
+      },
+      "idleForMs": 300000
     },
     {
       "id": "kit_ca05_t_done",
       "startOnGlobal": "kit_ca05_asked",
-      "delayMs": 85000,
+      "delayMs": 340000,
       "condition": "!globalVars.kit_ca05_done",
       "setGlobal": {
         "kit_ca05_done": true
-      }
+      },
+      "idleForMs": 300000,
+      "idleMaxWaitMs": 300000
     },
     {
       "id": "kit_ca05_t_done_out",
       "startOnGlobal": "kit_ca05_out",
-      "delayMs": 145000,
+      "delayMs": 400000,
       "condition": "!globalVars.kit_ca05_done && globalVars.kit_ca05_asked !== true && globalVars.kit_ca05_there !== true",
       "setGlobal": {
         "kit_ca05_done": true
-      }
+      },
+      "waitUntilIdle": true
     },
     {
       "id": "kit_ca05_t_done_late",
       "startOnGlobal": "kit_ca05_out",
-      "delayMs": 300000,
+      "delayMs": 460000,
       "condition": "!globalVars.kit_ca05_done",
       "setGlobal": {
         "kit_ca05_done": true
-      }
+      },
+      "idleForMs": 300000,
+      "idleMaxWaitMs": 30000
+    },
+    {
+      "id": "kit_ca05_t_away",
+      "startOnGlobal": "kit_ca05_away",
+      "delayMs": 1500,
+      "condition": "globalVars.kit_ca05_prompt_choice === ''",
+      "setGlobal": {
+        "kit_ca05_prompt_choice": "silent"
+      },
+      "waitUntilIdle": true
     }
   ],
   "social": {
     "awareness": {
+      "checkedFirstWording": true,
       "ruleOfThumb": {
         "heading": "The habit to keep",
         "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
@@ -427,6 +447,10 @@
       "strings": {
         "stepAway": "Go and see Darren at his workstation for a minute. He may ask you something. Your place on the kiosk is saved.",
         "stepAwayGo": "See Darren at his desk",
+        "stepAwaySlipHeading": "Darren needs a word",
+        "stepAwaySlip": "Darren's heading your way. A colleague's account was taken over this week. Hear him out before you finish at the kiosk.",
+        "stepAwaySlipGo": "Go and see Darren",
+        "stepAwaySaving": "Saving your result. The next step opens in a moment.",
         "brief": "You're on a training day at Quayholt Insurance. First you play the attacker: put together a fake Quayholt sign-in page from ready-made parts, choose the web address it would sit at, and send one email carrying its link. Nothing is built for real and nothing is collected. Then you swap seats and check five pages that Quayholt staff reached from links in their inbox. Only the pages are scored.",
         "flipHeading": "Now it lands on you",
         "flipIntro": "This is the page you put together, as Hana Novak, the claims handler you sent it to, would meet it after following the link. The parts picked out below are what make it believable.",
@@ -436,8 +460,10 @@
         "flipMissedHeading": "Nothing to replay this time",
         "flipLandedNoTells": "The page passed without a slip this time, nothing in it to pull apart. Next, the same kind of page turns up behind a link in a Quayholt inbox, and you're the one deciding whether to sign in.",
         "noBlameLine": "A miss here is no reflection on you. Every one of these pages was built to pass for the real thing, and signing in to one says nothing about how careful a person is.",
-        "mondayCard": "On Monday: before you type a password, read the address bar. Your real sign-in page sits on its own domain, and your password manager knows it. If a page asks you to sign in and the address is new to you, close it, reach the site the way you normally would, and report the link using the route below.",
-        "endCardHabit": "Read the address bar before typing a password; close any page whose address is new.",
+        "mondayCard": "On Monday: before you type a password, read the address bar. If you use a password manager, it will not normally offer to fill in on a lookalike, so no offer is a warning sign. If a page asks you to sign in and the address is not one you recognise as your organisation's, close it, reach the site the way you normally would, and report the link using the route below.",
+        "endCardHabit": "Read the address bar before typing a password; if it isn't your organisation's sign-in, reach it via a bookmark.",
+        "endCardResearch": "Look up the real web address of your main work sign-in page, so a fake one looks wrong.",
+        "endCardNext": "A fake page, real passwords. More attackers wait in your other episodes. Read an address before you trust it.",
         "defendOnly": "These pages were built to pass for the real sign-in, and anyone can be caught by one. Any you were caught out by are shown below, with what gave each one away.",
         "flipPageIntro": "This is the sign-in page you built, as Hana Novak, the claims handler you sent it to, would meet it after following the link. Anything that would give it away is picked out below.",
         "defendIntro": "Now you're the one reading your inbox. Five pages are open, each from a link. For each one, decide whether you'd sign in, then tick what you noticed.",
@@ -467,12 +493,26 @@
         "mondayCard": "slot:customer_report_route",
         "noBlameLine": true
       },
-      "stepAway": true
+      "stepAways": [
+        {
+          "id": "found_stick",
+          "after": "defend",
+          "event": "episode_step_away",
+          "readyGlobal": "kit_defend_done",
+          "doneGlobal": "kit_ca05_done",
+          "slipGlobal": "kit_key_caught",
+          "pickedKey": "stepAwayPicked",
+          "strings": "stepAway",
+          "facilitated": true,
+          "resumeOnDone": true
+        }
+      ]
     },
     "people": [
       {
         "id": "hana",
         "kind": "cast",
+        "character": "hana_novak",
         "address": "hana.novak@quayholt.example",
         "forms": {
           "first": "Hana",
@@ -582,7 +622,8 @@
             "id": "portal",
             "type": "reference",
             "about": "portal",
-            "label": "which sign-on system"
+            "label": "which sign-on system",
+            "stuck": "Look again at the Quayholt site's \"Signing in\" page: it names the sign-on system staff use."
           }
         ],
         "urgency": "high"
@@ -601,7 +642,8 @@
             "id": "portal",
             "type": "reference",
             "about": "portal",
-            "label": "which sign-on system"
+            "label": "which sign-on system",
+            "stuck": "Look again at the Quayholt site's \"Signing in\" page: it names the sign-on system staff use."
           }
         ],
         "urgency": "medium"
@@ -677,9 +719,11 @@
       "checklistTiming": "onSend",
       "bodyMode": "templates",
       "freeTextFlavour": false,
-      "showRedFlagMeter": true
+      "showRedFlagMeter": true,
+      "emptyToText": "Pin a staff member on the company site first."
     },
     "osint": {
+      "pinHints": true,
       "profile": "awareness",
       "sites": [
         {
@@ -892,6 +936,7 @@
           }
         ],
         "strings": {
+          "pretextEmpty": "Pin what staff were told on the company site to see this.",
           "purposePass": "✓ Page: a session-expired sign-in is what the email promised.",
           "defDomainTier1": "The address is {shown}, not {real}. One letter is wrong.",
           "defDomainTier2": "The address is {shown}, not {real}. Read it from the right: the extra word gives it away.",
@@ -1003,7 +1048,7 @@
           "senderTrust": {
             "pass": "✓ From the IT service desk she acts on",
             "fail": "She does not recognise this sender. IT notices reach her from the service desk address.",
-            "redFlag": "The From line carries the service desk's real address, so it reads as the IT notice Hana trusts, but it was forged: the service desk never sent it."
+            "redFlag": "The From line shows the service desk's real address, so it reads like a genuine IT notice, but the desk never sent it."
           },
           "linkCredible": {
             "pass": "✓ The sign-in link looked like her own",
@@ -1347,19 +1392,22 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca05_out",
-              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Voicemail's come through by email. Signing in to hear it."
             },
             {
               "eventPattern": "global_variable_changed:kit_ca05_there",
-              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && !globalVars.kit_ca05_done",
+              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_key_caught === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Password's in, and now my phone wants me to approve it. Fine to say yes?",
-              "targetKnot": "ca05_prompt",
-              "whenPerceivable": true
+              "targetKnot": "ca05_visit",
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca05_called": true
+              }
             },
             {
               "eventPattern": "global_variable_changed:kit_ca05_there",
@@ -1372,14 +1420,16 @@
               "askCue": true,
               "whenPerceivable": true,
               "askCueUntil": "kit_ca05_prompt_choice",
-              "askCueMs": 45000
+              "askCueMs": 300000,
+              "askCueAwayGlobal": "kit_ca05_away",
+              "askCueAwayPx": 140
             },
             {
               "eventPattern": "conversation_closed:kit_darren_price",
               "condition": "globalVars.kit_ca05_prompt_choice === 'asked' && globalVars.kit_ca05_out === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca05_prompt_choice": "silent"
+                "kit_ca05_prompt_talked": true,
+                "kit_ca05_prompt_choice": ""
               }
             },
             {
@@ -1419,11 +1469,11 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_asked !== true",
+              "condition": "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca05_prompt_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Password's in, and now my phone wants me to approve it. Fine to say yes?",
-              "targetKnot": "ca05_prompt",
+              "targetKnot": "ca05_visit",
               "whenPerceivable": true
             },
             {
@@ -1437,7 +1487,9 @@
               "askCue": true,
               "whenPerceivable": true,
               "askCueUntil": "kit_ca05_prompt_choice",
-              "askCueMs": 45000
+              "askCueMs": 300000,
+              "askCueAwayGlobal": "kit_ca05_away",
+              "askCueAwayPx": 140
             },
             {
               "eventPattern": "game_loaded",
@@ -1447,8 +1499,10 @@
               "askCue": true,
               "whenPerceivable": true,
               "askCueUntil": "kit_ca05_prompt_choice",
-              "askCueMs": 45000,
-              "askCueQuiet": true
+              "askCueMs": 300000,
+              "askCueQuiet": true,
+              "askCueAwayGlobal": "kit_ca05_away",
+              "askCueAwayPx": 140
             },
             {
               "eventPattern": "global_variable_changed:kit_ca05_asked",
@@ -1459,7 +1513,43 @@
               "fireDuringMinigame": true,
               "whenInView": true,
               "askCueUntil": "kit_ca05_prompt_choice",
-              "askCueMs": 15000
+              "askCueMs": 270000,
+              "askCueAwayGlobal": "kit_ca05_away",
+              "askCueAwayPx": 140
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca05_out",
+              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 500,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 6.4,
+                  "y": 5.4
+                },
+                "speed": 90
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca05_there",
+              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_talked !== true",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "bark": "Got a minute? Someone's account got taken over this week.",
+              "targetKnot": "ca05_visit",
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca05_called": true
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca05_prompt_talked !== true",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "bark": "Got a minute? Someone's account got taken over this week.",
+              "targetKnot": "ca05_visit",
+              "whenPerceivable": true
             }
           ]
         }

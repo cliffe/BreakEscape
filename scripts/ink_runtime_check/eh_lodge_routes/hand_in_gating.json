@@ -1,0 +1,63 @@
+{
+ "steps": [
+  {
+   "note": "hand-in choice hidden until both steps are ticked and the item held (pq_<npc>_ready), shown after; staff and members"
+  },
+  {
+   "talk": "wrona",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "I am into your tablet"
+   ]
+  },
+  {
+   "set": {
+    "pq_ded_l_wrona_ready": true
+   }
+  },
+  {
+   "talk": "wrona",
+   "picks": [
+    "I am into your tablet",
+    "Not yet"
+   ]
+  },
+  {
+   "said": [
+    "Give Tomasz the tide table"
+   ]
+  },
+  {
+   "talk": "barman",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "I've got you back into the till"
+   ]
+  },
+  {
+   "set": {
+    "pq_ded_l_barman_ready": true
+   }
+  },
+  {
+   "answer": {
+    "quest": {
+     "pq_ded_l_barman_handed": true
+    }
+   }
+  },
+  {
+   "talk": "barman",
+   "picks": [
+    "I've got you back into the till"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -55,6 +55,7 @@ test('question put (ink writes asked), no answer: silent 45 s later, not before'
     set('kit_ca06_out', true);
     set('kit_ca06_asked', true);
     set('kit_ca06_notice_choice', 'asked');
+    at(0);   // the first frame starts the quiet spell (no chat is open in this harness)
     at(30000);
     assert.equal(gv.kit_ca06_notice_choice, 'asked');
     at(50000);
@@ -73,6 +74,7 @@ test('a real answer inside the 45 s is never overwritten', () => {
 test('backstops: done is set 145 s after out when never asked, and 85 s after an ask', () => {
     let m = make();
     m.set('kit_ca06_out', true);
+    m.at(0);
     m.at(140000);
     assert.equal(m.gv.kit_ca06_done, false);
     m.at(150000);
@@ -80,31 +82,35 @@ test('backstops: done is set 145 s after out when never asked, and 85 s after an
     m = make();
     m.set('kit_ca06_out', true);
     m.set('kit_ca06_asked', true);
+    m.at(0);
     m.at(90000);
     assert.equal(m.gv.kit_ca06_done, true);
 });
 
-test('reload resume: a tail saved 30 s into its 45 s window goes silent about 15 s later, not 45 s', () => {
+test('reload resume: the quiet spell restarts after a reload, so a tail saved 30 s in lapses a full 45 s after the first frame', () => {
     const { gv, at } = make(
         { kit_ca06_out: true, kit_ca06_asked: true, kit_ca06_notice_choice: 'asked' },
         { saved: { elapsedMs: 30000, started: { kit_ca06_t_tail: 30000 } } });
-    at(10000);
-    assert.equal(gv.kit_ca06_notice_choice, 'asked', 'not yet');
+    at(0);
     at(20000);
-    assert.equal(gv.kit_ca06_notice_choice, 'silent', 'silent about 15 s after the reload');
+    assert.equal(gv.kit_ca06_notice_choice, 'asked', 'not yet: the quiet spell restarted at the reload');
+    at(44000);
+    assert.equal(gv.kit_ca06_notice_choice, 'asked');
+    at(46000);
+    assert.equal(gv.kit_ca06_notice_choice, 'silent', 'silent a tail after the reload');
 });
 
 test('R11: after the debrief nothing re-asks (bark, ask and every re-arm carry the clause) and Finish closes the notice task', () => {
     const npc = (full.rooms.training_room.npcs || []).find((n) => n.id === 'kit_zainab_hussain');
     const maps = npc.eventMappings;
     const clause = 'globalVars.kit_ca06_debriefed !== true';
-    const bark = maps.filter((m) => m.targetKnot === 'ca06_notice');
+    const bark = maps.filter((m) => m.targetKnot === 'ca06_visit');
     const asks = maps.filter((m) => m.setGlobal && 'kit_ca06_asked' in m.setGlobal);
     const cues = maps.filter((m) => m.askCue);
     assert.ok(bark.length >= 2 && asks.length >= 2 && cues.length >= 2, 'bark, ask and cue, live and re-armed');
     for (const m of [...bark, ...asks, ...cues]) assert.ok(m.condition.includes(clause), `${m.eventPattern}: ${m.condition}`);
     // the re-arms (game_loaded) are the ones the kit builds itself
-    assert.equal(maps.filter((m) => m.eventPattern === 'game_loaded' && m.condition.includes(clause)).length, 3);
+    assert.equal(maps.filter((m) => m.eventPattern === 'game_loaded' && m.condition.includes(clause)).length, 4);
     const host = full.rooms.training_room.npcs.flatMap((n) => n.eventMappings || []);
     const skip = host.filter((m) => m.skipTask === 'read_parking_notice');
     assert.equal(skip.length, 2);

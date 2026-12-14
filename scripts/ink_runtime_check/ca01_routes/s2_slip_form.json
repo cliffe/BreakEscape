@@ -1,0 +1,13 @@
+{
+  "mission": "ca01_invoice_fraud", "globals": { "kit_ep": "ca01", "kit_defend_done": true, "kit_key_caught": false, "kit_ca01_out": true, "kit_ca01_asked": true, "kit_ca01_done": false, "kit_ca01_form_choice": "" },
+  "steps": [
+    { "note": "Slip run: the wrong pick, ringing the number on the form" },
+    { "talk": "agnieszka", "knot": "start", "picks": ["number on the form"] },
+    { "said": ["Right. I'll ring the number on the form."] },
+    { "expect": { "kit_ca01_form_choice": "form" } },
+    { "set": { "kit_ca01_done": true } },
+    { "talk": "agnieszka", "knot": "start" },
+    { "said": ["I rang the number on the form. It wasn't Harlow."], "notSaid": ["Harlow are chasing us"] },
+    { "maxRun": 9 }
+  ]
+}

@@ -16,9 +16,9 @@
   },
 
   "people": [
-    { "id": "ravinder", "kind": "cast", "address": "ravinder.sandhu@brightwellfoods.example",
+    { "id": "ravinder", "kind": "cast", "character": "ravinder_sandhu", "address": "ravinder.sandhu@brightwellfoods.example",
       "forms": { "first": "Ravinder", "formal": "Mr Sandhu", "full": "Ravinder Sandhu" } },
-    { "id": "tom", "kind": "cast", "address": "tom.reilly@brightwellfoods.example",
+    { "id": "tom", "kind": "cast", "character": "oleg_illiashenko", "address": "tom.reilly@brightwellfoods.example",
       "forms": { "first": "Tom", "full": "Tom Reilly" } }
   ],
 
@@ -96,6 +96,7 @@
   },
 
   "osint": {
+    "pinHints": true,
     "profile": "awareness",
     "sites": [
       { "id": "brightwell_e7_site", "name": "Brightwell Foods", "url": "brightwellfoods.example", "type": "company-site",
@@ -150,7 +151,7 @@
       "advisoryFactors": ["urgencyCalibrated"],
       "factorStrings": {
         "open": { "pass": "✓ He would take the call", "fail": "Nothing about the caller or the reason made him act on it.", "redFlag": null },
-        "senderTrust": { "pass": "✓ It sounds like the chief executive he knows", "fail": "He does not place this voice as the chief executive, so a rushed payment request carries no weight.", "redFlag": "The From line carries Ravinder Sandhu's real Brightwell address, so it reads as the chief executive, but it was forged: Ravinder never sent it, and a From line can be set to show any name and address." },
+        "senderTrust": { "pass": "✓ It sounds like the chief executive he knows", "fail": "He does not place this voice as the chief executive, so a rushed payment request carries no weight.", "redFlag": "The From line shows Ravinder Sandhu's real address and reads as the chief executive, but it was forged: a From line can show any name." },
         "pretextRelevant": { "pass": "✓ Ties to a payment he is already expecting to release", "fail": "No payment he can match this to, so no reason to act on it.", "redFlag": null },
         "urgencyCalibrated": { "pass": "✓ The pressure reads as believable", "fail": "'Release it today, and keep it between us' leaves no time to check and no one to check with, which is the pressure that works here.", "failMissed": "", "redFlag": "The 'today, and keep it between us' line leaves no time to check and no one to ask." }
       },

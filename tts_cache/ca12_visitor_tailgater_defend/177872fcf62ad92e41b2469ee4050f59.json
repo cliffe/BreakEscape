@@ -1,0 +1,13 @@
+{
+  "key": "177872fcf62ad92e41b2469ee4050f59",
+  "npc": "ca12d_v3",
+  "text": "That's a shame. I'll come back another time.",
+  "voice": "Fenrir",
+  "style": "A man in his 50s in hi-vis and a hard hat, brisk and a little officious. Speak with a consistent Black Country accent from the West Midlands throughout, and do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater_defend",
+  "source": "generate",
+  "generated": "2026-12-11",
+  "recorded_at": "2026-12-11T21:56:47Z"
+}

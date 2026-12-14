@@ -15,6 +15,21 @@ module BreakEscape
       JSON.parse(JSON.generate(game.filtered_scenario_for_bootstrap))
     end
 
+    # Personal quests slice 7: the lodge is dealt per game, so the served bootstrap is no longer the same with the deal on
+    # and off. What must hold is that the public view carries none of the dealt-case keys: the player's browser never
+    # sees the roleSets, the dealt record, the solution, the quest steps, the reveal lists or the accusation block.
+    test 'the dealt eh_lodge bootstrap withholds roleSets, dealt, solution, steps, onReveal and accusation (PQ slice 7)' do
+      rendered = JSON.parse(ScenarioBinding.render(File.read(SCENARIO_PATH))) # once: the ERB has random parts
+      game = Game.new(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user), scenario_data: rendered.deep_dup)
+      assert game.deal_deduction_case!(seed: 1).is_a?(Hash), 'eh_lodge is dealt'
+      game.save(validate: false)
+      json = JSON.generate(game.filtered_scenario_for_bootstrap)
+      view = JSON.parse(json).dig('social', 'deduction')
+      assert_equal [], %w[roleSets dealt solution steps onReveal accusation] & view.to_h.keys, 'the lodge shows no withheld dealt-case key'
+      refute_includes view['cultists'].to_s, 'ded_l_', 'the public cultists entry names nobody'
+      assert_nil JSON.parse(json).dig('social', 'deduction', 'roleSets'), 'no dealt record reaches the browser'
+    end
+
     test 'no room in the bootstrap carries npcs or an areaAttack' do
       current = current_bootstrap
       assert current['rooms'].present?

@@ -8,6 +8,12 @@
  * NPC's displayName. UI text only, never speech. The reply clock is a timer that starts on the
  * `asked` global, which the same mapping sets, so the clock starts when the cue does.
  *
+ * `askCueAwayGlobal` (a general option, first used by ca05) ends the marker's life by the player's
+ * behaviour instead of a clock: while the marker is up the cue watches the player, and once the
+ * player has been out of the colleague's room, or more than AWAY_RANGE_PX from them, for AWAY_MS
+ * without a break, it sets that global true and clears the marker. A piece's own timer then lapses
+ * the choice from that global, with a long timer from the ask as a backstop so nothing can hang.
+ *
  * Installed as window.askCue by core/game.js; npc-manager.js reads it through the window, so
  * it has no static import of this file.
  */
@@ -18,6 +24,37 @@ import { isGone } from '../utils/phaser-alive.js';
 export const DEFAULT_REPLY_MS = 45000;
 /** How long the marker stays over the colleague (the reply window). */
 export const CUE_MARKER_MS = DEFAULT_REPLY_MS;
+/** Walk-away watch: the player this far (px, 8 tiles), or in another room, counts as away. */
+export const AWAY_RANGE_PX = 256;
+/** How long (ms) the player must stay away, without a break, before the walk-away global is set. */
+export const AWAY_MS = 5000;
+
+/**
+ * Pure: advance the walk-away watch by one frame. `state` is { since } (the time the player first
+ * counted as away, or null); `near` is whether the player is in the colleague's room and within
+ * range. Returns { since, away }: away is true once the player has stayed away for `awayMs`.
+ */
+export function awayStep(state, near, now, awayMs = AWAY_MS) {
+    if (near) return { since: null, away: false };
+    const since = state?.since ?? now;
+    return { since, away: now - since >= awayMs };
+}
+
+/** Pure: is the walk-away watch paused? True while a minigame, chat or popup is open (facts.minigameOpen). */
+export function awayPaused(facts) {
+    return !!facts?.minigameOpen;
+}
+
+/**
+ * Pure: is the player near the colleague? Same room (when both rooms are known) and within `range`
+ * px. A missing position counts as near, so a test or half-loaded scene never walks the player away.
+ */
+export function playerNear(player, npc, { npcRoom = null, playerRoom = null, range = AWAY_RANGE_PX } = {}) {
+    if (npcRoom && playerRoom && npcRoom !== playerRoom) return false;
+    if (!player || !npc || !Number.isFinite(player.x) || !Number.isFinite(npc.x)) return true;
+    return Math.hypot(player.x - npc.x, (player.y ?? 0) - (npc.y ?? 0)) <= range;
+}
+
 /**
  * Marker: 2 px border, a dark fill and a light "!" (pixel art, never scaled). 18x24 (was 11x15,
  * which a tester missed); the white border on the dark fill and a yellow "!" 4 px wide keep the
@@ -99,6 +136,18 @@ export function askToastText(name) {
 
 const win = () => (typeof window !== 'undefined' ? window : {});
 
+/** Set a global the engine's usual way (announced, so timers and mappings see it). */
+function setGlobal(name, value) {
+    const w = win(), gs = w.gameState;
+    if (!gs) return;
+    gs.globalVariables = gs.globalVariables || {};
+    const old = gs.globalVariables[name];
+    if (old === value) return;
+    if (typeof w.setGlobalVariable === 'function') { w.setGlobalVariable(name, value); return; }
+    gs.globalVariables[name] = value;
+    w.eventDispatcher?.emit?.(`global_variable_changed:${name}`, { name, value, oldValue: old });
+}
+
 export class AskCue {
     constructor(scene = null) {
         this.scene = scene;
@@ -124,15 +173,17 @@ export class AskCue {
      * Show the toast and the marker for this NPC. Returns the toast text. `ms` is the reply window
      * (the marker's longest life). `until` names the piece's choice global: the marker then stays
      * until that global leaves '' (answered, or the reply clock lapsed), not until any conversation
-     * with the colleague closes, and is not drawn at all if it has already left ''.
+     * with the colleague closes, and is not drawn at all if it has already left ''. `awayGlobal` names a
+     * global set true (and the marker cleared) once the player has walked away: out of the colleague's room
+     * or beyond `awayPx` (default AWAY_RANGE_PX) for `awayMs`. The watch pauses while a minigame, chat or popup is open.
      */
-    fire(npcId, { ms = CUE_MARKER_MS, until = null, quiet = false } = {}) {
+    fire(npcId, { ms = CUE_MARKER_MS, until = null, quiet = false, awayGlobal = null, awayMs = AWAY_MS, awayPx = AWAY_RANGE_PX } = {}) {
         const w = win();
         const name = w.npcManager?.getNPC?.(npcId)?.displayName || npcId;
         const text = askToastText(name);
         // quiet: a reload restoring the marker of an ask already toasted before it
         if (!quiet) { try { w.showNotification?.(text, 'info', 'Colleague', 6000); } catch (e) { /* cosmetic */ } }
-        try { this._mark(npcId, ms, until); } catch (e) { console.debug('[ask-cue] marker failed', e); }
+        try { this._mark(npcId, ms, until, { awayGlobal, awayMs, awayPx }); } catch (e) { console.debug('[ask-cue] marker failed', e); }
         return text;
     }
 
@@ -156,7 +207,7 @@ export class AskCue {
         return null;
     }
 
-    _mark(npcId, ms, until = null) {
+    _mark(npcId, ms, until = null, { awayGlobal = null, awayMs = AWAY_MS, awayPx = AWAY_RANGE_PX } = {}) {
         this.clear(npcId);
         if (until && (win().gameState?.globalVariables?.[until] ?? '') !== '') return;
         const sprite = this._sprite(npcId);
@@ -169,8 +220,23 @@ export class AskCue {
         g.fillStyle(bang, 1);
         for (const [bx, by, bw, bh] of bars) g.fillRect(bx, by, bw, bh);
         g.setDepth((sprite.depth || 0) + 1000);
+        let watch = { since: null };
         const place = () => {
             if (!sprite.active || isGone(sprite)) { this.clear(npcId); return; }
+            if (awayGlobal) {
+                let facts = null;
+                try { facts = win().npcWorldBubbles?.viewFacts?.(npcId) || null; } catch (e) { facts = null; }
+                // a minigame, chat or popup open pauses the watch: the player is busy, not away
+                const near = awayPaused(facts) || playerNear(win().player, sprite, { npcRoom: facts?.npcRoom, playerRoom: facts?.playerRoom, range: awayPx });
+                const step = awayStep(watch, near, scene.time.now, awayMs);
+                watch = { since: step.since };
+                if (step.away) {
+                    // clear first: setting the global may lapse the choice, which clears this marker again
+                    this.clear(npcId);
+                    try { setGlobal(awayGlobal, true); } catch (e) { console.debug('[ask-cue] away global failed', e); }
+                    return;
+                }
+            }
             const bob = Math.round(Math.sin(scene.time.now / 180) * 2);
             const tm = scene.textures;
             const rows = headRowsFor(sprite, tm?.getPixelAlpha ? tm.getPixelAlpha.bind(tm) : null);

@@ -1,0 +1,13 @@
+{
+  "key": "b57ea306b662842c2366af5cdde7a357",
+  "npc": "priya_s",
+  "text": "Helen checked the SIS panel afterwards. The attackers had moved the thermal trip from fifty-five to eighty-five degrees, and the hydrogen alarm from one to three point eight per cent.",
+  "voice": "Leda",
+  "style": "NCSC incident manager in her early forties, calm, forensic, unhurried. Speak with a consistent neutral southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis02_energy",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T19:37:17Z"
+}

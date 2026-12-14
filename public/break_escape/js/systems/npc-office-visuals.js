@@ -486,7 +486,7 @@ export class NpcOfficeVisuals {
         const tween = scene.tweens?.add?.({ targets: box, alpha: { from: 1, to: 0.35 }, duration: 300, yoyo: true, repeat: -1 });
         const handle = {
             box,
-            destroy: () => { try { tween?.remove?.(); } catch (e) { /* ok */ } if (!isGone(box)) box.destroy(); this.glyphs.delete(objectId); }
+            destroy: () => { try { tween?.stop?.(); } catch (e) { /* ok */ } if (!isGone(box)) box.destroy(); this.glyphs.delete(objectId); }
         };
         const t = scene.time?.delayedCall?.(RING_CUE_MS, () => { if (this.glyphs.get(objectId) === handle) handle.destroy(); });
         if (!t) setTimeout(() => { if (this.glyphs.get(objectId) === handle) handle.destroy(); }, RING_CUE_MS);

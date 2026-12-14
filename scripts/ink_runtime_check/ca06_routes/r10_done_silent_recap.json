@@ -4,6 +4,6 @@
   "steps": [
     { "note": "Ask heard and ignored, done set the choice to silent, debrief seen. Zainab gives the recap, never the question." },
     { "talk": "zainab", "knot": "start" },
-    { "said": ["scanning codes"], "notSaid": ["is it one of ours"] }
+    { "said": ["opening the parking app myself"], "notSaid": ["is it one of ours"] }
   ]
 }

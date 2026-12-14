@@ -35,7 +35,7 @@ import { formatAddress } from './address-bar.js';
 import { createConceptCard } from './concept-card.js';
 import {
     STATE_KEY, TOOLS_KEY, toolsAllowed, showIfHolds, isHeld, readOsintState, listSites,
-    visiblePages, locate, keyOf, visitKeys, resolveLink, listTools
+    visiblePages, locate, keyOf, visitKeys, resolveLink, listTools, portraitStem
 } from './osint-model.js';
 
 const ICON = '/break_escape/assets/icons/';
@@ -54,6 +54,8 @@ export function brandLogo(site) {
     return { logo: null, logoAlt: null };
 }
 const CHARACTERS = '/break_escape/assets/characters/';
+// The neutral 32x32 pixel-art silhouette for a person with no headshot (social profiles and posts).
+const PLACEHOLDER = '/break_escape/assets/social/friendface_placeholder.png';
 const NOTHING = 'Nothing here you can use.';
 const HINT_ID = 'ob-hint-add';
 
@@ -246,6 +248,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         this.root = h('div', { class: 'ob-root', tabindex: '-1' },
             h('header', { class: 'ob-head' }, title, buttons), routeInfo, banner, address, this.strip, this.main, this.live, hint);
         this.gameContainer.appendChild(this.root);
+        if (routeInfo) this.params.routeInfoBind?.(this.gameContainer);
     }
 
     _renderStrip() {
@@ -459,7 +462,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
                 body.appendChild(this._replyEntry({ person: profile.person, post }, true));
                 continue;
             }
-            this._addBlock(body, { kind: 'post', ...post }, site);
+            this._addBlock(body, { kind: 'post', author: profile.person, ...post }, site);
             const row = this._reactionRow(post.id);
             if (row) body.appendChild(row);
             const replies = this._feedReplies(post.id);
@@ -469,7 +472,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
                 body.appendChild(thread);
             }
         }
-        for (const post of profile.posts || []) this._addBlock(body, { kind: 'post', ...post }, site);
+        for (const post of profile.posts || []) this._addBlock(body, { kind: 'post', author: profile.person, ...post }, site);
         for (const b of profile.blocks || []) this._addBlock(body, b, site);
         wrap.appendChild(body);
         return wrap;
@@ -651,17 +654,48 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         return profile.name || person?.forms?.full || person?.name || profile.person;
     }
 
+    /** The sprite of a room NPC whose id is this person's id (the client's NPC record), or null. */
+    _npcSheet(personId) {
+        const w = typeof window !== 'undefined' ? window : null;
+        const rec = w?.npcManager?.getNPC?.(personId) || w?.npcManager?.npcs?.get?.(personId);
+        return typeof rec?.spriteSheet === 'string' ? rec.spriteSheet : null;
+    }
+
+    /**
+     * A person's headshot: a 32x32 `<key>_headshot.png`, drawn pixelated at a whole multiple (the
+     * CSS sets 64px on profile pages and 32px beside a post). The key comes from the profile's or
+     * the person's `avatar` / `character` (portraitStem), else the room NPC with the same id. No
+     * key, or a file that fails to load, gives the neutral silhouette, never a broken image.
+     */
     _headshot(profile) {
-        const person = this._person(profile.person);
-        const raw = profile.avatar || person?.avatar;
-        // No avatar: fall back to the default person icon, as 00 says the board's people
-        // card and the mail reader do (never nothing). A named avatar that fails to load
-        // is swapped for the same default.
-        if (!raw) return this._defaultHeadshot();
-        const key = String(raw).replace(/\.png$/, '');
-        const img = h('img', { class: 'ob-headshot', src: `${CHARACTERS}${key}.png`, alt: '', 'aria-hidden': 'true',
+        const stem = this._headshotStem(profile);
+        if (!stem) return this._defaultHeadshot();
+        const img = h('img', { class: 'ob-headshot', src: `${CHARACTERS}${stem}.png`, alt: '', 'aria-hidden': 'true',
             width: 32, height: 32 });
         img.addEventListener('error', () => { img.replaceWith(this._defaultHeadshot()); });
+        return img;
+    }
+
+    /** The headshot file stem for a profile or staff row (avatar, character, then the room NPC's sheet), or null. */
+    _headshotStem(profile) {
+        const person = this._person(profile.person);
+        return portraitStem({
+            avatar: profile.avatar || person?.avatar,
+            character: profile.character || person?.character,
+            npcSheet: this._npcSheet(profile.person)
+        });
+    }
+
+    /**
+     * A staff row's face: the 32x32 headshot only when the person has one. Never the silhouette,
+     * and a file that fails to load is removed, so a row never shows a broken image.
+     */
+    _staffFace(block) {
+        const stem = block.person ? this._headshotStem({ person: block.person }) : null;
+        if (!stem) return null;
+        const img = h('img', { class: 'ob-headshot ob-staff-face', src: `${CHARACTERS}${stem}.png`, alt: '',
+            'aria-hidden': 'true', width: 32, height: 32 });
+        img.addEventListener('error', () => { img.remove(); });
         return img;
     }
 
@@ -673,7 +707,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
     }
 
     _defaultHeadshot() {
-        return h('img', { class: 'ob-headshot ob-headshot-default', src: `${ICON}mail-account.png`, alt: '',
+        return h('img', { class: 'ob-headshot ob-headshot-default', src: PLACEHOLDER, alt: '',
             'aria-hidden': 'true', width: 32, height: 32 });
     }
 
@@ -846,9 +880,13 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
     _lines(block) {
         const k = block.kind;
         if (k === 'staff') {
-            return [h('span', { class: 'ob-line ob-staff-name', text: block.name || '' }),
+            const lines = [h('span', { class: 'ob-line ob-staff-name', text: block.name || '' }),
                 block.role ? h('span', { class: 'ob-line ob-staff-role', text: block.role }) : null,
                 block.address ? h('span', { class: 'ob-line ob-staff-address ob-readable', text: block.address }) : null];
+            const face = this._staffFace(block);
+            // No face: the same three spans as ever. With one, the face sits left of the lines.
+            if (!face) return lines;
+            return [h('span', { class: 'ob-staff-row' }, face, h('span', { class: 'ob-staff-text' }, ...lines))];
         }
         if (k === 'field') {
             const hasLabel = typeof block.label === 'string' && block.label.length > 0;
@@ -870,6 +908,11 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         return [h('span', { class: 'ob-line ob-block-text ob-readable', text: block.text || '' })];
     }
 
+    /** Does this block wear the opt-in Pin label? Fact blocks always do; others only without pinFactsOnly. */
+    _offersPin(block) {
+        return this.osint.pinHints === true && (this.osint.pinFactsOnly !== true || !!block.fact);
+    }
+
     _selectable(block, site) {
         const id = block.id;
         const fact = block.fact || null;
@@ -881,7 +924,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         // selected to add it to notes; the 1px screen-reader hint alone left keyboard and sighted
         // users with no cue (E14-M1). The block button is already the control, so the label on it
         // is reachable. Default off keeps every other deployment unchanged.
-        const pin = this.osint.pinHints === true && !held && (this.osint.pinFactsOnly !== true || !!fact)
+        const pin = this._offersPin(block) && !held
             ? h('span', { class: 'ob-pin' }, icon('pin'),
                 h('span', { class: 'ob-pin-word', text: this.osint.pinLabel || 'Pin' }))
             : null;
@@ -895,8 +938,8 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         });
         item.appendChild(btn);
         if (fb) {
-            const mark = fb.wrongAnswer ? 'mark-cross' : (fb.outcome === 'nothing' ? 'mark-question' : 'mark-tick');
-            item.appendChild(h('div', { class: `ob-feedback is-${fb.outcome}${fb.wrongAnswer ? ' is-wrong' : ''}`, 'data-for': id },
+            const mark = fb.wrongAnswer ? 'mark-cross' : ((fb.outcome === 'nothing' || fb.unpinned) ? 'mark-question' : 'mark-tick');
+            item.appendChild(h('div', { class: `ob-feedback is-${fb.outcome}${fb.wrongAnswer ? ' is-wrong' : ''}${fb.unpinned ? ' is-unpinned' : ''}`, 'data-for': id },
                 icon(mark), h('span', { class: 'ob-feedback-text' }, addressify(fb.text))));
         }
         return item;
@@ -910,6 +953,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         if (!block?.id) return null;
         let outcome;
         let text;
+        let unpinned = false;
         const fact = block.fact || null;
         const note = typeof block.note === 'string' && block.note ? block.note : null;
         if (fact) {
@@ -944,7 +988,9 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
                 }
             } else if (isHeld(this.globals, fact)) {
                 outcome = 'already';
-                text = `Already noted: ${factText}`;
+                // A second block for the same fact (`alsoAwards`, e.g. another staff address that shows the
+                // email pattern) just read the line under the first: say so without repeating it.
+                text = block.alsoAwards === true ? 'Already noted.' : `Already noted: ${factText}`;
             } else {
                 outcome = 'nothing';
                 text = NOTHING;
@@ -953,15 +999,24 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         } else if (note) {
             outcome = 'info';
             text = note;
+            // A block that wore a Pin label but carries no fact pins nothing: its note says why. Mark the line
+            // as "not pinned" (question mark, not the tick that reads as done) so the Pin click does not look
+            // like it worked.
+            unpinned = this._offersPin(block);
         } else {
             outcome = 'nothing';
             text = NOTHING;
         }
-        this._feedback.set(block.id, { outcome, text });
+        this._feedback.set(block.id, unpinned ? { outcome, text, unpinned } : { outcome, text });
         this._last = { blockId: block.id, fact, outcome };
         this._liveText = text;
         this.live.textContent = text;
+        // A heading that this note newly reveals (a showIf block under the posts) can sit below the fold
+        // of a long page; bring it into view so the payoff is not missed (ca00 glimpse reveal).
+        const headsBefore = this.main?.querySelectorAll?.('.ob-heading').length || 0;
         this._renderMain();
+        const newHead = this.main?.querySelectorAll?.('.ob-heading')?.[headsBefore];
+        if (newHead && outcome !== 'nothing') newHead.scrollIntoView?.({ block: 'start' });
         if (fact && outcome !== 'nothing' && this._answerSpec()) this._checkAnswer(block, fact);
         return this._last;
     }
@@ -1154,6 +1209,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
     }
 
     cleanup() {
+        this.gameContainer?.__routeInfoOff?.(); // J3 R1 M2: end the live route-line watch
         if (this._postedHandler) {
             (typeof window !== 'undefined' ? window.eventDispatcher : null)?.off?.('npc_posted:*', this._postedHandler);
             this._postedHandler = null;

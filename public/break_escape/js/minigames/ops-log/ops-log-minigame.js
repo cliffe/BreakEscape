@@ -36,6 +36,8 @@ if (typeof document !== 'undefined' && document.head && !document.getElementById
 
 // Last answer per reader and route, so a reopen sends its rev and an unchanged answer keeps the rows
 const answerCache = new Map();
+// Reader keys whose "rows were served" POST the server accepted this page load (personal quests, slice 2).
+const notedReads = new Set();
 const FLAG_LABEL = 'FLAG AS ANOMALY';
 export function clearOpsLogCache() { answerCache.clear(); }
 
@@ -120,6 +122,7 @@ export class OpsLogMinigame extends MinigameScene {
     cleanup() {
         this._closed = true;
         this._epoch += 1;
+        this.gameContainer?.__routeInfoOff?.(); // J3 R1 M2: end the live route-line watch
         if (this._abort) { try { this._abort.abort(); } catch (e) { /* ignore */ } }
         super.cleanup();
     }
@@ -154,6 +157,7 @@ export class OpsLogMinigame extends MinigameScene {
         if (answer.unchanged === true && this._state === 'ready') {
             // Nothing changed: the list, its scroll position and the focus are left alone
             this._rev = answer.rev || this._rev;
+            this._noteRead();   // a first POST that was dropped is tried again on the next open
             if (this._note) { this._note = ''; this._renderStatus(); }
             return;
         } else if (Array.isArray(answer.rows)) {
@@ -163,6 +167,7 @@ export class OpsLogMinigame extends MinigameScene {
             this._state = 'ready';
             this._note = '';
             this._cacheAnswer();
+            this._noteRead();
             if (this._selectedId && !this._rows.some(r => r.id === this._selectedId)) this._selectedId = null;
             // A filter whose value left the list is cleared (its select then reads ALL)
             pruneFilters(this._filters, this._rows);
@@ -171,6 +176,26 @@ export class OpsLogMinigame extends MinigameScene {
             return;
         }
         this._render();
+    }
+
+    // Posts the "rows were served" record once per reader and route per page load, after the first rows
+    // land (personal quests, slice 2). Only a scenario that declares social.trackLogReads sends it, so
+    // the live lodge posts nothing. Fire and forget: the reader is marked done only when the server
+    // accepted it, so a refused or dropped POST is tried again the next time rows arrive. A refusal
+    // changes nothing on screen.
+    _noteRead() {
+        if (!this._objectId || notedReads.has(this._cacheKey) || this._readInFlight) return;
+        if (typeof ApiClient.logRead !== 'function') return;
+        if (!(typeof window !== 'undefined' && window.gameScenario?.social?.trackLogReads === true)) return;
+        this._readInFlight = true;
+        let sent;
+        try {
+            sent = ApiClient.logRead(this._objectId, { ...(this._route || {}) });
+        } catch (e) { this._readInFlight = false; return; }
+        Promise.resolve(sent).then(
+            () => { notedReads.add(this._cacheKey); this._readInFlight = false; },
+            () => { this._readInFlight = false; }
+        );
     }
 
     _cacheAnswer() {
@@ -204,8 +229,9 @@ export class OpsLogMinigame extends MinigameScene {
         c.innerHTML = '';
         const wrap = this._el('div', 'ol-wrapper', { 'data-ops-log': 'viewer' });
         // A route object's preview, or its held line (MCI J A): plain text, passed in by the starter
-        const info = this._el('div', 'ol-info', { 'data-ops-log': 'route-info' });
+        const info = this._el('div', 'ol-info', { 'data-ops-log': 'route-info', 'data-route-info': '' });
         info.textContent = typeof this.params?.routeInfo === 'string' ? this.params.routeInfo : '';
+        this.params?.routeInfoBind?.(c);
         const caption = this._el('div', 'ol-caption', { 'data-ops-log': 'caption' });
         const filters = this._el('div', 'ol-filters', { 'data-ops-log': 'filters' });
         const tableWrap = this._el('div', 'ol-table-wrap pixel-scroll', { 'data-ops-log': 'table-wrap' });

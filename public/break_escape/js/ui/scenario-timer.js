@@ -279,6 +279,22 @@ class ScenarioTimerUI {
   }
 
   /**
+   * The running visible clocks as text ("STERLING LEAVING 03:21"), soonest first, for a screen that
+   * covers the HUD (the knocked-out screen: the clocks keep running while it is up).
+   * @returns {string[]}
+   */
+  runningClockLines() {
+    try {
+      return this._getPendingTimers(2).map((timer) => {
+        const left = timer.delayMs - (Date.now() - (this._getTimerStartTime(timer) ?? this.startTime));
+        return `${displayDashes(timer.label || 'Incoming Event')} ${formatTimerCountdown(timer, left)}`;
+      });
+    } catch (e) {
+      return [];
+    }
+  }
+
+  /**
    * Evaluate a condition string against globalVariables
    * Supports compound conditions with &&, equality checks, and string/number literals
    * Examples:
@@ -386,7 +402,7 @@ class ScenarioTimerUI {
     const nowMs = Date.now();
     const inFlight = (timer) => !!window.scenarioTimerDispatcher?._inFlight?.has?.(timer.id);
     const isHeld = (timer, ms) => {
-      if (!timer.waitUntilIdle || ms > 0 || inFlight(timer)) {
+      if (!(timer.waitUntilIdle || Number(timer.idleForMs) > 0) || ms > 0 || inFlight(timer)) {
         this._heldSince.delete(timer.id);
         return false;
       }

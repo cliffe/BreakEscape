@@ -15,9 +15,10 @@ import { applyActions } from './apply-actions.js';
 // plant's helpers (sendGatedRemove and the two in-flight sets) are read tolerantly.
 import * as applyActionsModule from './apply-actions.js';
 import { resolveObjectField } from '../utils/conditional-text.js';
-// A route object (the server marks it) shows its resolved observations, the preview or the held line, inside a minigame
-// that would otherwise skip them; any other object shows nothing.
-const routeInfoOf = (data) => (data && data.routeObject === true ? String(resolveObjectField(data, 'observations', '') || '') : '');
+// A namespace import, so a test stub of conditional-text.js that lacks routeInfoOf still links (it then reads as no route info).
+import * as conditionalText from '../utils/conditional-text.js';
+const routeInfoOf = (data) => conditionalText.routeInfoOf?.(data) ?? '';
+const routeInfoBinderOf = (data) => conditionalText.routeInfoBinderOf?.(data) ?? null;
 import { requiresItemHint } from './requires-item-hint.js';
 // Namespace import: test harnesses stub this module with requiresItemHint only, and a
 // namespace import tolerates the missing requiresItemConditionRefusal there.
@@ -94,6 +95,13 @@ export function setGameInstance(gameInstance) {
 function restTint(obj) {
     if (obj.compromiseTint !== undefined && typeof obj.setTint === 'function') obj.setTint(obj.compromiseTint);
     else obj.clearTint();
+}
+
+// A door's resting tint once its highlight ends: the door style's (sprite._restTint, set in
+// doors.js / door-gates.js) or none. Untinted doors (every shipped mission) just clear, as before.
+function restDoorTint(door) {
+    if (door._restTint !== undefined && typeof door.setTint === 'function') door.setTint(door._restTint);
+    else door.clearTint();
 }
 
 // Helper function to calculate interaction distance with direction-based offset
@@ -307,12 +315,12 @@ export function checkObjectInteractions() {
         if (room.doorSprites) {
             Object.values(room.doorSprites).forEach(door => {
                 // Skip if door is destroyed, inactive, not a valid door sprite, or already open
-                if (!door || door.scene === null || !door.active || !door.doorProperties || door.doorProperties.open) {
+                if (!door || door.scene === null || !door.active || !door.doorProperties || door.doorProperties.open || door.visualSuppressed) {
                     // Clear highlight if door was previously highlighted
                     if (door && door.isHighlighted) {
                         door.isHighlighted = false;
                         if (door.clearTint && typeof door.clearTint === 'function') {
-                            door.clearTint();
+                            restDoorTint(door);
                         }
                         // Clean up interaction sprite if exists
                         if (door.interactionIndicator) {
@@ -332,7 +340,7 @@ export function checkObjectInteractions() {
                     // Clear highlight if door is outside viewport
                     if (door.isHighlighted) {
                         door.isHighlighted = false;
-                        door.clearTint();
+                        restDoorTint(door);
                         // Clean up interaction sprite if exists
                         if (door.interactionIndicator) {
                             door.interactionIndicator.destroy();
@@ -356,7 +364,7 @@ export function checkObjectInteractions() {
                     }
                 } else if (door.isHighlighted) {
                     door.isHighlighted = false;
-                    door.clearTint();
+                    restDoorTint(door);
                     // Clean up interaction sprite if exists
                     if (door.interactionIndicator) {
                         door.interactionIndicator.destroy();
@@ -982,7 +990,7 @@ export function handleObjectInteraction(sprite) {
         const isHostile = window.npcHostileSystem && window.npcHostileSystem.isNPCHostile(sprite.npcId);
         if (isHostile && window.playerCombat) {
             showPastTalkingToast(sprite.npcId); // 7.1i: say why there's no conversation
-            window.playerCombat.attack({ x: sprite.x, y: sprite.y });
+            window.playerCombat.attack({ x: sprite.x, y: sprite.y + (sprite._reachDy || 0) });
             return;
         }
 
@@ -1670,6 +1678,7 @@ export function handleObjectInteraction(sprite) {
                 operationName:     sprite.scenarioData.operationName || null,
                 abortedText:       sprite.scenarioData.abortedText  || null,
                 launchedText:      sprite.scenarioData.launchedText || null,
+                promptText:        sprite.scenarioData.promptText || null,
                 flagsAllSubmitted: sprite.scenarioData.flagsAllSubmitted === true,
                 flagRewards:       Array.isArray(sprite.scenarioData.flagRewards) ? sprite.scenarioData.flagRewards : [],
                 // This station's own submitted flags, from the server (never the game-wide list)
@@ -1750,6 +1759,7 @@ export function handleObjectInteraction(sprite) {
             window.MinigameFramework.startMinigame('ops-log', null, {
                 title: sprite.scenarioData?.name || 'Log terminal',
                 routeInfo: routeInfoOf(sprite.scenarioData),
+                routeInfoBind: routeInfoBinderOf(sprite.scenarioData),
                 sprite
             });
         }
@@ -2529,7 +2539,7 @@ export function tryInteractWithNPC(npcSprite) {
             // Hostile NPC - punch instead of talk
             if (window.playerCombat) {
                 showPastTalkingToast(npcId); // 7.1i: say why there's no conversation
-                window.playerCombat.attack({ x: npcSprite.x, y: npcSprite.y });
+                window.playerCombat.attack({ x: npcSprite.x, y: npcSprite.y + (npcSprite._reachDy || 0) });
             }
             return true;
         }

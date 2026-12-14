@@ -222,8 +222,9 @@ Helen Carver: Pick whichever you can defend to the directors.
     -> backup_choices
 + {not asked_rpo} [How much do we lose, and how long does it take?]
     ~ asked_rpo = true
-    Helen Carver: Two questions. How much data we lose is the RPO, the recovery point. How long it takes is the RTO, the recovery time.
-    Helen Carver: The report gives both for each source.
+    Helen Carver: RPO is the recovery point objective. Everything after that point is lost, or keyed back in by hand.
+    Helen Carver: RTO is the recovery time objective. Until it's met, the wards run on paper.
+    Helen Carver: The cards call them restore point and restore time.
     -> backup_choices
 + {not asked_appetite} [How much risk will the Board accept here?]
     ~ asked_appetite = true

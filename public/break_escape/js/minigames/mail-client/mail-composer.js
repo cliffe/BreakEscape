@@ -267,6 +267,7 @@ export class MailComposer {
         this.destroyed = false;
         this._restoreDraft(opts.draft);
         this._selectDefaultContact();
+        this._pruneStaleDraft();
         // "Send as" changed mid-draft: keep what is still valid for the new account (R19 F19-1).
         // The draft being carried wins over an older unsent one the new account holds (lab R20
         // F20-3); the client passes none when the learner had not touched the form.
@@ -1000,6 +1001,31 @@ export class MailComposer {
             isStr(draft.attachment) || isStr(draft.link) || (isObject(draft.slots) && Object.keys(draft.slots).length > 0);
     }
 
+    /**
+     * A restored draft may name things that no longer exist (a contact, a wording, a blank value,
+     * a kit). Drop each such pick quietly; a pick that is still offered stays. Runs once, after the
+     * recipient is bound, and only when a draft was restored.
+     */
+    _pruneStaleDraft() {
+        if (!this._draftRestored) return;
+        if (this.contactId && !this.contacts.some((c) => c && c.id === this.contactId)) {
+            this.contactId = null;
+            this.toAddress = '';
+        }
+        for (const part of Object.keys(this.choice)) {
+            if (!isStr(this.choice[part]) || !this.templateSet(part).includes(this.choice[part])) delete this.choice[part];
+        }
+        const live = new Map(this.activeSlots().map(({ slot }) => [slot.id, slot]));
+        for (const id of Object.keys(this.slots)) {
+            const slot = live.get(id);
+            if (!slot || !this.optionsFor(slot).some((o) => o.value === this.slots[id])) delete this.slots[id];
+        }
+        if (this.attachment && !this.payloadKit.some((k) => k && k.id === this.attachment)) this.attachment = null;
+        if (this.link && !this.linkKitsForTarget().some((k) => k.id === this.link)) this.link = null;
+        if (!this.contactId) this._draftRestored = false;
+        if (!this.contactId && !this.toAddress) this._selectDefaultContact();
+    }
+
     draft() {
         return {
             contactId: this.contactId,
@@ -1167,6 +1193,7 @@ export class MailComposer {
                 `${only.name || only.id}${only.role ? ` (${only.role})` : ''}`);
             row.appendChild(fixed);
             this.root.appendChild(row);
+            this._renderBackToResearch();
             return;
         }
         const row = el('div', 'mail-compose-row');
@@ -1176,7 +1203,9 @@ export class MailComposer {
         const select = el('select', 'mail-compose-to');
         select.id = id;
         if (!this.contacts.length) {
-            const opt = el('option', null, 'Nobody to write to yet — find who to send it to first.');
+            // A scenario may say what to note: mailClient.emptyToText (optional plain text).
+            const custom = typeof this.opts.emptyToText === 'string' ? this.opts.emptyToText.trim() : '';
+            const opt = el('option', null, custom || 'Nobody to write to yet: find who to send it to first.');
             opt.value = '';
             select.append(opt);
             select.disabled = true;
@@ -1190,14 +1219,21 @@ export class MailComposer {
         select.addEventListener('change', () => this.selectContact(select.value));
         row.append(label, select);
         this.root.appendChild(row);
-        // 2b: with nobody noted the composer is a dead end. A host that can send the learner back to
-        // research (the episode runner) gets a button here; without the callback nothing is drawn.
-        if (!this.contacts.length && typeof this.opts.onBackToResearch === 'function') {
-            const back = el('button', 'mail-compose-back-research minigame-button', 'Back to research');
-            back.type = 'button';
-            back.addEventListener('click', () => this.opts.onBackToResearch());
-            this.root.appendChild(back);
-        }
+        this._renderBackToResearch();
+    }
+
+    /**
+     * 2b: with nobody noted the composer is a dead end. A host that can send the learner back to
+     * research (the episode runner) gets a button here; without the callback nothing is drawn.
+     * It stays once a To is set too, also under fixSingleOptions: a blank can still need evidence
+     * from research (ca06 M2).
+     */
+    _renderBackToResearch() {
+        if (typeof this.opts.onBackToResearch !== 'function') return;
+        const back = el('button', 'mail-compose-back-research minigame-button', 'Back to research');
+        back.type = 'button';
+        back.addEventListener('click', () => this.opts.onBackToResearch());
+        this.root.appendChild(back);
     }
 
     _renderFrom() {
@@ -1356,7 +1392,9 @@ export class MailComposer {
             const chosenOpt = options.find((o) => o.value === chosen);
             if (!options.length) {
                 btn.textContent = `${blankLabel}: no evidence yet`;
-                btn.disabled = true;
+                // Not `disabled`: a disabled button swallows the click, and a player who picked a
+                // pretext before pinning its evidence needs a click to say where to look.
+                btn.setAttribute('aria-disabled', 'true');
                 btn.dataset.empty = 'true';
                 field.appendChild(btn);
                 // The neutral pre-send line, beside the empty blank, naming nothing (00 §10).
@@ -1364,7 +1402,23 @@ export class MailComposer {
                 // Optional where-to-look pointer from the template slot (lab R15 N5), behind
                 // the same "Stuck?" disclosure the Case file board uses. It names a source,
                 // never the value, so the gate line itself stays neutral.
-                if (isStr(slot.stuck) && slot.stuck.trim()) field.appendChild(this._stuckPointer(slot.stuck));
+                let stuckEl = null;
+                if (isStr(slot.stuck) && slot.stuck.trim()) {
+                    stuckEl = this._stuckPointer(slot.stuck);
+                    field.appendChild(stuckEl);
+                }
+                // A click on the empty blank gives the same nudge as "Stuck?": it opens that
+                // pointer, or with none, says which blank needs pinning from the research. It
+                // never fills the blank or names the value.
+                btn.addEventListener('click', () => {
+                    if (stuckEl) {
+                        stuckEl.open = true;
+                        return;
+                    }
+                    if (field.querySelector('.mail-blank-nudge')) return;
+                    field.appendChild(el('p', 'mail-blank-nudge',
+                        `Pin the evidence for "${blankLabel}" from your research first, then come back.`));
+                });
             } else if (this.opts.fixSingleOptions === true && options.length === 1) {
                 // E3: one held option is no choice. Show it as fixed text. A bare "found" tag marks
                 // evidence the player earned for a non-address blank in the body; From and address
@@ -1557,7 +1611,7 @@ export class MailComposer {
         } else if (!arr(data.advice).length) {
             const ok = el('p', 'mail-redflag-clean');
             ok.append(mark('mail-redflag-mark', '/break_escape/assets/icons/mark-tick.png'),
-                el('span', 'mail-redflag-text', 'No red flags right now — this reads clean so far.'));
+                el('span', 'mail-redflag-text', 'No red flags right now: to the person reading it, this looks routine so far.'));
             panel.appendChild(ok);
         }
         // Advice (E6/E7 F1): the forged From is what makes the message land, shown as a note

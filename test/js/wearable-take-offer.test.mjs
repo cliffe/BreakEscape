@@ -28,7 +28,7 @@ const stubs = {
     './inventory.js': 'export function addToInventory(s){ window.__added.push(s.scenarioData.id); if (window.__addResult?.reason === "added") window.inventory.items.push({ scenarioData: s.scenarioData }); return Promise.resolve(window.__addResult); } export function createItemIdentifier(){return "";}',
     './ui-sounds.js': 'export function playUISound(){} export function playGameSound(){}',
     './apply-actions.js': 'export function applyActions(){}',
-    '../utils/conditional-text.js': 'export function resolveObjectField(obj,key){ return obj ? obj[key] : undefined; }',
+    '../utils/conditional-text.js': 'export function resolveObjectField(obj,key){ return obj ? obj[key] : undefined; } export function routeInfoOf(){ return ""; }',
     '../utils/flag-lock.js': 'export function isRemoteFlagLock(){return false;} export function remoteFlagLockMessage(){return "";}',
     './npc-reach.js': 'export function npcReachDistSq(){return 0;}',
     './examine.js': 'export function shouldExamine(){return false;} export function startExamine(){return false;}',

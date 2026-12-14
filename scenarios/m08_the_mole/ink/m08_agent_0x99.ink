@@ -5,6 +5,7 @@
 // ================================================
 
 VAR mole_identified = false
+VAR found_access_logs = false // Synced scenario global: flag 4, the relay has carried the logs
 VAR nightshade_suspected = false
 VAR suspect_theory = ""
 VAR fate_decided = false
@@ -58,10 +59,9 @@ Agent HaX: Don't say anything kind, I'll come apart. Sit if you want. Don't, if 
     // Option B the doors give the name, not the box.
     { nightshade_suspected:
         Agent HaX: Don't make me say a name. You've been watching them, I can tell.
-        Agent HaX: Watch the door log instead. Doors don't have friends.
+        Agent HaX: I'd rather be wrong about all three.
     - else:
         Agent HaX: Don't make me pick. The second I say a name out loud, one of my friends is a murderer.
-        Agent HaX: Get me evidence. Let the doors say it.
     }
     -> back
 + { go_bag_lining_known and not nightshade_tidied and not asked_bag } [Nightshade had a bag packed.]
@@ -72,7 +72,7 @@ Agent HaX: Don't say anything kind, I'll come apart. Sit if you want. Don't, if 
 + { mole_identified and not told_her } [It's Nightshade.]
     ~ told_her = true
     Narrator: She already knew. It lands anyway.
-    Agent HaX: The relay told me before you did. Hearing it from you, in a room, is worse.
+    Agent HaX: {found_access_logs:The relay told me before you did.|It got to me before you did.} Hearing it from you, in a room, is worse.
     Agent HaX: Go and do the job, 0x00. I'll sit here and un-know a friend. I'll manage.
     -> back
 + { fate_decided and not told_fate } [It's done.]
@@ -83,18 +83,18 @@ Agent HaX: Don't say anything kind, I'll come apart. Sit if you want. Don't, if 
 // suspect (only Nightshade has fifteen years' service).
 + { not fate_decided } [Any advice for the room?]
     { mole_identified:
-        Agent HaX: Yeah. When you're across that table, he'll explain. They always explain.
-        Agent HaX: Don't argue the philosophy. He's had fifteen years to polish it, and you'll lose.
+        Agent HaX: Yeah. He'll want to explain himself. They always do.
+        Agent HaX: Don't argue the philosophy. He's had years to polish it, and you'll lose.
     - else:
-        Agent HaX: Yeah. Whoever's across that table will explain. They always explain.
+        Agent HaX: Yeah. Whoever it is will want to explain themselves. They always do.
         Agent HaX: Don't argue the philosophy. They've had years to polish it, and you'll lose.
     }
-    Agent HaX: Hold the two dead agents up and make them look. That's the one thing in the room nobody can out-talk.
+    Agent HaX: Bring up the two agents who died. Make him answer for them. That's the one thing he can't talk round.
     -> back
 + [Netherton send you down here?]
     Narrator: A small, worn smile.
     Agent HaX: Other way round. I told him I needed five minutes where I wasn't a handler. He gave me ten and pretended not to.
-    Agent HaX: He's harder hit than he lets on. It's his house the rot grew in.
+    Agent HaX: He's harder hit than he lets on. It happened on his watch.
     Agent HaX: Go easy on the old man at the debrief. Or don't. He'd respect either.
     -> back
 + [I'll come back.]

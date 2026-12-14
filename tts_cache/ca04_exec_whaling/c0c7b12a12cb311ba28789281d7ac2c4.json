@@ -1,0 +1,13 @@
+{
+  "key": "c0c7b12a12cb311ba28789281d7ac2c4",
+  "npc": "kit_julian_sallow",
+  "text": "What would you do before that one goes out?",
+  "voice": "Rasalgethi",
+  "style": "Merrin & Sallow's co-founding partner, in his mid 60s, calm, measured and a little wry; sits on planning panels. Speak with a consistent southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca04_exec_whaling",
+  "source": "generate",
+  "generated": "2026-12-14",
+  "recorded_at": "2026-12-14T09:09:38Z"
+}

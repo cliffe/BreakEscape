@@ -15,15 +15,11 @@ VAR m07_team_redirected = false  // Imported (read-only) from m07 team_redirecte
 === start ===
 Narrator: SAFETYNET headquarters, the Citadel. Every badge reader blinks red. Nobody looks at the person at the next desk.
 
-ATHENA: Welcome back, Agent 0x00. Security posture is Level Red. I have logged your entry, your route, and the precise time you crossed the threshold. Everyone's, actually. Nobody is exempt.
-
-ATHENA: I have also logged your kit. One pick set, one RFID cloner, one fingerprint kit.
-ATHENA: The PIN device you are thinking of is still signed out to Agent 0x47, Nightshade, as it has been since St. Catherine's.
-ATHENA: Read nothing into it. Vector has a hardware token out tonight, and Phantom a travel pack. Everyone on the planning list keeps something they shouldn't.
+ATHENA: Welcome back, Agent 0x00. Security posture is Level Red, and everyone's route is logged, yours included. Your kit: one pick set, one RFID cloner, one fingerprint kit.
 
 // Carry-over (2026-10-17): a player who finished m07 hears where they sent the
 // team, and what that means nine days on. One line per branch, as HEAD had, so
-// the briefing still runs nine lines. Trojan Horse (m07 debrief): the
+// the briefing is four lines. Trojan Horse (m07 debrief): the
 // backdoor wakes on day nine and dispatch starts dropping calls, unless the team
 // reached Austin. The else branch is the original line, word for word.
 {
@@ -38,13 +34,9 @@ ATHENA: Read nothing into it. Vector has a hardware token out tonight, and Phant
 - m07_completed:
     ATHENA: Portland happened. Your tasking order for the one team is blank, so nobody reached Austin. Today is day nine, and dispatch in eleven counties has started dropping calls.
 - else:
-    ATHENA: You are wondering what happened here. Portland happened. Four sites in one night, one team to send, and an enemy who had the deployment before we did.
+    ATHENA: Portland happened. Four sites in one night, one team to send, and an enemy who had the deployment before we did.
 }
 
-ATHENA: The leak came from inside this building. Director Netherton has three names, and one of them got two of your colleagues killed.
-
-ATHENA: A word of advice, from the only voice here with no stake in the outcome. The moment they know you are hunting, they vanish. Be quiet. Be quick.
-
-ATHENA: The Director's office is north of this lobby. Do try not to trust anyone on the way.
+ATHENA: Director Netherton is waiting for you. His office is north of this lobby.
 #exit_conversation
 -> DONE

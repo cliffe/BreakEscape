@@ -1,0 +1,9 @@
+{ "steps": [
+ { "note": "R38 (m07 follow-up, blind leg 2 m10): all four flags in, plant not reached and the vault intercept not found. HaX's 'Put him through' call names the open optional work before the choice. Then with the plant reached and the intercept found the warning is gone." },
+ { "set": { "flag1_submitted": true, "flag2_submitted": true, "flag3_submitted": true, "flag4_submitted": true, "team_assigned": true, "team_assignment": "fracture" } },
+ { "talk": "phone", "knot": "bring_me_in", "picks": [] },
+ { "said": ["things worth bagging, south of the server hall", "[choice] Put him through.", "[choice] Not yet. I'm still looking."] },
+ { "set": { "generator_hall_reached": true, "found_mole_evidence": true } },
+ { "talk": "phone", "knot": "bring_me_in", "picks": [] },
+ { "said": ["[choice] Put him through."], "notSaid": ["things worth bagging"] }
+]}

@@ -163,7 +163,7 @@ test('remove_world_item removes a dropped item by id from the loaded room and te
     assert.equal(other.destroyed, 0);
     assert.equal(window.rooms.open_plan.objects.stick, undefined);
     assert.ok(window.rooms.open_plan.objects.keep);
-    assert.deepEqual(removed, [['open_plan', 'stick'], ['lobby', 'stick']], 'no roomIds: every declared room');
+    assert.deepEqual(removed, [['open_plan', 'stick']], 'no roomIds: every declared room is checked, but only the loaded room holding the sprite posts a removal (no 422 for the empty one)');
     cleanRooms();
 });
 
@@ -183,7 +183,7 @@ test('remove_world_item with roomId or roomIds only touches those rooms, and an 
 test('remove_world_item is a no-op when the item is absent, and survives a server that throws', async () => {
     const removed = withRooms({ a: { objects: {} } }, { a: {} });
     await quiet(() => applyActions([{ type: 'remove_world_item', item: 'ghost' }]));
-    assert.deepEqual(removed, [['a', 'ghost']]);
+    assert.deepEqual(removed, [], 'a loaded room without the sprite sends no removal (it would be a 422 not found)');
     window.RoomStateSync.removeItemFromRoom = () => { throw new Error('offline'); };
     await quiet(() => applyActions([{ type: 'remove_world_item', item: 'ghost' }]));
     delete window.RoomStateSync;
@@ -191,6 +191,18 @@ test('remove_world_item is a no-op when the item is absent, and survives a serve
     const noop = withRooms({}, {});
     await quiet(() => applyActions([{ type: 'remove_world_item' }, { type: 'remove_world_item', item: 3 }]));
     assert.deepEqual(noop, [], 'no item id: nothing sent');
+    cleanRooms();
+});
+
+test('remove_world_item over two named rooms posts one removal, for the room that holds the item (ca16 printout)', async () => {
+    const list = sprite();
+    const removed = withRooms({ open_plan: { objects: { ca16_client_list: list } }, training_room: { objects: {} } },
+        { open_plan: {}, training_room: {} });
+    await quiet(() => applyActions([
+        { type: 'remove_world_item', item: 'ca16_client_list', roomId: 'open_plan' },
+        { type: 'remove_world_item', item: 'ca16_client_list', roomId: 'training_room' }]));
+    assert.deepEqual(removed, [['open_plan', 'ca16_client_list']]);
+    assert.equal(list.destroyed, 1);
     cleanRooms();
 });
 

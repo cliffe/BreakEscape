@@ -157,9 +157,13 @@ module ValidateSocial
         if h.key?('person') && h.key?('posts') && !Mail.blank?(h['avatar'])
           issues.concat(avatar_check(ctx, h['avatar'], "#{path}.avatar"))
         end
+        if h.key?('person') && h.key?('posts') && !Mail.blank?(h['character'])
+          issues.concat(character_check(ctx, h['character'], "#{path}.character"))
+        end
       end
       Mail.hash_list(ctx.social['people']).each do |p|
         issues.concat(avatar_check(ctx, p['avatar'], "social.people[#{p['id']}].avatar")) unless Mail.blank?(p['avatar'])
+        issues.concat(character_check(ctx, p['character'], "social.people[#{p['id']}].character")) unless Mail.blank?(p['character'])
       end
       Mail.hash_list(ctx.social['conceptCards']).each do |c|
         next if Mail.blank?(c['image'])
@@ -167,6 +171,16 @@ module ValidateSocial
         issues << warn_("social.conceptCards[#{c['id']}].image '#{c['image']}' is not a file under #{ASSETS}/ (image is relative to assets/)") if asset_missing?(ctx, c['image'].sub(%r{\A/+}, ''))
       end
       issues
+    end
+
+    # `character` is a sprite key; the OSINT browser draws characters/<key>_headshot.png. A missing file
+    # shows the neutral placeholder (a warning, so the gap is listed), and a value that cannot be a file
+    # stem is an error: the browser would never load it.
+    def self.character_check(ctx, character, where)
+      return [err("#{where} #{character.inspect} must be a sprite key (letters, digits, _ and -)")] unless character.is_a?(String) && character.match?(/\A[A-Za-z0-9_-]+\z/)
+
+      stem = character.sub(/_headshot\z/, '')
+      asset_missing?(ctx, "characters/#{stem}_headshot.png") ? [warn_("#{where} '#{character}' has no #{ASSETS}/characters/#{stem}_headshot.png (the placeholder shows)")] : []
     end
 
     def self.avatar_check(ctx, avatar, where)
@@ -179,7 +193,7 @@ module ValidateSocial
     def self.elements(osint)
       out = []
       walk(osint, 'social.osint', skip: %w[unlockedBy]) do |h, path|
-        out << { id: h['id'], fact: h['fact'], where: "#{path}#{h['id'] ? "[#{h['id']}]" : ''}" } if h['fact'].is_a?(String)
+        out << { id: h['id'], fact: h['fact'], shared: h['alsoAwards'] == true, where: "#{path}#{h['id'] ? "[#{h['id']}]" : ''}" } if h['fact'].is_a?(String)
       end
       out
     end
@@ -383,7 +397,12 @@ module ValidateSocial
         els = by_fact[fid]
         outside = hl.key?(fid) || calls.key?(fid) || reveals.key?(fid)
         ask_about = (f['source'] == 'ask_about' || f['hearsay'].is_a?(Hash)) && inks.key?(fid) && !f['deduction'] # hearsay: granted by an ink #grant_fact tag; one nothing grants is an error again (MCI F3)
-        if els.length > 1
+        # `alsoAwards: true` marks a block that credits a fact another block already awards (a staff
+        # address pin and the Contact page both state the email pattern). Held state is per fact, so every
+        # block shows Noted together; exactly one element (the fact's source) is the primary award.
+        if els.length > 1 && els.reject { |e| e[:shared] }.length == 1 && els.find { |e| !e[:shared] }[:id] == f['source']
+          nil
+        elsif els.length > 1
           issues << err("fact '#{fid}' is granted by more than one OSINT element (#{els.map { |e| e[:id] }.join(', ')}); each fact has one award path, and the second page shows the same words unmarked")
         elsif els.length == 1
           e = els.first

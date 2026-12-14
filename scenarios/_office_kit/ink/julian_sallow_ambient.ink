@@ -6,8 +6,24 @@ VAR kit_key_caught = false
 VAR kit_ca12_hivis_caught = true
 VAR kit_caught = false
 VAR kit_ca04_vm_caught = false
+// Default "open" (not "") on purpose: the validator's "read but never set" check skips non-false/0/"" defaults,
+// so the attack and fallback shells (which never declare this global) gain no warning. The twin declares it "";
+// its sync overwrites the ink default harmlessly. Set to "trust" only while visitor 1 (the tailgater) is let in
+// live during the desk (before the kiosk save), so Julian reacts in the room. Test == "trust", never == "".
+VAR ca12d_v1_verdict = "open"
+VAR kit_ca04_out = false  // Synced scenario global
+VAR kit_ca04_asked = false  // Synced scenario global
+VAR kit_ca04_wire_choice = ""  // Synced scenario global
+VAR kit_ca04_done = false  // Synced scenario global
 
 === start ===
+// A click before the visit bark lands (or the ask flag is set) still opens the visit, so an early click never strands it.
+{ kit_ca04_asked || (kit_ca04_out && not kit_ca04_done):
+    -> ca04_visit
+}
+{ not kit_defend_done && ca12d_v1_verdict == "trust":
+    -> ca12_let_in
+}
 { kit_defend_done:
     { kit_ep == "ca12": -> ca12 }
     { kit_ep == "ca04": -> ca04 }
@@ -15,13 +31,35 @@ VAR kit_ca04_vm_caught = false
 Julian Sallow: Mind the model on the table.
 -> bye
 
+// Live reaction while visitor 1 (the tailgater) is loose during the desk.
+// Plays only once she has been let in with a trust, and only before the kiosk save (not kit_defend_done).
+=== ca12_let_in ===
+Julian Sallow: Someone followed a colleague in through the badge door without badging. Did anyone get the visitor's name?
++ [No, I waved her through.]
+    Julian Sallow: Next time ask to see a pass, or ring facilities before she's past the desk.
+    -> bye
++ [See you later.]
+    Julian Sallow: Right. I'll ask around.
+    #exit_conversation
+    -> DONE
+
 === ca12 ===
-// The hi-vis "inspector" (kit_ca12_hivis_caught, written when the round is saved): let in, the cost shows here.
-// The let-in lines play only once the round is saved (kit_defend_done); before that the answer is unset, not "let in".
-{ kit_defend_done && not kit_ca12_hivis_caught:
-    Julian Sallow: Someone was in the comms room earlier. That's where the building's network lives.
+// The let-in cost shows here, once the round is saved (kit_defend_done); before that the answers are unset, not "let in".
+// kit_key_caught is the tailgater (followed a colleague through the badge door); kit_ca12_hivis_caught is the hi-vis
+// "inspector". A2: the tailgater branch replaces the old "Kettle's calling" line, and when both got in one line covers both.
+// Priority: tailgater in (with a line for both-in and tailgater-only), then hi-vis only, then the clean/pre-save fallback.
+{ kit_defend_done && not kit_key_caught:
+    { not kit_ca12_hivis_caught:
+        Julian Sallow: Two strangers reached the floor. One followed a colleague through the badge door, one wore hi-vis. Facilities are walking them out. A pass check would have stopped it.
+    - else:
+        Julian Sallow: The visitor who followed a colleague through the badge door ended up at a spare desk. Facilities are walking them out. A pass check would have stopped it.
+    }
 - else:
-    Julian Sallow: {kit_key_caught: Glad the gate held. Most of what's on my desk is client work.|Kettle's calling. Time for a brew, I think.}
+    { kit_defend_done && not kit_ca12_hivis_caught:
+        Julian Sallow: Someone was wandering the studio earlier, with our screens and our network in reach.
+    - else:
+        Julian Sallow: {kit_key_caught: Glad the gate held. Most of what's on my desk is client work.|Kettle's calling. Time for a brew, I think.}
+    }
 }
 -> bye
 
@@ -37,7 +75,7 @@ Julian Sallow: Mind the model on the table.
         }
     }
 - else:
-    Julian Sallow: The real supplier's chasing money that went to the wrong account. Messy.
+    Julian Sallow: Finance are on to the bank about that retainer. Not a good morning.
 }
 -> bye
 
@@ -51,5 +89,55 @@ Julian Sallow: Mind the model on the table.
     Julian Sallow: Well judged. The rush and the "keep it between us" are there to stop you picking up the phone to check. #delivery: measured, dry
 - else:
     Julian Sallow: "Pay before I land, keep it quiet" is the whole trick. A genuine request survives a quick call to confirm. #delivery: measured, wry
+}
+-> bye
+
+// Reached only through the ca04 branch of start or the ca04 slip bark, so it never fires in another shell.
+// The first line inside the block marks the question asked, so a tail timer cannot cut the scene short.
+=== ca04_visit ===
+{ not kit_ca04_done && not kit_key_caught && kit_ca04_wire_choice == "":
+    ~ kit_ca04_wire_choice = "asked"
+    Julian Sallow: The retainer for Atelier Ribeira went out this morning.
+    Julian Sallow: Catherine landed and says she never sent it.
+    Julian Sallow: Another email in her name has come in, asking for the next one.
+}
+-> ca04_wire
+
+// Reached from the visit knot. A bark's knot sticks, so a second entry never re-answers.
+// Once the beat is over, or the player has answered, a late click gets the after line.
+=== ca04_wire ===
+{ kit_ca04_wire_choice == "ring" || kit_ca04_wire_choice == "reply" || kit_ca04_wire_choice == "silent" || kit_ca04_done:
+    -> ca04_after
+}
+Julian Sallow: What would you do before that one goes out?
+{ kit_ca04_wire_choice == "":
+    ~ kit_ca04_wire_choice = "asked"
+}
++ [Ring Catherine on the number we hold]
+    { kit_ca04_wire_choice != "asked": -> ca04_wire }
+    ~ kit_ca04_wire_choice = "ring"
+    Julian Sallow: Right. I'll ring Catherine now.
+    #exit_conversation
+    -> DONE
++ [Reply to the email to confirm]
+    { kit_ca04_wire_choice != "asked": -> ca04_wire }
+    ~ kit_ca04_wire_choice = "reply"
+    Julian Sallow: Right. I'll reply and ask her to confirm.
+    #exit_conversation
+    -> DONE
++ [\[Say nothing\]]
+    { kit_ca04_wire_choice != "asked": -> ca04_wire }
+    ~ kit_ca04_wire_choice = "silent"
+    #exit_conversation
+    -> DONE
+
+=== ca04_after ===
+{
+    - kit_ca04_wire_choice == "ring":
+        Julian Sallow: Catherine never sent it. The next payment's on hold.
+    - kit_ca04_wire_choice == "reply":
+        Julian Sallow: I replied to confirm. The fake inbox said to pay it, so we did.
+    - else:
+        Julian Sallow: Finance are ringing Catherine on the number we hold.
 }
 -> bye

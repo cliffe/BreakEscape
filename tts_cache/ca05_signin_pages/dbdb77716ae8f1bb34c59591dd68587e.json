@@ -1,0 +1,13 @@
+{
+  "key": "dbdb77716ae8f1bb34c59591dd68587e",
+  "npc": "kit_darren_price",
+  "text": "Got a minute? Someone's account got taken over this week.",
+  "voice": "Orus",
+  "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca05_signin_pages",
+  "source": "generate",
+  "generated": "2026-12-13",
+  "recorded_at": "2026-12-13T19:41:45Z"
+}

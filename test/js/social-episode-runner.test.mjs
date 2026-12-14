@@ -1024,6 +1024,14 @@ test('E5: build opens the page builder with the page id and target, between osin
     assert.equal(cur().params.landingPageId, 'sso_login');
     assert.equal(cur().params.targetId, 'sso_staff');
     assert.equal(cur().params.disableClose, true);
+    // An unattached close (the page was never built) keeps Build open; the launch button resumes it.
+    closeChild();
+    assert.equal(scene(), 'episode-runner');
+    assert.equal(epState().stage, 'build', 'closing the builder without attaching leaves Build open');
+    click('.epr-launch');
+    assert.equal(scene(), 'landing-page-builder', 'reopening resumes the builder');
+    // The page attached (its record is built): the next normal close completes Build.
+    window.gameState.globalVariables.se_landing_pages = { sso_login: { pageId: 'sso_login', built: true, choices: {} } };
     closeChild();
     assert.equal(scene(), 'episode-runner');
     assert.equal(epState().stage, 'write');
@@ -1507,6 +1515,62 @@ test('2b: mail asks to go back to research: the reopened runner opens research o
     closeChild();
     assert.equal(scene(), 'episode-runner');
     assert.equal(epState().stage, 'write', 'research closes back to the write stage');
+});
+
+// Back to research keeps the compose picks in memory only: kept across the trip, gone on a real close or a send.
+const PICKS = { contactId: 'supplier_contact', to: 'a@b.example', templates: { pretext: 'p1' }, slots: {} };
+async function backToResearchWith(picks) {
+    const ep = fullEpisode();
+    setup(ep);
+    open(ep);
+    click('.epr-start');
+    click('.epr-launch');
+    closeChild();
+    stub.mailSend = false;
+    click('.epr-launch');
+    cur().params.onBackToResearch(picks);
+    closeChild();
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(scene(), 'osint-browser');
+    closeChild();
+    assert.equal(scene(), 'episode-runner');
+    return ep;
+}
+
+test('2b: Back to research keeps the compose picks for the next compose open', async () => {
+    await backToResearchWith(PICKS);
+    click('.epr-launch');
+    assert.equal(scene(), 'mail-client');
+    assert.deepEqual(cur().params.initialDraft, PICKS);
+    assert.deepEqual(stored('e1_fixture') && Object.keys(stored('e1_fixture')).filter((k) => /draft/i.test(k)), [], 'nothing about the draft is stored');
+    closeChild();
+});
+
+test('2b: closing the runner for real (not Back) drops the kept picks', async () => {
+    await backToResearchWith(PICKS);
+    closeChild(); // the runner itself, not a child launch
+    open(fullEpisode());
+    click('.epr-launch');
+    assert.equal(scene(), 'mail-client');
+    assert.equal(cur().params.initialDraft, undefined);
+    closeChild();
+});
+
+test('2b: a send drops the kept picks', async () => {
+    await backToResearchWith(PICKS);
+    click('.epr-launch');
+    cur().params.onSend({}, null, null, { record: { id: 'sent_1' } });
+    closeChild();
+    await new Promise((r) => setTimeout(r, 20));
+    if (scene() === 'episode-runner') {
+        const l = cur().container.querySelector('.epr-launch');
+        if (l && epState().stage === 'write') { l.click(); assert.equal(cur().params.initialDraft, undefined); }
+    }
+    // Back with no picks also clears any earlier pick.
+    await backToResearchWith(null);
+    click('.epr-launch');
+    assert.equal(cur().params.initialDraft, undefined);
+    closeChild();
 });
 
 test('2b m6: an episode with no research stage hands mail no Back to research callback', () => {

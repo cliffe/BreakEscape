@@ -1,0 +1,13 @@
+{
+  "key": "85f4cb88265512fac4e1ae9a889b9383",
+  "npc": "sarah_mitchell",
+  "text": "Ravi's laptop in the IT office has the alert log. Have a look at that too.",
+  "voice": "Kore",
+  "style": "Black British charge nurse in her mid-40s, calm, tired but professional. Speak with a consistent Leeds, West Yorkshire accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "sis01_healthcare",
+  "source": "generate",
+  "generated": "2026-12-12",
+  "recorded_at": "2026-12-12T14:59:51Z"
+}

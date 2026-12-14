@@ -30,6 +30,8 @@ VAR kit_defend_done = false
 VAR kit_caught = false
 VAR kit_key_caught = false
 VAR kit_ca20_host_said = false
+VAR kit_ca20_out = false  // Synced scenario global
+VAR kit_ca20_done = false  // Synced scenario global
 VAR hub_quiet = false
 VAR ca20_trap_given = false
 VAR ca20_trap_done = false
@@ -62,6 +64,9 @@ VAR kit_hotel_caught = false // Synced: the hotel look-alike network was reporte
     { ca20_cafe_open && not ca20_cafe_done:
         -> cafe_again
     }
+  { kit_ca20_out && not kit_ca20_done:
+    Zainab Hussain: Chidi's waiting for you at his desk.
+  - else:
     { kit_defend_done && not kit_ca20_host_said:
         { kit_key_caught:
             { kit_caught:
@@ -74,7 +79,7 @@ VAR kit_hotel_caught = false // Synced: the hotel look-alike network was reporte
                 }
             }
         - else:
-            Zainab Hussain: Working on the move is the job, but a password typed on a lookalike network is an account someone can use from another town.
+            Zainab Hussain: Working on the move is the job, but a password typed into a fake Wi-Fi page hands someone your account.
         }
         { not kit_hotel_caught:
             Zainab Hussain: At the hotel, the strong one shouting FREE wasn't the name on your key-card sleeve. Anyone can call a hotspot that. Check at the desk, or use your own.
@@ -103,6 +108,7 @@ VAR kit_hotel_caught = false // Synced: the hotel look-alike network was reporte
         Zainab Hussain: I'll walk you through two days, then you sort the real networks from the fakes. Nothing here is a real password.
     }
     }
+  }
 }
 + [Thanks, Zainab.]
     Zainab Hussain: Any time.

@@ -1,0 +1,976 @@
+{
+  "mission": "ca00",
+  "id": "ca00_trailer_r3_narrow",
+  "theme": "ca",
+  "title": "Cyber Aware ca00 trailer, round 2 (narrow take file for 9:16 and 1:1)",
+  "script": {
+    "heading": "ca00 trailer script r2 (How it works)",
+    "owner_card": "none yet",
+    "brief": "See docs/video/scripts/ca00_trailer_script_r2.md and tmp/handover/ca0/ca00_r2_build_HANDOVER.md. Takes t01, t02, t03/t03b, t05_anjali_end, ca12 t04, t05, t06r, t07; Sulafat_v2 VO (v6, n1, n2 new)."
+  },
+  "fps": 30,
+  "length": 71.056,
+  "music": {
+    "track": "PeaceFolk/Quietly Cinematic.mp3",
+    "analysis": "quietly_cinematic_75.json",
+    "start": 25.864,
+    "length": 71.056,
+    "gain_db": -5,
+    "fade_in": 0,
+    "fade_out": 2.5,
+    "alternatives": []
+  },
+  "beat": {
+    "bpm": 91.02,
+    "period": 0.6592,
+    "offset": 0
+  },
+  "duck": {
+    "db": -10,
+    "attack": 0.12,
+    "release": 0.3
+  },
+  "audio": {
+    "fade_ms": 8,
+    "target_lufs": -14,
+    "true_peak": -1.5
+  },
+  "seat_labels": {
+    "attack": "ATTACKER",
+    "defend": "DEFENDER"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "type": "gameplay",
+      "duration": 3.638,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t02_darren_hello.trimmed.mkv",
+        "in": 3.067,
+        "out": 6.705
+      },
+      "audio": {
+        "gain_db": 0,
+        "dialogue": true,
+        "duck_music": true
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t02 Darren Price: 'Welcome aboard. Good to have you on the floor with us.' game bar is the caption in every aspect | CA: spoilers not an issue (owner) | script r2 (R3 clean), built r2"
+      },
+      "seat": {
+        "seat": "full",
+        "chip": "THE TEAM",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1
+        },
+        "9:16": {
+          "cx": 0.458333,
+          "cy": 0.5,
+          "zoom": 0.5625
+        },
+        "1:1": {
+          "cx": 0.458333,
+          "cy": 0.5,
+          "zoom": 1
+        }
+      },
+      "dialogue": true,
+      "caption": {
+        "16:9": false,
+        "9:16": false,
+        "1:1": false
+      },
+      "masks": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1200,
+          "h": 20,
+          "color": "#000000"
+        },
+        {
+          "x": 1377,
+          "y": 972,
+          "w": 185,
+          "h": 68,
+          "color": "#000000"
+        },
+        {
+          "x": 1874,
+          "y": 0,
+          "w": 46,
+          "h": 60,
+          "color": "#000000"
+        }
+      ],
+      "lines": [
+        {
+          "start": 0.125,
+          "end": 3.1,
+          "speaker": "Darren",
+          "text": "Welcome aboard. Good to have you on the floor with us."
+        }
+      ]
+    },
+    {
+      "preset": "ca-open",
+      "id": "open",
+      "join": {
+        "type": "seam"
+      },
+      "ca": {
+        "title": "How it works",
+        "company": "Quayholt Insurance",
+        "stripe": "#6b4c9a"
+      },
+      "duration": 6.25
+    },
+    {
+      "id": "how",
+      "type": "gameplay",
+      "duration": 5.933,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t03b_brief_cards_narrow.trimmed.mkv",
+        "in": 10.093,
+        "out": 16.026
+      },
+      "audio": {
+        "gain_db": -60
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t03/t03b card 2 How it works, 'In most episodes you play the attacker' | CA: spoilers not an issue (owner) | script r2 (R3 clean), built r2 | r3: retaken after the card 2 rewrite"
+      },
+      "seat": {
+        "seat": "full",
+        "chip": "THE BRIEF",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 2
+        }
+      }
+    },
+    {
+      "id": "research",
+      "type": "gameplay",
+      "duration": 3.955,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t04_osint_note.trimmed.mkv",
+        "in": 4.95,
+        "out": 8.905
+      },
+      "audio": {
+        "gain_db": -6
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "ca12 t04 Friendface profile, post pinned and Noted (green Noted box from 6.80); action shot, no inset | CA: spoilers not an issue (owner) | script r2 (R3 clean), built r2"
+      },
+      "seat": {
+        "seat": "attack",
+        "chip": "FROM A LATER EPISODE",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.447917,
+          "cy": 0.527778,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.498958,
+          "cy": 0.5,
+          "zoom": 0.5625
+        },
+        "1:1": {
+          "cx": 0.498958,
+          "cy": 0.5,
+          "zoom": 1
+        }
+      }
+    },
+    {
+      "id": "pretext",
+      "type": "gameplay",
+      "duration": 2.637,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t05_pretext_card.trimmed.mkv",
+        "in": 5.3,
+        "out": 7.937
+      },
+      "audio": {
+        "gain_db": -6
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "ca12 t05 pretext card: aim, found detail, three cover-story lines, recipient picked; 9:16 and 1:1 inset of cover-story line 2 | CA: spoilers not an issue (owner) | script r2 (R3 clean), built r2"
+      },
+      "seat": {
+        "seat": "attack",
+        "chip": "FROM A LATER EPISODE",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.291667,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 0.5625
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1
+        }
+      },
+      "insets": [
+        {
+          "src": {
+            "x": 686,
+            "y": 375,
+            "w": 512,
+            "h": 25
+          },
+          "from": 0,
+          "to": 2.637,
+          "label": "COVER STORY",
+          "at": {
+            "9:16": {
+              "x": 28,
+              "y": 290,
+              "scale": 2
+            },
+            "1:1": {
+              "x": 28,
+              "y": 700,
+              "scale": 2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "call",
+      "type": "gameplay",
+      "duration": 2.637,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t06r_the_call.trimmed.mkv",
+        "in": 15.3,
+        "out": 17.937
+      },
+      "audio": {
+        "gain_db": -60
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "ca12 t06r menu 2, second pick option 4 clicked at 16.633, then the player's own line in the bar (silent); masks: playtest name, Influence, HUD, Skip, X | CA: spoilers not an issue (owner) | script r2 (R3 clean), built r2"
+      },
+      "seat": {
+        "seat": "attack",
+        "chip": "FROM A LATER EPISODE",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1
+        },
+        "9:16": {
+          "cx": 0.458333,
+          "cy": 0.5,
+          "zoom": 0.5625
+        },
+        "1:1": {
+          "cx": 0.458333,
+          "cy": 0.5,
+          "zoom": 1
+        }
+      },
+      "masks": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1200,
+          "h": 20,
+          "color": "#000000"
+        },
+        {
+          "x": 1377,
+          "y": 972,
+          "w": 185,
+          "h": 68,
+          "color": "#000000"
+        },
+        {
+          "x": 1874,
+          "y": 0,
+          "w": 46,
+          "h": 60,
+          "color": "#000000"
+        },
+        {
+          "x": 355,
+          "y": 700,
+          "w": 350,
+          "h": 190,
+          "color": "#000000"
+        },
+        {
+          "x": 355,
+          "y": 955,
+          "w": 185,
+          "h": 40,
+          "color": "#000000",
+          "from": 1.37
+        }
+      ],
+      "voPos": {
+        "16:9": "top",
+        "9:16": "top",
+        "1:1": "top"
+      }
+    },
+    {
+      "id": "door",
+      "type": "gameplay",
+      "duration": 3.955,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t06r_the_call.trimmed.mkv",
+        "in": 17.937,
+        "out": 21.892
+      },
+      "audio": {
+        "gain_db": 0,
+        "dialogue": true,
+        "duck_music": true
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "ca12 t06r Delphine's portrait returns at 18.10, bar shows her whole line, toast Door unlocked: Studio (18.25-20.55) | CA: spoilers not an issue (owner) | script r2 (R3 clean), built r2"
+      },
+      "seat": {
+        "seat": "attack",
+        "chip": "FROM A LATER EPISODE",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1
+        },
+        "9:16": {
+          "cx": 0.458333,
+          "cy": 0.5,
+          "zoom": 0.5625
+        },
+        "1:1": {
+          "cx": 0.458333,
+          "cy": 0.5,
+          "zoom": 1
+        }
+      },
+      "dialogue": true,
+      "caption": {
+        "16:9": false,
+        "9:16": false,
+        "1:1": false
+      },
+      "masks": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1200,
+          "h": 20,
+          "color": "#000000"
+        },
+        {
+          "x": 1377,
+          "y": 972,
+          "w": 185,
+          "h": 68,
+          "color": "#000000"
+        },
+        {
+          "x": 1874,
+          "y": 0,
+          "w": 46,
+          "h": 60,
+          "color": "#000000"
+        },
+        {
+          "x": 355,
+          "y": 700,
+          "w": 350,
+          "h": 190,
+          "color": "#000000"
+        },
+        {
+          "x": 355,
+          "y": 955,
+          "w": 185,
+          "h": 40,
+          "color": "#000000",
+          "to": 0.163
+        }
+      ],
+      "lines": [
+        {
+          "start": 0.306,
+          "end": 3.194,
+          "speaker": "Delphine",
+          "text": "Go on then. Studio's through the side door on your left."
+        }
+      ]
+    },
+    {
+      "id": "flip",
+      "type": "gameplay",
+      "duration": 3.955,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t07_flip.trimmed.mkv",
+        "in": 19.705,
+        "out": 23.66
+      },
+      "audio": {
+        "gain_db": -60
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "ca12 t07 'Now you're the one on the desk' card to 21.867 then the Defend panel; out 23.66 before the panel closes at 23.70; 9:16 and 1:1 inset of body line 1 | CA: spoilers not an issue (owner) | script r2 (R3 clean), built r2"
+      },
+      "seat": {
+        "seat": "defend",
+        "chip": "FROM A LATER EPISODE",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.435185,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 0.5625
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1
+        }
+      },
+      "insets": [
+        {
+          "src": {
+            "x": 600,
+            "y": 548,
+            "w": 370,
+            "h": 26
+          },
+          "from": 2.195,
+          "to": 3.955,
+          "label": "DEFEND",
+          "at": {
+            "9:16": {
+              "x": 150,
+              "y": 290,
+              "scale": 2
+            },
+            "1:1": {
+              "x": 150,
+              "y": 200,
+              "scale": 2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "real",
+      "type": "gameplay",
+      "duration": 5.933,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t03b_brief_cards_narrow.trimmed.mkv",
+        "in": 19.16,
+        "out": 25.093
+      },
+      "audio": {
+        "gain_db": -60
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t03/t03b card 3 Nothing real is asked for | CA: spoilers not an issue (owner) | script r2 (R3 clean), built r2 | r3: retaken after the card 2 rewrite"
+      },
+      "seat": {
+        "seat": "full",
+        "chip": "THE BRIEF",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 2
+        }
+      }
+    },
+    {
+      "id": "record",
+      "type": "gameplay",
+      "duration": 6.592,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t03b_brief_cards_narrow.trimmed.mkv",
+        "in": 26.425,
+        "out": 33.017
+      },
+      "audio": {
+        "gain_db": -60
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t03/t03b card 4 What we record, and who sees it | CA: spoilers not an issue (owner) | script r2 (R3 clean), built r2 | r3: retaken after the card 2 rewrite"
+      },
+      "seat": {
+        "seat": "full",
+        "chip": "THE BRIEF",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 2
+        }
+      }
+    },
+    {
+      "id": "room",
+      "type": "gameplay",
+      "duration": 3.955,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t01_room_wide.trimmed.mkv",
+        "in": 0.9,
+        "out": 4.855
+      },
+      "audio": {
+        "gain_db": -6
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t01 Quayholt training room, Anjali, Darren and Niamh; Niamh rises at 4.25 | CA: spoilers not an issue (owner) | script r2 (R3 clean), built r2"
+      },
+      "seat": {
+        "seat": "full",
+        "chip": "THE TRAINING ROOM",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.45,
+          "cy": 0.5,
+          "zoom": 1
+        },
+        "9:16": {
+          "cx": 0.45,
+          "cy": 0.5,
+          "zoom": 0.5625
+        },
+        "1:1": {
+          "cx": 0.45,
+          "cy": 0.5,
+          "zoom": 1
+        }
+      }
+    },
+    {
+      "id": "habit",
+      "type": "gameplay",
+      "duration": 5.274,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t03b_brief_cards_narrow.trimmed.mkv",
+        "in": 35.8,
+        "out": 41.074
+      },
+      "audio": {
+        "gain_db": -60
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t03/t03b card 6 The habit to keep | CA: spoilers not an issue (owner) | script r2 (R3 clean), built r2 | r3: retaken after the card 2 rewrite"
+      },
+      "seat": {
+        "seat": "full",
+        "chip": "THE BRIEF",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 2
+        },
+        "9:16": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1.125
+        },
+        "1:1": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 2
+        }
+      }
+    },
+    {
+      "id": "anjali_end",
+      "type": "gameplay",
+      "duration": 6.592,
+      "join": {
+        "type": "cut"
+      },
+      "source": {
+        "file": "t05_anjali_end.trimmed.mkv",
+        "in": 3.45,
+        "out": 10.042
+      },
+      "audio": {
+        "gain_db": 0,
+        "dialogue": true,
+        "duck_music": true
+      },
+      "spoiler": {
+        "reviewed": true,
+        "shows_code": false,
+        "shows_identity": false,
+        "shows_ending": false,
+        "keypad_partial": null,
+        "note": "t05 Anjali Rao: 'That's you set...' whole line in the bar in every aspect | CA: spoilers not an issue (owner) | script r2 (R3 clean), built r2"
+      },
+      "seat": {
+        "seat": "full",
+        "chip": "THE TEAM",
+        "stripe": "#6b4c9a"
+      },
+      "framing": {
+        "16:9": {
+          "cx": 0.5,
+          "cy": 0.5,
+          "zoom": 1
+        },
+        "9:16": {
+          "cx": 0.458333,
+          "cy": 0.5,
+          "zoom": 0.5625
+        },
+        "1:1": {
+          "cx": 0.458333,
+          "cy": 0.5,
+          "zoom": 1
+        }
+      },
+      "dialogue": true,
+      "caption": {
+        "16:9": false,
+        "9:16": false,
+        "1:1": false
+      },
+      "masks": [
+        {
+          "x": 0,
+          "y": 0,
+          "w": 1200,
+          "h": 20,
+          "color": "#000000"
+        },
+        {
+          "x": 1377,
+          "y": 972,
+          "w": 185,
+          "h": 68,
+          "color": "#000000"
+        },
+        {
+          "x": 1874,
+          "y": 0,
+          "w": 46,
+          "h": 60,
+          "color": "#000000"
+        }
+      ],
+      "lines": [
+        {
+          "start": 0.26,
+          "end": 6.27,
+          "speaker": "Anjali",
+          "text": "That's you set. Start your first episode whenever you're ready, and report anything that doesn't sit right."
+        }
+      ]
+    },
+    {
+      "preset": "ca-close",
+      "id": "close",
+      "join": {
+        "type": "seam"
+      },
+      "ca": {
+        "name": "How it works",
+        "hacktivity": "Hacktivity",
+        "cta": "Learn on Hacktivity.co.uk",
+        "wordmark": [
+          "HACKTIVITY",
+          "CYBER AWARE"
+        ],
+        "layout": {
+          "1:1": {
+            "mark_y": 0.08
+          }
+        },
+        "only": [
+          "The only security awareness",
+          "training where you play",
+          "the attacker first."
+        ],
+        "only_pos": "top",
+        "alsoInside": [
+          "Why anyone targets you",
+          "Report when unsure"
+        ],
+        "timing": {
+          "slide_end": 0.4,
+          "shrink_end": 0.8,
+          "text": 0.8,
+          "url": 0.9,
+          "tag": 1.0
+        },
+        "stages": {
+          "split": 6.15
+        }
+      },
+      "duration": 9.75
+    }
+  ],
+  "vo": [
+    {
+      "id": "v1",
+      "start": 4.155,
+      "end": 9.267,
+      "text": "Hacktivity Cyber Aware: Security awareness training you can play.",
+      "caption": "Hacktivity Cyber Aware:\nSecurity awareness training\nyou can play.",
+      "file": "/home/cliffe/video-takes-local/ca00/vo/Sulafat_v2/trim/v1.mp3"
+    },
+    {
+      "id": "v2",
+      "start": 10.088,
+      "end": 13.16,
+      "text": "Most episodes start with you playing the attacker.",
+      "caption": "Most episodes start with\nyou playing the attacker.",
+      "file": "/home/cliffe/video-takes-local/ca00/vo/Sulafat_v2/trim/v2.mp3"
+    },
+    {
+      "id": "v4",
+      "start": 16.021,
+      "end": 18.565,
+      "text": "Research the company and its people.",
+      "caption": "Research the company\nand its people.",
+      "file": "/home/cliffe/video-takes-local/ca00/vo/Sulafat_v2/trim/v4.mp3"
+    },
+    {
+      "id": "v5",
+      "start": 19.976,
+      "end": 21.512,
+      "text": "Write the cover story.",
+      "caption": "Write the cover story.",
+      "file": "/home/cliffe/video-takes-local/ca00/vo/Sulafat_v2/trim/v5.mp3"
+    },
+    {
+      "id": "v6",
+      "start": 22.613,
+      "end": 24.173,
+      "text": "Make your approach.",
+      "caption": "Make your approach.",
+      "file": "/home/cliffe/video-takes-local/ca00/vo/Sulafat_v2/trim/v6.mp3"
+    },
+    {
+      "id": "v3",
+      "start": 29.205,
+      "end": 32.109,
+      "text": "Then you take the other seat and defend.",
+      "caption": "Then you take the other\nseat and defend.",
+      "file": "/home/cliffe/video-takes-local/ca00/vo/Sulafat_v2/trim/v3.mp3"
+    },
+    {
+      "id": "n1",
+      "start": 33.16,
+      "end": 36.424,
+      "text": "The course never asks for your real password.",
+      "caption": "The course never asks for\nyour real password.",
+      "file": "/home/cliffe/video-takes-local/ca00/vo/Sulafat_v2/trim/n1.mp3"
+    },
+    {
+      "id": "n2",
+      "start": 39.093,
+      "end": 44.085,
+      "text": "Your organiser sees your name, email, progress and results.",
+      "caption": "Your organiser sees your\nname, email, progress\nand results.",
+      "file": "/home/cliffe/video-takes-local/ca00/vo/Sulafat_v2/trim/n2.mp3"
+    },
+    {
+      "id": "v10",
+      "start": 45.685,
+      "end": 48.373,
+      "text": "Every episode is set in a working office.",
+      "caption": "Every episode is set\nin a working office.",
+      "file": "/home/cliffe/video-takes-local/ca00/vo/Sulafat_v2/trim/v10.mp3"
+    },
+    {
+      "id": "v12",
+      "start": 49.64,
+      "end": 53.504,
+      "text": "One habit: check it yourself, by a route you trust.",
+      "caption": "One habit: check it yourself\nby a route you trust.",
+      "file": "/home/cliffe/video-takes-local/ca00/vo/Sulafat_v2/trim/v12.mp3"
+    },
+    {
+      "id": "only",
+      "start": 62.306,
+      "end": 67.058,
+      "text": "The only security awareness training where you play the attacker first.",
+      "caption": "The only security awareness\ntraining where you play\nthe attacker first.",
+      "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/only.mp3",
+      "onCard": "hide"
+    },
+    {
+      "id": "cta",
+      "start": 67.656,
+      "end": 70.704,
+      "text": "Learn on Hacktivity.co.uk.",
+      "caption": "Learn on Hacktivity.co.uk.",
+      "file": "/home/cliffe/video-takes-local/ca_batch/vo/Sulafat_v2/trim/cta.mp3",
+      "onCard": "hide"
+    }
+  ]
+}

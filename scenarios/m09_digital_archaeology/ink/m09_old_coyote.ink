@@ -43,7 +43,7 @@ VAR hub_quiet = false
 + {coyote_cover == ""} [Shredder contractor. It's been jamming.]
     ~ coyote_cover = "contractor"
     #set_global:old_coyote_cover_given:true
-    Cody Old Coyote: It hasn't jammed once all week. Believe me, I'd know. Go on.
+    Cody Old Coyote: It hasn't jammed once all week. Fine, it's not my machine. Touch nothing on the way.
     #exit_conversation
     -> back
 // Puzzle chains R6 m3: keyed on the cover, not the count, so an Esc on the first

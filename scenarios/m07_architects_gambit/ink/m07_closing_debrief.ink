@@ -99,9 +99,7 @@ Director Magnus Netherton: Agent. Sit down. You have earned that much.
 
 {grid_saved and not countdown_expired:
     Director Magnus Netherton: The sequence is terminated. All twenty-three transformers held. One hundred and forty-seven substations are carrying load.
-    Director Magnus Netherton: Eight point four million people have power tonight.
     Director Magnus Netherton: The projection on my desk said two hundred and forty to three hundred and eighty-five dead. That number is now zero.
-    Director Magnus Netherton: I am not going to qualify that. You did the thing. It is done.
 - else:
     Director Magnus Netherton: The sequence was stopped. Late, and not tidily, but stopped.
 }
@@ -379,8 +377,7 @@ Director Magnus Netherton: Every figure you were briefed with came from material
 = dark_fracture
 Director Magnus Netherton: Operation Fracture. Washington. The exfiltration completed. Every voter record in forty-three states.
 // Phase 4 dialogue C1 (D7-2): first reporting, four hours in.
-Director Magnus Netherton: The Social Fabric package went out ninety minutes later, as designed.
-Director Magnus Netherton: Two secretaries of state are already talking about postponing. The package is believable because the breach under it is real.
+Director Magnus Netherton: Two secretaries of state are already talking about postponing. Social Fabric's fake fraud evidence is believable because the breach under it is real.
 Director Magnus Netherton: The desk expects twenty to forty dead in the disorder this week. The records will be for sale by the weekend, permanently.
 ->->
 
@@ -413,7 +410,6 @@ Director Magnus Netherton: Then the health record systems. Eighteen thousand hos
 = dark_meltdown
 // Phase 4 dialogue C1 (D7-2): first reporting, four hours in; the deaths are a projection.
 Director Magnus Netherton: Operation Meltdown. Twelve targets, one command. Futures are down fourteen per cent, and banking has been dark since three.
-Director Magnus Netherton: That is what the news led with, so I have led with it too.
 Director Magnus Netherton: The ransomware is in four thousand two hundred hospitals. Every theatre list from this morning is cancelled.
 Director Magnus Netherton: The desk projects eighty to a hundred and forty patients will not survive the week, waiting for operations nobody can schedule.
 Director Magnus Netherton: It started tonight, on your clock, while you were in Portland saving eight point four million others.
@@ -613,7 +609,7 @@ Director Magnus Netherton: {&Anything you want on the record before I close this
 * {not asked_what_now} [What happens to me now?]
     -> q_what_now
 // Phase 4 dialogue C1 (D7-8): the question hasn't been asked yet.
-+ [Nothing on the record, sir.]
++ [Nothing more from me, sir. Ask me the question.]
     -> the_stance
 
 = q_who_sent_it

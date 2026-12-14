@@ -65,6 +65,7 @@
    "picks": [
     "ready to make the call",
     "Fracture",
+    "Yes. Send them",
     "Can I still move the team"
    ]
   },
@@ -114,7 +115,7 @@
     1,
     0,
     1,
-    "Nothing on the record",
+    "Nothing more from me",
     "I made the call",
     0
    ]

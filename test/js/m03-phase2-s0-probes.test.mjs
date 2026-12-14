@@ -111,3 +111,35 @@ test('P8: attack guards: no debrief, credits or ending state stops a hostile; on
     assert.equal(g.endingStoodDown({ endingCommitted: false }), false);
     assert.equal(g.endingStoodDown({ endingCommitted: true }), true);
 });
+
+test('runningClockLines: visible started timers only, soonest first, formatted, never a hidden or dormant one', () => {
+    fakeDom();
+    window.scenarioTimerDispatcher = undefined;
+    const HIDDEN = { id: 'sterling_warning', label: 'Sterling getting ready to leave', delayMs: 360000, startOnGlobal: 'sterling_start', showCountdown: false, setGlobal: { sterling_time_short: true } };
+    const DORMANT = { id: 'dormant', label: 'NOT STARTED', delayMs: 60000, startOnGlobal: 'never_started', showCountdown: true };
+    const HOURS = { id: 'hours', label: 'DEADLINE', delayMs: 7200000, startOnGlobal: 'sterling_start', countdownHours: true, condition: 'globalVars.debrief_played !== true', showCountdown: true };
+    window.gameState.globalVariables = { sterling_start: true, next_site_start: true };
+    const ui = quiet(() => new ScenarioTimerUI(null, { timers: [SALE, HIDDEN, DORMANT, LEAVE, HOURS], timerHud: { maxClocks: 2 } }));
+    clearInterval(ui.tickInterval);
+    const realNow = Date.now;
+    try {
+        const t0 = realNow.call(Date);
+        Date.now = () => t0;
+        ui._timerStartTimes.set('next_site_sale', t0 - 1000);
+        ui._timerStartTimes.set('sterling_leaves', t0 - 200000);   // 4:40 left
+        ui._timerStartTimes.set('hours', t0 - 1000);
+        const lines = ui.runningClockLines();
+        assert.deepEqual(lines, ['STERLING LEAVING 04:40', 'NEXT HOSPITAL SALE 19:59'], 'two clocks, soonest first; hidden and dormant never listed');
+        assert.ok(!lines.some((l) => /getting ready|NOT STARTED/i.test(l)));
+        // an overdue clock never shows a negative time
+        ui._timerStartTimes.set('sterling_leaves', t0 - 500000);
+        assert.ok(!ui.runningClockLines().some((l) => /-/.test(l)), 'no negative time');
+        // fired timer drops out
+        ui.firedTimers.add('sterling_leaves');
+        assert.deepEqual(ui.runningClockLines(), ['NEXT HOSPITAL SALE 19:59', 'DEADLINE 1 h left']);
+        // a condition that fails drops it too (debrief_played)
+        window.gameState.globalVariables.debrief_played = true;
+        assert.deepEqual(ui.runningClockLines(), [], 'a failed condition drops every listed clock');
+    } finally { Date.now = realNow; }
+    delete globalThis.document;
+});

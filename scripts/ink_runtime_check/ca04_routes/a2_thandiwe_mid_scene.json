@@ -1,0 +1,14 @@
+{
+  "mission": "scenarios/ca04_exec_whaling",
+  "globals": { "kit_ep": "ca04", "kit_defend_done": true, "kit_key_caught": false, "kit_ca04_out": true, "kit_ca04_done": false },
+  "steps": [
+    { "note": "Mid-scene Thandiwe only points at Julian: no recap, and the recap is kept for after the scene" },
+    { "talk": "thandiwe", "knot": "start" },
+    { "said": ["Julian's waiting for you at his desk."], "notSaid": ["Check the address it came from", "Ring her back"] },
+    { "expect": { "kit_ca04_host_said": false } },
+    { "set": { "kit_ca04_done": true } },
+    { "talk": "thandiwe", "knot": "start" },
+    { "said": ["Check the address it came from, not just whose name is on it."] },
+    { "maxRun": 9 }
+  ]
+}

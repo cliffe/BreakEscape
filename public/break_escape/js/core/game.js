@@ -8,7 +8,7 @@ import { setHeldFormatVersion, showBootstrapRefusal } from '../format-guard.js';
 import { initializeInventory, processInitialInventoryItems, registerTrayRule, refreshInventoryTray } from '../systems/inventory.js';
 import { checkObjectInteractions, setGameInstance, isObjectInInteractionRange } from '../systems/interactions.js';
 import { wallClearFrom, findClearStandPoint, sameRoomFrom, playerFeet } from '../systems/interaction-walls.js';
-import { aimX, reachX, reachY, withoutChairsIfOthers, takeablesBeforeChairs, npcGivesWay, objectIdOf, withoutLeavingNpcsIfObjects, walkAwayTracker, occupantUnderTap, npcStandPoint, npcStandPointAllSides } from '../systems/interaction-reach.js';
+import { sharedTwinYieldsToCurrentRoom, aimX, reachX, reachY, withoutChairsIfOthers, takeablesBeforeChairs, npcGivesWay, objectIdOf, withoutLeavingNpcsIfObjects, walkAwayTracker, occupantUnderTap, npcStandPoint, npcStandPointAllSides } from '../systems/interaction-reach.js';
 import '../systems/door-gaps.js'; // registers open-doorway lookup for combat reach
 import { createInfoLabel, updateInfoLabel } from '../ui/info-label.js';
 import { shouldShowTutorialPrompt, removeCreditsLoadingCover } from '../ui/load-gates.js';
@@ -33,6 +33,7 @@ import { AttackTelegraphSystem } from '../systems/attack-telegraph.js';
 import { NPCAreaAttacks, defaultAreaDeps } from '../systems/npc-area-attack.js';
 import { HealthUI } from '../ui/health-ui.js';
 import { NPCHealthBars } from '../ui/npc-health-bars.js';
+import { installBossBar } from '../ui/boss-bar.js';
 import { NPCInfluencePips } from '../ui/npc-influence-pips.js';
 import { GameOverScreen } from '../ui/game-over-screen.js';
 import { createPlayerHUD } from '../ui/hud.js';
@@ -266,6 +267,20 @@ export function preload() {
     this.load.tilemapTiledJSON('room_lodge_culvert', 'rooms/room_lodge_culvert.json'); // eh_lodge: the culvert: wet cave rock, the sea's channel (lore only, 10x10)
     this.load.tilemapTiledJSON('room_lodge_cloakroom', 'rooms/room_lodge_cloakroom.json'); // eh_lodge: the cloakroom: coats on hooks, stick stand, bench, credenza (10x6)
     this.load.tilemapTiledJSON('room_lodge_vestry', 'rooms/room_lodge_vestry.json'); // eh_lodge: the vestry: cold flags, robing press, lectern and candles, reader desk (10x10)
+    this.load.tilemapTiledJSON('room_eh_skel_library', 'rooms/room_eh_skel_library.json'); // test_eh_art_skeleton: library sheet on the existing wall skeleton
+    this.load.tilemapTiledJSON('room_eh_skel_vestry', 'rooms/room_eh_skel_vestry.json'); // test_eh_art_skeleton: vestry sheet on the existing wall skeleton
+    this.load.tilemapTiledJSON('room_eh_skel_library_chunky', 'rooms/room_eh_skel_library_chunky.json'); // test_eh_art_skeleton: library_chunky sheet on the existing wall skeleton
+    this.load.tilemapTiledJSON('room_eh_skel_office', 'rooms/room_eh_skel_office.json'); // test_eh_art_skeleton: office sheet on the existing wall skeleton
+    this.load.tilemapTiledJSON('room_eh_layer_shell', 'rooms/room_eh_layer_shell.json'); // test_eh_art_skeleton: layered-dressing test room (shell)
+    this.load.tilemapTiledJSON('room_hstack_w10', 'rooms/room_hstack_w10.json'); // test_hstack_rooms: plain 10x10 sheet (R4 horizontal stacking test)
+    this.load.tilemapTiledJSON('room_hstack_w11', 'rooms/room_hstack_w11.json'); // test_hstack_rooms: plain 11x10 sheet, shares its last wall column with the room to its east
+    this.load.tilemapTiledJSON('room_hstack_w21', 'rooms/room_hstack_w21.json'); // test_hstack_rooms: plain 21x10 sheet
+    this.load.tilemapTiledJSON('room_eh_layer_a', 'rooms/room_eh_layer_a.json'); // test_eh_art_skeleton: layered-dressing test room (a)
+    this.load.tilemapTiledJSON('room_eh_layer_c', 'rooms/room_eh_layer_c.json'); // test_eh_art_skeleton: layered-dressing test room (c)
+    this.load.tilemapTiledJSON('room_eh_layer_d', 'rooms/room_eh_layer_d.json'); // test_eh_art_skeleton: layered-dressing test room (d)
+    this.load.tilemapTiledJSON('room_eh_sloped_c', 'rooms/room_eh_sloped_c.json'); // test_sloped_door: 11x10 shell room (c props) with a shared wall column
+    this.load.tilemapTiledJSON('room_eh_oblique', 'rooms/room_eh_oblique.json'); // test_eh_art_skeleton: oblique test room
+    this.load.tilemapTiledJSON('room_eh_oblique_c', 'rooms/room_eh_oblique_c.json'); // test_eh_art_skeleton: oblique test room (c props)
     this.load.tilemapTiledJSON('room_lodge_sea_steps', 'rooms/room_lodge_sea_steps.json'); // eh_lodge: the sea steps: a narrow wet stair down to a landing at the sea's edge (10x10)
     this.load.tilemapTiledJSON('room_se_engagement', 'rooms/room_se_engagement.json'); // lab_social_engineering hub: Tarnside logo, boards, meeting table, report desk (2x2 GU; from room_zds_conference)
     this.load.tilemapTiledJSON('room_se_recon', 'rooms/room_se_recon.json'); // lab_social_engineering recon room: two research desks, org chart, notice board (2x2 GU; from room_zds_office)
@@ -293,6 +308,7 @@ export function preload() {
     this.load.tilemapTiledJSON('room_lw_kitchen', 'rooms/room_lw_kitchen.json'); // lab_physical_pentest P2 staff kitchen (10x10 shell, room_lw_vinyl grey-green lino floor; from room_lw_kitroom geometry)
 
     // Load room images (now using smaller 32px scale images)
+    this.load.image('outdoor_test_backdrop', 'tiles/rooms/outdoor_test_backdrop.png'); // outdoor rooms test backdrop strip (test_outdoor_open_rooms)
     this.load.image('room_reception', 'tiles/rooms/room1.png');
     this.load.image('room18', 'tiles/rooms/room18.png');
     this.load.image('room6', 'tiles/rooms/room6.png');
@@ -406,6 +422,25 @@ export function preload() {
     this.load.image('room_lodge_culvert', 'tiles/rooms/room_lodge_culvert.png'); // eh_lodge sheet
     this.load.image('room_lodge_cloakroom', 'tiles/rooms/room_lodge_cloakroom.png'); // eh_lodge sheet
     this.load.image('room_lodge_vestry', 'tiles/rooms/room_lodge_vestry.png'); // eh_lodge sheet
+    this.load.image('room_eh_skel_library', 'tiles/rooms/room_eh_skel_library.png'); // test_eh_art_skeleton sheet (library)
+    this.load.image('room_eh_skel_vestry', 'tiles/rooms/room_eh_skel_vestry.png'); // test_eh_art_skeleton sheet (vestry)
+    this.load.image('room_eh_skel_library_chunky', 'tiles/rooms/room_eh_skel_library_chunky.png'); // test_eh_art_skeleton sheet (library_chunky)
+    this.load.image('room_eh_skel_office', 'tiles/rooms/room_eh_skel_office.png'); // test_eh_art_skeleton sheet (office)
+    this.load.image('room_eh_layer_shell', 'tiles/rooms/room_eh_layer_shell.png'); // test_eh_art_skeleton shell sheet (shared by the four layer rooms)
+    this.load.image('room_eh_sloped_shell', 'tiles/rooms/room_eh_sloped_shell.png'); // test_sloped_door: 11 wide shell sheet, shared wall column at both ends
+    this.load.image('eh_layer_a_bookcase1', 'objects/eh_layer_a_bookcase1.png'); // test_eh_art_skeleton layered prop
+    this.load.image('eh_layer_a_bookcase2', 'objects/eh_layer_a_bookcase2.png'); // test_eh_art_skeleton layered prop
+    this.load.image('eh_layer_a_bookcase3', 'objects/eh_layer_a_bookcase3.png'); // test_eh_art_skeleton layered prop
+    this.load.image('eh_layer_a_candelabra', 'objects/eh_layer_a_candelabra.png'); // test_eh_art_skeleton layered prop
+    this.load.image('eh_layer_a_desk', 'objects/eh_layer_a_desk.png'); // test_eh_art_skeleton layered prop
+    this.load.image('eh_layer_c_bookcase1', 'objects/eh_layer_c_bookcase1.png'); // test_eh_art_skeleton layered prop
+    this.load.image('eh_layer_c_bookcase2', 'objects/eh_layer_c_bookcase2.png'); // test_eh_art_skeleton layered prop
+    this.load.image('eh_layer_c_bookcase3', 'objects/eh_layer_c_bookcase3.png'); // test_eh_art_skeleton layered prop
+    this.load.image('eh_layer_d_bookcase1', 'objects/eh_layer_d_bookcase1.png'); // test_eh_art_skeleton layered prop
+    this.load.image('eh_layer_d_bookcase2', 'objects/eh_layer_d_bookcase2.png'); // test_eh_art_skeleton layered prop
+    this.load.image('eh_layer_d_bookcase3', 'objects/eh_layer_d_bookcase3.png'); // test_eh_art_skeleton layered prop
+    this.load.image('eh_layer_d_table', 'objects/eh_layer_d_table.png'); // test_eh_art_skeleton layered prop
+    this.load.image('room_eh_oblique', 'tiles/rooms/room_eh_oblique.png'); // test_eh_art_skeleton: oblique test room sheet
     this.load.image('room_lodge_sea_steps', 'tiles/rooms/room_lodge_sea_steps.png'); // eh_lodge sheet
     this.load.image('room_se_boardroom', 'tiles/rooms/room_se_boardroom.png'); // lab_social_engineering: Tarnside teal wall line, carpet with the meeting-table rug
     this.load.image('room_se_carpet', 'tiles/rooms/room_se_carpet.png'); // lab_social_engineering: Tarnside teal wall line, slate-blue carpet (recon, operations)
@@ -437,6 +472,9 @@ export function preload() {
         frameWidth: 32,
         frameHeight: 32
     });
+    // Sloped lodge door (door style sd2): a 32x64 leaf (5 frames) and its square block
+    this.load.spritesheet('door_sd2_leaf', 'tiles/door_sd2_leaf.png', { frameWidth: 32, frameHeight: 64 });
+    this.load.image('door_sd2_square', 'tiles/door_sd2_square.png');
 
     // Load hand frames for HUD interaction mode toggle (15 frames: open hand → fist → punch → back)
     this.load.spritesheet('hand_frames', 'icons/hand_frames.png', {
@@ -1756,6 +1794,8 @@ export function preload() {
         // The format guard compares it against the header on every later engine response.
         try { setHeldFormatVersion(loaded?.formatVersion); } catch (e) { /* guard is best-effort */ }
         queueCharacterAtlases(this, collectCharacterSprites(loaded));
+        // Animated prop sheets (candle flames) only when the scenario opts in (propAnimations)
+        window.queuePropAnimationLoads?.(this, loaded);
     });
 
     // The bootstrap is an XHR load the fetch guard never sees, so its format refusal is
@@ -2124,30 +2164,18 @@ export async function create() {
         window.characterRegistry.setPlayer(playerData);
     }
     
-    // Create door opening animation (for N/S doors)
-    this.anims.create({
-        key: 'door_open',
-        frames: this.anims.generateFrameNumbers('door_sheet', { start: 0, end: 4 }),
-        frameRate: 8,
-        repeat: 0
-    });
+    // Door animations (door_open, door_top, door_side_open and any style's own) come from the
+    // door style catalogue (systems/door-styles.js, window.DoorStyles).
+    if (typeof window.DoorStyles?.createAnimations === 'function') {
+        window.DoorStyles.createAnimations(this);
+    } else {
+        // door-styles.js did not load: make the three default door animations, as before the catalogue
+        console.warn('window.DoorStyles missing; creating the default door animations directly');
+        this.anims.create({ key: 'door_open', frames: this.anims.generateFrameNumbers('door_sheet', { start: 0, end: 4 }), frameRate: 8, repeat: 0 });
+        this.anims.create({ key: 'door_top', frames: [{ key: 'door_sheet', frame: 5 }], frameRate: 1, repeat: 0 });
+        this.anims.create({ key: 'door_side_open', frames: this.anims.generateFrameNumbers('door_side_sheet_32', { start: 1, end: 4 }), frameRate: 8, repeat: 0 });
+    }
 
-    // Create door top animation (6th frame)
-    this.anims.create({
-        key: 'door_top',
-        frames: [{ key: 'door_sheet', frame: 5 }],
-        frameRate: 1,
-        repeat: 0
-    });
-
-    // Create side door opening animation (for E/W doors) - frames 2-5 (1-indexed) = frames 1-4 (0-indexed)
-    this.anims.create({
-        key: 'door_side_open',
-        frames: this.anims.generateFrameNumbers('door_side_sheet_32', { start: 1, end: 4 }),
-        frameRate: 8,
-        repeat: 0
-    });
-    
     // Create plant bump animations
     this.anims.create({
         key: 'plant-large11-bump',
@@ -2193,11 +2221,17 @@ export async function create() {
         repeat: 0
     });
     
+    // Animated prop animations (one per sheet, at the scenario's rate); before any room makes a sprite
+    window.createPropAnimations?.(this, window.gameScenario);
+
     // Initialize rooms system after player exists
     initializeRooms(this);
 
     // Room lighting (only when the scenario opts in); before the first room is created
     initLighting(this, window.gameScenario);
+
+    // Scenario colour grade (saturation and contrast on the main camera); a no-op without "colorGrade"
+    window.initColorGrade?.(this, window.gameScenario);
 
     // Initialize NPC Behavior Manager (async lazy loading)
     if (window.npcManager) {
@@ -2325,6 +2359,7 @@ export async function create() {
         window.healthUI.updateHP(window.playerHealth.getHP(), window.playerHealth.getMaxHP());
     }
     window.npcHealthBars = new NPCHealthBars(this);
+    installBossBar(window);
     window.npcInfluencePips = new NPCInfluencePips(this);
     window.gameOverScreen = new GameOverScreen();
     
@@ -2487,6 +2522,7 @@ export async function create() {
     this.input.on('pointerdown', (pointer) => {
         pendingGateWalk.clear(); // any new click replaces a far click on a gate
         pendingTapUse.clear();   // ...and a far tap on an object
+        pendingHandoverWalk.clear();   // ...and the overlap hand-over's walk
         pendingNpcTalk.clear();  // ...and a far tap on a person
         pendingDoorUse.clear();  // ...and a far tap on a door
         clearOverlapWalk();   // ...and a far tap on an overlap (overlap plan D2)
@@ -2919,6 +2955,7 @@ export function update(time, delta) {
     pendingGateWalk.update(Date.now());
     // A far tap on an object: used once the walk there ends in reach
     pendingTapUse.update(Date.now());
+    pendingHandoverWalk.update(Date.now());
     // A far tap on a person: she is talked to once the walk there ends in reach
     pendingNpcTalk.update(Date.now());
     // A far tap on a door: it is opened once the walk there ends in reach
@@ -2963,6 +3000,9 @@ export function update(time, delta) {
     }
     if (window.npcHealthBars) {
         window.npcHealthBars.update();
+    }
+    if (window.bossBar) {
+        window.bossBar.update();
     }
     if (window.npcInfluencePips) {
         window.npcInfluencePips.update();
@@ -3234,6 +3274,17 @@ const pendingTapUse = createPendingTapUse({
     onStoppedShort: () => tapWalkStoppedShort(),
     busy: () => tapWalkBusy()
 });
+// The overlap hand-over's walk to one object (overlapStoppedShort): nothing is used on arrival, but a walk
+// that ends out of reach says so (it was silent: the m09 rubber stamp under the hatch counter)
+const pendingHandoverWalk = createPendingTapUse({
+    inReach: (obj) => isObjectInInteractionRange(obj),
+    isMoving: () => playerIsMoving,
+    use: () => {},
+    feet: () => (window.player ? playerFeet(window.player) : null),
+    onBlocked: () => tapWalkBlocked(),
+    onStoppedShort: () => tapWalkStoppedShort(),
+    busy: () => tapWalkBusy()
+});
 // The walk stops up to ARRIVAL_THRESHOLD short of its target, so the stand is aimed this far inside the talk
 // range and cannot end past it (npcStandPoint, interaction-reach.js)
 const NPC_STAND_OFFSET = INTERACTION_RANGE - ARRIVAL_THRESHOLD - 2;
@@ -3472,7 +3523,7 @@ if (typeof window !== 'undefined') {
     window.__pendingDoorUse = () => pendingDoorUse.get();
     window.__pendingOverlapWalk = () => pendingOverlapWalk.get();
     // The E key (player.js) and the bridge's no-click moves drop both
-    window.__clearPendingTapUse = () => { pendingTapUse.clear(); pendingNpcTalk.clear(); pendingDoorUse.clear(); clearOverlapWalk(); };
+    window.__clearPendingTapUse = () => { pendingTapUse.clear(); pendingHandoverWalk.clear(); pendingNpcTalk.clear(); pendingDoorUse.clear(); clearOverlapWalk(); };
     window.roomHasActiveHostile = () => roomHasActiveHostile();
 }
 
@@ -3531,6 +3582,9 @@ function walkToObjectThenUse(obj, { walkOnly = false } = {}) {
     // The overlap hand-over (review R3 m1): a walk only, the player's next click decides
     if (walkOnly) {
         movePlayerToPoint(target.x, target.y, { avoidNpcs: true });
+        // Nothing is used on arrival, but a walk that ends out of reach still says so: it was
+        // silent here (the m09 rubber stamp under the hatch counter, 14 Dec)
+        pendingHandoverWalk.arm(obj, Date.now());
         return;
     }
     // A far object of another room (a wall row two rooms share, a doorway) is only walked
@@ -3804,6 +3858,8 @@ function findDoorAtPosition(worldX, worldY) {
             // Skip destroyed / inactive sprites
             if (!doorSprite || !doorSprite.active || doorSprite.scene === null) return;
             if (!doorSprite.doorProperties) return;
+            // The two sprites of a shared doorway tie on distance: the one in the player's room wins (as the tap path does)
+            if (sharedTwinYieldsToCurrentRoom(doorSprite, window.rooms, window.currentPlayerRoom)) return;
 
             try {
                 const bounds = doorSprite.getBounds();

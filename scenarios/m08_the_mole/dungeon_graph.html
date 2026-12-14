@@ -195,8 +195,8 @@
   sealed_standards_referral_agent_0x88{"Sealed Standards Referral -- Agent 0x88"}
   director_s_safe{"Director's Safe"}
   npc_director_magnus_netherton{"Director Magnus Netherton"}
-  director_s_access_keycard_all_zones{"Director's Access Keycard -- All Zones"}
-  action_clone_the_director_card>"Clone the Director's card (after the three interviews)"]
+  netherton_keycard{"Netherton Keycard"}
+  action_clone_the_director_card>"Clone the Netherton Keycard (after the three interviews)"]
   action_read_the_door_audit_to_the_director>"Read the door audit to the Director (suite code aloud)"]
   operations_floor("Operations Floor")
   personnel_print_job_director_s_investigation_request{"Personnel Print Job -- Director's Investigation Request"}
@@ -218,7 +218,7 @@
   detention_disposition_screen{"Detention Disposition Screen"}
   break_room("Break Room")
   post_it_on_the_coffee_machine{"Post-It On The Coffee Machine"}
-  leak_timeline_someone_s_working_notes{"Leak Timeline (someone's working notes)"}
+  leak_timeline_hax_s_working_notes{"Leak Timeline (HaX's working notes)"}
   token_pouch_locker_0x23{"Token Pouch -- Locker 0x23"}
   staff_locker_0x23{"Staff Locker -- 0x23"}
   usb_stick_personal_backup_enc{"USB Stick -- PERSONAL_BACKUP.enc"}
@@ -258,8 +258,8 @@
   director_office --> director_s_safe
   director_s_safe --> door_interrogation_room
   director_office --> npc_director_magnus_netherton
-  npc_director_magnus_netherton -.-> director_s_access_keycard_all_zones
-  director_s_access_keycard_all_zones -.-> door_server_room
+  npc_director_magnus_netherton -.-> netherton_keycard
+  netherton_keycard -.-> door_server_room
   npc_director_magnus_netherton --> action_clone_the_director_card
   npc_director_magnus_netherton --> action_read_the_door_audit_to_the_director
   operations_floor --> personnel_print_job_director_s_investigation_request
@@ -284,7 +284,7 @@
   break_room --> post_it_on_the_coffee_machine
   post_it_on_the_coffee_machine --> door_security_archives
   post_it_on_the_coffee_machine --> lock_badge_printer
-  break_room --> leak_timeline_someone_s_working_notes
+  break_room --> leak_timeline_hax_s_working_notes
   break_room --> lock_vector_locker
   lock_vector_locker -.-> token_pouch_locker_0x23
   break_room -.-> staff_locker_0x23
@@ -316,18 +316,18 @@
   server_access_log_excerpt -.-> action_read_the_door_audit_to_the_director
   badge_audit_printout_leak_window -.-> action_read_the_door_audit_to_the_director
   action_read_the_door_audit_to_the_director -.-> door_interrogation_room
-  leak_timeline_someone_s_working_notes -.-> action_read_the_door_audit_to_the_director
+  leak_timeline_hax_s_working_notes -.-> action_read_the_door_audit_to_the_director
 
   class door_server_room,door_security_archives,door_interrogation_room,lock_vector_locker,lock_nightshade_locker,lock_phantom_locker,lock_badge_printer,lock_director_safe lock
   class server_room,security_archives,interrogation_room,main_lobby,director_office,operations_floor,intel_analysis,cryptography_lab,break_room room
-  class lock_pick_kit,rfid_cloner,fingerprint_kit,sealed_psych_evaluation_agent_0x47,sealed_vetting_query_agent_0x23,sealed_standards_referral_agent_0x88,director_s_safe,personnel_print_job_director_s_investigation_request,four_site_night_tactical_board,phantom_s_off_book_notes,relay_printout,server_access_log_excerpt,global_threat_database_catalogue,badge_audit_printout_leak_window,detention_disposition_screen,post_it_on_the_coffee_machine,leak_timeline_someone_s_working_notes,token_pouch_locker_0x23,staff_locker_0x23,usb_stick_personal_backup_enc,insider_threat_initiative_deep_state_brief,holdall_locker_0x47,staff_locker_0x47,boarding_pass_stub_locker_0x88,staff_locker_0x88 item
-  class printed_server_zone_badge,portland_intercept_full_decrypt,interrogation_suite_code_card,npc_director_magnus_netherton,director_s_access_keycard_all_zones,npc_agent_0x23_vector,vector_s_locker_key,npc_agent_0x88_phantom,phantom_s_locker_key,npc_agent_0x47_nightshade,nightshade_s_locker_key key
+  class lock_pick_kit,rfid_cloner,fingerprint_kit,sealed_psych_evaluation_agent_0x47,sealed_vetting_query_agent_0x23,sealed_standards_referral_agent_0x88,director_s_safe,personnel_print_job_director_s_investigation_request,four_site_night_tactical_board,phantom_s_off_book_notes,relay_printout,server_access_log_excerpt,global_threat_database_catalogue,badge_audit_printout_leak_window,detention_disposition_screen,post_it_on_the_coffee_machine,leak_timeline_hax_s_working_notes,token_pouch_locker_0x23,staff_locker_0x23,usb_stick_personal_backup_enc,insider_threat_initiative_deep_state_brief,holdall_locker_0x47,staff_locker_0x47,boarding_pass_stub_locker_0x88,staff_locker_0x88 item
+  class printed_server_zone_badge,portland_intercept_full_decrypt,interrogation_suite_code_card,npc_director_magnus_netherton,netherton_keycard,npc_agent_0x23_vector,vector_s_locker_key,npc_agent_0x88_phantom,phantom_s_locker_key,npc_agent_0x47_nightshade,nightshade_s_locker_key key
   class action_clone_the_director_card,action_read_the_door_audit_to_the_director action
   class field_console_kali,vmch_recover_gitlist_exposure,vmch_recover_stashed_credentials,vmch_recover_home_flag,vmch_escalate_to_root vm
   class vmfl_recover_gitlist_exposure,vmfl_recover_stashed_credentials,vmfl_recover_home_flag,vmfl_escalate_to_root flag
 
   classDef optional stroke-dasharray:5 2
-  class lock_pick_kit,printed_server_zone_badge,interrogation_suite_code_card,director_s_access_keycard_all_zones,token_pouch_locker_0x23,staff_locker_0x23,boarding_pass_stub_locker_0x88,staff_locker_0x88 optional
+  class lock_pick_kit,printed_server_zone_badge,interrogation_suite_code_card,netherton_keycard,token_pouch_locker_0x23,staff_locker_0x23,boarding_pass_stub_locker_0x88,staff_locker_0x88 optional
   class node_start start`,
       story:      `flowchart TD
 
@@ -408,8 +408,8 @@
   sealed_standards_referral_agent_0x88{"Sealed Standards Referral -- Agent 0x88"}
   director_s_safe{"Director's Safe"}
   npc_director_magnus_netherton{"Director Magnus Netherton"}
-  director_s_access_keycard_all_zones{"Director's Access Keycard -- All Zones"}
-  action_clone_the_director_card>"Clone the Director's card (after the three interviews)"]
+  netherton_keycard{"Netherton Keycard"}
+  action_clone_the_director_card>"Clone the Netherton Keycard (after the three interviews)"]
   action_read_the_door_audit_to_the_director>"Read the door audit to the Director (suite code aloud)"]
   operations_floor("Operations Floor")
   personnel_print_job_director_s_investigation_request{"Personnel Print Job -- Director's Investigation Request"}
@@ -431,7 +431,7 @@
   detention_disposition_screen{"Detention Disposition Screen"}
   break_room("Break Room")
   post_it_on_the_coffee_machine{"Post-It On The Coffee Machine"}
-  leak_timeline_someone_s_working_notes{"Leak Timeline (someone's working notes)"}
+  leak_timeline_hax_s_working_notes{"Leak Timeline (HaX's working notes)"}
   token_pouch_locker_0x23{"Token Pouch -- Locker 0x23"}
   staff_locker_0x23{"Staff Locker -- 0x23"}
   usb_stick_personal_backup_enc{"USB Stick -- PERSONAL_BACKUP.enc"}
@@ -478,8 +478,8 @@
   director_office --> director_s_safe
   director_s_safe --> door_interrogation_room
   director_office --> npc_director_magnus_netherton
-  npc_director_magnus_netherton -.-> director_s_access_keycard_all_zones
-  director_s_access_keycard_all_zones -.-> door_server_room
+  npc_director_magnus_netherton -.-> netherton_keycard
+  netherton_keycard -.-> door_server_room
   npc_director_magnus_netherton --> action_clone_the_director_card
   npc_director_magnus_netherton --> action_read_the_door_audit_to_the_director
   operations_floor --> personnel_print_job_director_s_investigation_request
@@ -504,7 +504,7 @@
   break_room --> post_it_on_the_coffee_machine
   post_it_on_the_coffee_machine --> door_security_archives
   post_it_on_the_coffee_machine --> lock_badge_printer
-  break_room --> leak_timeline_someone_s_working_notes
+  break_room --> leak_timeline_hax_s_working_notes
   break_room --> lock_vector_locker
   lock_vector_locker -.-> token_pouch_locker_0x23
   break_room -.-> staff_locker_0x23
@@ -536,7 +536,7 @@
   server_access_log_excerpt -.-> action_read_the_door_audit_to_the_director
   badge_audit_printout_leak_window -.-> action_read_the_door_audit_to_the_director
   action_read_the_door_audit_to_the_director -.-> door_interrogation_room
-  leak_timeline_someone_s_working_notes -.-> action_read_the_door_audit_to_the_director
+  leak_timeline_hax_s_working_notes -.-> action_read_the_door_audit_to_the_director
   aim_take_the_brief -.-> aim_work_the_suspects
   aim_take_the_brief -.-> aim_get_into_the_repo
   aim_get_into_the_repo -.-> aim_correlate_the_evidence
@@ -551,8 +551,8 @@
 
   class door_server_room,door_security_archives,door_interrogation_room,lock_vector_locker,lock_nightshade_locker,lock_phantom_locker,lock_badge_printer,lock_director_safe lock
   class server_room,security_archives,interrogation_room,main_lobby,director_office,operations_floor,intel_analysis,cryptography_lab,break_room room
-  class lock_pick_kit,rfid_cloner,fingerprint_kit,sealed_psych_evaluation_agent_0x47,sealed_vetting_query_agent_0x23,sealed_standards_referral_agent_0x88,director_s_safe,personnel_print_job_director_s_investigation_request,four_site_night_tactical_board,phantom_s_off_book_notes,relay_printout,server_access_log_excerpt,global_threat_database_catalogue,badge_audit_printout_leak_window,detention_disposition_screen,post_it_on_the_coffee_machine,leak_timeline_someone_s_working_notes,token_pouch_locker_0x23,staff_locker_0x23,usb_stick_personal_backup_enc,insider_threat_initiative_deep_state_brief,holdall_locker_0x47,staff_locker_0x47,boarding_pass_stub_locker_0x88,staff_locker_0x88 item
-  class printed_server_zone_badge,portland_intercept_full_decrypt,interrogation_suite_code_card,npc_director_magnus_netherton,director_s_access_keycard_all_zones,npc_agent_0x23_vector,vector_s_locker_key,npc_agent_0x88_phantom,phantom_s_locker_key,npc_agent_0x47_nightshade,nightshade_s_locker_key key
+  class lock_pick_kit,rfid_cloner,fingerprint_kit,sealed_psych_evaluation_agent_0x47,sealed_vetting_query_agent_0x23,sealed_standards_referral_agent_0x88,director_s_safe,personnel_print_job_director_s_investigation_request,four_site_night_tactical_board,phantom_s_off_book_notes,relay_printout,server_access_log_excerpt,global_threat_database_catalogue,badge_audit_printout_leak_window,detention_disposition_screen,post_it_on_the_coffee_machine,leak_timeline_hax_s_working_notes,token_pouch_locker_0x23,staff_locker_0x23,usb_stick_personal_backup_enc,insider_threat_initiative_deep_state_brief,holdall_locker_0x47,staff_locker_0x47,boarding_pass_stub_locker_0x88,staff_locker_0x88 item
+  class printed_server_zone_badge,portland_intercept_full_decrypt,interrogation_suite_code_card,npc_director_magnus_netherton,netherton_keycard,npc_agent_0x23_vector,vector_s_locker_key,npc_agent_0x88_phantom,phantom_s_locker_key,npc_agent_0x47_nightshade,nightshade_s_locker_key key
   class action_clone_the_director_card,action_read_the_door_audit_to_the_director action
   class field_console_kali,vmch_recover_gitlist_exposure,vmch_recover_stashed_credentials,vmch_recover_home_flag,vmch_escalate_to_root vm
   class vmfl_recover_gitlist_exposure,vmfl_recover_stashed_credentials,vmfl_recover_home_flag,vmfl_escalate_to_root flag
@@ -560,7 +560,7 @@
   class aim_work_the_suspects aim
 
   classDef optional stroke-dasharray:5 2
-  class lock_pick_kit,printed_server_zone_badge,interrogation_suite_code_card,director_s_access_keycard_all_zones,token_pouch_locker_0x23,staff_locker_0x23,boarding_pass_stub_locker_0x88,staff_locker_0x88 optional
+  class lock_pick_kit,printed_server_zone_badge,interrogation_suite_code_card,netherton_keycard,token_pouch_locker_0x23,staff_locker_0x23,boarding_pass_stub_locker_0x88,staff_locker_0x88 optional
   class node_start start`,
       rooms:      `flowchart TD
 
@@ -654,51 +654,52 @@
   rc_vector_vetting_query_19{"Sealed Vetting Query -- Agent 0x23"}
   rc_phantom_standards_referral_20{"Sealed Standards Referral -- Agent 0x88"}
   rc_npc_director_magnus_netherton_21("Director Magnus Netherton")
-  rc_netherton_keycard_22{"Director's Access Keycard -- All Zones"}
-  rc_julian_console_23{"Duty Officer's Console"}
-  rc_ops_duty_pc_east_24{"Duty Desk Monitor"}
-  rc_ops_analyst_pc_25{"Analyst's Monitor"}
-  rc_nightshade_personnel_record_26{"Personnel Print Job -- Director's Investigation Request"}
-  rc_operations_board_27{"Operations Status Board"}
-  rc_ops_cooler_28{"Water Cooler"}
-  rc_npc_agent_0x23_vector_29("Agent 0x23 'Vector'")
-  rc_vector_locker_key_30{"Vector's Locker Key"}
-  rc_npc_junior_analyst_31("Junior Analyst")
-  rc_npc_julian_sallow_32("Julian Sallow")
-  rc_npc_agnieszka_duda_33("Agnieszka Duda")
-  rc_tactical_board_34{"Four-Site Night Tactical Board"}
-  rc_phantom_notes_35{"Phantom's Off-Book Notes"}
-  rc_npc_agent_0x88_phantom_36("Agent 0x88 'Phantom'")
-  rc_phantom_locker_key_37{"Phantom's Locker Key"}
-  rc_vm_launcher_gitlist_38{"Field Console (Kali)"}
-  rc_flag_station_evidence_relay_39{"Evidence Relay Terminal"}
-  rc_relay_printout_40{"Relay Printout"}
-  rc_server_access_logs_41{"Server Access Log (excerpt)"}
-  rc_database_catalog_42{"Global Threat Database Catalogue"}
-  rc_historical_leaks_43{"Past Leak Investigations"}
-  rc_badge_audit_printout_44{"Badge Audit Printout -- Leak Window"}
-  rc_cyberchef_workstation_45{"CyberChef Workstation"}
-  rc_nightshade_desk_46{"Nightshade's Workstation"}
-  rc_npc_agent_0x47_nightshade_47("Agent 0x47 'Nightshade'")
-  rc_nightshade_locker_key_48{"Nightshade's Locker Key"}
-  rc_recording_lamp_49{"RECORDING Lamp"}
-  rc_evidence_display_50{"Evidence Display"}
-  rc_disposition_terminal_51{"Detention Disposition Screen"}
-  rc_npc_agent_0x47_nightshade_52("Agent 0x47 'Nightshade'")
-  rc_password_sticky_note_53{"Post-It On The Coffee Machine"}
-  rc_timeline_reconstruction_54{"Leak Timeline (someone's working notes)"}
-  rc_vector_locker_55[["Staff Locker -- 0x23"]]
-  rc_vector_token_pouch_56{"Token Pouch -- Locker 0x23"}
-  rc_vector_project_sheet_57{"Project Sheet -- Locker 0x23"}
-  rc_nightshade_locker_58[["Staff Locker -- 0x47"]]
-  rc_encrypted_backup_59{"USB Stick -- PERSONAL_BACKUP.enc"}
-  rc_deep_state_manual_60{"Insider Threat Initiative -- 'Deep State' Brief"}
-  rc_nightshade_go_bag_61{"Holdall -- Locker 0x47"}
-  rc_phantom_locker_62[["Staff Locker -- 0x88"]]
-  rc_phantom_boarding_stub_63{"Boarding Pass Stub -- Locker 0x88"}
-  rc_phantom_suspect_wall_64{"Folded Suspect Sheet -- Locker 0x88"}
-  rc_npc_agent_hax_65("Agent HaX")
-  rc_npc_off_duty_agent_66("Off-Duty Agent")
+  rc_netherton_keycard_22{"Netherton Keycard"}
+  rc_m08_leak_inquiry_23{"Leak Inquiry file"}
+  rc_julian_console_24{"Duty Officer's Console"}
+  rc_ops_duty_pc_east_25{"Duty Desk Monitor"}
+  rc_ops_analyst_pc_26{"Analyst's Monitor"}
+  rc_nightshade_personnel_record_27{"Personnel Print Job -- Director's Investigation Request"}
+  rc_operations_board_28{"Operations Status Board"}
+  rc_ops_cooler_29{"Water Cooler"}
+  rc_npc_agent_0x23_vector_30("Agent 0x23 'Vector'")
+  rc_vector_locker_key_31{"Vector's Locker Key"}
+  rc_npc_junior_analyst_32("Junior Analyst")
+  rc_npc_julian_sallow_33("Julian Sallow")
+  rc_npc_agnieszka_duda_34("Agnieszka Duda")
+  rc_tactical_board_35{"Four-Site Night Tactical Board"}
+  rc_phantom_notes_36{"Phantom's Off-Book Notes"}
+  rc_npc_agent_0x88_phantom_37("Agent 0x88 'Phantom'")
+  rc_phantom_locker_key_38{"Phantom's Locker Key"}
+  rc_vm_launcher_gitlist_39{"Field Console (Kali)"}
+  rc_flag_station_evidence_relay_40{"Evidence Relay Terminal"}
+  rc_relay_printout_41{"Relay Printout"}
+  rc_server_access_logs_42{"Server Access Log (excerpt)"}
+  rc_database_catalog_43{"Global Threat Database Catalogue"}
+  rc_historical_leaks_44{"Past Leak Investigations"}
+  rc_badge_audit_printout_45{"Badge Audit Printout -- Leak Window"}
+  rc_cyberchef_workstation_46{"CyberChef Workstation"}
+  rc_nightshade_desk_47{"Nightshade's Workstation"}
+  rc_npc_agent_0x47_nightshade_48("Agent 0x47 'Nightshade'")
+  rc_nightshade_locker_key_49{"Nightshade's Locker Key"}
+  rc_recording_lamp_50{"RECORDING Lamp"}
+  rc_evidence_display_51{"Evidence Display"}
+  rc_disposition_terminal_52{"Detention Disposition Screen"}
+  rc_npc_agent_0x47_nightshade_53("Agent 0x47 'Nightshade'")
+  rc_password_sticky_note_54{"Post-It On The Coffee Machine"}
+  rc_timeline_reconstruction_55{"Leak Timeline (HaX's working notes)"}
+  rc_vector_locker_56[["Staff Locker -- 0x23"]]
+  rc_vector_token_pouch_57{"Token Pouch -- Locker 0x23"}
+  rc_vector_project_sheet_58{"Project Sheet -- Locker 0x23"}
+  rc_nightshade_locker_59[["Staff Locker -- 0x47"]]
+  rc_encrypted_backup_60{"USB Stick -- PERSONAL_BACKUP.enc"}
+  rc_deep_state_manual_61{"Insider Threat Initiative -- 'Deep State' Brief"}
+  rc_nightshade_go_bag_62{"Holdall -- Locker 0x47"}
+  rc_phantom_locker_63[["Staff Locker -- 0x88"]]
+  rc_phantom_boarding_stub_64{"Boarding Pass Stub -- Locker 0x88"}
+  rc_phantom_suspect_wall_65{"Folded Suspect Sheet -- Locker 0x88"}
+  rc_npc_agent_hax_66("Agent HaX")
+  rc_npc_off_duty_agent_67("Off-Duty Agent")
 
   main_lobby --> director_office
   main_lobby --> operations_floor
@@ -730,56 +731,57 @@
   rc_director_safe_15 --> rc_phantom_standards_referral_20
   director_office --> rc_npc_director_magnus_netherton_21
   rc_npc_director_magnus_netherton_21 --> rc_netherton_keycard_22
-  operations_floor --> rc_julian_console_23
-  operations_floor --> rc_ops_duty_pc_east_24
-  operations_floor --> rc_ops_analyst_pc_25
-  operations_floor --> rc_nightshade_personnel_record_26
-  operations_floor --> rc_operations_board_27
-  operations_floor --> rc_ops_cooler_28
-  operations_floor --> rc_npc_agent_0x23_vector_29
-  rc_npc_agent_0x23_vector_29 --> rc_vector_locker_key_30
-  operations_floor --> rc_npc_junior_analyst_31
-  operations_floor --> rc_npc_julian_sallow_32
-  operations_floor --> rc_npc_agnieszka_duda_33
-  intel_analysis --> rc_tactical_board_34
-  intel_analysis --> rc_phantom_notes_35
-  intel_analysis --> rc_npc_agent_0x88_phantom_36
-  rc_npc_agent_0x88_phantom_36 --> rc_phantom_locker_key_37
-  server_room --> rc_vm_launcher_gitlist_38
-  server_room --> rc_flag_station_evidence_relay_39
-  server_room --> rc_relay_printout_40
-  server_room --> rc_server_access_logs_41
-  security_archives --> rc_database_catalog_42
-  security_archives --> rc_historical_leaks_43
-  security_archives --> rc_badge_audit_printout_44
-  cryptography_lab --> rc_cyberchef_workstation_45
-  cryptography_lab --> rc_nightshade_desk_46
-  cryptography_lab --> rc_npc_agent_0x47_nightshade_47
-  rc_npc_agent_0x47_nightshade_47 --> rc_nightshade_locker_key_48
-  interrogation_room --> rc_recording_lamp_49
-  interrogation_room --> rc_evidence_display_50
-  interrogation_room --> rc_disposition_terminal_51
-  interrogation_room --> rc_npc_agent_0x47_nightshade_52
-  break_room --> rc_password_sticky_note_53
-  break_room --> rc_timeline_reconstruction_54
-  break_room --> rc_vector_locker_55
-  rc_vector_locker_55 --> rc_vector_token_pouch_56
-  rc_vector_locker_55 --> rc_vector_project_sheet_57
-  break_room --> rc_nightshade_locker_58
-  rc_nightshade_locker_58 --> rc_encrypted_backup_59
-  rc_nightshade_locker_58 --> rc_deep_state_manual_60
-  rc_nightshade_locker_58 --> rc_nightshade_go_bag_61
-  break_room --> rc_phantom_locker_62
-  rc_phantom_locker_62 --> rc_phantom_boarding_stub_63
-  rc_phantom_locker_62 --> rc_phantom_suspect_wall_64
-  break_room --> rc_npc_agent_hax_65
-  break_room --> rc_npc_off_duty_agent_66
+  rc_npc_director_magnus_netherton_21 --> rc_m08_leak_inquiry_23
+  operations_floor --> rc_julian_console_24
+  operations_floor --> rc_ops_duty_pc_east_25
+  operations_floor --> rc_ops_analyst_pc_26
+  operations_floor --> rc_nightshade_personnel_record_27
+  operations_floor --> rc_operations_board_28
+  operations_floor --> rc_ops_cooler_29
+  operations_floor --> rc_npc_agent_0x23_vector_30
+  rc_npc_agent_0x23_vector_30 --> rc_vector_locker_key_31
+  operations_floor --> rc_npc_junior_analyst_32
+  operations_floor --> rc_npc_julian_sallow_33
+  operations_floor --> rc_npc_agnieszka_duda_34
+  intel_analysis --> rc_tactical_board_35
+  intel_analysis --> rc_phantom_notes_36
+  intel_analysis --> rc_npc_agent_0x88_phantom_37
+  rc_npc_agent_0x88_phantom_37 --> rc_phantom_locker_key_38
+  server_room --> rc_vm_launcher_gitlist_39
+  server_room --> rc_flag_station_evidence_relay_40
+  server_room --> rc_relay_printout_41
+  server_room --> rc_server_access_logs_42
+  security_archives --> rc_database_catalog_43
+  security_archives --> rc_historical_leaks_44
+  security_archives --> rc_badge_audit_printout_45
+  cryptography_lab --> rc_cyberchef_workstation_46
+  cryptography_lab --> rc_nightshade_desk_47
+  cryptography_lab --> rc_npc_agent_0x47_nightshade_48
+  rc_npc_agent_0x47_nightshade_48 --> rc_nightshade_locker_key_49
+  interrogation_room --> rc_recording_lamp_50
+  interrogation_room --> rc_evidence_display_51
+  interrogation_room --> rc_disposition_terminal_52
+  interrogation_room --> rc_npc_agent_0x47_nightshade_53
+  break_room --> rc_password_sticky_note_54
+  break_room --> rc_timeline_reconstruction_55
+  break_room --> rc_vector_locker_56
+  rc_vector_locker_56 --> rc_vector_token_pouch_57
+  rc_vector_locker_56 --> rc_vector_project_sheet_58
+  break_room --> rc_nightshade_locker_59
+  rc_nightshade_locker_59 --> rc_encrypted_backup_60
+  rc_nightshade_locker_59 --> rc_deep_state_manual_61
+  rc_nightshade_locker_59 --> rc_nightshade_go_bag_62
+  break_room --> rc_phantom_locker_63
+  rc_phantom_locker_63 --> rc_phantom_boarding_stub_64
+  rc_phantom_locker_63 --> rc_phantom_suspect_wall_65
+  break_room --> rc_npc_agent_hax_66
+  break_room --> rc_npc_off_duty_agent_67
 
   class main_lobby,director_office,operations_floor,intel_analysis,cryptography_lab,break_room room
   class server_room,security_archives,interrogation_room lock
-  class rc_badge_printer_1,rc_director_safe_15,rc_vector_locker_55,rc_nightshade_locker_58,rc_phantom_locker_62 container
-  class rc_printed_server_badge_2,rc_security_notice_3,rc_m08_recon_field_guide_7,rc_m08_scanning_field_guide_8,rc_m08_gitsecrets_field_guide_9,rc_m08_cyberchef_field_guide_10,rc_m08_vulnanalysis_field_guide_11,rc_m08_privesc_field_guide_12,rc_suspect_dossiers_14,rc_portland_intercept_full_16,rc_interrogation_suite_code_17,rc_nightshade_profile_18,rc_vector_vetting_query_19,rc_phantom_standards_referral_20,rc_netherton_keycard_22,rc_julian_console_23,rc_ops_duty_pc_east_24,rc_ops_analyst_pc_25,rc_nightshade_personnel_record_26,rc_operations_board_27,rc_ops_cooler_28,rc_vector_locker_key_30,rc_tactical_board_34,rc_phantom_notes_35,rc_phantom_locker_key_37,rc_vm_launcher_gitlist_38,rc_flag_station_evidence_relay_39,rc_relay_printout_40,rc_server_access_logs_41,rc_database_catalog_42,rc_historical_leaks_43,rc_badge_audit_printout_44,rc_cyberchef_workstation_45,rc_nightshade_desk_46,rc_nightshade_locker_key_48,rc_recording_lamp_49,rc_evidence_display_50,rc_disposition_terminal_51,rc_password_sticky_note_53,rc_timeline_reconstruction_54,rc_vector_token_pouch_56,rc_vector_project_sheet_57,rc_encrypted_backup_59,rc_deep_state_manual_60,rc_nightshade_go_bag_61,rc_phantom_boarding_stub_63,rc_phantom_suspect_wall_64 item
-  class rc_npc_athena_4,rc_npc_athena_5,rc_npc_agent_hax_6,rc_npc_director_magnus_netherton_13,rc_npc_director_magnus_netherton_21,rc_npc_agent_0x23_vector_29,rc_npc_junior_analyst_31,rc_npc_julian_sallow_32,rc_npc_agnieszka_duda_33,rc_npc_agent_0x88_phantom_36,rc_npc_agent_0x47_nightshade_47,rc_npc_agent_0x47_nightshade_52,rc_npc_agent_hax_65,rc_npc_off_duty_agent_66 npc
+  class rc_badge_printer_1,rc_director_safe_15,rc_vector_locker_56,rc_nightshade_locker_59,rc_phantom_locker_63 container
+  class rc_printed_server_badge_2,rc_security_notice_3,rc_m08_recon_field_guide_7,rc_m08_scanning_field_guide_8,rc_m08_gitsecrets_field_guide_9,rc_m08_cyberchef_field_guide_10,rc_m08_vulnanalysis_field_guide_11,rc_m08_privesc_field_guide_12,rc_suspect_dossiers_14,rc_portland_intercept_full_16,rc_interrogation_suite_code_17,rc_nightshade_profile_18,rc_vector_vetting_query_19,rc_phantom_standards_referral_20,rc_netherton_keycard_22,rc_m08_leak_inquiry_23,rc_julian_console_24,rc_ops_duty_pc_east_25,rc_ops_analyst_pc_26,rc_nightshade_personnel_record_27,rc_operations_board_28,rc_ops_cooler_29,rc_vector_locker_key_31,rc_tactical_board_35,rc_phantom_notes_36,rc_phantom_locker_key_38,rc_vm_launcher_gitlist_39,rc_flag_station_evidence_relay_40,rc_relay_printout_41,rc_server_access_logs_42,rc_database_catalog_43,rc_historical_leaks_44,rc_badge_audit_printout_45,rc_cyberchef_workstation_46,rc_nightshade_desk_47,rc_nightshade_locker_key_49,rc_recording_lamp_50,rc_evidence_display_51,rc_disposition_terminal_52,rc_password_sticky_note_54,rc_timeline_reconstruction_55,rc_vector_token_pouch_57,rc_vector_project_sheet_58,rc_encrypted_backup_60,rc_deep_state_manual_61,rc_nightshade_go_bag_62,rc_phantom_boarding_stub_64,rc_phantom_suspect_wall_65 item
+  class rc_npc_athena_4,rc_npc_athena_5,rc_npc_agent_hax_6,rc_npc_director_magnus_netherton_13,rc_npc_director_magnus_netherton_21,rc_npc_agent_0x23_vector_30,rc_npc_junior_analyst_32,rc_npc_julian_sallow_33,rc_npc_agnieszka_duda_34,rc_npc_agent_0x88_phantom_37,rc_npc_agent_0x47_nightshade_48,rc_npc_agent_0x47_nightshade_53,rc_npc_agent_hax_66,rc_npc_off_duty_agent_67 npc
   class node_start start`
     };
     const rendered = {};

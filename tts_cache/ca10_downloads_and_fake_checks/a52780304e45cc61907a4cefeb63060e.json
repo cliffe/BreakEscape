@@ -1,0 +1,13 @@
+{
+  "key": "a52780304e45cc61907a4cefeb63060e",
+  "npc": "kit_darren_price",
+  "text": "Anyway. I've a voicemail waiting, and the email took me straight to our sign-in page.",
+  "voice": "Orus",
+  "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca10_downloads_and_fake_checks",
+  "source": "generate",
+  "generated": "2026-12-13",
+  "recorded_at": "2026-12-13T19:48:03Z"
+}

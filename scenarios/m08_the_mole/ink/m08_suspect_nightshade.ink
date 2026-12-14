@@ -59,26 +59,23 @@ Agent 0x47 'Nightshade': Of everyone in this building, they picked the one perso
 + { not asked_alibi } [Where were you when the plan leaked?]
     ~ asked_alibi = true
     Agent 0x47 'Nightshade': Here, most likely. I'm always here. Pull the terminal logs. I'd genuinely encourage it.
-    Agent 0x47 'Nightshade': The truth clears people, properly examined. I've always found that a comfort.
     Narrator: He offers it without a flicker.
     -> back
 + { not asked_fear } [Everyone here is terrified. You're not.]
     ~ asked_fear = true
     ~ nightshade_suspected = true
-    Agent 0x47 'Nightshade': Should I be? Fear is what you feel when the outcome is still uncertain. I made my peace with most outcomes long ago.
-    Agent 0x47 'Nightshade': It's a discipline. I could teach it to you, though I don't think we'll have the time. #set_global:nightshade_suspected:true
+    Agent 0x47 'Nightshade': Should I be? Somebody in this building has to keep their head. It may as well be me. #set_global:nightshade_suspected:true
     -> back
 + { not asked_dead } [Two of ours are dead.]
     ~ asked_dead = true
     ~ nightshade_suspected = true
     Agent 0x47 'Nightshade': I know. I do know that. #delivery: quietly
-    Agent 0x47 'Nightshade': I've been grieving a long time, 0x00. Longer than nine days. It wears smooth. #set_global:nightshade_suspected:true
+    Agent 0x47 'Nightshade': I knew them both. I won't perform it for you. #set_global:nightshade_suspected:true
     -> back
 + { not asked_insiders } [You gave my intake the insider-threat lecture. What were the warning signs?]
     ~ asked_insiders = true
     ~ nightshade_suspected = true
-    Agent 0x47 'Nightshade': I did. The access a little too broad, the hours a little too odd, and the calm of someone who's decided the rules don't apply to them. Now you're listening.
-    Agent 0x47 'Nightshade': I'd add one thing now, if I were giving that briefing again.
+    Agent 0x47 'Nightshade': I did. The access a little too broad, the hours a little too odd, and the calm of someone who's decided the rules don't apply to them.
     // Blind A (D1, M5): the narrator's "holds your eye" tell cut; the line does the work.
     Agent 0x47 'Nightshade': Don't rule anyone out because they wrote the list. #set_global:nightshade_suspected:true
     -> back
@@ -110,8 +107,8 @@ Agent 0x47 'Nightshade': Of everyone in this building, they picked the one perso
     ~ gave_locker_key = true
     #give_item:key:nightshade_locker_key
     // Blind A (D1, M5): no second tell on the hand-over, and no second "genuinely encourage".
-    Narrator: He takes it off his ring without hesitating and holds it out.
-    Agent 0x47 'Nightshade': Take it. 0x47, second from the end.
+    Narrator: He takes it off his ring. It takes him a second longer than it should.
+    Agent 0x47 'Nightshade': Take it. 0x47, second from the end. If I said no, you'd only pick it.
     -> back
 // Phase 4 dialogue C1 (D8-16): once said, it isn't on offer again.
 + { not mole_identified and not accused_nightshade } [I think it's you, Nightshade. (Out loud. The whole floor will hear.)] -> accuse
@@ -121,10 +118,8 @@ Agent 0x47 'Nightshade': Of everyone in this building, they picked the one perso
 ~ accused_nightshade = true
 ~ nightshade_suspected = true
 Narrator: He doesn't blink.
-Agent 0x47 'Nightshade': Do you. On instinct, or on evidence? I know you, and I know which one you're running on. It isn't evidence.
-Agent 0x47 'Nightshade': You'll leave, because a hunch won't hold me.
-Agent 0x47 'Nightshade': And I'll still be here when you come back. I've nowhere I'd rather be, and nothing I'm afraid of.
-Agent 0x47 'Nightshade': Go and get your proof. Whichever way it points, it'll be worth more than a guess. #set_global:nightshade_suspected:true #set_global:accused_nightshade:true
+Agent 0x47 'Nightshade': Do you. Then you've told the whole floor, and you still can't hold me.
+Agent 0x47 'Nightshade': I'll be here when you come back. I've nowhere else to be. #set_global:nightshade_suspected:true #set_global:accused_nightshade:true
 -> back
 
 === leave ===

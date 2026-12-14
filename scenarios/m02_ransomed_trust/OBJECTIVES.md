@@ -62,7 +62,7 @@ Required for the ending: only the four VM flag tasks (`concludeRequires.tasksCom
 | `open_it_department` Get through the IT department door | | unlock room `it_department` | The door opens, by Bernie's override key or by picking it |
 | `talk_to_gary` Work Gary Whitlock for the server room keycard | | NPC conversation, Gary | The card changes hands, by any of the rapport, transaction, reluctant, blame or leverage routes. Walking away completes nothing. KO fallback |
 | `obtain_password_hints` Get the admin login for the backup server | | manual | Reading Gary's Password List (`password_hints_found`) or Gary KO (handler). No Gary route completes it by dialogue |
-| `decode_ransomware_note` Read a ransom screen and identify who you are up against | | manual | Reading any one of the five encrypted terminals (reception, ward EHR, IT, CTO, security); sets `decoded_ransomware_note` |
+| `decode_ransomware_note` Read an encrypted terminal screen and identify who you are up against | | manual | Reading any one of the five encrypted terminals (reception, ward EHR, IT, CTO, security); sets `decoded_ransomware_note` |
 | `learn_about_scapegoating` Make sure Gary doesn't take the blame for this | yes | manual | Locked at start; unlocked from Gary's or Kim's ink. Completes on Gary's `email_reaction` or `tell_him_about_board`, or Kim's `protect_gary` or `board_coverup` (sets `gary_protected`) |
 | `investigate_gary_office` Get into the IT filing cabinet | yes | manual | Picking up Warning 7 of 7 from the cabinet (`gary_evidence_recovered`) |
 

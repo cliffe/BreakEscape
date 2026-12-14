@@ -1,0 +1,7 @@
+{
+  "display_name": "Door Styles Test",
+  "description": "Technical test for per-scenario door styles and tints (room, doors[] entry, gate).",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

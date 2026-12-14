@@ -1,0 +1,30 @@
+{
+ "steps": [
+  {
+   "note": "defer: one Triton fact line after the pick"
+  },
+  {
+   "talk": "priya",
+   "knot": "patch_review",
+   "picks": [
+    "Defer"
+   ]
+  },
+  {
+   "said": [
+    "Patching meant eight weeks",
+    "Defensible, if the controls are real",
+    "Triton attackers reprogrammed a Triconex safety controller",
+    "NIS notification hasn't gone yet"
+   ]
+  },
+  {
+   "expect": {
+    "patch_decision": "deferral"
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -17,7 +17,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
-const SC = join(root, 'scenarios/ca12_visitor_tailgater_defend');
+// D2: CA12_DESK_SHELL=ca12_visitor_tailgater reruns this matrix on the combined shell. The visitors' ink
+// always lives in the twin's folder (one source for both shells); Lorna's ink is the shell's own.
+const TWIN = join(root, 'scenarios/ca12_visitor_tailgater_defend');
+const COMBINED = process.env.CA12_DESK_SHELL === 'ca12_visitor_tailgater';
+const SC = COMBINED ? join(root, 'scenarios/ca12_visitor_tailgater') : TWIN;
 const scenario = JSON.parse(readFileSync(join(SC, 'scenario.json.erb'), 'utf8'));
 const room = scenario.rooms.training_room;
 const npcs = Object.fromEntries(room.npcs.map((n) => [n.id, n]));
@@ -29,9 +33,11 @@ const MSG = {
   1: 'e12_call_tailgater', 2: 'e12_call_expected_client', 3: 'e12_call_fire_inspector',
   4: 'e12_call_courier_push', 5: 'e12_call_forgot_badge', 6: 'e12_call_unlocked_desk'
 };
+// The done global the round writes: the twin's prefix doubles 'defend'.
+const COMPLETE = COMBINED ? 'episode_e12_visitor_tailgater_defend_complete' : 'episode_e12_visitor_tailgater_defend_defend_complete';
 const LINGERERS = [1, 3, 4];
 const VERDICTS = ['trust', 'verify', 'delete', 'report'];
-const inkOf = (name) => readFileSync(join(SC, 'ink', `${name}.ink`), 'utf8');
+const inkOf = (name) => readFileSync(join(name === 'lorna_easton' ? SC : TWIN, 'ink', `${name}.ink`), 'utf8');
 const allMappings = () => room.npcs.flatMap((n) => (n.eventMappings || []).map((m) => ({ npc: n.id, m })));
 const rearmFor = (npc) => (npcs[npc].eventMappings || []).filter((m) => m.eventPattern === 'game_loaded');
 
@@ -61,10 +67,10 @@ test('deskMode covers all six messages with the matching globals', () => {
 });
 
 test('every ca12d_vN_verdict write in ink is trust|verify|delete|report', () => {
-  const files = readdirSync(join(SC, 'ink')).filter((f) => f.endsWith('.ink'));
+  const files = readdirSync(join(TWIN, 'ink')).filter((f) => f.endsWith('.ink'));
   let writes = 0;
   for (const f of files) {
-    const src = readFileSync(join(SC, 'ink', f), 'utf8');
+    const src = readFileSync(join(TWIN, 'ink', f), 'utf8');
     for (const m of src.matchAll(/~\s*(ca12d_v\d_verdict)\s*=\s*(.+)$/gm)) {
       writes++;
       const rhs = m[2].trim();
@@ -129,19 +135,25 @@ test('M1: a non-trust verdict with the log never written gets a quiet second cue
     assert.equal(q[0].whenPerceivable, true);
     assert.equal(q[0].askCueUntil, `${i}_flags`);
     assert.ok(q[0].delayMs >= 48000 && q[0].delayMs < t.delayMs, 'after the first cue ends, before the fail-safe');
-    assert.ok(!q[0].bark && !q[0].walkIn && !q[0].walkOut, 'quiet: a marker only');
+    // m5 (S7): the quiet cue also carries one short reminder bark (the 45/50/110 s linkage above is unchanged)
+    assert.equal(q[0].bark, 'I still need your entry for the log. Come and tell me.', 'one reminder bark before the fail-safe');
+    assert.equal(q[0].targetKnot, `log_v${n}`);
+    assert.ok(!q[0].walkIn && !q[0].walkOut, 'no movement');
     // it is appended after Lorna's landed mappings (indices never move)
     const idx = lorna.eventMappings.indexOf(q[0]);
     const firstReload = lorna.eventMappings.findIndex((m) => m.eventPattern === 'game_loaded');
-    assert.ok(idx > firstReload, 'appended last');
+    assert.ok(idx > firstReload, 'after the first game_loaded');
+    assert.ok(idx >= lorna.eventMappings.length - 6, 'appended last (the six reminder mappings are the tail)');
   }
 });
 
 test('no Lorna mapping moves anyone; every npc_arrived mapping filters the walk owner', () => {
-  for (const m of lorna.eventMappings) {
+  // Combined shell: Lorna's attack-half mappings (Camila's door choice, the hi-vis nudges) do move people; only D2's are checked.
+  const deskOnly = (id, m) => !COMBINED || id.startsWith('ca12d_') || /ca12d_/.test(JSON.stringify(m));
+  for (const m of lorna.eventMappings.filter((x) => deskOnly('lorna_easton', x))) {
     assert.ok(!m.walkIn && !m.walkOut && !m.patrolOverride, `Lorna mapping moves an NPC: ${m.eventPattern}`);
   }
-  for (const { npc, m } of allMappings()) {
+  for (const { npc, m } of allMappings().filter(({ npc, m }) => deskOnly(npc, m))) {
     if (/^npc_arrived:/.test(m.eventPattern)) assert.match(m.condition || '', /data\.owner === 'walk'/, `${npc} ${m.eventPattern}`);
   }
   // the _there setter fires once, only on a walk arrival, and only while _there is unset
@@ -362,7 +374,7 @@ test('reload row: a leaver with the log written and not done walks out (a noop w
 test('reload row: visitor 6 stays until the round completes, then walks out', () => {
   const stay = armed({ ca12d_v6_verdict: 'trust', ca12d_v6_there: true });
   assert.ok(!has(stay, 'ca12d_v6', 'walkOut') && !has(stay, 'ca12d_v6', 'patrolOverride'));
-  const out = armed({ ca12d_v6_verdict: 'trust', episode_e12_visitor_tailgater_defend_defend_complete: true });
+  const out = armed({ ca12d_v6_verdict: 'trust', [COMPLETE]: true });
   assert.ok(has(out, 'ca12d_v6', 'walkOut'));
 });
 
@@ -372,6 +384,14 @@ test('reload row: the holder walks out once visitor 1 is there', () => {
 });
 
 test('the lobby and the badge reader are in place and the door is plain', () => {
+  if (COMBINED) {
+    // D2: the combined shell keeps its own reader (ca12_badge_reader) and gate; no ca12d_ copy of either, and the visitors may use the gate
+    assert.ok(scenario.rooms.lobby.objects.some((o) => o.id === 'ca12_badge_reader'));
+    assert.ok(!scenario.rooms.lobby.objects.some((o) => o.id === 'ca12d_badge_reader'));
+    const open = scenario.rooms.lobby.doors[0].gate.openFor;
+    for (const id of ['ca12d_holder', ...VISITORS.map((n) => `ca12d_v${n}`)]) assert.ok(open.includes(id), `${id} is in the gate's openFor`);
+    return;
+  }
   assert.deepEqual(room.connections, { east: 'lobby' });
   assert.deepEqual(scenario.rooms.lobby.connections, { west: 'training_room' });
   assert.ok(!scenario.rooms.lobby.doors && !(scenario.rooms.lobby.npcs || []).length && !scenario.rooms.lobby.unlockable);

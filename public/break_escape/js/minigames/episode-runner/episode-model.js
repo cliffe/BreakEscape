@@ -81,7 +81,7 @@ export const RESUME_GRACE_MAX_MS = 20000;
 const BEAT_VIA = Object.freeze(['lookup', 'carry', 'resumed']);
 // Episode-state keys a beat's pickedKey must not shadow.
 const RESERVED_STATE_KEYS = Object.freeze(['v', 'variant', 'stage', 'done', 'sent', 'defend', 'mistakeChoices', 'drill', 'practice', 'concern',
-    'privacy', 'sandbox', 'assistant', 'defendProgress', 'debriefSeen']);
+    'privacy', 'sandbox', 'assistant', 'defendProgress', 'hourProgress', 'debriefSeen']);
 
 /** The roles a beat may carry: the attacker's side, a practice moment in the room, or a plain scene. */
 export const BEAT_ROLES = Object.freeze(['attack', 'practice', 'scene']);
@@ -104,7 +104,9 @@ const LEGACY_BEAT = Object.freeze({
  * E1b: `resumeGraceMs` (clamped to RESUME_GRACE_MIN_MS..MAX) replaces the 4 s grace for this beat, and
  * `resumeAfterGlobal` holds the return until that global is true (for example once the outcome note is read).
  * Both are null when absent, which keeps the old behaviour.
- * Shape: { id, after, event, readyGlobal|null, doneGlobal|null, pickedKey, strings, facilitated, resumeOnDone, role, resumeGraceMs|null, resumeAfterGlobal|null, outcomeGlobal|null, holdDebrief }.
+ * A1: `slipGlobal` (a declared global, on the beat after defend only; slip means it is not true once readyGlobal is) and `slipOnly`
+ * (needs slipGlobal: a clean run gets no card) are null/false when absent or malformed.
+ * Shape: { id, after, event, readyGlobal|null, doneGlobal|null, pickedKey, strings, facilitated, resumeOnDone, role, resumeGraceMs|null, resumeAfterGlobal|null, outcomeGlobal|null, holdDebrief, slipGlobal|null, slipOnly }.
  */
 export function stepAwayBeats(episode) {
     if (isCheck(episode) || variantOf(episode) === 'brief') return [];
@@ -130,6 +132,9 @@ export function stepAwayBeats(episode) {
         const doneGlobal = isStr(b.doneGlobal) ? b.doneGlobal : null;
         if (b.resumeOnDone === true && !doneGlobal) continue;
         ids.add(b.id); afters.add(b.after); keys.add(pickedKey);
+        // A1: slip-gated beats. Only the beat after defend may carry them; malformed values are ignored
+        // (null / false), so every shell without them behaves as before.
+        const slipGlobal = isDefend && isStr(b.slipGlobal) && /^[A-Za-z][A-Za-z0-9_]{0,79}$/.test(b.slipGlobal) ? b.slipGlobal : null;
         out.push({
             id: b.id, after: b.after, event,
             readyGlobal: isStr(b.readyGlobal) ? b.readyGlobal : null,
@@ -142,7 +147,9 @@ export function stepAwayBeats(episode) {
                 ? Math.min(RESUME_GRACE_MAX_MS, Math.max(RESUME_GRACE_MIN_MS, Math.round(b.resumeGraceMs))) : null,
             resumeAfterGlobal: isStr(b.resumeAfterGlobal) ? b.resumeAfterGlobal : null,
             outcomeGlobal: isStr(b.outcomeGlobal) ? b.outcomeGlobal : null,
-            holdDebrief: b.holdDebrief === true
+            holdDebrief: b.holdDebrief === true,
+            slipGlobal,
+            slipOnly: slipGlobal !== null && b.slipOnly === true
         });
     }
     return out.sort((a, c) => stages.indexOf(a.after) - stages.indexOf(c.after));
@@ -463,6 +470,21 @@ export function cleanRecapList(raw) {
  * completes (the 'defend' summary is written). Returns null when empty, so a fresh or finished
  * round carries no such key.
  */
+/**
+ * The play stage's kept hour (ca08): the ids of the actions taken, in order. At most seven short
+ * lowercase ids, no repeats, so the record stays fixed in size. The clock is not stored: the scene
+ * replays the ids through the model, which also rejects any list the rules would not allow.
+ */
+export function cleanHourList(raw) {
+    if (!Array.isArray(raw) || raw.length === 0 || raw.length > 7) return null;
+    const out = [];
+    for (const id of raw) {
+        if (typeof id !== 'string' || !/^[a-z]{2,12}$/.test(id) || out.includes(id)) return null;
+        out.push(id);
+    }
+    return out;
+}
+
 export function cleanAnswerList(raw) {
     if (!Array.isArray(raw)) return null;
     const out = [];
@@ -601,16 +623,29 @@ export function concernRecap(episode, record) {
 
 // ── the reception desk (ca12 walk-in, E1c) ──────────────────────────────────────
 // `episode.defend.deskMode` { startGlobal, items: { <messageId>: { verdict, flags, done } } } turns
-// the defend stage of a defendOnly episode into a status panel: the learner's calls happen in the
+// the defend stage of a defendOnly (or, D1, a full) episode into a status panel: the learner's calls happen in the
 // scenario's own conversations, which write each item's verdict and tell picks to the named globals.
 // When every item's `done` global is true the runner scores the answers and saves the round itself
 // (episode-runner-minigame.js _finishDesk). A config that is not usable gives null and the defend
 // stage is the normal round.
 
-/** The desk config cleaned, or null (not a defendOnly episode, no start global, no items, or an item missing a global name). */
+/**
+ * D1: a full episode may run the desk too, when its stages hold defend followed by debrief (the
+ * desk finish opens the debrief in place). The attack stages run first as usual, so startGlobal is
+ * written when the defend stage first renders, after them (episode-runner-minigame.js _renderDesk).
+ */
+function deskStagesOk(episode) {
+    if (variantOf(episode) === 'defendOnly') return true;
+    if (variantOf(episode) !== 'full') return false;
+    const stages = stagesFor(episode);
+    const at = stages.indexOf('defend');
+    return at >= 0 && stages.indexOf('debrief') > at;
+}
+
+/** The desk config cleaned, or null (not a defendOnly episode or a full one with defend then debrief, no start global, no items, or an item missing a global name). */
 export function deskModeOf(episode) {
     const d = episode?.defend?.deskMode;
-    if (variantOf(episode) !== 'defendOnly' || !isObj(d) || !isStr(d.startGlobal) || !isObj(d.items)) return null;
+    if (!deskStagesOk(episode) || !isObj(d) || !isStr(d.startGlobal) || !isObj(d.items)) return null;
     const items = {};
     for (const [id, it] of Object.entries(d.items)) {
         if (!isStr(id) || !isObj(it) || !isStr(it.verdict) || !isStr(it.flags) || !isStr(it.done)) return null;
@@ -747,6 +782,9 @@ export function readState(episode, raw) {
     // item 8: an in-progress triage round's per-verdict answers, so a reload resumes it.
     const defendProgress = cleanAnswerList(src.defendProgress);
     if (defendProgress) state.defendProgress = defendProgress;
+    // The play stage's finished hour, kept from the end card until Continue (a reload returns to the card).
+    const hourProgress = stages.includes('play') ? cleanHourList(src.hourProgress) : null;
+    if (hourProgress) state.hourProgress = hourProgress;
     // EC1 (d): a step-away episode's debrief was closed (any route), so the success screen may open.
     if (src.debriefSeen === true && stepAwayOn(episode)) state.debriefSeen = true;
     // r1205 m1: the furthest brief card reached, and whether the last one was seen. Kept so a reopen
@@ -783,6 +821,9 @@ export function completeStage(episode, state, stageId, patch = {}) {
         if (!(stageId === 'defend' && debriefFollows(episode, 'defend') && next.defendProgress)) delete next.defendProgress;
     }
     if ('defendProgress' in patch) { const p = cleanAnswerList(patch.defendProgress); if (p) next.defendProgress = p; else delete next.defendProgress; }
+    if ('hourProgress' in patch) { const h = cleanHourList(patch.hourProgress); if (h) next.hourProgress = h; else delete next.hourProgress; }
+    // Continue ends the play stage: the kept hour has done its job and must not resume again.
+    if (stageId === 'play') delete next.hourProgress;
     if ('drill' in patch) { const drill = cleanDrill(patch.drill); if (drill) next.drill = drill; }
     if ('practice' in patch) { const practice = cleanPractice(patch.practice); if (practice) next.practice = practice; }
     if ('concern' in patch) { const concern = cleanConcern(patch.concern); if (concern) next.concern = concern; }

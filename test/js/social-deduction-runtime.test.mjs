@@ -240,8 +240,9 @@ test('install: a second install uninstalls the first; one pair of announcement n
     const offs = a.dispatcher.calls.filter((c) => c[0] === 'off').length;
     // U1's game_loaded and mission_concluded, then P10-U2's: npc_ko, npc_attacked:<s> per suspect (2),
     // game_loaded, room_entered, item_picked_up:*, intel_collected, minigame_ended, then EP1's
-    // npc_hostile_state_changed (the deferred walk-out)
-    assert.equal(ons - offs, 11, 'one live set of listeners');
+    // npc_hostile_state_changed (the deferred walk-out), then PQ S7a's global_variable_changed:pq_finale
+    // (closes the rite on the stamp; tracked, so uninstall removes it)
+    assert.equal(ons - offs, 12, 'one live set of listeners');
     assert.equal(window.winEvents['break-escape:sync-ok'].length, 1);
     assert.equal(window.winEvents.online.length, 1);
     // BF-E2: the strings are published for apply-actions' re-click line, and go with the runtime
@@ -636,6 +637,30 @@ test('routeHeld: a refused claim, a claim that granted no cells, and a failed re
     assert.equal(again.granted, false);
     assert.equal(c.rt.routeHeld(opts, 0), true, 'the 503 repeat did not wipe the record');
     c.rt.uninstall();
+});
+
+test('a claim answer that lists routeHeld ids raises break-escape:route-info once (MCI J3), and one that lists none does not', async () => {
+    const t = setup({ stub: { routeGrants: { 'object:o1:0': ['x_debt'] } } });
+    const seen = [];
+    globalThis.window.dispatchEvent = (ev) => seen.push(ev);
+    const oldCE = globalThis.CustomEvent;
+    globalThis.CustomEvent = class { constructor(type, init) { this.type = type; this.detail = init?.detail; } };
+    try {
+        const orig = t.api.post;
+        let held = ['lodge_laptop', 5];
+        t.api.post = async (e, b) => { const a = await orig(e, b); if (e.endsWith('/fact')) a.routeHeld = held; return a; };
+        await t.rt.claimRoute({ source: 'object_interact', objectId: 'o1' }, 0);
+        const evs = seen.filter((e) => e.type === 'break-escape:route-info');
+        assert.equal(evs.length, 1);
+        assert.deepEqual(evs[0].detail.ids, ['lodge_laptop']);
+        assert.ok(window.routeHeldIds.has('lodge_laptop'));
+        held = [];
+        await t.rt.claimRoute({ source: 'object_interact', objectId: 'o1' }, 0);
+        assert.equal(seen.filter((e) => e.type === 'break-escape:route-info').length, 1, 'an empty list raises nothing');
+    } finally {
+        globalThis.CustomEvent = oldCE;
+        t.rt.uninstall();
+    }
 });
 
 test('route claims: ded_pr from the value; two entries, two grants; refusal clears; a 5xx keeps; no row posts nothing', async () => {

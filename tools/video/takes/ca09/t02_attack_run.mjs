@@ -28,6 +28,8 @@ export const makeRun = () => async (page, bridge, mark) => {
     if (live !== 'none' && live !== 'absent') throw new Error('live log showing at ' + where);
   };
   const state = (re) => page.evaluate((src) => { const r = [...document.querySelectorAll('.epr-gs-row')].find(e => new RegExp(src, 'i').test(e.innerText)); return r ? r.dataset.state : null; }, re.source);
+  // The reveal notes make the card taller than the frame; the shell's .minigame-game-container scrolls. Scroll it to the bottom so the reuse row, its source line and its note are in frame (r3).
+  const scrollBottom = () => page.evaluate(() => { const c = document.querySelector('.epr-gs-root')?.closest('.minigame-game-container'); if (c) c.scrollTo({ top: c.scrollHeight, behavior: 'smooth' }); });
   const step = async (wait) => { await mouseClick(page, '.epr-gs-step', null, { steps: 8, dwell: 150 }); await sleep(wait); };
 
   await openKiosk(page, bridge, mark); mark('kiosk-open'); await sleep(1200);
@@ -66,7 +68,7 @@ export const makeRun = () => async (page, bridge, mark) => {
   await pressButton(page, /Open the guesser/);
   await waitVisible(page, '.epr-gs-root'); mark('guesser-open'); await assertHidden('guesser-open'); mark('frame:guesser_open'); await sleep(1600);
   for (let i = 0; i < 4; i++) { await step(450); }          // the four hidden common guesses, fast
-  await assertHidden('after hidden steps'); mark('hidden-steps-done'); await sleep(700);
+  await assertHidden('after hidden steps'); mark('hidden-steps-done'); await sleep(1500);
   const pats = ['Pennington', 'Bramble', 'Tarrowby1994'];
   for (let i = 0; i < pats.length; i++) {
     await step(300);
@@ -77,13 +79,13 @@ export const makeRun = () => async (page, bridge, mark) => {
     if (i === 0) mark('frame:pattern_1'); if (i === 2) mark('frame:patterns_done');
     await sleep(500);
   }
-  await sleep(500); mark('lands_start');
+  await sleep(500); await scrollBottom(); await sleep(900); mark('lands_start');
   await step(150);
   const t0 = Date.now(); let opened = false;
   while (Date.now() - t0 < 5000) { if ((await state(/RiverReach/)) === 'opened') { opened = true; break; } await sleep(100); }
   if (!opened) throw new Error('reuse row never opened');
   mark('reuse-opens'); await assertHidden('reuse opens'); mark('frame:reuse_opens');
-  await sleep(3200); mark('lands_end');
+  await sleep(500); await scrollBottom(); await sleep(2700); mark('lands_end');
 
   // flip: the switch only works once every row has run, including the hidden passphrase row (one more step; its panel stays hidden)
   await step(1300); await assertHidden('final hidden step'); mark('final-step');

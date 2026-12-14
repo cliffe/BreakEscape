@@ -1,0 +1,15 @@
+1
+00:00:03,500 --> 00:00:11,250
+Ransomware went through the Trust's network at quarter past ten last night. Up on Ward 7, the charge nurse is waiting for you.
+
+2
+00:00:11,300 --> 00:00:19,200
+That screen behind me's been showing a ransom note since half ten last night. It should be showing six patients' hearts.
+
+3
+00:00:32,233 --> 00:00:38,433
+I can't sign that alone. Cut the wrong link and we take down systems the wards are still using.
+
+4
+00:00:41,067 --> 00:00:47,467
+Morning. Helen Marsh, SCADA. You're the lot booked for the seven o'clock window on the grid PLC?

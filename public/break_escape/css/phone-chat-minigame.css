@@ -490,7 +490,10 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    max-height: 200px;
+    /* Relative cap: about 35% of the screen so four replies fit on a portrait phone (844px tall
+       gives 295px; the old fixed 200px scrolled Marcus Webb's four-reply set). The px ceiling stops
+       a tall desktop window getting a giant list. Screens up to 820px tall use the tiers below. */
+    max-height: min(35vh, 300px);
     overflow-y: auto;
     scrollbar-width: thin;
     scrollbar-color: #000 rgba(0, 0, 0, 0.1);
@@ -1068,7 +1071,11 @@
     .conversation-avatar,
     .conversation-avatar-placeholder { width: 44px; height: 44px; }
     .conversation-header .back-button { font-size: 16px; padding: 2px 10px; }
-    .conversation-view .choices-container { max-height: 168px; padding: 8px 10px; gap: 6px; }
+    /* Replies cap: 28% of the screen height, never under 168px (the old fixed cap, still what a 600px
+       window gets) and never over 200px. Four replies need 194px of content here (210 scrollHeight
+       less 16 padding): 1280x720 gives 201.6, 1366x768 gives 200, so Marcus Webb's four-reply set fits
+       without scrolling. 390x600 and 1280x600 stay at 168 (thread 128), 500-600 tall keeps 168. */
+    .conversation-view .choices-container { max-height: clamp(168px, 28vh, 200px); padding: 8px 10px; gap: 6px; }
     .conversation-view .choice-button { padding: 7px 10px; font-size: 16px; line-height: 1.3; }
     .conversation-view .messages-container { padding: 8px 10px; gap: 8px; }
 }
@@ -1292,6 +1299,11 @@
     .phone-call-mode #conversation-view:has(.se-chat-header) .conversation-avatar-placeholder { width: 40px; height: 40px; font-size: 16px; }
 }
 
+/* Update (sis02 landscape rebalance, text chat only): the shell is now 100vh - 40px, so the screen is
+   330px at 390 tall (300 at 360) instead of 253. The replies are capped at 100px (SE chat with the
+   cue: 84) rather than 40vh, so the thread, which takes the rest, is about 121px at 390 tall with the
+   cue and keeps the newest message in view. The budget below describes the old 253px screen and is
+   now the worst case of the arithmetic, not the measured layout. */
 /* Phones held sideways (about 390 px tall): the frame is about 270 px, less than the header, the
    thread's 96 px and the replies' 64 px together, so the second reply fell below the frame and a
    tap there reached Add to Notepad. The thread gives way first and the replies take what is
@@ -1314,6 +1326,11 @@
        4 + 36 + 4 + 30 + 4 + 2 = 80, not 46. Left: 253 - 38 - 80 = 135, so the thread is 32 and the
        replies 102 (252): one two-line reply fully and the next partly, scrolling. With the cue the
        thread gives way to 24 and the replies to 84: 38 + 80 + 24 + 84 + 25 = 251. */
+    /* Text chat in landscape: the shell gets the viewport height less 40px (20px each side) instead
+       of 100vh - 125, which left room for buttons that are not under the phone here (Notepad is in
+       the status header, Close sits beside the frame). 390 tall: shell 350, screen 330 (was 273 / 253),
+       so the thread keeps the latest message above the replies. Call mode keeps its own size. */
+    .phone-messages-container:not(.phone-call-mode) { height: calc(100vh - 40px); }
     .phone-header { padding-top: 4px; padding-bottom: 4px; }
     .conversation-header { flex-wrap: wrap; padding: 4px 10px; row-gap: 4px; gap: 8px; }
     /* The headshot shrinks to the native 32px; call mode keeps its large portrait */
@@ -1329,13 +1346,13 @@
         overflow-y: auto;
         padding: 4px 10px;
     }
-    .conversation-view:has(.choices-more-cue.visible) .messages-container { min-height: 30px; }
+    .conversation-view:has(.choices-more-cue.visible) .messages-container { min-height: 56px; }
     .conversation-view .choices-container {
         box-sizing: border-box;
-        min-height: 112px;
+        min-height: 100px;
         flex-shrink: 1;
         overflow-y: auto;
-        max-height: 40vh;
+        max-height: 100px;
         padding: 4px 10px;
         gap: 4px;
     }
@@ -1362,9 +1379,9 @@
         white-space: nowrap;
     }
     .conversation-view:has(.se-chat-header) .messages-container { min-height: 32px; }
-    .conversation-view:has(.se-chat-header) .choices-container { min-height: 102px; }
+    .conversation-view:has(.se-chat-header) .choices-container { min-height: 102px; max-height: 102px; }
     .conversation-view:has(.se-chat-header):has(.choices-more-cue.visible) .messages-container { min-height: 24px; }
-    .conversation-view:has(.se-chat-header):has(.choices-more-cue.visible) .choices-container { min-height: 84px; }
+    .conversation-view:has(.se-chat-header):has(.choices-more-cue.visible) .choices-container { min-height: 84px; max-height: 84px; }
     /* No replies (typing, narration): no minimum, no padding or border, so no empty band */
     .conversation-view .choices-container:empty {
         min-height: 0;

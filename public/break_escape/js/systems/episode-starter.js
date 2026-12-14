@@ -81,7 +81,10 @@ export function episodeBeatLiveNow(w = win()) {
     const raw = globals?.[stateKey(episode.id)];
     if (!raw || typeof raw !== 'object') return false;
     // Any lookup beat whose done global is not true counts (the first may already be done or resumed).
-    return stepAwayBeats(episode).some((b) => b.resumeOnDone && raw[`${b.pickedKey}Via`] === 'lookup' && globals?.[b.doneGlobal] !== true);
+    // A1: a slip beat the player went out on (Via lookup, or resumed after the held card was opened) stays live until its scene is done.
+    return stepAwayBeats(episode).some((b) => b.resumeOnDone && globals?.[b.doneGlobal] !== true
+        && (raw[`${b.pickedKey}Via`] === 'lookup'
+            || (b.slipGlobal && raw[`${b.pickedKey}Via`] === 'resumed' && globals?.[b.slipGlobal] !== true)));
 }
 
 const beatHandlers = new Set();
@@ -114,10 +117,11 @@ export function onEpisodeBeatChange(fn, w = win()) {
 
 /**
  * The CA end card's recap for a debrief episode, read from saved state so a reload shows the same
- * card: { headline, percent, habit }. `headline` is the defend round's saved band (storedHeadline:
+ * card: { headline, percent, habit, research }. `headline` is the defend round's saved band (storedHeadline:
  * the result screen's headline, caps included; the band for the saved percent in an older save); `percent` is that figure, or null when the host hides results
  * (show_result false) or the run is facilitated; `habit` is strings.endCardHabit, else
- * strings.habitLine, else ''. Null when there is no saved defend record (nothing to recap), so
+ * strings.habitLine, else ''. `research` is strings.endCardResearch (a one-line pointer to look up or check at
+ * work), else ''. `next` is strings.endCardNext (an optional line sending the player back to their course list), present only when set. Null when there is no saved defend record and no habit or research (nothing to recap), so
  * the card keeps only its heading. Never throws.
  */
 export function episodeEndRecap(w = win()) {
@@ -126,9 +130,11 @@ export function episodeEndRecap(w = win()) {
         if (!episode || typeof episode !== 'object' || !episode.id) return null;
         const str = (v) => (typeof v === 'string' && v.trim() ? v.trim() : '');
         const habit = str(episode.strings?.endCardHabit) || str(episode.strings?.habitLine);
+        const research = str(episode.strings?.endCardResearch);
+        const next = str(episode.strings?.endCardNext);
         const globals = w.gameState?.globalVariables;
         const defend = readState(episode, globals?.[stateKey(episode.id)]).defend;
-        if (!defend || !Number.isFinite(defend.percent)) return habit ? { headline: '', percent: null, habit } : null;
+        if (!defend || !Number.isFinite(defend.percent)) return (habit || research) ? { headline: '', percent: null, habit, ...(research ? { research } : {}), ...(next ? { next } : {}) } : null;
         const social = w.gameScenario?.social;
         const set = (Array.isArray(social?.triageSets) ? social.triageSets : []).find((s) => s && s.id === episode.defend?.setId);
         // The band saved with the round (<defendPrefix>band), so a capped round (a trusted trap at 90%)
@@ -140,7 +146,7 @@ export function episodeEndRecap(w = win()) {
         const percent = Number.isFinite(kept) ? kept : defend.percent;
         const headline = storedHeadline(globals, prefix, percent, Array.isArray(set?.bands) ? set.bands : undefined);
         const shown = episode.facilitated !== true && awarenessSettings(social, w.breakEscapeConfig).showResult;
-        return { headline: str(headline), percent: shown ? Math.round(percent) : null, habit };
+        return { headline: str(headline), percent: shown ? Math.round(percent) : null, habit, ...(research ? { research } : {}), ...(next ? { next } : {}) };
     } catch (e) {
         return null;
     }

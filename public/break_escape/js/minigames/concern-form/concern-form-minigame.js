@@ -20,7 +20,7 @@
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import {
     KINDS, normaliseConfig, concernText, kindLabel, assessReport, feedbackFor, concernRecord, shownTone,
-    applyShowIf, chipNotes, conclusionHold
+    applyShowIf, chipNotes, conclusionHold, initialPicks
 } from './concern-form-model.js';
 
 function el(tag, className, text) {
@@ -58,6 +58,9 @@ export class ConcernFormMinigame extends SocialOverlayScene {
         const raw = isObj(this.params.config) ? this.params.config : this.params.episode?.concernForm;
         // R3-6.2: chips with a `showIf` that fails are left out, read once as the form opens
         this.config = applyShowIf(normaliseConfig(raw), window.gameState?.globalVariables);
+        // Seed the prefilled chips once, here. Not in _showStep('build'), which runs on every toggle:
+        // a chip the player removed would come straight back.
+        this.picks = new Set(initialPicks(this.config));
 
         const root = el('div', 'cf-root');
         root.setAttribute('role', 'region');
@@ -337,7 +340,10 @@ export class ConcernFormMinigame extends SocialOverlayScene {
         this.checked = assess.tone;
         this._announce(feedbackFor(this.config, shownTone(assess), assess));
         this._showStep('build');
-        this.stageEl.querySelector('.cf-feedback')?.scrollIntoView?.({ block: 'nearest' });
+        // Bring the last thing the check drew (Done, a hold note, or the feedback) into view, so Done
+        // is never left below the stage's visible edge. Instant, never smooth: no animation at all.
+        const drawn = this.stageEl.querySelectorAll('.cf-feedback, .cf-must-remove, .cf-must-add, .cf-finish');
+        drawn[drawn.length - 1]?.scrollIntoView?.({ block: 'nearest' });
     }
 
     // ── exit ─────────────────────────────────────────────────────────────────
@@ -366,8 +372,15 @@ export class ConcernFormMinigame extends SocialOverlayScene {
         return this.buildResult();
     }
 
+    // Dirty means the picks differ from the ones the form opened with (same set), so a form with
+    // prefilled chips closed untouched leaves without a prompt.
+    _dirty() {
+        const start = new Set(initialPicks(this.config));
+        return this.picks.size !== start.size || [...this.picks].some((id) => !start.has(id));
+    }
+
     requestClose() {
-        if (this.picks.size > 0) {
+        if (this._dirty()) {
             if (this._closeAsk) { this._dropCloseAsk(); this.abort(); return; }
             this._askClose();
             return;
@@ -419,6 +432,7 @@ export class ConcernFormMinigame extends SocialOverlayScene {
                 factChips: (this.config?.factChips || []).map((c) => ({ id: c.id, kind: c.kind })),
                 conclusionChips: (this.config?.conclusionChips || []).map((c) => c.id),
                 picks: [...this.picks],
+                prefilled: [...(this.config?.factChips || []), ...(this.config?.conclusionChips || [])].filter((c) => c.prefilled === true).map((c) => c.id),
                 tone: a.tone,
                 checked: this.checked,
                 minFacts: this.config?.minFacts ?? null,

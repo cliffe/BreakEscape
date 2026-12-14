@@ -1,0 +1,86 @@
+{
+ "steps": [
+  {
+   "set": {
+    "pq_ded_l_quayle_ready": true,
+    "pq_ded_l_menon_ready": true,
+    "pq_ded_l_oduya_ready": true,
+    "pq_ded_l_wrona_ready": true,
+    "pq_ded_l_hargreaves_ready": true,
+    "pq_ded_l_secretary_ready": true,
+    "pq_ded_l_steward_ready": true,
+    "pq_ded_l_barman_ready": true
+   }
+  },
+  {
+   "note": "oduya quest, innocent: refused once (steps), then handed in; nothing reveals, hub carries on"
+  },
+  {
+   "answer": {
+    "quest": {
+     "pq_ded_l_oduya_refused": "steps"
+    }
+   }
+  },
+  {
+   "talk": "oduya",
+   "picks": [
+    "I traced those notices",
+    "Give her the trace",
+    "I traced those notices",
+    "Not yet"
+   ]
+  },
+  {
+   "notSaid": [
+    "Dagon",
+    "circle has waited"
+   ]
+  },
+  {
+   "answer": {
+    "quest": {
+     "pq_ded_l_oduya_handed": true
+    }
+   }
+  },
+  {
+   "talk": "oduya",
+   "picks": [
+    "I traced those notices",
+    "Give her the trace"
+   ]
+  },
+  {
+   "notSaid": [
+    "Father Dagon hears",
+    "walks to the vestry",
+    "goes."
+   ],
+   "said": [
+    "briefcase is open"
+   ]
+  },
+  {
+   "expect": {
+    "pq_ded_l_oduya_taken": true,
+    "pq_ded_l_oduya_handed": true,
+    "pq_ded_l_oduya_revealed": false,
+    "pq_ded_l_oduya_refused": ""
+   }
+  },
+  {
+   "talk": "oduya",
+   "reload": "page",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "Give her the trace"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

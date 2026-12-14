@@ -12,7 +12,7 @@ VAR kit_ca03_out = false  // Synced scenario global: the sign-out is under way (
 // A question that is pending (she is at the spare desk, the caller is on the line, no answer yet) wins
 // over the ambient line, so a first talk before the ask bark lands goes straight to it.
 { kit_ca03_there && kit_ca03_out && !kit_ca03_done && kit_ca03_choice == "":
-    -> ca03_ask
+    -> ca03_visit
 }
 // The sign-out has started but she is not at the spare desk yet (no question to answer): say where to find her.
 { kit_ca03_out && !kit_ca03_there && !kit_ca03_done && kit_ca03_choice == "":
@@ -38,6 +38,17 @@ Anjali Rao: Hello. Grab a drink from the cooler whenever you like.
     Anjali Rao: We've had a few callers pushing for password resets this week. Worth a second look.
 }
 -> bye
+
+// Slip runs only: the colleague's account is broken into, and she tells the player before the question.
+// The first line inside the block sets "asked" (timer race rule). The not-done guard stops a stale
+// slip bark click after done replaying the scene. A clean run goes straight to the question.
+=== ca03_visit ===
+{ not kit_ca03_done && not kit_key_caught && kit_ca03_choice == "":
+    ~ kit_ca03_choice = "asked"
+    Anjali Rao: They signed in from a computer on the other side of the world, and read the claims files and the mail before any of us got in. #delivery: low and shaken
+    Anjali Rao: A prompt nobody was expecting got approved, and that was all it took. #delivery: quiet
+}
+-> ca03_ask
 
 // Reached from the ask bark. A bark's knot sticks, so a second entry never re-answers. Once an
 // answer is in or the beat is over, a click goes to the after-line in ca03.

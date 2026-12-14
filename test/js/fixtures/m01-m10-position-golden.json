@@ -1,0 +1,2361 @@
+{
+ "m01_first_contact": {
+  "positions": {
+   "break_room": [
+    -320,
+    -256
+   ],
+   "conference_room": [
+    -320,
+    0
+   ],
+   "derek_office": [
+    320,
+    -512
+   ],
+   "hallway_east": [
+    160,
+    -384
+   ],
+   "hallway_west": [
+    -160,
+    -384
+   ],
+   "it_room": [
+    320,
+    -256
+   ],
+   "kevin_office": [
+    0,
+    -512
+   ],
+   "main_office_area": [
+    0,
+    -256
+   ],
+   "manager_office": [
+    -160,
+    -512
+   ],
+   "maya_office": [
+    160,
+    -512
+   ],
+   "reception_area": [
+    0,
+    0
+   ],
+   "server_room": [
+    320,
+    0
+   ],
+   "storage_closet": [
+    480,
+    -384
+   ]
+  },
+  "dims": {
+   "break_room": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "conference_room": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "derek_office": [
+    5,
+    6,
+    160,
+    192,
+    128
+   ],
+   "hallway_east": [
+    10,
+    6,
+    320,
+    192,
+    128
+   ],
+   "hallway_west": [
+    10,
+    6,
+    320,
+    192,
+    128
+   ],
+   "it_room": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "kevin_office": [
+    5,
+    6,
+    160,
+    192,
+    128
+   ],
+   "main_office_area": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "manager_office": [
+    5,
+    6,
+    160,
+    192,
+    128
+   ],
+   "maya_office": [
+    5,
+    6,
+    160,
+    192,
+    128
+   ],
+   "reception_area": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "server_room": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "storage_closet": [
+    5,
+    6,
+    160,
+    192,
+    128
+   ]
+  },
+  "doors": {
+   "break_room": [
+    [
+     "south",
+     "conference_room",
+     -272,
+     32
+    ],
+    [
+     "east",
+     "main_office_area",
+     -16,
+     -176
+    ]
+   ],
+   "conference_room": [
+    [
+     "north",
+     "break_room",
+     -272,
+     32
+    ]
+   ],
+   "derek_office": [
+    [
+     "south",
+     "hallway_east",
+     432,
+     -352
+    ]
+   ],
+   "hallway_east": [
+    [
+     "north",
+     "maya_office",
+     208,
+     -352
+    ],
+    [
+     "north",
+     "derek_office",
+     432,
+     -352
+    ],
+    [
+     "south",
+     "main_office_area",
+     272,
+     -224
+    ],
+    [
+     "east",
+     "storage_closet",
+     464,
+     -304
+    ],
+    [
+     "west",
+     "hallway_west",
+     176,
+     -304
+    ]
+   ],
+   "hallway_west": [
+    [
+     "north",
+     "manager_office",
+     -112,
+     -352
+    ],
+    [
+     "north",
+     "kevin_office",
+     112,
+     -352
+    ],
+    [
+     "south",
+     "main_office_area",
+     48,
+     -224
+    ],
+    [
+     "east",
+     "hallway_east",
+     144,
+     -304
+    ]
+   ],
+   "it_room": [
+    [
+     "south",
+     "server_room",
+     368,
+     32
+    ],
+    [
+     "west",
+     "main_office_area",
+     336,
+     -176
+    ]
+   ],
+   "kevin_office": [
+    [
+     "south",
+     "hallway_west",
+     112,
+     -352
+    ]
+   ],
+   "main_office_area": [
+    [
+     "north",
+     "hallway_west",
+     48,
+     -224
+    ],
+    [
+     "north",
+     "hallway_east",
+     272,
+     -224
+    ],
+    [
+     "south",
+     "reception_area",
+     48,
+     32
+    ],
+    [
+     "east",
+     "it_room",
+     304,
+     -176
+    ],
+    [
+     "west",
+     "break_room",
+     16,
+     -176
+    ]
+   ],
+   "manager_office": [
+    [
+     "south",
+     "hallway_west",
+     -112,
+     -352
+    ]
+   ],
+   "maya_office": [
+    [
+     "south",
+     "hallway_east",
+     208,
+     -352
+    ]
+   ],
+   "reception_area": [
+    [
+     "north",
+     "main_office_area",
+     48,
+     32
+    ]
+   ],
+   "server_room": [
+    [
+     "north",
+     "it_room",
+     368,
+     32
+    ]
+   ],
+   "storage_closet": [
+    [
+     "west",
+     "hallway_east",
+     496,
+     -304
+    ]
+   ]
+  }
+ },
+ "m02_ransomed_trust": {
+  "positions": {
+   "conference_room": [
+    -480,
+    -640
+   ],
+   "dr_kim_office": [
+    -160,
+    -896
+   ],
+   "emergency_equipment_storage": [
+    800,
+    -256
+   ],
+   "hospital_ward": [
+    160,
+    -256
+   ],
+   "it_department": [
+    160,
+    -640
+   ],
+   "office_corridor": [
+    -160,
+    -384
+   ],
+   "reception_lobby": [
+    0,
+    0
+   ],
+   "security_office": [
+    -480,
+    -384
+   ],
+   "server_room": [
+    -800,
+    -384
+   ],
+   "staff_room": [
+    -160,
+    -640
+   ],
+   "ward_approach": [
+    480,
+    0
+   ],
+   "ward_hall": [
+    -160,
+    -256
+   ],
+   "ward_vestibule": [
+    320,
+    0
+   ]
+  },
+  "dims": {
+   "conference_room": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "dr_kim_office": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "emergency_equipment_storage": [
+    5,
+    6,
+    160,
+    192,
+    128
+   ],
+   "hospital_ward": [
+    20,
+    10,
+    640,
+    320,
+    256
+   ],
+   "it_department": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "office_corridor": [
+    10,
+    6,
+    320,
+    192,
+    128
+   ],
+   "reception_lobby": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "security_office": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "server_room": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "staff_room": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "ward_approach": [
+    10,
+    6,
+    320,
+    192,
+    128
+   ],
+   "ward_hall": [
+    10,
+    6,
+    320,
+    192,
+    128
+   ],
+   "ward_vestibule": [
+    5,
+    6,
+    160,
+    192,
+    128
+   ]
+  },
+  "doors": {
+   "conference_room": [
+    [
+     "east",
+     "staff_room",
+     -176,
+     -560
+    ]
+   ],
+   "dr_kim_office": [
+    [
+     "south",
+     "staff_room",
+     -112,
+     -608
+    ]
+   ],
+   "emergency_equipment_storage": [
+    [
+     "west",
+     "hospital_ward",
+     816,
+     -176
+    ]
+   ],
+   "hospital_ward": [
+    [
+     "south",
+     "ward_approach",
+     752,
+     32
+    ],
+    [
+     "east",
+     "emergency_equipment_storage",
+     784,
+     -176
+    ],
+    [
+     "west",
+     "ward_hall",
+     176,
+     -176
+    ]
+   ],
+   "it_department": [
+    [
+     "west",
+     "staff_room",
+     176,
+     -560
+    ]
+   ],
+   "office_corridor": [
+    [
+     "north",
+     "staff_room",
+     -112,
+     -352
+    ],
+    [
+     "south",
+     "ward_hall",
+     112,
+     -224
+    ],
+    [
+     "west",
+     "security_office",
+     -144,
+     -304
+    ]
+   ],
+   "reception_lobby": [
+    [
+     "east",
+     "ward_vestibule",
+     304,
+     80
+    ]
+   ],
+   "security_office": [
+    [
+     "east",
+     "office_corridor",
+     -176,
+     -304
+    ],
+    [
+     "west",
+     "server_room",
+     -464,
+     -304
+    ]
+   ],
+   "server_room": [
+    [
+     "east",
+     "security_office",
+     -496,
+     -304
+    ]
+   ],
+   "staff_room": [
+    [
+     "north",
+     "dr_kim_office",
+     -112,
+     -608
+    ],
+    [
+     "south",
+     "office_corridor",
+     -112,
+     -352
+    ],
+    [
+     "east",
+     "it_department",
+     144,
+     -560
+    ],
+    [
+     "west",
+     "conference_room",
+     -144,
+     -560
+    ]
+   ],
+   "ward_approach": [
+    [
+     "north",
+     "hospital_ward",
+     752,
+     32
+    ],
+    [
+     "west",
+     "ward_vestibule",
+     496,
+     80
+    ]
+   ],
+   "ward_hall": [
+    [
+     "north",
+     "office_corridor",
+     112,
+     -224
+    ],
+    [
+     "east",
+     "hospital_ward",
+     144,
+     -176
+    ]
+   ],
+   "ward_vestibule": [
+    [
+     "east",
+     "ward_approach",
+     464,
+     80
+    ],
+    [
+     "west",
+     "reception_lobby",
+     336,
+     80
+    ]
+   ]
+  }
+ },
+ "m03_ghost_in_the_machine": {
+  "positions": {
+   "conference_room_01": [
+    -320,
+    -128
+   ],
+   "danny_office": [
+    320,
+    0
+   ],
+   "executive_office": [
+    320,
+    -384
+   ],
+   "executive_wing_hallway": [
+    320,
+    -128
+   ],
+   "main_hallway": [
+    0,
+    -128
+   ],
+   "reception_lobby": [
+    0,
+    0
+   ],
+   "server_room": [
+    0,
+    -384
+   ]
+  },
+  "dims": {
+   "conference_room_01": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "danny_office": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "executive_office": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "executive_wing_hallway": [
+    10,
+    6,
+    320,
+    192,
+    128
+   ],
+   "main_hallway": [
+    10,
+    6,
+    320,
+    192,
+    128
+   ],
+   "reception_lobby": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "server_room": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ]
+  },
+  "doors": {
+   "conference_room_01": [
+    [
+     "east",
+     "main_hallway",
+     -16,
+     -48
+    ]
+   ],
+   "danny_office": [
+    [
+     "north",
+     "executive_wing_hallway",
+     368,
+     32
+    ]
+   ],
+   "executive_office": [
+    [
+     "south",
+     "executive_wing_hallway",
+     592,
+     -96
+    ]
+   ],
+   "executive_wing_hallway": [
+    [
+     "north",
+     "executive_office",
+     592,
+     -96
+    ],
+    [
+     "south",
+     "danny_office",
+     368,
+     32
+    ],
+    [
+     "west",
+     "main_hallway",
+     336,
+     -48
+    ]
+   ],
+   "main_hallway": [
+    [
+     "north",
+     "server_room",
+     272,
+     -96
+    ],
+    [
+     "south",
+     "reception_lobby",
+     48,
+     32
+    ],
+    [
+     "east",
+     "executive_wing_hallway",
+     304,
+     -48
+    ],
+    [
+     "west",
+     "conference_room_01",
+     16,
+     -48
+    ]
+   ],
+   "reception_lobby": [
+    [
+     "north",
+     "main_hallway",
+     48,
+     32
+    ]
+   ],
+   "server_room": [
+    [
+     "south",
+     "main_hallway",
+     272,
+     -96
+    ]
+   ]
+  }
+ },
+ "m04_critical_failure": {
+  "positions": {
+   "battery_hall_1": [
+    640,
+    256
+   ],
+   "battery_hall_2": [
+    1280,
+    256
+   ],
+   "engineering_workshop": [
+    640,
+    512
+   ],
+   "loading_dock": [
+    1600,
+    512
+   ],
+   "main_entrance": [
+    0,
+    0
+   ],
+   "operations_office": [
+    0,
+    256
+   ],
+   "plant_room": [
+    1280,
+    512
+   ],
+   "scada_control_room": [
+    320,
+    256
+   ],
+   "security_office": [
+    0,
+    512
+   ]
+  },
+  "dims": {
+   "battery_hall_1": [
+    20,
+    10,
+    640,
+    320,
+    256
+   ],
+   "battery_hall_2": [
+    20,
+    10,
+    640,
+    320,
+    256
+   ],
+   "engineering_workshop": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "loading_dock": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "main_entrance": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "operations_office": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "plant_room": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "scada_control_room": [
+    10,
+    6,
+    320,
+    192,
+    128
+   ],
+   "security_office": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ]
+  },
+  "doors": {
+   "battery_hall_1": [
+    [
+     "south",
+     "engineering_workshop",
+     688,
+     544
+    ],
+    [
+     "east",
+     "battery_hall_2",
+     1264,
+     336
+    ],
+    [
+     "west",
+     "scada_control_room",
+     656,
+     336
+    ]
+   ],
+   "battery_hall_2": [
+    [
+     "south",
+     "plant_room",
+     1328,
+     544
+    ],
+    [
+     "west",
+     "battery_hall_1",
+     1296,
+     336
+    ]
+   ],
+   "engineering_workshop": [
+    [
+     "north",
+     "battery_hall_1",
+     688,
+     544
+    ]
+   ],
+   "loading_dock": [
+    [
+     "west",
+     "plant_room",
+     1616,
+     592
+    ]
+   ],
+   "main_entrance": [
+    [
+     "south",
+     "operations_office",
+     48,
+     288
+    ]
+   ],
+   "operations_office": [
+    [
+     "north",
+     "main_entrance",
+     48,
+     288
+    ],
+    [
+     "south",
+     "security_office",
+     48,
+     544
+    ],
+    [
+     "east",
+     "scada_control_room",
+     304,
+     336
+    ]
+   ],
+   "plant_room": [
+    [
+     "north",
+     "battery_hall_2",
+     1328,
+     544
+    ],
+    [
+     "east",
+     "loading_dock",
+     1584,
+     592
+    ]
+   ],
+   "scada_control_room": [
+    [
+     "east",
+     "battery_hall_1",
+     624,
+     336
+    ],
+    [
+     "west",
+     "operations_office",
+     336,
+     336
+    ]
+   ],
+   "security_office": [
+    [
+     "north",
+     "operations_office",
+     48,
+     544
+    ]
+   ]
+  }
+ },
+ "m05_insider_trading": {
+  "positions": {
+   "break_room": [
+    -320,
+    -128
+   ],
+   "data_center": [
+    320,
+    -640
+   ],
+   "main_corridor": [
+    0,
+    -128
+   ],
+   "open_office_area": [
+    0,
+    -384
+   ],
+   "patricia_office": [
+    320,
+    0
+   ],
+   "reception_lobby": [
+    0,
+    0
+   ],
+   "research_lab": [
+    -320,
+    -384
+   ],
+   "server_hallway": [
+    320,
+    -128
+   ],
+   "server_room": [
+    320,
+    -384
+   ],
+   "torres_office": [
+    0,
+    -640
+   ]
+  },
+  "dims": {
+   "break_room": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "data_center": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "main_corridor": [
+    10,
+    6,
+    320,
+    192,
+    128
+   ],
+   "open_office_area": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "patricia_office": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "reception_lobby": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "research_lab": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "server_hallway": [
+    10,
+    6,
+    320,
+    192,
+    128
+   ],
+   "server_room": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "torres_office": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ]
+  },
+  "doors": {
+   "break_room": [
+    [
+     "east",
+     "main_corridor",
+     -16,
+     -48
+    ]
+   ],
+   "data_center": [
+    [
+     "south",
+     "server_room",
+     592,
+     -352
+    ]
+   ],
+   "main_corridor": [
+    [
+     "north",
+     "open_office_area",
+     272,
+     -96
+    ],
+    [
+     "south",
+     "reception_lobby",
+     48,
+     32
+    ],
+    [
+     "east",
+     "server_hallway",
+     304,
+     -48
+    ],
+    [
+     "west",
+     "break_room",
+     16,
+     -48
+    ]
+   ],
+   "open_office_area": [
+    [
+     "north",
+     "torres_office",
+     272,
+     -352
+    ],
+    [
+     "south",
+     "main_corridor",
+     272,
+     -96
+    ],
+    [
+     "west",
+     "research_lab",
+     16,
+     -304
+    ]
+   ],
+   "patricia_office": [
+    [
+     "west",
+     "reception_lobby",
+     336,
+     80
+    ]
+   ],
+   "reception_lobby": [
+    [
+     "north",
+     "main_corridor",
+     48,
+     32
+    ],
+    [
+     "east",
+     "patricia_office",
+     304,
+     80
+    ]
+   ],
+   "research_lab": [
+    [
+     "east",
+     "open_office_area",
+     -16,
+     -304
+    ]
+   ],
+   "server_hallway": [
+    [
+     "north",
+     "server_room",
+     592,
+     -96
+    ],
+    [
+     "west",
+     "main_corridor",
+     336,
+     -48
+    ]
+   ],
+   "server_room": [
+    [
+     "north",
+     "data_center",
+     592,
+     -352
+    ],
+    [
+     "south",
+     "server_hallway",
+     592,
+     -96
+    ]
+   ],
+   "torres_office": [
+    [
+     "south",
+     "open_office_area",
+     272,
+     -352
+    ]
+   ]
+  }
+ },
+ "m06_follow_the_money": {
+  "positions": {
+   "blockchain_lab": [
+    320,
+    -384
+   ],
+   "data_center": [
+    0,
+    -896
+   ],
+   "executive_wing": [
+    320,
+    -896
+   ],
+   "irina_office": [
+    -320,
+    -384
+   ],
+   "reception_lobby": [
+    0,
+    0
+   ],
+   "satoshi_office": [
+    320,
+    -1152
+   ],
+   "security_checkpoint": [
+    0,
+    -128
+   ],
+   "server_room": [
+    0,
+    -640
+   ],
+   "trading_floor": [
+    0,
+    -384
+   ]
+  },
+  "dims": {
+   "blockchain_lab": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "data_center": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "executive_wing": [
+    10,
+    6,
+    320,
+    192,
+    128
+   ],
+   "irina_office": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "reception_lobby": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "satoshi_office": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "security_checkpoint": [
+    10,
+    6,
+    320,
+    192,
+    128
+   ],
+   "server_room": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "trading_floor": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ]
+  },
+  "doors": {
+   "blockchain_lab": [
+    [
+     "west",
+     "trading_floor",
+     336,
+     -304
+    ]
+   ],
+   "data_center": [
+    [
+     "south",
+     "server_room",
+     272,
+     -608
+    ],
+    [
+     "east",
+     "executive_wing",
+     304,
+     -816
+    ]
+   ],
+   "executive_wing": [
+    [
+     "north",
+     "satoshi_office",
+     592,
+     -864
+    ],
+    [
+     "west",
+     "data_center",
+     336,
+     -816
+    ]
+   ],
+   "irina_office": [
+    [
+     "east",
+     "trading_floor",
+     -16,
+     -304
+    ]
+   ],
+   "reception_lobby": [
+    [
+     "north",
+     "security_checkpoint",
+     48,
+     32
+    ]
+   ],
+   "satoshi_office": [
+    [
+     "south",
+     "executive_wing",
+     592,
+     -864
+    ]
+   ],
+   "security_checkpoint": [
+    [
+     "north",
+     "trading_floor",
+     272,
+     -96
+    ],
+    [
+     "south",
+     "reception_lobby",
+     48,
+     32
+    ]
+   ],
+   "server_room": [
+    [
+     "north",
+     "data_center",
+     272,
+     -608
+    ],
+    [
+     "south",
+     "trading_floor",
+     272,
+     -352
+    ]
+   ],
+   "trading_floor": [
+    [
+     "north",
+     "server_room",
+     272,
+     -352
+    ],
+    [
+     "south",
+     "security_checkpoint",
+     272,
+     -96
+    ],
+    [
+     "east",
+     "blockchain_lab",
+     304,
+     -304
+    ],
+    [
+     "west",
+     "irina_office",
+     16,
+     -304
+    ]
+   ]
+  }
+ },
+ "m07_architects_gambit": {
+  "positions": {
+   "cable_vault": [
+    640,
+    512
+   ],
+   "generator_room": [
+    640,
+    256
+   ],
+   "operations_floor": [
+    320,
+    0
+   ],
+   "scada_control": [
+    640,
+    -128
+   ],
+   "security_checkpoint": [
+    0,
+    0
+   ],
+   "server_room": [
+    640,
+    0
+   ]
+  },
+  "dims": {
+   "cable_vault": [
+    10,
+    6,
+    320,
+    192,
+    128
+   ],
+   "generator_room": [
+    20,
+    10,
+    640,
+    320,
+    256
+   ],
+   "operations_floor": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "scada_control": [
+    10,
+    6,
+    320,
+    192,
+    128
+   ],
+   "security_checkpoint": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "server_room": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ]
+  },
+  "doors": {
+   "cable_vault": [
+    [
+     "north",
+     "generator_room",
+     688,
+     544
+    ]
+   ],
+   "generator_room": [
+    [
+     "north",
+     "server_room",
+     688,
+     288
+    ],
+    [
+     "south",
+     "cable_vault",
+     688,
+     544
+    ]
+   ],
+   "operations_floor": [
+    [
+     "east",
+     "server_room",
+     624,
+     80
+    ],
+    [
+     "west",
+     "security_checkpoint",
+     336,
+     80
+    ]
+   ],
+   "scada_control": [
+    [
+     "south",
+     "server_room",
+     688,
+     32
+    ]
+   ],
+   "security_checkpoint": [
+    [
+     "east",
+     "operations_floor",
+     304,
+     80
+    ]
+   ],
+   "server_room": [
+    [
+     "north",
+     "scada_control",
+     688,
+     32
+    ],
+    [
+     "south",
+     "generator_room",
+     688,
+     288
+    ],
+    [
+     "west",
+     "operations_floor",
+     656,
+     80
+    ]
+   ]
+  }
+ },
+ "m08_the_mole": {
+  "positions": {
+   "break_room": [
+    -640,
+    0
+   ],
+   "cryptography_lab": [
+    -320,
+    0
+   ],
+   "director_office": [
+    0,
+    -256
+   ],
+   "intel_analysis": [
+    320,
+    -128
+   ],
+   "interrogation_room": [
+    -320,
+    256
+   ],
+   "main_lobby": [
+    0,
+    0
+   ],
+   "operations_floor": [
+    320,
+    0
+   ],
+   "security_archives": [
+    320,
+    256
+   ],
+   "server_room": [
+    640,
+    0
+   ]
+  },
+  "dims": {
+   "break_room": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "cryptography_lab": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "director_office": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "intel_analysis": [
+    10,
+    6,
+    320,
+    192,
+    128
+   ],
+   "interrogation_room": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "main_lobby": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "operations_floor": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "security_archives": [
+    10,
+    6,
+    320,
+    192,
+    128
+   ],
+   "server_room": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ]
+  },
+  "doors": {
+   "break_room": [
+    [
+     "east",
+     "cryptography_lab",
+     -336,
+     80
+    ]
+   ],
+   "cryptography_lab": [
+    [
+     "south",
+     "interrogation_room",
+     -272,
+     288
+    ],
+    [
+     "east",
+     "main_lobby",
+     -16,
+     80
+    ],
+    [
+     "west",
+     "break_room",
+     -304,
+     80
+    ]
+   ],
+   "director_office": [
+    [
+     "south",
+     "main_lobby",
+     48,
+     32
+    ]
+   ],
+   "intel_analysis": [
+    [
+     "south",
+     "operations_floor",
+     368,
+     32
+    ]
+   ],
+   "interrogation_room": [
+    [
+     "north",
+     "cryptography_lab",
+     -272,
+     288
+    ]
+   ],
+   "main_lobby": [
+    [
+     "north",
+     "director_office",
+     48,
+     32
+    ],
+    [
+     "east",
+     "operations_floor",
+     304,
+     80
+    ],
+    [
+     "west",
+     "cryptography_lab",
+     16,
+     80
+    ]
+   ],
+   "operations_floor": [
+    [
+     "north",
+     "intel_analysis",
+     368,
+     32
+    ],
+    [
+     "south",
+     "security_archives",
+     368,
+     288
+    ],
+    [
+     "east",
+     "server_room",
+     624,
+     80
+    ],
+    [
+     "west",
+     "main_lobby",
+     336,
+     80
+    ]
+   ],
+   "security_archives": [
+    [
+     "north",
+     "operations_floor",
+     368,
+     288
+    ]
+   ],
+   "server_room": [
+    [
+     "west",
+     "operations_floor",
+     656,
+     80
+    ]
+   ]
+  }
+ },
+ "m09_digital_archaeology": {
+  "positions": {
+   "front_desk": [
+    -320,
+    0
+   ],
+   "loading_dock": [
+    0,
+    0
+   ],
+   "open_stacks": [
+    0,
+    -256
+   ],
+   "reading_room": [
+    -320,
+    -256
+   ],
+   "restricted_cage": [
+    0,
+    -512
+   ],
+   "restricted_stacks": [
+    -320,
+    -512
+   ],
+   "salvage_cage": [
+    -320,
+    -896
+   ],
+   "server_closet": [
+    640,
+    -256
+   ],
+   "sorensen_office": [
+    -640,
+    -512
+   ],
+   "staff_passage": [
+    -320,
+    -128
+   ],
+   "tape_room": [
+    -320,
+    -768
+   ]
+  },
+  "dims": {
+   "front_desk": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "loading_dock": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "open_stacks": [
+    20,
+    10,
+    640,
+    320,
+    256
+   ],
+   "reading_room": [
+    10,
+    6,
+    320,
+    192,
+    128
+   ],
+   "restricted_cage": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "restricted_stacks": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "salvage_cage": [
+    10,
+    6,
+    320,
+    192,
+    128
+   ],
+   "server_closet": [
+    5,
+    6,
+    160,
+    192,
+    128
+   ],
+   "sorensen_office": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "staff_passage": [
+    10,
+    6,
+    320,
+    192,
+    128
+   ],
+   "tape_room": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ]
+  },
+  "doors": {
+   "front_desk": [
+    [
+     "north",
+     "staff_passage",
+     -272,
+     32
+    ],
+    [
+     "east",
+     "loading_dock",
+     -16,
+     80
+    ]
+   ],
+   "loading_dock": [
+    [
+     "north",
+     "open_stacks",
+     48,
+     32
+    ],
+    [
+     "west",
+     "front_desk",
+     16,
+     80
+    ]
+   ],
+   "open_stacks": [
+    [
+     "south",
+     "loading_dock",
+     48,
+     32
+    ],
+    [
+     "east",
+     "server_closet",
+     624,
+     -176
+    ],
+    [
+     "west",
+     "reading_room",
+     16,
+     -176
+    ]
+   ],
+   "reading_room": [
+    [
+     "north",
+     "restricted_stacks",
+     -272,
+     -224
+    ],
+    [
+     "south",
+     "staff_passage",
+     -48,
+     -96
+    ],
+    [
+     "east",
+     "open_stacks",
+     -16,
+     -176
+    ]
+   ],
+   "restricted_cage": [
+    [
+     "west",
+     "restricted_stacks",
+     16,
+     -432
+    ]
+   ],
+   "restricted_stacks": [
+    [
+     "north",
+     "tape_room",
+     -272,
+     -480
+    ],
+    [
+     "south",
+     "reading_room",
+     -272,
+     -224
+    ],
+    [
+     "east",
+     "restricted_cage",
+     -16,
+     -432
+    ],
+    [
+     "west",
+     "sorensen_office",
+     -304,
+     -432
+    ]
+   ],
+   "salvage_cage": [
+    [
+     "south",
+     "tape_room",
+     -272,
+     -736
+    ]
+   ],
+   "server_closet": [
+    [
+     "west",
+     "open_stacks",
+     656,
+     -176
+    ]
+   ],
+   "sorensen_office": [
+    [
+     "east",
+     "restricted_stacks",
+     -336,
+     -432
+    ]
+   ],
+   "staff_passage": [
+    [
+     "north",
+     "reading_room",
+     -48,
+     -96
+    ],
+    [
+     "south",
+     "front_desk",
+     -272,
+     32
+    ]
+   ],
+   "tape_room": [
+    [
+     "north",
+     "salvage_cage",
+     -272,
+     -736
+    ],
+    [
+     "south",
+     "restricted_stacks",
+     -272,
+     -480
+    ]
+   ]
+  }
+ },
+ "m10_full_disclosure": {
+  "positions": {
+   "blast_tunnel": [
+    640,
+    0
+   ],
+   "core": [
+    2560,
+    256
+   ],
+   "forward_post": [
+    0,
+    0
+   ],
+   "gallery": [
+    2240,
+    256
+   ],
+   "power_room": [
+    1280,
+    256
+   ],
+   "security_office": [
+    960,
+    0
+   ],
+   "server_hall": [
+    1600,
+    256
+   ],
+   "workshop_floor": [
+    960,
+    256
+   ]
+  },
+  "dims": {
+   "blast_tunnel": [
+    10,
+    6,
+    320,
+    192,
+    128
+   ],
+   "core": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "forward_post": [
+    20,
+    10,
+    640,
+    320,
+    256
+   ],
+   "gallery": [
+    10,
+    6,
+    320,
+    192,
+    128
+   ],
+   "power_room": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "security_office": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ],
+   "server_hall": [
+    20,
+    10,
+    640,
+    320,
+    256
+   ],
+   "workshop_floor": [
+    10,
+    10,
+    320,
+    320,
+    256
+   ]
+  },
+  "doors": {
+   "blast_tunnel": [
+    [
+     "east",
+     "security_office",
+     944,
+     80
+    ],
+    [
+     "west",
+     "forward_post",
+     656,
+     80
+    ]
+   ],
+   "core": [
+    [
+     "west",
+     "gallery",
+     2576,
+     336
+    ]
+   ],
+   "forward_post": [
+    [
+     "east",
+     "blast_tunnel",
+     624,
+     80
+    ]
+   ],
+   "gallery": [
+    [
+     "east",
+     "core",
+     2544,
+     336
+    ],
+    [
+     "west",
+     "server_hall",
+     2256,
+     336
+    ]
+   ],
+   "power_room": [
+    [
+     "east",
+     "server_hall",
+     1584,
+     336
+    ],
+    [
+     "west",
+     "workshop_floor",
+     1296,
+     336
+    ]
+   ],
+   "security_office": [
+    [
+     "south",
+     "workshop_floor",
+     1008,
+     288
+    ],
+    [
+     "west",
+     "blast_tunnel",
+     976,
+     80
+    ]
+   ],
+   "server_hall": [
+    [
+     "east",
+     "gallery",
+     2224,
+     336
+    ],
+    [
+     "west",
+     "power_room",
+     1616,
+     336
+    ]
+   ],
+   "workshop_floor": [
+    [
+     "north",
+     "security_office",
+     1008,
+     288
+    ],
+    [
+     "east",
+     "power_room",
+     1264,
+     336
+    ]
+   ]
+  }
+ }
+}

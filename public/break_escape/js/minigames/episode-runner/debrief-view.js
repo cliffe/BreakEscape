@@ -30,7 +30,8 @@
 // strings.habitLine (optional, launch pick 2026-11-01): a short per-episode habit line drawn as
 // a plain paragraph (.aw-habit-line) right under the shared rule-of-thumb box, for episodes whose
 // lesson is not an incoming message (E15, E17, E20, E11). Absent, nothing is drawn.
-// The team line (aw6) says how many phish the learner reported or checked by another route
+// The team line (aw6) says how many phish the learner reported or checked ("by another route", or
+// "checked first" with social.awareness.checkedFirstWording)
 // ("kept the team safe"); it shows only when that is at least one, and never counts misses.
 // getState() -> { items: number, mondayCard: boolean, noBlame: boolean,
 //                 conceptPanel: boolean, voicePanel: boolean, reportRoute: 'configured' |
@@ -42,7 +43,7 @@
 
 import { evaluateActionCondition, resolveCopyStrings } from '../../utils/global-condition.js';
 import { redFlagString, skillName, chipLabel, messageScoreLine } from '../inbox-triage/triage-flags.js';
-import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, notCaughtText } from '../inbox-triage/triage-scoring.js';
+import { weakestFactor, flagUnits, unitAccepts, genuineFeedback, genuineFeedbackText, verdictPoints, verdictPointsOverride, FULL_VERDICT_POINTS, dedupeSentences, caughtHow, notCaughtText, checkedFirstWordingNow } from '../inbox-triage/triage-scoring.js';
 import { kindOf, isNonEmail, actionById, kindVerdictLine, defaultSubject, choiceOptionFor, choiceText, verdictFeedbackOverride, verdictVerbOverride } from '../inbox-triage/triage-kinds.js';
 
 /** What the debrief percentage measures. The stored mission score is completion, a different number. */
@@ -375,7 +376,7 @@ function buildPanel(strings, key, raw = isObj(strings) ? strings[key] : null, gl
 }
 
 /**
- * aw6: phish reported or checked by another route this round. A stored `teamProtected` (the
+ * aw6: phish reported or checked (by another route, or "checked first") this round. A stored `teamProtected` (the
  * debrief reopened from the state global) wins; else the result's reportCount + phishVerified.
  */
 function teamProtectedOf(result) {
@@ -390,14 +391,23 @@ function teamProtectedOf(result) {
  * The team line (aw6), or '' when there is nothing to thank the learner for. `template` is the
  * optional strings.teamLine override (aw-ux2): `{n}` becomes the count and `{team}` the team size.
  * A template that uses {team} when no team size is set falls back to the default wording.
+ * `checkedFirst` (social.awareness.checkedFirstWording, off by default) swaps the default for the plain
+ * wording: "You reported or checked one phish this round, so it never reached the 40 people on your
+ * team." The template override keeps priority either way.
  */
-export function teamLine(count, teamSize, template = null) {
+export function teamLine(count, teamSize, template = null, checkedFirst = false) {
     if (!Number.isFinite(count) || count < 1) return '';
     const sized = Number.isInteger(teamSize) && teamSize >= 2;
     if (typeof template === 'string' && template.trim() && (sized || !template.includes('{team}'))) {
         return template.replace(/\{n\}/g, String(count)).replace(/\{team\}/g, String(teamSize));
     }
     const what = count === 1 ? 'one phish' : `${count} phish`;
+    if (checkedFirst === true) {
+        const they = count === 1 ? 'it' : 'they';
+        return sized
+            ? `You reported or checked ${what} this round, so ${they} never reached the ${teamSize} people on your team.`
+            : `You reported or checked ${what} this round, so ${they} never reached the rest of your team.`;
+    }
     return sized
         ? `Your reports and checks this round kept ${what} away from the ${teamSize} people on your team.`
         : `Your reports and checks this round kept ${what} away from the rest of your team.`;
@@ -417,7 +427,7 @@ function buildGenuine(set, answers, reviewedIds, profile) {
         actionLabel: (m, a) => verdictWordAndLine(a, m, false, set?.labels, set?.scoring).word,
         actionPast: (m, a) => actionById(kindOf(m) === 'call' || kindOf(m) === 'push' ? kindOf(m) : 'email', a.action, a.verdict, set?.labels).past
     });
-    const text = fb ? genuineFeedbackText(fb, { detail: true, strings: set?.genuineCopy }) : null;
+    const text = fb ? genuineFeedbackText(fb, { detail: true, strings: set?.genuineCopy, checkedFirst: checkedFirstWordingNow() }) : null;
     if (!text) return null;
     const box = el('section', 'aw-genuine');
     box.setAttribute('aria-label', 'The real ones');
@@ -555,7 +565,7 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     // title, so the debrief summary does not repeat it ("Round score: N% — headline" alongside the
     // same headline read as a duplication). The summary keeps the score and the caught counts.
     // N7: "Reported 67% of the phish" beside a 97% round read as a miss. With the counts to hand,
-    // say how many phish were caught and how: reported, checked by another route (Verify, Ring
+    // say how many phish were caught and how: reported, checked by another route or checked first (Verify, Ring
     // back) or deleted. All three are catches, except in a set that opts in with
     // scoring.headlineUsesCaughtVerdicts and lists a message's own caught verdicts
     // (outcome.messageCaughtVerdicts, e.g. the ca19 ransom heads-up caught by Report or Verify): a
@@ -566,7 +576,7 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
         // Deny and a call Refuse (both verdict 'delete') read as denied / turned away, never
         // "deleted". batch-12 item 16: the split is now the shared caughtHow(), relabelling its
         // verbs from the set's own verdict names (E10 Delete → "went the trusted way").
-        const how = caughtHow(result, (id) => kindOf(messageFor(set, id)), verdictVerbOverride(set?.labels));
+        const how = caughtHow(result, (id) => kindOf(messageFor(set, id)), verdictVerbOverride(set?.labels), checkedFirstWordingNow());
         // batch-5 (E17): the counter label follows the set's labels.phishCaughtLabel, as the result
         // grid does, so a non-phishing set ("Requests handled") reads the same in the debrief.
         const caughtLabel = isObj(set?.labels) && isStr(set.labels.phishCaughtLabel) ? set.labels.phishCaughtLabel : 'Phish caught';
@@ -592,7 +602,7 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
             const tmpl = fromSet || (isObj(strings) && isStr(strings.reportedPct) ? strings.reportedPct : 'Reported {pct}% of the phish');
             bits.push(tmpl.replace(/\{pct\}/g, String(pct)));
         }
-        if (Number.isFinite(result?.verifyCount) && result.verifyCount > 0) bits.push(`Checked by another route: ${result.verifyCount}`);
+        if (Number.isFinite(result?.verifyCount) && result.verifyCount > 0) bits.push(`${checkedFirstWordingNow() ? 'Checked first' : 'Checked by another route'}: ${result.verifyCount}`);
     }
     summary.textContent = bits.join('. ');
     if (bits.length) root.appendChild(summary);
@@ -774,7 +784,9 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
             tmpl.split('{shut}').join(String(sandboxTally.shut)).split('{partly}').join(String(sandboxTally.partly))
                 .split('{open}').join(String(sandboxTally.open))));
     }
-    const sandboxShown = recapSection(sandboxRecap, {
+    // ca19 (opt-in): strings.sandboxRecap: false leaves the whole "Choices worth a second look" list out,
+    // for an episode whose flip already walked every choice. The tally above still draws. Absent or true: unchanged.
+    const sandboxShown = recapSection(isObj(strings) && strings.sandboxRecap === false ? [] : sandboxRecap, {
         cls: 'aw-sandbox-recap', headingKey: 'sandboxRecapHeading', headingDefault: 'Choices worth a second look',
         moveKey: 'sandboxRecapMove', moveDefault: 'You chose ‘{chosen}’. The safer move was ‘{right}’.',
         // ca19 m3 (opt-in): strings.sandboxRecapReason: false leaves out the "where it led" line the flip already showed.
@@ -809,7 +821,7 @@ export function renderDebrief(container, { result, set, strings: rawStrings = {}
     // aw6: a thank-you for the phish the learner kept from the team. Positive only: no
     // denominator and nothing about what was missed.
     const team = teamProtectedOf(result);
-    const teamText = teamLine(team, teamSize, isObj(strings) ? strings.teamLine : null);
+    const teamText = teamLine(team, teamSize, isObj(strings) ? strings.teamLine : null, checkedFirstWordingNow());
     if (teamText) root.appendChild(el('p', 'aw-team', teamText));
 
     // aw4: one rule of thumb, the same in every debrief of a deployment.

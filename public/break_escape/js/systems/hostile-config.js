@@ -88,7 +88,7 @@ export function parseHostileConfig(config, deps) {
     areaAttack: config.hostile?.areaAttack && typeof config.hostile.areaAttack === 'object'
       ? { ...config.hostile.areaAttack } : undefined,
     // Combat plan keys: poise, staggerMs, guardReactivity and guardBreakAt are read; bossBar, keepDamageOnRespawn and
-    // attacks are passed through as authored and not read yet (later packets add the readers). Absent stays undefined.
+    // attacks are passed through as authored and not read here (bossBar, phases, byDifficulty and keptDamageLine are read by slice 7 elsewhere; later packets add the other readers). Absent stays undefined.
     poise: config.hostile?.poise,
     staggerMs: config.hostile?.staggerMs,
     // Reactive guard (slice 3): chance 0 to 1, and the strain that breaks a guard
@@ -99,6 +99,13 @@ export function parseHostileConfig(config, deps) {
     glanceFloor: config.hostile?.glanceFloor,
     bossBar: config.hostile?.bossBar,
     keepDamageOnRespawn: config.hostile?.keepDamageOnRespawn,
+    // Boss phases (hostile-phases.js): kept as authored. The resolver reads them; this parsed block stays the
+    // untouched base (behavior.config.hostileBase) and the engine installs a working copy as config.hostile.
+    phases: Array.isArray(config.hostile?.phases) ? config.hostile.phases : undefined,
+    byDifficulty: config.hostile?.byDifficulty && typeof config.hostile.byDifficulty === 'object' && !Array.isArray(config.hostile.byDifficulty)
+      ? config.hostile.byDifficulty : undefined,
+    // The line the KO card shows when a keepDamageOnRespawn NPC is still hurt (scenario text, not voiced)
+    keptDamageLine: typeof config.hostile?.keptDamageLine === 'string' ? config.hostile.keptDamageLine : undefined,
     attacks: config.hostile?.attacks
   };
 }

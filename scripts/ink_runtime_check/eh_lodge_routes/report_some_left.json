@@ -1,0 +1,41 @@
+{
+ "steps": [
+  {
+   "note": "Report in, way 3: not everyone is unmasked yet; keep at it, no rite"
+  },
+  {
+   "set": {
+    "eh_briefing_done": true,
+    "pq_ded_l_menon_handed": true
+   }
+  },
+  {
+   "answer": {
+    "report_in": {
+     "pq_report_failed": false,
+     "pq_all_revealed": false
+    }
+   }
+  },
+  {
+   "talk": "handler",
+   "picks": [
+    "Report in",
+    "Nothing for now"
+   ]
+  },
+  {
+   "said": [
+    "That's not all of them. Keep at it"
+   ]
+  },
+  {
+   "expect": {
+    "rite_call": 0
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

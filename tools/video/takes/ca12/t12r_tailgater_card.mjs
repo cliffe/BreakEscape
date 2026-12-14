@@ -1,3 +1,5 @@
+// NOTE (D2, 14 Dec): this take predates D2. The combined ca12 shell no longer opens the triage form this script drives (the
+// defend half is now the reception desk). Re-write or retire it before any re-record; the ca12 take pack is not valid as is.
 // t12r_tailgater_card (R2 retake spec, ca12 r10 "Takes"): the "Unknown visitor" (09:12) card in the defender's queue, in a 520 px column, with "0 of 6 sorted", the team badge
 // ("Visitors reported or checked for the team: n") and the four verdict buttons hidden by visibility:hidden (nothing moves). Held 5.8 s, pointer parked off the panel, nothing pressed.
 // Font sizes are NOT changed (CA0 ruling 27 Nov: under 16 px source is a game font-grid bug, not a take fix): the take logs the computed size of every visible text leaf in the card.

@@ -1,0 +1,87 @@
+<%
+  # Feature-demo scenario for the launch-device promptText field (flag-station-minigame.js).
+  # One room, one launch device, one VM flag ("launch_test_vm:flag_1"), shaped like m01's device.
+%>
+{
+  "scenario_id": "test_launch_device_prompt",
+  "scenario_name": "Test: Launch device prompt",
+  "scenario_brief": "LAUNCH DEVICE PROMPT TEST\n\nA launch device stands in the room. Open it, read the line under the code prompt, submit the authorisation code, then abort or launch.",
+  "endGoal": "Submit the code at the launch device, then abort the operation.",
+  "startRoom": "prompt_room",
+  "flags": {
+    "launch_test_vm": <%= vm_flags_json('launch_test_vm') %>
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Agent 0x00",
+    "spriteSheet": "hacker",
+    "spriteTalk": "assets/characters/hacker-talk.png",
+    "spriteConfig": { "idleFrameStart": 20, "idleFrameEnd": 23 }
+  },
+  "objectives": [
+    {
+      "aimId": "use_device",
+      "title": "Use the launch device",
+      "description": "Submit the code, then abort.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        {
+          "taskId": "submit_launch_code",
+          "title": "Enter the launch authorisation code",
+          "type": "submit_flags",
+          "targetFlags": ["test_launch_device:launch_test_vm-flag1"],
+          "targetCount": 1,
+          "currentCount": 0,
+          "status": "active",
+          "showProgress": true
+        },
+        {
+          "taskId": "abort_operation",
+          "title": "Abort the operation",
+          "type": "manual",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "prompt_room": {
+      "type": "room_office",
+      "door_sign": "Launch room",
+      "connections": {},
+      "locked": false,
+      "objects": [
+        {
+          "type": "launch-device",
+          "id": "test_launch_device",
+          "mode": "launch-abort",
+          "name": "Test Launch Device",
+          "position": { "x": 4, "y": 4 },
+          "takeable": false,
+          "observations": "A launch device on a stand. Screen: OPERATION TESTBED: ARMED.",
+          "operationName": "OPERATION TESTBED",
+          "promptText": "PROMPT TEXT CHECK: this device is armed. The authorisation code is held on the test server. Submit it here once you have it.",
+          "acceptsVms": ["launch_test_vm"],
+          "acceptsVmLabels": { "launch_test_vm": "Test server (172.16.0.2)" },
+          "flags": ["launch_test_vm:flag_1"],
+          "flagRewards": [
+            { "type": "set_global", "key": "launch_code_submitted", "value": true, "label": "Launch authorisation accepted." }
+          ],
+          "onAbort": {
+            "setGlobal": { "player_aborted_attack": true },
+            "emitEvent": "attack_aborted"
+          },
+          "onLaunch": {
+            "setGlobal": { "player_launched_attack": true },
+            "emitEvent": "attack_launched"
+          },
+          "abortConfirmText": "ABORT OPERATION TESTBED?\n\nThis will terminate the test operation.",
+          "abortedText": "Abort confirmed. Operation Testbed is stopped.",
+          "launchedText": "Launch confirmed. Operation Testbed is running.",
+          "launchConfirmText": "EXECUTE OPERATION TESTBED?\n\nThis cannot be undone."
+        }
+      ]
+    }
+  }
+}

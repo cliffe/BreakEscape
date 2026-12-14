@@ -1,0 +1,52 @@
+{
+ "steps": [
+  {
+   "note": "R33 (predeploy fix R1): the relay is closed but the ambush is still pending (mission_complete false). HaX's Remind me and his what's-left line say it is closed and send the player back, with no keypad hints and no 'last decision' text."
+  },
+  {
+   "set": {
+    "dr_kim_met": true,
+    "flag_ssh_submitted": true,
+    "flag_proftpd_submitted": true,
+    "flag_database_submitted": true,
+    "flag_ghost_log_submitted": true,
+    "restore_manifest_obtained": true,
+    "ransom_decision_made": true,
+    "relay_decision_sent": true,
+    "relay_closed": true
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "general_advice",
+   "picks": []
+  },
+  {
+   "said": [
+    "The relay's closed. Head back through the boardroom"
+   ],
+   "notSaid": [
+    "The relay's still open",
+    "That's the last decision tonight",
+    "That's the last step"
+   ]
+  },
+  {
+   "talk": "phone",
+   "knot": "hint_press_terminal",
+   "picks": []
+  },
+  {
+   "said": [
+    "The relay's closed. Head back through the boardroom"
+   ],
+   "notSaid": [
+    "That's the last decision tonight",
+    "What's the right choice here"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

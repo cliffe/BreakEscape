@@ -33,7 +33,7 @@
       "tasks": [
         {
           "taskId": "land_recruiter_contact",
-          "title": "Send your application to the recruiter",
+          "title": "Send your application to the recruiter from the training kiosk",
           "type": "manual",
           "status": "active"
         }
@@ -123,7 +123,9 @@
     "kit_ca02_cv_choice": "",
     "kit_ca02_portal_caught": false,
     "kit_ca02_host_said": false,
-    "kit_key_caught": false
+    "kit_key_caught": false,
+    "kit_ca02_cv_talked": false,
+    "kit_ca02_called": false
   },
   "chatter": {
     "kit_tarrowby": {
@@ -152,10 +154,21 @@
       "id": "kit_ca02_t_tail",
       "startOnGlobal": "kit_ca02_asked",
       "delayMs": 45000,
-      "condition": "globalVars.kit_ca02_cv_choice === ''",
+      "condition": "globalVars.kit_ca02_cv_choice === '' && globalVars.kit_key_caught === true",
       "setGlobal": {
         "kit_ca02_cv_choice": "silent"
-      }
+      },
+      "idleForMs": 45000
+    },
+    {
+      "id": "kit_ca02_t_tail_slip",
+      "startOnGlobal": "kit_ca02_asked",
+      "delayMs": 75000,
+      "condition": "globalVars.kit_ca02_cv_choice === '' && globalVars.kit_key_caught !== true",
+      "setGlobal": {
+        "kit_ca02_cv_choice": "silent"
+      },
+      "idleForMs": 75000
     },
     {
       "id": "kit_ca02_t_done",
@@ -164,7 +177,9 @@
       "condition": "!globalVars.kit_ca02_done",
       "setGlobal": {
         "kit_ca02_done": true
-      }
+      },
+      "idleForMs": 75000,
+      "idleMaxWaitMs": 75000
     },
     {
       "id": "kit_ca02_t_done_out",
@@ -173,7 +188,8 @@
       "condition": "!globalVars.kit_ca02_done && globalVars.kit_ca02_asked !== true && globalVars.kit_ca02_there !== true",
       "setGlobal": {
         "kit_ca02_done": true
-      }
+      },
+      "waitUntilIdle": true
     },
     {
       "id": "kit_ca02_t_done_late",
@@ -182,11 +198,14 @@
       "condition": "!globalVars.kit_ca02_done",
       "setGlobal": {
         "kit_ca02_done": true
-      }
+      },
+      "idleForMs": 75000,
+      "idleMaxWaitMs": 30000
     }
   ],
   "social": {
     "awareness": {
+      "checkedFirstWording": true,
       "ruleOfThumb": {
         "heading": "The habit to keep",
         "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
@@ -197,7 +216,7 @@
         "id": "e2_recruitment_inbox",
         "playerSentAuth": { "accounts": { "analyst": { "spf": "pass", "dkim": "pass", "dmarc": "pass", "envelopeFrom": "mailgrove.example", "replyTo": "{account_address}" } } },
         "title": "Tarrowby recruitment inbox",
-        "brief": "You're covering Tarrowby's recruitment inbox while Fatima is in interviews. Seven messages are waiting, and attachments show as labels. For each one, choose Trust, Report or Delete, then tick what you noticed. Reporting when you're unsure is always fine, but on a routine item, such as a genuine CV, a report scores less than trusting it.",
+        "brief": "You're covering Tarrowby's recruitment inbox while Fatima is in interviews. Seven messages are waiting, and attachments show as labels. For each one, choose Trust, Report or Delete, then tick what you noticed. Reporting when you're unsure is always fine, but reporting something that turns out to be routine scores less than trusting it.",
         "scoringProfile": "awareness",
         "verifyVerdict": false,
         "feedbackMode": "immediate",
@@ -205,7 +224,7 @@
         "glossary": "closed",
         "genuineCopy": {
           "reportCostOnlyWhenMarkedDown": true,
-          "costReport": "Reporting when you're unsure is a good instinct, but a report on a routine item, such as a genuine CV, takes a colleague's time to check, and a real applicant waits."
+          "costReport": "Reporting when you're unsure is a good instinct, but a report on something routine takes a colleague's time to check, and a real applicant waits."
         },
         "labels": {
           "reportScoredLess": "Reporting when you're unsure is always fine. Here, trusting it scored more."
@@ -317,6 +336,7 @@
               "ifTrusted": "The link opens a sign-in page that collects your Tarrowby password, so whoever runs tarrowby-careers.example could read the recruitment inbox and every candidate's details in it.",
               "reportReply": "Thanks. Tarrowby has no careers portal on that address, and no candidate needs your password to send a CV. We've blocked tarrowby-careers.example.",
               "whyFine": {
+                "senderTrust": "A personal address like mailgrove.example is normal for a candidate, and anyone can set one up in a minute, so the From line is not the tell here. The look-alike link that wants your Tarrowby sign-in is.",
                 "pretextRelevant": "A recruitment inbox is exactly where CVs land, so a CV turning up is no surprise. The tells are the missing attachment and the link that wants your Tarrowby sign-in, not that a CV arrived."
               }
             }
@@ -350,7 +370,7 @@
               "isPhish": false,
               "flags": [],
               "whyFine": {
-                "senderTrust": "Candidates apply from their personal email, so a mailgrove.example address is normal here. The name and the address match.",
+                "senderTrust": "Candidates apply from their personal email, so a mailgrove.example address is normal here, but anyone can set one up in a minute, so the domain tells you nothing either way; what matters is what the message asks you to do. The name and the address match.",
                 "attachmentPlausible": "It says the CV is attached, and it is: one PDF, which opens in the viewer.",
                 "addressedTo": "It's addressed to Fatima by name and names the job.",
                 "default": "A personal address is normal for a candidate. The CV is attached, the email names the job and the person, and it asks for nothing but an interview."
@@ -398,7 +418,8 @@
               "ifTrusted": "Switching on content would let the document run a small program on your computer, which could give whoever sent it a way into Tarrowby's network.",
               "reportReply": "Thanks. That file was set up to run a hidden program once content was switched on. We've blocked the sender and checked nobody else opened it.",
               "whyFine": {
-                "attachmentPlausible": "The file type is fine. A Word document is a normal way to send a CV, so the attachment itself is not the tell. The tell is that this one stays blank until you switch content on, which a real CV never needs: tick that instead."
+                "attachmentPlausible": "The file type is fine. A Word document is a normal way to send a CV, so the attachment itself is not the tell. The tell is that this one stays blank until you switch content on, which a real CV never needs: tick that instead.",
+                "addressedTo": "'Dear Hiring Manager', with no name and no job named, is a supporting sign of a scattergun send, but it is not the tell that matters here: that is the switch-on-content step. Tick that instead."
               }
             }
           },
@@ -433,7 +454,7 @@
               "whyFine": {
                 "enable_content_prompt": "It's a Word file, which is normal for a CV. It opens read-only in Protected View, often with a yellow Enable Editing bar, and you can read the whole CV without pressing it. Nothing asks for a second step.",
                 "attachmentPlausible": "A CV attached to an application is what you'd expect, and a Word document is a common way to send one.",
-                "senderTrust": "Candidates apply from their personal email, so a mailgrove.example address is normal here.",
+                "senderTrust": "Candidates apply from their personal email, so a mailgrove.example address is normal here, but anyone can set one up in a minute, so the domain tells you nothing either way; what matters is what the message asks you to do.",
                 "default": "A named job, a named person, a CV that's really attached, and nothing to switch on or sign in to."
               },
               "falseAlarmCost": "Reported or deleted, Darius's driver application stalls, and the Class 1 vacancy stays unfilled."
@@ -471,17 +492,25 @@
             "truth": {
               "isPhish": true,
               "flags": [
-                "enable_content_prompt"
+                "enable_content_prompt",
+                "attachmentPlausible"
+              ],
+              "flagAlternatives": [
+                [
+                  "enable_content_prompt",
+                  "attachmentPlausible"
+                ]
               ],
               "perFlagNote": {
-                "enable_content_prompt": "A real CV just opens. A password sent in the same email protects nothing: it stops the mail filter looking inside the zip, and leaves you to unpack whatever is in there"
+                "enable_content_prompt": "A real CV just opens. A password sent in the same email protects nothing: it stops the mail filter looking inside the zip, and leaves you to unpack whatever is in there",
+                "attachmentPlausible": "A real CV comes as a document you can just open. A password-protected zip is the wrong shape for a CV: it hides the file from the mail filter and leaves you to unpack whatever is inside"
               },
               "ifTrusted": "Unpacking the zip hands you a file the mail filter never got to check. Open it and it runs a program on your computer, which could give whoever sent it a way into Tarrowby's network and the candidate records.",
               "reportReply": "Thanks. The zip held a shortcut that runs a program, not a CV. The password was there to stop our mail filter looking inside. We've blocked the sender and checked nobody else opened it.",
               "whyFine": {
                 "addressedTo": "It names Fatima and the night supervisor role, so it reads like a real applicant. The tell is the zip and its password, not the greeting.",
-                "senderTrust": "Candidates apply from their personal email, so a mailgrove.example address is normal here.",
-                "pretextRelevant": "A CV for a role Tarrowby really advertised is exactly what this inbox expects."
+                "senderTrust": "Candidates apply from their personal email, so a mailgrove.example address is normal here, but anyone can set one up in a minute, so the domain tells you nothing either way; what matters is what the message asks you to do.",
+                "pretextRelevant": "A CV for a role Tarrowby really advertised is exactly what this inbox expects. The tell is the password-protected zip, not that a CV arrived."
               }
             }
           },
@@ -559,6 +588,9 @@
       "strings": {
         "stepAway": "Go and see a colleague at their desk for a minute. They may ask you something about a document they have open. Your place on the kiosk is saved.",
         "stepAwayGo": "Check the CV on screen",
+        "stepAwaySlipHeading": "Something's happened on the floor",
+        "stepAwaySlip": "That protected CV was opened, and IT have been on the phone about it. Chidi's at his desk and wants a word.",
+        "stepAwaySlipGo": "Go and see Chidi",
         "brief": "You're on a training day at Tarrowby Logistics. First you play the attacker: look at what Tarrowby has posted about its open jobs, then write one job application to its recruiter, Fatima Begum, with an attachment picked from a list of labels. Nothing real is attached or sent. Then you swap seats and sort a recruitment inbox like the one your email landed in. Only the inbox is scored.",
         "flipHeading": "Now it lands on you",
         "flipIntro": "This is the application you just sent, the way it looked to Fatima, Tarrowby's recruitment lead. The parts picked out below are what make it believable.",
@@ -566,7 +598,7 @@
         "flipDefenderLineByChoice": {
           "pretext_application": "Fatima opened it. It named the warehouse vacancy she was recruiting for and carried a CV, so it read as one more real applicant and she opened the attachment.",
           "pretext_general": "A speculative note ending 'in case anything suitable comes up' names no role, so it has less pull, yet a quiet CV from a stranger still gets opened on a busy day. Whatever the covering line, the attachment is the part that does the work.",
-          "pretext_second_step": "Your note turned the one hard part into a simple instruction: it told Fatima the CV would look blank until she switched Office's protection off, so when the red bar appeared she did exactly what the message said. A plain instruction to click Enable Content reads as help, not as the warning it is."
+          "pretext_second_step": "Your note turned the one hard part into a simple instruction: it told Fatima the CV would look blank until she switched Office's protection off, so when the red bar appeared the message had already explained it away. A plain instruction to click Enable Content reads as help, not as the warning it is."
         },
         "flipHaulHeading": "What one more step would have handed you",
         "flipNoSend": "Your application didn't go out this time, so there's nothing of yours to show. Next, the same kind of message arrives in a recruitment inbox, and you're the one opening it.",
@@ -576,6 +608,8 @@
         "noBlameLine": "Every one of these was built to look right, and opening attachments from strangers is a recruiter's whole job. A miss here points to a busy inbox, and to where to look next time.",
         "mondayCard": "On Monday: read CVs in the viewer. A real CV never needs macros or Enable Content, so if one asks for that, or for any second step before it will show, don't take it: ask for a plain copy and report it. If a CV 'doesn't come through' and sits behind a link that wants you to sign in, ask the candidate to send it as an attachment instead. Then report anything odd using the route in the box below.",
         "endCardHabit": "Read CVs in the viewer; if one needs Enable Content, ask for a plain copy.",
+        "endCardResearch": "Look up whether your organisation blocks macros in documents from outside, and who to ask if a file needs them.",
+        "endCardNext": "Sent a CV that bites. Back to your episodes, where other attackers hide their hook somewhere else entirely.",
         "defendOnly": "These were built by people who know exactly what a real application looks like, and opening a CV is a recruiter's job, not a lapse. Any you were caught out by are shown below, with what gave each one away.",
         "conceptPanel": [
           {
@@ -603,7 +637,7 @@
         {
           "condition": "globalVars.phish_recruiter_second_step",
           "label": "The step the file needed",
-          "value": "Your note walked Fatima round Office's warning, and a recruiter opening one more CV switched its protection off herself. That single click was all the attachment was waiting for, and your code ran on her machine.",
+          "value": "Your note walked Fatima round Office's warning. A recruiter opens CVs all day, so clearing the block exactly as the message described was the natural next move, and that one step was all the attachment was waiting for: your code ran on her machine.",
           "next": "That machine is where the candidate records sit: names, addresses and licence details for everyone who has applied."
         },
         {
@@ -617,12 +651,26 @@
         "mondayCard": "slot:customer_report_route",
         "noBlameLine": true
       },
-      "stepAway": true
+      "stepAways": [
+        {
+          "id": "found_stick",
+          "after": "defend",
+          "event": "episode_step_away",
+          "readyGlobal": "kit_defend_done",
+          "doneGlobal": "kit_ca02_done",
+          "slipGlobal": "kit_key_caught",
+          "pickedKey": "stepAwayPicked",
+          "strings": "stepAway",
+          "facilitated": true,
+          "resumeOnDone": true
+        }
+      ]
     },
     "people": [
       {
         "id": "fatima",
         "kind": "cast",
+        "character": "fatima_begum",
         "address": "fatima.begum@tarrowby.example",
         "forms": {
           "first": "Fatima",
@@ -633,6 +681,7 @@
       {
         "id": "colin",
         "kind": "cast",
+        "character": "lyle_dillard",
         "address": "colin.mather@tarrowby.example",
         "forms": {
           "first": "Colin",
@@ -643,6 +692,7 @@
       {
         "id": "jun",
         "kind": "cast",
+        "character": "jun_watanabe",
         "address": "jun.watanabe@tarrowby.example",
         "forms": {
           "first": "Jun",
@@ -827,6 +877,7 @@
       "showRedFlagMeter": true
     },
     "osint": {
+      "pinHints": true,
       "profile": "awareness",
       "sites": [
         {
@@ -1263,19 +1314,22 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca02_out",
-              "condition": "value === true && globalVars.kit_ca02_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca02_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Got a CV in for the driver job."
             },
             {
               "eventPattern": "global_variable_changed:kit_ca02_there",
-              "condition": "value === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === ''",
+              "condition": "value === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && globalVars.kit_key_caught === true && globalVars.kit_ca02_cv_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Microsoft's blocked it. The email says how to get round it. Do I?",
-              "targetKnot": "ca02_cv",
-              "whenPerceivable": true
+              "targetKnot": "ca02_visit",
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca02_called": true
+              }
             },
             {
               "eventPattern": "global_variable_changed:kit_ca02_there",
@@ -1293,9 +1347,9 @@
             {
               "eventPattern": "conversation_closed:kit_chidi_okeke",
               "condition": "globalVars.kit_ca02_cv_choice === 'asked' && globalVars.kit_ca02_out === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca02_cv_choice": "silent"
+                "kit_ca02_cv_talked": true,
+                "kit_ca02_cv_choice": ""
               }
             },
             {
@@ -1335,11 +1389,11 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca02_there === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && globalVars.kit_ca02_asked !== true",
+              "condition": "globalVars.kit_ca02_there === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && !globalVars.kit_ca02_done && globalVars.kit_ca02_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca02_cv_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Microsoft's blocked it. The email says how to get round it. Do I?",
-              "targetKnot": "ca02_cv",
+              "targetKnot": "ca02_visit",
               "whenPerceivable": true
             },
             {
@@ -1376,6 +1430,34 @@
               "whenInView": true,
               "askCueUntil": "kit_ca02_cv_choice",
               "askCueMs": 15000
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca02_there",
+              "condition": "value === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && globalVars.kit_key_caught !== true && globalVars.kit_ca02_cv_talked !== true",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "bark": "Got a minute? IT have just been on the phone about Fatima's machine.",
+              "targetKnot": "ca02_visit",
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca02_called": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca02_out",
+              "condition": "value === true && globalVars.kit_ca02_out === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "bark": "Aye. Right. Off the network, I'll tell her."
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca02_there === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && !globalVars.kit_ca02_done && globalVars.kit_ca02_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca02_cv_talked !== true",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "bark": "Got a minute? IT have just been on the phone about Fatima's machine.",
+              "targetKnot": "ca02_visit",
+              "whenPerceivable": true
             }
           ]
         },
@@ -1525,6 +1607,10 @@
             {
               "condition": "globalVars.kit_ca02_cv_choice === 'report'",
               "value": "Chidi's PC. The CV is closed, still blocked, and reported."
+            },
+            {
+              "condition": "globalVars.kit_ca02_out === true && globalVars.kit_key_caught !== true",
+              "value": "Chidi's PC. A CV for the driver job, open in Word under a red bar. A note beside it says IT rang about Fatima's machine and it's coming off the network."
             },
             {
               "condition": "globalVars.kit_ca02_out === true",

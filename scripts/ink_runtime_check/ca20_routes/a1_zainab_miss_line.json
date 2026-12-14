@@ -1,0 +1,28 @@
+{
+ "mission": "scenarios/ca20_remote_and_mobile_working",
+ "globals": {
+  "kit_ep": "ca20",
+  "kit_defend_done": true,
+  "kit_key_caught": false
+ },
+ "steps": [
+  {
+   "note": "Zainab's slipped debrief says fake Wi-Fi page, not lookalike network"
+  },
+  {
+   "talk": "zainab",
+   "knot": "start"
+  },
+  {
+   "said": [
+    "a password typed into a fake Wi-Fi page hands someone your account."
+   ],
+   "notSaid": [
+    "a password typed on a lookalike network"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

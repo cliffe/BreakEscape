@@ -1,0 +1,14 @@
+{
+  "key": "e6edf867e22106bbd68cb390d1296b94",
+  "npc": "kit_yusuf_demir",
+  "text": "That file I sent the wrong Sam on Monday? Nobody flagged it, so Tomasz only found out when Hollinsbrook rang him.",
+  "delivery": "quiet, rueful",
+  "voice": "Alnilam",
+  "style": "Carrholme's information security lead, in his 40s, steady and practical. Speak with a consistent British accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca11_misdirected_data_defend",
+  "source": "generate",
+  "generated": "2026-12-13",
+  "recorded_at": "2026-12-13T19:49:23Z"
+}

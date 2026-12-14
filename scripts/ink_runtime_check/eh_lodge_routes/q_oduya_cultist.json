@@ -1,0 +1,71 @@
+{
+ "steps": [
+  {
+   "set": {
+    "pq_ded_l_quayle_ready": true,
+    "pq_ded_l_menon_ready": true,
+    "pq_ded_l_oduya_ready": true,
+    "pq_ded_l_wrona_ready": true,
+    "pq_ded_l_hargreaves_ready": true,
+    "pq_ded_l_secretary_ready": true,
+    "pq_ded_l_steward_ready": true,
+    "pq_ded_l_barman_ready": true
+   }
+  },
+  {
+   "note": "oduya quest, cultist: hand-in reveals; the chat ends; a re-talk shows the done line and no quest choice"
+  },
+  {
+   "answer": {
+    "quest": {
+     "pq_ded_l_oduya_handed": true,
+     "pq_ded_l_oduya_revealed": true
+    }
+   }
+  },
+  {
+   "talk": "oduya",
+   "picks": [
+    "I traced those notices",
+    "Give her the trace"
+   ]
+  },
+  {
+   "said": [
+    "The notices were mine all along",
+    "Father Dagon"
+   ]
+  },
+  {
+   "expect": {
+    "pq_ded_l_oduya_revealed": true,
+    "pq_ded_l_oduya_seen": true
+   }
+  },
+  {
+   "talk": "oduya",
+   "picks": []
+  },
+  {
+   "said": [
+    "You've seen what I am"
+   ],
+   "notSaid": [
+    "I traced those notices"
+   ]
+  },
+  {
+   "talk": "oduya",
+   "reload": "page",
+   "picks": []
+  },
+  {
+   "said": [
+    "You've seen what I am"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

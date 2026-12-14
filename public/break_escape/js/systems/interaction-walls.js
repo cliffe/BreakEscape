@@ -22,7 +22,8 @@
  * from the floor in front of it. The grid walk ignores the cells holding the
  * two end points.
  *
- * Doors are never wall-checked: a door is the opening in the wall.
+ * Doors are never wall-checked: a door is the opening in the wall. An outdoor open join (outdoor-rooms.js)
+ * counts as an always-open doorway across its whole shared span (throughOpenDoor).
  *
  * SAME-ROOM RULE. The top-down view fakes depth: a room's top two wall rows
  * overlap the bottom of the room to its north, and the player may walk there
@@ -31,7 +32,8 @@
  * reach check also needs the player's feet to be in the target's room, decided
  * the way core/rooms.js updatePlayerRoom decides the player's room (a room's
  * floor starts below its two wall rows, so the strip behind a south room's back
- * wall counts as the north room). Doors are exempt: they join two rooms. A feet
+ * wall counts as the north room). Doors are exempt: they join two rooms, and so does an
+ * outdoor open join (no wall between them, so the two rooms are one space for reach). A feet
  * point in no room (a gap) or a target with no known room is not blocked.
  *
  * No imports, so the node tests can load this file on its own.
@@ -92,7 +94,9 @@ export function roomIdAtFeet(x, y, rooms = roomsMap(), half = FOOT_HALF) {
         const pos = room?.position, map = room?.map;
         if (!pos || !map) continue;
         const w = map.widthInPixels ?? 0, h = map.heightInPixels ?? 0;
-        if (feetY >= pos.y + BACK_WALL_ROWS * TILE && feetY <= pos.y + h && x >= pos.x && x <= pos.x + w) return id;
+        if (feetY >= pos.y + BACK_WALL_ROWS * TILE && feetY <= pos.y + h && x >= pos.x && x <= pos.x + w
+            // a shared wall column (11/16/21 wide sheets) belongs to the east room; true when nothing is shared
+            && (typeof window === 'undefined' || (window.roomOwnsPoint?.(id, x, feetY) ?? true))) return id;
     }
     return null;
 }
@@ -186,7 +190,13 @@ function doorClosed(roomA, roomB, direction, rooms) {
 
 /** True when the segment between two feet points runs through an open doorway joining the two rooms. */
 export function throughOpenDoor(a, b, roomA, roomB, rooms = roomsMap()) {
-    if (!doorwayProvider || !roomA || !roomB || roomA === roomB) return false;
+    if (!roomA || !roomB || roomA === roomB) return false;
+    // An outdoor open join (core/rooms.js window.outdoorRooms) is an always-open doorway the width of its shared span
+    try {
+        const joins = (typeof window !== 'undefined' && window.outdoorRooms?.crossRects?.(roomA, roomB)) || [];
+        if (joins.some(r => segmentHitsRect(a, b, r))) return true;
+    } catch (e) { /* no join info: fall through to the doors */ }
+    if (!doorwayProvider) return false;
     let doors;
     try { doors = doorwayProvider(roomA) || []; } catch (e) { return false; }
     for (const d of doors) {
@@ -219,7 +229,13 @@ export function sameRoomFrom(from, target, rooms = roomsMap()) {
     const here = roomOfPoint({ isPlayer: true, ...from }, rooms);
     if (!here) return true;
     const there = roomIdOfTarget(target, rooms);
-    return !there || there === here;
+    return !there || there === here || joinedByOutdoorJoin(here, there);
+}
+
+/** Two rooms that meet in an outdoor open join (window.outdoorRooms, core/rooms.js) are one open space for reach. */
+function joinedByOutdoorJoin(a, b) {
+    if (typeof window === 'undefined') return false;
+    try { return !!window.outdoorRooms?.joinSideBetween?.(window.gameScenario?.rooms, a, b); } catch (e) { return false; }
 }
 
 function spriteBox(s) {

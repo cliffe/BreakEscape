@@ -52,7 +52,7 @@ function setup({ ids = ['n'], scenario = {}, hostile = {}, bystander = false, cl
   for (const id of ids) {
     hp[id] = 1000;
     states[id] = { isHostile: true, isKO: false, attackRange: 40, attackCooldown: 2000, attackDamage: 10, bystander, poiseScale: 1, reactivityScale: 0,
-      glanceScales: COMBAT_CONFIG.fightDifficulty.standard.glanceScales, cleaveShare, openAfterSwingMs: 700 };
+      glanceScales: COMBAT_CONFIG.fightDifficulty.standard.glanceScales, cleaveShare, dialOpenAfterSwingMs: 700 };
     behaviors[id] = { direction: 'down', isMoving: false, config: { hostile: { fightStyle: 'brawler', guardReactivity: 0, ...hostile } } };
   }
   const player = { x: 110, y: 100, lastDirection: 'left', isAtlas: true, body: null,
@@ -655,4 +655,31 @@ test('the no-animation fallback retires an earlier cut-short punch\'s listener a
   pc.isPunching = true;              // a stale 2 s timeout of the old punch would clear this for the next punch
   scene.tick(2000);
   assert.equal(pc.isPunching, true, 'the old punch\'s timeout did not fire');
+});
+
+test('a stale fallback timer still clears the attack tint (a newer punch took over)', () => {
+  setup();
+  const cleared = [];
+  Object.assign(window.spriteEffects, { applyAttackTint() {}, clearAttackTint: (p) => cleared.push(p) });
+  scene.anims.exists = () => false;
+  pc.attack();                       // fallback punch: tint on, 500 ms timer
+  pc.isPunching = false;             // as if it ended some other way
+  scene.anims.exists = () => true;
+  pc.lastPunchTime = -1e9;
+  pc.attack();                       // a newer animated punch retires the fallback's token
+  scene.tick(600);
+  assert.equal(cleared.length, 1, 'the stale timer cleared the tint');
+});
+
+test('a throw that does not happen spends no carry, arms no credit and keeps the combo step', () => {
+  setup();
+  pc.punch = () => false;            // punch() refuses (attack() normally checks the same things first)
+  pc.comboStep = 2; pc.comboCarry = null; pc.loneArmed = true;
+  pc.lastPunchTime = -1e9; pc.lastPunchEndedAt = -1e9;
+  const carry = pc.comboCarry;
+  assert.equal(pc.attack(), false);
+  assert.equal(pc.comboStep, 2, 'combo step kept');
+  assert.equal(pc.loneArmed, true, 'the lone credit is not spent');
+  assert.equal(pc.comboCarry, carry);
+  assert.equal(pc.pendingThrow, null);
 });

@@ -28,6 +28,7 @@
   <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/notifications.css') %>">
   <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/panels.css') %>">
   <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/hud.css') %>">
+  <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/boss-bar.css') %>">
   <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/player_preferences.css') %>">
   <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/minigames-framework.css') %>">
   <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/dusting.css') %>">
@@ -156,6 +157,8 @@
 
   <%# Notification System %>
   <div id="notification-container"></div>
+  <%# The boss bar (ui/boss-bar.js): static and hidden, placed by hud-lanes.js; a static element so the lane watcher sees it %>
+  <div id="boss-bar" role="progressbar" aria-label="Boss health"></div>
 
   <%# Toggle Buttons Container %>
   <div id="toggle-buttons-container">
