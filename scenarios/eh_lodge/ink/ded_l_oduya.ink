@@ -12,11 +12,10 @@
 // meeting (sets pq_ded_l_oduya_taken). The hand-in (#quest:ded_l_oduya) is role-neutral up to the tag; the
 // reveal/refused branch is read only after it lands (L7). A cultist hand-in reveals her; accusing is engine-driven
 // (the first punch posts accuse), and the settle writes pq_ded_l_oduya_beaten (a cultist) or _wronged (innocent).
-// oduya_beaten/_wronged/_lost_fight/_unmask/_reveal_replay are opened by scenario eventMappings (see PQ_S7D_ERB_REQUESTS.md).
-// P5 (S2): one once-only greeting line reads a lure's landing global and decides nothing (Menon and Oduya their
+// oduya_reveal_replay is opened by a scenario eventMapping.
 // own lure; the other three hear of the forum lure from Siobhan), same shape in all five.
 EXTERNAL se_influence(delta, reason)
-VAR deduction_closed = false
+VAR pq_finale = false
 VAR doom_threshold_stirs = false // Synced scenario global: the tide has crossed the wave (c3r1 J1)
 VAR oduya_tide_noted = false
 // Personal-quest (S7d): the server answers the hand-in through _handed / _revealed; the client writes _refused.
@@ -204,7 +203,7 @@ Delphine Oduya: While you're here, a favour? Someone's posting sale notices in m
 + {not oduya_talk_society} [What brings a dealer to a learned society?] -> oduya_talk_society
 + {not se_intel_lodge_oduya_online and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_show_refused} [Do you sell through the forum?] -> oduya_show
 + {not oduya_ask_shut and not se_intel_lodge_hs_oduya_hargreaves_codex and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_gossip_refused} [Who here handles rare books, or posts on the forum?] -> oduya_gossip
-+ {ded_l_oduya_questions > 0 and not oduya_ask_shut and not ded_l_oduya_cold and not oduya_went_cold and not deduction_closed and oduya_ask_open()} [What do you make of the other members?] -> oduya_ask_about
++ {ded_l_oduya_questions > 0 and not oduya_ask_shut and not ded_l_oduya_cold and not oduya_went_cold and not pq_finale and oduya_ask_open()} [What do you make of the other members?] -> oduya_ask_about
 + {not oduya_bag} [What's in the briefcase?] -> oduya_bag
 + {pq_ded_l_oduya_taken and not pq_ded_l_oduya_handed and not oduya_done()} [About your notices…] -> oduya_hand_over
 + [I'll leave you to your drink.] -> oduya_leave
@@ -404,30 +403,6 @@ Narrator: She gathers her briefcase and goes. #set_global:pq_ded_l_oduya_seen:tr
 
 // --- Accusation (engine-driven: the first punch posts accuse). Role-neutral reply. ---
 // The first-punch reply is an npc_attacked bark in scenario.json.erb (a chat cannot open on a now-hostile NPC).
-
-// Beaten / wronged narration: opened by a mapping on pq_ded_l_oduya_beaten / _wronged (both post-accusation, so role is public).
-=== oduya_beaten ===
-Narrator: Delphine Oduya went down hard. One fewer voice at the circle tonight.
--> END
-
-=== oduya_wronged ===
-Narrator: Delphine Oduya was no cultist. You struck an innocent woman, and the lodge saw it.
--> END
-
-// Player lost the fight: the member returns to her post.
-=== oduya_lost_fight ===
-Delphine Oduya: Enough. Sit down before you embarrass yourself further. #exit_conversation
--> END
-
-// The rite: a robed figure unmasks as Delphine. Two variants: already unmasked upstairs, or never named.
-=== oduya_unmask ===
-Narrator: A figure lowers its hood. Delphine Oduya, the book dealer.
-{ pq_ded_l_oduya_revealed:
-    Delphine Oduya: You already knew. You traced it to my own hand. #exit_conversation
-- else:
-    Delphine Oduya: You never saw it, did you? I keep my provenance clean. #exit_conversation
-}
--> END
 
 === oduya_leave ===
 Delphine Oduya: Enjoy the evening. Don't lean on the bar. It's older than the Society. #exit_conversation

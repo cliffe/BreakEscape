@@ -12,12 +12,11 @@
 // high water on the first meeting (sets pq_ded_l_wrona_taken). The hand-in (#quest:ded_l_wrona) is role-neutral
 // up to the tag; the reveal/refused branch is read only after it lands (L7). A cultist hand-in reveals him;
 // accusing is engine-driven (the first punch posts accuse), and the settle writes pq_ded_l_wrona_beaten
-// (a cultist) or _wronged (innocent). wrona_beaten/_wronged/_lost_fight/_unmask/_reveal_replay are opened by
-// scenario eventMappings (see PQ_S7D_ERB_REQUESTS.md).
+// (a cultist) or _wronged (innocent). wrona_reveal_replay is opened by a scenario eventMapping.
 // P5 (S2): one once-only greeting line reads a lure's landing global and decides nothing (Menon and Oduya their
 // own lure; the other three hear of the forum lure from Siobhan), same shape in all five.
 EXTERNAL se_influence(delta, reason)
-VAR deduction_closed = false
+VAR pq_finale = false
 VAR doom_threshold_stirs = false // Synced scenario global: the tide has crossed the wave (c3r1 J1)
 VAR wrona_tide_noted = false
 // Personal-quest (S7d): the server answers the hand-in through _handed / _revealed; the client writes _refused.
@@ -207,7 +206,7 @@ Tomasz Wrona: While you are here, a hand? My tablet is locked, case and all, and
 + {not wrona_talk_pipe} [Is that a pipe in your pocket?] -> wrona_talk_pipe
 + {not se_intel_lodge_wrona_have_1 and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_show_refused} [Are those tattoos from your time at sea?] -> wrona_show
 + {not wrona_ask_shut and not se_intel_lodge_hs_wrona_quayle_own_name and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_gossip_refused} [Do you follow the Society's forum?] -> wrona_gossip
-+ {ded_l_wrona_questions > 0 and not wrona_ask_shut and not ded_l_wrona_cold and not wrona_went_cold and not deduction_closed and wrona_ask_open()} [What do you make of the other members?] -> wrona_ask_about
++ {ded_l_wrona_questions > 0 and not wrona_ask_shut and not ded_l_wrona_cold and not wrona_went_cold and not pq_finale and wrona_ask_open()} [What do you make of the other members?] -> wrona_ask_about
 + {not wrona_bag} [What's in the duffel?] -> wrona_bag
 + {pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [About your tablet…] -> wrona_hand_over
 + [I'll let you get back to your drink.] -> wrona_leave
@@ -407,30 +406,6 @@ Narrator: He pockets the tablet and goes. #set_global:pq_ded_l_wrona_seen:true
 
 // --- Accusation (engine-driven: the first punch posts accuse). Role-neutral reply. ---
 // The first-punch reply is an npc_attacked bark in scenario.json.erb (a chat cannot open on a now-hostile NPC).
-
-// Beaten / wronged narration: opened by a mapping on pq_ded_l_wrona_beaten / _wronged (both post-accusation, so role is public).
-=== wrona_beaten ===
-Narrator: Tomasz Wrona went down hard. One fewer voice at the circle tonight.
--> END
-
-=== wrona_wronged ===
-Narrator: Tomasz Wrona was no cultist. You struck an honest man, and the lodge saw it.
--> END
-
-// Player lost the fight: the member returns to his post.
-=== wrona_lost_fight ===
-Tomasz Wrona: Enough. The sea is more patient than I am. Sit down. #exit_conversation
--> END
-
-// The rite: a robed figure unmasks as Tomasz. Two variants: already unmasked upstairs, or never named.
-=== wrona_unmask ===
-Narrator: A figure lowers its hood. Tomasz Wrona, the harbour pilot.
-{ pq_ded_l_wrona_revealed:
-    Tomasz Wrona: You already knew. You read the water for me yourself. #exit_conversation
-- else:
-    Tomasz Wrona: You never read it, did you? The sea hides its own. #exit_conversation
-}
--> END
 
 === wrona_leave ===
 Tomasz Wrona: Go well. Keep to the lit side of the room. #exit_conversation

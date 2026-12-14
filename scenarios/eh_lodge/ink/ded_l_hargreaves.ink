@@ -7,8 +7,7 @@
 // flatly with the reason she believes it, and no hedge, as she states H12. Truth rule (S12 as amended by MISTAKES_COST_INFO_PLAN 6.1): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false. DL8: the show-me grant
 // is gated only on se_intel_<fact>. ded_l_hargreaves_wary is the Cool band.
 // Cool: a push on every request; Cold: show-me, gossip and ask-about close, earning stops; Burned: clam-up, one cascade to Quayle.
-// Recovery is physical (she picks up a dropped item of hers), greeted by the thanks and thaw lines. lodge_got_notebook is set by the notebook's
-// onPickup in the cloakroom. Her favour hands over her grandmother's lucky charm, a keepsake (her itemsHeld; not a stakes give_item,
+// Recovery is physical (she picks up a dropped item of hers), greeted by the thanks and thaw lines. Her favour hands over her grandmother's lucky charm, a keepsake (her itemsHeld; not a stakes give_item,
 // DL14). Resting point: hub.topics.
 // LODGE_FIX_PLAN P8 (S2): the favour is asked after one small-talk topic and stays open unless accused or
 // reported (verdict "guilty"); a trust verdict is stored as "clear" (chat-helpers.js #verdict). No reward
@@ -68,7 +67,6 @@ VAR hargreaves_thaw_caught_n = 0 // Catches already counted when the thaw was no
 VAR hargreaves_went_cold = false // This conversation only: a push just took her to Cold, before the global has synced back
 VAR se_intel_lodge_hargreaves_have_1 = false // Synced scenario global
 VAR se_intel_lodge_hargreaves_b = false // Synced scenario global (the B cell: her Codex photocopy, DL18 npc route)
-VAR lodge_got_notebook = false
 VAR lodge_vestry_print = "" // Synced scenario global: set once the player has been in the vestry (m8)
 VAR hargreaves_vestry_noted = false
 VAR hargreaves_met = false
@@ -414,30 +412,6 @@ Narrator: She drops the phone in her tote and makes for the vestry stairs. #set_
 
 // --- Accusation (engine-driven: the first punch posts accuse). Role-neutral reply. ---
 // The first-punch reply is an npc_attacked bark in scenario.json.erb (a chat cannot open on a now-hostile NPC).
-
-// Beaten / wronged narration: opened by a mapping on pq_ded_l_hargreaves_beaten / _wronged (both post-accusation, so role is public).
-=== hargreaves_beaten ===
-Narrator: Mei Lin Hargreaves was one of the circle. One fewer voice for the rite tonight.
--> END
-
-=== hargreaves_wronged ===
-Narrator: Mei Lin Hargreaves was no cultist. You put a frightened student on the floor, and the lodge saw it.
--> END
-
-// Player lost the fight: the member returns to her post.
-=== hargreaves_lost_fight ===
-Mei Lin Hargreaves: Please, just stop. Sit down. We'll both forget this happened. #delivery: shaky #exit_conversation
--> END
-
-// The rite: a robed figure unmasks as Hargreaves. Two variants: already unmasked upstairs, or never named.
-=== hargreaves_unmask ===
-Narrator: A figure lowers its hood. Mei Lin Hargreaves, the new folklore student.
-{ pq_ded_l_hargreaves_revealed:
-    Mei Lin Hargreaves: You already knew. You handed me the phone yourself. #exit_conversation
-- else:
-    Mei Lin Hargreaves: The quiet new girl. Nobody ever suspects the quiet new girl. #exit_conversation
-}
--> END
 
 === hargreaves_leave ===
 Mei Lin Hargreaves: Bye! If you find the toilets, leave a trail of breadcrumbs. #exit_conversation

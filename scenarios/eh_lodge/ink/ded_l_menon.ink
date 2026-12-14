@@ -10,12 +10,11 @@
 // Personal quest (S7d, PQ plan §3.3): Ravi asks for his stick on the first meeting (sets pq_ded_l_menon_taken).
 // The hand-in (#quest:ded_l_menon) is role-neutral up to the tag; the reveal/refused branch is read only after
 // it lands (L7). A cultist hand-in reveals him; accusing is engine-driven (the first punch posts accuse), and
-// the settle writes pq_ded_l_menon_beaten (a cultist) or _wronged (innocent). menon_beaten/_wronged/_lost_fight/
-// _unmask/_reveal_replay are opened by scenario eventMappings (see PQ_S7D_ERB_REQUESTS.md).
+// the settle writes pq_ded_l_menon_beaten (a cultist) or _wronged (innocent).
 // P5 (S2): one once-only greeting line reads a lure's landing global and decides nothing (Menon and Oduya their
 // own lure; the other three hear of the forum lure from Siobhan), same shape in all five.
 EXTERNAL se_influence(delta, reason)
-VAR deduction_closed = false
+VAR pq_finale = false
 VAR doom_threshold_stirs = false // Synced scenario global: the tide has crossed the wave (c3r1 J1)
 VAR menon_tide_noted = false
 VAR menon_print_noted = false
@@ -208,7 +207,7 @@ Ravi Menon: While you're here, a hand? My slides are stuck on a stick locked in 
 + {not menon_talk_doors} [Did you put in the door system too?] -> menon_talk_doors
 + {not se_intel_lodge_menon_online and not ded_l_menon_cold and not menon_went_cold and not ded_l_menon_show_refused} [Can I see how the forum works behind the scenes?] -> menon_show
 + {not menon_ask_shut and not se_intel_lodge_hs_menon_wrona_flask and not ded_l_menon_cold and not menon_went_cold and not ded_l_menon_gossip_refused} [Who here likes a drink on the quiet?] -> menon_gossip
-+ {ded_l_menon_questions > 0 and not menon_ask_shut and not ded_l_menon_cold and not menon_went_cold and not deduction_closed and menon_ask_open()} [What do you make of the other members?] -> menon_ask_about
++ {ded_l_menon_questions > 0 and not menon_ask_shut and not ded_l_menon_cold and not menon_went_cold and not pq_finale and menon_ask_open()} [What do you make of the other members?] -> menon_ask_about
 + {not menon_bag} [What's in the laptop bag?] -> menon_bag
 + {pq_ded_l_menon_taken and not pq_ded_l_menon_handed and not menon_done()} [About your stick…] -> menon_hand_over
 + [I'll let you get on.] -> menon_leave
@@ -408,31 +407,6 @@ Narrator: He walks to the vestry. #set_global:pq_ded_l_menon_seen:true
 
 // --- Accusation (engine-driven: the first punch posts accuse). Role-neutral reply. ---
 // The first-punch reply is an npc_attacked bark in scenario.json.erb (a chat cannot open on a now-hostile NPC).
-
-// Beaten / wronged narration: opened by a mapping on pq_ded_l_menon_beaten / _wronged (both post-accusation, so role is public).
-=== menon_beaten ===
-Narrator: Ravi Menon went down fighting. One fewer voice for the circle tonight.
--> END
-
-=== menon_wronged ===
-Narrator: Ravi Menon was no cultist. You put an honest man on the floor, and the lodge saw it.
--> END
-
-// Player lost the fight: the member returns to his post.
-=== menon_lost_fight ===
-Ravi Menon: Had enough? Go and sit down before you hurt yourself. #exit_conversation
--> END
-
-// The rite: a robed figure unmasks as Menon. Two variants: already unmasked upstairs, or never named.
-=== menon_unmask ===
-Narrator: A figure lowers its hood. Ravi Menon, from the AV desk.
-{ pq_ded_l_menon_revealed:
-    Ravi Menon: You already knew. You took the names from my hand. #exit_conversation
-- else:
-    Ravi Menon: You never saw it, did you? Few did. #exit_conversation
-}
--> END
-
 
 === menon_leave ===
 Ravi Menon: Cheers. If the screen goes blue, it wasn't me. #exit_conversation

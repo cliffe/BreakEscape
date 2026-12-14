@@ -13,7 +13,7 @@
 // Recovery is physical (the owner picks up a dropped item of hers), greeted by the thanks and thaw lines. Once named, she stays
 // (lose_ally leave:false sets ded_l_<s>_named): a cold greeting, show-me closed (§5.1 R2-m10).
 // Backing out of the accusation gets a wary line of its own (<s>_accuse_off). Favours give a keepsake item.
-// lodge_got_cane is set by the cane's onPickup in the cloakroom. Resting point: hub.topics.
+// Resting point: hub.topics.
 // LODGE_FIX_PLAN P8 (S2): the favour is asked after one small-talk topic and stays open unless accused or
 // reported (verdict "guilty"); a trust verdict is stored as "clear" (chat-helpers.js #verdict). No reward
 // preview in the ask. P5 (S2): one once-only greeting line reads a lure's landing global and decides nothing
@@ -72,7 +72,6 @@ VAR quayle_thaw_caught_n = 0 // Catches already counted when the thaw was noted 
 VAR quayle_went_cold = false // This conversation only: a push just took her to Cold, before the global has synced back
 VAR se_intel_lodge_quayle_have_1 = false // Synced scenario global
 VAR se_intel_lodge_quayle_b = false // Synced scenario global (the B cell: her wave tattoo, DL18 npc route)
-VAR lodge_got_cane = false
 VAR quayle_met = false
 VAR lodge_lure_gossip_heard = false // Synced scenario global (M2: one shared once-only flag for the three bystanders)
 VAR quayle_caught = false
@@ -416,30 +415,6 @@ Narrator: She walks to the vestry. #set_global:pq_ded_l_quayle_seen:true
 
 // --- Accusation (engine-driven: the first punch posts accuse). Role-neutral reply. ---
 // The first-punch reply is an npc_attacked bark in scenario.json.erb (a chat cannot open on a now-hostile NPC).
-
-// Beaten / wronged narration: opened by a mapping on pq_ded_l_quayle_beaten / _wronged (both post-accusation, so role is public).
-=== quayle_beaten ===
-Narrator: Professor Harriet Quayle was one of the circle. One fewer voice for the rite tonight.
--> END
-
-=== quayle_wronged ===
-Narrator: Professor Harriet Quayle was no cultist. You put an honest woman on the floor, and the lodge saw it.
--> END
-
-// Player lost the fight: the member returns to her post.
-=== quayle_lost_fight ===
-Prof. Harriet Quayle: Sit down before you fall down. We'll say no more about it. #delivery: cold, even #exit_conversation
--> END
-
-// The rite: a robed figure unmasks as Quayle. Two variants: already unmasked upstairs, or never named.
-=== quayle_unmask ===
-Narrator: A figure lowers its hood. Professor Harriet Quayle, chair of the Society.
-{ pq_ded_l_quayle_revealed:
-    Prof. Harriet Quayle: You already knew. You put the slides in my hand yourself. #exit_conversation
-- else:
-    Prof. Harriet Quayle: You never saw it, did you? Few did. #exit_conversation
-}
--> END
 
 === quayle_leave ===
 Prof. Harriet Quayle: Mind the third stair on your way out. It creaks like a committee. #exit_conversation
