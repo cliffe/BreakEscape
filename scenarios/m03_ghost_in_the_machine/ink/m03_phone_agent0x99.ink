@@ -685,7 +685,7 @@ Sending the copy again. Check your kit.
 === extract_choices ===
 // lint: call-knot
 + [Bring me in.]
-    Good. Walk out when you're ready. The team's outside.
+    Good. The team's outside. Say the word and I'll bring you in.
     #complete_task:call_in_after_sweep
     -> extract_confirm
 + [Not yet. I'm still looking.]
