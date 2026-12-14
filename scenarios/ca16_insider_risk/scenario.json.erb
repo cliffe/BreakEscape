@@ -162,7 +162,8 @@
     "ca16_list_to": "",
     "kit_ca16_desk_visited": false,
     "kit_ca16_signin_talked": false,
-    "kit_ca16_called": false
+    "kit_ca16_called": false,
+    "kit_e16_offer_caught": false
   },
   "ttsPregenerateChatter": true,
   "resources": {
@@ -465,12 +466,16 @@
           "setGlobalPrefix": "episode_e16_insider_risk_defend_",
           "passPercent": 0,
           "messageGlobals": {
-            "e16_shared_login_req": "kit_key_caught"
+            "e16_shared_login_req": "kit_key_caught",
+            "e16_offer": "kit_e16_offer_caught"
           },
           "messageCaughtVerdicts": {
             "e16_shared_login_req": [
               "report",
               "verify"
+            ],
+            "e16_offer": [
+              "report"
             ]
           }
         },
