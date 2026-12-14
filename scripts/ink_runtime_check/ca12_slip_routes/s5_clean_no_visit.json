@@ -2,6 +2,6 @@
   "steps": [
     { "note": "Clean run: no slip lines" },
     { "talk": "julian", "knot": "start" },
-    { "notSaid": ["spare desk with our network", "pass before you let anyone through"] },
+    { "notSaid": ["spare desk with our network", "passes before you let anyone through"] },
     { "maxRun": 9 }
   ] }
