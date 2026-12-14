@@ -1891,6 +1891,33 @@
      "openAfterSwingMs": 700,
      "glanceFloor": null
     },
+    "relay_hunter": {
+     "chaseSpeed": 100,
+     "fleeSpeed": 180,
+     "aggroDistance": 96,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": false,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 5,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 5,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    },
     "voltage": {
      "chaseSpeed": 145,
      "fleeSpeed": 180,
@@ -1953,7 +1980,8 @@
     "director_netherton",
     "opening_briefing_cutscene",
     "robert_vance",
-    "robert_vance_phone"
+    "robert_vance_phone",
+    "voltage_floor"
    ]
   },
   "m05_insider_trading": {

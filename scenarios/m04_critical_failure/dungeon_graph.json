@@ -39,6 +39,18 @@
       "optional": false
     },
     {
+      "id": "door_loading_dock",
+      "label": "Loading Dock<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "loading_dock",
+      "label": "Loading Dock",
+      "kind": "room",
+      "optional": false
+    },
+    {
       "id": "main_entrance",
       "label": "Albion Energy Storage — Reception",
       "kind": "room",
@@ -213,12 +225,6 @@
       "optional": false
     },
     {
-      "id": "loading_dock",
-      "label": "Loading Dock",
-      "kind": "room",
-      "optional": false
-    },
-    {
       "id": "social_fabric_safehouse_card_encoded",
       "label": "Social Fabric Safehouse Card (Encoded)",
       "kind": "item",
@@ -287,6 +293,11 @@
     {
       "from": "door_plant_room",
       "to": "plant_room",
+      "soft": false
+    },
+    {
+      "from": "door_loading_dock",
+      "to": "loading_dock",
       "soft": false
     },
     {
