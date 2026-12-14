@@ -18,11 +18,11 @@ const sc = JSON.parse(r.stdout);
 const npcs = Object.values(sc.rooms).flatMap((rm) => rm.npcs || []);
 const staff = ['ded_l_steward', 'ded_l_barman', 'ded_l_secretary', 'ded_l_netmender'];
 
-test('each staff NPC has a once-only first-punch bark, under 15 words, naming staff or non-member', () => {
+test('each staff NPC has a once-only first-punch shrug bark, under 15 words, naming staff or non-member', () => {
     for (const id of staff) {
         const n = npcs.find((x) => x.id === id);
         assert.ok(n, id);
-        const maps = (n.eventMappings || []).filter((m) => m.eventPattern === `npc_attacked:${id}`);
+        const maps = (n.eventMappings || []).filter((m) => m.eventPattern === `npc_shrugged_off:${id}`);
         assert.equal(maps.length, 1, id);
         assert.equal(maps[0].onceOnly, true, id);
         assert.ok(maps[0].bark.split(/\s+/).length < 15, maps[0].bark);

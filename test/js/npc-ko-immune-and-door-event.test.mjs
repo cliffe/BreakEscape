@@ -41,13 +41,13 @@ const { resolveObjectField } = await import(dataUrl(readFileSync(join(js, 'utils
 const quiet = (fn) => { const l = console.log; console.log = () => {}; try { return fn(); } finally { console.log = l; } };
 
 // One punch landing on every NPC sprite in the room (cone check stubbed to "hit")
-function punchEveryone(ids) {
+function punchEveryone(ids, { inCone = () => true } = {}) {
     window.player = { x: 0, y: 0, lastDirection: 'down', isAtlas: true };
-    window.rooms = { office: { npcSprites: ids.map(npcId => ({ npcId, visible: true, body: {} })) } };
+    window.rooms = { office: { npcSprites: ids.map(npcId => ({ npcId, x: 10, y: -31, visible: true, body: { npcId } })) } };
     const damaged = [];
     const fake = { classifyHits: PlayerCombat.prototype.classifyHits,
         getCurrentModeConfig: () => ({ damage: 10 }),
-        bodyOverlapsCone: () => true,
+        bodyOverlapsCone: (body) => inCone(body.npcId),
         applyDamage: (id, dmg) => { damaged.push(id); sys.damageNPC(id, dmg); },
         hitboxGraphics: null
     };
@@ -66,13 +66,33 @@ test('isNPCKOImmune reads the scenario key, true only for koImmune: true', () =>
     assert.equal(isNPCKOImmune('nobody'), false);
 });
 
-test('a punch passes over a koImmune NPC: no damage, no hostility, no events', () => {
+test('a punch passes over a koImmune NPC: no damage, no hostility, only npc_shrugged_off', () => {
     emitted.length = 0;
     const damaged = punchEveryone(['director']);
     assert.deepEqual(damaged, []);
     assert.equal(sys.isNPCHostile('director'), false);
     assert.equal(sys.isNPCKO('director'), false);
-    assert.equal(emitted.length, 0, `no events, got ${emitted.map(e => e.type).join(', ')}`);
+    assert.deepEqual(emitted.map(e => e.type), ['npc_shrugged_off:director']);
+    assert.deepEqual(emitted[0].data, { npcId: 'director' });
+});
+
+test('a koImmune NPC outside the cone or behind a wall emits nothing', () => {
+    emitted.length = 0;
+    punchEveryone(['director'], { inCone: () => false });
+    assert.equal(emitted.length, 0, 'outside the cone');
+    window.npcSightOcclusion = { isWallClearBetween: () => false };
+    try { punchEveryone(['director']); } finally { delete window.npcSightOcclusion; }
+    assert.equal(emitted.length, 0, 'behind a wall');
+});
+
+test('a koImmune NPC shrugs once per swing, and a held suspect swing emits no shrug', () => {
+    emitted.length = 0;
+    punchEveryone(['director', 'director']);
+    assert.equal(emitted.filter(e => e.type === 'npc_shrugged_off:director').length, 1);
+    emitted.length = 0;
+    window.deductionRuntime = { fightGate: () => 'confirm', startFight: () => new Promise(() => {}) };
+    try { punchEveryone(['director', 'guard']); } finally { delete window.deductionRuntime; }
+    assert.equal(emitted.length, 0, `held swing, got ${emitted.map(e => e.type).join(', ')}`);
 });
 
 test('the same punch still turns and hurts an ordinary NPC beside it', () => {
@@ -81,7 +101,8 @@ test('the same punch still turns and hurts an ordinary NPC beside it', () => {
     assert.deepEqual(damaged, ['guard']);
     assert.equal(sys.isNPCHostile('guard'), true);
     assert.ok(emitted.some(e => e.type === 'npc_attacked:guard'));
-    assert.ok(!emitted.some(e => e.type.includes('director')));
+    assert.ok(!emitted.some(e => e.type === 'npc_attacked:director'));
+    assert.ok(emitted.some(e => e.type === 'npc_shrugged_off:director'));
 });
 
 test('damageNPC refuses a koImmune NPC, so no npc_ko, globalVarOnKO or taskOnKO', () => {
