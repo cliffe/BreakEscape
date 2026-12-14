@@ -7372,6 +7372,7 @@ end
 # ============================================================================
 
 GEOM_TILE_SIZE   = 32
+GEOM_GRID_W_TILES = 5   # GRID_UNIT_WIDTH_TILES
 GEOM_GU_W_PX     = 160  # GRID_UNIT_WIDTH_TILES(5)  * TILE_SIZE
 GEOM_GU_H_PX     = 128  # GRID_UNIT_HEIGHT_TILES(4) * TILE_SIZE
 GEOM_VISUAL_TOP  = 2    # VISUAL_TOP_TILES
@@ -7482,6 +7483,9 @@ def geom_room_dimensions(type, type_map, repo_root, cache)
         wt = tj['width']; ht = tj['height']
         dims = {
           width_px: wt * GEOM_TILE_SIZE,
+          # Placement width: a sheet 11, 16 or 21 tiles wide shares its last wall column with the room to its
+          # east, so it steps by one tile less (mirrors core/rooms.js stackingWidthPx). width_px stays the sheet.
+          stack_w_px: (wt % GEOM_GRID_W_TILES == 1 ? wt - 1 : wt) * GEOM_TILE_SIZE,
           # Vertical extent used for both placement and overlap is the
           # "stacking height" — full height minus the top visual wall rows.
           stack_px: (ht - GEOM_VISUAL_TOP) * GEOM_TILE_SIZE,
@@ -7506,10 +7510,10 @@ end
 # Parity-based edge alignment for north/south single placement when the two
 # rooms differ in width (mirrors positionNorth/SouthSingle).
 def geom_edge_x(cd, kd, cpos)
-  return cpos[0] if cd[:width_px] == kd[:width_px]
+  return cpos[0] if cd[:stack_w_px] == kd[:stack_w_px]
   sum = geom_world_to_grid_sum(cpos[0], cpos[1])
   use_right = ((sum % 2) + 2) % 2 == 1
-  use_right ? cpos[0] + cd[:width_px] - kd[:width_px] : cpos[0]
+  use_right ? cpos[0] + cd[:stack_w_px] - kd[:stack_w_px] : cpos[0]
 end
 
 def geom_place_single(dir, cur, con, cpos, dims)
@@ -7517,8 +7521,8 @@ def geom_place_single(dir, cur, con, cpos, dims)
   case dir
   when 'north' then geom_align(geom_edge_x(cd, kd, cpos), cpos[1] - kd[:stack_px])
   when 'south' then geom_align(geom_edge_x(cd, kd, cpos), cpos[1] + cd[:stack_px])
-  when 'east'  then geom_align(cpos[0] + cd[:width_px], cpos[1])
-  when 'west'  then geom_align(cpos[0] - kd[:width_px], cpos[1])
+  when 'east'  then geom_align(cpos[0] + cd[:stack_w_px], cpos[1])
+  when 'west'  then geom_align(cpos[0] - kd[:stack_w_px], cpos[1])
   end
 end
 
@@ -7529,23 +7533,23 @@ def geom_place_multiple(dir, cur, list, cpos, dims)
   cd = dims[cur]
   out = {}
   if dir == 'north' || dir == 'south'
-    total = list.sum { |r| dims[r][:width_px] }
-    ax = geom_align(cpos[0] + (cd[:width_px] - total) / 2.0, 0)[0]
+    total = list.sum { |r| dims[r][:stack_w_px] }
+    ax = geom_align(cpos[0] + (cd[:stack_w_px] - total) / 2.0, 0)[0]
     min_ov = GEOM_GU_W_PX
     first = dims[list.first]
-    first_ov = [ax + first[:width_px], cpos[0] + cd[:width_px]].min - [ax, cpos[0]].max
-    ax = geom_align(cpos[0] - first[:width_px] + min_ov, 0)[0] if first_ov < min_ov
+    first_ov = [ax + first[:stack_w_px], cpos[0] + cd[:stack_w_px]].min - [ax, cpos[0]].max
+    ax = geom_align(cpos[0] - first[:stack_w_px] + min_ov, 0)[0] if first_ov < min_ov
     last = dims[list.last]
-    last_start = ax + total - last[:width_px]
-    last_ov = [ax + total, cpos[0] + cd[:width_px]].min - [last_start, cpos[0]].max
-    ax = geom_align(cpos[0] + cd[:width_px] - total - last[:width_px] + min_ov, 0)[0] if last_ov < min_ov
+    last_start = ax + total - last[:stack_w_px]
+    last_ov = [ax + total, cpos[0] + cd[:stack_w_px]].min - [last_start, cpos[0]].max
+    ax = geom_align(cpos[0] + cd[:stack_w_px] - total - last[:stack_w_px] + min_ov, 0)[0] if last_ov < min_ov
     cx = ax
     ay = dir == 'south' ? geom_align(0, cpos[1] + cd[:stack_px])[1] : nil
     list.each do |rid|
       kd = dims[rid]
       ry = dir == 'north' ? geom_align(0, cpos[1] - kd[:stack_px])[1] : ay
       out[rid] = [cx, ry]
-      cx += kd[:width_px]
+      cx += kd[:stack_w_px]
     end
   else # east / west
     total = list.sum { |r| dims[r][:stack_px] }
@@ -7561,7 +7565,7 @@ def geom_place_multiple(dir, cur, list, cpos, dims)
     cy = ay
     list.each do |rid|
       kd = dims[rid]
-      x = dir == 'east' ? geom_align(cpos[0] + cd[:width_px], 0)[0] : geom_align(cpos[0] - kd[:width_px], 0)[0]
+      x = dir == 'east' ? geom_align(cpos[0] + cd[:stack_w_px], 0)[0] : geom_align(cpos[0] - kd[:stack_w_px], 0)[0]
       out[rid] = [x, cy]
       cy += kd[:stack_px]
     end
@@ -7572,10 +7576,79 @@ end
 def geom_boxes_overlap(a, b, positions, dims)
   p1 = positions[a]; d1 = dims[a]
   p2 = positions[b]; d2 = dims[b]
-  !(p1[0] + d1[:width_px] <= p2[0] ||
-    p2[0] + d2[:width_px] <= p1[0] ||
+  !(p1[0] + d1[:stack_w_px] <= p2[0] ||
+    p2[0] + d2[:stack_w_px] <= p1[0] ||
     p1[1] + d1[:stack_px]  <= p2[1] ||
     p2[1] + d2[:stack_px]  <= p1[1])
+end
+
+# Width rule and shared wall column (R4 plan, section 4). A room sheet is a multiple of 5 tiles wide, or one
+# more (11, 16, 21): the extra column is shared with the room to the east. Any other width is an error (the
+# engine only warns, and then lays the room out wrongly). Each east connection from a stacked room gets one
+# info line, because the art of the two sheets must agree on that column.
+def check_room_widths(json_data, repo_root)
+  issues = []
+  rooms = json_data['rooms']
+  return issues unless rooms.is_a?(Hash) && repo_root
+
+  type_map = geom_type_to_tilemap(repo_root)
+  cache = {}
+  dims = {}
+  rooms.each do |id, r|
+    next unless r.is_a?(Hash) && r['type'].is_a?(String)
+
+    dims[id] = geom_room_dimensions(r['type'], type_map, repo_root, cache)
+  end
+  dims.each do |id, d|
+    next unless d
+    next if [0, 1].include?(d[:w_tiles] % GEOM_GRID_W_TILES)
+
+    issues << "❌ ERROR: room #{id} is #{d[:w_tiles]} tiles wide: use a multiple of 5, or one more (11, 16, 21) " \
+              'for a shared east wall'
+  end
+  rooms.each do |id, r|
+    d = dims[id]
+    next unless d && d[:w_tiles] % GEOM_GRID_W_TILES == 1
+
+    east = r['connections'].is_a?(Hash) ? r['connections']['east'] : nil
+    Array(east).each do |to|
+      next unless to.is_a?(String) && rooms.key?(to)
+
+      issues << "ℹ️ INFO: rooms #{id} and #{to} share #{id}'s last wall column; the east room's art wins; draw it " \
+                'the same in both sheets (tools/eh_art/check_shared_columns.py)'
+    end
+  end
+  issues
+end
+
+# Breadth-first placement from startRoom (mirrors calculateRoomPositions). Returns { room id => [x, y] } in px.
+def geom_layout_positions(rooms, start, dims)
+  positions = { start => [0, 0] }
+  processed = { start => true }
+  queue = [start]
+  until queue.empty?
+    cid = queue.shift
+    conns = rooms[cid]['connections']
+    next unless conns.is_a?(Hash)
+
+    cpos = positions[cid]
+    %w[north south east west].each do |dir|
+      con = conns[dir]
+      next unless con
+
+      list = (con.is_a?(Array) ? con : [con]).reject { |rid| processed[rid] || !rooms[rid] }
+      next if list.empty?
+
+      placed = list.size == 1 ? { list[0] => geom_place_single(dir, cid, list[0], cpos, dims) } \
+                              : geom_place_multiple(dir, cid, list, cpos, dims)
+      placed.each do |rid, pos|
+        positions[rid] = pos
+        processed[rid] = true
+        queue.push(rid)
+      end
+    end
+  end
+  positions
 end
 
 # Returns a list of issue strings (warnings). Empty when the layout is clean
@@ -7604,29 +7677,7 @@ def check_room_geometry(json_data, repo_root)
     return issues
   end
 
-  # Breadth-first placement from startRoom (mirrors calculateRoomPositions).
-  positions = { start => [0, 0] }
-  processed = { start => true }
-  queue = [start]
-  until queue.empty?
-    cid = queue.shift
-    conns = rooms[cid]['connections']
-    next unless conns.is_a?(Hash)
-    cpos = positions[cid]
-    %w[north south east west].each do |dir|
-      con = conns[dir]
-      next unless con
-      list = (con.is_a?(Array) ? con : [con]).reject { |rid| processed[rid] || !rooms[rid] }
-      next if list.empty?
-      placed = list.size == 1 ? { list[0] => geom_place_single(dir, cid, list[0], cpos, dims) } \
-                              : geom_place_multiple(dir, cid, list, cpos, dims)
-      placed.each do |rid, pos|
-        positions[rid] = pos
-        processed[rid] = true
-        queue.push(rid)
-      end
-    end
-  end
+  positions = geom_layout_positions(rooms, start, dims)
 
   ids = positions.keys
   ids.combination(2).each do |a, b|
@@ -11158,6 +11209,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_outdoor_rooms') { check_outdoor_rooms(json_data, repo_root) }
   run.call('check_max_attackers') { check_max_attackers(json_data) }
   run.call('check_door_styles') { check_door_styles(json_data) }
+  run.call('check_room_widths') { check_room_widths(json_data, repo_root) }
   run.call('check_hostile_poise') { check_hostile_poise(json_data) }
   run.call('check_glancing_hits') { check_glancing_hits(json_data) }
   run.call('check_resume_spawn') { check_resume_spawn(json_data, repo_root) }

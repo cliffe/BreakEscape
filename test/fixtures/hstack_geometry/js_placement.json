@@ -1,0 +1,561 @@
+{
+ "test_hstack_rooms": {
+  "scenario": {
+   "scenario_id": "test_hstack_rooms",
+   "scenario_name": "Test: horizontal room stacking",
+   "scenario_brief": "TEST: rooms on 11 and 21 tile sheets share their last wall column with the room to their east. Walk east from lit_a (11 wide) through dark_b (11 wide, dark), mix_c (11 wide) and plain_d (10 wide) to solo_e (10 wide, an unshared wall). North of lit_a is wide_n (21 wide) with lit_a and dark_b (both 11 wide) to its south.",
+   "endGoal": "Engine test. No win condition.",
+   "version": "1.0",
+   "show_scenario_brief": "never",
+   "disableAttacks": true,
+   "startRoom": "lit_a",
+   "lighting": {
+    "enabled": true,
+    "defaultMode": "on"
+   },
+   "player": {
+    "id": "player",
+    "displayName": "Investigator",
+    "spriteSheet": "female_hacker_hood_v2"
+   },
+   "globalVariables": {},
+   "objectives": [
+    {
+     "aimId": "test",
+     "title": "Cross the shared walls",
+     "description": "Walk east through every room.",
+     "status": "active",
+     "order": 0,
+     "tasks": [
+      {
+       "taskId": "reach_end",
+       "title": "Reach the last room",
+       "type": "enter_room",
+       "targetRoom": "solo_e",
+       "status": "active"
+      }
+     ]
+    }
+   ],
+   "rooms": {
+    "lit_a": {
+     "type": "room_hstack_w11",
+     "door_sign": "Lit (11 wide)",
+     "lighting": {
+      "mode": "on",
+      "panels": false
+     },
+     "connections": {
+      "east": "dark_b",
+      "north": "wide_n"
+     },
+     "objects": []
+    },
+    "dark_b": {
+     "type": "room_hstack_w11",
+     "door_sign": "Dark (11 wide)",
+     "lighting": {
+      "mode": "dark",
+      "panels": false
+     },
+     "connections": {
+      "west": "lit_a",
+      "east": "mix_c",
+      "north": "wide_n"
+     },
+     "objects": []
+    },
+    "mix_c": {
+     "type": "room_hstack_w11",
+     "door_sign": "Mixed (11 wide)",
+     "lighting": {
+      "mode": "on",
+      "panels": false
+     },
+     "connections": {
+      "west": "dark_b",
+      "east": "plain_d"
+     },
+     "objects": []
+    },
+    "plain_d": {
+     "type": "room_hstack_w10",
+     "door_sign": "Plain (10 wide)",
+     "lighting": {
+      "mode": "on",
+      "panels": false
+     },
+     "connections": {
+      "west": "mix_c",
+      "east": "solo_e"
+     },
+     "objects": []
+    },
+    "solo_e": {
+     "type": "room_hstack_w10",
+     "door_sign": "Solo (10 wide)",
+     "lighting": {
+      "mode": "on",
+      "panels": false
+     },
+     "connections": {
+      "west": "plain_d"
+     },
+     "objects": []
+    },
+    "wide_n": {
+     "type": "room_hstack_w21",
+     "door_sign": "Wide (21 wide)",
+     "lighting": {
+      "mode": "on",
+      "panels": false
+     },
+     "connections": {
+      "south": [
+       "lit_a",
+       "dark_b"
+      ]
+     },
+     "objects": []
+    }
+   }
+  },
+  "positions": {
+   "dark_b": [
+    320,
+    0
+   ],
+   "lit_a": [
+    0,
+    0
+   ],
+   "mix_c": [
+    640,
+    0
+   ],
+   "plain_d": [
+    960,
+    0
+   ],
+   "solo_e": [
+    1280,
+    0
+   ],
+   "wide_n": [
+    0,
+    -256
+   ]
+  },
+  "doors": {
+   "dark_b": [
+    [
+     "north",
+     "wide_n",
+     624,
+     32
+    ],
+    [
+     "east",
+     "mix_c",
+     656,
+     80
+    ],
+    [
+     "west",
+     "lit_a",
+     336,
+     80
+    ]
+   ],
+   "lit_a": [
+    [
+     "north",
+     "wide_n",
+     48,
+     32
+    ],
+    [
+     "east",
+     "dark_b",
+     336,
+     80
+    ]
+   ],
+   "mix_c": [
+    [
+     "east",
+     "plain_d",
+     976,
+     80
+    ],
+    [
+     "west",
+     "dark_b",
+     656,
+     80
+    ]
+   ],
+   "plain_d": [
+    [
+     "east",
+     "solo_e",
+     1264,
+     80
+    ],
+    [
+     "west",
+     "mix_c",
+     976,
+     80
+    ]
+   ],
+   "solo_e": [
+    [
+     "west",
+     "plain_d",
+     1296,
+     80
+    ]
+   ],
+   "wide_n": [
+    [
+     "south",
+     "lit_a",
+     48,
+     32
+    ],
+    [
+     "south",
+     "dark_b",
+     624,
+     32
+    ]
+   ]
+  }
+ },
+ "mixed_ns_11_over_10": {
+  "scenario": {
+   "startRoom": "top",
+   "rooms": {
+    "top": {
+     "type": "room_hstack_w11",
+     "connections": {
+      "south": "bot"
+     },
+     "objects": []
+    },
+    "bot": {
+     "type": "room_hstack_w10",
+     "connections": {
+      "north": "top"
+     },
+     "objects": []
+    }
+   }
+  },
+  "positions": {
+   "bot": [
+    0,
+    256
+   ],
+   "top": [
+    0,
+    0
+   ]
+  },
+  "doors": {
+   "bot": [
+    [
+     "north",
+     "top",
+     48,
+     288
+    ]
+   ],
+   "top": [
+    [
+     "south",
+     "bot",
+     48,
+     288
+    ]
+   ]
+  }
+ },
+ "mixed_ns_10_over_11": {
+  "scenario": {
+   "startRoom": "top",
+   "rooms": {
+    "top": {
+     "type": "room_hstack_w10",
+     "connections": {
+      "south": "bot"
+     },
+     "objects": []
+    },
+    "bot": {
+     "type": "room_hstack_w11",
+     "connections": {
+      "north": "top"
+     },
+     "objects": []
+    }
+   }
+  },
+  "positions": {
+   "bot": [
+    0,
+    256
+   ],
+   "top": [
+    0,
+    0
+   ]
+  },
+  "doors": {
+   "bot": [
+    [
+     "north",
+     "top",
+     48,
+     288
+    ]
+   ],
+   "top": [
+    [
+     "south",
+     "bot",
+     48,
+     288
+    ]
+   ]
+  }
+ },
+ "west_of_stacked": {
+  "scenario": {
+   "startRoom": "b",
+   "rooms": {
+    "b": {
+     "type": "room_hstack_w10",
+     "connections": {
+      "west": "a"
+     },
+     "objects": []
+    },
+    "a": {
+     "type": "room_hstack_w11",
+     "connections": {
+      "east": "b"
+     },
+     "objects": []
+    }
+   }
+  },
+  "positions": {
+   "a": [
+    -320,
+    0
+   ],
+   "b": [
+    0,
+    0
+   ]
+  },
+  "doors": {
+   "a": [
+    [
+     "east",
+     "b",
+     16,
+     80
+    ]
+   ],
+   "b": [
+    [
+     "west",
+     "a",
+     16,
+     80
+    ]
+   ]
+  }
+ },
+ "multi_south_under_21": {
+  "scenario": {
+   "startRoom": "top",
+   "rooms": {
+    "top": {
+     "type": "room_hstack_w21",
+     "connections": {
+      "south": [
+       "l",
+       "r"
+      ]
+     },
+     "objects": []
+    },
+    "l": {
+     "type": "room_hstack_w11",
+     "connections": {
+      "north": "top"
+     },
+     "objects": []
+    },
+    "r": {
+     "type": "room_hstack_w11",
+     "connections": {
+      "north": "top"
+     },
+     "objects": []
+    }
+   }
+  },
+  "positions": {
+   "l": [
+    0,
+    256
+   ],
+   "r": [
+    320,
+    256
+   ],
+   "top": [
+    0,
+    0
+   ]
+  },
+  "doors": {
+   "l": [
+    [
+     "north",
+     "top",
+     48,
+     288
+    ]
+   ],
+   "r": [
+    [
+     "north",
+     "top",
+     624,
+     288
+    ]
+   ],
+   "top": [
+    [
+     "south",
+     "l",
+     48,
+     288
+    ],
+    [
+     "south",
+     "r",
+     624,
+     288
+    ]
+   ]
+  }
+ },
+ "mixed_ew_chain": {
+  "scenario": {
+   "startRoom": "a",
+   "rooms": {
+    "a": {
+     "type": "room_hstack_w10",
+     "connections": {
+      "east": "b"
+     },
+     "objects": []
+    },
+    "b": {
+     "type": "room_hstack_w11",
+     "connections": {
+      "west": "a",
+      "east": "c"
+     },
+     "objects": []
+    },
+    "c": {
+     "type": "room_hstack_w10",
+     "connections": {
+      "west": "b",
+      "south": "d"
+     },
+     "objects": []
+    },
+    "d": {
+     "type": "room_hstack_w11",
+     "connections": {
+      "north": "c"
+     },
+     "objects": []
+    }
+   }
+  },
+  "positions": {
+   "a": [
+    0,
+    0
+   ],
+   "b": [
+    320,
+    0
+   ],
+   "c": [
+    640,
+    0
+   ],
+   "d": [
+    640,
+    256
+   ]
+  },
+  "doors": {
+   "a": [
+    [
+     "east",
+     "b",
+     304,
+     80
+    ]
+   ],
+   "b": [
+    [
+     "east",
+     "c",
+     656,
+     80
+    ],
+    [
+     "west",
+     "a",
+     336,
+     80
+    ]
+   ],
+   "c": [
+    [
+     "south",
+     "d",
+     688,
+     288
+    ],
+    [
+     "west",
+     "b",
+     656,
+     80
+    ]
+   ],
+   "d": [
+    [
+     "north",
+     "c",
+     688,
+     288
+    ]
+   ]
+  }
+ }
+}
