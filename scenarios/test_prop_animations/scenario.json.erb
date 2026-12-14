@@ -1,0 +1,56 @@
+{
+  "scenario_id": "test_prop_animations",
+  "scenario_name": "Test: animated props (candles)",
+  "scenario_brief": "TEST: animated candle flames. One dim closet. The map places three candle props (two spooky-candles, one spooky-candles2) and the scenario adds a fourth, a spooky-candles object, by the east wall. The scenario's propAnimations key turns the flame sheets on: spooky-candles runs at the catalogue rate (4 fps) and spooky-candles2 is set to 2 fps, so the two sheets visibly differ. Each candle starts on its own frame, so they flicker out of step. The fire glow (keyed spooky-candles) stays attached. The flame frames all have the same brightness and each sheet cycles once or twice a second, well under three flashes a second. Under reduced motion every flame holds still. Remove the propAnimations key and the candles are the old still pictures.",
+  "endGoal": "Engine test. No win condition.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "startRoom": "closet",
+
+  "propAnimations": { "spooky-candles2": { "fps": 2 } },
+
+  "lighting": { "enabled": true, "defaultMode": "on" },
+
+  "player": {
+    "id": "player",
+    "displayName": "Investigator",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+
+  "globalVariables": {},
+
+  "objectives": [
+    {
+      "aimId": "test",
+      "title": "Watch the candles",
+      "description": "Look at the four candles: two rates, out of step.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "look", "title": "Look at the candles", "type": "enter_room", "targetRoom": "closet", "status": "active" }
+      ]
+    }
+  ],
+
+  "rooms": {
+    "closet": {
+      "type": "room_closet",
+      "door_sign": "Closet",
+      "lighting": {
+        "mode": "on",
+        "panels": false,
+        "ambient": "#5a6280",
+        "emitters": {
+          "spooky-candles": [ { "color": "#ffb066", "radius": 40, "intensity": 0.6, "effect": "fire", "flames": 3, "above": true } ]
+        },
+        "playerLantern": { "color": "#ffb066", "radius": 50, "intensity": 0.3 }
+      },
+      "connections": {},
+      "npcs": [],
+      "objects": [
+        { "type": "spooky-candles", "id": "scenario_candles", "name": "Candle stub", "takeable": false, "position": { "x": 7.5, "y": 6.5 }, "observations": "A candle placed from the scenario, on the same animated sheet as the mapped ones." }
+      ]
+    }
+  }
+}

@@ -52,6 +52,7 @@ import { installCaptureClient } from './systems/capture-client.js';
 // Credential keyring K3a: window.keyring and its opened-file set exist from page start
 import './systems/keyring.js';
 import './systems/color-grade.js';       // window.initColorGrade / setColorGrade (scenario colorGrade)
+import './systems/prop-animations.js';   // window.applyPropAnimation etc. (animated candles; scenario propAnimations)
 
 // Import Music Controller and Widget
 import MusicController from './music/music-controller.js';

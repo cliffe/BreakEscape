@@ -299,10 +299,11 @@ export function workstationIndicators(data, npcs, size = {}) {
 /** NPCs for owner lookup: the live manager's, else the scenario's. */
 /**
  * The texture key an object's emitter is built from: the base key while screen-states.js
- * shows the locked look (`<key>_locked`, same screen, same glow), else the live key.
+ * shows the locked look (`<key>_locked`, same screen, same glow), or the prop-animation sheet
+ * (`<key>__anim`, systems/prop-animations.js, same prop), else the live key.
  */
 export function emitterKey(obj) {
-  return obj?._screenBaseKey ?? obj?.texture?.key;
+  return obj?._screenBaseKey ?? obj?._animBaseKey ?? obj?.texture?.key;
 }
 
 function knownNpcs() {
