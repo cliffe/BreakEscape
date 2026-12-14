@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -17,8 +17,13 @@ function validate(erbText, inkAppend = null) {
     const dir = mkdtempSync(join(tmpdir(), 'dl53-'));
     cpSync(join(root, 'scenarios/eh_lodge'), join(dir, 'eh_lodge'), { recursive: true });
     const file = join(dir, 'eh_lodge', 'scenario.json.erb');
+    if (inkAppend) {
+        // The validator reads ink from the repo root, so the probe copy lives in gitignored tmp/ and Wrona's storyPath points at it.
+        mkdirSync(join(root, 'tmp', 'dl53_probe'), { recursive: true });
+        writeFileSync(join(root, 'tmp', 'dl53_probe', 'wrona_probe.ink'), readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_wrona.ink'), 'utf8') + inkAppend);
+        erbText = erbText.replace('scenarios/eh_lodge/ink/ded_l_wrona.json', 'tmp/dl53_probe/wrona_probe.json');
+    }
     writeFileSync(file, erbText);
-    if (inkAppend) appendFileSync(join(dir, 'eh_lodge', 'ink', 'ded_l_wrona.ink'), inkAppend);
     const r = spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), file], { encoding: 'utf8', cwd: root, env: { ...process.env, LANG: 'C.UTF-8' } });
     return (r.stdout + r.stderr).split('\n').filter((l) => l.includes('DL53'));
 }

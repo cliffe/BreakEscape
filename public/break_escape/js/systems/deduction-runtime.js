@@ -1782,7 +1782,7 @@ export function installDeductionRuntime({
         if (!steps) return readG(`pq_${npcId}_ready`) === true;
         const t = steps[npcId];
         const item = typeof deduction.quests[npcId].item === 'string' ? deduction.quests[npcId].item : '';
-        const held = heldItemIds().includes(item);
+        const held = heldItemIds(window.inventory?.items).includes(item);
         const ready = Array.isArray(t) && t[0] === true && t[1] === true && (!item || held);
         const name = `pq_${npcId}_ready`;
         if (readG(name) !== ready) writeState(name, ready);
