@@ -106,7 +106,10 @@
   "npc:kit_julian_sallow": [
    {"k": "chg_ca12_out", "h": "94a8fe0b"},
    {"k": "chg_ca12_out_2", "h": "42dfcd05"},
-   {"k": "chg_ca12_done", "h": "60197ce9"}
+   {"k": "chg_ca12_done", "h": "60197ce9"},
+   {"k": "orphan:0", "h": "3f19c8a9"},
+   {"k": "orphan:1", "h": "fb703695"},
+   {"k": "orphan:2", "h": "92483eee"}
   ],
   "npc:kit_thandiwe_moyo": [
    {"k": "chg_ca12_out", "h": "fd8dedd5"},
