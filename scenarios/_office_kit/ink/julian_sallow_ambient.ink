@@ -157,7 +157,7 @@ Julian Sallow: What would you do before that one goes out?
 === ca12_visit ===
 ~ kit_ca12_slip_talked = true
 Julian Sallow: That's Salma. She followed someone through the badge door and said she was with them.
-Julian Sallow: She sat down at a spare desk with our network in reach. Nobody checked her pass.
+Julian Sallow: She sat down at a spare desk with our network in reach. Nobody asked who she was.
 { not kit_ca12_hivis_caught:
     Julian Sallow: The man in the hi-vis vest got in as well. He was no fire inspector.
 }
@@ -166,5 +166,5 @@ Julian Sallow: Facilities are walking her out. A pass check would have stopped i
 -> DONE
 
 === ca12_after ===
-Julian Sallow: Facilities have seen her out. Check the pass before you let anyone through.
+Julian Sallow: Facilities have seen her out. Check passes before you let anyone through.
 -> bye
