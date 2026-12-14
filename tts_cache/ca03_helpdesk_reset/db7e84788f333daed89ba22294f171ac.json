@@ -1,0 +1,14 @@
+{
+  "key": "db7e84788f333daed89ba22294f171ac",
+  "npc": "kit_anjali_rao",
+  "text": "A prompt nobody was expecting got approved, and that was all it took.",
+  "delivery": "quiet",
+  "voice": "Kore",
+  "style": "Quayholt's information security analyst, about 35, who moved to the UK from Bengaluru; calm and attentive. Speak with a consistent educated Indian English accent, softened by years in the UK, throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca03_helpdesk_reset",
+  "source": "generate",
+  "generated": "2026-12-14",
+  "recorded_at": "2026-12-14T01:31:33Z"
+}
