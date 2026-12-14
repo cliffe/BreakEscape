@@ -1307,7 +1307,7 @@ export class PhoneChatMinigame extends MinigameScene {
             this.continueStory();
         } else {
             // A choices-only menu left open while a newer text arrived has lapsed: rest on the home menu
-            this.lapseStaleMenu();
+            this.lapseStaleMenu?.();
             // Show current choices without continuing
             this.showCurrentChoices();
         }
