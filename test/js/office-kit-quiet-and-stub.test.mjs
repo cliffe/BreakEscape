@@ -355,7 +355,7 @@ test('host layer-2: catch, partial (fraud caught, score under 85), and miss each
     assert.ok(miss.includes('went out clean') === false);
     assert.ok(miss.includes('worth a second look') === false);
     // The miss closes on its own line: 'never sees a penny' would contradict the loss just stated.
-    assert.ok(miss.includes('Make the call before the form is filed') === true);
+    assert.ok(miss.includes('Make that call before any bank details change') === true);
     assert.ok(miss.includes('never sees a penny') === false);
 
     // No two outcomes speak the same opening line (R3 F1 / R4 three-way).
