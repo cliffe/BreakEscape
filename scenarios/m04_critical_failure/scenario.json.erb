@@ -2440,7 +2440,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "value": "The hydrogen panel is trending down after the Emergency Shutdown. Vent fans are running at maximum."
             }
           ],
-          "text": "HYDROGEN GAS MONITOR — BATTERY HALL 1\nThis sensor is hardwired to the ventilation control system. It is NOT connected to SCADA.\n\nCurrent reading: 1.1% H₂ by volume (28% of LEL; LEL = 4.0%)\nAdvisory threshold: 1.0% H₂ (25% LEL) [AMBER]\nEvacuation threshold: 2.0% H₂ (50% LEL) [RED — EVACUATE]\n\nStatus: ELEVATED [below advisory], rising\nNote: elevated H₂ is consistent with battery thermal stress.",
+          "text": "HYDROGEN GAS MONITOR — BATTERY HALL 1\nThis sensor is hardwired to the ventilation control system. It is NOT connected to SCADA.\n\nCurrent reading: 1.1% H₂ by volume (28% of LEL; LEL = 4.0%)\nAdvisory threshold: 1.0% H₂ (25% LEL) [AMBER]\nEvacuation threshold: 2.0% H₂ (50% LEL) [RED — EVACUATE]\n\nStatus: ELEVATED [above advisory], rising\nNote: elevated H₂ is consistent with battery thermal stress.",
           "puzzle_graph_role": "clue",
           "puzzle_graph_reveals": "hydrogen_elevated_independent_of_falsified_scada"
         },

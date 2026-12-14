@@ -63,7 +63,7 @@ const ROWS = {
     'S3-19': ['Rack Bank C: PRIMARY', 'Rack Bank B: PRIMARY overcharge vector armed'],
     'S3-20': ['Rack Banks A & B: REDUNDANCY', 'Rack Banks A & C: REDUNDANCY backups armed'],
     'S3-22': ['Grid Safety Auditor', 'Jan 12 - Grid-safety regulator, audit (scheduled)'],
-    'S3-23': ['Status: ADVISORY [AMBER]', 'Status: ELEVATED [below advisory], rising'],
+    'S3-23': ['Status: ADVISORY [AMBER]', 'Status: ELEVATED [above advisory], rising'],
     'S3-24': ['Hydrogen venting and ESD interlocks disabled.', 'Hydrogen vent fans and software ESD interlocks disabled.'],
     'S3-25': ['dumped by the loading-dock door', 'A grab-bag stashed by the loading-dock door: the cell\'s extraction kit.'],
     'S3-26': ['Get a Level 2 workshop card from Relay', "Get Relay's Level 2 card"],
