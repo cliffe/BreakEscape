@@ -1108,10 +1108,6 @@ Ask me what you want to ask.
 {not found_manifest:
     The package manifest's still there.
 }
-// R2 (m7): she has nothing left to offer once he's dealt with.
-{recruiter_texted and not recruiter_contacted_player:
-    TalentStack's caller is still on your phone. She's lost him. If you ring her, give her nothing.
-}
 -> extract_choices
 
 === extract_choices ===
@@ -1283,10 +1279,6 @@ Thursday, nine o'clock. My office.
     - server_password_obtained and not torres_suspected:
         The vault takes one of two prints, Halloran's or Torres'. Don't go hunting until you know whose door you'll be knocking on.
     }
-}
-// R2 (m7): after the fate she has no pitch left (never_talked_terms).
-{recruiter_texted and not recruiter_contacted_player and final_choice == "":
-    That TalentStack caller's still on your phone. Don't give her anything.
 }
 -> report_progress_choices
 

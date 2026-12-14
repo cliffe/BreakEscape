@@ -1705,6 +1705,17 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "setGlobal": { "pamphlet_journal_matched": true },
               "completeTask": "find_entropy_pamphlet",
               "sendTimedMessage": { "delay": 2000, "message": "Same hand as his journal. He said yes months ago." }
+            },
+            {
+              "_comment": "Story rework S6 (closed in the batch): HaX rings once the player has gone public. Appended last on HaX so no saved once-index moves. The start knot also guards exposure_call, so a player-initiated ring gets it too.",
+              "eventPattern": "global_variable_changed:final_choice",
+              "condition": "value === 'public_exposure'",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "conversationMode": "phone-chat",
+              "targetKnot": "exposure_call",
+              "ring": { "onMissed": "callback" },
+              "cooldown": 0
             }
           ]
         },

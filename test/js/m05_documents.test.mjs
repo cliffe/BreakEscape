@@ -89,7 +89,7 @@ test('leaflet task ticks only when leaflet and journal are both read', { skip },
         assert.equal(m.sendTimedMessage.message, 'Same hand as his journal. He said yes months ago.');
     }
     assert.equal(scenario.globalVariables.pamphlet_journal_matched, false);
-    assert.equal(hax.eventMappings.at(-1).eventPattern, 'global_variable_changed:found_torres_journal', 'appended last');
+    assert.equal(hax.eventMappings.at(-2).eventPattern, 'global_variable_changed:found_torres_journal', 'appended after the exposure ring is the only later one');
 });
 
 test('upload documents use role wording and no person', { skip }, () => {
