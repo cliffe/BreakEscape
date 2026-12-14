@@ -1,0 +1,36 @@
+{
+ "steps": [
+  {
+   "note": "quayle login line only after a granted desk reset"
+  },
+  {
+   "talk": "quayle",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "Siobhan sorted my login"
+   ]
+  },
+  {
+   "set": {
+    "helpdesk_lodge_desk_result": "granted"
+   }
+  },
+  {
+   "talk": "quayle",
+   "picks": [
+    "get into your laptop"
+   ]
+  },
+  {
+   "said": [
+    "Somebody reset my login",
+    "Siobhan says it was me"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

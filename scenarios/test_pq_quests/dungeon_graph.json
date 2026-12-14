@@ -27,6 +27,12 @@
       "optional": false
     },
     {
+      "id": "lock_pq_tablet",
+      "label": "Door controller tablet<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "signin_ded_pq_vale",
       "label": "Ada Vale sign-in<br/>(avale)",
       "kind": "key",
@@ -65,6 +71,11 @@
     {
       "from": "pq_hall",
       "to": "lock_pq_case",
+      "soft": false
+    },
+    {
+      "from": "pq_hall",
+      "to": "lock_pq_tablet",
       "soft": false
     },
     {

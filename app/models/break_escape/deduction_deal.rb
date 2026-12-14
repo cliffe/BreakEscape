@@ -7,6 +7,7 @@ module BreakEscape
   # Returns at once for a scenario without `roleSets`, so no other scenario changes. Everything written here lives in
   # `scenario_data` (withheld where it bears a role), never on the sync row:
   #   - each cell's intelFact `deduction.clue`, `text` and `label` (unearned cells never ship: deduction_case.rb strips them);
+  #   - each `roleSets.texts` entry's target field (a forum byline, a directory lookup, a portal profile line);
   #   - each hearsay intelFact's `text` (and `debriefText` for a false card);
   #   - each `roleSets.documents` entry's rows, appended to the log source of the same id as `seedRows` (log sources are
   #     withheld and served only to a reached reader);
@@ -38,6 +39,7 @@ module BreakEscape
 
       rewrite_dealt_cells!(data, dealer.render_notes(data, deal, model: model))
       rewrite_dealt_hearsay!(data, dealer.render_hearsay(data, deal))
+      rewrite_dealt_texts!(data, dealer.render_texts(data, deal))
       rows = write_dealt_documents!(data, deal)
 
       ded = data['social']['deduction']
@@ -51,6 +53,19 @@ module BreakEscape
     end
 
     private
+
+    # A forum byline, directory lookup or portal profile whose words state a member's dealt value (roleSets.texts).
+    # Fails closed: a target that is gone or a missing variant raises rather than ship the neutral authored text as if
+    # it were the dealt one.
+    def rewrite_dealt_texts!(data, texts)
+      texts.each do |t|
+        node = BreakEscape::DeductionDealer.find_by_id(data, t['id'], skip: data.dig('social', 'deduction', 'roleSets', 'texts'))
+        raise BreakEscape::DeductionDealer::BadRoleSets, "dealt text target '#{t['id']}' is missing or has no #{t['field']}" unless node.is_a?(Hash) && node[t['field']].is_a?(String)
+        raise BreakEscape::DeductionDealer::BadRoleSets, "dealt text '#{t['id']}' has no variant for this deal" unless t['text'].is_a?(String)
+
+        node[t['field']] = t['text']
+      end
+    end
 
     # Each cell's clue, note text and label from the deal. The label keeps the authored prefix ("Vale: ") and takes the
     # dealt clue's label, so an earned cell never shows another deal's wording (S1 review m9).

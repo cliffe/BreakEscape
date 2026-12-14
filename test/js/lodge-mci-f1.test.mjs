@@ -88,8 +88,8 @@ test('gossip grants hearsay only: Quayle H6, Hargreaves H12 and H13, and never t
 });
 
 const LABELS = {
-    quayle: { show: "What's that on your wrist?", gossip: 'Who here posts on the forum?', ask: 'What do you make of the other members?' },
-    hargreaves: { show: "Can I see the pages you're working from?", gossip: 'Who runs the forum?', ask: 'What do you make of the other members?' },
+    quayle: { show: "What's in your cuff pocket?", gossip: 'Who here posts on the forum?', ask: 'What do you make of the other members?' },
+    hargreaves: { show: 'What have you got in that folder?', gossip: 'Who runs the forum?', ask: 'What do you make of the other members?' },
 };
 
 test('the Cold greeting closes show-me, gossip and ask-about; a Cold NPC offers no push', () => {
@@ -145,7 +145,7 @@ test('B1: a granted push from 0 leaves Friendly (-10): no Cool line, and the cos
         assert.equal(r.v(`ded_l_${s}_influence`), -10, `${s} ${k}`);
         assert.equal(r.v('lodge_nar_cool'), false, `${s} ${k}: no Cool beat`);
         assert.ok(r.text.includes('It worked, but it cost you some goodwill'), `${s} ${k}: cost note`);
-        const grant = r.text.search(/#grant_fact|Narrator: She (rolled|slid)|Mei Lin Hargreaves: Ravi's DeepOne|I post as myself/);
+        const grant = r.text.search(/#grant_fact|Narrator: She (turned out|tipped out)|Mei Lin Hargreaves: (Ravi's DeepOne|I asked Ravi who moderates)|I post as myself/);
         assert.ok(grant >= 0 && grant < r.text.indexOf('It worked, but it cost you'), `${s} ${k}: information first`);
     }
 });

@@ -30,6 +30,9 @@ module BreakEscape
       'signin_refused' => { label: 'SIGN_IN', places: %w[pc], results: %w[denied blocked],
                             detail: { 'kind' => %w[local domain] }, # S5c
                             save_limit: { 'denied' => 10, 'blocked' => 10 } },
+      # PQ 7c: a click on a mailed link, read from the members' mail proxy (ok = followed it, ignored = never opened it,
+      # deleted = deleted it unread). No address, URL or subject is a detail value.
+      'link_followed' => { label: 'LINK', places: %w[object], results: %w[ok ignored deleted] },
       'session_end' => { label: 'SESSION', places: %w[pc], results: %w[ok] },
       'session_lock' => { label: 'SESSION', places: %w[pc], results: %w[ok] },
       # Ops core S1: a sweep and a host scan (OPS_CORE_PLAN.md section 13).

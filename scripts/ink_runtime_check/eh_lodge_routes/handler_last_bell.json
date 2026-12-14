@@ -1,0 +1,33 @@
+{
+ "steps": [
+  {
+   "note": "the last bell opens the rite; Go below appears"
+  },
+  {
+   "set": {
+    "eh_briefing_done": true,
+    "pq_last_bell": true
+   }
+  },
+  {
+   "talk": "handler",
+   "picks": [
+    "Go below"
+   ]
+  },
+  {
+   "said": [
+    "[choice] Go below",
+    "Bringing it up"
+   ]
+  },
+  {
+   "expect": {
+    "rite_call": 1
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

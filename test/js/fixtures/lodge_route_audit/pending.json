@@ -6,5 +6,30 @@
     "H R1 M1": "H R1 cleared the three entries H had carried, with content, not by a later slice: moderate:call:hargreaves by a second Quayle figure in the notice-board photos (her wave tattoo, no talk, no key, no fade); moderate:part:quayle:sworn/drowned_sigil by the officers' page proof in Menon's laptop bag (t_lodge_34); moderate:part:quayle:tidemarked/at_vestry by a 21:13 photo on Hargreaves's phone (t_lodge_33). None is faded by a tamper. The earlier notes naming F1 and F2 were wrong: neither slice has a route for these cells.",
     "payoff loophole": "Open (H R1 m6): routePayoff counts cells at the same object and facts the same trigger grants, so a copy-pasted route passes rule 1d if it grants what its rival grants (register and slip both pass this way). Dropping facts and cells that every rival also gives was tried: it adds seven false gaps (the catalogue PC osint routes, t_lodge_22 and both register cells), because the opening cells deliberately have two award paths (t_lodge_19 note). Left as is; an audit owner would need a per-route allowance (a `_why` the audit reads) before tightening it."
   },
-  "pending": {}
+  "pending": {
+    "moderate:call:hargreaves": {
+      "hands": 4
+    },
+    "moderate:call:menon": {
+      "hands": 4
+    },
+    "moderate:call:oduya": {
+      "hands": 4
+    },
+    "moderate:call:quayle": {
+      "hands": 4
+    },
+    "moderate:call:wrona": {
+      "hands": 4
+    },
+    "payoff:t_lodge_15@lodge_hargreaves_b": {
+      "hands": 1
+    },
+    "payoff:t_lodge_31@lodge_quayle_b": {
+      "hands": 1
+    },
+    "payoff:t_lodge_33@lodge_hargreaves_b": {
+      "hands": 1
+    }
+  }
 }

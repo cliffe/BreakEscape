@@ -37,9 +37,11 @@ test('the keys are in the scenario schema', () => {
     for (const k of ['noteToast', 'leaveReminder', 'leaveReminderTitle']) assert.ok(props[k], k);
 });
 
-test('every noteable forum block carries a fact (a cue on a block that records nothing would mislead)', () => {
+test('the shipped forum site carries no fact block (the dealt byline and directory record are lazy printouts, so a cue on a block would mislead)', () => {
     const forum = osint.sites.find((s) => s.id === 'lodge_forum');
     const blocks = forum.pages.flatMap((p) => p.blocks).filter((b) => b.kind !== 'heading');
     const noteable = blocks.filter((b) => b.fact);
-    assert.ok(noteable.length >= 4);
+    // PQ 7c R1 B1: the dealt forum byline and directory record moved off the shipped OSINT site onto printouts (the site is
+    // the same in every deal, so a fact block there would state a value). Intended: the site holds no noteable block.
+    assert.equal(noteable.length, 0);
 });

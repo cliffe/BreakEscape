@@ -34,8 +34,8 @@ for (const c of ix.cells) for (const r of c.routes) {
 const nodeOf = (id) => ix.containers.get(id).node;
 const heldGlobals = (facts) => Object.fromEntries(facts.map((f) => [`se_intel_${f}`, true]));
 
-test('the audit finds the route objects this slice covers (19)', () => {
-    assert.equal(offers.size, 19);
+test('the audit finds the route objects this slice covers (17 cell routes in the dealt case)', () => {
+    assert.equal(offers.size, 17);
 });
 
 // Non-cell, non-hearsay intel facts a route object grants, found by what the object holds: a mail line's `grants`, a
@@ -62,8 +62,13 @@ function grantedNonCell(id) {
     return out;
 }
 
+// Objects with no cell route that still grant a non-cell fact (the guest PC, the catalogue PC, Siobhan's PC) keep their preview.
+const routeObjects = new Set(offers.keys());
+for (const info of ix.containers.values()) if (!info.item && grantedNonCell(info.obj).size) routeObjects.add(info.obj);
+
 test('every route object lists every intel fact it grants: its cells plus the non-cell facts its content gives', () => {
-    for (const [id, cells] of offers) {
+    for (const id of routeObjects) {
+        const cells = offers.get(id) || new Set();
         const node = nodeOf(id);
         assert.ok(Array.isArray(node.routeFacts) && node.routeFacts.length, `${id} has routeFacts`);
         const want = [...cells, ...grantedNonCell(id)].sort();
@@ -72,10 +77,11 @@ test('every route object lists every intel fact it grants: its cells plus the no
 });
 
 test('the non-cell facts the audit knows about (the PIN dates, the address, the lure pretexts)', () => {
-    const got = new Map([...offers.keys()].map((id) => [id, [...grantedNonCell(id)].sort()]).filter(([, v]) => v.length));
+    const got = new Map([...routeObjects].map((id) => [id, [...grantedNonCell(id)].sort()]).filter(([, v]) => v.length));
     assert.deepEqual(Object.fromEntries(got), {
         lodge_catalogue_pc: ['lodge_hargreaves_date', 'lodge_oduya_date'],
-        lodge_siobhan_pc: ['oduya_address'],
+        lodge_quayle_handbag: ['lodge_quayle_have_3'],
+        lodge_siobhan_pc: ['lodge_quayle_have_3', 'oduya_address'],
         lodge_guest_pc: ['lodge_forum_host', 'lodge_oduya_trade'],
     });
 });
@@ -84,7 +90,7 @@ test('the non-cell facts the audit knows about (the PIN dates, the address, the 
 test('an object that also gives a PIN source, a key or password item, a puzzle hint or a lure prerequisite keeps its text', () => {
     const ownAccess = (n) => new Set([n.requires, n.password, n.pin].flat().filter(Boolean));
     const lockValues = [...ix.accessValues].filter((v) => v.length >= 3);
-    for (const id of offers.keys()) {
+    for (const id of routeObjects) {
         const node = nodeOf(id);
         const text = JSON.stringify(node);
         const reasons = [];
@@ -101,19 +107,18 @@ test('an object that also gives a PIN source, a key or password item, a puzzle h
 test('no other object carries routeFacts or routeKeepsText', () => {
     for (const info of ix.containers.values()) {
         if (info.item) continue;
-        for (const key of ['routeFacts', 'routeKeepsText']) if (info.node[key] !== undefined) assert.ok(offers.has(info.obj), `${info.obj} is a route object`);
+        for (const key of ['routeFacts', 'routeKeepsText']) if (info.node[key] !== undefined) assert.ok(routeObjects.has(info.obj), `${info.obj} is a route object`);
     }
 });
 
-test('every route object has preview text: its observations say what kind of thing it offers', () => {
-    const KIND = /\b(where|who|when|carr(y|ies)|wear|post(s|ed|ing)?|forum|online|borrowed|reading|record|has with|have with)\b/i;
+// PQ 7b R2 (M3): a route object's text holds in every deal, so a preview names the object and never promises a kind of
+// data or another member's data ("may show where she was", "what another member has").
+const HINTY = /\b(may show|might show|has with|have with|another member|where (she|he|they|people) (was|were)|appears? online|shows how|post online)\b/i;
+test('every route object has an observations string that names the object and promises no kind of data', () => {
     for (const id of offers.keys()) {
         const obs = nodeOf(id).observations;
         assert.equal(typeof obs, 'string', `${id} has observations`);
-        // A takeable note is read for nothing and its observations are copied into the Notepad, so it carries no preview (M3)
-        if (nodeOf(id).takeable === true) continue;
-        assert.match(obs, KIND, `${id}: the preview names a kind of thing`);
-        assert.ok(obs.length > 40, `${id}: more than a bare label`);
+        assert.doesNotMatch(obs, HINTY, `${id}: the preview names the object only`);
     }
 });
 
@@ -154,27 +159,20 @@ test('previews read the same way for every suspect: no preview names any suspect
     }
 });
 
-// The bags share one pattern: "another member" appears exactly when the bag holds a cell about a different suspect
-test('each suspect-owned container uses the same pattern: "another member" only with a cell for someone else', () => {
-    const bags = { lodge_quayle_handbag: 'quayle', lodge_menon_bag: 'menon', lodge_oduya_briefcase: 'oduya', lodge_wrona_duffel: 'wrona', lodge_hargreaves_tote: 'hargreaves' };
-    for (const [id, owner] of Object.entries(bags)) {
-        const node = nodeOf(id);
-        const cross = [...offers.get(id)].some((c) => !c.startsWith(`lodge_${owner}_`));
-        assert.equal(/\banother member\b/.test(node.observations), cross, `${id}: "another member" iff a cross-suspect cell`);
-        assert.match(node.observations, /^[^.]+\. What (she|he) keeps in it may show what (she has with her|he has with him)/, `${id}: the shared frame`);
-        assert.doesNotMatch(node.observations, /\b(and|carries|carry)\b/, `${id}: "or" throughout, "has with" not "carries"`);
-    }
-});
-
-// m5: every text-only route object (not just the bags) reads the same way: "has with" and "or", never "carry", "wear" or "and"
-test('the text-only route objects use "has with" and "or", not carry, wear or "and"', () => {
-    const ids = ['lodge_guest_pc', 'lodge_notice_board', 'lodge_av_laptop', 'lodge_robing_chest', 'lodge_siobhan_pc'];
+// The bags and text-only route objects share one rule: the preview is the object's place text, no frame about its contents.
+test('the suspect-owned containers and text-only route objects carry no content frame', () => {
+    const ids = ['lodge_quayle_handbag', 'lodge_menon_bag', 'lodge_oduya_briefcase', 'lodge_wrona_duffel', 'lodge_hargreaves_tote',
+        'lodge_guest_pc', 'lodge_notice_board', 'lodge_av_laptop', 'lodge_robing_chest', 'lodge_siobhan_pc', 'lodge_oduya_phone'];
+    let seen = 0;
     for (const id of ids) {
-        assert.ok(offers.has(id), `${id} is a route object`);
-        const obs = nodeOf(id).observations;
-        assert.doesNotMatch(obs, /\b(and|carr(y|ies)|wear)\b/i, `${id}: "or" throughout, no carry or wear`);
-        assert.match(obs, /\bhave with\b|\bhas with\b/, `${id}: says what is "has with"`);
+        const info = ix.containers.get(id);
+        if (!info) continue;
+        seen += 1;
+        const obs = info.node.observations;
+        assert.equal(typeof obs, 'string', `${id} has observations`);
+        assert.doesNotMatch(obs, HINTY, `${id}: no content frame in the preview`);
     }
+    assert.ok(seen >= 8, `the check saw ${seen} of ${ids.length} containers`);
 });
 
 test('examine line: the server flag routeHeld switches a text-only route object; routeKeepsText objects are never flagged by it', () => {

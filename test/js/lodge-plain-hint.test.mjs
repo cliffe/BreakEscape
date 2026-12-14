@@ -44,21 +44,19 @@ test('the plain reading is gone: no lodge_hint_taken, no offer timer, no plain_o
     assert.doesNotMatch(compiled, /lodge_hint_taken|plain_offer|plain_read|profiles plainly/);
 });
 
-test('lodge_hint_offered: declared false in the scenario and the ink, client-owned, never set by a deduction list', () => {
+test('lodge_hint_offered: declared false in the scenario (the ink no longer reads it), client-owned, never set by a deduction list', () => {
     assert.equal(sc.globalVariables.lodge_hint_offered, false);
-    assert.match(ink, /^VAR lodge_hint_offered = false$/m);
+    assert.doesNotMatch(ink, /lodge_hint_offered/);
     assert.ok(!serverGlobals.has('lodge_hint_offered'));
     // A key a deduction list sets becomes server-owned and loses client writes on reload (BOARD_HINT_R1 M1)
     assert.doesNotMatch(JSON.stringify(ded), /"key":"lodge_hint_offered"/);
 });
 
-test('wrong-call and vouch mappings: keyed on the server counts, conditions read declared globals, set lodge_hint_offered', () => {
+test('wrong-call and vouch mappings: kept in their slots but neutralised (condition "false"), still set lodge_hint_offered (PQ 7e: the doom sources are gone)', () => {
     for (const g of ['deduction_wrong_calls', 'deduction_missed']) {
-        assert.ok(serverGlobals.has(g), `${g} is server-written`);
         const m = mapping(g);
-        assert.ok(m, `${g} mapping`);
-        assert.equal(m.condition, 'globalVars.eh_briefing_done === true && value >= 1 && !globalVars.lodge_hint_offered');
-        for (const n of namesIn(m.condition)) assert.ok(declared(n), `${g} condition reads undeclared ${n}`);
+        assert.ok(m, `${g} mapping keeps its slot`);
+        assert.equal(m.condition, 'false', `${g} never fires`);
         assert.deepEqual(m.setGlobal, { lodge_hint_offered: true });
     }
 });
@@ -74,8 +72,7 @@ test('the look mapping keeps its slot (before the two that set it) and sends the
     assert.match(look.sendTimedMessage.message, /\bboard\b/);
     assert.match(look.sendTimedMessage.message, /\bkey\b/);
     assert.doesNotMatch(look.sendTimedMessage.message, NAMES);
-    assert.equal(look.condition, 'globalVars.eh_briefing_done === true && value === true && globalVars.deduction_closed !== true');
-    for (const n of namesIn(look.condition)) assert.ok(declared(n), `look condition reads undeclared ${n}`);
+    assert.equal(look.condition, 'false', 'neutralised in place (PQ 7e): the slot stays so the mapping index does not drift');
 });
 
 test('no wrong_call_look knot: the line is the timed text, so the thread never depends on a notification click', () => {
@@ -92,30 +89,26 @@ test('board: the icon view, key "The circle\'s signs", no star, nudge off, count
     for (const [id, c] of Object.entries(ded.clues)) assert.ok(c.marked !== true, `${id}: no marked star`);
 });
 
-test('board icons: every slot and clue has an existing icon and a short, profiles are checklists, keys draw as planned', () => {
+test('board icons: every slot and clue has an existing icon and a short; the one profile is a two-of-four checklist', () => {
     const dir = join(root, 'public/break_escape/assets/icons/deduction');
     const file = (icon) => join(dir, `${icon.replace(/\/none$/, '')}.png`);
     assert.deepEqual(ded.slots.map((s) => [s.id, s.icon, s.short]),
-        [['where', 'slot-where', 'Where'], ['online', 'slot-online', 'Online'], ['have', 'slot-has', 'Has']]);
-    const want = { at_vestry: 'door-vestry', in_hall: 'hall', on_terrace: 'terrace', posts_as_deepone: 'handle-fin',
-        own_name: 'name-tag', not_on_forum: 'forum/none', drowned_sigil: 'sigil', wave_tattoo: 'wave-tattoo',
-        tidemark_degree: 'tidemark-degree', restricted_loan: 'restricted-loan', codex_leaf: 'leaf', hip_flask: 'flask', spare_keys: 'keyring' };
+        [['W', 'slot-where', 'Where'], ['O', 'slot-online', 'Online'], ['B', 'slot-has', 'Bag'], ['M', 'slot-sent', 'Mail']]);
+    const want = { w_mark: 'door-vestry', w_hall: 'hall', w_library: 'shelf', o_mark: 'forum', o_own: 'name-tag', o_none: 'forum/none',
+        b_mark: 'leaf', b_flask: 'flask', b_glasses: 'eye', m_mark: 'envelope-out', m_unopened: 'envelope-out/none', m_deleted: 'chip-no' };
     assert.deepEqual(Object.fromEntries(Object.entries(ded.clues).map(([id, c]) => [id, c.icon])), want);
     for (const x of [...ded.slots, ...Object.values(ded.clues)]) {
         assert.ok(existsSync(file(x.icon)), `${x.icon}.png exists`);
         assert.ok(typeof x.short === 'string' && x.short.length >= 1 && x.short.length <= 16, x.short);
     }
-    const key = Object.fromEntries(ded.profiles.map((p) => [p.id, p.rule]));
-    assert.deepEqual(key.sworn, { has: 'drowned_sigil' });
-    assert.deepEqual(key.scribe, { all: [{ has: 'posts_as_deepone' }, { any: [{ has: 'codex_leaf' }, { has: 'restricted_loan' }] }] });
-    assert.deepEqual(key.tidemarked, { all: [{ any: [{ has: 'wave_tattoo' }, { has: 'tidemark_degree' }] }, { has: 'at_vestry' }] });
-    for (const p of ded.profiles) {
-        assert.equal(p.parts.join, 'all');
-        assert.ok(!('icon' in p), `${p.id}: the default hood badge`);
-        // the checklist items are in the brief word for word (DL10), the old "Anyone who ..." prose is gone
-        for (const item of p.parts.items) assert.ok(sc.scenario_brief.toLowerCase().includes(item.toLowerCase()), item);
-    }
-    assert.match(sc.scenario_brief, /The key on your board shows the circle's three signs/);
+    assert.equal(ded.profiles.length, 1);
+    const [p] = ded.profiles;
+    assert.equal(p.id, 'cultist');
+    assert.equal(p.parts.join, 'all');
+    assert.ok(!('icon' in p), 'the default hood badge');
+    // the checklist items are in the brief word for word (DL10)
+    for (const item of p.parts.items) assert.ok(sc.scenario_brief.toLowerCase().includes(item.toLowerCase()), item);
+    assert.match(sc.scenario_brief, /two marks/i);
     assert.doesNotMatch(sc.scenario_brief, /Anyone who|shown as a cult sign/);
 });
 

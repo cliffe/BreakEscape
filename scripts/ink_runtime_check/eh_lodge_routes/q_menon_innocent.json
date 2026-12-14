@@ -1,0 +1,86 @@
+{
+ "steps": [
+  {
+   "set": {
+    "pq_ded_l_quayle_ready": true,
+    "pq_ded_l_menon_ready": true,
+    "pq_ded_l_oduya_ready": true,
+    "pq_ded_l_wrona_ready": true,
+    "pq_ded_l_hargreaves_ready": true,
+    "pq_ded_l_secretary_ready": true,
+    "pq_ded_l_steward_ready": true,
+    "pq_ded_l_barman_ready": true
+   }
+  },
+  {
+   "note": "menon quest, innocent: refused once (steps), then handed in; nothing reveals, hub carries on"
+  },
+  {
+   "answer": {
+    "quest": {
+     "pq_ded_l_menon_refused": "steps"
+    }
+   }
+  },
+  {
+   "talk": "menon",
+   "picks": [
+    "I have your stick",
+    "Give him the stick",
+    "I have your stick",
+    "Not yet"
+   ]
+  },
+  {
+   "notSaid": [
+    "Dagon",
+    "circle has waited"
+   ]
+  },
+  {
+   "answer": {
+    "quest": {
+     "pq_ded_l_menon_handed": true
+    }
+   }
+  },
+  {
+   "talk": "menon",
+   "picks": [
+    "I have your stick",
+    "Give him the stick"
+   ]
+  },
+  {
+   "notSaid": [
+    "Father Dagon hears",
+    "walks to the vestry",
+    "goes."
+   ],
+   "said": [
+    "unlocked my flight case"
+   ]
+  },
+  {
+   "expect": {
+    "pq_ded_l_menon_taken": true,
+    "pq_ded_l_menon_handed": true,
+    "pq_ded_l_menon_revealed": false,
+    "pq_ded_l_menon_refused": ""
+   }
+  },
+  {
+   "talk": "menon",
+   "reload": "page",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "Give him the stick"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

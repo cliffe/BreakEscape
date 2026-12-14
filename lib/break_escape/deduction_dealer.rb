@@ -2,6 +2,8 @@
 
 require 'set'
 require_relative 'deduction_eval'
+require_relative 'access_identities'
+require 'json'
 
 module BreakEscape
   # The dealer for a case with `social.deduction.roleSets` (personal-quests plan 3.2, 3.3, 4.7).
@@ -14,8 +16,8 @@ module BreakEscape
   #
   # R3 (steps) and R6 (effects) are derived from `social.deduction.quests` (slice 4): a member's steps are the slots each
   # step's `cells` entry reaches, and its effects are the targets of its `reward` and `onReveal` actions. The lists R10
-  # (hearsay) and R12 (requiredLocks) are still hand-written mirrors; slice 7 derives R12 from the real lock graph. A
-  # missing list is a failure, never a pass.
+  # (hearsay) is a hand-written mirror. R12 (requiredLocks) is derived by the validator from the lock graph and passed to `run(locks:)`; the hand-written list is the fallback.
+  # An empty list passes R12 with nothing to check, so the validator warns when a case with quests derives none.
   #
   # A *deal* is a Hash:
   #   'seed'    Integer or nil (a fixture)
@@ -377,6 +379,77 @@ module BreakEscape
       out
     end
 
+    # PQ 7c part 2: [{ 'id' =>, 'field' =>, 'text' => }] for each `roleSets.texts` entry: a page block or profile text
+    # whose words say what one member's cell holds (a forum byline, a directory lookup, a portal profile's forum name).
+    # The authored field stays neutral in the template; the deal writes the variant for the member's dealt value.
+    def render_texts(scenario, deal)
+      m = model(scenario)
+      Array(m.rs['texts']).filter_map do |t|
+        next unless t.is_a?(Hash)
+
+        text = if cell_state(deal, t['member'], t['slot']) == :mark
+                 t['mark']
+        else
+                 (t['clean'] || {})[(deal['clean'][t['member']] || {})[t['slot']].to_s]
+        end
+        { 'id' => t['id'], 'field' => t['field'] || 'text', 'text' => text }
+      end
+    end
+
+    # R13 (static) Every dealt text names a real target, a member, a slot, and a string for the mark and for each clean
+    # value the member can be dealt; no text carries another member's name, card or other deal word.
+    def r13_static(scenario, m)
+      Array(m.rs['texts']).each_with_index.flat_map do |t, i|
+        label = "texts[#{i}]"
+        next [fail_('R13', "#{label} is not an object")] unless t.is_a?(Hash)
+
+        f = []
+        f << fail_('R13', "#{label} has no id") unless t['id'].is_a?(String) && !t['id'].empty?
+        f << fail_('R13', "#{label} names #{t['member'].inspect}, who is not a suspect") unless m.members.include?(t['member'])
+        f << fail_('R13', "#{label} names slot #{t['slot'].inspect}, which is not a slot") unless m.slots.include?(t['slot'])
+        next f unless f.empty?
+
+        node = find_by_id(scenario, t['id'], skip: m.rs['texts'])
+        field = t['field'] || 'text'
+        f << fail_('R13', "#{label}: no object, block or profile text has the id #{t['id']} with a text field #{field}") unless node.is_a?(Hash) && node[field].is_a?(String)
+        variants = { 'mark' => t['mark'] }
+        clean_options(m, t['member'], t['slot']).each { |o| variants["clean #{o}"] = (t['clean'] || {})[o] }
+        others = other_member_values(m, [t['member']])
+        variants.each do |name, text|
+          if !text.is_a?(String) || text.strip.empty?
+            f << fail_('R13', "#{label} has no text for #{name}")
+          else
+            others.select { |n| text.include?(n) }.each { |n| f << fail_('R13', "#{label} (#{name}) mentions #{n}") }
+          end
+        end
+        f << fail_('R13', "#{label} mark text equals a clean text: the value would not show") if t['mark'].is_a?(String) && (t['clean'] || {}).values.include?(t['mark'])
+        f
+      end
+    end
+
+    # The first hash anywhere in the scenario whose 'id' is `id` (a page block, an object, a profile content item),
+    # not looking inside `skip` (the roleSets.texts list, whose entries carry the same ids).
+    def find_by_id(node, id, skip: nil)
+      return nil if skip && node.equal?(skip)
+
+      case node
+      when Hash
+        return node if node['id'] == id
+
+        node.each_value do |v|
+          hit = find_by_id(v, id, skip: skip)
+          return hit if hit
+        end
+        nil
+      when Array
+        node.each do |v|
+          hit = find_by_id(v, id, skip: skip)
+          return hit if hit
+        end
+        nil
+      end
+    end
+
     # The rows a document shows for a deal: [{ 'member' =>, 'slot' =>, 'lines' => }]. Only the document's own members.
     def render_document(scenario, deal, doc_id)
       m = model(scenario)
@@ -464,6 +537,8 @@ module BreakEscape
       f.concat(r9_static(m))
       f.concat(r10_static(m))
       f.concat(r11_static(m))
+      f.concat(r11_logs(scenario, m))
+      f.concat(r13_static(scenario, m))
       f.concat(r12_static(m))
       f
     end
@@ -936,6 +1011,48 @@ module BreakEscape
       end
     end
 
+    # R11 (static) An authored log row never names a suspect: a hand-written row holds in every deal, so a member's name on
+    # it would state or imply a mark across deals. Rows that carry a member are the dealer's own (`{member}` rows). The
+    # whole row is read (`as` in every form the log takes: a string id or username, or a one-key hash of npc, account, card
+    # or typed; and `detail`, `where` and the rest), against every way a member is spelled: id, username and its aliases,
+    # surname, display name, card ids and the dealVars values.
+    def r11_logs(scenario, m)
+      sources = scenario.is_a?(Hash) && scenario['logSources'].is_a?(Hash) ? scenario['logSources'] : {}
+      idents = r11_identities(scenario, m)
+      sources.flat_map do |id, src|
+        rows = src.is_a?(Hash) && src['seedRows'].is_a?(Array) ? src['seedRows'] : []
+        rows.filter_map do |row|
+          next unless row.is_a?(Hash)
+
+          text = JSON.generate(row).downcase
+          who = idents.find { |_mem, words| words.any? { |w| text.match?(/(?<![[:alnum:]])#{Regexp.escape(w)}(?![[:alnum:]])/) } }
+          next unless who
+
+          fail_('R11', "log source #{id} row #{row['id']} names #{who[0]}: an authored log row must not name a member")
+        end
+      end
+    end
+
+    # { member => [lowercase spellings] } for R11's log scan.
+    def r11_identities(scenario, m)
+      npcs = AccessIdentities.room_npcs(scenario).map { |h| h[:npc] }
+      dv = m.rs['dealVars'].is_a?(Hash) ? m.rs['dealVars'] : {}
+      m.members.to_h do |mem|
+        words = [mem, mem.to_s.sub(/\Aded_/, '')]
+        npcs.select { |n| n['id'] == mem }.each do |n|
+          words << n['displayName'] << n['name']
+          user = n.dig('creds', 'username')
+          if user.is_a?(String) && !user.strip.empty?
+            u = AccessIdentities.normalise_username(user)
+            words.push(u, u.gsub(/[._\s-]/, ''), u.split(/[._\s-]+/).last)
+          end
+          words << AccessIdentities.card_id_of(AccessIdentities.npc_card(n))
+        end
+        words.concat(dv[mem].values) if dv[mem].is_a?(Hash)
+        [mem, words.compact.map { |w| w.to_s.strip.downcase }.reject { |w| w.size < 3 && !w.start_with?('#') }.uniq]
+      end
+    end
+
     # Every variant a document row can show: the mark templates and each clean value the member can be dealt.
     def r11_variants(m, id, doc)
       allowed = doc['member'] ? [doc['member']] : Array(doc['members'])
@@ -1060,9 +1177,18 @@ module BreakEscape
     # cover every full deal without walking the product (an eight-suspect pool is as quick as a three). The scenario's own
     # range and the proven range are both counted; the fixtures are checked as whole deals. `opening` is the set of cell ids
     # the validator's opening walk reaches; R4 reads it.
-    def run(scenario, cap: 20, opening: nil)
+    #
+    # `locks` is the validator's derivation of R12's required locks from the real lock and key graph ({ lock id => [route
+    # ids] }). When it is given it replaces `roleSets.requiredLocks`, which stays the hand-written fallback (the dealer's own
+    # tests mutate it, and a scenario run without the validator has no graph).
+    def run(scenario, cap: 20, opening: nil, locks: nil)
       m = model(scenario)
       m.extra_open = opening.to_a.map(&:to_s).to_set if opening
+      if locks.is_a?(Hash)
+        why = m.rs['_why'].is_a?(Hash) ? m.rs['_why'] : {}
+        why = why.merge('requiredLocks' => 'derived from the lock graph by the validator') if locks.empty?
+        m.rs = m.rs.merge('requiredLocks' => locks.transform_keys(&:to_s).transform_values { |v| Array(v).map(&:to_s) }, '_why' => why)
+      end
       result = { deals: 0, counts: {}, failures: static_failures(scenario, m), range: m.range, proven: m.proven }
       return result if result[:failures].any? { |x| x.rule == 'range' }
 

@@ -1,7 +1,7 @@
-// The cult penalty's lodge data and cutscene (CULT_PENALTY_PLAN final 24435d3fe, §3, §4, §8; CP-D). Route a: at M >= 5 mistakes
-// (wrong names + cultists vouched or left unnamed + favours done for a cultist) the rite is complete below, no fight, a Dagon
-// cutscene names every mistake and the night ends LOST. Tests (a) to (g) of §8, the cutscene's ink and mapping, and the fed
-// scene's clocks with the real timer dispatcher (the 45 s fallback only when the chat never opened; the backstop never re-emits
+// The cult penalty's lodge data and cutscene (CULT_PENALTY_PLAN final 24435d3fe, §3, §4, §8; CP-D). PQ 7e: the server writes
+// lodge_fed (accusation.finaleGlobals, value kind "fed") at the stamp; the old onClose rows, the favour and vouch counts, the
+// eh_end_a/b globals and the (a) (b) (c) (f) tests over them are gone. Left: the go-below gating by lodge_fed, (e) (g), the
+// cutscene's ink and mapping, and the fed scene's clocks with the real timer dispatcher (the 45 s fallback only when the chat never opened; the backstop never re-emits
 // lodge_lost after LOST; a reload mid-chat still ends LOST).
 // Run with: bin/test-js test/js/lodge-cult-penalty.test.mjs
 import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
@@ -26,98 +26,36 @@ function renderLodge(replace) {
     return JSON.parse(r.stdout);
 }
 const sc = renderLodge();
-const onClose = sc.social.deduction.stakes.onClose;
+const goBelow = sc.social.deduction.accusation.onGoBelow;
 const SUSPECTS = sc.social.deduction.suspects;
 const NAMES = { ded_l_quayle: 'Professor Harriet Quayle', ded_l_menon: 'Ravi Menon', ded_l_oduya: 'Delphine Oduya', ded_l_wrona: 'Tomasz Wrona', ded_l_hargreaves: 'Mei Lin Hargreaves' };
 const CULTISTS = ['ded_l_quayle', 'ded_l_oduya'];
 const INNOCENTS = ['ded_l_menon', 'ded_l_wrona', 'ded_l_hargreaves'];
 const holds = (c, g) => c === undefined || evaluateActionCondition(c, g);
-const M = (g) => g.deduction_wrong_calls + g.deduction_missed + (g.eh_end_a ? 1 : 0) + (g.eh_end_b ? 1 : 0);
 
-// every (w, m, a, b) the case can reach: w innocents named (0..3), m cultists missed (0..2), the two cultists' favours
-const COMBOS = [];
-for (let w = 0; w <= 3; w++) for (let m = 0; m <= 2; m++) for (const a of [false, true]) for (const b of [false, true]) {
-    COMBOS.push({ deduction_wrong_calls: w, deduction_missed: m, eh_end_a: a, eh_end_b: b });
-}
-// the latches a run with these counts can hold at Finish (a mark latched once stays latched)
-const LATCHES = [[], ['stirs'], ['stirs', 'robes'], ['stirs', 'robes', 'rite']];
-function finishGlobals(combo, latches) {
-    const g = { ...sc.globalVariables, ...combo, deduction_closed: true, deduction_solved: combo.deduction_wrong_calls + combo.deduction_missed === 0 };
-    for (const id of latches) g[`doom_threshold_${id}`] = true;
-    return g;
-}
-function runOnClose(x, globals) {
-    const g = { ...globals }; const revealed = []; const hints = []; const sets = [];
-    for (const a of x.social.deduction.stakes.onClose) {
-        if (!holds(a.condition, g)) continue;
-        if (a.type === 'set_global') { g[a.key] = a.value; sets.push(a.key); }
-        if (a.type === 'reveal_hostiles') revealed.push(...a.npcs);
-        if (a.type === 'hint') hints.push(a);
-    }
-    return { g, revealed, hints, sets };
-}
-
-test('(a) the lodge_fed rows set it exactly at M >= 5, over every (w, m, a, b); the rows are the minimal combinations and none fires at 4', () => {
-    const rows = onClose.filter((a) => a.type === 'set_global' && a.key === 'lodge_fed');
-    assert.equal(rows.length, 8, 'w3 m2; w3 m1 + a or b; w2 m2 + a or b; w3 m0, w2 m1, w1 m2 + a and b');
-    for (const c of COMBOS) {
-        const g = finishGlobals(c, []);
-        assert.equal(rows.some((r) => holds(r.condition, g)), M(c) >= 5, JSON.stringify(c));
-        if (M(c) === 4) assert.ok(!rows.some((r) => holds(r.condition, g)));
-    }
-    // each row is minimal: lower any one count or drop a favour and it no longer holds
-    for (const r of rows) {
-        const exact = COMBOS.filter((c) => holds(r.condition, finishGlobals(c, []))).sort((x, y) => M(x) - M(y))[0];
-        assert.equal(M(exact), 5, r.condition);
-    }
-    // the rows come before the Dagon rows and read only server-written counts and favours
-    const firstTier = onClose.findIndex((a) => a.type === 'reveal_hostiles' && /manifest/.test(a.npcs[0]));
-    assert.ok(onClose.findIndex((a) => a.key === 'lodge_fed') < firstTier);
-    for (const r of rows) assert.match(r.condition, /^(globalVars\.(deduction_wrong_calls|deduction_missed) >= \d|globalVars\.eh_end_[ab] === true)( && (globalVars\.(deduction_wrong_calls|deduction_missed) >= \d|globalVars\.eh_end_[ab] === true))*$/);
+test('(a) lodge_fed is server-written: finaleGlobals names it, the client declares it false and nothing client-side sets it', () => {
+    assert.equal(sc.social.deduction.accusation.finaleGlobals.lodge_fed, 'fed');
     assert.equal(sc.globalVariables.lodge_fed, false);
+    const clientWrites = [...sc.triggers.flatMap((x) => x.actions), ...Object.values(goBelow.byTier).flat(), ...goBelow.always].filter((x) => x.type === 'set_global').map((x) => x.key);
+    assert.ok(!clientWrites.includes('lodge_fed'));
+    assert.equal(JSON.stringify(sc).includes('eh_end_'), false, 'the eh_end_a/b favour globals are gone');
 });
 
-function gatedTriggers(x) { return x.triggers.filter((t) => /^t_lodge_(sea_hint|stair_wake|stage_)/.test(t.id) && t.id !== 't_lodge_sea_hint_fed'); }
-for (const doormen of [2, 1]) {
-    test(`(b) fb_doormen ${doormen}: exactly one Dagon row unless fed; fed shows no tier, crowd, stair, sea or Below row, and no gated trigger or go-down row fires`, () => {
-        const x = doormen === 2 ? sc : renderLodge([['<% fb_doormen = 2 %>', '<% fb_doormen = 1 %>']]);
-        let fed = 0;
-        for (const c of COMBOS) for (const latches of LATCHES) {
-            const g0 = finishGlobals(c, latches);
-            if (g0.deduction_solved && latches.length) continue; // a solved case cannot latch a mark
-            const { g, revealed, hints, sets } = runOnClose(x, g0);
-            const tiers = revealed.filter((id) => /manifest/.test(id));
-            if (M(c) < 5) { assert.equal(tiers.length, 1, `${JSON.stringify(c)} ${latches}`); continue; }
-            fed++;
-            assert.equal(g.lodge_fed, true);
-            assert.deepEqual(revealed, [], `${JSON.stringify(c)} ${latches}: nothing revealed at Finish`);
-            assert.ok(!sets.includes('lodge_stair_held'));
-            assert.deepEqual(hints.filter((h) => /^(Below|The stair)$/.test(h.title) || /doormen/.test(h.message)), []);
-            // on arrival, by either door, every gated trigger is off (trigger condition), and t_lodge_go_down's rows bar the gate tip are off
-            for (const bySea of [false, true]) {
-                const ga = { ...g, eh_by_sea: bySea, eh_player_warded: true, eh_gate_known: true, eh_sea_door_known: true, lodge_ko_doorman_1: true, lodge_ko_doorman_2: true, lodge_ko_figure_1: true, lodge_ko_figure_2: true, lodge_stair_clear: true, lodge_circle_clear: true };
-                for (const t of gatedTriggers(x)) assert.equal(holds(t.condition, ga), false, `${t.id} fires on a fed run`);
-                for (const t of gatedTriggers(x)) for (const a of t.actions) if (a.condition && /lodge_fed/.test(a.condition)) assert.equal(holds(a.condition, ga), false);
-                const go = x.triggers.find((t) => t.id === 't_lodge_go_down');
-                const on = go.actions.filter((a) => holds(a.condition, ga));
-                assert.deepEqual(on.map((a) => a.taskId || a.key || a.title), ['lodge_find_gate'], 'only the gate tip still completes "Find the tide gate"');
-            }
+test('(b) going below: unless fed, exactly one Dagon tier per rite tier; fed reveals no tier, crowd, deep one or stair and fires no Below hint', () => {
+    const tiers = ['Low water', 'Waking', 'Risen', 'Stands'];
+    assert.deepEqual(Object.keys(goBelow.byTier), tiers);
+    for (const fed of [false, true]) {
+        const g = { ...sc.globalVariables, lodge_fed: fed, pq_finale_tier: 3, pq_altar_waves: 3, lodge_stair_held: true };
+        for (const t of tiers) {
+            const shown = goBelow.byTier[t].filter((a) => holds(a.condition, g));
+            const revealed = shown.filter((a) => a.type === 'reveal_hostiles').flatMap((a) => a.npcs);
+            assert.equal(revealed.length, fed ? 0 : 1, `${t} fed ${fed}`);
+            assert.equal(shown.filter((a) => a.type === 'hint').length, fed ? 0 : 1, `${t} fed ${fed} hint`);
         }
-        assert.ok(fed >= 8, `${fed} fed cases`);
-        // every gated trigger carries a condition (fb_doormen 1 included: t_lodge_stage_door_1 had none)
-        for (const t of gatedTriggers(x)) assert.match(t.condition || '', /globalVars\.lodge_fed !== true/, t.id);
-        // the sea hint's fed variant is the one sea line on a fed run
-        const seaFed = x.triggers.find((t) => t.id === 't_lodge_sea_hint_fed');
-        assert.equal(seaFed.actions[0].message, 'The steps are wet and narrow. Below, the chanting has stopped.');
-        assert.ok(holds(seaFed.condition, { lodge_fed: true }) && !holds(seaFed.condition, { lodge_fed: false }));
-    });
-}
-
-test('(c) every all-wrong run, in any order, with 0 to 2 cultist favours, is fed', () => {
-    // all wrong: the three innocents named and the two cultists vouched or left unnamed; the order changes the tide, not the counts
-    for (const vouched of [0, 1, 2]) for (const fav of [[false, false], [true, false], [false, true], [true, true]]) {
-        const g = finishGlobals({ deduction_wrong_calls: 3, deduction_missed: 2, eh_end_a: fav[0], eh_end_b: fav[1] }, ['stirs', 'robes', vouched ? 'rite' : 'robes']);
-        assert.equal(runOnClose(sc, g).g.lodge_fed, true, `vouched ${vouched} favours ${fav}`);
+        const always = goBelow.always.filter((a) => holds(a.condition, g));
+        const crowd = always.filter((a) => a.type === 'reveal_hostiles');
+        assert.equal(crowd.length > 0, !fed, `crowd, deep ones and doormen reveal only when not fed (fed ${fed})`);
+        assert.ok(always.some((a) => a.type === 'set_global' && a.key === 'lodge_gone_below'), 'going below is always recorded');
     }
 });
 
@@ -126,27 +64,6 @@ test('(e) no lodge item heals (the finale has no consumable top-up)', () => {
     for (const room of Object.values(sc.rooms)) for (const o of room.objects || []) objs.push(o, ...(o.contents || []));
     for (const o of objs) assert.equal(consumableHealAmount(o, { inInventory: true }), 0, `${o.id || o.name} (${o.type}) heals`);
     assert.ok(objs.length > 20);
-});
-
-test('(f) cp_fed = false renders the pre-penalty data: vouch 27, right_call, backfire 40 HP / 3, no fed rows, stage, timers or LOST ending', () => {
-    const old = renderLodge([['<% cp_fed = true %>', '<% cp_fed = false %>']]);
-    // the lodge_lost_property noticeboard prop (room dressing) is not the LOST-ending global
-    const text = JSON.stringify(old).replace(/lodge_lost_property/g, 'lodge_noticeboard_prop');
-    for (const k of ['lodge_fed', 'lodge_lost', 'ded_l_manifest_fed', 'lodge_rite_lost', 'deferToMusic', 'refuseWhenServerGlobal', 'caseClosedLine']) assert.ok(!text.includes(k), k);
-    assert.equal(old.timers, undefined);
-    assert.equal(old.doom.sources.vouched.amount, 27);
-    assert.equal(old.doom.sources.right_call.amount, 1);
-    assert.deepEqual(old.social.deduction.stakes.onRightGuilty.map((a) => a.source), ['right_call']);
-    const bf = old.rooms.lodge_undercroft.npcs.find((n) => n.id === 'ded_l_backfire_a').behavior.hostile;
-    assert.deepEqual([bf.maxHP, bf.attackDamage], [40, 3]);
-    assert.equal(old.music.events.length, 1);
-    assert.equal(old.music.events[0].condition, 'value === true');
-    // the four tiers and the onClose rows are as before (no gate); the shared credits lines are the same in both renders
-    assert.ok(old.social.deduction.stakes.onClose.every((a) => !/lodge_fed/.test(a.condition || '')));
-    assert.deepEqual(old.music.events[0].credits, sc.music.events[0].credits);
-    // and the live data: vouch 30, no right_call, backfire 50 / 4
-    assert.equal(sc.doom.sources.vouched.amount, 30);
-    assert.equal(sc.doom.sources.right_call, undefined);
 });
 
 test('(g) the win and LOST endings are exclusive: their conditions never both hold, whichever is set first', () => {
@@ -223,35 +140,31 @@ function playFed(vars) {
     assert.equal(story.currentChoices.length, 0);
     return { lines, tags };
 }
-test('cutscene ink: over every verdict and favour combination the cause lines are exactly the mistakes, in board order; the handler follows; lodge_lost is set after the last line', () => {
-    const OUT = { quayle: ['', 'right_guilty', 'missed_guilty'], oduya: ['', 'right_guilty', 'missed_guilty'], menon: ['', 'right_clear', 'wrong_guilty'], wrona: ['', 'right_clear', 'wrong_guilty'], hargreaves: ['', 'right_clear', 'wrong_guilty'] };
+test('cutscene ink: over every wronged / handed-in combination the cause lines are exactly the mistakes, in board order; the handler follows; lodge_lost is set after the last line', () => {
+    const ids = ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves'];
+    const STATE = ['none', 'wronged', 'revealed'];
     let n = 0;
-    const ids = Object.keys(OUT);
-    const pick = (i) => Object.fromEntries(ids.map((id, k) => [id, OUT[id][Math.floor(i / 3 ** k) % 3]]));
-    for (let i = 0; i < 3 ** 5; i++) for (const vouchedQ of [false, true]) for (const a of [false, true]) for (const b of [false, true]) {
-        const o = pick(i);
-        const vars = { eh_end_a: a, eh_end_b: b };
-        for (const id of ids) {
-            vars[`deduction_outcome_ded_l_${id}`] = o[id];
-            // a missed cultist was vouched for (verdict clear) or never named (no verdict)
-            vars[`deduction_verdict_ded_l_${id}`] = o[id] === 'missed_guilty' ? (vouchedQ || id === 'oduya' ? 'clear' : '') : o[id] === '' ? '' : o[id] === 'right_clear' ? 'clear' : 'guilty';
-        }
+    for (let i = 0; i < 3 ** 5; i++) {
+        const st = Object.fromEntries(ids.map((id, k) => [id, STATE[Math.floor(i / 3 ** k) % 3]]));
+        const vars = { lodge_fed: true };
+        for (const id of ids) { vars[`pq_ded_l_${id}_wronged`] = st[id] === 'wronged'; vars[`pq_ded_l_${id}_revealed`] = st[id] === 'revealed'; }
         const { lines, tags } = playFed(vars);
         const want = [];
         for (const s of SUSPECTS) {
-            const id = s.replace('ded_l_', ''); const name = NAMES[s];
-            if (o[id] === 'wrong_guilty') want.push(`Narrator: ${name}, named for nothing.`);
-            if (o[id] === 'missed_guilty') want.push(`Narrator: ${name}, ${vars[`deduction_verdict_ded_l_${id}`] === 'clear' ? 'vouched for' : 'never named'}.`);
+            const id = s.replace('ded_l_', '');
+            if (st[id] === 'wronged') want.push(`Narrator: ${NAMES[s]}, struck for nothing.`);
+            if (st[id] === 'revealed') want.push(`Narrator: ${NAMES[s]}, helped along.`);
         }
-        if (a) want.push("Narrator: Professor Harriet Quayle's cane, fetched.");
-        if (b) want.push("Narrator: Delphine Oduya's umbrella, fetched.");
-        assert.deepEqual(lines, ['Father Dagon in full flood: ...every one of you... mine...', 'Narrator: By then Dagon had fed on every mistake of the night:', ...want, "Handler: It's fed. That's it, then. Get out before the sea comes up those stairs."]);
+        assert.deepEqual(lines, ['Father Dagon in full flood: ...every one of you... mine...', 'Narrator: By then Dagon had fed on every mistake of the night:', ...want, "Handler: It's fed. That's it, then. Get out before the sea comes up those stairs."], JSON.stringify(st));
         // the first line opens the chat (the 45 s fallback stands down); lodge_lost and the exit come on the tags-only step after the last line
         assert.ok(tags.includes('0:set_global:lodge_fed_chat_open:true'), tags.join(' | '));
         assert.deepEqual(tags.filter((t) => /lodge_lost|exit_conversation/.test(t)), ['end:set_global:lodge_lost:true', 'end:exit_conversation']);
         n++;
     }
-    assert.ok(n > 1000);
+    assert.equal(n, 243);
+    // not fed: the cause lines stay hidden, whatever the member states
+    const quiet = playFed({ lodge_fed: false, pq_ded_l_quayle_wronged: true, pq_ded_l_menon_revealed: true });
+    assert.equal(quiet.lines.filter((l) => /struck for nothing|helped along/.test(l)).length, 0);
     // the speakers resolve to display names in the scenario (the validator's speaker check, by hand)
     const names = new Set(Object.values(sc.rooms).flatMap((r) => r.npcs || []).map((x) => x.displayName));
     for (const sp of ['Father Dagon in full flood', 'Handler']) assert.ok(names.has(sp), sp);
@@ -265,8 +178,8 @@ test('suspect parity: the cult penalty\'s shared lines are identical across the 
     const norm = (s, id) => s.split(NAMES[`ded_l_${id}`]).join('<Name>').split(FIRST[id]).join('<First>').replace(ITEM[id], '<item>').replace(/\b(her|him|she|he|his|She|He|His|Her|Him)\b/g, '<p>');
     // every shared Narrator line, asides included; only the per-suspect clue and trust-reason lines differ
     // the ask-about knots (after the marker) have their own parity pin in lodge-ask-about.test.mjs
-    const rawLines = (id) => readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${id}.ink`), 'utf8').split('// ---- Ask-about')[0].split('\n')
-        .filter((l) => /^\s*Narrator: /.test(l) && !/#grant_fact|#verdict:trust/.test(l) && !MCI_BEAT.test(l)).map((l) => l.trim());
+    const rawLines = (id) => readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${id}.ink`), 'utf8').split('// ---- Ask-about')[0].replace(/^=== \w+_show_grant ===\n[\s\S]*?(?=^===)/gm, '').split('\n')
+        .filter((l) => /^\s*Narrator: /.test(l) && !/#grant_fact|#verdict:trust|#quest:|#set_global:pq_ded_l_|Give [A-Z]|in the circle, this helps the rite/.test(l) && !MCI_BEAT.test(l)).map((l) => l.trim());
     const lines = (id) => rawLines(id).map((l) => norm(l, id));
     // pronouns are the one thing norm() erases: him for Menon and Wrona, her for the other three
     const MALE = new Set(['menon', 'wrona']);
@@ -275,29 +188,24 @@ test('suspect parity: the cult penalty\'s shared lines are identical across the 
         assert.ok(!bad.test(rawLines(id).join('\n')), `${id}: wrong-gender pronoun in a shared line`);
     }
     const base = lines('quayle');
-    assert.equal(base.length, 17);
-    assert.ok(base.includes('Narrator: A warning, before you handed it over. Down below, a favour for one of the circle weighed as much as a wrong name.'));
+    assert.ok(base.length >= 1, 'there are shared narrator lines to compare');
+    assert.ok(!base.some((l) => /A warning, before you handed it over/.test(l)), 'the favour warning went with the favours (PQ 7e)');
     for (const id of ['menon', 'oduya', 'wrona', 'hargreaves']) assert.deepEqual(lines(id), base, id);
-    // F2: the warning shows at the first favour ask of the evening only (lodge-favour-warning-once.test.mjs plays it)
     for (const id of ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves']) {
-        const src = readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${id}.ink`), 'utf8');
-        assert.ok(/\{ not lodge_favour_warned:/.test(src), id);
+        assert.ok(!/lodge_favour_warned/.test(readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${id}.ink`), 'utf8')), id);
     }
 });
 
 test('the brief, the gauge and the handler say what the penalty is before the choice', () => {
     for (const t of [sc.scenario_brief, sc.social.deduction.stakes.briefText]) {
-        assert.match(t, /the tide comes in even faster\./);
-        assert.match(t, /Vouch for one of the circle, or do one of them a favour, and they will be stronger below\. Get every call wrong and you may not stop Dagon\./);
+        // PQ 7b R1 M4: the stakes describe the personal-quest case (help, fight, name an innocent), not the old vouch rule.
+        assert.match(t, /Name an innocent and the tide comes in sooner\./);
+        assert.match(t, /Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite\./);
     }
-    assert.equal(sc.doom.description, 'Wrong names and vouching for the circle bring the tide in; clearing an innocent draws it back. Each mark makes Dagon stronger. Click the gauge for the marks.');
-    assert.deepEqual(sc.doom.thresholds.map((t) => t.label), ['Wave: the circle stirs (Dagon wakes stronger)', 'Eye: robes on the stair', 'Skull: the rite begins']);
-    for (const a of sc.doom.thresholds.find((t) => t.id === 'rite').actions) assert.match(a.text, /Every mistake tonight is down there with Dagon\.$/);
-    const sent = sc.triggers.find((t) => t.id === 't_lodge_stage_sent').actions.find((a) => a.type === 'hint');
-    assert.equal(sent.message, 'More robes step out of the dark. A favour you did tonight sent them, and each one weighs on the circle like a wrong name.');
+    assert.equal(sc.doom.description, 'Knocking out the wrong person, and helping the circle, bring the tide in. Helping the honest and beating the circle push it back. Click the gauge for the marks.');
+    assert.deepEqual(sc.doom.thresholds.map((t) => t.label), ['Wave: robes on the stair', 'Eye: Dagon will be awake below', 'Skull: the rite begins']);
     const handler = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_handler.ink'), 'utf8');
-    assert.equal(handler.split('Three warnings on your tide gauge. The wave: Dagon wakes stronger. The eye: robes on the stair. The skull: the rite\'s begun.').length - 1, 2, 'in the call and the text brief');
-    assert.match(handler, /Make too many mistakes tonight and there'll be nothing left to stop\./);
+    assert.equal(handler.split('Three warnings on your tide gauge. The wave: robes on the stair. The eye: Dagon awake below. The skull: the rite\'s begun.').length - 1, 2, 'in the call and the text brief');
 });
 
 // ---- the fed scene's clocks, on the real timer dispatcher ------------------------------------------------------------

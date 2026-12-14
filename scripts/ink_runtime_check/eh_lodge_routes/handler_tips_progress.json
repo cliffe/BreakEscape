@@ -1,0 +1,36 @@
+{
+ "steps": [
+  {
+   "note": "tips follow progress: after a public act the opening 'start by talking' tip drops"
+  },
+  {
+   "set": {
+    "eh_briefing_done": true,
+    "pq_ded_l_menon_handed": true
+   }
+  },
+  {
+   "talk": "handler",
+   "picks": [
+    "Where do I start",
+    "Where do I start",
+    "Where do I start",
+    "Where do I start"
+   ]
+  },
+  {
+   "said": [
+    "catalogue PC",
+    "Bags, phones",
+    "Half a line proves nothing, unless",
+    "An errand earns you"
+   ],
+   "notSaid": [
+    "Start by talking"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
