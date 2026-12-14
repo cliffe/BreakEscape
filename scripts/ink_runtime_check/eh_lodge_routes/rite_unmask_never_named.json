@@ -1,0 +1,75 @@
+{
+ "steps": [
+  {
+   "note": "rite figures when the player never handed in: one line, no 'already knew'"
+  },
+  {
+   "talk": "rite",
+   "knot": "quayle_unmask",
+   "picks": []
+  },
+  {
+   "said": [
+    "lowers its hood"
+   ],
+   "notSaid": [
+    "You already knew"
+   ]
+  },
+  {
+   "talk": "rite",
+   "knot": "menon_unmask",
+   "picks": []
+  },
+  {
+   "said": [
+    "lowers its hood"
+   ],
+   "notSaid": [
+    "You already knew"
+   ]
+  },
+  {
+   "talk": "rite",
+   "knot": "oduya_unmask",
+   "picks": []
+  },
+  {
+   "said": [
+    "lowers its hood"
+   ],
+   "notSaid": [
+    "You already knew"
+   ]
+  },
+  {
+   "talk": "rite",
+   "knot": "wrona_unmask",
+   "picks": []
+  },
+  {
+   "said": [
+    "lowers its hood"
+   ],
+   "notSaid": [
+    "You already knew"
+   ]
+  },
+  {
+   "talk": "rite",
+   "knot": "hargreaves_unmask",
+   "picks": []
+  },
+  {
+   "said": [
+    "lowers its hood"
+   ],
+   "notSaid": [
+    "You already knew"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

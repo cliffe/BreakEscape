@@ -1,0 +1,40 @@
+{
+ "steps": [
+  {
+   "note": "Report in, way 1: the server line is down; he says so and the hub carries on"
+  },
+  {
+   "set": {
+    "eh_briefing_done": true,
+    "pq_ded_l_menon_handed": true
+   }
+  },
+  {
+   "answer": {
+    "report_in": {
+     "pq_report_failed": true
+    }
+   }
+  },
+  {
+   "talk": "handler",
+   "picks": [
+    "Report in",
+    "Nothing for now"
+   ]
+  },
+  {
+   "said": [
+    "The line's down"
+   ]
+  },
+  {
+   "expect": {
+    "rite_call": 0
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

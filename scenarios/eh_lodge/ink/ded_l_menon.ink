@@ -106,9 +106,10 @@ VAR se_intel_lodge_hargreaves_where = false // Synced scenario global
 
 === start ===
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
-{ menon_met: -> hub }
+{ menon_met or menon_done(): -> hub }
 ~ menon_met = true
 Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug. Mind the cables, they bite.
+~ pq_ded_l_menon_taken = true
 Ravi Menon: While you're here, a hand? My slides are stuck on a stick locked in the AV laptop. Could you get it out? #set_global:pq_ded_l_menon_taken:true
 { ded_l_menon_cascade_heard and not menon_cascade_noted and not ded_l_menon_burned: -> hub }
 { ded_l_menon_heard and not menon_heard_noted: -> hub }

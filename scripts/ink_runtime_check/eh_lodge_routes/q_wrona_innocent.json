@@ -1,0 +1,71 @@
+{
+ "steps": [
+  {
+   "note": "wrona quest, innocent: refused once (steps), then handed in; nothing reveals, hub carries on"
+  },
+  {
+   "answer": {
+    "quest": {
+     "pq_ded_l_wrona_refused": "steps"
+    }
+   }
+  },
+  {
+   "talk": "wrona",
+   "picks": [
+    "About your tablet",
+    "Give him the tide",
+    "About your tablet",
+    "Not yet"
+   ]
+  },
+  {
+   "notSaid": [
+    "Dagon",
+    "circle has waited"
+   ]
+  },
+  {
+   "answer": {
+    "quest": {
+     "pq_ded_l_wrona_handed": true
+    }
+   }
+  },
+  {
+   "talk": "wrona",
+   "picks": [
+    "About your tablet",
+    "Give him the tide"
+   ]
+  },
+  {
+   "notSaid": [
+    "Father Dagon hears",
+    "walks to the vestry",
+    "goes."
+   ]
+  },
+  {
+   "expect": {
+    "pq_ded_l_wrona_taken": true,
+    "pq_ded_l_wrona_handed": true,
+    "pq_ded_l_wrona_revealed": false,
+    "pq_ded_l_wrona_refused": ""
+   }
+  },
+  {
+   "talk": "wrona",
+   "reload": "page",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "Give him the tide"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

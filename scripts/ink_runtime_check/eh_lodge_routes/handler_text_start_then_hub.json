@@ -1,0 +1,64 @@
+{
+ "steps": [
+  {
+   "note": "thread opened before answering: the brief as texts, then the hub; Report in is hidden until a member is handed in"
+  },
+  {
+   "talk": "handler",
+   "picks": []
+  },
+  {
+   "said": [
+    "The tide bell rang at 21:13",
+    "Three warnings"
+   ],
+   "notSaid": [
+    "[choice] Report in",
+    "[choice] Go below"
+   ]
+  },
+  {
+   "expect": {
+    "eh_briefing_done": true
+   }
+  },
+  {
+   "talk": "handler",
+   "picks": [
+    "Where do I start",
+    "Nothing for now"
+   ]
+  },
+  {
+   "said": [
+    "Start by talking"
+   ]
+  },
+  {
+   "talk": "handler",
+   "reload": "page",
+   "picks": [
+    "How does the kit work",
+    "Bags",
+    "Phones",
+    "raffle",
+    "vestry",
+    "secretary's office"
+   ]
+  },
+  {
+   "said": [
+    "Luggage locks",
+    "PIN",
+    "print kit",
+    "raffle card",
+    "vestry reader",
+    "staff card",
+    "That's the whole kit"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

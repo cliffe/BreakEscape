@@ -1,0 +1,130 @@
+{
+ "steps": [
+  {
+   "note": "accuse wronged (innocent): every member reads the wronged line, no thaw, no show-me"
+  },
+  {
+   "talk": "quayle",
+   "picks": []
+  },
+  {
+   "notSaid": []
+  },
+  {
+   "set": {
+    "pq_ded_l_quayle_wronged": true
+   }
+  },
+  {
+   "talk": "quayle",
+   "picks": []
+  },
+  {
+   "said": [
+    "you were wrong"
+   ],
+   "notSaid": [
+    "[choice] I've brought your slides"
+   ]
+  },
+  {
+   "talk": "menon",
+   "picks": []
+  },
+  {
+   "notSaid": []
+  },
+  {
+   "set": {
+    "pq_ded_l_menon_wronged": true
+   }
+  },
+  {
+   "talk": "menon",
+   "picks": []
+  },
+  {
+   "said": [
+    "you were wrong"
+   ],
+   "notSaid": [
+    "[choice] About your stick"
+   ]
+  },
+  {
+   "talk": "oduya",
+   "picks": []
+  },
+  {
+   "notSaid": []
+  },
+  {
+   "set": {
+    "pq_ded_l_oduya_wronged": true
+   }
+  },
+  {
+   "talk": "oduya",
+   "picks": []
+  },
+  {
+   "said": [
+    "you were wrong"
+   ],
+   "notSaid": [
+    "[choice] About your notices"
+   ]
+  },
+  {
+   "talk": "wrona",
+   "picks": []
+  },
+  {
+   "notSaid": []
+  },
+  {
+   "set": {
+    "pq_ded_l_wrona_wronged": true
+   }
+  },
+  {
+   "talk": "wrona",
+   "picks": []
+  },
+  {
+   "said": [
+    "you were wrong"
+   ],
+   "notSaid": [
+    "[choice] About your tablet"
+   ]
+  },
+  {
+   "talk": "hargreaves",
+   "picks": []
+  },
+  {
+   "notSaid": []
+  },
+  {
+   "set": {
+    "pq_ded_l_hargreaves_wronged": true
+   }
+  },
+  {
+   "talk": "hargreaves",
+   "picks": []
+  },
+  {
+   "said": [
+    "I'd done nothing"
+   ],
+   "notSaid": [
+    "[choice] I've found your phone"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -1,0 +1,52 @@
+{
+ "steps": [
+  {
+   "note": "accuse lost: a wrong call and the rite goes wrong; fed cutscene names the mistakes, tags set lodge_lost; handler offers Go below"
+  },
+  {
+   "set": {
+    "pq_ded_l_quayle_wronged": true,
+    "pq_ded_l_menon_revealed": true,
+    "pq_wrong_ko_finale": true,
+    "lodge_fed": true
+   }
+  },
+  {
+   "talk": "foes",
+   "knot": "fed",
+   "picks": []
+  },
+  {
+   "said": [
+    "Professor Harriet Quayle, struck for nothing",
+    "Ravi Menon, helped along",
+    "Get out before the sea"
+   ],
+   "notSaid": [
+    "Delphine",
+    "Wrona",
+    "Hargreaves"
+   ]
+  },
+  {
+   "expect": {
+    "lodge_fed_chat_open": true,
+    "lodge_lost": true
+   }
+  },
+  {
+   "talk": "handler",
+   "picks": [
+    "Go below"
+   ]
+  },
+  {
+   "expect": {
+    "rite_call": 1
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

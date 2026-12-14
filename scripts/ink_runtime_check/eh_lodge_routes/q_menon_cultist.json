@@ -1,0 +1,59 @@
+{
+ "steps": [
+  {
+   "note": "menon quest, cultist: hand-in reveals; the chat ends; a re-talk shows the done line and no quest choice"
+  },
+  {
+   "answer": {
+    "quest": {
+     "pq_ded_l_menon_handed": true,
+     "pq_ded_l_menon_revealed": true
+    }
+   }
+  },
+  {
+   "talk": "menon",
+   "picks": [
+    "About your stick",
+    "Give him the stick"
+   ]
+  },
+  {
+   "said": [
+    "The stick carries the names",
+    "Father Dagon"
+   ]
+  },
+  {
+   "expect": {
+    "pq_ded_l_menon_revealed": true,
+    "pq_ded_l_menon_seen": true
+   }
+  },
+  {
+   "talk": "menon",
+   "picks": []
+  },
+  {
+   "said": [
+    "You've seen what I am"
+   ],
+   "notSaid": [
+    "About your stick"
+   ]
+  },
+  {
+   "talk": "menon",
+   "reload": "page",
+   "picks": []
+  },
+  {
+   "said": [
+    "You've seen what I am"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

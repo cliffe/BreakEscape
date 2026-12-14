@@ -112,7 +112,7 @@ VAR se_intel_lodge_lead_wrona_bench = false // Synced scenario global
 
 === start ===
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
-{ hargreaves_met: -> hub }
+{ hargreaves_met or hargreaves_done(): -> hub }
 ~ hargreaves_met = true
 Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month and I still can't find the toilets.
 Mei Lin Hargreaves: Actually, could you help? My phone's gone. I left it by the library copier. Three years of photos on it. #set_global:pq_ded_l_hargreaves_taken:true

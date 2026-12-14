@@ -116,7 +116,7 @@ VAR se_intel_lodge_hargreaves_where = false // Synced scenario global
 === start ===
 // A reload restarts the story here (the server keeps variables, not the position): once met, go to
 // hub, so the right greeting plays and the intro does not (L3 R2-m2).
-{ quayle_met: -> hub }
+{ quayle_met or quayle_done(): -> hub }
 ~ quayle_met = true
 Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll be our prospective member. Do sit, if the chairs allow it.
 Prof. Harriet Quayle: Since you offer. My slides are locked on the lectern laptop, and the helpdesk won't reset my password. Fetch them for me? #set_global:pq_ded_l_quayle_taken:true

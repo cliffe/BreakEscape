@@ -1,0 +1,59 @@
+{
+ "steps": [
+  {
+   "note": "wrona quest, cultist: hand-in reveals; the chat ends; a re-talk shows the done line and no quest choice"
+  },
+  {
+   "answer": {
+    "quest": {
+     "pq_ded_l_wrona_handed": true,
+     "pq_ded_l_wrona_revealed": true
+    }
+   }
+  },
+  {
+   "talk": "wrona",
+   "picks": [
+    "About your tablet",
+    "Give him the tide"
+   ]
+  },
+  {
+   "said": [
+    "Tonight's high tide is no accident",
+    "Father Dagon"
+   ]
+  },
+  {
+   "expect": {
+    "pq_ded_l_wrona_revealed": true,
+    "pq_ded_l_wrona_seen": true
+   }
+  },
+  {
+   "talk": "wrona",
+   "picks": []
+  },
+  {
+   "said": [
+    "You have seen what I am"
+   ],
+   "notSaid": [
+    "About your tablet"
+   ]
+  },
+  {
+   "talk": "wrona",
+   "reload": "page",
+   "picks": []
+  },
+  {
+   "said": [
+    "You have seen what I am"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
