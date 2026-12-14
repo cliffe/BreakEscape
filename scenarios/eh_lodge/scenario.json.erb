@@ -2195,7 +2195,7 @@
               "name": "Tide table",
               "takeable": true,
               "readable": true,
-              "text": "High water tonight, 23:10. Copied off the tablet's harbour page.",
+              "text": "High water tonight, when the last bell goes. Copied off the tablet's harbour page.",
               "observations": "The tide time Tomasz asked for."
             },
             {
@@ -2238,8 +2238,8 @@
               "name": "Printout of the trace",
               "takeable": true,
               "readable": true,
-              "text": "A printout of the sender's handle and where it was traced.",
-              "observations": "The printout Ms Oduya asked for."
+              "text": "Delphine's trace sheet for the sale notices: the headers copied out, the sender's line left blank.",
+              "observations": "Her trace sheet. She wants it back with the sender found."
             },
             {
               "type": "notes",
@@ -7676,6 +7676,9 @@ CREDITS
     "call_is_callback": false,
     "lodge_alarm_firm_seen": false,
     "lodge_desk_wary": false,
+    "lodge_desk_wary_1": false,
+    "lodge_desk_wary_2": false,
+    "lodge_desk_wary_3": false,
     "ded_l_quayle_wary": false,
     "ded_l_menon_wary": false,
     "ded_l_oduya_wary": false,
@@ -9649,11 +9652,17 @@ CREDITS
       "actions": [ { "type": "complete_task", "taskId": "lodge_rite_lost" } ]
     }<% end %>
   ],
+  <%# PQ S8 L1: Siobhan's desk line. A refusal sets lodge_desk_wary and the ink counts the refusals (wary_n), setting lodge_desk_wary_1, _2 or _3 so that
+      one of these one-shot timers (they cannot re-arm) clears the wary flag 45 s later; a fourth refusal waits for a room change (t_lodge_desk_wary_clear).
+      The timers use `actions`, not `setGlobal`, because a timer whose setGlobal keys already hold their target is dropped at init. %>
   <%# PQ S7e, the last bell (PERSONAL_QUESTS_PLAN section 3, trigger 4; the time is PROVISIONAL): 60 minutes of game time after the briefing,
       pq_last_bell is set (trigger t_pq_last_bell opens the rite; the handler's text and Go below follow). Nothing happens once the finale has
       started. No penalty. The timers array is always emitted; the fed timers below are added only with cp_fed. %>
   "timers": [
-    { "id": "pq_last_bell_t", "startOnGlobal": "eh_briefing_done", "delayMs": 3600000, "condition": "globalVars.pq_finale !== true", "setGlobal": { "pq_last_bell": true } }<% if cp_fed %>,
+    { "id": "pq_last_bell_t", "startOnGlobal": "eh_briefing_done", "delayMs": 3600000, "condition": "globalVars.pq_finale !== true", "setGlobal": { "pq_last_bell": true } },
+    { "id": "lodge_desk_wary_t1", "startOnGlobal": "lodge_desk_wary_1", "delayMs": 45000, "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
+    { "id": "lodge_desk_wary_t2", "startOnGlobal": "lodge_desk_wary_2", "delayMs": 45000, "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
+    { "id": "lodge_desk_wary_t3", "startOnGlobal": "lodge_desk_wary_3", "delayMs": 45000, "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] }<% if cp_fed %>,
     <%# The fed cutscene's clocks (CULT_PENALTY §3; LODGE_REDRESS_PLAN rev 6 "framing and timing"), all from lodge_fed_below. The rise is held 6 s
         so the player sees Dagon before the chat covers the room. The 45 s fallback ends LOST only if the chat never opened (the fed knot's first
         line sets lodge_fed_chat_open, and the fallback is cancelled by it, so it cannot cut a voiced chat off); the backstop runs from lodge_fed_chat_open
