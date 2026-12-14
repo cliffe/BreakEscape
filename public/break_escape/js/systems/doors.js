@@ -88,6 +88,15 @@ function worldToGrid(worldX, worldY) {
 }
 
 /**
+ * The width a room takes up when placed: its sheet width, less the shared wall column of an 11/16/21 wide
+ * sheet. N/S single doors sit at x + this - 48 on the right, so two rooms of mixed stacking (11 over 10)
+ * put their doors at the same x. Equal to widthPx for every sheet the shipped missions use.
+ */
+function stackingWidthOf(dim) {
+    return dim.stackingWidthPx ?? dim.widthPx;
+}
+
+/**
  * Place a single north door with asymmetric alignment fix
  * CRITICAL: Handles negative modulo correctly and aligns with multi-door rooms
  */
@@ -132,8 +141,9 @@ function placeNorthDoorSingle(roomId, roomPosition, roomDimensions, connectedRoo
 
     let doorX;
     if (useRightSide) {
-        // Northeast corner
-        doorX = roomPosition.x + roomWidthPx - (TILE_SIZE * 1.5);
+        // Northeast corner. Measured to the stacking width: an 11/16/21 wide sheet's last column is shared with
+        // its east neighbour, and a 10/15/20 wide room beside it must get the same door x (R4 plan, 4.x)
+        doorX = roomPosition.x + stackingWidthOf(roomDimensions) - (TILE_SIZE * 1.5);
     } else {
         // Northwest corner
         doorX = roomPosition.x + (TILE_SIZE * 1.5);
@@ -226,7 +236,7 @@ function placeSouthDoorSingle(roomId, roomPosition, roomDimensions, connectedRoo
 
     let doorX;
     if (useRightSide) {
-        doorX = roomPosition.x + roomWidthPx - (TILE_SIZE * 1.5);
+        doorX = roomPosition.x + stackingWidthOf(roomDimensions) - (TILE_SIZE * 1.5);
     } else {
         doorX = roomPosition.x + (TILE_SIZE * 1.5);
     }

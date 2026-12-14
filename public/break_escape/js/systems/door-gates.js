@@ -329,7 +329,9 @@ export class DoorGates {
         const x = props.worldX ?? sprite.x;
         const y = props.worldY ?? sprite.y;
         if (!isSideProps(props)) return { key: this._key(x, y), side: false, cx: x, cy: y };
-        const cx = props.direction === 'west' ? x - TILE / 2 : x + TILE / 2;
+        // A shared doorway (an 11/16/21 wide sheet's last column) has both rooms' sprites at one x:
+        // the doorway centre is that x, so both sprites fall into one group (R4 plan, section 5.x)
+        const cx = props.shared ? x : props.direction === 'west' ? x - TILE / 2 : x + TILE / 2;
         return { key: `s${this._key(cx, y)}`, side: true, cx, cy: y };
     }
 
@@ -487,11 +489,14 @@ export class DoorGates {
     groupAtPosition(x, y, direction = null) {
         if (direction) {
             const side = direction === 'east' || direction === 'west';
-            return this.groups.get(side ? this._doorway({ direction, isSideDoor: true }, { x, y }).key : this._key(x, y)) || null;
+            return this.groups.get(side ? this._doorway({ direction, isSideDoor: true }, { x, y }).key : this._key(x, y))
+                // a shared doorway's gate is centred on the door itself, not on a side of it
+                || (side ? this.groups.get(this._doorway({ direction, isSideDoor: true, shared: true }, { x, y }).key) : null) || null;
         }
         return this.groups.get(this._key(x, y))
             || this.groups.get(this._doorway({ direction: 'east' }, { x, y }).key)
-            || this.groups.get(this._doorway({ direction: 'west' }, { x, y }).key) || null;
+            || this.groups.get(this._doorway({ direction: 'west' }, { x, y }).key)
+            || this.groups.get(this._doorway({ direction: 'east', shared: true }, { x, y }).key) || null;
     }
 
     /**

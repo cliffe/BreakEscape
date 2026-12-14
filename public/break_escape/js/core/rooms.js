@@ -87,6 +87,7 @@ import { createRefusalMemo, isKnownLocked } from '../systems/room-load-refusals.
 import { decorDisplayName, decorTypeKey } from '../utils/decor-names.js';
 import { dropHandCursorIfInert, isInertScenarioObject } from '../utils/inert-object.js';
 import { isGone } from '../utils/phaser-alive.js';
+import { ownsPoint, stackingWidthTiles, isStackedWidthTiles } from '../utils/room-stacking.js';
 
 // True when the saved inventory (restored on reload) holds this room-map item
 function heldInSavedInventory(id) {
@@ -1144,6 +1145,8 @@ export function initializeRooms(gameInstance) {
     // Calculate room positions for lazy loading
     window.roomPositions = calculateRoomPositions(gameInstance);
     console.log('Room positions calculated for lazy loading');
+    // Who owns a point, for systems that must not import this module (the east room owns a shared column)
+    window.roomOwnsPoint = (id, x, y) => ownsPoint(id, x, y, window.rooms, window.roomDimensions);
     
     // Initialize the new system modules
     initializeDoors(gameInstance, rooms);
@@ -1338,12 +1341,18 @@ function getRoomDimensions(roomId, roomData, gameInstance) {
     const widthPx = widthTiles * TILE_SIZE;
     const heightPx = heightTiles * TILE_SIZE;
     const stackingHeightPx = (heightTiles - VISUAL_TOP_TILES) * TILE_SIZE;
+    // Sheets 11, 16 and 21 tiles wide are placed as if one tile narrower, sharing their last wall column
+    // with the room to their east (utils/room-stacking.js). Everything else: stackingWidthPx === widthPx.
+    const stackingWidthPx = stackingWidthTiles(widthTiles) * TILE_SIZE;
+    const sharedEastWall = isStackedWidthTiles(widthTiles);
 
     return {
         widthTiles,
         heightTiles,
         widthPx,
         heightPx,
+        stackingWidthPx,
+        sharedEastWall,
         stackingHeightPx,
         gridWidth,
         gridHeight
@@ -1365,9 +1374,10 @@ function validateRoomSize(roomId, dimensions) {
     const errors = [];
 
     // Check if width is multiple of grid unit width
+    // (a remainder of 1 is allowed: 11, 16 and 21 tile sheets share their last wall column with the east room)
     const widthRemainder = dimensions.widthTiles % GRID_UNIT_WIDTH_TILES;
-    if (widthRemainder !== 0) {
-        errors.push(`Room ${roomId} width ${dimensions.widthTiles} tiles is not a multiple of ${GRID_UNIT_WIDTH_TILES} (grid unit width). Remainder: ${widthRemainder} tiles`);
+    if (widthRemainder !== 0 && widthRemainder !== 1) {
+        errors.push(`Room ${roomId} width ${dimensions.widthTiles} tiles is not a multiple of ${GRID_UNIT_WIDTH_TILES} (grid unit width), or one more for a shared east wall. Remainder: ${widthRemainder} tiles`);
     }
 
     // Check if stacking height is multiple of grid unit height
@@ -1429,8 +1439,8 @@ function roomsOverlap(roomId1, roomId2, positions, dimensions) {
 
     // Check for overlap using AABB (Axis-Aligned Bounding Box) collision
     const overlap = !(
-        pos1.x + dim1.widthPx <= pos2.x ||
-        pos2.x + dim2.widthPx <= pos1.x ||
+        pos1.x + (dim1.stackingWidthPx ?? dim1.widthPx) <= pos2.x ||
+        pos2.x + (dim2.stackingWidthPx ?? dim2.widthPx) <= pos1.x ||
         pos1.y + dim1.stackingHeightPx <= pos2.y ||
         pos2.y + dim2.stackingHeightPx <= pos1.y
     );
@@ -1540,12 +1550,12 @@ function positionNorthSingle(currentRoom, connectedRoom, currentPos, dimensions)
     //   odd sum  → right-align (both door sprites at roomX + width - 1.5 tiles)
     // For equal-width rooms this is identical to centering.
     let x;
-    if (currentDim.widthPx !== connectedDim.widthPx) {
+    if (currentDim.stackingWidthPx !== connectedDim.stackingWidthPx) {
         const gridCoords = worldToGrid(currentPos.x, currentPos.y);
         const sum = gridCoords.gridX + gridCoords.gridY;
         const useRightSide = ((sum % 2) + 2) % 2 === 1;
         x = useRightSide
-            ? currentPos.x + currentDim.widthPx - connectedDim.widthPx
+            ? currentPos.x + currentDim.stackingWidthPx - connectedDim.stackingWidthPx
             : currentPos.x;
     } else {
         x = currentPos.x;
@@ -1564,11 +1574,11 @@ function positionNorthMultiple(currentRoom, connectedRooms, currentPos, dimensio
 
     // Calculate total width of all connected rooms
     const totalWidth = connectedRooms.reduce((sum, roomId) => {
-        return sum + dimensions[roomId].widthPx;
+        return sum + dimensions[roomId].stackingWidthPx;
     }, 0);
 
     // Calculate starting X position to center the group over current room
-    const groupStartX = currentPos.x + (currentDim.widthPx - totalWidth) / 2;
+    const groupStartX = currentPos.x + (currentDim.stackingWidthPx - totalWidth) / 2;
 
     // Align the starting position to grid
     let alignedStartX = alignToGrid(groupStartX, 0).x;
@@ -1579,24 +1589,24 @@ function positionNorthMultiple(currentRoom, connectedRooms, currentPos, dimensio
 
     // Check first room overlap
     const firstDim = dimensions[connectedRooms[0]];
-    const firstRoomEnd = alignedStartX + firstDim.widthPx;
-    const firstOverlap = Math.min(firstRoomEnd, currentPos.x + currentDim.widthPx) - Math.max(alignedStartX, currentPos.x);
+    const firstRoomEnd = alignedStartX + firstDim.stackingWidthPx;
+    const firstOverlap = Math.min(firstRoomEnd, currentPos.x + currentDim.stackingWidthPx) - Math.max(alignedStartX, currentPos.x);
 
     if (firstOverlap < minOverlap) {
         // First room doesn't have enough overlap, shift group to the right
-        alignedStartX = currentPos.x - firstDim.widthPx + minOverlap;
+        alignedStartX = currentPos.x - firstDim.stackingWidthPx + minOverlap;
         alignedStartX = alignToGrid(alignedStartX, 0).x;
     }
 
     // Check last room overlap (after potential adjustment for first room)
-    const lastRoomStartX = alignedStartX + totalWidth - dimensions[connectedRooms[connectedRooms.length - 1]].widthPx;
+    const lastRoomStartX = alignedStartX + totalWidth - dimensions[connectedRooms[connectedRooms.length - 1]].stackingWidthPx;
     const lastRoomEndX = alignedStartX + totalWidth;
-    const lastOverlap = Math.min(lastRoomEndX, currentPos.x + currentDim.widthPx) - Math.max(lastRoomStartX, currentPos.x);
+    const lastOverlap = Math.min(lastRoomEndX, currentPos.x + currentDim.stackingWidthPx) - Math.max(lastRoomStartX, currentPos.x);
 
     if (lastOverlap < minOverlap) {
         // Last room doesn't have enough overlap, shift group to the left
         const lastDim = dimensions[connectedRooms[connectedRooms.length - 1]];
-        alignedStartX = currentPos.x + currentDim.widthPx - totalWidth - lastDim.widthPx + minOverlap;
+        alignedStartX = currentPos.x + currentDim.stackingWidthPx - totalWidth - lastDim.stackingWidthPx + minOverlap;
         alignedStartX = alignToGrid(alignedStartX, 0).x;
     }
 
@@ -1613,7 +1623,7 @@ function positionNorthMultiple(currentRoom, connectedRooms, currentPos, dimensio
         positions[roomId] = { x: currentX, y: alignedY };
 
         // Move X position for next room
-        currentX += connectedDim.widthPx;
+        currentX += connectedDim.stackingWidthPx;
     });
 
     return positions;
@@ -1634,12 +1644,12 @@ function positionSouthSingle(currentRoom, connectedRoom, currentPos, dimensions)
     // room's origin. For the north case the shared wall is the origin, so the
     // two already agree there.
     let x;
-    if (currentDim.widthPx !== connectedDim.widthPx) {
+    if (currentDim.stackingWidthPx !== connectedDim.stackingWidthPx) {
         const gridCoords = worldToGrid(currentPos.x, currentPos.y + currentDim.stackingHeightPx);
         const sum = gridCoords.gridX + gridCoords.gridY;
         const useRightSide = ((sum % 2) + 2) % 2 === 1;
         x = useRightSide
-            ? currentPos.x + currentDim.widthPx - connectedDim.widthPx
+            ? currentPos.x + currentDim.stackingWidthPx - connectedDim.stackingWidthPx
             : currentPos.x;
     } else {
         x = currentPos.x;
@@ -1658,11 +1668,11 @@ function positionSouthMultiple(currentRoom, connectedRooms, currentPos, dimensio
 
     // Calculate total width of all connected rooms
     const totalWidth = connectedRooms.reduce((sum, roomId) => {
-        return sum + dimensions[roomId].widthPx;
+        return sum + dimensions[roomId].stackingWidthPx;
     }, 0);
 
     // Calculate starting X position to center the group over current room
-    const groupStartX = currentPos.x + (currentDim.widthPx - totalWidth) / 2;
+    const groupStartX = currentPos.x + (currentDim.stackingWidthPx - totalWidth) / 2;
 
     // Align the starting position to grid
     let alignedStartX = alignToGrid(groupStartX, 0).x;
@@ -1672,24 +1682,24 @@ function positionSouthMultiple(currentRoom, connectedRooms, currentPos, dimensio
 
     // Check first room overlap
     const firstDim = dimensions[connectedRooms[0]];
-    const firstRoomEnd = alignedStartX + firstDim.widthPx;
-    const firstOverlap = Math.min(firstRoomEnd, currentPos.x + currentDim.widthPx) - Math.max(alignedStartX, currentPos.x);
+    const firstRoomEnd = alignedStartX + firstDim.stackingWidthPx;
+    const firstOverlap = Math.min(firstRoomEnd, currentPos.x + currentDim.stackingWidthPx) - Math.max(alignedStartX, currentPos.x);
 
     if (firstOverlap < minOverlap) {
         // First room doesn't have enough overlap, shift group to the right
-        alignedStartX = currentPos.x - firstDim.widthPx + minOverlap;
+        alignedStartX = currentPos.x - firstDim.stackingWidthPx + minOverlap;
         alignedStartX = alignToGrid(alignedStartX, 0).x;
     }
 
     // Check last room overlap
-    const lastRoomStartX = alignedStartX + totalWidth - dimensions[connectedRooms[connectedRooms.length - 1]].widthPx;
+    const lastRoomStartX = alignedStartX + totalWidth - dimensions[connectedRooms[connectedRooms.length - 1]].stackingWidthPx;
     const lastRoomEndX = alignedStartX + totalWidth;
-    const lastOverlap = Math.min(lastRoomEndX, currentPos.x + currentDim.widthPx) - Math.max(lastRoomStartX, currentPos.x);
+    const lastOverlap = Math.min(lastRoomEndX, currentPos.x + currentDim.stackingWidthPx) - Math.max(lastRoomStartX, currentPos.x);
 
     if (lastOverlap < minOverlap) {
         // Last room doesn't have enough overlap, shift group to the left
         const lastDim = dimensions[connectedRooms[connectedRooms.length - 1]];
-        alignedStartX = currentPos.x + currentDim.widthPx - totalWidth - lastDim.widthPx + minOverlap;
+        alignedStartX = currentPos.x + currentDim.stackingWidthPx - totalWidth - lastDim.stackingWidthPx + minOverlap;
         alignedStartX = alignToGrid(alignedStartX, 0).x;
     }
 
@@ -1704,7 +1714,7 @@ function positionSouthMultiple(currentRoom, connectedRooms, currentPos, dimensio
         positions[roomId] = { x: currentX, y: alignedY };
 
         // Move X position for next room
-        currentX += connectedDim.widthPx;
+        currentX += connectedDim.stackingWidthPx;
     });
 
     return positions;
@@ -1718,7 +1728,7 @@ function positionEastSingle(currentRoom, connectedRoom, currentPos, dimensions) 
     const connectedDim = dimensions[connectedRoom];
 
     // Position to the right, aligned at north edge
-    const x = currentPos.x + currentDim.widthPx;
+    const x = currentPos.x + currentDim.stackingWidthPx;
     const y = currentPos.y;
 
     // Align to grid
@@ -1771,7 +1781,7 @@ function positionEastMultiple(currentRoom, connectedRooms, currentPos, dimension
     }
 
     // Position each room stacked vertically
-    const x = currentPos.x + currentDim.widthPx;
+    const x = currentPos.x + currentDim.stackingWidthPx;
     const alignedX = alignToGrid(x, 0).x;
     let currentY = alignedStartY;
 
@@ -1794,7 +1804,7 @@ function positionWestSingle(currentRoom, connectedRoom, currentPos, dimensions) 
     const connectedDim = dimensions[connectedRoom];
 
     // Position to the left, aligned at north edge
-    const x = currentPos.x - connectedDim.widthPx;
+    const x = currentPos.x - connectedDim.stackingWidthPx;
     const y = currentPos.y;
 
     // Align to grid
@@ -1853,7 +1863,7 @@ function positionWestMultiple(currentRoom, connectedRooms, currentPos, dimension
         const connectedDim = dimensions[roomId];
 
         // Position to the left
-        const x = currentPos.x - connectedDim.widthPx;
+        const x = currentPos.x - connectedDim.stackingWidthPx;
         const alignedX = alignToGrid(x, 0).x;
 
         positions[roomId] = { x: alignedX, y: currentY };
@@ -3561,7 +3571,8 @@ export function updatePlayerRoom() {
         const roomRight = room.position.x + room.map.widthInPixels;
 
         if (playerFeetY >= floorTop && playerFeetY <= floorBottom &&
-            playerCenterX >= roomLeft && playerCenterX <= roomRight) {
+            playerCenterX >= roomLeft && playerCenterX <= roomRight &&
+            ownsPoint(roomId, playerCenterX, playerFeetY, rooms, window.roomDimensions)) {
             detectedRoom = roomId;
             break;
         }

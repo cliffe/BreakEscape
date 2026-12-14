@@ -2357,9 +2357,19 @@ export class LightingSystem {
     const rectOf = (r) => ({ x: r.position.x, y: r.position.y, w: r.map.widthInPixels, h: r.map.heightInPixels });
     const me = rectOf(all[roomId]);
     let pieces = [me];
+    // A sheet 11, 16 or 21 tiles wide shares its last wall column with the room to its east, and that room
+    // alone lights it (R4 plan, section 4): its fill takes the column off this room's, so no ambient stripe
+    // shows across the doorway whichever room is darker.
+    const mapCols = all[roomId].map.width ?? Math.round(me.w / TILE_SIZE);
+    const stacked = mapCols % 5 === 1;
     for (const [otherId, other] of Object.entries(all)) {
       if (otherId === roomId || !other?.map) continue;
       const o = rectOf(other);
+      if (stacked && o.x === me.x + me.w - TILE_SIZE
+          && Math.min(me.y + me.h, o.y + o.h) - Math.max(me.y, o.y) > TILE_SIZE * 2) {
+        pieces = pieces.flatMap(p => subtractRect(p, o)); // the east neighbour, not a north or south one
+        continue;
+      }
       if (o.y <= me.y) continue; // only rooms further south claim the overlap
       pieces = pieces.flatMap(p => subtractRect(p, o));
     }

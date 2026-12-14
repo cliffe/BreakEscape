@@ -6420,10 +6420,12 @@ export function createEngineWorld() {
             if (!base || !pm?.findNearestWalkableWorldCell) return [];
             const rooms = W().rooms || {};
             const roomAt = (x, y) => {
-                const inside = r => r?.position && r.map && x >= r.position.x && y >= r.position.y
-                    && x < r.position.x + r.map.widthInPixels && y < r.position.y + r.map.heightInPixels;
-                if (inside(rooms[obj.roomId])) return obj.roomId;
-                for (const id of Object.keys(rooms).sort()) if (inside(rooms[id])) return id;
+                // a shared wall column (11/16/21 wide sheets) belongs to the east room (window.roomOwnsPoint)
+                const inside = (id) => { const r = rooms[id]; return !!(r?.position && r.map && x >= r.position.x && y >= r.position.y
+                    && x < r.position.x + r.map.widthInPixels && y < r.position.y + r.map.heightInPixels
+                    && (W().roomOwnsPoint?.(id, x, y) ?? true)); };
+                if (inside(obj.roomId)) return obj.roomId;
+                for (const id of Object.keys(rooms).sort()) if (inside(id)) return id;
                 return obj.roomId;
             };
             const out = [];
