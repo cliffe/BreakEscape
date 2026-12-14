@@ -1,0 +1,13 @@
+{
+  "key": "c20faff83ed3a3e7fb5348027b1607ae",
+  "npc": "kit_agnieszka_duda",
+  "text": "A form has come in, supposedly from them, with a phone number on it.",
+  "voice": "Callirrhoe",
+  "style": "Brightwell's part-time payroll officer, in her 30s, calm and matter-of-fact. Speak with a consistent, lightly Polish-accented English throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca01_invoice_fraud",
+  "source": "generate",
+  "generated": "2026-12-14",
+  "recorded_at": "2026-12-14T06:12:07Z"
+}
