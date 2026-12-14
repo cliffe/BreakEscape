@@ -7,7 +7,7 @@
 // a wary show-me line. Truth rule (S12 as amended by MISTAKES_COST_INFO_PLAN 6.1): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false. Every cell grant sits on a true
 // thing she shows. Her gossip grants hearsay H6 and is a lie: she says Delphine posts under her own name (cultist covering a
 // cultist; the debrief names it). It states the claim flatly, as she would say anything, with no hedge, so it reads like her
-// other talk. Her show-me: the wave tattoo, priced at +5 influence (MCI F1: Not yet / Ask anyway, a rendered roll,
+// other talk. Her show-me: what is in her cuff pocket, priced at +5 influence (MCI F1: Not yet / Ask anyway, a rendered roll,
 // closedBy Cold or her own refusal). ded_l_quayle_wary is the Cool band.
 // Cool: a push on every request; Cold: show-me, gossip and ask-about close, earning stops; Burned: clam-up, one cascade to Mei Lin.
 // Recovery is physical (the owner picks up a dropped item of hers), greeted by the thanks and thaw lines. Once named, she stays
@@ -263,7 +263,7 @@ Prof. Harriet Quayle: And this was a seamen's chapel. One feels obliged to keep 
 Narrator: She turned out her cuff pocket for you. #grant_fact:lodge_quayle_b
 ~ se_intel_lodge_quayle_have_1 = true
 ~ se_intel_lodge_quayle_b = true
-Prof. Harriet Quayle: There. Now you know what I carry. Don't make a habit of asking.
+Prof. Harriet Quayle: There. Nothing more to see.
 -> quayle_push_close
 
 === quayle_show_price ===
@@ -362,8 +362,9 @@ Prof. Harriet Quayle: Oh, very well. Since you insist. #delivery: grudging
 ->->
 
 === quayle_login ===
+// Keyed on any granted desk reset: the lodge desk only resets Quayle's account, so that is hers. Revisit if another account gains recovery.
 ~ quayle_login_noted = true
-Prof. Harriet Quayle: Siobhan sorted my login earlier. I just keep forgetting the new one.
+Prof. Harriet Quayle: Somebody reset my login. Siobhan says it was me. I don't recall asking.
 -> hub.topics
 
 === quayle_bag ===

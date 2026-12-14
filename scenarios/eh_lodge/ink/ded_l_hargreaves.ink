@@ -256,7 +256,7 @@ Mei Lin Hargreaves: I took a photo. Then I ran. Very scholarly of me. #delivery:
 Narrator: She tipped out her folder and let you look through it. #grant_fact:lodge_hargreaves_b
 ~ se_intel_lodge_hargreaves_have_1 = true
 ~ se_intel_lodge_hargreaves_b = true
-Mei Lin Hargreaves: That's all of it. Please don't tell anyone what I carry around.
+Mei Lin Hargreaves: That's the lot.
 -> hargreaves_push_close
 
 === hargreaves_show_price ===

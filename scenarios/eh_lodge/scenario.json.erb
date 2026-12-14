@@ -3443,7 +3443,7 @@
       "type": "room_lodge_vestry",
       <%# Lighting (lodge-light): lit only by its candles ("Candles, lit, in a locked room"), so it is on from the start and has no ceiling
           panels: a warm pool round the candle stand and the wall torch, the reader desk lit by its own screen, and the pews and corners left dim.
-          When the tide reaches the robes (lodge_codex_margin 2, "The vestry candles gutter all at once") the candles burn low and the room cools. %>
+          When the tide reaches the robes at 50 (lodge_codex_margin 2, "The vestry candles gutter all at once") the candles burn low and the room cools. %>
       "lighting": {
         "mode": "on",
         "panels": false,
@@ -3565,7 +3565,7 @@
           "text": "The Codex lies open at a page of tide tables. The margin is blank.",
           "textVariants": [
             { "condition": "globalVars.pq_finale === true && globalVars.eh_lodge_missed === 0", "value": "The Codex lies open at a page of tide tables. In the margin, in the same brown ink: TOO FEW. FATHER DAGON WILL NOT ANSWER TOO FEW." },
-            { "condition": "globalVars.lodge_codex_margin >= 2", "value": "The Codex lies open at a page of tide tables. In the margin, a second line in the same brown ink: THE STAIRS ARE WET. THE ROBES ARE ON THEM." },
+            { "condition": "globalVars.lodge_codex_margin >= 2", "value": "The Codex lies open at a page of tide tables. In the margin, a second line in the same brown ink: THE STAIRS ARE WET. HE IS AWAKE." },
             { "condition": "globalVars.lodge_codex_margin >= 1", "value": "The Codex lies open at a page of tide tables. In the margin, in a thin brown ink that was not there before: THE WATER HAS HEARD YOUR NAME." }
           ]
         }
@@ -3596,7 +3596,7 @@
       "locked": true,
       "lockType": "rfid",
       "requires": "lodge_sea_bar",
-      "lockedHint": "Barred from the far side. It opens for whoever carries the harbour lamp, once you go below.",
+      "lockedHint": "Barred from the far side. Tomasz's lamp would open it, when the way down is open.",
       "connections": {
         "west": "lodge_terrace",
         "north": "lodge_culvert"
@@ -6147,7 +6147,7 @@ CREDITS
             {
               "type": "hint",
               "title": "Wrong",
-              "message": "Tomasz Wrona was no cultist. You struck an honest man, and the lodge saw it."
+              "message": "Tomasz Wrona was no cultist. You struck an honest man, and the lodge saw it. His lamp no longer opens anything."
             }
           ],
           "countsToGate": true
@@ -9494,8 +9494,9 @@ CREDITS
 <% end %>    {
       "id": "t_lodge_dagon_cue",
       "on": "room_entered:lodge_undercroft",
-      "once": true<%= fedcond.call(nil) %>,
-      "_why": "R1 m7: one cue on entering the undercroft, so the fight start is not a surprise. Dagon still wakes by proximity (fb_dreamer_aggro); this only warns.",
+      "once": true,
+      "condition": "<%= cp_fed ? 'globalVars.lodge_fed !== true && ' : '' %>!(globalVars.eh_by_sea === true && (globalVars.doom_threshold_stirs === true || globalVars.eh_lodge_solved === true))",
+      "_why": "R1 m7, R2 m7: one cue on entering the undercroft, so the fight start is not a surprise. Dagon still wakes by proximity (fb_dreamer_aggro); this only warns. A sea arrival that gets a Behind the circle line below skips the cue, so the player sees one beat.",
       "actions": [ { "type": "hint", "title": "The font", "message": "Something huge lies in the font ahead. It wakes if you walk too close." } ]
     },
     {
