@@ -152,3 +152,35 @@ test('createAnimations builds the three default animations with unchanged names 
     assert.deepEqual(made[1], { key: 'door_top', frames: [{ key: 'door_sheet', frame: 5 }], frameRate: 1, repeat: 0 });
     assert.deepEqual(made[2], { key: 'door_side_open', frames: { gen: 'door_side_sheet_32', start: 1, end: 4 }, frameRate: 8, repeat: 0 });
 });
+
+// ---- validator: a bad tint warns (scripts/validate_scenario.rb check_door_styles) ----
+import { spawnSync } from 'node:child_process';
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
+function doorStyleIssues(scenario) {
+    const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+      puts JSON.generate(check_door_styles(JSON.parse(STDIN.read)))`;
+    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout.trim().split('\n').pop());
+}
+
+test('validator: good tints and no doorStyle give no warning', { skip }, () => {
+    assert.deepEqual(doorStyleIssues({ rooms: { a: {} } }), []);
+    assert.deepEqual(doorStyleIssues({
+        doorStyle: { style: 'default', tint: '#B8A890' },
+        rooms: { a: { doorStyle: 'default', doors: [{ connectedRoom: 'b', direction: 'north', doorStyle: { tint: '#7a6a8a' } }] } }
+    }), []);
+});
+
+test('validator: a bad tint on the scenario, a room or a doors[] entry warns, naming where', { skip }, () => {
+    const out = doorStyleIssues({
+        doorStyle: { tint: 'purple' },
+        rooms: { crypt: { doorStyle: { tint: '#abc' }, doors: [{ connectedRoom: 'nave', direction: 'east', doorStyle: { tint: 12 } }] } }
+    });
+    assert.equal(out.length, 3, out.join('\n'));
+    assert.ok(out[0].includes("tint \"purple\" on the scenario is not #rrggbb; the engine ignores it"), out[0]);
+    assert.ok(out[1].includes('on crypt is not #rrggbb'), out[1]);
+    assert.ok(out[2].includes('on crypt (door to nave) is not #rrggbb'), out[2]);
+    assert.ok(out.every(m => m.startsWith('⚠️ WARNING')), 'a warning, not an error');
+});

@@ -30,6 +30,10 @@ function resolveStyleFor(roomId, connectedRoom, direction) {
     const ds = window.DoorStyles;
     return ds ? ds.resolveDoorStyle(window.gameScenario, roomId, connectedRoom, direction) : { style: 'default', tint: null };
 }
+/** Multiply a door part by the style's tint (#rrggbb, already validated by door-styles.js). Wall art is never tinted. */
+function applyDoorTint(sprite, tint) {
+    if (tint && sprite && typeof sprite.setTint === 'function') sprite.setTint(parseInt(tint.slice(1), 16));
+}
 function partsFor(styleSpec, axis) {
     const ds = window.DoorStyles;
     return ds ? ds.doorParts(styleSpec, axis) : FALLBACK_PARTS[axis];
@@ -500,6 +504,7 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
             doorSprite = graphics;
         }
         doorSprite.setOrigin(0.5, 0.5);
+        applyDoorTint(doorSprite, doorAxisParts.tint);
         const doorBottomY = doorY + doorHeight / 2;
         // E/W side doors sit flush in the wall and should always render behind the player,
         // so pin them to the wall-layer depth (roomWorldY + 0.2) — identical to how the
@@ -1621,6 +1626,7 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
             // Create side door sprite (E/W doors) - animated
             animatedDoorSprite = gameRef.add.sprite(animatedDoorX, animatedDoorY, parts.sheet);
             animatedDoorSprite.setOrigin(0.5, 0.5);
+            applyDoorTint(animatedDoorSprite, parts.tint);
             animatedDoorSprite.setDepth(roomWallDepth); // Wall-layer depth — always behind player sprites
             animatedDoorSprite.setVisible(true);
 
@@ -1643,6 +1649,7 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
             // Create static open door sprite on opposite side
             let staticDoorSprite = gameRef.add.sprite(oppositeDoorX, oppositeDoorY, parts.sheet);
             staticDoorSprite.setOrigin(0.5, 0.5);
+            applyDoorTint(staticDoorSprite, parts.tint);
             staticDoorSprite.setDepth(roomWallDepth); // Wall-layer depth — always behind player sprites
             staticDoorSprite.setVisible(true);
             
@@ -1669,6 +1676,7 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
 
             // Set sprite properties
             animatedDoorSprite.setOrigin(0.5, 0.5);
+            applyDoorTint(animatedDoorSprite, parts.tint);
             animatedDoorSprite.setDepth(doorBottomY + 0.45); // Bottom Y + door layer offset
             animatedDoorSprite.setVisible(true);
 
@@ -1678,6 +1686,7 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
             // Create door top sprite (6th frame) at high z-index
             doorTopSprite = gameRef.add.sprite(animatedDoorX, animatedDoorY, parts.sheet);
             doorTopSprite.setOrigin(0.5, 0.5);
+            applyDoorTint(doorTopSprite, parts.tint);
             doorTopSprite.setDepth(doorBottomY + 0.55); // Bottom Y + door top layer offset
             doorTopSprite.setVisible(true);
             doorTopSprite.play(parts.topAnim);
@@ -1695,6 +1704,7 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
             const oppositeDoorBottomY = oppositeDoorY + (TILE_SIZE * 2) / 2;
             let staticDoorSprite = gameRef.add.sprite(oppositeDoorX, oppositeDoorY, parts.sheet);
             staticDoorSprite.setOrigin(0.5, 0.5);
+            applyDoorTint(staticDoorSprite, parts.tint);
             staticDoorSprite.setDepth(oppositeDoorBottomY + 0.45);
             staticDoorSprite.setVisible(true);
             
@@ -1704,6 +1714,7 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
             // Create static door top sprite
             let staticDoorTopSprite = gameRef.add.sprite(oppositeDoorX, oppositeDoorY, parts.sheet);
             staticDoorTopSprite.setOrigin(0.5, 0.5);
+            applyDoorTint(staticDoorTopSprite, parts.tint);
             staticDoorTopSprite.setDepth(oppositeDoorBottomY + 0.55);
             staticDoorTopSprite.setVisible(true);
             staticDoorTopSprite.setFrame(parts.staticTopFrame);

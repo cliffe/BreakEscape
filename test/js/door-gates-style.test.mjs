@@ -79,3 +79,30 @@ test('with no window.DoorStyles the fallback parts are the original names', () =
         assert.deepEqual(e.log, ['play:door_side_open']);
     } finally { window.DoorStyles = saved; }
 });
+
+test('a tinted door closes on its own texture with the tint kept (re-applied after setTexture)', () => {
+    const gates = new DoorGates();
+    for (const [direction, closedKey] of [['north', 'door_32'], ['east', 'door_side_sheet_32']]) {
+        const side = direction === 'east';
+        const s = sprite({ direction, isSideDoor: side, open: false, doorStyle: { style: 'default', tint: '#7a6a8a' } });
+        const tints = [];
+        s.setTint = (c) => tints.push(c);
+        gates._applySprite(s, true);
+        assert.deepEqual(s.log, [side ? 'play:door_side_open' : 'play:door_open']);
+        assert.deepEqual(tints, [0x7a6a8a], 'the tint is held through the open animation');
+        gates._applySprite(s, false);
+        s.log.length = 0; tints.length = 0;
+        s.texture.key = 'door_sheet';      // the open animation left the sheet texture on a N/S door
+        s._done();
+        assert.deepEqual(s.log, [`tex:${closedKey}:0`], 'it closes on its own closed texture and frame');
+        assert.deepEqual(tints, [0x7a6a8a], 'the tint is re-applied after setTexture');
+    }
+});
+
+test('an untinted door is never given setTint', () => {
+    const gates = new DoorGates();
+    const s = sprite({ direction: 'north', open: false, doorStyle: { style: 'default', tint: null } });
+    let called = false; s.setTint = () => { called = true; };
+    gates._applySprite(s, true); gates._applySprite(s, false); s.texture.key = 'x'; s._done();
+    assert.equal(called, false);
+});

@@ -575,15 +575,21 @@ export class DoorGates {
             : (side ? { closed: 'door_side_sheet_32', closedFrame: 0, openAnim: 'door_side_open' }
                 : { closed: 'door_32', openAnim: 'door_open' });
         const sheet = parts.closed;
+        const tint = parts.tint ? parseInt(parts.tint.slice(1), 16) : null;
         try {
             if (open) {
                 const anim = parts.openAnim;
                 if (sprite.scene?.anims?.exists?.(anim)) sprite.play(anim);
+                if (tint !== null) sprite.setTint?.(tint);
             } else if (sprite.anims && typeof sprite.playReverse === 'function' && sprite.anims.currentAnim) {
                 sprite.playReverse(sprite.anims.currentAnim.key);
                 sprite.once?.('animationcomplete', () => {
                     if (!props?.open && sprite.scene) {
-                        if (sprite.texture?.key !== sheet) sprite.setTexture?.(sheet, parts.closedFrame || 0);
+                        if (sprite.texture?.key !== sheet) {
+                            sprite.setTexture?.(sheet, parts.closedFrame || 0);
+                            // re-apply: the style's tint must survive the texture swap
+                            if (tint !== null) sprite.setTint?.(tint);
+                        }
                         // The side sheet stays loaded, and door_side_open runs frames 1-4, so the
                         // reverse ends on frame 1 (ajar). The closed frame is the shut door.
                         else if (side) sprite.setFrame?.(parts.closedFrame || 0);

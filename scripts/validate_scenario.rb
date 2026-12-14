@@ -827,6 +827,39 @@ def check_outdoor_rooms(json_data, repo_root = nil)
   issues
 end
 
+# doorStyle tint (systems/door-styles.js): #rrggbb, or the engine ignores it. A doorStyle can sit on the scenario,
+# on a room or on a doors[] entry, as a style id or { style, tint }.
+DOOR_TINT_RE = /\A#[0-9a-f]{6}\z/i
+
+def check_door_styles(json_data)
+  issues = []
+  return issues unless json_data.is_a?(Hash)
+
+  bad_tint = lambda do |spec, where|
+    next unless spec.is_a?(Hash) && spec.key?('tint')
+
+    tint = spec['tint']
+    next if tint.is_a?(String) && DOOR_TINT_RE.match?(tint)
+
+    issues << "⚠️ WARNING: doorStyle tint #{tint.to_s.inspect} on #{where} is not #rrggbb; the engine ignores it"
+  end
+  bad_tint.call(json_data['doorStyle'], 'the scenario')
+  rooms = json_data['rooms']
+  return issues unless rooms.is_a?(Hash)
+
+  rooms.each do |id, room|
+    next unless room.is_a?(Hash)
+
+    bad_tint.call(room['doorStyle'], id)
+    Array(room['doors']).each do |d|
+      next unless d.is_a?(Hash)
+
+      bad_tint.call(d['doorStyle'], "#{id} (door to #{d['connectedRoom']})")
+    end
+  end
+  issues
+end
+
 # combat.maxAttackers (attack tokens, slice 5) must be a whole number from 1 to 8 (systems/attack-tokens.js).
 def check_max_attackers(json_data)
   combat = json_data.is_a?(Hash) ? json_data['combat'] : nil
@@ -11107,6 +11140,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_fight_difficulty') { check_fight_difficulty(json_data) }
   run.call('check_outdoor_rooms') { check_outdoor_rooms(json_data, repo_root) }
   run.call('check_max_attackers') { check_max_attackers(json_data) }
+  run.call('check_door_styles') { check_door_styles(json_data) }
   run.call('check_hostile_poise') { check_hostile_poise(json_data) }
   run.call('check_glancing_hits') { check_glancing_hits(json_data) }
   run.call('check_resume_spawn') { check_resume_spawn(json_data, repo_root) }
