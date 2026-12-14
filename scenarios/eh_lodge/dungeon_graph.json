@@ -441,6 +441,12 @@
       "optional": false
     },
     {
+      "id": "reader_lodge_forum_mail_log",
+      "label": "Forum mailer log<br/>(log reader)",
+      "kind": "item",
+      "optional": false
+    },
+    {
       "id": "reader_lodge_door_log",
       "label": "Door controller<br/>(log reader)",
       "kind": "item",
@@ -962,6 +968,17 @@
     {
       "from": "log_forum_signins",
       "to": "reader_lodge_forum_log",
+      "soft": true,
+      "undirected": true
+    },
+    {
+      "from": "lock_lodge_forum_pc",
+      "to": "reader_lodge_forum_mail_log",
+      "soft": false
+    },
+    {
+      "from": "log_oduya_mail_relay",
+      "to": "reader_lodge_forum_mail_log",
       "soft": true,
       "undirected": true
     },

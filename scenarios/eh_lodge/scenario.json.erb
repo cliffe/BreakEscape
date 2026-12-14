@@ -3117,6 +3117,18 @@
               "type": "ops_log_terminal", "id": "lodge_forum_log", "name": "Forum sign-in log", "takeable": false,
               "observations": "The forum's sign-in history.",
               "minigameData": { "logSource": "forum_signins", "instructionText": "Read the forum's recent sign-ins." }
+            },
+            {
+              "type": "ops_log_terminal", "id": "lodge_forum_mail_log", "name": "Forum mailer log", "takeable": false,
+              "observations": "The forum's mailer, which hands the list mail to the lodge's relay. It keeps the relay's click log.",
+              "minigameData": {
+                "logSource": "oduya_mail_relay",
+                "anomaly": { "rowId": "s1" },
+                "flagActionLabel": "Flag it",
+                "instructionText": "One link was followed from the front-desk login, not from a member's own mail. Select that row, press Flag it, then press CONFIRM.",
+                "flagCue": true,
+                "flagActions": [ { "type": "set_global", "key": "lodge_relay_log_done", "value": true } ]
+              }
             }
           ]
         },
