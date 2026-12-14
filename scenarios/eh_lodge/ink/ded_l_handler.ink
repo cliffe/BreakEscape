@@ -167,7 +167,7 @@ If a line needs two signs, and nobody else can hold the second one, that person 
 }
 An errand pays off differently by member. An honest member helps you back.
 Do one for a cultist and they unmask, and the tide rises.
-Hold each of them up against the key first. That's all my wisdom.
+Hold each of them up against the key. That's all my wisdom.
 -> hub.choices
 
 === kit_menu ===
