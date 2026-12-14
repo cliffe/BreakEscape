@@ -1784,6 +1784,22 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "condition": "!data.reload && globalVars.final_choice !== ''",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 7500, "message": "TalentStack Executive Recruiting. We should talk before you do anything you can't take back. - R." }
+            },
+            {
+              "_comment": "Story rework S2 (16): the deal. She takes the envelope: it leaves the room and the bag (remove_world_item first). The bag copy must go because its onRead sets found_pipeline_list. There is no untakeable action.",
+              "eventPattern": "global_variable_changed:recruiter_deal_accepted",
+              "condition": "value === true",
+              "cooldown": 0,
+              "onceOnly": true,
+              "actions": [{"type": "remove_world_item", "item": "talentstack_envelope", "roomId": "data_center"}, {"type": "remove_item", "item": "talentstack_envelope"}]
+            },
+            {
+              "_comment": "Story rework S2 (16 text): after the next room change, she confirms the collection.",
+              "eventPattern": "room_entered",
+              "condition": "globalVars.recruiter_deal_accepted === true",
+              "cooldown": 0,
+              "onceOnly": true,
+              "sendTimedMessage": {"delay": 2000, "message": "Collected. A pleasure, agent. - R."}
             }
           ]
         },
@@ -2817,14 +2833,16 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           },
           "eventMappings": [
             {
+              "_comment": "Story rework S2: retired (never-true condition, index kept). Torres is no longer shown on the naming; the vault walk-in brings him in.",
               "eventPattern": "global_variable_changed:torres_identified",
-              "condition": "value === true",
+              "condition": "globalVars.torres_identified === true && globalVars.torres_identified !== true",
               "onceOnly": true,
               "setVisible": true
             },
             {
+              "_comment": "Story rework S2: retired (never-true condition, index kept). He would be visible in the vault before the walk-in.",
               "eventPattern": "room_entered:data_center",
-              "condition": "globalVars.torres_identified === true && globalVars.torres_called_in !== true",
+              "condition": "globalVars.torres_identified === true && globalVars.torres_identified !== true",
               "onceOnly": false,
               "setVisible": true
             },
@@ -2851,6 +2869,185 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "conversationMode": "person-chat",
               "targetKnot": "post_ko_choice",
               "disableClose": true
+            },
+            {
+              "_comment": "Story rework S2 (vault, mapping 1): presence flag. data_center has one exit, south to server_room, so in_vault is true from entry until the next server_room entry.",
+              "eventPattern": "room_entered:data_center",
+              "condition": "globalVars.in_vault !== true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setGlobal": {"in_vault": true}
+            },
+            {
+              "_comment": "Story rework S2 (vault, mapping 2): leaving the vault. server_room is the only exit, and no suffixed room_exited event exists.",
+              "eventPattern": "room_entered:server_room",
+              "condition": "globalVars.in_vault === true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setGlobal": {"in_vault": false}
+            },
+            {
+              "_comment": "Story rework S2 (3): the vault walk-in. Gate is the full naming (torres_identified), so anchors, music and lighting have already fired. Not onceOnly: a reload mid-walk re-runs it because vault_walkin_done is set only at arrival (mapping 5).",
+              "eventPattern": "room_entered:data_center",
+              "condition": "globalVars.torres_identified === true && globalVars.vault_walkin_done !== true && globalVars.final_choice === '' && globalVars.torres_called_in !== true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setGlobal": {"recruiter_sold_him": true},
+              "walkIn": {"from": "server_room"}
+            },
+            {
+              "_comment": "Story rework S2 (4): the player named him while standing in the vault. Same chain as 3.",
+              "eventPattern": "global_variable_changed:torres_identified",
+              "condition": "globalVars.in_vault === true && globalVars.vault_walkin_done !== true && globalVars.final_choice === '' && globalVars.torres_called_in !== true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setGlobal": {"recruiter_sold_him": true},
+              "walkIn": {"from": "server_room"}
+            },
+            {
+              "_comment": "Story rework S2 (5): he sees the player and steps back out of sight into the server room. Hostile entry (10d) and fate walk-ins do not match: vault_walkin_done is already true or final_choice is set.",
+              "eventPattern": "npc_arrived:david_torres",
+              "condition": "globalVars.vault_walkin_done !== true && globalVars.final_choice === ''",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setGlobal": {"vault_walkin_done": true},
+              "walkOut": {"to": "server_room"}
+            },
+            {
+              "_comment": "Story rework S2 (6): the forced chat opens with him hidden just outside. The ink start knot sets vault_chat_started on its first line. disableClose until the fate is chosen.",
+              "eventPattern": "npc_left:david_torres",
+              "condition": "globalVars.vault_walkin_done === true && globalVars.final_choice === '' && globalVars.vault_chat_started !== true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setGlobal": {"vault_held": true},
+              "conversationMode": "person-chat",
+              "targetKnot": "start",
+              "disableClose": true
+            },
+            {
+              "_comment": "Story rework S2 (7a): reload mid-scene resumes the forced chat.",
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.vault_held === true && globalVars.final_choice === ''",
+              "cooldown": 0,
+              "onceOnly": false,
+              "conversationMode": "person-chat",
+              "targetKnot": "scene_resume",
+              "disableClose": true
+            },
+            {
+              "_comment": "Story rework S2 (7a twin): re-entering the vault mid-scene resumes the forced chat.",
+              "eventPattern": "room_entered:data_center",
+              "condition": "globalVars.vault_held === true && globalVars.final_choice === ''",
+              "cooldown": 0,
+              "onceOnly": false,
+              "conversationMode": "person-chat",
+              "targetKnot": "scene_resume",
+              "disableClose": true
+            },
+            {
+              "_comment": "Story rework S2 (7b): reload between his arrival and the chat opens the chat.",
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.vault_walkin_done === true && globalVars.vault_chat_started !== true && globalVars.final_choice === ''",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setGlobal": {"vault_held": true},
+              "conversationMode": "person-chat",
+              "targetKnot": "start",
+              "disableClose": true
+            },
+            {
+              "_comment": "Story rework S2 (7b twin): same on re-entry to the vault.",
+              "eventPattern": "room_entered:data_center",
+              "condition": "globalVars.vault_walkin_done === true && globalVars.vault_chat_started !== true && globalVars.final_choice === ''",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setGlobal": {"vault_held": true},
+              "conversationMode": "person-chat",
+              "targetKnot": "start",
+              "disableClose": true
+            },
+            {
+              "_comment": "Story rework S2 (9): the scene is over.",
+              "eventPattern": "global_variable_changed:final_choice",
+              "condition": "globalVars.final_choice !== ''",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setGlobal": {"vault_held": false}
+            },
+            {
+              "_comment": "Story rework S2 (10a): turn. He walks in for the trade. One mapping per value (no || in conditions). HaX call_in_security sets arrest together with torres_called_in, so that route never walks.",
+              "eventPattern": "global_variable_changed:final_choice",
+              "condition": "globalVars.final_choice === 'turn_double_agent' && globalVars.torres_called_in !== true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "walkIn": {"from": "server_room"}
+            },
+            {
+              "_comment": "Story rework S2 (10b): arrest. He walks in and sits.",
+              "eventPattern": "global_variable_changed:final_choice",
+              "condition": "globalVars.final_choice === 'arrest' && globalVars.torres_called_in !== true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "walkIn": {"from": "server_room"}
+            },
+            {
+              "_comment": "Story rework S2 (10c): public exposure. He walks in and out.",
+              "eventPattern": "global_variable_changed:final_choice",
+              "condition": "globalVars.final_choice === 'public_exposure' && globalVars.torres_called_in !== true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "walkIn": {"from": "server_room"}
+            },
+            {
+              "_comment": "Story rework S2 (10d): the chat's fight choice turns a hidden Torres hostile (E1: npc_hostile_while_hidden, because setNPCHostile on a hidden NPC emits no npc_hostile_state_changed). He comes through the door and chases. final_choice becomes combat_* only after the KO.",
+              "eventPattern": "npc_hostile_while_hidden",
+              "condition": "data.npcId === 'david_torres' && data.isHostile === true && globalVars.final_choice === '' && globalVars.vault_walkin_done === true && globalVars.torres_called_in !== true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setGlobal": {"vault_held": false},
+              "walkIn": {"from": "server_room"}
+            },
+            {
+              "_comment": "Story rework S2 (11): the trade. He takes the envelope out of the vault and posts it, then walks out. The only setter of envelope_posted. If the player holds the envelope the world removal finds nothing to take.",
+              "eventPattern": "npc_arrived:david_torres",
+              "condition": "globalVars.final_choice === 'turn_double_agent' && globalVars.torres_called_in !== true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "actions": [{"type": "remove_world_item", "item": "talentstack_envelope", "roomId": "data_center"}],
+              "setGlobal": {"envelope_posted": true},
+              "walkOut": {"to": "server_room"}
+            },
+            {
+              "_comment": "Story rework S2 (12): public exposure. He walks out again. The exposure shows elsewhere (Patricia's text, HaX's ring).",
+              "eventPattern": "npc_arrived:david_torres",
+              "condition": "globalVars.final_choice === 'public_exposure' && globalVars.torres_called_in !== true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "walkOut": {"to": "server_room"}
+            },
+            {
+              "_comment": "Story rework S2 (14): after any walk-out he is hidden. walkOut and setVisible cannot share one mapping.",
+              "eventPattern": "npc_left:david_torres",
+              "condition": "globalVars.final_choice !== ''",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setVisible": false
+            },
+            {
+              "_comment": "Story rework S2 (15): hide twin for the seated arrest route, the called-in route and reloads: any room entered after a non-combat fate hides him.",
+              "eventPattern": "room_entered",
+              "condition": "globalVars.final_choice !== '' && globalVars.final_choice !== 'combat_nonlethal' && globalVars.final_choice !== 'combat_lethal'",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setVisible": false
+            },
+            {
+              "_comment": "Story rework S2 (15 twin): the same on entering the vault.",
+              "eventPattern": "room_entered:data_center",
+              "condition": "globalVars.final_choice !== '' && globalVars.final_choice !== 'combat_nonlethal' && globalVars.final_choice !== 'combat_lethal'",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setVisible": false
             }
           ]
         }
@@ -2880,6 +3077,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "name": "Sealed TalentStack Envelope",
           "puzzle_graph_role": "item",
           "takeable": true,
+          "droppable": true,
           "readable": true,
           "text": "Inside a padded envelope addressed to a PO box in Reading, a printed spreadsheet:\n\nTALENTSTACK - CANDIDATE EVALUATION, NEXT COHORT\n\n47 rows. Initials, employer, role, clearance, and a column headed PRESSURE: 'mortgage arrears', 'custody case', 'gambling', 'carer, no respite', 'passed over x3'.\n\nEmployers include two water companies, a hospital trust, a council payroll office and a rail signalling contractor.\n\nA compliments slip is clipped to the top: \"D. - drop this at the usual place after tonight's upload. Last job, then you're clear. - R.\"",
           "observations": "A padded envelope tucked under the terminal keyboard. Torres was carrying more than the key material.",
