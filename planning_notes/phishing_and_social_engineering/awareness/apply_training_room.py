@@ -542,7 +542,7 @@ def kit_text_ledger(text, kit, row, shell, allow_drop=False, ledger=None):
             own = any(k == key for k, _, _ in _members(text, oc))
             want = eo.get(key)
             if own or want:
-                text = _splice_object(text, oc, lambda k, key=key: k == key, [(key, want)] if want else [], in_place=True)
+                text = _splice_object(text, oc, lambda k, key=key: k == key, [(key, want)] if want else [])
     # globals
     gv = _member(text, _root(text), 'globalVariables')[0]
     text = _splice_object(text, gv, lambda k: k.startswith('kit_'), list(b['globals'].items()), in_place=True)
