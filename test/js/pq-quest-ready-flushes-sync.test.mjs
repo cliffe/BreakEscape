@@ -52,7 +52,9 @@ test('the sync runs and finishes before quest_steps is asked', async () => {
 });
 
 test('a sync that throws does not stop the ask', async () => {
-    const { g, rt } = setup({ sync: () => Promise.reject(new Error('net')), post: async () => ({ steps: { a: [true, true] } }) });
+    // only the first sync (the flush) fails: the runtime's own later syncs, when it writes the flag, succeed
+    let calls = 0;
+    const { g, rt } = setup({ sync: () => (calls++ ? Promise.resolve(true) : Promise.reject(new Error('net'))), post: async () => ({ steps: { a: [true, true] } }) });
     assert.equal(await rt.syncQuestReady('a'), true);
     assert.equal(g.pq_a_ready, true);
     rt.uninstall();
