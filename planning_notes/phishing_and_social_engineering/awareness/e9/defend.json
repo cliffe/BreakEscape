@@ -159,7 +159,7 @@
             "flags": [],
             "correct": "report",
             "reportReply": "Length and unpredictability beat complexity rules. A company name, a year and a symbol sit near the top of every guess list; Colin didn't build his that way, so the list missed him. Another random word adds far more than a capital or a symbol.",
-            "ifTrusted": "The company-name, year and symbol pattern is the first a guesser tries, and a famous song or film line sits in every cracking wordlist, so length alone won't save it. Three random words have no pattern and no known phrase, so they're hard to guess."
+            "ifTrusted": "The company-name, year and symbol pattern is the first a guesser tries, and a famous song or film line sits in every cracking wordlist, so length alone won't save it. Three random words have no pattern or known phrase to find."
           }
         },
         {
