@@ -178,6 +178,26 @@
       "description": "Top-level VM flag data, keyed by VM name. Use ERB helper vm_flags_json() to populate. Server-only (hardening step 6a-1): deleted from the bootstrap, served by no route.",
       "additionalProperties": true
     },
+    "colorGrade": {
+      "type": "object",
+      "description": "Per-scenario colour grade on the main camera (systems/color-grade.js): saturation and contrast only. Darkness and tint stay with room lighting ambient. Off unless set. ?grade=off or localStorage breakEscapeGrade=off switches it off.",
+      "properties": {
+        "saturation": { "type": "number", "minimum": -0.8, "maximum": 0.3, "description": "0 = no change; negative dulls the colours." },
+        "contrast": { "type": "number", "minimum": -0.3, "maximum": 0.3, "description": "0 = no change." }
+      },
+      "additionalProperties": false
+    },
+    "doorStyle": { "$ref": "#/definitions/doorStyle" },
+    "propAnimations": {
+      "type": "object",
+      "description": "Animated props (systems/prop-animations.js). Present: the catalogued sheets (spooky-candles, spooky-candles2) animate. Each key is a texture key: { \"fps\": 1-8 } overrides that sheet's rate, false turns it off. One rate per sheet, never per object. Reduced motion holds frame 0.",
+      "additionalProperties": {
+        "oneOf": [
+          { "type": "boolean", "enum": [false] },
+          { "type": "object", "properties": { "fps": { "type": "number", "minimum": 1, "maximum": 8 } }, "additionalProperties": false }
+        ]
+      }
+    },
     "lighting": {
       "type": "object",
       "description": "Room lighting (systems/lighting.js). Off unless enabled. Rooms can override in their own 'lighting' block.",
@@ -1345,6 +1365,13 @@
     "phoneNPCs": {"type": "array", "items": {"$ref": "#/definitions/npc"}, "description": "Legacy and wrong: the validator reports an ERROR for it. Put phone NPCs in rooms[*].npcs with npcType phone."}
   },
   "definitions": {
+    "doorStyle": {
+      "description": "Door art (systems/door-styles.js): a style id, or { style, tint }. Top level, on a room, or on a doors[] entry. A doorway takes the first of: its doors[] entry (the owner room's if both have one), the owner room's doorStyle (the south room for north/south doors, the east room for east/west doors), the scenario's, then \"default\". tint is #rrggbb, multiplied over the door (the wall cut is never tinted); a bad value is ignored by the engine and warned about by the validator.",
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "object", "properties": { "style": { "type": "string", "minLength": 1 }, "tint": { "type": "string" } }, "additionalProperties": false }
+      ]
+    },
     "hostileDifficultySet": {
       "type": "object",
       "additionalProperties": false,
@@ -5843,6 +5870,7 @@
           }
         },
         "locked": { "type": "boolean" },
+        "doorStyle": { "$ref": "#/definitions/doorStyle" },
         "doors": {
           "type": "array",
           "description": "Entries for this room's doorways, matched by connectedRoom and direction (first match wins). An entry carries a gate; lock fields (locked, lockType, requires, keyPins and the rest) belong on the room the door leads into, because the game never reads them on a door entry. Optional.",
@@ -5851,6 +5879,7 @@
             "type": "object",
             "properties": {
               "connectedRoom": { "type": "string" },
+              "doorStyle": { "$ref": "#/definitions/doorStyle" },
               "direction": { "type": "string", "enum": ["north", "south", "east", "west"] },
               "gate": {
                 "type": "object",

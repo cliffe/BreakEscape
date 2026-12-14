@@ -1,0 +1,84 @@
+{
+  "scenario_id": "test_color_grade",
+  "scenario_name": "Test: per-scenario colour grade",
+  "scenario_brief": "TEST: the scenario's colorGrade (saturation -0.4, contrast +0.08) on the main camera. Vestry (start, lit, dim cold ambient): candles with a fire glow, and a hostile Brawler on a leash with a red health bar. Crypt (east, a motion-sensor room): dark until you walk in, with a faint green glow. Compare with ?grade=off, or in the browser console window.__test.setGrade(null) then window.__test.setGrade({ saturation: -0.4, contrast: 0.08 }). Candle glow must stay warm, health bar red and readable, and the dark room navigable.",
+  "endGoal": "Engine test. No win condition.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "startRoom": "vestry",
+
+  "colorGrade": { "saturation": -0.4, "contrast": 0.08 },
+
+  "lighting": { "enabled": true, "defaultMode": "on" },
+
+  "player": {
+    "id": "player",
+    "displayName": "Investigator",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+
+  "globalVariables": {},
+
+  "objectives": [
+    {
+      "aimId": "test",
+      "title": "Compare the grade",
+      "description": "Look at the vestry, then walk east into the crypt.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "reach_crypt", "title": "Reach the crypt", "type": "enter_room", "targetRoom": "crypt", "status": "active" }
+      ]
+    }
+  ],
+
+  "rooms": {
+    "vestry": {
+      "type": "room_lodge_vestry",
+      "door_sign": "Vestry",
+      "lighting": {
+        "mode": "on",
+        "panels": false,
+        "ambient": "#4a5470",
+        "lights": [
+          { "x": 5.0, "y": 5.0, "color": "#8fa4c8", "radius": 110, "intensity": 0.35 }
+        ],
+        "emitters": {
+          "spooky-candles": [ { "color": "#ffb066", "radius": 46, "intensity": 0.7, "effect": "fire", "flames": 3, "above": true } ]
+        },
+        "playerLantern": { "color": "#ffb066", "radius": 60, "intensity": 0.4 }
+      },
+      "connections": { "east": "crypt" },
+      "npcs": [
+        {
+          "id": "grade_brawler",
+          "displayName": "Brawler",
+          "npcType": "person",
+          "position": { "x": 2, "y": 7 },
+          "spriteSheet": "female_security_guard_v2",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": { "hostile": { "startHostile": true, "leash": true, "chaseRange": 40, "aggroDistance": 25 } }
+        }
+      ],
+      "objects": []
+    },
+    "crypt": {
+      "type": "room_lodge_culvert",
+      "door_sign": "Crypt",
+      "lighting": {
+        "mode": "motion",
+        "panels": false,
+        "ambient": "#4a5470",
+        "darkAmbient": "#0c1624",
+        "offAfter": 30,
+        "glow": [
+          { "x": 7.5, "y": 6.5, "color": "#5cff9a", "radius": 28, "intensity": 0.7, "effect": "breathe" }
+        ]
+      },
+      "connections": { "west": "vestry" },
+      "npcs": [],
+      "objects": []
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "key": "00b0f892841015573f07c44c7a007ddc",
+  "npc": "kit_chidi_okeke",
+  "text": "The service desk flagged a sign-in to your work account from another town.",
+  "voice": "Zubenelgenubi",
+  "style": "Tarrowby's fleet coordinator at the Shipley depot, in his 40s, easy-going and knows every driver. Speak with a consistent West Yorkshire accent with a light Nigerian inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca09_passwords",
+  "source": "generate",
+  "generated": "2026-12-14",
+  "recorded_at": "2026-12-14T12:11:55Z"
+}

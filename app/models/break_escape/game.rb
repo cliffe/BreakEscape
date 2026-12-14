@@ -2823,6 +2823,15 @@ module BreakEscape
       AvatarUnlocks.catalogue.key?(key) ? key : nil
     end
 
+    # A doorStyle value as the browser may see it: a style id string, or a Hash cut to the two
+    # documented keys (style, tint; systems/door-styles.js). Anything else becomes nil.
+    def self.slice_door_style(spec)
+      return spec if spec.is_a?(String)
+      return spec.slice('style', 'tint') if spec.is_a?(Hash)
+
+      nil
+    end
+
     # Removes the tooling-only marker from scenario data (template output, bootstrap JSON).
     def self.strip_pinned_sprite!(sd)
       sd['player'].delete('pinnedSprite') if sd.is_a?(Hash) && sd['player'].is_a?(Hash)
@@ -3095,6 +3104,7 @@ module BreakEscape
       # This significantly reduces initial payload by only sending metadata
       filtered = scenario_data.deep_dup
       self.class.strip_pinned_sprite!(filtered) # tooling state, not for the browser
+      filtered['doorStyle'] = self.class.slice_door_style(filtered['doorStyle']) if filtered.key?('doorStyle')
 
       # The fight difficulty over the whole scenario (the NPCs are stripped below, so the browser
       # cannot work it out from rooms it has not loaded). A plain word, never in player_state.
@@ -3142,10 +3152,22 @@ module BreakEscape
           # cryptexConfig: a cryptex door's wheels (wheelCount, alphabets, hintStrip, wornRings,
           # maxAttempts), so its pad shows the right wheels before the room loads (unlock gaps
           # R1 M2). Its old `answer` field is stripped here and again by the controller filter.
+          # doorStyle: a room's door style and tint (not secret), so the doorway drawn from a loaded
+          # neighbour already shows the owner room's tint (door-styles.js, S2).
           %w[type connections locked lockType requires difficulty door_sign keyPins lockedHint pickable wardedMessage ambientSound ambientVolume
-             maxAttempts lockoutSeconds passwordHint showHint postitNote showPostit showKeyboard pinLength chatBackground lighting
+             maxAttempts lockoutSeconds passwordHint showHint postitNote showPostit showKeyboard pinLength chatBackground lighting doorStyle
              access acceptsUIDOnly cryptexConfig dustable dustHint requiresSample wrongPinHint].each do |field|
             kept_fields[field] = room_data[field] if room_data.key?(field)
+          end
+          # doorStyle travels as a style id or { style, tint } only; anything else nested in it stays server-side
+          kept_fields['doorStyle'] = self.class.slice_door_style(room_data['doorStyle']) if room_data.key?('doorStyle')
+          # doorStyles: the doors[] entries that carry a doorStyle, as { connectedRoom, direction, doorStyle }
+          # only (the bootstrap drops `doors`, which may hold locks), so both sides of a doorway resolve the
+          # same style before either room loads.
+          if room_data['doors'].is_a?(Array)
+            styled = room_data['doors'].select { |d| d.is_a?(Hash) && !d['doorStyle'].nil? }
+                                       .map { |d| d.slice('connectedRoom', 'direction').merge('doorStyle' => self.class.slice_door_style(d['doorStyle'])) }
+            kept_fields['doorStyles'] = styled unless styled.empty?
           end
           # Only the three documented keys (an authoring `_comment` or anything else stays server-side)
           kept_fields['outdoor'] = room_data['outdoor'].slice('openSides', 'backdrop', 'joinFeatherPx') if room_data['outdoor'].is_a?(Hash)

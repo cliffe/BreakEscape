@@ -1,0 +1,7 @@
+{
+  "display_name": "Prop Animations Test",
+  "description": "Technical test for animated props: candle flame sheets at one rate per sheet.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

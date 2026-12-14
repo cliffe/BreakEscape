@@ -151,7 +151,8 @@ export function createWallCollisionBoxes(wallLayer, roomId, position) {
 }
 
 // Function to remove wall tiles under doors
-export function removeTilesUnderDoor(wallLayer, roomId, position) {
+// opts.layerKind ('walls' or 'other'): a sloped (sd2) doorway keeps the sheet tile, so only a walls layer loses it.
+export function removeTilesUnderDoor(wallLayer, roomId, position, opts = {}) {
     console.log(`Removing wall tiles under doors in room ${roomId}`);
 
     const gameScenario = window.gameScenario;
@@ -189,6 +190,12 @@ export function removeTilesUnderDoor(wallLayer, roomId, position) {
     // Remove wall tiles for each calculated door position
     doorPositions.forEach(doorInfo => {
         const { x: doorX, y: doorY, direction, connectedRoom } = doorInfo;
+
+        // A sloped (sd2) doorway keeps the room sheet's tile; only the hidden walls layer gives it up
+        if (opts.layerKind && window.isSlopedDoorway?.(doorX, doorY) &&
+            window.DoorStyles?.tilesToRemoveForDoor?.('sloped', opts.layerKind) === false) {
+            return;
+        }
 
         // Set door size based on direction
         let doorWidth = TILE_SIZE;

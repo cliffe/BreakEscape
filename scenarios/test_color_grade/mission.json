@@ -1,0 +1,7 @@
+{
+  "display_name": "Colour Grade Test",
+  "description": "Technical test for the per-scenario colour grade (saturation and contrast on the main camera).",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

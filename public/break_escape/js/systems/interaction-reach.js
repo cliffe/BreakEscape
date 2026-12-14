@@ -560,6 +560,24 @@ export function seatedNpcReachDistSq(player, npcSprite, distSq) {
  * @returns {?{kind: 'object'|'door'|'npc', target: object, objX: number, objY: number, fromX: number, fromY: number, score: number}}
  *   objX/objY/fromX/fromY: the aim point and the point it is aimed from (E turns the player by them)
  */
+/**
+ * A shared-column doorway (R4 plan section 5) has one sprite in each of the two rooms, at the same point, so a
+ * picker that scores both sees a tie and keeps whichever room loaded first. True when `door` is the twin of a
+ * shared doorway whose other sprite belongs to the room the player is standing in: the one in the player's own
+ * room wins (it is the one the tap path picks, game.js), whichever of them is drawn. False for every unshared
+ * door, so those are scored exactly as before.
+ */
+export function sharedTwinYieldsToCurrentRoom(door, rooms, currentRoom) {
+    const p = door?.doorProperties;
+    if (!p || !p.shared || !currentRoom || p.roomId === currentRoom) return false;
+    if (p.connectedRoom !== currentRoom) return false;
+    const mine = rooms?.[currentRoom]?.doorSprites;
+    if (!mine) return false;
+    return Object.values(mine).some(o => o && o !== door && o.active && o.doorProperties && o.doorProperties.shared
+        && o.doorProperties.roomId === currentRoom && o.doorProperties.connectedRoom === p.roomId
+        && Math.abs(o.x - door.x) < 2 && Math.abs(o.y - door.y) < 2);
+}
+
 export function pickInteractable(player, deps) {
     const { rooms, range, rangeSq: INTERACTION_RANGE_SQ, lineClear } = deps;
     const reachNpc = deps.npcReachDistSq;
@@ -655,6 +673,7 @@ export function pickInteractable(player, deps) {
         if (room.doorSprites) {
             Object.values(room.doorSprites).forEach(door => {
                 if (!door.active || !door.doorProperties) return;
+                if (sharedTwinYieldsToCurrentRoom(door, rooms, W().currentPlayerRoom)) return; // the player's own side of a shared door wins the tie
                 const dir = door.doorProperties.direction;
                 if (dir === 'east' || dir === 'west') {
                     consider('door', door.x, door.y + SIDE_DOOR_Y_OFFSET, SIDE_DOOR_RANGE_SQ, null, null, door.x, door.y + SIDE_DOOR_Y_OFFSET, door); // doors: no wall test, as before

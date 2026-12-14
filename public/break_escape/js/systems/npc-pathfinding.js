@@ -1166,11 +1166,13 @@ export class NPCPathfindingManager {
         }
     }
 
-    markSideDoorCorridor(worldX, worldY, direction) {
-        addDoorway(this.openDoorways, { x: worldX, y: worldY, direction });
+    markSideDoorCorridor(worldX, worldY, direction, shared = false) {
+        // `shared`: the door is in a wall column both rooms own, so the doorway is at x itself and the
+        // two rooms' calls dedup to one (R4 plan section 5)
+        addDoorway(this.openDoorways, { x: worldX, y: worldY, direction, shared: !!shared });
         // Store so rebuildWorldGrid() can reapply after future rebuilds.
         if (!this.openSideDoorCorridors.some(c => c.worldX === worldX && c.worldY === worldY)) {
-            this.openSideDoorCorridors.push({ worldX, worldY, direction });
+            this.openSideDoorCorridors.push({ worldX, worldY, direction, ...(shared ? { shared: true } : {}) });
         }
         this._carveSideDoorCorridor(worldX, worldY, direction);
     }

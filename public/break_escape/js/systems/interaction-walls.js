@@ -94,7 +94,9 @@ export function roomIdAtFeet(x, y, rooms = roomsMap(), half = FOOT_HALF) {
         const pos = room?.position, map = room?.map;
         if (!pos || !map) continue;
         const w = map.widthInPixels ?? 0, h = map.heightInPixels ?? 0;
-        if (feetY >= pos.y + BACK_WALL_ROWS * TILE && feetY <= pos.y + h && x >= pos.x && x <= pos.x + w) return id;
+        if (feetY >= pos.y + BACK_WALL_ROWS * TILE && feetY <= pos.y + h && x >= pos.x && x <= pos.x + w
+            // a shared wall column (11/16/21 wide sheets) belongs to the east room; true when nothing is shared
+            && (typeof window === 'undefined' || (window.roomOwnsPoint?.(id, x, feetY) ?? true))) return id;
     }
     return null;
 }

@@ -329,7 +329,9 @@ export class DoorGates {
         const x = props.worldX ?? sprite.x;
         const y = props.worldY ?? sprite.y;
         if (!isSideProps(props)) return { key: this._key(x, y), side: false, cx: x, cy: y };
-        const cx = props.direction === 'west' ? x - TILE / 2 : x + TILE / 2;
+        // A shared doorway (an 11/16/21 wide sheet's last column) has both rooms' sprites at one x:
+        // the doorway centre is that x, so both sprites fall into one group (R4 plan, section 5.x)
+        const cx = props.shared ? x : props.direction === 'west' ? x - TILE / 2 : x + TILE / 2;
         return { key: `s${this._key(cx, y)}`, side: true, cx, cy: y };
     }
 
@@ -368,6 +370,8 @@ export class DoorGates {
                 // The doorway's centre: every distance rule reads this (a side gate's
                 // g.x/g.y are the registering sprite's own position)
                 side, cx, cy,
+                // an E/W door in a wall column two stacked rooms share: one doorway, centred on the column
+                shared: !!props.shared,
                 roomId: props.roomId, connectedRoom: props.connectedRoom, direction: props.direction,
                 // The room the gate guards: the connectedRoom of the door entry carrying the
                 // config (the validator puts it on the entry into the locked room). Fixed here
@@ -487,11 +491,14 @@ export class DoorGates {
     groupAtPosition(x, y, direction = null) {
         if (direction) {
             const side = direction === 'east' || direction === 'west';
-            return this.groups.get(side ? this._doorway({ direction, isSideDoor: true }, { x, y }).key : this._key(x, y)) || null;
+            return this.groups.get(side ? this._doorway({ direction, isSideDoor: true }, { x, y }).key : this._key(x, y))
+                // a shared doorway's gate is centred on the door itself, not on a side of it
+                || (side ? this.groups.get(this._doorway({ direction, isSideDoor: true, shared: true }, { x, y }).key) : null) || null;
         }
         return this.groups.get(this._key(x, y))
             || this.groups.get(this._doorway({ direction: 'east' }, { x, y }).key)
-            || this.groups.get(this._doorway({ direction: 'west' }, { x, y }).key) || null;
+            || this.groups.get(this._doorway({ direction: 'west' }, { x, y }).key)
+            || this.groups.get(this._doorway({ direction: 'east', shared: true }, { x, y }).key) || null;
     }
 
     /**
@@ -568,23 +575,36 @@ export class DoorGates {
         const props = sprite.doorProperties;
         if (props) props.open = open;
         const side = isSideProps(props);
-        const sheet = side ? 'door_side_sheet_32' : 'door_32';
+        // Keys, frames and animations come from the door's style (systems/door-styles.js, via
+        // window); without it the default parts apply, which are the original hard-coded names.
+        const ds = W().DoorStyles;
+        const parts = ds ? ds.doorParts(props?.doorStyle, side ? 'side' : 'ns')
+            : (side ? { closed: 'door_side_sheet_32', closedFrame: 0, openAnim: 'door_side_open' }
+                : { closed: 'door_32', openAnim: 'door_open' });
+        const sheet = parts.closed;
+        const tint = parts.tint ? parseInt(parts.tint.slice(1), 16) : null;
+        if (tint !== null) sprite._restTint = tint;   // the proximity highlight restores this (interactions.js)
         try {
             if (open) {
-                const anim = side ? 'door_side_open' : 'door_open';
+                const anim = parts.openAnim;
                 if (sprite.scene?.anims?.exists?.(anim)) sprite.play(anim);
+                if (tint !== null) sprite.setTint?.(tint);
             } else if (sprite.anims && typeof sprite.playReverse === 'function' && sprite.anims.currentAnim) {
                 sprite.playReverse(sprite.anims.currentAnim.key);
                 sprite.once?.('animationcomplete', () => {
                     if (!props?.open && sprite.scene) {
-                        if (sprite.texture?.key !== sheet) sprite.setTexture?.(sheet, 0);
+                        if (sprite.texture?.key !== sheet) {
+                            sprite.setTexture?.(sheet, parts.closedFrame || 0);
+                            // re-apply: the style's tint must survive the texture swap
+                            if (tint !== null) sprite.setTint?.(tint);
+                        }
                         // The side sheet stays loaded, and door_side_open runs frames 1-4, so the
-                        // reverse ends on frame 1 (ajar). Frame 0 is the shut door.
-                        else if (side) sprite.setFrame?.(0);
+                        // reverse ends on frame 1 (ajar). The closed frame is the shut door.
+                        else if (side) sprite.setFrame?.(parts.closedFrame || 0);
                     }
                 });
             } else {
-                sprite.setFrame?.(0);
+                sprite.setFrame?.(parts.closedFrame || 0);
             }
         } catch (e) {
             console.warn('door-gates: door animation failed', e);
@@ -637,7 +657,8 @@ export class DoorGates {
         const pm = W().pathfindingManager;
         if (pm && g.side) {
             // One corridor through both tiles of the side doorway
-            pm.markSideDoorCorridor?.(g.x, g.y, g.direction);
+            if (g.shared) pm.markSideDoorCorridor?.(g.x, g.y, g.direction, true);
+            else pm.markSideDoorCorridor?.(g.x, g.y, g.direction);
             pm.rebuildWorldGrid?.();
         } else if (pm) {
             pm.markDoorWalkable?.(g.roomId, g.x, g.y, g.direction);
