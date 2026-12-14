@@ -23,7 +23,13 @@ const npcs = (s) => Object.fromEntries(s.rooms.training_room.npcs.map((n) => [n.
 test('the visitor records are the twin\'s, retargeted, and come after the existing NPCs', () => {
   const t = npcs(twin), c = npcs(comb);
   const ids = ['ca12d_holder', 'ca12d_v1', 'ca12d_v2', 'ca12d_v3', 'ca12d_v4', 'ca12d_v5', 'ca12d_v6'];
-  for (const id of ids) assert.deepEqual(c[id], retarget(t[id]), id);
+  // The slip scene adds Salma mappings that name kit_ca12_slip_ and end in the kit_key_caught suffix; the twin has none.
+  const slipRow = (m) => /kit_ca12_slip_/.test(JSON.stringify(m)) && /kit_key_caught/.test(JSON.stringify(m));
+  for (const id of ids) {
+    const rec = JSON.parse(JSON.stringify(c[id]));
+    if (id === 'ca12d_v1') rec.eventMappings = rec.eventMappings.filter((m) => !slipRow(m));
+    assert.deepEqual(rec, retarget(t[id]), id);
+  }
   const order = comb.rooms.training_room.npcs.map((n) => n.id);
   assert.deepEqual(order.slice(-7), ids);
   assert.equal(order.indexOf('ca12_jo'), order.length - 8);
@@ -37,7 +43,7 @@ test('globals, timers and deskMode are the twin\'s', () => {
   for (const k of names) assert.deepEqual(comb.globalVariables[k], twin.globalVariables[k], k);
   const tt = twin.timers.filter((t) => t.id.startsWith('ca12d_'));
   assert.equal(tt.length, 30);
-  assert.deepEqual(comb.timers.slice(-30), retarget(tt));
+  assert.deepEqual(comb.timers.filter((t) => t.id.startsWith('ca12d_')), retarget(tt));
   const d = (s) => s.social.awarenessEpisode.defend.deskMode;
   assert.deepEqual(d(comb), d(twin));
 });

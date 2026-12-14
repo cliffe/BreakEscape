@@ -254,6 +254,8 @@ test('reaction mappings read ca12d_vN_verdict, never kit_key_caught or a row mes
   for (const { npc, m } of allMappings()) {
     if (!/ca12d_/.test(JSON.stringify(m))) continue;
     const cond = m.condition || '';
+    // Slip-scene rows (kit_ca12_slip_ term) end in the kit_key_caught suffix by design.
+    if (COMBINED && /kit_ca12_slip_/.test(cond)) { assert.match(cond, / && globalVars\.(kit_key_caught|kit_ca12_slip_there) !== true$/, `${npc}: slip row suffix or the slip_there guard`); continue; }
     assert.ok(!/kit_key_caught|kit_ca12_hivis_caught/.test(cond), `${npc}: ${cond}`);
     assert.ok(!/_defend_(percent|reportRate|band)/.test(cond), `${npc}: ${cond}`);
   }
@@ -283,7 +285,9 @@ test('re-arm mappings are not onceOnly, carry a delay, and are the last mappings
     const firstReload = ms.findIndex((m) => m.eventPattern === 'game_loaded');
     assert.ok(firstReload >= 0, `${id} has re-arms`);
     // Lorna's M1 quiet re-nudges were appended after the re-arms (landed indices never move)
-    for (const m of ms.slice(firstReload)) assert.ok(m.eventPattern === 'game_loaded' || (id === 'lorna_easton' && m.askCueQuiet && /^global_variable_changed:ca12d_v[1-6]_verdict$/.test(m.eventPattern)), `${id}: re-arms come last`);
+    // Slip-scene rows (kit_ca12_slip_ term and kit_key_caught suffix) on Salma are appended after her re-arms.
+    const isSlip = (m) => COMBINED && id === 'ca12d_v1' && /kit_ca12_slip_/.test(JSON.stringify(m)) && /kit_key_caught/.test(m.condition || '');
+    for (const m of ms.slice(firstReload)) assert.ok(isSlip(m) || m.eventPattern === 'game_loaded' || (id === 'lorna_easton' && m.askCueQuiet && /^global_variable_changed:ca12d_v[1-6]_verdict$/.test(m.eventPattern)), `${id}: re-arms come last`);
     for (const m of ms.filter((m) => m.eventPattern === 'game_loaded')) {
       assert.notEqual(m.onceOnly, true, `${id} re-arm is not onceOnly`);
       assert.ok(m.delayMs >= 1000, `${id} re-arm has a delay`);
