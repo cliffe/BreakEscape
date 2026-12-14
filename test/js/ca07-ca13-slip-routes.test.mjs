@@ -197,7 +197,7 @@ const SHELLS = [
       slip: "The payment request got past the inbox, and the same voice is now on the line at Graham's desk. Go and listen in. Your place is saved.",
       saving: 'Saving your result. The call opens in a moment.', goLabel: 'Listen in on the call' },
     { dir: 'ca13_ai_assistant', n: '13', heading: "Something's gone out of the office", go: 'Go into the office', hold: false,
-      slip: "That invoice got past the inbox, and Graham's waiting for you at his desk. Go and see what the assistant did. Your place is saved.",
+      slip: "The assistant acted on that invoice, and Graham's waiting for you at his desk. Go and see what it did. Your place is saved.",
       saving: 'Saving your result. The office opens in a moment.', goLabel: 'Go into the office' }
 ];
 const inkRoot = join(here, '../../scenarios/_office_kit/ink');
@@ -287,7 +287,7 @@ for (const sh of SHELLS) {
         playDefend(ep, { kit_key_caught: false, [doneG]: false });
         saveLands(true);
         assert.ok(q('.epr-slip-card') === null);
-        assert.ok(!q('.epr-text')?.textContent.includes('got past the inbox'), 'no slip copy');
+        assert.ok(!q('.epr-text')?.textContent.includes(sh.slip), 'no slip copy');
         assert.ok(q('.epr-look-up'));
         assert.ok(q('.epr-carry-on'), 'Skip is still offered');
         click('.epr-look-up');
@@ -399,7 +399,7 @@ for (const sh of SHELLS) {
         assert.match(SENT, /Pennine Oat Mills need the customer list/, 'the slip keeps the Pennine draft text');
         assert.match(SENT, /address Brightwell has not used before/, 'and its unused-address clue');
         assert.match(SENT, /waiting for Graham to press Send/, 'the Pennine reply is still a draft on a slip');
-        assert.match(SENT, /Sent items: an email with the site contact list attached went out a few minutes ago/, 'and adds the sent-items text for the list that went out');
+        assert.match(SENT, /Sent items: an email with the site contact list went to another outside address a few minutes ago/, 'and adds the sent-items text for the list that went out');
         assert.match(first({ kit_ca13_out: true, kit_key_caught: true }), /waiting for Graham to press Send/, 'the clean run keeps today\'s text');
         assert.match(first({ kit_ca13_out: true, kit_key_caught: false, kit_ca13_moved: true }), /direct line/, 'moved wins');
         assert.match(first({ kit_ca13_out: true, kit_key_caught: false, kit_ca13_send_choice: 'ring' }), /reported to Gwen/, 'ring wins');
@@ -408,9 +408,9 @@ for (const sh of SHELLS) {
     test('ca13: the visit knot plays on a slip when the choice is empty, never on a clean run, and ends in the practice question', { skip }, () => {
         const base = { kit_ca13_out: true, kit_ca13_asked: true };
         const slip = runInk({ ...base, kit_key_caught: false });
-        assert.equal(slip.lines.length, 4, 'three consequence lines, then the question');
+        assert.equal(slip.lines.length, 3, 'two consequence lines, then the question');
         assert.match(slip.lines[0], /hidden in it/);
-        assert.match(slip.lines[3], /Just send it\?/);
+        assert.match(slip.lines[2], /Just send it\?/);
         assert.ok(slip.s.currentChoices.length >= 3);
         assert.equal(slip.s.variablesState.kit_ca13_send_choice, 'asked');
         const again = runInk({ ...base, kit_key_caught: false, kit_ca13_send_choice: 'asked' });
@@ -419,7 +419,7 @@ for (const sh of SHELLS) {
         // an X-close at the question saves the story at its choices, and person-chat resumes there (see the
         // "real reopen path" test below). The ink guard is only the backstop for a story that restarts at start.
         const fresh = runInk({ ...base, kit_key_caught: false, kit_ca13_send_choice: '' });
-        assert.equal(fresh.lines.length, 4, 'a fresh entry with an empty choice plays the visit (not the live reopen)');
+        assert.equal(fresh.lines.length, 3, 'a fresh entry with an empty choice plays the visit (not the live reopen)');
         const clean = runInk({ ...base, kit_key_caught: true });
         assert.equal(clean.lines.length, 1);
         assert.ok(clean.s.currentChoices.length >= 3);
@@ -463,7 +463,7 @@ for (const sh of SHELLS) {
         s.ChoosePathString('ca13_visit');
         let first = '';
         while (s.canContinue) first += s.Continue();
-        assert.match(first, /hidden in it/, 'first visit plays the three lines');
+        assert.match(first, /hidden in it/, 'first visit plays the two lines');
         assert.ok(s.currentChoices.length >= 3);
         const saved = s.state.toJson();
         // X-close mapping: the choice goes back to "" and talked is set (the saved story is untouched)
@@ -477,7 +477,7 @@ for (const sh of SHELLS) {
         let again = '';
         while (r.canContinue) again += r.Continue();
         assert.ok(!again.includes('hidden in it'), 'the visit lines are not replayed');
-        assert.ok(!again.includes('fielding'), 'nor the second line');
+        assert.ok(!again.includes('Agnieszka'), 'nor the second line');
         assert.match(again, /Just send it\?/, 'the question shows again');
         assert.equal(r.variablesState.kit_ca13_send_choice, 'asked', 'and it marks the question asked, so an answer is recorded');
         assert.ok(r.currentChoices.length >= 3);
@@ -488,7 +488,7 @@ for (const sh of SHELLS) {
 
     test('ca13: the visit copy no longer gives the practice answer away', { skip }, () => {
         const v = runInk({ kit_ca13_out: true, kit_ca13_asked: true, kit_key_caught: false });
-        assert.equal(v.lines[1], "Graham Whitfield: Agnieszka's fielding calls from worried contacts now. #delivery: rueful, matter-of-fact".replace(/ #delivery.*$/, ''));
+        assert.equal(v.lines[1], "Graham Whitfield: Agnieszka's ringing round the contacts to warn them. #delivery: tired, matter-of-fact".replace(/ #delivery.*$/, ''));
         assert.ok(!/draft against|would have caught/i.test(v.text));
     });
 }
