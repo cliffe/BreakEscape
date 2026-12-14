@@ -270,7 +270,8 @@ Ruth. Why?
 {halloran_accused or torres_identified: -> hub}
 #speaker:patricia_morgan
 + {found_door_log} [Her spare is on the server hallway at night. It's in the badge log.]
-    Ruth. Her spare, on the server hallway in the small hours. All right. I'll suspend her access and keep her in the lab for the police.
+    Ruth. Her spare, on the server hallway in the small hours.
+    All right. I'll suspend her access and keep her in the lab for the police.
     ~ halloran_accused = true
     If you're wrong, that's her career. And whoever it really is has just watched Security move.
     #exit_conversation
@@ -369,7 +370,8 @@ I sign that log off every Monday. I never once read the front door.
 }
 // D1 (2026-10-16): with flag 3 in, the pattern ties the manifest's badge 4471 to him.
 {flag3_submitted or found_manifest or found_upload_schedule:
-    That's a pattern, and it ties him to the package. That's how he's doing it. I still need why, and you'll find that in his office.
+    That's a pattern, and it ties him to the package. That's how he's doing it.
+    I still need why, and you'll find that in his office.
 - else:
     That's a pattern. It puts him at the door. It doesn't tell me why, and it doesn't show me the data leaving.
 }
