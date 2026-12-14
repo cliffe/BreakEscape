@@ -6503,18 +6503,6 @@ CREDITS
         "disclosure": "brief",
         "briefText": "Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Every cultist you beat is one fewer voice at the rite. Watch the tide.",
         "_L6": "The tide (plan 10.1): each shared outcome list holds one server-run doom_add with the close guard (plan 8.2, condition 18). R2-m8 (orchestrator): a right vouch lowers the tide by 3 (right_clear). The close grades unnamed members too, which the guard skips at Finish.",
-        "onRightGuilty": [<% unless cp_fed %>
-          { "type": "doom_add", "source": "right_call", "condition": "globalVars.deduction_closed !== true" }
-        <% end %>],
-        "onWrongGuilty": [
-          { "type": "doom_add", "source": "wrong_call", "condition": "globalVars.deduction_closed !== true" }
-        ],
-        "onMissedGuilty": [
-          { "type": "doom_add", "source": "vouched", "condition": "globalVars.deduction_closed !== true" }
-        ],
-        "onRightClear": [
-          { "type": "doom_add", "source": "right_clear", "condition": "globalVars.deduction_closed !== true" }
-        ],
         "suspects": {
           "ded_l_quayle": {
             "onRightGuilty": [
@@ -7235,11 +7223,6 @@ CREDITS
         "repeat": 3,
         "reason": "You lost a fight, and the lodge heard it"
       },
-      "wrong_call": { "amount": 27, "reason": "Wrong call: the circle was warned", "repeat": 3, "toast": false },
-      "vouched": { "amount": <%= cp_vouched %>, "reason": "You vouched for one of the circle", "repeat": 2, "toast": false },
-<% unless cp_fed %>      "right_call": { "amount": 1, "reason": "You named one of the circle, and word gets round that someone is asking", "repeat": 5, "toast": false },
-<% end %>
-      "right_clear": { "amount": -3, "reason": "You cleared a member: the water draws back a little", "repeat": 3, "toast": false },
       "word_out": { "amount": 3, "reason": "Kwame has been talking", "repeat": 1 }
     },
     "thresholds": [
