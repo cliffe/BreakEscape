@@ -81,3 +81,29 @@ test('missing managers or arguments: false, no throw', () => {
     assert.equal(hostileInPlayerRoom({ ...w, playerRoom: undefined }), false);
     assert.equal(hostileInPlayerRoom({ ...w, hostileSystem: { isNPCHostile: () => { throw new Error('x'); } }, playerRoom: 'hall_a' }), false);
 });
+
+// Follow-up 1: the room is read from where the NPC stands at the moment of the call
+test('behaviour room is stale but the NPC has just crossed into the player room: true', () => {
+    const roomBounds = new Map([
+        ['mid', { worldX: 0, worldY: 0, mapWidth: 10, mapHeight: 10 }],
+        ['east', { worldX: 320, worldY: 0, mapWidth: 10, mapHeight: 10 }],
+    ]);
+    const pos = { x: 400, y: 50 };
+    const behavior = { roomId: 'east', npcBodyPos: () => pos };
+    const w = { npcs: [guard({ roomId: 'east' })], hostileSystem: { isNPCHostile: () => true, isNPCKO: () => false },
+        behaviors: { getBehavior: () => behavior }, roomBounds };
+    assert.equal(hostileInPlayerRoom({ ...w, playerRoom: 'mid', who: '' }), false, 'still in east');
+    pos.x = 300; // crosses the door between the two evaluations; behaviour.roomId has not updated
+    assert.equal(hostileInPlayerRoom({ ...w, playerRoom: 'mid', who: '' }), true, 'now in mid');
+    assert.equal(hostileInPlayerRoom({ ...w, playerRoom: 'east', who: '' }), false);
+    assert.equal(hostileInPlayerRoom({ ...w, playerRoom: 'mid', who: 'g1' }), true);
+});
+
+test('hostile turning calm or being knocked out between two calls changes the answer', () => {
+    const state = { hostile: true, ko: false };
+    const w = { npcs: [guard()], behaviors: { getBehavior: () => ({ roomId: 'hall_b' }) },
+        hostileSystem: { isNPCHostile: () => state.hostile, isNPCKO: () => state.ko } };
+    assert.equal(hostileInPlayerRoom({ ...w, playerRoom: 'hall_b', who: '' }), true);
+    state.ko = true;
+    assert.equal(hostileInPlayerRoom({ ...w, playerRoom: 'hall_b', who: '' }), false);
+});

@@ -59,7 +59,8 @@ export function parseHostileConfig(config, deps) {
     chaseSpeed: config.hostile?.chaseSpeed || 145,
     fleeSpeed: config.hostile?.fleeSpeed || 180,
     aggroDistance: config.hostile?.aggroDistance || 160,
-    attackDamage: config.hostile?.attackDamage || 10,
+    // An explicit 0 means no damage (a number >= 0 is kept); anything else is the default 10
+    attackDamage: (typeof config.hostile?.attackDamage === 'number' && config.hostile.attackDamage >= 0) ? config.hostile.attackDamage : 10,
     // Optional per-NPC combat numbers (7.1e); undefined falls back to
     // combat-config.js in npc-hostile.js createHostileState
     maxHP: config.hostile?.maxHP,
@@ -113,7 +114,7 @@ export function parseHostileConfig(config, deps) {
 /**
  * The NPC's configured combat numbers: its behavior's hostile config first
  * (npc-behavior.js parseConfig), then the config passed to setNPCHostile.
- * Only positive numbers count; anything else is left out.
+ * Only positive numbers count (attackDamage also takes 0, meaning no damage); anything else is left out.
  * deps: { behaviorHostile (that parsed block, or undefined), globals, evaluateGlobalCondition, damageScale }.
  * damageScale (the fight difficulty's damage factor, default 1) scales only an authored attackDamage (min 1,
  * never HP). stats.bystander is true unless the NPC's raw config had a hostile block.
@@ -133,14 +134,15 @@ export function configuredHostileStats(npcId, config, deps) {
   const authored = fromBehavior.authored === true || config?.authored === true;
   for (const key of HOSTILE_STAT_KEYS) {
     const sources = [matched[key], fromBehavior[key], config?.[key]];
-    const at = sources.findIndex(v => typeof v === 'number' && v > 0);
+    // attackDamage 0 is a real value (no damage); every other key needs a positive number
+    const at = sources.findIndex(v => typeof v === 'number' && (v > 0 || (key === 'attackDamage' && v === 0)));
     if (at < 0) continue;
     let value = sources[at];
     if (key === 'attackDamage' && authored) {
       const written = at === 0 || (at === 1 && fromBehavior.attackDamageAuthored === true)
         || (at === 2 && config?.attackDamageAuthored === true);
       const scale = deps.damageScale;
-      if (written && typeof scale === 'number' && scale > 0 && scale !== 1) value = Math.max(1, Math.round(value * scale));
+      if (written && value > 0 && typeof scale === 'number' && scale > 0 && scale !== 1) value = Math.max(1, Math.round(value * scale));
     }
     stats[key] = value;
   }
@@ -159,7 +161,7 @@ export function createHostileState(npcId, config, deps) {
     startHP: cfg.startHP > 0 ? cfg.startHP : undefined,
     startApplied: cfg.startHP > 0,
     isKO: false,
-    attackDamage: cfg.attackDamage || npc.defaultPunchDamage,
+    attackDamage: (typeof cfg.attackDamage === 'number' && cfg.attackDamage >= 0) ? cfg.attackDamage : npc.defaultPunchDamage,
     attackRange: cfg.attackRange || npc.defaultPunchRange,
     attackCooldown: cfg.attackCooldown || npc.defaultAttackCooldown,
     lastAttackTime: 0,
