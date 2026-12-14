@@ -27,7 +27,12 @@ export const DEFAULT_FPS = 4;
 
 export const PROP_ANIMATIONS = {
     'spooky-candles':  { sheet: 'objects/spooky-candles_flame4.png',  frameWidth: 48, frameHeight: 52, frames: 4, fps: DEFAULT_FPS },
-    'spooky-candles2': { sheet: 'objects/spooky-candles2_flame4.png', frameWidth: 46, frameHeight: 52, frames: 4, fps: DEFAULT_FPS }
+    'spooky-candles2': { sheet: 'objects/spooky-candles2_flame4.png', frameWidth: 46, frameHeight: 52, frames: 4, fps: DEFAULT_FPS },
+    // Eldritch Hacker lodge shared kit (tools/eh_art/make_flame4.py builds the sheets). The iron pole lantern
+    // (eh_lodge_iron_pole_lantern) keeps its flame inside the glass and is static.
+    'spooky-candles-eh_lodge_stand':   { sheet: 'objects/spooky-candles-eh_lodge_stand_flame4.png',   frameWidth: 23, frameHeight: 39, frames: 4, fps: DEFAULT_FPS },
+    'spooky-candles-eh_lodge_cluster': { sheet: 'objects/spooky-candles-eh_lodge_cluster_flame4.png', frameWidth: 34, frameHeight: 30, frames: 4, fps: DEFAULT_FPS },
+    'torch-eh_lodge_wall':             { sheet: 'objects/torch-eh_lodge_wall_flame4.png',             frameWidth: 16, frameHeight: 35, frames: 4, fps: DEFAULT_FPS }
 };
 
 /** The texture/animation key a base key's frames live under. */
