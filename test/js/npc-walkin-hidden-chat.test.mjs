@@ -52,7 +52,7 @@ function makeSprite(visible) {
 
 // A real manager and dispatcher. The walk module is a stub that does what the real one does at its
 // edges: walkIn shows the NPC and emits npc_arrived, walkOut hides it and emits npc_left.
-function setup(ids = ['torres'], { ko = [] } = {}) {
+function setup(ids = ['torres'], { ko = [], stopAt = null } = {}) {
     window.gameState = { globalVariables: {} };
     window.eventDispatcher = new Dispatcher();
     const m = new NPCManager(window.eventDispatcher, null);
@@ -65,11 +65,13 @@ function setup(ids = ['torres'], { ko = [] } = {}) {
     bm.walkNPCIn = (id, opts) => {
         log.push(['walkIn', id, opts]);
         m.recordNpcVisibility(id, true);
+        if (stopAt === 'walk') return new Promise(() => {});   // reload while he is still walking
         window.eventDispatcher.emit(`npc_arrived:${id}`, { npcId: id, owner: 'walk', walk: 'in', how: 'walked' });
         return Promise.resolve('walked');
     };
     bm.walkNPCOut = (id, opts) => {
         log.push(['walkOut', id, opts]);
+        if (stopAt === 'arrival') return new Promise(() => {});   // reload after arrival, before the chat
         m.recordNpcVisibility(id, false);
         window.eventDispatcher.emit(`npc_left:${id}`, { npcId: id, to: opts?.to, how: 'walked' });
         return Promise.resolve('walked');
@@ -77,7 +79,7 @@ function setup(ids = ['torres'], { ko = [] } = {}) {
     window.npcBehaviorManager = bm;
     window.MinigameFramework = {};
     window.npcHostileSystem = { isNPCKO: (id) => ko.includes(id), isNPCHostile: () => false };
-    m._queueScriptedConversation = (conv) => { chats.push({ npcId: conv.npcId, label: conv.label, ...conv.params(), hiddenAtOpen: m.isHiddenByMapping(conv.npcId) }); };
+    m._queueScriptedConversation = (conv) => { chats.push({ npcId: conv.npcId, label: conv.label, ...conv.params(), hiddenAtOpen: m.isHiddenByMapping(conv.npcId) }); conv.onStart?.(); };
     return { m, bm, chats, log, ko };
 }
 
@@ -221,4 +223,78 @@ test('a visible NPC turned hostile is unchanged: npc_hostile_state_changed once,
     window.eventDispatcher.on('npc_hostile_state_changed', () => seen.push('changed'));
     b.setState('hostile', true);
     assert.deepEqual(seen, ['changed']);
+});
+
+// As the game does: the NPC carries its mappings, which the walk chain check reads
+function arm(c, maps) { c.m.npcs.get('torres').eventMappings = maps; c.m._setupEventMappings('torres', maps); }
+
+// A reload: what a sync would have saved, restored into a fresh manager (as core/game.js does)
+function reload(c, opts = {}) {
+    const saved = JSON.parse(JSON.stringify({ t: c.m.exportTriggeredEvents(), v: c.m.exportNpcVisibility() }));
+    const n = setup(['torres'], opts);
+    n.m.restoreTriggeredEvents(saved.t);
+    n.m.restoreNpcVisibility(saved.v);
+    arm(n, walkChain);
+    return { n, saved };
+}
+
+test('reload mid-walk: the walk replays once on re-entry and one chat opens', () => {
+    const c = setup(['torres'], { stopAt: 'walk' });
+    arm(c, walkChain);
+    window.eventDispatcher.emit('room_entered:vault', { roomId: 'vault' });
+    assert.deepEqual(c.log.map((l) => l[0]), ['walkIn']);
+    const { n, saved } = reload(c);
+    assert.deepEqual(saved.t, {}, 'no step of the chain is saved yet');
+    assert.notEqual(saved.v.torres, true, 'he is not saved as already standing in the room');
+    assert.equal(n.m.isHiddenByMapping('torres'), false);
+    window.eventDispatcher.emit('room_entered:vault', { roomId: 'vault' });
+    assert.deepEqual(n.log.map((l) => l[0]), ['walkIn', 'walkOut']);
+    assert.equal(n.chats.length, 1, 'one chat');
+    assert.equal(n.chats[0].startKnot, 'start');
+});
+
+test('reload between arrival and the chat: the walk replays once and one chat opens', () => {
+    const c = setup(['torres'], { stopAt: 'arrival' });
+    arm(c, walkChain);
+    window.eventDispatcher.emit('room_entered:vault', { roomId: 'vault' });
+    assert.deepEqual(c.log.map((l) => l[0]), ['walkIn', 'walkOut']);
+    assert.equal(c.chats.length, 0);
+    const { n, saved } = reload(c);
+    assert.deepEqual(saved.t, {});
+    window.eventDispatcher.emit('room_entered:vault', { roomId: 'vault' });
+    assert.equal(n.chats.length, 1);
+    assert.equal(n.chats[0].startKnot, 'start');
+});
+
+test('reload during the chat: the chain replays once (the ink resumes the scene) and no second chat opens', () => {
+    const c = setup();
+    arm(c, walkChain);
+    window.eventDispatcher.emit('room_entered:vault', { roomId: 'vault' });
+    assert.equal(c.chats.length, 1, 'chat open, not yet closed');
+    const { n, saved } = reload(c);
+    assert.deepEqual(saved.t, {}, 'nothing saved while the chat is open');
+    window.eventDispatcher.emit('room_entered:vault', { roomId: 'vault' });
+    assert.equal(n.chats.length, 1, 'one chat after the reload');
+    window.eventDispatcher.emit('room_entered:vault', { roomId: 'vault' });
+    assert.equal(n.chats.length, 1, 'and still one on a second entry');
+});
+
+test('after the chat closes the whole chain is saved and a reload plays nothing', () => {
+    const c = setup();
+    arm(c, walkChain);
+    window.eventDispatcher.emit('room_entered:vault', { roomId: 'vault' });
+    window.eventDispatcher.emit('conversation_closed:torres', { npcId: 'torres' });
+    const { n, saved } = reload(c);
+    assert.deepEqual(Object.keys(saved.t).sort(), ['torres:npc_arrived:torres:1', 'torres:npc_left:torres:2', 'torres:room_entered:vault:0']);
+    assert.equal(saved.v.torres, false);
+    window.eventDispatcher.emit('room_entered:vault', { roomId: 'vault' });
+    assert.equal(n.log.length, 0);
+    assert.equal(n.chats.length, 0);
+});
+
+test('a once-only walkIn with no chat after it is still saved at once', () => {
+    const c = setup();
+    arm(c, [walkChain[0]]);
+    window.eventDispatcher.emit('room_entered:vault', { roomId: 'vault' });
+    assert.deepEqual(Object.keys(c.m.exportTriggeredEvents()), ['torres:room_entered:vault:0']);
 });

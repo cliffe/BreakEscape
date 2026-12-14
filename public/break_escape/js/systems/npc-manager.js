@@ -1973,7 +1973,12 @@ export default class NPCManager {
     const heldAsCall = ringerOffers && !config.ring && config.voiced === true && !ownKOEvent &&
       this._combatHold();
     const isRing = (!!config.ring && ringerOffers) || heldAsCall;
-    if ((config.once || config.maxTriggers) && ((!opensConversation && !opensMinigame) || isRing)) triggered.persist = true;
+    // A walk-in or walk-out mapping that leads to a once-only chat (room_entered -> walkIn, npc_arrived
+    // -> walkOut, npc_left -> person-chat) is not saved when it fires: a reload mid-walk, between arrival
+    // and chat, or during the chat replays the walk once, instead of losing the chat. It is saved
+    // when the chat closes (_persistTriggerOnClose -> _flushWalkChain).
+    const deferWalk = !isRing && !opensConversation && !opensMinigame && this._deferWalkChain(npcId, npc, config, eventKey);
+    if ((config.once || config.maxTriggers) && ((!opensConversation && !opensMinigame) || isRing) && !deferWalk) triggered.persist = true;
     this.triggeredEvents.set(eventKey, triggered);
     const persistOnClose = (config.once || config.maxTriggers) && opensConversation && !isRing
       ? () => this._persistTriggerOnClose(npcId, eventKey)
@@ -2811,6 +2816,40 @@ export default class NPCManager {
   }
 
   /**
+   * True when this once-only walkIn/walkOut mapping is a step of a walk chain that ends in a
+   * once-only person-chat (a mapping on npc_arrived:<id> or npc_left:<id>) not yet saved. The step
+   * is then held back from the save (and the NPC's saved visibility is kept at its value from
+   * before the chain) until that chat closes, so a reload replays the walk once.
+   */
+  _deferWalkChain(npcId, npc, config, eventKey) {
+    if (!(config.once || config.maxTriggers) || !(config.walkIn || config.walkOut)) return false;
+    const chat = this._normalizeEventMappings(npc?.eventMappings).find((m, i) =>
+      (m.onceOnly || m.once) && m.conversationMode === 'person-chat' &&
+      (m.eventPattern === `npc_left:${npcId}` || m.eventPattern === `npc_arrived:${npcId}`) &&
+      !(this.triggeredEvents.get(`${npcId}:${m.eventPattern}:${i}`)?.persist));
+    if (!chat) return false;
+    if (!this._walkChains) this._walkChains = new Map();
+    let chain = this._walkChains.get(npcId);
+    if (!chain) {
+      chain = { keys: new Set(), visBefore: this._npcVisibility.has(npcId) ? this._npcVisibility.get(npcId) : undefined };
+      this._walkChains.set(npcId, chain);
+    }
+    chain.keys.add(eventKey);
+    return true;
+  }
+
+  /** The chat that ends a walk chain has closed: save the held steps. */
+  _flushWalkChain(npcId) {
+    const chain = this._walkChains?.get(npcId);
+    if (!chain) return;
+    this._walkChains.delete(npcId);
+    for (const key of chain.keys) {
+      const t = this.triggeredEvents.get(key);
+      if (t) t.persist = true;
+    }
+  }
+
+  /**
    * Mark a conversation-opening handler for saving once its conversation closes.
    * Registered after the scene has started, so a conversation_closed emitted for
    * an earlier conversation (or the one this event came from) doesn't count.
@@ -2822,6 +2861,7 @@ export default class NPCManager {
       this.eventDispatcher.off(eventName, onClosed);
       const triggered = this.triggeredEvents.get(eventKey);
       if (triggered) triggered.persist = true;
+      this._flushWalkChain(npcId);
     };
     this.eventDispatcher.on(eventName, onClosed);
   }
@@ -2882,7 +2922,12 @@ export default class NPCManager {
 
   /** { npcId: bool } for the server (state-sync.js). */
   exportNpcVisibility() {
-    return Object.fromEntries(this._npcVisibility);
+    const out = Object.fromEntries(this._npcVisibility);
+    // An NPC mid walk chain (see _deferWalkChain) is saved as it was before the chain began
+    for (const [npcId, chain] of this._walkChains || []) {
+      if (chain.visBefore === undefined) delete out[npcId]; else out[npcId] = chain.visBefore;
+    }
+    return out;
   }
 
   /**
