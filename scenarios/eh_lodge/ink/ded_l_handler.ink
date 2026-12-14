@@ -64,7 +64,7 @@ VAR call_is_callback = false
 Five members are under suspicion. Your casebook lists the signs of a cultist, and what you've found on each.
 Members will ask for errands. Do one, and their file fills in. Do it for a cultist, and you've helped the rite.
 To accuse someone, hit them. You'll be asked to confirm first. Hit an honest member and the tide comes in fast.
-The tide's coming in slowly on its own. At high water the rite calls up Dagon. You've about an hour before the last bell, and after that they start without you. #delivery: slow, dry
+The tide comes in slowly. High water calls up Dagon. You've about an hour before the last bell, then they start without you. #delivery: slow, dry
 Three warnings on your tide gauge. The wave: robes on the stair. The eye: Dagon awake below. The skull: the rite's begun.
 When you think you've heard enough, call me and report in.
 ~ eh_briefing_done = true
@@ -84,7 +84,7 @@ As far as the lodge knows, you're a hopeful new member.
 Five members are under suspicion. Your casebook lists the signs of a cultist, and what you've found on each.
 Members will ask for errands. Do one, and their file fills in. Do it for a cultist, and you've helped the rite.
 To accuse someone, hit them. You'll be asked to confirm first. Hit an honest member and the tide comes in fast.
-The tide's coming in slowly on its own. At high water the rite calls up Dagon. You've about an hour before the last bell, and after that they start without you.
+The tide comes in slowly. High water calls up Dagon. You've about an hour before the last bell, then they start without you.
 Three warnings on your tide gauge. The wave: robes on the stair. The eye: Dagon awake below. The skull: the rite's begun.
 When you think you've heard enough, call me and report in.
 ~ eh_briefing_done = true
@@ -162,10 +162,11 @@ If a line needs two signs, and nobody else can hold the second one, that person 
 
 = errands
 { errands > 1:
-    You've had all my wisdom. Check each member against the board before you hand anything in. The rest is on the board, and in their pockets.
+    You've had all my wisdom. Check each member against the board before a hand-in. The rest is in their pockets.
     -> hub.choices
 }
-An errand pays off differently by member. Do one for an honest member and you get their help. Do one for a cultist and they unmask, and the tide rises.
+An errand pays off differently by member. An honest member helps you back.
+Do one for a cultist and they unmask, and the tide rises.
 Hold each of them up against the key first. That's all my wisdom.
 -> hub.choices
 
@@ -194,7 +195,8 @@ Hold each of them up against the key first. That's all my wisdom.
 Luggage locks. Your picks will do, but not with the owner sitting right there.
 Leave something of theirs well inside their room, not in a doorway, and step back.
 They'll walk off to put it away. While they're gone, the bag is yours.
-Gwen and Kwame keep the lost and found if you need another go. Or leave some of Kwame's fridge food near them. That draws them away for a minute.
+Gwen and Kwame keep the lost and found if you need another go.
+Or leave some of Kwame's fridge food near them. That draws them away for a minute.
 -> kit_after
 
 === tool_devices ===

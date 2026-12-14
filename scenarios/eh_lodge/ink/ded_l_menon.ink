@@ -112,7 +112,7 @@ VAR se_intel_lodge_hargreaves_where = false // Synced scenario global
 ~ menon_met = true
 Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug. Mind the cables, they bite.
 ~ pq_ded_l_menon_taken = true
-Ravi Menon: While you're here, a hand? My slides are on a memory stick in my laptop bag, and the bag's lock has beaten me. The laptop's locked too. Could you get the stick out? #set_global:pq_ded_l_menon_taken:true
+Ravi Menon: While you're here, a hand? My slides are on a stick in my laptop bag. The bag's locked, and so is the laptop. Could you get it out? #set_global:pq_ded_l_menon_taken:true
 { ded_l_menon_cascade_heard and not menon_cascade_noted and not ded_l_menon_burned: -> hub }
 { ded_l_menon_heard and not menon_heard_noted: -> hub }
 -> hub.topics
