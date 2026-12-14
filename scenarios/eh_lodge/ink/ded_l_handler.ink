@@ -64,13 +64,11 @@ VAR call_is_callback = false
 Five members are under suspicion. Your casebook lists the signs of a cultist, and what you've found on each.
 Members will ask for errands. Do one, and their file fills in. Do it for a cultist, and you've helped the rite.
 To accuse someone, hit them. You'll be asked to confirm first. Hit an honest member and the tide comes in fast.
-The tide's coming in slowly on its own. At high water the rite calls up Dagon. #delivery: slow, dry
-You've about an hour before the last bell. After that they start without you.
+The tide's coming in slowly on its own. At high water the rite calls up Dagon. You've about an hour before the last bell, and after that they start without you. #delivery: slow, dry
 Three warnings on your tide gauge. The wave: robes on the stair. The eye: Dagon awake below. The skull: the rite's begun.
 When you think you've heard enough, call me and report in.
 ~ eh_briefing_done = true
-Open your casebook first. Marks in it are only notes, not proof.
-Then take the quay steps to the chapel door. It shuts behind you. #set_global:eh_briefing_done:true
+Open your casebook first; its marks are only notes, not proof. Then take the quay steps to the chapel door. It shuts behind you. #set_global:eh_briefing_done:true
 #exit_conversation
 -> DONE
 
@@ -86,13 +84,11 @@ As far as the lodge knows, you're a hopeful new member.
 Five members are under suspicion. Your casebook lists the signs of a cultist, and what you've found on each.
 Members will ask for errands. Do one, and their file fills in. Do it for a cultist, and you've helped the rite.
 To accuse someone, hit them. You'll be asked to confirm first. Hit an honest member and the tide comes in fast.
-The tide's coming in slowly on its own. At high water the rite calls up Dagon.
-You've about an hour before the last bell. After that they start without you.
+The tide's coming in slowly on its own. At high water the rite calls up Dagon. You've about an hour before the last bell, and after that they start without you.
 Three warnings on your tide gauge. The wave: robes on the stair. The eye: Dagon awake below. The skull: the rite's begun.
 When you think you've heard enough, call me and report in.
 ~ eh_briefing_done = true
-Open your casebook first. Marks in it are only notes, not proof.
-Then take the quay steps to the chapel door. It shuts behind you. #set_global:eh_briefing_done:true
+Open your casebook first; its marks are only notes, not proof. Then take the quay steps to the chapel door. It shuts behind you. #set_global:eh_briefing_done:true
 -> hub
 
 === hub ===
