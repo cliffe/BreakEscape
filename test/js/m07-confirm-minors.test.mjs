@@ -70,7 +70,7 @@ test('Substation map reads in place (readDisplay) and keeps its text', () => {
   assert.ok(/"readDisplay": "gameDisplay"/.test(block) === true, 'shown in the game display, not a toast');
   assert.ok(/"observationDisplay": "gameDisplay"/.test(block) === true, 'observation shown in the display');
   assert.ok(/"addToNotes": false/.test(block) === true, 'flavour map stays out of the Notepad');
-  assert.ok(/THESE ARE NOT STOCK ITEMS/.test(block) === true, 'text kept');
+  assert.ok(/SPARES 3 STATES AWAY/.test(block) === true, 'text kept');
 });
 
 test('Briefing: the Meltdown option no longer claims it is the only one killing people', () => {
