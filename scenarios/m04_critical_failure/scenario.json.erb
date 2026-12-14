@@ -1567,7 +1567,8 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             { "_comment": "m04 S1-13: the dock shutter opens through the server when Voltage is dealt with (F19 form, as m09).", "eventPattern": "global_variable_changed:voltage_neutralised", "condition": "value === true", "onceOnly": true, "unlockDoor": "loading_dock" },
             { "_comment": "m04 S1-13: in-session retry if the player reaches the shutter first.", "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'loading_dock' && globalVars.voltage_neutralised === true", "unlockDoor": "loading_dock", "cooldown": 0 },
             { "_comment": "m04 S1-15: crew lost, hurt (eight behind the wall).", "eventPattern": "global_variable_changed:crew_lost", "condition": "value === true && globalVars.crew_hurt === true", "onceOnly": true, "sendTimedMessage": { "delay": 4000, "message": "Bank B's gone. Eight of Vance's crew were behind that wall. The feed dropped for six minutes before the grid caught it." } },
-            { "_comment": "m04 S1-15: crew lost, nobody hurt (nine).", "eventPattern": "global_variable_changed:crew_lost", "condition": "value === true && globalVars.crew_hurt !== true", "onceOnly": true, "sendTimedMessage": { "delay": 4000, "message": "Bank B's gone. Nine of Vance's crew were behind that wall. The feed dropped for six minutes before the grid caught it." } }
+            { "_comment": "m04 S1-15: crew lost, nobody hurt (nine).", "eventPattern": "global_variable_changed:crew_lost", "condition": "value === true && globalVars.crew_hurt !== true", "onceOnly": true, "sendTimedMessage": { "delay": 4000, "message": "Bank B's gone. Nine of Vance's crew were behind that wall. The feed dropped for six minutes before the grid caught it." } },
+            { "_comment": "m04 S2-05c: Dee swap, HaX text (not voiced, 19 words).", "eventPattern": "global_variable_changed:crew_hurt", "condition": "value === true", "onceOnly": true, "sendTimedMessage": { "delay": 2000, "message": "Gareth's on the ops line. One of his crew, Dee, went to find the lights and didn't come back." } }
           ]
         },
         {
@@ -1924,7 +1925,33 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
         "west": "operations_office",
         "east": "battery_hall_1"
       },
-      "npcs": [],
+      "npcs": [
+        <%# m04 S2-03: Dee, taken from bay 2B and tied here. Hidden until the swap sets
+            crew_hurt; the chair pose is the seated sheet. Ink is a stub until S7. %>
+        {
+          "id": "dee_tied",
+          "displayName": "Dee Okafor",
+          "npcType": "person",
+          "gender": "female",
+          "voice": { "name": "Sulafat", "style": "Night-shift module-swap technician, in her 30s, quick and practical, shaken and angry. Speak with a consistent British accent with a light Nigerian inflection, born and raised in Croydon, throughout, with no shift to any other accent.", "language": "en-GB" },
+          "position": { "x": 8, "y": 4.2 },
+          "seated": true,
+          "spriteSheet": "ngozi_adeyemi",
+          "spriteTalk": "assets/characters/ngozi_adeyemi_talk.png",
+          "spriteVisemes": "assets/characters/ngozi_adeyemi_visemes.png",
+          "avatar": "assets/characters/ngozi_adeyemi_headshot.png",
+          "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 10 },
+          "storyPath": "scenarios/m04_critical_failure/ink/m04_npc_dee_okafor.json",
+          "currentKnot": "start",
+          "behavior": { "initiallyHidden": true },
+          "eventMappings": [
+            { "_comment": "m04 S2-05b: the Dee swap, show half. Chained on the global, never by re-testing the hunt. She is not hostile, so this is a plain show.", "eventPattern": "global_variable_changed:crew_hurt", "condition": "value === true", "onceOnly": true, "setVisible": true },
+            { "_comment": "m04 S2-08: freed, she walks out to the ops office and is hidden.", "eventPattern": "global_variable_changed:dee_freed", "condition": "value === true", "onceOnly": true, "walkOut": { "to": "operations_office" } },
+            { "_comment": "m04 S2 catch-up: shows her on entry if she was taken before this room loaded and not yet freed.", "eventPattern": "room_entered:scada_control_room", "condition": "globalVars.crew_hurt === true && globalVars.dee_freed !== true", "setVisible": true },
+            { "_comment": "m04 S2 catch-up: freed before this room loaded.", "eventPattern": "room_entered:scada_control_room", "condition": "globalVars.dee_freed === true", "setVisible": false }
+          ]
+        }
+      ],
       "objects": [
         {
           "type": "tablet",
@@ -2691,6 +2718,71 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             { "_comment": "m04 S1-09: records that he has shown himself (read by the leave mapping).", "eventPattern": "room_entered:battery_hall_2", "condition": "globalVars.blackout_on === true && globalVars.voltage_neutralised !== true", "onceOnly": true, "setGlobal": { "voltage_floor_seen": true } },
             { "_comment": "m04 S1-10: leaves with the player. A reload keeps it hidden (savedNpcVisibility).", "eventPattern": "room_entered", "condition": "globalVars.voltage_floor_seen === true && data.roomId !== 'battery_hall_2'", "setVisible": false },
             { "_comment": "m04 S1-10", "eventPattern": "global_variable_changed:voltage_neutralised", "condition": "value === true", "setVisible": false }
+          ]
+        },
+        <%# m04 S2: the night crew in bay 2B (north strip of Hall 2, clear of Relay's row-7 loop
+            and the table blocks). Three records are built; the plan's nine are the count in the
+            text. Gareth has a stub ink (S7 fills it); Dee and Sam work and bark. A Dee
+            swap hides dee_bay and shows dee_tied in the SCADA room (mappings below). %>
+        {
+          "id": "gareth_price",
+          "displayName": "Gareth Price",
+          "npcType": "person",
+          "gender": "male",
+          "voice": { "name": "Schedar", "style": "Night-shift foreman at an energy storage site, in his 50s, steady and dry. Speak with a consistent South Wales (Cardiff) accent throughout, with no shift to any other accent. Mid-low pitch; unhurried pace.", "language": "en-GB" },
+          "position": { "x": 5.5, "y": 3.6 },
+          "spriteSheet": "gareth_fairbairn",
+          "spriteTalk": "assets/characters/gareth_fairbairn_talk.png",
+          "spriteVisemes": "assets/characters/gareth_fairbairn_visemes.png",
+          "avatar": "assets/characters/gareth_fairbairn_headshot.png",
+          "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 10 },
+          "storyPath": "scenarios/m04_critical_failure/ink/m04_npc_gareth_price.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            { "_comment": "m04 S2-06a: the crew leave on the alarm, west through Hall 1.", "eventPattern": "global_variable_changed:crew_warned", "condition": "value === true", "onceOnly": true, "walkOut": { "to": "battery_hall_1" } },
+            { "_comment": "m04 S2-07a: unwarned, the crew are behind the wall when Bank B vents.", "eventPattern": "global_variable_changed:racks_vented", "condition": "value === true && globalVars.crew_warned !== true", "onceOnly": true, "setVisible": false },
+            { "_comment": "m04 S2 catch-up: the crew_warned mapping above only exists once this room has loaded; a warn before that is read here.", "eventPattern": "room_entered:battery_hall_2", "condition": "globalVars.crew_warned === true", "setVisible": false },
+            { "_comment": "m04 S2 catch-up: unwarned vent read on entry (see above).", "eventPattern": "room_entered:battery_hall_2", "condition": "globalVars.racks_vented === true && globalVars.crew_warned !== true", "setVisible": false }
+          ]
+        },
+        {
+          "id": "dee_bay",
+          "displayName": "Dee Okafor",
+          "npcType": "person",
+          "gender": "female",
+          "voice": { "name": "Sulafat", "style": "Night-shift module-swap technician, in her 30s, quick and practical. Speak with a consistent British accent with a light Nigerian inflection, born and raised in Croydon, throughout, with no shift to any other accent.", "language": "en-GB" },
+          "position": { "x": 8.5, "y": 3.6 },
+          "spriteSheet": "ngozi_adeyemi",
+          "spriteTalk": "assets/characters/ngozi_adeyemi_talk.png",
+          "spriteVisemes": "assets/characters/ngozi_adeyemi_visemes.png",
+          "avatar": "assets/characters/ngozi_adeyemi_headshot.png",
+          "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 10 },
+          "eventMappings": [
+            { "_comment": "m04 S2-02: one line when the player comes in (voiced, 3 words).", "eventPattern": "room_entered:battery_hall_2", "condition": "globalVars.crew_warned !== true && globalVars.crew_hurt !== true && globalVars.racks_vented !== true", "onceOnly": true, "barkDelay": 4500, "bark": "Mind the cables." },
+            { "_comment": "m04 S2-05a: the Dee swap, hide half. Runs on the player's next room change that is not Hall 2 or the SCADA room, so she never vanishes on screen. The only setGlobal of crew_hurt in the scenario. Conditions are the global grammar, no parentheses.", "eventPattern": "room_entered", "condition": "data.roomId !== 'battery_hall_2' && data.roomId !== 'scada_control_room' && globalVars.dee_window_over === true && globalVars.relay_hunting === true && globalVars.crew_warned !== true && globalVars.crew_hurt !== true && globalVars.operative_relay_defeated !== true && globalVars.voltage_neutralised !== true", "onceOnly": true, "setVisible": false, "setGlobal": { "crew_hurt": true } },
+            { "_comment": "m04 S2-06c: crew warned, she walks out with the rest (after the swap she is already gone from here; dee_tied stays).", "eventPattern": "global_variable_changed:crew_warned", "condition": "value === true", "onceOnly": true, "walkOut": { "to": "battery_hall_1" } },
+            { "_comment": "m04 S2-07c: unwarned vent, only if she was not taken (dee_tied is left alone).", "eventPattern": "global_variable_changed:racks_vented", "condition": "value === true && globalVars.crew_warned !== true && globalVars.crew_hurt !== true", "onceOnly": true, "setVisible": false },
+            { "_comment": "m04 S2 catch-up: the crew_warned mapping above only exists once this room has loaded; a warn before that is read here.", "eventPattern": "room_entered:battery_hall_2", "condition": "globalVars.crew_warned === true", "setVisible": false },
+            { "_comment": "m04 S2 catch-up: unwarned vent read on entry (see above); not if she was taken.", "eventPattern": "room_entered:battery_hall_2", "condition": "globalVars.racks_vented === true && globalVars.crew_warned !== true && globalVars.crew_hurt !== true", "setVisible": false }
+          ]
+        },
+        {
+          "id": "sam_whitlock",
+          "displayName": "Sam Whitlock",
+          "npcType": "person",
+          "gender": "male",
+          "voice": { "name": "Achird", "style": "Night-shift module-swap technician, in his 20s, friendly and a little wary. Speak with a consistent Midlands accent from Nottingham throughout, with no shift to any other accent.", "language": "en-GB" },
+          "position": { "x": 7, "y": 3.6 },
+          "spriteSheet": "kofi_mensah",
+          "avatar": "assets/characters/kofi_mensah_headshot.png",
+          "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 10 },
+          "eventMappings": [
+            { "_comment": "m04 S2-04: two barks when the player comes in (voiced, 8 and 5 words).", "eventPattern": "room_entered:battery_hall_2", "condition": "globalVars.crew_warned !== true && globalVars.racks_vented !== true", "onceOnly": true, "barkDelay": 2500, "bark": "Foreman says the hall's been sour all night." },
+            { "_comment": "m04 S2-04", "eventPattern": "room_entered:battery_hall_2", "condition": "globalVars.crew_warned !== true && globalVars.racks_vented !== true", "onceOnly": true, "barkDelay": 7000, "bark": "Not my job to ask." },
+            { "_comment": "m04 S2-06b: crew warned, he walks out with the rest.", "eventPattern": "global_variable_changed:crew_warned", "condition": "value === true", "onceOnly": true, "walkOut": { "to": "battery_hall_1" } },
+            { "_comment": "m04 S2-07b: unwarned vent.", "eventPattern": "global_variable_changed:racks_vented", "condition": "value === true && globalVars.crew_warned !== true", "onceOnly": true, "setVisible": false },
+            { "_comment": "m04 S2 catch-up: the crew_warned mapping above only exists once this room has loaded; a warn before that is read here.", "eventPattern": "room_entered:battery_hall_2", "condition": "globalVars.crew_warned === true", "setVisible": false },
+            { "_comment": "m04 S2 catch-up: unwarned vent read on entry (see above).", "eventPattern": "room_entered:battery_hall_2", "condition": "globalVars.racks_vented === true && globalVars.crew_warned !== true", "setVisible": false }
           ]
         }
       ],
