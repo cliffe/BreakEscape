@@ -506,6 +506,9 @@ def room_lodge_sea_steps():
     _solid(r, "lodge_gb_crate1", 118, 256, inset=2, depth=8)
     _solid(r, "lodge_gb_pot1", 154, 264, inset=2, depth=6)         # a lobster pot
     _deco(r, "lodge_gb_rope1", 70, 258)                            # a coil of hemp rope (32x24)
+    if _ART_MODE:
+        # art path: the widened map's new floor column (x 288-320) is more sea; keep the player out of it
+        r.collision(288.0, 126.0, 32.0, 170.0)
     return _build(r, "room_lodge_sea_steps")
 
 
@@ -594,11 +597,23 @@ E_LANE_11 = e_lane(11)       # (260, 320): the lane moves with the wall when a r
 # copy of the old second-to-last column, so every slot, NPC and light keeps its tile position. `shell` is the
 # sheet the room will use once it exists in assets/tiles/rooms (None until then: the old sheets are the baseline).
 # `props` are painted collection-tileset props (see _art_props); the A3-A9 slices fill them in.
+# Sea steps props (A3). Tops and bases are room-local px; sizes come from the PNGs. The torch box top is y 39
+# with the flame 6 px above the light point (see FIXTURES). No gauge, robe or rope tail is painted: those are
+# scenario objects. The rope coil stays: it is plain scenery with no object of that name.
+SEA_STEPS_PROPS = [
+    {"key": "torch-eh_lodge_wall_short", "x": 105, "y_top": 39, "layer": "items", "base": 0},
+    {"key": "torch-eh_lodge_wall_short", "x": 217, "y_top": 39, "layer": "items", "base": 0},
+    {"key": "eh_lodge_iron_bollard", "x": 185, "y_top": 245, "layer": "items", "base": 7},
+    {"key": "eh_lodge_crate", "x": 119, "y_top": 250, "layer": "items", "base": 8},
+    {"key": "eh_lodge_pot_stack", "x": 152, "y_top": 262, "layer": "items", "base": 6},
+    {"key": "eh_lodge_rope_coil", "x": 70, "y_top": 258, "layer": "items", "base": 0},
+]
+
 ART = {
     "lodge_quay":      {"old": "room_lodge_quay",      "type": "room_eh_lodge_quay",      "old_w": 20, "w": 21, "h": 10, "shell": None, "props": []},
     "lodge_porch":     {"old": "room_lodge_porch",     "type": "room_eh_lodge_porch",     "old_w": 10, "w": 11, "h": 10, "shell": None, "props": []},
     "lodge_terrace":   {"old": "room_lodge_terrace",   "type": "room_eh_lodge_terrace",   "old_w": 10, "w": 11, "h": 10, "shell": None, "props": []},
-    "lodge_sea_steps": {"old": "room_lodge_sea_steps", "type": "room_eh_lodge_sea_steps", "old_w": 10, "w": 11, "h": 10, "shell": None, "props": []},
+    "lodge_sea_steps": {"old": "room_lodge_sea_steps", "type": "room_eh_lodge_sea_steps", "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_sea_steps", "props": SEA_STEPS_PROPS},
     "lodge_culvert":   {"old": "room_lodge_culvert",   "type": "room_eh_lodge_culvert",   "old_w": 10, "w": 11, "h": 10, "shell": None, "props": []},
     "lodge_vestry":    {"old": "room_lodge_vestry",    "type": "room_eh_lodge_vestry",    "old_w": 10, "w": 11, "h": 10, "shell": None, "props": []},
     "lodge_library":   {"old": "room_lodge_library",   "type": "room_eh_lodge_library",   "old_w": 10, "w": 11, "h": 10, "shell": None, "props": []},
@@ -620,6 +635,12 @@ LIGHT_MOVES = {
     ("lodge_sea_steps", 0): (3.6, 1.7),
     ("lodge_sea_steps", 1): (7.1, 1.7),
 }
+# Picks-page option (a) for the sea steps torch: the full A2a torch with the lights 0.6 tile higher (y 1.1 tiles,
+# 35 px), which puts the 16x35 box at y 26-61 on the back wall. Not used by the shipped map.
+TORCH_OPTION_A = {"moves": {("lodge_sea_steps", 0): (3.6, 1.1), ("lodge_sea_steps", 1): (7.1, 1.1)},
+                  "fixtures": [
+                      {"id": "torch_1", "key": "torch-eh_lodge_wall", "size": (16, 35), "flame": (10, 9), "kind": "wall", "light": 0, "place": "flame", "base": 0, "expect": None},
+                      {"id": "torch_2", "key": "torch-eh_lodge_wall", "size": (16, 35), "flame": (10, 9), "kind": "wall", "light": 1, "place": "flame", "base": 0, "expect": None}]}
 # Vestry: no move (the torch light at (150, 64) stays a sourceless glow).
 
 # Bands the fixtures must keep clear that the map does not show (room-local px, (x, y, w, h)).
@@ -642,13 +663,12 @@ FIXTURES = {
         {"id": "candle_stand", "key": "spooky-candles-eh_lodge_stand", "size": (23, 39), "flame": (11, 5), "kind": "floor", "light": 0, "place": "flame", "base": 8, "expect": None},
     ],
     "lodge_sea_steps": [
-        # The A2a torch has its flame at the top of a 35 px sprite, so a flame at the moved light (y 54) puts the
-        # box bottom at about y 85, below the wall base (y 64): the wall rule cannot hold. A3 must pick a shorter
-        # torch or a higher light. Pinned so the failure is on record, and the test fails when it stops failing.
-        {"id": "torch_1", "key": "torch-eh_lodge_wall", "size": (16, 35), "flame": (10, 3), "kind": "wall", "light": 0, "place": "flame", "base": 0,
-         "expect": "wall box bottom below y 64"},
-        {"id": "torch_2", "key": "torch-eh_lodge_wall", "size": (16, 35), "flame": (10, 3), "kind": "wall", "light": 1, "place": "flame", "base": 0,
-         "expect": "wall box bottom below y 64"},
+        # A3 torch: the A2a torch (16x35, flame centre (10, 9)) cannot sit on the back wall with its flame at the
+        # moved light (y 54): its box would end at y 90. Default (b): the short torch (16x24, the same flame, cut
+        # from the same art by whole rows) with its flame 6 px above the light point, box y 39-63. Option (a)
+        # (the full torch, light moved up to y 1.1 tiles) is `TORCH_OPTION_A`.
+        {"id": "torch_1", "key": "torch-eh_lodge_wall_short", "size": (16, 24), "flame": (10, 9), "flame_dy": -6, "kind": "wall", "light": 0, "place": "flame", "base": 0, "expect": None},
+        {"id": "torch_2", "key": "torch-eh_lodge_wall_short", "size": (16, 24), "flame": (10, 9), "flame_dy": -6, "kind": "wall", "light": 1, "place": "flame", "base": 0, "expect": None},
     ],
     # Planned boxes from the plan (no sprite yet): box top-left and flame inside it.
     "lodge_porch": [
@@ -665,6 +685,11 @@ PROP_LOOKS = {
     "spooky-candles-eh_lodge_stand": "iron candle stand with a few lit candles",
     "spooky-candles-eh_lodge_cluster": "cluster of lit candles, wax run down",
     "torch-eh_lodge_wall": "torch on an iron bracket",
+    "torch-eh_lodge_wall_short": "short torch on an iron bracket",
+    "eh_lodge_iron_bollard": "short iron bollard, plain and unmarked",
+    "eh_lodge_crate": "plain wooden crate, weathered",
+    "eh_lodge_pot_stack": "stack of old cooking pots",
+    "eh_lodge_rope_coil": "coil of old rope",
     "eh_lodge_iron_pole_lantern": "iron pole lantern on a short standard",
 }
 # Generic furniture words that really occur in object names, with the reason each is allowed. Never `bench`
@@ -701,7 +726,7 @@ def _widen(room, w):
     assert w > old_w, (w, old_w)
 
     def src(c, is_doors):
-        if c < old_w - 1 and c <= old_w - 2:
+        if c < old_w - 1:
             return c
         if c == w - 1:
             return old_w - 1
@@ -766,7 +791,7 @@ def _art_props(r, room, spec=None, objects_dir=None):
     gid_of = {k: base + i for i, k in enumerate(keys)}
     room["tilesets"].append({
         "columns": 0, "firstgid": base, "grid": {"height": 1, "orientation": "orthogonal", "width": 1}, "margin": 0,
-        "name": "eh_lodge_props", "spacing": 0, "tilecount": len(keys),
+        "name": "objects/eh_lodge_props", "spacing": 0, "tilecount": len(keys),
         "tileheight": max(sizes[k][1] for k in keys), "tilewidth": max(sizes[k][0] for k in keys),
         "tiles": [{"id": i, "image": f"../objects/{k}.png", "imageheight": sizes[k][1], "imagewidth": sizes[k][0]}
                   for i, k in enumerate(keys)],
@@ -827,12 +852,39 @@ def _make_art_builder(old_type):
     return builder
 
 
+# Picks-page only: the sea steps with option (a), the full torch hung higher (box y 26-61 under the light at y 35).
+# Not in ART, so nothing that walks ART (walkability, fixtures, the test scenario) sees it.
+PICKS_TYPES = {"room_eh_lodge_sea_steps_torcha": "lodge_sea_steps"}
+
+
+def _torch_a_props():
+    keep = [p for p in SEA_STEPS_PROPS if not p["key"].startswith("torch-")]
+    return [{"key": "torch-eh_lodge_wall", "x": 105, "y_top": 26, "layer": "items", "base": 0},
+            {"key": "torch-eh_lodge_wall", "x": 217, "y_top": 26, "layer": "items", "base": 0}] + keep
+
+
+def build_picks_art(type_name):
+    room_id = PICKS_TYPES[type_name]
+    spec = ART[room_id]
+    saved = spec["props"]
+    spec["props"] = _torch_a_props()
+    try:
+        room = build_art(spec["old"])
+    finally:
+        spec["props"] = saved
+    room["editorsettings"] = {"export": {"format": "json", "target": type_name + ".json"}}
+    return room
+
+
 def register_art(module):
     """Art builders by their new type name. NOT merged into the default run: generate_rooms.main() builds them only
     when their type is named on the command line."""
     global G
     G = module
-    return {spec["type"]: _make_art_builder(spec["old"]) for spec in ART.values()}
+    out = {spec["type"]: _make_art_builder(spec["old"]) for spec in ART.values()}
+    for t in PICKS_TYPES:
+        out[t] = (lambda t=t: build_picks_art(t))
+    return out
 
 
 # --- light moves, fixtures and the echo check (used by the builder test and the test scenario) ---------------
@@ -854,9 +906,10 @@ def moved_lights(room_id, lighting):
 
 
 def fixture_box(fx, point):
-    """(x, y, w, h) of a fixture box with its flame on `point` (px)."""
+    """(x, y, w, h) of a fixture box with its flame on `point` (px), or `flame_dy` px below it when the fixture
+    sets one (negative = the flame sits above the point, as the short sea steps torch does)."""
     w, h = fx["size"]
-    return (point[0] - fx["flame"][0], point[1] - fx["flame"][1], w, h)
+    return (point[0] - fx["flame"][0], point[1] + fx.get("flame_dy", 0) - fx["flame"][1], w, h)
 
 
 def _overlap(a, b):

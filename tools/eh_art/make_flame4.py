@@ -33,13 +33,18 @@ PROPS = {
     'spooky-candles-eh_lodge_cluster': ('gen2_c1.png', True),     # candle cluster (undercroft)
     'torch-eh_lodge_wall':             ('gen2_c2.png', True),     # wall torch on a bracket
     'eh_lodge_iron_pole_lantern':      ('gen2_c3.png', False),    # floor lantern on an iron standard (quay), 40 px
+    # A3: the same torch with the handle cut off below the bracket arm, by whole rows (a crop, never a resize):
+    # 23 opaque rows + the 1 px top margin = 24 px, so a wall box can end on the back wall base at y 64.
+    'torch-eh_lodge_wall_short':       ('gen2_c2.png', True, 23),
 }
 
 
-def base_sprite(name, animated):
+def base_sprite(name, animated, rows=None):
     im = Image.open(os.path.join(SRC, name)).convert('RGBA')
     box = im.getbbox()
     crop = im.crop(box)
+    if rows:
+        crop = crop.crop((0, 0, crop.width, rows))
     if not animated:
         return crop
     out = Image.new('RGBA', (crop.width + 2, crop.height + 1), (0, 0, 0, 0))
@@ -113,8 +118,8 @@ def main():
     ap.add_argument('--out', default=OUT)
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
-    for key, (src, animated) in PROPS.items():
-        im = base_sprite(src, animated)
+    for key, (src, animated, *rest) in PROPS.items():
+        im = base_sprite(src, animated, *rest)
         im.save(os.path.join(args.out, key + '.png'))
         print('wrote', key + '.png', im.size)
         if not animated:

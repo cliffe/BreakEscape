@@ -41,10 +41,17 @@ def pre(s):
     return PREFIX + s
 
 
-def lighting_for(room_id, lighting, moved, lodge_rooms):
+def lighting_for(room_id, lighting, moved, lodge_rooms, torch="b"):
     if not lighting:
         return None
     lg = lodge_rooms.moved_lights(room_id, lighting) if moved else copy.deepcopy(lighting)
+    if moved and torch == "a":
+        # picks-page option (a): the sea steps lights 0.6 tile higher (lodge_rooms.TORCH_OPTION_A)
+        for (rid, idx), (x, y) in lodge_rooms.TORCH_OPTION_A["moves"].items():
+            if rid == room_id:
+                for lst in [lg.get("lights", [])] + [v.get("lights", []) for v in lg.get("variants", [])]:
+                    if idx < len(lst):
+                        lst[idx]["x"], lst[idx]["y"] = x, y
     if lg.get("emitters"):
         lg["emitters"] = {(k if k.startswith(TEXTURE_EMITTER_KEYS) else pre(k)): v for k, v in lg["emitters"].items()}
     for i, v in enumerate(lg.get("variants", [])):
@@ -55,18 +62,28 @@ def lighting_for(room_id, lighting, moved, lodge_rooms):
     return lg
 
 
-def build(types="old", moved=True):
+def room_type(spec, rid, types, torch):
+    """`old`: every room on its old type. `art`: every art type. `built`: the art type only where its map exists
+    (rooms not yet built stay on the old type, so the scenario always loads)."""
+    if types == "old":
+        return spec["old"]
+    if types == "built" and not os.path.exists(os.path.join(ROOT, "public", "break_escape", "assets", "rooms", spec["type"] + ".json")):
+        return spec["old"]
+    return spec["type"] + "_torcha" if torch == "a" and rid == "lodge_sea_steps" else spec["type"]
+
+
+def build(types="old", moved=True, torch="b"):
     import lodge_rooms
     f = lodge_fields()
     rooms, flags = {}, {}
     for rid, r in f["rooms"].items():
         spec = lodge_rooms.ART[rid]
         room = {
-            "type": spec["old"] if types == "old" else spec["type"],
+            "type": room_type(spec, rid, types, torch),
             "door_sign": rid.replace("lodge_", "").replace("_", " ").title(),
             "connections": {d: pre(t) for d, t in r["connections"].items()},
         }
-        lg = lighting_for(rid, r.get("lighting"), moved, lodge_rooms)
+        lg = lighting_for(rid, r.get("lighting"), moved, lodge_rooms, torch)
         if lg:
             room["lighting"] = lg
             for i, _ in enumerate(lg.get("variants", [])):
@@ -90,6 +107,9 @@ def build(types="old", moved=True):
         "disableAttacks": True,
         "player": {"id": "player", "displayName": "Tester", "spriteSheet": "female_hacker_hood_v2"},
         "lighting": f["lighting"],
+        # the lodge flame sheets are opt-in: the torches, candle stands and clusters animate in this test
+        "propAnimations": {"spooky-candles-eh_lodge_stand": {}, "spooky-candles-eh_lodge_cluster": {},
+                           "torch-eh_lodge_wall": {}, "torch-eh_lodge_wall_short": {}},
         "globalVariables": flags,
         "objectives": [{
             "aimId": "test", "title": "Look at the rooms", "description": "Walk the lodge.", "status": "active", "order": 0,
@@ -111,11 +131,12 @@ MISSION = {
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--types", choices=("old", "art"), default="old")
+    ap.add_argument("--types", choices=("old", "art", "built"), default="old")
     ap.add_argument("--unmoved", action="store_true", help="keep the lodge's own light positions")
+    ap.add_argument("--torch", choices=("a", "b"), default="b", help="sea steps torch option for the picks page (art types only)")
     ap.add_argument("--out", default=os.path.join(ROOT, "scenarios", "test_eh_lodge_art"))
     a = ap.parse_args(argv)
-    sc = build(a.types, moved=not a.unmoved)
+    sc = build(a.types, moved=not a.unmoved, torch=a.torch)
     os.makedirs(a.out, exist_ok=True)
     with open(os.path.join(a.out, "scenario.json.erb"), "w") as fh:
         json.dump(sc, fh, indent=2)

@@ -36,7 +36,8 @@ def fields(sea_hold=True):
 
 
 def objs(room, name):
-    return [(o["id"], o["x"], o["y"], o.get("width"), o.get("height"), json.dumps(o.get("properties"), sort_keys=True))
+    return [(o["id"], float(o["x"]), float(o["y"]), float(o.get("width") or 0), float(o.get("height") or 0),
+             json.dumps(o.get("properties"), sort_keys=True))
             for layer in room["layers"] if layer["name"] == name for o in layer["objects"]]
 
 
@@ -55,7 +56,12 @@ class ArtBuilders(unittest.TestCase):
         for rid, spec in L.ART.items():
             old, new = L.BUILDERS[spec["old"]](), L.build_art(spec["old"])
             for name in ("conditional_items", "conditional_table_items", "table_items", "tables", "Object Layer 1"):
-                self.assertEqual(objs(old, name), objs(new, name), f"{rid} {name}")
+                o, n = objs(old, name), objs(new, name)
+                if name == "Object Layer 1" and spec["shell"]:
+                    # a shell room may add collisions (the new sea column, the bases under props), never lose one
+                    self.assertEqual(o, n[:len(o)], f"{rid} {name}")
+                else:
+                    self.assertEqual(o, n, f"{rid} {name}")
 
     def test_art_mode_is_off_afterwards_and_old_builders_are_unchanged(self):
         before = {k: json.dumps(b(), sort_keys=True) for k, b in L.BUILDERS.items()}
@@ -69,7 +75,7 @@ class ArtBuilders(unittest.TestCase):
         self.assertEqual(set(regs), set(L.BUILDERS))
         self.assertFalse([k for k in regs if k.startswith("room_eh_lodge")])
         art = L.register_art(G)
-        self.assertEqual(set(art), {s["type"] for s in L.ART.values()})
+        self.assertEqual(set(art), {s["type"] for s in L.ART.values()} | set(L.PICKS_TYPES))
         main_src = (ROOT / "scripts" / "generate_rooms.py").read_text()
         self.assertIn("art_builders = lodge_rooms.register_art", main_src)
         self.assertNotIn("builders.update(art_builders)", main_src)
@@ -83,6 +89,8 @@ class ArtBuilders(unittest.TestCase):
             for name in ("walls", "room", "doors"):
                 o, n = layer(old, name)["data"], layer(new, name)["data"]
                 self.assertEqual((len(o), len(n)), (ow * h, nw * h), f"{rid} {name}")
+                if name == "room" and spec["shell"]:
+                    continue    # a shell room has its own identity-gid sheet; the other layers are checked
                 for row in range(h):
                     orow, nrow = o[row * ow:(row + 1) * ow], n[row * nw:(row + 1) * nw]
                     self.assertEqual(nrow[:ow - 1], orow[:ow - 1], f"{rid} {name} row {row}")
@@ -118,7 +126,7 @@ class ArtBuilders(unittest.TestCase):
             placed = L._art_props(None, room, spec, d)
             self.assertEqual(placed, [("k1", 100, 60, 11, 40)])
             self.assertEqual(len(layer(room, "Object Layer 1")["objects"]), n_col + 1)
-            self.assertEqual(room["tilesets"][-1]["name"], "eh_lodge_props")
+            self.assertEqual(room["tilesets"][-1]["name"], "objects/eh_lodge_props")
             ids = [o["id"] for lyr in room["layers"] if lyr["type"] == "objectgroup" for o in lyr["objects"]]
             self.assertEqual(len(ids), len(set(ids)))
 
@@ -164,11 +172,26 @@ class Fixtures(unittest.TestCase):
         self.assertEqual(problems, [])
         self.assertEqual(unexpected_pass, [])
 
-    def test_the_pinned_sea_steps_torch_failure_is_real(self):
-        """The A2a torch has its flame near the top of a 35 px sprite: at the moved light (y 54) its box ends at y 85."""
-        fx = L.FIXTURES["lodge_sea_steps"][0]
-        box = L.fixture_box(fx, (3.6 * 32, 1.7 * 32))
-        self.assertGreater(box[1] + box[3], L.BACK_WALL_PX)
+    def test_sea_steps_torch_options(self):
+        """The full A2a torch (flame centre (10, 9)) cannot hang under the back wall at the agreed light (y 54):
+        its box ends at y 90. Option (b), the short torch, passes at the same light; option (a), the full torch
+        with the light 0.6 tile higher, passes too."""
+        full = {"size": (16, 35), "flame": (10, 9), "kind": "wall", "base": 0}
+        self.assertEqual(L.check_fixture(full, (3.6 * 32, 1.7 * 32), []), ["wall box bottom below y 64"])
+        short = L.FIXTURES["lodge_sea_steps"][0]
+        box = L.fixture_box(short, (3.6 * 32, 1.7 * 32))
+        self.assertLessEqual(box[1] + box[3], L.BACK_WALL_PX)
+        self.assertEqual(L.check_fixture(short, (3.6 * 32, 1.7 * 32), []), [])
+        for fx in L.TORCH_OPTION_A["fixtures"]:
+            lt = L.TORCH_OPTION_A["moves"][("lodge_sea_steps", fx["light"])]
+            self.assertEqual(L.check_fixture(fx, (lt[0] * 32, lt[1] * 32), []), [], fx["id"])
+
+    def test_placed_torch_boxes_match_the_fixture_rule(self):
+        spec = L.ART["lodge_sea_steps"]
+        tops = {(p["x"], p["y_top"]) for p in spec["props"] if p["key"] == "torch-eh_lodge_wall_short"}
+        for fx, pt in zip(L.FIXTURES["lodge_sea_steps"], [(3.6, 1.7), (7.1, 1.7)]):
+            box = L.fixture_box(fx, (pt[0] * 32, pt[1] * 32))
+            self.assertTrue(any(abs(x - box[0]) <= 1 and abs(y - box[1]) <= 1 for x, y in tops), (box, tops))
 
     def test_check_fixture_catches_each_rule(self):
         fx = {"size": (10, 10), "flame": (5, 5), "kind": "wall", "base": 0}
