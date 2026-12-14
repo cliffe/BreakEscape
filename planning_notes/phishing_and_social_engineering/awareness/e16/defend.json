@@ -16,7 +16,7 @@
       "title": "A leaver's week",
       "brief": "Six messages from a leaver's week. For each, choose Trust, Report, Delete or Verify, then tick what you noticed.",
       "scoringProfile": "awareness",
-      "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10, "falseClaimsCost": true, "headlineUsesCaughtVerdicts": true },
+      "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10, "falseClaimsCost": true },
       "verifyVerdict": true,
       "confirmPrompt": true,
       "feedbackMode": "immediate",
@@ -83,7 +83,7 @@
         "data_to_personal_email": "Spotting company data sent to a personal account"
       },
       "_localTells": "insider_offer (offer of money for access), shared_login_request (a request to use or share a login) and data_to_personal_email (company data sent to a personal account) have no built-library equivalent, so all three are scenario-local to this set (00 section 2's CHANNEL_TELLS is untouched, and no SKILL_NAMES entry is added to phish-rules.js/triage.rb). Each is declared in channelTells with a flagChips label and a set-level skillNames name, and its flagging message carries a factorStrings.<id>.redFlag sentence. F-E16-2 (E15_E16_PLAYTEST_P1): Reuben's login request was tagged borrowed_authority, whose shared chip reads 'Someone senior is invoked to skip a check'; Reuben is a peer and invokes nobody senior, so the chip and the 'Weakest skill: Borrowed authority' result line were wrong. The request is retagged to the local shared_login_request tell, which names what the message actually does, and borrowed_authority is dropped from this set's channelTells (no other item uses it). F-E16-3 (E16_BLIND_B1 item 8): Ross's export had only secrecy_or_bypass ('skip the normal process'), so the tester who wanted to flag 'data going to a personal email' found no matching chip. data_to_personal_email names it exactly and is scored on Ross's item, with secrecy_or_bypass kept as a flagAlternatives member so the old chip still counts and is never a false claim. Promote any local tell to the shared library only if a 10 check item later scores it. secrecy_or_bypass, unrequested_mfa_push and lookalike_domain are shared-library tells (00 section 2) and need no label.",
-      "outcome": { "setGlobalPrefix": "episode_e16_insider_risk_defend_", "passPercent": 0, "messageCaughtVerdicts": { "e16_offer": ["report"] } },
+      "outcome": { "setGlobalPrefix": "episode_e16_insider_risk_defend_", "passPercent": 0 },
       "messages": [
         {
           "id": "e16_offer",
