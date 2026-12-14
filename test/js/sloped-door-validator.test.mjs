@@ -38,8 +38,9 @@ function fakeRepo(maps) {
     writeFileSync(join(dir, 'public/break_escape/js/core/game.js'), game);
     return dir;
 }
-function check(repo, scenario) {
+function check(repo, scenario, prelude = '') {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+      ${prelude}
       sc = JSON.parse(STDIN.read)
       puts JSON.generate(check_sloped_doors(sc, ${JSON.stringify(repo)}))`;
     const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
@@ -88,4 +89,52 @@ test('a scenario with the sloped pair named per door (doors[] entry) is checked 
     sc.rooms.b.doors = [{ connectedRoom: 'a', direction: 'west', doorStyle: 'sd2' }];
     const out = check(fakeRepo({ w11: mapJson(11), w10: mapJson(10, j => { j.layers[0].data[2 * 10] = 0; }) }), sc);
     assert.equal(out.length, 1);
+});
+
+// ---- review round 1 fixes ----
+test('rule 7: a locked room, or a locked or gated door entry, warns that sd2 waits for the animated leaf (S6b)', { skip }, () => {
+    const repo = fakeRepo({ w11: mapJson(11), w10: mapJson(10) });
+    const variants = {
+        'locked connected room': (sc) => { sc.rooms.b.locked = true; },
+        'locked loading room': (sc) => { sc.rooms.a.locked = true; },
+        'locked door entry': (sc) => { sc.rooms.a.doors = [{ connectedRoom: 'b', direction: 'east', locked: true }]; },
+        'gate on the other side': (sc) => { sc.rooms.b.doors = [{ connectedRoom: 'a', direction: 'west', gate: { type: 'pin' } }]; }
+    };
+    for (const [name, mut] of Object.entries(variants)) {
+        const sc = pair(); mut(sc);
+        const out = check(repo, sc);
+        assert.equal(out.length, 1, `${name}: ${out.join('|')}`);
+        assert.match(out[0], /locked or gated sd2 waits for the animated leaf \(S6b\)/, name);
+    }
+    assert.deepEqual(check(repo, pair()), [], 'an open pair stays clean');
+});
+
+test('a group layer, or a tileset of another tile size, in the owner map warns (rule 6)', { skip }, () => {
+    const group = check(fakeRepo({ w11: mapJson(11), w10: mapJson(10, j => { j.layers.push({ type: 'group', name: 'g', layers: [] }); }) }), pair());
+    assert.equal(group.length, 1); assert.match(group[0], /group layer/);
+    const size = check(fakeRepo({ w11: mapJson(11), w10: mapJson(10, j => { j.tilesets[0].tilewidth = 16; j.tilesets[0].tileheight = 16; }) }), pair());
+    assert.equal(size.length, 1); assert.match(size[0], /tileset .* is 16x16, the map is 32x32/);
+});
+
+test('a room with no position in the layout does not crash the check (and is not drawn)', { skip }, () => {
+    const sc = pair();
+    sc.rooms.z = { type: 'w11', connections: { east: 'y' } };
+    sc.rooms.y = { type: 'w10', connections: { west: 'z' } };
+    const out = check(fakeRepo({ w11: mapJson(11), w10: mapJson(10) }), sc);
+    assert.deepEqual(out, []);
+});
+
+test('rule 4 counts the doors on both rooms of the column (b west doors too), as the engine does', { skip }, () => {
+    const sc = pair();
+    sc.rooms.c = { type: 'w11', connections: { east: 'b' } };
+    // door heights as the layout would give them for a stacked column: a-b at 80, and b's west door to c 40 px lower
+    const prelude = `def geom_side_door_ys(rooms, id, dir, positions, dims)
+        return { 'b' => 80 } if id == 'a' && dir == 'east'
+        return { 'a' => 80, 'c' => 120 } if id == 'b' && dir == 'west'
+        {}
+      end`;
+    const out = check(fakeRepo({ w11: mapJson(11), w10: mapJson(10) }), sc, prelude);
+    assert.ok(out.some(w => /door a–b .*another sloped door on the same wall is 40 px away/.test(w)), out.join('\n'));
+    const far = prelude.replace("'c' => 120", "'c' => 240");
+    assert.ok(!check(fakeRepo({ w11: mapJson(11), w10: mapJson(10) }), sc, far).some(w => /another sloped door/.test(w)), 'far apart is fine');
 });

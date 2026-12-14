@@ -85,7 +85,7 @@ function isSlopedStyleSpec(spec) {
  * Decide, once per doorway, whether a side door whose style is sloped may draw sloped. Returns the decision.
  * `doorInfo` is one calculateDoorPositionsForRoom entry of `roomId`.
  */
-function slopedDecisionFor(roomId, doorInfo, tint) {
+function slopedDecisionFor(roomId, doorInfo, tint, fullRoomData = null) {
     const { x, y, direction, connectedRoom } = doorInfo;
     const key = `${Math.round(x)}|${Math.round(y)}`;
     const known = slopedDecisions.get(key);
@@ -109,7 +109,20 @@ function slopedDecisionFor(roomId, doorInfo, tint) {
     const fmt = json ? ds.checkTiledFormat(json, sc.rooms[ownerId].type) : { ok: false, reason: `${sc?.rooms?.[ownerId]?.type}: map data is not loaded` };
     const col = ownerPos ? Math.round((x - 16 - ownerPos.x) / TILE_SIZE) : -1;
     const row = ownerPos ? Math.floor((y - ownerPos.y) / TILE_SIZE) : -1;
+    // A tileset texture the cut needs must be loaded: otherwise the cut would have a hole, so the door draws flat
+    if (fmt.ok && ownerPos) {
+        const missing = ds.wallCutDrawList(json, col, y - 48 - ownerPos.y, 96).find(t => !gameRef?.textures?.exists?.(t.key));
+        if (missing) {
+            fmt.ok = false;
+            fmt.reason = `${sc.rooms[ownerId].type}: tileset texture '${missing.key}' is not loaded`;
+        }
+    }
+    // Rule 7: a locked or gated door waits for the animated leaf (S6b). The decision reads the scenario as loaded
+    // (the server's lock state) and this room's own door entries. A lock or gate set after the doorway is drawn, and a
+    // gate that only the other room's door entry carries (the bootstrap scenario drops `doors`), are not seen.
+    const lockedOrGated = ds.doorwayLockedOrGated(sc?.rooms, roomId, connectedRoom, fullRoomData?.doors || []);
     const res = ds.slopedEligible({
+        lockedOrGated,
         shared: doorInfo.shared === true,
         doorYA: y,
         doorYB: mirror ? mirror.y : NaN,
@@ -169,17 +182,30 @@ function buildWallCut(decision) {
     const col = Math.round((decision.x - 16 - ownerPos.x) / TILE_SIZE);
     const top = decision.y - 48; // frame top: the leaf's origin is (0.5, 0.75) of 64 rows
     const list = ds.wallCutDrawList(json, col, top - ownerPos.y, 96);
+    // A missing tileset texture would leave a hole in the cut: refuse (the caller cleans up; the decision step has
+    // already made the door flat when it saw one missing)
+    const missing = list.find(t => !gameRef.textures.exists?.(t.key));
+    if (missing) {
+        console.error(`Sloped door cut ${key}: tileset texture '${missing.key}' is not loaded; the cut is not built`);
+        throw new Error(`tileset texture '${missing.key}' is not loaded`);
+    }
+    if (gameRef.textures.exists?.(key)) gameRef.textures.remove?.(key); // a leftover from an earlier failed build
     const tex = gameRef.textures.createCanvas(key, 32, 96);
-    const ctx = tex.context || tex.getContext?.();
-    for (const t of list) {
-        const src = gameRef.textures.exists?.(t.key) ? gameRef.textures.get(t.key).getSourceImage() : null;
-        if (src) ctx.drawImage(src, t.sx, t.sy, t.sw, t.sh, t.dx, t.dy, t.sw, t.sh);
+    if (!tex) throw new Error(`could not create the canvas texture ${key}`);
+    try {
+        const ctx = tex.context || tex.getContext?.();
+        for (const t of list) {
+            ctx.drawImage(gameRef.textures.get(t.key).getSourceImage(), t.sx, t.sy, t.sw, t.sh, t.dx, t.dy, t.sw, t.sh);
+        }
+        const profile = cutProfile();
+        for (let px = 0; px < 32; px++) {
+            if (profile[px] >= 0) ctx.clearRect(px, 0, 1, profile[px] + 1);
+        }
+        tex.refresh?.();
+    } catch (e) {
+        gameRef.textures.remove?.(key);
+        throw e;
     }
-    const profile = cutProfile();
-    for (let px = 0; px < 32; px++) {
-        if (profile[px] >= 0) ctx.clearRect(px, 0, 1, profile[px] + 1);
-    }
-    tex.refresh?.();
     return { key, tex };
 }
 
@@ -195,14 +221,16 @@ export function buildDoorStyleParts(roomId) {
         if (!d.sloped || (d.ownerId !== roomId && d.otherId !== roomId)) continue;
         let parts = doorwayStyleParts.get(key);
         if (!parts) {
+            let square = null, cut = null, cutKey = null;
             try {
                 const depths = window.DoorStyles.slopedDoorDepths(d.y);
-                const square = gameRef.add.image(d.x, d.y, side.square);
+                // The cut first: it is the part that can fail, and it leaves nothing behind when it does
+                cutKey = buildWallCut(d).key;
+                square = gameRef.add.image(d.x, d.y, side.square);
                 square.setOrigin(0.5, 0.75);
                 square.setDepth(depths.square);
                 applyDoorTint(square, d.tint);
-                const { key: cutKey } = buildWallCut(d);
-                const cut = gameRef.add.image(d.x, d.y, cutKey);
+                cut = gameRef.add.image(d.x, d.y, cutKey);
                 cut.setOrigin(0.5, 0.5);
                 cut.setDepth(depths.cut);
                 cut.setVisible(false);
@@ -210,6 +238,8 @@ export function buildDoorStyleParts(roomId) {
                 parts = { square, cut, cutKey, ownerId: d.ownerId };
                 doorwayStyleParts.set(key, parts);
             } catch (e) {
+                // No stray square and no canvas key left, so the next room load can try again cleanly
+                try { square?.destroy?.(); cut?.destroy?.(); if (cutKey) gameRef.textures.remove?.(cutKey); } catch (_) { /* best effort */ }
                 console.error(`Could not build the sloped door parts at ${key}:`, e);
                 continue;
             }
@@ -730,7 +760,7 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
         // A sloped (sd2) side door that fails a rule draws flat: the fallback is the default style, same tint
         let sloped = false;
         if ((direction === 'east' || direction === 'west') && doorAxisParts.kind === 'sloped') {
-            sloped = slopedDecisionFor(roomId, doorInfo, doorAxisParts.tint).sloped;
+            sloped = slopedDecisionFor(roomId, doorInfo, doorAxisParts.tint, fullRoomData).sloped;
             if (!sloped) {
                 doorStyleSpec = { style: 'default', tint: doorAxisParts.tint };
                 doorAxisParts = partsFor(doorStyleSpec, 'side');

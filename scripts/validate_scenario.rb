@@ -7621,7 +7621,7 @@ def check_room_widths(json_data, repo_root)
   issues
 end
 
-# Sloped doors (R4 plan section 6, door style sd2): the six rules of slopedEligible in door-styles.js, in Ruby, so a
+# Sloped doors (R4 plan section 6, door style sd2): the seven rules of slopedEligible in door-styles.js, in Ruby, so a
 # scenario that asks for a sloped door that the engine will draw flat is told why. Only east/west connections can be
 # sloped; the owner room is the east room (the door stands in its west wall).
 SD2_GID_MASK = 0x1FFFFFFF
@@ -7657,6 +7657,23 @@ def geom_side_door_ys(rooms, rid, side, positions, dims)
   list.each_with_index.to_h { |to, i| [to, top + spacing * i] }
 end
 
+# The tileset filter rooms.js uses: which tilesets become layer textures.
+def sloped_tileset_usable?(ts)
+  n = ts['name'].to_s
+  !n.include?('Interiors_48x48') && !%w[objects tables].include?(n) && !n.include?('../objects/') &&
+    !n.include?('../tables/') && ts['columns'].to_i.positive?
+end
+
+# Rule 7: the doorway between a and b is locked, or a gate sits on it (a room's `locked`, or a door entry of either room
+# with `locked` or `gate`). The engine draws such a door flat until the animated leaf of S6b.
+def sloped_doorway_locked_or_gated?(rooms, a, b)
+  return true if rooms[a]['locked'] || rooms[b]['locked']
+
+  [[a, b], [b, a]].any? do |from, to|
+    Array(rooms[from]['doors']).any? { |d| d.is_a?(Hash) && d['connectedRoom'] == to && (d['locked'] == true || d['gate']) }
+  end
+end
+
 # [ok, reason] for the owner map: rule 5 (a visible non-walls tile at the door cell) and rule 6 (the wall-cut builder's format).
 def sloped_owner_map_check(path, col, row)
   return [false, 'the owner room map could not be read'] unless path && File.exist?(path)
@@ -7665,7 +7682,14 @@ def sloped_owner_map_check(path, col, row)
   name = File.basename(path)
   return [false, "#{name}: infinite maps are not supported"] if map['infinite']
 
+  # Phaser flattens a group layer, with its offsets, into real tile layers the wall-cut builder never sees
+  return [false, "#{name}: a group layer is not supported"] if Array(map['layers']).any? { |l| l['type'] == 'group' }
+
   layers = Array(map['layers']).select { |l| l['type'] == 'tilelayer' }
+  # A tile of another size is drawn by Phaser bottom-aligned, not top-aligned at its source size
+  odd = Array(map['tilesets']).find { |t| sloped_tileset_usable?(t) && (t['tilewidth'] != map['tilewidth'] || t['tileheight'] != map['tileheight']) }
+  return [false, "#{name}: tileset '#{odd['name']}' is #{odd['tilewidth']}x#{odd['tileheight']}, the map is #{map['tilewidth']}x#{map['tileheight']}"] if odd
+
   layers.each do |l|
     return [false, "#{name}: layer '#{l['name']}' uses chunks"] if l['chunks']
     return [false, "#{name}: layer '#{l['name']}' data is not an uncompressed array"] if l['compression'] || (l['encoding'] && l['encoding'] != 'csv') || !l['data'].is_a?(Array)
@@ -7676,8 +7700,7 @@ def sloped_owner_map_check(path, col, row)
   usable = lambda do |gid|
     ts = sets.find { |t| t['firstgid'] <= gid }
     n = ts && ts['name'].to_s
-    ts && n && !n.include?('Interiors_48x48') && !%w[objects tables].include?(n) && !n.include?('../objects/') &&
-      !n.include?('../tables/') && ts['columns'].to_i.positive?
+    ts && sloped_tileset_usable?(ts)
   end
   seen = layers.any? do |l|
     ln = l['name'].to_s.downcase
@@ -7713,8 +7736,12 @@ def check_sloped_doors(json_data, repo_root)
 
   positions = geom_layout_positions(rooms, start, dims)
   pairs.each do |a, b|
+    next unless positions[a] && positions[b] # a room the layout does not reach is never drawn
+
     ya = geom_side_door_ys(rooms, a, 'east', positions, dims)[b]
     yb = geom_side_door_ys(rooms, b, 'west', positions, dims)[a]
+    next unless ya
+
     reason = nil
     if dims[a][:w_tiles] % GEOM_GRID_W_TILES != 1
       reason = 'it is not on a shared wall column (use an 11, 16 or 21 wide sheet)'
@@ -7724,9 +7751,10 @@ def check_sloped_doors(json_data, repo_root)
       reason = "its centre #{ya} is above #{[positions[a][1], positions[b][1]].max + 80}, so the leaf would sit under a sheet layer"
     end
     unless reason
-      near = geom_side_door_ys(rooms, a, 'east', positions, dims).filter_map do |to, y|
-        y if to != b && sloped_door_style?(json_data, a, to) && (y - ya).abs < 96
-      end.first
+      # Both rooms' doors on the column, as the engine counts them: a's east doors and b's west doors
+      others = geom_side_door_ys(rooms, a, 'east', positions, dims).filter_map { |to, y| y if to != b && sloped_door_style?(json_data, a, to) } +
+               geom_side_door_ys(rooms, b, 'west', positions, dims).filter_map { |to, y| y if to != a && sloped_door_style?(json_data, to, b) }
+      near = others.find { |y| (y - ya).abs < 96 && (y - ya).abs >= 1 }
       reason = "another sloped door on the same wall is #{(near - ya).abs.to_i} px away (96 needed)" if near
     end
     unless reason
@@ -7735,6 +7763,7 @@ def check_sloped_doors(json_data, repo_root)
       ok, why = sloped_owner_map_check(path, 0, ((ya - positions[b][1]) / GEOM_TILE_SIZE).floor)
       reason = why unless ok
     end
+    reason ||= 'locked or gated sd2 waits for the animated leaf (S6b)' if sloped_doorway_locked_or_gated?(rooms, a, b)
     issues << "⚠️ WARNING: door #{a}–#{b} uses sd2 but #{reason}; it will draw flat" if reason
   end
   issues

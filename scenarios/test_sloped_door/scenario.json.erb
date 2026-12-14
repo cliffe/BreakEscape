@@ -1,7 +1,7 @@
 {
   "scenario_id": "test_sloped_door",
   "scenario_name": "Test: sloped lodge doorway",
-  "scenario_brief": "TEST: four 11 wide rooms in a row (room_a, room_b, room_c, room_d) joined by sloped (sd2) doorways on shared wall columns. A patrol guard walks room_a to room_b along the south bar. room_c is a dark motion-sensor room. Walk east, then west, past the square.",
+  "scenario_brief": "TEST: five 11 wide rooms in a row (room_a to room_e) joined by sloped (sd2) doorways on shared wall columns; the doorway into room_e is locked, so it draws flat (locked sd2 waits for the animated leaf, S6b). A patrol guard walks room_a to room_b along the south bar. room_c is a dark motion-sensor room. Walk east, then west, past the square.",
   "endGoal": "Engine test. No win condition.",
   "version": "1.0",
   "show_scenario_brief": "never",
@@ -57,7 +57,16 @@
     },
     "room_d": {
       "type": "room_eh_sloped_c", "door_sign": "Room D", "lighting": { "mode": "on", "panels": false },
-      "connections": { "west": "room_c" }, "objects": []
+      "connections": { "west": "room_c", "east": "room_e" },
+      "objects": [
+        { "type": "key", "name": "Room E Key", "opens_lock": "room_e_key", "keyPins": [40, 60, 30, 50], "takeable": true,
+          "observations": "A brass key for the locked doorway to room E." }
+      ]
+    },
+    "room_e": {
+      "type": "room_eh_sloped_c", "door_sign": "Room E (locked)", "lighting": { "mode": "on", "panels": false },
+      "locked": true, "lockType": "key", "requires": "room_e_key", "keyPins": [40, 60, 30, 50],
+      "connections": { "west": "room_d" }, "objects": []
     }
   }
 }

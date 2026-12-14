@@ -2398,7 +2398,9 @@ export function createRoom(roomId, roomData, position) {
             if (layer) {
                 layer.name = uniqueLayerId;
                 // remove tiles under doors (a sloped doorway keeps the sheet tile: only walls layers lose it)
-                const layerKind = layerData.name.toLowerCase().includes('walls') ? 'walls' : 'other';
+                // the same classification as the depth branch below (floor is tested first) and door-styles layerKindOf
+                const layerKind = window.DoorStyles?.layerKindOf?.(layerData.name) ??
+                    (layerData.name.toLowerCase().includes('floor') ? 'floor' : layerData.name.toLowerCase().includes('walls') ? 'walls' : 'other');
                 removeTilesUnderDoor(layer, roomId, position, { layerKind });
 
                 

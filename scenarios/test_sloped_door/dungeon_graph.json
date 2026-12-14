@@ -3,6 +3,18 @@
   "start_room": "room_a",
   "nodes": [
     {
+      "id": "door_room_e",
+      "label": "Room E (locked)<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "room_e",
+      "label": "Room E (locked)",
+      "kind": "room",
+      "optional": false
+    },
+    {
       "id": "room_a",
       "label": "Room A",
       "kind": "room",
@@ -28,6 +40,11 @@
     }
   ],
   "edges": [
+    {
+      "from": "door_room_e",
+      "to": "room_e",
+      "soft": false
+    },
     {
       "from": "room_a",
       "to": "room_b",

@@ -107,7 +107,7 @@ test('k range: every figure used in the scenarios sorts correctly against the le
     }
 });
 
-test('slopedEligible: each of the six rules fails with its own rule number; a good door passes', () => {
+test('slopedEligible: each of the seven rules fails with its own rule number; a good door passes', () => {
     const good = { shared: true, doorYA: 80, doorYB: 80, posYA: 0, posYB: 0, neighbourYs: [], ownerHasTile: true, formatOk: true };
     assert.deepEqual(ds.slopedEligible(good), { ok: true, rule: 0, reason: '' });
     assert.equal(ds.slopedEligible({ ...good, shared: false }).rule, 1);
@@ -119,6 +119,9 @@ test('slopedEligible: each of the six rules fails with its own rule number; a go
     assert.equal(ds.slopedEligible({ ...good, ownerHasTile: false }).rule, 5);
     const r6 = ds.slopedEligible({ ...good, formatOk: false, formatReason: 'bad map' });
     assert.equal(r6.rule, 6); assert.equal(r6.reason, 'bad map');
+    const r7 = ds.slopedEligible({ ...good, lockedOrGated: true });
+    assert.equal(r7.rule, 7); assert.equal(r7.reason, ds.SLOPED_LOCKED_REASON);
+    assert.match(ds.SLOPED_LOCKED_REASON, /locked or gated sd2 waits for the animated leaf \(S6b\)/);
 });
 
 test('tilesToRemoveForDoor: a sloped door removes only the walls tile; other styles remove all', () => {
@@ -192,8 +195,9 @@ function fakeScene() {
         canvases
     };
 }
-function buildWorld(spec, order, style = 'sd2') {
+function buildWorld(spec, order, style = 'sd2', opts = {}) {
     const L = layout(spec, style);
+    if (opts.mutate) opts.mutate(L.sc);
     const scene = fakeScene();
     window.rooms = {}; window.discoveredRooms = new Set();
     doors.resetSlopedState();
@@ -207,7 +211,7 @@ function buildWorld(spec, order, style = 'sd2') {
     doors.doorwayVisuals.clear();
     const add = (id) => {
         window.rooms[id] = { position: L.positions[id], map: { widthInPixels: L.dims[id].widthPx, heightInPixels: L.dims[id].heightPx } };
-        window.rooms[id].doorSprites = doors.createDoorSpritesForRoom(id, L.positions[id], null);
+        window.rooms[id].doorSprites = doors.createDoorSpritesForRoom(id, L.positions[id], opts.fullData?.[id] ?? null);
         window.discoveredRooms.add(id);
     };
     for (const id of order) add(id);
@@ -306,4 +310,108 @@ test('a scenario without sd2 builds no parts and no decisions: unsloped doors be
     assert.equal(doors.doorwayStyleParts.size, 0);
     assert.equal(scene.images.length, 0);
     assert.notEqual(sides('a')[0].doorProperties.sloped, true);
+});
+
+// ---- review round 1 fixes ----
+test('doorwayLockedOrGated: a locked room, a locked or gated door entry on either room, or the loading room data', () => {
+    const f = ds.doorwayLockedOrGated;
+    const base = () => ({ a: { doors: [] }, b: {} });
+    assert.equal(f(base(), 'a', 'b'), false);
+    assert.equal(f({ ...base(), b: { locked: true } }, 'a', 'b'), true, 'locked connected room');
+    assert.equal(f({ ...base(), a: { locked: true } }, 'a', 'b'), true, 'locked loading room');
+    assert.equal(f({ a: { doors: [{ connectedRoom: 'b', locked: true }] }, b: {} }, 'a', 'b'), true, 'locked door entry');
+    assert.equal(f({ a: {}, b: { doors: [{ connectedRoom: 'a', gate: { type: 'x' } }] } }, 'a', 'b'), true, 'gate on the other side');
+    assert.equal(f({ a: { doors: [{ connectedRoom: 'c', locked: true }] }, b: {} }, 'a', 'b'), false, 'a lock on another doorway does not count');
+    assert.equal(f(base(), 'a', 'b', [{ connectedRoom: 'b', gate: {} }]), true, 'full room data of the loading room');
+    assert.equal(f(undefined, 'a', 'b'), false);
+});
+
+const lockedFlat = (id) => assert.ok(sides(id).length > 0 && sides(id).every(s => s.doorProperties.sloped !== true), `${id} is flat`);
+const ruleSeven = () => assert.ok(warnings.some(w => /locked or gated sd2 waits for the animated leaf/.test(w)), warnings.join('|'));
+
+test('rule 7: a locked connected room, a locked loading room, a locked door entry and a gate all fall back flat with the warning', () => {
+    const cases = {
+        'room b locked': { mutate: (sc) => { sc.rooms.b.locked = true; } },
+        'room a locked': { mutate: (sc) => { sc.rooms.a.locked = true; } },
+        'door entry locked': { mutate: (sc) => { sc.rooms.a.doors = [{ connectedRoom: 'b', locked: true }]; } },
+        'gate on door entry': { mutate: (sc) => { sc.rooms.b.doors = [{ connectedRoom: 'a', gate: { type: 'pin' } }]; } },
+        'gate in loading room data': { fullData: { a: { doors: [{ connectedRoom: 'b', gate: { type: 'pin' } }] } } }
+    };
+    for (const [name, o] of Object.entries(cases)) {
+        warnings.length = 0;
+        buildWorld(PAIR, ['a', 'b'], 'sd2', o);
+        lockedFlat('a'); lockedFlat('b'); ruleSeven();
+        assert.equal(doors.isSlopedDoorway(sides('a')[0].x, sides('a')[0].y), false, name);
+        doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b');
+        assert.equal(doors.doorwayStyleParts.size, 0, `${name}: no parts`);
+    }
+    warnings.length = 0;
+    buildWorld(PAIR, ['a', 'b']);
+    assert.ok(sides('a')[0].doorProperties.sloped === true && warnings.length === 0, 'the open pair stays sloped');
+});
+
+test('wall cut: the owner room map is used, even when the other room map would give other tiles (different gids)', () => {
+    mapOverride = (t, w) => { const j = mapJson(w); j.layers[0].data.fill(w === 10 ? 5 : 9); return j; }; // w10 gid 5 -> sy 35; w11 gid 9 -> sy 68
+    try {
+        for (const order of [['a', 'b'], ['b', 'a']]) {
+            const w = buildWorld(PAIR, [order[0]]);
+            doors.buildDoorStyleParts(order[0]); w.add(order[1]); doors.buildDoorStyleParts(order[1]);
+            const cutDraws = w.scene.drawn.filter(d => String(d[0]).startsWith('sd2cut_'));
+            assert.ok(cutDraws.length >= 2);
+            assert.ok(cutDraws.every(d => d[2] === 35), `${order}: sy ${cutDraws.map(d => d[2])} come from the w10 owner map (gid 5), not w11 (gid 9)`);
+        }
+    } finally { mapOverride = null; }
+});
+
+test('a group layer, or a tileset of another tile size, in the owner map draws flat with the rule 6 warning', () => {
+    const cases = {
+        'group layer': [(j) => { j.layers.push({ type: 'group', name: 'extra', layers: [] }); }, /group layer/],
+        'tile size': [(j) => { j.tilesets[0].tilewidth = 16; j.tilesets[0].tileheight = 16; }, /tileset .* is 16x16, the map is 32x32/]
+    };
+    for (const [name, [mut, re]] of Object.entries(cases)) {
+        warnings.length = 0;
+        mapOverride = (t, w) => { const j = mapJson(w); mut(j); return j; };
+        try {
+            buildWorld(PAIR, ['a', 'b']);
+            assert.notEqual(sides('a')[0].doorProperties.sloped, true, name);
+            assert.ok(warnings.some(w => re.test(w)), `${name}: ${warnings.join('|')}`);
+        } finally { mapOverride = null; }
+    }
+});
+
+test('a missing tileset texture draws the door flat (decision step) and buildWallCut refuses with a console error', () => {
+    warnings.length = 0;
+    const errors = [];
+    const savedError = console.error; console.error = (...a) => errors.push(a.join(' '));
+    try {
+        const w = buildWorld(PAIR, ['a', 'b']);
+        // the decision was taken with textures present; now the texture goes missing before the parts are built
+        w.scene.textures.exists = () => false;
+        doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b');
+        assert.equal(doors.doorwayStyleParts.size, 0, 'no parts');
+        assert.equal(w.scene.images.length, 0, 'no stray square');
+        assert.ok(errors.some(e => /tileset texture/.test(e)), errors.join('|'));
+        // a fresh world with the texture missing from the start: flat at the decision step
+        warnings.length = 0;
+        const w2 = buildWorld(PAIR, [], 'sd2');
+        w2.scene.textures.exists = () => false;
+        w2.add('a'); w2.add('b');
+        lockedFlat('a');
+        assert.ok(warnings.some(x => /tileset texture .* is not loaded/.test(x)), warnings.join('|'));
+    } finally { console.error = savedError; }
+});
+
+test('a failed wall cut leaves no stray square and no canvas, and a retry builds exactly one set', () => {
+    const w = buildWorld(PAIR, ['a', 'b']);
+    const realDraw = w.scene.textures.createCanvas;
+    let fail = true;
+    w.scene.textures.createCanvas = (key, ...r) => { const t = realDraw(key, ...r); if (fail) { t.context.drawImage = () => { throw new Error('boom'); }; } return t; };
+    doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b');
+    assert.equal(doors.doorwayStyleParts.size, 0, 'nothing registered');
+    assert.ok(w.scene.images.every(i => i.destroyed), 'every image made was destroyed');
+    assert.equal(w.scene.canvases.size, 0, 'the canvas texture was removed');
+    fail = false;
+    doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b');
+    assert.equal(doors.doorwayStyleParts.size, 1);
+    assert.equal(w.scene.images.filter(i => !i.destroyed).length, 2, 'one square and one cut, no key clash');
 });

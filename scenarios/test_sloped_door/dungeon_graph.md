@@ -2,7 +2,7 @@
 
 # test_sloped_door — Scenario Graph Reference
 
-TEST: four 11 wide rooms in a row (room_a, room_b, room_c, room_d) joined by sloped (sd2) doorways on shared wall columns. A patrol guard walks room_a to room_b along the south bar. room_c is a dark motion-sensor room. Walk east, then west, past the square.
+TEST: five 11 wide rooms in a row (room_a to room_e) joined by sloped (sd2) doorways on shared wall columns; the doorway into room_e is locked, so it draws flat (locked sd2 waits for the animated leaf, S6b). A patrol guard walks room_a to room_b along the south bar. room_c is a dark motion-sensor room. Walk east, then west, past the square.
 
 ## Scenario Statistics
 
@@ -11,10 +11,10 @@ TEST: four 11 wide rooms in a row (room_a, room_b, room_c, room_d) joined by slo
 | Story aims | 1 |
 | Total tasks | 1 (0 optional) |
 | VM flag challenges | 0 |
-| Physical locks | 0 |
+| Physical locks | 1 |
 | AND-gate convergences | 0 |
-| Rooms | 4 |
-| Puzzle graph nodes / edges | 4 / 3 |
+| Rooms | 5 |
+| Puzzle graph nodes / edges | 6 / 4 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -69,16 +69,20 @@ flowchart TD
   node_start(("▶"))
   node_start --> room_a
 
+  door_room_e["Room E (locked)<br/>Key lock"]
+  room_e("Room E (locked)")
   room_a("Room A")
   room_b("Room B")
   room_c("Room C (dark, motion sensor)")
   room_d("Room D")
 
+  door_room_e --> room_e
   room_a --> room_b
   room_b --> room_c
   room_c --> room_d
 
-  class room_a,room_b,room_c,room_d room
+  class door_room_e lock
+  class room_e,room_a,room_b,room_c,room_d room
   class node_start start
 ```
 
@@ -135,18 +139,22 @@ flowchart TD
   node_start(("▶"))
   node_start --> room_a
 
+  door_room_e["Room E (locked)<br/>Key lock"]
+  room_e("Room E (locked)")
   room_a("Room A")
   room_b("Room B")
   room_c("Room C (dark, motion sensor)")
   room_d("Room D")
   aim_test{{"Pass the sloped doors"}}
 
+  door_room_e --> room_e
   room_a --> room_b
   room_b --> room_c
   room_c --> room_d
   room_d -.-> aim_test
 
-  class room_a,room_b,room_c,room_d room
+  class door_room_e lock
+  class room_e,room_a,room_b,room_c,room_d room
   class aim_test aim
   class node_start start
 ```
@@ -180,12 +188,15 @@ flowchart TD
   room_b("Room B")
   room_c("Room C (dark, motion sensor)")
   room_d("Room D")
+  room_e["Room E (locked)<br/>(locked)"]
 
   room_a --> room_b
   room_b --> room_c
   room_c --> room_d
+  room_d --> room_e
 
   class room_a,room_b,room_c,room_d room
+  class room_e lock
   class node_start start
 ```
 
@@ -218,14 +229,20 @@ flowchart TD
   room_b("Room B")
   room_c("Room C (dark, motion sensor)")
   room_d("Room D")
+  room_e["Room E (locked)<br/>(locked)"]
   rc_npc_guard_1("Guard")
+  rc_obj2_2{"Room E Key"}
 
   room_a --> room_b
   room_b --> room_c
   room_c --> room_d
+  room_d --> room_e
   room_a --> rc_npc_guard_1
+  room_d --> rc_obj2_2
 
   class room_a,room_b,room_c,room_d room
+  class room_e lock
   class rc_npc_guard_1 npc
+  class rc_obj2_2 item
   class node_start start
 ```
