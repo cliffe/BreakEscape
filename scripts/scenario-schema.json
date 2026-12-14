@@ -6143,7 +6143,11 @@
               "type": "string",
               "description": "Protocol decides how the clone works: EM4100 and MIFARE_Classic_Weak_Defaults clone instantly, MIFARE_Classic_Custom_Keys needs a key attack, MIFARE_DESFire is UID-only. Defaults to EM4100 when cloning."
             },
-            "name": { "type": "string", "description": "Display name of the card" }
+            "name": { "type": "string", "description": "Display name of the card" },
+            "rfid_hex": { "type": "string", "description": "The card's hex ID, read by rfid-data.js (the legacy form; rfid_data.hex is the newer one)." },
+            "rfid_facility": { "type": "number", "x-id-map": false, "description": "The EM4100 facility code, read by rfid-data.js." },
+            "rfid_card_number": { "type": "number", "x-id-map": false, "description": "The EM4100 card number, read by rfid-data.js." },
+            "rfid_data": { "type": "object", "x-id-map": false, "description": "Attack-progress data for the card (cardId, hex, facility, cardNumber, uid, sectors, masterKeyKnown), read by rfid-data.js and saved by game.rb." }
           },
           "additionalProperties": true
         },
@@ -7866,6 +7870,7 @@
         "rfid_hex": {"type": "string", "description": "Legacy keycard data: the card's hex (rfid-data.js; rfid_data.hex is the newer form)."},
         "rfid_facility": {"x-id-map": false, "description": "Legacy keycard data: the facility code (rfid-data.js)."},
         "rfid_card_number": {"x-id-map": false, "description": "Legacy keycard data: the card number (rfid-data.js)."},
+        "rfid_data": {"type": "object", "x-id-map": false, "description": "Keycard attack-progress data (rfid-data.js): cardId, hex, facility, cardNumber, uid, sectors, masterKeyKnown."},
         "saved_cards": {"type": "array", "x-id-map": false, "description": "The cards a card cloner starts with (rfid-data.js)."},
         "tableItems": {"type": "array", "x-id-map": false, "description": "Objects placed on this table (rooms.js)."},
         "uuids": {"x-id-map": false, "description": "BLE scanner: the service UUIDs this device advertises (ble-scanner-minigame.js)."},
