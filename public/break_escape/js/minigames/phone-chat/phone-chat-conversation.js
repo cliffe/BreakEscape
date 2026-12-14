@@ -28,10 +28,29 @@ const openingPreloads = new WeakMap();
  * @param {{getBehavior: Function}} o.behaviors - npcBehaviorManager
  * @param {{isNPCHostile: Function, isNPCKO: Function}} o.hostileSystem
  * @param {string} o.playerRoom
+ * @param {Map} [o.roomBounds] - pathfindingManager.roomBounds; with it the room is worked out from where the NPC stands now
+ * @param {Function} [o.owns] - window.roomOwnsPoint
  * @param {string} [o.who] - '' for any hostile, or one NPC id
  * @returns {boolean}
  */
-export function hostileInPlayerRoom({ npcs, behaviors, hostileSystem, playerRoom, who } = {}) {
+function roomFromPosition(behavior, roomBounds, owns) {
+    try {
+        if (!roomBounds || typeof behavior?.npcBodyPos !== 'function') return null;
+        const { x, y } = behavior.npcBodyPos();
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+        let found = null;
+        for (const [id, b] of roomBounds) {
+            if (!(x >= b.worldX && x <= b.worldX + b.mapWidth * 32 && y >= b.worldY && y <= b.worldY + b.mapHeight * 32)) continue;
+            if (typeof owns !== 'function' || owns(id, x, y)) return id;
+            if (found === null) found = id;
+        }
+        return found;
+    } catch (e) {
+        return null;
+    }
+}
+
+export function hostileInPlayerRoom({ npcs, behaviors, hostileSystem, playerRoom, who, roomBounds, owns } = {}) {
     try {
         if (!npcs || !behaviors || !hostileSystem || !playerRoom) return false;
         const wanted = typeof who === 'string' ? who : '';
@@ -42,7 +61,10 @@ export function hostileInPlayerRoom({ npcs, behaviors, hostileSystem, playerRoom
             if (hostileSystem.isNPCKO?.(npc.id)) continue;
             if (npc.isVisible === false) continue;
             if (npc.behavior?.initiallyHidden === true && npc.isVisible !== true) continue;
-            const room = behaviors.getBehavior?.(npc.id)?.roomId ?? npc.roomId;
+            const behavior = behaviors.getBehavior?.(npc.id);
+            // Where the NPC stands now (the behaviour's room is only refreshed on its own update tick,
+            // so it can lag a frame or more behind a guard that has just crossed a door)
+            const room = roomFromPosition(behavior, roomBounds, owns) ?? behavior?.roomId ?? npc.roomId;
             if (room === playerRoom) return true;
         }
         return false;
@@ -219,6 +241,8 @@ export default class PhoneChatConversation {
                 behaviors: window.npcBehaviorManager,
                 hostileSystem: window.npcHostileSystem,
                 playerRoom: window.currentPlayerRoom,
+                roomBounds: window.pathfindingManager?.roomBounds,
+                owns: window.roomOwnsPoint,
                 who
             });
         });
