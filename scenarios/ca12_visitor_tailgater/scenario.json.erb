@@ -1204,8 +1204,8 @@
         "stepAwayHeading": "Before the debrief",
         "stepAway": "Go and watch the studio for a couple of minutes before the debrief. See who comes and goes, keep an eye on any screen left unlocked, and say something if a visitor seems out of place or a screen's been left open. Your place on the kiosk is saved.",
         "stepAwayGo": "Watch the studio",
-        "stepAwaySlipHeading": "Someone at a spare desk",
-        "stepAwaySlip": "A stranger is sitting at a spare desk in the studio, and Julian is waiting. See him before you finish up at the kiosk.",
+        "stepAwaySlipHeading": "Keep an eye on the spare desk",
+        "stepAwaySlip": "Go out to the studio and watch the spare desk. Julian will call you over when there is something to see. Finish up at the kiosk afterwards.",
         "stepAwaySlipGo": "Go and see Julian",
         "stepAwaySaving": "Saving your result. The next step opens in a moment.",
         "defendIntro": "Now you're the one on the Merrin & Sallow desk. Visitors arrive one at a time: some are expected, some are not, and one or two will try to talk their way past a check. Take each as it comes; there's no clock on you here."
@@ -2618,7 +2618,10 @@
               "delayMs": 5500,
               "bark": "Can you come over? There's a visitor at the spare desk and nobody booked her.",
               "targetKnot": "ca12_visit",
-              "whenPerceivable": true
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca12_called": true
+              }
             },
             {
               "eventPattern": "global_variable_changed:kit_ca12_slip_talked",
@@ -2695,6 +2698,20 @@
               "delayMs": 1000,
               "setGlobal": {
                 "kit_ca12_scene_go": true
+              }
+            },
+            {
+              "_comment": "A reload puts Julian back at his desk: send him to the spare desk again so the call still plays where Salma sits.",
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca12_slip_there === true && globalVars.kit_ca12_out === true && !globalVars.kit_ca12_done && globalVars.kit_ca12_slip_talked !== true && globalVars.kit_ca12_slip_gone !== true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 300,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 7.4,
+                  "y": 7.8
+                },
+                "speed": 90
               }
             }
           ]
@@ -3679,8 +3696,8 @@
           "displayName": "Jamal Clarke",
           "npcType": "person",
           "position": {
-            "x": 8.5,
-            "y": 2.5
+            "x": 7.6,
+            "y": 6.3
           },
           "behavior": {
             "initiallyHidden": true
@@ -3702,8 +3719,8 @@
               "walkIn": {
                 "from": "lobby",
                 "to": {
-                  "x": 8.5,
-                  "y": 2.5
+                  "x": 7.6,
+                  "y": 6.3
                 },
                 "speed": 90,
                 "timeoutMs": 12000
@@ -3775,8 +3792,8 @@
               "walkIn": {
                 "from": "lobby",
                 "to": {
-                  "x": 8.5,
-                  "y": 2.5
+                  "x": 7.6,
+                  "y": 6.3
                 },
                 "speed": 90,
                 "timeoutMs": 12000

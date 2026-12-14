@@ -157,11 +157,11 @@ const who = (s) => s.split(',').filter(Boolean).map((x) => x.split(':')[0]);
 test('reload a: out, Salma not yet there: nothing slip-related re-arms', () => {
     assert.deepEqual(who(reload({ kit_ca12_out: true })), []);
 });
-test('reload b: Salma there, not called: Julian calls again and Salma is put back at the desk', () => {
-    assert.deepEqual(who(reload({ kit_ca12_out: true, kit_ca12_slip_there: true })).sort(), ['julian', 'salma']);
+test('reload b: Salma there, not called: Julian walks to the spare desk and calls again, and Salma is put back at the desk', () => {
+    assert.deepEqual(who(reload({ kit_ca12_out: true, kit_ca12_slip_there: true })).sort(), ['julian', 'julian', 'salma']);
 });
-test('reload c: called but not talked: only the Salma desk re-arm fires (the call is not repeated)', () => {
-    assert.deepEqual(who(reload({ kit_ca12_out: true, kit_ca12_slip_there: true, kit_ca12_called: true })), ['salma']);
+test('reload c: called but not talked: Julian walks back to the spare desk and Salma is re-seated (the call is not repeated)', () => {
+    assert.deepEqual(who(reload({ kit_ca12_out: true, kit_ca12_slip_there: true, kit_ca12_called: true })).sort(), ['julian', 'salma']);
 });
 test('reload d: talked, not gone: Julian writes slip_gone again and Salma walks out', () => {
     assert.deepEqual(who(reload({ kit_ca12_out: true, kit_ca12_slip_there: true, kit_ca12_called: true, kit_ca12_slip_talked: true })).sort(), ['julian', 'salma']);
@@ -201,6 +201,7 @@ function world(init, carry = {}) {
         const note = (kind) => w.acts.push({ who, i, kind, at: vnow });
         later(m.delayMs || 0, () => {
             if (m.bark) note('bark');
+            if (m.patrolOverride) note('patrol');
             for (const [k, v] of Object.entries(m.setGlobal || {})) set(k, v);
             if (who !== 'salma') return;
             if (m.walkIn && !w.salma.visible) {
@@ -280,6 +281,7 @@ test('sim reload b: after she sits, before the bark: Salma is put back and Julia
     const r = w.reload();
     finish(r, 'b');
     assert.equal(count(r, 'julian', 'bark'), 1);
+    assert.equal(count(r, 'julian', 'patrol'), 1, 'Julian is sent back to the spare desk after the reload');
 });
 
 test('sim reload b2: after the bark: no second bark, still reaches done', () => {
@@ -288,6 +290,10 @@ test('sim reload b2: after the bark: no second bark, still reaches done', () => 
     const r = w.reload();
     finish(r, 'b2');
     assert.equal(count(r, 'julian', 'bark'), 0);
+    assert.equal(count(r, 'julian', 'patrol'), 1, 'Julian still walks to the spare desk after the reload');
+    const r2 = r.reload();
+    finish(r2, 'b2 again');
+    assert.equal(count(r2, 'julian', 'bark'), 0, 'called is set, so a second reload never barks');
 });
 
 test('sim reload b3: two reloads inside the pre-bark window lose the bark (accepted) but still reach done', () => {

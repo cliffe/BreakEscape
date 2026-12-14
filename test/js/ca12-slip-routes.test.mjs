@@ -15,7 +15,7 @@ const SUFFIX = / && globalVars\.kit_key_caught !== true$/;
 
 test('Julian: the six original mappings keep their indices; the slip mappings come after, all ending in the caught suffix bar the two clean-run releases', () => {
   const ms = npcs.kit_julian_sallow.eventMappings;
-  assert.equal(ms.length, 20);
+  assert.equal(ms.length, 21);
   const slip = ms.slice(6);
   const bare = slip.filter((m) => !SUFFIX.test(m.condition || ''));
   assert.equal(bare.length, 2, 'only the clean-run release and its reload recovery lack the suffix');
