@@ -877,6 +877,58 @@ def check_door_styles(json_data)
   issues
 end
 
+# Top-level colorGrade (systems/color-grade.js): { saturation, contrast } only. The schema (scenario-schema.json) already
+# errors on a wrong type or an out-of-range value, so this only warns about what the schema cannot say usefully: an
+# unknown key. The ranges are read from the engine file; when a pattern stops matching the range is nil and the key is
+# reported as unknown, so a reformat of color-grade.js fails loud (and test/js/validator-js-parity.test.mjs checks them).
+COLOR_GRADE_JS = File.expand_path('../public/break_escape/js/systems/color-grade.js', __dir__)
+
+def color_grade_ranges
+  src = File.read(COLOR_GRADE_JS)
+  pick = lambda do |name|
+    m = src.match(/export const #{name} = \[\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\]/)
+    m ? [m[1].to_f, m[2].to_f] : nil
+  end
+  { 'saturation' => pick.call('SATURATION_RANGE'), 'contrast' => pick.call('CONTRAST_RANGE') }.compact
+end
+
+def check_color_grade(json_data)
+  return [] unless json_data.is_a?(Hash) && json_data['colorGrade'].is_a?(Hash)
+
+  ranges = color_grade_ranges
+  json_data['colorGrade'].keys.reject { |key| ranges.key?(key) }.map do |key|
+    "⚠️ WARNING: colorGrade key #{key.inspect} is unknown (the engine reads #{ranges.keys.join(' and ')}); it is ignored"
+  end
+end
+
+# Top-level propAnimations (systems/prop-animations.js): each key is a PROP_ANIMATIONS key, its value false (off) or an
+# object { fps }. The schema already errors on a bad fps; this warns about an unknown key (the schema cannot know the
+# catalogue) and about a value that is not false or an object (including true, which the schema rejects too).
+PROP_ANIMATIONS_JS = File.expand_path('../public/break_escape/js/systems/prop-animations.js', __dir__)
+
+def known_prop_animation_keys
+  src = File.read(PROP_ANIMATIONS_JS)
+  body = src[/export const PROP_ANIMATIONS = \{\n(.*?)^\};/m, 1].to_s
+  body.scan(/^    '([^']+)':/).flatten
+end
+
+def check_prop_animations(json_data)
+  return [] unless json_data.is_a?(Hash) && json_data['propAnimations'].is_a?(Hash)
+
+  known = known_prop_animation_keys
+  issues = []
+  json_data['propAnimations'].each do |key, v|
+    unless known.include?(key)
+      issues << "⚠️ WARNING: propAnimations key #{key.inspect} is not in PROP_ANIMATIONS (systems/prop-animations.js); it does nothing"
+      next
+    end
+    next if v == false || v.is_a?(Hash)
+
+    issues << "⚠️ WARNING: propAnimations.#{key} must be false or an object like { \"fps\": 4 } (got #{v.inspect}); true is not allowed"
+  end
+  issues
+end
+
 # combat.maxAttackers (attack tokens, slice 5) must be a whole number from 1 to 8 (systems/attack-tokens.js).
 def check_max_attackers(json_data)
   combat = json_data.is_a?(Hash) ? json_data['combat'] : nil
@@ -7630,6 +7682,11 @@ end
 SD2_GID_MASK = 0x1FFFFFFF
 
 def sloped_door_style?(json_data, room_a, room_b)
+  !sloped_door_style_id(json_data, room_a, room_b).nil?
+end
+
+# The sloped style id a doorway asks for, or nil when it is not sloped (so a warning can name the real style).
+def sloped_door_style_id(json_data, room_a, room_b)
   spec = nil
   [[room_b, room_a, 'west'], [room_a, room_b, 'east']].each do |from, to, dir|
     r = json_data.dig('rooms', from)
@@ -7643,7 +7700,23 @@ def sloped_door_style?(json_data, room_a, room_b)
   spec ||= json_data.dig('rooms', room_b, 'doorStyle')
   spec = json_data['doorStyle'] if spec.nil?
   id = spec.is_a?(String) ? spec : (spec.is_a?(Hash) ? spec['style'] : nil)
-  id == 'sd2'
+  sloped_door_style_ids.include?(id) ? id : nil
+end
+
+# The style ids whose side parts are sloped, read from the same catalogue text as known_door_style_ids: a top-level
+# style (four-space indent) counts when its `side:` entry has kind: 'sloped'. A style with no `side` takes the default's
+# flat side (as partsFor does), so it does not count. An unknown id is the default and is not in the list.
+def sloped_door_style_ids
+  src = File.read(DOOR_STYLES_JS)
+  body = src[/export const DOOR_STYLES = \{\n(.*?)^\};/m, 1].to_s
+  chunks = body.split(/^(?=    \w+: \{)/)
+  chunks.filter_map do |chunk|
+    id = chunk[/\A    (\w+): \{/, 1]
+    next unless id
+
+    side = chunk[/^\s+side:\s*\{([^\n]*)\}/, 1].to_s
+    id if side.match?(/kind:\s*'sloped'/)
+  end
 end
 
 # Door y of each east door of `rid` (side E) or west door (side W), by the engine's single / multiple rule.
@@ -7766,8 +7839,9 @@ def check_sloped_doors(json_data, repo_root)
       ok, why = sloped_owner_map_check(path, 0, ((ya - positions[b][1]) / GEOM_TILE_SIZE).floor)
       reason = why unless ok
     end
-    reason ||= 'locked or gated sd2 waits for the animated leaf (S6b)' if sloped_doorway_locked_or_gated?(rooms, a, b)
-    issues << "⚠️ WARNING: door #{a}–#{b} uses sd2 but #{reason}; it will draw flat" if reason
+    reason ||= "locked or gated #{sloped_door_style_id(json_data, a, b)} waits for the animated leaf (S6b)" if sloped_doorway_locked_or_gated?(rooms, a, b)
+    style_id = sloped_door_style_id(json_data, a, b)
+    issues << "⚠️ WARNING: door #{a}–#{b} uses #{style_id} but #{reason}; it will draw flat" if reason
   end
   issues
 end
@@ -11360,6 +11434,8 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_outdoor_rooms') { check_outdoor_rooms(json_data, repo_root) }
   run.call('check_max_attackers') { check_max_attackers(json_data) }
   run.call('check_door_styles') { check_door_styles(json_data) }
+  run.call('check_color_grade') { check_color_grade(json_data) }
+  run.call('check_prop_animations') { check_prop_animations(json_data) }
   run.call('check_room_widths') { check_room_widths(json_data, repo_root) }
   run.call('check_sloped_doors') { check_sloped_doors(json_data, repo_root) }
   run.call('check_hostile_poise') { check_hostile_poise(json_data) }

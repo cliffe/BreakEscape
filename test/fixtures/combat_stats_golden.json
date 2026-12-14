@@ -5407,6 +5407,37 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_eh_lodge_art": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "t_ded_l_barman",
+    "t_ded_l_dagon_add",
+    "t_ded_l_deep_1",
+    "t_ded_l_deep_2",
+    "t_ded_l_deep_3",
+    "t_ded_l_hargreaves",
+    "t_ded_l_manifest_dim",
+    "t_ded_l_manifest_fed",
+    "t_ded_l_manifest_risen",
+    "t_ded_l_manifest_stands",
+    "t_ded_l_manifest_waking",
+    "t_ded_l_menon",
+    "t_ded_l_netmender",
+    "t_ded_l_oduya",
+    "t_ded_l_quayle",
+    "t_ded_l_rite_hargreaves",
+    "t_ded_l_rite_menon",
+    "t_ded_l_rite_oduya",
+    "t_ded_l_rite_quayle",
+    "t_ded_l_rite_wrona",
+    "t_ded_l_robed_doorman_1",
+    "t_ded_l_robed_doorman_2",
+    "t_ded_l_secretary",
+    "t_ded_l_steward",
+    "t_ded_l_wrona"
+   ]
+  },
   "test_event_cascade": {
    "fightDifficulty": "story",
    "hostile": {},
