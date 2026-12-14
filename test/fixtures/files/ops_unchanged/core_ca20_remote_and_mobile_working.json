@@ -1659,7 +1659,7 @@
                 "condition": "value === true && globalVars.kit_ca20_out === true && globalVars.kit_ca20_login_choice === 'signin' && globalVars.kit_key_caught !== true",
                 "onceOnly": true,
                 "delayMs": 1000,
-                "bark": "They set your mail to forward. A new password won't stop it."
+                "bark": "Someone set your mail to forward. A new password won't stop it."
               },
               {
                 "eventPattern": "global_variable_changed:kit_ca20_done",
@@ -4713,7 +4713,7 @@
                     "eventPattern": "global_variable_changed:kit_ca20_done"
                   },
                   {
-                    "bark": "They set your mail to forward. A new password won't stop it.",
+                    "bark": "Someone set your mail to forward. A new password won't stop it.",
                     "delayMs": 1000,
                     "onceOnly": true,
                     "condition": "value === true && globalVars.kit_ca20_out === true && globalVars.kit_ca20_login_choice === 'signin' && globalVars.kit_key_caught !== true",
