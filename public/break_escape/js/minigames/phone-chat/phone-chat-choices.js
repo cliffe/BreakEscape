@@ -38,3 +38,29 @@ export function hasHiddenChoicesBelow(el) {
     // 2px slack absorbs sub-pixel rounding at the end of the list
     return el.scrollTop + el.clientHeight < el.scrollHeight - 2;
 }
+
+/** Ink tag on a choices-only knot that keeps its menu open when a newer message arrives. */
+export const KEEP_OPEN_TAG = 'keep_open';
+
+/**
+ * Whether an unanswered menu should lapse because a newer message reached its thread.
+ * A menu is choices-only when the last row of the thread that came from the story is the
+ * player's own choice (the menu printed nothing of its own). It has been overtaken when a text
+ * or bark from the contact (timed or isBark) sits after that row. Call rows are skipped: a
+ * missed call is not a message to answer. A menu with lines of its own, a thread with no player
+ * row, or a knot carrying #keep_open never lapses.
+ * @param {Array<{type?:string, timed?:boolean, isBark?:boolean}>} rows - the saved thread, oldest first
+ * @param {{keepOpen?: boolean}} [opts]
+ */
+export function menuShouldLapse(rows, { keepOpen = false } = {}) {
+    if (keepOpen || !Array.isArray(rows)) return false;
+    let newer = 0;
+    for (let i = rows.length - 1; i >= 0; i--) {
+        const row = rows[i];
+        if (!row) continue;
+        if (row.type === 'call') continue;
+        if (row.type === 'npc' && (row.timed || row.isBark)) { newer++; continue; }
+        return newer > 0 && row.type === 'player';
+    }
+    return false;
+}

@@ -1,0 +1,64 @@
+{
+  "scenario_brief": "TEST: Stale phone menu lapses (phone menu lapse)\n\nOpen the phone, open Agent HaX, choose 'Open the field guide menu.' and leave it unanswered. About 20 seconds in, HaX texts again: the field guide menu goes and the thread shows her hub. 'Ask about the plan.' (a menu with a line of its own) and 'Open the pinned menu.' (tagged keep_open) stay open when the text arrives.",
+  "endGoal": "Read HaX's text.",
+  "startRoom": "test_room",
+
+  "globalVariables": {},
+
+  "objectives": [
+    {
+      "aimId": "read_text",
+      "title": "Read the Text",
+      "description": "Open the phone and read HaX's newer text.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "open_phone", "title": "Open the phone", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your Phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": ["agent_0x99"],
+      "observations": "Your phone."
+    }
+  ],
+
+  "rooms": {
+    "test_room": {
+      "type": "room_office",
+      "door_sign": "Test Room",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "agent_0x99",
+          "displayName": "Agent HaX",
+          "npcType": "phone",
+          "storyPath": "scenarios/test_phone_menu_lapse/ink/hax_menu.json",
+          "avatar": "assets/characters/agent_hax_headshot.png",
+          "phoneId": "player_phone",
+          "currentKnot": "hub",
+          "timedMessages": [
+            { "message": "Newer text from HaX: eyes up, the plan has moved.", "delay": 20000, "waitForEvent": "game_loaded" }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "name": "Instructions",
+          "position": { "x": 2, "y": 2 },
+          "takeable": false,
+          "readable": true,
+          "text": "TEST: open the phone, open Agent HaX, choose the field guide menu and leave it open. After about 20 seconds HaX texts: the menu lapses to her hub.",
+          "observations": "Test instructions."
+        }
+      ]
+    }
+  }
+}
