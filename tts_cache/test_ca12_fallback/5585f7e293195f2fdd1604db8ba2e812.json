@@ -1,0 +1,13 @@
+{
+  "key": "5585f7e293195f2fdd1604db8ba2e812",
+  "npc": "kit_thandiwe_moyo",
+  "text": "Two people reached the floor who shouldn't have, one in hi-vis and someone who followed a colleague in. Both being walked out. A pass check would have caught it.",
+  "voice": "Pulcherrima",
+  "style": "Merrin & Sallow's studio manager, in her 30s, calm and capable. Speak with a consistent southern English accent with a light Zimbabwean inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "test_ca12_fallback",
+  "source": "generate",
+  "generated": "2026-12-14",
+  "recorded_at": "2026-12-14T09:12:30Z"
+}

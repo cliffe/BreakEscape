@@ -1,0 +1,13 @@
+{
+  "key": "3442950d8c4a0fd96019fc1932cb80ca",
+  "npc": "kit_julian_sallow",
+  "text": "The reply went to the fake inbox. The second payment's gone too.",
+  "voice": "Rasalgethi",
+  "style": "Merrin & Sallow's co-founding partner, in his mid 60s, calm, measured and a little wry; sits on planning panels. Speak with a consistent southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca04_exec_whaling",
+  "source": "generate",
+  "generated": "2026-12-14",
+  "recorded_at": "2026-12-14T09:10:05Z"
+}
