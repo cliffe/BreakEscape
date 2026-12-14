@@ -6,8 +6,8 @@
   "style": "Brightwell's part-time payroll officer, in her 30s, calm and matter-of-fact. Speak with a consistent, lightly Polish-accented English throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
-  "scenario": "ca01_invoice_fraud_defend",
+  "scenario": "ca01_invoice_fraud",
   "source": "generate",
   "generated": "2026-12-14",
-  "recorded_at": "2026-12-14T06:13:17Z"
+  "recorded_at": "2026-12-14T06:15:39Z"
 }
