@@ -1,0 +1,13 @@
+{
+  "key": "2705143b43c7e8f0114c7d3f7bd8a9d2",
+  "npc": "agnieszka_duda",
+  "text": "The account we paid came from that email.",
+  "voice": "Callirrhoe",
+  "style": "A customer waiting in the queue, in her 30s, calm and matter-of-fact. Speak with a consistent, lightly Polish-accented English throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca20_remote_and_mobile_working",
+  "source": "generate",
+  "generated": "2026-12-14",
+  "recorded_at": "2026-12-14T12:09:30Z"
+}
