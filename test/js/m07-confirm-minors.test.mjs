@@ -40,12 +40,12 @@ test('Park: each dead refusal leaves the hub after its second hearing, with the 
   pick(/Step away/);
   assert.ok(has(/Step away/) === true, 'still offered after one hearing');
   pick(/Step away/);
-  assert.ok(/number on it/.test(r.out) === true, 'second hearing carries the signed-number cue');
+  assert.ok(/signed casualty figure/.test(r.out) === true, 'second hearing carries the signed-number cue');
   assert.ok(has(/Step away/) === false, 'hidden after the cue');
   assert.ok(has(/Who's paying/) === true, 'the other refusal is unaffected');
   pick(/Who's paying/);
   pick(/Who's paying/);
-  assert.ok(/signed number/.test(r.out) === true, 'second hearing of the money question carries its cue');
+  assert.ok(/argue with/.test(r.out) === true, 'second hearing of the money question carries its cue');
   assert.ok(has(/Who's paying/) === false, 'hidden after the cue');
   assert.ok(has(/Fight him/) === true && has(/Back off/) === true, 'fight and back off remain');
 });
@@ -58,7 +58,7 @@ test('Park: a read projection still opens his way out, and the cue is withheld o
   assert.ok(r.choices.some(c => /Read this/.test(c)) === true, 'projection option is offered');
   st.ChooseChoiceIndex(r.choices.findIndex(c => /Step away/.test(c))); r = run(st);
   st.ChooseChoiceIndex(r.choices.findIndex(c => /Step away/.test(c))); r = run(st);
-  assert.ok(/number on it/.test(r.out) === false, 'no cue when the projection is already in hand');
+  assert.ok(/signed casualty figure/.test(r.out) === false, 'no cue when the projection is already in hand');
 });
 
 test('Substation map reads in place (readDisplay) and keeps its text', () => {

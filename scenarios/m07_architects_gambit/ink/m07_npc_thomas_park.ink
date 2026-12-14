@@ -75,9 +75,9 @@ Thomas Park: Four minutes and I'd have been out. Four.
 === refuse ===
 ~ refuse_count = refuse_count + 1
 {refuse_count > 1:
-    Thomas Park: {&Still no.|You heard me the first time.|Words aren't going to move this wire.}
+    Thomas Park: {&Still no.|I said no.|Words aren't going to move this wire.}
     {not casualty_projection_found:
-        Narrator: A page with a number on it might move him. Somebody in this building signed one.
+        Narrator: Talk won't move him. A signed casualty figure might.
     }
     -> hub
 }
@@ -85,7 +85,7 @@ Thomas Park: No.
 
 Narrator: He doesn't look up. The stripped wire in his hand stays a finger's width from the terminal.
 
-Thomas Park: I lean four inches and this building goes to candles. Talk quieter.
+Thomas Park: I lean four inches and this building loses its backup. Talk quieter.
 -> hub
 
 === paid ===
@@ -93,7 +93,7 @@ Thomas Park: I lean four inches and this building goes to candles. Talk quieter.
 {paid_count > 1:
     Thomas Park: {&Same answer. A building.|I told you. I don't ask.}
     {not casualty_projection_found:
-        Narrator: He wants a reason he can't wave away. Look for a signed number.
+        Narrator: He won't argue. Show him something he can't argue with.
     }
     -> hub
 }
@@ -105,7 +105,7 @@ Thomas Park: Asking is how you end up in a room with someone like you.
 Narrator: For the first time his hands stop.
 
 Thomas Park: That's not mine. I cut wires. I don't listen in.
-Thomas Park: If somebody's had a tap on that run for months, they didn't need me for the building. They needed me for the dark.
+Thomas Park: If somebody's had a tap on that run for months, they already had what they wanted from this building. They just needed the backup gone.
 
 Narrator: He goes back to the junction box, slower than before.
 -> hub
@@ -149,12 +149,12 @@ Thomas Park: Right.
 
 // PASS 5 alignment r2 (m7): the third visit lands here too, without "Right."
 = swing
-Narrator: He comes up off his knees with the crimping tool swinging. This is going to be a fight.
+Narrator: He comes up off his knees with the cable cutters swinging.
 -> turned
 
 // PASS 5 puzzle chains r1 (F1): he is already standing in last_chance.
 = lunge
-Narrator: You give ground. He comes after you with the crimping tool. This is going to be a fight.
+Narrator: You give ground. He comes after you with the cable cutters.
 -> turned
 
 = turned
@@ -207,7 +207,7 @@ Thomas Park: I said there wasn't a third.
 -> goes_loud.swing
 
 === last_chance ===
-Narrator: He comes up off his knees with the crimping tool in his fist, and waits.
+Narrator: He comes up off his knees with the cable cutters in his fist, and waits.
 Thomas Park: I said there wasn't a third. You've got one sentence.
 + [(Hold up the projection.)]
     -> projection
@@ -215,7 +215,7 @@ Thomas Park: I said there wasn't a third. You've got one sentence.
     -> goes_loud.lunge
 
 === gone ===
-Narrator: The junction box cover is back on, finger-tight. His flashlight lies on the mat, burning down.
+Narrator: The junction box cover is back on, finger-tight. His flashlight lies on the mat, still on.
 
 + [Move on.]
     #exit_conversation

@@ -83,7 +83,7 @@
    "said": [
     "Ten minutes before your team is too committed to move",
     "It only requires you to wait.",
-    "You still have a door open"
+    "You can still move your team"
    ]
   },
   {
@@ -286,7 +286,7 @@
   {
    "said": [
     "I said there wasn't a third.",
-    "crimping tool swinging",
+    "cable cutters swinging",
     "Park's swinging. F to punch, keep pressing for a harder one. Hold Q to block. Face him squarely."
    ],
    "notSaid": [
@@ -330,11 +330,10 @@
     0
    ]
   },
-  { "said": ["Three doors they left open. You went through all of them.", "You logged in on their host before the control room door was open", "You found it after the window had closed", "The timing was his, not yours", "You found it after the window shut", "You finished it, Agent"], "notSaid": ["You knew. You found it", "Above expectations"] },
+  { "said": ["Three mistakes they made, and you used all three.", "You found it after the window had closed", "The timing was his, not yours", "You found it after the window shut", "You finished it, Agent"], "notSaid": ["You knew, and the team stayed", "Above expectations"] },
   {
    "creditsSaid": [
     "ran out one step before the abort",
-    "ORDER: logged in on the host before",
     "CORRECTION FOUND AFTER THE WINDOW SHUT",
     "Operation Meltdown",
     "Identified, not stopped, still on the checkpoint desk",

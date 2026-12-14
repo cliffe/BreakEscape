@@ -136,7 +136,7 @@ The team's logged for {team_assignment == "fracture": Fracture, Washington|{team
 === first_call_committed_choices ===
 + [Walk me through the layout.]
     Checkpoint, ops floor, then the server hall behind a badge reader.
-    North of the server hall, the control room, on a password. The engineer in the server hall knows it, and their own network leaks it.
+    North of the server hall, the control room, on a password. The engineer in the server hall knows it, and ENTROPY's own traffic leaks it.
     South, the plant: keyed door, then a keypad down to the cable vault.
     One checkpoint guard is bought. Assume every reader logs you.
     // PASS 5 design r2 (browser N2): back to the hub, so a reopened thread
@@ -159,7 +159,7 @@ The team's logged for {team_assignment == "fracture": Fracture, Washington|{team
             It's running. Fifteen minutes from when that login went through the relay. Get root. The root flag through the relay puts the abort in.
         - else:
             No clock yet. The sequence waits on the host that drives it. The moment your login goes through the relay, assume they start it.
-            So open the control room door first. Mercer's projection is on the console in there.
+            So open the control room door first. Their schedule puts Mercer at the console in there. See him before they know you're here.
         }
     }
     -> hub
@@ -192,7 +192,7 @@ HaX here, Agent. I've got your channel and the board.
 + [Meltdown. San Francisco.]
     -> confirm_meltdown
 + [Not yet.]
-    Quickly. Two operations are waiting on which one you don't pick.
+    Quickly. All three are moving while the team circles.
     -> hub
 
 === confirm_fracture ===
@@ -393,21 +393,21 @@ Meltdown. Passed up and confirmed.
 - not vm_terminal_used and not flag1_submitted:
     The Kali box in the server hall is your way onto their network. Start there.
 - not flag1_submitted:
-    Their host has an NFS share open to anyone. Read it from the Kali box and put its flag through the relay.
+    Get onto their host from the Kali box. Its first flag goes through the relay.
 - not flag2_submitted:
-    Scan every port on their host. Something answers whoever connects. Its flag goes through the relay.
+    There's more on their host than the share. Find it, and put its flag through the relay.
 - not scada_door_reached and not flag3_submitted:
     Open the control room door, north of the server hall, before you put that login flag through the relay.
     -> password_line ->
 - not flag3_submitted:
-    One login: the name from the share, the password from the listener. That account holds the next flag. Submit it and the clock starts.
+    Log in on their host as their operator. That account holds the next flag. Submit it and the clock starts.
     {projection_revised and team_assigned and team_assignment != "trojan_horse" and not team_redirected and not redirect_window_closed:
         If you mean to move the team, do it before that flag's in.
     }
 - not flag4_submitted:
     Get root on their host and put the root flag through the relay. The abort goes in with it.
     {not scada_door_reached:
-        Open the control room door too. Mercer's projection is on the console in there.
+        Open the control room door too. Mercer's in there, at the console.
     }
 - else:
     Root's in and the abort's through.
@@ -496,7 +496,7 @@ Meltdown. Passed up and confirmed.
 = menu
 + {(hollis_resolved != "" or hollis_ko) and not hollis_discussed} [The guard on the checkpoint, Hollis. He was dirty.]
     -> topic_hollis
-+ {elena_outcome != "" and not elena_discussed} [Elena's numbers don't match the brief.]
++ {elena_outcome != "" and not elena_discussed} [About Elena, in the server hall.]
     -> topic_elena
 + {elena_ko and elena_outcome == "" and not elena_discussed} [The engineer in the server hall. Elena Rodriguez. She's down.]
     -> topic_elena
@@ -649,7 +649,7 @@ Austin. What's wrong with it?
 ~ projection_revised = true
 ~ traffic_discussed = true
 Yes. Nine days, and dispatch keys on the manifest. Austin was briefed low on purpose.
-One authority signing for all four. One operation wearing four coats.
+One authority signs for all four. It's one operation, run in four places.
 {team_redirected or team_assignment == "trojan_horse":
     The team's already in Austin. You picked the one that was worse than the brief said.
 - else:
@@ -723,7 +723,7 @@ No. I'm sorry. That window's shut.
 
 // Phase 4 dialogue C1 (D7-12): a player who had the correction before the
 // commit isn't told the team has been on the ground for a while.
-{revision_before_commit: You made that call with the numbers in hand. It stands.|The team's on the ground on a live objective. Pull them now and we strand two operations instead of one.}
+{revision_before_commit: You made that call with the numbers in hand. It stands.|The team's on the ground on a live objective. Pull them now and they're no use to anyone tonight.}
 
 // Phase 4 dialogue C1 (D7-5): no longer offered after the abort, so the
 // grid_saved branch here is gone.
@@ -753,7 +753,7 @@ Whichever way you turned it, two went unanswered. One team, three fires. ENTROPY
 
 + [Was there a right answer?]
     // Phase 4 dialogue C1 (D7-34): after the correction, one brief was his lie.
-    {projection_revised: Not on the brief we gave you. He wrote the brief.|No. That was the design.}
+    {projection_revised: Not on the brief we gave you. The Architect wrote that brief.|No. That was the design.}
     {not projection_revised:
         Anyone who says they'd have known is lying, or didn't read the briefs.
     }
@@ -775,7 +775,7 @@ If it missed him, I want to know what else it missed.
 
 === topic_elena ===
 ~ elena_discussed = true
-{elena_ko: She's not talking now. Shame. She'd been lied to as hard as anyone.|She was sold a six-hour demonstration with nobody hurt. Look around you.}
+{elena_ko: She's not talking now. Shame. Her laptop might, once we have it.|She was sold a six-hour demonstration with nobody hurt. Look around you.}
 
 {team_redirected or team_assignment == "trojan_horse":
     If she told you what's on the Austin manifest, the team's already where it should be.
@@ -791,7 +791,7 @@ If it missed him, I want to know what else it missed.
 
 === topic_traffic ===
 ~ traffic_discussed = true
-I've read it. One authority signing for all four. One operation wearing four coats.
+I've read it. One authority signs for all four. It's one operation, run in four places.
 
 And the Austin row says nine days, not ninety. The brief was cooked.
 {team_redirected or team_assignment == "trojan_horse":
@@ -813,7 +813,7 @@ And the Austin row says nine days, not ninety. The brief was cooked.
 ~ mercer_discussed = true
 {mercer_ko: On the floor, is he. The sequence never needed him awake. The host decides.|Blackout himself. James Mercer, twenty years a Department of Energy grid engineer. Then he built the failure he'd warned about.}
 
-He read the projection and signed it. Nobody was talking him down.
+{casualty_projection_found: He read the projection and signed it anyway.}
 
 // Phase 4 dialogue C1 (D7-36): by fate; a silent KO said nothing to him.
 {mercer_fate == "arrested": Good. He's waited twenty years for a room that has to listen.|{mercer_fate == "escaped": You let him walk. That's in the log, in your words.|{mercer_ko: He never got to say his piece. He'll mind that more than the cell.|He came at you instead of saying his piece. Wherever he is, he's still writing it.}}}
@@ -919,9 +919,9 @@ Put the root flag through the relay. The abort goes in with it.
 // PASS 4 round 2: prints, then the hub; owns no choices.
 === topic_park ===
 ~ park_hint_given = true
-They told him about a building. Mercer's signed projection is on the console in the control room.
+They told him the building would be empty. Mercer will have signed a casualty projection. It'll be in the control room.
 Put the number in front of him.
-He won't wait for a third look. Have it in your hand when you go back down.
+He won't wait long. Have it in your hand when you go back down.
 -> hub
 
 // PASS 3: the player is at the vault door without the code. Prints, then the
@@ -931,7 +931,7 @@ He won't wait for a third look. Have it in your hand when you go back down.
 // PASS 5 puzzle chains r1 (F4): Hollis (talk route) and a turned Elena both
 // give the rule already.
 {hollis_resolved == "talked" or elena_outcome == "turned":
-    You've been told already. The plate on the transfer switch, in this hall. Last four of the serial.
+    You've been told already. The plate on the transfer switch, in the generator hall. Last four of the serial.
     -> hub
 }
 {found_coordination_traffic:
@@ -974,7 +974,6 @@ Light tension, find the binding pin, set it, repeat. Don't force it.
 
 You're carrying picks. That keyed door doesn't need its key.
 
-Patient hands open any of those.
 -> hub
 
 === guide_recon ===
@@ -1014,7 +1013,7 @@ Open the control room door before that login goes through the relay. Go.
 #give_item:lab-workstation:m07_privesc_field_guide
 Privilege escalation guide uploaded.
 
-Look for what they misconfigured before you think about breaking anything. The smallest step to root is the quietest.
+Look for what they misconfigured before you think about breaking anything.
 
-Walk through the door they left open. Go.
+Start with what this account may run as root. Go.
 -> hub

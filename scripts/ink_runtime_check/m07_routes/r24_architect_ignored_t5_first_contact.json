@@ -17,7 +17,7 @@
  { "advance": 3 },
  { "expect": { "architect_t1_played": true, "countdown_expired": false } },
  { "talk": "architect", "knot": "taunt_t1", "picks": [0] },
- { "said": ["Narrator: No caller ID. You answer; he is already mid-sentence.", "Closer than the file suggested.", "He has hung up first every time."], "notSaid": ["Let it hurt afterwards"] },
+ { "said": ["Narrator: No caller ID. You answer; he is already mid-sentence.", "Closer than I expected.", "He has hung up first every time."], "notSaid": ["Let it hurt afterwards"] },
  { "talk": "architect", "knot": "start", "picks": [0] },
  { "said": ["A carrier tone on a channel"], "notSaid": ["You've sent your team."] },
  { "talk": "phone", "knot": "hub", "picks": ["He used your line", "I'll check back in"] },
