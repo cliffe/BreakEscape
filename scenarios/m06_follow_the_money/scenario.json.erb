@@ -240,8 +240,17 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           { "text": "ENTROPY FINANCIAL NETWORK: PARTIALLY MAPPED",                 "style": "entry",   "condition": "!globalVars.financial_network_mapped" },
           { "text": "" },
           { "text": "── ASSETS ──",                                                "style": "section-header" },
-          { "text": "FROZEN: $12.8M moved into a SAFETYNET wallet. The balances never reach the cells.", "style": "entry", "condition": "globalVars.assets_seized" },
-          { "text": "WATCHED: Fund left running. Every recipient wallet now tagged.", "style": "entry", "condition": "globalVars.monitoring_enabled" },
+          { "text": "FROZEN: $12.8M moved into a SAFETYNET wallet. The balances never reach the cells.", "style": "entry", "condition": "globalVars.assets_seized && !globalVars.sweep_1_lost" },
+          { "text": "FROZEN: $9.6M moved into a SAFETYNET wallet.", "style": "entry", "condition": "globalVars.assets_seized && globalVars.sweep_1_lost && !globalVars.sweep_2_lost" },
+          { "text": "FROZEN: $6.4M moved into a SAFETYNET wallet.", "style": "entry", "condition": "globalVars.assets_seized && globalVars.sweep_2_lost && !globalVars.sweep_3_lost" },
+          { "text": "FROZEN: $3.2M moved into a SAFETYNET wallet.", "style": "entry", "condition": "globalVars.assets_seized && globalVars.sweep_3_lost" },
+          { "text": "WATCHED: Fund left running. Every wallet it reached is tagged.", "style": "entry", "condition": "globalVars.monitoring_enabled" },
+          { "text": "TRANCHES LANDED UNDER TAGS: one", "style": "entry", "condition": "globalVars.monitoring_enabled && globalVars.watch_tranche_1 && !globalVars.watch_tranche_2" },
+          { "text": "TRANCHES LANDED UNDER TAGS: two", "style": "entry", "condition": "globalVars.monitoring_enabled && globalVars.watch_tranche_2 && !globalVars.watch_tranche_3" },
+          { "text": "TRANCHES LANDED UNDER TAGS: three", "style": "entry", "condition": "globalVars.monitoring_enabled && globalVars.watch_tranche_3" },
+          { "text": "SWEPT BEFORE YOU REACHED HIM: $3.2M", "style": "entry", "condition": "globalVars.assets_decided && globalVars.sweep_1_lost && !globalVars.sweep_2_lost" },
+          { "text": "SWEPT BEFORE YOU REACHED HIM: $6.4M", "style": "entry", "condition": "globalVars.assets_decided && globalVars.sweep_2_lost && !globalVars.sweep_3_lost" },
+          { "text": "SWEPT BEFORE YOU REACHED HIM: $9.6M", "style": "entry", "condition": "globalVars.assets_decided && globalVars.sweep_3_lost" },
           { "text": "THE RELEASE: signed on Satoshi's own thumb, off the glass of his press clipping", "style": "entry", "condition": "globalVars.signing_record_found" },
           { "text": "THE FUND: no decision on record", "style": "entry", "_comment": "Release audit: fallback so this section never prints a bare heading; true only when no line above holds.", "condition": "!(globalVars.assets_seized) && !(globalVars.monitoring_enabled) && !(globalVars.signing_record_found)" },
           { "text": "" },
@@ -667,7 +676,8 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
   ],
   "exportGlobals": ["assets_seized", "monitoring_enabled", "asset_decision_deferred",
                     "irina_recruited", "irina_arrested", "architect_identity_found",
-                    "satoshi_stance", "minder_walked", "guard_ko", "trader_ko", "analyst_ko"],
+                    "satoshi_stance", "minder_walked", "guard_ko", "trader_ko", "analyst_ko",
+                    "transfer_stopped", "sweep_1_lost", "sweep_2_lost", "sweep_3_lost"],
 
   "npcThoughts": false,
   <%# Office life (office_life/PLAN.md section 3): presets for the trading floor machines. %>
@@ -851,8 +861,82 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
     "druid_guide_hint_given": false,
     "lockpick_guide_offered": false,
     "lockpick_guide_hint_given": false,
-    "server_room_entered": false
+    "server_room_entered": false,
+
+    "transfer_started": false,
+    "sweep_1_lost": false,
+    "sweep_2_lost": false,
+    "sweep_3_lost": false,
+    "watch_tranche_1": false,
+    "watch_tranche_2": false,
+    "watch_tranche_3": false,
+    "transfer_stopped": false,
+    "irina_heard_arrest": false
   },
+
+  <%# m06 S3: the fund sweep. Three quarters of the fund leave on a clock once the player is in the executive wing holding the fund and the vault keys; the decision cancels it. After a watch decision the tranches not yet swept land on a 45 s chain. Each timer sets its own fresh key (a timer whose keys already hold counts as fired). && only. %>
+  "timers": [
+    {
+      "id": "fund_sweep_1",
+      "label": "FUND SWEEP",
+      "delayMs": 150000,
+      "startOnGlobal": "transfer_started",
+      "condition": "!globalVars.assets_decided",
+      "setGlobal": { "sweep_1_lost": true },
+      "cancelOnGlobal": "assets_decided",
+      "waitUntilIdle": true,
+      "showCountdown": true
+    },
+    {
+      "id": "fund_sweep_2",
+      "label": "FUND SWEEP",
+      "delayMs": 120000,
+      "startOnGlobal": "sweep_1_lost",
+      "condition": "!globalVars.assets_decided",
+      "setGlobal": { "sweep_2_lost": true },
+      "cancelOnGlobal": "assets_decided",
+      "waitUntilIdle": true,
+      "showCountdown": true
+    },
+    {
+      "id": "fund_sweep_3",
+      "label": "FUND SWEEP",
+      "delayMs": 120000,
+      "startOnGlobal": "sweep_2_lost",
+      "condition": "!globalVars.assets_decided",
+      "setGlobal": { "sweep_3_lost": true },
+      "cancelOnGlobal": "assets_decided",
+      "waitUntilIdle": true,
+      "showCountdown": true
+    },
+    {
+      "id": "watch_timer_1",
+      "delayMs": 45000,
+      "startOnGlobal": "monitoring_enabled",
+      "condition": "!globalVars.assets_seized && !globalVars.sweep_3_lost",
+      "setGlobal": { "watch_tranche_1": true },
+      "waitUntilIdle": true,
+      "showCountdown": false
+    },
+    {
+      "id": "watch_timer_2",
+      "delayMs": 45000,
+      "startOnGlobal": "watch_tranche_1",
+      "condition": "!globalVars.assets_seized && !globalVars.sweep_3_lost && !globalVars.sweep_2_lost",
+      "setGlobal": { "watch_tranche_2": true },
+      "waitUntilIdle": true,
+      "showCountdown": false
+    },
+    {
+      "id": "watch_timer_3",
+      "delayMs": 45000,
+      "startOnGlobal": "watch_tranche_2",
+      "condition": "!globalVars.assets_seized && !globalVars.sweep_3_lost && !globalVars.sweep_2_lost && !globalVars.sweep_1_lost",
+      "setGlobal": { "watch_tranche_3": true },
+      "waitUntilIdle": true,
+      "showCountdown": false
+    }
+  ],
 
   "endGoal": "Map ENTROPY's financial network, recover The Architect's Fund allocation, confront the exchange's leadership, and settle two questions: whether $12.8M is frozen tonight or left to pay out under watch, and whether Dr. Irina Volkova is turned or detained and handed over.",
 
@@ -1264,7 +1348,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "room_entered:executive_wing",
               "condition": "globalVars.flag4_submitted !== true && globalVars.found_architects_fund === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "Hold on. You haven't got the vault account yet, and without its keys you can't touch that wallet tonight. He'll keep." }
+              "sendTimedMessage": { "delay": 1500, "message": "You're in the wing without the vault keys. Go back for them before you talk to him." }
             },
             {
               "_comment": "PASS 4 round 2 (M1): the asset choices need the fund. A player who reaches the wing without it (KO'd Irina's badge) is pointed back at the console.",
@@ -1647,9 +1731,9 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
             },
             {
               "eventPattern": "global_variable_changed:assets_seized",
-              "condition": "value === true",
+              "condition": "value === true && globalVars.sweep_1_lost !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 3000, "message": "Transfer's confirmed. The balances are in a wallet we hold. ENTROPY will notice by morning." }
+              "sendTimedMessage": { "delay": 3000, "message": "Transfer's confirmed. The full $12.8M is in a wallet we hold. ENTROPY will notice by morning." }
             },
             {
               "eventPattern": "global_variable_changed:monitoring_enabled",
@@ -1723,6 +1807,113 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "condition": "globalVars.found_architects_fund === true && globalVars.minder_challenged === true && globalVars.minder_passed !== true && globalVars.minder_fighting !== true && globalVars.minder_ko !== true && globalVars.minder_walked !== true && globalVars.satoshi_confronted !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "The FCA line is dead now. He's at his door and he isn't leaving it. Show him the casualty figures in the fund file, or fight him." }
+            },
+            <%# m06 S3: sweep wiring, appended last (the server keys mappings by index). %>
+            {
+              "eventPattern": "global_variable_changed:found_architects_fund",
+              "condition": "value === true && globalVars.found_wallet_keys !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 6000, "message": "That opening paged his phone. His minder's moving to his door. Get the keys first. Enter his wing with them and he'll see your badge and start moving the money." }
+            },
+            {
+              "eventPattern": "global_variable_changed:found_architects_fund",
+              "condition": "value === true && globalVars.found_wallet_keys === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 6000, "message": "That opening went to his on-call phone. His minder's moving to his door. The moment you're through the wing door he'll see your badge on the log, so be ready." }
+            },
+            {
+              "eventPattern": "room_entered:executive_wing",
+              "condition": "globalVars.found_architects_fund === true && globalVars.found_wallet_keys === true && globalVars.transfer_started !== true && globalVars.assets_decided !== true",
+              "onceOnly": false,
+              "cooldown": 0,
+              "setGlobal": { "transfer_started": true }
+            },
+            {
+              "eventPattern": "global_variable_changed:transfer_started",
+              "condition": "value === true && globalVars.assets_decided !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 6000, "message": "Your badge just showed on his door log. He's sweeping the fund into fresh wallets, a quarter at a time. Get to him." }
+            },
+            {
+              "eventPattern": "global_variable_changed:sweep_1_lost",
+              "condition": "value === true && globalVars.assets_decided !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "First quarter's gone. $3.2 million into wallets we can't see." }
+            },
+            {
+              "eventPattern": "global_variable_changed:sweep_2_lost",
+              "condition": "value === true && globalVars.assets_decided !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "Half of it now. $6.4 million gone." }
+            },
+            {
+              "eventPattern": "global_variable_changed:sweep_3_lost",
+              "condition": "value === true && globalVars.assets_decided !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "Three quarters gone. The last $3.2 million is locked to his release. That's what's left to save." }
+            },
+            {
+              "eventPattern": "global_variable_changed:watch_tranche_1",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "First tranche landed. Zero Day Syndicate's wallet. Tagged." }
+            },
+            {
+              "eventPattern": "global_variable_changed:watch_tranche_2",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "Second. Social Fabric. Tagged." }
+            },
+            {
+              "eventPattern": "global_variable_changed:watch_tranche_3",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "Third. Critical Mass. Tagged. They're paying out early, and we're watching every hop." }
+            },
+            {
+              "eventPattern": "global_variable_changed:assets_decided",
+              "condition": "value === true",
+              "onceOnly": true,
+              "setGlobal": { "transfer_stopped": true }
+            },
+            {
+              "eventPattern": "global_variable_changed:assets_seized",
+              "condition": "value === true && globalVars.sweep_1_lost === true && globalVars.sweep_2_lost !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 3000, "message": "Transfer's confirmed. We caught $9.6M. The first $3.2M is gone. ENTROPY will notice by morning." }
+            },
+            {
+              "eventPattern": "global_variable_changed:assets_seized",
+              "condition": "value === true && globalVars.sweep_2_lost === true && globalVars.sweep_3_lost !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 3000, "message": "Transfer's confirmed. We caught $6.4M. The rest is gone. ENTROPY will notice by morning." }
+            },
+            {
+              "eventPattern": "global_variable_changed:assets_seized",
+              "condition": "value === true && globalVars.sweep_3_lost === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 3000, "message": "Transfer's confirmed. We caught $3.2M. Three quarters went before you reached him. ENTROPY will notice by morning." }
+            },
+            {
+              "_comment": "m06 S3: completes the trace task when the last of the three tracer matches is set. The traced_fund_slot mapping above also completes it; double completion is harmless.",
+              "eventPattern": "global_variable_changed:tracer_matched_ransom",
+              "condition": "value === true && globalVars.tracer_matched_zeroday === true && globalVars.tracer_matched_social === true",
+              "onceOnly": true,
+              "completeTask": "trace_mixer_deposits"
+            },
+            {
+              "_comment": "m06 S3: completes the trace task when the last of the three tracer matches is set. The traced_fund_slot mapping above also completes it; double completion is harmless.",
+              "eventPattern": "global_variable_changed:tracer_matched_zeroday",
+              "condition": "value === true && globalVars.tracer_matched_ransom === true && globalVars.tracer_matched_social === true",
+              "onceOnly": true,
+              "completeTask": "trace_mixer_deposits"
+            },
+            {
+              "_comment": "m06 S3: completes the trace task when the last of the three tracer matches is set. The traced_fund_slot mapping above also completes it; double completion is harmless.",
+              "eventPattern": "global_variable_changed:tracer_matched_social",
+              "condition": "value === true && globalVars.tracer_matched_ransom === true && globalVars.tracer_matched_zeroday === true",
+              "onceOnly": true,
+              "completeTask": "trace_mixer_deposits"
             }
           ]
         },
@@ -2804,6 +2995,19 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "room_entered:executive_wing",
               "condition": "globalVars.minder_walked === true",
               "setVisible": false
+            },
+            {
+              "_comment": "m06 S3: the page at the custody console sends his minder to Satoshi's door (tile next to the door, so the door stays reachable). Parks for good: nothing resumes the patrol. Not once-only; the room_entered twin re-issues it, since an order to an unloaded room is lost and a reload does not keep it.",
+              "eventPattern": "global_variable_changed:found_architects_fund",
+              "condition": "value === true && globalVars.minder_passed !== true && globalVars.minder_vouched !== true && globalVars.minder_hostile !== true && globalVars.minder_ko !== true && globalVars.minder_walked !== true",
+              "patrolOverride": { "targetTile": { "x": 7, "y": 2 }, "speed": 80, "stopOnArrival": true }
+            },
+            {
+              "eventPattern": "room_entered:executive_wing",
+              "condition": "globalVars.found_architects_fund === true && globalVars.minder_passed !== true && globalVars.minder_vouched !== true && globalVars.minder_hostile !== true && globalVars.minder_ko !== true && globalVars.minder_walked !== true",
+              "onceOnly": false,
+              "cooldown": 0,
+              "patrolOverride": { "targetTile": { "x": 7, "y": 2 }, "speed": 80, "stopOnArrival": true }
             }
           ]
         }

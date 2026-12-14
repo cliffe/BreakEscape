@@ -62,7 +62,7 @@ test('Cold Storage Procedure stays on the desk and reads in the game display', {
   assert.equal(o.addToNotes, false);
 });
 
-test('HaX minder mappings: old one stops once the fund is found, new one appended last', { skip }, () => {
+test('HaX minder mappings: old one stops once the fund is found, new one appended after the old ones', { skip }, () => {
   const maps = findMappings('agent_0x99_handler');
   const minder = maps.filter((m) => m.eventPattern === 'conversation_closed:satoshi_minder');
   const old = minder.find((m) => /He won't take the FCA now/.test(m.sendTimedMessage?.message || ''));
@@ -70,5 +70,7 @@ test('HaX minder mappings: old one stops once the fund is found, new one appende
   const fresh = minder.find((m) => /The FCA line is dead now\./.test(m.sendTimedMessage?.message || ''));
   assert.ok(fresh.condition.includes('globalVars.found_architects_fund === true'));
   assert.equal(fresh.onceOnly, true);
-  assert.equal(maps[maps.length - 1], fresh, 'appended last');
+  // Later slices append after it (S3 sweep wiring); it must still come after the mapping it complements.
+  assert.ok(maps.indexOf(fresh) > maps.indexOf(old), 'appended after the old mapping');
+  assert.ok(maps.indexOf(fresh) >= maps.length - 20, 'still in the appended tail');
 });
