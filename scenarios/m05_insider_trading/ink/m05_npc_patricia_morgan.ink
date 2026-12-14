@@ -27,6 +27,8 @@ VAR topic_company_politics = false
 VAR gave_vetting_file = false
 VAR first_meeting = true
 VAR hub_quiet = false
+VAR email_mentioned = false  // local (S4): she has mentioned the CEO's email, so the hub may ask for it
+VAR advice_given = false     // local (S4): the 'before I go in' advice, once
 VAR fate_noted = false   // Phase 4 dialogue C1 (D5-8): her reaction to Torres' fate, once
 VAR proof_given = false  // Fixes round 3 (2026-10-17): the front-door reason completed the proof in log_reason_right, so case_why's right answer is the full naming
 
@@ -54,6 +56,10 @@ VAR flag1_submitted = false
 VAR flag2_submitted = false
 VAR torres_suspected = false // Synced scenario global: enough on Torres to search his office; also set by HaX (m05_phone_agent_0x99) and Patricia's phone (m05_phone_patricia) and the case_motive/case_exfil mappings
 VAR found_door_log = false
+VAR owen_logged_clone = false // Synced scenario global (S4): Owen logged the badge clone; set by Owen
+VAR patricia_heard_clone = false // Synced scenario global (S4): Patricia has said her piece about the logged clone
+VAR patricia_cabinet_picked = false // Synced scenario global (S4): she caught the player picking her cabinet
+VAR torres_strain_heard = false // Synced scenario global (S4, new): the player has heard David is under strain at home
 VAR found_halloran_alibi = false
 VAR halloran_accused = false // Synced scenario global: Halloran suspended on the player's word; also set by HaX (m05_phone_agent_0x99) and Patricia's phone (m05_phone_patricia)
 VAR ashworth_named = false // Synced scenario global: the player named Ben Ashworth to Patricia or HaX, with or without the log; read by the debrief
@@ -127,11 +133,12 @@ Patricia Morgan: Data leaving the building. Four point two terabytes over six we
 
 Patricia Morgan: Project Heisenberg. Quantum-safe key material for the national emergency dispatch rollout.
 
-Patricia Morgan: If ENTROPY gets the rest of it, people die waiting for ambulances that come too late.
+Patricia Morgan: If they get the rest of it, people die waiting for ambulances that come too late.
 
 + [How did you spot it?]
     Patricia Morgan: Transfer volumes. Two to four in the morning, out to an external host.
-    Patricia Morgan: Three weeks to rule out legitimate remote work. Then I was told to stop looking.
+    Patricia Morgan: Two weeks to rule out legitimate remote work. Then I was told to stop looking.
+    ~ email_mentioned = true
     -> provide_access
 
 + [Who has access to the data?]
@@ -160,12 +167,12 @@ Patricia Morgan: All vetted. All trusted. One of them shouldn't be.
 #speaker:patricia_morgan
 
 #give_item:id_badge:visitor_badge
-Patricia Morgan: Here. Visitor badge. It gets you through the front of the building and nowhere that matters.
+Patricia Morgan: Here. Visitor badge. Keep it on show: people notice a stranger without one.
 
 Patricia Morgan: Owen Gallagher in IT holds the spare cards. Dr Halloran's badge opens the server side. I can lean on either of them if you need me to.
 
 // Blind run B (finding 5): the log on the desk was easy to leave behind.
-Patricia Morgan: My log of what's been flagged is on the desk, by your hand. Read it before you go. The who starts in there.
+Patricia Morgan: My log of what's been flagged is on the desk, by your hand. Start with Owen. He keeps the reader logs.
 
 + [Where should I start?]
     Patricia Morgan: People. Someone in this building has noticed something and not said it. Then the servers.
@@ -192,6 +199,9 @@ Patricia Morgan: My log of what's been flagged is on the desk, by your hand. Rea
 {
 - hub_quiet:
     ~ hub_quiet = false
+- owen_logged_clone and not patricia_heard_clone:
+    ~ patricia_heard_clone = true
+    Patricia Morgan: Owen logged a cloned badge. Yours, I assume. Next time, ask me first.
 - final_choice != "" and not fate_noted:
     ~ fate_noted = true
     {
@@ -207,7 +217,7 @@ Patricia Morgan: My log of what's been flagged is on the desk, by your hand. Rea
         Patricia Morgan: I'm told he's gone home. I'm told nothing else, and I'm not asking.
     }
 - else:
-    Patricia Morgan: {&What now?|Yes?|Quickly, now. The CEO's prowling.}
+    Patricia Morgan: {What now?|Quickly, now. The CEO's prowling.|Yes?}
 }
 
 + {not topic_investigation} [How far did your own investigation get?]
@@ -225,11 +235,15 @@ Patricia Morgan: My log of what's been flagged is on the desk, by your hand. Rea
 + {not torres_identified} [I think I know who it is.]
     -> share_findings
 
-+ {topic_investigation and not found_stand_down_email and patricia_influence >= 7} [You mentioned an email that stopped you. Can I see it?]
++ {email_mentioned and not found_stand_down_email and patricia_influence >= 7} [You mentioned an email that stopped you. Can I see it?]
     -> ceo_copy_handover
 
-+ {torres_identified and final_choice == ""} [Anything else I should know before I go in?]
-    Patricia Morgan: He's not a fighter. But cornered people surprise you. Keep the terminal between you and the door.
++ {topic_investigation and not email_mentioned and not found_stand_down_email and patricia_influence >= 6} [Is there anything you didn't put in the log?]
+    -> patricia_confession
+
++ {torres_identified and final_choice == "" and not advice_given} [Anything else I should know before I go in?]
+    ~ advice_given = true
+    Patricia Morgan: He's not a fighter. Stay between him and the door.
     -> hub
 
 + [That's everything for now. I'll keep you posted.]
@@ -258,10 +272,23 @@ Patricia Morgan: It hit a wall. The access looks legitimate because it is legiti
 // global found_stand_down_email, which the pickup mapping sets only when the
 // give actually lands; the chat closes so the next conversation re-syncs it.
 // If the server ever rejects the give, the offer comes back.
+=== cabinet_caught ===
+#speaker:patricia_morgan
+{patricia_cabinet_picked: -> hub}
+~ patricia_cabinet_picked = true
+Patricia Morgan: You could have asked. I'd have said yes.
+Patricia Morgan: Read it, then put it back the way you found it.
+~ hub_quiet = true
+#exit_conversation
+-> hub
+
 === ceo_copy_handover ===
 #speaker:patricia_morgan
 #give_item:notes:ceo_stand_down_copy
-Patricia Morgan: I kept a copy. If this goes wrong, it went wrong there.
+#speaker:narrator
+Narrator: She slides a printout across the desk.
+#speaker:patricia_morgan
+Patricia Morgan: I kept a copy. Read what I wrote on it.
 ~ hub_quiet = true
 #exit_conversation
 -> hub
@@ -270,6 +297,7 @@ Patricia Morgan: I kept a copy. If this goes wrong, it went wrong there.
 #speaker:patricia_morgan
 ~ patricia_influence += 1
 #influence_increased
+~ email_mentioned = true
 Patricia Morgan: Between you and me? I should have pushed harder. I let a polite email stop me.
 + {not found_stand_down_email} [Show me the email.]
     -> ceo_copy_handover
@@ -294,7 +322,7 @@ Patricia Morgan: Hannah Leigh and Sanjay Rao. And two juniors, Ben Ashworth and 
 #speaker:patricia_morgan
 ~ topic_company_politics = true
 
-Patricia Morgan: The Home Office readiness review is in three weeks. The CEO, Jennifer Zhao, wants a clean file for it.
+Patricia Morgan: The Home Office readiness review is this week. The CEO, Jennifer Zhao, wants a clean file for it.
 
 Patricia Morgan: So no press, no prosecution if it can be avoided, and no security incident on the record.
 
@@ -339,7 +367,7 @@ Patricia Morgan: What do you need?
     Narrator: She hands you three folders from the cabinet: vetting aftercare files, one each on Ruth Halloran, David Torres and Ben Ashworth.
     #speaker:patricia_morgan
     Patricia Morgan: Ruth and David are the two I'd have pulled anyway. Ben's is the third I'd flag. Money trouble and the overnight rota. That's as far as vetting lets me go.
-    Patricia Morgan: Read them properly. Nobody's file is as tidy as it looks. Then come back with a name and a reason.
+    Patricia Morgan: Read them properly. Nobody's file is as tidy as it looks.
     -> hub
 
 + {torres_suspected and not patricia_authorised_office and not office_card_obtained} [I need into David Torres' office.]
@@ -421,7 +449,7 @@ Patricia Morgan: Ben. Why?
     Patricia Morgan: That's why he might. It isn't how. Ben's on that log one night, Thursday the 24th, eight in the evening, on his own badge.
     -> ashworth_cleared
 }
-Patricia Morgan: Skint and on the overnight rota. That's a lead, not a case. Half my caseload is skint.
+Patricia Morgan: Skint and on the overnight rota. That's a lead, not a case. Half this building is skint.
 Patricia Morgan: Owen keeps the badge readers. See when Ben's really in that hallway, then come back.
 ~ hub_quiet = true
 #exit_conversation
@@ -455,15 +483,34 @@ Patricia Morgan: Don't throw names at me. Come back when you're sure.
     Patricia Morgan: Don't throw names at me. Come back when you're sure.
     -> reason_wrong
 }
-Patricia Morgan: Ruth. Her spare, on the server hallway at two in the morning.
-Patricia Morgan: I've waited three weeks to do something. All right. I'll suspend her access and keep her in the lab until the police can talk to her.
-~ halloran_accused = true
-~ patricia_influence -= 2
-#influence_decreased
-Patricia Morgan: If you're wrong, that's her career. And whoever it really is has just watched Security move.
-~ hub_quiet = true
-#exit_conversation
--> hub
+Patricia Morgan: Ruth. Why?
+-> halloran_why
+
+// S4 (D048): the suspension rests on the log, not on a name alone. A chat
+// closed on these choices re-runs this knot on reopen, so it guards itself.
+=== halloran_why ===
+{halloran_accused or torres_identified: -> hub}
+#speaker:patricia_morgan
++ {found_door_log} [Her spare is on the server hallway at night. It's in the badge log.]
+    Patricia Morgan: Ruth. Her spare, on the server hallway in the small hours.
+    Patricia Morgan: I've waited weeks to do something. All right. I'll suspend her access and keep her in the lab until the police can talk to her.
+    ~ halloran_accused = true
+    ~ patricia_influence -= 2
+    #influence_decreased
+    Patricia Morgan: If you're wrong, that's her career. And whoever it really is has just watched Security move.
+    ~ hub_quiet = true
+    #exit_conversation
+    -> hub
++ [She runs the team. She'd know how.]
+    ~ patricia_influence -= 1
+    #influence_decreased
+    Patricia Morgan: So would half the lab. Come back when you have more than a job title.
+    -> reason_wrong
++ [She's been fighting the CEO over the research.]
+    ~ patricia_influence -= 1
+    #influence_decreased
+    Patricia Morgan: That's an argument, not evidence. Come back when you're sure.
+    -> reason_wrong
 
 === name_torres ===
 // PASS 5 R4-1: a person-chat closed on its choices re-runs this knot on reopen
@@ -500,7 +547,7 @@ Patricia Morgan: If you're wrong, that's her career. And whoever it really is ha
     #influence_decreased
     Patricia Morgan: Read it again. His badge never touches the server hallway. Hers does.
     -> reason_wrong
-+ [He's been under strain. His wife's ill.]
++ {torres_strain_heard} [He's been under strain. His wife's ill.]
     ~ patricia_influence -= 1
     #influence_decreased
     Patricia Morgan: Half this building has someone ill at home. That's not evidence.
@@ -561,7 +608,7 @@ Patricia Morgan: I sign that log off every Monday. I never once read the front d
 }
 // D1 (2026-10-16): with flag 3 in, the pattern ties the manifest's badge 4471 to him.
 {flag3_submitted or found_manifest or found_upload_schedule:
-    Patricia Morgan: That's a pattern, and it ties him to the package. That's how. I still don't know why.
+    Patricia Morgan: That's a pattern, and it ties him to the package. That's how he's doing it. I still need why, and you'll find that in his office.
 - else:
     Patricia Morgan: That's a pattern. It puts him at the door. It doesn't tell me why, and it doesn't show me the data leaving.
 }
@@ -654,7 +701,7 @@ Patricia Morgan: ...Damn.
 ~ patricia_authorised_office = true
 Patricia Morgan: Right. Your call from here.
 
-Patricia Morgan: The vault's just logged his print. He's at the upload terminal.
+Patricia Morgan: The spare's just gone through the hallway, and the vault's logged his print. He's heading for the vault.
 
 {not owen_ko and not office_card_obtained:
     Patricia Morgan: I've told Owen you can have the spare for his office.

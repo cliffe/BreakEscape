@@ -40,9 +40,9 @@ const MISSION = 'scenarios/m05_insider_trading';
 const DIR = path.join(REPO, MISSION, 'ink');
 const FILES = { briefing: 'm05_insider_trading_opening', phone: 'm05_phone_agent_0x99', recruiter: 'm05_phone_recruiter',
   patricia_phone: 'm05_phone_patricia', patricia: 'm05_npc_patricia_morgan', owen: 'm05_npc_owen_gallagher',
-  halloran: 'm05_npc_dr_halloran', lisa: 'm05_npc_lisa_park', torres: 'm05_torres_confrontation', debrief: 'm05_closing_debrief' };
+  halloran: 'm05_npc_dr_halloran', lisa: 'm05_npc_lisa_park', niamh: 'm05_npc_niamh_doherty', thandiwe: 'm05_npc_thandiwe_moyo', torres: 'm05_torres_confrontation', debrief: 'm05_closing_debrief' };
 const NPC_OF = { briefing: 'opening_briefing', phone: 'agent_0x99_handler', recruiter: 'recruiter', patricia_phone: 'patricia_phone',
-  patricia: 'patricia_morgan', owen: 'owen_gallagher', halloran: 'dr_halloran', lisa: 'lisa_park', torres: 'david_torres',
+  patricia: 'patricia_morgan', owen: 'owen_gallagher', halloran: 'dr_halloran', lisa: 'lisa_park', niamh: 'niamh_doherty', thandiwe: 'thandiwe_moyo', torres: 'david_torres',
   debrief: 'closing_debrief_trigger' };
 
 // ---- render the scenario (validator stubs: no VM context) ----
@@ -83,6 +83,15 @@ for (const e of scenario.importGlobals || []) {
   const prefix = (String(e.from).match(/^((?:m|sis)\d\d)_/) || [])[1];
   const name = isCompleted ? e.completed : (e.as || `${prefix}_${e.var}`);
   IMPORTED.add(name); G[name] = isCompleted ? false : e.default;
+}
+// S4 (ink act 1) bootstrap: globals the ink now reads or sets that the scenario declares only once the
+// S1 wiring lands. Each is a no-op when the scenario already has the name, so this stays correct after the merge.
+for (const [k, d] of Object.entries({ m04_disclosure_choice: '', m04_crew_hurt: false, m04_mercer_signature_found: false })) {
+  if (!IMPORTED.has(k)) { IMPORTED.add(k); G[k] = d; }
+}
+for (const k of ['torres_sighted', 'owen_named_torres', 'owen_knows_cover', 'owen_logged_clone', 'owen_clone_decided',
+  'escalation_fired', 'spare_missing_known', 'torres_strain_heard', 'patricia_heard_clone', 'patricia_cabinet_picked']) {
+  if (!(k in G)) G[k] = false;
 }
 for (const [k, v] of Object.entries(route.imports || {})) {
   if (!IMPORTED.has(k)) { out(`   [FAIL: route imports ${k}, which the scenario does not import]`); fail(); }

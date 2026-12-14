@@ -46,6 +46,14 @@
   },
   {
    "expect": {
+    "spare_missing_known": true,
+    "spare_badge_taken": false,
+    "server_badge_obtained": false
+   }
+  },
+  {
+   "note": "S4: Halloran no longer hands the spare over (it is missing from its hook); the briefcase pickup stands in here for the mapping that sets both globals.",
+   "set": {
     "spare_badge_taken": true,
     "server_badge_obtained": true
    }

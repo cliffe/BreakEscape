@@ -174,8 +174,6 @@ VAR confrontation_advice_given = false
 === first_call ===
 #speaker:agent_0x99
 
-Agent. Patricia Morgan runs security. She called us in, and she can open doors for you. Keep her in the picture.
-
 Someone in that building is feeding ENTROPY the keys to the 999 dispatch network. Find them before half past eight tonight.
 
 -> first_call_choices

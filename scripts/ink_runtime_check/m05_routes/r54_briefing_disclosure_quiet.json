@@ -1,0 +1,29 @@
+{
+ "imports": {
+  "m04_disclosure_choice": "quiet"
+ },
+ "steps": [
+  {
+   "note": "S4 (m04 hand-off): Netherton's briefing reacts to m04's disclosure choice ('quiet')."
+  },
+  {
+   "talk": "briefing",
+   "picks": [
+    "Bought with what",
+    "I'm ready"
+   ]
+  },
+  {
+   "said": [
+    "Voltage stayed quiet"
+   ],
+   "notSaid": [
+    "full story",
+    "half public"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

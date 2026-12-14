@@ -30,6 +30,7 @@ VAR first_meeting = true
 VAR password_handed = false   // local: hides the ask until the pickup mapping syncs server_password_obtained
 VAR door_log_handed = false   // local: same pattern for the badge log
 VAR hub_quiet = false
+VAR share_moved_said = false   // local (S4): the research share's early push has been mentioned, once
 VAR asked_access = false      // playtest round: the access ask stays in the hub until used
 VAR told_about_david = false   // scenario design R1 (m6): the news about David, once
 VAR card_handed = false       // playtest round: local, hides the office ask once the card is given
@@ -46,6 +47,12 @@ VAR patricia_authorised_office = false
 VAR patricia_ko = false
 VAR server_door_seen = false
 VAR server_password_obtained = false
+VAR torres_sighted = false       // Synced scenario global (S4): the player has seen David in the server hallway
+VAR owen_named_torres = false    // Synced scenario global (S4): Owen has named the man in the hallway
+VAR owen_knows_cover = false     // Synced scenario global (S4): the player told Owen what they are really doing
+VAR owen_logged_clone = false    // Synced scenario global (S4): Owen logged the badge clone
+VAR owen_clone_decided = false   // Synced scenario global (S4): the clone debrief has been answered
+VAR escalation_fired = false     // Synced scenario global (S4): the research share started pushing early
 VAR patricia_authorised_server = false
 VAR found_incident_log = false
 VAR torres_suspected = false
@@ -93,7 +100,7 @@ Owen Gallagher: Finally. Someone to fix our mess who isn't me.
 
 + [Point me at the logs. I'll take it from here.]
     ~ first_meeting = false
-    Owen Gallagher: Right. Terminal's over there. Shout if you need anything.
+    Owen Gallagher: Right. Logs are on my screens. Ask and I'll pull what you need.
     ~ hub_quiet = true
     -> hub
 
@@ -107,7 +114,7 @@ Owen Gallagher: I thought it was remote work at first. It's too tidy for that. S
 + [Why didn't you report it earlier?]
     ~ owen_influence += 5
     #influence_increased
-    Owen Gallagher: I did. Patricia's been on it three weeks. Then someone upstairs told her to leave it.
+    Owen Gallagher: I kept logging it anyway. Nobody told me to stop.
     -> hub
 
 + [That's useful. Thanks.]
@@ -128,6 +135,9 @@ Owen Gallagher: I thought it was remote work at first. It's too tidy for that. S
 {
 - hub_quiet:
     ~ hub_quiet = false
+- escalation_fired and not share_moved_said and final_choice == "":
+    ~ share_moved_said = true
+    Owen Gallagher: The research share started pushing early. In daylight. It's never done that.
 - final_choice != "" and not fate_noted:
     ~ fate_noted = true
     {
@@ -149,6 +159,9 @@ Owen Gallagher: I thought it was remote work at first. It's too tidy for that. S
 
 + {not topic_torres} [Anyone on the crypto team keeping odd hours?]
     -> ask_torres
+
++ {torres_sighted and not owen_named_torres} [Who went into the server hallway just now? Glasses, grey jumper.]
+    -> owen_names_torres
 
 + {found_incident_log and not found_door_log and not door_log_handed} [Patricia's log has a crypto badge in the server hallway at 23:47. Whose?]
     -> give_door_log
@@ -187,7 +200,7 @@ Owen Gallagher: I thought it was remote work at first. It's too tidy for that. S
 // nobody, once.
 + {not torres_suspected and not office_card_obtained and not office_rule_heard} [Do you keep spare cards for the offices?]
     ~ office_rule_heard = true
-    Owen Gallagher: One for every office. Don't tell me whose. A spare means going through someone's desk, and that's not my call.
+    Owen Gallagher: I hold the spares. Most need a reason in my log; the offices need Patricia.
     Owen Gallagher: Tell Patricia who you think it is, and why. If she buys it, she messages me and the card's yours.
     -> hub
 
@@ -232,9 +245,19 @@ Owen Gallagher: Half of them work stupid hours. It's that kind of team.
 {owen_influence >= 20:
     ~ owen_influence += 10
     #influence_increased
-    Owen Gallagher: I saw someone from crypto in the server hallway the other night. Not doing anything. Just stood there, looking wrecked. Didn't get a proper look.
+    {owen_named_torres:
+        Owen Gallagher: That's who I meant. David. He's in the hallway at night more than I am.
+    - else:
+        Owen Gallagher: I saw someone from crypto in the server hallway the other night. Not doing anything. Just stood there, looking wrecked. Didn't get a proper look.
+    }
 }
 
+-> hub
+
+=== owen_names_torres ===
+#speaker:owen_gallagher
+~ owen_named_torres = true
+Owen Gallagher: David Torres. Crypto lead. He's been in late all week, and he looks like he hasn't slept since August.
 -> hub
 
 === ask_security ===
@@ -276,20 +299,26 @@ Narrator: He keeps scrolling.
 -> owen_clone_debrief
 
 === owen_clone_debrief ===
+{owen_clone_decided and server_badge_obtained: -> hub}
 {server_badge_obtained:
     #speaker:narrator
     Narrator: The cloner buzzes once against your hip.
     #speaker:owen_gallagher
-    Owen Gallagher: Did your bag just beep? ...You read my badge. Fair. I did half of Finance on last year's pen test.
+    Owen Gallagher: Did your bag just beep? ...You read my badge.
+    Owen Gallagher: I have to log that. Unless you tell me what you're actually doing here.
 - else:
     #speaker:narrator
     Narrator: The cloner didn't get a clean read.
 }
-+ {server_badge_obtained} [Sorry. Habit.]
-    Owen Gallagher: Don't be. Just don't try it on Security.
++ {server_badge_obtained and not owen_clone_decided} [Log it. I'd do the same in your job.]
+    ~ owen_logged_clone = true
+    ~ owen_clone_decided = true
+    Owen Gallagher: Right. It goes to Patricia tonight. She'll want a word.
     -> hub
-+ {server_badge_obtained} [Better me than them.]
-    Owen Gallagher: Yeah. That's what I told Finance.
++ {server_badge_obtained and not owen_clone_decided} [Someone in this building is selling QDC's keys. I'm here to find them.]
+    ~ owen_knows_cover = true
+    ~ owen_clone_decided = true
+    Owen Gallagher: ...Then I didn't see that. If it's one of mine, I want to know before she does.
     -> hub
 + {not server_badge_obtained} [Leave it for now.]
     -> hub
@@ -317,7 +346,13 @@ Owen Gallagher: After-hours server access gets logged with IT. That's me.
 // Blind run B (finding 4): the first visit had no usable reply and no pointer.
 // "What counts as a reason?" says what he wants and where it is, once.
 = password_reason
-+ {found_incident_log} [Patricia's log: a crypto badge in the server hallway at 23:47, never logged with you.]
++ {found_incident_log and owen_logged_clone and not owen_knows_cover and not patricia_authorised_server} [Patricia's log: a crypto badge in the server hallway at 23:47, never logged with you.]
+    ~ owen_refused_password = true
+    Owen Gallagher: I've just logged you cloning my badge. Get Patricia's say-so, then we'll talk.
+    ~ hub_quiet = true
+    #exit_conversation
+    -> hub
++ {found_incident_log and not (owen_logged_clone and not owen_knows_cover and not patricia_authorised_server)} [Patricia's log: a crypto badge in the server hallway at 23:47, never logged with you.]
     Owen Gallagher: ...Nobody logged that with me. Right.
     -> password_given
 * {not found_incident_log} [What counts as a reason?]
@@ -360,7 +395,7 @@ Owen Gallagher: Board bought it because you can't write a thumb on a sticky note
 #speaker:owen_gallagher
 ~ lockbox_code_given = true
 Owen Gallagher: It's my badge number. Four four three zero.
-Owen Gallagher: I know. It's on every swipe log I print. It's on the list, right under rotating that portal login.
+Owen Gallagher: I know. It's on every swipe log I print. It's on my to-do list, right under changing that portal login.
 -> hub
 
 // PASS 4 (whodunnit). The give tag sits on the first line; the local flag
@@ -378,7 +413,7 @@ Owen Gallagher: That's Halloran's spare on the server hallway. Odd. She's in tha
 // to the front-door column without saying what it shows.
 Owen Gallagher: Mind, a spare only tells you which card. The front door's on there too, and that one tells you who was actually in the building.
 #speaker:narrator
-Narrator: He prints the log and hands it over. It goes into your notes, every door on one sheet.
+Narrator: He prints the log and hands it over. It goes into your notes as the After-Hours Badge Log (all doors).
 -> hub
 
 === request_office_card ===
@@ -398,7 +433,7 @@ Narrator: He prints the log and hands it over. It goes into your notes, every do
     Owen Gallagher: IT's spare. I hope you don't find anything.
     -> hub
 }
-{owen_influence >= 30:
+{owen_influence >= 30 and not owen_logged_clone:
     ~ card_handed = true
     #give_item:keycard:torres_office_keycard
     Owen Gallagher: ...Fine. That's IT's spare. I didn't give it to you.
@@ -415,7 +450,11 @@ Owen Gallagher: I like my job. Get her to message me and it's yours.
 
 Owen Gallagher: David? No way. He wouldn't...
 
-Owen Gallagher: He stood in that hallway looking wrecked and I just... walked past him.
+{owen_named_torres:
+    Owen Gallagher: He stood in that hallway looking wrecked and I just... walked past him.
+- else:
+    Owen Gallagher: Someone stood in that hallway looking wrecked the other night. If that was David, I walked right past him.
+}
 
 + [You couldn't have known. That's how they work.]
     Owen Gallagher: Yeah. Doesn't help much, but cheers.

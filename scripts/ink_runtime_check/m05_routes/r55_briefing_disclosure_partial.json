@@ -1,0 +1,29 @@
+{
+ "imports": {
+  "m04_disclosure_choice": "partial"
+ },
+ "steps": [
+  {
+   "note": "S4 (m04 hand-off): Netherton's briefing reacts to m04's disclosure choice ('partial')."
+  },
+  {
+   "talk": "briefing",
+   "picks": [
+    "Bought with what",
+    "I'm ready"
+   ]
+  },
+  {
+   "said": [
+    "Voltage is half public"
+   ],
+   "notSaid": [
+    "full story",
+    "stayed quiet"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
