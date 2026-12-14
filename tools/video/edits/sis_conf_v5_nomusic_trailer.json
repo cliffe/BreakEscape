@@ -4,7 +4,7 @@
  "theme": "cc",
  "title": "Critical Cases: Conference Cut v5 (no music)",
  "fps": 30,
- "length": 98.0333,
+ "length": 98.4667,
  "cc": {
   "case1": "Northgate General",
   "case2": "Albion Battery Hall",
@@ -169,8 +169,8 @@
    },
    "source": {
     "file": "sis01_t33_ward_clicks.trimmed.mkv",
-    "in": 4.5,
-    "out": 6.05
+    "in": 4.7,
+    "out": 6.25
    },
    "audio": {
     "gain_db": -120
@@ -221,8 +221,8 @@
    },
    "source": {
     "file": "sis01_t33_ward_clicks.trimmed.mkv",
-    "in": 6.7,
-    "out": 9.45
+    "in": 7.0,
+    "out": 9.75
    },
    "audio": {
     "gain_db": -120
@@ -233,7 +233,7 @@
     "shows_identity": false,
     "shows_ending": false,
     "keypad_partial": null,
-    "note": "ransom panel after the take mask (wallet and group lines removed in-recording); starts after the 6.42 s mask"
+    "note": "ransom panel after the take mask (wallet and group lines removed in-recording); starts after the 6.69 s mask"
    },
    "framing": {
     "16:9": {
@@ -256,15 +256,15 @@
   {
    "id": "ward_centre",
    "type": "gameplay",
-   "duration": 2.5333,
+   "duration": 2.8667,
    "snap": false,
    "join": {
     "type": "cut"
    },
    "source": {
     "file": "sis01_t33_ward_clicks.trimmed.mkv",
-    "in": 11.5,
-    "out": 14.083
+    "in": 11.6,
+    "out": 14.517
    },
    "audio": {
     "gain_db": -120
@@ -298,15 +298,15 @@
   {
    "id": "ward_door",
    "type": "gameplay",
-   "duration": 2.8,
+   "duration": 2.9,
    "snap": false,
    "join": {
     "type": "cut"
    },
    "source": {
     "file": "sis01_t33_ward_clicks.trimmed.mkv",
-    "in": 14.1,
-    "out": 16.95
+    "in": 14.45,
+    "out": 17.4
    },
    "audio": {
     "gain_db": -120
@@ -317,7 +317,7 @@
     "shows_identity": false,
     "shows_ending": false,
     "keypad_partial": null,
-    "note": "real click on the IT Security office door: walk to it, the door opens on screen (15.90)"
+    "note": "real click on the IT Security office door: walk to it, the door opens on screen (about 16.7)"
    },
    "framing": {
     "16:9": {
@@ -347,8 +347,8 @@
    },
    "source": {
     "file": "sis01_t33_ward_clicks.trimmed.mkv",
-    "in": 16.9,
-    "out": 19.05
+    "in": 17.4,
+    "out": 19.55
    },
    "audio": {
     "gain_db": -120
