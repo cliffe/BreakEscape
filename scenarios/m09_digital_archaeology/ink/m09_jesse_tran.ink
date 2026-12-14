@@ -19,6 +19,7 @@ VAR tran_alerted = false
 VAR tran_met = false
 VAR tran_asked_reels = false
 VAR tran_asked_record = false
+VAR tran_asked_stop = false     // blind leg 2 f1: says plainly that only force stops him
 VAR tran_read_letters = false   // dialogue R1 n5: the narrator beat plays once
 VAR hub_quiet = false
 
@@ -58,6 +59,12 @@ Jesse Tran: Paper. You people break into buildings at night for paper.
     }
     Jesse Tran: Fine. I kill the wipe, I walk out that door, and nobody hears from me but one number.
     -> deal
+// Blind leg 2 f1: no letters in hand means no talk route, so say what is left.
++ {not tran_asked_stop and not (cage_bin == "letters" and tran_outcome == "left")} [Stop the wipe. Now.]
+    ~ tran_asked_stop = true
+    Jesse Tran: The console's locked to my session. Nobody stops it but me, and I'm not stopping.
+    Narrator: Nothing you can say will move him. Only force will, and he's already squaring up.
+    -> back
 + [Enjoy your night.]
     Jesse Tran: Living the dream.
     #exit_conversation
