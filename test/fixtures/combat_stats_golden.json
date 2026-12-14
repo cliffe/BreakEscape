@@ -5663,6 +5663,7 @@
    "hostile": {},
    "defaultNpcs": [
     "opener",
+    "snacker",
     "walker"
    ]
   },

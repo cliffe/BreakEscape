@@ -309,9 +309,12 @@
   plain_d("Plain (10 wide)")
   solo_e("Solo (10 wide)")
   wide_n("Wide (21 wide)")
-  rc_npc_walker_1("Walker")
-  rc_switch_vest_2{"Switch: vest"}
-  rc_npc_opener_3("Opener")
+  rc_snacker_pc_1{"Snacker's PC"}
+  rc_npc_snacker_2("Snacker")
+  rc_npc_walker_3("Walker")
+  rc_dark_b_fridge_4{"Fridge"}
+  rc_switch_vest_5{"Switch: vest"}
+  rc_npc_opener_6("Opener")
 
   lit_a --> dark_b
   lit_a --> wide_n
@@ -319,13 +322,16 @@
   dark_b --> wide_n
   mix_c --> plain_d
   plain_d --> solo_e
-  lit_a --> rc_npc_walker_1
-  mix_c --> rc_switch_vest_2
-  mix_c --> rc_npc_opener_3
+  lit_a --> rc_snacker_pc_1
+  lit_a --> rc_npc_snacker_2
+  lit_a --> rc_npc_walker_3
+  dark_b --> rc_dark_b_fridge_4
+  mix_c --> rc_switch_vest_5
+  mix_c --> rc_npc_opener_6
 
   class lit_a,dark_b,mix_c,plain_d,solo_e,wide_n room
-  class rc_npc_walker_1,rc_npc_opener_3 npc
-  class rc_switch_vest_2 item
+  class rc_snacker_pc_1,rc_dark_b_fridge_4,rc_switch_vest_5 item
+  class rc_npc_snacker_2,rc_npc_walker_3,rc_npc_opener_6 npc
   class node_start start`
     };
     const rendered = {};

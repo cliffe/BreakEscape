@@ -53,6 +53,38 @@
      },
      "npcs": [
       {
+       "id": "snacker",
+       "displayName": "Snacker",
+       "npcType": "person",
+       "position": {
+        "x": 2,
+        "y": 6
+       },
+       "spriteSheet": "female_office_worker_v2",
+       "spriteTalk": "assets/characters/female_office_worker_talk.png",
+       "storyPath": "scenarios/test_needs_sims/ink/tom.json",
+       "currentKnot": "start",
+       "behavior": {
+        "facePlayer": true,
+        "facePlayerDistance": 96
+       },
+       "needsHome": "snacker_pc",
+       "needsSpeed": 90,
+       "needs": {
+        "hunger": {
+         "decayPerMin": 30,
+         "urgentAt": 40,
+         "initial": 50
+        }
+       },
+       "needsKnownRooms": {
+        "dark_b": [
+         "hunger"
+        ]
+       },
+       "_comment": "Hungry about 20 s in. She knows dark_b holds food, which is shut and unloaded, so she opens the shared lit_a|dark_b door herself (one door, one sound) and walks through."
+      },
+      {
        "id": "walker",
        "displayName": "Walker",
        "npcType": "person",
@@ -95,7 +127,23 @@
        }
       }
      ],
-     "objects": []
+     "objects": [
+      {
+       "type": "pc",
+       "id": "snacker_pc",
+       "name": "Snacker's PC",
+       "takeable": false,
+       "locked": false,
+       "position": {
+        "x": 2,
+        "y": 4
+       },
+       "observations": "Her desk PC.",
+       "affordance": {
+        "useSeconds": 5
+       }
+      }
+     ]
     },
     "dark_b": {
      "type": "room_hstack_w11",
@@ -109,7 +157,33 @@
       "east": "mix_c",
       "north": "wide_n"
      },
-     "objects": []
+     "objects": [
+      {
+       "type": "notes",
+       "id": "dark_b_fridge",
+       "name": "Fridge",
+       "sprite": "qdc_fridge1",
+       "position": {
+        "x": 5,
+        "y": 1
+       },
+       "takeable": false,
+       "interactable": true,
+       "active": true,
+       "observations": "A fridge.",
+       "affordance": {
+        "satisfies": "hunger",
+        "restores": 80,
+        "useSeconds": 15,
+        "capacity": 1,
+        "useFrom": {
+         "dx": 0,
+         "dy": 1
+        },
+        "useSound": "eat_snack"
+       }
+      }
+     ]
     },
     "mix_c": {
      "type": "room_hstack_w11",
