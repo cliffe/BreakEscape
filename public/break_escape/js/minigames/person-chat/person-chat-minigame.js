@@ -368,7 +368,8 @@ export class PersonChatMinigame extends MinigameScene {
 
         // A mouse click leaves the clicked button focused, and a later Space would click it again (the X, a choice):
         // drop that focus. A keyboard user who Tabbed to a control keeps the normal Space behaviour (click detail 0).
-        this.addEventListener(this.container, 'click', (e) => this.blurChatButtonAfterPointer(e));
+        // Capture phase: the Continue and choice handlers stop propagation, so a bubbling listener would miss their clicks
+        this.addEventListener(this.container, 'click', (e) => this.blurChatButtonAfterPointer(e), { capture: true });
 
         // Listen for conversation end event from the conversation handler
         this.addEventListener(window, 'npc-conversation-ended', (e) => {

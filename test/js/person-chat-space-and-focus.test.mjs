@@ -72,5 +72,5 @@ test('a mouse click inside the chat leaves no chat button focused; a keyboard cl
 test('the listeners are wired: keydown goes to onChatKeydown, chat clicks to the blur', () => {
     const body = src.slice(src.indexOf('    setupEventListeners() {'));
     assert.match(body, /addEventListener\(window, 'keydown', \(e\) => this\.onChatKeydown\(e\)\)/);
-    assert.match(body, /addEventListener\(this\.container, 'click', \(e\) => this\.blurChatButtonAfterPointer\(e\)\)/);
+    assert.match(body, /addEventListener\(this\.container, 'click', \(e\) => this\.blurChatButtonAfterPointer\(e\), \{ capture: true \}\)/);
 });
