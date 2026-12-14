@@ -1,0 +1,16 @@
+{
+  "mission": "ca01_invoice_fraud", "globals": { "kit_ep": "ca01", "kit_defend_done": true, "kit_key_caught": false, "kit_ca01_out": true, "kit_ca01_asked": true, "kit_ca01_done": false, "kit_ca01_form_choice": "" },
+  "steps": [
+    { "note": "Slip run: X at the question, the close mapping empties the choice, the reopen lands on the question without replaying the visit" },
+    { "talk": "agnieszka", "knot": "start" },
+    { "said": ["Harlow are chasing us"] },
+    { "expect": { "kit_ca01_form_choice": "asked" } },
+    { "set": { "kit_ca01_form_choice": "", "kit_ca01_form_talked": true } },
+    { "talk": "agnieszka" },
+    { "said": ["What would you do with the form?"], "notSaid": ["Harlow are chasing us", "The account we paid came from that email"] },
+    { "expect": { "kit_ca01_form_choice": "asked" } },
+    { "talk": "agnieszka", "picks": ["number we hold"] },
+    { "expect": { "kit_ca01_form_choice": "ring" } },
+    { "maxRun": 9 }
+  ]
+}
