@@ -4446,7 +4446,9 @@ module ValidateSocial
       hand = d.json.dig('social', 'deduction', 'roleSets', 'requiredLocks')
       locks = derived.empty? && hand.is_a?(Hash) && !hand.empty? ? nil : derived
       if derived.empty? && !(hand.is_a?(Hash) && !hand.empty?) && d.ded['quests'].is_a?(Hash) && !d.ded['quests'].empty?
-        issues << "ℹ️ INFO: SOCIAL: deduction: R12: no lock in this case names a quest tool global, so there is nothing for R12 to check."
+        issues << err("R12: a case with quests has no lock a quest tool opens; gate a real lock with a quest reward that sets pq_<member>_tool and unlocks the object, so R12 has something to check")
+      elsif !derived.empty?
+        issues << "ℹ️ INFO: SOCIAL: deduction: R12: required locks #{derived.keys.sort.join(', ')}"
       end
       issues.concat(dl51_route_text(d))
       result = dealer.run(d.json, opening: opening, locks: locks)
@@ -4490,6 +4492,31 @@ module ValidateSocial
       ValidateSocial.rooms(d.json).each do |rid, room|
         add.call(rid, room, rid)
         each_hash(room) { |h| add.call(h['id'], h, nil) if h['id'].is_a?(String) && h.key?('locked') }
+      end
+      # A quest whose reward sets its tool global and unlocks an object is a server-applied way in: the reward's
+      # `unlock_object` opens that lock for real (DeductionCase applies it), so the object is a required lock with the
+      # tool as one route, beside whatever other ways the lock has (a key item, a lockpick, a helpful NPC).
+      quests = d.ded['quests']
+      if quests.is_a?(Hash)
+        quests.each_value do |q|
+          reward = q.is_a?(Hash) && q['reward'].is_a?(Array) ? q['reward'] : []
+          globals = reward.select { |r| r.is_a?(Hash) && r['type'] == 'set_global' && r['value'] == true && r['key'].to_s.match?(tool) }.map { |r| r['key'] }
+          reward.each do |r|
+            next unless r.is_a?(Hash) && r['type'] == 'unlock_object' && !globals.empty?
+
+            id = r['objectId'].to_s
+            owner = nil
+            each_hash(d.json) { |h| owner = h if h['id'] == id && h.key?('locked') }
+            next unless owner && owner['locked'] == true
+            next if out[id] == [] # an AND-gated lock has no way in; leave it empty so R12 errors
+
+            routes = (out[id] || []) + globals.map { |g| "tool:#{g}" }
+            routes += items.reject { |i| i.equal?(owner) }.select { |i| ([i['id'], i['key_id'], i['card_id']].compact.map(&:to_s) & strings(owner['requires'])).any? }
+                           .map { |i| (i['id'] || i['name']).to_s }
+            routes << 'lockpick' if key_lock?(owner['lockType']) && owner['pickable'] != false
+            out[id] = routes.uniq
+          end
+        end
       end
       out
     end
