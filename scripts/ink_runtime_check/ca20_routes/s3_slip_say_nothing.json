@@ -1,0 +1,51 @@
+{
+ "mission": "scenarios/ca20_remote_and_mobile_working",
+ "globals": {
+  "kit_ep": "ca20",
+  "kit_defend_done": true,
+  "kit_key_caught": false,
+  "kit_ca20_out": true,
+  "kit_ca20_asked": true,
+  "kit_ca20_done": false,
+  "kit_ca20_login_choice": ""
+ },
+ "steps": [
+  {
+   "note": "Slip run: Say nothing records silent and Chidi does not answer"
+  },
+  {
+   "talk": "chidi",
+   "knot": "start",
+   "picks": [
+    "Say nothing"
+   ]
+  },
+  {
+   "expect": {
+    "kit_ca20_login_choice": "silent"
+   }
+  },
+  {
+   "notSaid": [
+    "Right. I'll"
+   ]
+  },
+  {
+   "set": {
+    "kit_ca20_done": true
+   }
+  },
+  {
+   "talk": "chidi",
+   "knot": "start"
+  },
+  {
+   "said": [
+    "The service desk are locking your account while we sort this out."
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

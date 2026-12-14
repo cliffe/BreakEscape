@@ -90,6 +90,23 @@
           "status": "locked"
         }
       ]
+    },
+    {
+      "aimId": "see_the_login_aim",
+      "title": "See what the service desk flagged",
+      "description": "After the sort, Chidi has something to tell you. You can skip it and go straight to the debrief.",
+      "status": "locked",
+      "order": 2,
+      "tasks": [
+        {
+          "taskId": "see_login_ca20",
+          "title": "Go and see Chidi Okeke at his desk",
+          "completionText": "Chidi has said his piece. The debrief is on the kiosk.",
+          "type": "custom",
+          "status": "locked",
+          "optional": true
+        }
+      ]
     }
   ],
   "networks": {
@@ -100,7 +117,68 @@
     { "id": "ca20_t_wifi_nudge", "startOnGlobal": "ca20_cafe_open", "delayMs": 90000, "cancelOnGlobal": "ca20_cafe_done", "condition": "globalVars.ca20_wifi_pick === '' && !globalVars.ca20_hotspot_used && !globalVars.ca20_venue_accepted && !globalVars.ca20_copy_closed && !globalVars.ca20_copy_signed_in", "setGlobal": { "ca20_wifi_nudge": true } },
     { "id": "ca20_t_call", "startOnGlobal": "ca20_cafe_open", "delayMs": 120000, "cancelOnGlobal": "ca20_cafe_done", "condition": "!globalVars.ca20_call_due", "setGlobal": { "ca20_call_due": true } },
     { "id": "ca20_t_warn", "startOnGlobal": "ca20_cafe_open", "delayMs": 315000, "cancelOnGlobal": "ca20_cafe_done", "setGlobal": { "ca20_cafe_warn": true } },
-    { "id": "ca20_t_cap", "startOnGlobal": "ca20_cafe_open", "delayMs": 360000, "cancelOnGlobal": "ca20_cafe_done", "setGlobal": { "ca20_cap_hit": true } }
+    { "id": "ca20_t_cap", "startOnGlobal": "ca20_cafe_open", "delayMs": 360000, "cancelOnGlobal": "ca20_cafe_done", "setGlobal": { "ca20_cap_hit": true } },
+    {
+      "id": "kit_ca20_t_there",
+      "startOnGlobal": "kit_ca20_out",
+      "delayMs": 4000,
+      "condition": "!globalVars.kit_ca20_there",
+      "setGlobal": {
+        "kit_ca20_there": true
+      }
+    },
+    {
+      "id": "kit_ca20_t_tail",
+      "startOnGlobal": "kit_ca20_asked",
+      "delayMs": 75000,
+      "condition": "globalVars.kit_ca20_login_choice === '' && globalVars.kit_key_caught === true",
+      "setGlobal": {
+        "kit_ca20_login_choice": "silent"
+      },
+      "idleForMs": 75000
+    },
+    {
+      "id": "kit_ca20_t_tail_slip",
+      "startOnGlobal": "kit_ca20_asked",
+      "delayMs": 75000,
+      "condition": "globalVars.kit_ca20_login_choice === '' && globalVars.kit_key_caught !== true",
+      "setGlobal": {
+        "kit_ca20_login_choice": "silent"
+      },
+      "idleForMs": 75000
+    },
+    {
+      "id": "kit_ca20_t_done",
+      "startOnGlobal": "kit_ca20_asked",
+      "delayMs": 95000,
+      "condition": "!globalVars.kit_ca20_done",
+      "setGlobal": {
+        "kit_ca20_done": true
+      },
+      "idleForMs": 75000,
+      "idleMaxWaitMs": 75000
+    },
+    {
+      "id": "kit_ca20_t_done_out",
+      "startOnGlobal": "kit_ca20_out",
+      "delayMs": 155000,
+      "condition": "!globalVars.kit_ca20_done && globalVars.kit_ca20_asked !== true && globalVars.kit_ca20_there !== true",
+      "setGlobal": {
+        "kit_ca20_done": true
+      },
+      "waitUntilIdle": true
+    },
+    {
+      "id": "kit_ca20_t_done_late",
+      "startOnGlobal": "kit_ca20_out",
+      "delayMs": 300000,
+      "condition": "!globalVars.kit_ca20_done",
+      "setGlobal": {
+        "kit_ca20_done": true
+      },
+      "idleForMs": 75000,
+      "idleMaxWaitMs": 30000
+    }
   ],
   "globalVariables": {
     "episode_e20_remote_and_mobile_working_state": {},
@@ -156,7 +234,14 @@
     "ca20_laptop_hold": false,
     "ca20_laptop_offered": false,
     "ca20_call_pick": "",
-    "ca20_cap_hit": false
+    "ca20_cap_hit": false,
+    "kit_ca20_out": false,
+    "kit_ca20_there": false,
+    "kit_ca20_asked": false,
+    "kit_ca20_done": false,
+    "kit_ca20_login_choice": "",
+    "kit_ca20_login_talked": false,
+    "kit_ca20_called": false
   },
   "chatter": {
     "kit_tarrowby": {
@@ -667,6 +752,12 @@
         "endCardHabit": "Use the VPN when working away; never type your work password on a Wi-Fi page.",
         "endCardResearch": "Ask what your organisation's rules are for using your own phone or laptop for work.",
         "endCardNext": "Your own phone let me in. Back to your episodes, where more attackers follow work home. Watch your screen.",
+        "stepAway": "Step into the office for a minute. Chidi has something to tell you. Your place on the kiosk is saved.",
+        "stepAwayGo": "Go and see",
+        "stepAwaySlipHeading": "Chidi needs a word",
+        "stepAwaySlip": "The service desk has flagged your account. Chidi is waiting.",
+        "stepAwaySlipGo": "Go and see",
+        "stepAwaySaving": "Saving your result. The office opens in a moment.",
         "habitLine": "When you work away from the office, connect through the VPN and never type your work password into a Wi-Fi sign-in page.",
         "defendOnly": "A look-alike network, or a page after your work password, catches careful people on the road. Any you were caught out by are shown below, with what gives each one away.",
         "conceptPanel": [
@@ -697,7 +788,7 @@
           },
           {
             "heading": "At home, mind the camera and what's behind you",
-            "text": "Working from home has its own habits. Before a video call, check what's behind you, since whiteboards, wall planners and sticky notes all show up on camera, and share one window rather than your whole screen, so your inbox and other documents stay private. Lock the screen when you step away, even at home.\n\nTo a real attacker, a work password given to a look-alike network page is a working account to sign in to from another town, and a left-behind device is an open inbox. The next move is to use that account from wherever they are, or read the lost device until it is wiped. Treating a look-alike network as a trap and reporting a lost device at once shuts each of these before it is any use.\n\nA captured password means an account used from elsewhere, reset and traced; a device reported late stays readable until it is wiped, while one reported at once is locked within minutes. Before you leave, have a word with Zainab."
+            "text": "Working from home has its own habits. Before a video call, check what's behind you, since whiteboards, wall planners and sticky notes all show up on camera, and share one window rather than your whole screen, so your inbox and other documents stay private. Lock the screen when you step away, even at home.\n\nTo a real attacker, a work password given to a look-alike network page is a working account to sign in to from another town, and a left-behind device is an open inbox. The next move is to use that account from wherever they are, or read the lost device until it is wiped. Treating a look-alike network as a trap and reporting a lost device at once shuts each of these before it is any use.\n\nA captured password means an account used from elsewhere, reset and traced; a device reported late stays readable until it is wiped, while one reported at once is locked within minutes."
           }
         ],
         "flipMontageByChoice": {
@@ -736,7 +827,8 @@
       },
       "stepAways": [
         { "id": "set_trap", "after": "brief", "event": "episode_world_beat", "readyGlobal": null, "doneGlobal": "ca20_trap_done", "pickedKey": "trapBeatPicked", "strings": "worldBeatTrap", "role": "attack", "facilitated": false, "resumeOnDone": true },
-        { "id": "cafe_day", "after": "mistake", "event": "episode_world_beat", "readyGlobal": null, "doneGlobal": "ca20_cafe_done", "pickedKey": "cafeBeatPicked", "strings": "worldBeatCafe", "role": "scene", "facilitated": false, "resumeOnDone": true }
+        { "id": "cafe_day", "after": "mistake", "event": "episode_world_beat", "readyGlobal": null, "doneGlobal": "ca20_cafe_done", "pickedKey": "cafeBeatPicked", "strings": "worldBeatCafe", "role": "scene", "facilitated": false, "resumeOnDone": true },
+        { "id": "see_the_login_ca20", "after": "defend", "event": "episode_step_away", "readyGlobal": "kit_defend_done", "doneGlobal": "kit_ca20_done", "slipGlobal": "kit_key_caught", "slipOnly": true, "pickedKey": "stepAwayPicked", "strings": "stepAway", "facilitated": true, "resumeOnDone": true, "resumeGraceMs": 6000 }
       ],
       "debrief": {
         "mondayCard": "slot:customer_report_route",
@@ -941,7 +1033,36 @@
             {"eventPattern": "global_variable_changed:ca20_call_ended", "condition": "value === true && globalVars.ca20_laptop_hold === true && globalVars.ca20_laptop_pick === '' && globalVars.player_laptop_screen_locked === true && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_laptop_hold": false}, "cooldown": 0},
             {"_comment": "Hold released (here or by Kofi's chat closing): close the café day if everything else is already done (the same test as the cafe_done mappings above).", "eventPattern": "global_variable_changed:ca20_laptop_hold", "condition": "value === false && globalVars.ca20_wifi_pick !== '' && globalVars.ca20_ordered === true && globalVars.ca20_call_ended === true && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_cafe_done": true}, "cooldown": 0},
             {"_comment": "The call ended, the laptop is still lit and unanswered, and Kofi's chat has not opened (his café has not loaded since a reload, or it was queued out): after a few seconds release the hold without the chat, so the day closes. When Kofi's chat did fire it has set ca20_laptop_offered, so this does nothing.", "eventPattern": "global_variable_changed:ca20_call_ended", "condition": "value === true && globalVars.ca20_laptop_hold === true && !globalVars.ca20_laptop_offered && !globalVars.ca20_cafe_done", "delayMs": 6000, "setGlobal": {"ca20_laptop_hold": false}, "cooldown": 0},
-            {"_comment": "The player came back to the laptop before the call ended: Kofi's 'that your laptop?' line would be said to someone sitting at it, so release the hold without the chat. Leaving it lit again sets the hold again.", "eventPattern": "workstation_owner_returned:player_laptop", "condition": "globalVars.ca20_laptop_hold === true && !globalVars.ca20_call_ended && !globalVars.ca20_laptop_offered && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_laptop_hold": false}, "cooldown": 0}
+            {"_comment": "The player came back to the laptop before the call ended: Kofi's 'that your laptop?' line would be said to someone sitting at it, so release the hold without the chat. Leaving it lit again sets the hold again.", "eventPattern": "workstation_owner_returned:player_laptop", "condition": "globalVars.ca20_laptop_hold === true && !globalVars.ca20_call_ended && !globalVars.ca20_laptop_offered && !globalVars.ca20_cafe_done", "setGlobal": {"ca20_laptop_hold": false}, "cooldown": 0},
+            {
+              "eventPattern": "global_variable_changed:episode_e20_remote_and_mobile_working_state",
+              "condition": "data.value.debriefSeen === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_quiet": false
+              }
+            },
+            {
+              "eventPattern": "episode_step_away",
+              "condition": "globalVars.kit_defend_done === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca20_out": true
+              }
+            },
+            {
+              "eventPattern": "episode_step_away",
+              "condition": "globalVars.kit_defend_done === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "unlockAim": "see_the_login_aim",
+              "unlockTask": "see_login_ca20"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca20_done",
+              "condition": "value === true && globalVars.kit_ca20_out === true",
+              "onceOnly": true,
+              "completeTask": "see_login_ca20"
+            }
           ]
         },
         {
@@ -1046,7 +1167,158 @@
                 "kit_quiet": false
               }
             }
-          }
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:kit_ca20_out",
+              "condition": "value === true && globalVars.kit_ca20_out === true",
+              "onceOnly": true,
+              "needs": "suspend"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca20_out",
+              "condition": "value === true && globalVars.kit_ca20_out === true",
+              "onceOnly": true,
+              "delayMs": 1000,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 3,
+                  "y": 6
+                },
+                "speed": 90
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca20_out",
+              "condition": "value === true && globalVars.kit_ca20_out === true",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "setGlobal": {
+                "kit_ca20_there": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca20_there",
+              "condition": "value === true && globalVars.kit_ca20_out === true && !globalVars.kit_ca20_done && globalVars.kit_ca20_login_choice === ''",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "setGlobal": {
+                "kit_ca20_asked": true
+              },
+              "askCue": true,
+              "whenPerceivable": true,
+              "askCueUntil": "kit_ca20_login_choice",
+              "askCueMs": 75000
+            },
+            {
+              "eventPattern": "conversation_closed:kit_chidi_okeke",
+              "condition": "globalVars.kit_ca20_login_choice === 'asked' && globalVars.kit_ca20_out === true",
+              "setGlobal": {
+                "kit_ca20_login_talked": true,
+                "kit_ca20_login_choice": ""
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca20_login_choice",
+              "condition": "value !== '' && value !== 'asked' && globalVars.kit_ca20_out === true && !globalVars.kit_ca20_done",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "setGlobal": {
+                "kit_ca20_done": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca20_done",
+              "condition": "value === true && globalVars.kit_ca20_out === true",
+              "onceOnly": true,
+              "needs": "resume"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca20_done",
+              "condition": "value === true && globalVars.kit_ca20_out === true && globalVars.kit_ca20_login_choice === 'close' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 1000,
+              "bark": "The service desk locked it. They're checking your mail for forwarding rules."
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca20_done",
+              "condition": "value === true && globalVars.kit_ca20_out === true && globalVars.kit_ca20_login_choice === 'signin' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 1000,
+              "bark": "Someone set your mail to forward. A new password won't stop it."
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca20_done",
+              "condition": "value === true && globalVars.kit_ca20_out === true && globalVars.kit_ca20_login_talked === true && globalVars.kit_ca20_login_choice !== 'close' && globalVars.kit_ca20_login_choice !== 'signin' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 1000,
+              "bark": "I'll ask the service desk to lock it, then."
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca20_there === true && globalVars.kit_ca20_out === true && !globalVars.kit_ca20_done && globalVars.kit_ca20_login_choice === '' && globalVars.kit_ca20_asked !== true",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "setGlobal": {
+                "kit_ca20_asked": true
+              },
+              "askCue": true,
+              "whenPerceivable": true,
+              "askCueUntil": "kit_ca20_login_choice",
+              "askCueMs": 75000
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca20_there === true && globalVars.kit_ca20_out === true && !globalVars.kit_ca20_done && globalVars.kit_ca20_login_choice === '' && globalVars.kit_ca20_asked === true",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "askCue": true,
+              "whenPerceivable": true,
+              "askCueUntil": "kit_ca20_login_choice",
+              "askCueMs": 75000,
+              "askCueQuiet": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca20_asked",
+              "condition": "value === true && globalVars.kit_ca20_asked === true && globalVars.kit_ca20_out === true && globalVars.kit_ca20_login_choice === '' && !globalVars.kit_ca20_done",
+              "onceOnly": true,
+              "delayMs": 50000,
+              "askCue": true,
+              "fireDuringMinigame": true,
+              "whenInView": true,
+              "askCueUntil": "kit_ca20_login_choice",
+              "askCueMs": 25000
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca20_there",
+              "condition": "value === true && globalVars.kit_ca20_out === true && globalVars.kit_ca20_login_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca20_done && globalVars.kit_ca20_login_talked !== true",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "bark": "Come over here. The service desk flagged your sign-in.",
+              "targetKnot": "ca20_visit",
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca20_called": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca20_done",
+              "condition": "value === true && globalVars.kit_ca20_out === true && globalVars.kit_ca20_login_choice === 'asked' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca20_login_choice": "silent"
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca20_there === true && globalVars.kit_ca20_out === true && !globalVars.kit_ca20_done && globalVars.kit_ca20_login_choice === '' && globalVars.kit_ca20_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca20_login_talked !== true",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "bark": "Come over here. The service desk flagged your sign-in.",
+              "targetKnot": "ca20_visit",
+              "whenPerceivable": true
+            }
+          ]
         },
         {
           "id": "lorna_easton",
@@ -1153,7 +1425,7 @@
           "observations": "A touch-screen training kiosk for Tarrowby's remote-working training: first two days on the road to walk through, then the public networks and sign-in pages to sort.",
           "observationVariants": [
             {
-              "condition": "globalVars.episode_e20_remote_and_mobile_working_defend_complete",
+              "condition": "globalVars.kit_defend_done === true && globalVars.kit_quiet === false",
               "value": "A touch-screen training kiosk for Tarrowby's remote-working training. Episode finished."
             }
           ],

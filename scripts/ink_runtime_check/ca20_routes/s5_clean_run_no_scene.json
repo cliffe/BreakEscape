@@ -1,0 +1,35 @@
+{
+ "mission": "scenarios/ca20_remote_and_mobile_working",
+ "globals": {
+  "kit_ep": "ca20",
+  "kit_defend_done": true,
+  "kit_key_caught": true,
+  "kit_ca20_out": false
+ },
+ "steps": [
+  {
+   "note": "Clean run: no scene, the ordinary talk plays"
+  },
+  {
+   "talk": "chidi",
+   "knot": "start"
+  },
+  {
+   "said": [
+    "Report a lost device the minute it's gone"
+   ],
+   "notSaid": [
+    "The service desk flagged a sign-in",
+    "What do you do about the account?"
+   ]
+  },
+  {
+   "expect": {
+    "kit_ca20_login_choice": ""
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

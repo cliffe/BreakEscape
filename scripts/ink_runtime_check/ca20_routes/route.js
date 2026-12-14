@@ -21,7 +21,7 @@ const REPO = path.resolve(__dirname, '../../..');
 const inkjs = require(path.join(REPO, 'public/break_escape/assets/vendor/ink.js'));
 const MISSION = 'scenarios/ca20_remote_and_mobile_working';
 const DIR = path.join(REPO, MISSION, 'ink');
-const FILES = { zainab: 'zainab_hussain', kofi: 'cafe_barista', lorna: 'lorna_easton' };
+const FILES = { zainab: 'zainab_hussain', kofi: 'cafe_barista', lorna: 'lorna_easton', chidi: '../../_office_kit/ink/chidi_okeke_ambient' };
 
 // Plan step 5: one binding for every renderer. Renders through the server's BreakEscape::ScenarioBinding.
 // Globals come from the rendered scenario's globalVariables (chunk C declared all of them).

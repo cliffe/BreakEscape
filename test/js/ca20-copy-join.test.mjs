@@ -95,7 +95,7 @@ test('nudge: the timer and the bark are quiet once any network is joined', { ski
 
 test('new pick mappings are appended last on Zainab, after the cap mappings', { skip }, () => {
     const z = npcsOf(scenario).find((n) => n.id === 'zainab_hussain').eventMappings;
-    assert.equal(z.length, 53);
+    assert.equal(z.length, 57, `Zainab mapping count (53 earlier mappings plus 4 kit slip-scene mappings), found ${z.length}`);
     assert.equal(z[42].setGlobal.ca20_wifi_pick, 'joined_copy_moved');
     assert.match(z[42].eventPattern, /ca20_hotspot_used$/);
     assert.equal(z[43].setGlobal.ca20_wifi_pick, 'joined_copy_moved');
@@ -106,7 +106,28 @@ test('new pick mappings are appended last on Zainab, after the cap mappings', { 
     assert.equal(z[46].eventPattern, 'global_variable_changed:wifi_panel_open');
     assert.equal(z[46].onceOnly, true);
     assert.equal(z[47].eventPattern, 'global_variable_changed:ca20_laptop_read');
-    assert.ok(z.slice(48).length === 5, 'the five release mappings from the Zainab move come after the lit-laptop bark');
+    // The five release mappings from the Zainab move come after the lit-laptop bark.
+    assert.deepEqual(z.slice(48, 53).map((m) => m.eventPattern), [
+        'global_variable_changed:ca20_call_ended',
+        'global_variable_changed:ca20_call_ended',
+        'global_variable_changed:ca20_laptop_hold',
+        'global_variable_changed:ca20_call_ended',
+        'workstation_owner_returned:player_laptop'
+    ]);
+    // Then the four kit slip-scene mappings, in this order.
+    assert.equal(z[53].eventPattern, 'global_variable_changed:episode_e20_remote_and_mobile_working_state');
+    assert.equal(z[53].condition, 'data.value.debriefSeen === true');
+    assert.deepEqual(z[53].setGlobal, { kit_quiet: false });
+    assert.equal(z[54].eventPattern, 'episode_step_away');
+    assert.equal(z[54].condition, 'globalVars.kit_defend_done === true');
+    assert.deepEqual(z[54].setGlobal, { kit_ca20_out: true });
+    assert.equal(z[55].eventPattern, 'episode_step_away');
+    assert.match(z[55].condition, /kit_key_caught !== true/);
+    assert.equal(z[55].unlockAim, 'see_the_login_aim');
+    assert.equal(z[55].unlockTask, 'see_login_ca20');
+    assert.equal(z[56].eventPattern, 'global_variable_changed:kit_ca20_done');
+    assert.equal(z[56].completeTask, 'see_login_ca20');
+    for (const i of [53, 54, 55, 56]) assert.equal(z[i].onceOnly, true, `z[${i}] is once-only`);
 });
 
 test('nudge held while the Wi-Fi panel is open comes once when it closes; never twice, never once online', { skip }, async () => {
@@ -177,5 +198,5 @@ test('the held nudge waits out a join in flight: wifi-panel pick() closes the pa
     await sim.set('wifi_panel_open', false);
     await sim.set('ca20_copy_closed', true);
     assert.equal(sim.globals.ca20_wifi_pick, 'joined_copy');
-    assert.equal(z.length, 53, 'no mapping added or moved');
+    assert.equal(z.length, 57, `no mapping added or moved beyond the 4 kit slip-scene mappings, found ${z.length}`);
 });

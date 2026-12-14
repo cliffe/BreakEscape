@@ -54,7 +54,29 @@
    {"k": null, "h": "da4d89e4"},
    {"k": null, "h": "acd6542b"},
    {"k": null, "h": "a3d592d9"},
-   {"k": null, "h": "23b48b12"}
+   {"k": null, "h": "23b48b12"},
+   {"k": "quiet_off_debrief_seen", "h": "2130f001"},
+   {"k": "step_away", "h": "1e8ff3b4"},
+   {"k": "step_away_unlocks_see_login_ca20", "h": "ad3f33b4"},
+   {"k": "chg_ca20_done_completes_see_login_ca20", "h": "23624d6f"}
+  ],
+  "npc:kit_chidi_okeke": [
+   {"k": "chg_ca20_out", "h": "99c1055d"},
+   {"k": "chg_ca20_out_2", "h": "1c786c64"},
+   {"k": "chg_ca20_out_sets_ca20_there", "h": "018fe3cf"},
+   {"k": "chg_ca20_there_sets_ca20_asked", "h": "8720cfe9"},
+   {"k": "conversation_closed_chidi_okeke_sets_ca20_login_choice", "h": "21db59b6"},
+   {"k": "chg_ca20_login_choice_sets_ca20_done", "h": "32c898eb"},
+   {"k": "chg_ca20_done", "h": "db51799e"},
+   {"k": "chg_ca20_done_says_close", "h": "c2b55384"},
+   {"k": "chg_ca20_done_says_signin", "h": "8f623e49"},
+   {"k": "chg_ca20_done_says_xclose", "h": "b83deb57"},
+   {"k": "chg_ca20_there_sets_ca20_asked~rearm", "h": "b6589ee4"},
+   {"k": "chg_ca20_there_sets_ca20_asked~rearm_cue", "h": "0891070e"},
+   {"k": "chg_ca20_there_sets_ca20_asked~reminder", "h": "635a74cc"},
+   {"k": "chg_ca20_there_knot_ca20_visit_slip", "h": "8e7fb5d7"},
+   {"k": "chg_ca20_done_slip_silent", "h": "57c937a4"},
+   {"k": "chg_ca20_there_knot_ca20_visit_slip~rearm", "h": "aa8ce707"}
   ]
  }
 }

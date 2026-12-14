@@ -1,0 +1,30 @@
+{
+ "mission": "scenarios/ca20_remote_and_mobile_working",
+ "globals": {
+  "kit_ep": "ca20",
+  "kit_defend_done": true,
+  "kit_key_caught": true,
+  "kit_ca20_out": true,
+  "kit_ca20_asked": true,
+  "kit_ca20_done": false,
+  "kit_ca20_login_choice": ""
+ },
+ "steps": [
+  {
+   "note": "A clean run that somehow reaches the knot hears no consequence lines"
+  },
+  {
+   "talk": "chidi",
+   "knot": "ca20_visit"
+  },
+  {
+   "notSaid": [
+    "The service desk flagged a sign-in",
+    "They have your password and are reading your mail"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
