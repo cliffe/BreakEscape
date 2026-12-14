@@ -40,3 +40,21 @@ Here is the plan: in, out, no noise.
     -> hub
 + [Back.]
     -> hub
+
+// Reached by the tests only: a reasoned keep_open on a knot, and a keep_open on a stitch.
+=== reasoned_menu ===
+# keep_open: the offer must be answered
++ [Take the reasoned option.]
+    -> hub
++ [Back.]
+    -> hub
+
+=== stitched_menu ===
+-> options
+
+= options
+# keep_open
++ [Take the stitch option.]
+    -> hub
++ [Back.]
+    -> hub

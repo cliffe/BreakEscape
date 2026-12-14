@@ -16,7 +16,7 @@ import { attachPretext } from '../person-chat/person-chat-pretext.js';
 import { processGameActionTags, pushSetGlobalsToStory, isVerdictTag, pushDeductionGlobalsToStory, choiceAsksEnding, confirmEndingBeforeChoice } from '../helpers/chat-helpers.js';
 import { partitionSlowTags } from '../person-chat/person-chat-pending-reply.js';
 import { classifyPhoneLine, displayPhoneLine, phoneStepLines } from './phone-chat-speaker.js';
-import { choiceIndexFromKey, menuShouldLapse, KEEP_OPEN_TAG } from './phone-chat-choices.js';
+import { choiceIndexFromKey, menuShouldLapse, isKeepOpenTag } from './phone-chat-choices.js';
 import { whenSessionOverlayClosed } from '../../utils/session-overlay-pause.js';
 import { openModalCount } from '../../ui/modal-stack.js';
 import { displayDashes } from '../../utils/display-dashes.js';
@@ -1335,13 +1335,23 @@ export class PhoneChatMinigame extends MinigameScene {
         const story = this.conversation?.engine?.story;
         const npcId = this.currentNPCId;
         if (!story || !npcId || story.canContinue || !story.currentChoices?.length) return false;
+        // A choice is being taken (opening fast-forward or an ending question awaiting): the buttons
+        // are live and the pending index belongs to this menu, so it must not be swapped.
+        if (this._handlingChoice || this._endingAsking) return false;
         if (this.params?.ringerCall || this.ui?.isCallMode) return false;
         const npc = this.npcManager?.getNPC?.(npcId);
         const home = callHomeKnot(npc);
-        const knot = String(story.currentChoices[0]?.sourcePath || '').split('.')[0];
+        const parts = String(story.currentChoices[0]?.sourcePath || '').split('.');
+        const knot = parts[0];
         if (!knot || knot === home) return false;
+        // A pending knot move (an event mapping set currentKnot while the thread was open) is not ours to overwrite
+        if (npc && npc.currentKnot !== npc.lastEnteredKnot) return false;
         let keepOpen = false;
-        try { keepOpen = (story.TagsForContentAtPath(knot) || []).some(t => String(t).trim().toLowerCase() === KEEP_OPEN_TAG); } catch (e) { /* no knot tags: not opted out */ }
+        const paths = [knot];
+        if (parts[1] && !/^\d+$/.test(parts[1])) paths.push(`${knot}.${parts[1]}`); // a stitch container
+        for (const path of paths) {
+            try { if ((story.TagsForContentAtPath(path) || []).some(isKeepOpenTag)) keepOpen = true; } catch (e) { /* no tags there: not opted out */ }
+        }
         const rows = this.npcManager?.getConversationHistory?.(npcId) || [];
         if (!menuShouldLapse(rows, { keepOpen })) return false;
         const before = story.state.ToJson();
@@ -1361,6 +1371,7 @@ export class PhoneChatMinigame extends MinigameScene {
 
     /** A newer text reached the open thread: lapse a stale menu and redraw the choices of the home menu. */
     onNewThreadMessage() {
+        if (this._handlingChoice || this._endingAsking) return false;
         if (!this.isConversationActive || !this.ui?.elements?.choicesContainer?.querySelector?.('.choice-button')) return false;
         if (!this.lapseStaleMenu()) return false;
         this.ui.clearChoices();

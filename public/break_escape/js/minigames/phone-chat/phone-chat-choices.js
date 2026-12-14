@@ -42,6 +42,12 @@ export function hasHiddenChoicesBelow(el) {
 /** Ink tag on a choices-only knot that keeps its menu open when a newer message arrives. */
 export const KEEP_OPEN_TAG = 'keep_open';
 
+/** True for `# keep_open`, with optional trailing text (`# keep_open: reason`). */
+export function isKeepOpenTag(tag) {
+    const t = String(tag).trim().toLowerCase();
+    return t === KEEP_OPEN_TAG || (t.startsWith(KEEP_OPEN_TAG) && /^[\s:\-]/.test(t.slice(KEEP_OPEN_TAG.length)));
+}
+
 /**
  * Whether an unanswered menu should lapse because a newer message reached its thread.
  * A menu is choices-only when the last row of the thread that came from the story is the

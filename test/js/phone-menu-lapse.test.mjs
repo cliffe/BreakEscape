@@ -28,14 +28,14 @@ for (const f of ['phone-chat-speaker', 'phone-chat-conversation', 'phone-chat-ch
 }
 const choices = await import(pathToFileURL(join(dir, 'phone-chat-choices.mjs')).href);
 const PhoneChatConversation = (await import(pathToFileURL(join(dir, 'phone-chat-conversation.mjs')).href)).default;
-const { menuShouldLapse, KEEP_OPEN_TAG } = choices;
+const { menuShouldLapse, KEEP_OPEN_TAG, isKeepOpenTag } = choices;
 
 globalThis.window = { eventDispatcher: null, dismissPhoneHitNotice() {}, phoneRinger: null };
 globalThis.document = { addEventListener() {}, removeEventListener() {} };
-globalThis.__stubs = { menuShouldLapse, KEEP_OPEN_TAG };
+globalThis.__stubs = { menuShouldLapse, KEEP_OPEN_TAG, isKeepOpenTag };
 const header = `
 const S = globalThis.__stubs;
-const { menuShouldLapse, KEEP_OPEN_TAG } = S;
+const { menuShouldLapse, KEEP_OPEN_TAG, isKeepOpenTag } = S;
 class MinigameScene { constructor(c, p) { this.container = c; this.params = p; } addEventListener() {} cleanup() {} }
 class PhoneChatUI {} class PhoneChatHistory {} class InkEngine {} class PhoneCallVoice {} class TTSManager {} class PhoneChatConversation {}
 const attachPretext = async () => null, processGameActionTags = noop, choiceAsksEnding = () => false,
@@ -167,6 +167,44 @@ test('a home knot that would print an unseen line leaves the menu where it was',
     assert.equal(t.inst.lapseStaleMenu(), false);
     assert.deepEqual(texts(t.story), before);
     assert.equal(t.npc.currentKnot, 'field_guides');
+});
+
+test('a choice being handled or an ending question up: no lapse, menu and index intact', () => {
+    const rows = [player('Open the field guide menu.'), timed('Newer text')];
+    for (const flag of ['_handlingChoice', '_endingAsking']) {
+        const t = setup('field_guides', rows);
+        t.inst[flag] = true;
+        const before = texts(t.story);
+        assert.equal(t.inst.onNewThreadMessage(), false, flag);
+        assert.equal(t.inst.lapseStaleMenu(), false, flag);
+        assert.deepEqual(texts(t.story), before, 'the story still offers the menu the player tapped');
+        assert.equal(t.npc.currentKnot, 'field_guides');
+        assert.deepEqual(t.drawn, []);
+        assert.equal(t.inst.saves, 0);
+        t.inst[flag] = false;
+        assert.equal(t.inst.onNewThreadMessage(), true, 'lapses once the choice is done');
+    }
+});
+
+test('a pending knot move (currentKnot differs from lastEnteredKnot) is not overwritten by a lapse', () => {
+    const t = setup('field_guides', [player('Open the field guide menu.'), timed('Newer text')]);
+    t.npc.currentKnot = 'ask_plan';
+    assert.equal(t.inst.lapseStaleMenu(), false);
+    assert.equal(t.npc.currentKnot, 'ask_plan');
+    assert.deepEqual(texts(t.story), ['The lock guide.', 'The network guide.', 'Not now.']);
+});
+
+test('keep_open: with trailing text, and on a stitch, still opts out', () => {
+    for (const k of ['keep_open', 'keep_open: reason', ' Keep_Open - why', 'keep_open reason']) assert.equal(isKeepOpenTag(k), true, k);
+    for (const k of ['keep_opened', 'keep_openx: no', 'keep', 'speaker:keep_open']) assert.equal(isKeepOpenTag(k), false, k);
+    const rows = [player('Open it.'), timed('Newer text')];
+    const a = setup('reasoned_menu', rows);
+    assert.equal(a.inst.onNewThreadMessage(), false, 'knot tag with a reason');
+    assert.deepEqual(texts(a.story), ['Take the reasoned option.', 'Back.']);
+    const b = setup('stitched_menu', rows);
+    assert.match(b.story.currentChoices[0].sourcePath, /^stitched_menu\.options/);
+    assert.equal(b.inst.onNewThreadMessage(), false, 'stitch tag');
+    assert.deepEqual(texts(b.story), ['Take the stitch option.', 'Back.']);
 });
 
 test('the bark system tells the open thread when a text is folded in', () => {
