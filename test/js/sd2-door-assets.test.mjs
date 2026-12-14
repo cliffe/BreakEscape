@@ -1,0 +1,95 @@
+// SD2 sloped side-door assets (R4 slice S5): sheet sizes, the measured cut profile (lowest opaque row per
+// column over all leaf frames and the square, in frame rows: 63 - x on the leaf, 43 on the square) and the
+// square staying 12 wide by 32 high. tools/eh_art/make_sd2_door.py builds the PNGs.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { inflateSync } from 'node:zlib';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const tiles = join(here, '../../public/break_escape/assets/tiles');
+
+/** Decode an 8-bit RGBA, non-interlaced PNG: { width, height, rgba }. */
+function readPng(path) {
+    const buf = readFileSync(path);
+    assert.equal(buf.subarray(1, 4).toString(), 'PNG');
+    let pos = 8; let width; let height; let colour; const idat = [];
+    while (pos < buf.length) {
+        const len = buf.readUInt32BE(pos); const type = buf.subarray(pos + 4, pos + 8).toString();
+        const data = buf.subarray(pos + 8, pos + 8 + len);
+        if (type === 'IHDR') { width = data.readUInt32BE(0); height = data.readUInt32BE(4); colour = data[9]; assert.equal(data[8], 8); assert.equal(data[12], 0); }
+        if (type === 'IDAT') idat.push(data);
+        pos += 12 + len;
+    }
+    assert.equal(colour, 6, 'RGBA expected');
+    const raw = inflateSync(Buffer.concat(idat));
+    const bpp = 4; const stride = width * bpp; const out = Buffer.alloc(height * stride);
+    for (let y = 0; y < height; y++) {
+        const f = raw[y * (stride + 1)]; const row = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
+        for (let x = 0; x < stride; x++) {
+            const a = x >= bpp ? out[y * stride + x - bpp] : 0;
+            const b = y > 0 ? out[(y - 1) * stride + x] : 0;
+            const c = x >= bpp && y > 0 ? out[(y - 1) * stride + x - bpp] : 0;
+            let v = row[x];
+            if (f === 1) v += a; else if (f === 2) v += b; else if (f === 3) v += (a + b) >> 1;
+            else if (f === 4) { const p = a + b - c; const pa = Math.abs(p - a); const pb = Math.abs(p - b); const pc = Math.abs(p - c); v += (pa <= pb && pa <= pc) ? a : (pb <= pc ? b : c); }
+            out[y * stride + x] = v & 255;
+        }
+    }
+    return { width, height, rgba: out };
+}
+
+const leaf = readPng(join(tiles, 'door_sd2_leaf.png'));
+const square = readPng(join(tiles, 'door_sd2_square.png'));
+const FW = 32; const FH = 64;
+const alphaAt = (img, x, y) => img.rgba[(y * img.width + x) * 4 + 3];
+/** Opaque row range of column x inside frame f of an image (frames are FW wide). */
+function colRange(img, f, x) {
+    let lo = -1; let hi = -1;
+    for (let y = 0; y < FH; y++) if (alphaAt(img, f * FW + x, y) > 0) { if (lo < 0) lo = y; hi = y; }
+    return { lo, hi };
+}
+
+test('the leaf sheet is five 32x64 frames and the square is one 32x64 frame', () => {
+    assert.equal(leaf.width, 5 * FW); assert.equal(leaf.height, FH);
+    assert.equal(square.width, FW); assert.equal(square.height, FH);
+});
+
+test('cut profile: lowest opaque row is 63 - x on the leaf side and 43 on the square', () => {
+    for (let x = 0; x < 32; x++) {
+        let low = colRange(square, 0, x).hi;
+        for (let f = 0; f < 5; f++) low = Math.max(low, colRange(leaf, f, x).hi);
+        assert.equal(low, x < 20 ? 63 - x : 43, `column ${x}`);
+    }
+});
+
+test('square is 12 wide (x 20-31) and 32 rows high including its frame, level at rows 12-43', () => {
+    for (let x = 0; x < 32; x++) {
+        const r = colRange(square, 0, x);
+        if (x < 20) assert.equal(r.hi, -1, `no square pixels at x ${x}`);
+        else assert.deepEqual(r, { lo: 12, hi: 43 }, `column ${x}`);
+    }
+});
+
+test('leaf top edge is 32 - x and every frame keeps the same leaf outline for x 0-19', () => {
+    for (let x = 0; x < 20; x++) {
+        for (let f = 0; f < 5; f++) assert.deepEqual(colRange(leaf, f, x), { lo: 32 - x, hi: 63 - x }, `frame ${f} column ${x}`);
+    }
+});
+
+test('the shut frame holds the whole door; swing and open frames hold the leaf side only', () => {
+    for (let x = 20; x < 32; x++) {
+        assert.deepEqual(colRange(leaf, 0, x), { lo: 12, hi: 43 });
+        for (let f = 1; f < 5; f++) assert.equal(colRange(leaf, f, x).hi, -1, `frame ${f} column ${x}`);
+    }
+});
+
+test('the open frame is a dark hole plus a 3 px leaf edge against the square', () => {
+    const px = (x, y) => { const i = (y * leaf.width + 4 * FW + x) * 4; return leaf.rgba.subarray(i, i + 3); };
+    const mid = 40; // inside the leaf at x = 10 (rows 22-53)
+    assert.ok(px(10, mid).every((v) => v < 12), 'hole is near black');
+    const edge = px(18, 28); // x 17-19 is the lit edge (rows 14-45 at x = 18)
+    assert.ok(edge.some((v) => v > 40), 'edge is lit oak');
+});
