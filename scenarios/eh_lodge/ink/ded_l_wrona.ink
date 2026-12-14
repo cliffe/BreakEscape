@@ -5,31 +5,30 @@
 // Cool: a push on every request; Cold: show-me, gossip and ask-about close, earning stops; Burned: clam-up, one cascade to Gwen Pryce (Gwen and Tomasz row over his pipe on the terrace every
 // week and would still cover for each other). Recovery is physical (he picks up a dropped item of his). Truth rule (S12 as amended by MISTAKES_COST_INFO_PLAN 6.1): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false. DL8: show-me and gossip grants
 // are gated only on se_intel_<fact> and ded_l_wrona_questions. ded_l_wrona_wary is the Cool band (the band sets it on crossing -20,
-// crossed by a catch or a push, never written by a mapping); a Cool thaw clears it. lodge_got_tin is set by the tin's onPickup in the cloakroom.
-// His favour also hands over the harbour lamp (his itemsHeld; give_item in a stakes list is a DL14 error).
+// crossed by a catch or a push, never written by a mapping); a Cool thaw clears it.
+// The innocent hand-in still hands over the harbour lamp (his itemsHeld, a keepsake; not a key).
 // Resting point: hub.topics.
-// LODGE_FIX_PLAN P8 (S2): the favour is asked after one small-talk topic and stays open unless accused or
-// reported (verdict "guilty"); a trust verdict is stored as "clear" (chat-helpers.js #verdict). No reward
-// preview in the ask. P5 (S2): one once-only greeting line reads a lure's landing global and decides nothing
-// (Menon and Oduya their own lure; the other three hear of the forum lure from Siobhan), same shape in all five.
-// LODGE_RECKLESS_FIX I1 (R1 M1, M5, m5, m6, m10): the vouch reads as a verdict and both confirms say it is
-// final, the same text every time (never keyed on evidence). One named Narrator beat follows each #verdict,
-// with a branch for the tide already at the cap; the offline else stays silent. The favour line shows on the
-// first favour only, and the first wrong call says the every-call task is gone. Same lines in all five.
+// Personal quest (S7d, PQ plan §3.3): Tomasz asks the player to get him into his locked tablet for tonight's
+// high water on the first meeting (sets pq_ded_l_wrona_taken). The hand-in (#quest:ded_l_wrona) is role-neutral
+// up to the tag; the reveal/refused branch is read only after it lands (L7). A cultist hand-in reveals him;
+// accusing is engine-driven (the first punch posts accuse), and the settle writes pq_ded_l_wrona_beaten
+// (a cultist) or _wronged (innocent). wrona_beaten/_wronged/_lost_fight/_unmask/_reveal_replay are opened by
+// scenario eventMappings (see PQ_S7D_ERB_REQUESTS.md).
+// P5 (S2): one once-only greeting line reads a lure's landing global and decides nothing (Menon and Oduya their
+// own lure; the other three hear of the forum lure from Siobhan), same shape in all five.
 EXTERNAL se_influence(delta, reason)
-VAR deduction_verdict_ded_l_wrona = ""
-VAR deduction_outcome_ded_l_wrona = ""
-VAR deduction_favour_ded_l_wrona = false
 VAR deduction_closed = false
-VAR deduction_wrong_calls = 0 // Server-written (verdict count; I1 first-error line)
-VAR deduction_missed = 0 // Server-written (verdict count; I1 first-error line)
 VAR doom_threshold_stirs = false // Synced scenario global: the tide has crossed the wave (c3r1 J1)
 VAR wrona_tide_noted = false
-VAR doom_threshold_rite = false // Server-written doom latch: the tide is at the cap (I1, R1 m6)
-VAR deduction_favour_ded_l_quayle = false // Server-written (I1: the favour line shows on the first favour only)
-VAR deduction_favour_ded_l_oduya = false // Server-written (I1: the favour line shows on the first favour only)
-VAR deduction_favour_ded_l_menon = false // Server-written (I1: the favour line shows on the first favour only)
-VAR deduction_favour_ded_l_hargreaves = false // Server-written (I1: the favour line shows on the first favour only)
+// Personal-quest (S7d): the server answers the hand-in through _handed / _revealed; the client writes _refused.
+// _beaten / _wronged are server-written at the accusation settle (a cultist -> beaten, else -> wronged).
+VAR pq_ded_l_wrona_handed = false
+VAR pq_ded_l_wrona_revealed = false
+VAR pq_ded_l_wrona_seen = false
+VAR pq_ded_l_wrona_taken = false
+VAR pq_ded_l_wrona_refused = ""
+VAR pq_ded_l_wrona_beaten = false
+VAR pq_ded_l_wrona_wronged = false
 VAR lodge_lure_forum_landed = false // Synced scenario global (P5: the lure's landing, read for one line only)
 VAR ded_l_wrona_questions = 0
 VAR ded_l_wrona_wary = false
@@ -63,12 +62,7 @@ VAR wrona_cascade_noted = false
 VAR wrona_thaw_noted = false
 VAR wrona_thaw_caught_n = 0 // Catches already counted when the thaw was noted (the bag line needs a newer one)
 VAR wrona_went_cold = false // This conversation only: a push just took him to Cold, before the global has synced back
-VAR ded_l_wrona_named = false
 VAR se_intel_lodge_wrona_have_1 = false
-VAR lodge_got_tin = false
-VAR lodge_favour_warned = false // Synced scenario global: set at the first ask anywhere; the warning shows at the first ask of the evening only, alike in all five (F2)
-VAR wrona_asked = false
-VAR wrona_given = false
 VAR wrona_met = false
 VAR lodge_lure_gossip_heard = false // Synced scenario global (M2: one shared once-only flag for the three bystanders)
 VAR wrona_caught = false
@@ -116,7 +110,8 @@ VAR se_intel_lodge_hargreaves_where = false // Synced scenario global
 { wrona_met: -> hub }
 ~ wrona_met = true
 Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says I may. Sit. The stool is sturdier than it looks.
-{ ded_l_wrona_cascade_heard and not wrona_cascade_noted and not ded_l_wrona_burned and not ded_l_wrona_named: -> hub }
+Tomasz Wrona: While you are here, a hand? My tablet is locked, case and all, and I need tonight's tide off it. Can you get me in? #set_global:pq_ded_l_wrona_taken:true
+{ ded_l_wrona_cascade_heard and not wrona_cascade_noted and not ded_l_wrona_burned: -> hub }
 { ded_l_wrona_heard and not wrona_heard_noted: -> hub }
 -> hub.topics
 
@@ -128,11 +123,14 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 ~ wrona_went_cold = false
 ~ wrona_push_owed = false
 {
-- ded_l_wrona_named:
-    { deduction_outcome_ded_l_wrona == "right_guilty":
-        Tomasz Wrona: So. You think you read me right. I have nothing more to show you. #delivery: slow, hard
+- wrona_done():
+    {
+    - pq_ded_l_wrona_revealed:
+        Tomasz Wrona: You have seen what I am. Nothing more for you here. #delivery: slow, hard
+    - pq_ded_l_wrona_beaten:
+        Tomasz Wrona: You struck me. We are done talking. #delivery: flat, bitter
     - else:
-        Tomasz Wrona: I hear what you think of me. I have nothing more to show you. #delivery: slow, hurt
+        Tomasz Wrona: You struck me, and you were wrong. Keep away from me. #delivery: hurt, hard
     }
 - ded_l_wrona_burned:
     { not wrona_burned_noted:
@@ -176,8 +174,6 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 - lodge_lure_forum_landed and not lodge_lure_gossip_heard:
     ~ lodge_lure_gossip_heard = true
     Tomasz Wrona: Siobhan says somebody sent young Ravi a false bill for the forum. I do not read email. The sea never writes. #delivery: slow, unimpressed #set_global:lodge_lure_gossip_heard:true
-- deduction_verdict_ded_l_wrona == "clear":
-    Tomasz Wrona: My friend. Sit. The tide can wait for both of us.
 - ded_l_wrona_wary and ded_l_wrona_influence < -10:
     { not wrona_cool_noted:
         ~ wrona_cool_noted = true
@@ -213,11 +209,7 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 + {not wrona_ask_shut and not se_intel_lodge_hs_wrona_quayle_own_name and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_gossip_refused} [Do you follow the Society's forum?] -> wrona_gossip
 + {ded_l_wrona_questions > 0 and not wrona_ask_shut and not ded_l_wrona_cold and not wrona_went_cold and not deduction_closed and wrona_ask_open()} [What do you make of the other members?] -> wrona_ask_about
 + {not wrona_bag} [What's in the duffel?] -> wrona_bag
-+ {not wrona_ask_shut and ded_l_wrona_questions > 0 and not deduction_favour_ded_l_wrona and not wrona_asked and not deduction_closed and deduction_verdict_ded_l_wrona != "guilty"} [Anything I can do for you?] -> wrona_favour_ask
-+ {not wrona_ask_shut and wrona_asked and lodge_got_tin and not wrona_given and not deduction_favour_ded_l_wrona and not deduction_closed and deduction_verdict_ded_l_wrona != "guilty"} [I've brought your tobacco tin.] -> wrona_favour_done
-+ {ded_l_wrona_questions > 0 and not wrona_worry and deduction_verdict_ded_l_wrona == "" and not deduction_closed} [You look like a man with something on his mind.] -> wrona_worry
-+ {wrona_worry and deduction_verdict_ded_l_wrona == "" and not deduction_closed} [About the harbour office.] -> wrona_trust_ask
-+ {deduction_verdict_ded_l_wrona == "" and not deduction_closed} [I know what you are, Tomasz. You're one of the circle.] -> wrona_accuse
++ {pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [About your tablet…] -> wrona_hand_over
 + [I'll let you get back to your drink.] -> wrona_leave
 
 === wrona_talk_job ===
@@ -250,7 +242,7 @@ Tomasz Wrona: My tin is in my coat in the cloakroom, which is the worst place fo
 === wrona_show ===
 // Named: refused. A one-line divert, so the grant below stays gated only on its own fact (DL8 models
 // the opening, when nobody is named). Below +5 influence it is a push (Not yet / Ask anyway).
-{ ded_l_wrona_named: -> wrona_show_refused }
+{ wrona_done(): -> wrona_show_refused }
 { ded_l_wrona_influence < 5: -> wrona_show_price }
 -> wrona_show_grant
 
@@ -364,126 +356,83 @@ Tomasz Wrona: Fine. Since you are so keen. #delivery: reluctant
 Tomasz Wrona: My duffel? A pilot's business. Not for show.
 -> hub.topics
 
-=== wrona_favour_ask ===
-~ wrona_asked = true
-{ lodge_got_tin:
-    Tomasz Wrona: That is my tin in your hand. Good. The terrace is waiting.
-- else:
-    Tomasz Wrona: Yes. {wrona_talk_pipe:That tin I told you about.|My tobacco tin, in my coat in the cloakroom.} My knees are too old for that hatch.
-    Tomasz Wrona: A pipe on the terrace before the night tide. That is all I ask of this evening.
+=== wrona_hand_over ===
+{ pq_ded_l_wrona_handed:
+    Tomasz Wrona: You got me in already. I have my tide now. My thanks.
+    -> hub.topics
 }
-{ not lodge_favour_warned:
-    Narrator: A warning, before you handed it over. Down below, a favour for one of the circle weighed as much as a wrong name.
-}
-~ lodge_favour_warned = true
--> hub.topics
+Tomasz Wrona: You are into the tablet? Show me.
+Narrator: Give Tomasz the tide? If he is in the circle, this helps the rite.
++ [Not yet.] -> hub.topics
++ [Give him the tide.] -> wrona_give
 
-=== wrona_favour_done ===
-// F-054: one confirm before the hand-over, alike in all five; "Not yet" keeps the item.
-Narrator: You were holding Tomasz's tobacco tin. You could give it back now, or keep it a while longer.
-+ [Not yet.] -> wrona_not_yet
-+ [Give it to him.] -> wrona_favour_give
-
-=== wrona_favour_give ===
-~ wrona_given = true
-{ not ded_l_wrona_cold and not wrona_went_cold:
-    ~ se_influence(20, "favour")
+=== wrona_give ===
+Narrator: You hand him the tide. #quest:ded_l_wrona
+{ pq_ded_l_wrona_refused != "":
+    -> wrona_quest_refused
 }
-Narrator: You handed him the tin. #deduction_favour
+{ pq_ded_l_wrona_revealed:
+    -> wrona_reveal
+}
 Tomasz Wrona: Good. A pilot pays his debts. Mark this down.
 #give_item:lamp:lodge_harbour_lamp
-Tomasz Wrona: And take my old harbour lamp. It has brought in more ships than I have. Keep it.
-{ deduction_verdict_ded_l_wrona == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_hargreaves:
-    Narrator: Doing him a favour was not a verdict. Your call on him was still open.
-}
+Tomasz Wrona: Take my old harbour lamp. It has brought in more ships than I have. Keep it.
 -> hub.topics
 
-=== wrona_worry ===
-Tomasz Wrona: The harbour office might ring to check on me. Tonight I am on call, you understand. They worry I have had a drink.
-Tomasz Wrona: If they ask you, tell them I'm fit to take the night tide.
--> wrona_trust_ask
-
-=== wrona_trust_ask ===
-+ [Not yet. Let me see how the night goes.] -> wrona_not_yet
-+ [I'll vouch for you.] -> wrona_trust_confirm
-
-=== wrona_trust_confirm ===
-{ doom_threshold_rite:
-    Narrator: Vouching for Tomasz would be final. Were he one of them, he would walk into the circle and give it one more voice. The tide could rise no higher.
-- else:
-    Narrator: Vouching for Tomasz would be final. Were he one of them, he would walk into the circle, and the tide would come in harder than for a wrong name.
-}
-+ [Not yet.] -> wrona_not_yet
-+ [Vouch for him.] -> wrona_trust_go
-
-=== wrona_trust_go ===
-~ temp tide_capped = doom_threshold_rite
-{ not ded_l_wrona_cold and not wrona_went_cold:
-    ~ se_influence(20, "vouch")
-}
-Narrator: You told him you would vouch for him to the harbour office. #verdict:trust
+=== wrona_quest_refused ===
 {
-- deduction_outcome_ded_l_wrona == "right_clear":
-    Tomasz Wrona: Thank you. I'll bring the ships in straight tonight. You have my word, and my word is good.
-- deduction_outcome_ded_l_wrona == "missed_guilty":
-    Tomasz Wrona: Thank you. The water will remember your kindness. #delivery: slow, strangely solemn
+- pq_ded_l_wrona_refused == "steps":
+    Tomasz Wrona: Not yet. The case is shut and the tablet locked. Come back when both are open.
+- pq_ded_l_wrona_refused == "item not held":
+    Tomasz Wrona: Where is the tide? Come back when you have it.
 - else:
-    Tomasz Wrona: Thank you. I owe you.
-}
-{
-- deduction_outcome_ded_l_wrona == "right_clear":
-    Narrator: Tomasz Wrona was not one of the circle. Somewhere below, the water drew back a little. The fog, for its part, stayed put.
-- deduction_outcome_ded_l_wrona == "missed_guilty" and tide_capped:
-    Narrator: Tomasz Wrona was one of the circle, and you had just vouched for him. The tide could rise no higher, but the circle had gained a voice.
-- deduction_outcome_ded_l_wrona == "missed_guilty":
-    Narrator: Tomasz Wrona was one of the circle, and you had just vouched for him. The tide jumped a foot and a half.
-}
-{ deduction_outcome_ded_l_wrona == "missed_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
-    Narrator: From that moment, getting every call right was off the table. The rest still counted. I have lost a perfect night or two myself.
+    Narrator: Nothing happens. Try again in a moment.
 }
 -> hub.topics
 
-=== wrona_not_yet ===
-Tomasz Wrona: Fine. The tide does not hurry either.
--> hub.topics
+// --- Hand-in to a cultist: the reveal (read only after #quest: has landed, L7). ---
+=== wrona_reveal ===
+Tomasz Wrona: Thank you. Now I will know the minute the water comes.
+Tomasz Wrona: Tonight's high tide is no accident. Father Dagon rises with it, and I will be at the harbour to meet him.
+Tomasz Wrona: Stay ashore, if you are wise.
+Narrator: He pockets the tablet and goes. #set_global:pq_ded_l_wrona_seen:true
+-> END
 
-=== wrona_accuse ===
-{ doom_threshold_rite:
-    Narrator: Naming Tomasz as one of the circle, to his face, would be final. The tide could rise no higher, but a wrong name would still reach the circle.
+// A reload with the reveal still pending: the quest_reveal mapping opens a chat here.
+=== wrona_reveal_replay ===
+{ pq_ded_l_wrona_seen:
+    -> END
+}
+-> wrona_reveal
+
+// --- Accusation (engine-driven: the first punch posts accuse). Role-neutral reply. ---
+=== wrona_accused ===
+Tomasz Wrona: You think I am one of them? Say what you mean, or say nothing. The sea teaches that. #exit_conversation
+-> END
+
+// Beaten / wronged narration: opened by a mapping on pq_ded_l_wrona_beaten / _wronged (both post-accusation, so role is public).
+=== wrona_beaten ===
+Narrator: Tomasz Wrona went down hard. One fewer voice at the circle tonight.
+-> END
+
+=== wrona_wronged ===
+Narrator: Tomasz Wrona was no cultist. You struck an honest man, and the lodge saw it.
+-> END
+
+// Player lost the fight: the member returns to his post.
+=== wrona_lost_fight ===
+Tomasz Wrona: Enough. The sea is more patient than I am. Sit down. #exit_conversation
+-> END
+
+// The rite: a robed figure unmasks as Tomasz. Two variants: already unmasked upstairs, or never named.
+=== wrona_unmask ===
+Narrator: A figure lowers its hood. Tomasz Wrona, the harbour pilot.
+{ pq_ded_l_wrona_revealed:
+    Tomasz Wrona: You already knew. You read the water for me yourself. #exit_conversation
 - else:
-    Narrator: Naming Tomasz as one of the circle, to his face, would be final. If you were wrong, the circle would hear, and the tide would come in hard.
+    Tomasz Wrona: You never read it, did you? The sea hides its own. #exit_conversation
 }
-+ [Not yet.] -> wrona_accuse_off
-+ [Say it.] -> wrona_accuse_go
-
-=== wrona_accuse_off ===
-Tomasz Wrona: Say what you mean, or say nothing. The sea teaches that. #delivery: slow, hard
--> hub.topics
-
-=== wrona_accuse_go ===
-~ temp tide_capped = doom_threshold_rite
-Narrator: You told him what you had found. #verdict:accuse
-{
-- deduction_outcome_ded_l_wrona == "right_guilty":
-    Tomasz Wrona: So. You read the water. It is still coming in. #delivery: calm, heavy
-- deduction_outcome_ded_l_wrona == "wrong_guilty":
-    Tomasz Wrona: Thirty years I keep this harbour safe. And you call me that? Go away from me. #delivery: angry, wounded
-- else:
-    Tomasz Wrona: Then we are finished talking.
-}
-{
-- deduction_outcome_ded_l_wrona == "right_guilty":
-    Narrator: Tomasz Wrona was one of the circle. One fewer voice at the rite. He would not help you again, which, to be fair, was mutual.
-- deduction_outcome_ded_l_wrona == "wrong_guilty" and tide_capped:
-    Narrator: Tomasz Wrona was never one of them. The tide could rise no higher, but the circle had heard. He never helped you again.
-- deduction_outcome_ded_l_wrona == "wrong_guilty":
-    Narrator: Tomasz Wrona was never one of them. The circle heard, and the tide leapt over a foot. He would have nothing more to do with you.
-}
-{ deduction_outcome_ded_l_wrona == "wrong_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
-    Narrator: That ended any hope of a flawless night. The other calls still mattered.
-}
-Tomasz Wrona: Goodbye. #exit_conversation
--> hub.topics
+-> END
 
 === wrona_leave ===
 Tomasz Wrona: Go well. Keep to the lit side of the room. #exit_conversation
@@ -492,7 +441,7 @@ Tomasz Wrona: Go well. Keep to the lit side of the room. #exit_conversation
 === caught_bag ===
 // Caught picking the duffel in view: the scenario's lockpick_used_in_view mapping opens this; the scenario's catch trigger takes 20 off ded_l_wrona_influence (MCI G), and the band, not the mapping, sets wary.
 // A fumbled approach only changes the tone (M5): never a lost clue, never a verdict.
-{ ded_l_wrona_named: -> hub }
+{ wrona_done(): -> hub }
 { not wrona_caught:
     Tomasz Wrona: That is my bag, friend. Pilots do not like hands in their kit. #delivery: low, steady
 - else:
@@ -753,3 +702,7 @@ Narrator: No more gossip or favours from this one tonight. Word that you were as
 // True when the Cool state can only have come from a catch: a counted catch, no failed push, no cascade (T805 rules, MCI G).
 === function wrona_catch_only()
 ~ return ded_l_wrona_caught_n > wrona_thaw_caught_n and not (ded_l_wrona_show_refused or ded_l_wrona_gossip_refused or ded_l_wrona_cascade_heard)
+
+=== function wrona_done() ===
+// A public act has happened: the quest hand-in revealed him, or he was accused (beaten/wronged).
+~ return pq_ded_l_wrona_revealed or pq_ded_l_wrona_beaten or pq_ded_l_wrona_wronged
