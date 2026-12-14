@@ -2,7 +2,7 @@
   "steps": [
     { "note": "Talked already: the short follow-up, not the visit again" },
     { "talk": "julian", "knot": "start" },
-    { "said": ["pass before you let anyone through"] },
+    { "said": ["passes before you let anyone through"] },
     { "notSaid": ["spare desk with our network"] },
     { "maxRun": 9 }
   ] }
