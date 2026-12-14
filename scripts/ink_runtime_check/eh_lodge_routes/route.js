@@ -15,6 +15,7 @@
 //                                            no answer fails the route.
 //   {"talk": "quayle", "knot": "opt", "picks": ["substr", 0, ...], "reload": true|"page"|"wipe"}
 //       talk names: handler quayle menon oduya wrona hargreaves barman steward secretary rite foes netmender
+//   {"answer": {"helpdesk": "granted"|"refused"|"blocked"}}  what the browser writes to helpdesk_<desk>_result after a #helpdesk_request:<desk> tag
 //   {"expect": {"global": value, ...}}       assert globals
 //   {"maxRun": 9}                            assert the longest run without a choice so far is <= 9
 //   {"said": [...]} / {"notSaid": [...]}     substrings of lines and choices since the last check
@@ -98,6 +99,10 @@ for (const step of route.steps) {
         if (tg.startsWith('set_global:')) { const [, k, v] = tg.split(':'); const val = v === 'true' ? true : v === 'false' ? false : (/^-?\d+$/.test(v) ? +v : v); out(`      [set_global ${k}=${v}]`); setGlobal(k, val); syncIn(s); }
         if (tg === 'exit_conversation') exited = true;
         if (tg.startsWith('grant_fact:')) { facts.push(tg.slice(11)); out(`      [grant_fact ${tg.slice(11)}]`); }
+        if (tg.startsWith('helpdesk_request:')) {
+          const id = tg.slice(17); const r = answers.helpdesk;
+          if (r === undefined) { out(`   [FAIL: ${tg} with no answer.helpdesk]`); fail(); } else { out(`      [browser writes helpdesk_${id}_result=${JSON.stringify(r)}]`); setGlobal(`helpdesk_${id}_result`, r); syncIn(s); }
+        }
         if (tg.startsWith('quest:')) {
           const id = tg.slice(6); const a = answers.quest;
           if (!a) { out(`   [FAIL: ${tg} with no answer.quest]`); fail(); } else { const ans = Object.assign({ [`pq_${id}_refused`]: '' }, a); out(`      [server answers ${tg}: ${JSON.stringify(ans)}]`); for (const [k, v] of Object.entries(ans)) setGlobal(k, v); syncIn(s); }

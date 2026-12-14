@@ -37,6 +37,8 @@ VAR kwame_lp_wrona = false
 VAR kwame_lp_hargreaves = false
 VAR kwame_lp_siobhan = false
 VAR kwame_met = false
+VAR kwame_till_asked = false
+VAR kwame_printout_asked = false
 VAR pq_ded_l_barman_handed = false // server-written (hand-in landed)
 VAR pq_ded_l_barman_taken = false // ink-set at the quest ask (the casebook Quests row)
 VAR pq_ded_l_barman_refused = "" // client-written: "" when the hand-in landed, else the refusal code
@@ -79,11 +81,23 @@ Kwame Mensah: While you're here. The till's thrown me out. Admin screen, a passw
 + {not se_intel_lodge_hs_kwame_quayle_tattoo} [Seen any tattoos tonight?] -> kwame_tattoo
 + {not se_intel_lodge_hs_kwame_wrona_terrace} [Who stepped out when the tide bell went?] -> kwame_terrace
 + [Anything here worth a closer look?] -> kwame_glasses
++ {not kwame_till_asked} [What about the till?] -> kwame_till
++ {not kwame_printout_asked} [What's the printout under the mat?] -> kwame_printout
 + [Has anything been handed in?] -> kwame_lost_property
 + {not pq_ded_l_barman_handed} [I've got you back into the till.] -> kwame_hand_over
 + {not ded_l_barman_kind_given} [Thanks for keeping everyone's glass full.] -> kwame_kind
 + {not ded_l_barman_reported} [Come on, Kwame. Who's been acting strangely?] -> kwame_press_ask
 + [I'll leave you to it.] -> kwame_leave
+
+=== kwame_till ===
+~ kwame_till_asked = true
+Kwame Mensah: It takes a four-digit PIN. The float tally is in there. I only open it at close.
+-> hub.topics
+
+=== kwame_printout ===
+~ kwame_printout_asked = true
+Kwame Mensah: That's the till admin record. I print it when the shift changes. The password isn't on it, only the hash.
+-> hub.topics
 
 === kwame_talk_bar ===
 Kwame Mensah: They're drinking like the sea is coming for them. The way the speaker talks, it might be.

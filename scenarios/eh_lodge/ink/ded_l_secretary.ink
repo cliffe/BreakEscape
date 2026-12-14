@@ -47,6 +47,7 @@ VAR siobhan_print_noted = false
 VAR lodge_vestry_print = "" // Synced scenario global (c3r1 n4)
 VAR doom_threshold_stirs = false // Synced scenario global (c3r1 J1)
 VAR lodge_desk_code_given = false // Synced scenario global: set on the desk line when the key-safe code is given (m7)
+VAR helpdesk_lodge_desk_result = "" // Synced scenario global (the browser writes it when the desk form closes: granted, refused, blocked)
 VAR pq_ded_l_secretary_handed = false // server-written (hand-in landed)
 VAR pq_ded_l_secretary_taken = false // ink-set at the quest ask (the casebook Quests row)
 VAR pq_ded_l_secretary_refused = "" // client-written: "" when the hand-in landed, else the refusal code
@@ -146,6 +147,8 @@ Siobhan Doyle: Since you're here. That shared forum login I keep on about. I'd l
 + {not siobhan_talk_night} [Busy night for the office?] -> siobhan_talk_night
 + {not se_intel_lodge_hs_siobhan_menon_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_menon_refused} [Who moderates the forum?] -> siobhan_menon
 + {not se_intel_lodge_hs_siobhan_oduya_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_oduya_refused} [Does anyone share the forum login?] -> siobhan_oduya
++ [Can you reset someone's password?] -> siobhan_reset
++ [Where is the door controller?] -> siobhan_doorctl
 + {not pq_ded_l_secretary_handed} [I found where the forum login is being used.] -> siobhan_hand_over
 + [I'll let you get back to it.] -> siobhan_leave
 
@@ -267,6 +270,28 @@ Siobhan Doyle: All right. Just this once. #delivery: reluctant
     }
 }
 ->->
+
+=== siobhan_reset ===
+~ helpdesk_lodge_desk_result = ""
+Siobhan Doyle: Fill in the form. I'll check their staff number and line manager, and reset it if both are right. #helpdesk_request:lodge_desk
+-> siobhan_reset_verdict
+
+=== siobhan_reset_verdict ===
+{
+- helpdesk_lodge_desk_result == "granted":
+    Siobhan Doyle: Done. The new password is on the form. Tell them to change it after they sign in.
+- helpdesk_lodge_desk_result == "blocked":
+    Siobhan Doyle: Three misses. I'm locking this request. Come back when you have the details to hand.
+- helpdesk_lodge_desk_result == "refused":
+    Siobhan Doyle: That does not match our records. I can't reset it. Try again, or ask the member to come to the desk.
+- else:
+    Siobhan Doyle: Another time, then.
+}
+-> hub.topics
+
+=== siobhan_doorctl ===
+Siobhan Doyle: It's under my desk. Cards are enrolled at the hall reader. The sea steps have none.
+-> hub.topics
 
 === siobhan_hand_over ===
 { pq_ded_l_secretary_handed:

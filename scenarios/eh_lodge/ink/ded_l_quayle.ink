@@ -26,6 +26,8 @@ EXTERNAL se_influence(delta, reason)
 // Personal quest (PQ S7d): the slides. The server answers through pq_ded_l_quayle_handed / _revealed / _beaten /
 // _wronged (synced scenario globals); the client writes pq_ded_l_quayle_refused ("" when the hand-in landed, else the
 // refusal code). The #quest tag sits on a Narrator line, so the branch below is read only after the answer is in.
+VAR helpdesk_lodge_desk_result = "" // Synced scenario global (written by the browser when the lodge desk form closes)
+VAR quayle_login_noted = false
 VAR pq_ded_l_quayle_handed = false // server-written (hand-in landed)
 VAR pq_ded_l_quayle_revealed = false // server-written (role surfaces here only, after the public act)
 VAR pq_ded_l_quayle_seen = false // ink-set (reveal shown)
@@ -219,6 +221,7 @@ Prof. Harriet Quayle: Since you offer. My slides are locked on the lectern lapto
 + {not se_intel_lodge_quayle_have_1 and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_show_refused} [What's that on your wrist?] -> quayle_show
 + {not quayle_ask_shut and not se_intel_lodge_hs_quayle_oduya_own_name and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_gossip_refused} [Who here posts on the forum?] -> quayle_gossip
 + {ded_l_quayle_questions > 0 and not quayle_ask_shut and not ded_l_quayle_cold and not quayle_went_cold and quayle_ask_open()} [What do you make of the other members?] -> quayle_ask_about
++ {helpdesk_lodge_desk_result == "granted" and not quayle_login_noted and not pq_ded_l_quayle_handed} [Did you get into your laptop?] -> quayle_login
 + {not quayle_bag} [What's in the handbag?] -> quayle_bag
 + {not pq_ded_l_quayle_handed and not quayle_done()} [I've brought your slides.] -> quayle_hand_over
 + [I'll let you get back to your book.] -> quayle_leave
@@ -357,6 +360,11 @@ Prof. Harriet Quayle: Oh, very well. Since you insist. #delivery: grudging
     }
 }
 ->->
+
+=== quayle_login ===
+~ quayle_login_noted = true
+Prof. Harriet Quayle: Siobhan sorted my login earlier. I just keep forgetting the new one.
+-> hub.topics
 
 === quayle_bag ===
 Prof. Harriet Quayle: My handbag is my own affair, and the committee's at a pinch. Not yours, I'm afraid.
