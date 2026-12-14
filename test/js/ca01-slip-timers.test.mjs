@@ -122,7 +122,7 @@ test('late backstop: set by out + 300 s plus the 30 s idle cap, even when asked 
 const agn = full.rooms ? Object.values(full.rooms).flatMap((r) => r.npcs || []).find((n) => n.id === 'kit_agnieszka_duda') : null;
 const agnMaps = (agn && agn.eventMappings) || [];
 const CLOSING_BARKS = [
-    'Harlow confirmed it. They'll be paid properly this time.',
+    "Harlow confirmed it. They'll be paid properly this time.",
     "That number wasn't Harlow. Same scammers, second try.",
     "I'll ring Harlow on the number we hold, then."
 ];
