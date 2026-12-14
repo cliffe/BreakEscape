@@ -4,6 +4,8 @@
 // usage: node scripts/ink_runtime_check/ca13_routes/route.js scripts/ink_runtime_check/ca13_routes/<name>.json
 //
 // Route file: { "globals": {...}, "steps": [ step, ... ] } where a step is one of
+// Optional "dirs": {"lorna": "ca12_visitor_tailgater", ...} names a scenario folder per ink file (key = talk name),
+// so one route can play the twin's visitors with Lorna's combined-shell log knots. "mission" still supplies the globals.
 //   {"note": "..."}                          a heading in the output
 //   {"set": {...}}                           globals the engine would set
 //   {"talk": "debrief", "knot": "opt", "picks": ["substr", 0, ...], "reload": true|"page"|"wipe"}
@@ -53,7 +55,7 @@ function setGlobal(k, v) {
   if (IMPORTED.has(k)) { out(`   [FAIL: write to imported read-only global ${k}=${JSON.stringify(v)}]`); fail(); return; }
   G[k] = v;
 }
-function load(f) { const s = new inkjs.Story(fs.readFileSync(path.join(DIR, f + '.json'), 'utf8').replace(/^﻿/, '')); s.allowExternalFunctionFallbacks = true; try { s.BindExternalFunction('player_name', () => 'Agent'); } catch (e) {} return s; }
+function load(f, name) { const d = (route.dirs && route.dirs[name]) ? path.join(REPO, 'scenarios', route.dirs[name], 'ink') : DIR; const s = new inkjs.Story(fs.readFileSync(path.join(d, f + '.json'), 'utf8').replace(/^﻿/, '')); s.allowExternalFunctionFallbacks = true; try { s.BindExternalFunction('player_name', () => 'Agent'); } catch (e) {} return s; }
 function syncIn(s) { for (const k of Object.keys(G)) { if (s.variablesState.GlobalVariableExistsWithName(k)) s.variablesState[k] = G[k]; } }
 function syncOut(s) {
   for (const k of Object.keys(G)) {
@@ -98,10 +100,10 @@ for (const step of route.steps) {
   let s = stories[name];
   out(`\n--- ${name}${step.knot ? ' @' + step.knot : ''} ---`);
   if (s && step.reload) {
-    const old = s; s = load(f);
+    const old = s; s = load(f, name);
     if (step.reload !== 'wipe') { for (const k of old.variablesState._globalVariables.keys()) { if (!(k in G)) s.variablesState[k] = old.variablesState[k]; } }
     stories[name] = s; syncIn(s); s.ChoosePathString(step.knot || 'start');
-  } else if (!s) { s = load(f); stories[name] = s; syncIn(s); s.ChoosePathString(step.knot || 'start'); }
+  } else if (!s) { s = load(f, name); stories[name] = s; syncIn(s); s.ChoosePathString(step.knot || 'start'); }
   else { syncIn(s); const k = step.knot || (s.currentChoices.length ? knotOfChoices(s) : 'start'); if (k) s.ChoosePathString(k); }
   const picks = (step.picks || []).slice(); let exited = false; stats.run = 0;
   while (true) {

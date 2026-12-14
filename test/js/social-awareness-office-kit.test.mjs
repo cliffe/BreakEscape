@@ -490,7 +490,8 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     const chainEvents = /^(npc_returned_post|workstation_owner_\w+|npc_use_failed|conversation_closed|game_loaded|npc_arrived:[\w]+|npc_use_started:[\w]+)/;
     for (const { m, who } of staffMaps.filter((x) => !episodeBark(x) && !isPreAttackCue(x.m, sc))) {
       const ev = m.eventPattern;
-      if (ev === `global_variable_changed:${outG}` || /^global_variable_changed:kit_/.test(ev)) continue;
+      // ca12d_desk_started: the reception desk's start global (D2); Julian is held at his desk while it runs
+      if (ev === `global_variable_changed:${outG}` || /^global_variable_changed:(kit_|ca12d_desk_started$)/.test(ev)) continue;
       assert.ok(chainEvents.test(ev), where(`${who} mapping event ${ev} is not a chain event`));
       assert.ok(globalsRead(m.condition).includes(outG), where(`${who} mapping on ${ev} needs ${outG} in its condition`));
       if (/^npc_arrived/.test(ev)) {

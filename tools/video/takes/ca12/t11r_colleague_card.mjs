@@ -1,3 +1,5 @@
+// NOTE (D2, 14 Dec): this take predates D2. The combined ca12 shell no longer opens the triage form this script drives (the
+// defend half is now the reception desk). Re-write or retire it before any re-record; the ca12 take pack is not valid as is.
 // t11r_colleague_card (r10 retake): as t11_defend_queue, but only the "Colleague back from leave" card. 520 px column, tally and team badge hidden (visibility), transcript lines collapsed
 // (display none) so the heading sits over the four buttons, nothing pressed. Pointer from the card's in (frame:card3 + 0.3): "Let them in" at 0.5 s, "Turn away" at 1.3 s, "Check first" by 2.7 s, rest there. Hold 4.5 s.
 // Font sizes are logged, not changed. Entry state as t11:
