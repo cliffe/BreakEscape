@@ -4,7 +4,7 @@
  "theme": "cc",
  "title": "Critical Cases: Conference Cut v5",
  "fps": 30,
- "length": 99.0333,
+ "length": 98.0333,
  "cc": {
   "case1": "Northgate General",
   "case2": "Albion Battery Hall",
@@ -13,14 +13,14 @@
  "music": {
   "track": "CutScene/Shadow Code 0.mp3",
   "start": 0,
-  "length": 99.0333,
+  "length": 98.0333,
   "gain_db": -12,
   "fade_in": 1.0,
   "fade_out": 2.0,
   "then": {
    "track": "Noir/Shadow In E Minor.mp3",
    "start": 0,
-   "at": 38.733,
+   "at": 37.733,
    "xfade": 0.5,
    "gain_db": -12
   }
@@ -226,7 +226,7 @@
   {
    "id": "ward_ransom",
    "type": "gameplay",
-   "duration": 3.7,
+   "duration": 2.7,
    "snap": false,
    "join": {
     "type": "cut"
@@ -234,7 +234,7 @@
    "source": {
     "file": "sis01_t33_ward_clicks.trimmed.mkv",
     "in": 6.7,
-    "out": 10.45
+    "out": 9.45
    },
    "audio": {
     "gain_db": -120
