@@ -187,7 +187,11 @@ export function objectOf(ix, route, cell) {
         const g = String(t.on || '').replace(/^global_variable_changed:/, '');
         const setters = [...ix.containers.values()].filter((info) => !info.item && setsGlobal(info.node, g));
         const setterObjs = [...new Set(setters.map((i) => i.obj))];
-        if (setterObjs.length > 1) throw new Error(`route ${route.id}: ${setterObjs.length} objects set "${g}" (${setterObjs}); the audit cannot tell which one the trigger reads`);
+        // Several setters are one route only when every one of them names this cell in its own routeFacts.
+        // (routeFacts may sit on the object or on the log terminal inside it.)
+        const namesCell = (x) => Array.isArray(x) ? x.some(namesCell) : !!x && typeof x === 'object' && ((x.routeFacts || []).includes(cell.id) || Object.values(x).some(namesCell));
+        const sameFact = setterObjs.every((o) => setters.some((i) => i.obj === o && namesCell(i.node)));
+        if (setterObjs.length > 1 && !sameFact) throw new Error(`route ${route.id}: ${setterObjs.length} objects set "${g}" (${setterObjs}); the audit cannot tell which one the trigger reads`);
         if (setterObjs.length) return setterObjs[0];
         // A profile file read on a login PC sets it (accountProfiles.<g>.contents[].onRead.setVariable): the PC that admits that person.
         const prof = (ix.sc.accountProfiles || {})[g];

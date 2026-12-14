@@ -498,6 +498,12 @@ export class PersonChatMinigame extends MinigameScene {
                 }
             }
             
+            // A quest giver's hand-in choice reads pq_<npc>_ready (steps ticked and item held): set it before the story loads
+            // Await only when there is a runtime: a bare await would yield a tick before loadStory for every chat
+            const syncQuestReady = window.deductionRuntime?.syncQuestReady;
+            if (typeof syncQuestReady === 'function') {
+                try { await syncQuestReady(this.npcId); } catch (e) { /* the refusal branch still answers */ }
+            }
             const loaded = await this.conversation.loadStory(storySource);
 
             // Closed while the story was loading, or ended by another minigame opening

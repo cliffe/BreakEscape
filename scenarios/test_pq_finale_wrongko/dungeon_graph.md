@@ -11,10 +11,10 @@ A test case: three members of a circle, one of them a cultist. Cultist: Two mark
 | Story aims | 2 |
 | Total tasks | 3 (0 optional) |
 | VM flag challenges | 0 |
-| Physical locks | 5 |
+| Physical locks | 6 |
 | AND-gate convergences | 0 |
 | Rooms | 4 |
-| Puzzle graph nodes / edges | 12 / 9 |
+| Puzzle graph nodes / edges | 13 / 10 |
 | Story graph nodes / edges | 2 / 0 |
 
 ## Critical Path
@@ -79,6 +79,7 @@ flowchart TD
   pq_undercroft("Undercroft")
   lock_pq_laptop["Ada's laptop<br/>Sign-in"]
   lock_pq_case["Slide case<br/>PIN lock"]
+  lock_pq_tablet["Door controller tablet<br/>PIN lock"]
   signin_ded_pq_vale{"Ada Vale sign-in<br/>(avale)"}
   pq_hall("Hall")
   log_pq_door_log[("Door controller<br/>badge_swipe")]
@@ -89,12 +90,13 @@ flowchart TD
   door_pq_undercroft --> pq_undercroft
   pq_hall --> lock_pq_laptop
   pq_hall --> lock_pq_case
+  pq_hall --> lock_pq_tablet
   pq_hall --> signin_ded_pq_vale
   signin_ded_pq_vale --> lock_pq_laptop
   pq_hall --> reader_pq_door_terminal
   log_pq_door_log -.- reader_pq_door_terminal
 
-  class door_pq_archive,door_pq_chapel,door_pq_undercroft,lock_pq_laptop,lock_pq_case lock
+  class door_pq_archive,door_pq_chapel,door_pq_undercroft,lock_pq_laptop,lock_pq_case,lock_pq_tablet lock
   class pq_archive,pq_chapel,pq_undercroft,pq_hall room
   class signin_ded_pq_vale key
   class log_pq_door_log note
@@ -165,6 +167,7 @@ flowchart TD
   pq_undercroft("Undercroft")
   lock_pq_laptop["Ada's laptop<br/>Sign-in"]
   lock_pq_case["Slide case<br/>PIN lock"]
+  lock_pq_tablet["Door controller tablet<br/>PIN lock"]
   signin_ded_pq_vale{"Ada Vale sign-in<br/>(avale)"}
   pq_hall("Hall")
   log_pq_door_log[("Door controller<br/>badge_swipe")]
@@ -177,12 +180,13 @@ flowchart TD
   door_pq_undercroft --> pq_undercroft
   pq_hall --> lock_pq_laptop
   pq_hall --> lock_pq_case
+  pq_hall --> lock_pq_tablet
   pq_hall --> signin_ded_pq_vale
   signin_ded_pq_vale --> lock_pq_laptop
   pq_hall --> reader_pq_door_terminal
   log_pq_door_log -.- reader_pq_door_terminal
 
-  class door_pq_archive,door_pq_chapel,door_pq_undercroft,lock_pq_laptop,lock_pq_case lock
+  class door_pq_archive,door_pq_chapel,door_pq_undercroft,lock_pq_laptop,lock_pq_case,lock_pq_tablet lock
   class pq_archive,pq_chapel,pq_undercroft,pq_hall room
   class signin_ded_pq_vale key
   class log_pq_door_log note
@@ -268,27 +272,29 @@ flowchart TD
   rc_pq_slides_7{"Ada's slides.pptx"}
   rc_pq_ross_key_8{"AV room key"}
   rc_pq_stick_9{"Sam's memory stick"}
-  rc_npc_ada_vale_10("Ada Vale")
-  rc_npc_sam_ross_11("Sam Ross")
-  rc_npc_ife_nkem_12("Ife Nkem")
-  rc_npc_priya_nair_13("Priya Nair")
-  rc_pq_log_w_14{"At the bell log"}
-  rc_pq_log_o_15{"Online log"}
-  rc_pq_log_b_16{"Bag log"}
-  rc_pq_log_m_17{"Mail log"}
-  rc_pq_altar_vale_18{"Altar: Ada Vale"}
-  rc_pq_altar_ross_19{"Altar: Sam Ross"}
-  rc_pq_altar_nkem_20{"Altar: Ife Nkem"}
-  rc_npc_ada_vale_robed_21("Ada Vale (robed)")
-  rc_npc_sam_ross_robed_22("Sam Ross (robed)")
-  rc_npc_ife_nkem_robed_23("Ife Nkem (robed)")
-  rc_npc_deep_one_1_24("Deep one 1")
-  rc_npc_deep_one_2_25("Deep one 2")
-  rc_npc_deep_one_3_26("Deep one 3")
-  rc_npc_the_dim_27("The dim")
-  rc_npc_the_waking_28("The waking")
-  rc_npc_the_risen_29("The risen")
-  rc_npc_the_stands_30("The stands")
+  rc_pq_tablet_10[["Door controller tablet"]]
+  rc_pq_trace_11{"Printout of the trace"}
+  rc_npc_ada_vale_12("Ada Vale")
+  rc_npc_sam_ross_13("Sam Ross")
+  rc_npc_ife_nkem_14("Ife Nkem")
+  rc_npc_priya_nair_15("Priya Nair")
+  rc_pq_log_w_16{"At the bell log"}
+  rc_pq_log_o_17{"Online log"}
+  rc_pq_log_b_18{"Bag log"}
+  rc_pq_log_m_19{"Mail log"}
+  rc_pq_altar_vale_20{"Altar: Ada Vale"}
+  rc_pq_altar_ross_21{"Altar: Sam Ross"}
+  rc_pq_altar_nkem_22{"Altar: Ife Nkem"}
+  rc_npc_ada_vale_robed_23("Ada Vale (robed)")
+  rc_npc_sam_ross_robed_24("Sam Ross (robed)")
+  rc_npc_ife_nkem_robed_25("Ife Nkem (robed)")
+  rc_npc_deep_one_1_26("Deep one 1")
+  rc_npc_deep_one_2_27("Deep one 2")
+  rc_npc_deep_one_3_28("Deep one 3")
+  rc_npc_the_dim_29("The dim")
+  rc_npc_the_waking_30("The waking")
+  rc_npc_the_risen_31("The risen")
+  rc_npc_the_stands_32("The stands")
 
   pq_hall --> pq_archive
   pq_hall --> pq_chapel
@@ -302,32 +308,34 @@ flowchart TD
   rc_pq_case_6 --> rc_pq_slides_7
   pq_hall --> rc_pq_ross_key_8
   pq_hall --> rc_pq_stick_9
-  pq_hall --> rc_npc_ada_vale_10
-  pq_hall --> rc_npc_sam_ross_11
-  pq_hall --> rc_npc_ife_nkem_12
-  pq_hall --> rc_npc_priya_nair_13
-  pq_archive --> rc_pq_log_w_14
-  pq_archive --> rc_pq_log_o_15
-  pq_archive --> rc_pq_log_b_16
-  pq_archive --> rc_pq_log_m_17
-  pq_undercroft --> rc_pq_altar_vale_18
-  pq_undercroft --> rc_pq_altar_ross_19
-  pq_undercroft --> rc_pq_altar_nkem_20
-  pq_undercroft --> rc_npc_ada_vale_robed_21
-  pq_undercroft --> rc_npc_sam_ross_robed_22
-  pq_undercroft --> rc_npc_ife_nkem_robed_23
-  pq_undercroft --> rc_npc_deep_one_1_24
-  pq_undercroft --> rc_npc_deep_one_2_25
-  pq_undercroft --> rc_npc_deep_one_3_26
-  pq_undercroft --> rc_npc_the_dim_27
-  pq_undercroft --> rc_npc_the_waking_28
-  pq_undercroft --> rc_npc_the_risen_29
-  pq_undercroft --> rc_npc_the_stands_30
+  pq_hall --> rc_pq_tablet_10
+  rc_pq_tablet_10 --> rc_pq_trace_11
+  pq_hall --> rc_npc_ada_vale_12
+  pq_hall --> rc_npc_sam_ross_13
+  pq_hall --> rc_npc_ife_nkem_14
+  pq_hall --> rc_npc_priya_nair_15
+  pq_archive --> rc_pq_log_w_16
+  pq_archive --> rc_pq_log_o_17
+  pq_archive --> rc_pq_log_b_18
+  pq_archive --> rc_pq_log_m_19
+  pq_undercroft --> rc_pq_altar_vale_20
+  pq_undercroft --> rc_pq_altar_ross_21
+  pq_undercroft --> rc_pq_altar_nkem_22
+  pq_undercroft --> rc_npc_ada_vale_robed_23
+  pq_undercroft --> rc_npc_sam_ross_robed_24
+  pq_undercroft --> rc_npc_ife_nkem_robed_25
+  pq_undercroft --> rc_npc_deep_one_1_26
+  pq_undercroft --> rc_npc_deep_one_2_27
+  pq_undercroft --> rc_npc_deep_one_3_28
+  pq_undercroft --> rc_npc_the_dim_29
+  pq_undercroft --> rc_npc_the_waking_30
+  pq_undercroft --> rc_npc_the_risen_31
+  pq_undercroft --> rc_npc_the_stands_32
 
   class pq_hall room
   class pq_archive,pq_chapel,pq_undercroft lock
-  class rc_pq_board_1,rc_pq_alarm_panel_2,rc_pq_door_terminal_3,rc_pq_laptop_4,rc_pq_case_pin_note_5,rc_pq_slides_7,rc_pq_ross_key_8,rc_pq_stick_9,rc_pq_log_w_14,rc_pq_log_o_15,rc_pq_log_b_16,rc_pq_log_m_17,rc_pq_altar_vale_18,rc_pq_altar_ross_19,rc_pq_altar_nkem_20 item
-  class rc_pq_case_6 container
-  class rc_npc_ada_vale_10,rc_npc_sam_ross_11,rc_npc_ife_nkem_12,rc_npc_priya_nair_13,rc_npc_ada_vale_robed_21,rc_npc_sam_ross_robed_22,rc_npc_ife_nkem_robed_23,rc_npc_deep_one_1_24,rc_npc_deep_one_2_25,rc_npc_deep_one_3_26,rc_npc_the_dim_27,rc_npc_the_waking_28,rc_npc_the_risen_29,rc_npc_the_stands_30 npc
+  class rc_pq_board_1,rc_pq_alarm_panel_2,rc_pq_door_terminal_3,rc_pq_laptop_4,rc_pq_case_pin_note_5,rc_pq_slides_7,rc_pq_ross_key_8,rc_pq_stick_9,rc_pq_trace_11,rc_pq_log_w_16,rc_pq_log_o_17,rc_pq_log_b_18,rc_pq_log_m_19,rc_pq_altar_vale_20,rc_pq_altar_ross_21,rc_pq_altar_nkem_22 item
+  class rc_pq_case_6,rc_pq_tablet_10 container
+  class rc_npc_ada_vale_12,rc_npc_sam_ross_13,rc_npc_ife_nkem_14,rc_npc_priya_nair_15,rc_npc_ada_vale_robed_23,rc_npc_sam_ross_robed_24,rc_npc_ife_nkem_robed_25,rc_npc_deep_one_1_26,rc_npc_deep_one_2_27,rc_npc_deep_one_3_28,rc_npc_the_dim_29,rc_npc_the_waking_30,rc_npc_the_risen_31,rc_npc_the_stands_32 npc
   class node_start start
 ```

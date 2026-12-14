@@ -27,6 +27,8 @@ export const PREFIX = {
     fight: 'ded_fight:', fl: 'ded_fl:', dseen: 'ded_dseen:', hsStruck: 'ded_hs_struck'
 };
 export const VERDICT_LIMIT_MS = 5000;
+/** How long the chat waits for the quest ticks before it opens anyway (syncQuestReady). */
+const QUEST_READY_MS = 2500;
 /** The success screen's idle rule (ui/success-screen.js): 1 s of continuous idle, polled every 250 ms. */
 export const IDLE_MS = 1000;
 export const POLL_MS = 250;
@@ -131,7 +133,7 @@ function defaultApi() {
 export function installDeductionRuntime({
     scenario = null, dispatcher = null, api = null, verdictLimitMs = VERDICT_LIMIT_MS,
     idleMs = IDLE_MS, pollMs = POLL_MS, finishRetryMs = FINISH_RETRY_MS, creditsWaitMs = CREDITS_WAIT_MS,
-    loadRegistry = null, riteTimings = null
+    loadRegistry = null, riteTimings = null, questReadyMs = QUEST_READY_MS
 } = {}) {
     const deduction = scenario?.social?.deduction;
     if (!isObj(deduction)) return null;
@@ -1762,6 +1764,31 @@ export function installDeductionRuntime({
             return questStepsCache;
         });
     }
+    /**
+     * Writes pq_<npc>_ready (a scenario global the ink reads) for one quest giver: true only when the server says both steps
+     * are ticked and the quest item (if any) is in the inventory. Role-neutral. Resolves the value, or null for a non-quest NPC.
+     * The chat calls it before the story loads, so the hand-in choice is hidden until it can land. It waits at most questReadyMs (about 2.5 s)
+     * for the server; on a timeout or a failed request the flag stays as it was.
+     */
+    async function syncQuestReady(npcId) {
+        if (!isObj(deduction.quests) || !isObj(deduction.quests[npcId])) return null;
+        // A hung or failed request must not stop the chat or hide the hand-in: wait a short while, then leave the flag as it was.
+        let timer = null;
+        const steps = await Promise.race([
+            refreshQuestSteps(),
+            new Promise((resolve) => { timer = setTimeout(() => resolve(null), questReadyMs); })
+        ]);
+        clearTimeout(timer);
+        if (!steps) return readG(`pq_${npcId}_ready`) === true;
+        const t = steps[npcId];
+        const item = typeof deduction.quests[npcId].item === 'string' ? deduction.quests[npcId].item : '';
+        const inv = Array.isArray(window.inventory?.items) ? window.inventory.items : [];
+        const held = inv.some((it) => { const d = it && (it.scenarioData || it); return d && (d.id === item || d.type === item); });
+        const ready = Array.isArray(t) && t[0] === true && t[1] === true && (!item || held);
+        const name = `pq_${npcId}_ready`;
+        if (readG(name) !== ready) writeState(name, ready);
+        return ready;
+    }
     /** "Below now" for the gauge popover: { tierLine, because } or null (not a quests case, or no tide marks). */
     function belowNow() {
         try {
@@ -1923,6 +1950,7 @@ export function installDeductionRuntime({
         whenRiteMayOpen,
         reportIn,
         refreshQuestSteps,
+        syncQuestReady,
         questSteps: () => questStepsCache,
         belowNow,
         recordVerdict,

@@ -43,10 +43,13 @@ module BreakEscape
       assert_equal before, game.scenario_data
 
       lodge = JSON.parse(BreakEscape::ScenarioBinding.render(File.read(Engine.root.join('scenarios/eh_lodge/scenario.json.erb'))))
-      lodge_before = lodge.deep_dup
+      # PQ slice 7: the live lodge is dealt now, per game, from its own roleSets.
       lodge_game = Game.new(scenario_data: lodge)
-      assert_nil lodge_game.deal_deduction_case!(seed: 5)
-      assert_equal lodge_before, lodge_game.scenario_data, 'the live lodge is not touched by the deal'
+      record = lodge_game.deal_deduction_case!(seed: 5)
+      assert record.is_a?(Hash), 'the lodge is dealt'
+      assert_equal 5, record['seed']
+      assert_equal 2, Array(record['guilty']).size, 'two cultists'
+      assert_equal record, lodge_game.scenario_data.dig('social', 'deduction', 'roleSets', 'dealt')
     end
 
     test 'the same seed gives the same deal and two seeds can differ in solution with the same skeleton' do
@@ -69,6 +72,13 @@ module BreakEscape
       assert_equal 1, FIXTURES.map { |f| guilty[f].deduction_skeleton }.uniq.size
       assert_equal 1, FIXTURES.map { |f| fact_keys(guilty[f]) }.uniq.size
       FIXTURES.each { |f| assert_equal f, deduction_of(guilty[f]).dig('roleSets', 'dealt', 'fixture') }
+    end
+
+    test 'eh_lodge passes every dealer rule over its enumerated deals' do
+      scenario = JSON.parse(ERB.new(Engine.root.join('scenarios/eh_lodge/scenario.json.erb').read).result)
+      r = DeductionDealer.run(scenario, locks: {})
+      assert_empty(r[:failures].map { |f| "#{f.rule}: #{f.message}" }, 'the dealer rules hold over every enumerated deal')
+      assert_operator r[:deals], :>, 1000
     end
 
     test 'a range outside maxRangeProven is refused' do
@@ -217,12 +227,18 @@ module BreakEscape
       assert_equal 1, Array(dealt_record['guilty']).size
       assert deduction_of(game)['solution'].present?
 
-      # S3 review m7: "no other scenario" is shown, not just claimed, through the same creation path.
-      %w[test_simple_success eh_lodge].each do |name|
-        other = Mission.create!(name: name, display_name: name, published: true, difficulty_level: 1)
-        other_game = Game.create!(mission: other, player: break_escape_demo_users(:test_user))
-        assert_nil other_game.scenario_data.dig('social', 'deduction', 'roleSets', 'dealt'), "#{name} is dealt nothing"
-      end
+      # S3 review m7: a scenario without roleSets is dealt nothing, shown through the same creation path.
+      other = Mission.create!(name: 'test_simple_success', display_name: 'test_simple_success', published: true, difficulty_level: 1)
+      other_game = Game.create!(mission: other, player: break_escape_demo_users(:test_user))
+      assert_nil other_game.scenario_data.dig('social', 'deduction', 'roleSets', 'dealt'), 'test_simple_success is dealt nothing'
+
+      # PQ slice 7: eh_lodge is dealt too, at creation.
+      lodge = Mission.create!(name: 'eh_lodge', display_name: 'eh_lodge', published: true, difficulty_level: 1)
+      lodge_game = Game.create!(mission: lodge, player: break_escape_demo_users(:test_user))
+      lodge_record = deduction_of(lodge_game).dig('roleSets', 'dealt')
+      assert lodge_record.is_a?(Hash), 'eh_lodge is dealt at creation'
+      # eh_lodge deals cultists min 1, max 2: the count is drawn per game, so assert the range, not one value
+      assert_includes 1..2, Array(lodge_record['guilty']).size
     end
   end
 end

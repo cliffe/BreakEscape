@@ -1,0 +1,26 @@
+{
+ "steps": [
+  {
+   "note": "barman till and printout lines; no PIN printed"
+  },
+  {
+   "talk": "barman",
+   "picks": [
+    "about the till",
+    "print at shift change"
+   ]
+  },
+  {
+   "said": [
+    "four-digit PIN",
+    "only the hash"
+   ],
+   "notSaid": [
+    "2580"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -494,6 +494,10 @@ lib/break_escape/credential_model.rb#account_npc:
 lib/break_escape/credential_model.rb#room_npcs:
   action: keep
   why: reads accounts or cards from the NPC record; an account keeps it
+lib/break_escape/deduction_dealer.rb#r11_identities:
+  action: keep
+  why: collects every spelling of a member's identity for the log-row name scan; an
+    account named for a member is still that member's name, so it stays in
 lib/break_escape/deduction_routes.rb#card_holder_room:
   action: keep
   why: walks items held and rfidCard on the caller's own scenario hash (DeductionCase#deduction_claim_ok? on this game's scenario_data, or the validator); returns a room id for the server's claim check and ships nothing to a client; an account-only NPC carries neither (privilege_account_only)

@@ -203,6 +203,42 @@ module BreakEscape
       assert_not_includes rules_failing(own), 'R11'
     end
 
+    test 'R11 fails a hand-written log row that names a member, and passes an anonymous one' do
+      src = base['logSources'].keys.first
+      named = mutated { |rs, _d, s| s['logSources'][src]['seedRows'] = [{ 'id' => 'x1', 'at' => '21:00', 'event' => 'badge_swipe', 'as' => rs['documents'].values.first['member'] || 'ded_pq_vale', 'result' => 'ok' }] }
+      hits = D.run(named)[:failures].select { |f| f.rule == 'R11' && f.message.include?('x1') }
+      assert_not_empty hits
+      anon = mutated { |_rs, _d, s| s['logSources'][src]['seedRows'] = [{ 'id' => 'x1', 'at' => '21:00', 'event' => 'badge_swipe', 'result' => 'ok' }] }
+      assert_empty D.run(anon)[:failures].select { |f| f.rule == 'R11' && f.message.include?('x1') }
+    end
+
+    test 'R11 reads every form of a log row that names a member: hash forms, aliases, cards, detail' do
+      src = base['logSources'].keys.first
+      forms = {
+        'npc hash' => { 'as' => { 'npc' => 'ded_pq_vale' } },
+        'account hash' => { 'as' => { 'account' => 'a.vale' } },
+        'card hash' => { 'as' => { 'card' => 'pq_vale_card' } },
+        'typed hash' => { 'as' => { 'typed' => 'AVale' } },
+        'username alias' => { 'as' => 'a.vale' },
+        'surname alias' => { 'as' => 'vale' },
+        'card id string' => { 'as' => 'pq_vale_card' },
+        'name in detail' => { 'detail' => { 'note' => 'Ada Vale tried it twice' } }
+      }
+      forms.each do |label, extra|
+        s = mutated do |_rs, _d, sc|
+          sc['rooms'].each_value { |r| Array(r['npcs']).each { |n| n.merge!('creds' => { 'username' => 'a.vale', 'card' => { 'card_id' => 'pq_vale_card' } }) if n['id'] == 'ded_pq_vale' } }
+          sc['logSources'][src]['seedRows'] = [{ 'id' => 'x1', 'at' => '21:00', 'event' => 'badge_swipe', 'result' => 'ok' }.merge(extra)]
+        end
+        hits = D.run(s)[:failures].select { |f| f.rule == 'R11' && f.message.include?('x1') }
+        assert_not_empty hits, "#{label} should fail R11"
+      end
+      # a non-member account and an anonymous row still pass
+      other = mutated do |_rs, _d, sc|
+        sc['logSources'][src]['seedRows'] = [{ 'id' => 'x1', 'at' => '21:00', 'event' => 'badge_swipe', 'as' => { 'account' => 'gwen.staff' }, 'result' => 'ok' }]
+      end
+      assert_empty D.run(other)[:failures].select { |f| f.rule == 'R11' && f.message.include?('x1') }
+    end
+
     test 'a member who can never be a cultist, and herringMarks 0, are static failures' do
       stuck = mutated { |rs, _d, _s| rs['questOnly']['ded_pq_vale'] = [] }
       r = D.run(stuck)
@@ -228,6 +264,12 @@ module BreakEscape
           assert_includes rules_failing(mutated(&change)), rule, "#{rule} change #{i}"
         end
       end
+    end
+
+    test 'derived locks replace the hand-written requiredLocks, and the hand-written list is the fallback' do
+      one_route = { 'pq_vestry_cabinet' => ['tool:pq_x_tool'] }
+      assert_includes D.run(base, locks: one_route)[:failures].map(&:rule), 'R12'
+      assert_equal D.run(base)[:failures].map(&:rule), D.run(base, locks: nil)[:failures].map(&:rule)
     end
 
     test 'circleAt and clearAt are checked against the evaluator, and clearAt defaults from the slot count' do

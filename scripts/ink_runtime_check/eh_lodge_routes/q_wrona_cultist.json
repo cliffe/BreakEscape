@@ -1,0 +1,71 @@
+{
+ "steps": [
+  {
+   "set": {
+    "pq_ded_l_quayle_ready": true,
+    "pq_ded_l_menon_ready": true,
+    "pq_ded_l_oduya_ready": true,
+    "pq_ded_l_wrona_ready": true,
+    "pq_ded_l_hargreaves_ready": true,
+    "pq_ded_l_secretary_ready": true,
+    "pq_ded_l_steward_ready": true,
+    "pq_ded_l_barman_ready": true
+   }
+  },
+  {
+   "note": "wrona quest, cultist: hand-in reveals; the chat ends; a re-talk shows the done line and no quest choice"
+  },
+  {
+   "answer": {
+    "quest": {
+     "pq_ded_l_wrona_handed": true,
+     "pq_ded_l_wrona_revealed": true
+    }
+   }
+  },
+  {
+   "talk": "wrona",
+   "picks": [
+    "I am into your tablet",
+    "Give him the tide"
+   ]
+  },
+  {
+   "said": [
+    "Tonight's high tide is no accident",
+    "Father Dagon"
+   ]
+  },
+  {
+   "expect": {
+    "pq_ded_l_wrona_revealed": true,
+    "pq_ded_l_wrona_seen": true
+   }
+  },
+  {
+   "talk": "wrona",
+   "picks": []
+  },
+  {
+   "said": [
+    "You have seen what I am"
+   ],
+   "notSaid": [
+    "I am into your tablet"
+   ]
+  },
+  {
+   "talk": "wrona",
+   "reload": "page",
+   "picks": []
+  },
+  {
+   "said": [
+    "You have seen what I am"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

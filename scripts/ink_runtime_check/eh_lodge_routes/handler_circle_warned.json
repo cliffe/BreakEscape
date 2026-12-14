@@ -1,0 +1,25 @@
+{
+ "steps": [
+  {
+   "note": "circle_warned entry knot before the finale"
+  },
+  {
+   "set": {
+    "eh_briefing_done": true
+   }
+  },
+  {
+   "talk": "handler",
+   "knot": "circle_warned",
+   "picks": []
+  },
+  {
+   "said": [
+    "your board still has"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -1,0 +1,100 @@
+{
+ "steps": [
+  {
+   "note": "accuse beaten (guilty): every member reads the same plain, final line"
+  },
+  {
+   "talk": "quayle",
+   "picks": []
+  },
+  {
+   "set": {
+    "pq_ded_l_quayle_beaten": true
+   }
+  },
+  {
+   "talk": "quayle",
+   "picks": []
+  },
+  {
+   "said": [
+    "We are finished talking"
+   ]
+  },
+  {
+   "talk": "menon",
+   "picks": []
+  },
+  {
+   "set": {
+    "pq_ded_l_menon_beaten": true
+   }
+  },
+  {
+   "talk": "menon",
+   "picks": []
+  },
+  {
+   "said": [
+    "We're done talking"
+   ]
+  },
+  {
+   "talk": "oduya",
+   "picks": []
+  },
+  {
+   "set": {
+    "pq_ded_l_oduya_beaten": true
+   }
+  },
+  {
+   "talk": "oduya",
+   "picks": []
+  },
+  {
+   "said": [
+    "We're finished talking"
+   ]
+  },
+  {
+   "talk": "wrona",
+   "picks": []
+  },
+  {
+   "set": {
+    "pq_ded_l_wrona_beaten": true
+   }
+  },
+  {
+   "talk": "wrona",
+   "picks": []
+  },
+  {
+   "said": [
+    "We are done talking"
+   ]
+  },
+  {
+   "talk": "hargreaves",
+   "picks": []
+  },
+  {
+   "set": {
+    "pq_ded_l_hargreaves_beaten": true
+   }
+  },
+  {
+   "talk": "hargreaves",
+   "picks": []
+  },
+  {
+   "said": [
+    "I don't want to talk"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

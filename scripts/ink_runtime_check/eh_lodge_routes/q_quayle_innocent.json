@@ -1,0 +1,86 @@
+{
+ "steps": [
+  {
+   "set": {
+    "pq_ded_l_quayle_ready": true,
+    "pq_ded_l_menon_ready": true,
+    "pq_ded_l_oduya_ready": true,
+    "pq_ded_l_wrona_ready": true,
+    "pq_ded_l_hargreaves_ready": true,
+    "pq_ded_l_secretary_ready": true,
+    "pq_ded_l_steward_ready": true,
+    "pq_ded_l_barman_ready": true
+   }
+  },
+  {
+   "note": "quayle quest, innocent: refused once (steps), then handed in; nothing reveals, hub carries on"
+  },
+  {
+   "answer": {
+    "quest": {
+     "pq_ded_l_quayle_refused": "steps"
+    }
+   }
+  },
+  {
+   "talk": "quayle",
+   "picks": [
+    "I've brought your slides",
+    "Give her the slides",
+    "I've brought your slides",
+    "Not yet"
+   ]
+  },
+  {
+   "notSaid": [
+    "Dagon",
+    "circle has waited"
+   ]
+  },
+  {
+   "answer": {
+    "quest": {
+     "pq_ded_l_quayle_handed": true
+    }
+   }
+  },
+  {
+   "talk": "quayle",
+   "picks": [
+    "I've brought your slides",
+    "Give her the slides"
+   ]
+  },
+  {
+   "notSaid": [
+    "Father Dagon hears",
+    "walks to the vestry",
+    "goes."
+   ],
+   "said": [
+    "fraught five minutes"
+   ]
+  },
+  {
+   "expect": {
+    "pq_ded_l_quayle_taken": true,
+    "pq_ded_l_quayle_handed": true,
+    "pq_ded_l_quayle_revealed": false,
+    "pq_ded_l_quayle_refused": ""
+   }
+  },
+  {
+   "talk": "quayle",
+   "reload": "page",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "Give her the slides"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -47,20 +47,17 @@ test('hostile dagon tiers: pushable:false, never immovable; the fed stage is imm
 
 // Combat slice 6 crowd numbers, authored (not generated): a revert of any of these fails here, whatever the golden says. A deliberate change edits
 // this test, the ERB comment and the lodge tide sim together.
-test('slice 6 authored pins: crowd, deep ones and backfire figures', () => {
+test('slice 6 authored pins: crowd and deep ones (the robed figures and backfire figures went with the old ending, PQ 7e)', () => {
     const hostile = (id) => npcs.find((n) => n.id === id).behavior.hostile;
-    for (const id of ['ded_l_robed_doorman_1', 'ded_l_robed_doorman_2', 'ded_l_robed_figure_1', 'ded_l_robed_figure_2']) {
+    for (const id of ['ded_l_robed_doorman_1', 'ded_l_robed_doorman_2']) {
         const h = hostile(id);
-        assert.deepEqual([h.attackDamage, h.attackCooldown, h.fightStyle, h.maxHP], [5, 3600, 'brawler', id.includes('doorman') ? 40 : 30], id); // doormen 40 (live G1, 11 Dec), figures 30
+        assert.deepEqual([h.attackDamage, h.attackCooldown, h.fightStyle, h.maxHP], [5, 3600, 'brawler', 40], id); // doormen 40 (live G1, 11 Dec)
     }
     for (const id of ['ded_l_deep_1', 'ded_l_deep_2', 'ded_l_deep_3']) {
         const h = hostile(id);
         assert.deepEqual([h.attackDamage, h.attackCooldown, h.fightStyle, h.maxHP], [7, 3500, 'slugger', 30], id);
     }
-    for (const id of ['ded_l_backfire_a', 'ded_l_backfire_b']) {
-        const h = hostile(id);
-        assert.deepEqual([h.attackDamage, h.fightStyle, h.attackCooldown], [4, 'guarded', undefined], id);
-    }
+    for (const id of ['ded_l_robed_figure_1', 'ded_l_robed_figure_2', 'ded_l_backfire_a', 'ded_l_backfire_b']) assert.equal(npcs.find((n) => n.id === id), undefined, `${id} is gone`);
     assert.deepEqual(sc.playerRegen, { delayMs: 6000, tickMs: 1000, hpPerTick: 1, capFraction: 0.6 });
 });
 
@@ -170,10 +167,10 @@ test('a phase entered exists: every mapping names a phase the tier has', () => {
     }
 });
 
-test('the two doormen take fb_doormen_hp; the robed figures, deep ones and the add stay 30', () => {
+test('the two doormen take fb_doormen_hp; the deep ones and the add stay 30', () => {
     const hp = (id) => npcs.find((n) => n.id === id).behavior.hostile.maxHP;
     const doormen = hp('ded_l_robed_doorman_1');
     assert.equal(hp('ded_l_robed_doorman_2'), doormen);
     assert.equal(doormen, 40, 'doormen are 40 HP (live gate: 35 gave D 1.3 against 1.5; sim at 40: crowd pair R 1.34, D 2.93; plan section 5)');
-    for (const id of ['ded_l_robed_figure_1', 'ded_l_robed_figure_2', 'ded_l_deep_1', 'ded_l_deep_2', 'ded_l_deep_3', 'ded_l_dagon_add']) assert.equal(hp(id), 30, id);
+    for (const id of ['ded_l_deep_1', 'ded_l_deep_2', 'ded_l_deep_3', 'ded_l_dagon_add']) assert.equal(hp(id), 30, id);
 });

@@ -1,0 +1,71 @@
+{
+ "steps": [
+  {
+   "set": {
+    "pq_ded_l_quayle_ready": true,
+    "pq_ded_l_menon_ready": true,
+    "pq_ded_l_oduya_ready": true,
+    "pq_ded_l_wrona_ready": true,
+    "pq_ded_l_hargreaves_ready": true,
+    "pq_ded_l_secretary_ready": true,
+    "pq_ded_l_steward_ready": true,
+    "pq_ded_l_barman_ready": true
+   }
+  },
+  {
+   "note": "hargreaves quest, cultist: hand-in reveals; the chat ends; a re-talk shows the done line and no quest choice"
+  },
+  {
+   "answer": {
+    "quest": {
+     "pq_ded_l_hargreaves_handed": true,
+     "pq_ded_l_hargreaves_revealed": true
+    }
+   }
+  },
+  {
+   "talk": "hargreaves",
+   "picks": [
+    "I've found your phone",
+    "Give her the phone"
+   ]
+  },
+  {
+   "said": [
+    "I copied the Codex",
+    "Codex"
+   ]
+  },
+  {
+   "expect": {
+    "pq_ded_l_hargreaves_revealed": true,
+    "pq_ded_l_hargreaves_seen": true
+   }
+  },
+  {
+   "talk": "hargreaves",
+   "picks": []
+  },
+  {
+   "said": [
+    "You know what I am"
+   ],
+   "notSaid": [
+    "I've found your phone"
+   ]
+  },
+  {
+   "talk": "hargreaves",
+   "reload": "page",
+   "picks": []
+  },
+  {
+   "said": [
+    "You know what I am"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -1,7 +1,7 @@
 // Eldritch Hacker lodge, "Members' Night" (EH_LODGE_PLAN rev 8.1, §2.3, §5.1, §6.2, §9 T1, §10.1).
 // Kwame Mensah, barman. A witness (koImmune) and the one pressable witness. MCI F3: he keeps his own model (wary -20,
-// refuses -40, reports -60), no Cool/Cold stages. Two witness topics, both free and gated only on their own se_intel
-// global: hearsay H1 (Quayle has a wave tattoo, true, first-hand) and H2 (Tomasz was on the terrace, true). The press now
+// refuses -40, reports -60), no Cool/Cold stages. One witness topic, free and gated only on its own se_intel
+// global: hearsay H2 (Tomasz was on the terrace, true; the old cuff topic is gone, the show-me is Quayle's own). The press now
 // pays in hearsay: the first push grants H14 (Delphine signs in as DeepOne), the second H15 (the professor
 // went down the vestry corridor twice, which is true), and the third
 // reports him as before. A wary Kwame still answers the witness topics (a fumbled approach never shuts a route, M5). The dusting tip
@@ -23,7 +23,6 @@ VAR doom_threshold_robes = false // Synced scenario global (c3r1 J1)
 VAR ded_l_barman_wary = false
 VAR ded_l_barman_reported = false
 VAR ded_l_barman_kind_given = false
-VAR se_intel_lodge_hs_kwame_quayle_tattoo = false // Synced scenario global (hearsay H1)
 VAR se_intel_lodge_hs_kwame_wrona_terrace = false // Synced scenario global (hearsay H2)
 VAR se_intel_lodge_hs_kwame_oduya_deepone = false // Synced scenario global (hearsay H14)
 VAR se_intel_lodge_hs_kwame_quayle_vestry = false // Synced scenario global (hearsay H15)
@@ -37,6 +36,12 @@ VAR kwame_lp_wrona = false
 VAR kwame_lp_hargreaves = false
 VAR kwame_lp_siobhan = false
 VAR kwame_met = false
+VAR kwame_till_asked = false
+VAR kwame_printout_asked = false
+VAR pq_ded_l_barman_handed = false // server-written (hand-in landed)
+VAR pq_ded_l_barman_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
+VAR pq_ded_l_barman_taken = false // ink-set at the quest ask (the casebook Quests row)
+VAR pq_ded_l_barman_refused = "" // client-written: "" when the hand-in landed, else the refusal code
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -47,6 +52,7 @@ VAR kwame_met = false
 { kwame_met: -> hub }
 ~ kwame_met = true
 Kwame Mensah: Evening. Tea, coffee, or the Society's own rum? I'd take the tea. The rum has opinions.
+Kwame Mensah: While you're here. The till's thrown me out. Admin screen, a password I never set. If you can get me back into it, I'd be grateful. #set_global:pq_ded_l_barman_taken:true
 -> hub.topics
 
 === hub ===
@@ -72,31 +78,33 @@ Kwame Mensah: Evening. Tea, coffee, or the Society's own rum? I'd take the tea. 
 
 = topics
 + {not kwame_talk_bar} [Busy night?] -> kwame_talk_bar
-+ {not se_intel_lodge_hs_kwame_quayle_tattoo} [Seen any tattoos tonight?] -> kwame_tattoo
 + {not se_intel_lodge_hs_kwame_wrona_terrace} [Who stepped out when the tide bell went?] -> kwame_terrace
 + [Anything here worth a closer look?] -> kwame_glasses
++ {not kwame_till_asked} [What about the till?] -> kwame_till
++ {not kwame_printout_asked} [What do you print at shift change?] -> kwame_printout
 + [Has anything been handed in?] -> kwame_lost_property
++ {pq_ded_l_barman_ready and not pq_ded_l_barman_handed} [I've got you back into the till.] -> kwame_hand_over
 + {not ded_l_barman_kind_given} [Thanks for keeping everyone's glass full.] -> kwame_kind
 + {not ded_l_barman_reported} [Come on, Kwame. Who's been acting strangely?] -> kwame_press_ask
 + [I'll leave you to it.] -> kwame_leave
+
+=== kwame_till ===
+~ kwame_till_asked = true
+Kwame Mensah: It takes a four-digit PIN. The float tally is in there. I only open it at close.
+-> hub.topics
+
+=== kwame_printout ===
+~ kwame_printout_asked = true
+Kwame Mensah: The till admin record. I print it when the shift changes. The password isn't on it, only the hash.
+-> hub.topics
 
 === kwame_talk_bar ===
 Kwame Mensah: They're drinking like the sea is coming for them. The way the speaker talks, it might be.
 Kwame Mensah: The fridge is full, too. Gwen's orders.
 -> hub.topics
 
-=== kwame_tattoo ===
-Kwame Mensah: Tomasz's arms you can see for yourself. The professor's is the surprise: a little blue wave, on her wrist. #grant_fact:lodge_hs_kwame_quayle_tattoo
-~ se_intel_lodge_hs_kwame_quayle_tattoo = true
-Kwame Mensah: Saw it when she reached for her sherry.
-{ not lodge_nar_hs_heard:
-    ~ lodge_nar_hs_heard = true
-    Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
-}
--> hub.topics
-
 === kwame_terrace ===
-Kwame Mensah: Tomasz was out on the terrace with his pipe when the bell rang, just after ten past. #grant_fact:lodge_hs_kwame_wrona_terrace
+Kwame Mensah: Tomasz was out on the terrace with his pipe when the bell rang, just after ten past.
 ~ se_intel_lodge_hs_kwame_wrona_terrace = true
 Kwame Mensah: I could see his smoke from here. He came back in smelling like a bonfire, same as always.
 { not lodge_nar_hs_heard:
@@ -146,10 +154,10 @@ Kwame Mensah: Forgotten already.
 }
 {
 - ded_l_barman_questions == 1:
-    Kwame Mensah: Fine. Delphine signs in on the bar tablet as DeepOne. #grant_fact:lodge_hs_kwame_oduya_deepone #delivery: low, reluctant
+    Kwame Mensah: Fine. Delphine signs in on the bar tablet. I only see her sign in. #delivery: low, reluctant
     ~ se_intel_lodge_hs_kwame_oduya_deepone = true
 - ded_l_barman_questions == 2:
-    Kwame Mensah: The professor's been down the vestry corridor twice tonight. #grant_fact:lodge_hs_kwame_quayle_vestry #delivery: low, reluctant
+    Kwame Mensah: The professor left the bar at the bell. I didn't see where she went. #grant_fact:lodge_hs_kwame_quayle_vestry #delivery: low, reluctant
     ~ se_intel_lodge_hs_kwame_quayle_vestry = true
 - else:
     Kwame Mensah: Enough. That's all I know. #delivery: firm, done with it
@@ -219,6 +227,29 @@ Kwame Mensah: Take it through to her in the library, would you? She'll want it.
 Kwame Mensah: The raffle book, Siobhan's.
 Kwame Mensah: Leave it out by her office, would you? She'll want it.
 -> kwame_lp_menu
+
+=== kwame_hand_over ===
+{ pq_ded_l_barman_handed:
+    Kwame Mensah: You already did. Drawer and all. Thanks again.
+    -> hub.topics
+}
+Kwame Mensah: You've done it? Let me check.
+Narrator: Show Kwame the till is open. #quest:ded_l_barman
+{ pq_ded_l_barman_refused != "":
+    -> kwame_quest_refused
+}
+Kwame Mensah: Drawer, float, the lot. You're a wonder.
+Kwame Mensah: The bar reader answers to you now. If the night turns strange, that might be worth having.
+-> hub.topics
+
+=== kwame_quest_refused ===
+{
+- pq_ded_l_barman_refused == "steps":
+    Kwame Mensah: Still locked. It's the admin screen that beats me. Come back when it opens.
+- else:
+    Narrator: Nothing happens. Try again in a moment.
+}
+-> hub.topics
 
 === kwame_leave ===
 Kwame Mensah: Go easy. #exit_conversation

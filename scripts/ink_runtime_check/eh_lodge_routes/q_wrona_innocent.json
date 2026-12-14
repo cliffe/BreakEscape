@@ -1,0 +1,86 @@
+{
+ "steps": [
+  {
+   "set": {
+    "pq_ded_l_quayle_ready": true,
+    "pq_ded_l_menon_ready": true,
+    "pq_ded_l_oduya_ready": true,
+    "pq_ded_l_wrona_ready": true,
+    "pq_ded_l_hargreaves_ready": true,
+    "pq_ded_l_secretary_ready": true,
+    "pq_ded_l_steward_ready": true,
+    "pq_ded_l_barman_ready": true
+   }
+  },
+  {
+   "note": "wrona quest, innocent: refused once (steps), then handed in; nothing reveals, hub carries on"
+  },
+  {
+   "answer": {
+    "quest": {
+     "pq_ded_l_wrona_refused": "steps"
+    }
+   }
+  },
+  {
+   "talk": "wrona",
+   "picks": [
+    "I am into your tablet",
+    "Give him the tide",
+    "I am into your tablet",
+    "Not yet"
+   ]
+  },
+  {
+   "notSaid": [
+    "Dagon",
+    "circle has waited"
+   ]
+  },
+  {
+   "answer": {
+    "quest": {
+     "pq_ded_l_wrona_handed": true
+    }
+   }
+  },
+  {
+   "talk": "wrona",
+   "picks": [
+    "I am into your tablet",
+    "Give him the tide"
+   ]
+  },
+  {
+   "notSaid": [
+    "Father Dagon hears",
+    "walks to the vestry",
+    "goes."
+   ],
+   "said": [
+    "the sea door by the terrace opens to this lamp"
+   ]
+  },
+  {
+   "expect": {
+    "pq_ded_l_wrona_taken": true,
+    "pq_ded_l_wrona_handed": true,
+    "pq_ded_l_wrona_revealed": false,
+    "pq_ded_l_wrona_refused": ""
+   }
+  },
+  {
+   "talk": "wrona",
+   "reload": "page",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "Give him the tide"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

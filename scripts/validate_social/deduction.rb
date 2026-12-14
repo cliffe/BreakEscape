@@ -121,6 +121,7 @@ module ValidateSocial
       issues.concat(dl50(d))
       issues.concat(dl51(d))
       issues.concat(dl52(d))
+      issues.concat(dl53(d))
       issues
     end
 
@@ -965,6 +966,8 @@ module ValidateSocial
       d.suspects.each { |s| server.push("deduction_verdict_#{s}", "deduction_outcome_#{s}") }
       d.hash_at('favours').each_key { |s| server << "deduction_favour_#{s}" }
       each_hash(d.ded) { |h| server << h['key'] if h['type'] == 'set_global' && h['key'].is_a?(String) }
+      fg = d.ded.dig('accusation', 'finaleGlobals')
+      fg.each_key { |k| server << k.to_s } if fg.is_a?(Hash)
       (server.uniq - ['mission_failed']).to_set
     end
 
@@ -2946,6 +2949,9 @@ module ValidateSocial
 
     def self.dl46(d, table = PICK_BASELINE)
       return [] unless start_lockpick?(d)
+      # A dealt case authors no clue counts, so the evaluator cannot grade it from the base clues; R4 (DL50) is its version,
+      # and its cells stay behind quest steps rather than key locks (PQ 7b).
+      return [] if BreakEscape::DeductionDealer.role_sets?(d.json)
 
       base, listed = baseline_of(d, table)
       got = pick_verdicts(d)
@@ -3797,6 +3803,10 @@ module ValidateSocial
         end
       end
       out << { where: 'the final call', unlocks: [] } if d.allowed.include?('final')
+      # A quests case with a finale ends at the rite (Go below stamps the finale on the server): no verdict_close is needed
+      if d.ded['quests'].is_a?(Hash) && d.ded['quests'].any? && d.ded['accusation'].is_a?(Hash) && text?(d.ded['accusation']['finaleRoom'])
+        out << { where: 'the rite (Go below)', unlocks: [] }
+      end
       out
     end
 
@@ -4476,6 +4486,30 @@ module ValidateSocial
       out
     end
 
+    # DL53: a quest `item` is what the hand-in checks the inventory for (DeductionCase#deduction_holds_item?, by id or type),
+    # so the player must be able to obtain it: a takeable world item or container content (id or type match), a start
+    # item, an NPC itemsHeld entry, a declared give_item grant, or an ink #give_item tag. Without one the quest can never finish.
+    def self.dl53(d)
+      quests = d.ded['quests']
+      return [] unless quests.is_a?(Hash)
+
+      sources = []
+      rooms = d.json['rooms']
+      each_hash(rooms) { |h| sources << h if h['takeable'] == true } if rooms
+      Array(d.json['startItemsInInventory']).each { |i| sources << i if i.is_a?(Hash) }
+      ValidateSocial.npc_records(d.json).each { |n| Array(n['itemsHeld']).each { |i| sources << i if i.is_a?(Hash) } }
+      carried_items(d).each { |_l, i| sources << i }
+      names = sources.flat_map { |h| [h['id'], h['type']] }.compact.map(&:to_s)
+      ink = ink_texts(d).join("\n")
+      quests.each_with_object([]) do |(q, def_), issues|
+        item = def_.is_a?(Hash) ? def_['item'] : nil
+        next unless item.is_a?(String) && !item.empty?
+        next if names.include?(item) || ink.match?(/#give_item:[^\n]*\b#{Regexp.escape(item)}\b/)
+
+        issues << err("DL53: quest '#{q}' needs the item '#{item}' for its hand-in, but no world item, container content, start item, itemsHeld entry or give_item grant makes it; the player can never hold it (leave `item` out for a talk quest)")
+      end
+    end
+
     # ---- DL50: dealt cases (personal-quests plan 3.3, 4.6, 4.7) -------------------------------------------------------
     # Silent without `social.deduction.roleSets`. With one: the dealer enumerates every deal the rules can draw for the
     # scenario's `cultists` range and for `maxRangeProven`, and each of R1 to R12 must hold for each; the fixtures must
@@ -4504,7 +4538,18 @@ module ValidateSocial
       rescue StandardError
         nil
       end
-      result = dealer.run(d.json, opening: opening)
+      # The derived list wins when the lock graph yields one, or when nothing is written by hand; an empty derivation
+      # leaves a hand-written requiredLocks (the fixture scenarios) in force as the fallback.
+      derived = derived_required_locks(d)
+      hand = d.json.dig('social', 'deduction', 'roleSets', 'requiredLocks')
+      locks = derived.empty? && hand.is_a?(Hash) && !hand.empty? ? nil : derived
+      if derived.empty? && !(hand.is_a?(Hash) && !hand.empty?) && d.ded['quests'].is_a?(Hash) && !d.ded['quests'].empty?
+        issues << err("R12: a case with quests has no lock a quest tool opens; gate a real lock with a quest reward that sets pq_<member>_tool and unlocks the object, so R12 has something to check")
+      elsif !derived.empty?
+        issues << "ℹ️ INFO: SOCIAL: deduction: R12: required locks #{derived.keys.sort.join(', ')}"
+      end
+      issues.concat(dl51_route_text(d))
+      result = dealer.run(d.json, opening: opening, locks: locks)
       result[:failures].each { |f| issues << err("DL50: #{f.rule}: #{f.message}") }
       counts = result[:counts].map { |r, n| "#{n} for #{r}" }.join(', ')
       issues << "ℹ️ INFO: SOCIAL: deduction: DL50: #{result[:deals]} deals counted (#{counts}; per-member checks cover every deal), " \
@@ -4512,6 +4557,176 @@ module ValidateSocial
       issues
     rescue BreakEscape::DeductionDealer::RangeRefused, BreakEscape::DeductionDealer::BadRoleSets => e
       [err("DL50: #{e.message}")]
+    end
+
+    # R12's required locks, derived from the scenario's own locks (PQ 7b). R12 says no member's tool may be the only way
+    # into a lock the case needs, so a required lock is one whose requirement (`requires`, `requiresGlobal`,
+    # `requireGlobal`, `targetFlags`) names a quest tool global (`pq_<member>_tool`, set by a quest `reward`). Its routes
+    # are every way in: each item that carries a key or card id the lock asks for, a lockpick for a pickable key lock,
+    # each NPC whose `unlockable` lists the room, and one route per tool global it names. Returns {} when no lock is gated
+    # by a tool yet (the dealer then has nothing to check, and says so in roleSets._why).
+    def self.derived_required_locks(d)
+      tool = /\Apq_\w+_tool\z/
+      items = []
+      each_hash(d.json) { |h| items << h if h['type'].is_a?(String) }
+      out = {}
+      add = lambda do |id, owner, rid|
+        asked = %w[requires requireGlobal targetFlags].flat_map { |k| strings(owner[k]) }
+        # `requiresGlobal` (top level, or under minigameData where the engine reads it) is an AND gate: the lock stays shut
+        # until that global is true, so a tool named there is not a way in, it is a second thing every route must also have.
+        and_gate = (strings(owner['requiresGlobal']) + strings(owner.dig('minigameData', 'requiresGlobal'))).grep(tool)
+        tools = asked.grep(tool)
+        next if owner['locked'] != true || (tools.empty? && and_gate.empty?)
+
+        keys = asked - tools
+        routes = tools.map { |t| "tool:#{t}" }
+        routes += items.reject { |i| i.equal?(owner) }.select { |i| (%w[id key_id card_id].map { |k| i[k]&.to_s } & keys).any? }
+                       .map { |i| (i['id'] || i['name'] || i['key_id'] || i['card_id']).to_s }
+        routes << 'lockpick' if key_lock?(owner['lockType']) && owner['pickable'] != false
+        routes += d.npcs.select { |n| rid && strings(n['unlockable']).include?(rid) }.map { |n| "npc:#{n['id']}" }
+        routes = [] unless and_gate.empty? # every route is behind the tool: no way in without it
+        out[id.to_s] = routes.uniq
+      end
+      ValidateSocial.rooms(d.json).each do |rid, room|
+        add.call(rid, room, rid)
+        each_hash(room) { |h| add.call(h['id'], h, nil) if h['id'].is_a?(String) && h.key?('locked') }
+      end
+      # A quest whose reward sets its tool global and unlocks an object is a server-applied way in: the reward's
+      # `unlock_object` opens that lock for real (DeductionCase applies it), so the object is a required lock with the
+      # tool as one route, beside whatever other ways the lock has (a key item, a lockpick, a helpful NPC).
+      quests = d.ded['quests']
+      if quests.is_a?(Hash)
+        quests.each_value do |q|
+          reward = q.is_a?(Hash) && q['reward'].is_a?(Array) ? q['reward'] : []
+          globals = reward.select { |r| r.is_a?(Hash) && r['type'] == 'set_global' && r['value'] == true && r['key'].to_s.match?(tool) }.map { |r| r['key'] }
+          reward.each do |r|
+            next unless r.is_a?(Hash) && r['type'] == 'unlock_object' && !globals.empty?
+
+            id = r['objectId'].to_s
+            owner = nil
+            each_hash(d.json) { |h| owner = h if h['id'] == id && h.key?('locked') }
+            next unless owner && owner['locked'] == true
+            next if out[id] == [] # an AND-gated lock has no way in; leave it empty so R12 errors
+
+            routes = (out[id] || []) + globals.map { |g| "tool:#{g}" }
+            routes += items.reject { |i| i.equal?(owner) }.select { |i| ([i['id'], i['key_id'], i['card_id']].compact.map(&:to_s) & strings(owner['requires'])).any? }
+                           .map { |i| (i['id'] || i['name']).to_s }
+            routes << 'lockpick' if key_lock?(owner['lockType']) && owner['pickable'] != false
+            out[id] = routes.uniq
+          end
+        end
+      end
+      out
+    end
+
+    # Words a role-neutral text must not carry. A readable object, an OSINT block or a mail in a dealt case holds in every
+    # deal, so its text may not state a mark or a clean value (the deal's templates and the cell text say those). DL51.
+    # The list is derived from the template mark and clean lines (every segment of a line that is not a header, a
+    # placeholder or a bare common word), then topped up with these words that the templates only imply.
+    ROUTE_TEXT_EXTRA = [
+      'codex', 'leaf', 'leaves', 'flask', 'tattoo', 'proxy', 'reading glasses', 'glasses case', 'below board',
+      'hidden board', 'deepone', 'rite moved', '21:40', 'administrator login', 'seen 21:20', 'at the vestry reader',
+      'no account', 'second login', 'hidden from the directory', 'a handle', 'not on the forum', 'own name', 'real name', 'hall door', 'never opened', 'deleted',
+      'unopened'
+    ].freeze
+    # A mail that is itself the lure (it reaches every member the same way) may carry its own subject words; the lectern is
+    # the Codex prop itself, the same in every deal.
+    ROUTE_TEXT_ALLOWED_IN = { 'lodge_g_rite_time' => ['rite moved', '21:40'], 'lodge_codex_lectern' => ['codex'] }.freeze
+    ROUTE_TEXT_SKIP_KEYS = %w[id url type handle person logo kind via mailbox address time folder fact grants].freeze
+
+    def self.dl51_banned(d)
+      rs = d.ded['roleSets']
+      phrases = ROUTE_TEXT_EXTRA.dup
+      (rs['templates'].is_a?(Hash) ? rs['templates'] : {}).each_value do |t|
+        next unless t.is_a?(Hash)
+
+        nodes = [t['mark']] + (t['clean'].is_a?(Hash) ? t['clean'].values : [])
+        nodes.flatten.each do |n|
+          next unless n.is_a?(Hash)
+
+          Array(n['lines']).each_with_index do |line, i|
+            next unless line.is_a?(String)
+            next if i.zero? && line == line.upcase
+
+            line.split(/\s{2,}|[,;]\s*|:\s+/).each do |seg|
+              next if seg.include?('{') || seg == seg.upcase && seg =~ /[A-Z]{2}/
+
+              seg = seg.downcase.gsub(/['"]/, '').sub(/\A(a|an|the)\s+/, '').strip
+              phrases << seg if seg.split.size > 1 || seg =~ /\d/
+            end
+          end
+        end
+      end
+      phrases.uniq.reject(&:empty?).map { |w| [w, Regexp.new("(?<![[:alnum:]])#{Regexp.escape(w)}(?![[:alnum:]])", Regexp::IGNORECASE)] }
+    end
+
+    def self.dl51_route_text(d)
+      return [] unless d.ded['roleSets'].is_a?(Hash)
+
+      banned = dl51_banned(d)
+      issues = []
+      check = lambda do |where, id, key, str|
+        next unless str.is_a?(String)
+
+        allowed = ROUTE_TEXT_ALLOWED_IN[id.to_s] || []
+        hit = banned.find { |w, re| !allowed.include?(w) && re.match?(str) }
+        next unless hit
+
+        issues << err("DL51: #{where} '#{id}' says '#{hit[0]}' in its #{key}: a text that holds in every deal may not state or imply a mark or a clean value")
+      end
+      ValidateSocial.rooms(d.json).each do |rid, room|
+        each_hash(room) do |h|
+          next unless h['type'].is_a?(String)
+
+          %w[name text observations].each { |k| check.call("object in room '#{rid}'", h['id'] || h['name'], k, h[k]) }
+        end
+      end
+      scan = lambda do |node, owner|
+        case node
+        when Hash
+          owner = node['id'] if node['id'].is_a?(String)
+          node.each { |k, v| v.is_a?(String) && !ROUTE_TEXT_SKIP_KEYS.include?(k) ? check.call('social text', owner, k, v) : scan.call(v, owner) }
+        when Array then node.each { |v| scan.call(v, owner) }
+        end
+      end
+      scan.call(d.json.dig('social', 'osint'), nil)
+      # Account profiles and an NPC's feed posts are static text too: they hold in every deal.
+      scan.call(d.json['accountProfiles'], nil)
+      d.npcs.each do |n|
+        posts = n.dig('feed', 'posts')
+        Array(posts).each { |post| check.call('feed post of NPC ' + n['id'].to_s, post['id'] || n['id'], 'text', post['text']) if post.is_a?(Hash) }
+      end
+      # The mail lives in seededMessages. The allowance is keyed on the root message id, so a nested highlight id
+      # does not hide the message's own words.
+      Array(d.json.dig('social', 'mailClient', 'seededMessages')).each do |m|
+        next unless m.is_a?(Hash)
+
+        %w[subject body].each { |k| check.call('mail', m['id'], k, m[k]) }
+        Array(m['highlights']).each { |h| check.call('mail', m['id'], 'highlight text', h['text']) if h.is_a?(Hash) }
+      end
+      issues + dl51_mail_state(d)
+    end
+
+    # A message that grants a dealt cell may not sit in the inbox of the suspect who owns the mailbox: its read-state
+    # (unread, or read) would state that member's mark or clean value before the dealt note does. A sent copy has no
+    # read-state, and a shared box (the guest address) reads the same in every deal.
+    def self.dl51_mail_state(d)
+      cells = d.ded.dig('roleSets', 'cells')
+      return [] unless cells.is_a?(Hash)
+
+      cell_owner = {}
+      cells.each { |sid, slots| slots.each_value { |f| cell_owner[f] = sid } if slots.is_a?(Hash) }
+      owners = Array(d.json.dig('social', 'mailClient', 'mailboxes')).filter_map { |b| [b['id'], b['owner']] if b.is_a?(Hash) && b['owner'] }.to_h
+      Array(d.json.dig('social', 'mailClient', 'seededMessages')).flat_map do |m|
+        next [] unless m.is_a?(Hash) && m['folder'] != 'sent'
+
+        owner = owners[m['mailbox']]
+        Array(m['highlights']).filter_map do |h|
+          next unless h.is_a?(Hash) && cell_owner.key?(h['grants']) && owner
+
+          err("DL51: mail '#{m['id']}' grants the dealt cell '#{h['grants']}' from the inbox of #{owner}: its unread/read state would give that member's value away; put it in a shared box or a sent folder")
+        end
+      end
     end
 
     # The casebook Quests page (PQ S6b): every quest needs a `pq_<id>_taken` global that some story's ink sets (otherwise
