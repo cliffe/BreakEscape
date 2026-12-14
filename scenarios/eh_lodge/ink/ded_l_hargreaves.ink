@@ -130,6 +130,15 @@ Mei Lin Hargreaves: Actually, could you help? My phone's gone. I left it by the 
 ~ hargreaves_went_cold = false
 ~ hargreaves_push_owed = false
 {
+- hargreaves_done():
+    {
+    - pq_ded_l_hargreaves_revealed:
+        Mei Lin Hargreaves: You know what I am. Please, just leave me alone. #delivery: flat, shaky
+    - pq_ded_l_hargreaves_beaten:
+        Mei Lin Hargreaves: You hit me. I don't want to talk. #delivery: shaky, bitter
+    - else:
+        Mei Lin Hargreaves: You hit me, and I'd done nothing. Stay away from me. #delivery: hurt, shaky
+    }
 - ded_l_hargreaves_burned:
     { not hargreaves_burned_noted:
         ~ hargreaves_burned_noted = true
@@ -209,7 +218,7 @@ Mei Lin Hargreaves: Actually, could you help? My phone's gone. I left it by the 
 + {not hargreaves_ask_shut and not se_intel_lodge_hs_hargreaves_menon_deepone and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_gossip_refused} [Who runs the forum?] -> hargreaves_gossip
 + {ded_l_hargreaves_questions > 0 and not hargreaves_ask_shut and not ded_l_hargreaves_cold and not hargreaves_went_cold and hargreaves_ask_open()} [What do you make of the other members?] -> hargreaves_ask_about
 + {not hargreaves_bag} [What's in the tote?] -> hargreaves_bag
-+ {not pq_ded_l_hargreaves_handed} [I've found your phone.] -> hargreaves_hand_over
++ {not pq_ded_l_hargreaves_handed and not hargreaves_done()} [I've found your phone.] -> hargreaves_hand_over
 + [I'll let you get back to it.] -> hargreaves_leave
 
 === hargreaves_talk_thesis ===
@@ -240,6 +249,7 @@ Mei Lin Hargreaves: I took a photo. Then I ran. Very scholarly of me. #delivery:
 -> hub.topics
 
 === hargreaves_show ===
+{ hargreaves_done(): -> hub }
 // Below +5 influence it is a push (Not yet / Ask anyway).
 { ded_l_hargreaves_influence < 5: -> hargreaves_show_price }
 -> hargreaves_show_grant
@@ -436,6 +446,7 @@ Mei Lin Hargreaves: Bye! If you find the toilets, leave a trail of breadcrumbs. 
 === caught_bag ===
 // Caught picking the tote in view: the scenario's lockpick_used_in_view mapping opens this; the scenario's catch trigger takes 20 off ded_l_hargreaves_influence (MCI G), and the band, not the mapping, sets wary.
 // A fumbled approach only changes the tone (M5): never a lost clue, never a verdict.
+{ hargreaves_done(): -> hub }
 { not hargreaves_caught:
     Mei Lin Hargreaves: Um, that's my tote! Please don't. There's nothing in it, I mean there's a lot in it, but it's mine! #delivery: flustered
 - else:
@@ -696,3 +707,7 @@ Narrator: No more gossip or favours from this one tonight. Word that you were as
 // True when the Cool state can only have come from a catch: a counted catch, no failed push, no cascade (T805 rules, MCI G).
 === function hargreaves_catch_only()
 ~ return ded_l_hargreaves_caught_n > hargreaves_thaw_caught_n and not (ded_l_hargreaves_show_refused or ded_l_hargreaves_gossip_refused or ded_l_hargreaves_cascade_heard)
+
+=== function hargreaves_done() ===
+// A public act has happened: the quest hand-in revealed them, or they were accused (beaten/wronged).
+~ return pq_ded_l_hargreaves_revealed or pq_ded_l_hargreaves_beaten or pq_ded_l_hargreaves_wronged

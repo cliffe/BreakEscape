@@ -133,6 +133,15 @@ Prof. Harriet Quayle: Since you offer. My slides are locked on the lectern lapto
 ~ quayle_went_cold = false
 ~ quayle_push_owed = false
 {
+- quayle_done():
+    {
+    - pq_ded_l_quayle_revealed:
+        Prof. Harriet Quayle: You have seen what I am. There is nothing more to say. #delivery: cold, final
+    - pq_ded_l_quayle_beaten:
+        Prof. Harriet Quayle: You struck me in my own Society. We are finished talking. #delivery: cold, even
+    - else:
+        Prof. Harriet Quayle: You struck me, and you were wrong. Leave me be. #delivery: cold, wounded
+    }
 - ded_l_quayle_burned:
     { not quayle_burned_noted:
         ~ quayle_burned_noted = true
@@ -212,7 +221,7 @@ Prof. Harriet Quayle: Since you offer. My slides are locked on the lectern lapto
 + {not quayle_ask_shut and not se_intel_lodge_hs_quayle_oduya_own_name and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_gossip_refused} [Who here posts on the forum?] -> quayle_gossip
 + {ded_l_quayle_questions > 0 and not quayle_ask_shut and not ded_l_quayle_cold and not quayle_went_cold and quayle_ask_open()} [What do you make of the other members?] -> quayle_ask_about
 + {not quayle_bag} [What's in the handbag?] -> quayle_bag
-+ {not pq_ded_l_quayle_handed} [I've brought your slides.] -> quayle_hand_over
++ {not pq_ded_l_quayle_handed and not quayle_done()} [I've brought your slides.] -> quayle_hand_over
 + [I'll let you get back to your book.] -> quayle_leave
 
 === quayle_talk_lecture ===
@@ -243,6 +252,7 @@ Prof. Harriet Quayle: And this was a seamen's chapel. One feels obliged to keep 
 -> hub.topics
 
 === quayle_show ===
+{ quayle_done(): -> hub }
 // Below +5 influence it is a push (Not yet / Ask anyway).
 { ded_l_quayle_influence < 5: -> quayle_show_price }
 -> quayle_show_grant
@@ -438,6 +448,7 @@ Prof. Harriet Quayle: Mind the third stair on your way out. It creaks like a com
 === caught_bag ===
 // Caught picking the handbag in view: the scenario's lockpick_used_in_view mapping opens this; the scenario's catch trigger takes 20 off ded_l_quayle_influence (MCI G), and the band, not the mapping, sets wary.
 // A fumbled approach only changes the tone (M5): never a lost clue, never a verdict.
+{ quayle_done(): -> hub }
 { not quayle_caught:
     Prof. Harriet Quayle: That is my handbag. Whatever you think you are doing with it, stop. #delivery: cold, precise
 - else:
@@ -698,3 +709,7 @@ Narrator: No more gossip or favours from this one tonight. Word that you were as
 // True when the Cool state can only have come from a catch: a counted catch, no failed push, no cascade (T805 rules, MCI G).
 === function quayle_catch_only()
 ~ return ded_l_quayle_caught_n > quayle_thaw_caught_n and not (ded_l_quayle_show_refused or ded_l_quayle_gossip_refused or ded_l_quayle_cascade_heard)
+
+=== function quayle_done() ===
+// A public act has happened: the quest hand-in revealed them, or they were accused (beaten/wronged).
+~ return pq_ded_l_quayle_revealed or pq_ded_l_quayle_beaten or pq_ded_l_quayle_wronged
