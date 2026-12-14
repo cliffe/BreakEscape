@@ -34,8 +34,8 @@ for (const c of ix.cells) for (const r of c.routes) {
 const nodeOf = (id) => ix.containers.get(id).node;
 const heldGlobals = (facts) => Object.fromEntries(facts.map((f) => [`se_intel_${f}`, true]));
 
-test('the audit finds the route objects this slice covers (19)', () => {
-    assert.equal(offers.size, 19);
+test('the audit finds the route objects this slice covers (17 cell routes in the dealt case)', () => {
+    assert.equal(offers.size, 17);
 });
 
 // Non-cell, non-hearsay intel facts a route object grants, found by what the object holds: a mail line's `grants`, a
@@ -62,8 +62,13 @@ function grantedNonCell(id) {
     return out;
 }
 
+// Objects with no cell route that still grant a non-cell fact (the guest PC, the catalogue PC, Siobhan's PC) keep their preview.
+const routeObjects = new Set(offers.keys());
+for (const info of ix.containers.values()) if (!info.item && grantedNonCell(info.obj).size) routeObjects.add(info.obj);
+
 test('every route object lists every intel fact it grants: its cells plus the non-cell facts its content gives', () => {
-    for (const [id, cells] of offers) {
+    for (const id of routeObjects) {
+        const cells = offers.get(id) || new Set();
         const node = nodeOf(id);
         assert.ok(Array.isArray(node.routeFacts) && node.routeFacts.length, `${id} has routeFacts`);
         const want = [...cells, ...grantedNonCell(id)].sort();
@@ -72,10 +77,11 @@ test('every route object lists every intel fact it grants: its cells plus the no
 });
 
 test('the non-cell facts the audit knows about (the PIN dates, the address, the lure pretexts)', () => {
-    const got = new Map([...offers.keys()].map((id) => [id, [...grantedNonCell(id)].sort()]).filter(([, v]) => v.length));
+    const got = new Map([...routeObjects].map((id) => [id, [...grantedNonCell(id)].sort()]).filter(([, v]) => v.length));
     assert.deepEqual(Object.fromEntries(got), {
         lodge_catalogue_pc: ['lodge_hargreaves_date', 'lodge_oduya_date'],
-        lodge_siobhan_pc: ['oduya_address'],
+        lodge_quayle_handbag: ['lodge_quayle_have_3'],
+        lodge_siobhan_pc: ['lodge_quayle_have_3', 'oduya_address'],
         lodge_guest_pc: ['lodge_forum_host', 'lodge_oduya_trade'],
     });
 });
@@ -84,7 +90,7 @@ test('the non-cell facts the audit knows about (the PIN dates, the address, the 
 test('an object that also gives a PIN source, a key or password item, a puzzle hint or a lure prerequisite keeps its text', () => {
     const ownAccess = (n) => new Set([n.requires, n.password, n.pin].flat().filter(Boolean));
     const lockValues = [...ix.accessValues].filter((v) => v.length >= 3);
-    for (const id of offers.keys()) {
+    for (const id of routeObjects) {
         const node = nodeOf(id);
         const text = JSON.stringify(node);
         const reasons = [];
@@ -101,7 +107,7 @@ test('an object that also gives a PIN source, a key or password item, a puzzle h
 test('no other object carries routeFacts or routeKeepsText', () => {
     for (const info of ix.containers.values()) {
         if (info.item) continue;
-        for (const key of ['routeFacts', 'routeKeepsText']) if (info.node[key] !== undefined) assert.ok(offers.has(info.obj), `${info.obj} is a route object`);
+        for (const key of ['routeFacts', 'routeKeepsText']) if (info.node[key] !== undefined) assert.ok(routeObjects.has(info.obj), `${info.obj} is a route object`);
     }
 });
 
