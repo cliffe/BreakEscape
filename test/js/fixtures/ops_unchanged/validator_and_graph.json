@@ -2027,7 +2027,7 @@
       "graphHtmlHash": "4f43936fe4ad542cc678f1899c5ec65e12e199cb832eb819bfb3554c82dfdd01"
     },
     "ca20_remote_and_mobile_working": {
-      "sourceHash": "d162c634a35ae4f27db85587e17c59af5819ddb57702d4345fcae165c81ecb42",
+      "sourceHash": "0864dfa2c3c22978778359e415c1119c4a39845b2940c56b57890b0881b33479",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca20_remote_and_mobile_working/scenario.json.erb",
@@ -7442,6 +7442,13 @@
         "ca20_remote_and_mobile_working"
       ],
       "reason": "ca20 slip scene R1 wording fixes",
+      "date": "2026-12-14"
+    },
+    {
+      "scenarios": [
+        "ca20_remote_and_mobile_working"
+      ],
+      "reason": "ca20 slip scene R2 wording fix",
       "date": "2026-12-14"
     }
   ]
