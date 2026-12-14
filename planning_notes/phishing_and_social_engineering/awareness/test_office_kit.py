@@ -53,6 +53,16 @@ def row(**kw):
     return base
 
 
+class GuardSpokenLines(unittest.TestCase):
+    def test_x_close_line_keeps_its_talked_true_clause(self):
+        ch = "globalVars.kit_ca99_form_choice === ''"
+        plain = {'bark': 'a', 'eventPattern': 'x', 'condition': ch}
+        xclose = {'bark': 'b', 'eventPattern': 'x', 'condition': ch + ' && globalVars.kit_ca99_form_talked === true'}
+        ok._guard_spoken_lines([plain, xclose], 'kit_ca99_form_choice', 'kit_ca99_form_talked')
+        self.assertTrue(plain['condition'].endswith('globalVars.kit_ca99_form_talked !== true'))
+        self.assertNotIn('!== true', xclose['condition'], 'a talked === true line is not also guarded by talked !== true')
+
+
 class FixtureEquivalence(unittest.TestCase):
     def setUp(self):
         self.fx = fixture_at_commit()

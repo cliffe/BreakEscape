@@ -293,7 +293,9 @@ def _guard_spoken_lines(maps, choice_key, talked_key):
         cond = str(m.get('condition') or '')
         if f"globalVars.{choice_key} === ''" not in cond and f'!globalVars.{choice_key}' not in cond:
             continue
-        if guard not in cond:
+        # a line written for the player who closed the chat (`talked === true`, ca01's "come back when you want to
+        # talk" bark) is the opposite of the guarded line: the guard would make it unreachable
+        if guard not in cond and f'globalVars.{talked_key} === true' not in cond:
             m['condition'] = f'{cond} && {guard}'
 
 
