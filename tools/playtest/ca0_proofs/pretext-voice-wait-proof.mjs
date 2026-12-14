@@ -37,7 +37,7 @@ if (mode === 'ca12') {
     await ev(() => window.__test.minigame.close?.()); await sleep(1500);
   }
 } else {
-  step('open', { r: await open('sarah_martinez', {}) });
+  step('open', { r: await open('sarah_obrien', {}) });
   await waitFor(async () => { const v = await view(); return v.text || v.choices.length; }, 30000);
   step('view', { ...(await view()), pretext: await ev(() => !!window.MinigameFramework.currentMinigame?._pretext) });
   await waitFor(async () => (await view()).choices.length > 0, 40000);

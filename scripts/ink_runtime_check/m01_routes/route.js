@@ -43,7 +43,7 @@ const MISSION = 'scenarios/m01_first_contact';
 const DIR = path.join(REPO, MISSION, 'ink');
 const FILES = { briefing: 'm01_opening_briefing', phone: 'm01_phone_agent0x99', sarah: 'm01_npc_sarah', fatima: 'm01_npc_fatima_begum',
   graham: 'm01_npc_graham_whitfield', kevin: 'm01_npc_kevin', maya: 'm01_npc_maya', derek: 'm01_derek_confrontation', debrief: 'm01_closing_debrief' };
-const NPC_OF = { briefing: 'briefing_cutscene', phone: 'agent_0x99', sarah: 'sarah_martinez', fatima: 'fatima_begum', graham: 'graham_whitfield',
+const NPC_OF = { briefing: 'briefing_cutscene', phone: 'agent_0x99', sarah: 'sarah_obrien', fatima: 'fatima_begum', graham: 'graham_whitfield',
   kevin: 'kevin_park', maya: 'maya_chen', derek: 'derek_lawson', debrief: 'closing_debrief_person' };
 
 // ---- render the scenario (validator stubs: no VM context) ----
