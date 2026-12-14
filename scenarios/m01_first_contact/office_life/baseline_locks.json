@@ -527,7 +527,7 @@
         {
           "taskId": "check_in_reception",
           "type": "npc_conversation",
-          "targetNPC": "sarah_martinez"
+          "targetNPC": "sarah_obrien"
         },
         {
           "taskId": "access_main_office",
@@ -860,7 +860,7 @@
     "safetynet_field_guide_lockpicking": "reception_area",
     "safetynet_field_guide_priv_escalation": "reception_area",
     "safetynet_field_guide_ssh_basics": "reception_area",
-    "sarah_martinez": "reception_area",
+    "sarah_obrien": "reception_area",
     "vm_launcher_intro_linux": "server_room"
   },
   "layout": {
@@ -1024,12 +1024,12 @@
     [
       "reception_area",
       "task check_in_reception",
-      "sarah_martinez"
+      "sarah_obrien"
     ],
     [
       "reception_area",
-      "task check_in_reception (ink of 'sarah_martinez')",
-      "sarah_martinez"
+      "task check_in_reception (ink of 'sarah_obrien')",
+      "sarah_obrien"
     ],
     [
       "reception_area",

@@ -2,7 +2,7 @@
 // Playwright; reads the live systems. One fresh game per mode (tools/playtest/new-game.sh <mission>), one
 // browser at a time, closed at the end.
 //
-//   node tools/playtest/combat-difficulty-proof.mjs --port 3742 --mode swing  --game <id> --npc sarah_martinez
+//   node tools/playtest/combat-difficulty-proof.mjs --port 3742 --mode swing  --game <id> --npc sarah_obrien
 //       walks next to the NPC, turns it hostile (its behavior's own setHostile) and stands still: prints the
 //       player's HP drop for each landed swing and the NPC's resolved damage.
 //   node tools/playtest/combat-difficulty-proof.mjs --port 3742 --mode toggle --game <id> --npc arena_guarded

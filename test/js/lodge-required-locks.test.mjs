@@ -20,8 +20,10 @@ function render() {
 }
 
 function validate(file) {
-    const r = spawnSync('/usr/bin/ruby', ['scripts/validate_scenario.rb', file],
-        { cwd: root, encoding: 'utf8', env: plainRubyEnv(), maxBuffer: 64 * 1024 * 1024 });
+    // The validator needs the json-schema gem: run the bundle's ruby with the caller's env (as
+    // ca-guess-validator does). /usr/bin/ruby with a plain env has no gems on the CI runner.
+    const r = spawnSync('ruby', ['scripts/validate_scenario.rb', file],
+        { cwd: root, encoding: 'utf8', env: process.env, maxBuffer: 64 * 1024 * 1024 });
     return r.stdout + r.stderr;
 }
 
