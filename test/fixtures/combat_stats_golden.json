@@ -6203,6 +6203,13 @@
     "timed_caller"
    ]
   },
+  "test_phone_menu_lapse": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "agent_0x99"
+   ]
+  },
   "test_pin_dust": {
    "fightDifficulty": "story",
    "hostile": {},
