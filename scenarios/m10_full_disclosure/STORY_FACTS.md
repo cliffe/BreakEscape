@@ -80,19 +80,19 @@ Pronouns are from player-visible text unless noted.
 | Agent 0x88 'Phantom' | Lists and sign-outs (m08) | he/him | forward post | in person | phantom |
 | Agent 0x47 'Nightshade' | Ex-agent mole (m08); route by `door_branch()` | he/him | table, van, blast, gallery lock | in person | nightshade |
 | Voltage (Critical Mass) | m04 villain, power room | he/him | van (captured) or power room | in person | voltage |
-| ENTROPY Operative 'Static' | Beside Voltage on one m04 branch | † | power room | in person | static |
+| ENTROPY Operative 'Static' | Beside Voltage on one m04 branch | he/him (m04 `m04_npc_voltage.ink` "Static let you walk up to my bench. He'll explain that later."; no pronoun in m10 text) | power room | in person | static |
 | Wendell Briggs ("Mr Briggs"); Dale (off-screen) | Generator man | he/him | power room | in person | wendell |
 | Gary Whitlock | m02 IT lead; consultant or bench tech | he/him | workshop | in person | gary |
 | Imran Siddiqui | Bench tech, Gary's trainee | he/him | workshop | in person | imran |
-| Dr Abena Asante | Corrected the casualty model | she/her † | server hall (unless m07 Mercer outcome) | in person | asante |
+| Dr Abena Asante | Corrected the casualty model | she/her (`tess:exch_1_menu` "under her initials"; credits `sc` "the console she wrote") | server hall (unless m07 Mercer outcome) | in person | asante |
 | Dr. James Mercer ("Blackout") | m07 | he/him | server hall | in person | mercer |
 | Victoria Sterling | m03 broker | she/her | gallery (recruited, escaped) or phone (arrested) | in person, phone | victoria |
 | Pieter Vos | Zero Day buyer | he/him | gallery (when Victoria is not) | in person | vos |
 | Sione Fonoti | Lock guard, carries the gallery code card | he/him | gallery lock end | in person | fonoti |
 | Farah Qureshi | Gallery guard "on till six" | she/her | gallery | in person | farah |
-| Ghost | m02 ransomware | † | duty handset | phone | ghost |
+| Ghost | m02 ransomware | they/them (m02 STORY_FACTS; `sc` voice style "they"; no pronoun in m10 player text) | duty handset | phone | ghost |
 | Robert Vance / Elena Rodriguez | Talk the cut by hand (m04 ally / m07 turned) | he / she | phone | phone | vance, elena |
-| Darren Price, Sofia Marchetti | Forward-post support staff | he / she † | forward post | in person | fp_darren, fp_sofia |
+| Darren Price, Sofia Marchetti | Forward-post support staff | he / she (voice style only: `sc` fp_darren "in his 40s", fp_sofia "in her 30s") | forward post | in person | fp_darren, fp_sofia |
 | Guards (tunnel, duty x2, workshop, hall x2, monitor, reinforcements) | Hired, American; do not know what the bunker is for | mixed | each room | in person | guard_m, guard_f |
 | The Recruiter | Bought WREN | she/her (`tess:double_cross_out` "She told me") | off-screen | texts | |
 
@@ -116,7 +116,7 @@ Voltage is he/him across the campaign; Relay (not in m10) and Victoria are she/h
 ### Tesseract
 - Knows the head-start result on arrival (`tess:arrival` by head_start_out), the m06 freeze, the m09 receipt, the player's m01/m07/m09 stances, the KO count (`tess:ko_sting`), and the two dead agents (`tess:rec_cold`).
 - Does not name WREN until she comes in (`tess:wren_beat`).
-- Quotes Ghost's St. Catherine's lesson without the player having heard the call (`tess:case_lesson`): by design per comment †.
+- Quotes Ghost's St. Catherine's lesson (`tess:case_lesson`, gate `m02_completed and not tess_lesson_said`): the m02 call, not the m10 one.
 
 ### Kowalczyk (WREN)
 - Copied Malhotra's badge with a cloner in the breaching case at 01:58, opened the service door at 02:10. Lies: the door was Malhotra; then "I packed that case with Kenji" (`kow:card_1`, `kow:card_4`).
@@ -222,19 +222,21 @@ Exports: ending, database_outcome, sleeper_caught, wrong_accusation, head_start_
 6. `head_start_out == "none"` (`six:scorched_close`): digest C said no setter. Setter exists (`sc` outer_lock_open mapping, both shares stopped). Digest wrong; no fix. But `six:numbers_core` has no "none" branch and falls to "The cells got nothing at four." which is right for none.
 7. Nightshade "has been moved. I cannot reach him." (`six:dark_ops`, needs not m09_nightshade_shown_file) vs Nightshade at the van window (`six:van`, nightshade_taken_in, set only on the shown branch which needs the shown file, `cv:door_branch`). Exclusive. Looks only.
 8. HaX's "the rest" told twice? The arc says it repeats in six_oclock and the hearing. six_oclock sends scorched to scorched_close (no rest) and the hearing tells it; arrest/surrender/lethal hear it at six. One telling per run. Looks only.
-9. "I liked you. I'd still have pressed it." printed at `six:walk_kowalczyk` (taken) and again at the `six:kow_question` gather, so a taken run may hear it twice †. Check by walking the knot.
-10. Arakawa header says accusation opens after clue 1; `arak_can_accuse()` needs clue_door_log and clue_bench_log (`arak` lines about 11 and 23, per digest E) †. Comment only; fix the comment.
-11. Wrong accusation consequences differ: Arakawa and Quintero are sent back; Vector, Phantom, Malhotra stay in their menus (digest E) †. Probably by design (comment at `mal` says cost is the relay); confirm.
-12. Victoria recruited route gives the lock offer twice (`vic:recruited` lines about 35 and 52, per digest E) †: check gates; if both can print, cut one.
-13. Camera: "on the walkway" (`volt`, `elena`) vs "on the gallery" (`vance`) †. Minor; pick one.
-14. Gary: "the fifth person" (HaX) and "Seven warnings" (Gary) in `gary:tech_1` †; Imran "sacked the whole team" vs Gary "sacked IT" †. Check against m02 STORY_FACTS.
-15. Vos: "You put Sterling in hospital" for m03_victoria_fate "ko" (`vos:gallery`) †. Check m03 exports a "ko" value and that m03 shows a hospital.
-16. Ghost `hook_lands` sets ghost_sale "stopped" but says "My share stays where it is." (`ghost`) †. Reads as "I won't sell it"; check share_resale is stopped on this path.
-17. Quintero's secret (refused second team; Fraser and Ferreira) has no other source in m10 †; check m08/m09 for Portland facts.
-18. `sc` power-room comment says the phone voice can be "Vance, else Elena, else HaX"; no HaX cut_call branch was found by digest B †. Check `hax` for a cut_call knot.
-19. Carryover comments miscount (`cv` "four functions" with five defined; "0 to 8" for nine blocks; "four exports" listing five) †. Comments only.
-20. Globals set in other missions (share_zero_day, head_start_killed are m10's own; m03_victoria_fate values, m09_recruiter_secret values, Tesseract's carry-over) not checked against their setters †.
+9. "I liked you. I'd still have pressed it." Checked: prints once per run. `six:walk_kowalczyk` prints it only on the taken route with an answer already given (`neth:aside_taken` and `kow:van` set the answer without the line); `six:kow_question` prints it only when no answer exists; `kow:arrest` (line accusation) prints it and then six takes the `else` branch (reply only). Digest E wrong; no fix.
+10. Arakawa header says the face-to-face accusation is offered "after clue 1" (`arak` header comment); `arak_can_accuse()` needs clue_door_log and clue_bench_log. Real, comment only: fix the comment.
+11. Wrong accusations: every officer's copies hide on `officer_out` (`sc` per-officer mappings, Vector's security-office copy included); only Netherton's line differs (Arakawa and Quintero "back to the post", Malhotra "sit in the van", Vector and Phantom "a pair of hands short"). Digest E partly wrong (Vector does leave). By design; no fix. New: `kow_can_accuse()` lacks the `officer_out == ""` clause the other five have, so WREN can still be named after a wrong call while the other officers cannot be. Looks deliberate (the case stays winnable); confirm with a one-line comment.
+12. Victoria's lock offer twice: not real. `vic:recruited` prints the offer on a first meeting before the lock opens and a different "could have opened that lock" line on a first meeting after it; exclusive on outer_lock_open. Digest E wrong; no fix.
+13. Camera "on the walkway" (`volt:escaped_menu`, `elena`) vs "on the gallery" (`vance`): the walkway is the gallery walkway (`grd` "This walkway's closed till six"; `hax` "Up the stair, along the walkway"). Looks only. Optional: Vance "on the walkway" for one word everywhere.
+14. Gary: HaX's "fifth person" matches m02 (`m02_phone_agent0x99.ink` "Don't be the fifth person tonight"); "Seven warnings" matches m02 (seven, 17 May to 8 Nov). Imran "sacked the whole team" and Gary "sacked IT" agree (Gary's team was IT). No fix.
+15. Vos "You put Sterling in hospital" on m03_victoria_fate "ko": m03 sets "ko" on the KO (`m03 sc` "victoria_fate": "ko") and its closing says "She's in a guarded bed" (m03 STORY_FACTS). Consistent; no fix.
+16. Ghost `hook_lands` "My share stays where it is.": ghost_sale "stopped" flips share_resale live to stopped (`sc` ghost_sale mapping). Means "I keep it, unsold". Mechanically right; the line can read as the opposite. Minor wording: suggest "I'm not selling. A clean exit, for once."
+17. Quintero's secret: consistent with m07 debrief ("Two of ours. Names withheld"), m09 briefing ("Portland. One team, four sites ... Two of ours died at the others") and m09 debrief (Netherton names Fraser and Ferreira). The refused second team is new in m10 and fits "one team". Minor: `tess:rec_cold` option "Callum Fraser. Ana Lúcia Ferreira." is gated `m07_completed or m09_completed`, but only m09 speaks the names; an m07-only player has not heard them. Suggest gate on m09_completed or quintero's lock talk.
+18. HaX cut_call exists (`hax:cut_call`; `sc` HaX mappings on phone_voice_is_hax, set on game_loaded when neither Vance nor Elena applies). Digest B wrong; no fix.
+19. Carryover comment counts: header "four functions" (five: ko_pattern, door_branch, landed_count, close_compute, season_line); "the four exports m09 added" lists five; ko_pattern "0 to 8" has nine mission blocks (0 to 9). Real, comments only.
+20. Cross-mission values: share_zero_day and head_start_killed are m10-only (no hits in m01-m09). m03 victoria_fate values (recruited, arrested, escaped, ko) match m10's reads. m09 recruiter_offer (taken, double_crossed, named, refused) and recruiter_secret (kept, confessed, told, denied) are all set in m09 (`m09_phone_recruiter.ink`, `m09_phone_agent0x99.ink`). Tesseract's other carry-over reads (m01, m04, m06, m07 values) not checked †.
+21. Arakawa's "I'll open the road at seven" (`arak:end_rest`) vs "Sheriff opened the road at four" (`six:walk_officer`, Arakawa wrongly sent back). Different routes, so no contradiction, but "seven" has no stated clock. On the UTC raid clock seven is an hour after release, which fits. Recommended fix: "I'll open the road at seven, our clock." 
+22. UTC clock against the Montana setting (owner direction: take the recommendation). Recommendation: keep one UTC clock and say so (Arakawa already does). Local Montana time is UTC minus seven, so 01:45 to 06:00 UTC is early to late evening locally; Arakawa's "At home it's her bedtime" fits that. Cut any dawn cue from `six:opening` and the close; keep night (floodlights, "Go and get warm"). No new line needed beyond item 21.
 
 ## Handover
 
-Writer stopped at about 150k tokens (14 Dec). Done: sections 1 to 9, first pass; section-9 items 1 to 8 checked at source. Open: items 9 to 20 carry daggers and need a grep or ink walk; section 3 pronouns for Static, Ghost, Asante and the support staff; section 4 per-line gate tables (only summaries here); the 02:45 to 03:30 room anchors (ERB-built setters); confirm the static-file serving rule for m10. Writer notes go in tmp/handover/m10_dialogue/story_facts/WRITER_NOTES.md (not written this pass).
+Second pass (14 Dec) stopped at the context limit. Done: section-9 items 9 to 22 checked (only item 20's Tesseract carry-over keeps a dagger); section 3 pronouns. Open: (a) section 4 per-gate tables. Line-level gate digests F1 to F5 are written and quote-checked by Haiku (main tree `tmp/handover/m10_dialogue/story_facts/digest_F1_gates_core.md` to `digest_F5_gates_gallery_phones.md`, about 650 rows); fold them into compact per-speaker tables (5 to 12 rows each), spot-check, do not paste whole. Known digest slips: F1 infers the player sent the Albion notice from `tess:exch_2_menu` "No. I didn't send it." (that is Tesseract denying he sent it); F1/F2 hedge that 'Anchor' is Quintero (it is). (b) Room clock anchors 02:45 to 03:30 (ERB-built in `sc` near raid_clock; read with the sed filter). (c) Served-files rule for m10 (re-check `static_files_controller.rb` and `games_controller.rb#ink`; list what the player can open in-game: documents, notes, terminals). (d) WRITER_NOTES.md at `tmp/handover/m10_dialogue/story_facts/WRITER_NOTES.md` (skill step 7). Then remove this section.
