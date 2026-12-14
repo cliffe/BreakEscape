@@ -573,10 +573,10 @@ function createSpriteFromMatch(tiledItem, scenarioObj, position, roomId, index, 
     if (resolvedKey !== baseKey) {
         if (!gameRef.textures.exists(resolvedKey)) {
             gameRef.load.image(resolvedKey, `objects/${resolvedKey}.png`);
-            gameRef.load.once('complete', () => sprite.setTexture(resolvedKey));
+            gameRef.load.once('complete', () => applyLoadTimeVariantTexture(sprite, resolvedKey));
             gameRef.load.start();
         } else {
-            sprite.setTexture(resolvedKey);
+            applyLoadTimeVariantTexture(sprite, resolvedKey);
         }
     }
 
@@ -717,14 +717,24 @@ function createSpriteAtRandomPosition(scenarioObj, position, roomId, index, map)
     if (resolvedKey !== baseKey) {
         if (!gameRef.textures.exists(resolvedKey)) {
             gameRef.load.image(resolvedKey, `objects/${resolvedKey}.png`);
-            gameRef.load.once('complete', () => sprite.setTexture(resolvedKey));
+            gameRef.load.once('complete', () => applyLoadTimeVariantTexture(sprite, resolvedKey));
             gameRef.load.start();
         } else {
-            sprite.setTexture(resolvedKey);
+            applyLoadTimeVariantTexture(sprite, resolvedKey);
         }
     }
 
     return sprite;
+}
+
+/**
+ * Give a just-made sprite its resolved spriteVariants texture. A prop animation (candle flames)
+ * is stopped first: Phaser re-sets the frame from a playing animation every tick, so a variant
+ * set while the animation still runs would be painted over.
+ */
+function applyLoadTimeVariantTexture(sprite, resolvedKey) {
+    window.stopPropAnimation?.(sprite);
+    sprite.setTexture(resolvedKey);
 }
 
 /**
@@ -757,7 +767,9 @@ function registerSpriteVariantListeners(sprite, scenarioObj, roomId) {
             const obj = rooms[roomId]?.objects[objectId];
             const newKey = resolveObjectField(scenarioObj, 'sprite', baseKey);
             console.log('[spriteVariant] event fired for', objectId, 'new texture:', newKey);
-            if (!obj || obj.texture?.key === newKey) return;
+            // An animated prop shows `<base>__anim`, so its texture key never equals the base key:
+            // its base key counts as the current one, or every unrelated change would restart the flame.
+            if (!obj || obj.texture?.key === newKey || obj._animBaseKey === newKey) return;
             // The proximity ghost copied the key once when it was made, so it follows the swap
             // (review R4 nit 2), as the locked screen and the jack look do
             const swap = () => {
