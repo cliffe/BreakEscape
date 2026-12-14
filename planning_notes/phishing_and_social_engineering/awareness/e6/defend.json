@@ -74,7 +74,7 @@
               "smish_shortlink_urgency": "A text from a number you don't have saved, a shortened link that hides where it goes, and 'by 6pm today'. A small fee is the hook: the page behind it asks for your card details, not £1.45"
             },
             "ifTrusted": "The link opens a payment page that collects your card number. The tiny fee is just the hook to get you onto it.",
-            "reportReply": "Thanks. That link went to a card-collecting page, not a courier. We've added the number to the block list for Tarrowby phones. At home, you can forward a scam text like this to 7726 for free, and your mobile provider can look into it and block the number; if a call ever claims to be your bank, hang up and call 159 to reach your own bank's fraud line."
+            "reportReply": "Thanks. That link went to a card-collecting page, not a courier. At home, you can forward a scam text like this to 7726 for free, and if a call ever claims to be your bank, hang up and call 159."
           }
         },
         {
@@ -118,7 +118,7 @@
               "urgencyCalibrated": "'Vehicles not set up may be clamped', from Monday, is there to make you scan now rather than stop to check."
             },
             "ifTrusted": "The page would take your card details and your number plate. A change to how you park would not reach you first as a code taped to a barrier.",
-            "reportReply": "Thanks. Facilities didn't put that up. The YardPass permit is real, and the genuine code is on the staff notice board that the depot told everyone about. You register it free on the staff app, and it never asks for a card. A code taped to the car-park barrier is one anyone could stick there, and you can't check who did before you scan: that's the difference. We've taken the notices down and checked the other gates."
+            "reportReply": "Thanks. Facilities didn't put that up. The real YardPass code is on the staff notice board and app, and never asks for a card. A code taped to the barrier is one anyone could stick there, and you can't see where it leads."
           }
         },
         {
@@ -182,7 +182,7 @@
               "urgencyCalibrated": "The rush 'before the 2pm run' is there to stop you checking Dermot's saved number first."
             },
             "ifTrusted": "The favour that follows is usually gift cards, a payment or staff details, handed to someone who isn't Dermot at all.",
-            "reportReply": "Thanks. Dermot is on his usual saved number and didn't text you; the new number isn't his. At work, report it the Tarrowby way. At home, a 'new number' message on a chat app is blocked and reported inside the app itself (7726 doesn't cover chat apps), and a plain scam text goes to 7726."
+            "reportReply": "Thanks. Dermot is on his usual saved number and didn't text you; the new number isn't his. At home, block and report a chat-app message in the app itself (7726 doesn't cover chat apps); a plain scam text goes to 7726."
           }
         }
       ]
@@ -585,7 +585,7 @@
       "flipMissedHeading": "Nothing to replay this time",
       "flipLandedNoTells": "It landed clean on the phone, with nothing in it to flag. Next, the same kind of message turns up on a Tarrowby work phone, and you're the one reading it.",
       "noBlameLine": "Being caught by one of these is no fault of yours. These were built to look like Tarrowby's own messages, and they land on a phone you're reading between jobs. Catching them is a habit, not a test of how clever you are.",
-      "mondayCard": "On Monday: if a text, a notice or an email wants you to scan a code or tap a short link to pay, sign in or confirm something, stop. Don't reply, not even STOP. A message from a new number saying 'it's me' is a warning sign, not proof: reach the person on the number you already hold. Open the app or site the way you normally would, or ring the sender on a number you already have, then report the message using the route in the box below. At home, forward a scam text to 7726 for free, call 159 for a call that says it's your bank, and report fraud to Report Fraud.",
+      "mondayCard": "On Monday: if a text, notice or email wants you to scan a code or tap a link to pay, sign in or confirm, stop. Don't reply, not even STOP. A new number saying 'it's me' is a warning sign, not proof: reach the person on the number you already hold. Open the app or site as usual, then report using the route in the box below. At home, forward a scam text to 7726, call 159 for a call that says it's your bank, and report fraud to Report Fraud.",
       "endCardHabit": "Don't scan codes or tap links to pay or sign in; open the app yourself.",
       "endCardResearch": "Check whether your organisation ever sends you texts or QR codes, and how you would confirm one is genuine.",
       "defendOnly": "These landed on a phone between jobs, and they were built to read like Tarrowby's own messages, so anyone can be caught by one. Any you were caught out by are shown below, with what gave each one away.",
