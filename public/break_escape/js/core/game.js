@@ -2229,6 +2229,9 @@ export async function create() {
     // Room lighting (only when the scenario opts in); before the first room is created
     initLighting(this, window.gameScenario);
 
+    // Scenario colour grade (saturation and contrast on the main camera); a no-op without "colorGrade"
+    window.initColorGrade?.(this, window.gameScenario);
+
     // Initialize NPC Behavior Manager (async lazy loading)
     if (window.npcManager) {
         import('../systems/npc-behavior.js')
