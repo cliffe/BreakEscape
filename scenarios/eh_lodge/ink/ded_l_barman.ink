@@ -37,6 +37,9 @@ VAR kwame_lp_wrona = false
 VAR kwame_lp_hargreaves = false
 VAR kwame_lp_siobhan = false
 VAR kwame_met = false
+VAR pq_ded_l_barman_handed = false // server-written (hand-in landed)
+VAR pq_ded_l_barman_taken = false // ink-set at the quest ask (the casebook Quests row)
+VAR pq_ded_l_barman_refused = "" // client-written: "" when the hand-in landed, else the refusal code
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -47,6 +50,7 @@ VAR kwame_met = false
 { kwame_met: -> hub }
 ~ kwame_met = true
 Kwame Mensah: Evening. Tea, coffee, or the Society's own rum? I'd take the tea. The rum has opinions.
+Kwame Mensah: While you're here. The till's thrown me out. Admin screen, a password I never set. If you can get me back into it, I'd be grateful. #set_global:pq_ded_l_barman_taken:true
 -> hub.topics
 
 === hub ===
@@ -76,6 +80,7 @@ Kwame Mensah: Evening. Tea, coffee, or the Society's own rum? I'd take the tea. 
 + {not se_intel_lodge_hs_kwame_wrona_terrace} [Who stepped out when the tide bell went?] -> kwame_terrace
 + [Anything here worth a closer look?] -> kwame_glasses
 + [Has anything been handed in?] -> kwame_lost_property
++ {not pq_ded_l_barman_handed} [I've got you back into the till.] -> kwame_hand_over
 + {not ded_l_barman_kind_given} [Thanks for keeping everyone's glass full.] -> kwame_kind
 + {not ded_l_barman_reported} [Come on, Kwame. Who's been acting strangely?] -> kwame_press_ask
 + [I'll leave you to it.] -> kwame_leave
@@ -219,6 +224,29 @@ Kwame Mensah: Take it through to her in the library, would you? She'll want it.
 Kwame Mensah: The raffle book, Siobhan's.
 Kwame Mensah: Leave it out by her office, would you? She'll want it.
 -> kwame_lp_menu
+
+=== kwame_hand_over ===
+{ pq_ded_l_barman_handed:
+    Kwame Mensah: You already did. Drawer and all. Thanks again.
+    -> hub.topics
+}
+Kwame Mensah: You've done it? Let me check.
+Narrator: Show Kwame the till is open. #quest:ded_l_barman
+{ pq_ded_l_barman_refused != "":
+    -> kwame_quest_refused
+}
+Kwame Mensah: Drawer, float, the lot. You're a wonder.
+Kwame Mensah: The bar reader answers to you now. If the night turns strange, that might be worth having.
+-> hub.topics
+
+=== kwame_quest_refused ===
+{
+- pq_ded_l_barman_refused == "steps":
+    Kwame Mensah: Still locked. It's the admin screen that beats me. Come back when it opens.
+- else:
+    Narrator: Nothing happens. Try again in a moment.
+}
+-> hub.topics
 
 === kwame_leave ===
 Kwame Mensah: Go easy. #exit_conversation
