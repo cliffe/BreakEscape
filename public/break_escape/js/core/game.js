@@ -1623,6 +1623,10 @@ export function preload() {
     this.load.image('torch-left', 'objects/torch-left.png');
     this.load.image('torch-right', 'objects/torch-right.png');
     this.load.image('torch-1', 'objects/torch-1.png');
+    this.load.image('spooky-candles-eh_lodge_stand', 'objects/spooky-candles-eh_lodge_stand.png');
+    this.load.image('spooky-candles-eh_lodge_cluster', 'objects/spooky-candles-eh_lodge_cluster.png');
+    this.load.image('torch-eh_lodge_wall', 'objects/torch-eh_lodge_wall.png');
+    this.load.image('eh_lodge_iron_pole_lantern', 'objects/eh_lodge_iron_pole_lantern.png');
 
     // Load legacy character sprite sheets (64x64, frame-based)
     this.load.spritesheet('hacker', 'characters/hacker.png', {

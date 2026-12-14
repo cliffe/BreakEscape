@@ -166,7 +166,7 @@ test('eh_lodge_sd2 on a locked door gives the rule 7 warning', { skip }, () => {
     const sc = lodge('eh_lodge_sd2'); sc.rooms.b.locked = true;
     const out = check(fakeRepo({ w11: mapJson(11), w10: mapJson(10) }), sc);
     assert.equal(out.length, 1, out.join('|'));
-    assert.match(out[0], /locked or gated sd2 waits for the animated leaf \(S6b\)/);
+    assert.match(out[0], /uses eh_lodge_sd2 but locked or gated eh_lodge_sd2 waits for the animated leaf \(S6b\)/);
 });
 
 test('eh_lodge (flat side) never warns, locked or not, shared column or not', { skip }, () => {
@@ -186,7 +186,8 @@ test('eh_lodge_sd2 with a 10-wide west neighbour gives the rule 1 warning', { sk
     const sc = lodge('eh_lodge_sd2', { rooms: { a: { type: 'w10', connections: { east: 'b' } }, b: { type: 'w11', connections: { west: 'a' } } } });
     const out = check(fakeRepo({ w11: mapJson(11), w10: mapJson(10) }), sc);
     assert.equal(out.length, 1, out.join('|'));
-    assert.match(out[0], /uses sd2 but it is not on a shared wall column/);
+    assert.match(out[0], /uses eh_lodge_sd2 but it is not on a shared wall column/);
+    assert.doesNotMatch(out[0], /uses sd2/);
 });
 
 test('plain sd2 still warns on a locked door and is clean on an open one', { skip }, () => {

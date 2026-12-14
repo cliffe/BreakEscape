@@ -2,7 +2,7 @@
 
 # test_door_styles — Scenario Graph Reference
 
-TEST: door tints. The hall north door (to the oak room) uses the eh_lodge style, the oak N/S door with no tint. The hall east door (purple, from the east room), the hall south door (rust, from the south room), the east room to far door (green, its own doors[] entry) and the south room to far door (gold, from far, and a gate) must show their tint closed and open. Every door is tinted, so compare with the default grey-white door in any other scenario.
+TEST: door tints. The hall north door (to the oak room) uses the eh_lodge style, the oak N/S door with no tint. The hall east door (purple, from the east room), the hall south door (rust, from the south room), the east room to far door (green, its own doors[] entry) and the south room to far door (gold, from far, and a gate) must show their tint closed and open. Every other door is tinted, so compare them with the default grey-white door in any other scenario.
 
 ## Scenario Statistics
 

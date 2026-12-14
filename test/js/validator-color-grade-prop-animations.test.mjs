@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { readFileSync } from 'node:fs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
@@ -28,38 +29,41 @@ test('colorGrade: absent or in range gives no warning, including the range ends'
     assert.deepEqual(grade({}), []);
 });
 
-test('colorGrade: out of range, unknown key, wrong type and non-object each warn once', { skip }, () => {
-    let out = grade({ saturation: -0.9, contrast: 0.31 });
-    assert.equal(out.length, 2, out.join('|'));
-    assert.match(out[0], /colorGrade\.saturation -0\.9 is outside -0\.8 to 0\.3; the engine clamps it/);
-    assert.match(out[1], /colorGrade\.contrast 0\.31 is outside -0\.3 to 0\.3/);
-    out = grade({ saturation: -0.4, brightness: 0.2 });
+test('colorGrade: only an unknown key warns; range and type errors are the schema\'s job (no duplicate warning)', { skip }, () => {
+    assert.deepEqual(grade({ saturation: -0.9, contrast: 0.31 }), []);
+    assert.deepEqual(grade({ saturation: '-0.4' }), []);
+    assert.deepEqual(grade('dim'), []);
+    assert.deepEqual(grade(null), []);
+    const out = grade({ saturation: -0.4, brightness: 0.2 });
     assert.equal(out.length, 1); assert.match(out[0], /key "brightness" is unknown/);
-    out = grade({ saturation: '-0.4' });
-    assert.equal(out.length, 1); assert.match(out[0], /must be a number/);
-    out = grade('dim');
-    assert.equal(out.length, 1); assert.match(out[0], /must be an object/);
-    assert.ok([...grade({ saturation: 5 }), ...grade(null)].every(m => m.startsWith('⚠️ WARNING')), 'warnings, not errors');
+    assert.ok(out.every(m => m.startsWith('⚠️ WARNING')), 'warnings, not errors');
 });
 
-test('propAnimations: known keys with false, true, no fps or fps 1 to 8 give no warning', { skip }, () => {
+test('propAnimations: known keys with false, no fps or fps 1 to 8 give no warning', { skip }, () => {
     assert.deepEqual(run('check_prop_animations', { rooms: {} }), []);
     assert.deepEqual(props({}), []);
     assert.deepEqual(props({ 'spooky-candles': { fps: 4 }, 'spooky-candles2': false, 'torch-eh_lodge_wall': {}, 'spooky-candles-eh_lodge_stand': { fps: 1 }, 'spooky-candles-eh_lodge_cluster': { fps: 8 } }), []);
-    assert.deepEqual(props({ 'spooky-candles': true }), []);
 });
 
-test('propAnimations: unknown key, fps out of range, bad fps type and bad value each warn', { skip }, () => {
+test('propAnimations: unknown key and a value that is not false or an object warn; fps range is the schema\'s job', { skip }, () => {
     let out = props({ 'no-such-prop': { fps: 4 } });
     assert.equal(out.length, 1); assert.match(out[0], /key "no-such-prop" is not in PROP_ANIMATIONS/);
-    out = props({ 'spooky-candles': { fps: 9 }, 'spooky-candles2': { fps: 0 } });
-    assert.equal(out.length, 2, out.join('|')); assert.match(out[0], /spooky-candles\.fps 9 is outside 1 to 8/);
-    out = props({ 'spooky-candles': { fps: 'fast' } });
-    assert.equal(out.length, 1); assert.match(out[0], /fps must be a number/);
+    assert.deepEqual(props({ 'spooky-candles': { fps: 9 }, 'spooky-candles2': { fps: 0 }, 'torch-eh_lodge_wall': { fps: 'fast' } }), []);
+    out = props({ 'spooky-candles': true });
+    assert.equal(out.length, 1, 'true is rejected like the schema does'); assert.match(out[0], /must be false or an object/);
     out = props({ 'spooky-candles': 'on' });
     assert.equal(out.length, 1); assert.match(out[0], /must be false or an object/);
-    out = props([]);
-    assert.equal(out.length, 1); assert.match(out[0], /must be an object/);
+    assert.deepEqual(props([]), []);
+});
+
+test('the schema still errors on what the validator no longer repeats (true, fps 9, saturation -0.9)', () => {
+    const schema = JSON.parse(readFileSync(join(root, 'scripts/scenario-schema.json'), 'utf8')).properties;
+    assert.deepEqual(schema.propAnimations.additionalProperties.oneOf[0].enum, [false]);
+    assert.equal(schema.propAnimations.additionalProperties.oneOf[1].properties.fps.maximum, 8);
+    assert.equal(schema.colorGrade.properties.saturation.minimum, -0.8);
+    assert.equal(schema.colorGrade.additionalProperties, false);
+    assert.match(schema.propAnimations.description, /PROP_ANIMATIONS catalogue/);
+    assert.doesNotMatch(schema.propAnimations.description, /spooky-candles2/);
 });
 
 test('both checks run in the full validator pass', { skip }, () => {
