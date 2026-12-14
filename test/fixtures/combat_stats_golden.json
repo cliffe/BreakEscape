@@ -5465,6 +5465,11 @@
     "priya_dm"
    ]
   },
+  "test_door_styles": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_eh_art_skeleton": {
    "fightDifficulty": "story",
    "hostile": {},

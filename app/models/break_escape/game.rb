@@ -3145,8 +3145,8 @@ module BreakEscape
           # doorStyle: a room's door style and tint (not secret), so the doorway drawn from a loaded
           # neighbour already shows the owner room's tint (door-styles.js, S2).
           %w[type connections locked lockType requires difficulty door_sign keyPins lockedHint pickable wardedMessage ambientSound ambientVolume
-             maxAttempts lockoutSeconds passwordHint showHint postitNote showPostit showKeyboard pinLength chatBackground lighting
-             access acceptsUIDOnly cryptexConfig dustable dustHint requiresSample wrongPinHint doorStyle].each do |field|
+             maxAttempts lockoutSeconds passwordHint showHint postitNote showPostit showKeyboard pinLength chatBackground lighting doorStyle
+             access acceptsUIDOnly cryptexConfig dustable dustHint requiresSample wrongPinHint].each do |field|
             kept_fields[field] = room_data[field] if room_data.key?(field)
           end
           # doorStyles: the doors[] entries that carry a doorStyle, as { connectedRoom, direction, doorStyle }
