@@ -1,0 +1,47 @@
+{
+  "scenario": "test_sloped_door",
+  "start_room": "room_a",
+  "nodes": [
+    {
+      "id": "room_a",
+      "label": "Room A",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "room_b",
+      "label": "Room B",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "room_c",
+      "label": "Room C (dark, motion sensor)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "room_d",
+      "label": "Room D",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "room_a",
+      "to": "room_b",
+      "soft": false
+    },
+    {
+      "from": "room_b",
+      "to": "room_c",
+      "soft": false
+    },
+    {
+      "from": "room_c",
+      "to": "room_d",
+      "soft": false
+    }
+  ]
+}

@@ -7621,6 +7621,125 @@ def check_room_widths(json_data, repo_root)
   issues
 end
 
+# Sloped doors (R4 plan section 6, door style sd2): the six rules of slopedEligible in door-styles.js, in Ruby, so a
+# scenario that asks for a sloped door that the engine will draw flat is told why. Only east/west connections can be
+# sloped; the owner room is the east room (the door stands in its west wall).
+SD2_GID_MASK = 0x1FFFFFFF
+
+def sloped_door_style?(json_data, room_a, room_b)
+  spec = nil
+  [[room_b, room_a, 'west'], [room_a, room_b, 'east']].each do |from, to, dir|
+    r = json_data.dig('rooms', from)
+    list = Array(r && r['doors']) + Array(r && r['doorStyles'])
+    hit = list.find { |d| d.is_a?(Hash) && d['connectedRoom'] == to && d['direction'] == dir && !d['doorStyle'].nil? }
+    if hit
+      spec = hit['doorStyle']
+      break
+    end
+  end
+  spec ||= json_data.dig('rooms', room_b, 'doorStyle')
+  spec = json_data['doorStyle'] if spec.nil?
+  id = spec.is_a?(String) ? spec : (spec.is_a?(Hash) ? spec['style'] : nil)
+  id == 'sd2'
+end
+
+# Door y of each east door of `rid` (side E) or west door (side W), by the engine's single / multiple rule.
+def geom_side_door_ys(rooms, rid, side, positions, dims)
+  list = Array(rooms[rid]['connections'].is_a?(Hash) ? rooms[rid]['connections'][side] : nil)
+  pos = positions[rid]
+  return {} if list.empty? || pos.nil?
+
+  top = pos[1] + 80
+  return { list[0] => top } if list.size == 1
+
+  bottom = pos[1] + dims[rid][:h_tiles] * GEOM_TILE_SIZE - 80
+  spacing = (bottom - top).to_f / (list.size - 1)
+  list.each_with_index.to_h { |to, i| [to, top + spacing * i] }
+end
+
+# [ok, reason] for the owner map: rule 5 (a visible non-walls tile at the door cell) and rule 6 (the wall-cut builder's format).
+def sloped_owner_map_check(path, col, row)
+  return [false, 'the owner room map could not be read'] unless path && File.exist?(path)
+
+  map = JSON.parse(File.read(path))
+  name = File.basename(path)
+  return [false, "#{name}: infinite maps are not supported"] if map['infinite']
+
+  layers = Array(map['layers']).select { |l| l['type'] == 'tilelayer' }
+  layers.each do |l|
+    return [false, "#{name}: layer '#{l['name']}' uses chunks"] if l['chunks']
+    return [false, "#{name}: layer '#{l['name']}' data is not an uncompressed array"] if l['compression'] || (l['encoding'] && l['encoding'] != 'csv') || !l['data'].is_a?(Array)
+    return [false, "#{name}: layer '#{l['name']}' has an offset"] if l['offsetx'].to_i != 0 || l['offsety'].to_i != 0
+    return [false, "#{name}: layer '#{l['name']}' has a flipped tile"] if l['data'].any? { |g| g.to_i > SD2_GID_MASK }
+  end
+  sets = Array(map['tilesets']).select { |t| t['firstgid'] }.sort_by { |t| -t['firstgid'] }
+  usable = lambda do |gid|
+    ts = sets.find { |t| t['firstgid'] <= gid }
+    n = ts && ts['name'].to_s
+    ts && n && !n.include?('Interiors_48x48') && !%w[objects tables].include?(n) && !n.include?('../objects/') &&
+      !n.include?('../tables/') && ts['columns'].to_i.positive?
+  end
+  seen = layers.any? do |l|
+    ln = l['name'].to_s.downcase
+    next false if ln.include?('doors') || ln.include?('walls')
+
+    gid = l['data'][row * l['width'] + col].to_i & SD2_GID_MASK
+    gid.positive? && usable.call(gid)
+  end
+  seen ? [true, ''] : [false, 'the owner room has no visible tile at the door cell']
+end
+
+def check_sloped_doors(json_data, repo_root)
+  issues = []
+  rooms = json_data.is_a?(Hash) ? json_data['rooms'] : nil
+  start = json_data.is_a?(Hash) ? json_data['startRoom'] : nil
+  return issues unless rooms.is_a?(Hash) && start && rooms[start] && repo_root
+
+  pairs = []
+  rooms.each do |a, r|
+    next unless r.is_a?(Hash) && r['connections'].is_a?(Hash)
+
+    Array(r['connections']['east']).each do |b|
+      pairs << [a, b] if b.is_a?(String) && rooms.key?(b) && sloped_door_style?(json_data, a, b)
+    end
+  end
+  return issues if pairs.empty?
+
+  type_map = geom_type_to_tilemap(repo_root)
+  cache = {}
+  dims = {}
+  rooms.each { |id, r| dims[id] = geom_room_dimensions(r['type'], type_map, repo_root, cache) if r.is_a?(Hash) }
+  return issues if dims.values.any?(&:nil?)
+
+  positions = geom_layout_positions(rooms, start, dims)
+  pairs.each do |a, b|
+    ya = geom_side_door_ys(rooms, a, 'east', positions, dims)[b]
+    yb = geom_side_door_ys(rooms, b, 'west', positions, dims)[a]
+    reason = nil
+    if dims[a][:w_tiles] % GEOM_GRID_W_TILES != 1
+      reason = 'it is not on a shared wall column (use an 11, 16 or 21 wide sheet)'
+    elsif ya != yb
+      reason = "the two rooms place it at different heights (#{ya.inspect} and #{yb.inspect})"
+    elsif ya < [positions[a][1], positions[b][1]].max + 80
+      reason = "its centre #{ya} is above #{[positions[a][1], positions[b][1]].max + 80}, so the leaf would sit under a sheet layer"
+    end
+    unless reason
+      near = geom_side_door_ys(rooms, a, 'east', positions, dims).filter_map do |to, y|
+        y if to != b && sloped_door_style?(json_data, a, to) && (y - ya).abs < 96
+      end.first
+      reason = "another sloped door on the same wall is #{(near - ya).abs.to_i} px away (96 needed)" if near
+    end
+    unless reason
+      file = type_map[rooms[b]['type']]
+      path = file && File.join(repo_root, 'public/break_escape/assets/rooms', file)
+      ok, why = sloped_owner_map_check(path, 0, ((ya - positions[b][1]) / GEOM_TILE_SIZE).floor)
+      reason = why unless ok
+    end
+    issues << "⚠️ WARNING: door #{a}–#{b} uses sd2 but #{reason}; it will draw flat" if reason
+  end
+  issues
+end
+
 # Breadth-first placement from startRoom (mirrors calculateRoomPositions). Returns { room id => [x, y] } in px.
 def geom_layout_positions(rooms, start, dims)
   positions = { start => [0, 0] }
@@ -11210,6 +11329,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_max_attackers') { check_max_attackers(json_data) }
   run.call('check_door_styles') { check_door_styles(json_data) }
   run.call('check_room_widths') { check_room_widths(json_data, repo_root) }
+  run.call('check_sloped_doors') { check_sloped_doors(json_data, repo_root) }
   run.call('check_hostile_poise') { check_hostile_poise(json_data) }
   run.call('check_glancing_hits') { check_glancing_hits(json_data) }
   run.call('check_resume_spawn') { check_resume_spawn(json_data, repo_root) }

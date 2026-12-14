@@ -2397,8 +2397,9 @@ export function createRoom(roomId, roomData, position) {
             const layer = map.createLayer(index, tilesets, Math.round(position.x), Math.round(position.y));
             if (layer) {
                 layer.name = uniqueLayerId;
-                // remove tiles under doors
-                removeTilesUnderDoor(layer, roomId, position);
+                // remove tiles under doors (a sloped doorway keeps the sheet tile: only walls layers lose it)
+                const layerKind = layerData.name.toLowerCase().includes('walls') ? 'walls' : 'other';
+                removeTilesUnderDoor(layer, roomId, position, { layerKind });
 
                 
                 // Set depth based on layer type and room position
@@ -2410,7 +2411,7 @@ export function createRoom(roomId, roomData, position) {
                     console.log(`Wall layer depth: ${roomWorldY + 0.2}`);
                     
                     // Remove wall tiles under doors
-                    removeTilesUnderDoor(layer, roomId, position);
+                    removeTilesUnderDoor(layer, roomId, position, { layerKind });
                     
                     // Set up wall layer (collision disabled - using custom collision boxes instead)
                     try {
@@ -2469,6 +2470,9 @@ export function createRoom(roomId, roomData, position) {
         });
 
         if (outdoorOpen.size) buildOutdoorGuards(roomId, position);
+
+        // Sloped (sd2) doorways: the square and the wall cut, built once per doorway by whichever room loads first
+        try { window.buildDoorStyleParts?.(roomId); } catch (error) { console.warn('Sloped door parts failed:', error); }
 
         // Handle new Tiled object layers with grouping logic
         const objectLayers = [

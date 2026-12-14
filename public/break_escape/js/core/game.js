@@ -278,6 +278,7 @@ export function preload() {
     this.load.tilemapTiledJSON('room_eh_layer_a', 'rooms/room_eh_layer_a.json'); // test_eh_art_skeleton: layered-dressing test room (a)
     this.load.tilemapTiledJSON('room_eh_layer_c', 'rooms/room_eh_layer_c.json'); // test_eh_art_skeleton: layered-dressing test room (c)
     this.load.tilemapTiledJSON('room_eh_layer_d', 'rooms/room_eh_layer_d.json'); // test_eh_art_skeleton: layered-dressing test room (d)
+    this.load.tilemapTiledJSON('room_eh_sloped_c', 'rooms/room_eh_sloped_c.json'); // test_sloped_door: 11x10 shell room (c props) with a shared wall column
     this.load.tilemapTiledJSON('room_eh_oblique', 'rooms/room_eh_oblique.json'); // test_eh_art_skeleton: oblique test room
     this.load.tilemapTiledJSON('room_eh_oblique_c', 'rooms/room_eh_oblique_c.json'); // test_eh_art_skeleton: oblique test room (c props)
     this.load.tilemapTiledJSON('room_lodge_sea_steps', 'rooms/room_lodge_sea_steps.json'); // eh_lodge: the sea steps: a narrow wet stair down to a landing at the sea's edge (10x10)
@@ -426,6 +427,7 @@ export function preload() {
     this.load.image('room_eh_skel_library_chunky', 'tiles/rooms/room_eh_skel_library_chunky.png'); // test_eh_art_skeleton sheet (library_chunky)
     this.load.image('room_eh_skel_office', 'tiles/rooms/room_eh_skel_office.png'); // test_eh_art_skeleton sheet (office)
     this.load.image('room_eh_layer_shell', 'tiles/rooms/room_eh_layer_shell.png'); // test_eh_art_skeleton shell sheet (shared by the four layer rooms)
+    this.load.image('room_eh_sloped_shell', 'tiles/rooms/room_eh_sloped_shell.png'); // test_sloped_door: 11 wide shell sheet, shared wall column at both ends
     this.load.image('eh_layer_a_bookcase1', 'objects/eh_layer_a_bookcase1.png'); // test_eh_art_skeleton layered prop
     this.load.image('eh_layer_a_bookcase2', 'objects/eh_layer_a_bookcase2.png'); // test_eh_art_skeleton layered prop
     this.load.image('eh_layer_a_bookcase3', 'objects/eh_layer_a_bookcase3.png'); // test_eh_art_skeleton layered prop
@@ -470,6 +472,9 @@ export function preload() {
         frameWidth: 32,
         frameHeight: 32
     });
+    // Sloped lodge door (door style sd2): a 32x64 leaf (5 frames) and its square block
+    this.load.spritesheet('door_sd2_leaf', 'tiles/door_sd2_leaf.png', { frameWidth: 32, frameHeight: 64 });
+    this.load.image('door_sd2_square', 'tiles/door_sd2_square.png');
 
     // Load hand frames for HUD interaction mode toggle (15 frames: open hand → fist → punch → back)
     this.load.spritesheet('hand_frames', 'icons/hand_frames.png', {

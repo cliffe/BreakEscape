@@ -1,0 +1,309 @@
+// Static sloped doorway (door style sd2, R4 plan section 6, slice S6a). Pure helpers from door-styles.js, and
+// the real doors.js / rooms.js paths (decision, parts, build-once) with only Phaser's scene faked.
+// Run with: node test/js/sloped-door.test.mjs
+import './helpers/phaser-alive-fs.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
+const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
+const mk = (own = {}) => new Proxy(function () {}, { get: (t, k) => k in own ? own[k] : k === Symbol.toPrimitive ? () => 0 : mk(), apply: () => mk(), construct: () => mk() });
+globalThis.window = globalThis;
+globalThis.Phaser = mk({ Math: { Distance: { Between: (a, b, c, d) => Math.hypot(c - a, d - b) } } });
+globalThis.document = globalThis.document || { createElement: () => ({ getContext: () => ({}) }), addEventListener() {} };
+const ds = await import(join(js, 'systems/door-styles.js'));
+const constants = await import(join(js, 'utils/constants.js'));
+const rooms = await import(join(js, 'core/rooms.js'));
+
+let src = readFileSync(join(js, 'systems/doors.js'), 'utf8');
+const stub = (spec, body) => { src = src.replace(`from '${spec}'`, `from '${dataUrl(body)}'`); };
+stub('../utils/constants.js', 'export const TILE_SIZE = 32, GRID_UNIT_WIDTH_PX = 160, GRID_UNIT_HEIGHT_PX = 128, DOOR_INTERACTION_RANGE = 64;');
+stub('./unlock-system.js', 'export const handleUnlock = () => {}, notifyServerUnlock = async () => ({ success: true }), playerHoldsRfidCredentialFor = () => false;');
+stub('../utils/locked-hint.js', 'export const appendLockedHint = (b) => b, lockedHintDuration = (l, ms) => ms, doorRefusalTitle = (l, t) => t;');
+stub('./interaction-repeat.js', 'export const isRepeatInteraction = () => false;');
+stub('./room-ready.js', 'export const waitForRoomReady = (get, p) => Promise.resolve(p).then(() => ({ ready: true, room: get() }));');
+const doors = await import(dataUrl(src));
+const warnings = [];
+console.log = () => {}; console.error = () => {}; console.warn = (...a) => warnings.push(a.join(' '));
+
+// ---- a synthetic slope-1.0 doorway shape: frame row of the lowest opaque pixel per column ----
+const SLOPE_BOTTOM = (x) => (x < 20 ? 63 - x : 43);
+function frameAlpha() {
+    const a = new Array(32 * 64).fill(0);
+    for (let x = 0; x < 32; x++) for (let y = 0; y <= SLOPE_BOTTOM(x); y++) a[y * 32 + x] = 255;
+    return a;
+}
+
+test('cutProfileFromAlpha: lowest opaque row per column of a slope-1.0 shape; empty column is -1', () => {
+    const p = ds.cutProfileFromAlpha(frameAlpha(), 32, 64);
+    assert.equal(p[0], 63); assert.equal(p[10], 53); assert.equal(p[19], 44);
+    for (let x = 20; x < 32; x++) assert.equal(p[x], 43);
+    const hole = frameAlpha(); for (let y = 0; y < 64; y++) hole[y * 32 + 5] = 0;
+    assert.equal(ds.cutProfileFromAlpha(hole, 32, 64)[5], -1);
+});
+
+test('unionProfiles takes the lowest row of every frame; mirrorProfile reverses the columns (flipX)', () => {
+    assert.deepEqual(ds.unionProfiles([[1, 5, -1], [4, 2, -1], [0, 0, 3]]), [4, 5, 3]);
+    const p = ds.cutProfileFromAlpha(frameAlpha(), 32, 64);
+    const m = ds.mirrorProfile(p);
+    assert.equal(m[31], p[0]); assert.equal(m[0], p[31]); assert.equal(m.length, 32);
+    assert.deepEqual(ds.mirrorProfile(m), p);
+});
+
+// ---- layout through the real rooms.js, with full raw map JSON ----
+const mapJson = (w) => {
+    const cells = w * 10;
+    const room = new Array(cells).fill(5), walls = new Array(cells).fill(0), dlayer = new Array(cells).fill(0);
+    for (let r = 0; r < 10; r++) walls[r * w + (w - 1)] = 1;
+    return {
+        width: w, height: 10, tilewidth: 32, tileheight: 32, infinite: false,
+        tilesets: [{ firstgid: 1, name: 'shell', columns: 4, tilewidth: 32, tileheight: 32, margin: 2, spacing: 1, tilecount: 16 }],
+        layers: [
+            { type: 'tilelayer', name: 'room', width: w, height: 10, data: room },
+            { type: 'tilelayer', name: 'walls', width: w, height: 10, data: walls },
+            { type: 'tilelayer', name: 'doors', width: w, height: 10, data: dlayer }
+        ]
+    };
+};
+let mapOverride = null;
+const tilemaps = { get: (t) => { const w = Number(/^w(\d+)/.exec(t)[1]); const j = mapOverride?.(t, w) || mapJson(w); return { json: j }; } };
+function layout(spec, style = 'sd2') {
+    const sc = { startRoom: Object.keys(spec)[0], rooms: {}, ...(style ? { doorStyle: style } : {}) };
+    for (const [id, [w, connections]] of Object.entries(spec)) sc.rooms[id] = { type: `w${w}`, connections };
+    window.gameScenario = sc;
+    const positions = rooms.calculateRoomPositions({ cache: { tilemap: tilemaps } });
+    window.roomPositions = positions;
+    return { sc, positions, dims: window.roomDimensions };
+}
+const doorsOf = (L, id) => doors.calculateDoorPositionsForRoom(id, L.positions[id], L.dims[id], L.sc.rooms[id].connections || {}, L.positions, L.dims, L.sc);
+
+test('slopedDoorDepths: leaf below the square and cut; a lone door and two placed doors keep their own depths', () => {
+    const d = ds.slopedDoorDepths(80);
+    assert.ok(Math.abs(d.leaf - 64.45) < 1e-9 && d.square === 107.5 && d.cut === 107.5);
+    const L = layout({ a: [11, { east: ['b', 'c'] }], b: [10, { west: 'a' }], c: [10, { west: 'a' }] });
+    const ys = doorsOf(L, 'a').filter(x => x.direction === 'east').map(x => x.y).sort((p, q) => p - q);
+    assert.equal(ys.length, 2);
+    const [d0, d1] = ys.map(ds.slopedDoorDepths);
+    assert.ok(d0.square < d1.leaf, 'the upper door square sorts below the lower door leaf');
+    assert.ok(d1.leaf - d0.square > 0);
+});
+
+test('k range: every figure used in the scenarios sorts correctly against the leaf and the square', () => {
+    assert.ok(ds.figureKInRange(0) && ds.figureKInRange(15) && !ds.figureKInRange(-2.5) && !ds.figureKInRange(15.5) && !ds.figureKInRange(-3));
+    // player: depth = y + h/2 - 6 + ... (core/player.js:1050 gives y + 34.5), body bottom y + 36
+    assert.equal(36 - 34.5, 1.5); const playerK = 34.5 - 36;
+    assert.ok(ds.figureKInRange(playerK), `player k ${playerK}`);
+    // npc: depth = y + dh/2 - (pad - 6) + 0.5 and body bottom = y - dh/2 + offsetY + bodyH (origin centre)
+    const cases = [[80, 80, undefined], [80, 80, 70], [96, 96, undefined], [128, 128, 117], [128, 128, 112], [64, 64, undefined]];
+    for (const [fw, fh, feet] of cases) {
+        const m = constants.atlasBodyMetrics(fw, fh, feet);
+        const depth = fh / 2 - (m.paddingBottom - 6) + 0.5;
+        const bottom = -fh / 2 + m.offsetY + m.bodyH;
+        const k = depth - bottom;
+        assert.ok(ds.figureKInRange(k), `frame ${fw}x${fh} feet ${feet}: k ${k} outside (-2.5, 15.5)`);
+    }
+});
+
+test('slopedEligible: each of the six rules fails with its own rule number; a good door passes', () => {
+    const good = { shared: true, doorYA: 80, doorYB: 80, posYA: 0, posYB: 0, neighbourYs: [], ownerHasTile: true, formatOk: true };
+    assert.deepEqual(ds.slopedEligible(good), { ok: true, rule: 0, reason: '' });
+    assert.equal(ds.slopedEligible({ ...good, shared: false }).rule, 1);
+    assert.equal(ds.slopedEligible({ ...good, doorYB: 112 }).rule, 2);
+    assert.equal(ds.slopedEligible({ ...good, doorYA: 64, doorYB: 64 }).rule, 3);
+    assert.equal(ds.slopedEligible({ ...good, posYB: 10 }).ok, false, 'the lower room top counts for rule 3');
+    assert.equal(ds.slopedEligible({ ...good, neighbourYs: [175] }).rule, 4, '95 px apart fails');
+    assert.equal(ds.slopedEligible({ ...good, neighbourYs: [176] }).ok, true, '96 px apart passes');
+    assert.equal(ds.slopedEligible({ ...good, ownerHasTile: false }).rule, 5);
+    const r6 = ds.slopedEligible({ ...good, formatOk: false, formatReason: 'bad map' });
+    assert.equal(r6.rule, 6); assert.equal(r6.reason, 'bad map');
+});
+
+test('tilesToRemoveForDoor: a sloped door removes only the walls tile; other styles remove all', () => {
+    for (const k of ['floor', 'collision', 'props', 'other']) assert.equal(ds.tilesToRemoveForDoor('sloped', k), false);
+    assert.equal(ds.tilesToRemoveForDoor('sloped', 'walls'), true);
+    for (const k of ['floor', 'collision', 'walls', 'props', 'other']) { assert.equal(ds.tilesToRemoveForDoor('flat', k), true); assert.equal(ds.tilesToRemoveForDoor(undefined, k), true); }
+});
+
+test('tileSourceRect and wallCutDrawList honour firstgid, columns, margin and spacing', () => {
+    const j = mapJson(11);
+    const ts = j.tilesets[0];
+    assert.deepEqual(ds.tileSourceRect(ts, 1), { key: 'shell', sx: 2, sy: 2, sw: 32, sh: 32 });
+    assert.deepEqual(ds.tileSourceRect(ts, 7), { key: 'shell', sx: 2 + 2 * 33, sy: 2 + 1 * 33, sw: 32, sh: 32 });
+    const list = ds.wallCutDrawList(j, 10, 32, 96); // rows 1..3 of column 10, walls excluded
+    assert.equal(list.length, 3);
+    assert.deepEqual(list.map(t => t.dy), [0, 32, 64]);
+    assert.ok(list.every(t => t.sx === 2 && t.sy === 35), 'gid 5 = local 4 = column 0, row 1: sy 2 + 33');
+    j.tilesets[0].firstgid = 5; // gid 5 is now local 0
+    assert.equal(ds.wallCutDrawList(j, 10, 32, 96)[0].sy, 2, 'gid 5 is now local 0');
+});
+
+test('checkTiledFormat refuses flip bits, offsets, compression, chunks and infinite maps', () => {
+    assert.equal(ds.checkTiledFormat(mapJson(11)).ok, true);
+    const flip = mapJson(11); flip.layers[0].data[3] = 5 | 0x80000000; // unsigned in JSON: 2147483653
+    flip.layers[0].data[3] = 5 + 2147483648;
+    assert.match(ds.checkTiledFormat(flip, 'm').reason, /flipped/);
+    const off = mapJson(11); off.layers[0].offsetx = 4;
+    assert.match(ds.checkTiledFormat(off).reason, /offset/);
+    const comp = mapJson(11); comp.layers[0].compression = 'zlib'; comp.layers[0].data = 'eJw=';
+    assert.match(ds.checkTiledFormat(comp).reason, /uncompressed/);
+    const b64 = mapJson(11); b64.layers[0].encoding = 'base64';
+    assert.equal(ds.checkTiledFormat(b64).ok, false);
+    const chunks = mapJson(11); chunks.layers[0].chunks = [];
+    assert.match(ds.checkTiledFormat(chunks).reason, /chunks/);
+    const inf = mapJson(11); inf.infinite = true;
+    assert.match(ds.checkTiledFormat(inf).reason, /infinite/);
+});
+
+// ---- doors.js with a fake scene ----
+function fakeScene() {
+    const made = [], images = [], drawn = [], cleared = [], canvases = new Map();
+    const chain = (o) => Object.assign(o, {
+        setFrame(f) { this.frame = f; return this; }, setFlipX(v) { this.flipX = v; return this; },
+        setOrigin(x, y) { this.origin = [x, y]; return this; }, setDepth(d) { this.depth = d; return this; },
+        setAlpha(a) { this.alpha = a; return this; }, setVisible(v) { this.visible = v; return this; },
+        setTint() { return this; }, setActive(v) { this.active = v; return this; }, play() { return this; }, once() {},
+        destroy() { this.active = false; this.destroyed = true; }
+    });
+    const sprite = (x, y, key) => { const s = chain({ x, y, key, active: true, visible: true, alpha: 1, flipX: false, frame: 0, depth: 0, scene: {}, body: null }); made.push(s); return s; };
+    const image = (x, y, key) => { const s = chain({ x, y, key, active: true, visible: true, alpha: 1, depth: 0 }); images.push(s); return s; };
+    const ctxFor = (key, w, h) => ({
+        drawImage: (...a) => drawn.push([key, ...a.slice(1)]),
+        clearRect: (...a) => cleared.push([key, ...a]),
+        getImageData: (x, y, cw, ch) => {
+            const data = new Uint8ClampedArray(cw * ch * 4);
+            for (let f = 0; f < cw / 32; f++) for (let px = 0; px < 32; px++) for (let r = 0; r <= SLOPE_BOTTOM(px); r++) data[(r * cw + f * 32 + px) * 4 + 3] = 255;
+            return { data };
+        }
+    });
+    return {
+        made, images, drawn, cleared,
+        add: { sprite, image, zone: (x, y) => ({ x, y, setInteractive() { return this; }, destroy() {} }), graphics: () => mk() },
+        physics: { add: { existing(s) { s.body = { enable: true, setSize() {}, setOffset(x, y) { s.bodyOffset = [x, y]; }, setImmovable() {} }; }, collider() {} } },
+        cache: { tilemap: tilemaps },
+        textures: {
+            createCanvas: (key, w, h) => { const t = { context: ctxFor(key, w, h), refresh() {} }; canvases.set(key, t); return t; },
+            get: () => ({ getSourceImage: () => ({}) }),
+            exists: () => true,
+            remove: (key) => canvases.delete(key)
+        },
+        canvases
+    };
+}
+function buildWorld(spec, order, style = 'sd2') {
+    const L = layout(spec, style);
+    const scene = fakeScene();
+    window.rooms = {}; window.discoveredRooms = new Set();
+    doors.resetSlopedState();
+    doors.initializeDoors(scene, window.rooms);
+    window.game = { scene: { isActive: () => true } };
+    window.gameState = { globalVariables: {} };
+    window.eventDispatcher = { emit() {} };
+    window.npcManager = { npcs: new Map() };
+    window.npcBehaviorManager = { getBehavior: () => null };
+    window.player = { x: 0, y: 0, body: null };
+    doors.doorwayVisuals.clear();
+    const add = (id) => {
+        window.rooms[id] = { position: L.positions[id], map: { widthInPixels: L.dims[id].widthPx, heightInPixels: L.dims[id].heightPx } };
+        window.rooms[id].doorSprites = doors.createDoorSpritesForRoom(id, L.positions[id], null);
+        window.discoveredRooms.add(id);
+    };
+    for (const id of order) add(id);
+    return { L, scene, add };
+}
+const PAIR = { a: [11, { east: 'b' }], b: [10, { west: 'a' }] };
+const sides = (id) => window.rooms[id].doorSprites.filter(s => s.doorProperties.isSideDoor);
+
+test('an eligible sd2 door is a static open leaf: frame 4, origin (0.5, 0.75), never flipped, leaf depth', () => {
+    const { L } = buildWorld(PAIR, ['a', 'b']);
+    const da = sides('a')[0], db = sides('b')[0];
+    for (const s of [da, db]) {
+        assert.equal(s.doorProperties.sloped, true);
+        assert.equal(s.frame, ds.DOOR_STYLES.sd2.side.openFrame);
+        assert.equal(s.flipX, false);
+        assert.deepEqual(s.origin, [0.5, 0.75]);
+        assert.ok(Math.abs(s.depth - ds.slopedDoorDepths(s.y).leaf) < 1e-9);
+        assert.deepEqual(s.bodyOffset, [0, 32]);
+    }
+    assert.equal(warnings.length, 0);
+    assert.equal(doors.isSlopedDoorway(da.x, da.y), true);
+    assert.ok(L.positions.b);
+});
+
+test('a door that fails a rule draws flat with a console warning (a 10|11 pair is not shared)', () => {
+    warnings.length = 0;
+    buildWorld({ a: [10, { east: 'b' }], b: [11, { west: 'a' }] }, ['a', 'b']);
+    const s = sides('a')[0];
+    assert.notEqual(s.doorProperties.sloped, true);
+    assert.equal(s.frame, ds.DOOR_STYLES.default?.side?.closedFrame ?? 0);
+    assert.ok(warnings.some(w => /uses sd2 but .*shared/.test(w)), warnings.join('|'));
+    assert.equal(doors.isSlopedDoorway(s.x, s.y), false);
+});
+
+test('a multi-door wall whose rooms place the door at different heights falls back flat (rule 2 warning)', () => {
+    warnings.length = 0;
+    buildWorld({ a: [11, { east: ['b', 'c'] }], b: [10, { west: 'a' }], c: [10, { west: 'a' }] }, ['a', 'b', 'c']);
+    assert.ok(sides('a').every(s => s.doorProperties.sloped !== true));
+    assert.ok(warnings.some(w => /different heights/.test(w)), warnings.join('|'));
+});
+
+test('parts are built once: west room alone shows the square and hides the cut; the owner loading shows the cut', () => {
+    const { scene, add } = buildWorld(PAIR, ['a']);
+    window.rooms.a && doors.buildDoorStyleParts('a');
+    assert.equal(doors.doorwayStyleParts.size, 1);
+    const [parts] = [...doors.doorwayStyleParts.values()];
+    assert.ok(scene.images.includes(parts.square) && parts.square.visible !== false, 'the square is visible from A alone');
+    assert.equal(parts.cut.visible, false, 'the cut waits for the owner room');
+    assert.equal(parts.square.depth, ds.slopedDoorDepths(parts.square.y).square);
+    const n = scene.images.length;
+    add('b'); doors.buildDoorStyleParts('b'); doors.buildDoorStyleParts('b'); doors.buildDoorStyleParts('a');
+    assert.equal(doors.doorwayStyleParts.size, 1);
+    assert.equal(scene.images.length, n, 'no second set of parts');
+    assert.equal(parts.cut.visible, true); assert.equal(parts.cut.alpha, 1);
+});
+
+test('either load order builds the same wall cut, from the owner (east) room map', () => {
+    const run = (order) => {
+        const w = buildWorld(PAIR, [order[0]]);
+        doors.buildDoorStyleParts(order[0]);
+        w.add(order[1]); doors.buildDoorStyleParts(order[1]);
+        return { drawn: JSON.stringify(w.scene.drawn), cleared: JSON.stringify(w.scene.cleared), n: w.scene.images.length };
+    };
+    const ab = run(['a', 'b']), ba = run(['b', 'a']);
+    assert.deepEqual(ab, ba);
+    assert.ok(ab.n === 2, 'one square and one cut');
+});
+
+test('wall cut: tiles drawn from the owner map column, then rows at or above the union profile cleared', () => {
+    const { scene } = buildWorld(PAIR, ['a', 'b']);
+    doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b');
+    const cutDraws = scene.drawn.filter(d => String(d[0]).startsWith('sd2cut_'));
+    assert.ok(cutDraws.length >= 2, 'tiles were drawn');
+    assert.ok(cutDraws.every(d => d[1] === 2 && d[2] === 35 && d[3] === 32), 'margin and spacing applied');
+    const clears = scene.cleared.filter(c => String(c[0]).startsWith('sd2cut_'));
+    assert.equal(clears.length, 32);
+    assert.deepEqual(clears[0].slice(1), [0, 0, 1, 64], 'x=0: rows 0..63');
+    assert.deepEqual(clears[10].slice(1), [10, 0, 1, 54]);
+    assert.deepEqual(clears[25].slice(1), [25, 0, 1, 44]);
+});
+
+test('a bad owner map (flip bits) draws the door flat with the rule 6 warning', () => {
+    warnings.length = 0;
+    mapOverride = (t, w) => { const j = mapJson(w); j.layers[0].data[0] = 5 + 2147483648; return j; };
+    try {
+        buildWorld(PAIR, ['a', 'b']);
+        assert.notEqual(sides('a')[0].doorProperties.sloped, true);
+        assert.ok(warnings.some(w => /flipped/.test(w)), warnings.join('|'));
+    } finally { mapOverride = null; }
+});
+
+test('a scenario without sd2 builds no parts and no decisions: unsloped doors behave as before', () => {
+    const { scene } = buildWorld(PAIR, ['a', 'b'], null);
+    doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b');
+    assert.equal(doors.slopedDecisions.size, 0);
+    assert.equal(doors.doorwayStyleParts.size, 0);
+    assert.equal(scene.images.length, 0);
+    assert.notEqual(sides('a')[0].doorProperties.sloped, true);
+});

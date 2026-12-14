@@ -1,0 +1,63 @@
+{
+  "scenario_id": "test_sloped_door",
+  "scenario_name": "Test: sloped lodge doorway",
+  "scenario_brief": "TEST: four 11 wide rooms in a row (room_a, room_b, room_c, room_d) joined by sloped (sd2) doorways on shared wall columns. A patrol guard walks room_a to room_b along the south bar. room_c is a dark motion-sensor room. Walk east, then west, past the square.",
+  "endGoal": "Engine test. No win condition.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "startRoom": "room_a",
+  "doorStyle": "sd2",
+
+  "lighting": { "enabled": true, "defaultMode": "on" },
+
+  "player": {
+    "id": "player",
+    "displayName": "Investigator",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+
+  "globalVariables": {},
+
+  "objectives": [
+    {
+      "aimId": "test",
+      "title": "Pass the sloped doors",
+      "description": "Walk east through every doorway.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "reach_end", "title": "Reach the last room", "type": "enter_room", "targetRoom": "room_d", "status": "active" }
+      ]
+    }
+  ],
+
+  "rooms": {
+    "room_a": {
+      "type": "room_eh_sloped_c", "door_sign": "Room A", "lighting": { "mode": "on", "panels": false },
+      "connections": { "east": "room_b" },
+      "npcs": [
+        { "id": "south_guard", "displayName": "Guard", "npcType": "person", "position": { "x": 8, "y": 3 },
+          "spriteSheet": "male_security_guard_v2", "spriteTalk": "assets/characters/len_talk.png",
+          "behavior": { "patrol": { "enabled": true, "multiRoom": true, "waypointMode": "sequential", "pauseForPlayer": false, "speed": 90,
+            "route": [
+              { "room": "room_a", "waypoints": [ { "x": 8, "y": 3, "dwellTime": 4000 } ] },
+              { "room": "room_b", "waypoints": [ { "x": 2, "y": 3, "dwellTime": 4000 } ] }
+            ] } } }
+      ],
+      "objects": []
+    },
+    "room_b": {
+      "type": "room_eh_sloped_c", "door_sign": "Room B", "lighting": { "mode": "on", "panels": false },
+      "connections": { "west": "room_a", "east": "room_c" }, "objects": []
+    },
+    "room_c": {
+      "type": "room_eh_sloped_c", "door_sign": "Room C (dark, motion sensor)", "lighting": { "mode": "motion", "offAfter": 10 },
+      "connections": { "west": "room_b", "east": "room_d" }, "objects": []
+    },
+    "room_d": {
+      "type": "room_eh_sloped_c", "door_sign": "Room D", "lighting": { "mode": "on", "panels": false },
+      "connections": { "west": "room_c" }, "objects": []
+    }
+  }
+}

@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""Build the 11-wide shell room for test_sloped_door (R4 slice S6a): room_eh_layer_c widened by one floor column,
+with a shared wall column (same art as column 0 and column 10, the way work/S5/make_preview.py builds it).
+Sheets are built by crop and paste, never resized. Run from the repo root."""
+import json, copy
+from PIL import Image
+
+ROOMS = 'public/break_escape/assets/rooms/'
+TILES = 'public/break_escape/assets/tiles/rooms/'
+W, H = 11, 10
+FIRSTGID = 691            # 691..800: drops the unused room14 (501-600) and room18 (601-700), keeps hospital_extras at 801
+
+# ---- the sheet: 352x320 -----------------------------------------------------------------------------------
+shell = Image.open(TILES + 'room_eh_layer_shell.png').convert('RGBA')
+wide = Image.new('RGBA', (352, 320))
+wide.paste(shell.crop((0, 0, 64, 320)), (0, 0))      # col 0, col 1
+wide.paste(shell.crop((32, 0, 64, 320)), (64, 0))    # col 1 again: the one extra floor column
+wide.paste(shell.crop((64, 0, 320, 320)), (96, 0))   # cols 2-9
+col = wide.crop((310, 0, 342, 320))                  # the shared wall column: just inside the sheet's white margin
+wide.paste(col, (0, 0))
+wide.paste(col, (320, 0))
+wide.save(TILES + 'room_eh_sloped_shell.png')
+
+# ---- the map ----------------------------------------------------------------------------------------------
+src = json.load(open(ROOMS + 'room_eh_layer_c.json'))
+m = copy.deepcopy(src)
+m['width'] = W
+
+def widen_walls(old):
+    def cell(r, c):
+        sc = 0 if c == 0 else 9 if c == W - 1 else 1 + (c - 1) % 8
+        return old[r * 10 + sc]
+    return [cell(r, c) for r in range(H) for c in range(W)]
+
+for layer in m['layers']:
+    if layer['type'] == 'tilelayer':
+        if layer['name'] == 'room':
+            layer['data'] = [FIRSTGID + r * W + c for r in range(H) for c in range(W)]
+        else:
+            layer['data'] = widen_walls(layer['data'])
+        layer['width'] = W
+    else:
+        for o in layer.get('objects', []):
+            if o['x'] >= 64:
+                o['x'] += 32
+
+keep = []
+for ts in m['tilesets']:
+    if ts['name'] in ('room14', 'room18'):
+        continue
+    if ts['name'] == 'room_eh_layer_shell':
+        ts = dict(ts, name='room_eh_sloped_shell', image='../tiles/rooms/room_eh_sloped_shell.png', imagewidth=352,
+                  columns=11, tilecount=110, firstgid=FIRSTGID)
+    keep.append(ts)
+m['tilesets'] = keep
+m['editorsettings'] = {'export': {'format': 'json', 'target': 'room_eh_sloped_c.json'}}
+json.dump(m, open(ROOMS + 'room_eh_sloped_c.json', 'w'))
+print('wrote room_eh_sloped_c.json and room_eh_sloped_shell.png')
