@@ -442,7 +442,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 4000,
-                "message": "That was the last bell. Finish up here if you need to. Then go below."
+                "message": "The bell's gone. They're starting without you. Go below when you're ready."
               }
             }
           ]
@@ -9647,16 +9647,20 @@ CREDITS
       "_why": "CULT_PENALTY §3 beat 5: the cutscene's last line (or a fallback timer) sets lodge_lost; the hidden LOST task completes (the server checks lodge_fed) and skips the gate tasks, so the aim concludes and the LOST music event takes the screen.",
       "actions": [ { "type": "complete_task", "taskId": "lodge_rite_lost" } ]
     }<% end %>
-  ]<% if cp_fed %>,
-  <%# The fed cutscene's clocks (CULT_PENALTY §3; LODGE_REDRESS_PLAN rev 6 "framing and timing"), all from lodge_fed_below. The rise is held 6 s
-      so the player sees Dagon before the chat covers the room. The 45 s fallback ends LOST only if the chat never opened (the fed knot's first
-      line sets lodge_fed_chat_open, and the fallback is cancelled by it, so it cannot cut a voiced chat off); the backstop runs from lodge_fed_chat_open
-      (LODGE_REDRESS_PLAN section 5; 120 s is the placeholder until S0e times the longest chat and adds 30 s) and catches a chat that opened and never
-      closed. It is cancelled by lodge_lost (and conditioned on it) so it never re-emits lodge_lost over the credits. A reload mid-chat does not replay
-      the chat (onceOnly): the backstop resumes from its saved run time and ends the scene. %>
+  ],
+  <%# PQ S7e, the last bell (PERSONAL_QUESTS_PLAN section 3, trigger 4; the time is PROVISIONAL): 60 minutes of game time after the briefing,
+      pq_last_bell is set (trigger t_pq_last_bell opens the rite; the handler's text and Go below follow). Nothing happens once the finale has
+      started. No penalty. The timers array is always emitted; the fed timers below are added only with cp_fed. %>
   "timers": [
+    { "id": "pq_last_bell_t", "startOnGlobal": "eh_briefing_done", "delayMs": 3600000, "condition": "globalVars.pq_finale !== true", "setGlobal": { "pq_last_bell": true } }<% if cp_fed %>,
+    <%# The fed cutscene's clocks (CULT_PENALTY §3; LODGE_REDRESS_PLAN rev 6 "framing and timing"), all from lodge_fed_below. The rise is held 6 s
+        so the player sees Dagon before the chat covers the room. The 45 s fallback ends LOST only if the chat never opened (the fed knot's first
+        line sets lodge_fed_chat_open, and the fallback is cancelled by it, so it cannot cut a voiced chat off); the backstop runs from lodge_fed_chat_open
+        (LODGE_REDRESS_PLAN section 5; 120 s is the placeholder until S0e times the longest chat and adds 30 s) and catches a chat that opened and never
+        closed. It is cancelled by lodge_lost (and conditioned on it) so it never re-emits lodge_lost over the credits. A reload mid-chat does not replay
+        the chat (onceOnly): the backstop resumes from its saved run time and ends the scene. %>
     { "id": "lodge_fed_rise_t", "startOnGlobal": "lodge_fed_below", "delayMs": 6000, "setGlobal": { "lodge_fed_speaks": true } },
     { "id": "lodge_fed_end_t", "startOnGlobal": "lodge_fed_below", "delayMs": 45000, "cancelOnGlobal": "lodge_fed_chat_open", "condition": "globalVars.lodge_fed_chat_open !== true", "setGlobal": { "lodge_lost": true } },
-    { "id": "lodge_fed_backstop_t", "startOnGlobal": "lodge_fed_chat_open", "delayMs": 120000, "cancelOnGlobal": "lodge_lost", "condition": "globalVars.lodge_lost !== true", "setGlobal": { "lodge_lost": true } }
-  ]<% end %>
+    { "id": "lodge_fed_backstop_t", "startOnGlobal": "lodge_fed_chat_open", "delayMs": 120000, "cancelOnGlobal": "lodge_lost", "condition": "globalVars.lodge_lost !== true", "setGlobal": { "lodge_lost": true } }<% end %>
+  ]
 }
