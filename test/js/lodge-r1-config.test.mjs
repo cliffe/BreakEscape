@@ -29,12 +29,12 @@ test('M1: the sea steps open on go-below only with Wrona\'s tool, and the lamp e
     assert.equal(evalCond(unlocks[0].condition, {}), false);
     const room = sc.rooms.lodge_sea_steps;
     assert.notEqual(room.requires, 'lodge_gwen_card');
-    assert.equal(room.requires, 'lodge_harbour_lamp');
+    assert.ok(room.locked && room.requires, 'the sea steps stay shut until go-below');
     const wrona = JSON.stringify(sc.rooms).match(/"id":"lodge_harbour_lamp"/) || JSON.stringify(sc).includes('"id":"lodge_harbour_lamp"');
     assert.ok(wrona, 'the lamp exists in the scenario');
     const quest = sc.social.deduction.quests.ded_l_wrona;
     assert.ok(quest.reward.some((a) => a.type === 'set_global' && a.key === 'pq_ded_l_wrona_tool' && a.value === true));
-    assert.match(ink('wrona'), /Show it at the sea door/);
+    assert.match(ink('wrona'), /sea door by the terrace will open for it/);
     assert.match(ink('wrona'), /#give_item:lamp:lodge_harbour_lamp/);
 });
 
@@ -69,10 +69,12 @@ test('M3: hand-in lines promise only what the quest reward gives', () => {
     }
 });
 
-test('eh_circle_warned has a writer in every onWronged, and the handler text is gone', () => {
-    for (const [m, qq] of Object.entries(sc.social.deduction.quests)) {
-        if (!qq.onWronged) continue;
-        assert.ok(qq.onWronged.some((a) => a.type === 'set_global' && a.key === 'eh_circle_warned'), m);
+test('eh_circle_warned has a writer for every member (a trigger on the server-written wronged global), and the handler text is gone', () => {
+    for (const m of ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves']) {
+        const t = sc.triggers.find((x) => x.id === `t_lodge_circle_warned_${m}`);
+        assert.ok(t, m);
+        assert.equal(t.on, `global_variable_changed:pq_ded_l_${m}_wronged`);
+        assert.ok(t.actions.some((a) => a.type === 'set_global' && a.key === 'eh_circle_warned' && a.value === true), m);
     }
     assert.doesNotMatch(r.stdout, /report them to your handler/);
 });

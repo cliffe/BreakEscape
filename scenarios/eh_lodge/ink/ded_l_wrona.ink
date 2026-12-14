@@ -376,7 +376,7 @@ Narrator: You hand him the tide table. #quest:ded_l_wrona
 }
 Tomasz Wrona: Good. A pilot pays his debts. Mark this down.
 #give_item:lamp:lodge_harbour_lamp
-Tomasz Wrona: Take my old harbour lamp. Show it at the sea door by the terrace and it will open.
+Tomasz Wrona: Take my old harbour lamp. When you go below, the sea door by the terrace will open for it.
 -> hub.topics
 
 === wrona_quest_refused ===

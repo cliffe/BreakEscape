@@ -18,7 +18,7 @@ Stakes: Help a member with their errand and their file fills in, but if they ser
 | Physical locks | 30 |
 | AND-gate convergences | 0 |
 | Rooms | 15 |
-| Puzzle graph nodes / edges | 84 / 111 |
+| Puzzle graph nodes / edges | 83 / 109 |
 | Story graph nodes / edges | 2 / 0 |
 
 ## Critical Path
@@ -120,7 +120,6 @@ flowchart TD
   lock_lodge_doorctl_pc["Door controller PC<br/>Sign-in"]
   mug{"Mug"}
   lock_lodge_siobhan_pc["Siobhan's PC<br/>Password lock"]
-  card_lodge_gwen_card{"Staff card<br/>(Gwen Pryce)"}
   signin_ded_l_steward{"Gwen Pryce sign-in<br/>(g.pryce)"}
   signin_ded_l_menon{"Ravi Menon sign-in<br/>(r.menon)"}
   signin_ded_l_oduya{"Delphine Oduya sign-in<br/>(d.oduya)"}
@@ -211,8 +210,6 @@ flowchart TD
   lodge_office --> mug
   mug --> door_lodge_vestry
   lodge_office --> lock_lodge_siobhan_pc
-  lodge_foyer --> card_lodge_gwen_card
-  card_lodge_gwen_card --> door_lodge_sea_steps
   lodge_foyer --> signin_ded_l_steward
   signin_ded_l_steward --> lock_front_desk_pc
   lodge_hall --> signin_ded_l_menon
@@ -278,7 +275,7 @@ flowchart TD
 
   class door_lodge_office,door_lodge_cloakroom,door_lodge_vestry,door_lodge_sea_steps,door_lodge_undercroft,lock_lodge_menon_bag,lock_lodge_oduya_briefcase,lock_lodge_wrona_duffel,lock_lodge_quayle_handbag,lock_lodge_hargreaves_tote,lock_lodge_menon_flightcase,lock_lodge_library_drawer,lock_wrona_tablet_case,lock_lodge_relay_cabinet,lock_lectern_laptop,lock_lodge_portal_pc,lock_front_desk_pc,lock_lodge_key_safe,lock_lodge_av_laptop,lock_lodge_till,lock_wrona_tablet,lock_lodge_oduya_phone,lock_lodge_hargreaves_phone,lock_lodge_forum_pc,lock_lodge_doorctl_pc,lock_lodge_siobhan_pc,jack_lodge_hall_jack,weak_doorctl01_door_admin_old_firmware,weak_forum01_forum_web_old_build,wifiap_lodge_guest_ap lock
   class lodge_office,lodge_cloakroom,lodge_vestry,lodge_sea_steps,lodge_undercroft,lodge_quay,lodge_foyer,lodge_hall,lodge_bar,lodge_library,net_office_lan,net_members_lan,net_guest_wifi,lodge_porch,lodge_terrace room
-  class lockpick,card_lodge_gwen_card,signin_ded_l_steward,signin_ded_l_menon,signin_ded_l_oduya,signin_ded_l_wrona,signin_ded_l_quayle,signin_ded_l_hargreaves,signin_ded_l_secretary,device_kit_dropbox,wifikey_guest_wifi,cred_till_hash,crackpw_ded_l_barman,tech_forum_module,desk_lodge_desk_ded_l_quayle_password key
+  class lockpick,signin_ded_l_steward,signin_ded_l_menon,signin_ded_l_oduya,signin_ded_l_wrona,signin_ded_l_quayle,signin_ded_l_hargreaves,signin_ded_l_secretary,device_kit_dropbox,wifikey_guest_wifi,cred_till_hash,crackpw_ded_l_barman,tech_forum_module,desk_lodge_desk_ded_l_quayle_password key
   class casebook,key_safe,coffee_cup,sherry_glass,mug,clue_lodge_wifi_card,reader_lodge_relay_log,reader_lodge_proxy_log,reader_lodge_forum_log,reader_lodge_forum_mail_log,reader_lodge_doorctl_log,reader_lodge_door_log,reader_lodge_vestry_reader,cred_src_lodge_till_slip,cred_src_card_forum item
   class resource_lodge_files,host_doorctl01,host_forum01 container
   class pivot_lodge_doorctl_pc gate
@@ -382,7 +379,6 @@ flowchart TD
   lock_lodge_doorctl_pc["Door controller PC<br/>Sign-in"]
   mug{"Mug"}
   lock_lodge_siobhan_pc["Siobhan's PC<br/>Password lock"]
-  card_lodge_gwen_card{"Staff card<br/>(Gwen Pryce)"}
   signin_ded_l_steward{"Gwen Pryce sign-in<br/>(g.pryce)"}
   signin_ded_l_menon{"Ravi Menon sign-in<br/>(r.menon)"}
   signin_ded_l_oduya{"Delphine Oduya sign-in<br/>(d.oduya)"}
@@ -475,8 +471,6 @@ flowchart TD
   lodge_office --> mug
   mug --> door_lodge_vestry
   lodge_office --> lock_lodge_siobhan_pc
-  lodge_foyer --> card_lodge_gwen_card
-  card_lodge_gwen_card --> door_lodge_sea_steps
   lodge_foyer --> signin_ded_l_steward
   signin_ded_l_steward --> lock_front_desk_pc
   lodge_hall --> signin_ded_l_menon
@@ -543,7 +537,7 @@ flowchart TD
 
   class door_lodge_office,door_lodge_cloakroom,door_lodge_vestry,door_lodge_sea_steps,door_lodge_undercroft,lock_lodge_menon_bag,lock_lodge_oduya_briefcase,lock_lodge_wrona_duffel,lock_lodge_quayle_handbag,lock_lodge_hargreaves_tote,lock_lodge_menon_flightcase,lock_lodge_library_drawer,lock_wrona_tablet_case,lock_lodge_relay_cabinet,lock_lectern_laptop,lock_lodge_portal_pc,lock_front_desk_pc,lock_lodge_key_safe,lock_lodge_av_laptop,lock_lodge_till,lock_wrona_tablet,lock_lodge_oduya_phone,lock_lodge_hargreaves_phone,lock_lodge_forum_pc,lock_lodge_doorctl_pc,lock_lodge_siobhan_pc,jack_lodge_hall_jack,weak_doorctl01_door_admin_old_firmware,weak_forum01_forum_web_old_build,wifiap_lodge_guest_ap lock
   class lodge_office,lodge_cloakroom,lodge_vestry,lodge_sea_steps,lodge_undercroft,lodge_quay,lodge_foyer,lodge_hall,lodge_bar,lodge_library,net_office_lan,net_members_lan,net_guest_wifi,lodge_porch,lodge_terrace room
-  class lockpick,card_lodge_gwen_card,signin_ded_l_steward,signin_ded_l_menon,signin_ded_l_oduya,signin_ded_l_wrona,signin_ded_l_quayle,signin_ded_l_hargreaves,signin_ded_l_secretary,device_kit_dropbox,wifikey_guest_wifi,cred_till_hash,crackpw_ded_l_barman,tech_forum_module,desk_lodge_desk_ded_l_quayle_password key
+  class lockpick,signin_ded_l_steward,signin_ded_l_menon,signin_ded_l_oduya,signin_ded_l_wrona,signin_ded_l_quayle,signin_ded_l_hargreaves,signin_ded_l_secretary,device_kit_dropbox,wifikey_guest_wifi,cred_till_hash,crackpw_ded_l_barman,tech_forum_module,desk_lodge_desk_ded_l_quayle_password key
   class casebook,key_safe,coffee_cup,sherry_glass,mug,clue_lodge_wifi_card,reader_lodge_relay_log,reader_lodge_proxy_log,reader_lodge_forum_log,reader_lodge_forum_mail_log,reader_lodge_doorctl_log,reader_lodge_door_log,reader_lodge_vestry_reader,cred_src_lodge_till_slip,cred_src_card_forum item
   class resource_lodge_files,host_doorctl01,host_forum01 container
   class pivot_lodge_doorctl_pc gate

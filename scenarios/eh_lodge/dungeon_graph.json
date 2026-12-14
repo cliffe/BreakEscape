@@ -249,12 +249,6 @@
       "optional": false
     },
     {
-      "id": "card_lodge_gwen_card",
-      "label": "Staff card<br/>(Gwen Pryce)",
-      "kind": "key",
-      "optional": false
-    },
-    {
       "id": "signin_ded_l_steward",
       "label": "Gwen Pryce sign-in<br/>(g.pryce)",
       "kind": "key",
@@ -741,16 +735,6 @@
     {
       "from": "lodge_office",
       "to": "lock_lodge_siobhan_pc",
-      "soft": false
-    },
-    {
-      "from": "lodge_foyer",
-      "to": "card_lodge_gwen_card",
-      "soft": false
-    },
-    {
-      "from": "card_lodge_gwen_card",
-      "to": "door_lodge_sea_steps",
       "soft": false
     },
     {

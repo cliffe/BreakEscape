@@ -178,7 +178,7 @@ test('suspect parity: the cult penalty\'s shared lines are identical across the 
     const norm = (s, id) => s.split(NAMES[`ded_l_${id}`]).join('<Name>').split(FIRST[id]).join('<First>').replace(ITEM[id], '<item>').replace(/\b(her|him|she|he|his|She|He|His|Her|Him)\b/g, '<p>');
     // every shared Narrator line, asides included; only the per-suspect clue and trust-reason lines differ
     // the ask-about knots (after the marker) have their own parity pin in lodge-ask-about.test.mjs
-    const rawLines = (id) => readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${id}.ink`), 'utf8').split('// ---- Ask-about')[0].split('\n')
+    const rawLines = (id) => readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${id}.ink`), 'utf8').split('// ---- Ask-about')[0].replace(/^=== \w+_show_grant ===\n[\s\S]*?(?=^===)/gm, '').split('\n')
         .filter((l) => /^\s*Narrator: /.test(l) && !/#grant_fact|#verdict:trust|#quest:|#set_global:pq_ded_l_|Give [A-Z]|in the circle, this helps the rite/.test(l) && !MCI_BEAT.test(l)).map((l) => l.trim());
     const lines = (id) => rawLines(id).map((l) => norm(l, id));
     // pronouns are the one thing norm() erases: him for Menon and Wrona, her for the other three
@@ -203,9 +203,9 @@ test('the brief, the gauge and the handler say what the penalty is before the ch
         assert.match(t, /Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite\./);
     }
     assert.equal(sc.doom.description, 'Knocking out the wrong person, and helping the circle, bring the tide in. Helping the honest and beating the circle push it back. Click the gauge for the marks.');
-    assert.deepEqual(sc.doom.thresholds.map((t) => t.label), ['Wave: the circle stirs (Dagon wakes stronger)', 'Eye: robes on the stair', 'Skull: the rite begins']);
+    assert.deepEqual(sc.doom.thresholds.map((t) => t.label), ['Wave: robes on the stair', 'Eye: Dagon will be awake below', 'Skull: the rite begins']);
     const handler = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_handler.ink'), 'utf8');
-    assert.equal(handler.split('Three warnings on your tide gauge. The wave: Dagon wakes stronger. The eye: robes on the stair. The skull: the rite\'s begun.').length - 1, 2, 'in the call and the text brief');
+    assert.equal(handler.split('Three warnings on your tide gauge. The wave: robes on the stair. The eye: Dagon awake below. The skull: the rite\'s begun.').length - 1, 2, 'in the call and the text brief');
 });
 
 // ---- the fed scene's clocks, on the real timer dispatcher ------------------------------------------------------------

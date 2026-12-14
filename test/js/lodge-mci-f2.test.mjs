@@ -128,7 +128,7 @@ test('the lies are flat, with no giveaway: no hedge on the true line, no "but I 
     const lines = (s) => src(s).split(/\r?\n/).filter((l) => /#grant_fact:lodge_hs_/.test(l));
     const [flask, vestry] = lines('menon');
     assert.ok(!/\b(I think|probably|I believe|apparently|might|maybe)\b/i.test(flask), 'H7 flat');
-    assert.ok(/dark coat/.test(vestry) && /one just like it/.test(vestry), 'H8 carries its honest reason');
+    assert.ok(/dark coat/.test(vestry) && /can't swear to more/.test(vestry), 'H8 carries its honest reason (R1: neutral, no coat match)');
     // PQ slice 7: Oduya's Codex hearsay is gone; her one remaining line (H10) is checked on its own.
     const [deepone] = lines('oduya');
     assert.ok(deepone, 'Oduya still gives the one hearsay line');

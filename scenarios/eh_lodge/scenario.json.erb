@@ -1,7 +1,7 @@
 <%# Eldritch Hacker lodge (EH_LODGE_PLAN rev 8), slice L1 (rooms and cast) plus L2 (the case data). Placeholders: bags and phones
     (L4 fills contents; PINs 0000 are stand-ins), the L5 levers (carries, fridge, raffle drum, keylogger docks), the case (L2), ink (L3), tide (L6),
     hostiles and the undercroft (L7). Stand-in sprites for every NPC (art is L8). Expected validator findings: "No item opens"
-    lodge_undercroft (opened only by onGoBelow). The sea steps open with Wrona's harbour lamp (given when his errand is done and he is no cultist) or on go-below when that lamp was given. %>
+    lodge_undercroft (opened only by onGoBelow). The sea steps have no card: onGoBelow opens them when Wrona's harbour lamp was given (his errand done and he is no cultist). %>
 <%# The tide's opening level, in one place (L6 R1 M5, a provisional owner item): doom.start and the declared doom_level both read it.
     23 puts a lone mistake (+27) on 50, the first mark; 20 was the old value and puts it at 47. The sim (test/js/lodge-tide-sim.test.mjs) pins the tide table to 23. %>
 <% doom_start = 23 %>
@@ -3594,9 +3594,9 @@
       },
       "door_sign": "Sea steps",
       "locked": true,
-      "lockType": "key",
-      "requires": "lodge_harbour_lamp",
-      "lockedHint": "Barred from the far side. A harbour pilot's lamp is what opens it.",
+      "lockType": "rfid",
+      "requires": "lodge_sea_bar",
+      "lockedHint": "Barred from the far side. It opens for whoever carries the harbour lamp, once you go below.",
       "connections": {
         "west": "lodge_terrace",
         "north": "lodge_culvert"
@@ -5889,11 +5889,6 @@ CREDITS
           "onWronged": [
             {
               "type": "set_global",
-              "key": "eh_circle_warned",
-              "value": true
-            },
-            {
-              "type": "set_global",
               "key": "pq_ded_l_quayle_tool",
               "value": false
             },
@@ -5977,11 +5972,6 @@ CREDITS
             }
           ],
           "onWronged": [
-            {
-              "type": "set_global",
-              "key": "eh_circle_warned",
-              "value": true
-            },
             {
               "type": "set_global",
               "key": "pq_ded_l_menon_tool",
@@ -6069,11 +6059,6 @@ CREDITS
           "onWronged": [
             {
               "type": "set_global",
-              "key": "eh_circle_warned",
-              "value": true
-            },
-            {
-              "type": "set_global",
               "key": "pq_ded_l_oduya_tool",
               "value": false
             },
@@ -6150,11 +6135,6 @@ CREDITS
             }
           ],
           "onWronged": [
-            {
-              "type": "set_global",
-              "key": "eh_circle_warned",
-              "value": true
-            },
             {
               "type": "set_global",
               "key": "pq_ded_l_wrona_tool",
@@ -6240,11 +6220,6 @@ CREDITS
             }
           ],
           "onWronged": [
-            {
-              "type": "set_global",
-              "key": "eh_circle_warned",
-              "value": true
-            },
             {
               "type": "set_global",
               "key": "pq_ded_l_hargreaves_tool",
@@ -7278,7 +7253,7 @@ CREDITS
     },
     "thresholds": [
       {
-        "id": "stirs", "at": 50, "label": "Wave: robes on the stair, Dagon wakes stronger", "icon": "wave",
+        "id": "stirs", "at": 50, "label": "Wave: robes on the stair", "icon": "wave",
         "toast": "Your handler: \"Past the wave. Robes on the vestry stairs now, and somebody's ironed them. Dagon wakes stronger.\"",
         "actions": []
       },
@@ -8482,6 +8457,46 @@ CREDITS
       "condition": "globalVars.lodge_desk_wary === true",
       "_why": "P4: a refused call to the desk line sets lodge_desk_wary and the call entry rings out while it holds. Any room entry clears it, so walking away is the later.",
       "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ]
+    },
+    {
+      "id": "t_lodge_circle_warned_quayle",
+      "on": "global_variable_changed:pq_ded_l_quayle_wronged",
+      "where": { "value": true },
+      "once": true,
+      "_why": "R1 m3: the first wrong knock-out warns the circle (eh_circle_warned). Gwen keeps her keys on her and the handler sends the circle_warned text. The server-written pq_<member>_wronged is the signal; a quest list cannot set another member's global (R6).",
+      "actions": [ { "type": "set_global", "key": "eh_circle_warned", "value": true } ]
+    },
+    {
+      "id": "t_lodge_circle_warned_menon",
+      "on": "global_variable_changed:pq_ded_l_menon_wronged",
+      "where": { "value": true },
+      "once": true,
+      "_why": "R1 m3: the first wrong knock-out warns the circle (eh_circle_warned). Gwen keeps her keys on her and the handler sends the circle_warned text. The server-written pq_<member>_wronged is the signal; a quest list cannot set another member's global (R6).",
+      "actions": [ { "type": "set_global", "key": "eh_circle_warned", "value": true } ]
+    },
+    {
+      "id": "t_lodge_circle_warned_oduya",
+      "on": "global_variable_changed:pq_ded_l_oduya_wronged",
+      "where": { "value": true },
+      "once": true,
+      "_why": "R1 m3: the first wrong knock-out warns the circle (eh_circle_warned). Gwen keeps her keys on her and the handler sends the circle_warned text. The server-written pq_<member>_wronged is the signal; a quest list cannot set another member's global (R6).",
+      "actions": [ { "type": "set_global", "key": "eh_circle_warned", "value": true } ]
+    },
+    {
+      "id": "t_lodge_circle_warned_wrona",
+      "on": "global_variable_changed:pq_ded_l_wrona_wronged",
+      "where": { "value": true },
+      "once": true,
+      "_why": "R1 m3: the first wrong knock-out warns the circle (eh_circle_warned). Gwen keeps her keys on her and the handler sends the circle_warned text. The server-written pq_<member>_wronged is the signal; a quest list cannot set another member's global (R6).",
+      "actions": [ { "type": "set_global", "key": "eh_circle_warned", "value": true } ]
+    },
+    {
+      "id": "t_lodge_circle_warned_hargreaves",
+      "on": "global_variable_changed:pq_ded_l_hargreaves_wronged",
+      "where": { "value": true },
+      "once": true,
+      "_why": "R1 m3: the first wrong knock-out warns the circle (eh_circle_warned). Gwen keeps her keys on her and the handler sends the circle_warned text. The server-written pq_<member>_wronged is the signal; a quest list cannot set another member's global (R6).",
+      "actions": [ { "type": "set_global", "key": "eh_circle_warned", "value": true } ]
     },
     {
       "id": "t_lodge_tide_stirs",
