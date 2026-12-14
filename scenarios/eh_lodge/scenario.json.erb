@@ -167,6 +167,19 @@
   },
   "startItemsInInventory": [
     {
+      "type": "technique_card", "id": "card_forum", "name": "Field note: old forum builds", "technique_card": "forum_module", "takeable": true,
+      "observations": "A folded note about an admin-reset fault in old forum builds."
+    },
+    {
+      "type": "capture_log", "id": "lodge_hash_log", "name": "Hash log", "sprite": "tablet", "takeable": true, "holds": { "captures": true },
+      "observations": "Your engagement device. It lists each stored password record you collect and opens the cracker."
+    },
+    {
+      "type": "pc", "id": "kit_dropbox", "name": "Network drop box", "sprite": "drop_box1",
+      "takeable": true, "rogueDevice": true,
+      "observations": "A palm-sized box with a network lead and a battery. Plug it into a wall port and it listens."
+    },
+    {
       "type": "lockpick",
       "name": "Lockpick",
       "takeable": true,
@@ -722,6 +735,16 @@
         }
       ],
       "objects": [
+        {
+          "type": "pc", "id": "lodge_guest_ap", "name": "Guest Wi-Fi router", "sprite": "network_rack1", "position": { "x": 7.4, "y": 3.2 },
+          "takeable": false, "wifiAp": true, "network": "guest_wifi",
+          "observations": "The router that gives guests the lodge's Wi-Fi."
+        },
+        {
+          "type": "notes", "id": "lodge_wifi_card", "name": "Wi-Fi card", "position": { "x": 6.8, "y": 4.4 }, "takeable": true, "readable": true,
+          "text": "Guest Wi-Fi. Network: Lodge-Guest. Key: tidewater-1887.",
+          "observations": "A laminated card by the door."
+        },
         {
           "type": "mail_terminal",
           "id": "lodge_guest_pc",
@@ -1368,6 +1391,13 @@
       ],
       "objects": [
         {
+          "type": "pc", "id": "lodge_hall_jack", "name": "Spare wall port", "sprite": "network_rack1", "position": { "x": 8.3, "y": 4.1 },
+          "takeable": false, "networkJack": true, "network": "office_lan",
+          "jackConfirm": "Plug the drop box into the spare port behind the signing table?", "plantedSprite": "pi_cluster1",
+          "requiresItemHint": "A spare network port. Something small with a lead would fit.",
+          "observations": "A spare network port in the skirting, behind the signing table."
+        },
+        {
           "type": "notes",
           "id": "lodge_coffee_cup",
           "name": "Coffee cup",
@@ -1671,6 +1701,7 @@
           },
           "spriteSheet": "male_office_worker_v2",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_barman.json",
+          "creds": { "username": "k.mensah", "password": "sunshine1" },
           "currentKnot": "start",
           "koImmune": true,
           "needsHome": {
@@ -1984,6 +2015,17 @@
         }
       ],
       "objects": [
+        {
+          "type": "safe", "id": "lodge_till", "name": "Bar till", "sprite": "lodge_gb_pedestal1", "position": { "x": 3.4, "y": 2.4 },
+          "takeable": false, "locked": true, "lockType": "pin", "requires": "2580", "maxAttempts": 3,
+          "observations": "The bar till. A four-digit PIN keeps the drawer shut.",
+          "contents": [ { "type": "notes", "id": "lodge_till_float", "name": "Float tally", "takeable": true, "readable": true, "text": "Float tally for the night, in Kwame's hand. Cash only." } ]
+        },
+        {
+          "type": "text_file", "id": "lodge_till_slip", "name": "Till admin printout", "position": { "x": 2.2, "y": 4.8 }, "takeable": true, "readable": true,
+          "text": "Till admin record. Account k.mensah. Stored hash only; the password is not printed.",
+          "observations": "A printout left under the bar mat."
+        },
         {
           "type": "notes",
           "id": "lodge_sherry_glass",
@@ -2454,7 +2496,9 @@
           },
           "creds": {
             "username": "h.quayle",
-            "password": "Marginalia-Lamp"
+            "password": "Marginalia-Lamp",
+            "resetPassword": "Footnote-Ember-9",
+            "recovery": { "staff_no": "40733", "manager": "Ms Hart" }
           },
           "captureProof": [
             {
@@ -3065,6 +3109,23 @@
       ],
       "objects": [
         {
+          "type": "pc", "id": "lodge_forum_pc", "name": "Forum admin PC", "host": "forum01", "sprite": "pc4", "position": { "x": 1.8, "y": 3.6 },
+          "takeable": false, "locked": true, "lockType": "login", "access": { "people": [ "ded_l_secretary" ] },
+          "observations": "The PC Siobhan runs the members' forum from.",
+          "contents": [
+            {
+              "type": "ops_log_terminal", "id": "lodge_forum_log", "name": "Forum sign-in log", "takeable": false,
+              "observations": "The forum's sign-in history.",
+              "minigameData": { "logSource": "forum_signins", "instructionText": "Read the forum's recent sign-ins." }
+            }
+          ]
+        },
+        {
+          "type": "pc", "id": "lodge_doorctl_pc", "name": "Door controller PC", "host": "doorctl01", "sprite": "pc4", "position": { "x": 1.8, "y": 2.0 },
+          "takeable": false, "headless": true, "network": "office_lan", "locked": true, "lockType": "login", "access": { "people": [ "ded_l_secretary" ] },
+          "observations": "A small box under the desk that runs the door cards."
+        },
+        {
           "type": "notes",
           "id": "lodge_tea_mug",
           "name": "Mug",
@@ -3204,6 +3265,11 @@
               "takeable": true,
               "readable": true,
               "text": "PC: harbourlight"
+            },
+          {
+            "type": "notes", "id": "lodge_doorctl_manual", "name": "Door controller manual", "takeable": true, "readable": true,
+            "text": "Latchwell Controller 1.4. Admin sign-in is the office login. Cards are enrolled at the hall reader. The sea steps have no cards enrolled.",
+            "observations": "A folded quick guide."
             }
           ]
         },
@@ -4079,6 +4145,15 @@ CREDITS
     ]
   },
   "logSources": {
+    "forum_signins": {
+      "title": "Forum sign-in log",
+      "events": ["signin_*", "session_*"],
+      "where": { "objects": ["lodge_forum_pc"] },
+      "seedRows": [
+        { "id": "s1", "at": "19:12", "event": "signin_ok", "as": "ded_l_secretary", "where": { "kind": "pc", "id": "lodge_forum_pc" }, "result": "ok" },
+        { "id": "s2", "at": "20:31", "event": "signin_ok", "as": "ded_l_secretary", "where": { "kind": "pc", "id": "lodge_forum_pc" }, "result": "ok" }
+      ]
+    },
     "door_controller": {
       "title": "Door controller",
       "events": [
@@ -5783,7 +5858,7 @@ CREDITS
           "steps": [
             {
               "kind": "helpdesk_reset",
-              "id": "hquayle"
+              "id": "ded_l_quayle"
             },
             {
               "kind": "unlocked",
@@ -5851,7 +5926,7 @@ CREDITS
           "steps": [
             {
               "kind": "capture",
-              "id": "av_dock"
+              "id": "lodge_av_dock"
             },
             {
               "kind": "unlocked",
@@ -6059,7 +6134,7 @@ CREDITS
             },
             {
               "kind": "held",
-              "id": "hargreaves_phone"
+              "id": "lodge_hargreaves_phone"
             }
           ],
           "cells": {
@@ -6126,7 +6201,7 @@ CREDITS
             },
             {
               "kind": "signed_in",
-              "id": "forum01"
+              "id": "lodge_forum_pc"
             }
           ],
           "cells": {},
@@ -6180,11 +6255,11 @@ CREDITS
           "steps": [
             {
               "kind": "unlocked",
-              "id": "till"
+              "id": "lodge_till"
             },
             {
               "kind": "cracked",
-              "id": "till_admin"
+              "id": "ded_l_barman"
             }
           ],
           "cells": {},
@@ -6765,6 +6840,17 @@ CREDITS
           "unlockedBy": "acct_lodge_oduya",
           "mailbox": "lodge_oduya",
           "spoofsFrom": false
+        },
+        {
+          "id": "lodge_quayle_mail",
+          "address": "h.quayle@rlyeh-society.example",
+          "displayName": "Prof. Harriet Quayle",
+          "kind": "found",
+          "person": "ded_l_quayle",
+          "unlockedBy": "acct_lodge_quayle_mail",
+          "unlockedByReset": "ded_l_quayle",
+          "mailbox": "lodge_quayle",
+          "spoofsFrom": false
         }
       ],
       "mailboxes": [
@@ -6778,6 +6864,10 @@ CREDITS
         {
           "id": "lodge_oduya",
           "owner": "ded_l_oduya"
+        },
+        {
+          "id": "lodge_quayle",
+          "owner": "ded_l_quayle"
         }
       ],
       "contacts": [
@@ -6802,6 +6892,28 @@ CREDITS
         }
       ],
       "seededMessages": [
+        {
+          "id": "lodge_q_reset_mail",
+          "mailbox": "lodge_quayle",
+          "from": { "name": "Lodge IT desk", "address": "it@rlyeh-society.example" },
+          "to": "h.quayle@rlyeh-society.example",
+          "subject": "Your password has been reset",
+          "body": "Your password was reset at your request. Sign in with the new one the desk gave you, then change it.\n\nLodge IT desk",
+          "time": "19:40",
+          "unread": true,
+          "folder": "inbox"
+        },
+        {
+          "id": "lodge_q_talk_mail",
+          "mailbox": "lodge_quayle",
+          "from": { "name": "Siobhan Doyle", "address": "secretary@rlyeh-society.example" },
+          "to": "h.quayle@rlyeh-society.example",
+          "subject": "Thursday's lectern talk",
+          "body": "The talk is booked for tonight. Slides are on the lectern laptop. Tea is at the bar afterwards.\n\nSiobhan",
+          "time": "18:40",
+          "unread": false,
+          "folder": "inbox"
+        },
         {
           "id": "lodge_g_hosting",
           "mailbox": "lodge_guest",
@@ -7293,6 +7405,88 @@ CREDITS
       }
     ]
   },
+  "networks": {
+    "guest_wifi": { "name": "Lodge guest Wi-Fi", "wifi": { "ssid": "Lodge-Guest", "psk": "tidewater-1887" } },
+    "members_lan": { "name": "Members' network" },
+    "office_lan": { "name": "Lodge office LAN", "discovery": "scan" }
+  },
+  "networkLinks": [
+    ["members_lan", "office_lan"]
+  ],
+  "hosts": {
+    "forum01": {
+      "name": "Members' forum",
+      "network": "office_lan",
+      "sprite": "network_rack1",
+      "services": [
+        {
+          "name": "forum_web", "label": "Forum", "port": 443, "product": "Threadmill Forum", "version": "2.1",
+          "weaknesses": [
+            { "id": "old_build", "class": "unpatched", "severity": "high", "summary": "The forum is an old build with a published admin-reset fault." }
+          ]
+        }
+      ]
+    },
+    "doorctl01": {
+      "name": "Door controller",
+      "network": "office_lan",
+      "sprite": "network_rack1",
+      "services": [
+        {
+          "name": "door_admin", "label": "Door admin", "port": 8080, "product": "Latchwell Controller", "version": "1.4",
+          "weaknesses": [
+            { "id": "old_firmware", "class": "unpatched", "severity": "medium", "summary": "The controller runs old firmware with a published login bypass." }
+          ]
+        }
+      ]
+    }
+  },
+  "techniques": {
+    "forum_module": {
+      "name": "Forum reset module",
+      "summary": "A published module for old forum builds.",
+      "worksOn": { "class": "unpatched" }
+    }
+  },
+  "resources": {
+    "lodge_files": {
+      "kind": "file_share",
+      "name": "Lodge-Files",
+      "host": "LODGE-FS01",
+      "network": "members_lan",
+      "contents": [
+        {
+          "type": "text_file", "id": "lodge_minutes", "name": "minutes.txt",
+          "takeable": true, "readable": true,
+          "text": "Minutes of the March meeting. Sec. Quayle (staff no. 40733, line manager Ms Hart) to give the lectern talk. Rota for refreshments to follow.",
+          "observations": "The lodge's meeting minutes."
+        }
+      ]
+    }
+  },
+  "credentials": {
+    "till_hash": {
+      "kind": "hash",
+      "account": "ded_l_barman",
+      "label": "Stored record: till admin",
+      "proof": { "held": "lodge_till_slip" },
+      "crack": { "password": "common", "difficulty": "easy" }
+    }
+  },
+  "policies": {
+    "lodge_default": { "autoLockMin": null, "maxAttempts": 8, "usb": "allowed", "social": "allowed" }
+  },
+  "helpdesks": {
+    "lodge_desk": {
+      "npc": "ded_l_secretary",
+      "verify": "questions",
+      "questions": ["staff_no", "manager"],
+      "minCorrect": 2,
+      "maxTries": 3,
+      "resets": ["password"],
+      "questionLabels": { "staff_no": "Staff number", "manager": "Line manager" }
+    }
+  },
   "globalVariables": {
     "pq_ded_l_quayle_handed": false,
     "pq_ded_l_quayle_revealed": false,
@@ -7598,6 +7792,7 @@ CREDITS
     "lodge_av_dock_set": false,
     "lodge_siobhan_dock_set": false,
     "acct_lodge_menon": false,
+    "acct_lodge_quayle_mail": false,
     "acct_lodge_oduya": false,
     "lodge_lure_forum_landed": false,
     "lodge_favour_warned": false,
