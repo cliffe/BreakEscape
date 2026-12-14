@@ -1,0 +1,10 @@
+{
+  "mission": "scenarios/ca04_exec_whaling",
+  "globals": { "kit_ep": "ca04", "kit_defend_done": true, "kit_key_caught": false },
+  "steps": [
+    { "note": "Thandiwe's miss debrief uses the new line, not the old one" },
+    { "talk": "thandiwe", "knot": "start" },
+    { "said": ["Check who sent it, not just whose name is on it."], "notSaid": ["A name can be copied as easily as a voice"] },
+    { "maxRun": 9 }
+  ]
+}
