@@ -298,3 +298,39 @@ test('a once-only walkIn with no chat after it is still saved at once', () => {
     window.eventDispatcher.emit('room_entered:vault', { roomId: 'vault' });
     assert.deepEqual(Object.keys(c.m.exportTriggeredEvents()), ['torres:room_entered:vault:0']);
 });
+
+// R6 (live): the walk's reveal also goes to the server's per-room NPC state (RoomStateSync), and the
+// lazy loader applies that on the next room load. A reload mid-walk then brought him back already
+// visible, so walkNPCIn answered 'already': no walk, no chat. Real setNPCVisible, recorded sync calls.
+test('a held walk chain sends no per-room isVisible to the server; it sends one when the chat closes', () => {
+    const c = setup(['torres']);
+    const calls = [];
+    window.RoomStateSync = { updateNpcState: (room, id, st) => { calls.push([room, id, st]); return Promise.resolve(); } };
+    const sprite = makeSprite(false);
+    const real = Object.create(NPCBehaviorManager.prototype);
+    real.behaviors = new Map([['torres', { sprite, config: { patrol: {} }, homeRoomId: 'vault' }]]);
+    window.npcBehaviorManager = real;
+    arm(c, walkChain);
+    // the real walk reveals him with setNPCVisible once he starts walking in
+    real.walkNPCIn = (id) => { real.setNPCVisible(id, true); window.eventDispatcher.emit(`npc_arrived:${id}`, { npcId: id }); return Promise.resolve('walked'); };
+    real.walkNPCOut = (id) => { real.setNPCVisible(id, false); window.eventDispatcher.emit(`npc_left:${id}`, { npcId: id }); return Promise.resolve('walked'); };
+    window.eventDispatcher.emit('room_entered:vault', { roomId: 'vault' });
+    assert.equal(c.chats.length, 1, 'chat open, chain still held');
+    assert.deepEqual(calls, [], 'nothing about his visibility reaches the server while the chain is held');
+    window.eventDispatcher.emit('conversation_closed:torres', { npcId: 'torres' });
+    assert.equal(calls.length, 1, 'one delta when the chat has closed');
+    assert.deepEqual(calls[0], ['vault', 'torres', { isVisible: false }]);
+    delete window.RoomStateSync;
+});
+
+test('a lone walkIn (no chat after it) still sends the per-room isVisible at once', () => {
+    const c = setup(['torres']);
+    const calls = [];
+    window.RoomStateSync = { updateNpcState: (room, id, st) => { calls.push([room, id, st]); return Promise.resolve(); } };
+    const real = Object.create(NPCBehaviorManager.prototype);
+    real.behaviors = new Map([['torres', { sprite: makeSprite(false), config: { patrol: {} }, homeRoomId: 'vault' }]]);
+    window.npcBehaviorManager = real;
+    real.setNPCVisible('torres', true);
+    assert.deepEqual(calls, [['vault', 'torres', { isVisible: true }]]);
+    delete window.RoomStateSync;
+});

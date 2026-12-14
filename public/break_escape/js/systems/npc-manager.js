@@ -2847,6 +2847,13 @@ export default class NPCManager {
       const t = this.triggeredEvents.get(key);
       if (t) t.persist = true;
     }
+    // setNPCVisible skipped the per-room server state while the chain was held: send it now
+    window.npcBehaviorManager?.syncNpcVisibility?.(npcId);
+  }
+
+  /** True while a walk chain for this NPC is held until its chat closes (see _deferWalkChain). */
+  isWalkChainHeld(npcId) {
+    return !!this._walkChains?.has(npcId);
   }
 
   /**
