@@ -1,6 +1,7 @@
 // test_phone_menu_lapse: a choices-only menu left open lapses when a newer text from the contact arrives.
 // field_guides prints nothing of its own, so it lapses back to the hub. ask_plan prints a line first,
-// so its menu stays. pinned_menu is tagged keep_open, so it stays too.
+// so its menu stays. pinned_menu is tagged keep_open, so it stays too. The wrap-up choice carries
+// #ending_check so the live proof can hold a text while the end-of-mission question is open.
 VAR asked = false
 
 === hub ===
@@ -21,6 +22,9 @@ VAR asked = false
     -> hub
 + [The network guide.]
     Network guide sent.
+    -> hub
++ [Send the wrap-up. #ending_check]
+    Wrap-up sent.
     -> hub
 + [Not now.]
     -> hub
