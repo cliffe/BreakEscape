@@ -472,6 +472,14 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_netmender.json",
           "currentKnot": "start",
           "koImmune": true,
+          "eventMappings": [
+            {
+              "_comment": "S8d: staff are not members and cannot be accused. First punch gets a plain bark saying so (same mechanism as the members' S7d first-punch bark). Appended last.",
+              "eventPattern": "npc_attacked:ded_l_netmender",
+              "onceOnly": true,
+              "bark": "I mend nets. I'm not in your society, mate."
+            }
+          ],
           "behavior": {
             "patrol": {
               "enabled": true,
@@ -724,6 +732,12 @@
               "condition": "data.into === 'lodge_lost_property' && data.itemId.includes('lodge_lv_')",
               "cooldown": 0,
               "bark": "Someone will be glad of that. I'll see it gets back."
+            },
+            {
+              "_comment": "S8d: staff are not members and cannot be accused. First punch gets a plain bark saying so (same mechanism as the members' S7d first-punch bark). Appended last.",
+              "eventPattern": "npc_attacked:ded_l_steward",
+              "onceOnly": true,
+              "bark": "I'm staff, love, not one of your lot."
             }
           ]
         }
@@ -1694,6 +1708,14 @@
           "creds": { "username": "k.mensah", "password": "sunshine1" },
           "currentKnot": "start",
           "koImmune": true,
+          "eventMappings": [
+            {
+              "_comment": "S8d: staff are not members and cannot be accused. First punch gets a plain bark saying so (same mechanism as the members' S7d first-punch bark). Appended last.",
+              "eventPattern": "npc_attacked:ded_l_barman",
+              "onceOnly": true,
+              "bark": "I pour the drinks. Staff, not a member."
+            }
+          ],
           "needsHome": {
             "x": 2.9,
             "y": 3.9,
@@ -3184,6 +3206,12 @@
               "condition": "data.itemId === \"lodge_siobhan_pc\" && !globalVars.lodge_away_ded_l_secretary",
               "cooldown": 30000,
               "bark": "Excuse me. That's my PC."
+            },
+            {
+              "_comment": "S8d: staff are not members and cannot be accused. First punch gets a plain bark saying so (same mechanism as the members' S7d first-punch bark). Appended last.",
+              "eventPattern": "npc_attacked:ded_l_secretary",
+              "onceOnly": true,
+              "bark": "I'm staff, not a member. Wrong person."
             }
           ]
         }
@@ -6726,7 +6754,7 @@ CREDITS
         "keyHeading": "The circle's signs",
         "clueAlreadyHeld": "Nothing here you don't already have.",
         "stakesCostly": "Stakes: a wrong call will change what you can do next.",
-        "notesHow": "Marks on your board are only notes. To name someone, knock them down.",
+        "notesHow": "Members only. Staff aren't suspects. To name someone, knock them down.",
         "countTip": "Full rows have no room left, so a missing sign sits in a row with room. If only one row can hold it, that person is stamped Deduced.",
         "noBlameAllRight": "Every name matched the evidence. The circle is short of voices tonight.",
         "noBlameWorkedOut": "You saw them for what they were. Naming them is what stops them.",

@@ -62,6 +62,7 @@ VAR call_is_callback = false
     Cultists, a sea god and a bar. I've had worse evenings.
 - As far as the lodge knows, you're a hopeful new member.
 Five members are under suspicion. Your casebook lists the signs of a cultist, and what you've found on each.
+The staff aren't members. Leave them out of it.
 Members will ask for errands. Do one, and their file fills in. Do it for a cultist, and you've helped the rite.
 To accuse someone, hit them. You'll be asked to confirm first. Hit an honest member and the tide comes in fast.
 The tide comes in slowly. High water calls up Dagon. You've about an hour before the last bell, then they start without you. #delivery: slow, dry
@@ -81,6 +82,7 @@ Open your casebook first; its marks are only notes, not proof. Then take the qua
 The tide bell rang at 21:13. The same minute, my sensor saw the vestry door open. #set_global:eh_briefing_done:true
 As far as the lodge knows, you're a hopeful new member.
 Five members are under suspicion. Your casebook lists the signs of a cultist, and what you've found on each.
+The staff aren't members. Leave them out of it.
 Members will ask for errands. Do one, and their file fills in. Do it for a cultist, and you've helped the rite.
 To accuse someone, hit them. You'll be asked to confirm first. Hit an honest member and the tide comes in fast.
 The tide comes in slowly. High water calls up Dagon. You've about an hour before the last bell, then they start without you.
