@@ -774,12 +774,11 @@
           "sprite": "comms_cabinet1",
           "takeable": false,
           "position": { "x": 2.0, "y": 2.6 },
-          "observations": "A locked cabinet beside the guest PC's cable: the mail relay for the Society's list.",
+          "observations": "A locked cabinet: the mail relay for the Society's list.",
           "routeFacts": ["lodge_oduya_m"],
           "locked": true,
           "lockType": "key",
           "requires": "lodge_relay_cabinet_lock",
-          "requiresGlobal": "pq_ded_l_oduya_tool",
           "keyPins": [45, 30, 55, 35],
           "difficulty": "easy",
           "contents": [
@@ -789,7 +788,7 @@
               "name": "Mail relay panel",
               "sprite": "lodge_log_terminal1",
               "takeable": false,
-              "observations": "A panel on the mail relay, beside the guest PC's cable. It logs every click on a link the relay sent for Delphine Oduya's address.",
+              "observations": "A panel on the mail relay. It logs each notice the relay sent for the sale list, and from whose desk.",
               "routeFacts": [
                 "lodge_oduya_m"
               ],
@@ -799,7 +798,7 @@
                   "rowId": "s1"
                 },
                 "flagActionLabel": "Flag it",
-                "instructionText": "One click came before the notice was sent. Select that row, press Flag it, then press CONFIRM.",
+                "instructionText": "One notice came from the front-desk login, not from her mail. Select that row, press Flag it, then press CONFIRM.",
                 "flagCue": true,
                 "flagActions": [
                   {
@@ -843,7 +842,7 @@
               "id": "lodge_proxy_log",
               "name": "Mail link log",
               "takeable": false,
-              "observations": "The front desk's log of clicks on links in the Society's mail. It logs who clicked, and when.",
+              "observations": "The front desk's log of clicks on links in the Society's mail. It logs what each member did with the link, and when.",
               "minigameData": {
                 "logSource": "members_proxy",
                 "anomaly": {
@@ -4182,11 +4181,12 @@ CREDITS
       "seedRows": [
         {
           "id": "s1",
-          "at": "20:05",
+          "at": "20:10",
           "event": "link_followed",
+          "as": "ded_l_steward",
           "where": {
             "kind": "object",
-            "id": "lodge_guest_pc"
+            "id": "front_desk_pc"
           },
           "result": "ok"
         }
