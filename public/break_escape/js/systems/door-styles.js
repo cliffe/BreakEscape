@@ -32,6 +32,18 @@ export const DOOR_STYLES = {
     // separate square block. Only valid on a shared column; see slopedEligible for the flat fallback.
     sd2: {
         side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf', leaf: 'door_sd2_leaf', square: 'door_sd2_square', closedFrame: 0, openAnim: 'door_sd2_open', openFrame: 4 }
+    },
+    // Eldritch Hacker lodge doors (rollout plan V2, slice E1). Oak N/S sheet (door_eh_lodge_ns.png, the layout of
+    // door_sheet_32.png: frame 0 shut, 1-3 swing, 4 open, 5 header only). No `side`, so E/W doors stay the flat default.
+    eh_lodge: {
+        ns: { closed: 'door_eh_lodge_ns', sheet: 'door_eh_lodge_ns', openAnim: 'door_eh_lodge_open', topAnim: 'door_eh_lodge_top', staticOpenFrame: 5, staticTopFrame: 4 }
+    },
+    // The same oak N/S door with the sloped side. doors.js reads DOOR_STYLES.sd2.side for the wall cut and the square
+    // (single-source sloped sheet), so this `side` must stay equal to sd2's; a test asserts it. It is written out as a
+    // literal one-line object, not a reference, because scripts/validate_scenario.rb reads this file by text.
+    eh_lodge_sd2: {
+        ns: { closed: 'door_eh_lodge_ns', sheet: 'door_eh_lodge_ns', openAnim: 'door_eh_lodge_open', topAnim: 'door_eh_lodge_top', staticOpenFrame: 5, staticTopFrame: 4 },
+        side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf', leaf: 'door_sd2_leaf', square: 'door_sd2_square', closedFrame: 0, openAnim: 'door_sd2_open', openFrame: 4 }
     }
 };
 

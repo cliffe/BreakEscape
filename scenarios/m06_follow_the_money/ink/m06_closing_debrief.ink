@@ -25,6 +25,7 @@ VAR satoshi_ko = false
 VAR trader_ko = false
 VAR analyst_ko = false
 VAR architect_identity_found = false
+VAR executive_safe_opened = false
 VAR assets_seized = false
 VAR monitoring_enabled = false
 VAR flag1_submitted = false
@@ -564,7 +565,11 @@ Agent HaX: If it's him... Let's leave it there for tonight. #delivery: trailing 
 -> final_assessment
 
 === identity_missing ===
-Agent HaX: You left Satoshi's safe shut. Whatever he kept in it, the police will open on their schedule, not ours.
+{executive_safe_opened:
+    Agent HaX: You opened Satoshi's safe and left the file in it. Whatever he kept in there, the police will collect on their schedule, not ours.
+- else:
+    Agent HaX: You left Satoshi's safe shut. Whatever he kept in it, the police will open on their schedule, not ours.
+}
 
 Agent HaX: A man like that keeps insurance. I'd have liked to read it first.
 
