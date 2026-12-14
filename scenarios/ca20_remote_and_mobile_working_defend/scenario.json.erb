@@ -205,7 +205,7 @@
               "isPhish": false,
               "flags": [],
               "whyFine": {
-                "default": "The board names the café's network, so you are not guessing: join 'BeanBarrow Guest', let the VPN come up, and ordinary work on it is fine. A stronger signal from a differently named network, like 'The Daily Grind' next door, is not yours. The same rule holds anywhere on the road, including a hotel room later: pick the name the venue has posted, and treat a stronger signal, or one shouting FREE, as no proof of who runs it, because anyone can name a hotspot to look like the venue's. Asking staff to confirm the name does the same job."
+                "default": "The board names the café's network: join 'BeanBarrow Guest', let the VPN come up, and ordinary work on it is fine. A stronger signal, a different name, or one shouting FREE proves nothing about who runs it; anyone can fake the venue's name. Join the posted name, or ask staff."
               },
               "falseAlarmCost": "Reported instead of joined, you spend the afternoon on your phone's data and the VPN never comes up, over a network the café's own staff named on the board."
             }
@@ -294,7 +294,7 @@
                 ]
               ],
               "perFlagNote": {
-                "wifi_page_credentials": "A venue's Wi-Fi page asks you to accept the terms, sometimes an email or a room number. It has no reason to want your work password; one that does is a fake. The bar here also reads 'Not secure'. Even with a padlock, no Wi-Fi page needs your work password: a padlock only means the connection is encrypted, not that the page is honest.",
+                "wifi_page_credentials": "A venue's Wi-Fi page asks you to accept the terms, sometimes an email or room number; it has no reason to want your work password, and one that does is a fake. A padlock only means the connection is encrypted, not that the page is honest.",
                 "lookalike_domain": "The page is on tarrowby-wifi.example, Tarrowby's name joined to a separate domain anyone can register; it isn't tarrowby.example. A venue's own Wi-Fi page is not hosted on a look-alike of your employer's name."
               },
               "ifTrusted": "Your work email and password would go to whoever put the page up, and they could sign in as you from anywhere.",
@@ -407,10 +407,10 @@
                 ]
               ],
               "perFlagNote": {
-                "found_device_lure": "You find a lost device by ringing the service desk, never by signing in to a message that found you first. The 24-hour clock is there to rush you past that thought.",
-                "lookalike_domain": "The address is tarrowbey.example, not tarrowby.example: a look-alike with an added letter. The 'Locate my device' link goes to a sign-in page on that same look-alike.",
-                "urgencyCalibrated": "'Sign in here within 24 hours to locate it, or it will be wiped' is a countdown made to rush you past the one safe step, ringing the service desk. A real recovery process does not threaten to wipe your device if you don't click.",
-                "linkCredible": "The button reads 'Locate my device' but points to tarrowbey.example/locate/signin; the words hide where the link really goes. Reading the address before you trust it shows the look-alike."
+                "found_device_lure": "You find a lost device by ringing the service desk, not by signing in to a message that found you first. The clock is there to rush you.",
+                "lookalike_domain": "The address is tarrowbey.example, not tarrowby.example: a look-alike with an added letter. The locate link points to a sign-in page on that same look-alike.",
+                "urgencyCalibrated": "'Sign in within 24 hours or it will be wiped' is a countdown made to rush you past the one safe step. Real recovery never threatens to wipe your device.",
+                "linkCredible": "The button reads 'Locate my device' but points to tarrowbey.example/locate/signin; the words hide where the link goes."
               },
               "ifTrusted": "The link opens a sign-in page that takes your work password; nothing is ever located.",
               "reportReply": "Thanks. The service desk doesn't email you to locate a device, and tarrowbey.example isn't ours. You report lost kit by ringing the desk, day or night."
@@ -448,29 +448,29 @@
         "finished": "That's this part of Tarrowby's training done.",
         "brief": "You're on a training day at Tarrowby Logistics. Working away from the depot, the public networks and sign-in pages keep coming up: some are safe to use, and some are built to catch you. Handle each one, and never type your work password into a Wi-Fi page. No real network is joined and no real password is typed here.",
         "allPhishRight": "Every trap was caught, with every sign named.",
-        "noBlameLine": "Reading a screen over someone's shoulder, joining a network named like the café, or leaving a bag for a minute are ordinary slips that happen to careful people; the harm is in the hours before anyone says so, not in the slip. A miss here just shows what to change.",
+        "noBlameLine": "Reading a screen over a shoulder, joining a network named like the café, or leaving a bag for a minute are ordinary slips that happen to careful people. The harm is in the hours before anyone says so, not in the slip itself.",
         "teamLine": "By reporting or checking {n} of these rather than acting on them, you kept a trap away from the rest of your team.",
-        "mondayCard": "On Monday, three things: turn on the screen lock and auto-lock on your own phone if they're not on already; set your devices to forget public Wi-Fi networks and turn off auto-join, so they don't rejoin a look-alike by themselves; and save the 24/7 service desk number in your phone, so if you lose a work device you can report it on the spot. Report anything at work using the route in the box below.",
+        "mondayCard": "On Monday, three things: turn on screen lock and auto-lock on your own phone; set your devices to forget public Wi-Fi networks and turn off auto-join, so they don't rejoin a look-alike; and save the 24/7 service desk number, so you can report a lost device on the spot. Report anything at work using the route in the box below.",
         "endCardHabit": "Use the VPN when working away; never type your work password on a Wi-Fi page.",
         "endCardResearch": "Ask what your organisation's rules are for using your own phone or laptop for work.",
-        "habitLine": "When you work away from the office, connect through the VPN and never type your work password into a Wi-Fi sign-in page.",
+        "habitLine": "Away from the office, use the VPN and never type your work password into a Wi-Fi page.",
         "defendOnly": "A look-alike network, or a page after your work password, catches careful people on the road. Any you were caught out by are shown below, with what gives each one away.",
         "conceptPanel": [
           {
             "heading": "Public Wi-Fi, in proportion",
-            "text": "Nearly everything you do now is encrypted, and Tarrowby's laptops add a VPN (a secure tunnel back to the company) on top, so ordinary work on the venue's own network is mostly fine. The old 'anyone on the café Wi-Fi can read your email' is out of date. What still catches people is a network named to look like the venue's, and a page that asks for your work password."
+            "text": "Nearly everything you do is encrypted, and Tarrowby's laptops add a VPN (a secure tunnel back to the company), so ordinary work on the venue's own network is mostly fine. The old 'anyone on café Wi-Fi reads your email' fear is out of date. What still catches people: a network named to look like the venue's, and a page asking for your work password."
           },
           {
             "heading": "The look-alike and the over-asking page",
-            "text": "You can't tell who runs a hotspot, so ask the venue for the network's name, and don't just pick the strongest signal. A venue's page asks you to accept the terms, sometimes an email or a room number. It never needs your work password; if one asks, close it, use your phone's hotspot, and report it."
+            "text": "You can't tell who runs a hotspot, so ask the venue for the network's name rather than picking the strongest signal. A venue's page asks you to accept its terms, but never your work password; if one asks, close it, use your hotspot, and report it."
           },
           {
             "heading": "With you, or locked away. Lost it? Report it now",
-            "text": "A device never sits unattended in a café, a train or a car, even for two minutes. If you lose one, ring the service desk straight away, day or night, even if it's locked: the lock buys time, and the hours before you report are what matter."
+            "text": "A device never sits unattended in a café, a train or a car, even for two minutes. Lose one and you ring the service desk straight away, day or night, even if it's locked: the lock buys time, but the hours before you report are what matter."
           },
           {
             "heading": "What Tarrowby has set up",
-            "text": "On Tarrowby's side: the laptops carry a VPN that connects by itself (Tarrowby Connect), every phone, tablet and laptop is encrypted and can be locked or wiped remotely, and the 24/7 service desk can sort a lost device the moment you ring. These are set up for you; your part is to keep the device with you and ring straight away if it goes missing."
+            "text": "On Tarrowby's side: the laptops carry a VPN that connects by itself (Tarrowby Connect), every device is encrypted and can be locked or wiped remotely, and the 24/7 service desk can sort a lost device the moment you ring. Keep the device with you and ring straight away if it goes missing."
           },
           {
             "heading": "If a work password goes in",
