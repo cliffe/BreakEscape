@@ -181,7 +181,7 @@
             "flags": [],
             "correct": "report",
             "reportReply": "A unique generated password means a breach of Fuelr can't open anything else. Let the manager make and remember it; you never have to type or recall it.",
-            "ifTrusted": "Reusing your usual password turns a breach of any one site into a break-in everywhere you used it. A variant you make up yourself, such as your usual one with the site's name or a number added, is guessed almost as fast and still points back to the password you reuse. A password manager makes a different random one for each site, so one breach opens only that site."
+            "ifTrusted": "Reusing your work password on a sign-up site means one breach there hands an attacker your work login, inbox and files. Give that site its own throwaway password and keep the work one for work."
           }
         },
         {
@@ -203,7 +203,7 @@
             "flags": [],
             "correct": "report",
             "reportReply": "A true security answer can be found online or guessed from what you've posted, so a made-up one kept in the manager is safer. Treat the answer like another password.",
-            "ifTrusted": "A real maiden name, and other true answers like a pet's name or the street you grew up on, are the sort of thing a guesser looks up or works out from public posts, the same way the guess list in this episode was built. A made-up answer kept in the manager has nothing public behind it."
+            "ifTrusted": "A real first school or mother's maiden name is easy to look up or guess, so a true answer is a weak one. Give a made-up answer only you would know, and store it in the password manager."
           }
         },
         {
@@ -248,7 +248,7 @@
             "flags": [],
             "correct": "report",
             "reportReply": "A shared login means nobody knows who did what, the password spreads to anyone who walks past, and leavers keep access. Don't use a found password; ask the service desk for your own account.",
-            "ifTrusted": "Signing in on someone else's password leaves a record in their name and keeps a login going that anyone in the bay can read. Taking the note down is tidier, but it is still a shared account that nobody is accountable for and that leavers keep. The fix is your own account from the service desk."
+            "ifTrusted": "Ticking 'keep me signed in' on a shared machine leaves your account open for whoever sits down next. Sign out, use a private window, and clear it when you are done, so the next person starts with nothing of yours."
           }
         }
       ]
