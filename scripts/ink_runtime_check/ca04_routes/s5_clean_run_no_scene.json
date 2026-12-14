@@ -1,0 +1,11 @@
+{
+  "mission": "scenarios/ca04_exec_whaling",
+  "globals": { "kit_ep": "ca04", "kit_defend_done": true, "kit_key_caught": true, "kit_ca04_out": false },
+  "steps": [
+    { "note": "Clean run: no scene, the ordinary talk plays" },
+    { "talk": "julian", "knot": "start" },
+    { "notSaid": ["Catherine landed", "What would you do before that one goes out?"] },
+    { "expect": { "kit_ca04_wire_choice": "" } },
+    { "maxRun": 9 }
+  ]
+}

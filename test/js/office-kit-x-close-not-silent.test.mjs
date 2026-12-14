@@ -32,8 +32,8 @@ for (const f of readdirSync(kitDir).filter((n) => n.endsWith('.json') && n !== '
   walk(JSON.parse(readFileSync(join(kitDir, f), 'utf8')));
 }
 
-test('the kit holds every X-close record the shells carry (16)', () => {
-  assert.equal(closers.length, 16);
+test('the kit holds every X-close record the shells carry (17)', () => {
+  assert.equal(closers.length, 17);
 });
 
 test('no kit X-close record writes an answer: each empties its choice, repeats, and reads "asked"', () => {
