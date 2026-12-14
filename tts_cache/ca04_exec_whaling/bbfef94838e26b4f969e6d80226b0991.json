@@ -1,0 +1,13 @@
+{
+  "key": "bbfef94838e26b4f969e6d80226b0991",
+  "npc": "thandiwe_moyo",
+  "text": "Julian's waiting for you at his desk.",
+  "voice": "Pulcherrima",
+  "style": "Merrin & Sallow's studio manager, in her 30s, calm and capable. Speak with a consistent southern English accent with a light Zimbabwean inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca04_exec_whaling",
+  "source": "generate",
+  "generated": "2026-12-14",
+  "recorded_at": "2026-12-14T09:09:15Z"
+}
