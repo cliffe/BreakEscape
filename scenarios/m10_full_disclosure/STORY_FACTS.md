@@ -61,7 +61,7 @@ The HUD clock starts at 01:45 and moves on anchors set by `raid_clock` (`sc` gam
 5. Workshop floor: Imran and Gary; casualty sheet, margin strip, bench terminal; bench log (clue 2) and cracker rack.
 6. Power room: the shutter cut by Voltage (captured), Voltage escaped (print, talk, fight), Wendell, or by hand with Vance / Elena / HaX on the phone.
 7. Server hall: flags 2 and 3 (VM); release console: kill one share or trace one; Victoria's call on the arrested branch.
-8. Gallery (HaX jammed): Victoria or Vos, Fonoti and the outer lock (keypad print) → outer lock opens, head start resolved at 04:00.
+8. Gallery (HaX jammed): Victoria or Vos, Fonoti and the outer lock (keypad print) → outer lock opens, head start resolved at 04:00. (Face-plate dusting: solved with debug data in the recorder run, not blind-verified; see section 9 item 24.)
 9. Core: flag 4 (VM), Tesseract's case, the console, the database, his end; Kowalczyk's entry if not caught.
 10. Close: six_oclock (arrest, surrender, lethal, executed, scorched), hearing (scorched), citadel (joined).
 
@@ -400,3 +400,4 @@ Exports: ending, database_outcome, sleeper_caught, wrong_accusation, head_start_
 22. UTC clock against the Montana setting (owner direction: take the recommendation). Recommendation: keep one UTC clock and say so (Arakawa already does). Local Montana time is UTC minus seven, so 01:45 to 06:00 UTC is early to late evening locally; Arakawa's "At home it's her bedtime" fits that. Cut any dawn cue from `six:opening` and the close; keep night (floodlights, "Go and get warm"). No new line needed beyond item 21.
 23. Phantom's wrong-accusation line differs between files. `pha:accuse_check` (`m10_phantom.ink:71`) says "Ask me for my list next time. It has two names on it. Neither is mine." `hax:accuse_wrong` (`m10_phone_agent0x99.ink:454`) says "It has a name on it, and it isn't mine." Fix: align the phone copy to "two names". Also "Sterling goes with whoever's winning" appears twice in the phone file (lines 540 and 759, the second in `gallery_open_call`), not once as digest F2 says. Minor.
 
+24. Keypad face plate dusting is not blind-verified. In the recorder run (game 23197, part 8) a minigame state dump showed the hidden print pattern and centre, and the recorder used the centre, so that dusting step was solved with debug data. Do not count the face-plate puzzle as player-solvable from that run. It needs a blind check: one short Sonnet run from the step before, visible fields only (BE0, 15 Dec).
