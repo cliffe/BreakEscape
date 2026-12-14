@@ -444,7 +444,7 @@
       ],
       "setPiece": "ca20_host_hotel",
       "attack": true,
-      "stepAway": false,
+      "stepAway": true,
       "keyMessage": "e20_wifi_page_fake",
       "hostLine": true
     },

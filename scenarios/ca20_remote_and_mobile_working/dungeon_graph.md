@@ -8,14 +8,14 @@ Half of Tarrowby's Shipley depot buys its coffee at BeanBarrow on the high stree
 
 | Metric | Value |
 |---|---|
-| Story aims | 3 |
-| Total tasks | 3 (1 optional) |
+| Story aims | 4 |
+| Total tasks | 4 (2 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 2 |
 | AND-gate convergences | 0 |
 | Rooms | 5 |
 | Puzzle graph nodes / edges | 7 / 6 |
-| Story graph nodes / edges | 4 / 1 |
+| Story graph nodes / edges | 6 / 2 |
 
 ## Critical Path
 
@@ -114,12 +114,16 @@ flowchart TD
   aim_attacker_morning_aim{{"The attacker's morning"}}
   aim_tell_them_apart_aim{{"Tell the safe networks and pages from the fakes"}}
   aim_cafe_day_aim{{"The café day"}}
+  aim_see_the_login_aim{{"See what IT has flagged"}}
   story_episode_world_beat>"episode world beat"]
+  story_episode_step_away>"episode step away"]
 
   story_episode_world_beat -.->|unlockAim| aim_cafe_day_aim
+  story_episode_step_away -.->|unlockAim| aim_see_the_login_aim
 
-  class aim_attacker_morning_aim,aim_tell_them_apart_aim aim
+  class aim_attacker_morning_aim,aim_tell_them_apart_aim,aim_see_the_login_aim aim
   class aim_cafe_day_aim,story_episode_world_beat critical
+  class story_episode_step_away action
 ```
 
 ## Story + Puzzle (Integrated)
@@ -157,7 +161,9 @@ flowchart TD
   aim_attacker_morning_aim{{"The attacker's morning"}}
   aim_tell_them_apart_aim{{"Tell the safe networks and pages from the fakes"}}
   aim_cafe_day_aim{{"The café day"}}
+  aim_see_the_login_aim{{"See what IT has flagged"}}
   story_episode_world_beat>"episode world beat"]
+  story_episode_step_away>"episode step away"]
 
   cafe --> wifiap_cafe_guest_ap
   wifiap_cafe_guest_ap --> net_beanbarrow_guest
@@ -166,11 +172,13 @@ flowchart TD
   training_room --> cafe
   cafe --> cafe_porch
   story_episode_world_beat -.->|unlockAim| aim_cafe_day_aim
+  story_episode_step_away -.->|unlockAim| aim_see_the_login_aim
 
   class wifiap_cafe_guest_ap,wifiap_cafe_copy_ap lock
   class cafe,net_beanbarrow_guest,net_beanbarrow_copy,training_room,cafe_porch room
-  class aim_attacker_morning_aim,aim_tell_them_apart_aim aim
+  class aim_attacker_morning_aim,aim_tell_them_apart_aim,aim_see_the_login_aim aim
   class aim_cafe_day_aim,story_episode_world_beat critical
+  class story_episode_step_away action
   class node_start start
 ```
 

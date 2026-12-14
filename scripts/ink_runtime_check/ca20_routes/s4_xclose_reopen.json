@@ -1,0 +1,66 @@
+{
+ "mission": "scenarios/ca20_remote_and_mobile_working",
+ "globals": {
+  "kit_ep": "ca20",
+  "kit_defend_done": true,
+  "kit_key_caught": false,
+  "kit_ca20_out": true,
+  "kit_ca20_asked": true,
+  "kit_ca20_done": false,
+  "kit_ca20_login_choice": ""
+ },
+ "steps": [
+  {
+   "note": "Slip run: X at the question, the close mapping empties the choice, the reopen lands on the question without replaying the visit"
+  },
+  {
+   "talk": "chidi",
+   "knot": "start"
+  },
+  {
+   "said": [
+    "IT flagged a sign-in to your work account from another town."
+   ]
+  },
+  {
+   "expect": {
+    "kit_ca20_login_choice": "asked"
+   }
+  },
+  {
+   "set": {
+    "kit_ca20_login_choice": ""
+   }
+  },
+  {
+   "talk": "chidi"
+  },
+  {
+   "said": [
+    "What do you do about the account?"
+   ],
+   "notSaid": [
+    "IT flagged a sign-in to your work account"
+   ]
+  },
+  {
+   "expect": {
+    "kit_ca20_login_choice": "asked"
+   }
+  },
+  {
+   "talk": "chidi",
+   "picks": [
+    "IT desk to lock it"
+   ]
+  },
+  {
+   "expect": {
+    "kit_ca20_login_choice": "close"
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

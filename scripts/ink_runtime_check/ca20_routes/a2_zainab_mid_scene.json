@@ -1,0 +1,50 @@
+{
+ "mission": "scenarios/ca20_remote_and_mobile_working",
+ "globals": {
+  "kit_ep": "ca20",
+  "kit_defend_done": true,
+  "kit_key_caught": false,
+  "kit_ca20_out": true,
+  "kit_ca20_done": false
+ },
+ "steps": [
+  {
+   "note": "Mid-scene Zainab only points at Chidi: no recap, and the recap is kept for after the scene"
+  },
+  {
+   "talk": "zainab",
+   "knot": "start"
+  },
+  {
+   "said": [
+    "Chidi's waiting for you at his desk."
+   ],
+   "notSaid": [
+    "fake Wi-Fi page",
+    "never give a Wi-Fi page"
+   ]
+  },
+  {
+   "expect": {
+    "kit_ca20_host_said": false
+   }
+  },
+  {
+   "set": {
+    "kit_ca20_done": true
+   }
+  },
+  {
+   "talk": "zainab",
+   "knot": "start"
+  },
+  {
+   "said": [
+    "a password typed into a fake Wi-Fi page is an account someone can use from another town."
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

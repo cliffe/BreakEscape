@@ -1,0 +1,51 @@
+{
+ "mission": "scenarios/ca20_remote_and_mobile_working",
+ "globals": {
+  "kit_ep": "ca20",
+  "kit_defend_done": true,
+  "kit_key_caught": false,
+  "kit_ca20_out": true,
+  "kit_ca20_asked": true,
+  "kit_ca20_done": false,
+  "kit_ca20_login_choice": ""
+ },
+ "steps": [
+  {
+   "note": "Slip run: the wrong pick, change the password and carry on"
+  },
+  {
+   "talk": "chidi",
+   "knot": "start",
+   "picks": [
+    "Change my password"
+   ]
+  },
+  {
+   "said": [
+    "Right. I'll get you a new password."
+   ]
+  },
+  {
+   "expect": {
+    "kit_ca20_login_choice": "signin"
+   }
+  },
+  {
+   "set": {
+    "kit_ca20_done": true
+   }
+  },
+  {
+   "talk": "chidi",
+   "knot": "start"
+  },
+  {
+   "said": [
+    "You only changed the password. Their forwarding rule still copies your mail."
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
