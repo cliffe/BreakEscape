@@ -100,7 +100,7 @@ Four fires tonight, and only one of you. I set them so you'd have to choose. #de
 === taunt_t30_choices ===
 // lint: call-knot
 + [Who am I speaking to?]
-    Someone with a little of your attention tonight and no interest in wasting it.
+    The one who set tonight up. You don't need a name.
     -> t30_close
 + [I don't take calls from ENTROPY.]
     You took this one.
@@ -151,7 +151,7 @@ You've sent your team.
         // Phase 4 dialogue C1 (D7-11): a redirect before minute 10. The direct
         // wording echoes Netherton's commit line (m08 pays it off): keep it.
         {team_redirected:
-            You moved them already. You read the column nobody reads, and the one you chose first goes dark with the other.
+            You moved them already. You read the column nobody reads.
         - else:
             The update pipeline. Interesting. Almost nobody picks the one with no bodies in the brief.
         }
@@ -174,7 +174,7 @@ You've sent your team.
     -> t20_close
 + [Say what you want to say.]
     // Phase 4 dialogue C1 (D7-15): he goes on talking, so not "I have."
-    Nearly.
+    All right.
     -> t20_close
 
 === t20_close ===
@@ -264,9 +264,9 @@ Stop this, and something else fails. Someone else dies. You simply won't be in t
 === t10_close ===
 // lint: call-knot
 {redirect_window_closed or team_assignment == "trojan_horse":
-    Doors close. It's the one thing they reliably do.
+    Your team's committed now. That choice is made.
 - else:
-    You still have a door open. I'd hurry, but that's your business.
+    You can still move your team. I'd hurry, but that's your business.
 }
 
 {not architect_echo_heard:
@@ -369,7 +369,7 @@ Narrator: Static. Then nothing.
 {countdown_expired:
     Late. I did wonder.
 - else:
-    Closer than the file suggested. Not close enough to be comfortable.
+    Closer than I expected. Not close enough to be comfortable.
 }
 
 But the grid was never the point.
@@ -383,7 +383,7 @@ But the grid was never the point.
     They do. And I have written every one of them down.
     -> t1_close
 + [Then what is it about?]
-    You'll work it out. Probably tonight. Probably in a room with a tablet in it.
+    You'll work it out. Probably tonight.
     -> t1_close
 
 === t1_close ===
@@ -418,7 +418,7 @@ But the grid was never the point.
 }
 
 {not abort_at_console:
-    That was your host, not anyone at the console. I felt it go from here.
+    That was your host, not anyone at the console. I watched it go from here.
 }
 
 {countdown_expired:
@@ -614,9 +614,9 @@ voice: Stop this, and something else fails. Someone else dies. You simply won't 
 // window is open the live call's open-door line stands in, so the voicemail never tells a player who can
 // still redirect that they can't.
 {redirect_window_closed or team_assignment == "trojan_horse":
-    voice: Doors close. It's the one thing they reliably do.
+    voice: Your team's committed now. That choice is made.
 - else:
-    voice: You still have a door open. I'd hurry, but that's your business.
+    voice: You can still move your team. I'd hurry, but that's your business.
 }
 -> DONE
 
@@ -651,10 +651,10 @@ voice: The man in your control room would give you his figure and defend it to y
     voice: Late. I did wonder.
     voice: But the grid was never the point.
 - else:
-    voice: Closer than the file suggested. Not close enough to be comfortable.
+    voice: Closer than I expected. Not close enough to be comfortable.
     voice: But the grid was never the point.
 }
-voice: You'll work it out. Probably tonight. Probably in a room with a tablet in it.
+voice: You'll work it out. Probably tonight.
 // M6: "them" had no referent in the message; name it, as the live call does.
 voice: Eight point four million people. I have written every one of them down.
 -> DONE
