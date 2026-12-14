@@ -663,8 +663,8 @@ FIXTURES = {
 # One-line looks of the new prop keys, for the echo check (plan section 2 step 6). Keys come from A2a.
 PROP_LOOKS = {
     "spooky-candles-eh_lodge_stand": "iron candle stand with a few lit candles",
-    "spooky-candles-eh_lodge_cluster": "cluster of lit candles on the floor",
-    "torch-eh_lodge_wall": "wall torch on an iron bracket",
+    "spooky-candles-eh_lodge_cluster": "cluster of lit candles, wax run down",
+    "torch-eh_lodge_wall": "torch on an iron bracket",
     "eh_lodge_iron_pole_lantern": "iron pole lantern on a short standard",
 }
 # Generic furniture words that really occur in object names, with the reason each is allowed. Never `bench`
