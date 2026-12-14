@@ -325,6 +325,25 @@ export function removeTilesUnderDoor(wallLayer, roomId, position) {
     });
 }
 
+/**
+ * Where the wall cut for a side door goes in `roomId`, the room on the far side of a door that
+ * `fromRoomId` opened in `direction` (east or west). Pure: no Phaser. `ctx` is
+ * { positions, dimensions, scenario }. Returns {x, y} (the centre of the wall column and the
+ * door's own y, from calculateDoorPositionsForRoom) or null when the room has no such door.
+ */
+export function sideDoorCutAt(roomId, fromRoomId, direction, ctx) {
+    const { positions, dimensions, scenario } = ctx || {};
+    const roomData = scenario?.rooms?.[roomId];
+    const position = positions?.[roomId];
+    const dims = dimensions?.[roomId];
+    if (!roomData || !position || !dims) return null;
+    const opposite = getOppositeDirection(direction);
+    const placed = calculateDoorPositionsForRoom(
+        roomId, position, dims, roomData.connections || {}, positions, dimensions, scenario
+    ).find(d => d.direction === opposite && d.connectedRoom === fromRoomId);
+    return placed ? { x: placed.x, y: placed.y } : null;
+}
+
 // Function to remove wall tiles from a specific room for a door connection
 export function removeWallTilesForDoorInRoom(roomId, fromRoomId, direction, doorWorldX, doorWorldY) {
     console.log(`Removing wall tiles in room ${roomId} for door from ${fromRoomId} (${direction}) at world position (${doorWorldX}, ${doorWorldY})`);
@@ -375,16 +394,21 @@ export function removeWallTilesForDoorInRoom(roomId, fromRoomId, direction, door
         doorWidth = TILE_SIZE; // one tile: a single wall column, as removeTilesUnderDoor cuts
         doorHeight = TILE_SIZE; // the cut starts at doorY (the wall row)
     } else if (direction === 'east' || direction === 'west') {
-        // For east/west connections: positioned at Y center
-        // Side door is 1 tile wide (horizontally) and 1 tile tall (vertically)
-        doorY = roomPosition.y + (TILE_SIZE * 2.5); // Center of the door
-
-        if (direction === 'east') {
-            // Original door is east, so new door should be west
-            doorX = roomPosition.x + (TILE_SIZE / 2);
+        // East/west connections: find the door the engine placed in this room (the same
+        // lookup as the N/S branch), so the cut sits on the real wall column whatever the
+        // room's width. Side door is 1 tile wide (horizontally) and 1 tile tall (vertically).
+        const cut = sideDoorCutAt(roomId, fromRoomId, direction, {
+            positions: window.roomPositions, dimensions: window.roomDimensions, scenario: window.gameScenario
+        });
+        if (cut) {
+            doorX = cut.x;
+            doorY = cut.y;
         } else {
-            // Original door is west, so new door should be east
-            doorX = roomPosition.x + roomWidth - (TILE_SIZE / 2);
+            console.warn(`No placed ${oppositeDirection} door from ${roomId} to ${fromRoomId}; falling back to the default side-door position`);
+            doorY = roomPosition.y + (TILE_SIZE * 2.5);
+            doorX = direction === 'east'
+                ? roomPosition.x + (TILE_SIZE / 2)
+                : roomPosition.x + roomWidth - (TILE_SIZE / 2);
         }
         // Side doors: 1 tile wide (horizontally) x 1 tile tall (vertically)
         doorWidth = TILE_SIZE;
