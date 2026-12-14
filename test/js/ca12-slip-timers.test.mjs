@@ -282,6 +282,10 @@ test('sim reload b: after she sits, before the bark: Salma is put back and Julia
     finish(r, 'b');
     assert.equal(count(r, 'julian', 'bark'), 1);
     assert.equal(count(r, 'julian', 'patrol'), 1, 'Julian is sent back to the spare desk after the reload');
+    r.until(() => r.acts.some((a) => a.who === 'julian' && a.kind === 'bark'));
+    const r2 = r.reload();
+    finish(r2, 'b again');
+    assert.equal(count(r2, 'julian', 'bark'), 0, 'the reload copy is onceOnly, so a later reload never barks twice');
 });
 
 test('sim reload b2: after the bark: no second bark, still reaches done', () => {
