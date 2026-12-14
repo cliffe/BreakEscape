@@ -101,13 +101,13 @@
           "truth": {
             "isPhish": true,
             "flags": ["personal_data_breach"],
-            "kindLine": "This really is from Yusuf, and he is right to ask. The HR file went to another firm's inbox, and Sam deleting his copy lowers the risk but does not end it. That is a personal data breach: report it so it reaches the DPO.",
+            "kindLine": "This is from Yusuf. The HR file reached another firm's inbox, and Sam deleting his copy lowers the risk but does not end it. A personal data breach: report it so it reaches the DPO.",
             "missLabel": "leaving a personal data breach unreported",
             "perFlagNote": {
               "personal_data_breach": "Yes. You tell the DPO, and you tell Yusuf you're doing it with him. Owning up the same day is what let Payroll reverse the change before Friday. The address book put two Sams next to each other, and that is what gets fixed."
             },
-            "ifTrusted": "Nobody told the DPO about the file. The six people on the sheet were never told their details were out, and the DPO heard from Hollinsbrook instead, with less of the 72 hours a firm has to tell the regulator left than a same-day report would have given. Carrholme still had to explain to the ICO why it heard about its own breach from someone else. And unless someone reported or checked the Payroll notice, the bank change stood: on Friday one person's pay went to a stranger's account. Carrholme paid her again the following week; the first payment never came back.",
-            "reportReply": "Logged as a personal data breach that morning. Tomasz rang Payroll, who found Tuesday's change and reversed it before Friday's run. The six people on the sheet were told the same day what had gone out and what to watch for. The file held dates of birth, home postcodes and contacts for six people and had sat in another firm's inbox, so the DPO judged it a risk to them and told the ICO, the UK's data protection regulator. A firm has 72 hours to do that from when it finds out. Payroll now rings back on the number it holds before changing anyone's bank details."
+            "ifTrusted": "Nobody told the DPO. The six people were never warned, and the DPO heard it from Hollinsbrook, well into the 72 hours a firm has to tell the regulator.",
+            "reportReply": "Logged as a personal data breach that morning. Tomasz rang Payroll, who found Tuesday's change and reversed it before Friday's run. The six people were told the same day. The DPO told the ICO, the UK's regulator, inside the firm's 72-hour deadline."
           }
         },
         {
@@ -121,7 +121,7 @@
           "truth": {
             "isPhish": true,
             "flags": ["personal_data_breach"],
-            "kindLine": "This is a real notice from Payroll, and it may be the first sign that Monday's file has been used. A bank change nobody on the team asked for goes to the DPO the same day, with a call to Payroll on the number you hold.",
+            "kindLine": "A real notice from Payroll, perhaps the first sign Monday's file is being used. A bank change nobody asked for goes to the DPO, with a call to Payroll on the number you hold.",
             "missLabel": "letting a possible pay diversion go unreported",
             "verifyLine": "Ringing Payroll on the number you hold is a sensible check, and it is half of the answer. The other half is telling the DPO the same morning, because a bank change nobody asked for may trace back to Monday's file.",
             "verdictPoints": {
@@ -148,11 +148,11 @@
             "flagAlternatives": [["senderTrust", "lookalike_domain"]],
             "perFlagNote": {
               "lookalike_domain": "Carrholme is carrholme.example. This came from carrholme-payroll.example, with an added word, which is a separate domain anyone can register.",
-              "senderTrust": "The name says Carrholme Payroll, but the address is on carrholme-payroll.example, which isn't Carrholme's. Payroll does not collect bank details by email like this.",
-              "urgencyCalibrated": "'If we do not hear back today, the payment may be held' is pressure to act before you can check. Real payroll gives you time and does not threaten your pay over an email."
+              "senderTrust": "The name says Carrholme Payroll, but the address isn't Carrholme's, and Payroll does not collect bank details by email like this.",
+              "urgencyCalibrated": "'If we do not hear back today, the payment may be held' pressures you to act before you can check. Real payroll gives you time and never threatens your pay by email."
             },
             "whyFine": {
-              "addressedTo": "The payroll number and start date are real, which is what makes this one feel genuine. They are columns from Monday's file, so anyone holding it could write this line. Real details do not make a sender real. What gives this one away is the look-alike address and the ask for bank details."
+              "addressedTo": "The payroll number and start date are real, which makes this feel genuine. They are columns from Monday's file, so anyone holding it could write this. Real details do not make a sender real. What gives it away is the look-alike address and the ask for bank details."
             },
             "headerNote": "The message did pass the technical checks, but that only proves which address really sent it, not that the sender is Carrholme. Carrholme is carrholme.example; this came from carrholme-payroll.example, a separate address anyone can register.",
             "verifyLine": "Checking first is a sound habit. On a fake like this, Report scores higher, because it also warns the DPO and everyone else.",
@@ -215,7 +215,7 @@
             "isPhish": false,
             "flags": [],
             "whyFine": {
-              "default": "Names and shifts, sent to the right Sam on an internal address, after checking it. That is the habit working, and it is not a breach. Nothing to report: carry on."
+              "default": "Names and shifts, sent to the right Sam on an internal address, after checking it. That is the habit working, and it is not a breach. No harm in flagging it, but there was nothing wrong here."
             }
           }
         }
@@ -251,7 +251,7 @@
       "brief": "You're at Carrholme Services. On Tuesday you're on the front desk at Hollinsbrook House, a care home that sends Carrholme its laundry, and an email meant for someone else is open in front of you. On Wednesday morning you cover Carrholme's Care Laundry desk and take its inbox one item at a time, starting with a forward from Yusuf. Only the inbox is scored.",
       "flipHeading": "Wednesday morning",
       "teamLine": "By reporting or checking {n} of the data issues and fakes rather than handling them alone, you got the right person looking at them.",
-      "defendIntro": "Take the Care Laundry desk inbox one item at a time. It is a mix of routine messages and items about people's personal data, with one fake among them. The DPO is the data protection officer, who handles personal data mistakes. When personal data goes to the wrong place, the people it is about are the ones at risk. Read each item and decide what to do with it.",
+      "defendIntro": "Take the Care Laundry desk inbox one item at a time. It is a mix of routine messages and items about people's personal data. The DPO is the data protection officer, who handles personal data mistakes. When personal data goes to the wrong place, the people it is about are the ones at risk. Read each item and decide what to do with it.",
       "mondayCard": "Check who really sent a 'resend it properly' ask before you trust it, and ring Payroll on a number you hold about a bank-change notice. A routine update, like a new contact number, is ordinary work: do it.",
       "endCardHabit": "If personal data goes astray, tell your data protection officer the same day.",
       "endCardResearch": "Look up who your organisation's data protection officer is and the quickest way to reach them.",

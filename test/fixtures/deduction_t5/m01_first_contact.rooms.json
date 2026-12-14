@@ -1497,7 +1497,7 @@
               }
             },
             {
-              "id": "sarah_martinez",
+              "id": "sarah_obrien",
               "voice": {
                 "name": "Kore",
                 "style": "Friendly, warm receptionist in her early thirties. Speak with a consistent Irish (Dublin) accent throughout — do not shift to any other accent. Use a warm, mid-range pitch. Speak naturally and helpfully.",
@@ -1519,14 +1519,14 @@
               "taskOnKO": "check_in_reception",
               "itemsHeld": [
                 {
-                  "id": "sarah_martinez_held_0",
+                  "id": "sarah_obrien_held_0",
                   "name": "Visitor Badge",
                   "type": "id_badge",
                   "takeable": true,
                   "observations": "Temporary visitor badge for office access"
                 },
                 {
-                  "id": "sarah_martinez_held_1",
+                  "id": "sarah_obrien_held_1",
                   "name": "Main Office Key",
                   "type": "key",
                   "keyPins": [
@@ -1610,7 +1610,7 @@
               "eventMappings": [
                 {
                   "onceOnly": true,
-                  "eventPattern": "npc_attacked:sarah_martinez",
+                  "eventPattern": "npc_attacked:sarah_obrien",
                   "sendTimedMessage": {
                     "delay": 1500,
                     "message": "Unorthodox check-in. Her items will be on the floor when she goes down."
@@ -1618,7 +1618,7 @@
                 },
                 {
                   "onceOnly": true,
-                  "eventPattern": "npc_ko:sarah_martinez",
+                  "eventPattern": "npc_ko:sarah_obrien",
                   "sendTimedMessage": {
                     "delay": 2000,
                     "message": "Check-in resolved. Sarah's key and badge are on the floor: she's got nothing to do with any of this."
