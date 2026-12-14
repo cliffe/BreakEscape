@@ -47,8 +47,9 @@ test('the host mapping is on the call being decided, once, and last in the list'
         assert.equal(m.onceOnly, true);
         assert.doesNotMatch(m.condition, /\|\||\(/, 'only && terms');
     }
-    const tail = host.eventMappings.slice(-2);
-    assert.deepEqual(tail, wireMappings, 'appended last');
+    // the two done-after-X-close mappings (ca07-hear-call-task.test.mjs) were appended after these
+    const tail = host.eventMappings.slice(-4, -2);
+    assert.deepEqual(tail, wireMappings, 'appended after every earlier mapping');
     assert.equal(fired({ ...CASES[0][1], kit_ca07_out: true }, false), false, 'a false done does nothing');
 });
 

@@ -83,8 +83,10 @@ test('Graham: the Trust bark and the plain bark are mutually exclusive, and unre
     const both = fires(graham, 'global_variable_changed:kit_ca07_out', { ...base, kit_ca07_vm_caught: true, kit_ca07_vm_trusted: true }).filter((m) => m.bark);
     assert.equal(both.filter((m) => TRUST_BARK.test(m.bark)).length, 0, 'both flags true: no Trust bark');
     // the second ask cue (reminder) goes after them, so no landed index moves
-    assert.match(graham.eventMappings.at(-4).bark, TRUST_BARK, 'the Trust bark and its two follow-up copies are appended last (server keys by index)');
-    assert.ok(graham.eventMappings.at(-1).askCue && !graham.eventMappings.at(-1).bark, 'the reminder is the very last');
+    // (13 Dec: the done-after-X-close silent mapping follows the reminder, so leave it out here)
+    const gm = graham.eventMappings.filter((m) => !(m.setGlobal && m.setGlobal.kit_ca07_call_choice === 'silent' && /talked === true/.test(m.condition || '')));
+    assert.match(gm.at(-4).bark, TRUST_BARK, 'the Trust bark and its two follow-up copies are appended last (server keys by index)');
+    assert.ok(gm.at(-1).askCue && !gm.at(-1).bark, 'the reminder is the last but the done-after-X-close silent');
 });
 
 test('Agnieszka: Trust line, caught line, neither when unrecorded, neither when the call was skipped', () => {
@@ -126,8 +128,8 @@ test('Agnieszka: voicemail caught but CEO email not caught gets its own line, sa
 
 test('new mappings are appended after every existing one (the server keys by index)', () => {
     const host = npc(sc, 'agnieszka_duda');
-    // the payment-screen mappings (ca07-payment-screen.test.mjs) come after these five
-    const tail = host.eventMappings.slice(-7, -2);
+    // the payment-screen mappings (ca07-payment-screen.test.mjs) and the two done-after-X-close ones come after these five
+    const tail = host.eventMappings.slice(-9, -4);
     assert.ok(tail[0].setGlobal?.kit_ca07_vm_trusted === true && tail[1].setGlobal?.kit_ca07_vm_trusted === false);
     assert.match(tail[2].bark, TRUST_LINE); assert.match(tail[3].bark, CAUGHT_LINE);
     assert.equal(tail[4].bark, MISSED_EMAIL_LINE, 'the missed-email line is the last bark mapping');
@@ -175,8 +177,8 @@ test('fragment and kit carry the same text and conditions as the scenarios', () 
     const cond = (o) => JSON.stringify(o);
     const fragWire = JSON.stringify(frag).match(/£18,400 (went|would go) to an account the sender controls/);
     assert.equal(fragWire[1], 'went');
-    const kitGraham = kit.setPieces.ca07_call_on_hold.staff.graham_whitfield.eventMappings.at(-3);
-    const scGraham = npc(sc, 'kit_graham_whitfield').eventMappings.at(-4);   // the reminder is last
+    const kitGraham = kit.setPieces.ca07_call_on_hold.staff.graham_whitfield.eventMappings.at(-4);   // the done-after-X-close silent is last
+    const scGraham = npc(sc, 'kit_graham_whitfield').eventMappings.at(-5);   // the reminder, then the done-after-X-close silent, follow
     assert.equal(kitGraham.bark, scGraham.bark);
     // bark-repeat (13 Dec): the generator appends the X-close talked guard to the shell condition only
     assert.equal(kitGraham.condition, scGraham.condition.replace(/ && globalVars\.kit_ca07_call_talked !== true$/, ''));
