@@ -189,7 +189,7 @@ flowchart TD
   lit_a("Lit (11 wide)")
   dark_b("Dark (11 wide)")
   mix_c("Mixed (11 wide)")
-  plain_d("Plain (10 wide)")
+  plain_d("Plain (10 wide)<br/>gate: live while test_window_on")
   solo_e("Solo (10 wide)")
   wide_n("Wide (21 wide)")
 
@@ -239,8 +239,9 @@ flowchart TD
   rc_npc_snacker_2("Snacker")
   rc_npc_walker_3("Walker")
   rc_dark_b_fridge_4{"Fridge"}
-  rc_switch_vest_5{"Switch: vest"}
-  rc_npc_opener_6("Opener")
+  rc_switch_window_5{"Switch: window on"}
+  rc_switch_vest_6{"Switch: vest"}
+  rc_npc_opener_7("Opener")
 
   lit_a --> dark_b
   lit_a --> wide_n
@@ -252,11 +253,12 @@ flowchart TD
   lit_a --> rc_npc_snacker_2
   lit_a --> rc_npc_walker_3
   dark_b --> rc_dark_b_fridge_4
-  mix_c --> rc_switch_vest_5
-  mix_c --> rc_npc_opener_6
+  mix_c --> rc_switch_window_5
+  mix_c --> rc_switch_vest_6
+  mix_c --> rc_npc_opener_7
 
   class lit_a,dark_b,mix_c,plain_d,solo_e,wide_n room
-  class rc_snacker_pc_1,rc_dark_b_fridge_4,rc_switch_vest_5 item
-  class rc_npc_snacker_2,rc_npc_walker_3,rc_npc_opener_6 npc
+  class rc_snacker_pc_1,rc_dark_b_fridge_4,rc_switch_window_5,rc_switch_vest_6 item
+  class rc_npc_snacker_2,rc_npc_walker_3,rc_npc_opener_7 npc
   class node_start start
 ```

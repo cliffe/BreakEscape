@@ -19,7 +19,8 @@
     "spriteSheet": "female_hacker_hood_v2"
    },
    "globalVariables": {
-    "test_vest": false
+    "test_vest": false,
+    "test_window_on": false
    },
    "objectives": [
     {
@@ -206,7 +207,8 @@
         ],
         "openRadius": 64,
         "holdMs": 2500,
-        "playerMayPassIf": "test_vest"
+        "playerMayPassIf": "test_vest",
+        "activeIf": "globalVars.test_window_on"
        }
       }
      ],
@@ -255,6 +257,28 @@
       }
      ],
      "objects": [
+      {
+       "type": "notes",
+       "id": "switch_window",
+       "name": "Switch: window on",
+       "position": {
+        "x": 6,
+        "y": 7
+       },
+       "takeable": false,
+       "interactable": true,
+       "active": true,
+       "readable": true,
+       "text": "Window on (gate live).",
+       "triggerOnInteract": [
+        {
+         "type": "set_global",
+         "key": "test_window_on",
+         "value": true
+        }
+       ],
+       "observations": "Click: the gate on the mix_c|plain_d door goes live. Until then it is an ordinary door."
+      },
       {
        "type": "notes",
        "id": "switch_vest",

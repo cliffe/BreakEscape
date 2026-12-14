@@ -16,7 +16,7 @@
     "spriteSheet": "female_hacker_hood_v2"
   },
 
-  "globalVariables": { "test_vest": false },
+  "globalVariables": { "test_vest": false, "test_window_on": false },
 
   "objectives": [
     {
@@ -46,12 +46,14 @@
     "dark_b":  { "type": "room_hstack_w11", "door_sign": "Dark (11 wide)",   "lighting": { "mode": "dark", "panels": false }, "connections": { "west": "lit_a", "east": "mix_c", "north": "wide_n" },    "objects": [ { "type": "notes", "id": "dark_b_fridge", "name": "Fridge", "sprite": "qdc_fridge1", "position": { "x": 5, "y": 1 }, "takeable": false, "interactable": true, "active": true, "observations": "A fridge.",
         "affordance": { "satisfies": "hunger", "restores": 80, "useSeconds": 15, "capacity": 1, "useFrom": { "dx": 0, "dy": 1 }, "useSound": "eat_snack" } } ] },
     "mix_c":   { "type": "room_hstack_w11", "door_sign": "Mixed (11 wide)",  "lighting": { "mode": "on", "panels": false },   "connections": { "west": "dark_b", "east": "plain_d" },
-      "doors": [ { "connectedRoom": "plain_d", "direction": "east", "gate": { "openFor": ["opener"], "openRadius": 64, "holdMs": 2500, "playerMayPassIf": "test_vest" } } ],
+      "doors": [ { "connectedRoom": "plain_d", "direction": "east", "gate": { "openFor": ["opener"], "openRadius": 64, "holdMs": 2500, "playerMayPassIf": "test_vest", "activeIf": "globalVars.test_window_on" } } ],
       "npcs": [ { "id": "opener", "displayName": "Opener", "npcType": "person", "position": { "x": 3, "y": 3 },
         "spriteSheet": "male_security_guard_v2", "spriteTalk": "assets/characters/len_talk.png",
         "behavior": { "patrol": { "enabled": true, "multiRoom": true, "waypointMode": "sequential", "pauseForPlayer": false, "speed": 90,
           "route": [ { "room": "mix_c", "waypoints": [ { "x": 4, "y": 5, "dwellTime": 6000 } ] }, { "room": "plain_d", "waypoints": [ { "x": 4, "y": 5, "dwellTime": 3000 } ] } ] } } } ],
-      "objects": [ { "type": "notes", "id": "switch_vest", "name": "Switch: vest", "position": { "x": 4, "y": 7 }, "takeable": false, "interactable": true, "active": true, "readable": true,
+      "objects": [ { "type": "notes", "id": "switch_window", "name": "Switch: window on", "position": { "x": 6, "y": 7 }, "takeable": false, "interactable": true, "active": true, "readable": true,
+        "text": "Window on (gate live).", "triggerOnInteract": [ { "type": "set_global", "key": "test_window_on", "value": true } ], "observations": "Click: the gate on the mix_c|plain_d door goes live. Until then it is an ordinary door." },
+      { "type": "notes", "id": "switch_vest", "name": "Switch: vest", "position": { "x": 4, "y": 7 }, "takeable": false, "interactable": true, "active": true, "readable": true,
         "text": "Vest on.", "triggerOnInteract": [ { "type": "set_global", "key": "test_vest", "value": true } ], "observations": "Click: the pass global (playerMayPassIf) becomes true." } ] },
     "plain_d": { "type": "room_hstack_w10", "door_sign": "Plain (10 wide)",  "lighting": { "mode": "on", "panels": false },   "connections": { "west": "mix_c", "east": "solo_e" },  "objects": [] },
     "solo_e":  { "type": "room_hstack_w10", "door_sign": "Solo (10 wide)",   "lighting": { "mode": "on", "panels": false },   "connections": { "west": "plain_d" },                  "objects": [] },
