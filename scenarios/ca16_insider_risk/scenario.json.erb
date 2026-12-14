@@ -389,7 +389,7 @@
         "title": "A leaver's week",
         "brief": "Six messages from a leaver's week. For each, choose Trust, Report, Delete or Verify, then tick what you noticed.",
         "scoringProfile": "awareness",
-        "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10, "falseClaimsCost": true },
+        "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10, "falseClaimsCost": true, "headlineUsesCaughtVerdicts": true },
         "verifyVerdict": true,
         "confirmPrompt": true,
         "feedbackMode": "immediate",
@@ -468,6 +468,9 @@
             "e16_shared_login_req": "kit_key_caught"
           },
           "messageCaughtVerdicts": {
+            "e16_offer": [
+              "report"
+            ],
             "e16_shared_login_req": [
               "report",
               "verify"
@@ -501,7 +504,9 @@
               },
               "ifTrusted": "Replying, even just to find out how it works, invites more pressure and marks you as someone who might say yes.",
               "reportReply": "Thanks. Reporting it is exactly right. The same message had gone to others, and your report warned them. Nobody is in trouble for being approached.",
-              "reportReplyByVerdict": { "report": "Thanks. Reporting it is exactly right. The same message had gone to others, and your report warned them. Nobody is in trouble for being approached.", "verify": "Thanks for checking before you answered. This was an outside offer to buy access, and the same message had gone to others, so a report to us warns them too. Nobody is in trouble for being approached." },
+              "reportReplyByVerdict": { "report": "Thanks. Reporting it is exactly right. The same message had gone to others, and your report warned them. Nobody is in trouble for being approached." },
+              "verifyLine": "An outside offer to buy access is not something to check or answer. The right call is Report, which warns everyone the same message reached.",
+              "verdictPoints": { "verify": 30 },
               "kindLine": "This was an outside offer to buy access, and it needed reporting."
             }
           },
