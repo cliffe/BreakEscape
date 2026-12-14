@@ -155,3 +155,5 @@ Full mission planning available in:
 ## Contact
 
 For questions about this mission, refer to planning documents or the validation report.
+
+> Note (2026-12-11): the receptionist's NPC id was renamed from `sarah_martinez` to `sarah_obrien` to match Sarah O'Brien. Older docs, reviews and logs in this folder still use the old id.

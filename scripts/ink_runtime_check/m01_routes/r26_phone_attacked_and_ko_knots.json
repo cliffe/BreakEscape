@@ -1,7 +1,7 @@
 {
  "steps": [
   {"note": "R26: the attack texts (npc_attacked mappings) and the phone's own attacked and KO knots, played directly. Each text names only its own victim; each knot gives its own pair of answers and returns to the hub."},
-  {"event": "npc_attacked:sarah_martinez"},
+  {"event": "npc_attacked:sarah_obrien"},
   {"said": ["Unorthodox check-in. Her items will be on the floor when she goes down"],
    "notSaid": ["That's the informant, Agent", "That's one way to get the lockpick"]},
   {"event": "npc_attacked:maya_chen"},
