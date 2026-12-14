@@ -1,6 +1,6 @@
 # m10 Full Disclosure: story facts
 
-Status (14 Dec, first pass, Phase 0): written from EXISTING_INVENTORY.md and digests B, C, D and E (tmp/handover/m10_dialogue/). There is no transcript and no digest A (the first part of the scenario was not digested). Facts marked † come from a digest and were not grepped at source. Everything in section 9 was checked at source unless it carries a †. See "Handover" at the end for what is left.
+Status (14 Dec, first pass, Phase 0): written from EXISTING_INVENTORY.md and digests B to F5 (tmp/handover/m10_dialogue/); section 4 folded from the gate digests F1 to F5 and spot-checked at source. There is no transcript and no digest A. Facts marked † come from a digest and were not grepped at source. Everything in section 9 was checked at source unless it carries a †.
 
 ## 1. How to use and maintain this file
 
@@ -9,7 +9,7 @@ Status (14 Dec, first pass, Phase 0): written from EXISTING_INVENTORY.md and dig
 - Pointers are `file:knot` plus a quoted phrase to grep. Line numbers are hints only.
 - Files: `sc` = scenario.json.erb. Ink (`ink/m10_*.ink`): `neth` director_netherton, `hax` phone_agent0x99 (HaX on the phone), `haxp` hax_post (HaX in person before the breach), `six` six_oclock, `hear` hearing, `cit` citadel, `tess` tesseract, `ns` nightshade, `kow` kowalczyk, `kowc` kowalczyk_core, `quin` quintero, `arak` arakawa, `mal` malhotra, `vec` vector, `pha` phantom, `min` minders, `volt` voltage, `stat` static, `gary`, `imran`, `wen` wendell, `asa` asante, `mer` mercer, `vic` victoria, `vicl` victoria_line, `vos`, `fon` fonoti, `ghost` ghost_phone, `vance` vance_phone, `elena` elena_phone, `grd` guards, `fps` fp_support, `cv` carryover_vars.
 - No passwords, PINs, codes, flag values or door codes belong here. Write "(code: see scenario)". Story clock times (the HUD clock and spoken times) are not secrets and are recorded.
-- This file is not served to players: as for m08, `static_files_controller.rb` serves only under `public/break_escape`, and ink is served only through an NPC's `storyPath` (`games_controller.rb` `def ink`). † Not re-checked for m10; same engine.
+- Served-files rule (checked 14 Dec). This file can never be served: `static_files_controller.rb` serves only under `public/break_escape/{css,js,assets,...}` with a traversal check (`public/break_escape/scenarios` holds only `test_objectives.json`); `games_controller#ink` serves compiled ink only for an NPC in the game's own scenario via its `storyPath`, which `InkStoryFile` requires to end in `.json` and resolve inside `scenarios/`. `games_controller#scenario` serves a filtered bootstrap (`requires` and `_`-prefixed author notes stripped). Player-readable: bootstrap scenario JSON, room JSON, compiled ink for scenario NPCs (every branch, in devtools), in-game notes, terminals, documents, observations, TTS audio. Source-only: this file, READMEs and design docs, ERB and ink comments, `_` notes, `tmp/handover`, the SecGen config, lab sheets (held in Hacktivity). Not checked: whether ink is room-gated.
 
 ## 2. The timeline
 
@@ -42,7 +42,10 @@ The HUD clock starts at 01:45 and moves on anchors set by `raid_clock` (`sc` gam
 | 02:10 | Core service door opens on Malhotra's badge; Arakawa on the phone to his daughter, Malhotra on the line to HaX | raid_clock t0210 (Netherton closed, split); `arak:gate`; `mal:post` "I was talking to HaX at ten past" |
 | 02:20 | Quintero back from the drain; pair back | raid_clock t0220; `quin:post` |
 | 02:30 | Blast door open; tunnel post changes shift, empty a quarter of an hour | raid_clock t0230 on breach_open; `ns:shown_doors` "half two" |
-| 02:45 to 03:30 | Room anchors (security office to server hall) | anchors exist; their room setters are ERB-built † |
+| 02:45 | First entry to `security_office` sets raid_clock t0245 | `sc` HaX `room_entered:security_office` mapping (ERB-built; seen by rendering the scenario); HUD only |
+| 03:00 | First entry to `workshop_floor` sets t0300 | same, `room_entered:workshop_floor` |
+| 03:15 | First entry to `power_room` sets t0315 | same, `room_entered:power_room` |
+| 03:30 | First entry to `server_hall` sets t0330 | same, `room_entered:server_hall`; forward-only, so entering the hall first jumps to 03:30 and later rooms cannot pull it back. `gameClock` anchors mirror it (`sc` about lines 1332-1335) |
 | 03:45 | Gallery door open; HaX: "Fifteen minutes to their head start." | raid_clock t0345 on gallery_open; `hax:gallery_open_call` |
 | 04:00 | Head start goes (or not) when the outer lock opens | raid_clock t0400 on head_start_out; `vos:vos_rest` "My delivery came at four." |
 | 05:00 to 05:30 | Operations pay out or go dark; couriers go at half five (surrender) | `six:secured_cell`, `six:dark_ops`, `six:van` |
@@ -100,48 +103,207 @@ Voltage is he/him across the campaign; Relay (not in m10) and Victoria are she/h
 
 ## 4. What each character knows, and when
 
-### HaX
-- Start: Tesseract trained her; he walked out seven years ago (`neth:briefing_name`). He rang her last night (`neth:briefing_invite`). She promises "the rest" at six (`haxp:hub`, sets hax_rest_promised).
-- Door log: the core service door at 02:10 on Malhotra's badge (`hax:door_log`). She knows Malhotra was on the line to her at ten past (`hax:alibi`; `mal:post`).
-- After the shutter and flags: the kill config is behind the sealed hatch; "his box" holds a code (`hax:hatch_topic`, `hax:box_topic`) †.
-- Jammed in the gallery (hax_jammed on gallery entry); back after the outer lock (`sc` "Lost you up there. I'm back.").
-- Never learns the content of the player's m09 Recruiter talk unless told at the close (`six:fortyseven`, `hear:fortyseven`).
-- Tells "the rest" once per run: six_oclock for arrest, surrender, lethal; the hearing for scorched (`six:the_rest`, `hear:the_rest` "The night he left, he asked me to go with him.").
+Built from the line-level gate digests F1 to F5 (Haiku, quote-checked) and folded to one table per speaker: what the line gives away, the gate that opens it, and `short:knot` with a quoted phrase where the knot holds several lines. Duplicates (the same line in a speaker's own file and in a copy elsewhere) are cut. About 35 quotes were re-grepped at source on 14 Dec; one digest slip was found (item 23 in section 9). Gate names are carry-over globals (section 8); `m0N_*` are earlier missions' outcomes. "Never" lines are what the source does not show, not proof the character cannot know it.
 
-### Netherton
-- Start: the Helena three things (name, hour, WREN) (`neth:briefing_name`, `neth:aside`). Tells no one else on the team about WREN (`neth:aside` "I will say nothing to them").
-- Reacts to accusations through HaX (`hax:accuse_right`, `hax:accuse_wrong`); sends a wrong suspect back.
-- At the core he argues the database costs and signs the call (`tess:database_costs`, `tess:database_menu`).
+### Tesseract (`tess`)
+Starts: the release is fixed for six; the head-start result; his case. Never says he knows WREN is Kowalczyk before `wren_beat`. Does not lie in the source (his "No. I didn't send it." is true: nine years, never sent).
 
-### Tesseract
-- Knows the head-start result on arrival (`tess:arrival` by head_start_out), the m06 freeze, the m09 receipt, the player's m01/m07/m09 stances, the KO count (`tess:ko_sting`), and the two dead agents (`tess:rec_cold`).
-- Does not name WREN until she comes in (`tess:wren_beat`).
-- Quotes Ghost's St. Catherine's lesson (`tess:case_lesson`, gate `m02_completed and not tess_lesson_said`): the m02 call, not the m10 one.
+| Gives away | Gate | Pointer |
+|---|---|---|
+| Head start: "Two cells have it." / "Zero Day has it." / "Someone's buyers have it." / "Nothing went at four." | head_start_out both / zero_day / ghost / else | `tess:arrival` |
+| "You froze my bank."; "It goes at six whatever we say." | m06_assets_seized; first arrival | `tess:arrival` |
+| Pitch: "At six, I give them back."; "Eleven hundred to twenty-six hundred, the first month." | case, first pass | `tess:case` |
+| "You pressed it once, on your first day." | m01_player_launched_attack | `tess:case_why` |
+| Albion: "You told them the truth" / "half" / "You buried it." | m04_completed and m04_disclosure_choice full / partial / quiet | `tess:rec_albion` |
+| Memo: "You told Magnus I was right about Albion." / "wrong about all of it" | m09_memo_stance yes_albion / other | `tess:rec_albion` |
+| Derek: "You beat a marketing manager and called it a war." (one line per m01 ending) | m01_final_choice fight (also recruit, expose, surrender, arrest) | `tess:rec_derek` |
+| Ghost's lesson, St. Catherine's (the m02 call) | m02_completed and not tess_lesson_said | `tess:case_lesson` |
+| "Two of yours died at the sites nobody covered." | first cold record; option gate m07 or m09 (item 17) | `tess:rec_cold` |
+| Recruiter: "You heard the receipt in Helena" (kept) / "Forty-seven names, Ninety-nine." (told, confessed) / "your agent kept every one of them from you" (denied) | m09_recruiter_secret | `tess:case_recruiter` |
+| "You bought WREN from my Recruiter."; "offered you a name. You wouldn't buy it." | m09_recruiter_offer double_crossed or taken; named or refused with m09_albion_notified | `tess:case_recruiter` |
+| Ex1 (price). Replies by gate: "I knew." (margin or Asante read); "I signed it." (sheet read only); "I can. I did the sums." (neither); "No. It wouldn't." (m07 hardened); "One agent is an anecdote." (clean first day); "I had him as rounding." (m02_bed4_manually_stabilised); "Derek paid it." (m09_cage_bin derek_file); "True, and beside the point." (m04 full) | as listed, else `exch_1_plain` | `tess:exch_1_menu` |
+| Ex2 (reason). "No. I didn't send it." answers the player's accusation that he wrote the notice and kept it. Others: "Done properly. Yes." (m02_exposed_hospital); "Sooner than I managed." (m09_albion_notified); "No. You'd rather the slow way." (m09 named) | player pick, gated as listed | `tess:exch_2_menu` |
+| Ex3 (who does the hurting). "Yes. By example." (m09_hax_confession_answer should_have_told); "I was younger. I meant it then." (m09_deck_pulled alpha_tapes and m09_alpha_annotations_read); "I never said it. She worked it out." (m09_completed) | as listed | `tess:exch_3_menu` |
+| KO sting: "Once. I noticed." / "More than once" / "Most of the operations"; Citadel: "your own handler" | ko_pattern() 1 / 2-3 / 4+; m08_hax_ko | `tess:ko_sting` |
+| Stop-it reaction: "wrong about two things" / "one thing" / "the slow way. In court." | m09_reading_finished (and cage_bin not derek_file) / reading only / else | `tess:console_stop` |
+| "Seattle first. As scheduled."; "You found her." | partial_release not none and m07_countdown_expired; wren_held or recruiter taken | `tess:console_stop` |
+| Join pitch echoes: Satoshi, "This is Albion, for everyone." | m06_satoshi_stance wondered; m09_completed and yes_albion | `tess:join_1` |
+| WREN: "Not you, Halina."; or "You found her. Too late to stop her walking in." | wren_beat; sleeper_caught and not wren_held | `tess:wren_beat` |
+| Ending lines (arrest, surrender, joined; none for lethal, executed, scorched) and re-talk | ending value | `tess:ending_*`, `tess:after_end` (scorched prints nothing) |
 
-### Kowalczyk (WREN)
-- Copied Malhotra's badge with a cloner in the breaching case at 01:58, opened the service door at 02:10. Lies: the door was Malhotra; then "I packed that case with Kenji" (`kow:card_1`, `kow:card_4`).
-- Cracker "never went through stores" (`neth:briefing_team` "No stores label"; `kow:card_5`).
-- On a taken m09 offer she starts cuffed in the van (`neth:aside_taken`).
+### HaX (`hax` phone, `haxp` in person before the breach, plus her lines inside `tess` and `neth`)
+Starts: trained Tesseract's student; "the rest" is held for six (haxp sets hax_rest_promised); never lies in the source. Jammed in the gallery, back after the outer lock.
 
-### Arakawa, Malhotra, Quintero, Vector, Phantom
-- Arakawa: on the phone to his daughter at 02:10 (she turns nine on Saturday) (`arak:gate`). Wrong accusation sends him to the post.
-- Malhotra: comms at the van end, re-vetted for a week after the mole (`mal:post`). Wrong accusation: headset off, in the van.
-- Quintero: took the drain, back 02:20; objected at the briefing ("noon tomorrow with twice the people"); her secret is the refused second team and Fraser and Ferreira (`quin:lock`).
-- Phantom: his list gives clue 2 (`pha:the_list`, sets clue_bench_log): "Two names signed for the case."
-- Vector: gives the records cupboard code (Citadel annex make) (`vec:so`).
+| Gives away | Gate | Pointer |
+|---|---|---|
+| Door log: 02:10, "Malhotra's badge. Malhotra was on with me at ten past."; "A door log proves a card was there." | clue_door_log and whodunit_live | `hax:door_log` |
+| Sign-out: "Opened one fifty-two. Kowalczyk and Arakawa." | clue_bench_log and whodunit_live | `hax:signout` |
+| Alibis: Arakawa "at the gate with you"; Malhotra with her; Vector and Phantom at the table | whodunit_live; per officer present or KO | `hax:alibi` |
+| Accusation: "Go on. Who?" then the cost per name; "I'll put it to Netherton." | both clues, whodunit_live, accused empty, not wren_at_core | `hax:accuse`, `hax:accuse_confirm` |
+| Shares: Zero Day's traced, stopped or live; "Sterling goes with whoever's winning." | share_zero_day, share_resale, head_start_killed; m03_victoria_fate recruited | `hax:whats_live` |
+| Return lines: "Confirmed. Both shares went at the lock." (also zero_day, ghost, nothing) | head_start_out | `hax:what_went_out`, `tess:arrival` |
+| Backdoor: fourteen or forty-seven million | m07_team_redirected | `hax:backdoor_topic` |
+| Hatch, monitoring, box: where the kill config and the access code sit (no values) | flag states, outer_lock_open | `hax:hatch_topic`, `hax:monitor_topic`, `hax:box_topic` |
+| "Fifteen minutes to their head start." (03:45) | gallery_open, no head_start_out | `hax:gallery_open_call` |
+| Shutter cut: key switch, third breaker from the left, camera toggle | cut_step 0 to 2; not gallery_camera_blinded | `hax:cut_step_0`, `hax:cut_call` |
+| Nightshade at the table or in the van | door_branch() shown / unshown / arrested / silent | `neth:aside_end`, `hax:aside_end` |
+| In person: "Ask me at six."; "If we're both still standing, you'll get the rest." | not breach_open; m09_completed | `haxp:hub` |
+| Core: notice on his box ("Nine years he sat on it. You sent it.") | m09_completed and m09_albion_notified; else "He never sent it" | `tess:flag4_lines` |
+| Loose ends: WREN unnamed, bench log, door log, "You never read his sheet." | clue flags; not casualty_sheet_read | `tess:case` |
+| Recruiter: "I'll deal with that when this is done." / "They told me. Next." / "You told me she was fishing." | m09_recruiter_secret kept / told, confessed / denied | `tess:case_recruiter` |
+| Database: "No. This one's yours." | not hax_asked_database | `tess:database_menu` |
+| Endings: "Hold. He's done." (fire held); "I'll sign under you." (lethal); "Follow their torches." (scorched) | ending | `tess:ending_*` |
 
-### Nightshade
-- Routed by `door_branch()` (`cv`): shown (m08 triple agent and m09 shown file), unshown (triple agent), arrested (arrested, not KO'd), silent (else).
-- Knows the tunnel post empties at half two and that entry three on the plans is a lie (`ns:shown_doors`). Hint "They always borrow a badge" only while whodunit_live.
+### Netherton (`neth`; on the line in `tess:database`)
+Starts: the Helena three things (name, hour, WREN); his own copy of the database is in the vault. Never tells the team who WREN is (`neth:aside` "I will say nothing to them").
 
-### Room cast
-- Gary: consultant (m02 protected) or bench tech (not protected and not exposed hospital). Imran follows Gary on the tech route.
-- Imran: knows the sheet is pinned over his bench; the margin strip is "not plain English" (`imran:imran_margin`). Friend Farah is on the gallery till six.
-- Wendell: thinks the servers belong to a "data company out of Denver" until told (`wen:wendell_menu`).
-- Voltage: knows his figures; on the escaped route the casualty sheet is "wrong by a thousand" and he found it in March.
-- Victoria: recruited, escaped, or (arrested) phone only; Vos holds the lock end otherwise.
-- Fonoti: "They told me somebody would tonight. Not why." (`fon:talk`).
-- Guards: hired; "nobody here knows what the bunker is for" (`grd` header).
+| Gives away | Gate | Pointer |
+|---|---|---|
+| Kowalczyk gone, cuffed or in the van | m09_recruiter_offer double_crossed / taken, else she breaches | `neth:briefing` |
+| The Architect is Tesseract; "The hour."; at six he publishes, the cells get it at four | not m09_completed for the name | `neth:briefing_name`, `neth:briefing_stakes` |
+| "Has he costed it?" Eleven hundred to twenty-six hundred; "The Council said yes." | m07_debrief_stance hardened | `neth:briefing_stakes` |
+| "Noted, Agent Quintero. Twice now." | m09_completed | `neth:briefing_objection` |
+| Team: "Quintero leads on the ground. Arakawa breaches tonight."; road closed "for Arakawa" | neth_kow_gone() | `neth:briefing_team` |
+| Third thing: WREN, placed eleven years ago | not m09_completed | `neth:aside` |
+| Nightshade: tether question, "Door."; split call "Quintero, take a minder" | not neth_tether_seen; split_started | `neth:tether`, `neth:split_line` |
+| Wrong accusation: each officer sent back (Arakawa and Quintero to the post, Malhotra to the van, Vector and Phantom "a pair of hands short") | accuse_check "I'm sure" | `quin:accuse_check` and the other officer files |
+| Right accusation: Kowalczyk "stays cuffed"; Quintero detains her | kowalczyk_ko; hax_quintero_free() | `hax:accuse_right` |
+| Database: costs of patching; "Send ours to the vendors, and two operations go dark." (op names by m03, m05, m06, m08, m04 state) | database_costs, database_ops | `tess:database_costs`, `tess:database_ops` |
+| After: "Not now, Agent." / "We both answer for it." | executed / scorched | `neth:neth_after` |
+
+### Kowalczyk, WREN (`kow`, `kowc`)
+Starts: she is WREN; every line before the accusation is true; no WREN pronoun before it (`kow` header). Lies twice: card_1 "Malhotra's badge, Malhotra's door. Ask him." and card_4 "I packed that case with Kenji." Never names herself.
+
+| Gives away | Gate | Pointer |
+|---|---|---|
+| "Kenji packed half of it"; service door "real"; the cracker "Same one as Helena." | pair_back; m09_completed | `kow:post` |
+| "When did you know?" and the three answers (bench, briefing, worked_out) | kowalczyk_answer empty | `kow:van`, `kow:crack` |
+| "They knew we were coming. Saves us knocking." | wren_warned | `kow:ws` |
+| Peel-off: "I'll take the service side and meet you at the lock." | nightshade_tethered, wren_warned or default | `kow:peel` |
+| Cards: "Ask him where he was at ten past."; player breaks it with the cloner (clue_bench_log) or the cracker (cracker_rack_seen) | card_1 to card_5 | `kow:card_2`, `kow:card_5` |
+| Crack: "Well. It was a good cracker."; "You thanked me for it in Helena." / "You never did trust it." | m09_kowalczyk_reply warm / flat | `kow:crack` |
+| "I liked you. I'd still have pressed it." (prints once per run, item 9) | no answer given yet | `kow:crack`, `six:kow_question` |
+| Core: "He's the one you came down for." / "Not here. Not in front of him." | recruiter double_crossed and not wren_at_core / else | `kowc:waiting`, `kowc:through` |
+| Double cross: "She told me you'd break it. The Recruiter."; "You thanked me for the cracker. I nearly stayed for that." | double_cross_out; m09_kowalczyk_reply warm | `tess:double_cross_out` |
+| End: "doesn't look at you" / "looks at the floor" / "says nothing" | joined / caught / executed | `kow:end_rest` |
+
+### Quintero (`quin`), Arakawa (`arak`), Malhotra (`mal`)
+Quintero is 'Anchor'. Her secret (refused second team, Fraser, Ferreira) comes out only on a say-nothing save and only if asked. Arakawa is the alibi the player sees. Malhotra is the badge on the log.
+
+| Who | Gives away | Gate | Pointer |
+|---|---|---|---|
+| Quintero | Objection: "noon tomorrow with twice the people"; the player's pick sets quintero_stance | briefing_objection pick | `neth:briefing_objection` |
+| Quintero | "We split at the fork. I took the drain."; "Back. The drain's as bad as it sounds." | pair_back | `quin:post` |
+| Quintero | "I don't like doors that know your name."; "She always takes the door nobody's watching." | breach_announced; kowalczyk_gone_ahead | `quin:so` |
+| Quintero | "You said I was right. Now we're both in." / "You picked the clock." / "I'd have taken the deal." | quintero_stance quintero / netherton; arrested and nightshade_deal refused | `quin:lock` |
+| Quintero | Council refused a second team; two of ours died | quintero_stance empty, not quin_secret_asked | `quin:lock` |
+| Quintero | "One arm's plenty for a door." | quintero_wounded | `quin:core` |
+| Arakawa | 02:10 call to his daughter: "Our clock runs on UTC."; "She turns nine on Saturday." | gate while arakawa_call_done unset; not arak_daughter_asked | `arak:gate`, `arak:gate_rest` |
+| Arakawa | "I've got him. He's not said a word to me all night." | nightshade_tethered and breach_open | `arak:blast` |
+| Arakawa | "The sheriff closed it. Nobody asked who for."; "Nobody did in Helena either." | arak_road; m09_completed | `arak:arak_road` |
+| Arakawa | "I'll open the road at seven. Go and sit down." | end_rest default | `arak:end_rest` |
+| Malhotra | "It's my badge. It isn't my hand. I was talking to HaX at ten past." | clue_door_log, not mal_log_asked | `mal:post` |
+| Malhotra | re-vetted a week after the mole: "I'd like to be trusted with something." | not mal_line_asked, not officer_out malhotra | `mal:post` |
+| All three | Wrong-accusation replies: "I took the drain. I didn't pack the case." / "You were standing right next to me. Think." / "Eleven years. Check the log again." | accuse_check "I'm sure" | `quin:accuse_check`, `arak:accuse_check`, `mal:accuse_check` |
+
+### Phantom (`pha`), Vector (`vec`)
+| Who | Gives away | Gate | Pointer |
+|---|---|---|---|
+| Phantom | The list: a cloner the sheet does not list, "reading one of our badges at one fifty-eight"; "Kowalczyk and Arakawa." Sets clue_bench_log | whodunit_live; pha_list_heard | `pha:the_list`, `pha:post` |
+| Phantom | "Tonight's count balances." | not whodunit_live | `pha:the_list` |
+| Phantom | Wrong accusation: "It has two names on it. Neither is mine." (the phone copy differs, item 23) | accuse_check | `pha:accuse_check` |
+| Vector | Records cupboard "Annex standard"; hands over the cupboard code as a notes item (code: see scenario) | `so` knot, until vec_code_given | `vec:so` |
+| Vector | "I audited the Citadel annex's locks for a year."; "You said sorry properly." | security_office_entered; m08_accused_vector | `vec:menu` |
+| Vector | Wrong accusation: "Check it properly. Then say sorry properly." | accuse_check | `vec:accuse_check` |
+
+All five officer files use one accuse pattern. `kow_can_accuse()` lacks the `officer_out == ""` clause the other five have (item 11).
+
+### Nightshade (`ns`)
+Branch from `door_branch()`: shown, unshown, arrested, silent (silent has no scene). On the breach call he says "Manual." (`hax:breach_call`, nightshade_tethered); Netherton reports his one word, "Door." (`neth:tether`).
+
+| Gives away | Gate | Pointer |
+|---|---|---|
+| "He wrote fifteen years of me in his own hand."; every door and the catalogue entry | shown | `ns:shown` |
+| Blast door reads one badge, yours; tunnel post changes shift at half two, empty a quarter hour; entry three "is wrong"; "Believe the drawings." | shown_doors | `ns:shown_doors` |
+| Gives `key:alarm_override`; "They always borrow a badge, and it's never the borrower's." | shown_override; hint only while whodunit_live | `ns:shown_override` |
+| "I said I'd pay when you stood at the door."; defences written out (notes item) | unshown | `ns:unshown` |
+| "My map has the refit. The tunnel post empties at half two." | first visit of unshown_close | `ns:unshown_close` |
+| Player checks entry three against Helena's 1962 drawings: "He told me original, unchanged, and I wrote what I was told." | m09_completed and payment_read and plans_read | `ns:unshown_menu` |
+| "You said no deals."; the deal taken or refused ("Twice, then.") | arrested; arrested_menu | `ns:arrested`, `ns:arrested_menu` |
+| "Nobody comes up the walkway while I'm here." | taken in, at the lock | `ns:lock` |
+
+### Voltage (`volt`), Static (`stat`), Wendell (`wen`)
+| Who | Gives away | Gate | Pointer |
+|---|---|---|---|
+| Voltage | Cuffed in the van: "Somebody thinks I'll need my hands tonight." | m04_voltage_captured and not breach_open | `volt:van` |
+| Voltage | Offers the cut: "You checked my sums. Now check this."; "Let me do it." | captured, first visit | `volt:captured` |
+| Voltage | By hand: "GALLERY SHUTTER on the label"; key a quarter turn; third from the left; camera toggle | cut_step 0 to 2 | `volt:cut_p0`, `volt:cut_p1`, `volt:cut_p2` |
+| Voltage | Escaped: "My print."; "This one's wrong by a thousand."; "I found it in March. I said nothing." | m04_voltage_print_on_bypass and voltage_print_lifted; casualty_sheet_read | `volt:escaped_menu` |
+| Voltage | Fight: "Then be quick about it."; after: "You've got me. You haven't got him." | voltage_outcome fought | `volt:fight`, `volt:escaped_rest` |
+| Static | "Voltage. Company."; "Not past me."; "Talk to him. From there." One line each, no globals | m04_static_left and not m04_static_left_alone | `volt:escaped`, `volt:fight`, `stat:power` |
+| Wendell | Believes the servers belong to "Data company out of Denver"; learns the truth from the player; cuts the shutter ("Well. It'll be the gallery shutter, then.") | not m04_voltage_escaped; not gallery_shutter_cut | `wen:wendell_menu` |
+| Wendell | "Dale's on the next shift. I'm calling him." / "Dale's staying home." | after the cut; wendell_outcome told | `wen:wendell_dale`, `wen:wendell_rest` |
+| Wendell | "Whatever he's doing over there, I don't want to know." | m04_voltage_escaped | `wen:far` |
+
+### Gary (`gary`), Imran (`imran`), Farah
+| Who | Gives away | Gate | Pointer |
+|---|---|---|---|
+| Gary | Consultant: "You saved my career. Director of Cyber Security now."; "Netherton wanted someone who knew the kit." | m02_completed and m02_gary_protected | `gary:consultant` |
+| Gary | Consultant, on Imran: "I trained him." then ko / talked round / taken in replies | imran_outcome | `gary:consultant_rest`, `imran:workshop` |
+| Gary | Tech: "Seven warnings, nobody listened."; "A week later a man rang with a bench and a fleece."; "Call it a work-to-rule." | gary_t_stage 1 to 3 | `gary:tech_1`, `gary:tech_2`, `gary:tech_3` |
+| Gary | Walk out (talked_round), stay (card cloned), taken in | gary_t_stage 3, not dismissed | `gary:tech_menu` |
+| Imran | "You weren't supposed to be here, Gary." / "You'd have taken this job too." / "We told the board, in writing."; "Read what's pinned over my bench." | m02 protected / not protected / no m02 | `imran:workshop` |
+| Imran | Sheet and margin strip: "Not plain English." | casualty_sheet_read | `imran:imran_margin` |
+| Imran | "Keep him, and we get his supplier." (HaX); "Names, not stores. Look at the log." | imran_decide; talked round | `imran:imran_decide`, `imran:imran_menu` |
+| Imran | Taken in: "Card's on my belt. Take your copy." (or he opens the door himself) | not / ghost_watch_on_route | `imran:imran_taken` |
+| Imran, Gary | Follow-ups when the other is gone or staying | gary_outcome | `imran:follows_gary` |
+| Farah | No lines. "She's on the gallery till six" (Imran, Gary) | imran not ko | `gary:tech_menu`, `imran:imran_menu` |
+
+### Asante (`asa`), Mercer (`mer`), guards (`grd`), minders (`min`), forward-post staff (`fps`)
+| Who | Gives away | Gate | Pointer |
+|---|---|---|---|
+| Asante | "I wrote it. I'd write it again."; "I corrected his sums. He thanked me." (sets asante_confirmed_sheet) | casualty_sheet_read | `asa:hall_menu` |
+| Asante | After the warning: "I've nothing to say to you."; "He thanked me and signed the old number anyway." | server_hall_warned; margin_note_read | `asa:warned` |
+| Mercer | "When the fourth submission is declined, somebody does this."; no hostile tag, striking him turns him hostile | first visit | `mer:hall` |
+| Guards | "Huh. It did say a name. Go on, then. Fast."; "I read it. It doesn't say let you past."; "Never heard of him." (a denial, not a checked lie) | player pick | `grd:tunnel`, `grd:duty`, `grd:monitor` |
+| Guards | Do not know what the bunker is for; "I watch the floor. I don't read it." | all | `grd` header, `grd:hall_b` |
+| Guards | Farah (gallery, "till six", hostile if fought): "Who are you? This walkway's closed till six." | farah_guard first visit | `grd:farah` |
+| Minders | Van "warm"; "Quintero's not coming up. I've got the lock."; "Out. Follow the torches." | by room state; outer_lock_open; scorched | `min:start`, `min:end_rest` |
+| Darren, Sofia | Ambient only: kettle, radios, door open; never name the team, kit or sign-out | engine exchanges by clock | `fps:ex_fp_kettle_on`, `fps:ex_fp_radios`, `fps:ex_fp_door_open` |
+
+### Victoria (`vic`, `vicl`), Vos (`vos`), Fonoti (`fon`)
+| Who | Gives away | Gate | Pointer |
+|---|---|---|---|
+| Victoria | Recruited: Zero Day sent her to collect at four; she can open the lock for you or for them; hedges when confronted; sells the raid if trusted while the share is live | m03_victoria_fate recruited; share_zero_day | `vic:recruited`, `vic:recruited_menu`, `vic:trusted_sells` |
+| Victoria | Escaped: "St. Catherine's was a proof of concept."; names Fonoti, "He carries the code card." on "Go." | start else; not outer_lock_open | `vic:escaped`, `vic:escaped_menu` |
+| Victoria | Escaped and seen on the call: pistol on the walkway, talk down or fight | m03_victoria_fate escaped and m03_sterling_on_call_seen | `vic:threat` |
+| Victoria (phone) | Arrested: one call; Vos resells Zero Day's early access and skims; "A reduced charge, and you get the rest of my book." | m03_victoria_fate arrested; victoria_line_done | `vicl:victoria_call`, `vicl:secret` |
+| Vos | "You put Sterling in hospital. I sent flowers."; "I don't do philosophy. I do delivery dates." | m03_victoria_fate ko / other | `vos:gallery` |
+| Vos | Stand aside on the secret ("The order goes with me"); "Deal." names Fonoti and gives the card; "No." | vos_secret_known; not | `vos:vos_menu` |
+| Vos | After: "My delivery came at four." / "was cancelled" | outer_lock_open; head_start_killed zero_day or share stopped | `vos:vos_rest` |
+| Fonoti | "They told me somebody would tonight. Not why."; four ways to the card (rota, Ghost, Sterling, Vos), each gives it or stands him down | gallery_rota_read; ghost_gift card; victoria_gallery walked; vos_outcome bought | `fon:talk` |
+| Fonoti | Challenge at the core door: "Shift change. Orders from upstairs." works once | player_spotted; not fon_shift_used | `fon:challenge` |
+
+### Ghost (`ghost`), Vance (`vance`), Elena (`elena`)
+| Who | Gives away | Gate | Pointer |
+|---|---|---|---|
+| Ghost | Kept: "Nothing of mine is for sale tonight."; question "Did the board ever thank you?"; the west-wall cupboard code (code: see scenario) | m02_ghost_deal_accepted and m02_exposed_hospital | `ghost:kept`, `ghost:kept_code` |
+| Ghost | Refused: "I hoped it would be you leading the raid."; gives the outer lock code or names Fonoti by the answer | m02_ghost_deal_refused | `ghost:refused` |
+| Ghost | Selling: "Five buyers. One of them wants the hospitals."; "my leaving fee"; HaX: "the release console can kill that share" | else | `ghost:selling` |
+| Ghost | Hook lands (ghost_sale stopped, item 16) / bait ("It goes at four. Enjoy the view.") | player pick | `ghost:hook_lands`, `ghost:selling_menu` |
+| Vance | Cut by hand: "Old kit, so we do it by the book."; third from the left; camera "on the gallery" | cut_step 0 to 2 | `vance:cut_0`, `vance:cut_2` |
+| Elena | Same steps; "Your director decided what to do with me."; camera "on the walkway" (item 13) | cut_step; not elena_decided_said | `elena:cut_0`, `elena:cut_2_menu` |
+
+### Narrator facts the player is told
+| Fact | Gate | Pointer |
+|---|---|---|
+| Forward post at a quarter to two; one place empty / Kowalczyk cuffed | m09_recruiter_offer double_crossed / taken | `neth:briefing` |
+| Kowalczyk hands over a cracker, "No stores label" | not m09_completed, not neth_kow_gone() | `neth:briefing_team` |
+| Quintero takes Kowalczyk by the arm; wounded in the shoulder | wren_at_core; wren_beat | `tess:double_cross_open`, `tess:wren_beat` |
+| "All three of your answers landed." (or two, one, none) and recap by exchange | landed_count() | `tess:exch_3_done` |
+| Executed: Quintero takes the weapon, or two of the van team come in | quintero_wounded or ko or officer_out | `tess:ending_executed` |
+| Scorched: "The wipe goes through." | ending scorched | `tess:ending_scorched` |
+
 
 ## 5. World facts
 
@@ -236,7 +398,5 @@ Exports: ending, database_outcome, sleeper_caught, wrong_accusation, head_start_
 20. Cross-mission values: share_zero_day and head_start_killed are m10-only (no hits in m01-m09). m03 victoria_fate values (recruited, arrested, escaped, ko) match m10's reads. m09 recruiter_offer (taken, double_crossed, named, refused) and recruiter_secret (kept, confessed, told, denied) are all set in m09 (`m09_phone_recruiter.ink`, `m09_phone_agent0x99.ink`). Tesseract's other carry-over reads (m01, m04, m06, m07 values) not checked †.
 21. Arakawa's "I'll open the road at seven" (`arak:end_rest`) vs "Sheriff opened the road at four" (`six:walk_officer`, Arakawa wrongly sent back). Different routes, so no contradiction, but "seven" has no stated clock. On the UTC raid clock seven is an hour after release, which fits. Recommended fix: "I'll open the road at seven, our clock." 
 22. UTC clock against the Montana setting (owner direction: take the recommendation). Recommendation: keep one UTC clock and say so (Arakawa already does). Local Montana time is UTC minus seven, so 01:45 to 06:00 UTC is early to late evening locally; Arakawa's "At home it's her bedtime" fits that. Cut any dawn cue from `six:opening` and the close; keep night (floodlights, "Go and get warm"). No new line needed beyond item 21.
+23. Phantom's wrong-accusation line differs between files. `pha:accuse_check` (`m10_phantom.ink:71`) says "Ask me for my list next time. It has two names on it. Neither is mine." `hax:accuse_wrong` (`m10_phone_agent0x99.ink:454`) says "It has a name on it, and it isn't mine." Fix: align the phone copy to "two names". Also "Sterling goes with whoever's winning" appears twice in the phone file (lines 540 and 759, the second in `gallery_open_call`), not once as digest F2 says. Minor.
 
-## Handover
-
-Second pass (14 Dec) stopped at the context limit. Done: section-9 items 9 to 22 checked (only item 20's Tesseract carry-over keeps a dagger); section 3 pronouns. Open: (a) section 4 per-gate tables. Line-level gate digests F1 to F5 are written and quote-checked by Haiku (main tree `tmp/handover/m10_dialogue/story_facts/digest_F1_gates_core.md` to `digest_F5_gates_gallery_phones.md`, about 650 rows); fold them into compact per-speaker tables (5 to 12 rows each), spot-check, do not paste whole. Known digest slips: F1 infers the player sent the Albion notice from `tess:exch_2_menu` "No. I didn't send it." (that is Tesseract denying he sent it); F1/F2 hedge that 'Anchor' is Quintero (it is). (b) Room clock anchors 02:45 to 03:30 (ERB-built in `sc` near raid_clock; read with the sed filter). (c) Served-files rule for m10 (re-check `static_files_controller.rb` and `games_controller.rb#ink`; list what the player can open in-game: documents, notes, terminals). (d) WRITER_NOTES.md at `tmp/handover/m10_dialogue/story_facts/WRITER_NOTES.md` (skill step 7). Then remove this section.
