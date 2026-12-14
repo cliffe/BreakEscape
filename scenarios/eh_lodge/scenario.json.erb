@@ -779,6 +779,7 @@
           "locked": true,
           "lockType": "key",
           "requires": "lodge_relay_cabinet_lock",
+          "puzzle_graph_pick_only": true,
           "keyPins": [45, 30, 55, 35],
           "difficulty": "easy",
           "contents": [
@@ -1580,6 +1581,14 @@
             },
             {
               "type": "notes",
+              "id": "lodge_item_62",
+              "name": "Side pocket",
+              "takeable": true,
+              "readable": true,
+              "text": "A zipped side pocket, with something in it."
+            },
+            {
+              "type": "notes",
               "id": "lodge_item_19",
               "name": "Card",
               "takeable": true,
@@ -2072,6 +2081,7 @@
           "locked": true,
           "lockType": "key",
           "requires": "wrona_tablet_case_lock",
+          "puzzle_graph_pick_only": true,
           "keyPins": [45, 30, 55, 35],
           "difficulty": "easy",
           "contents": [
@@ -2525,7 +2535,7 @@
             "site": "lodge_tidings",
             "person": "ded_l_hargreaves",
             "posts": [
-              { "id": "lodge_feed_hargreaves_photo", "text": "Got one shot of that creepy door before anyone saw. The upload keeps the details, if you know where to look.", "fact": "hargreaves_photo", "date": "Friday" }
+              { "id": "lodge_feed_hargreaves_photo", "text": "Got one shot of that creepy door before anyone saw. I kept the original; the details are on my phone.", "fact": "hargreaves_photo", "date": "Friday" }
             ]
           },
           "needsHome": "lodge_hargreaves_tote",
@@ -2647,6 +2657,7 @@
           "locked": true,
           "lockType": "key",
           "requires": "lectern_laptop_lock",
+          "puzzle_graph_pick_only": true,
           "keyPins": [40, 55, 30, 45],
           "difficulty": "easy",
           "contents": [
@@ -4449,7 +4460,7 @@ CREDITS
             {
               "via": "trigger",
               "id": "t_lodge_pq_quayle_w",
-              "place": "Prof. Quayle's lectern laptop, once you are signed in",
+              "place": "the calendar on Prof. Quayle's laptop, in the lectern cupboard",
               "room": "lodge_library"
             }
           ]
@@ -5604,11 +5615,11 @@ CREDITS
         "texts": [
           {"id": "lodge_item_60", "field": "text", "member": "ded_l_quayle", "slot": "O", "mark": "FORUM, latest posts, printed at the catalogue PC.\n\nPosted by: the Chair of the Tidemark chapter, posting as a handle.", "clean": {"own_name": "FORUM, latest posts, printed at the catalogue PC.\n\nPosted by: Prof. H. Quayle, Chair of the Tidemark chapter."}},
           {"id": "lodge_item_61", "field": "text", "member": "ded_l_wrona", "slot": "O", "mark": "FORUM DIRECTORY, moderator lookup, printed at the catalogue PC.\n\nSign-in record, T. Wrona: an account, on the Below board.", "clean": {"not_on_forum": "FORUM DIRECTORY, moderator lookup, printed at the catalogue PC.\n\nSign-in record, T. Wrona: no account."}},
-          {"id": "lodge_item_30", "field": "text", "member": "ded_l_quayle", "slot": "O", "mark": "Members' portal. Profile for H. Quayle.\n\nForum name: a handle, hidden from the directory.\nSubscription paid to December. Member since 1987.", "clean": {"own_name": "Members' portal. Profile for H. Quayle.\n\nForum name: Prof. H. Quayle.\nSubscription paid to December. Member since 1987."}},
-          {"id": "lodge_item_31", "field": "text", "member": "ded_l_menon", "slot": "O", "mark": "Members' portal. Profile for R. Menon.\n\nForum name: DeepOne (the administrator login).\nSubscription waived. Member since 2016.", "clean": {"own_name": "Members' portal. Profile for R. Menon.\n\nForum name: R. Menon.\nSubscription waived. Member since 2016."}},
-          {"id": "lodge_item_32", "field": "text", "member": "ded_l_oduya", "slot": "O", "mark": "Members' portal. Profile for D. Oduya.\n\nForum name: DeepOne (a shared login).\nSubscription paid to March. Member since 2012.", "clean": {"own_name": "Members' portal. Profile for D. Oduya.\n\nForum name: D. Oduya.\nSubscription paid to March. Member since 2012."}},
-          {"id": "lodge_item_33", "field": "text", "member": "ded_l_wrona", "slot": "O", "mark": "Members' portal. Profile for T. Wrona.\n\nForum name: a handle, hidden from the directory.\nSubscription paid to June. Member since 1998.", "clean": {"not_on_forum": "Members' portal. Profile for T. Wrona.\n\nForum name: none.\nSubscription paid to June. Member since 1998."}},
-          {"id": "lodge_item_34", "field": "text", "member": "ded_l_hargreaves", "slot": "O", "mark": "Members' portal. Profile for M. L. Hargreaves.\n\nForum name: a handle, hidden from the directory.\nSubscription paid to March. Member since this spring.", "clean": {"own_name": "Members' portal. Profile for M. L. Hargreaves.\n\nForum name: Mei Lin Hargreaves.\nSubscription paid to March. Member since this spring.", "not_on_forum": "Members' portal. Profile for M. L. Hargreaves.\n\nForum name: none.\nSubscription paid to March. Member since this spring."}}
+          {"id": "lodge_item_46", "field": "text", "member": "ded_l_hargreaves", "slot": "O", "mark": "Photo info, zoomed: her one shot of the door, stamped 20:30.\n\nUploaded from the forum app, under a handle.", "clean": {"own_name": "Photo info, zoomed: her one shot of the door, stamped 20:30.\n\nUploaded from the forum app as Mei Lin Hargreaves.", "not_on_forum": "Photo info, zoomed: her one shot of the door, stamped 20:30.\n\nUploaded to Tidings only. No forum account is signed in."}},
+          {"id": "lodge_item_18", "field": "text", "member": "ded_l_hargreaves", "slot": "W", "mark": "\"creepy door!!\" A dark door with a brass plate, stamped 20:30.\n\nLocation history, 21:13: the vestry reader.", "clean": {"in_library": "\"creepy door!!\" A dark door with a brass plate, stamped 20:30.\n\nLocation history, 21:13: the library."}},
+          {"id": "lodge_item_50", "field": "text", "member": "ded_l_quayle", "slot": "W", "mark": "Prof. Quayle's calendar for Friday. 21:13, the vestry, for the tide bell.", "clean": {"in_library": "Prof. Quayle's calendar for Friday. 21:13, the library desk, lecture notes."}},
+          {"id": "lodge_item_30", "field": "text", "member": "ded_l_quayle", "slot": "O", "mark": "Members' portal. Profile for H. Quayle.\n\nForum name: a handle.\nSubscription paid to December. Member since 1987.", "clean": {"own_name": "Members' portal. Profile for H. Quayle.\n\nForum name: Prof. H. Quayle.\nSubscription paid to December. Member since 1987."}},
+          {"id": "lodge_item_33", "field": "text", "member": "ded_l_wrona", "slot": "O", "mark": "Members' portal. Profile for T. Wrona.\n\nForum name: a handle.\nSubscription paid to June. Member since 1998.", "clean": {"not_on_forum": "Members' portal. Profile for T. Wrona.\n\nForum name: none.\nSubscription paid to June. Member since 1998."}}
         ],
         "documents": {
           "door_controller": {
@@ -6106,7 +6117,6 @@ CREDITS
           "title": "The forum's shared login",
           "want": "Find out where the forum's shared admin login is being used.",
           "room": "lodge_office",
-          "item": "lodge_q_forum_note",
           "steps": [
             {
               "kind": "log_read",
@@ -6136,7 +6146,6 @@ CREDITS
           "title": "The cloakroom card mail",
           "want": "Check the mail Gwen Pryce was sent about the cloakroom card system.",
           "room": "lodge_foyer",
-          "item": "lodge_q_card_note",
           "steps": [
             {
               "kind": "signed_in",
@@ -6166,7 +6175,6 @@ CREDITS
           "title": "Kwame's till",
           "want": "Get Kwame Mensah back into the till.",
           "room": "lodge_bar",
-          "item": "lodge_q_till_note",
           "steps": [
             {
               "kind": "unlocked",
@@ -7632,7 +7640,7 @@ CREDITS
               "lodge_portal_quayle": true
             }
           },
-          "text": "Members' portal. Profile for H. Quayle.\n\nForum name: on the forum.\nSubscription paid to December. Member since 1987."
+          "text": "Members' portal. Profile for H. Quayle.\n\nForum name: see the forum directory.\nSubscription paid to December. Member since 1987."
         }
       ]
     },
@@ -7654,7 +7662,7 @@ CREDITS
               "lodge_portal_menon": true
             }
           },
-          "text": "Members' portal. Profile for R. Menon.\n\nForum name: on the forum.\nSubscription waived. Member since 2016."
+          "text": "Members' portal. Profile for R. Menon.\n\nForum name: see the forum directory.\nSubscription waived. Member since 2016."
         }
       ]
     },
@@ -7676,7 +7684,7 @@ CREDITS
               "lodge_portal_oduya": true
             }
           },
-          "text": "Members' portal. Profile for D. Oduya.\n\nForum name: on the forum.\nSubscription paid to March. Member since 2012."
+          "text": "Members' portal. Profile for D. Oduya.\n\nForum name: see the forum directory.\nSubscription paid to March. Member since 2012."
         }
       ]
     },
@@ -7698,7 +7706,7 @@ CREDITS
               "lodge_portal_wrona": true
             }
           },
-          "text": "Members' portal. Profile for T. Wrona.\n\nForum name: on the forum.\nSubscription paid to June. Member since 1998."
+          "text": "Members' portal. Profile for T. Wrona.\n\nForum name: see the forum directory.\nSubscription paid to June. Member since 1998."
         }
       ]
     },
@@ -7720,7 +7728,7 @@ CREDITS
               "lodge_portal_hargreaves": true
             }
           },
-          "text": "Members' portal. Profile for M. L. Hargreaves.\n\nForum name: on the forum.\nSubscription paid to March. Member since this spring."
+          "text": "Members' portal. Profile for M. L. Hargreaves.\n\nForum name: see the forum directory.\nSubscription paid to March. Member since this spring."
         }
       ]
     }
@@ -7826,7 +7834,7 @@ CREDITS
       "id": "t_lodge_pq_menon_b",
       "_why": "PQ 7c: a neutral note in the quest step's object grants the dealt cell; the cell text carries the value.",
       "on": "item_picked_up:notes",
-      "where": { "itemId": "lodge_item_06" },
+      "where": { "itemId": "lodge_item_62" },
       "once": true,
       "actions": [ { "type": "grant_fact", "fact": "lodge_menon_b" } ]
     },

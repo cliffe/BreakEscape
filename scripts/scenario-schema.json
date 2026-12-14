@@ -7794,6 +7794,7 @@
         "puzzle_graph_unlocks": {"x-id-map": false, "description": "Author metadata for the dungeon graph (the validator's graph generator). The client also reads it to tell a prop with a role from a plain one (consumables.js)."},
         "puzzle_graph_reveals": {"x-id-map": false, "description": "Author metadata for the dungeon graph (the validator's graph generator). Not read by the game."},
         "puzzle_graph_optional": {"x-id-map": false, "description": "Author metadata for the dungeon graph (the validator's graph generator). Not read by the game."},
+        "puzzle_graph_pick_only": {"x-id-map": false, "description": "Author metadata for the validator. true on a key lock that is meant to be lockpicked, so no item has to declare opens_lock for it. Not read by the game."},
         "puzzle_graph_note": {"x-id-map": false, "description": "Author metadata for the dungeon graph (the validator's graph generator). Not read by the game."},
         "puzzle_graph_aim": {"x-id-map": false, "description": "Author metadata for the dungeon graph (the validator's graph generator). Not read by the game."},
         "puzzle_graph_and_with": {"x-id-map": false, "description": "Author metadata for the dungeon graph (the validator's graph generator). Not read by the game."},

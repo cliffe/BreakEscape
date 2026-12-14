@@ -2611,6 +2611,8 @@ def check_lock_credentials(json_data)
   # An rfid lock's 'requires' may be a single id or (unlock-system.js) an array
   # of accepted ids -- flatten either into the set.
   credential_requires = { 'key' => Set.new, 'rfid' => Set.new }
+  # A lock marked puzzle_graph_pick_only: true is meant to be lockpicked, so no item has to open it.
+  pick_only = { 'key' => Set.new, 'rfid' => Set.new }
   walk_locks = lambda do |node|
     case node
     when Array then node.each { |n| walk_locks.call(n) }
@@ -2618,6 +2620,7 @@ def check_lock_credentials(json_data)
       lt = node['lockType']
       if credential_requires.key?(lt) && node['requires']
         Array(node['requires']).each { |r| credential_requires[lt] << r }
+        Array(node['requires']).each { |r| pick_only[lt] << r } if node['puzzle_graph_pick_only'] == true
       end
       node.each_value { |v| walk_locks.call(v) }
     end
@@ -2791,7 +2794,7 @@ def check_lock_credentials(json_data)
   quote = ->(ids) { ids.map { |r| "'#{r}'" }.join(', ') }
   %w[key rfid].each do |lock_kind|
     credential_requires[lock_kind].each do |req|
-      next if declared[lock_kind].include?(req)
+      next if declared[lock_kind].include?(req) || pick_only[lock_kind].include?(req)
 
       gap = lock_kind == 'rfid' ? npc_card_gaps[req.to_s] : nil
       if gap
@@ -4504,7 +4507,7 @@ def check_common_issues(json_data, valid_item_types = nil)
 
             # Track dead-end locks: locked containers where no content is useful to the player
             if obj['locked']
-              clue_types = %w[notes notes2 notes3 notes4 notes5 text_file key lockpick
+              clue_types = %w[notes notes2 notes3 notes4 notes5 text_file key lockpick ops_log_terminal
                               fingerprint_kit rfid_cloner pin-cracker bluetooth_scanner phone]
               useful = obj['contents'].any? { |c| c['takeable'] || c['readable'] || clue_types.include?(c['type']) }
               locked_objects_info << { path: path, name: (obj['name'] || obj['type']), useful: useful }
