@@ -2,6 +2,7 @@
 // inventory (through window.applyActions, so inventory.js has no new static import). A reload's
 // restore grants nothing new (the grant is flip-only).
 // Run with: node test/js/inventory-reveals-facts.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
@@ -77,7 +78,7 @@ const plain = { type: 'lockpick', id: 'plain_notes', name: 'Plain notes', takeab
 
 test('inventory.js takes no new static import', () => {
     const imports = inventorySource.split('\n').filter(l => l.startsWith('import '));
-    assert.equal(imports.length, 6);
+    assert.equal(imports.length, 7); // 6 + utils/note-read-on-open.js (E4)
     assert.ok(!imports.some(l => /apply-actions|social-intel/.test(l)));
 });
 

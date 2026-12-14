@@ -8,6 +8,7 @@
  *    toast helper, a Notepad stub with addNote's de-duplication.
  * Run: node --max-old-space-size=2048 test/js/clock-note-followups.test.mjs
  */
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
