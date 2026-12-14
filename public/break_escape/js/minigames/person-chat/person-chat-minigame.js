@@ -288,6 +288,59 @@ export class PersonChatMinigame extends MinigameScene {
         };
     }
 
+    /** After a mouse click inside the chat, blur a focused chat button so a later Space cannot press it again (PQ S8 U2). */
+    blurChatButtonAfterPointer(e) {
+        if (!(e && e.detail > 0)) return;
+        const el = document.activeElement;
+        if (el && el.tagName === 'BUTTON' && this.container && this.container.contains(el)) el.blur();
+    }
+
+    /** Spacebar (continue; never acts on visible choices) and number keys (choices). */
+    onChatKeydown(e) {
+            // Only handle keyboard input when minigame is active
+            if (!this.gameState.isActive) {
+                return;
+            }
+            
+            // Don't trigger if user is typing in an input field
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+                return;
+            }
+            
+            // Handle spacebar for continue button
+            if (e.key === ' ' || e.code === 'Space') {
+                e.preventDefault();
+                e.stopPropagation();
+                // With choices on screen (a confirm, a hand-in) Space picks nothing and closes nothing:
+                // a choice is a click or a number key. It still cuts a voice line short (PQ S8 U2)
+                if (this.ui.getChoiceButtons().length > 0) {
+                    if (this.ttsManager) this.ttsManager.stop();
+                    return;
+                }
+                this.handleContinueButtonClick();
+                return;
+            }
+            
+            // Handle number keys (1-9) for choice selection
+            // Only allow if choices are actually visible in the UI (not just pending in lastResult)
+            const visibleChoiceButtons = this.ui.getChoiceButtons();
+            if (visibleChoiceButtons.length > 0) {
+                const key = e.key;
+                const numKey = parseInt(key);
+
+                // Check if it's a valid number key (1-9) and within the visible choices range
+                if (!isNaN(numKey) && numKey >= 1 && numKey <= 9 && numKey <= visibleChoiceButtons.length) {
+                    e.preventDefault();
+                    e.stopPropagation();
+
+                    // numKey is 1-based, but choice index is 0-based
+                    const choiceIndex = numKey - 1;
+                    console.log(`🔢 Number key ${numKey} pressed, selecting choice ${choiceIndex}`);
+                    this.handleChoice(choiceIndex);
+                }
+            }
+    }
+
     /**
      * Set up event listeners for UI interactions
      */
@@ -311,54 +364,11 @@ export class PersonChatMinigame extends MinigameScene {
         }
 
         // Keyboard handler for spacebar (continue) and number keys (choices)
-        this.addEventListener(window, 'keydown', (e) => {
-            // Only handle keyboard input when minigame is active
-            if (!this.gameState.isActive) {
-                return;
-            }
-            
-            // Don't trigger if user is typing in an input field
-            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
-                return;
-            }
-            
-            // Handle spacebar for continue button
-            if (e.key === ' ' || e.code === 'Space') {
-                e.preventDefault();
-                e.stopPropagation();
-                // With choices on screen (a confirm, a hand-in) Space picks nothing and closes nothing:
-                // a choice is a click or a number key (PQ S8 U2)
-                if (this.ui.getChoiceButtons().length > 0) return;
-                this.handleContinueButtonClick();
-                return;
-            }
-            
-            // Handle number keys (1-9) for choice selection
-            // Only allow if choices are actually visible in the UI (not just pending in lastResult)
-            const visibleChoiceButtons = this.ui.getChoiceButtons();
-            if (visibleChoiceButtons.length > 0) {
-                const key = e.key;
-                const numKey = parseInt(key);
+        this.addEventListener(window, 'keydown', (e) => this.onChatKeydown(e));
 
-                // Check if it's a valid number key (1-9) and within the visible choices range
-                if (!isNaN(numKey) && numKey >= 1 && numKey <= 9 && numKey <= visibleChoiceButtons.length) {
-                    e.preventDefault();
-                    e.stopPropagation();
-
-                    // numKey is 1-based, but choice index is 0-based
-                    const choiceIndex = numKey - 1;
-                    console.log(`🔢 Number key ${numKey} pressed, selecting choice ${choiceIndex}`);
-                    this.handleChoice(choiceIndex);
-                }
-            }
-        });
-
-        // A focused choice button is also pressed by Space on key-up: swallow that while choices show
-        this.addEventListener(window, 'keyup', (e) => {
-            if (!this.gameState.isActive) return;
-            if (e.key !== ' ' && e.code !== 'Space') return;
-            if (this.ui.getChoiceButtons().length > 0) { e.preventDefault(); e.stopPropagation(); }
-        }, true);
+        // A mouse click leaves the clicked button focused, and a later Space would click it again (the X, a choice):
+        // drop that focus. A keyboard user who Tabbed to a control keeps the normal Space behaviour (click detail 0).
+        this.addEventListener(this.container, 'click', (e) => this.blurChatButtonAfterPointer(e));
 
         // Listen for conversation end event from the conversation handler
         this.addEventListener(window, 'npc-conversation-ended', (e) => {
