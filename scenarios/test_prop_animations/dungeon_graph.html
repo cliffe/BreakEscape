@@ -69,7 +69,7 @@
 </head>
 <body>
   <h1>test_prop_animations — dependency graph</h1>
-  <p class="sub">TEST: animated candle flames. One dim closet. The map places three candle props (two spooky-candles, one spooky-candles2) and the scenario adds a fourth, a…</p>
+  <p class="sub">TEST: animated candle flames. One dim closet. The scenario places four candle props (spooky-candles and spooky-candles2 types, which the engine may match to…</p>
   <div class="tab-bar">
     <button class="tab-btn active" data-tab="puzzle"     onclick="showTab('puzzle',this)">Puzzle Graph</button>
     <button class="tab-btn"        data-tab="story"      onclick="showTab('story',this)">Story Aims</button>
@@ -271,11 +271,17 @@
 
   closet("Closet")
   rc_scenario_candles_1{"Candle stub"}
+  rc_scenario_candles_b_2{"Candle stub two"}
+  rc_scenario_candles_c_3{"Candle stub three"}
+  rc_scenario_candles_d_4{"Candle stub four"}
 
   closet --> rc_scenario_candles_1
+  closet --> rc_scenario_candles_b_2
+  closet --> rc_scenario_candles_c_3
+  closet --> rc_scenario_candles_d_4
 
   class closet room
-  class rc_scenario_candles_1 item
+  class rc_scenario_candles_1,rc_scenario_candles_b_2,rc_scenario_candles_c_3,rc_scenario_candles_d_4 item
   class node_start start`
     };
     const rendered = {};

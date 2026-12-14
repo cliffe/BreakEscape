@@ -2,7 +2,7 @@
 
 # test_prop_animations — Scenario Graph Reference
 
-TEST: animated candle flames. One dim closet. The map places three candle props (two spooky-candles, one spooky-candles2) and the scenario adds a fourth, a spooky-candles object, by the east wall. The scenario's propAnimations key turns the flame sheets on: spooky-candles runs at the catalogue rate (4 fps) and spooky-candles2 is set to 2 fps, so the two sheets visibly differ. Each candle starts on its own frame, so they flicker out of step. The fire glow (keyed spooky-candles) stays attached. The flame frames all have the same brightness and each sheet cycles once or twice a second, well under three flashes a second. Under reduced motion every flame holds still. Remove the propAnimations key and the candles are the old still pictures.
+TEST: animated candle flames. One dim closet. The scenario places four candle props (spooky-candles and spooky-candles2 types, which the engine may match to either flame sheet). The scenario's propAnimations key turns the flame sheets on: spooky-candles runs at the catalogue rate (4 fps) and spooky-candles2 is set to 2 fps, so the two sheets visibly differ. Each candle starts on its own frame, so they flicker out of step. The fire glow (keyed spooky-candles) stays attached. The flame frames all have the same brightness and each sheet cycles once or twice a second, well under three flashes a second. Under reduced motion every flame holds still. Remove the propAnimations key and the candles are the old still pictures.
 
 ## Scenario Statistics
 
@@ -197,10 +197,16 @@ flowchart TD
 
   closet("Closet")
   rc_scenario_candles_1{"Candle stub"}
+  rc_scenario_candles_b_2{"Candle stub two"}
+  rc_scenario_candles_c_3{"Candle stub three"}
+  rc_scenario_candles_d_4{"Candle stub four"}
 
   closet --> rc_scenario_candles_1
+  closet --> rc_scenario_candles_b_2
+  closet --> rc_scenario_candles_c_3
+  closet --> rc_scenario_candles_d_4
 
   class closet room
-  class rc_scenario_candles_1 item
+  class rc_scenario_candles_1,rc_scenario_candles_b_2,rc_scenario_candles_c_3,rc_scenario_candles_d_4 item
   class node_start start
 ```
