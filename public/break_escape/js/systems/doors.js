@@ -20,6 +20,22 @@ import { appendLockedHint, lockedHintDuration, doorRefusalTitle } from '../utils
 import { isRepeatInteraction } from './interaction-repeat.js';
 import { waitForRoomReady } from './room-ready.js';
 
+// Door styles (systems/door-styles.js) are reached through window so this file gains no import.
+// Without the catalogue (node harnesses) the default parts apply, which are today's keys and frames.
+const FALLBACK_PARTS = {
+    ns: { closed: 'door_32', sheet: 'door_sheet', openAnim: 'door_open', topAnim: 'door_top', staticOpenFrame: 5, staticTopFrame: 4, tint: null },
+    side: { closed: 'door_side_sheet_32', sheet: 'door_side_sheet_32', closedFrame: 0, openAnim: 'door_side_open', openFrame: 4, tint: null }
+};
+function resolveStyleFor(roomId, connectedRoom, direction) {
+    const ds = window.DoorStyles;
+    return ds ? ds.resolveDoorStyle(window.gameScenario, roomId, connectedRoom, direction) : { style: 'default', tint: null };
+}
+function partsFor(styleSpec, axis) {
+    const ds = window.DoorStyles;
+    return ds ? ds.doorParts(styleSpec, axis) : FALLBACK_PARTS[axis];
+}
+
+
 let gameRef = null;
 let rooms = null;
 
@@ -437,19 +453,21 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
 
         // Set door size and texture based on direction
         let doorWidth, doorHeight, doorTexture, flipX, isSideDoor;
+        const doorStyleSpec = resolveStyleFor(roomId, connectedRoom, direction);
+        const doorAxisParts = partsFor(doorStyleSpec, (direction === 'north' || direction === 'south') ? 'ns' : 'side');
 
         if (direction === 'north' || direction === 'south') {
             // North/South doors: 1 tile wide, 2 tiles tall
             doorWidth = TILE_SIZE;
             doorHeight = TILE_SIZE * 2;
-            doorTexture = 'door_32';
+            doorTexture = doorAxisParts.closed;
             flipX = false;
             isSideDoor = false;
         } else {
             // East/West doors: 1 tile wide, 1 tile tall (single tile per room)
             doorWidth = TILE_SIZE;
             doorHeight = TILE_SIZE;
-            doorTexture = 'door_side_sheet_32';
+            doorTexture = doorAxisParts.closed;
             // East-facing doors (right room) should be flipped horizontally
             // West-facing doors use the default orientation
             flipX = (direction === 'east');
@@ -463,7 +481,7 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
         try {
             doorSprite = gameRef.add.sprite(doorX, doorY, doorTexture);
             // Set the initial frame (frame 0 = closed)
-            doorSprite.setFrame(0);
+            doorSprite.setFrame(doorAxisParts.closedFrame || 0);
             // Apply horizontal flip for west-facing doors
             if (flipX) {
                 doorSprite.setFlipX(true);
@@ -520,6 +538,7 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
 
         // Set up door properties
         doorSprite.doorProperties = {
+            doorStyle: doorStyleSpec,
             roomId: roomId,
             connectedRoom: connectedRoom,
             direction: direction,
@@ -1110,7 +1129,7 @@ function openDoor(doorSprite, opts = {}) {
             removeMatchingDoorSprite(props.connectedRoom, props.roomId, props.direction, doorSprite.x, doorSprite.y);
             
             // Create animated door sprite on the opposite side
-            createAnimatedDoorOnOppositeSide(props.connectedRoom, props.roomId, props.direction, doorSprite.x, doorSprite.y);
+            createAnimatedDoorOnOppositeSide(props.connectedRoom, props.roomId, props.direction, doorSprite.x, doorSprite.y, props.doorStyle);
             
             // Mark door as inactive immediately to prevent interaction checks from processing it
             doorSprite.setActive(false);
@@ -1506,7 +1525,8 @@ function removeMatchingDoorSprite(roomId, fromRoomId, direction, doorWorldX, doo
 }
 
 // Function to create animated door sprite on the opposite side
-function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWorldX, doorWorldY) {
+function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWorldX, doorWorldY, doorStyleSpec = null) {
+    const styleSpec = doorStyleSpec || resolveStyleFor(fromRoomId, roomId, direction);
     console.log(`Creating animated door on opposite side in room ${roomId} for door from ${fromRoomId} (${direction}) at world position (${doorWorldX}, ${doorWorldY})`);
     
     // Use window.rooms to ensure we see the latest state
@@ -1594,11 +1614,12 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
     let animatedDoorSprite;
     let doorTopSprite;
     const isSideDoor = (direction === 'east' || direction === 'west');
+    const parts = partsFor(styleSpec, isSideDoor ? 'side' : 'ns');
 
     try {
         if (isSideDoor) {
             // Create side door sprite (E/W doors) - animated
-            animatedDoorSprite = gameRef.add.sprite(animatedDoorX, animatedDoorY, 'door_side_sheet_32');
+            animatedDoorSprite = gameRef.add.sprite(animatedDoorX, animatedDoorY, parts.sheet);
             animatedDoorSprite.setOrigin(0.5, 0.5);
             animatedDoorSprite.setDepth(roomWallDepth); // Wall-layer depth — always behind player sprites
             animatedDoorSprite.setVisible(true);
@@ -1609,7 +1630,7 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
             }
 
             // Play the side door opening animation
-            animatedDoorSprite.play('door_side_open');
+            animatedDoorSprite.play(parts.openAnim);
 
             // Store reference to the animated door in the room
             if (!room.animatedDoors) {
@@ -1620,13 +1641,13 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
             console.log(`Created animated side door sprite at (${animatedDoorX}, ${animatedDoorY}) in room ${roomId}`);
 
             // Create static open door sprite on opposite side
-            let staticDoorSprite = gameRef.add.sprite(oppositeDoorX, oppositeDoorY, 'door_side_sheet_32');
+            let staticDoorSprite = gameRef.add.sprite(oppositeDoorX, oppositeDoorY, parts.sheet);
             staticDoorSprite.setOrigin(0.5, 0.5);
             staticDoorSprite.setDepth(roomWallDepth); // Wall-layer depth — always behind player sprites
             staticDoorSprite.setVisible(true);
             
             // Set to frame 5 (open state) for side doors
-            staticDoorSprite.setFrame(4);
+            staticDoorSprite.setFrame(parts.openFrame);
             
             // Apply opposite flip for the static door
             if (direction === 'west') {
@@ -1641,7 +1662,7 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
             console.log(`Created static open door sprite at (${oppositeDoorX}, ${oppositeDoorY}) in room ${roomId}`);
         } else {
             // Create main door sprite (N/S doors) - animated
-            animatedDoorSprite = gameRef.add.sprite(animatedDoorX, animatedDoorY, 'door_sheet');
+            animatedDoorSprite = gameRef.add.sprite(animatedDoorX, animatedDoorY, parts.sheet);
 
             // Calculate the bottom of the door (where it meets the ground)
             const doorBottomY = animatedDoorY + (TILE_SIZE * 2) / 2; // doorY is center, so add half height to get bottom
@@ -1652,14 +1673,14 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
             animatedDoorSprite.setVisible(true);
 
             // Play the opening animation
-            animatedDoorSprite.play('door_open');
+            animatedDoorSprite.play(parts.openAnim);
 
             // Create door top sprite (6th frame) at high z-index
-            doorTopSprite = gameRef.add.sprite(animatedDoorX, animatedDoorY, 'door_sheet');
+            doorTopSprite = gameRef.add.sprite(animatedDoorX, animatedDoorY, parts.sheet);
             doorTopSprite.setOrigin(0.5, 0.5);
             doorTopSprite.setDepth(doorBottomY + 0.55); // Bottom Y + door top layer offset
             doorTopSprite.setVisible(true);
-            doorTopSprite.play('door_top');
+            doorTopSprite.play(parts.topAnim);
 
             // Store references to the animated doors in the room
             if (!room.animatedDoors) {
@@ -1672,20 +1693,20 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
 
             // Create static open door sprite on opposite side
             const oppositeDoorBottomY = oppositeDoorY + (TILE_SIZE * 2) / 2;
-            let staticDoorSprite = gameRef.add.sprite(oppositeDoorX, oppositeDoorY, 'door_sheet');
+            let staticDoorSprite = gameRef.add.sprite(oppositeDoorX, oppositeDoorY, parts.sheet);
             staticDoorSprite.setOrigin(0.5, 0.5);
             staticDoorSprite.setDepth(oppositeDoorBottomY + 0.45);
             staticDoorSprite.setVisible(true);
             
             // Set to frame 5 (open state) for N/S doors
-            staticDoorSprite.setFrame(5);
+            staticDoorSprite.setFrame(parts.staticOpenFrame);
 
             // Create static door top sprite
-            let staticDoorTopSprite = gameRef.add.sprite(oppositeDoorX, oppositeDoorY, 'door_sheet');
+            let staticDoorTopSprite = gameRef.add.sprite(oppositeDoorX, oppositeDoorY, parts.sheet);
             staticDoorTopSprite.setOrigin(0.5, 0.5);
             staticDoorTopSprite.setDepth(oppositeDoorBottomY + 0.55);
             staticDoorTopSprite.setVisible(true);
-            staticDoorTopSprite.setFrame(4);
+            staticDoorTopSprite.setFrame(parts.staticTopFrame);
 
             if (!room.animatedDoors) {
                 room.animatedDoors = [];

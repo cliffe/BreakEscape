@@ -568,23 +568,29 @@ export class DoorGates {
         const props = sprite.doorProperties;
         if (props) props.open = open;
         const side = isSideProps(props);
-        const sheet = side ? 'door_side_sheet_32' : 'door_32';
+        // Keys, frames and animations come from the door's style (systems/door-styles.js, via
+        // window); without it the default parts apply, which are the original hard-coded names.
+        const ds = W().DoorStyles;
+        const parts = ds ? ds.doorParts(props?.doorStyle, side ? 'side' : 'ns')
+            : (side ? { closed: 'door_side_sheet_32', closedFrame: 0, openAnim: 'door_side_open' }
+                : { closed: 'door_32', openAnim: 'door_open' });
+        const sheet = parts.closed;
         try {
             if (open) {
-                const anim = side ? 'door_side_open' : 'door_open';
+                const anim = parts.openAnim;
                 if (sprite.scene?.anims?.exists?.(anim)) sprite.play(anim);
             } else if (sprite.anims && typeof sprite.playReverse === 'function' && sprite.anims.currentAnim) {
                 sprite.playReverse(sprite.anims.currentAnim.key);
                 sprite.once?.('animationcomplete', () => {
                     if (!props?.open && sprite.scene) {
-                        if (sprite.texture?.key !== sheet) sprite.setTexture?.(sheet, 0);
+                        if (sprite.texture?.key !== sheet) sprite.setTexture?.(sheet, parts.closedFrame || 0);
                         // The side sheet stays loaded, and door_side_open runs frames 1-4, so the
-                        // reverse ends on frame 1 (ajar). Frame 0 is the shut door.
-                        else if (side) sprite.setFrame?.(0);
+                        // reverse ends on frame 1 (ajar). The closed frame is the shut door.
+                        else if (side) sprite.setFrame?.(parts.closedFrame || 0);
                     }
                 });
             } else {
-                sprite.setFrame?.(0);
+                sprite.setFrame?.(parts.closedFrame || 0);
             }
         } catch (e) {
             console.warn('door-gates: door animation failed', e);
