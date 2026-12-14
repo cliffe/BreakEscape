@@ -46,7 +46,7 @@ Julian Sallow: Mind the model on the table.
 === ca12_let_in ===
 Julian Sallow: Someone followed a colleague in through the badge door without badging. Did anyone get the visitor's name?
 + [No, I waved her through.]
-    Julian Sallow: Next time ask to see a pass, or ring facilities before she's past the desk.
+    Julian Sallow: Next time ring facilities before she's past the desk.
     -> bye
 + [See you later.]
     Julian Sallow: Right. I'll ask around.
