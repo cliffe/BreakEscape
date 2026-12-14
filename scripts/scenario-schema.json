@@ -190,7 +190,7 @@
     "doorStyle": { "$ref": "#/definitions/doorStyle" },
     "propAnimations": {
       "type": "object",
-      "description": "Animated props (systems/prop-animations.js). Present: the catalogued sheets (spooky-candles, spooky-candles2) animate. Each key is a texture key: { \"fps\": 1-8 } overrides that sheet's rate, false turns it off. One rate per sheet, never per object. Reduced motion holds frame 0.",
+      "description": "Animated props (systems/prop-animations.js). Present: every sheet in the PROP_ANIMATIONS catalogue in that file animates; the validator warns about a key that is not in it. Each key is a texture key: { \"fps\": 1-8 } overrides that sheet's rate, false turns it off. One rate per sheet, never per object. Reduced motion holds frame 0.",
       "additionalProperties": {
         "oneOf": [
           { "type": "boolean", "enum": [false] },
