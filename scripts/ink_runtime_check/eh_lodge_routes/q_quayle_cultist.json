@@ -1,6 +1,18 @@
 {
  "steps": [
   {
+   "set": {
+    "pq_ded_l_quayle_ready": true,
+    "pq_ded_l_menon_ready": true,
+    "pq_ded_l_oduya_ready": true,
+    "pq_ded_l_wrona_ready": true,
+    "pq_ded_l_hargreaves_ready": true,
+    "pq_ded_l_secretary_ready": true,
+    "pq_ded_l_steward_ready": true,
+    "pq_ded_l_barman_ready": true
+   }
+  },
+  {
    "note": "quayle quest, cultist: hand-in reveals; the chat ends; a re-talk shows the done line and no quest choice"
   },
   {

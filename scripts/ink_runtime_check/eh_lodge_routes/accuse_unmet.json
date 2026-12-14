@@ -1,6 +1,18 @@
 {
  "steps": [
   {
+   "set": {
+    "pq_ded_l_quayle_ready": true,
+    "pq_ded_l_menon_ready": true,
+    "pq_ded_l_oduya_ready": true,
+    "pq_ded_l_wrona_ready": true,
+    "pq_ded_l_hargreaves_ready": true,
+    "pq_ded_l_secretary_ready": true,
+    "pq_ded_l_steward_ready": true,
+    "pq_ded_l_barman_ready": true
+   }
+  },
+  {
    "note": "accused before ever talking (a reload, or a chat opened late): no greeting, no quest ask, straight to the final line"
   },
   {
@@ -42,7 +54,7 @@
     "Since you offer",
     "While you",
     "Actually, could you help",
-    "[choice] About your stick"
+    "[choice] I have your stick"
    ]
   },
   {
@@ -63,7 +75,7 @@
     "Since you offer",
     "While you",
     "Actually, could you help",
-    "[choice] About your notices"
+    "[choice] I traced those notices"
    ]
   },
   {
@@ -84,7 +96,7 @@
     "Since you offer",
     "While you",
     "Actually, could you help",
-    "[choice] About your tablet"
+    "[choice] I am into your tablet"
    ]
   },
   {

@@ -29,7 +29,7 @@ const REPO = path.resolve(__dirname, '../../..');
 const inkjs = require(path.join(REPO, 'public/break_escape/assets/vendor/ink.js'));
 const MISSION = 'scenarios/eh_lodge';
 const DIR = path.join(REPO, MISSION, 'ink');
-const FILES = { handler: 'ded_l_handler', quayle: 'ded_l_quayle', menon: 'ded_l_menon', oduya: 'ded_l_oduya', wrona: 'ded_l_wrona', hargreaves: 'ded_l_hargreaves', barman: 'ded_l_barman', steward: 'ded_l_steward', secretary: 'ded_l_secretary', rite: 'ded_l_rite', foes: 'ded_l_foes', netmender: 'ded_l_netmender' };
+const FILES = { handler: 'ded_l_handler', quayle: 'ded_l_quayle', menon: 'ded_l_menon', oduya: 'ded_l_oduya', wrona: 'ded_l_wrona', hargreaves: 'ded_l_hargreaves', barman: 'ded_l_barman', steward: 'ded_l_steward', secretary: 'ded_l_secretary', secretary_line: 'ded_l_secretary_line', rite: 'ded_l_rite', foes: 'ded_l_foes', netmender: 'ded_l_netmender' };
 
 // Plan step 5: one binding for every renderer. Renders through the server's BreakEscape::ScenarioBinding.
 const RUBY = `print BreakEscape::ScenarioBinding.render(File.read(ARGV[0]))`;

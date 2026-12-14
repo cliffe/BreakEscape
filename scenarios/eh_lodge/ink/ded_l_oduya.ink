@@ -21,6 +21,7 @@ VAR oduya_tide_noted = false
 // Personal-quest (S7d): the server answers the hand-in through _handed / _revealed; the client writes _refused.
 // _beaten / _wronged are server-written at the accusation settle (a cultist -> beaten, else -> wronged).
 VAR pq_ded_l_oduya_handed = false
+VAR pq_ded_l_oduya_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
 VAR pq_ded_l_oduya_revealed = false
 VAR pq_ded_l_oduya_seen = false
 VAR pq_ded_l_oduya_taken = false
@@ -206,7 +207,7 @@ Delphine Oduya: While you're here, a favour? Someone's posting sale notices in m
 + {not oduya_ask_shut and not se_intel_lodge_hs_oduya_hargreaves_codex and not ded_l_oduya_cold and not oduya_went_cold and not ded_l_oduya_gossip_refused} [Who here handles rare books, or posts on the forum?] -> oduya_gossip
 + {ded_l_oduya_questions > 0 and not oduya_ask_shut and not ded_l_oduya_cold and not oduya_went_cold and not pq_finale and oduya_ask_open()} [What do you make of the other members?] -> oduya_ask_about
 + {not oduya_bag} [What's in the briefcase?] -> oduya_bag
-+ {pq_ded_l_oduya_taken and not pq_ded_l_oduya_handed and not oduya_done()} [About your notices…] -> oduya_hand_over
++ {pq_ded_l_oduya_ready and pq_ded_l_oduya_taken and not pq_ded_l_oduya_handed and not oduya_done()} [I traced those notices.] -> oduya_hand_over
 + [I'll leave you to your drink.] -> oduya_leave
 
 === oduya_talk_trade ===

@@ -29,6 +29,7 @@ EXTERNAL se_influence(delta, reason)
 VAR helpdesk_lodge_desk_result = "" // Synced scenario global (written by the browser when the lodge desk form closes)
 VAR quayle_login_noted = false
 VAR pq_ded_l_quayle_handed = false // server-written (hand-in landed)
+VAR pq_ded_l_quayle_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
 VAR pq_ded_l_quayle_revealed = false // server-written (role surfaces here only, after the public act)
 VAR pq_ded_l_quayle_seen = false // ink-set (reveal shown)
 VAR pq_ded_l_quayle_taken = false // ink-set at the quest ask (the casebook Quests row)
@@ -223,7 +224,7 @@ Prof. Harriet Quayle: Since you offer. My slides are locked on the lectern lapto
 + {ded_l_quayle_questions > 0 and not quayle_ask_shut and not ded_l_quayle_cold and not quayle_went_cold and quayle_ask_open()} [What do you make of the other members?] -> quayle_ask_about
 + {helpdesk_lodge_desk_result == "granted" and not quayle_login_noted and not pq_ded_l_quayle_handed} [Did you get into your laptop?] -> quayle_login
 + {not quayle_bag} [What's in the handbag?] -> quayle_bag
-+ {not pq_ded_l_quayle_handed and not quayle_done()} [I've brought your slides.] -> quayle_hand_over
++ {pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed and not quayle_done()} [I've brought your slides.] -> quayle_hand_over
 + [I'll let you get back to your book.] -> quayle_leave
 
 === quayle_talk_lecture ===

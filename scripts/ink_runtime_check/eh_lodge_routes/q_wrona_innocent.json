@@ -1,6 +1,18 @@
 {
  "steps": [
   {
+   "set": {
+    "pq_ded_l_quayle_ready": true,
+    "pq_ded_l_menon_ready": true,
+    "pq_ded_l_oduya_ready": true,
+    "pq_ded_l_wrona_ready": true,
+    "pq_ded_l_hargreaves_ready": true,
+    "pq_ded_l_secretary_ready": true,
+    "pq_ded_l_steward_ready": true,
+    "pq_ded_l_barman_ready": true
+   }
+  },
+  {
    "note": "wrona quest, innocent: refused once (steps), then handed in; nothing reveals, hub carries on"
   },
   {
@@ -13,9 +25,9 @@
   {
    "talk": "wrona",
    "picks": [
-    "About your tablet",
+    "I am into your tablet",
     "Give him the tide",
-    "About your tablet",
+    "I am into your tablet",
     "Not yet"
    ]
   },
@@ -35,7 +47,7 @@
   {
    "talk": "wrona",
    "picks": [
-    "About your tablet",
+    "I am into your tablet",
     "Give him the tide"
    ]
   },

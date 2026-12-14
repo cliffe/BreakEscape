@@ -39,6 +39,7 @@ VAR kwame_met = false
 VAR kwame_till_asked = false
 VAR kwame_printout_asked = false
 VAR pq_ded_l_barman_handed = false // server-written (hand-in landed)
+VAR pq_ded_l_barman_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
 VAR pq_ded_l_barman_taken = false // ink-set at the quest ask (the casebook Quests row)
 VAR pq_ded_l_barman_refused = "" // client-written: "" when the hand-in landed, else the refusal code
 
@@ -82,7 +83,7 @@ Kwame Mensah: While you're here. The till's thrown me out. Admin screen, a passw
 + {not kwame_till_asked} [What about the till?] -> kwame_till
 + {not kwame_printout_asked} [What do you print at shift change?] -> kwame_printout
 + [Has anything been handed in?] -> kwame_lost_property
-+ {not pq_ded_l_barman_handed} [I've got you back into the till.] -> kwame_hand_over
++ {pq_ded_l_barman_ready and not pq_ded_l_barman_handed} [I've got you back into the till.] -> kwame_hand_over
 + {not ded_l_barman_kind_given} [Thanks for keeping everyone's glass full.] -> kwame_kind
 + {not ded_l_barman_reported} [Come on, Kwame. Who's been acting strangely?] -> kwame_press_ask
 + [I'll leave you to it.] -> kwame_leave

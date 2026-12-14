@@ -121,6 +121,7 @@ module ValidateSocial
       issues.concat(dl50(d))
       issues.concat(dl51(d))
       issues.concat(dl52(d))
+      issues.concat(dl53(d))
       issues
     end
 
@@ -4483,6 +4484,30 @@ module ValidateSocial
         end
       end
       out
+    end
+
+    # DL53: a quest `item` is what the hand-in checks the inventory for (DeductionCase#deduction_holds_item?, by id or type),
+    # so the player must be able to obtain it: a takeable world item or container content (id or type match), a start
+    # item, an NPC itemsHeld entry, a declared give_item grant, or an ink #give_item tag. Without one the quest can never finish.
+    def self.dl53(d)
+      quests = d.ded['quests']
+      return [] unless quests.is_a?(Hash)
+
+      sources = []
+      rooms = d.json['rooms']
+      each_hash(rooms) { |h| sources << h if h['takeable'] == true } if rooms
+      Array(d.json['startItemsInInventory']).each { |i| sources << i if i.is_a?(Hash) }
+      ValidateSocial.npc_records(d.json).each { |n| Array(n['itemsHeld']).each { |i| sources << i if i.is_a?(Hash) } }
+      carried_items(d).each { |_l, i| sources << i }
+      names = sources.flat_map { |h| [h['id'], h['type']] }.compact.map(&:to_s)
+      ink = ink_texts(d).join("\n")
+      quests.each_with_object([]) do |(q, def_), issues|
+        item = def_.is_a?(Hash) ? def_['item'] : nil
+        next unless item.is_a?(String) && !item.empty?
+        next if names.include?(item) || ink.match?(/#give_item:[^\n]*\b#{Regexp.escape(item)}\b/)
+
+        issues << err("DL53: quest '#{q}' needs the item '#{item}' for its hand-in, but no world item, container content, start item, itemsHeld entry or give_item grant makes it; the player can never hold it (leave `item` out for a talk quest)")
+      end
     end
 
     # ---- DL50: dealt cases (personal-quests plan 3.3, 4.6, 4.7) -------------------------------------------------------

@@ -23,6 +23,7 @@ EXTERNAL se_influence(delta, reason)
 // hand-in landed, else the refusal code). The #quest tag sits on a Narrator line, so the branch below is read
 // only after the answer is in (L7).
 VAR pq_ded_l_hargreaves_handed = false // server-written (hand-in landed)
+VAR pq_ded_l_hargreaves_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
 VAR pq_ded_l_hargreaves_revealed = false // server-written (role surfaces here only, after the public act)
 VAR pq_ded_l_hargreaves_seen = false // ink-set (reveal shown)
 VAR pq_ded_l_hargreaves_taken = false // ink-set at the quest ask (the casebook Quests row)
@@ -216,7 +217,7 @@ Mei Lin Hargreaves: Actually, could you help? My phone's gone. I left it by the 
 + {not hargreaves_ask_shut and not se_intel_lodge_hs_hargreaves_menon_deepone and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_gossip_refused} [Who runs the forum?] -> hargreaves_gossip
 + {ded_l_hargreaves_questions > 0 and not hargreaves_ask_shut and not ded_l_hargreaves_cold and not hargreaves_went_cold and hargreaves_ask_open()} [What do you make of the other members?] -> hargreaves_ask_about
 + {not hargreaves_bag} [What's in the tote?] -> hargreaves_bag
-+ {not pq_ded_l_hargreaves_handed and not hargreaves_done()} [I've found your phone.] -> hargreaves_hand_over
++ {pq_ded_l_hargreaves_ready and not pq_ded_l_hargreaves_handed and not hargreaves_done()} [I've found your phone.] -> hargreaves_hand_over
 + [I'll let you get back to it.] -> hargreaves_leave
 
 === hargreaves_talk_thesis ===

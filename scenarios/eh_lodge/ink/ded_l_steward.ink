@@ -61,6 +61,7 @@ VAR gwen_robes_noted = false
 VAR doom_threshold_stirs = false // Synced scenario global (c3r1 J1)
 VAR doom_threshold_robes = false // Synced scenario global (c3r1 J1)
 VAR pq_ded_l_steward_handed = false // server-written (hand-in landed)
+VAR pq_ded_l_steward_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
 VAR pq_ded_l_steward_taken = false // ink-set at the quest ask (the casebook Quests row)
 VAR pq_ded_l_steward_refused = "" // client-written: "" when the hand-in landed, else the refusal code
 
@@ -157,7 +158,7 @@ Gwen Pryce: Oh, and, love. The office mailed me about a new card system for the 
 + {not gwen_talk_night} [How's the night going?] -> gwen_talk_night
 + {not se_intel_lodge_hs_gwen_hargreaves_vestry and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_witness_refused} [Did anyone slip out during the lecture?] -> gwen_witness
 + [Has anything been handed in?] -> gwen_lost_property
-+ {not pq_ded_l_steward_handed} [I read that cloakroom card mail for you.] -> gwen_hand_over
++ {pq_ded_l_steward_ready and not pq_ded_l_steward_handed} [I read that cloakroom card mail for you.] -> gwen_hand_over
 + [Where can I get something to eat?] -> gwen_food
 + {not eh_circle_warned and not gwen_keys_given and not ded_l_steward_cold and not gwen_went_cold} [I'll mind the desk if you want a break.] -> gwen_keys
 + [I'll let you get on.] -> gwen_leave

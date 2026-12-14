@@ -76,6 +76,8 @@ Front desk. Call any time.
     -> refuse_pushy
 + { not code_given && not pq_finale } [Just give me the key-safe code.]
     -> refuse_cold
++ { code_given } [Sorry, could you read that code once more?]
+    -> repeat_code
 + { code_given } [(Hang up.)]
     -> wrong_number
 
@@ -101,6 +103,11 @@ I shouldn't read codes down the phone, but if it's for your engineer's test...
 { eh_called_alarm:
     The key-safe code is 3-9-1-7. Have them change it once they've tested the card. #set_global:lodge_desk_code_given:true
 }
+-> desk_hub
+
+=== repeat_code ===
+// lint: call-knot
+Once more, then. The key-safe code is 3-9-1-7. Write it down this time.
 -> desk_hub
 
 === refuse_pushy ===

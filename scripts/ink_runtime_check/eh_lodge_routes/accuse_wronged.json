@@ -1,6 +1,18 @@
 {
  "steps": [
   {
+   "set": {
+    "pq_ded_l_quayle_ready": true,
+    "pq_ded_l_menon_ready": true,
+    "pq_ded_l_oduya_ready": true,
+    "pq_ded_l_wrona_ready": true,
+    "pq_ded_l_hargreaves_ready": true,
+    "pq_ded_l_secretary_ready": true,
+    "pq_ded_l_steward_ready": true,
+    "pq_ded_l_barman_ready": true
+   }
+  },
+  {
    "note": "accuse wronged (innocent): every member reads the wronged line, no thaw, no show-me"
   },
   {
@@ -48,7 +60,7 @@
     "you were wrong"
    ],
    "notSaid": [
-    "[choice] About your stick"
+    "[choice] I have your stick"
    ]
   },
   {
@@ -72,7 +84,7 @@
     "you were wrong"
    ],
    "notSaid": [
-    "[choice] About your notices"
+    "[choice] I traced those notices"
    ]
   },
   {
@@ -96,7 +108,7 @@
     "you were wrong"
    ],
    "notSaid": [
-    "[choice] About your tablet"
+    "[choice] I am into your tablet"
    ]
   },
   {

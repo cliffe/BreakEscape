@@ -1,0 +1,9 @@
+{"steps":[
+ {"note":"the desk call gives the key-safe code once, and a later dial lets the player ask for it again"},
+ {"set":{"lodge_alarm_firm_seen":true}},
+ {"talk":"secretary_line","knot":"desk_call","picks":["alarm engineer","engineer's on site"]},
+ {"expect":{"lodge_desk_code_given":true}},
+ {"talk":"secretary_line","knot":"desk_call","picks":["once more"]},
+ {"said":["Write it down"]},
+ {"maxRun":9}
+]}

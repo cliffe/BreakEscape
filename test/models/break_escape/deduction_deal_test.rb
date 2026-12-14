@@ -237,7 +237,8 @@ module BreakEscape
       lodge_game = Game.create!(mission: lodge, player: break_escape_demo_users(:test_user))
       lodge_record = deduction_of(lodge_game).dig('roleSets', 'dealt')
       assert lodge_record.is_a?(Hash), 'eh_lodge is dealt at creation'
-      assert_equal 2, Array(lodge_record['guilty']).size
+      # eh_lodge deals cultists min 1, max 2: the count is drawn per game, so assert the range, not one value
+      assert_includes 1..2, Array(lodge_record['guilty']).size
     end
   end
 end

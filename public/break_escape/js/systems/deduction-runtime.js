@@ -1762,6 +1762,23 @@ export function installDeductionRuntime({
             return questStepsCache;
         });
     }
+    /**
+     * Writes pq_<npc>_ready (a scenario global the ink reads) for one quest giver: true only when the server says both steps
+     * are ticked and the quest item (if any) is in the inventory. Role-neutral. Resolves the value, or null for a non-quest NPC.
+     * The chat calls it before the story loads, so the hand-in choice is hidden until it can land.
+     */
+    async function syncQuestReady(npcId) {
+        if (!isObj(deduction.quests) || !isObj(deduction.quests[npcId])) return null;
+        const steps = await refreshQuestSteps();
+        const t = steps && steps[npcId];
+        const item = typeof deduction.quests[npcId].item === 'string' ? deduction.quests[npcId].item : '';
+        const inv = Array.isArray(window.inventory?.items) ? window.inventory.items : [];
+        const held = inv.some((it) => { const d = it && (it.scenarioData || it); return d && (d.id === item || d.type === item); });
+        const ready = Array.isArray(t) && t[0] === true && t[1] === true && (!item || held);
+        const name = `pq_${npcId}_ready`;
+        if (readG(name) !== ready) writeState(name, ready);
+        return ready;
+    }
     /** "Below now" for the gauge popover: { tierLine, because } or null (not a quests case, or no tide marks). */
     function belowNow() {
         try {
@@ -1923,6 +1940,7 @@ export function installDeductionRuntime({
         whenRiteMayOpen,
         reportIn,
         refreshQuestSteps,
+        syncQuestReady,
         questSteps: () => questStepsCache,
         belowNow,
         recordVerdict,

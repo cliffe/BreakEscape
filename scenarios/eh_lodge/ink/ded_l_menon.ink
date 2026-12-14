@@ -22,6 +22,7 @@ VAR lodge_vestry_print = "" // Synced scenario global (c3r1 n4)
 // Personal-quest (S7d): the server answers the hand-in through _handed / _revealed; the client writes _refused.
 // _beaten / _wronged are server-written at the accusation settle (a cultist -> beaten, else -> wronged).
 VAR pq_ded_l_menon_handed = false
+VAR pq_ded_l_menon_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
 VAR pq_ded_l_menon_revealed = false
 VAR pq_ded_l_menon_seen = false
 VAR pq_ded_l_menon_taken = false
@@ -210,7 +211,7 @@ Ravi Menon: While you're here, a hand? My slides are stuck on a stick locked in 
 + {not menon_ask_shut and not se_intel_lodge_hs_menon_wrona_flask and not ded_l_menon_cold and not menon_went_cold and not ded_l_menon_gossip_refused} [Who here likes a drink on the quiet?] -> menon_gossip
 + {ded_l_menon_questions > 0 and not menon_ask_shut and not ded_l_menon_cold and not menon_went_cold and not pq_finale and menon_ask_open()} [What do you make of the other members?] -> menon_ask_about
 + {not menon_bag} [What's in the laptop bag?] -> menon_bag
-+ {pq_ded_l_menon_taken and not pq_ded_l_menon_handed and not menon_done()} [About your stick…] -> menon_hand_over
++ {pq_ded_l_menon_ready and pq_ded_l_menon_taken and not pq_ded_l_menon_handed and not menon_done()} [I have your stick.] -> menon_hand_over
 + [I'll let you get on.] -> menon_leave
 
 === menon_talk_lecture ===
