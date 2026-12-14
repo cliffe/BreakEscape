@@ -25,8 +25,7 @@
     "scenario": "scenarios/m05_insider_trading/scenario.json.erb",
     "route": "GET room/:id",
     "paths": [
-      "rooms/open_office_area/npcs[0]/rfidCard/rfid_data/cardNumber",
-      "rooms/open_office_area/npcs[0]/rfidCard/rfid_card_number"
+      "rooms/open_office_area/npcs[0]/rfidCard/rfid_data/cardNumber"
     ],
     "reason": "Class 4 by design: Owen Gallagher's EM4100 badge card number 4430 (low 16 bits of 2A0000114E) is the #4430 printed on the door log and the on-call lockbox code. The RFID cloner shows the card number when the player clones his badge, so the room payload carries it with his NPC. Matching the badge to the log and lockbox is the intended clue. Signed off by the user as decision D160 on 2026-11-18.",
     "added": "2026-11-18",
