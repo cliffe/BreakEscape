@@ -1,3 +1,5 @@
+// NOTE (D2, 14 Dec): this take predates D2. The combined ca12 shell no longer opens the triage form this script drives (the
+// defend half is now the reception desk). Re-write or retire it before any re-record; the ca12 take pack is not valid as is.
 // t11_defend_queue: the defender's queue, read visitor by visitor (round 2 blue half, "how the defend half actually plays").
 // Starts on the "Take the calls" panel, presses Open the queue and Start, then opens three visitor cards one after another
 // (Visitor with a clipboard, Courier, Colleague back from leave), holding on each so the viewer can read who is

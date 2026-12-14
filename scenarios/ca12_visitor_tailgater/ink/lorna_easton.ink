@@ -98,9 +98,9 @@ VAR lg6 = ""
     - else:
         { pretext_merrin_front_desk_outcome != "":
             { delphine_buzzed_through:
-                Lorna Easton: You talked your way through that door just now. Here you're the one being asked, same visitors.
+                Lorna Easton: You talked your way through that door just now. Now you're on the desk, and they'll try the same tricks on you.
             - else:
-                Lorna Easton: She held that door on you just now. Here you're the one being asked, same visitors.
+                Lorna Easton: She held that door on you just now. Now you're on the desk, and they'll try the same tricks on you.
             }
             Lorna Easton: Sign people in, walk them up, and if someone won't be checked, that's your answer.
         - else:

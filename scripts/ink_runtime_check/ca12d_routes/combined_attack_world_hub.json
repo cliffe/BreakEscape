@@ -1,0 +1,13 @@
+{
+  "mission": "ca12_visitor_tailgater",
+  "dirs": { "lorna": "ca12_visitor_tailgater" },
+  "globals": { "pretext_merrin_front_desk_outcome": "done", "delphine_buzzed_through": true },
+  "steps": [
+    {"note": "combined: attack world played, desk not started: start goes to the hub and the welcome names the desk swap"},
+    {"talk": "lorna", "knot": "start"},
+    {"said": ["You talked your way through that door"]},
+    {"notSaid": ["what was she counting on"]},
+    {"expect": {"ca12d_v1_flags": ""}},
+    {"maxRun": 9}
+  ]
+}

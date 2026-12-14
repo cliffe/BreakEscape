@@ -48,6 +48,13 @@ test('Lorna keeps her existing mappings and gets the twin\'s 53 after them', () 
   assert.equal(tl.length, 53);
   assert.deepEqual(cl.slice(-53), retarget(tl));
   assert.ok(!cl.slice(0, -53).some((m) => /ca12d_/.test(JSON.stringify(m))), 'no desk mapping before the appended block');
+  // Every appended row is gated to the desk: a ca12d_ global change, or a reload row that needs a non-empty desk verdict.
+  assert.equal(cl.length, 80);
+  cl.slice(27).forEach((m, i) => {
+    const gated = /^global_variable_changed:ca12d_/.test(m.eventPattern)
+      || (m.eventPattern === 'game_loaded' && /ca12d_v\d_verdict !== ''/.test(String(m.condition)));
+    assert.ok(gated, `appended Lorna row ${27 + i} is gated to the desk`);
+  });
 });
 
 test('Lorna\'s combined ink routes a pending log from start and has the six log knots', () => {

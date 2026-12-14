@@ -1,0 +1,12 @@
+{
+  "mission": "ca12_visitor_tailgater",
+  "dirs": { "lorna": "ca12_visitor_tailgater" },
+  "globals": { "ca12d_v2_verdict": "trust" },
+  "steps": [
+    {"note": "combined: a trust-only desk has no log to run, so start falls through to the hub"},
+    {"talk": "lorna", "knot": "start"},
+    {"notSaid": ["what was she counting on"]},
+    {"expect": {"ca12d_v2_flags": ""}},
+    {"maxRun": 9}
+  ]
+}
