@@ -18,7 +18,9 @@
     "displayName": "Investigator",
     "spriteSheet": "female_hacker_hood_v2"
    },
-   "globalVariables": {},
+   "globalVariables": {
+    "test_vest": false
+   },
    "objectives": [
     {
      "aimId": "test",
@@ -49,6 +51,50 @@
       "east": "dark_b",
       "north": "wide_n"
      },
+     "npcs": [
+      {
+       "id": "walker",
+       "displayName": "Walker",
+       "npcType": "person",
+       "position": {
+        "x": 3,
+        "y": 3
+       },
+       "spriteSheet": "male_security_guard_v2",
+       "spriteTalk": "assets/characters/len_talk.png",
+       "behavior": {
+        "patrol": {
+         "enabled": true,
+         "multiRoom": true,
+         "waypointMode": "sequential",
+         "pauseForPlayer": false,
+         "speed": 90,
+         "route": [
+          {
+           "room": "lit_a",
+           "waypoints": [
+            {
+             "x": 4,
+             "y": 5,
+             "dwellTime": 3000
+            }
+           ]
+          },
+          {
+           "room": "dark_b",
+           "waypoints": [
+            {
+             "x": 4,
+             "y": 5,
+             "dwellTime": 3000
+            }
+           ]
+          }
+         ]
+        }
+       }
+      }
+     ],
      "objects": []
     },
     "dark_b": {
@@ -76,7 +122,88 @@
       "west": "dark_b",
       "east": "plain_d"
      },
-     "objects": []
+     "doors": [
+      {
+       "connectedRoom": "plain_d",
+       "direction": "east",
+       "gate": {
+        "openFor": [
+         "opener"
+        ],
+        "openRadius": 64,
+        "holdMs": 2500,
+        "playerMayPassIf": "test_vest"
+       }
+      }
+     ],
+     "npcs": [
+      {
+       "id": "opener",
+       "displayName": "Opener",
+       "npcType": "person",
+       "position": {
+        "x": 3,
+        "y": 3
+       },
+       "spriteSheet": "male_security_guard_v2",
+       "spriteTalk": "assets/characters/len_talk.png",
+       "behavior": {
+        "patrol": {
+         "enabled": true,
+         "multiRoom": true,
+         "waypointMode": "sequential",
+         "pauseForPlayer": false,
+         "speed": 90,
+         "route": [
+          {
+           "room": "mix_c",
+           "waypoints": [
+            {
+             "x": 4,
+             "y": 5,
+             "dwellTime": 6000
+            }
+           ]
+          },
+          {
+           "room": "plain_d",
+           "waypoints": [
+            {
+             "x": 4,
+             "y": 5,
+             "dwellTime": 3000
+            }
+           ]
+          }
+         ]
+        }
+       }
+      }
+     ],
+     "objects": [
+      {
+       "type": "notes",
+       "id": "switch_vest",
+       "name": "Switch: vest",
+       "position": {
+        "x": 4,
+        "y": 7
+       },
+       "takeable": false,
+       "interactable": true,
+       "active": true,
+       "readable": true,
+       "text": "Vest on.",
+       "triggerOnInteract": [
+        {
+         "type": "set_global",
+         "key": "test_vest",
+         "value": true
+        }
+       ],
+       "observations": "Click: the pass global (playerMayPassIf) becomes true."
+      }
+     ]
     },
     "plain_d": {
      "type": "room_hstack_w10",
