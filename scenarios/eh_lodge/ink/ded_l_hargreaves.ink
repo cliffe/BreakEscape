@@ -19,19 +19,19 @@
 // with a branch for the tide already at the cap; the offline else stays silent. The favour line shows on the
 // first favour only, and the first wrong call says the every-call task is gone. Same lines in all five.
 EXTERNAL se_influence(delta, reason)
-VAR deduction_verdict_ded_l_hargreaves = ""
-VAR deduction_outcome_ded_l_hargreaves = ""
-VAR deduction_favour_ded_l_hargreaves = false
-VAR deduction_closed = false
-VAR deduction_wrong_calls = 0 // Server-written (verdict count; I1 first-error line)
-VAR deduction_missed = 0 // Server-written (verdict count; I1 first-error line)
+// Personal quest (PQ S7d): her phone. The server answers through pq_ded_l_hargreaves_handed / _revealed /
+// _beaten / _wronged (synced scenario globals); the client writes pq_ded_l_hargreaves_refused ("" when the
+// hand-in landed, else the refusal code). The #quest tag sits on a Narrator line, so the branch below is read
+// only after the answer is in (L7).
+VAR pq_ded_l_hargreaves_handed = false // server-written (hand-in landed)
+VAR pq_ded_l_hargreaves_revealed = false // server-written (role surfaces here only, after the public act)
+VAR pq_ded_l_hargreaves_seen = false // ink-set (reveal shown)
+VAR pq_ded_l_hargreaves_taken = false // ink-set at the quest ask (the casebook Quests row)
+VAR pq_ded_l_hargreaves_refused = "" // client-written: "" when the hand-in landed, else the refusal code
+VAR pq_ded_l_hargreaves_beaten = false // server-written (accused, fought, beaten; guilty)
+VAR pq_ded_l_hargreaves_wronged = false // server-written (accused, fought, beaten; innocent)
 VAR doom_threshold_stirs = false // Synced scenario global: the tide has crossed the wave (c3r1 J1)
 VAR hargreaves_tide_noted = false
-VAR doom_threshold_rite = false // Server-written doom latch: the tide is at the cap (I1, R1 m6)
-VAR deduction_favour_ded_l_quayle = false // Server-written (I1: the favour line shows on the first favour only)
-VAR deduction_favour_ded_l_oduya = false // Server-written (I1: the favour line shows on the first favour only)
-VAR deduction_favour_ded_l_menon = false // Server-written (I1: the favour line shows on the first favour only)
-VAR deduction_favour_ded_l_wrona = false // Server-written (I1: the favour line shows on the first favour only)
 VAR lodge_lure_forum_landed = false // Synced scenario global (P5: the lure's landing, read for one line only)
 VAR ded_l_hargreaves_questions = 0
 VAR ded_l_hargreaves_wary = false
@@ -66,14 +66,11 @@ VAR hargreaves_cascade_noted = false
 VAR hargreaves_thaw_noted = false
 VAR hargreaves_thaw_caught_n = 0 // Catches already counted when the thaw was noted (the bag line needs a newer one)
 VAR hargreaves_went_cold = false // This conversation only: a push just took her to Cold, before the global has synced back
-VAR ded_l_hargreaves_named = false
 VAR se_intel_lodge_hargreaves_have_1 = false // Synced scenario global
+VAR se_intel_lodge_hargreaves_b = false // Synced scenario global (the B cell: her Codex photocopy, DL18 npc route)
 VAR lodge_got_notebook = false
-VAR lodge_favour_warned = false // Synced scenario global: set at the first ask anywhere; the warning shows at the first ask of the evening only, alike in all five (F2)
-VAR hargreaves_asked = false
 VAR lodge_vestry_print = "" // Synced scenario global: set once the player has been in the vestry (m8)
 VAR hargreaves_vestry_noted = false
-VAR hargreaves_given = false
 VAR hargreaves_met = false
 VAR lodge_lure_gossip_heard = false // Synced scenario global (M2: one shared once-only flag for the three bystanders)
 VAR hargreaves_caught = false
@@ -120,7 +117,8 @@ VAR se_intel_lodge_lead_wrona_bench = false // Synced scenario global
 { hargreaves_met: -> hub }
 ~ hargreaves_met = true
 Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month and I still can't find the toilets.
-{ ded_l_hargreaves_cascade_heard and not hargreaves_cascade_noted and not ded_l_hargreaves_burned and not ded_l_hargreaves_named: -> hub }
+Mei Lin Hargreaves: Actually, could you help? My phone's gone. I left it by the library copier. Three years of photos on it. #set_global:pq_ded_l_hargreaves_taken:true
+{ ded_l_hargreaves_cascade_heard and not hargreaves_cascade_noted and not ded_l_hargreaves_burned: -> hub }
 { ded_l_hargreaves_heard and not hargreaves_heard_noted: -> hub }
 -> hub.topics
 
@@ -132,12 +130,6 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month an
 ~ hargreaves_went_cold = false
 ~ hargreaves_push_owed = false
 {
-- ded_l_hargreaves_named:
-    { deduction_outcome_ded_l_hargreaves == "right_guilty":
-        Mei Lin Hargreaves: You think you're right about me. Fine. No more showing. #delivery: quiet, guarded
-    - else:
-        Mei Lin Hargreaves: I don't really want to talk to you. But fine. No more showing. #delivery: hurt, guarded
-    }
 - ded_l_hargreaves_burned:
     { not hargreaves_burned_noted:
         ~ hargreaves_burned_noted = true
@@ -178,8 +170,6 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month an
 - lodge_lure_forum_landed and not lodge_lure_gossip_heard:
     ~ lodge_lure_gossip_heard = true
     Mei Lin Hargreaves: Did you hear? Someone sent Ravi a fake renewal email. I'm checking every sender twice now. #delivery: wide-eyed #set_global:lodge_lure_gossip_heard:true
-- deduction_verdict_ded_l_hargreaves == "clear":
-    Mei Lin Hargreaves: My hero! Sit down, I've got so many footnotes to show you.
 - ded_l_hargreaves_wary and ded_l_hargreaves_influence < -10:
     { not hargreaves_cool_noted:
         ~ hargreaves_cool_noted = true
@@ -217,13 +207,9 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month an
 + {not hargreaves_talk_lodge} [What do you make of the lodge?] -> hargreaves_talk_lodge
 + {not se_intel_lodge_hargreaves_have_1 and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_show_refused} [Can I see the pages you're working from?] -> hargreaves_show
 + {not hargreaves_ask_shut and not se_intel_lodge_hs_hargreaves_menon_deepone and not ded_l_hargreaves_cold and not hargreaves_went_cold and not ded_l_hargreaves_gossip_refused} [Who runs the forum?] -> hargreaves_gossip
-+ {ded_l_hargreaves_questions > 0 and not hargreaves_ask_shut and not ded_l_hargreaves_cold and not hargreaves_went_cold and not deduction_closed and hargreaves_ask_open()} [What do you make of the other members?] -> hargreaves_ask_about
++ {ded_l_hargreaves_questions > 0 and not hargreaves_ask_shut and not ded_l_hargreaves_cold and not hargreaves_went_cold and hargreaves_ask_open()} [What do you make of the other members?] -> hargreaves_ask_about
 + {not hargreaves_bag} [What's in the tote?] -> hargreaves_bag
-+ {not hargreaves_ask_shut and ded_l_hargreaves_questions > 0 and not deduction_favour_ded_l_hargreaves and not hargreaves_asked and not deduction_closed and deduction_verdict_ded_l_hargreaves != "guilty"} [Do you need help with anything?] -> hargreaves_favour_ask
-+ {not hargreaves_ask_shut and hargreaves_asked and lodge_got_notebook and not hargreaves_given and not deduction_favour_ded_l_hargreaves and not deduction_closed and deduction_verdict_ded_l_hargreaves != "guilty"} [I've brought your notebook.] -> hargreaves_favour_done
-+ {ded_l_hargreaves_questions > 0 and not hargreaves_worry and deduction_verdict_ded_l_hargreaves == "" and not deduction_closed} [Are you all right? You seem a bit nervous.] -> hargreaves_worry
-+ {hargreaves_worry and deduction_verdict_ded_l_hargreaves == "" and not deduction_closed} [About Siobhan.] -> hargreaves_trust_ask
-+ {deduction_verdict_ded_l_hargreaves == "" and not deduction_closed} [I know what you are, Mei Lin. You're one of the circle.] -> hargreaves_accuse
++ {not pq_ded_l_hargreaves_handed} [I've found your phone.] -> hargreaves_hand_over
 + [I'll let you get back to it.] -> hargreaves_leave
 
 === hargreaves_talk_thesis ===
@@ -254,15 +240,14 @@ Mei Lin Hargreaves: I took a photo. Then I ran. Very scholarly of me. #delivery:
 -> hub.topics
 
 === hargreaves_show ===
-// Named: refused. A one-line divert, so the grant below stays gated only on its own fact (DL8 models
-// the opening, when nobody is named). Below +5 influence it is a push (Not yet / Ask anyway).
-{ ded_l_hargreaves_named: -> hargreaves_show_refused }
+// Below +5 influence it is a push (Not yet / Ask anyway).
 { ded_l_hargreaves_influence < 5: -> hargreaves_show_price }
 -> hargreaves_show_grant
 
 === hargreaves_show_grant ===
-Narrator: She slid a photocopy across: a leaf of the Codex, its margins crowded with her notes. #grant_fact:lodge_hargreaves_have_1
+Narrator: She slid a photocopy across: a leaf of the Codex, its margins crowded with her notes. #grant_fact:lodge_hargreaves_have_1 #grant_fact:lodge_hargreaves_b
 ~ se_intel_lodge_hargreaves_have_1 = true
+~ se_intel_lodge_hargreaves_b = true
 Mei Lin Hargreaves: It's only a copy, not the real thing. Please don't tell anyone where I copied it.
 -> hargreaves_push_close
 
@@ -288,10 +273,6 @@ Mei Lin Hargreaves: No, sorry. Please don't ask me again. #set_global:ded_l_harg
 ~ hargreaves_push_owed = true
 Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
 -> hargreaves_show_grant
-
-=== hargreaves_show_refused ===
-Mei Lin Hargreaves: No. Not after that. #delivery: cold
--> hub.topics
 
 === hargreaves_gossip ===
 // Hearsay H12 (true) and H13 (an honest mistake). Priced at +10 influence, shown from the first line.
@@ -370,126 +351,85 @@ Mei Lin Hargreaves: Okay. Fine. Since you really want to. #delivery: reluctant
 Mei Lin Hargreaves: My tote? Sorry, it's a mess and it's private.
 -> hub.topics
 
-=== hargreaves_favour_ask ===
-~ hargreaves_asked = true
-{ lodge_got_notebook:
-    Mei Lin Hargreaves: That's my notebook! How did you... never mind. Can I have it?
-- else:
-    Mei Lin Hargreaves: Actually, yes. Siobhan took my notebook of transcriptions and left it with Gwen in the cloakroom.
-    Mei Lin Hargreaves: Could you get it back for me? Three weeks of work, and I'm too embarrassed to ask Gwen.
+// ---- Personal quest (PQ S7d): her phone ----
+// The Narrator confirm, the choice and the #quest tag read the same for both roles. The server answers
+// through pq_ded_l_hargreaves_handed / _revealed; the client writes pq_ded_l_hargreaves_refused. The tag sits
+// on a Narrator line, so the branch below is read only after the answer is in (L7).
+=== hargreaves_hand_over ===
+{ pq_ded_l_hargreaves_handed:
+    Mei Lin Hargreaves: You already found it! I've got it back now. Thank you, truly.
+    -> hub.topics
 }
-{ not lodge_favour_warned:
-    Narrator: A warning, before you handed it over. Down below, a favour for one of the circle weighed as much as a wrong name.
+Narrator: Give Mei Lin her phone? If she is in the circle, this helps the rite.
++ [Not yet.] -> hub.topics
++ [Give her the phone.] -> hargreaves_give
+
+=== hargreaves_give ===
+Narrator: You hold out the phone. #quest:ded_l_hargreaves
+{ pq_ded_l_hargreaves_refused != "":
+    -> hargreaves_quest_refused
 }
-~ lodge_favour_warned = true
+{ pq_ded_l_hargreaves_revealed:
+    -> hargreaves_reveal
+}
+Mei Lin Hargreaves: Oh, you star! My photos, all of them. You've saved my whole thesis.
+Mei Lin Hargreaves: Here, take my copier card. The back rooms open with it. I owe you.
 -> hub.topics
 
-=== hargreaves_favour_done ===
-// F-054: one confirm before the hand-over, alike in all five; "Not yet" keeps the item.
-Narrator: You were holding Mei Lin's notebook. You could give it back now, or keep it a while longer.
-+ [Not yet.] -> hargreaves_not_yet
-+ [Give it to her.] -> hargreaves_favour_give
-
-=== hargreaves_favour_give ===
-~ hargreaves_given = true
-{ not ded_l_hargreaves_cold and not hargreaves_went_cold:
-    ~ se_influence(20, "favour")
-}
-Narrator: You handed her the notebook. #deduction_favour
-Mei Lin Hargreaves: You absolute star. My transcriptions! Okay, I owe you.
-#give_item:key-ring:lodge_ward_charm
-Mei Lin Hargreaves: And this is for luck, my grandmother's charm. It's only a keepsake, but it's my favourite.
-{ deduction_verdict_ded_l_hargreaves == "" and not deduction_favour_ded_l_quayle and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_wrona:
-    Narrator: Doing her a favour was not a verdict. Your call on her was still open.
-}
--> hub.topics
-
-=== hargreaves_worry ===
-Mei Lin Hargreaves: Siobhan thinks I'm a troublemaker. She caught me at the copier with something I shouldn't have had.
-Mei Lin Hargreaves: If she asks, could you tell her I'm a proper researcher? I really am.
--> hargreaves_trust_ask
-
-=== hargreaves_trust_ask ===
-+ [Not yet. Let me find my feet first.] -> hargreaves_not_yet
-+ [I'll vouch for you.] -> hargreaves_trust_confirm
-
-=== hargreaves_trust_confirm ===
-{ doom_threshold_rite:
-    Narrator: Vouching for Mei Lin would be final. Were she one of them, she would walk into the circle and give it one more voice. The tide could rise no higher.
-- else:
-    Narrator: Vouching for Mei Lin would be final. Were she one of them, she would walk into the circle, and the tide would come in harder than for a wrong name.
-}
-+ [Not yet.] -> hargreaves_not_yet
-+ [Vouch for her.] -> hargreaves_trust_go
-
-=== hargreaves_trust_go ===
-~ temp tide_capped = doom_threshold_rite
-{ not ded_l_hargreaves_cold and not hargreaves_went_cold:
-    ~ se_influence(20, "vouch")
-}
-Narrator: You told her you would vouch for her with Siobhan. #verdict:trust
+=== hargreaves_quest_refused ===
 {
-- deduction_outcome_ded_l_hargreaves == "right_clear":
-    Mei Lin Hargreaves: Thank you! Honestly. I'll put you in my acknowledgements. Page one.
-- deduction_outcome_ded_l_hargreaves == "missed_guilty":
-    Mei Lin Hargreaves: Thank you. That's exactly what I needed tonight. #delivery: bright, oddly calm
+- pq_ded_l_hargreaves_refused == "steps":
+    Mei Lin Hargreaves: It's still locked and the photos won't show. Come back when that's sorted.
+- pq_ded_l_hargreaves_refused == "item not held":
+    Mei Lin Hargreaves: Where is it? Come back when you've actually got my phone.
 - else:
-    Mei Lin Hargreaves: Thank you so much.
-}
-{
-- deduction_outcome_ded_l_hargreaves == "right_clear":
-    Narrator: Mei Lin Hargreaves was not one of the circle. Somewhere below, the water drew back a little. The fog, for its part, stayed put.
-- deduction_outcome_ded_l_hargreaves == "missed_guilty" and tide_capped:
-    Narrator: Mei Lin Hargreaves was one of the circle, and you had just vouched for her. The tide could rise no higher, but the circle had gained a voice.
-- deduction_outcome_ded_l_hargreaves == "missed_guilty":
-    Narrator: Mei Lin Hargreaves was one of the circle, and you had just vouched for her. The tide jumped a foot and a half.
-}
-{ deduction_outcome_ded_l_hargreaves == "missed_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
-    Narrator: From that moment, getting every call right was off the table. The rest still counted. I have lost a perfect night or two myself.
+    Narrator: Nothing happens. Try again in a moment.
 }
 -> hub.topics
 
-=== hargreaves_not_yet ===
-Mei Lin Hargreaves: That's fine! I'm used to waiting. Peer review takes years.
--> hub.topics
+// --- Hand-in to a cultist: the reveal (read only after #quest: has landed, L7). ---
+=== hargreaves_reveal ===
+Mei Lin Hargreaves: Thank you. These photos are the last leaves the circle was missing.
+Mei Lin Hargreaves: I copied the Codex a page at a time. Tonight it reads whole again.
+Mei Lin Hargreaves: Stay up here. You don't want to see what the pictures are for.
+Narrator: She drops the phone in her tote and makes for the vestry stairs. #set_global:pq_ded_l_hargreaves_seen:true
+-> END
 
-=== hargreaves_accuse ===
-{ doom_threshold_rite:
-    Narrator: Naming Mei Lin as one of the circle, to her face, would be final. The tide could rise no higher, but a wrong name would still reach the circle.
+// A reload with the reveal still pending: the quest_reveal mapping opens a chat here.
+=== hargreaves_reveal_replay ===
+{ pq_ded_l_hargreaves_seen:
+    -> END
+}
+-> hargreaves_reveal
+
+// --- Accusation (engine-driven: the first punch posts accuse). Role-neutral reply. ---
+=== hargreaves_accused ===
+Mei Lin Hargreaves: You think I'm in a cult? I study them! This is a nightmare. #exit_conversation
+-> END
+
+// Beaten / wronged narration: opened by a mapping on pq_ded_l_hargreaves_beaten / _wronged (both post-accusation, so role is public).
+=== hargreaves_beaten ===
+Narrator: Mei Lin Hargreaves was one of the circle. One fewer voice for the rite tonight.
+-> END
+
+=== hargreaves_wronged ===
+Narrator: Mei Lin Hargreaves was no cultist. You put a frightened student on the floor, and the lodge saw it.
+-> END
+
+// Player lost the fight: the member returns to her post.
+=== hargreaves_lost_fight ===
+Mei Lin Hargreaves: Please, just stop. Sit down. We'll both forget this happened. #delivery: shaky #exit_conversation
+-> END
+
+// The rite: a robed figure unmasks as Hargreaves. Two variants: already unmasked upstairs, or never named.
+=== hargreaves_unmask ===
+Narrator: A figure lowers its hood. Mei Lin Hargreaves, the new folklore student.
+{ pq_ded_l_hargreaves_revealed:
+    Mei Lin Hargreaves: You already knew. You handed me the phone yourself. #exit_conversation
 - else:
-    Narrator: Naming Mei Lin as one of the circle, to her face, would be final. If you were wrong, the circle would hear, and the tide would come in hard.
+    Mei Lin Hargreaves: The quiet new girl. Nobody ever suspects the quiet new girl. #exit_conversation
 }
-+ [Not yet.] -> hargreaves_accuse_off
-+ [Say it.] -> hargreaves_accuse_go
-
-=== hargreaves_accuse_off ===
-Mei Lin Hargreaves: What I am? A PhD student. Is that bad? #delivery: rattled
--> hub.topics
-
-=== hargreaves_accuse_go ===
-~ temp tide_capped = doom_threshold_rite
-Narrator: You told her what you had found. #verdict:accuse
-{
-- deduction_outcome_ded_l_hargreaves == "right_guilty":
-    Mei Lin Hargreaves: Oh. Well done. You'd have made a good folklorist. It won't matter. #delivery: quiet, unsettlingly calm
-- deduction_outcome_ded_l_hargreaves == "wrong_guilty":
-    Mei Lin Hargreaves: What? I study cults, I'm not in one! I can't believe this. #delivery: shocked, close to tears
-- else:
-    Mei Lin Hargreaves: I don't want to talk to you any more.
-}
-{
-- deduction_outcome_ded_l_hargreaves == "right_guilty":
-    Narrator: Mei Lin Hargreaves was one of the circle. One fewer voice at the rite. She would not help you again, which, to be fair, was mutual.
-- deduction_outcome_ded_l_hargreaves == "wrong_guilty" and tide_capped:
-    Narrator: Mei Lin Hargreaves was never one of them. The tide could rise no higher, but the circle had heard. She never helped you again.
-- deduction_outcome_ded_l_hargreaves == "wrong_guilty":
-    Narrator: Mei Lin Hargreaves was never one of them. The circle heard, and the tide leapt over a foot. She would have nothing more to do with you.
-}
-{ deduction_outcome_ded_l_hargreaves == "wrong_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
-    Narrator: That ended any hope of a flawless night. The other calls still mattered.
-}
-Mei Lin Hargreaves: Please just leave me alone. #exit_conversation
--> hub.topics
+-> END
 
 === hargreaves_leave ===
 Mei Lin Hargreaves: Bye! If you find the toilets, leave a trail of breadcrumbs. #exit_conversation
@@ -498,7 +438,6 @@ Mei Lin Hargreaves: Bye! If you find the toilets, leave a trail of breadcrumbs. 
 === caught_bag ===
 // Caught picking the tote in view: the scenario's lockpick_used_in_view mapping opens this; the scenario's catch trigger takes 20 off ded_l_hargreaves_influence (MCI G), and the band, not the mapping, sets wary.
 // A fumbled approach only changes the tone (M5): never a lost clue, never a verdict.
-{ ded_l_hargreaves_named: -> hub }
 { not hargreaves_caught:
     Mei Lin Hargreaves: Um, that's my tote! Please don't. There's nothing in it, I mean there's a lot in it, but it's mine! #delivery: flustered
 - else:
