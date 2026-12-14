@@ -51,8 +51,10 @@ export function doorOwner(roomA, roomB, direction) {
 }
 
 function doorEntry(scenario, from, to, direction) {
-    const list = scenario?.rooms?.[from]?.doors;
-    if (!Array.isArray(list)) return null;
+    // The client bootstrap drops `doors`, so the server sends the styled entries as `doorStyles`.
+    const room = scenario?.rooms?.[from];
+    const list = [...(Array.isArray(room?.doors) ? room.doors : []), ...(Array.isArray(room?.doorStyles) ? room.doorStyles : [])];
+    if (!list.length) return null;
     return list.find(d => d && d.connectedRoom === to && d.direction === direction && d.doorStyle !== undefined && d.doorStyle !== null) || null;
 }
 

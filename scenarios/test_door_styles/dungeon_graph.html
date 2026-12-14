@@ -69,7 +69,7 @@
 </head>
 <body>
   <h1>test_door_styles — dependency graph</h1>
-  <p class="sub">TEST: door tints. The east door of the start room (a gate, tinted purple by the east room), the south door (tinted rust by the room below), and the door from…</p>
+  <p class="sub">TEST: door tints. The hall east door (purple, from the east room), the hall south door (rust, from the south room), the east room to far door (green, its own…</p>
   <div class="tab-bar">
     <button class="tab-btn active" data-tab="puzzle"     onclick="showTab('puzzle',this)">Puzzle Graph</button>
     <button class="tab-btn"        data-tab="story"      onclick="showTab('story',this)">Story Aims</button>
@@ -174,7 +174,7 @@
   hall("Hall")
   plum("Plum (tints its west door)")
   rust("Rust (tints its north door)")
-  far("Far")
+  far("Far (tints its west door, a gate)")
 
   hall --> plum
   hall --> rust
@@ -227,7 +227,7 @@
   hall("Hall")
   plum("Plum (tints its west door)")
   rust("Rust (tints its north door)")
-  far("Far")
+  far("Far (tints its west door, a gate)")
   aim_test{{"Look at the doors"}}
 
   hall --> plum
@@ -262,7 +262,7 @@
   hall("Hall")
   plum("Plum (tints its west door)")
   rust("Rust (tints its north door)")
-  far("Far")
+  far("Far (tints its west door, a gate)")
 
   hall --> plum
   hall --> rust
@@ -294,7 +294,7 @@
   hall("Hall")
   plum("Plum (tints its west door)")
   rust("Rust (tints its north door)")
-  far("Far")
+  far("Far (tints its west door, a gate)")
 
   hall --> plum
   hall --> rust

@@ -1,7 +1,7 @@
 {
   "scenario_id": "test_door_styles",
   "scenario_name": "Test: door styles and tints",
-  "scenario_brief": "TEST: door tints. The east door of the start room (a gate, tinted purple by the east room), the south door (tinted rust by the room below), and the door from the east room to the south-east room (tinted green by its own doors[] entry) must show their tint closed and open. The door from the south room to the south-east room is untinted for comparison.",
+  "scenario_brief": "TEST: door tints. The hall east door (purple, from the east room), the hall south door (rust, from the south room), the east room to far door (green, its own doors[] entry) and the south room to far door (gold, from far, and a gate) must show their tint closed and open. Every door is tinted, so compare with the default grey-white door in any other scenario.",
   "endGoal": "Engine test. No win condition.",
   "version": "1.0",
   "show_scenario_brief": "never",
@@ -24,10 +24,6 @@
       "type": "room_office",
       "door_sign": "Hall",
       "connections": { "east": "plum", "south": "rust" },
-      "doors": [
-        { "connectedRoom": "plum", "direction": "east",
-          "gate": { "openFor": [], "openRadius": 48, "holdMs": 4000 } }
-      ],
       "npcs": [],
       "objects": []
     },
@@ -47,12 +43,17 @@
       "door_sign": "Rust (tints its north door)",
       "doorStyle": { "style": "default", "tint": "#b0502e" },
       "connections": { "north": "hall", "east": "far" },
+      "doors": [
+        { "connectedRoom": "far", "direction": "east",
+          "gate": { "openFor": [], "openRadius": 48, "holdMs": 4000 } }
+      ],
       "npcs": [],
       "objects": []
     },
     "far": {
       "type": "room_office",
-      "door_sign": "Far",
+      "door_sign": "Far (tints its west door, a gate)",
+      "doorStyle": { "style": "default", "tint": "#c9a227" },
       "connections": { "north": "plum", "west": "rust" },
       "npcs": [],
       "objects": []

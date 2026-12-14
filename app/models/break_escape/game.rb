@@ -3149,6 +3149,14 @@ module BreakEscape
              access acceptsUIDOnly cryptexConfig dustable dustHint requiresSample wrongPinHint doorStyle].each do |field|
             kept_fields[field] = room_data[field] if room_data.key?(field)
           end
+          # doorStyles: the doors[] entries that carry a doorStyle, as { connectedRoom, direction, doorStyle }
+          # only (the bootstrap drops `doors`, which may hold locks), so both sides of a doorway resolve the
+          # same style before either room loads.
+          if room_data['doors'].is_a?(Array)
+            styled = room_data['doors'].select { |d| d.is_a?(Hash) && !d['doorStyle'].nil? }
+                                       .map { |d| d.slice('connectedRoom', 'direction', 'doorStyle') }
+            kept_fields['doorStyles'] = styled unless styled.empty?
+          end
           # Only the three documented keys (an authoring `_comment` or anything else stays server-side)
           kept_fields['outdoor'] = room_data['outdoor'].slice('openSides', 'backdrop', 'joinFeatherPx') if room_data['outdoor'].is_a?(Hash)
           # The threshold travels only with an opted-in lock; every other biometric door keeps the

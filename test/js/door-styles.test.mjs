@@ -184,3 +184,13 @@ test('validator: a bad tint on the scenario, a room or a doors[] entry warns, na
     assert.ok(out[2].includes('on crypt (door to nave) is not #rrggbb'), out[2]);
     assert.ok(out.every(m => m.startsWith('⚠️ WARNING')), 'a warning, not an error');
 });
+
+test('doorStyles (the bootstrap form of doors[] entries) resolve like doors[] entries, on either side of the doorway', () => {
+    const s = { rooms: {
+        plum: { doorStyles: [{ connectedRoom: 'far', direction: 'south', doorStyle: { style: 'default', tint: '#3a8a6a' } }] },
+        far: { doorStyle: { style: 'default', tint: '#c9a227' } }
+    } };
+    assert.equal(resolveDoorStyle(s, 'plum', 'far', 'south').tint, '#3a8a6a');
+    assert.equal(resolveDoorStyle(s, 'far', 'plum', 'north').tint, '#3a8a6a');
+    assert.equal(resolveDoorStyle(s, 'far', 'plum', 'west').tint, '#c9a227');
+});

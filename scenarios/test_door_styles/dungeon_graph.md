@@ -2,7 +2,7 @@
 
 # test_door_styles — Scenario Graph Reference
 
-TEST: door tints. The east door of the start room (a gate, tinted purple by the east room), the south door (tinted rust by the room below), and the door from the east room to the south-east room (tinted green by its own doors[] entry) must show their tint closed and open. The door from the south room to the south-east room is untinted for comparison.
+TEST: door tints. The hall east door (purple, from the east room), the hall south door (rust, from the south room), the east room to far door (green, its own doors[] entry) and the south room to far door (gold, from far, and a gate) must show their tint closed and open. Every door is tinted, so compare with the default grey-white door in any other scenario.
 
 ## Scenario Statistics
 
@@ -72,7 +72,7 @@ flowchart TD
   hall("Hall")
   plum("Plum (tints its west door)")
   rust("Rust (tints its north door)")
-  far("Far")
+  far("Far (tints its west door, a gate)")
 
   hall --> plum
   hall --> rust
@@ -139,7 +139,7 @@ flowchart TD
   hall("Hall")
   plum("Plum (tints its west door)")
   rust("Rust (tints its north door)")
-  far("Far")
+  far("Far (tints its west door, a gate)")
   aim_test{{"Look at the doors"}}
 
   hall --> plum
@@ -181,7 +181,7 @@ flowchart TD
   hall("Hall")
   plum("Plum (tints its west door)")
   rust("Rust (tints its north door)")
-  far("Far")
+  far("Far (tints its west door, a gate)")
 
   hall --> plum
   hall --> rust
@@ -220,7 +220,7 @@ flowchart TD
   hall("Hall")
   plum("Plum (tints its west door)")
   rust("Rust (tints its north door)")
-  far("Far")
+  far("Far (tints its west door, a gate)")
 
   hall --> plum
   hall --> rust

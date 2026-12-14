@@ -22,7 +22,7 @@
     },
     {
       "id": "far",
-      "label": "Far",
+      "label": "Far (tints its west door, a gate)",
       "kind": "room",
       "optional": false
     }
