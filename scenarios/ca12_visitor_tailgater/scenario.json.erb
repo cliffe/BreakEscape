@@ -2479,6 +2479,32 @@
               "condition": "value === true",
               "onceOnly": true,
               "needs": "resume"
+            },
+            {
+              "_comment": "D2 desk: Julian's rest trips took him to the visitors' standing spot (tile 7.6,6.3), so a tap in front of a visitor opened his chat (persona run, 14 Dec). Hold him at his own desk while the desk runs; the kiosk save frees him.",
+              "eventPattern": "global_variable_changed:ca12d_desk_started",
+              "condition": "value === true",
+              "onceOnly": true,
+              "needs": "suspend"
+            },
+            {
+              "eventPattern": "global_variable_changed:ca12d_desk_started",
+              "condition": "value === true",
+              "onceOnly": true,
+              "delayMs": 500,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 6.0,
+                  "y": 8.0
+                },
+                "speed": 90
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_defend_done",
+              "condition": "value === true",
+              "onceOnly": true,
+              "needs": "resume"
             }
           ]
         },
