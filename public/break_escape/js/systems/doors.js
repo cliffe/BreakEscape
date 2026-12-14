@@ -1231,7 +1231,7 @@ function openDoor(doorSprite, opts = {}) {
             removeMatchingDoorSprite(props.connectedRoom, props.roomId, props.direction, doorSprite.x, doorSprite.y);
             
             // Create animated door sprite on the opposite side
-            createAnimatedDoorOnOppositeSide(props.connectedRoom, props.roomId, props.direction, doorSprite.x, doorSprite.y, props.doorStyle);
+            createAnimatedDoorOnOppositeSide(props.connectedRoom, props.roomId, props.direction, doorSprite.x, doorSprite.y, props.doorStyle, props.shared === true);
             
             // Mark door as inactive immediately to prevent interaction checks from processing it
             doorSprite.setActive(false);
@@ -1625,7 +1625,7 @@ function removeMatchingDoorSprite(roomId, fromRoomId, direction, doorWorldX, doo
 }
 
 // Function to create animated door sprite on the opposite side
-function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWorldX, doorWorldY, doorStyleSpec = null) {
+function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWorldX, doorWorldY, doorStyleSpec = null, shared = false) {
     const styleSpec = doorStyleSpec || resolveStyleFor(fromRoomId, roomId, direction);
     console.log(`Creating animated door on opposite side in room ${roomId} for door from ${fromRoomId} (${direction}) at world position (${doorWorldX}, ${doorWorldY})`);
     
@@ -1715,8 +1715,12 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
     let doorTopSprite;
     const isSideDoor = (direction === 'east' || direction === 'west');
     const parts = partsFor(styleSpec, isSideDoor ? 'side' : 'ns');
-    // A shared doorway (R4 plan section 5): the opposite point is the animated door's own point
-    const sharedDoorway = isSideDoor && Math.abs(oppositeDoorX - animatedDoorX) < 2 && Math.abs(oppositeDoorY - animatedDoorY) < 2;
+    // A shared doorway (R4 plan section 5) is the doorProperties.shared flag; the opposite point is then the
+    // animated door's own point. The geometry is only a check on the flag.
+    const sharedDoorway = isSideDoor && shared === true;
+    if (isSideDoor && sharedDoorway !== (Math.abs(oppositeDoorX - animatedDoorX) < 2 && Math.abs(oppositeDoorY - animatedDoorY) < 2)) {
+        console.warn(`Door flag and geometry disagree at (${animatedDoorX}, ${animatedDoorY}): shared=${shared}`);
+    }
 
     try {
         if (isSideDoor) {

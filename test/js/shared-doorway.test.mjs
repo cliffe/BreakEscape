@@ -27,11 +27,12 @@ const pathDoorways = await import(dataUrl(readFileSync(join(js, 'systems/path-do
 let src = readFileSync(join(js, 'systems/doors.js'), 'utf8');
 const stub = (spec, body) => { src = src.replace(`from '${spec}'`, `from '${dataUrl(body)}'`); };
 stub('../utils/constants.js', 'export const TILE_SIZE = 32, GRID_UNIT_WIDTH_PX = 160, GRID_UNIT_HEIGHT_PX = 128, DOOR_INTERACTION_RANGE = 64;');
-stub('./unlock-system.js', 'export const handleUnlock = () => {}, notifyServerUnlock = async () => ({ success: true }), playerHoldsRfidCredentialFor = () => false;');
+stub('./unlock-system.js', 'export const handleUnlock = (...a) => { (globalThis.__unlockCalls ||= []).push(a); }, notifyServerUnlock = async () => ({ success: true }), playerHoldsRfidCredentialFor = () => false;');
 stub('../utils/locked-hint.js', 'export const appendLockedHint = (b) => b, lockedHintDuration = (l, ms) => ms, doorRefusalTitle = (l, t) => t;');
 stub('./interaction-repeat.js', 'export const isRepeatInteraction = () => false;');
 stub('./room-ready.js', 'export const waitForRoomReady = (get, p) => Promise.resolve(p).then(() => ({ ready: true, room: get() }));');
 const doors = await import(dataUrl(src));
+const reach = await import(join(js, 'systems/interaction-reach.js'));
 
 const pfSrc = readFileSync(join(js, 'systems/npc-pathfinding.js'), 'utf8')
     .replace("'../utils/constants.js'", `'${dataUrl('export const TILE_SIZE = 32, PATHFINDING_STEP = 8;')}'`)
@@ -229,9 +230,19 @@ test('updateDoorSpritesVisibility never unhides the suppressed twin', () => {
     assert.equal(sideSprites('a')[0].visible, false);
 });
 
-test('rooms.js revealRoom skips visualSuppressed sprites (source check on the real call)', () => {
-    const r = readFileSync(join(js, 'core/rooms.js'), 'utf8');
-    assert.match(r, /if \(doorSprite\.visualSuppressed\) return;[^\n]*\n\s*doorSprite\.setVisible\(true\);/);
+test('revealRoom leaves the suppressed twin hidden and reveals an ordinary door sprite', () => {
+    buildWorld({ a: [11, { east: 'b', north: 'n' }], b: [10, { west: 'a' }], n: [10, { south: 'a' }] }, ['b', 'a']);
+    const a = window.rooms.a;
+    const twin = sideSprites('a')[0];
+    const north = a.doorSprites.find(s => !s.doorProperties.isSideDoor);
+    assert.equal(twin.visible, false);
+    north.setVisible(false).setAlpha(0);
+    rooms.rooms.a = { layers: {}, doorSprites: a.doorSprites, objects: {} };
+    rooms.revealRoom('a');
+    assert.equal(twin.visible, false, 'the hidden twin stays hidden');
+    assert.equal(north.visible, true, 'an ordinary door of the same room is revealed');
+    assert.equal(north.alpha, 1);
+    delete rooms.rooms.a;
 });
 
 // ---------------------------------------------------------------------------------------------
@@ -282,12 +293,13 @@ test('a gate on a shared door: one group, g.shared, one corridor on open, doorwa
         buildWorld({ a: [11, { east: 'b' }], b: [10, { west: 'a' }] }, order, { gate: { room: 'a', to: 'b', direction: 'east', cfg } });
         // the room that does not carry the config joins by position
         const gates = window.doorGates;
-        // register the far sprite explicitly as door creation does when its room is built after the gated one
+        // door creation registers each room's sprite as its room is built; the room without the config joins by position
         assert.equal(gates.groups.size, 1, `${order}: one gate group`);
         const g = [...gates.groups.values()][0];
         assert.equal(g.shared, true);
         assert.equal(g.cx, sideSprites('a')[0].x);
         assert.equal(g.sprites.size, 2, 'both rooms\' sprites in the one group');
+        for (const r of ['a', 'b']) assert.ok(g.sprites.has(sideSprites(r)[0]), `${r}'s sprite is in the group (the room without the config joins by position)`);
         const pm = new Proxy({ markCalls: [], unmarkCalls: [], markSideDoorCorridor(...a) { this.markCalls.push(a); }, unmarkDoor(...a) { this.unmarkCalls.push(a); }, rebuildWorldGrid() {}, markDoorWalkable() {} }, {});
         window.pathfindingManager = pm;
         window.currentPlayerRoom = 'a';
@@ -347,8 +359,11 @@ test('an NPC opening a shared door through openRoomForNpc plays exactly one soun
     assert.equal(r.ok, true);
     assert.equal(r.why, 'opened');
     assert.equal(sounds.length, 1, 'one door sound');
-    // a second NPC arriving at the now-open doorway adds none
-    const r2 = await doors.openRoomForNpc(sideSprites('b')[0], 'npc2').catch(() => ({ ok: true }));
+    // a second NPC holding the other room's (now destroyed) sprite adds no sound and does not throw
+    const r2 = await doors.openRoomForNpc(sideSprites('b')[0], 'npc2');
+    // both closed sprites are gone once it opens, so a late call on the stale twin finds no door and makes no sound
+    assert.equal(r2.ok, false);
+    assert.equal(r2.why, 'no_door');
     assert.equal(sounds.length, 1, 'no second sound');
 });
 
@@ -376,4 +391,119 @@ test('_avoidRoomRings: the shared doorway cell is in neither room\'s ring', () =
         assert.ok(!r.pts.some(([px, py]) => px === centre[0] && py === centre[1]), `ring touches the doorway centre cell from (${x},${y})`);
     }
     assert.equal(run(da.x, da.y, ['a', 'b']).out.length, 0, 'an NPC in the doorway avoids neither room');
+});
+
+// ---------------------------------------------------------------------------------------------
+// The player's own path: the E-key picker (interaction-reach.js pickInteractable, the real one), then
+// handleDoorInteraction (locked or unlocked), then the open. Both rooms are loaded, in both orders, so a
+// tie between the two sprites at the same point cannot be settled by load order.
+const pickDeps = () => ({ rooms: window.rooms, range: 32, rangeSq: 1024, npcReachDistSq: (p, n, d) => d, lineClear: () => true });
+// the player stands 20px short of the doorway in `room`, facing it
+function standIn(room) {
+    const s = sideSprites(room)[0];
+    const west = s.doorProperties.direction === 'east'; // an east door: the player is west of it
+    window.currentPlayerRoom = room;
+    window.player = { x: s.x + (west ? -20 : 20), y: s.y + 16, direction: west ? 'right' : 'left', body: null };
+    return s;
+}
+const SPEC = { a: [11, { east: 'b' }], b: [10, { west: 'a' }] };
+const ORDERS = [['a', 'b'], ['b', 'a']];
+let emitted;
+function recordEvents() { emitted = []; window.eventDispatcher = { emit: (n, d) => emitted.push([n, d]) }; }
+
+test('E key: the sprite of the room the player stands in wins the tie, from either side and either load order', () => {
+    for (const order of ORDERS) {
+        for (const room of ['a', 'b']) {
+            buildWorld(SPEC, order);
+            const mine = standIn(room);
+            const pick = reach.pickInteractable(window.player, pickDeps());
+            assert.ok(pick, `${order} from ${room}: something is picked`);
+            assert.equal(pick.kind, 'door');
+            assert.equal(pick.target, mine, `${order} from ${room}: the player's own room's sprite`);
+            assert.equal(pick.target.doorProperties.roomId, room);
+            assert.equal(pick.target.doorProperties.connectedRoom, room === 'a' ? 'b' : 'a');
+        }
+    }
+});
+
+test('E key: the same door with only one room loaded is picked from whichever sprite exists', () => {
+    buildWorld(SPEC, ['a']);
+    const s = standIn('a');
+    assert.equal(reach.pickInteractable(window.player, pickDeps()).target, s);
+});
+
+test('E key, unshared door: unchanged, still the first room loaded on a tie (m01-m10 behaviour)', () => {
+    for (const order of ORDERS) {
+        buildWorld({ a: [10, { east: 'b' }], b: [10, { west: 'a' }] }, order);
+        const a = sideSprites('a')[0];
+        window.currentPlayerRoom = 'a';
+        window.player = { x: a.x - 10, y: a.y + 16, direction: 'right', body: null };
+        const pick = reach.pickInteractable(window.player, pickDeps());
+        assert.ok(pick && pick.kind === 'door');
+        // the two sprites are 32 px apart (x +- 16), so there is no tie: the nearer, a's own, wins in both orders
+        assert.equal(pick.target.doorProperties.roomId, 'a', `${order}`);
+    }
+});
+
+test('player opens a shared door from each side: door_opened names the player\'s room first, in both load orders', () => {
+    for (const order of ORDERS) {
+        for (const room of ['a', 'b']) {
+            buildWorld(SPEC, order);
+            recordEvents();
+            window.roomDataCache = new Map();
+            standIn(room);
+            const pick = reach.pickInteractable(window.player, pickDeps());
+            doors.unlockDoor(pick.target);
+            const opened = emitted.filter(([n]) => n === 'door_opened');
+            assert.equal(opened.length, 1, `${order} from ${room}: one door_opened`);
+            assert.equal(opened[0][1].roomId, room);
+            assert.equal(opened[0][1].connectedRoom, room === 'a' ? 'b' : 'a');
+            assert.equal(animated().length, 1, 'one animation');
+        }
+    }
+});
+
+test('player E on a locked shared door: handleUnlock gets the player\'s own sprite; a lock on the approach side is honoured', async () => {
+    for (const order of ORDERS) {
+        for (const room of ['a', 'b']) {
+            buildWorld(SPEC, order);
+            const other = room === 'a' ? 'b' : 'a';
+            // locked only on the approach side's own entry, the other side's entry is unlocked
+            sideSprites(room)[0].doorProperties.locked = true;
+            sideSprites(other)[0].doorProperties.locked = false;
+            globalThis.__unlockCalls = [];
+            standIn(room);
+            const pick = reach.pickInteractable(window.player, pickDeps());
+            await doors.handleDoorInteraction(pick.target);
+            assert.equal(globalThis.__unlockCalls.length, 1, `${order} from ${room}: one unlock request`);
+            const [sprite, type] = globalThis.__unlockCalls[0];
+            assert.equal(type, 'door');
+            assert.equal(sprite.doorProperties.roomId, room, 'unlock is asked for the door of the room the player stands in');
+            assert.equal(sprite.doorProperties.connectedRoom, other, 'and the target is the far room');
+            assert.equal(sprite.doorProperties.locked, true, 'the approach side\'s lock is the one seen');
+        }
+    }
+});
+
+test('findDoorAtPosition (game.js, real source) returns the player\'s room sprite on a tie, in both orders', () => {
+    const g = readFileSync(join(js, 'core/game.js'), 'utf8');
+    const start = g.indexOf('function findDoorAtPosition');
+    const end = g.indexOf('// Hide a room', start);
+    assert.ok(start > 0 && end > start);
+    const find = new Function('sharedTwinYieldsToCurrentRoom', 'window', g.slice(start, end) + '\nreturn findDoorAtPosition;')(reach.sharedTwinYieldsToCurrentRoom, window);
+    for (const order of ORDERS) {
+        for (const room of ['a', 'b']) {
+            buildWorld(SPEC, order);
+            const mine = standIn(room);
+            for (const s of [mine, sideSprites(room === 'a' ? 'b' : 'a')[0]]) s.getBounds = () => ({ left: s.x - 16, right: s.x + 16, top: s.y - 32, bottom: s.y + 32 });
+            const hit = find(mine.x, mine.y);
+            assert.equal(hit, mine, `${order} from ${room}`);
+        }
+    }
+    // an unshared pair is scored as before: closest wins, first room on an exact tie
+    buildWorld({ a: [10, { east: 'b' }], b: [10, { west: 'a' }] }, ['a', 'b']);
+    const sa = sideSprites('a')[0], sb = sideSprites('b')[0];
+    for (const s of [sa, sb]) s.getBounds = () => ({ left: s.x - 40, right: s.x + 40, top: s.y - 32, bottom: s.y + 32 });
+    window.currentPlayerRoom = 'b';
+    assert.equal(find(sa.x + 16, sa.y), sa, 'unshared: a tie keeps the first room whatever the current room');
 });

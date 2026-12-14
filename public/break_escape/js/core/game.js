@@ -8,7 +8,7 @@ import { setHeldFormatVersion, showBootstrapRefusal } from '../format-guard.js';
 import { initializeInventory, processInitialInventoryItems, registerTrayRule, refreshInventoryTray } from '../systems/inventory.js';
 import { checkObjectInteractions, setGameInstance, isObjectInInteractionRange } from '../systems/interactions.js';
 import { wallClearFrom, findClearStandPoint, sameRoomFrom, playerFeet } from '../systems/interaction-walls.js';
-import { aimX, reachX, reachY, withoutChairsIfOthers, takeablesBeforeChairs, npcGivesWay, objectIdOf, withoutLeavingNpcsIfObjects, walkAwayTracker, occupantUnderTap, npcStandPoint, npcStandPointAllSides } from '../systems/interaction-reach.js';
+import { sharedTwinYieldsToCurrentRoom, aimX, reachX, reachY, withoutChairsIfOthers, takeablesBeforeChairs, npcGivesWay, objectIdOf, withoutLeavingNpcsIfObjects, walkAwayTracker, occupantUnderTap, npcStandPoint, npcStandPointAllSides } from '../systems/interaction-reach.js';
 import '../systems/door-gaps.js'; // registers open-doorway lookup for combat reach
 import { createInfoLabel, updateInfoLabel } from '../ui/info-label.js';
 import { shouldShowTutorialPrompt, removeCreditsLoadingCover } from '../ui/load-gates.js';
@@ -3853,6 +3853,8 @@ function findDoorAtPosition(worldX, worldY) {
             // Skip destroyed / inactive sprites
             if (!doorSprite || !doorSprite.active || doorSprite.scene === null) return;
             if (!doorSprite.doorProperties) return;
+            // The two sprites of a shared doorway tie on distance: the one in the player's room wins (as the tap path does)
+            if (sharedTwinYieldsToCurrentRoom(doorSprite, window.rooms, window.currentPlayerRoom)) return;
 
             try {
                 const bounds = doorSprite.getBounds();

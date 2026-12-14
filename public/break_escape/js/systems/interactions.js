@@ -315,7 +315,7 @@ export function checkObjectInteractions() {
         if (room.doorSprites) {
             Object.values(room.doorSprites).forEach(door => {
                 // Skip if door is destroyed, inactive, not a valid door sprite, or already open
-                if (!door || door.scene === null || !door.active || !door.doorProperties || door.doorProperties.open) {
+                if (!door || door.scene === null || !door.active || !door.doorProperties || door.doorProperties.open || door.visualSuppressed) {
                     // Clear highlight if door was previously highlighted
                     if (door && door.isHighlighted) {
                         door.isHighlighted = false;

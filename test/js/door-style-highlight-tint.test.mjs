@@ -110,3 +110,16 @@ test('doors.js and door-gates.js store the style tint as _restTint', () => {
     assert.match(readFileSync(join(js, 'systems/doors.js'), 'utf8'), /sprite\._restTint = c/);
     assert.match(readFileSync(join(js, 'systems/door-gates.js'), 'utf8'), /sprite\._restTint = tint/);
 });
+
+test('the hidden twin of a shared doorway (visualSuppressed) gets no highlight and no lock icon; its drawn twin does', () => {
+    const drawn = door();
+    const twin = door();
+    twin.visualSuppressed = true;
+    rooms.lab.doorSprites = { d: drawn, t: twin };
+    tick(near);
+    assert.equal(drawn.tintTopLeft, HIGHLIGHT, 'the drawn sprite highlights');
+    assert.equal(drawn.isHighlighted, true);
+    assert.equal(twin.tintTopLeft, 0xffffff, 'the hidden twin is not tinted');
+    assert.ok(!twin.isHighlighted);
+    assert.ok(!twin.interactionIndicator, 'no second indicator stacked on the first');
+});
