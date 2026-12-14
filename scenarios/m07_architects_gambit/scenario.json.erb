@@ -2620,7 +2620,9 @@ scada_password = "CascadeWindow19"
   "exportGlobals": ["team_assignment", "team_redirected", "grid_saved", "mercer_fate",
                     "elena_outcome", "architect_echo_heard",
                     "countdown_expired", "hollis_resolved", "found_tomb_gamma", "debrief_stance",
-                    "mercer_ko", "elena_ko", "teacher_discussed"],
+                    "mercer_ko", "elena_ko", "teacher_discussed",
+                    "backup_cut", "breakers_lost", "mercer_sabotage_started",
+                    "mercer_sabotage_reversed", "endgame_clear", "park_cut_started"],
 
 <%# ---------------------------------------------------------------------------
     STATE CONTRACT. CONTRACT.md is the authority; this block must match it
@@ -2664,6 +2666,11 @@ scada_password = "CascadeWindow19"
     "architect_t10_played": false,
     "architect_t5_played": false,
     "architect_t1_played": false,
+    "park_cut_started": false,
+    "backup_cut": false,
+    "mercer_sabotage_started": false,
+    "mercer_sabotage_reversed": false,
+    "breakers_lost": false,
     "countdown_expired": false,
     "cascade_armed": false,
     "scada_door_reached": false,
@@ -2717,6 +2724,8 @@ scada_password = "CascadeWindow19"
 
 <%# --- Win condition and lore --------------------------------------------- %>
     "grid_saved": false,
+    "endgame_clear": false,
+    "report_progress_done": false,
     "found_tomb_gamma": false,
     "found_mole_evidence": false,
 
