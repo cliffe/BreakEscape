@@ -450,3 +450,20 @@ export function questActCounts(ded, g) {
     }
     return { wronged, helped };
 }
+
+/**
+ * Ids and types of the items in the player's inventory (the server matches a quest item by either). The one held check
+ * for the quest hand-in: the runtime's ready flag and the casebook's Quests page both read it, so they cannot drift.
+ * @param {Array} [items] defaults to window.inventory.items
+ * @returns {string[]}
+ */
+export function heldItemIds(items) {
+    const list = Array.isArray(items) ? items : (typeof window !== 'undefined' && Array.isArray(window.inventory?.items) ? window.inventory.items : []);
+    const out = [];
+    for (const it of list) {
+        const d = it && (it.scenarioData || it);
+        if (d && typeof d.id === 'string') out.push(d.id);
+        if (d && typeof d.type === 'string') out.push(d.type);
+    }
+    return out;
+}

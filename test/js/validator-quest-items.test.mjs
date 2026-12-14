@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -13,11 +13,12 @@ import { dirname, join } from 'node:path';
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
 
-function validate(erbText) {
+function validate(erbText, inkAppend = null) {
     const dir = mkdtempSync(join(tmpdir(), 'dl53-'));
     cpSync(join(root, 'scenarios/eh_lodge'), join(dir, 'eh_lodge'), { recursive: true });
     const file = join(dir, 'eh_lodge', 'scenario.json.erb');
     writeFileSync(file, erbText);
+    if (inkAppend) appendFileSync(join(dir, 'eh_lodge', 'ink', 'ded_l_wrona.ink'), inkAppend);
     const r = spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), file], { encoding: 'utf8', cwd: root, env: { ...process.env, LANG: 'C.UTF-8' } });
     return (r.stdout + r.stderr).split('\n').filter((l) => l.includes('DL53'));
 }
@@ -45,4 +46,20 @@ test('the commit before the fix (8146d5b575) is caught: five member items had no
     for (const item of ['lodge_q_slides', 'lodge_q_stick', 'lodge_q_trace', 'lodge_q_tide', 'lodge_q_phone']) {
         assert.ok(hits.some((h) => h.includes(item)), `no DL53 for ${item}`);
     }
+});
+
+// PQ S8 m5: ink comments grant nothing, and a `dispenses` container's contents count as a source.
+test('a #give_item inside an ink comment is not a source (DL53 still fires)', { skip }, () => {
+    const swapped = current.replace('"item": "lodge_q_tide"', '"item": "lodge_q_inkonly"');
+    assert.equal(validate(swapped, '\n// #give_item:lamp:lodge_q_inkonly\n/* #give_item:lamp:lodge_q_inkonly */\n').length, 1);
+    assert.deepEqual(validate(swapped, '\n=== s8_probe ===\nA line. #give_item:lamp:lodge_q_inkonly\n-> DONE\n'), []);
+});
+
+test('a dispenses container makes its contents a source', { skip }, () => {
+    const marker = '"requires": "1951",';
+    const tideItem = '"id": "lodge_q_tide",\n              "name": "Tide table",\n              "takeable": true,';
+    assert.ok(current.includes(marker) && current.includes(tideItem));
+    const notTakeable = current.replace(tideItem, tideItem.replace('"takeable": true', '"takeable": false'));
+    assert.equal(validate(notTakeable).length, 1, 'untakeable and not dispensed: no source');
+    assert.deepEqual(validate(notTakeable.replace(marker, `${marker} "dispenses": true,`)), []);
 });

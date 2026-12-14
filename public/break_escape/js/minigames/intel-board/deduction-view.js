@@ -23,7 +23,7 @@
 
 import { applyHeadshotBox, headshotSourceFor, npcRecordFor, SILHOUETTE_URL } from '../../utils/npc-headshot.js';
 import { displayDashes } from '../../utils/display-dashes.js';
-import { deductionStrings, fillString } from '../../systems/deduction-strings.js';
+import { deductionStrings, fillString, heldItemIds } from '../../systems/deduction-strings.js';
 import { readout as doomReadout } from '../../systems/doom-model.js';
 import { ICON_ART_PX } from './icon-art.js';
 import { renderIconBoard, closeIconLayers, newIconState, iconTestState, stopWatch, moodPipEl, witnessesEl, leadsEl } from './deduction-icon-view.js';
@@ -598,18 +598,6 @@ export function renderDebrief(root, dm, handlers) {
  * Drive the deduction views inside the intel board scene. `model` is the deduction-model.js module.
  * The scene forwards requestClose(), showView() and getTestState() here.
  */
-/** Ids and types of the items in the player's inventory (the server matches a quest item by either). */
-function heldItemIds() {
-    const items = typeof window !== 'undefined' && Array.isArray(window.inventory?.items) ? window.inventory.items : [];
-    const out = [];
-    for (const it of items) {
-        const d = it && (it.scenarioData || it);
-        if (d && typeof d.id === 'string') out.push(d.id);
-        if (d && typeof d.type === 'string') out.push(d.type);
-    }
-    return out;
-}
-
 export class DeductionBoard {
     constructor(scene, model) {
         this.scene = scene;

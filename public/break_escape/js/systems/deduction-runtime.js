@@ -16,7 +16,7 @@
  */
 
 import * as D from './social-deduction.js';
-import { deductionStrings, fillString, belowNowView, questActCounts, firstPunchNotice, grantNotice, kindWord, nudgeHowLine, outcomeToast } from './deduction-strings.js';
+import { deductionStrings, fillString, belowNowView, questActCounts, firstPunchNotice, grantNotice, kindWord, nudgeHowLine, outcomeToast, heldItemIds } from './deduction-strings.js';
 import { writeGlobal } from './global-writer.js';
 import { playerBusy } from './player-idle.js';
 import { grantFact as grantIntelFact, intelGlobal } from './social-intel.js';
@@ -1766,7 +1766,7 @@ export function installDeductionRuntime({
     }
     /**
      * Writes pq_<npc>_ready (a scenario global the ink reads) for one quest giver: true only when the server says both steps
-     * are ticked and the quest item (if any) is in the inventory. Role-neutral. Resolves the value, or null for a non-quest NPC.
+     * are ticked and the quest item (if any) is in the inventory. It also writes pq_<npc>_early (item held, a step still open) for a quest that has an item. Role-neutral. Resolves the value, or null for a non-quest NPC.
      * The chat calls it before the story loads, so the hand-in choice is hidden until it can land. It waits at most questReadyMs (about 2.5 s)
      * for the server; on a timeout or a failed request the flag stays as it was.
      */
@@ -1782,11 +1782,16 @@ export function installDeductionRuntime({
         if (!steps) return readG(`pq_${npcId}_ready`) === true;
         const t = steps[npcId];
         const item = typeof deduction.quests[npcId].item === 'string' ? deduction.quests[npcId].item : '';
-        const inv = Array.isArray(window.inventory?.items) ? window.inventory.items : [];
-        const held = inv.some((it) => { const d = it && (it.scenarioData || it); return d && (d.id === item || d.type === item); });
+        const held = heldItemIds().includes(item);
         const ready = Array.isArray(t) && t[0] === true && t[1] === true && (!item || held);
         const name = `pq_${npcId}_ready`;
         if (readG(name) !== ready) writeState(name, ready);
+        // PQ S8 m2: the item is in hand but a step is open: pq_<npc>_early lets the member say so (no word of guilt)
+        if (item) {
+            const early = held && !ready;
+            const earlyName = `pq_${npcId}_early`;
+            if (readG(earlyName) !== early) writeState(earlyName, early);
+        }
         return ready;
     }
     /** "Below now" for the gauge popover: { tierLine, because } or null (not a quests case, or no tide marks). */

@@ -22,6 +22,7 @@ VAR oduya_tide_noted = false
 // _beaten / _wronged are server-written at the accusation settle (a cultist -> beaten, else -> wronged).
 VAR pq_ded_l_oduya_handed = false
 VAR pq_ded_l_oduya_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
+VAR pq_ded_l_oduya_early = false // Synced scenario global: the quest item is held but a step is still open (PQ S8 m2)
 VAR pq_ded_l_oduya_revealed = false
 VAR pq_ded_l_oduya_seen = false
 VAR pq_ded_l_oduya_taken = false
@@ -208,6 +209,7 @@ Delphine Oduya: While you're here, a favour? Someone's posting sale notices in m
 + {ded_l_oduya_questions > 0 and not oduya_ask_shut and not ded_l_oduya_cold and not oduya_went_cold and not pq_finale and oduya_ask_open()} [What do you make of the other members?] -> oduya_ask_about
 + {not oduya_bag} [What's in the briefcase?] -> oduya_bag
 + {pq_ded_l_oduya_ready and pq_ded_l_oduya_taken and not pq_ded_l_oduya_handed and not oduya_done()} [I traced those notices.] -> oduya_hand_over
++ {pq_ded_l_oduya_early and pq_ded_l_oduya_taken and not pq_ded_l_oduya_handed and not oduya_done()} [I traced those notices.] -> oduya_early
 + [I'll leave you to your drink.] -> oduya_leave
 
 === oduya_talk_trade ===
@@ -353,6 +355,11 @@ Delphine Oduya: Oh, very well. Don't make a habit of it. #delivery: reluctant
 
 === oduya_bag ===
 Delphine Oduya: My briefcase? Trade. A dealer never opens her case at the bar.
+-> hub.topics
+
+=== oduya_early ===
+// PQ S8 m2: the item is held but a step is open. No hint of guilt, only what the casebook shows.
+Narrator: You hold it, but a step is still open. The casebook's Quests page shows which.
 -> hub.topics
 
 === oduya_hand_over ===

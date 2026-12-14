@@ -24,6 +24,7 @@ EXTERNAL se_influence(delta, reason)
 // only after the answer is in (L7).
 VAR pq_ded_l_hargreaves_handed = false // server-written (hand-in landed)
 VAR pq_ded_l_hargreaves_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
+VAR pq_ded_l_hargreaves_early = false // Synced scenario global: the quest item is held but a step is still open (PQ S8 m2)
 VAR pq_ded_l_hargreaves_revealed = false // server-written (role surfaces here only, after the public act)
 VAR pq_ded_l_hargreaves_seen = false // ink-set (reveal shown)
 VAR pq_ded_l_hargreaves_taken = false // ink-set at the quest ask (the casebook Quests row)
@@ -218,6 +219,7 @@ Mei Lin Hargreaves: Actually, could you help? My phone's gone. I left it by the 
 + {ded_l_hargreaves_questions > 0 and not hargreaves_ask_shut and not ded_l_hargreaves_cold and not hargreaves_went_cold and hargreaves_ask_open()} [What do you make of the other members?] -> hargreaves_ask_about
 + {not hargreaves_bag} [What's in the tote?] -> hargreaves_bag
 + {pq_ded_l_hargreaves_ready and not pq_ded_l_hargreaves_handed and not hargreaves_done()} [I've found your phone.] -> hargreaves_hand_over
++ {pq_ded_l_hargreaves_early and not pq_ded_l_hargreaves_handed and not hargreaves_done()} [I've found your phone.] -> hargreaves_early
 + [I'll let you get back to it.] -> hargreaves_leave
 
 === hargreaves_talk_thesis ===
@@ -364,6 +366,11 @@ Mei Lin Hargreaves: My tote? Sorry, it's a mess and it's private.
 // The Narrator confirm, the choice and the #quest tag read the same for both roles. The server answers
 // through pq_ded_l_hargreaves_handed / _revealed; the client writes pq_ded_l_hargreaves_refused. The tag sits
 // on a Narrator line, so the branch below is read only after the answer is in (L7).
+=== hargreaves_early ===
+// PQ S8 m2: the item is held but a step is open. No hint of guilt, only what the casebook shows.
+Narrator: You hold it, but a step is still open. The casebook's Quests page shows which.
+-> hub.topics
+
 === hargreaves_hand_over ===
 { pq_ded_l_hargreaves_handed:
     Mei Lin Hargreaves: You already found it! I've got it back now. Thank you, truly.

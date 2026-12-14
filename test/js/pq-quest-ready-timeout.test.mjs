@@ -26,12 +26,12 @@ const RT = await import(dataUrl(read('systems/deduction-runtime.js')
     .split("'./social-intel.js'").join(`'${intelUrl}'`)));
 
 const NAME = 'pq_a_ready';
-function setup({ post, ready }) {
+function setup({ post, ready, item = null, inventory = [] }) {
     const g = { [NAME]: ready };
-    const scenario = { social: { deduction: { suspects: ['ded_x'], slots: [{ id: 'access', label: 'Access' }], profiles: [], clues: {}, tiers: [{ at: 0, label: 'Quiet' }], quests: { a: { ask: 'x' } } } }, deductionCase: {} };
+    const scenario = { social: { deduction: { suspects: ['ded_x'], slots: [{ id: 'access', label: 'Access' }], profiles: [], clues: {}, tiers: [{ at: 0, label: 'Quiet' }], quests: { a: item ? { ask: 'x', item } : { ask: 'x' } } } }, deductionCase: {} };
     globalThis.document = { body: { appendChild() {} }, createElement: () => ({ setAttribute() {}, style: {}, remove() {} }) };
     globalThis.window = {
-        gameState: { globalVariables: g }, gameScenario: scenario, inventory: { items: [] },
+        gameState: { globalVariables: g }, gameScenario: scenario, inventory: { items: inventory },
         addEventListener() {}, removeEventListener() {},
         stateSync: { nextClientTs() { return 1; }, applyServerWrites() {}, sync() {}, async syncConfirmed() { return true; } }
     };
@@ -65,4 +65,24 @@ test('a prompt answer still writes the flag from the ticks', async () => {
     assert.equal(await rt.syncQuestReady('a'), true);
     assert.equal(g[NAME], true);
     rt.uninstall();
+});
+
+test('PQ S8 m2: item held with a step open writes pq_<npc>_early; ticks done clears it; an item-less quest never writes it', async () => {
+    const held = [{ scenarioData: { id: 'tool_a', type: 'text_file' } }];
+    let r = setup({ ready: false, item: 'tool_a', inventory: held, post: async () => ({ steps: { a: [true, false] } }) });
+    assert.equal(await r.rt.syncQuestReady('a'), false);
+    assert.equal(r.g.pq_a_early, true, 'held but not ready');
+    r.rt.uninstall();
+    r = setup({ ready: false, item: 'tool_a', inventory: held, post: async () => ({ steps: { a: [true, true] } }) });
+    assert.equal(await r.rt.syncQuestReady('a'), true);
+    assert.ok(r.g.pq_a_early !== true, 'ready: not early');
+    r.rt.uninstall();
+    r = setup({ ready: false, item: 'tool_a', inventory: [], post: async () => ({ steps: { a: [true, false] } }) });
+    await r.rt.syncQuestReady('a');
+    assert.ok(r.g.pq_a_early !== true, 'not held: not early');
+    r.rt.uninstall();
+    r = setup({ ready: false, post: async () => ({ steps: { a: [true, false] } }) });
+    await r.rt.syncQuestReady('a');
+    assert.ok(!('pq_a_early' in r.g), 'a talk quest has no early flag');
+    r.rt.uninstall();
 });

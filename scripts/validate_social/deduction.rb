@@ -4495,12 +4495,19 @@ module ValidateSocial
 
       sources = []
       rooms = d.json['rooms']
-      each_hash(rooms) { |h| sources << h if h['takeable'] == true } if rooms
+      # a `dispenses` container hands its contents straight to the inventory, takeable or not (PQ S8 m5)
+      if rooms
+        each_hash(rooms) do |h|
+          sources << h if h['takeable'] == true
+          Array(h['contents']).each { |c| sources << c if c.is_a?(Hash) } if h['dispenses'] == true
+        end
+      end
       Array(d.json['startItemsInInventory']).each { |i| sources << i if i.is_a?(Hash) }
       ValidateSocial.npc_records(d.json).each { |n| Array(n['itemsHeld']).each { |i| sources << i if i.is_a?(Hash) } }
       carried_items(d).each { |_l, i| sources << i }
       names = sources.flat_map { |h| [h['id'], h['type']] }.compact.map(&:to_s)
-      ink = ink_texts(d).join("\n")
+      # comments are authors' notes: a `// #give_item:x` line grants nothing (PQ S8 m5)
+      ink = ink_texts(d).map { |t| ValidateSocial::Doom.strip_ink_comments(t) }.join("\n")
       quests.each_with_object([]) do |(q, def_), issues|
         item = def_.is_a?(Hash) ? def_['item'] : nil
         next unless item.is_a?(String) && !item.empty?
