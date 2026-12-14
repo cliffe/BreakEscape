@@ -7,7 +7,7 @@ import { join, dirname } from 'node:path';
 
 const jsRoot = join(dirname(fileURLToPath(import.meta.url)), '../../../public/break_escape/js');
 // A relative specifier ending in one of these, however many ./ and ../ lead it.
-const HELPERS = ['utils/phaser-alive.js'];
+const HELPERS = ['utils/phaser-alive.js', 'utils/note-read-on-open.js'];
 
 export async function resolve(specifier, context, nextResolve) {
     try {

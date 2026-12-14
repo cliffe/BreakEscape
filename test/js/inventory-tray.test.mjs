@@ -4,6 +4,7 @@
 // <holder>: <item>" for an item that arrives and is filed. Hiding never removes
 // an element from window.inventory.items, so "does the player hold X" holds.
 // Run with: node test/js/inventory-tray.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
