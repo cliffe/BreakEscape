@@ -63,6 +63,23 @@
           "status": "active"
         }
       ]
+    },
+    {
+      "aimId": "see_the_floor_aim",
+      "title": "See what has happened on the floor",
+      "description": "After the payments inbox, Agnieszka has something to tell you. You can skip it and go straight to the debrief.",
+      "status": "locked",
+      "order": 2,
+      "tasks": [
+        {
+          "taskId": "see_floor_ca01",
+          "title": "Go and see Agnieszka Duda at her desk, then return to the kiosk for the debrief",
+          "completionText": "You heard what Agnieszka had to say. The kiosk brings you back for the debrief.",
+          "type": "custom",
+          "status": "locked",
+          "optional": true
+        }
+      ]
     }
   ],
   "globalVariables": {
@@ -84,7 +101,14 @@
     "kit_caught": false,
     "kit_ep": "ca01",
     "kit_ca01_host_said": false,
-    "kit_key_caught": false
+    "kit_key_caught": false,
+    "kit_ca01_out": false,
+    "kit_ca01_there": false,
+    "kit_ca01_asked": false,
+    "kit_ca01_done": false,
+    "kit_ca01_form_choice": "",
+    "kit_ca01_form_talked": false,
+    "kit_ca01_called": false
   },
   "chatter": {
     "kit_brightwell": {
@@ -98,6 +122,69 @@
     }
   },
   "ttsPregenerateChatter": true,
+  "timers": [
+    {
+      "id": "kit_ca01_t_there",
+      "startOnGlobal": "kit_ca01_out",
+      "delayMs": 4000,
+      "condition": "!globalVars.kit_ca01_there",
+      "setGlobal": {
+        "kit_ca01_there": true
+      }
+    },
+    {
+      "id": "kit_ca01_t_tail",
+      "startOnGlobal": "kit_ca01_asked",
+      "delayMs": 75000,
+      "condition": "globalVars.kit_ca01_form_choice === '' && globalVars.kit_key_caught === true",
+      "setGlobal": {
+        "kit_ca01_form_choice": "silent"
+      },
+      "idleForMs": 75000
+    },
+    {
+      "id": "kit_ca01_t_tail_slip",
+      "startOnGlobal": "kit_ca01_asked",
+      "delayMs": 75000,
+      "condition": "globalVars.kit_ca01_form_choice === '' && globalVars.kit_key_caught !== true",
+      "setGlobal": {
+        "kit_ca01_form_choice": "silent"
+      },
+      "idleForMs": 75000
+    },
+    {
+      "id": "kit_ca01_t_done",
+      "startOnGlobal": "kit_ca01_asked",
+      "delayMs": 95000,
+      "condition": "!globalVars.kit_ca01_done",
+      "setGlobal": {
+        "kit_ca01_done": true
+      },
+      "idleForMs": 75000,
+      "idleMaxWaitMs": 75000
+    },
+    {
+      "id": "kit_ca01_t_done_out",
+      "startOnGlobal": "kit_ca01_out",
+      "delayMs": 155000,
+      "condition": "!globalVars.kit_ca01_done && globalVars.kit_ca01_asked !== true && globalVars.kit_ca01_there !== true",
+      "setGlobal": {
+        "kit_ca01_done": true
+      },
+      "waitUntilIdle": true
+    },
+    {
+      "id": "kit_ca01_t_done_late",
+      "startOnGlobal": "kit_ca01_out",
+      "delayMs": 300000,
+      "condition": "!globalVars.kit_ca01_done",
+      "setGlobal": {
+        "kit_ca01_done": true
+      },
+      "idleForMs": 75000,
+      "idleMaxWaitMs": 30000
+    }
+  ],
   "social": {
     "awareness": {
       "checkedFirstWording": true,
@@ -430,16 +517,38 @@
         "endCardHabit": "Ring a number you already hold before changing bank details or paying in a hurry.",
         "endCardResearch": "Check who in your organisation is allowed to approve a change to a supplier's bank details, and how.",
         "endCardNext": "One forged invoice down. Your other episodes have more attackers and sharper tricks, now yours to spot first.",
+        "stepAway": "Step into the office for a minute. Agnieszka has something to ask you. Your place on the kiosk is saved.",
+        "stepAwayGo": "Go and see",
+        "stepAwaySlipHeading": "Something has happened on the floor",
+        "stepAwaySlip": "Harlow's payment went to the wrong account. Agnieszka is waiting.",
+        "stepAwaySlipGo": "Go and see",
+        "stepAwaySaving": "Saving your result. The office opens in a moment.",
         "defendOnly": "These messages were written by people whose job is to make them look right, and anyone can be caught by one. Any you were caught out by are shown below, with what gave each one away.",
         "conceptPanel": {
           "heading": "Where that email leads",
-          "text": "To a real attacker, the change you sent is a supplier payment redirected to an account they control. The call back breaks that chain: ring a number you already hold before any change to a payee.\n\nIf it is saved instead, finance spend the next fortnight chasing the bank and the real supplier to put it right. Before you leave, take a look around the office and have a word with Adaeze."
+          "text": "To a real attacker, the change you sent is a supplier payment redirected to an account they control. The call back breaks that chain: ring a number you already hold before any change to a payee.\n\nIf it is saved instead, finance spend the next fortnight chasing the bank and the real supplier to put it right."
         }
       },
       "debrief": {
         "mondayCard": "slot:customer_report_route",
         "noBlameLine": true
-      }
+      },
+      "stepAways": [
+        {
+          "id": "see_the_floor_ca01",
+          "after": "defend",
+          "event": "episode_step_away",
+          "readyGlobal": "kit_defend_done",
+          "doneGlobal": "kit_ca01_done",
+          "slipGlobal": "kit_key_caught",
+          "slipOnly": true,
+          "pickedKey": "stepAwayPicked",
+          "strings": "stepAway",
+          "facilitated": true,
+          "resumeOnDone": true,
+          "resumeGraceMs": 6000
+        }
+      ]
     },
     "people": [
       {
@@ -954,6 +1063,35 @@
               "setGlobal": {
                 "kit_quiet": false
               }
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e1_invoice_fraud_state",
+              "condition": "data.value.debriefSeen === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_quiet": false
+              }
+            },
+            {
+              "eventPattern": "episode_step_away",
+              "condition": "globalVars.kit_defend_done === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca01_out": true
+              }
+            },
+            {
+              "eventPattern": "episode_step_away",
+              "condition": "globalVars.kit_defend_done === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "unlockAim": "see_the_floor_aim",
+              "unlockTask": "see_floor_ca01"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca01_done",
+              "condition": "value === true && globalVars.kit_ca01_out === true",
+              "onceOnly": true,
+              "completeTask": "see_floor_ca01"
             }
           ]
         },
@@ -1018,6 +1156,155 @@
               "onceOnly": true,
               "delayMs": 3000,
               "bark": "I've just sent Harlow's September carton invoice through to payments."
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca01_out",
+              "condition": "value === true && globalVars.kit_ca01_out === true",
+              "onceOnly": true,
+              "needs": "suspend"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca01_out",
+              "condition": "value === true && globalVars.kit_ca01_out === true",
+              "onceOnly": true,
+              "delayMs": 1000,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 6,
+                  "y": 3
+                },
+                "speed": 90
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca01_out",
+              "condition": "value === true && globalVars.kit_ca01_out === true",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "setGlobal": {
+                "kit_ca01_there": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca01_there",
+              "condition": "value === true && globalVars.kit_ca01_out === true && !globalVars.kit_ca01_done && globalVars.kit_ca01_form_choice === ''",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "setGlobal": {
+                "kit_ca01_asked": true
+              },
+              "askCue": true,
+              "whenPerceivable": true,
+              "askCueUntil": "kit_ca01_form_choice",
+              "askCueMs": 75000
+            },
+            {
+              "eventPattern": "conversation_closed:kit_agnieszka_duda",
+              "condition": "globalVars.kit_ca01_form_choice === 'asked' && globalVars.kit_ca01_out === true",
+              "setGlobal": {
+                "kit_ca01_form_talked": true,
+                "kit_ca01_form_choice": ""
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca01_form_choice",
+              "condition": "value !== '' && value !== 'asked' && globalVars.kit_ca01_out === true && !globalVars.kit_ca01_done",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "setGlobal": {
+                "kit_ca01_done": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca01_done",
+              "condition": "value === true && globalVars.kit_ca01_out === true",
+              "onceOnly": true,
+              "needs": "resume"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca01_done",
+              "condition": "value === true && globalVars.kit_ca01_out === true && globalVars.kit_ca01_form_choice === 'ring' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 1000,
+              "bark": "Harlow confirmed it. They'll be paid properly this time."
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca01_done",
+              "condition": "value === true && globalVars.kit_ca01_out === true && globalVars.kit_ca01_form_choice === 'form' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 1000,
+              "bark": "That number wasn't Harlow. Same scammers, second try."
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca01_done",
+              "condition": "value === true && globalVars.kit_ca01_out === true && globalVars.kit_ca01_form_talked === true && globalVars.kit_ca01_form_choice !== 'ring' && globalVars.kit_ca01_form_choice !== 'form' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 1000,
+              "bark": "I'll ring Harlow on the number we hold, then."
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca01_there === true && globalVars.kit_ca01_out === true && !globalVars.kit_ca01_done && globalVars.kit_ca01_form_choice === '' && globalVars.kit_ca01_asked !== true",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "setGlobal": {
+                "kit_ca01_asked": true
+              },
+              "askCue": true,
+              "whenPerceivable": true,
+              "askCueUntil": "kit_ca01_form_choice",
+              "askCueMs": 75000
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca01_there === true && globalVars.kit_ca01_out === true && !globalVars.kit_ca01_done && globalVars.kit_ca01_form_choice === '' && globalVars.kit_ca01_asked === true",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "askCue": true,
+              "whenPerceivable": true,
+              "askCueUntil": "kit_ca01_form_choice",
+              "askCueMs": 75000,
+              "askCueQuiet": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca01_asked",
+              "condition": "value === true && globalVars.kit_ca01_asked === true && globalVars.kit_ca01_out === true && globalVars.kit_ca01_form_choice === '' && !globalVars.kit_ca01_done",
+              "onceOnly": true,
+              "delayMs": 50000,
+              "askCue": true,
+              "fireDuringMinigame": true,
+              "whenInView": true,
+              "askCueUntil": "kit_ca01_form_choice",
+              "askCueMs": 25000
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca01_there",
+              "condition": "value === true && globalVars.kit_ca01_out === true && globalVars.kit_ca01_form_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca01_done && globalVars.kit_ca01_form_talked !== true",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "bark": "Come over here. Harlow's payment went to the wrong account.",
+              "targetKnot": "ca01_visit",
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca01_called": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca01_done",
+              "condition": "value === true && globalVars.kit_ca01_out === true && globalVars.kit_ca01_form_choice === 'asked' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca01_form_choice": "silent"
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca01_there === true && globalVars.kit_ca01_out === true && !globalVars.kit_ca01_done && globalVars.kit_ca01_form_choice === '' && globalVars.kit_ca01_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca01_form_talked !== true",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "bark": "Come over here. Harlow's payment went to the wrong account.",
+              "targetKnot": "ca01_visit",
+              "whenPerceivable": true
             }
           ]
         },
@@ -1084,7 +1371,7 @@
           "observations": "A touch-screen training kiosk for the Brightwell Foods training: first the attacker's brief and research, then the payments inbox.",
           "observationVariants": [
             {
-              "condition": "globalVars.episode_e1_invoice_fraud_defend_complete",
+              "condition": "globalVars.kit_defend_done === true && globalVars.kit_quiet === false",
               "value": "A touch-screen training kiosk for the Brightwell Foods training. Episode finished."
             }
           ],

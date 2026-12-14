@@ -136,8 +136,64 @@
       }
     },
     "ca01_recall_fallback": {
+      "heldAskAware": true,
+      "replyMs": 75000,
+      "lateKeys": ["chg_ca01_there_knot_ca01_visit_slip", "chg_ca01_done_slip_silent"],
       "_note": "CA R5 C1b F4 (option A, full shell only; the defend twin stays bark-free, D280). Agnieszka says aloud that she has sent the genuine Harlow carton invoice to payments, so the player has an in-person cue before opening the kiosk that one message in the payments inbox is expected. It fires 3 s after the player enters the training room (room_entered:training_room, the start room, so it follows the first tick after load), while no minigame is open. Condition: kit_attack_done and kit_defend_done are not yet true; onceOnly. Why not kit_attack_done: the host sets that when the runner enters the defend stage, inside the open kiosk, and a delayed mapping reschedules itself every 500 ms while a minigame is open (npc-manager.js _scheduleDelayedMapping) and re-checks its condition when the kiosk closes, by which time a one-sitting player has set kit_defend_done, so the bark was never heard. If the player opens the kiosk within the 3 s the line waits for the close and is dropped once attack_done is set. The mapping sets nothing, so stillValid cannot cancel it. It names only the genuine invoice and nothing about bank details.",
-      "globals": {},
+      "_slipNote": "ca01 slip scene (PLAN_ca01_ca04_ca20_v4). The row is slipOnly: a clean run never fires episode_step_away, so none of this runs. A slipped run: Agnieszka stops her needs, walks to her desk (6,3), says one line, and the visit knot asks what to do with Harlow's form. ring is right, form is wrong, silent is [Say nothing] or no answer. The choice sets done 4 s later; she resumes and speaks one closing line 1 s after done (right, wrong, or X-closed with the question open). A silent answer gets no closing line. The slip bark is a late key (the generator appends it and its re-arm after everything else); so is the asked-to-silent write.",
+      "globals": {
+        "kit_ca01_there": false,
+        "kit_ca01_asked": false,
+        "kit_ca01_done": false,
+        "kit_ca01_form_choice": ""
+      },
+      "timers": [
+        {
+          "id": "kit_ca01_t_there",
+          "startOnGlobal": "{out}",
+          "delayMs": 4000,
+          "condition": "!globalVars.kit_ca01_there",
+          "setGlobal": { "kit_ca01_there": true }
+        },
+        {
+          "id": "kit_ca01_t_tail",
+          "startOnGlobal": "kit_ca01_asked",
+          "delayMs": 20000,
+          "condition": "globalVars.kit_ca01_form_choice === '' && globalVars.kit_key_caught === true",
+          "setGlobal": { "kit_ca01_form_choice": "silent" }
+        },
+        {
+          "id": "kit_ca01_t_tail_slip",
+          "startOnGlobal": "kit_ca01_asked",
+          "delayMs": 75000,
+          "condition": "globalVars.kit_ca01_form_choice === '' && globalVars.kit_key_caught !== true",
+          "setGlobal": { "kit_ca01_form_choice": "silent" }
+        },
+        {
+          "id": "kit_ca01_t_done",
+          "startOnGlobal": "{out}",
+          "delayMs": 40000,
+          "condition": "!globalVars.kit_ca01_done",
+          "setGlobal": { "kit_ca01_done": true }
+        }
+      ],
+      "mappings": [
+        {
+          "_kitKey": "step_away_unlocks_see_floor_ca01",
+          "eventPattern": "episode_step_away",
+          "condition": "globalVars.kit_defend_done === true && globalVars.kit_key_caught !== true",
+          "onceOnly": true,
+          "unlockAim": "see_the_floor_aim",
+          "unlockTask": "see_floor_ca01"
+        },
+        {
+          "_kitKey": "chg_ca01_done_completes_see_floor_ca01",
+          "eventPattern": "global_variable_changed:kit_ca01_done",
+          "condition": "value === true && globalVars.kit_ca01_out === true",
+          "onceOnly": true,
+          "completeTask": "see_floor_ca01"
+        }
+      ],
       "staff": {
         "agnieszka_duda": {
           "eventMappings": [
@@ -148,6 +204,98 @@
               "onceOnly": true,
               "delayMs": 3000,
               "bark": "I've just sent Harlow's September carton invoice through to payments."
+            },
+            {
+              "_kitKey": "chg_ca01_out",
+              "eventPattern": "global_variable_changed:{out}",
+              "condition": "value === true && globalVars.kit_ca01_out === true",
+              "onceOnly": true,
+              "needs": "suspend"
+            },
+            {
+              "_kitKey": "chg_ca01_out_2",
+              "eventPattern": "global_variable_changed:{out}",
+              "condition": "value === true && globalVars.kit_ca01_out === true",
+              "onceOnly": true,
+              "delayMs": 1000,
+              "patrolOverride": { "targetTile": { "x": 6, "y": 3 }, "speed": 90 }
+            },
+            {
+              "_kitKey": "chg_ca01_out_sets_ca01_there",
+              "eventPattern": "global_variable_changed:{out}",
+              "condition": "value === true && globalVars.kit_ca01_out === true",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "setGlobal": { "kit_ca01_there": true }
+            },
+            {
+              "_kitKey": "chg_ca01_there_sets_ca01_asked",
+              "eventPattern": "global_variable_changed:kit_ca01_there",
+              "condition": "value === true && globalVars.kit_ca01_out === true && globalVars.kit_quiet === true",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "setGlobal": { "kit_ca01_asked": true }
+            },
+            {
+              "_kitKey": "conversation_closed_agnieszka_duda_sets_ca01_form_choice",
+              "eventPattern": "conversation_closed:kit_agnieszka_duda",
+              "condition": "globalVars.kit_ca01_form_choice === 'asked' && globalVars.kit_ca01_out === true",
+              "setGlobal": { "kit_ca01_form_choice": "" }
+            },
+            {
+              "_kitKey": "chg_ca01_form_choice_sets_ca01_done",
+              "eventPattern": "global_variable_changed:kit_ca01_form_choice",
+              "condition": "value !== '' && value !== 'asked' && globalVars.kit_ca01_out === true && !globalVars.kit_ca01_done",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "setGlobal": { "kit_ca01_done": true }
+            },
+            {
+              "_kitKey": "chg_ca01_done",
+              "eventPattern": "global_variable_changed:kit_ca01_done",
+              "condition": "value === true && globalVars.kit_ca01_out === true",
+              "onceOnly": true,
+              "needs": "resume"
+            },
+            {
+              "_kitKey": "chg_ca01_done_says_ring",
+              "eventPattern": "global_variable_changed:kit_ca01_done",
+              "condition": "value === true && globalVars.kit_ca01_out === true && globalVars.kit_ca01_form_choice === 'ring' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 1000,
+              "bark": "Harlow confirmed it. They'll be paid properly this time."
+            },
+            {
+              "_kitKey": "chg_ca01_done_says_form",
+              "eventPattern": "global_variable_changed:kit_ca01_done",
+              "condition": "value === true && globalVars.kit_ca01_out === true && globalVars.kit_ca01_form_choice === 'form' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 1000,
+              "bark": "That number wasn't Harlow. Same scammers, second try."
+            },
+            {
+              "_kitKey": "chg_ca01_done_says_xclose",
+              "eventPattern": "global_variable_changed:kit_ca01_done",
+              "condition": "value === true && globalVars.kit_ca01_out === true && globalVars.kit_ca01_form_talked === true && globalVars.kit_ca01_form_choice !== 'ring' && globalVars.kit_ca01_form_choice !== 'form' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 1000,
+              "bark": "I'll ring Harlow on the number we hold, then."
+            },
+            {
+              "_kitKey": "chg_ca01_there_knot_ca01_visit_slip",
+              "eventPattern": "global_variable_changed:kit_ca01_there",
+              "condition": "value === true && globalVars.kit_ca01_out === true && globalVars.kit_quiet === true && globalVars.kit_ca01_form_choice === '' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "bark": "Come over here. Harlow's payment went to the wrong account.",
+              "targetKnot": "ca01_visit"
+            },
+            {
+              "_kitKey": "chg_ca01_done_slip_silent",
+              "eventPattern": "global_variable_changed:kit_ca01_done",
+              "condition": "value === true && globalVars.kit_ca01_out === true && globalVars.kit_ca01_form_choice === 'asked' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "setGlobal": { "kit_ca01_form_choice": "silent" }
             }
           ]
         }

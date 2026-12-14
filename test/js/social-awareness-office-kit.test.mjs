@@ -144,6 +144,9 @@ const kitRows = rowsFile.episodes.filter((r) => r.tier && r.tier !== 'none');
 const stepAwayOn = (ep) => Array.isArray(ep.stepAways)
   ? ep.stepAways.some((b) => b.after === 'defend' && b.event === 'episode_step_away')
   : ep.stepAway === true;
+// A slipOnly shell (ca01) plays its look-up beat only for a player who slipped: the ask, its re-arm and its slip
+// backstop are all slip mappings, so the practice view of the chain has no ask bark and no clean backstop.
+const isSlipOnlyShell = (sc) => (sc.social.awarenessEpisode.stepAways || []).some((b) => b.slipOnly === true);
 const readShell = (name) => JSON.parse(readFileSync(join(scenarios, name, 'scenario.json.erb'), 'utf8'));
 const exportKit = (shell) => {
   const out = execFileSync('python3', ['-I', join(AW, 'office_kit.py'), '--repo', root, 'export', shell], { encoding: 'utf8', cwd: root });
@@ -323,7 +326,11 @@ const LEAD_IN_NO_DONE = new Set(['ca02', 'ca06', 'ca15']);
 // ca07's closing bark on the X-close-then-done run (R2 m2): it fires on the call choice 'silent' AFTER done, by design,
 // so it reads done === true (not !done) and has its own test in ca07-hear-call-task.test.mjs
 const isDoneSilentBark = (m) => m.eventPattern === 'global_variable_changed:kit_ca07_call_choice' && /done === true/.test(m.condition || '') && /^That was the bank\./.test(m.bark || '');
+// ca01's pre-attack cue (the existing room_entered bark Agnieszka speaks before the attack half) is not part of the
+// look-up chain: it fires before kit_ca01_out exists, so the chain gates (kit_quiet, out) do not apply to it.
+const isPreAttackCue = (m, sc) => sc.globalVariables.kit_ep === 'ca01' && !!m.bark && m.eventPattern === 'room_entered:training_room';
 const barkGateOk = (m, sc) => {
+  if (isPreAttackCue(m, sc)) return true;
   const c = m.condition || '';
   if (m.targetKnot && hasBackstop(sc)) {
     const ep = (c.match(/kit_(ca\d+)_/) || [])[1];
@@ -419,7 +426,7 @@ test('kit chain: a conditional conceptPanel entry is exempt from the no-kit-NPC-
 
 test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)', () => {
   const names = chainShells();
-  assert.ok(names.includes('test_ca01_panel') && names.includes('ca01_invoice_fraud') === false);
+  assert.ok(names.includes('test_ca01_panel') && names.includes('ca01_invoice_fraud'));
   for (const name of names) {
     const sc = readShell(name);
     const row = kitRows.find((r) => r.id === name);
@@ -446,7 +453,7 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     const rearmBarks = staffMaps.filter((x) => x.m.bark && x.m.eventPattern === 'game_loaded');
     // (a shell with an ask has exactly one; ca03 has one too: the clean ask copy; the slip visit bark's copy is a twin and not counted)
     // (ca11's timers are the A3d slip backstops on the tray arrival, not an ask: Yusuf has no targetKnot ask bark)
-    const hasAsk = hasBackstop(sc) && name !== 'ca11_misdirected_data';
+    const hasAsk = hasBackstop(sc) && name !== 'ca11_misdirected_data' && !isSlipOnlyShell(sc);
     assert.ok(rearmBarks.length === (hasAsk ? 1 : 0) && rearmBarks.every((x) => x.m.onceOnly === true && x.m.targetKnot), where('one onceOnly game_loaded re-arm bark when there is an ask'));
     // ca11's Yusuf also has four episode barks (defend lead-in, practice done, reported, not reported): they follow the
     // episode state and the kit verdict globals, not the printout chain, so they are not chain barks
@@ -467,7 +474,7 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     assert.ok(barks.length >= 1 && barks.length <= barkCap, where(`1 to ${barkCap} chain barks (including the re-arm; a complementary === true / !== true pair counts once), found ${barks.length}`));
     for (const { m, who } of barkRows) {
       assert.ok(barkGateOk(m, sc), where(`${who} bark gate (ask: no kit_quiet, !done, empty choice; others: kit_quiet)`));
-      assert.ok(globalsRead(m.condition).includes(outG), where(`${who} bark needs ${outG} (plan 4.5)`));
+      assert.ok(isPreAttackCue(m, sc) || globalsRead(m.condition).includes(outG), where(`${who} bark needs ${outG} (plan 4.5)`));
     }
     // the only episode_step_away mapping is the host's, and it sets only the out global
     // (a task-only step-away mapping, ca06's unlockTask for the notice objective, sets no global and is not the out mapping)
@@ -481,7 +488,7 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     assert.deepEqual(Object.keys(steps[0].m.setGlobal), [outG], where('step-away sets only the out global'));
     // every staff mapping listens on the out global, a kit_ global, or a chain event, with the out global in its condition
     const chainEvents = /^(npc_returned_post|workstation_owner_\w+|npc_use_failed|conversation_closed|game_loaded|npc_arrived:[\w]+|npc_use_started:[\w]+)/;
-    for (const { m, who } of staffMaps.filter((x) => !episodeBark(x))) {
+    for (const { m, who } of staffMaps.filter((x) => !episodeBark(x) && !isPreAttackCue(x.m, sc))) {
       const ev = m.eventPattern;
       if (ev === `global_variable_changed:${outG}` || /^global_variable_changed:kit_/.test(ev)) continue;
       assert.ok(chainEvents.test(ev), where(`${who} mapping event ${ev} is not a chain event`));
@@ -525,7 +532,7 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     // layer 1 pointer: the "have a word with <host>" sentence lives in strings.conceptPanel.text. A chain shell
     // (the panel build) leaves it out because the chain does the inviting; the committed fallback shell keeps it.
     assertChainPanelNoInvite(sc.social.awarenessEpisode.strings.conceptPanel, where('panel'));
-    assert.match(conceptPanelTexts(readShell('ca01_invoice_fraud').social.awarenessEpisode.strings.conceptPanel).join('\n'), /Before you leave, take a look around the office and have a word with Adaeze\.$/, 'the fallback shell keeps the layer 1 pointer');
+    assert.ok(!/have a word with/.test(conceptPanelTexts(readShell('ca01_invoice_fraud').social.awarenessEpisode.strings.conceptPanel).join('\n')), 'ca01 is a chain shell now: its panel no longer carries the layer 1 pointer');
     if (row && row.attack) assert.ok(/To a real attacker/.test(deb), where('layer 0 passage in the debrief'));
     // no ambient displayName (full or first name) in the social block
     // (ca11's story is Yusuf's own forwarded email, so his name is in its social text on purpose: CA0 B1 plan, 27 Nov;
@@ -546,7 +553,8 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     // ca07's step-away sends the learner to hear the call at Graham Whitfield's desk, so its stepAway waiting card and its debrief (which narrate what happened at his desk) name him on purpose: ca07 R1205, 5 Dec
     // ca15's slip card names Fatima, who is at lost property with the second stick, so the card points to the right person: A3b, 13 Dec
     // ca13's step-away sends the learner to Graham Whitfield's PC to read the summary and have a word with him, so its stepAway strings name him on purpose too: R1205 persona fix, 5 Dec
-    for (const n of sc.rooms.training_room.npcs.filter((x) => x.id.startsWith('kit_') && x.displayName && name !== 'ca11_misdirected_data' && !(name === 'ca08_after_the_click' && x.id === 'kit_darren_price') && !(name === 'ca19_malware_and_updates' && x.id === 'kit_niamh_doherty') && !(name === 'ca19_malware_and_updates' && x.id === 'kit_darren_price') && !(name === 'ca06_texts_and_qr' && x.id === 'kit_zainab_hussain') && !(name === 'ca15_shadow_it' && x.id === 'kit_fatima_begum') && !(name === 'ca05_signin_pages' && x.id === 'kit_darren_price') && !(name === 'ca17_acceptable_use_defend' && x.id === 'kit_fatima_begum') && !(name === 'ca17_acceptable_use_defend' && x.id === 'kit_chidi_okeke') && !(name === 'ca09_passwords' && x.id === 'kit_chidi_okeke') && !(name === 'ca02_cv_lures' && x.id === 'kit_chidi_okeke') && !(name.startsWith('ca16_insider_risk') && x.id === 'kit_niamh_doherty') && !(name === 'ca10_downloads_and_fake_checks' && x.id === 'kit_darren_price') && !(name === 'ca12_visitor_tailgater' && x.id === 'kit_thandiwe_moyo') && !(name === 'ca14_social_media' && x.id === 'kit_lorna_easton') && !(name === 'ca13_ai_assistant' && x.id === 'kit_graham_whitfield') && !(name === 'ca07_voice_ceo' && x.id === 'kit_graham_whitfield') && !(name === 'ca18_credential_attacks_at_scale' && x.id === 'kit_lorna_easton'))) {
+    // ca01's slip card names Agnieszka, who is at her desk with the news of what the misdirected payment cost: CA slip scene, ca01
+    for (const n of sc.rooms.training_room.npcs.filter((x) => x.id.startsWith('kit_') && x.displayName && name !== 'ca11_misdirected_data' && !(name === 'ca01_invoice_fraud' && x.id === 'kit_agnieszka_duda') && !(name === 'ca08_after_the_click' && x.id === 'kit_darren_price') && !(name === 'ca19_malware_and_updates' && x.id === 'kit_niamh_doherty') && !(name === 'ca19_malware_and_updates' && x.id === 'kit_darren_price') && !(name === 'ca06_texts_and_qr' && x.id === 'kit_zainab_hussain') && !(name === 'ca15_shadow_it' && x.id === 'kit_fatima_begum') && !(name === 'ca05_signin_pages' && x.id === 'kit_darren_price') && !(name === 'ca17_acceptable_use_defend' && x.id === 'kit_fatima_begum') && !(name === 'ca17_acceptable_use_defend' && x.id === 'kit_chidi_okeke') && !(name === 'ca09_passwords' && x.id === 'kit_chidi_okeke') && !(name === 'ca02_cv_lures' && x.id === 'kit_chidi_okeke') && !(name.startsWith('ca16_insider_risk') && x.id === 'kit_niamh_doherty') && !(name === 'ca10_downloads_and_fake_checks' && x.id === 'kit_darren_price') && !(name === 'ca12_visitor_tailgater' && x.id === 'kit_thandiwe_moyo') && !(name === 'ca14_social_media' && x.id === 'kit_lorna_easton') && !(name === 'ca13_ai_assistant' && x.id === 'kit_graham_whitfield') && !(name === 'ca07_voice_ceo' && x.id === 'kit_graham_whitfield') && !(name === 'ca18_credential_attacks_at_scale' && x.id === 'kit_lorna_easton'))) {
       assert.deepEqual(nameOffenders(sc.social, [n.displayName]), [], where(`${n.displayName} appears in social`));
     }
     // the shared stub diverts on kit_defend_done and kit_ep
@@ -2635,7 +2643,7 @@ test('A3b slip scenes: ca02 and ca09 have a slip bark and its reload copy last o
 // stops after done, keeps the live choice, the `talked` guard and, in a slip shell, the slip clause. The copy never
 // writes `called` itself (a bark's condition is read again while it waits). `called` is one boolean per piece.
 test('R1 M1 / m5: every lead-in bark writes the piece\'s called flag; its game_loaded copy reads it, not asked, and stops after done', () => {
-  const SLIP = ['ca02_cv_lures', 'ca03_helpdesk_reset', 'ca05_signin_pages', 'ca06_texts_and_qr', 'ca09_passwords', 'ca10_downloads_and_fake_checks', 'ca13_ai_assistant',
+  const SLIP = ['ca01_invoice_fraud', 'ca02_cv_lures', 'ca03_helpdesk_reset', 'ca05_signin_pages', 'ca06_texts_and_qr', 'ca09_passwords', 'ca10_downloads_and_fake_checks', 'ca13_ai_assistant',
     'ca14_social_media', 'ca15_shadow_it', 'ca16_insider_risk', 'ca16_insider_risk_defend', 'ca18_credential_attacks_at_scale'];
   const seenSlip = new Set();
   let copies = 0;
@@ -2672,6 +2680,6 @@ test('R1 M1 / m5: every lead-in bark writes the piece\'s called flag; its game_l
       if (slip) seenSlip.add(name);
     }
   }
-  assert.deepEqual([...seenSlip].sort(), SLIP.slice().sort(), 'all 12 slip shells have a reload copy and were checked');
+  assert.deepEqual([...seenSlip].sort(), SLIP.slice().sort(), 'all 13 slip shells have a reload copy and were checked');
   assert.ok(copies >= 10, 'compared the copies');
 });
