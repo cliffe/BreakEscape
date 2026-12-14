@@ -119,18 +119,18 @@ test('late backstop: set by out + 300 s plus the 30 s idle cap, even when asked 
 // R1 M1: the X-close closing bark under the real timers. The player opens the chat, X-closes it at N s after the
 // ask, and the timers and Chidi's done mappings run on their own for 400 s. Exactly one closing bark must play
 // whatever order t_tail_slip and t_done come due in, none may overlap, and no timer may write within 30 s of the close.
-const jul = full.rooms ? Object.values(full.rooms).flatMap((r) => r.npcs || []).find((n) => n.id === 'kit_chidi_okeke') : null;
-const julMaps = (jul && jul.eventMappings) || [];
+const chidi = full.rooms ? Object.values(full.rooms).flatMap((r) => r.npcs || []).find((n) => n.id === 'kit_chidi_okeke') : null;
+const chidiMaps = (chidi && chidi.eventMappings) || [];
 const CLOSING_BARKS = [
-    "IT have locked it and are checking the inbox for changes.",
-    "Their forwarding rule survived the new password. It still copies your mail.",
-    "I'll ask IT to lock it, then."
+    "The service desk locked it. They're checking your mail for forwarding rules.",
+    "They set your mail to forward. A new password won't stop it.",
+    "I'll ask the service desk to lock it, then."
 ];
 const runMappings = (m, barks, clock, used) => {
     // a minimal host: any change to a global fires the mappings that listen on it, in order, with onceOnly kept
     // each event is handled twice here by design: once by the bus listener below and once by the direct recursive fire (harmless only while the mapping is onceOnly)
     const fire = (eventPattern, payload) => {
-        julMaps.forEach((map, i) => {
+        chidiMaps.forEach((map, i) => {
             if (map.eventPattern !== eventPattern) return;
             if (map.onceOnly && used.has(i)) return;
             const ok = !map.condition || new Function('value', 'data', 'globalVars', `return (${map.condition});`)(payload.value, payload, m.gv);
@@ -152,7 +152,7 @@ const runMappings = (m, barks, clock, used) => {
 
 for (const closeAt of [20, 60, 90, 150]) {
     test(`X-close ${closeAt} s after the ask: one closing bark, no overlap, no lapse within 30 s of the close`, () => {
-        assert.ok(julMaps.length > 0, 'found Chidi mappings');
+        assert.ok(chidiMaps.length > 0, 'found Chidi mappings');
         const m = make(false);
         const clock = { now: 0 };
         const barks = [];

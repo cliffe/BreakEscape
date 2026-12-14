@@ -93,7 +93,7 @@
     },
     {
       "aimId": "see_the_login_aim",
-      "title": "See what IT has flagged",
+      "title": "See what the service desk flagged",
       "description": "After the sort, Chidi has something to tell you. You can skip it and go straight to the debrief.",
       "status": "locked",
       "order": 2,
@@ -755,7 +755,7 @@
         "stepAway": "Step into the office for a minute. Chidi has something to tell you. Your place on the kiosk is saved.",
         "stepAwayGo": "Go and see",
         "stepAwaySlipHeading": "Chidi needs a word",
-        "stepAwaySlip": "IT has flagged your account. Chidi is waiting.",
+        "stepAwaySlip": "The service desk has flagged your account. Chidi is waiting.",
         "stepAwaySlipGo": "Go and see",
         "stepAwaySaving": "Saving your result. The office opens in a moment.",
         "habitLine": "When you work away from the office, connect through the VPN and never type your work password into a Wi-Fi sign-in page.",
@@ -1238,21 +1238,21 @@
               "condition": "value === true && globalVars.kit_ca20_out === true && globalVars.kit_ca20_login_choice === 'close' && globalVars.kit_key_caught !== true",
               "onceOnly": true,
               "delayMs": 1000,
-              "bark": "IT have locked it and are checking the inbox for changes."
+              "bark": "The service desk locked it. They're checking your mail for forwarding rules."
             },
             {
               "eventPattern": "global_variable_changed:kit_ca20_done",
               "condition": "value === true && globalVars.kit_ca20_out === true && globalVars.kit_ca20_login_choice === 'signin' && globalVars.kit_key_caught !== true",
               "onceOnly": true,
               "delayMs": 1000,
-              "bark": "Their forwarding rule survived the new password. It still copies your mail."
+              "bark": "They set your mail to forward. A new password won't stop it."
             },
             {
               "eventPattern": "global_variable_changed:kit_ca20_done",
               "condition": "value === true && globalVars.kit_ca20_out === true && globalVars.kit_ca20_login_talked === true && globalVars.kit_ca20_login_choice !== 'close' && globalVars.kit_ca20_login_choice !== 'signin' && globalVars.kit_key_caught !== true",
               "onceOnly": true,
               "delayMs": 1000,
-              "bark": "I'll ask IT to lock it, then."
+              "bark": "I'll ask the service desk to lock it, then."
             },
             {
               "eventPattern": "game_loaded",
@@ -1294,7 +1294,7 @@
               "condition": "value === true && globalVars.kit_ca20_out === true && globalVars.kit_ca20_login_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca20_done && globalVars.kit_ca20_login_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
-              "bark": "Come over here. IT flagged a sign-in on your account.",
+              "bark": "Come over here. The service desk flagged your sign-in.",
               "targetKnot": "ca20_visit",
               "whenPerceivable": true,
               "setGlobal": {
@@ -1314,7 +1314,7 @@
               "condition": "globalVars.kit_ca20_there === true && globalVars.kit_ca20_out === true && !globalVars.kit_ca20_done && globalVars.kit_ca20_login_choice === '' && globalVars.kit_ca20_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca20_login_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
-              "bark": "Come over here. IT flagged a sign-in on your account.",
+              "bark": "Come over here. The service desk flagged your sign-in.",
               "targetKnot": "ca20_visit",
               "whenPerceivable": true
             }

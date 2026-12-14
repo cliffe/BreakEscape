@@ -1,5 +1,5 @@
 // ca20 slip scene (slipOnly): the real rendered ca20_remote_and_mobile_working shell's episode config, Chidi's mappings and the shared
-// chidi_okeke_ambient ink, driven through the A1 harness (copied from ca20-slip-routes.test.mjs).
+// chidi_okeke_ambient ink, driven through the A1 harness (copied from ca04-slip-routes.test.mjs).
 // Run with: node test/js/ca20-slip-routes.test.mjs
 import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
@@ -195,14 +195,14 @@ function playDefend(ep, globals = {}, opts = {}) {
 // ── the real shell ───────────────────────────────────────────────────────────
 const inkRoot = join(here, '../../scenarios/_office_kit/ink');
 const { Story } = createRequire(import.meta.url)(join(here, '../../public/break_escape/assets/vendor/ink.js'));
-const julJson = readFileSync(join(inkRoot, 'chidi_okeke_ambient.json'), 'utf8').replace(/^﻿/, '');
+const chidiJson = readFileSync(join(inkRoot, 'chidi_okeke_ambient.json'), 'utf8').replace(/^﻿/, '');
 const { scenario, error } = renderScenario('ca20_remote_and_mobile_working');
 const skip = error || false;
 const DONE = 'kit_ca20_done';
 const CHOICE = 'kit_ca20_login_choice';
 const epOf = () => ({ ...scenario.social.awarenessEpisode, defend: { setId: 'fixture_inbox', stage: null, reportAlwaysVisible: true } });
-const jul = () => npcsOf(scenario).find((x) => x.id === 'kit_chidi_okeke');
-const list = () => jul().eventMappings;
+const chidi = () => npcsOf(scenario).find((x) => x.id === 'kit_chidi_okeke');
+const list = () => chidi().eventMappings;
 const host = () => npcsOf(scenario).find((x) => x.id === 'kit_host' || (x.eventMappings || []).some((m) => m.eventPattern === 'episode_step_away'));
 const setGlobal = (name, value) => {
     window.gameState.globalVariables[name] = value;
@@ -212,18 +212,18 @@ const saveLands = (caught) => { window.gameState.globalVariables.kit_key_caught 
 const buttons = () => [...cur().container.querySelectorAll('.epr-body button')].map((b) => b.className);
 const fires = (x, g, v = true) => new Function('value', 'globalVars', `return ${x.condition}`)(v, g);
 const runInk = (vars, start = 'start') => {
-    const s = new Story(julJson);
+    const s = new Story(chidiJson);
     for (const [k, v] of Object.entries(vars)) s.variablesState[k] = v;
     s.ChoosePathString(start);
     let text = '';
     while (s.canContinue) text += s.Continue();
     return { s, text, lines: text.split('\n').filter((l) => l.startsWith('Chidi Okeke:')) };
 };
-const SLIP_BARK = "Come over here. IT flagged a sign-in on your account.";
+const SLIP_BARK = "Come over here. The service desk flagged your sign-in.";
 const CLOSING = {
-    close: "IT have locked it and are checking the inbox for changes.",
-    signin: "Their forwarding rule survived the new password. It still copies your mail.",
-    xclose: "I'll ask IT to lock it, then."
+    close: "The service desk locked it. They're checking your mail for forwarding rules.",
+    signin: "They set your mail to forward. A new password won't stop it.",
+    xclose: "I'll ask the service desk to lock it, then."
 };
 const live = { kit_ca20_there: true, kit_ca20_out: true, kit_quiet: true, kit_ca20_login_choice: '', kit_ca20_done: false, kit_ca20_login_talked: false };
 
@@ -238,7 +238,7 @@ test('ca20: the beat is slipOnly, explicit, and carries the slip card strings', 
         slipOnly: true, pickedKey: 'stepAwayPicked', strings: 'stepAway', facilitated: true, resumeOnDone: true, resumeGraceMs: 6000 };
     assert.deepEqual(Object.fromEntries(Object.keys(want).map((k) => [k, b[k]])), want);
     assert.equal(raw.strings.stepAwaySlipHeading, 'Chidi needs a word');
-    assert.equal(raw.strings.stepAwaySlip, "IT has flagged your account. Chidi is waiting.");
+    assert.equal(raw.strings.stepAwaySlip, "The service desk has flagged your account. Chidi is waiting.");
     assert.equal(raw.strings.stepAwaySlipGo, 'Go and see');
     assert.equal(raw.strings.stepAwaySaving, 'Saving your result. The office opens in a moment.');
 });
@@ -251,7 +251,7 @@ test('ca20: a slip run shows the slip card (Go only), Go, the hold, then the deb
     saveLands(false);
     assert.ok(q('.epr-slip-card'));
     assert.equal(q('.epr-heading').textContent, 'Chidi needs a word');
-    assert.equal(q('.epr-text').textContent, "IT has flagged your account. Chidi is waiting.");
+    assert.equal(q('.epr-text').textContent, "The service desk has flagged your account. Chidi is waiting.");
     assert.equal(q('.epr-look-up').textContent, 'Go and see');
     assert.deepEqual(buttons(), ['epr-button aw-button epr-look-up'], 'no Skip on a slip');
     click('.epr-look-up');
@@ -376,7 +376,7 @@ test('ca20: the choice sets done after 4 s, and the X-close mapping empties an a
     assert.ok(l.indexOf(x) < l.indexOf(sets), 'X-close is before the choice-sets-done mapping');
 });
 
-test('ca20: the host opens the floor aim on a slip only, and finishes the task on done', { skip }, () => {
+test('ca20: the host opens the login aim on a slip only, and finishes the task on done', { skip }, () => {
     const all = npcsOf(scenario).flatMap((n) => n.eventMappings || []);
     const unlock = all.find((m) => m.eventPattern === 'episode_step_away' && m.unlockAim === 'see_the_login_aim');
     assert.ok(unlock, 'unlock mapping present');
@@ -394,21 +394,23 @@ test('ca20: the visit plays on a slip with an empty choice, three lines then the
     const base = { kit_ca20_out: true, kit_ca20_asked: true };
     const slip = runInk({ ...base, kit_key_caught: false }, 'ca20_visit');
     assert.equal(slip.lines.length, 4, 'three consequence lines, then the question');
-    assert.match(slip.lines[1], /It started on the Wi-Fi sign-in page that asked for your password/);
+    assert.match(slip.lines[1], /They got it from that Wi-Fi page that asked for your password/);
+    assert.match(slip.lines[0], /The service desk flagged a sign-in/);
+    assert.match(slip.lines[2], /reading your mail/, 'the visit sets up the mail access that the wrong path leaves open');
     assert.match(slip.lines[3], /What do you do about the account\?/);
     assert.equal(slip.s.currentChoices.length, 3);
     assert.equal(slip.s.variablesState[CHOICE], 'asked');
     const clean = runInk({ ...base, kit_key_caught: true }, 'ca20_visit');
-    assert.ok(!clean.text.includes('It started on the Wi-Fi sign-in page that asked for your password'));
+    assert.ok(!clean.text.includes('They got it from that Wi-Fi page that asked for your password'));
     const stale = runInk({ ...base, kit_key_caught: false, [DONE]: true }, 'ca20_visit');
-    assert.ok(!stale.text.includes('It started on the Wi-Fi sign-in page that asked for your password'));
+    assert.ok(!stale.text.includes('They got it from that Wi-Fi page that asked for your password'));
     assert.match(stale.text, /Chidi|Wi-Fi|account/);
     const again = runInk({ ...base, kit_key_caught: false, [CHOICE]: 'asked' }, 'ca20_visit');
-    assert.ok(!again.text.includes('It started on the Wi-Fi sign-in page that asked for your password'), 'no replay once asked');
+    assert.ok(!again.text.includes('They got it from that Wi-Fi page that asked for your password'), 'no replay once asked');
 });
 
 test('ca20: neither tail timer can write silent once the scene has marked the question asked', { skip }, () => {
-    const s = new Story(julJson);
+    const s = new Story(chidiJson);
     s.variablesState.kit_ca20_out = true; s.variablesState.kit_ca20_asked = true; s.variablesState.kit_key_caught = false;
     s.ChoosePathString('ca20_visit');
     s.Continue();
@@ -422,14 +424,14 @@ test('ca20: neither tail timer can write silent once the scene has marked the qu
 });
 
 test('ca20: real reopen path: after an X-close the saved story resumes at the question, the visit lines do not replay', { skip }, () => {
-    const s = new Story(julJson);
+    const s = new Story(chidiJson);
     for (const [k, v] of Object.entries({ kit_ca20_out: true, kit_ca20_asked: true, kit_key_caught: false })) s.variablesState[k] = v;
     s.ChoosePathString('ca20_visit');
     let first = '';
     while (s.canContinue) first += s.Continue();
-    assert.match(first, /It started on the Wi-Fi sign-in page that asked for your password/);
+    assert.match(first, /They got it from that Wi-Fi page that asked for your password/);
     const saved = s.state.toJson();
-    const r = new Story(julJson);
+    const r = new Story(chidiJson);
     r.state.LoadJson(saved);
     r.variablesState[CHOICE] = '';
     const knot = r.currentChoices[0].sourcePath.split('.')[0];
@@ -437,7 +439,7 @@ test('ca20: real reopen path: after an X-close the saved story resumes at the qu
     r.ChoosePathString(knot);
     let again = '';
     while (r.canContinue) again += r.Continue();
-    assert.ok(!again.includes('It started on the Wi-Fi sign-in page that asked for your password'));
+    assert.ok(!again.includes('They got it from that Wi-Fi page that asked for your password'));
     assert.match(again, /What do you do about the account\?/);
     assert.equal(r.variablesState[CHOICE], 'asked');
     r.ChooseChoiceIndex(0);
@@ -448,11 +450,11 @@ test('ca20: real reopen path: after an X-close the saved story resumes at the qu
 test('ca20: the three buttons, in order, and no line flags the answer', { skip }, () => {
     const v = runInk({ kit_ca20_out: true, kit_ca20_asked: true, kit_key_caught: false }, 'ca20_visit');
     const texts = v.s.currentChoices.map((c) => c.text);
-    assert.deepEqual(texts, ['Ask the IT desk to lock it', 'Change my password and carry on', '[Say nothing]']);
+    assert.deepEqual(texts, ['Ask the service desk to lock it', 'Change my password and carry on', '[Say nothing]']);
     assert.ok(!/draft against|would have caught|the safe|the right/i.test(v.text));
 });
 
-test('ca20: the generated slip mappings are the last of the kit mappings, and no landed key moved', { skip }, () => {
+test('ca20: the generated slip mappings are the last of the kit mappings', { skip }, () => {
     const l = list();
     const first = l.findIndex((m) => m.bark === SLIP_BARK);
     assert.ok(first > 0);

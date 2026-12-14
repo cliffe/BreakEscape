@@ -19,7 +19,7 @@
   },
   {
    "said": [
-    "IT flagged a sign-in to your work account from another town."
+    "The service desk flagged a sign-in to your work account from another town."
    ]
   },
   {
@@ -40,7 +40,7 @@
     "What do you do about the account?"
    ],
    "notSaid": [
-    "IT flagged a sign-in to your work account"
+    "The service desk flagged a sign-in to your work account"
    ]
   },
   {
@@ -51,7 +51,7 @@
   {
    "talk": "chidi",
    "picks": [
-    "IT desk to lock it"
+    "service desk to lock it"
    ]
   },
   {

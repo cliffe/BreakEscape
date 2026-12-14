@@ -142,7 +142,7 @@
     },
     "ca20_host_hotel": {
       "_note": "ca20 full shell, regate 2: the sort's hotel look-alike network (e20_wifi_eviltwin) writes kit_hotel_caught, so Zainab's closer can add one line when the player trusted it. The slip scene below is separate (see _slipNote).",
-      "_slipNote": "ca20 slip scene (PLAN_ca01_ca04_ca20_v4). Slip-only: a clean run never fires episode_step_away, so none of this runs. A slipped run: Chidi stops his needs, walks to his desk (3,6), says one line, and the visit knot asks what to do about the account. close (ask the IT desk to lock it) is right, signin (change the password and carry on) is wrong, silent is [Say nothing] or no answer. The set value signin is kept from the plan; the button wording was changed so it reads one way. The choice sets done 4 s later; he resumes and speaks one closing line 1 s after done (right, wrong, or X-closed with the question open). A silent answer gets no closing line. The slip bark is a late key; so is the asked-to-silent write.",
+      "_slipNote": "ca20 slip scene (PLAN_ca01_ca04_ca20_v4). Slip-only: a clean run never fires episode_step_away, so none of this runs. A slipped run: Chidi stops his needs, walks to his desk (3,6), says one line, and the visit knot asks what to do about the account. close (ask the service desk to lock it) is right, signin (change the password and carry on) is wrong, silent is [Say nothing] or no answer. The set value signin is kept from the plan; the button wording was changed so it reads one way. The choice sets done 4 s later; he resumes and speaks one closing line 1 s after done (right, wrong, or X-closed with the question open). A silent answer gets no closing line. The slip bark is a late key; so is the asked-to-silent write.",
       "globals": {
         "kit_hotel_caught": false,
         "kit_ca20_there": false,
@@ -289,7 +289,7 @@
               "condition": "value === true && globalVars.kit_ca20_out === true && globalVars.kit_ca20_login_choice === 'close' && globalVars.kit_key_caught !== true",
               "onceOnly": true,
               "delayMs": 1000,
-              "bark": "IT have locked it and are checking the inbox for changes."
+              "bark": "The service desk locked it. They're checking your mail for forwarding rules."
             },
             {
               "_kitKey": "chg_ca20_done_says_signin",
@@ -297,7 +297,7 @@
               "condition": "value === true && globalVars.kit_ca20_out === true && globalVars.kit_ca20_login_choice === 'signin' && globalVars.kit_key_caught !== true",
               "onceOnly": true,
               "delayMs": 1000,
-              "bark": "Their forwarding rule survived the new password. It still copies your mail."
+              "bark": "They set your mail to forward. A new password won't stop it."
             },
             {
               "_kitKey": "chg_ca20_done_says_xclose",
@@ -305,7 +305,7 @@
               "condition": "value === true && globalVars.kit_ca20_out === true && globalVars.kit_ca20_login_talked === true && globalVars.kit_ca20_login_choice !== 'close' && globalVars.kit_ca20_login_choice !== 'signin' && globalVars.kit_key_caught !== true",
               "onceOnly": true,
               "delayMs": 1000,
-              "bark": "I'll ask IT to lock it, then."
+              "bark": "I'll ask the service desk to lock it, then."
             },
             {
               "_kitKey": "chg_ca20_there_knot_ca20_visit_slip",
@@ -313,7 +313,7 @@
               "condition": "value === true && globalVars.kit_ca20_out === true && globalVars.kit_quiet === true && globalVars.kit_ca20_login_choice === '' && globalVars.kit_key_caught !== true",
               "onceOnly": true,
               "delayMs": 5500,
-              "bark": "Come over here. IT flagged a sign-in on your account.",
+              "bark": "Come over here. The service desk flagged your sign-in.",
               "targetKnot": "ca20_visit"
             },
             {

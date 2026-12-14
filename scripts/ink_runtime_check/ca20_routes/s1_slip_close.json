@@ -11,18 +11,18 @@
  },
  "steps": [
   {
-   "note": "Slip run: the right pick, ask the IT desk to lock it"
+   "note": "Slip run: the right pick, ask the service desk to lock it"
   },
   {
    "talk": "chidi",
    "knot": "start",
    "picks": [
-    "IT desk to lock it"
+    "service desk to lock it"
    ]
   },
   {
    "said": [
-    "Right. I'll get the IT desk on it now."
+    "Right. I'll ring the service desk now."
    ]
   },
   {
@@ -41,7 +41,7 @@
   },
   {
    "said": [
-    "IT have locked it and are checking the inbox for changes."
+    "The service desk locked it. They're checking your mail for forwarding rules."
    ]
   },
   {

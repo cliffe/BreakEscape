@@ -164,9 +164,9 @@ Chidi Okeke: Microsoft's blocked it. The email says how to get round it. Do I?
 === ca20_visit ===
 { not kit_ca20_done && not kit_key_caught && kit_ca20_login_choice == "":
     ~ kit_ca20_login_choice = "asked"
-    Chidi Okeke: IT flagged a sign-in to your work account from another town.
-    Chidi Okeke: It started on the Wi-Fi sign-in page that asked for your password.
-    Chidi Okeke: Someone is using your password now.
+    Chidi Okeke: The service desk flagged a sign-in to your work account from another town.
+    Chidi Okeke: They got it from that Wi-Fi page that asked for your password.
+    Chidi Okeke: Someone has your password and is reading your mail now.
 }
 -> ca20_login
 
@@ -180,16 +180,16 @@ Chidi Okeke: What do you do about the account?
 { kit_ca20_login_choice == "":
     ~ kit_ca20_login_choice = "asked"
 }
-+ [Ask the IT desk to lock it]
++ [Ask the service desk to lock it]
     { kit_ca20_login_choice != "asked": -> ca20_login }
     ~ kit_ca20_login_choice = "close"
-    Chidi Okeke: Right. I'll get the IT desk on it now.
+    Chidi Okeke: Right. I'll ring the service desk now.
     #exit_conversation
     -> DONE
 + [Change my password and carry on]
     { kit_ca20_login_choice != "asked": -> ca20_login }
     ~ kit_ca20_login_choice = "signin"
-    Chidi Okeke: Right. I'll get you a new password.
+    Chidi Okeke: Right. Change it now and crack on.
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
@@ -201,11 +201,11 @@ Chidi Okeke: What do you do about the account?
 === ca20_after ===
 {
     - kit_ca20_login_choice == "close":
-        Chidi Okeke: IT have locked it and are checking the inbox for changes.
+        Chidi Okeke: The service desk locked it. They're checking your mail for forwarding rules.
     - kit_ca20_login_choice == "signin":
-        Chidi Okeke: You only changed the password. Their forwarding rule still copies your mail.
+        Chidi Okeke: You only changed the password. They set your mail to forward, and it still does.
     - else:
-        Chidi Okeke: IT are locking your account while we sort this out.
+        Chidi Okeke: The service desk are locking your account while we sort this out.
 }
 -> bye
 

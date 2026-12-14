@@ -79,7 +79,7 @@ VAR kit_hotel_caught = false // Synced: the hotel look-alike network was reporte
                 }
             }
         - else:
-            Zainab Hussain: Working on the move is the job, but a password typed into a fake Wi-Fi page is an account someone can use from another town.
+            Zainab Hussain: Working on the move is the job, but a password typed into a fake Wi-Fi page hands someone your account.
         }
         { not kit_hotel_caught:
             Zainab Hussain: At the hotel, the strong one shouting FREE wasn't the name on your key-card sleeve. Anyone can call a hotspot that. Check at the desk, or use your own.
