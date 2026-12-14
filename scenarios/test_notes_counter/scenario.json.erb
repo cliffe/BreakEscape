@@ -23,11 +23,38 @@
       ]
     }
   ],
+  "globalVariables": {
+    "ruth_memo_read": false
+  },
   "rooms": {
     "test_room": {
       "type": "room_office",
       "door_sign": "Test Room",
       "connections": {},
+      "npcs": [
+        {
+          "id": "ruth",
+          "displayName": "Ruth Okafor",
+          "npcType": "person",
+          "position": { "x": 6, "y": 3 },
+          "spriteSheet": "female_office_worker_v2", "spriteTalk": "assets/characters/female_office_worker_talk.png",
+          "storyPath": "scenarios/test_notes_counter/ink/ruth.json",
+          "currentKnot": "start",
+          "itemsHeld": [
+            {
+              "type": "notes",
+              "id": "ruth_memo",
+              "name": "Sealed memo (read on open)",
+              "takeable": true,
+              "readable": true,
+              "readOnOpen": true,
+              "observations": "A memo Ruth keeps for you.",
+              "text": "SEALED MEMO (test)\n\nruth_memo_read is set when this note is first opened, not when Ruth hands it over.",
+              "onRead": { "setVariable": { "ruth_memo_read": true } }
+            }
+          ]
+        }
+      ],
       "objects": [
         {
           "type": "notes",

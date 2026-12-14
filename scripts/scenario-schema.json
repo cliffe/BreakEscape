@@ -7341,6 +7341,10 @@
             }
           }
         },
+        "readOnOpen": {
+          "type": "boolean",
+          "description": "Notes items only. When true, a note handed over by an NPC or a give_item action does not fire onRead at once: the setVariable fires the first time the player opens the note in the notes minigame (saved with the note, so a reload neither loses nor repeats it)."
+        },
         "onPickup": {
           "type": "object",
           "description": "Actions to fire when the item is picked up",
