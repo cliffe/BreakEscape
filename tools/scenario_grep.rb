@@ -3,7 +3,7 @@
 
 # Masked search over scenario, ink and markdown files.
 #
-#   tools/scenario_grep.rb PATTERN [PATH...] [-i] [-C N] [--md] [--prose]
+#   tools/scenario_grep.rb PATTERN [PATH...] [-i] [-C N] [--md] [--prose] [--ids]
 #
 # Ink prose and dialogue (and markdown prose) print as "[prose, N words]";
 # only structure lines (knots, diverts, choices, tags, VAR/~) are shown.
@@ -11,10 +11,17 @@
 # --prose is for Sonnet or Opus only, never in Haiku briefs: it prints prose
 # with the ordinary masks, and unquoted passwords or code words can leak.
 #
+# --ids shows quoted strings that are snake_case ids (^[a-z][a-z0-9_]*$, no run
+# of 4 or more digits) unless the same ERB file assigns that value in its
+# header or first <% %> block (the blocklist is built internally, never
+# printed). It also shows identifiers in ink { } conditions and gates; numbers
+# and strings that fail the rule stay masked.
+#
 # PATTERN is a Ruby regex matched against the RAW line, so ids and keys can be
 # found. Only the masked text is printed; the raw line and the pattern are
 # never echoed. Exit 0 with a hit count on stderr, 1 on no hits, 2 on misuse.
 require 'optparse'
+require 'set'
 
 module ScenarioGrep
   EXT = /\.(json|json\.erb|ink)\z/
@@ -26,6 +33,9 @@ module ScenarioGrep
   ERB_HEADER = /^\s*[A-Za-z_]\w*\s*=/
   INK_VAR = /^(\s*)VAR\s+(\w+)\s*=.*$/
   INK_ASSIGN = /^(\s*)~\s*(\w+)\s*[-+*\/]?=(?!=).*$/
+  ID_RE = /\A[a-z][a-z0-9_]*\z/
+  COND_TOKEN = /"(?:[^"\\]|\\.)*"|[A-Za-z_]\w*|\d+(?:\.\d+)?|\s+|./
+  COND_SKIP = %w[shuffle cycle stopping once].freeze
 
   module_function
 
@@ -35,8 +45,73 @@ module ScenarioGrep
     "[prose, #{line.split.size} words]"
   end
 
+  # True when the string may be shown under --ids. blocked is a Set of
+  # downcased header-assigned values (or nil when --ids is off).
+  def show_id?(str, blocked)
+    return false unless blocked
+
+    str.match?(ID_RE) && !str.match?(/\d{4,}/) && !blocked.include?(str.downcase)
+  end
+
+  # Downcased string values assigned in the ERB header and first <% %> block.
+  def header_blocklist(lines, hidden)
+    set = Set.new
+    lines.each_index do |i|
+      next unless hidden[i] == HIDDEN
+
+      lines[i].scan(STRING) { |s| set << s[1..-2].downcase }
+      lines[i].scan(/%[wWiI]\[([^\]]*)\]/) { |m| m[0].split.each { |w| set << w.downcase } }
+    end
+    set
+  end
+
+  # Renders the condition part of one { } group, or nil if it is not a gate.
+  def cond_text(group, blocked)
+    g = group.sub(/\A\s*-\s+/, '').strip
+    colon = nil
+    quote = nil
+    g.each_char.with_index do |c, i|
+      if quote then quote = nil if c == quote
+      elsif ['"', "'"].include?(c) then quote = c
+      elsif c == ':' then colon = i
+        break
+      end
+    end
+    cond = colon ? g[0...colon] : g
+    return nil if cond.strip.empty? || cond.match?(/\A\s*[&~!]/) || cond.gsub('||', '').include?('|')
+    return nil if COND_SKIP.include?(cond.strip)
+    return nil if colon.nil? && !cond.match?(/\A[\w\s.!()&|=<>"'+\-*\/%?,]*\z/)
+
+    body = cond.scan(COND_TOKEN).map do |t|
+      if t.start_with?('"') then show_id?(t[1..-2], blocked) ? t : '"…"'
+      elsif t.match?(/\A[A-Za-z_]/) then t.match?(/\A(not|and|or|true|false|has)\z/) || show_id?(t, blocked) ? t : '…'
+      elsif t.match?(/\A\d/) then '[N]'
+      else t
+      end
+    end.join
+    "{#{body.strip}#{':' if colon}}"
+  end
+
+  # Every { } gate on the line, rendered with the --ids rule.
+  def ink_conditions(text, blocked)
+    groups = []
+    depth = 0
+    start = nil
+    text.each_char.with_index do |c, i|
+      if c == '{'
+        start = i + 1 if depth.zero?
+        depth += 1
+      elsif c == '}' && depth.positive?
+        depth -= 1
+        groups << text[start...i] if depth.zero?
+      end
+    end
+    groups << text[start..] if depth.positive? && start && text[start..].include?(':')
+    groups.filter_map { |g| cond_text(g, blocked) }
+  end
+
   # Structure-only view of an ink line: prose becomes a stub.
-  def ink_structure(line)
+  def ink_structure(line, blocked = nil)
     l = line.chomp
     return l if l.strip.empty?
     return l if l.match?(%r{\A\s*(// …|/\* … \*/)})
@@ -47,14 +122,16 @@ module ScenarioGrep
       divert = rest[/->\s*[\w.]+/]
       tags = rest[/\s#.*\z/]
       out = "#{m[1]}#{m[2]}"
+      out += "#{ink_conditions(rest, blocked).join(' ')} " if blocked && ink_conditions(rest, blocked).any?
       out += '["…"]' if rest.include?('[')
       out += ' "…"' if rest.sub(/\[[^\]]*\]/, '').sub(/\s#.*\z/, '').sub(/->\s*[\w.]+/, '').strip.length.positive?
-      return mask("#{out}#{" #{divert}" if divert}#{tags}", ink: true)
+      return mask("#{out}#{" #{divert}" if divert}#{tags}", ink: true, blocked: blocked)
     end
-    prose_stub(l)
+    conds = blocked ? ink_conditions(l, blocked) : []
+    conds.empty? ? prose_stub(l) : "#{prose_stub(l)} #{conds.join(' ')}"
   end
 
-  def mask(line, ink: false)
+  def mask(line, ink: false, blocked: nil)
     t = line.chomp.dup
     t.gsub!(/<%#.*?%>/, '<%# … %>')
     t.sub!(/<%#(?:(?!%>).)*\z/, '<%# …')
@@ -68,7 +145,7 @@ module ScenarioGrep
     t.gsub!(STRING) do
       m = Regexp.last_match
       key = m[0].start_with?('"') && m.post_match.match?(/\A\s*:/)
-      key ? m[0] : '"…"'
+      key || show_id?(m[0][1..-2], blocked) && m[0].start_with?('"') ? m[0] : '"…"'
     end
     t.gsub!(/\b\d{1,2}:\d{2}\b/, '[T]')
     t.gsub!(/\d{4,}/, '[N]')
@@ -142,17 +219,17 @@ module ScenarioGrep
     end
   end
 
-  def render(lines, hidden, idx, kind, prose)
+  def render(lines, hidden, idx, kind, prose, blocked = nil)
     return hidden[idx] if hidden[idx]
 
     l = lines[idx]
-    return mask(l, ink: kind == :ink) if prose || kind == :json
+    return mask(l, ink: kind == :ink, blocked: blocked) if prose || kind == :json
     return l.strip.empty? ? '' : prose_stub(l) if kind == :md
 
-    ink_structure(l)
+    ink_structure(l, blocked)
   end
 
-  def search(re, files, context, out, prose: false)
+  def search(re, files, context, out, prose: false, ids: false)
     hits = 0
     first_group = true
     files.each do |file|
@@ -161,6 +238,7 @@ module ScenarioGrep
       shown_lines = file.end_with?('.ink') ? strip_ink_comments(lines) : lines
       hidden = hidden_lines(lines, file.end_with?('.erb'))
       kind = if file.end_with?('.ink') then :ink elsif file.end_with?('.md') then :md else :json end
+      blocked = ids ? header_blocklist(lines, hidden) : nil
       matches = lines.each_index.select { |i| re.match?(lines[i]) }
       next if matches.empty?
 
@@ -175,7 +253,7 @@ module ScenarioGrep
         out.puts '--' if context.positive? && prev && j > prev + 1
         out.puts '--' if context.positive? && prev.nil? && !first_group
         sep = shown[j] == :hit ? ':' : '-'
-        out.puts "#{file}#{sep}#{j + 1}#{sep} #{render(shown_lines, hidden, j, kind, prose)}"
+        out.puts "#{file}#{sep}#{j + 1}#{sep} #{render(shown_lines, hidden, j, kind, prose, blocked)}"
         prev = j
       end
       first_group = false
@@ -187,12 +265,14 @@ module ScenarioGrep
     ignore = false
     md = false
     prose = false
+    ids = false
     context = 0
     parser = OptionParser.new do |o|
       o.banner = 'Usage: scenario_grep.rb PATTERN [PATH...] [-i] [-C N]'
       o.on('-i') { ignore = true }
       o.on('--md') { md = true }
       o.on('--prose', 'Sonnet or Opus only, never in Haiku briefs') { prose = true }
+      o.on('--ids', 'Show snake_case ids (not header-assigned values) and ink condition identifiers') { ids = true }
       o.on('-C N', Integer) { |n| context = [n, 0].max }
     end
     args = parser.parse(argv)
@@ -208,7 +288,7 @@ module ScenarioGrep
     end
     paths = args.empty? ? ['scenarios'] : args
     files = files_under(paths, md: md)
-    hits = search(re, files, context, out, prose: prose)
+    hits = search(re, files, context, out, prose: prose, ids: ids)
     err.puts "#{hits} hit#{'s' unless hits == 1}"
     hits.positive? ? 0 : 1
   rescue OptionParser::ParseError => e

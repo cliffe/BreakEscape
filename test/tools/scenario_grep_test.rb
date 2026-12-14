@@ -222,4 +222,118 @@ class ScenarioGrepTest < Minitest::Test
     assert_equal 2, code
     refute_includes err, 'unclosed'
   end
+
+  def write_ids_fixtures
+    write('ids.json', <<~J)
+      {
+        "taskId": "match_the_hand",
+        "mixed": "Match_The_Hand",
+        "digits": "door_20481",
+        "short": "door_12"
+      }
+    J
+    write('hdr.json.erb', <<~E)
+      owner_flag = 'ledger_alpha'
+      <%
+        ctrl = "ledger_beta"
+        other = %w[ledger_gamma]
+      %>
+      {
+        "a": "ledger_alpha",
+        "b": "LEDGER_BETA",
+        "c": "ledger_gamma",
+        "d": "open_door"
+      }
+    E
+    write('one.json.erb', <<~E)
+      <% pw = 'vault_word' %>
+      { "a": "vault_word", "b": "vault_room" }
+    E
+    write('gate.ink', <<~I)
+      VAR nightshade_file_held = false
+      VAR Mixed_Name = "kiwi2468"
+      ~ nightshade_file_held = true
+      ~ count += 1
+      { nightshade_file_held:
+      Mira says something quiet here.
+      }
+      * {not tesseract_call_done} [Ask] Fine, whatever. -> tesseract_call
+      * {score > 3 and has_pass == "Odd_Word"} [Go] -> identity_scene
+      * {mode == "spy_mode"} [Spy] -> identity_scene
+    I
+  end
+
+  def test_ids_shows_snake_case_id_and_masks_others
+    write_ids_fixtures
+    _, out, = run_grep('taskId|mixed|digits|short', File.join(@dir, 'ids.json'), '--ids')
+    assert_includes out, '"taskId": "match_the_hand"'
+    assert_includes out, '"mixed": "…"'
+    refute_includes out, 'Match_The_Hand'
+    assert_includes out, '"digits": "…"'
+    refute_includes out, '20481'
+    assert_includes out, '"short": "door_12"'
+  end
+
+  def test_ids_default_mode_masks_everything
+    write_ids_fixtures
+    _, out, = run_grep('taskId', File.join(@dir, 'ids.json'))
+    assert_includes out, '"taskId": "…"'
+    refute_includes out, 'match_the_hand'
+  end
+
+  def test_ids_blocklist_from_erb_header_and_first_block
+    write_ids_fixtures
+    _, out, = run_grep('"[abcd]":', File.join(@dir, 'hdr.json.erb'), '--ids')
+    assert_includes out, '"a": "…"'
+    assert_includes out, '"b": "…"'
+    assert_includes out, '"c": "…"'
+    assert_includes out, '"d": "open_door"'
+    %w[ledger_alpha ledger_beta ledger_gamma LEDGER_BETA].each { |v| refute_includes out, v }
+  end
+
+  def test_ids_blocklist_single_line_first_block
+    write_ids_fixtures
+    code, out, = run_grep('"a"', File.join(@dir, 'one.json.erb'), '--ids')
+    assert_equal 0, code
+    assert_includes out, '"a": "…"'
+    refute_includes out, 'vault_word'
+    _, out, = run_grep('vault_room', File.join(@dir, 'one.json.erb'), '--ids')
+    assert_includes out, '"vault_room"'
+  end
+
+  def test_ids_blocklist_not_printed_in_header_lines
+    write_ids_fixtures
+    _, out, = run_grep('ledger', File.join(@dir, 'hdr.json.erb'), '--ids')
+    assert_includes out, '[header line hidden]'
+    refute_includes out, 'ledger_gamma'
+  end
+
+  def test_ids_ink_condition_identifiers_shown_literals_masked
+    write_ids_fixtures
+    _, out, = run_grep('nightshade_file_held:|tesseract_call_done|score|spy_mode', File.join(@dir, 'gate.ink'), '--ids')
+    assert_includes out, '{nightshade_file_held:}'
+    assert_includes out, '{not tesseract_call_done}'
+    assert_includes out, '{score > [N] and has_pass == "…"}'
+    assert_includes out, '{mode == "spy_mode"}'
+    assert_includes out, '-> tesseract_call'
+    refute_includes out, 'Odd_Word'
+    refute_includes out, 'whatever'
+    refute_includes out, 'quiet'
+  end
+
+  def test_ids_ink_conditions_hidden_without_flag
+    write_ids_fixtures
+    _, out, = run_grep('tesseract_call_done|nightshade_file_held:', File.join(@dir, 'gate.ink'))
+    refute_includes out, 'tesseract_call_done'
+    refute_includes out, '{nightshade_file_held:}'
+  end
+
+  def test_ids_var_value_masked
+    write_ids_fixtures
+    _, out, = run_grep('VAR|~', File.join(@dir, 'gate.ink'), '--ids')
+    assert_includes out, 'VAR nightshade_file_held = [V]'
+    assert_includes out, '~ nightshade_file_held = [V]'
+    refute_includes out, 'kiwi2468'
+    refute_match(/= (true|false)/, out)
+  end
 end
