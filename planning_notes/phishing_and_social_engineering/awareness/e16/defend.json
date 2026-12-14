@@ -16,7 +16,7 @@
       "title": "A leaver's week",
       "brief": "Six messages from a leaver's week. For each, choose Trust, Report, Delete or Verify, then tick what you noticed.",
       "scoringProfile": "awareness",
-      "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10, "falseClaimsCost": true },
+      "scoring": { "criticalPenalty": 5, "criticalPenaltyCap": 10, "falseClaimsCost": true, "headlineUsesCaughtVerdicts": true },
       "verifyVerdict": true,
       "confirmPrompt": true,
       "feedbackMode": "immediate",
