@@ -20,6 +20,16 @@ function render(seaHold) {
 }
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const DAGON_POST = { x: 10, y: 6 }; // erb dagon_post
+// Door arrival points of lodge_undercroft, computed as doors.js does: the room is 20 x 10 tiles; the west door
+// (placeWestDoorSingle) sits 0.5 tiles from the left edge and the east door (placeEastDoorSingle) 0.5 tiles from the
+// right edge, both 2.5 tiles down. A player arrives about one tile inside the door, so the door and the arrival are both kept clear.
+const ROOM_W = 20;
+const ARRIVALS = [
+    { x: 0.5, y: 2.5 }, { x: 1.5, y: 2.5 },
+    { x: ROOM_W - 0.5, y: 2.5 }, { x: ROOM_W - 1.5, y: 2.5 },
+];
+// R2 m2: figures may sit inside the hidden deep ones' and ded_l_dagon_add's wake. Those are hidden until the tide tier
+// reveals them, so before then nothing wakes; after it, walking to a figure to accuse wakes them. That is intended (escalation), so this test does not check it.
 const FIGURES = ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves'].map((n) => `ded_l_rite_${n}`);
 
 for (const seaHold of [true, false]) {
@@ -31,10 +41,11 @@ for (const seaHold of [true, false]) {
         if (seaHold) assert.ok(points.length >= 2, 'patrol waypoints found');
         for (const id of FIGURES) {
             const p = byId[id].position;
-            assert.ok(p.x >= 1.5 && p.x <= 17.8 && p.y >= 2.6 && p.y <= 7.8, `${id} on the floor, off the walls: ${JSON.stringify(p)}`);
+            assert.ok(p.x >= 1.5 && p.x <= 17.8 && p.y >= 4 && p.y <= 7.8, `${id} on the floor, off the walls: ${JSON.stringify(p)}`);
             assert.ok(dist(p, DAGON_POST) >= 6.3, `${id} is ${dist(p, DAGON_POST).toFixed(2)} tiles from Dagon's post`);
             for (const d of doormen) assert.ok(dist(p, d.position) > 4.5, `${id} is ${dist(p, d.position).toFixed(2)} tiles from ${d.id}`);
             for (const w of points) assert.ok(dist(p, w) >= 1.5, `${id} is ${dist(p, w).toFixed(2)} tiles from a patrol point`);
+            for (const a of ARRIVALS) assert.ok(dist(p, a) >= 2, `${id} is ${dist(p, a).toFixed(2)} tiles from a door arrival point`);
             for (const o of FIGURES) if (o !== id) assert.ok(dist(p, byId[o].position) >= 1.0, `${id} and ${o} overlap`);
         }
     });

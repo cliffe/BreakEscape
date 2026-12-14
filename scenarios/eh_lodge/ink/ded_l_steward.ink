@@ -376,7 +376,6 @@ Narrator: You tell Gwen what the cloakroom card mail said. #quest:ded_l_steward
 { pq_ded_l_steward_refused != "":
     -> gwen_quest_refused
 }
-Gwen Pryce: So that's all it was. Bless you, love.
 Gwen Pryce: Ta, love. That's one worry off my list.
 -> hub.topics
 
