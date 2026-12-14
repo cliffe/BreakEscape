@@ -105,6 +105,35 @@
     "ca11_victim_start": ""
   },
   "ttsPregenerateChatter": true,
+  "timers": [
+    {
+      "id": "kit_ca11_t_done",
+      "startOnGlobal": "kit_ca11_at_tray",
+      "delayMs": 85000,
+      "condition": "!globalVars.kit_ca11_done",
+      "setGlobal": {
+        "kit_ca11_done": true
+      }
+    },
+    {
+      "id": "kit_ca11_t_done_out",
+      "startOnGlobal": "kit_ca11_out",
+      "delayMs": 145000,
+      "condition": "!globalVars.kit_ca11_done && globalVars.kit_ca11_at_tray !== true",
+      "setGlobal": {
+        "kit_ca11_done": true
+      }
+    },
+    {
+      "id": "kit_ca11_t_done_late",
+      "startOnGlobal": "kit_ca11_out",
+      "delayMs": 300000,
+      "condition": "!globalVars.kit_ca11_done",
+      "setGlobal": {
+        "kit_ca11_done": true
+      }
+    }
+  ],
   "social": {
     "triageSets": [
       {
@@ -237,7 +266,7 @@
               "perFlagNote": {
                 "personal_data_breach": "Yes. You tell the DPO, and you tell Yusuf you're doing it with him. Owning up the same day is what let Payroll reverse the change before Friday. The address book put two Sams next to each other, and that is what gets fixed."
               },
-              "ifTrusted": "Nobody told the DPO about the file. The six people on the sheet were never told their details were out, and the 72 hours a firm has to tell the regulator had passed before anyone who could do it knew. Carrholme still had to tell the ICO, late, and explain why. And unless someone reported or checked the Payroll notice, the bank change stood: on Friday one person's pay went to a stranger's account. Carrholme paid her again the following week; the first payment never came back.",
+              "ifTrusted": "Nobody told the DPO about the file. The six people on the sheet were never told their details were out, and the DPO heard from Hollinsbrook instead, with less of the 72 hours a firm has to tell the regulator left than a same-day report would have given. Carrholme still had to explain to the ICO why it heard about its own breach from someone else. And unless someone reported or checked the Payroll notice, the bank change stood: on Friday one person's pay went to a stranger's account. Carrholme paid her again the following week; the first payment never came back.",
               "reportReply": "Logged as a personal data breach that morning. Tomasz rang Payroll, who found Tuesday's change and reversed it before Friday's run. The six people on the sheet were told the same day what had gone out and what to watch for. The file held dates of birth, home postcodes and contacts for six people and had sat in another firm's inbox, so the DPO judged it a risk to them and told the ICO, the UK's data protection regulator. A firm has 72 hours to do that from when it finds out. Payroll now rings back on the number it holds before changing anyone's bank details."
             }
           },
@@ -471,6 +500,9 @@
       "strings": {
         "stepAway": "Go to the photocopier by the back wall. Yusuf's found something in the tray and wants a word. Your place at the kiosk is saved.",
         "stepAwayGo": "Check the printer tray",
+        "stepAwaySlipHeading": "Yusuf needs you at the copier",
+        "stepAwaySlipGo": "Go to the copier",
+        "stepAwaySlip": "Yusuf's at the photocopier by the back wall and wants a word about Monday's file. Your place at the kiosk is saved.",
         "weakestTells": "The reasons most often missed: {names} ({counts} each).",
         "weakestTell": "The reason most often missed: {names} ({counts}).",
         "brief": "You're at Carrholme Services. On Tuesday you're on the front desk at Hollinsbrook House, a care home that sends Carrholme its laundry, and an email meant for someone else is open in front of you. On Wednesday morning you cover Carrholme's Care Laundry desk and take its inbox one item at a time, starting with a forward from Yusuf. Only the inbox is scored.",
@@ -480,6 +512,7 @@
         "mondayCard": "Check who really sent a 'resend it properly' ask before you trust it, and ring Payroll on a number you hold about a bank-change notice. A routine update, like a new contact number, is ordinary work: do it.",
         "endCardHabit": "If personal data goes astray, tell your data protection officer the same day.",
         "endCardResearch": "Look up who your organisation's data protection officer is and the quickest way to reach them.",
+        "endCardNext": "Their data, my inbox, no effort. Your other episodes have more attackers. Always check who you're really sending to.",
         "habitLine": "When personal data goes somewhere it should not, tell your DPO the same day, even if the other person says they have deleted it, rather than trying to put it right on your own.",
         "allPhishRight": "Every data issue and fake was passed on, with every reason named.",
         "allRight": "You read every one of these the right way. The habit below is the one to keep.",
@@ -568,9 +601,23 @@
           }
         }
       },
-      "stepAway": true
+      "stepAways": [
+        {
+          "id": "yusuf_tray",
+          "after": "defend",
+          "event": "episode_step_away",
+          "readyGlobal": "kit_defend_done",
+          "doneGlobal": "kit_ca11_done",
+          "slipGlobal": "kit_key_caught",
+          "pickedKey": "stepAwayPicked",
+          "strings": "stepAway",
+          "facilitated": true,
+          "resumeOnDone": true
+        }
+      ]
     },
     "awareness": {
+      "checkedFirstWording": true,
       "ruleOfThumb": {
         "heading": "The habit to keep",
         "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
@@ -741,6 +788,19 @@
               "condition": "data.value.done.includes('debrief') && globalVars.kit_ca11_out === true && globalVars.kit_ca11_done !== true",
               "onceOnly": true,
               "skipTask": "see_printer_tray"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca11_out",
+              "condition": "value === true && globalVars.kit_ca11_out === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 7.2,
+                  "y": 3.0
+                },
+                "speed": 90
+              }
             }
           ]
         },

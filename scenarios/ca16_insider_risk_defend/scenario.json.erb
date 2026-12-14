@@ -68,7 +68,9 @@
     "kit_ca16_done": false,
     "kit_ca16_signin_choice": "",
     "kit_ca16_host_said": false,
-    "kit_key_caught": false
+    "kit_key_caught": false,
+    "kit_ca16_signin_talked": false,
+    "kit_ca16_called": false
   },
   "chatter": {
     "kit_quayholt": {
@@ -109,7 +111,8 @@
       "condition": "globalVars.kit_ca16_signin_choice === ''",
       "setGlobal": {
         "kit_ca16_signin_choice": "silent"
-      }
+      },
+      "idleForMs": 45000
     },
     {
       "id": "kit_ca16_t_done",
@@ -118,7 +121,9 @@
       "condition": "!globalVars.kit_ca16_done",
       "setGlobal": {
         "kit_ca16_done": true
-      }
+      },
+      "idleForMs": 45000,
+      "idleMaxWaitMs": 45000
     },
     {
       "id": "kit_ca16_t_done_out",
@@ -127,7 +132,8 @@
       "condition": "!globalVars.kit_ca16_done && globalVars.kit_ca16_asked !== true && globalVars.kit_ca16_there !== true",
       "setGlobal": {
         "kit_ca16_done": true
-      }
+      },
+      "waitUntilIdle": true
     },
     {
       "id": "kit_ca16_t_done_late",
@@ -136,7 +142,9 @@
       "condition": "!globalVars.kit_ca16_done",
       "setGlobal": {
         "kit_ca16_done": true
-      }
+      },
+      "idleForMs": 45000,
+      "idleMaxWaitMs": 30000
     }
   ],
   "resources": {
@@ -983,7 +991,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca16_out",
-              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Hang on, my screen's thrown me out."
@@ -1026,12 +1034,15 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca16_there",
-              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_ca16_signin_choice === '' && !globalVars.kit_ca16_done",
+              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_key_caught === true && !globalVars.kit_ca16_done && globalVars.kit_ca16_signin_talked !== true",
               "onceOnly": true,
               "delayMs": 2000,
               "bark": "It won't take my password at all. Could I borrow your login for an hour?",
-              "targetKnot": "ca16_signin",
-              "whenPerceivable": true
+              "targetKnot": "ca16_visit",
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca16_called": true
+              }
             },
             {
               "eventPattern": "global_variable_changed:kit_ca16_there",
@@ -1049,9 +1060,9 @@
             {
               "eventPattern": "conversation_closed:kit_niamh_doherty",
               "condition": "globalVars.kit_ca16_signin_choice === 'asked' && globalVars.kit_ca16_out === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca16_signin_choice": "silent"
+                "kit_ca16_signin_talked": true,
+                "kit_ca16_signin_choice": ""
               }
             },
             {
@@ -1096,11 +1107,11 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca16_there === true && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_ca16_asked !== true",
+              "condition": "globalVars.kit_ca16_there === true && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_ca16_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca16_signin_talked !== true",
               "onceOnly": true,
               "delayMs": 2000,
               "bark": "It won't take my password at all. Could I borrow your login for an hour?",
-              "targetKnot": "ca16_signin",
+              "targetKnot": "ca16_visit",
               "whenPerceivable": true
             },
             {
@@ -1137,6 +1148,27 @@
               "whenInView": true,
               "askCueUntil": "kit_ca16_signin_choice",
               "askCueMs": 15000
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca16_there",
+              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca16_done && globalVars.kit_ca16_signin_talked !== true",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "bark": "Got a minute? Something's happened with a borrowed login.",
+              "targetKnot": "ca16_visit",
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca16_called": true
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca16_there === true && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_ca16_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca16_signin_talked !== true",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "bark": "Got a minute? Something's happened with a borrowed login.",
+              "targetKnot": "ca16_visit",
+              "whenPerceivable": true
             }
           ]
         }

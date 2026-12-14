@@ -651,3 +651,39 @@ test('caps: the frame key is the tileset-local index, shared across maps with di
     assert.equal(cs.frames.size, 1);
     assert.deepEqual(cs.frames.get(frames[0]), { x: 0, y: 288 + 20, w: 32, h: 12 });
 });
+
+// ---- outdoor rooms (systems/outdoor-rooms.js): an open north side has no back wall to fade ----
+
+test('an outdoor room with an open north side has no strip and never fades', () => {
+    const open = room(0, 0, 640, 320, { outdoor: { open: new Set(['north']) } });
+    assert.equal(backWallStrip(open), null);
+    assert.deepEqual(roomsBehindWallAt(body(300, 40), { quay: open }), []);
+});
+
+test('an outdoor room with other sides open, or a closed-north room south of one, still fades', () => {
+    const eastOnly = room(0, 0, 640, 320, { outdoor: { open: new Set(['east', 'south']) } });
+    assert.deepEqual(backWallStrip(eastOnly), { left: 0, right: 640, top: 0, bottom: 64 });
+    const quay = room(0, 0, 320, 320, { outdoor: { open: new Set(['north', 'south']) } });
+    const shed = room(0, 256, 320, 320); // normal room stacked south of the quay
+    const rooms = { quay, shed };
+    assert.deepEqual(roomsBehindWallAt(body(100, 280), rooms), ['shed']);
+});
+
+test('kOf (the real controller): 1 before any update, k during a fade, 1 for an unknown room or NaN', () => {
+    const w = world();
+    assert.equal(w.fade.kOf('S'), 1, 'before any update');
+    w.fade.update(0);
+    assert.equal(w.fade.kOf('S'), 1, 'first update has dt 0');
+    w.fade.update(75);
+    near(w.fade.kOf('S'), 0.75);
+    assert.equal(w.fade.kOf('S'), w.fade.debugState().rooms.S.k, 'matches the state');
+    w.fade.update(300);
+    assert.equal(w.fade.kOf('S'), 0.5, 'fully faded');
+    assert.equal(w.fade.kOf('N'), 1, 'a room not behind the wall');
+    assert.equal(w.fade.kOf('nowhere'), 1, 'an unknown room');
+    assert.equal(w.fade.kOf(undefined), 1);
+    w.fade._forceK('S', NaN);
+    assert.equal(w.fade.kOf('S'), 1, 'NaN reads as 1');
+    w.fade.setEnabled(false);
+    assert.equal(w.fade.kOf('S'), 1, 'cleared when disabled');
+});

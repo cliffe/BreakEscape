@@ -29,7 +29,7 @@
       }
     },
     {
-      "note": "the chat closes with no answer: conversation_closed writes silent"
+      "note": "the chat closes with no answer: X-is-not-silent (13 Dec): conversation_closed empties the choice, it does not record silent"
     },
     {
       "noBark": {
@@ -39,7 +39,7 @@
     },
     {
       "expect": {
-        "kit_ca19_restart_choice": "silent"
+        "kit_ca19_restart_choice": ""
       }
     },
     {
@@ -61,7 +61,7 @@
     },
     {
       "said": [
-        "Still says restart pending"
+        "IT pulled a machine off the network"
       ]
     },
     {

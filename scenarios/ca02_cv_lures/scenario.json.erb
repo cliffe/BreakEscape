@@ -123,7 +123,9 @@
     "kit_ca02_cv_choice": "",
     "kit_ca02_portal_caught": false,
     "kit_ca02_host_said": false,
-    "kit_key_caught": false
+    "kit_key_caught": false,
+    "kit_ca02_cv_talked": false,
+    "kit_ca02_called": false
   },
   "chatter": {
     "kit_tarrowby": {
@@ -152,10 +154,21 @@
       "id": "kit_ca02_t_tail",
       "startOnGlobal": "kit_ca02_asked",
       "delayMs": 45000,
-      "condition": "globalVars.kit_ca02_cv_choice === ''",
+      "condition": "globalVars.kit_ca02_cv_choice === '' && globalVars.kit_key_caught === true",
       "setGlobal": {
         "kit_ca02_cv_choice": "silent"
-      }
+      },
+      "idleForMs": 45000
+    },
+    {
+      "id": "kit_ca02_t_tail_slip",
+      "startOnGlobal": "kit_ca02_asked",
+      "delayMs": 75000,
+      "condition": "globalVars.kit_ca02_cv_choice === '' && globalVars.kit_key_caught !== true",
+      "setGlobal": {
+        "kit_ca02_cv_choice": "silent"
+      },
+      "idleForMs": 75000
     },
     {
       "id": "kit_ca02_t_done",
@@ -164,7 +177,9 @@
       "condition": "!globalVars.kit_ca02_done",
       "setGlobal": {
         "kit_ca02_done": true
-      }
+      },
+      "idleForMs": 75000,
+      "idleMaxWaitMs": 75000
     },
     {
       "id": "kit_ca02_t_done_out",
@@ -173,7 +188,8 @@
       "condition": "!globalVars.kit_ca02_done && globalVars.kit_ca02_asked !== true && globalVars.kit_ca02_there !== true",
       "setGlobal": {
         "kit_ca02_done": true
-      }
+      },
+      "waitUntilIdle": true
     },
     {
       "id": "kit_ca02_t_done_late",
@@ -182,11 +198,14 @@
       "condition": "!globalVars.kit_ca02_done",
       "setGlobal": {
         "kit_ca02_done": true
-      }
+      },
+      "idleForMs": 75000,
+      "idleMaxWaitMs": 30000
     }
   ],
   "social": {
     "awareness": {
+      "checkedFirstWording": true,
       "ruleOfThumb": {
         "heading": "The habit to keep",
         "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
@@ -569,6 +588,9 @@
       "strings": {
         "stepAway": "Go and see a colleague at their desk for a minute. They may ask you something about a document they have open. Your place on the kiosk is saved.",
         "stepAwayGo": "Check the CV on screen",
+        "stepAwaySlipHeading": "Something's happened on the floor",
+        "stepAwaySlip": "That protected CV was opened, and IT have been on the phone about it. Chidi's at his desk and wants a word.",
+        "stepAwaySlipGo": "Go and see Chidi",
         "brief": "You're on a training day at Tarrowby Logistics. First you play the attacker: look at what Tarrowby has posted about its open jobs, then write one job application to its recruiter, Fatima Begum, with an attachment picked from a list of labels. Nothing real is attached or sent. Then you swap seats and sort a recruitment inbox like the one your email landed in. Only the inbox is scored.",
         "flipHeading": "Now it lands on you",
         "flipIntro": "This is the application you just sent, the way it looked to Fatima, Tarrowby's recruitment lead. The parts picked out below are what make it believable.",
@@ -587,6 +609,7 @@
         "mondayCard": "On Monday: read CVs in the viewer. A real CV never needs macros or Enable Content, so if one asks for that, or for any second step before it will show, don't take it: ask for a plain copy and report it. If a CV 'doesn't come through' and sits behind a link that wants you to sign in, ask the candidate to send it as an attachment instead. Then report anything odd using the route in the box below.",
         "endCardHabit": "Read CVs in the viewer; if one needs Enable Content, ask for a plain copy.",
         "endCardResearch": "Look up whether your organisation blocks macros in documents from outside, and who to ask if a file needs them.",
+        "endCardNext": "Sent a CV that bites. Back to your episodes, where other attackers hide their hook somewhere else entirely.",
         "defendOnly": "These were built by people who know exactly what a real application looks like, and opening a CV is a recruiter's job, not a lapse. Any you were caught out by are shown below, with what gave each one away.",
         "conceptPanel": [
           {
@@ -628,7 +651,20 @@
         "mondayCard": "slot:customer_report_route",
         "noBlameLine": true
       },
-      "stepAway": true
+      "stepAways": [
+        {
+          "id": "found_stick",
+          "after": "defend",
+          "event": "episode_step_away",
+          "readyGlobal": "kit_defend_done",
+          "doneGlobal": "kit_ca02_done",
+          "slipGlobal": "kit_key_caught",
+          "pickedKey": "stepAwayPicked",
+          "strings": "stepAway",
+          "facilitated": true,
+          "resumeOnDone": true
+        }
+      ]
     },
     "people": [
       {
@@ -1278,19 +1314,22 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca02_out",
-              "condition": "value === true && globalVars.kit_ca02_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca02_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Got a CV in for the driver job."
             },
             {
               "eventPattern": "global_variable_changed:kit_ca02_there",
-              "condition": "value === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === ''",
+              "condition": "value === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && globalVars.kit_key_caught === true && globalVars.kit_ca02_cv_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Microsoft's blocked it. The email says how to get round it. Do I?",
-              "targetKnot": "ca02_cv",
-              "whenPerceivable": true
+              "targetKnot": "ca02_visit",
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca02_called": true
+              }
             },
             {
               "eventPattern": "global_variable_changed:kit_ca02_there",
@@ -1308,9 +1347,9 @@
             {
               "eventPattern": "conversation_closed:kit_chidi_okeke",
               "condition": "globalVars.kit_ca02_cv_choice === 'asked' && globalVars.kit_ca02_out === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca02_cv_choice": "silent"
+                "kit_ca02_cv_talked": true,
+                "kit_ca02_cv_choice": ""
               }
             },
             {
@@ -1350,11 +1389,11 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca02_there === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && globalVars.kit_ca02_asked !== true",
+              "condition": "globalVars.kit_ca02_there === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && !globalVars.kit_ca02_done && globalVars.kit_ca02_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca02_cv_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Microsoft's blocked it. The email says how to get round it. Do I?",
-              "targetKnot": "ca02_cv",
+              "targetKnot": "ca02_visit",
               "whenPerceivable": true
             },
             {
@@ -1391,6 +1430,34 @@
               "whenInView": true,
               "askCueUntil": "kit_ca02_cv_choice",
               "askCueMs": 15000
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca02_there",
+              "condition": "value === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && globalVars.kit_key_caught !== true && globalVars.kit_ca02_cv_talked !== true",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "bark": "Got a minute? IT have just been on the phone about Fatima's machine.",
+              "targetKnot": "ca02_visit",
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca02_called": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca02_out",
+              "condition": "value === true && globalVars.kit_ca02_out === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "bark": "Aye. Right. Off the network, I'll tell her."
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca02_there === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && !globalVars.kit_ca02_done && globalVars.kit_ca02_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca02_cv_talked !== true",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "bark": "Got a minute? IT have just been on the phone about Fatima's machine.",
+              "targetKnot": "ca02_visit",
+              "whenPerceivable": true
             }
           ]
         },
@@ -1540,6 +1607,10 @@
             {
               "condition": "globalVars.kit_ca02_cv_choice === 'report'",
               "value": "Chidi's PC. The CV is closed, still blocked, and reported."
+            },
+            {
+              "condition": "globalVars.kit_ca02_out === true && globalVars.kit_key_caught !== true",
+              "value": "Chidi's PC. A CV for the driver job, open in Word under a red bar. A note beside it says IT rang about Fatima's machine and it's coming off the network."
             },
             {
               "condition": "globalVars.kit_ca02_out === true",

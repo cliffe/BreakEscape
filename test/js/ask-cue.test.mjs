@@ -205,7 +205,7 @@ function realRig(globals, { perceivable = () => true, inView = () => true } = {}
         restore() { globalThis.setTimeout = realSet; globalThis.clearTimeout = realClear;
             for (const k of ['eventDispatcher', 'gameState', 'askCue', 'MinigameFramework']) delete window[k]; } };
 }
-const live = { kit_ca05_out: true, kit_quiet: true, kit_ca05_prompt_choice: '', kit_ca05_done: false };
+const live = { kit_key_caught: true, kit_ca05_out: true, kit_quiet: true, kit_ca05_prompt_choice: '', kit_ca05_done: false };
 
 test('kit_quiet race: Look up, reopen the kiosk, close it (kit_quiet false) while the ask is held: the ask still fires and starts the reply clock', () => {
     let seen = false;
@@ -257,7 +257,7 @@ test('reload re-arm: the trigger is already true and nobody was asked, so game_l
 
 test('reload re-arm: already asked and unanswered shows only the marker again; answered, done or not yet there asks nothing', () => {
     const cases = [
-        [{ ...live, kit_ca05_there: true, kit_ca05_asked: true }, 1, 'marker back'],
+        [{ ...live, kit_ca05_there: true, kit_ca05_asked: true, kit_ca05_called: true }, 1, 'marker back'],
         [{ ...live, kit_ca05_there: true, kit_ca05_asked: true, kit_ca05_prompt_choice: 'silent' }, 0, 'answered'],
         [{ ...live, kit_ca05_there: true, kit_ca05_done: true }, 0, 'done'],
         [{ ...live, kit_ca05_there: false }, 0, 'not there yet (the timer resumes by itself)'],
@@ -446,6 +446,7 @@ test('AskCue.fire quiet: the marker is drawn again but the toast is not shown tw
 function runTimers(sc, events, until) {
     const globals = {};
     for (const t of sc.timers || []) for (const k of Object.keys(t.setGlobal || {})) globals[k] = /_choice$/.test(k) ? '' : false;
+    globals.kit_key_caught = true; // the clean run: a clean-only tail (ca03, A3) needs the key caught
     const timers = (sc.timers || []).filter(t => t.startOnGlobal);
     const started = new Map(); const log = [];
     const queue = events.map(([t, k, v]) => ({ t: t * 1000, k, v }));
@@ -588,14 +589,15 @@ test('reminder: every step-away shell has exactly one per ask, appended last, 2/
             const choice = Object.keys(t.setGlobal).find(k => /_choice$/.test(k));
             const asked = t.id.replace(/_t_tail$/, '_asked');
             const npc = Object.values(sc.rooms).flatMap(r => r.npcs || []).find(x => (x.eventMappings || []).some(m => m.setGlobal && asked in m.setGlobal && m.askCue));
-            const maps = npc.eventMappings;
+            // A3a slip scenes: the slip request twins (gated on kit_key_caught !== true) are late mappings after the reminder
+            const maps = npc.eventMappings.filter(m => !(/kit_key_caught !== true/.test(m.condition || '') && (m.targetKnot || m.patrolOverride || m.bark)) && !(m.setGlobal && Object.values(m.setGlobal).includes('silent') && /_talked === true/.test(m.condition || '')));
             const rem = reminderOf(maps, asked);
             if (/ca06_/.test(name)) {
                 // ca06 counts its reply window from the question being put, but the beat still closes at _t_done after the ask
                 const done = sc.timers.find(x => /_t_done$/.test(x.id) && x.startOnGlobal === asked);
                 assert.equal(rem.length, 1, `${name}: one reminder, keyed on the done timer`);
                 const r = rem[0];
-                assert.equal(maps[maps.length - 1], r, `${name}: appended last`);
+                assert.equal(maps.filter((m) => !(String(m.condition || '').includes('kit_key_caught !== true') && (m.patrolOverride || m.targetKnot))).slice(-1)[0], r, `${name}: appended last`);
                 assert.equal(r.delayMs, Math.floor(done.delayMs * 2 / 3));
                 assert.equal(r.askCueMs, done.delayMs - r.delayMs);
                 assert.equal(r.askCueUntil, choice);
@@ -612,7 +614,7 @@ test('reminder: every step-away shell has exactly one per ask, appended last, 2/
             assert.ok(!r0(rem).whenPerceivable, `${name}: whenPerceivable would block it behind the popup`);
             assert.equal(rem.length, 1, `${name}: one reminder`);
             const r = rem[0];
-            assert.equal(maps[maps.length - 1], r, `${name}: appended last`);
+            assert.equal(maps.filter((m) => !(String(m.condition || '').includes('kit_key_caught !== true') && (m.patrolOverride || m.targetKnot))).slice(-1)[0], r, `${name}: appended last (the A3a slip walk may follow)`);
             assert.equal(r.delayMs, /^ca05_/.test(name) ? 30000 : Math.floor(t.delayMs * 2 / 3), `${name}: 2/3 of the window (ca05 holds its ask 5 minutes: 30 s)`);
             assert.equal(r.askCueMs, t.delayMs - r.delayMs);
             assert.equal(r.onceOnly, true);

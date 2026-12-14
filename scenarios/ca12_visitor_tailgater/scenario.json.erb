@@ -173,7 +173,8 @@
       "condition": "globalVars.kit_ca12_screen_choice === ''",
       "setGlobal": {
         "kit_ca12_screen_done": true
-      }
+      },
+      "idleForMs": 40000
     },
     {
       "id": "kit_ca12_t_door",
@@ -191,7 +192,8 @@
       "condition": "globalVars.kit_ca12_door_choice === '' && !globalVars.kit_ca12_done",
       "setGlobal": {
         "kit_ca12_door_choice": "silent"
-      }
+      },
+      "idleForMs": 45000
     },
     {
       "id": "kit_ca12_t_done",
@@ -200,7 +202,9 @@
       "condition": "!globalVars.kit_ca12_done",
       "setGlobal": {
         "kit_ca12_done": true
-      }
+      },
+      "idleForMs": 45000,
+      "idleMaxWaitMs": 45000
     },
     {
       "id": "ca12_t_grace",
@@ -240,6 +244,7 @@
   ],
   "social": {
     "awareness": {
+      "checkedFirstWording": true,
       "ruleOfThumb": {
         "heading": "The habit to keep",
         "text": "Anyone who isn't on today's list waits at the desk while you call their host. If they push past a check or wander off, report it."
@@ -767,6 +772,7 @@
         "mondayCard": "On Monday: when someone asks you to hold a secure door, or follows you through one, don't. Ask them to badge in for themselves, or walk them to reception to sign in.",
         "endCardHabit": "Lock your screen whenever you step away: Windows key and L.",
         "endCardResearch": "Check how visitors are meant to sign in and be escorted at your workplace.",
+        "endCardNext": "Walked straight in behind you. Your other episodes are full of attackers who never touch a keyboard. Watch the door.",
         "defendOnly": "These visitors were played by people whose job is to look like they belong, and a busy desk can be caught by any of them. The ones worth a second look are shown below, with what gave each one away.",
         "conceptPanel": [
           {
@@ -1740,9 +1746,8 @@
             {
               "eventPattern": "conversation_closed:kit_camila_ospina",
               "condition": "globalVars.kit_ca12_door_choice === 'asked' && globalVars.kit_ca12_out === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca12_door_choice": "silent"
+                "kit_ca12_door_choice": ""
               }
             },
             {
@@ -1762,7 +1767,9 @@
               "eventPattern": "npc_arrived:kit_camila_ospina",
               "condition": "data.owner !== 'needs' && globalVars.kit_ca12_out === true && globalVars.kit_ca12_door_choice === 'reception'",
               "onceOnly": true,
-              "walkOut": { "to": "lobby" },
+              "walkOut": {
+                "to": "lobby"
+              },
               "setGlobal": {
                 "kit_ca12_done": true
               }
@@ -1824,7 +1831,9 @@
               "eventPattern": "npc_arrived:kit_camila_ospina",
               "condition": "data.owner !== 'needs' && globalVars.kit_ca12_out === true && globalVars.kit_ca12_door_choice === 'letin' && globalVars.kit_ca12_visitor_leaving === true",
               "onceOnly": true,
-              "walkOut": { "to": "lobby" },
+              "walkOut": {
+                "to": "lobby"
+              },
               "setGlobal": {
                 "kit_ca12_done": true
               }
@@ -1852,7 +1861,9 @@
               "eventPattern": "npc_arrived:kit_camila_ospina",
               "condition": "data.owner !== 'needs' && globalVars.kit_ca12_out === true && globalVars.kit_ca12_door_choice === 'silent'",
               "onceOnly": true,
-              "walkOut": { "to": "lobby" },
+              "walkOut": {
+                "to": "lobby"
+              },
               "setGlobal": {
                 "kit_ca12_done": true
               }
@@ -1861,7 +1872,9 @@
               "eventPattern": "global_variable_changed:kit_ca12_done",
               "condition": "value === true",
               "onceOnly": true,
-              "walkOut": { "to": "lobby" }
+              "walkOut": {
+                "to": "lobby"
+              }
             },
             {
               "eventPattern": "global_variable_changed:kit_ca12_done",

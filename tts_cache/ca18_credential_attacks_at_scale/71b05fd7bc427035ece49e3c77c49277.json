@@ -1,0 +1,13 @@
+{
+  "key": "71b05fd7bc427035ece49e3c77c49277",
+  "npc": "kit_lorna_easton",
+  "text": "Got a minute? IT have just been on about that \"account locked\" email.",
+  "voice": "Erinome",
+  "style": "Merrin & Sallow's reception and facilities lead, in her 40s, warm and reassuring. Speak with a consistent north-west England accent from Lancashire throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca18_credential_attacks_at_scale",
+  "source": "generate",
+  "generated": "2026-12-13",
+  "recorded_at": "2026-12-13T19:57:23Z"
+}

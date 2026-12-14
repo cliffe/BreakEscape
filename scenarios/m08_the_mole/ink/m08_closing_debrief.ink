@@ -7,7 +7,8 @@
 // PASS 2: debrief_played is set on the first line (reload guard, lesson 42);
 // take_the_debrief completes on the LAST line (lesson 46); the handover wording
 // follows canon (lesson 39); the debrief reads accusations, a KO'd Director and
-// the no-coordinates case (only reachable through the KO safety net).
+// the no-coordinates case (the KO safety net, or an arrest where the player
+// never asked "Where's The Architect?").
 // ================================================
 
 VAR player_name = "Agent 0x00"
@@ -54,10 +55,14 @@ VAR athena_ko = false
 // Design C2 (N3): an innocent suspect punched (knocked out or left standing:
 // a KO latches the hostile global too). Synced scenario globals.
 VAR vector_hostile = false
+VAR deduction_closed = false
 VAR phantom_hostile = false
 
 === start ===
 #set_global:debrief_played:true
+// Case board: a silent backstop. A route where the name came another way (the KO safety net, a
+// name the Director read) closes the case here; nothing is shown, the debrief speaks the outcome.
+{ not deduction_closed: #verdict_close }
 // PASS 5 (round 1 browser N2): HaX's "Same classroom" text used to arrive as a
 // phone text 2.5 s into this scene, which blocks the phone, and went unseen. It
 // is read here, before Netherton speaks (M5, U4: a hedge, never a name).
@@ -158,7 +163,7 @@ Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you 
     Director Magnus Netherton: {netherton_ko:You read the door audit to HaX while I was on my office floor.|You read the door audit to HaX, because after you struck me I would not have you in the room.} The name reached me secondhand.
     Director Magnus Netherton: Next time, bring the reading to me yourself.
 - audit_closed:
-    Director Magnus Netherton: You read me that door log three ways. In the end I read it myself.
+    Director Magnus Netherton: You gave me two wrong names. In the end I read the door myself.
     Director Magnus Netherton: Next time, read it once, and read it right.
 - suspect_theory == "vector" || suspect_theory == "phantom":
     Director Magnus Netherton: Your first name for me was the wrong one. You came back and corrected it, which is worth more than being right first.
@@ -195,12 +200,7 @@ Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you 
         Director Magnus Netherton: And you put him on the floor before he finished.
         Director Magnus Netherton: So he goes to the police with the case file, and without a word of his own on the record.
     - else:
-        Director Magnus Netherton: No deal, then. The court has him, and we have no claim on him after that.
-    }
-    { tomb_gamma_location_known:
-        Director Magnus Netherton: Beyond what he gave freely tonight, it buys us nothing, and I do not care.
-    - else:
-        Director Magnus Netherton: It buys us not one scrap of intelligence, and I do not care.
+        Director Magnus Netherton: The court has him, and we have no claim on him after that. I do not care.
     }
 }
 Director Magnus Netherton: One more for the report. My own code server let you in without a password.
@@ -219,7 +219,7 @@ Director Magnus Netherton: One more for the report. My own code server let you i
     Director Magnus Netherton: Nine days ago we handed the enemy the map to every battle still coming.
     -> hub
 // PASS 5 (alignment M5, U4): a hedge, never a name. The M9 reveal stays intact.
-+ { not nightshade_ko_before_fate and not asked_line } [He used HaX's line. "Let it hurt afterwards, not during."]
++ { not nightshade_ko_before_fate and not asked_line } [He said something to me down there. It sounded like HaX.]
     ~ asked_line = true
     Narrator: He is quiet for a moment.
     Director Magnus Netherton: Then whoever taught her taught him. There are not many people left who could have done both, and I do not like any of the names.

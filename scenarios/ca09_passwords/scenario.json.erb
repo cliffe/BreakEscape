@@ -124,7 +124,9 @@
     "kit_ca09_closed_unseen": false,
     "kit_ca09_note_choice": "",
     "kit_ca09_host_said": false,
-    "kit_key_caught": false
+    "kit_key_caught": false,
+    "kit_ca09_note_talked": false,
+    "kit_ca09_called": false
   },
   "chatter": {
     "kit_tarrowby": {
@@ -153,10 +155,21 @@
       "id": "kit_ca09_t_tail",
       "startOnGlobal": "kit_ca09_asked",
       "delayMs": 45000,
-      "condition": "globalVars.kit_ca09_note_choice === ''",
+      "condition": "globalVars.kit_ca09_note_choice === '' && globalVars.kit_key_caught === true",
       "setGlobal": {
         "kit_ca09_note_choice": "silent"
-      }
+      },
+      "idleForMs": 45000
+    },
+    {
+      "id": "kit_ca09_t_tail_slip",
+      "startOnGlobal": "kit_ca09_asked",
+      "delayMs": 75000,
+      "condition": "globalVars.kit_ca09_note_choice === '' && globalVars.kit_key_caught !== true",
+      "setGlobal": {
+        "kit_ca09_note_choice": "silent"
+      },
+      "idleForMs": 75000
     },
     {
       "id": "kit_ca09_t_unseen",
@@ -165,7 +178,8 @@
       "condition": "globalVars.kit_ca09_note_choice === 'asked' && globalVars.kit_ca09_note_seen !== true",
       "setGlobal": {
         "kit_ca09_note_choice": "silent"
-      }
+      },
+      "idleForMs": 30000
     },
     {
       "id": "kit_ca09_t_host",
@@ -183,7 +197,9 @@
       "condition": "!globalVars.kit_ca09_done",
       "setGlobal": {
         "kit_ca09_done": true
-      }
+      },
+      "idleForMs": 75000,
+      "idleMaxWaitMs": 75000
     },
     {
       "id": "kit_ca09_t_done_out",
@@ -192,7 +208,8 @@
       "condition": "!globalVars.kit_ca09_done && globalVars.kit_ca09_asked !== true && globalVars.kit_ca09_note_up !== true",
       "setGlobal": {
         "kit_ca09_done": true
-      }
+      },
+      "waitUntilIdle": true
     },
     {
       "id": "kit_ca09_t_done_late",
@@ -201,7 +218,9 @@
       "condition": "!globalVars.kit_ca09_done",
       "setGlobal": {
         "kit_ca09_done": true
-      }
+      },
+      "idleForMs": 75000,
+      "idleMaxWaitMs": 30000
     }
   ],
   "resources": {
@@ -680,6 +699,9 @@
       "strings": {
         "stepAway": "Go and see Chidi at his desk for a minute and read what is on his screen. He may ask you something about it. Your place on the kiosk is saved.",
         "stepAwayGo": "Go to Chidi's desk",
+        "stepAwaySlipHeading": "Something's happened on the floor",
+        "stepAwaySlip": "That IT message was a fake, and someone's used it to get into your account. Chidi's at his desk.",
+        "stepAwaySlipGo": "Go to Chidi's desk",
         "defendIntro": "Go through the sign-in prompts and password choices one at a time. Deny any prompt you didn't start, and pick the stronger option each time.",
         "teamLine": "By reporting or checking {n} of these rather than going along with them, you kept a risk away from the rest of your team.",
         "weakestTells": "The risks most often missed: {names} ({counts} each).",
@@ -700,6 +722,7 @@
         "mondayCard": "On Monday, three things at home: turn on 2-step verification, or a passkey, for your personal email first; check your personal email address on a breach-checking site (the NCSC suggests Have I Been Pwned); and switch on a password manager, starting with your email. Report anything at work using the route in the box below.",
         "endCardHabit": "Turn on 2-step verification for your personal email first, then your other accounts.",
         "endCardResearch": "Check whether your organisation provides a password manager and 2-step verification, and how to switch them on.",
+        "endCardNext": "Your password folded fast. Head back to your episodes, where more attackers wait and a better habit stops them.",
         "defendOnly": "Everything here follows one reused password doing the rounds. Anything you were caught out by is shown below, with what to do instead.",
         "conceptPanel": [
           {
@@ -738,7 +761,20 @@
         "mondayCard": "slot:customer_report_route",
         "noBlameLine": true
       },
-      "stepAway": true
+      "stepAways": [
+        {
+          "id": "found_stick",
+          "after": "defend",
+          "event": "episode_step_away",
+          "readyGlobal": "kit_defend_done",
+          "doneGlobal": "kit_ca09_done",
+          "slipGlobal": "kit_key_caught",
+          "pickedKey": "stepAwayPicked",
+          "strings": "stepAway",
+          "facilitated": true,
+          "resumeOnDone": true
+        }
+      ]
     },
     "people": [
       {
@@ -886,6 +922,7 @@
       "pinLabel": "Click to note"
     },
     "awareness": {
+      "checkedFirstWording": true,
       "ruleOfThumb": {
         "heading": "The habit to keep",
         "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
@@ -1247,12 +1284,15 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca09_note_up",
-              "condition": "value === true && globalVars.kit_ca09_out === true && globalVars.kit_ca09_note_choice === '' && !globalVars.kit_ca09_done",
+              "condition": "value === true && globalVars.kit_ca09_out === true && globalVars.kit_ca09_note_choice === '' && globalVars.kit_key_caught === true && !globalVars.kit_ca09_done && globalVars.kit_ca09_note_talked !== true",
               "onceOnly": true,
               "delayMs": 3500,
               "bark": "Right, sorted. New one's on a sticky note on my screen so I don't forget it. Owt I should flag?",
-              "targetKnot": "ca09_note",
-              "whenPerceivable": true
+              "targetKnot": "ca09_visit",
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca09_called": true
+              }
             },
             {
               "eventPattern": "global_variable_changed:kit_ca09_note_up",
@@ -1270,9 +1310,9 @@
             {
               "eventPattern": "conversation_closed:kit_chidi_okeke",
               "condition": "globalVars.kit_ca09_note_choice === 'asked' && globalVars.kit_ca09_out === true && globalVars.kit_ca09_note_seen === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca09_note_choice": "silent"
+                "kit_ca09_note_talked": true,
+                "kit_ca09_note_choice": ""
               }
             },
             {
@@ -1347,11 +1387,11 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca09_note_up === true && globalVars.kit_ca09_out === true && !globalVars.kit_ca09_done && globalVars.kit_ca09_note_choice === '' && globalVars.kit_ca09_asked !== true",
+              "condition": "globalVars.kit_ca09_note_up === true && globalVars.kit_ca09_out === true && !globalVars.kit_ca09_done && globalVars.kit_ca09_note_choice === '' && globalVars.kit_ca09_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca09_note_talked !== true",
               "onceOnly": true,
               "delayMs": 3500,
               "bark": "Right, sorted. New one's on a sticky note on my screen so I don't forget it. Owt I should flag?",
-              "targetKnot": "ca09_note",
+              "targetKnot": "ca09_visit",
               "whenPerceivable": true
             },
             {
@@ -1388,6 +1428,27 @@
               "whenInView": true,
               "askCueUntil": "kit_ca09_note_choice",
               "askCueMs": 15000
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca09_note_up",
+              "condition": "value === true && globalVars.kit_ca09_out === true && globalVars.kit_ca09_note_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca09_done && globalVars.kit_ca09_note_talked !== true",
+              "onceOnly": true,
+              "delayMs": 3500,
+              "bark": "Got a minute? IT have just rung round about that sign-in message.",
+              "targetKnot": "ca09_visit",
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca09_called": true
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca09_note_up === true && globalVars.kit_ca09_out === true && !globalVars.kit_ca09_done && globalVars.kit_ca09_note_choice === '' && globalVars.kit_ca09_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca09_note_talked !== true",
+              "onceOnly": true,
+              "delayMs": 3500,
+              "bark": "Got a minute? IT have just rung round about that sign-in message.",
+              "targetKnot": "ca09_visit",
+              "whenPerceivable": true
             }
           ]
         }
@@ -1455,6 +1516,14 @@
           "triggerOnInteract": [],
           "requiresItemHint": "Chidi's PC. It's his to sign in to.",
           "requiresItemHintVariants": [
+            {
+              "condition": "globalVars.kit_ca09_out === true && globalVars.kit_key_caught !== true && globalVars.kit_ca09_note_choice === 'mention'",
+              "value": "Chidi's PC, on the sign-in screen. The note has gone. Behind it, the shared fleet rota page says its login is locked while IT reset it."
+            },
+            {
+              "condition": "globalVars.kit_ca09_out === true && globalVars.kit_key_caught !== true && globalVars.kit_ca09_note_up === true",
+              "value": "Chidi's PC, on the sign-in screen. A sticky note on the edge of the screen has a word and some numbers on it. Behind it, the shared fleet rota page says its login is locked while IT reset it."
+            },
             {
               "condition": "globalVars.kit_ca09_note_choice === 'mention'",
               "value": "Chidi's PC, on the sign-in screen. The note has gone."

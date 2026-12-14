@@ -123,7 +123,9 @@
     "ca15_drop_used": false,
     "ca15_drop_timeout": false,
     "ca15_drop_nudge": false,
-    "ca15_drop_done": false
+    "ca15_drop_done": false,
+    "kit_ca15_stick_talked": false,
+    "kit_ca15_called": false
   },
   "chatter": {
     "kit_tarrowby": {
@@ -155,7 +157,8 @@
       "condition": "globalVars.kit_ca15_stick_choice === ''",
       "setGlobal": {
         "kit_ca15_stick_choice": "leave"
-      }
+      },
+      "idleForMs": 90000
     },
     {
       "id": "kit_ca15_t_walk",
@@ -164,7 +167,8 @@
       "condition": "!globalVars.kit_ca15_done",
       "setGlobal": {
         "kit_ca15_done": true
-      }
+      },
+      "waitUntilIdle": true
     },
     {
       "id": "kit_ca15_t_chidi",
@@ -173,7 +177,8 @@
       "condition": "!globalVars.kit_ca15_done",
       "setGlobal": {
         "kit_ca15_done": true
-      }
+      },
+      "waitUntilIdle": true
     },
     {
       "id": "kit_ca15_t_done",
@@ -182,7 +187,9 @@
       "condition": "!globalVars.kit_ca15_done",
       "setGlobal": {
         "kit_ca15_done": true
-      }
+      },
+      "idleForMs": 90000,
+      "idleMaxWaitMs": 90000
     },
     {
       "id": "kit_ca15_t_done_out",
@@ -191,7 +198,8 @@
       "condition": "!globalVars.kit_ca15_done && globalVars.kit_ca15_asked !== true && globalVars.kit_ca15_there !== true",
       "setGlobal": {
         "kit_ca15_done": true
-      }
+      },
+      "waitUntilIdle": true
     },
     {
       "id": "ca15_drop_t_found",
@@ -314,7 +322,9 @@
       "condition": "!globalVars.kit_ca15_done",
       "setGlobal": {
         "kit_ca15_done": true
-      }
+      },
+      "idleForMs": 90000,
+      "idleMaxWaitMs": 30000
     }
   ],
   "social": {
@@ -774,6 +784,9 @@
       "strings": {
         "stepAway": "Go and see the lost property shelf for a minute. Someone may ask you something. Your place on the kiosk is saved.",
         "stepAwayGo": "Check lost property",
+        "stepAwaySlipHeading": "Something's happened on the floor",
+        "stepAwaySlip": "That posted USB stick didn't get flagged, and it's caused a mess. Fatima's found something on the floor and wants a word.",
+        "stepAwaySlipGo": "Go and see Fatima",
         "worldBeatHeading": "Nilesh's USB drop",
         "worldBeat": "You're the attacker. Nilesh has a USB stick for you to drop where people stop, and you watch who picks it up. Who plugs in a stick they found?",
         "worldBeatGo": "Drop the stick",
@@ -792,6 +805,7 @@
         "mondayCard": "On Monday, keep three things. A USB stick or device IT hasn't checked, whether found, posted, handed over or given away, goes to IT unplugged. Work stays in approved tools, not your personal email, personal cloud or a free online service. If you're ever unsure, report it to IT.",
         "endCardHabit": "When the approved way is too slow, ask IT rather than work around it.",
         "endCardResearch": "Look up how to ask IT to approve a new tool or app, and how long that usually takes.",
+        "endCardNext": "Every handy shortcut was my way in. More attackers who love a quiet workaround are waiting in your other episodes. Keep looking.",
         "habitLine": "When the official way is too slow, tell IT rather than build your own way round it.",
         "defendIntro": "Now go through the USB sticks that turned up and the 'quicker way' messages and decide what to do with each. Some are safe to act on and some aren't. There's no clock on you here.",
         "defendOnly": "Every shortcut here is the kind a busy person takes with good intentions, and every one has a quiet cost. The ones you were caught out by are shown below, with the approved way.",
@@ -945,12 +959,15 @@
           "event": "episode_step_away",
           "readyGlobal": "kit_defend_done",
           "doneGlobal": "kit_ca15_done",
+          "slipGlobal": "kit_key_caught",
           "pickedKey": "stepAwayPicked",
-          "strings": "stepAway"
+          "strings": "stepAway",
+          "resumeOnDone": true
         }
       ]
     },
     "awareness": {
+      "checkedFirstWording": true,
       "ruleOfThumb": {
         "heading": "The habit to keep",
         "text": "When you're tempted to use a device, app or account IT hasn't approved, whether it's a free file service, a personal email address or a USB stick nobody has checked, stop and ask IT first. Taking a minute to ask is always a fair thing to do."
@@ -1347,7 +1364,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca15_out",
-              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Hang on, someone's dropped a memory stick over here."
@@ -1362,12 +1379,15 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca15_there",
-              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_ca15_stick_choice === ''",
+              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_ca15_stick_choice === '' && globalVars.kit_key_caught === true && globalVars.kit_ca15_stick_talked !== true",
               "onceOnly": true,
               "delayMs": 4500,
               "bark": "No name on it, nothing. What do you reckon I do with it?",
-              "targetKnot": "ca15_stick",
-              "whenPerceivable": true
+              "targetKnot": "ca15_visit",
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca15_called": true
+              }
             },
             {
               "eventPattern": "global_variable_changed:kit_ca15_there",
@@ -1385,9 +1405,9 @@
             {
               "eventPattern": "conversation_closed:kit_fatima_begum",
               "condition": "globalVars.kit_ca15_stick_choice === 'asked' && globalVars.kit_ca15_out === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca15_stick_choice": "leave"
+                "kit_ca15_stick_talked": true,
+                "kit_ca15_stick_choice": ""
               }
             },
             {
@@ -1470,11 +1490,11 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca15_there === true && globalVars.kit_ca15_out === true && globalVars.kit_ca15_stick_choice === '' && globalVars.kit_ca15_asked !== true",
+              "condition": "globalVars.kit_ca15_there === true && globalVars.kit_ca15_out === true && globalVars.kit_ca15_stick_choice === '' && !globalVars.kit_ca15_done && globalVars.kit_ca15_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca15_stick_talked !== true",
               "onceOnly": true,
               "delayMs": 4500,
               "bark": "No name on it, nothing. What do you reckon I do with it?",
-              "targetKnot": "ca15_stick",
+              "targetKnot": "ca15_visit",
               "whenPerceivable": true
             },
             {
@@ -1511,6 +1531,34 @@
               "whenInView": true,
               "askCueUntil": "kit_ca15_stick_choice",
               "askCueMs": 30000
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca15_there",
+              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_ca15_stick_choice === '' && globalVars.kit_key_caught !== true && globalVars.kit_ca15_stick_talked !== true",
+              "onceOnly": true,
+              "delayMs": 4500,
+              "bark": "Got a minute? IT have just rung about that posted stick.",
+              "targetKnot": "ca15_visit",
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca15_called": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca15_out",
+              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "bark": "Rebuilding it? Right. I'll let him know."
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca15_there === true && globalVars.kit_ca15_out === true && globalVars.kit_ca15_stick_choice === '' && !globalVars.kit_ca15_done && globalVars.kit_ca15_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca15_stick_talked !== true",
+              "onceOnly": true,
+              "delayMs": 4500,
+              "bark": "Got a minute? IT have just rung about that posted stick.",
+              "targetKnot": "ca15_visit",
+              "whenPerceivable": true
             }
           ]
         },

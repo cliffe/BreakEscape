@@ -1,0 +1,7 @@
+{
+  "display_name": "Test: slip scene (A1), slipOnly",
+  "description": "Fixture for slice A1, the slip-gated post-defend beat with slipOnly (a clean run gets no card). Stub content. Not a mission.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

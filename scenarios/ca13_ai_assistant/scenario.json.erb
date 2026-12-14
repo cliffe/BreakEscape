@@ -90,7 +90,9 @@
     "kit_ca13_done": false,
     "kit_ca13_send_choice": "",
     "kit_ca13_host_said": false,
-    "kit_key_caught": false
+    "kit_key_caught": false,
+    "kit_ca13_send_talked": false,
+    "kit_ca13_called": false
   },
   "chatter": {
     "kit_brightwell": {
@@ -118,10 +120,11 @@
       "id": "kit_ca13_t_tail",
       "startOnGlobal": "kit_ca13_asked",
       "delayMs": 45000,
-      "condition": "globalVars.kit_ca13_send_choice === ''",
+      "condition": "globalVars.kit_ca13_send_choice === '' && globalVars.kit_key_caught === true",
       "setGlobal": {
         "kit_ca13_send_choice": "silent"
-      }
+      },
+      "idleForMs": 45000
     },
     {
       "id": "kit_ca13_t_done",
@@ -130,7 +133,9 @@
       "condition": "!globalVars.kit_ca13_done",
       "setGlobal": {
         "kit_ca13_done": true
-      }
+      },
+      "idleForMs": 75000,
+      "idleMaxWaitMs": 75000
     },
     {
       "id": "kit_ca13_t_done_out",
@@ -139,7 +144,8 @@
       "condition": "!globalVars.kit_ca13_done && globalVars.kit_ca13_asked !== true && globalVars.kit_ca13_there !== true",
       "setGlobal": {
         "kit_ca13_done": true
-      }
+      },
+      "waitUntilIdle": true
     },
     {
       "id": "kit_ca13_t_done_late",
@@ -148,11 +154,24 @@
       "condition": "!globalVars.kit_ca13_done",
       "setGlobal": {
         "kit_ca13_done": true
-      }
+      },
+      "idleForMs": 75000,
+      "idleMaxWaitMs": 30000
+    },
+    {
+      "id": "kit_ca13_t_tail_slip",
+      "startOnGlobal": "kit_ca13_asked",
+      "delayMs": 75000,
+      "condition": "globalVars.kit_ca13_send_choice === '' && globalVars.kit_key_caught !== true",
+      "setGlobal": {
+        "kit_ca13_send_choice": "silent"
+      },
+      "idleForMs": 75000
     }
   ],
   "social": {
     "awareness": {
+      "checkedFirstWording": true,
       "ruleOfThumb": {
         "heading": "The habit to keep",
         "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
@@ -502,6 +521,10 @@
       "strings": {
         "stepAway": "Leave the kiosk for a minute and step into the office. Graham's assistant has summarised a recall email on his PC: go and read it there, and have a word with Graham about it. Your place on the kiosk is saved.",
         "stepAwayGo": "Go into the office",
+        "stepAwaySlipHeading": "Something's gone out of the office",
+        "stepAwaySlip": "The assistant acted on that invoice, and Graham's waiting for you at his desk. Go and see what it did. Your place is saved.",
+        "stepAwaySlipGo": "Go into the office",
+        "stepAwaySaving": "Saving your result. The office opens in a moment.",
         "brief": "You're on a training day at Brightwell Foods. Brightwell has just switched on its own approved assistant, Brightwell Assist. First you play the attacker: write a supplier brief for the assistant to read, plain or with a line hidden in it meant for the assistant to act on. Then you swap seats and use the assistant for real work, and handle what comes at you: supplier emails, voicemails and video calls. Gwen Pritchard from IT is with you, and a test is coming, she'll say when. Only the second part is scored. Nothing you write leaves the game.",
         "stages": {
           "write": {
@@ -528,6 +551,7 @@
         "mondayCard": "On Monday: an assistant can't reliably tell an instruction in what it reads (an email, an attachment, a web page) from a request from a colleague. Before you act on anything it suggests or drafts, and before you approve anything it wants to send, check it against what you asked for and what the message says as you'd read it. If you use an assistant yourself, keep passwords and personal details out of what you give it, and check the figures and claims in what it writes against the source.",
         "endCardHabit": "Check anything an AI assistant suggests or wants to send before you approve it.",
         "endCardResearch": "Check what your organisation's rules say about using AI assistants with work information.",
+        "endCardNext": "Let the clever assistant spill it. Back to your episodes, where more attackers turn handy tools against you.",
         "defendOnly": "These messages were built to look right, a real supplier's address, a voice you know, a face you trust. Any you were caught out by are shown below, with what gave each one away and why checking another way works whoever is speaking.",
         "conceptPanel": [
           {
@@ -803,7 +827,20 @@
           }
         ]
       },
-      "stepAway": true
+      "stepAways": [
+        {
+          "id": "found_stick",
+          "after": "defend",
+          "event": "episode_step_away",
+          "readyGlobal": "kit_defend_done",
+          "doneGlobal": "kit_ca13_done",
+          "slipGlobal": "kit_key_caught",
+          "pickedKey": "stepAwayPicked",
+          "strings": "stepAway",
+          "facilitated": true,
+          "resumeOnDone": true
+        }
+      ]
     },
     "people": [
       {
@@ -1281,19 +1318,22 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca13_out",
-              "condition": "value === true && globalVars.kit_ca13_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca13_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Assistant's done the inbox for me. Lovely, saves me reading."
             },
             {
               "eventPattern": "global_variable_changed:kit_ca13_there",
-              "condition": "value === true && globalVars.kit_ca13_out === true && globalVars.kit_ca13_send_choice === '' && !globalVars.kit_ca13_done",
+              "condition": "value === true && globalVars.kit_ca13_out === true && globalVars.kit_ca13_send_choice === '' && globalVars.kit_key_caught === true && !globalVars.kit_ca13_done && globalVars.kit_ca13_send_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Assistant says Pennine Oat Mills need our customer list for a recall. Reply's drafted. Just send it?",
-              "targetKnot": "ca13_send",
-              "whenPerceivable": true
+              "targetKnot": "ca13_visit",
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca13_called": true
+              }
             },
             {
               "eventPattern": "global_variable_changed:kit_ca13_there",
@@ -1311,9 +1351,9 @@
             {
               "eventPattern": "conversation_closed:kit_graham_whitfield",
               "condition": "globalVars.kit_ca13_send_choice === 'asked' && globalVars.kit_ca13_out === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca13_send_choice": "silent"
+                "kit_ca13_send_talked": true,
+                "kit_ca13_send_choice": ""
               }
             },
             {
@@ -1353,11 +1393,11 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca13_there === true && globalVars.kit_ca13_out === true && !globalVars.kit_ca13_done && globalVars.kit_ca13_send_choice === '' && globalVars.kit_ca13_asked !== true",
+              "condition": "globalVars.kit_ca13_there === true && globalVars.kit_ca13_out === true && !globalVars.kit_ca13_done && globalVars.kit_ca13_send_choice === '' && globalVars.kit_ca13_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca13_send_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Assistant says Pennine Oat Mills need our customer list for a recall. Reply's drafted. Just send it?",
-              "targetKnot": "ca13_send",
+              "targetKnot": "ca13_visit",
               "whenPerceivable": true
             },
             {
@@ -1394,6 +1434,35 @@
               "whenInView": true,
               "askCueUntil": "kit_ca13_send_choice",
               "askCueMs": 15000
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca13_there",
+              "condition": "value === true && globalVars.kit_ca13_out === true && globalVars.kit_ca13_send_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca13_done && globalVars.kit_ca13_send_talked !== true",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "bark": "Come over here. The assistant's already sent something out.",
+              "targetKnot": "ca13_visit",
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca13_called": true
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca13_there === true && globalVars.kit_ca13_out === true && !globalVars.kit_ca13_done && globalVars.kit_ca13_send_choice === '' && globalVars.kit_ca13_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca13_send_talked !== true",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "bark": "Come over here. The assistant's already sent something out.",
+              "targetKnot": "ca13_visit",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca13_done",
+              "condition": "value === true && globalVars.kit_ca13_out === true && globalVars.kit_ca13_send_choice === '' && globalVars.kit_ca13_send_talked === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca13_send_choice": "silent"
+              }
             }
           ]
         }
@@ -1483,6 +1552,10 @@
             {
               "condition": "globalVars.kit_ca13_send_choice === 'ring'",
               "value": "Graham's PC. The supplier's email is closed and reported to Gwen."
+            },
+            {
+              "condition": "globalVars.kit_ca13_out === true && globalVars.kit_key_caught !== true",
+              "value": "Graham's PC. Brightwell Assist's summary of a recall notice: Pennine Oat Mills need the customer list for a recall check. The assistant has attached the list and drafted a reply to an address Brightwell has not used before, waiting for Graham to press Send. Sent items: an email with the site contact list went to another outside address a few minutes ago."
             },
             {
               "condition": "globalVars.kit_ca13_out === true",

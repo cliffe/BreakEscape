@@ -75,7 +75,7 @@ m02–m06 seed briefings), for character consistency.
 ## 3. Object ids
 
 - main_lobby: `badge_printer` (redundant rfid), `security_notice`
-- director_office: `suspect_dossiers`, `director_safe` (pin) → `interrogation_key`, `nightshade_profile`
+- director_office: `suspect_dossiers` (Vector's flag made concrete, M8-Q5 = c, 14 Dec), `director_safe` (pin) → `interrogation_key`, `nightshade_profile`
 - operations_floor: `nightshade_personnel_record` (safe PIN source), `operations_board`
 - intel_analysis: `tactical_board` (sets `database_theft_understood`), `phantom_notes` (sets `found_phantom_lead`)
 - server_room: `vm_launcher_gitlist`, `flag_station_evidence_relay`, `server_access_logs`
@@ -132,7 +132,7 @@ interviews are the investigation's texture and the accusation autonomy layer.
 ## 6. Global variables (grouped)
 
 - **Act:** `briefing_played`, `mission_complete`
-- **Investigation/theory:** `cipher_interviewed`, `phantom_interviewed`, `nightshade_interviewed`, `suspect_theory` (""|cipher|phantom|nightshade), `cipher_alibi_known`, `phantom_alibi_known`, `nightshade_suspected`
+- **Investigation/theory:** `cipher_interviewed`, `phantom_interviewed`, `nightshade_interviewed`, `suspect_theory` (""|cipher|phantom|nightshade; pending M8-Q5), `cipher_alibi_known`, `phantom_alibi_known`, `nightshade_suspected`
 - **Evidence latches:** `found_gitlist_vuln`, `found_leaked_creds`, `found_architect_comms`, `found_access_logs`, `found_nightshade_profile`, `found_deep_state_manual`, `found_database_catalog`, `database_theft_understood`, `found_phantom_lead`, `found_access_logs_hint`, `found_architect_comms_local`, `evidence_reviewed`, `found_timeline`
 - **Lock latches:** `badge_cloned`, `safe_pin_found`, `archives_password_found`
 - **VM:** `flag1_submitted`..`flag4_submitted`, `all_flags_submitted`
@@ -318,3 +318,43 @@ See `DESIGN_REVIEW.md`, "Changes made (pass 4 design)".
 - **Exported globals (D151b):** `julian_ko` and `agnieszka_ko` are in `exportGlobals`, so the officers' knock-downs carry into m10. Both are bounded booleans, set only by `globalVarOnKO`, never cleared. m10 imports them (`m10_imports`, m08 row) and counts them in its bystander knock-down tally.
 - **Not required:** no objective, task, lock, key or VM flag reads an office-life global. Julian's and Agnieszka's lines are optional.
 - **Change log:** 2026-11-18, `julian_ko` and `agnieszka_ko` added to the m08 exports and to the m10 imports (this contract and the m10 contract updated together).
+
+---
+
+## SLICE 3 amendments (case board verdicts, supersede the audit entries above)
+
+- **Removed:** Netherton `audit_c1`-`audit_c4`, the four-question check and the local VAR `audit_misreads`.
+  The `audit_misread` global stays only as a legacy flag; wrong calls now read from `deduction_wrong_calls`.
+- **Added:** `audit_report` (name choice; Nightshade is followed by one minute question, the HaX phone
+  naming has no time). Reports use `#verdict:report:<npc>`; the engine refuses a second report on the same
+  name (it replays the stored verdict).
+- **Ladder:** the first wrong name gets a warning, the second closes the board. Both read
+  `deduction_wrong_calls`. Declared in `scenario.json.erb` as `deduction_wrong_calls: 0`.
+- **Closes:** `#verdict_close` on the unconditional question line in Netherton `audit_right`; HaX
+  `hax_read_right` (knots `hax_read_1` with stitch `names`, `hax_read_miss`, `hax_read_right`); the Director
+  trigger `t_m08_named_by_director` (Nightshade right_guilty, board closed); and the debrief backstop in
+  `m08_closing_debrief` (closes only if no close happened earlier).
+- **Unreported suspects:** a close with nobody reported grades Vector and Phantom `right_clear` and
+  Nightshade `missed_guilty`.
+- **Item:** Netherton gives `m08_leak_inquiry` once (`#give_item:case-file:m08_leak_inquiry`).
+- **Route driver:** every m08 route asserts `maxRun` 9 (the longest run of lines without a choice). Slice 3 first set it to 10; `2c6268ea1b` brought it back to 9.
+
+---
+
+## CASE BOARD AND SIGNPOST amendments (13 Dec; supersede earlier entries where they differ)
+
+- **Case board, "Leak Inquiry: Portland".** Inventory item `m08_leak_inquiry` (case-file, sprite `casebook`, `minigameData.mode` "deduction"), given once by Netherton in `start`. Declared in `social.deduction` in `scenario.json.erb`:
+  - Slot `door` ("Crypto Lab door, D-2 morning", `perSuspect` exactlyOne).
+  - Clues `lab_1015_1143` (Nightshade), `lab_1024_1032` (Vector), `flight_1009_1154` (Phantom). Facts `m08_door_vector`, `m08_door_phantom`, `m08_door_nightshade`, source `badge_audit_printout`.
+  - Trigger `t_m08_door_audit` (`global_variable_changed:found_badge_audit`, once) grants all three facts together. The printout is in security_archives, so the board is empty until the player reaches it.
+  - Profile `in_the_window` (rule: has `lab_1015_1143`); solution Nightshade `in_the_window`, Vector and Phantom null; `guiltyCount` 1.
+  - `earlyCollapse` `{ maxGuilty: 1, minOpen: 0 }`, because the opening rooms hold all three rows by design.
+  - Verdicts: report only, any time, `closeBeat` "story". Trigger `t_m08_named_by_director` records the Director's own read as a report on Nightshade and closes the case.
+  - Declared globals: `deduction_wrong_calls`, `deduction_closed`, `deduction_verdict_<npc>`, `deduction_outcome_<npc>` for the three suspects. Local ink VAR `heard_reading` (also declared as a scenario global).
+- **The decision rests on a clock the board does not hold.** The rows are raw times. The player compares them with the plan's open window (10:38 to 11:25 UTC), read from HaX's Leak Timeline in the break room (`timeline_reconstruction`, found_timeline) or the server access log. The board never shows the window or a conclusion.
+- **Netherton hub choices (all route to `audit_case` or its stitches):** "[I can name the leak, sir.]" (when `audit_ready()`), "[About the door audit, sir.]" (same knot, when not ready), "[About when the plan was opened, sir.]" (`named_on_evidence` and not `heard_reading`; goes to `audit_right.when`).
+- **`audit_right` stitches:** `when` (minute choices; 10:15 UTC, 10:32 UTC and 11:25 UTC get a line and loop back, 10:38 UTC goes on) and `reading` (sets `heard_reading`). Nothing is gated on the loop. `#verdict_close` sits on the question line, so the case closes before the minute is answered.
+- **Analyst's Monitor.** `ops_analyst_pc` on operations_floor is a readable decor PC (`readable`, `readDisplay` gameDisplay, `addToNotes` false). Its text is an unsent facilities chat that points at the break room for the archives passphrase and gives neither the passphrase nor the inquiry. It is not the Junior Analyst NPC (`background_analyst`).
+- **M8-Q5 = c (14 Dec):** Vector's dossier flag (`suspect_dossiers`) rewritten to concrete, checkable facts; Nightshade's and Phantom's flags and the Director's instinct option (`name_forming`, `suspect_theory`) unchanged.
+- **Voicing:** the changed spoken lines were voiced in train 864 (`fe56261b94`). Player choice text is not voiced.
+- **Ink routes:** the second "(Say nothing.)" in `m08_nightshade_confrontation.ink` `opening` is now "(Hold his gaze.)", and every m08 route's confrontation picks use "Hold his gaze" for the second pick. The `m08_closing_debrief.ink` header comment now says the no-coordinates case plays after the KO safety net or after an arrest where the player never asked "Where's The Architect?".

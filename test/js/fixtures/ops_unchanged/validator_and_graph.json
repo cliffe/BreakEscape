@@ -2027,7 +2027,7 @@
       "graphHtmlHash": "4f43936fe4ad542cc678f1899c5ec65e12e199cb832eb819bfb3554c82dfdd01"
     },
     "ca20_remote_and_mobile_working": {
-      "sourceHash": "f3a616e524aa0bef55f439a5e802b610637638e7159db81caaef95f90c489801",
+      "sourceHash": "5c4b71e4eecbe63babbdc1e2e9c5b085269d185a5fecbbbfc3c3c3a865524138",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca20_remote_and_mobile_working/scenario.json.erb",
@@ -2091,7 +2091,7 @@
         "Checking for common issues...",
         "Checking recommended fields...",
         "✓ Schema validation passed!",
-        "⚠️ Found 42 issue(s) and suggestion(s):",
+        "⚠️ Found 43 issue(s) and suggestion(s):",
         "",
         "1. ✅ GOOD PRACTICE: Scenario uses event-driven cutscene architecture with 6 person-chat cutscene(s). Ensure corresponding phone NPCs use #set_global tags to trigger these cutscenes",
         "2. ✅ GOOD PRACTICE: Scenario uses the music system — dynamic music changes based on in-game events significantly enhance immersion.",
@@ -2135,6 +2135,7 @@
         "40. 💡 SUGGESTION: global 'ca20_laptop_left_lit' is set (/rooms/training_room/npcs[0]/eventMappings[19]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
         "41. 💡 SUGGESTION: global 'ca20_outside' is set (/rooms/training_room/npcs[0]/eventMappings[22]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
         "42. ⚠️ WARNING: 'scenarios/ca20_remote_and_mobile_working/ink/lorna_easton.ink:11': VAR ca20_call_pick is assigned in this ink (line 33, 44, 56) and is also scenario global 'ca20_call_pick', which /rooms/training_room/npcs[3]/eventMappings[1]/setGlobal and /rooms/training_room/npcs[3]/eventMappings[2]/setGlobal also set. The engine syncs an ink VAR to the global of the same name, so if this ink means its own flag the two overwrite each other (m03 guard_hostile, P1-38). Rename the ink VAR if it is a different thing; if it is the scenario's global, say so in a comment on the VAR's line or directly above it (e.g. \"// Synced scenario global\").",
+        "43. ⚠️ SOCIAL: awarenessEpisode: text budget: whyFine at social.triageSets[0].messages[0].truth.whyFine.default is 100 words; budget 50",
         "",
         "ℹ Office-life sync budget (V8): office-life onceOnly mappings 3/10; small keys 3/64",
         "",
@@ -2145,7 +2146,7 @@
         "ℹ Desk boxes: legacy in 3 map(s) (hall_1x2gu, room_aw_tarrowby, room_ca20_cafe); footprint in 0",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 22 warnings",
+        "Result: 0 errors (0 known), 23 warnings",
         ""
       ],
       "graphExit": 0,
@@ -2233,7 +2234,7 @@
       "graphHtmlHash": "4c217fa524926f6dc00817fbe452875d60e4756fe494a90712a125d800496cd9"
     },
     "ca20_remote_and_mobile_working_defend": {
-      "sourceHash": "1c6196a085c9c481a7c9ec9d2e50682ebf17781a8b939e0767aab4c09ed0999f",
+      "sourceHash": "36945c22af024a0e7b7e998e0375f639dac6fe486bc33963455677b68918d8a0",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca20_remote_and_mobile_working_defend/scenario.json.erb",
@@ -2281,7 +2282,7 @@
         "Checking for common issues...",
         "Checking recommended fields...",
         "✓ Schema validation passed!",
-        "⚠️ Found 34 issue(s) and suggestion(s):",
+        "⚠️ Found 35 issue(s) and suggestion(s):",
         "",
         "1. ✅ GOOD PRACTICE: Scenario uses the music system — dynamic music changes based on in-game events significantly enhance immersion.",
         "2. 💡 SUGGESTION: Consider adding VM launcher terminals (type: 'vm-launcher') for hacking challenges. See scenarios/m01_first_contact/scenario.json.erb (server_room) for example",
@@ -2317,6 +2318,7 @@
         "32. ℹ️ NPC needs kit_chidi_okeke.thirst: T1 = 0.33 min to first use, P = 1.67 min between uses (via 'kit_vending', restores 70).",
         "33. 💡 SUGGESTION: global 'kit_quiet' is set (/rooms/training_room/npcs[0]/eventMappings[1]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
         "34. 💡 SUGGESTION: global 'kit_caught' is set (/rooms/training_room/npcs[0]/eventMappings[3]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
+        "35. ⚠️ SOCIAL: awarenessEpisode: text budget: whyFine at social.triageSets[0].messages[0].truth.whyFine.default is 100 words; budget 50",
         "",
         "⚠️ Found 1 missing recommended field(s):",
         "",
@@ -2325,7 +2327,7 @@
         "ℹ Desk boxes: legacy in 1 map(s) (room_aw_tarrowby); footprint in 0",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 10 warnings",
+        "Result: 0 errors (0 known), 11 warnings",
         ""
       ],
       "graphExit": 0,
@@ -3108,7 +3110,7 @@
       "graphHtmlHash": "de715f00a2bfcb71533e240d359f2f47dbf7e7cb6e96da0aeeec42cdbd0a2ff9"
     },
     "ca03_helpdesk_reset": {
-      "sourceHash": "58977530c91d5f857c082d7c5b2e6d5e33df6010cdc41d825bf452756b400615",
+      "sourceHash": "4b559c981d443b4562da6c06ea472b74beef937cad1733e4bc6179ad10efbb21",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca03_helpdesk_reset/scenario.json.erb",
@@ -3156,7 +3158,7 @@
         "Checking for common issues...",
         "Checking recommended fields...",
         "✓ Schema validation passed!",
-        "⚠️ Found 37 issue(s) and suggestion(s):",
+        "⚠️ Found 38 issue(s) and suggestion(s):",
         "",
         "1. ✅ GOOD PRACTICE: Scenario uses the music system — dynamic music changes based on in-game events significantly enhance immersion.",
         "2. 💡 SUGGESTION: Consider adding VM launcher terminals (type: 'vm-launcher') for hacking challenges. See scenarios/m01_first_contact/scenario.json.erb (server_room) for example",
@@ -3193,8 +3195,9 @@
         "33. ℹ️ NPC needs kit_niamh_doherty.thirst: T1 = 0.17 min to first use, P = 1.67 min between uses (via 'kit_cooler', restores 70).",
         "34. 💡 SUGGESTION: global 'leila_reset_granted' is set (/social/pretextNpcs[0]/asks/reset_password/grants/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
         "35. 💡 SUGGESTION: global 'kit_attack_done' is set (/rooms/training_room/npcs[0]/eventMappings[3]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
-        "36. ⚠️ SOCIAL: awarenessEpisode: stepAway beat 'found_stick': strings.stepAway names no room and no NPC from this scenario; the learner is not told where to go (the engine's generic copy would show if it is missing)",
-        "37. ⚠️ SOCIAL: awarenessEpisode: stepAway beat 'found_stick': no eventMapping on episode_step_away has an unlockTask; the objective list stays empty while the learner is out in the room (recipe: ca06 read_parking_notice)",
+        "36. ⚠️ SOCIAL: awarenessEpisode: text budget: mondayCard at social.awarenessEpisode.strings.mondayCard is 117 words; budget 90",
+        "37. ⚠️ SOCIAL: awarenessEpisode: stepAway beat 'found_stick': strings.stepAway names no room and no NPC from this scenario; the learner is not told where to go (the engine's generic copy would show if it is missing)",
+        "38. ⚠️ SOCIAL: awarenessEpisode: stepAway beat 'found_stick': no eventMapping on episode_step_away has an unlockTask; the objective list stays empty while the learner is out in the room (recipe: ca06 read_parking_notice)",
         "",
         "⚠️ Found 6 missing recommended field(s):",
         "",
@@ -3208,7 +3211,7 @@
         "ℹ Desk boxes: legacy in 1 map(s) (room_aw_quayholt); footprint in 0",
         "",
         "✓ Validation complete!",
-        "Result: 0 errors (0 known), 8 warnings",
+        "Result: 0 errors (0 known), 9 warnings",
         ""
       ],
       "graphExit": 0,
@@ -3222,7 +3225,7 @@
       "graphHtmlHash": "651a960a79a052f66b24188b7dca91baa70f5625b8d23b66739d843b6ab389b2"
     },
     "ca12_visitor_tailgater": {
-      "sourceHash": "7342b3a5516d1750ccce572e052e63717893fbf776dc250772a975ed0091d3ed",
+      "sourceHash": "1307178b5e3b0dc89fa43cb9324df9fd738dbd3485a7710838879dd4dcbf085b",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca12_visitor_tailgater/scenario.json.erb",
@@ -7384,6 +7387,49 @@
       ],
       "reason": "m02 appended Reeves ambush safeguard mapping (633e53dd8f)",
       "date": "2026-12-07"
+    },
+    {
+      "scenarios": [
+        "ca03_helpdesk_reset",
+        "ca20_remote_and_mobile_working",
+        "ca20_remote_and_mobile_working_defend"
+      ],
+      "reason": "B1 text budgets (a766b93e0f)",
+      "date": "2026-12-13"
+    },
+    {
+      "scenarios": [
+        "ca03_helpdesk_reset",
+        "ca12_visitor_tailgater",
+        "ca20_remote_and_mobile_working"
+      ],
+      "reason": "E end-card next line (134a55858e)",
+      "date": "2026-12-13"
+    },
+    {
+      "scenarios": [
+        "ca03_helpdesk_reset",
+        "ca12_visitor_tailgater",
+        "ca20_remote_and_mobile_working"
+      ],
+      "reason": "E end-card next line names Courses (BE0)",
+      "date": "2026-12-13"
+    },
+    {
+      "scenarios": [
+        "ca03_helpdesk_reset",
+        "ca12_visitor_tailgater",
+        "ca20_remote_and_mobile_working"
+      ],
+      "reason": "E end-card next line points to episodes (BE0)",
+      "date": "2026-12-13"
+    },
+    {
+      "scenarios": [
+        "ca03_helpdesk_reset"
+      ],
+      "reason": "ca03 slip scene: erb strings, beat, bark (90485a40e3)",
+      "date": "2026-12-13"
     }
   ]
 }

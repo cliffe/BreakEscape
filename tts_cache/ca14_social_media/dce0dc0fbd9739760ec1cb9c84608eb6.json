@@ -1,0 +1,13 @@
+{
+  "key": "dce0dc0fbd9739760ec1cb9c84608eb6",
+  "npc": "kit_lorna_easton",
+  "text": "If someone had reported it the day it appeared, IT could have warned us all before Dani answered.",
+  "voice": "Erinome",
+  "style": "Merrin & Sallow's reception and facilities lead, in her 40s, warm and reassuring. Speak with a consistent north-west England accent from Lancashire throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca14_social_media",
+  "source": "generate",
+  "generated": "2026-12-13",
+  "recorded_at": "2026-12-13T19:50:46Z"
+}

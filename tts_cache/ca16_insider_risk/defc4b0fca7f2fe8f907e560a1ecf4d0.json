@@ -1,0 +1,13 @@
+{
+  "key": "defc4b0fca7f2fe8f907e560a1ecf4d0",
+  "npc": "kit_niamh_doherty",
+  "text": "Got a minute? Something's happened with a borrowed login.",
+  "voice": "Leda",
+  "style": "Quayholt's internal communications officer and IT trainer, in her mid 20s, bright, quick and a little wry. Speak with a consistent Northern Irish accent from Belfast throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca16_insider_risk",
+  "source": "generate",
+  "generated": "2026-12-13",
+  "recorded_at": "2026-12-13T19:54:49Z"
+}

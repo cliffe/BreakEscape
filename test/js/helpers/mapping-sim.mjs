@@ -102,7 +102,7 @@ export async function makeSim(scenario, opts = {}) {
         async set(key, value) {
             const prev = globals[key];
             globals[key] = value;
-            if (prev !== value) await sim.fire(`global_variable_changed:${key}`, { value, name: key });
+            if (prev !== value) await sim.fire(`global_variable_changed:${key}`, { value, name: key, oldValue: prev });
         },
         async apply(id, m) {
             if (m.onceOnly || m.once) used.add(id);

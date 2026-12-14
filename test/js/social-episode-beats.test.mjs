@@ -214,7 +214,7 @@ test('E3 model: stepAway true normalises to the single post-defend beat', () => 
     assert.deepEqual(beats, [{
         id: 'found_stick', after: 'defend', event: 'episode_step_away', readyGlobal: 'kit_defend_done', doneGlobal: null,
         pickedKey: 'stepAwayPicked', strings: 'stepAway', facilitated: true, resumeOnDone: false, role: 'practice',
-        resumeGraceMs: null, resumeAfterGlobal: null, outcomeGlobal: null, holdDebrief: false
+        resumeGraceMs: null, resumeAfterGlobal: null, outcomeGlobal: null, holdDebrief: false, slipGlobal: null, slipOnly: false
     }]);
     assert.equal(M.stepAwayOn(legacyEpisode()), true);
     assert.equal(M.postDefendBeat(legacyEpisode()).id, 'found_stick');

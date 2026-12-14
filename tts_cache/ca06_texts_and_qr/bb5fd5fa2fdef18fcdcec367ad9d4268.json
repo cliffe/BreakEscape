@@ -1,0 +1,14 @@
+{
+  "key": "bb5fd5fa2fdef18fcdcec367ad9d4268",
+  "npc": "kit_zainab_hussain",
+  "text": "That barrier code in the car park is still up. Nobody reported it, so one of the depot lads scanned it on his break and put his card details in.",
+  "delivery": "steady, serious",
+  "voice": "Achernar",
+  "style": "Tarrowby's field service engineer, in her 30s, steady and down-to-earth; eight years working from vans and trains. Speak with a consistent northern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca06_texts_and_qr",
+  "source": "generate",
+  "generated": "2026-12-13",
+  "recorded_at": "2026-12-13T19:43:05Z"
+}

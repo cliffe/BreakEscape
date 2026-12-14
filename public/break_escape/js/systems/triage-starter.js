@@ -477,6 +477,8 @@ if (typeof window !== 'undefined') {
 function savingNotifier(params) {
     return (state) => {
         const w = win();
+        // A1: a card waiting on the save (the episode runner's saving card) falls back as soon as the save gives up
+        if (state === 'failed') { try { w.eventDispatcher?.emit?.('triage_save_failed', {}); } catch (e) { /* no dispatcher */ } }
         const mg = w.MinigameFramework?.currentMinigame;
         if (mg && mg.params === params && typeof mg.setSavingState === 'function') {
             try { mg.setSavingState(state); } catch (e) { console.warn('[triage] setSavingState failed:', e); }

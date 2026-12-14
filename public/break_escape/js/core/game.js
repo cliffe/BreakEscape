@@ -294,6 +294,7 @@ export function preload() {
     this.load.tilemapTiledJSON('room_lw_kitchen', 'rooms/room_lw_kitchen.json'); // lab_physical_pentest P2 staff kitchen (10x10 shell, room_lw_vinyl grey-green lino floor; from room_lw_kitroom geometry)
 
     // Load room images (now using smaller 32px scale images)
+    this.load.image('outdoor_test_backdrop', 'tiles/rooms/outdoor_test_backdrop.png'); // outdoor rooms test backdrop strip (test_outdoor_open_rooms)
     this.load.image('room_reception', 'tiles/rooms/room1.png');
     this.load.image('room18', 'tiles/rooms/room18.png');
     this.load.image('room6', 'tiles/rooms/room6.png');
@@ -2489,6 +2490,7 @@ export async function create() {
     this.input.on('pointerdown', (pointer) => {
         pendingGateWalk.clear(); // any new click replaces a far click on a gate
         pendingTapUse.clear();   // ...and a far tap on an object
+        pendingHandoverWalk.clear();   // ...and the overlap hand-over's walk
         pendingNpcTalk.clear();  // ...and a far tap on a person
         pendingDoorUse.clear();  // ...and a far tap on a door
         clearOverlapWalk();   // ...and a far tap on an overlap (overlap plan D2)
@@ -2921,6 +2923,7 @@ export function update(time, delta) {
     pendingGateWalk.update(Date.now());
     // A far tap on an object: used once the walk there ends in reach
     pendingTapUse.update(Date.now());
+    pendingHandoverWalk.update(Date.now());
     // A far tap on a person: she is talked to once the walk there ends in reach
     pendingNpcTalk.update(Date.now());
     // A far tap on a door: it is opened once the walk there ends in reach
@@ -3239,6 +3242,17 @@ const pendingTapUse = createPendingTapUse({
     onStoppedShort: () => tapWalkStoppedShort(),
     busy: () => tapWalkBusy()
 });
+// The overlap hand-over's walk to one object (overlapStoppedShort): nothing is used on arrival, but a walk
+// that ends out of reach says so (it was silent: the m09 rubber stamp under the hatch counter)
+const pendingHandoverWalk = createPendingTapUse({
+    inReach: (obj) => isObjectInInteractionRange(obj),
+    isMoving: () => playerIsMoving,
+    use: () => {},
+    feet: () => (window.player ? playerFeet(window.player) : null),
+    onBlocked: () => tapWalkBlocked(),
+    onStoppedShort: () => tapWalkStoppedShort(),
+    busy: () => tapWalkBusy()
+});
 // The walk stops up to ARRIVAL_THRESHOLD short of its target, so the stand is aimed this far inside the talk
 // range and cannot end past it (npcStandPoint, interaction-reach.js)
 const NPC_STAND_OFFSET = INTERACTION_RANGE - ARRIVAL_THRESHOLD - 2;
@@ -3477,7 +3491,7 @@ if (typeof window !== 'undefined') {
     window.__pendingDoorUse = () => pendingDoorUse.get();
     window.__pendingOverlapWalk = () => pendingOverlapWalk.get();
     // The E key (player.js) and the bridge's no-click moves drop both
-    window.__clearPendingTapUse = () => { pendingTapUse.clear(); pendingNpcTalk.clear(); pendingDoorUse.clear(); clearOverlapWalk(); };
+    window.__clearPendingTapUse = () => { pendingTapUse.clear(); pendingHandoverWalk.clear(); pendingNpcTalk.clear(); pendingDoorUse.clear(); clearOverlapWalk(); };
     window.roomHasActiveHostile = () => roomHasActiveHostile();
 }
 
@@ -3536,6 +3550,9 @@ function walkToObjectThenUse(obj, { walkOnly = false } = {}) {
     // The overlap hand-over (review R3 m1): a walk only, the player's next click decides
     if (walkOnly) {
         movePlayerToPoint(target.x, target.y, { avoidNpcs: true });
+        // Nothing is used on arrival, but a walk that ends out of reach still says so: it was
+        // silent here (the m09 rubber stamp under the hatch counter, 14 Dec)
+        pendingHandoverWalk.arm(obj, Date.now());
         return;
     }
     // A far object of another room (a wall row two rooms share, a doorway) is only walked

@@ -104,7 +104,9 @@ const LEGACY_BEAT = Object.freeze({
  * E1b: `resumeGraceMs` (clamped to RESUME_GRACE_MIN_MS..MAX) replaces the 4 s grace for this beat, and
  * `resumeAfterGlobal` holds the return until that global is true (for example once the outcome note is read).
  * Both are null when absent, which keeps the old behaviour.
- * Shape: { id, after, event, readyGlobal|null, doneGlobal|null, pickedKey, strings, facilitated, resumeOnDone, role, resumeGraceMs|null, resumeAfterGlobal|null, outcomeGlobal|null, holdDebrief }.
+ * A1: `slipGlobal` (a declared global, on the beat after defend only; slip means it is not true once readyGlobal is) and `slipOnly`
+ * (needs slipGlobal: a clean run gets no card) are null/false when absent or malformed.
+ * Shape: { id, after, event, readyGlobal|null, doneGlobal|null, pickedKey, strings, facilitated, resumeOnDone, role, resumeGraceMs|null, resumeAfterGlobal|null, outcomeGlobal|null, holdDebrief, slipGlobal|null, slipOnly }.
  */
 export function stepAwayBeats(episode) {
     if (isCheck(episode) || variantOf(episode) === 'brief') return [];
@@ -130,6 +132,9 @@ export function stepAwayBeats(episode) {
         const doneGlobal = isStr(b.doneGlobal) ? b.doneGlobal : null;
         if (b.resumeOnDone === true && !doneGlobal) continue;
         ids.add(b.id); afters.add(b.after); keys.add(pickedKey);
+        // A1: slip-gated beats. Only the beat after defend may carry them; malformed values are ignored
+        // (null / false), so every shell without them behaves as before.
+        const slipGlobal = isDefend && isStr(b.slipGlobal) && /^[A-Za-z][A-Za-z0-9_]{0,79}$/.test(b.slipGlobal) ? b.slipGlobal : null;
         out.push({
             id: b.id, after: b.after, event,
             readyGlobal: isStr(b.readyGlobal) ? b.readyGlobal : null,
@@ -142,7 +147,9 @@ export function stepAwayBeats(episode) {
                 ? Math.min(RESUME_GRACE_MAX_MS, Math.max(RESUME_GRACE_MIN_MS, Math.round(b.resumeGraceMs))) : null,
             resumeAfterGlobal: isStr(b.resumeAfterGlobal) ? b.resumeAfterGlobal : null,
             outcomeGlobal: isStr(b.outcomeGlobal) ? b.outcomeGlobal : null,
-            holdDebrief: b.holdDebrief === true
+            holdDebrief: b.holdDebrief === true,
+            slipGlobal,
+            slipOnly: slipGlobal !== null && b.slipOnly === true
         });
     }
     return out.sort((a, c) => stages.indexOf(a.after) - stages.indexOf(c.after));
@@ -616,16 +623,29 @@ export function concernRecap(episode, record) {
 
 // ── the reception desk (ca12 walk-in, E1c) ──────────────────────────────────────
 // `episode.defend.deskMode` { startGlobal, items: { <messageId>: { verdict, flags, done } } } turns
-// the defend stage of a defendOnly episode into a status panel: the learner's calls happen in the
+// the defend stage of a defendOnly (or, D1, a full) episode into a status panel: the learner's calls happen in the
 // scenario's own conversations, which write each item's verdict and tell picks to the named globals.
 // When every item's `done` global is true the runner scores the answers and saves the round itself
 // (episode-runner-minigame.js _finishDesk). A config that is not usable gives null and the defend
 // stage is the normal round.
 
-/** The desk config cleaned, or null (not a defendOnly episode, no start global, no items, or an item missing a global name). */
+/**
+ * D1: a full episode may run the desk too, when its stages hold defend followed by debrief (the
+ * desk finish opens the debrief in place). The attack stages run first as usual, so startGlobal is
+ * written when the defend stage first renders, after them (episode-runner-minigame.js _renderDesk).
+ */
+function deskStagesOk(episode) {
+    if (variantOf(episode) === 'defendOnly') return true;
+    if (variantOf(episode) !== 'full') return false;
+    const stages = stagesFor(episode);
+    const at = stages.indexOf('defend');
+    return at >= 0 && stages.indexOf('debrief') > at;
+}
+
+/** The desk config cleaned, or null (not a defendOnly episode or a full one with defend then debrief, no start global, no items, or an item missing a global name). */
 export function deskModeOf(episode) {
     const d = episode?.defend?.deskMode;
-    if (variantOf(episode) !== 'defendOnly' || !isObj(d) || !isStr(d.startGlobal) || !isObj(d.items)) return null;
+    if (!deskStagesOk(episode) || !isObj(d) || !isStr(d.startGlobal) || !isObj(d.items)) return null;
     const items = {};
     for (const [id, it] of Object.entries(d.items)) {
         if (!isStr(id) || !isObj(it) || !isStr(it.verdict) || !isStr(it.flags) || !isStr(it.done)) return null;

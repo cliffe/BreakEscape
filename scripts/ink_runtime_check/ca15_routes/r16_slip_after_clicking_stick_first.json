@@ -1,0 +1,30 @@
+{
+  "mission": "ca15_shadow_it",
+  "globals": {
+    "kit_defend_done": true,
+    "kit_ep": "ca15",
+    "kit_ca15_out": true,
+    "kit_ca15_there": true,
+    "kit_ca15_asked": true,
+    "kit_key_caught": false
+  },
+  "steps": [
+    {
+      "note": "slip: the learner examined the stick (the asked marker is already set) before talking to Fatima; the scene still plays because the choice is still empty"
+    },
+    {
+      "talk": "fatima",
+      "knot": "start"
+    },
+    {
+      "said": [
+        "Nobody flagged that stick posted in for you",
+        "rebuilding his machine",
+        "What do you reckon I do with it"
+      ]
+    },
+    {
+      "maxRun": 9
+    }
+  ]
+}

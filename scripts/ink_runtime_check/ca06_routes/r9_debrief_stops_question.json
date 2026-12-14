@@ -4,6 +4,6 @@
   "steps": [
     { "note": "The ask never fired and the player reached the debrief (fallback section shown). Once kit_ca06_debriefed is set, a later talk gives the recap, not the permit question, even though the choice is still empty." },
     { "talk": "zainab", "knot": "start" },
-    { "said": ["scanning codes"], "notSaid": ["is it one of ours"] }
+    { "said": ["opening the parking app myself"], "notSaid": ["is it one of ours"] }
   ]
 }

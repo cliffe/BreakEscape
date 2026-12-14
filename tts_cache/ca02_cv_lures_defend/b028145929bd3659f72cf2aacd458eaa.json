@@ -1,0 +1,13 @@
+{
+  "key": "b028145929bd3659f72cf2aacd458eaa",
+  "npc": "kit_zainab_hussain",
+  "text": "After that barrier code, I'm opening the parking app myself from now on.",
+  "voice": "Achernar",
+  "style": "Tarrowby's field service engineer, in her 30s, steady and down-to-earth; eight years working from vans and trains. Speak with a consistent northern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca02_cv_lures_defend",
+  "source": "generate",
+  "generated": "2026-12-13",
+  "recorded_at": "2026-12-13T19:38:23Z"
+}

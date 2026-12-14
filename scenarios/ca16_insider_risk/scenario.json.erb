@@ -160,7 +160,9 @@
     "ca16_ross_notes_to": "",
     "ca16_craig_choice": "",
     "ca16_list_to": "",
-    "kit_ca16_desk_visited": false
+    "kit_ca16_desk_visited": false,
+    "kit_ca16_signin_talked": false,
+    "kit_ca16_called": false
   },
   "ttsPregenerateChatter": true,
   "resources": {
@@ -202,7 +204,8 @@
       "condition": "globalVars.kit_ca16_signin_choice === ''",
       "setGlobal": {
         "kit_ca16_signin_choice": "silent"
-      }
+      },
+      "idleForMs": 45000
     },
     {
       "id": "kit_ca16_t_done",
@@ -211,7 +214,9 @@
       "condition": "!globalVars.kit_ca16_done",
       "setGlobal": {
         "kit_ca16_done": true
-      }
+      },
+      "idleForMs": 45000,
+      "idleMaxWaitMs": 45000
     },
     {
       "id": "kit_ca16_t_done_out",
@@ -220,7 +225,8 @@
       "condition": "!globalVars.kit_ca16_done && globalVars.kit_ca16_asked !== true && globalVars.kit_ca16_there !== true",
       "setGlobal": {
         "kit_ca16_done": true
-      }
+      },
+      "waitUntilIdle": true
     },
     {
       "id": "ca16_w1_t_cap",
@@ -330,6 +336,7 @@
       "id": "ca16_w2_t_craig",
       "startOnGlobal": "ca16_w2_on",
       "delayMs": 110000,
+      "idleForMs": 30000,
       "condition": "globalVars.ca16_craig_choice === ''",
       "cancelOnGlobal": "ca16_w2_done",
       "setGlobal": {
@@ -340,6 +347,8 @@
       "id": "ca16_w2_t_done",
       "startOnGlobal": "ca16_w2_on",
       "delayMs": 120000,
+      "idleForMs": 30000,
+      "idleMaxWaitMs": 30000,
       "condition": "!globalVars.ca16_w2_done",
       "setGlobal": {
         "ca16_w2_done": true
@@ -352,7 +361,9 @@
       "condition": "!globalVars.kit_ca16_done",
       "setGlobal": {
         "kit_ca16_done": true
-      }
+      },
+      "idleForMs": 45000,
+      "idleMaxWaitMs": 30000
     }
   ],
   "chatter": {
@@ -976,6 +987,10 @@
         "flipMontageTagUnsafe": "Your call",
         "flipMontageTagSafe": "Your call",
         "stepAwayGo": "Go to Niamh's desk",
+        "stepAwaySlipHeading": "Niamh wants a word",
+        "stepAwaySlip": "Niamh's caught your eye from her desk in the training room. Something's come up on the floor. Go over before you finish at the kiosk.",
+        "stepAwaySlipGo": "Go to Niamh's desk",
+        "stepAwaySaving": "Saving your result. The next step opens in a moment.",
         "replayLine": "Want to see another path? A second go could turn out differently at Ross's desk, the cooler or the kiosk.",
         "worldBeatHeading": "Ross's desk",
         "worldBeat": "Go to the open-plan office next door and clear Ross's desk. It's Friday afternoon and you're Ross for a minute: twelve years here, and HR at four.",
@@ -1016,6 +1031,7 @@
         "mondayCard": "On Monday, if a message like the one that offered you money for access turns up, screenshot it and send it to security without replying. If someone asks to borrow your login, point them to the service desk.",
         "endCardHabit": "Offered money for access? Screenshot it and send it to security without replying.",
         "endCardResearch": "Ask how to raise a concern about a colleague confidentially where you work.",
+        "endCardNext": "The leaving week left a door open. Your other episodes have more attackers, some already inside. Learn the warning signs.",
         "habitLine": "Raise a worry about a colleague as facts, not a verdict. You don't have to be sure, but you do have to be fair.",
         "defendOnly": "The offers and the rumours here are the kind that catch decent people. The ones you were caught out by are shown below, with what good looks like, and a fair way to raise a concern.",
         "teamLine": "By reporting or checking {n} of this week's messages rather than acting on them, you warned the team where it mattered and pointed colleagues to the safe route, without treating anyone as a suspect.",
@@ -1341,6 +1357,7 @@
           "event": "episode_step_away",
           "readyGlobal": "kit_defend_done",
           "doneGlobal": "kit_ca16_done",
+          "slipGlobal": "kit_key_caught",
           "pickedKey": "stepAwayPicked",
           "strings": "stepAway",
           "resumeOnDone": true
@@ -1372,6 +1389,7 @@
       ]
     },
     "awareness": {
+      "checkedFirstWording": true,
       "ruleOfThumb": {
         "heading": "The habit to keep",
         "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
@@ -2461,7 +2479,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca16_out",
-              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_quiet === true",
+              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 1500,
               "bark": "Hang on, my screen's thrown me out."
@@ -2504,12 +2522,15 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca16_there",
-              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_ca16_signin_choice === '' && !globalVars.kit_ca16_done",
+              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_key_caught === true && !globalVars.kit_ca16_done && globalVars.kit_ca16_signin_talked !== true",
               "onceOnly": true,
               "delayMs": 2000,
               "bark": "It won't take my password at all. Could I borrow your login for an hour?",
-              "targetKnot": "ca16_signin",
-              "whenPerceivable": true
+              "targetKnot": "ca16_visit",
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca16_called": true
+              }
             },
             {
               "eventPattern": "global_variable_changed:kit_ca16_there",
@@ -2527,9 +2548,9 @@
             {
               "eventPattern": "conversation_closed:kit_niamh_doherty",
               "condition": "globalVars.kit_ca16_signin_choice === 'asked' && globalVars.kit_ca16_out === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca16_signin_choice": "silent"
+                "kit_ca16_signin_talked": true,
+                "kit_ca16_signin_choice": ""
               }
             },
             {
@@ -2574,11 +2595,11 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca16_there === true && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_ca16_asked !== true",
+              "condition": "globalVars.kit_ca16_there === true && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_ca16_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca16_signin_talked !== true",
               "onceOnly": true,
               "delayMs": 2000,
               "bark": "It won't take my password at all. Could I borrow your login for an hour?",
-              "targetKnot": "ca16_signin",
+              "targetKnot": "ca16_visit",
               "whenPerceivable": true
             },
             {
@@ -2615,6 +2636,27 @@
               "whenInView": true,
               "askCueUntil": "kit_ca16_signin_choice",
               "askCueMs": 15000
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca16_there",
+              "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca16_done && globalVars.kit_ca16_signin_talked !== true",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "bark": "Got a minute? Something's happened with a borrowed login.",
+              "targetKnot": "ca16_visit",
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca16_called": true
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca16_there === true && globalVars.kit_ca16_out === true && !globalVars.kit_ca16_done && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_ca16_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca16_signin_talked !== true",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "bark": "Got a minute? Something's happened with a borrowed login.",
+              "targetKnot": "ca16_visit",
+              "whenPerceivable": true
             }
           ]
         },

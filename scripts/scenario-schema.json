@@ -1019,7 +1019,8 @@
                 {"type": "object", "required": ["text"], "properties": {"heading": {"type": "string"}, "text": {"type": "string"}}, "patternProperties": {"^_": {}}, "additionalProperties": false}
               ]
             },
-            "teamSize": {"type": "integer", "minimum": 2, "maximum": 100000, "description": "aw6: the people on the learner's team, named in the debrief's team line"}
+            "teamSize": {"type": "integer", "minimum": 2, "maximum": 100000, "description": "aw6: the people on the learner's team, named in the debrief's team line"},
+            "checkedFirstWording": {"type": "boolean", "description": "Slice C: opt-in plain wording for the checks the learner made. true reads 'checked first' where the default reads 'checked by another route' (result card, debrief caught line, genuine feedback, team badge title) and the debrief team line becomes 'You reported or checked N phish this round, so they never reached the {teamSize} people on your team.' Unset or false keeps today's words. Set by the combined awareness shells only; pinned pre, post and annual shells leave it unset"}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
@@ -1323,7 +1324,17 @@
           },
           "waitUntilIdle": {
             "type": "boolean",
-            "description": "When due, the timer holds while the player is in the VM context (flag station, VM launcher, popped-out console), a person-chat, a phone chat or the notes screen (also a child opened from a chat), and fires on the first idle frame. The backup-recovery console does not hold it. A visible timer that has been held for about half a second reads WAITING in the HUD."
+            "description": "When due, the timer holds while the player is in the VM context (flag station, VM launcher, popped-out console), a person-chat, a phone chat or the notes screen (also a child opened from a chat), and fires on the first idle frame. An open modal (the modal stack or a game confirm) and the rite screen hold it too, in every scenario that uses it (m02 and m03 included). The backup-recovery console does not hold it. A visible timer that has been held for about half a second reads WAITING in the HUD."
+          },
+          "idleForMs": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Like waitUntilIdle (an open modal holds it too), and when due the timer also waits until the player has been idle (not busy, as waitUntilIdle reads it) for this long without a break, so a lapse counts from the last time a chat closed. The delay is never shortened, only added to. A reload restarts the idle run."
+          },
+          "idleMaxWaitMs": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Caps the idleForMs wait: once the timer has been due this long it needs only a quiet spell of min(idleForMs, 30000) ms since the player was last busy (a chat, phone chat, notes screen, VM context or modal), restarting if they become busy again. After two caps the spell is dropped for notes, modal and VM closes (unless a chat closed within its spell, min(idleForMs, 30 s), which still gets it), but a chat or phone chat close always gets it. Use it on a backstop that must arrive."
           }
         },
         "type": "object",
@@ -2069,6 +2080,8 @@
             "allowed": {"type": "array", "minItems": 1, "items": {"type": "string", "enum": ["accuse", "report", "ko", "act", "trust", "final"]}},
             "when": {"type": "string", "enum": ["anytime", "final"]},
             "reveal": {"type": "string", "enum": ["now", "end"]},
+            "knockouts": {"type": "string", "enum": ["verdict", "fight"], "description": "Opt-in. \"verdict\" (the default, the same as the key being absent): a suspect's knockout is a guilty verdict. \"fight\": a knockout is only a fight. It records no verdict, raises no first-punch warning or fight confirm, and closing the case does not calm a hostile suspect. 'ko' must not be in verdicts.allowed (DL11). No effect on a quests case."},
+            "closeBeat": {"type": "string", "enum": ["player", "story"], "description": "Opt-in, validator only. \"player\" (the default, the same as the key being absent): a close is the player's own verdict, so DL12 wants it warned (a confirm_action, or a 'Not yet' choice beside the #verdict_close line). \"story\": the story closes the case, and DL12 exempts exactly two shapes: a verdict_close action in a top-level trigger whose `on` is global_variable_changed:<key>, and a #verdict_close ink line wrapped in { not deduction_closed: ... } on the same line. Every other DL12 check is unchanged. A warning when no close has either shape."},
             "finalCall": {
               "type": "object",
               "properties": {"requiresAll": {"type": "boolean"}, "requireGlobal": {"type": ["string", "null"]}},
@@ -2217,6 +2230,7 @@
         "tamperText": {"type": "string"},
         "nudge": {"oneOf": [{"type": "boolean"}, {"type": "string", "enum": ["summary", "afterTip", "afterFull"]}], "description": "true: a per-card nudge (opt-in, text view only); false: none; \"summary\": one nameless line counting unmarked suspects you could settle. Absent means \"summary\". Icon board: \"summary\" shows the ready chip from the start, \"afterTip\" once the count tip has been shown, \"afterFull\" on the first row-full pulse; the text view treats \"afterTip\" and \"afterFull\" like false"},
         "witnesses": {"type": "array", "maxItems": 4, "items": {"type": "string", "minLength": 1}, "description": "Casebook (mistakes-cost plan 8): people who are not suspects whose mood pip the board shows once they move (wary, refuses, reported). Each is a social.people id with an influence number in the globals"},
+        "skin": {"type": "string", "enum": ["paper", "safetynet"], "description": "Colour skin of the board. \"paper\" or absent: the aged-paper look (Eldritch Hacker). \"safetynet\": the spy UI theme's dark kit (for SAFETYNET missions). Text board only for now."},
         "boardView": {"type": "string", "enum": ["icons", "text"], "description": "Which board the player sees. \"icons\": the icon board (every clue and slot needs an icon); \"text\": the text board. Absent means \"text\" until the default flips"},
         "cluePopup": {"type": "boolean", "description": "Opt in to the clue achievement popup (ui/clue-popup.js): a card with the NPC headshot, the clue title and 'n/of clues from <NPC>' with a pip per slot, that flies into the casebook button, in place of the 'Noted' toast for this case's clues (while the popup runs; a favour's batch toast is skipped too). Absent means false"},
         "countTip": {"type": "boolean", "description": "Icon board: the one-time count tip when a row becomes full while a pip is still empty. Absent means true in the icon view; ignored in the text view"},
@@ -4620,6 +4634,7 @@
             "habitLine": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "Launch pick (2026-11-01): a short per-episode habit line drawn under the shared rule-of-thumb box (debrief-view.js .aw-habit-line). One action in plain English. Set only on episodes whose lesson is not an incoming message (E15, E17, E20, E11), where the shared money-and-codes rule reads off-topic; absent elsewhere, so the shared line stands alone"},
             "endCardHabit": {"anyOf": [{"type": "string"}, {"$ref": "#/definitions/copyList"}], "description": "The single habit line shown on a debrief episode's end card (ending-check.js showCaConclusion, via episode-starter.js episodeEndRecap). One concrete action in plain English, 8 to 15 words. Falls back to habitLine where only that is set; the long mondayCard is never machine-truncated onto the card"},
             "endCardResearch": {"type": "string", "description": "Optional research cue on the CA end card (ending-check.js showCaConclusion, via episode-starter.js episodeEndRecap): one plain-English line telling the player what to look up or check in their own workplace, shown after the habit line under a \"Look up:\" label. Keep it under 90 characters (about 15 words); one sentence, no trailing full stop needed. Absent: the card is unchanged. A no-debrief episode (ca00) shows a recap block only when this is set"},
+            "endCardNext": {"type": "string", "description": "Optional last line of the CA end card (episode-starter.js episodeEndRecap, drawn under the research line by ending-check.js): one course-agnostic line from the attacker's side that sends the player back to their course list without naming or promising a next episode. Keep it to 20 words or fewer. Absent: the card is unchanged. A no-debrief episode (ca00) never shows it. The validator warns when a combined shell has none"},
             "debriefCardsFold": {"type": "boolean", "description": "ca19 m3 (opt-in): a debrief card whose verdict earned full points keeps its title, 'You chose' line, any route line and every missed 'Look for:' row, and folds the caught rows, the score and any why-right line into a closed details (debrief-view.js .aw-card-fold; no details when nothing is left to fold). Cards with a wrong or unknown verdict stay open. For an episode whose immediate feedback already showed the same text. Absent or false: cards are drawn in full"},
             "debriefCardsFoldLabel": {"type": "string", "description": "The summary text of a folded debrief card (default 'Why'); only read with debriefCardsFold"},
             "weakestFirst": {"type": "boolean", "description": "ca12 m4 (opt-in): true puts the weakest-skill line ('The tell most often missed ...') straight after the score summary, before the per-item cards (debrief-view.js). Absent or false: it follows the cards"},
@@ -4640,6 +4655,10 @@
             "stepAwayReadyWait": {"type": "string", "description": "E3: the post-defend beat's line while Look up is not ready yet (default '<Go label> is ready once your result has saved.')"},
             "stepAwayGo": {"type": "string", "description": "The post-defend card's Go button label (default 'Go and see')"},
             "stepAwaySkip": {"type": "string", "description": "The post-defend card's Skip button label (default 'Straight to the debrief')"},
+            "stepAwaySlip": {"type": "string", "description": "A1: the post-defend card's line when the player slipped (a slipGlobal beat; falls back to the normal line)"},
+            "stepAwaySlipHeading": {"type": "string", "description": "A1: the slip card's heading (falls back to the normal heading)"},
+            "stepAwaySlipGo": {"type": "string", "description": "A1: the slip card's one button label (falls back to the Go label)"},
+            "stepAwaySaving": {"type": "string", "description": "A1: the saving card's line while the defend result saves (default 'Saving your result. The next step opens in a moment.')"},
             "stepAwayTag": {"type": "string", "description": "The post-defend card's tag line above the heading (default by role; '' drops it)"},
             "stepAwayTime": {"type": "string", "description": "The post-defend card's time line under the body, shown while the card offers the choice (no default)"},
             "worldBeat": {"type": "string", "description": "E3: the default panel line for a stepAways beat after a stage other than defend (a beat's `strings` names another prefix; <prefix>, <prefix>Heading, <prefix>Waiting and <prefix>ReadyWait are the four keys). A custom prefix matches the worldBeat[A-Z]... pattern below"},
@@ -4982,6 +5001,8 @@
               "resumeGraceMs": {"type": "integer", "minimum": 2000, "maximum": 20000, "description": "resumeOnDone beats only: milliseconds the kiosk waits after doneGlobal lands (and no minigame is open) before it returns the learner. Default 4000. Raise it so an outcome toast or note stays on screen"},
               "outcomeGlobal": {"type": "string", "minLength": 1, "description": "resumeOnDone beats only: a declared global the world sets when the outcome has happened but doneGlobal has not landed yet. While it is true the waiting card shows strings.<prefix>WaitingOutcome (if given) instead of <prefix>Waiting, so a learner camping at the kiosk learns the outcome"},
               "holdDebrief": {"type": "boolean", "description": "Post-defend resumeOnDone beats only, default false: while Look up was picked and doneGlobal is not yet true, reopening the kiosk shows a waiting card (with an I'm done out there button) instead of the debrief. Opt-in; ca07 sets it"},
+              "slipGlobal": {"type": "string", "description": "A1: post-defend beat only. A declared global (normally kit_key_caught). Once readyGlobal is true, a slip means this is not true: the card is the slip card (Go only, no Skip) and the debrief is held behind the scene. Needs readyGlobal, doneGlobal, resumeOnDone: true and a timer that sets doneGlobal"},
+              "slipOnly": {"type": "boolean", "description": "A1: with slipGlobal. A clean run gets no card and goes straight to the debrief; only a slip is offered the scene"},
               "resumeAfterGlobal": {"type": "string", "minLength": 1, "description": "resumeOnDone beats only: a declared global that must also be true before the kiosk returns the learner (for example one an eventMapping sets when the outcome note is read). The grace then runs from that moment"}
             },
             "patternProperties": {"^_": {}},
@@ -5930,6 +5951,17 @@
         "dustHint": { "type": "string", "description": "PIN door only: shown after dusting, for example to say a digit repeats." },
         "lockedHint": { "type": "string", "minLength": 1, "description": "Opt-in: appended to the Requires key and wrong-key alerts of a locked key lock, to say where the key comes from (utils/locked-hint.js). Linted by scripts/validate_social/options.rb" },
         "wrongPinHint": { "type": "string", "minLength": 1, "description": "Opt-in: PIN keypad only; shown on its own line under each \"Incorrect PIN\" message (not the final lockout), to say where the code can be found. Absent means no extra line." },
+        "outdoor": {
+          "type": "object",
+          "description": "Opt-in outdoor room (systems/outdoor-rooms.js): sides listed in openSides lose their wall tiles; a side shared with a neighbour that opens the matching side is an open join with no door. backdrop (a preloaded texture key) replaces the back wall rows and needs an open north side with no north connection. joinFeatherPx is reserved for the lighting follow-up.",
+          "properties": {
+            "openSides": { "type": "array", "items": { "type": "string", "enum": ["north", "south", "east", "west"] }, "uniqueItems": true },
+            "backdrop": { "type": "string", "minLength": 1 },
+            "joinFeatherPx": { "type": "number", "minimum": 0 },
+            "_comment": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
         "difficulty": {
           "type": "string",
           "enum": ["easy", "medium", "hard", "tutorial"]
@@ -6082,7 +6114,11 @@
               "type": "string",
               "description": "Protocol decides how the clone works: EM4100 and MIFARE_Classic_Weak_Defaults clone instantly, MIFARE_Classic_Custom_Keys needs a key attack, MIFARE_DESFire is UID-only. Defaults to EM4100 when cloning."
             },
-            "name": { "type": "string", "description": "Display name of the card" }
+            "name": { "type": "string", "description": "Display name of the card" },
+            "rfid_hex": { "type": "string", "description": "The card's hex ID, read by rfid-data.js (the legacy form; rfid_data.hex is the newer one)." },
+            "rfid_facility": { "type": "number", "x-id-map": false, "description": "The EM4100 facility code, read by rfid-data.js." },
+            "rfid_card_number": { "type": "number", "x-id-map": false, "description": "The EM4100 card number, read by rfid-data.js." },
+            "rfid_data": { "type": "object", "x-id-map": false, "description": "Attack-progress data for the card (cardId, hex, facility, cardNumber, uid, sectors, masterKeyKnown), read by rfid-data.js and saved by game.rb." }
           },
           "additionalProperties": true
         },
@@ -7806,6 +7842,7 @@
         "rfid_hex": {"type": "string", "description": "Legacy keycard data: the card's hex (rfid-data.js; rfid_data.hex is the newer form)."},
         "rfid_facility": {"x-id-map": false, "description": "Legacy keycard data: the facility code (rfid-data.js)."},
         "rfid_card_number": {"x-id-map": false, "description": "Legacy keycard data: the card number (rfid-data.js)."},
+        "rfid_data": {"type": "object", "x-id-map": false, "description": "Keycard attack-progress data (rfid-data.js): cardId, hex, facility, cardNumber, uid, sectors, masterKeyKnown."},
         "saved_cards": {"type": "array", "x-id-map": false, "description": "The cards a card cloner starts with (rfid-data.js)."},
         "tableItems": {"type": "array", "x-id-map": false, "description": "Objects placed on this table (rooms.js)."},
         "uuids": {"x-id-map": false, "description": "BLE scanner: the service UUIDs this device advertises (ble-scanner-minigame.js)."},

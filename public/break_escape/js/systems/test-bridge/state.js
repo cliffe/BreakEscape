@@ -968,7 +968,7 @@ export function doorways(roomId = null) {
         window.roomPositions || {}, window.roomDimensions || {}, window.gameScenario
     );
     const sprites = Object.values(window.rooms?.[id]?.doorSprites || {});
-    return positions.map(d => {
+    const doorList = positions.map(d => {
         const side = d.direction === 'east' || d.direction === 'west';
         const sprite = sprites.find(s => s?.active && s.doorProperties
             && s.doorProperties.connectedRoom === d.connectedRoom
@@ -988,6 +988,28 @@ export function doorways(roomId = null) {
             sprite: props
                 ? { present: true, open: !!props.open, locked: !!props.locked, lockType: props.lockType || null }
                 : { present: false, open: true, locked: false }
+        };
+    });
+    return doorList.concat(joinWays(id, position, dims));
+}
+
+/**
+ * The outdoor open joins of a room as doorways (no sprite, always open): `enter` walks across them like
+ * a door. The point sits on the room's edge at the middle of the shared span; the gap is the whole span.
+ */
+function joinWays(id, position, dims) {
+    let joins = [];
+    try { joins = window.outdoorRooms?.joinsOf?.(id) || []; } catch (e) { return []; }
+    const w = dims.widthPx ?? dims.widthTiles * 32, h = dims.heightPx ?? dims.heightTiles * 32;
+    return joins.map(j => {
+        const mid = (j.span.from + j.span.to) / 2;
+        const ns = j.side === 'north' || j.side === 'south';
+        const x = ns ? mid : (j.side === 'east' ? position.x + w : position.x);
+        const y = ns ? (j.side === 'north' ? position.y + 32 : position.y + h - 32) : mid;
+        return {
+            from: id, to: j.to, id: `join:${id}->${j.to}`, direction: j.side, x, y, join: true,
+            gap: { axis: ns ? 'x' : 'y', min: j.span.from, max: j.span.to, feetMin: j.span.from + 9, feetMax: j.span.to - 9 },
+            sprite: { present: false, open: true, locked: false }
         };
     });
 }

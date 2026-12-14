@@ -1,0 +1,13 @@
+{
+  "key": "c888ad610229f195e42aabd063d54009",
+  "npc": "kit_zainab_hussain",
+  "text": "His card's been stopped? Right. Poor lad, I'll go and tell him.",
+  "voice": "Achernar",
+  "style": "Tarrowby's field service engineer, in her 30s, steady and down-to-earth; eight years working from vans and trains. Speak with a consistent northern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca06_texts_and_qr",
+  "source": "generate",
+  "generated": "2026-12-13",
+  "recorded_at": "2026-12-13T19:43:21Z"
+}

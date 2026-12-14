@@ -22,6 +22,11 @@ VAR kit_quiet = false
     // finishes (it ends on bye's choice, which is right once done is set).
     -> tray_done
 - kit_ca11_at_tray && not kit_ca11_done && kit_ca11_room_choice == "":
+    { not kit_key_caught:
+        Yusuf Demir: That file I sent the wrong Sam on Monday? Nobody flagged it, so Tomasz only found out when Hollinsbrook rang him. #delivery: quiet, rueful
+        Yusuf Demir: He's on the phone to the regulator now, explaining why we heard about our own breach from someone else.
+        Yusuf Demir: If someone had flagged it straight away, he'd have had days to do it properly.
+    }
     Yusuf Demir: While you're here. Gwen's left a note asking me to resend Monday's figures to a new payroll address. I was about to do it. Do we send them?
     + [Check who really asked first.]
         Yusuf Demir: Good. I'll ring Gwen on her desk line before anything leaves. One minute now against another wrong send. #set_global:kit_ca11_room_choice:check

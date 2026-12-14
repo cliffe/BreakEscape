@@ -110,7 +110,9 @@
     "se_intel_quayholt_old_head": false,
     "se_intel_quayholt_other_staff_number": false,
     "kit_ca03_asked": false,
-    "kit_ca03_choice": ""
+    "kit_ca03_choice": "",
+    "kit_ca03_talked": false,
+    "kit_ca03_called": false
   },
   "chatter": {
     "kit_quayholt": {
@@ -130,10 +132,11 @@
       "id": "kit_ca03_t_tail",
       "startOnGlobal": "kit_ca03_asked",
       "delayMs": 45000,
-      "condition": "globalVars.kit_ca03_choice === ''",
+      "condition": "globalVars.kit_ca03_choice === '' && globalVars.kit_key_caught === true",
       "setGlobal": {
         "kit_ca03_choice": "silent"
-      }
+      },
+      "idleForMs": 45000
     },
     {
       "id": "kit_ca03_t_done",
@@ -142,7 +145,9 @@
       "condition": "!globalVars.kit_ca03_done",
       "setGlobal": {
         "kit_ca03_done": true
-      }
+      },
+      "idleForMs": 45000,
+      "idleMaxWaitMs": 45000
     },
     {
       "id": "kit_ca03_t_done_out",
@@ -151,7 +156,8 @@
       "condition": "!globalVars.kit_ca03_done && globalVars.kit_ca03_asked !== true && globalVars.kit_ca03_there !== true",
       "setGlobal": {
         "kit_ca03_done": true
-      }
+      },
+      "waitUntilIdle": true
     },
     {
       "id": "kit_ca03_t_done_late",
@@ -160,11 +166,14 @@
       "condition": "!globalVars.kit_ca03_done",
       "setGlobal": {
         "kit_ca03_done": true
-      }
+      },
+      "idleForMs": 45000,
+      "idleMaxWaitMs": 30000
     }
   ],
   "social": {
     "awareness": {
+      "checkedFirstWording": true,
       "ruleOfThumb": {
         "heading": "The habit to keep",
         "text": "When a message pressures you to move money, grant access, sign in or read back a code, stop and check it yourself through a route you already trust, not the link, number or page the message gives you. Taking a minute to confirm is always a fair thing to do."
@@ -589,6 +598,10 @@
       "strings": {
         "stepAway": "Go and see the spare desk and the service desk beside it. Someone may ask you something. It takes a few seconds. Your place on the kiosk is saved.",
         "stepAwayGo": "Visit the spare desk",
+        "stepAwaySlipHeading": "Trouble at the spare desk",
+        "stepAwaySlip": "Someone at the spare desk needs a word about what happened overnight. Go across before you finish at the kiosk.",
+        "stepAwaySlipGo": "Visit the spare desk",
+        "stepAwaySaving": "Saving your result. The next step opens in a moment.",
         "stepLabels": {
           "write": "Call"
         },
@@ -605,6 +618,7 @@
         "mondayCard": "On Monday: a name, a team, a manager and a staff reference can all be found online, so on a phone call they prove nothing. Before you reset a password, move someone's sign-in app to a new phone or install remote-support software for a caller, hang up and ring them back on the number already on file, not one they give you. Genuine IT and suppliers never cold-call to install remote-control software or to have you read out a code. If a sign-in prompt arrives that you didn't start, deny it and report it using the route in the box below. At home, report fraud and cyber crime to Report Fraud (Police Scotland on 101 in Scotland).",
         "endCardHabit": "Hang up and ring back on the number on file before resetting a caller's password.",
         "endCardResearch": "Ask what identity checks your organisation requires before anyone resets a password or starts a remote-support session.",
+        "endCardNext": "Talked my way to a reset. Your other episodes are full of people worth fooling. Can you tell who's lying?",
         "defendOnly": "These calls were made by people whose job is to sound right, and anyone can be caught by one. Any you were caught out by are shown below, with what gave each one away.",
         "flipCallIntro": "This is your call to the service desk, as Leila heard it. The lines picked out below are what would have caught it.",
         "flipRepeated": "An earlier answer did not match her screen",
@@ -630,7 +644,20 @@
         "mondayCard": "slot:customer_report_route",
         "noBlameLine": true
       },
-      "stepAway": true
+      "stepAways": [
+        {
+          "id": "found_stick",
+          "after": "defend",
+          "event": "episode_step_away",
+          "readyGlobal": "kit_defend_done",
+          "doneGlobal": "kit_ca03_done",
+          "slipGlobal": "kit_key_caught",
+          "pickedKey": "stepAwayPicked",
+          "strings": "stepAway",
+          "facilitated": true,
+          "resumeOnDone": true
+        }
+      ]
     },
     "people": [
       {
@@ -1312,7 +1339,7 @@
               "setGlobal": {
                 "kit_ca03_done": true
               },
-              "bark": "That number's gone down the line. IT are signing everyone out."
+              "bark": "They're still in the account. IT are signing everyone out."
             },
             {
               "eventPattern": "global_variable_changed:kit_ca03_done",
@@ -1328,6 +1355,14 @@
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca03_asked": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca03_done",
+              "condition": "value === true && globalVars.kit_ca03_out === true && globalVars.kit_ca03_choice === '' && globalVars.kit_ca03_talked === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca03_choice": "silent"
               }
             }
           ]
@@ -1419,7 +1454,7 @@
             },
             {
               "eventPattern": "npc_arrived:kit_anjali_rao",
-              "condition": "data.owner !== 'needs' && globalVars.kit_ca03_out === true && globalVars.kit_quiet === true && !globalVars.kit_ca03_choice",
+              "condition": "data.owner !== 'needs' && globalVars.kit_ca03_out === true && globalVars.kit_quiet === true && !globalVars.kit_ca03_choice && globalVars.kit_ca03_talked !== true",
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca03_there": true
@@ -1428,12 +1463,15 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca03_there",
-              "condition": "value === true && globalVars.kit_ca03_out === true && !globalVars.kit_ca03_done && globalVars.kit_ca03_choice === ''",
+              "condition": "value === true && globalVars.kit_ca03_out === true && globalVars.kit_key_caught === true && !globalVars.kit_ca03_done && globalVars.kit_ca03_choice === '' && globalVars.kit_ca03_talked !== true",
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "There's a caller saying he's from IT. He wants me to read him the number on this sign-in prompt, to clear the error. Should I?",
               "targetKnot": "ca03_ask",
-              "whenPerceivable": true
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca03_called": true
+              }
             },
             {
               "eventPattern": "global_variable_changed:kit_ca03_done",
@@ -1457,14 +1495,14 @@
             {
               "eventPattern": "conversation_closed:kit_anjali_rao",
               "condition": "globalVars.kit_ca03_choice === 'asked' && globalVars.kit_ca03_out === true",
-              "onceOnly": true,
               "setGlobal": {
-                "kit_ca03_choice": "silent"
+                "kit_ca03_talked": true,
+                "kit_ca03_choice": ""
               }
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca03_there === true && globalVars.kit_ca03_out === true && !globalVars.kit_ca03_done && globalVars.kit_ca03_choice === '' && globalVars.kit_ca03_asked !== true",
+              "condition": "globalVars.kit_ca03_there === true && globalVars.kit_ca03_out === true && !globalVars.kit_ca03_done && globalVars.kit_ca03_choice === '' && globalVars.kit_ca03_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca03_talked !== true",
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "There's a caller saying he's from IT. He wants me to read him the number on this sign-in prompt, to clear the error. Should I?",
@@ -1505,6 +1543,27 @@
               "whenInView": true,
               "askCueUntil": "kit_ca03_choice",
               "askCueMs": 15000
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca03_there",
+              "condition": "value === true && globalVars.kit_ca03_out === true && globalVars.kit_ca03_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca03_done && globalVars.kit_ca03_talked !== true",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "bark": "Over here. A colleague's account was broken into overnight.",
+              "targetKnot": "ca03_visit",
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca03_called": true
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca03_there === true && globalVars.kit_ca03_out === true && !globalVars.kit_ca03_done && globalVars.kit_ca03_choice === '' && globalVars.kit_ca03_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca03_talked !== true",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "bark": "Over here. A colleague's account was broken into overnight.",
+              "targetKnot": "ca03_visit",
+              "whenPerceivable": true
             }
           ]
         },

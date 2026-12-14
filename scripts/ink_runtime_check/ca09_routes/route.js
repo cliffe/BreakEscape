@@ -21,7 +21,7 @@ const inkjs = require(path.join(REPO, 'public/break_escape/assets/vendor/ink.js'
 const route = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
 const MISSION = 'scenarios/' + route.mission;
 const DIR = path.join(REPO, MISSION, 'ink');
-const FILES = { nilesh: 'nilesh_solanki' };
+const FILES = { nilesh: 'nilesh_solanki', chidi: '../../_office_kit/ink/chidi_okeke_ambient' };
 
 // Plan step 5: one binding for every renderer. Renders through the server's BreakEscape::ScenarioBinding.
 const RUBY = `print BreakEscape::ScenarioBinding.render(File.read(ARGV[0]))`;
@@ -103,11 +103,14 @@ for (const step of route.steps) {
     stories[name] = s; syncIn(s); s.ChoosePathString(step.knot || 'start');
   } else if (!s) { s = load(f); stories[name] = s; syncIn(s); s.ChoosePathString(step.knot || 'start'); }
   else { syncIn(s); const k = step.knot || (s.currentChoices.length ? knotOfChoices(s) : 'start'); if (k) s.ChoosePathString(k); }
-  const picks = (step.picks || []).slice(); let exited = false; stats.run = 0;
+  const picks = (step.picks || []).slice(); let exited = false; stats.run = 0; let lineNo = 0;
   while (true) {
     while (s.canContinue) {
       const t = s.Continue().trim(); const tags = s.currentTags;
       syncOut(s);
+      lineNo++;
+      // {"interrupt": {afterLine, set, onlyIfEmpty}}: a timer mapping firing mid-scene; it only applies while its guard global is still ''
+      if (step.interrupt && lineNo === step.interrupt.afterLine && (!step.interrupt.onlyIfEmpty || G[step.interrupt.onlyIfEmpty] === '')) { out(`   {interrupt ${JSON.stringify(step.interrupt.set)}}`); for (const [k, v] of Object.entries(step.interrupt.set)) setGlobal(k, v); syncIn(s); }
       for (const tg of tags) {
         if (tg.startsWith('set_global:')) { const [, k, v] = tg.split(':'); const val = v === 'true' ? true : v === 'false' ? false : (/^-?\d+$/.test(v) ? +v : v); out(`      [set_global ${k}=${v}]`); setGlobal(k, val); syncIn(s); }
         if (tg === 'exit_conversation') exited = true;

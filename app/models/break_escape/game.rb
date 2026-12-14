@@ -3137,6 +3137,8 @@ module BreakEscape
           # flag and its match threshold (neither is secret), so the reader's refusal path and its
           # threshold match the server's. Non-opted doors keep the client default threshold.
           # wrongPinHint: a PIN door's opt-in line after a wrong PIN (not secret, never the code), so a door pad that opens before its room loads shows it.
+          # outdoor: an outdoor room's open sides, backdrop key and feather width (systems/outdoor-rooms.js; not secret), so
+          # a room's open joins are known before its neighbour loads. Present only on rooms that opt in.
           # cryptexConfig: a cryptex door's wheels (wheelCount, alphabets, hintStrip, wornRings,
           # maxAttempts), so its pad shows the right wheels before the room loads (unlock gaps
           # R1 M2). Its old `answer` field is stripped here and again by the controller filter.
@@ -3145,6 +3147,8 @@ module BreakEscape
              access acceptsUIDOnly cryptexConfig dustable dustHint requiresSample wrongPinHint].each do |field|
             kept_fields[field] = room_data[field] if room_data.key?(field)
           end
+          # Only the three documented keys (an authoring `_comment` or anything else stays server-side)
+          kept_fields['outdoor'] = room_data['outdoor'].slice('openSides', 'backdrop', 'joinFeatherPx') if room_data['outdoor'].is_a?(Hash)
           # The threshold travels only with an opted-in lock; every other biometric door keeps the
           # client's 0.4 default exactly as before S10 (R2 MINOR 1).
           if room_data['requiresSample'] == true && room_data.key?('biometricMatchThreshold')

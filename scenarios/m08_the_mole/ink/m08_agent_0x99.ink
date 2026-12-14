@@ -83,13 +83,13 @@ Agent HaX: Don't say anything kind, I'll come apart. Sit if you want. Don't, if 
 // suspect (only Nightshade has fifteen years' service).
 + { not fate_decided } [Any advice for the room?]
     { mole_identified:
-        Agent HaX: Yeah. When you're across that table, he'll explain. They always explain.
+        Agent HaX: Yeah. He'll want to explain himself. They always do.
         Agent HaX: Don't argue the philosophy. He's had years to polish it, and you'll lose.
     - else:
-        Agent HaX: Yeah. Whoever's across that table will explain. They always explain.
+        Agent HaX: Yeah. Whoever it is will want to explain themselves. They always do.
         Agent HaX: Don't argue the philosophy. They've had years to polish it, and you'll lose.
     }
-    Agent HaX: Hold the two dead agents up and make them look. That's the one thing in the room nobody can out-talk.
+    Agent HaX: Bring up the two agents who died. Make him answer for them. That's the one thing he can't talk round.
     -> back
 + [Netherton send you down here?]
     Narrator: A small, worn smile.

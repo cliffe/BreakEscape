@@ -1,0 +1,9 @@
+{
+  "mission": "ca09_passwords",
+  "globals": { "kit_defend_done": true, "kit_key_caught": false, "kit_ca09_out": true, "kit_ca09_asked": true, "kit_ep": "ca09" },
+  "steps": [
+    { "note": "the ca02 knot never fires in the ca09 shell (the ca09 knot is silent in the ca02 shell: ca02_routes r5)" },
+    { "talk": "chidi", "knot": "ca02_visit" },
+    { "notSaid": ["That was IT on the phone"] }
+  ]
+}
