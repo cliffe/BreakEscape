@@ -1062,7 +1062,7 @@ Sent. He'll read it tonight.
     Flag three's in. Bring me Nightshade's file from the plan cabinet in the cage. Then we say the name.
 // N1: file taken after flag 3, hand not matched yet; the scene waits for it.
 - hand_before_name:
-    Flag three's in. Before the name, put his file beside the notebook scan in my case file, on the desk in the reading room. Then tell me what you see.
+    Flag three's in. Put his file beside the notebook scan in my case file, in the reading room. Then tell me what you see.
 - flag3_submitted:
     Flag three's in. Stay on. I'm ringing you.
 // VM settled 2026-10-23: find the enrolment site before anything else on his box (tomb_beta_login_found latches the binder read).
