@@ -1476,21 +1476,21 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "condition": "value === true && globalVars.anomaly_detected === true && globalVars.attack_mechanism_known === true",
               "onceOnly": true,
               "setGlobal": { "esd_authorized": true },
-              "sendTimedMessage": { "delay": 1200, "message": "He's out of the way, the sixty-one degrees in Hall 1 is on record, and so is the attack. Grid control's standing by. The ESD is live. Press it. The dock shutter is up. The team comes in that way." }
+              "sendTimedMessage": { "delay": 1200, "message": "He's out, the sixty-one degrees is on record, and so is the attack. Press the ESD now. The dock shutter is up. The team comes in that way." }
             },
             {
               "eventPattern": "global_variable_changed:anomaly_detected",
               "condition": "value === true && globalVars.voltage_neutralised === true && globalVars.attack_mechanism_known === true",
               "onceOnly": true,
               "setGlobal": { "esd_authorized": true },
-              "sendTimedMessage": { "delay": 1200, "message": "He's out of the way, the sixty-one degrees in Hall 1 is on record, and so is the attack. Grid control's standing by. The ESD is live. Press it. The dock shutter is up. The team comes in that way." }
+              "sendTimedMessage": { "delay": 1200, "message": "He's out, the sixty-one degrees is on record, and so is the attack. Press the ESD now. The dock shutter is up. The team comes in that way." }
             },
             {
               "eventPattern": "global_variable_changed:attack_mechanism_known",
               "condition": "value === true && globalVars.anomaly_detected === true && globalVars.voltage_neutralised === true",
               "onceOnly": true,
               "setGlobal": { "esd_authorized": true },
-              "sendTimedMessage": { "delay": 2500, "message": "He's out of the way, the sixty-one degrees in Hall 1 is on record, and so is the attack. Grid control's standing by. The ESD is live. Press it. The dock shutter is up. The team comes in that way." }
+              "sendTimedMessage": { "delay": 2500, "message": "He's out, the sixty-one degrees is on record, and so is the attack. Press the ESD now. The dock shutter is up. The team comes in that way." }
             },
             <%# find_infiltration_evidence has four sources (lesson 8): the
                 unscheduled work order, the workshop access log, the camera tampering
@@ -2687,7 +2687,8 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               not hostile, no ink: barks only. %>
           "behavior": { "initiallyHidden": true },
           "eventMappings": [
-            { "_comment": "m04 S1-09: shows once, with one line (voiced, 11 words).", "eventPattern": "room_entered:battery_hall_2", "condition": "globalVars.blackout_on === true && globalVars.voltage_neutralised !== true && globalVars.voltage_floor_seen !== true", "setVisible": true, "bark": "The regulator, on my server. You should have come at eight.", "setGlobal": { "voltage_floor_seen": true } },
+            { "_comment": "m04 S1-09: shows once, with one line (voiced, 11 words). onceOnly stands in for a voltage_floor_seen term in the condition: the validator (V3b) drops a bark whose own mapping sets a global its condition reads, so the global is set by the next mapping.", "eventPattern": "room_entered:battery_hall_2", "condition": "globalVars.blackout_on === true && globalVars.voltage_neutralised !== true", "onceOnly": true, "setVisible": true, "bark": "The regulator, on my server. You should have come at eight." },
+            { "_comment": "m04 S1-09: records that he has shown himself (read by the leave mapping).", "eventPattern": "room_entered:battery_hall_2", "condition": "globalVars.blackout_on === true && globalVars.voltage_neutralised !== true", "onceOnly": true, "setGlobal": { "voltage_floor_seen": true } },
             { "_comment": "m04 S1-10: leaves with the player. A reload keeps it hidden (savedNpcVisibility).", "eventPattern": "room_entered", "condition": "globalVars.voltage_floor_seen === true && data.roomId !== 'battery_hall_2'", "setVisible": false },
             { "_comment": "m04 S1-10", "eventPattern": "global_variable_changed:voltage_neutralised", "condition": "value === true", "setVisible": false }
           ]
