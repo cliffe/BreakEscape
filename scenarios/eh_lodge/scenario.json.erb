@@ -455,11 +455,10 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_secretary_line.json",
           "currentKnot": "start",
           "livePreview": true,
-          "call": {
-            "knot": "desk_call",
-            "when": "!globalVars.lodge_desk_wary",
-            "unavailable": "no_answer"
-          }
+          "call": [
+            { "knot": "no_answer", "when": "globalVars.lodge_desk_wary" },
+            { "knot": "desk_call", "when": "!globalVars.lodge_desk_wary", "unavailable": "no_answer" }
+          ]
         },
         {
           "id": "ded_l_netmender",
@@ -8518,7 +8517,7 @@ CREDITS
       "on": "room_entered",
       "once": false,
       "condition": "globalVars.lodge_desk_wary === true",
-      "_why": "P4: a refused call to the desk line sets lodge_desk_wary and the call entry rings out while it holds. Any room entry clears it, so walking away is the later.",
+      "_why": "P4: a refused call to the desk line sets lodge_desk_wary and the desk line answers with its no_answer knot (Engaged) while it holds. Any room entry clears it, so walking away is the later.",
       "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ]
     },
     {

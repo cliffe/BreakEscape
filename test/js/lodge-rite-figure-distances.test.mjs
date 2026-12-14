@@ -50,3 +50,24 @@ for (const seaHold of [true, false]) {
         }
     });
 }
+
+// PQ S8 R3: the straight walk from each arrival to each figure, against Dagon's wake (fb_dreamer_aggro, 96 px = 3 tiles).
+// From the east door (the sea route comes in by it) every straight walk stays clear. From the west door (the vestry stair)
+// the straight walks pass 0.5 to 2.4 tiles from the post, so a player who walks straight wakes Dagon on the way: that is
+// the proximity wake as designed (see PQ_S8_LODGE.md, R3 fixes); a walk along the north wall (y 2.5 to x 10) stays clear.
+function segDist(a, b, p) {
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy)));
+    return Math.hypot(a.x + t * dx - p.x, a.y + t * dy - p.y);
+}
+test('straight walks from the east door to every rite figure stay outside Dagon\'s wake', () => {
+    const room = render(true).rooms.lodge_undercroft;
+    const aggro = room.npcs.find((n) => n.id === 'ded_l_manifest_dim').behavior.hostile.aggroDistance / 32;
+    const byId = Object.fromEntries(room.npcs.map((n) => [n.id, n]));
+    for (const a of [{ x: ROOM_W - 0.5, y: 2.5 }, { x: ROOM_W - 1.5, y: 2.5 }]) {
+        for (const id of FIGURES) {
+            const d = segDist(a, byId[id].position, DAGON_POST);
+            assert.ok(d > aggro, `${id} from (${a.x}, ${a.y}) passes ${d.toFixed(2)} tiles from Dagon's post, wake ${aggro}`);
+        }
+    }
+});

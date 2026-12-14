@@ -21,8 +21,8 @@
 //
 // Defence, modelled without a how-to: a weak or pushy approach earns a believable refusal -- place the
 // caller, and check the firm back through the contact on the contract. Every refusal (the generic claim,
-// the pushy ask, the cold ask) ends the call and sets `lodge_desk_wary` (declared by D1): D2's `call.when`
-// then rings the line out ("engaged; try later") until the player changes room (a trigger clears the flag).
+// the pushy ask, the cold ask) ends the call and sets `lodge_desk_wary` (declared by D1): the `call` list in the scenario
+// then answers the line with the no_answer knot ("engaged; try later") until the player changes room (a trigger clears the flag).
 // A refusal never locks the route -- the print-dust route on the key safe stays.
 // After the close (R1 m6) every claim is hidden: the desk is shutting, so only "wrong number" or the
 // hang-up is left, and the code is never read after "We're closing the lodge up".
@@ -154,7 +154,7 @@ If you're our engineer you'll be on our account, and I'll call the firm to check
 
 === no_answer ===
 // lint: call-knot
-// A Narrator line, voiced like the others (plan :882; R1 m7). The line rings out while the desk is wary (lodge_desk_wary: call.when false; a timer clears the flag after about 45 s, or a trigger when the player changes room). The call entry's `unavailable` names this knot (LODGE_REDRESS_PLAN T0, S0d).
+// A Narrator line, voiced like the others (plan :882; R1 m7). The desk answers with this knot while it is wary (lodge_desk_wary; a timer clears the flag after about 45 s, or a trigger when the player changes room). It is its own `call` entry, with `when` the wary flag, so it connects at once; `unavailable` is only a ring-out mode and never names a knot (PQ S8 R3).
 { lodge_desk_wary_4:
     Narrator: Engaged. Siobhan is still on the phone to the firm. Try again after a walk. #exit_conversation
 - else:
