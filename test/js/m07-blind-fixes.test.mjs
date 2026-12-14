@@ -36,8 +36,8 @@ test('Park repeats hint at the signed number until the projection is read', () =
     return o;
   };
   assert.ok(s);
-  assert.match(run(false), /number on it/);
-  assert.doesNotMatch(run(true), /number on it/);
+  assert.match(run(false), /signed casualty figure/);
+  assert.doesNotMatch(run(true), /signed casualty figure/);
 });
 
 test('Ray step-back choice ticks clear_the_checkpoint', () => {
