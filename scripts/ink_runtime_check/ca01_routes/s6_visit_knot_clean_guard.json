@@ -4,7 +4,7 @@
   "steps": [
     { "note": "The visit lines are guarded on a slip: a clean run that somehow reaches the knot hears no consequence lines" },
     { "talk": "agnieszka", "knot": "ca01_visit" },
-    { "notSaid": ["Harlow are chasing us", "Not theirs"] },
+    { "notSaid": ["Harlow are chasing us", "The account we paid came from that email"] },
     { "maxRun": 9 }
   ]
 }

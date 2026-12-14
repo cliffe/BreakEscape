@@ -3,7 +3,7 @@
   "steps": [
     { "note": "Slip run: a click on Agnieszka plays the visit, asks the question, ring on the number we hold" },
     { "talk": "agnieszka", "knot": "start" },
-    { "said": ["Harlow are chasing us", "Not theirs", "phone number on it", "What would you do with the form?"] },
+    { "said": ["Harlow are chasing us", "The account we paid came from that email", "phone number on it", "What would you do with the form?"] },
     { "choices": { "has": ["Ring Harlow on the number we hold", "Ring the number on the form", "Say nothing"], "count": 3 } },
     { "expect": { "kit_ca01_form_choice": "asked" } },
     { "talk": "agnieszka", "picks": ["number we hold"] },

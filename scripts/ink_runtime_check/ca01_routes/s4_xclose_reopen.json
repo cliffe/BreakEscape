@@ -7,7 +7,7 @@
     { "expect": { "kit_ca01_form_choice": "asked" } },
     { "set": { "kit_ca01_form_choice": "", "kit_ca01_form_talked": true } },
     { "talk": "agnieszka" },
-    { "said": ["What would you do with the form?"], "notSaid": ["Harlow are chasing us", "Not theirs"] },
+    { "said": ["What would you do with the form?"], "notSaid": ["Harlow are chasing us", "The account we paid came from that email"] },
     { "expect": { "kit_ca01_form_choice": "asked" } },
     { "talk": "agnieszka", "picks": ["number we hold"] },
     { "expect": { "kit_ca01_form_choice": "ring" } },
