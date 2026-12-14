@@ -40,7 +40,7 @@ test('the beat is explicit with every slip field, and the legacy flag is gone fr
 test('slip strings are word for word', { skip }, () => {
     const raw = JSON.stringify(scenario);
     for (const s of ['Trouble at the spare desk',
-        'Someone at the spare desk is dealing with the fallout from overnight. Go across and see before you finish at the kiosk.',
+        'Someone at the spare desk needs a word about what happened overnight. Go across before you finish at the kiosk.',
         'Visit the spare desk', 'Saving your result. The next step opens in a moment.']) assert.ok(raw.includes(s), s);
     assert.ok(raw.includes('"stepAwaySlipHeading"') && raw.includes('"stepAwaySaving"'));
 });
@@ -117,13 +117,12 @@ test('clean run: the ask bark plays and the slip bark does not', { skip }, async
     assert.ok(!fired.some((m) => m.bark === SLIP_BARK));
 });
 
-test('ink: slip visit plays three lines once, sets asked first, then the question', { skip }, () => {
+test('ink: slip visit plays two lines once, sets asked first, then the question', { skip }, () => {
     const { st, lines, choices } = walk(slipVars, 'ca03_visit');
-    assert.equal(lines.filter((l) => l.startsWith('Anjali Rao:')).length >= 4, true);
-    assert.equal(lines[0], 'Anjali Rao: One of our colleagues had their account signed into overnight, from a machine the far side of the world.');
-    assert.match(lines[1], /read the claims and the mail/);
-    assert.equal(lines[2], 'Anjali Rao: A sign-in prompt got approved that nobody was expecting, and nobody reported it, so the rest of us had no warning.');
-    assert.match(lines[3], /There's a caller saying he's from IT/);
+    assert.equal(lines.filter((l) => l.startsWith('Anjali Rao:')).length >= 3, true);
+    assert.equal(lines[0], 'Anjali Rao: They signed in from a computer on the other side of the world, and read the claims files and the mail before any of us got in.');
+    assert.equal(lines[1], 'Anjali Rao: A prompt nobody was expecting got approved, and that was all it took.');
+    assert.match(lines[2], /There's a caller saying he's from IT/);
     assert.equal(st.variablesState.kit_ca03_choice, 'asked');
     assert.ok(choices.some((c) => /Don't read it out/.test(c)) && choices.length === 4);
 });
@@ -143,20 +142,20 @@ test('ink: a slip choice of "silent" diverts the question to the after-line (so 
 
 test('ink: a stale slip-bark click after done does not replay the scene or set asked', { skip }, () => {
     const { st, lines } = walk({ ...slipVars, kit_ca03_done: true, kit_ca03_choice: 'read' }, 'ca03_visit');
-    assert.ok(!lines.some((l) => /far side of the world/.test(l)));
+    assert.ok(!lines.some((l) => /other side of the world/.test(l)));
     assert.equal(st.variablesState.kit_ca03_choice, 'read');
 });
 
 test('ink: a clean visit goes straight to the question with no visit lines', { skip }, () => {
     const { lines, st } = walk({ ...slipVars, kit_key_caught: true }, 'ca03_visit');
-    assert.ok(!lines.some((l) => /far side of the world/.test(l)));
+    assert.ok(!lines.some((l) => /other side of the world/.test(l)));
     assert.match(lines[0], /There's a caller saying he's from IT/);
     assert.equal(st.variablesState.kit_ca03_choice, 'asked');
 });
 
 test('ink: start with the pending question goes through the visit knot, and a reopen after X replays it', { skip }, () => {
     const first = walk(slipVars, 'start');
-    assert.match(first.lines[0], /far side of the world/);
+    assert.match(first.lines[0], /other side of the world/);
     // X-close leaves the choice empty (mapping conversation_closed_anjali_rao_sets_ca03_choice); reopening replays.
     const again = walk(slipVars, 'start');
     assert.deepEqual(again.lines, first.lines);

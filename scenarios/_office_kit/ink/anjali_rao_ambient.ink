@@ -45,9 +45,8 @@ Anjali Rao: Hello. Grab a drink from the cooler whenever you like.
 === ca03_visit ===
 { not kit_ca03_done && not kit_key_caught && kit_ca03_choice == "":
     ~ kit_ca03_choice = "asked"
-    Anjali Rao: One of our colleagues had their account signed into overnight, from a machine the far side of the world.
-    Anjali Rao: Whoever got in read the claims and the mail before any of us reached our desks.
-    Anjali Rao: A sign-in prompt got approved that nobody was expecting, and nobody reported it, so the rest of us had no warning.
+    Anjali Rao: They signed in from a computer on the other side of the world, and read the claims files and the mail before any of us got in. #delivery: low and shaken
+    Anjali Rao: A prompt nobody was expecting got approved, and that was all it took. #delivery: quiet
 }
 -> ca03_ask
 
