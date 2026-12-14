@@ -90,7 +90,7 @@ for (const [k, d] of Object.entries({ m04_disclosure_choice: '', m04_crew_hurt: 
   if (!IMPORTED.has(k)) { IMPORTED.add(k); G[k] = d; }
 }
 for (const k of ['torres_sighted', 'owen_named_torres', 'owen_knows_cover', 'owen_logged_clone', 'owen_clone_decided',
-  'escalation_fired', 'spare_missing_known', 'torres_strain_heard', 'patricia_heard_clone', 'patricia_cabinet_picked']) {
+  'escalation_fired', 'recruiter_threat_made', 'envelope_posted', 'envelope_taken', 'vault_chat_started', 'vault_held', 'upload_drive_pulled', 'recruiter_sold_him', 'torres_identified', 'spare_missing_known', 'torres_strain_heard', 'patricia_heard_clone', 'patricia_cabinet_picked']) {
   if (!(k in G)) G[k] = false;
 }
 for (const [k, v] of Object.entries(route.imports || {})) {
