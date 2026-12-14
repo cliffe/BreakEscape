@@ -434,6 +434,8 @@ export default class NPCBarkSystem {
           finally { if (typing) ui.isTerminalTheme = saved; }
         }
         this._markThreadRead(payload.npcId);
+        // A choices-only menu the player left open lapses behind the newer text
+        try { m.onNewThreadMessage?.(); } catch (e) { /* the menu stays */ }
       }
       // else: the history draw in openConversation includes this row and its markAllRead
       // marks it, so a phone that closes during the load leaves it unread, not unseen.
