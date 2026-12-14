@@ -193,7 +193,7 @@ test('debrief concept panel: exactly one entry shows for each global state', () 
 
 test('mappings: 1 to 6 are unchanged, the four new ones are last, the globals are declared false', () => {
     const ms = thandiwe.eventMappings;
-    assert.equal(ms.length, 12);
+    assert.equal(ms.length, 16, 'the four kit host mappings (debrief seen, step-away, aim unlock, task complete) follow the original twelve: CA slip scene, ca04');
     assert.deepEqual(ms.slice(1, 7), OLD_MAPPINGS_1_TO_6);
     // [0] keeps its pattern and index (the drift check) but can no longer fire: the landing completion moved to [11]
     assert.equal(ms[0].eventPattern, 'global_variable_changed:phish_exec_pa_attempts');
