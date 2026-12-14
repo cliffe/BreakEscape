@@ -119,3 +119,7 @@ The take audio is truncated, not the edit. person-chat holds a voiced line for t
 - Fix mid-stint: ward_ransom first ran past the panel close and showed 0.9 s of black-margined ward; trimmed to end at take 9.4.
 - Renders: music cut -14.0 LUFS, TP -1.3 dBTP; nomusic -14.0 LUFS, TP -1.5 dBTP. Door opening visible; ransom panel has no Wallet or Support lines.
 - Review copies, srt and 4 stills in main `tmp/handover/video/artifacts/sis_conf_v5/`. Page not built (BE0 publishes).
+
+### STINT 11 addendum (v5 re-record, ward walk clear of NPCs)
+Defect: player walked into nurse Amy in ward_centre, plus a "..." talk icon over the bed. Fix: t33 re-recorded (commit ba84393eba plus default-click commit). After the ransom panel closes the take parks the ambient nurses (Amy beside bed 4, Sarah +62 px) and pins them, and hides every interactionIndicator. Click 1 world (232,150) lands at (239,119) (camera follows the player, so x about 222 is the leftmost on-screen click from the desk); minimum distance to any NPC 42 px. Marks (trimmed s): click1 11.95, arrived 14.44, click2 door 14.88, door opens about 16.7 (estimate, no marker), room-changed 17.71.
+New windows (render s): walk1 19.77-21.27, ransom 21.27-23.97, centre 23.97-26.83, door 26.83-29.73, IT 29.73-31.83. Length 98.47 s. Music -14.1 LUFS / -1.1 dBTP; nomusic -14.0 LUFS / -1.3 dBTP. Frames pulled every 0.25 s across both walks: no NPC overlap, no talk icon. gen_sis_conf_v5.py is gitignored; a copy is in the main tree tmp/handover/video/.

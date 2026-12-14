@@ -77,7 +77,8 @@ export default async (page, bridge, mark) => {
   mark('npc-after-freeze', npcs);
   const segD = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1; let t = ((px - ax) * dx + (py - ay) * dy) / l2; t = Math.max(0, Math.min(1, t)); return Math.hypot(px - (ax + t * dx), py - (ay + t * dy)); };
   const clear = (ax, ay, bx, by) => npcs.filter(([id]) => id !== 'sarah_mitchell').every(([, nx, ny]) => segD(nx, ny, ax, ay, bx, by) >= 40);
-  let c1 = process.env.C1 ? process.env.C1.split(',').map(Number) : null;
+  // Recorded click 1 is world (232,150): the leftmost point on screen at the desk, which the game walks to the aisle (239,119); the door leg then stays >= 42 px from every NPC. C1 overrides; C1=auto picks by the straight-line check below.
+  let c1 = process.env.C1 === 'auto' ? null : (process.env.C1 || '232,150').split(',').map(Number);
   if (!c1) { const cands = []; for (let x = 70; x <= 420; x += 10) for (let y = 110; y <= 160; y += 10) cands.push([x, y]);
     cands.sort((a, b) => Math.hypot(a[0] - 295, a[1] - 152) - Math.hypot(b[0] - 295, b[1] - 152));
     c1 = cands.find(([x, y]) => clear(s1.player.x, s1.player.y, x, y) && clear(x, y, door.x, door.y + 20)) || [295, 152]; mark('c1-chosen', c1); }
