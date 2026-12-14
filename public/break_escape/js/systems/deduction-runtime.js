@@ -1775,7 +1775,10 @@ export function installDeductionRuntime({
         // A hung or failed request must not stop the chat or hide the hand-in: wait a short while, then leave the flag as it was.
         let timer = null;
         const steps = await Promise.race([
-            refreshQuestSteps(),
+            // Flush the client's unsaved sync_state first: the steps that ride on it (talked, and the other global-backed kinds) are
+            // only known to the server after a sync. `unlocked` and `held` are already server-side by request time (their own
+            // /unlock and /inventory calls). A failed or slow sync never blocks the chat: the cap below still opens it (PQ S8 U3).
+            (async () => { try { await window.stateSync?.sync?.(); } catch (e) { /* the timer retries it */ } return refreshQuestSteps(); })(),
             new Promise((resolve) => { timer = setTimeout(() => resolve(null), questReadyMs); })
         ]);
         clearTimeout(timer);
