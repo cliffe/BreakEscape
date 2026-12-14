@@ -3051,7 +3051,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca12_out",
-              "condition": "value === true",
+              "condition": "value === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "actions": [
                 {
@@ -3357,6 +3357,15 @@
             {
               "eventPattern": "game_loaded",
               "condition": "globalVars.kit_ca12_slip_talked === true && globalVars.kit_key_caught !== true",
+              "delayMs": 2500,
+              "walkOut": {
+                "to": "lobby",
+                "timeoutMs": 15000
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca12_slip_gone === true && globalVars.kit_ca12_slip_talked !== true && globalVars.kit_key_caught !== true",
               "delayMs": 2500,
               "walkOut": {
                 "to": "lobby",

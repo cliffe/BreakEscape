@@ -845,7 +845,7 @@
           },
           "eventMappings": [
             {
-              "_kitKey": "chg_ca12_out",
+              "_kitKey": "chg_ca12_scene_go",
               "eventPattern": "global_variable_changed:kit_ca12_scene_go",
               "condition": "value === true",
               "onceOnly": true,
@@ -902,7 +902,7 @@
               }
             },
             {
-              "_kitKey": "chg_ca12_out_2",
+              "_kitKey": "chg_ca12_scene_go_2",
               "eventPattern": "global_variable_changed:kit_ca12_scene_go",
               "condition": "value === true && globalVars.kit_ca12_out === true && globalVars.kit_quiet === true",
               "onceOnly": true,
@@ -973,7 +973,7 @@
             {
               "_kitKey": "chg_ca12_slip_arrived",
               "eventPattern": "npc_arrived:ca12d_v1",
-              "condition": "data.owner === 'walk' && data.owner !== 'needs' && globalVars.kit_ca12_out === true && globalVars.kit_ca12_slip_there !== true && globalVars.kit_key_caught !== true",
+              "condition": "data.owner === 'walk' && data.owner !== 'needs' && globalVars.kit_ca12_out === true && globalVars.kit_ca12_slip_there !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca12_slip_gone !== true",
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca12_slip_there": true
@@ -1091,6 +1091,17 @@
               "condition": "value === true && globalVars.kit_ca12_slip_talked !== true && globalVars.kit_key_caught !== true",
               "onceOnly": true,
               "skipTask": "see_spare_desk"
+            },
+            {
+              "_kitKey": "chg_ca12_recover_c",
+              "_comment": "A reload after out was saved but before the clean-run hand-back (scene_go) was written leaves nothing to start the usual scene.",
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca12_out === true && globalVars.kit_key_caught === true && globalVars.kit_ca12_scene_go !== true",
+              "onceOnly": true,
+              "delayMs": 1000,
+              "setGlobal": {
+                "kit_ca12_scene_go": true
+              }
             }
           ]
         }
