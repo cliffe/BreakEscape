@@ -576,6 +576,7 @@ export class DoorGates {
                 : { closed: 'door_32', openAnim: 'door_open' });
         const sheet = parts.closed;
         const tint = parts.tint ? parseInt(parts.tint.slice(1), 16) : null;
+        if (tint !== null) sprite._restTint = tint;   // the proximity highlight restores this (interactions.js)
         try {
             if (open) {
                 const anim = parts.openAnim;

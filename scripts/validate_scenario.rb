@@ -831,11 +831,28 @@ end
 # on a room or on a doors[] entry, as a style id or { style, tint }.
 DOOR_TINT_RE = /\A#[0-9a-f]{6}\z/i
 
+# The style ids the engine knows: read from the catalogue itself (the top-level keys of DOOR_STYLES in
+# systems/door-styles.js), so this list cannot drift from the code.
+DOOR_STYLES_JS = File.expand_path('../public/break_escape/js/systems/door-styles.js', __dir__)
+
+def known_door_style_ids
+  src = File.read(DOOR_STYLES_JS)
+  body = src[/export const DOOR_STYLES = \{\n(.*?)^\};/m, 1].to_s
+  ids = body.scan(/^    (\w+): \{/).flatten
+  ids.empty? ? ['default'] : ids
+end
+
 def check_door_styles(json_data)
   issues = []
   return issues unless json_data.is_a?(Hash)
 
+  known = known_door_style_ids
+
   bad_tint = lambda do |spec, where|
+    id = spec.is_a?(String) ? spec : (spec.is_a?(Hash) ? spec['style'] : nil)
+    if id.is_a?(String) && !id.empty? && !known.include?(id)
+      issues << "⚠️ WARNING: doorStyle #{id.inspect} on #{where} is not in the door style catalogue (#{known.join(', ')}); the engine uses the default"
+    end
     next unless spec.is_a?(Hash) && spec.key?('tint')
 
     tint = spec['tint']

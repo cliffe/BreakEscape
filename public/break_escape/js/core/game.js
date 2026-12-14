@@ -2158,7 +2158,15 @@ export async function create() {
     
     // Door animations (door_open, door_top, door_side_open and any style's own) come from the
     // door style catalogue (systems/door-styles.js, window.DoorStyles).
-    window.DoorStyles?.createAnimations?.(this);
+    if (typeof window.DoorStyles?.createAnimations === 'function') {
+        window.DoorStyles.createAnimations(this);
+    } else {
+        // door-styles.js did not load: make the three default door animations, as before the catalogue
+        console.warn('window.DoorStyles missing; creating the default door animations directly');
+        this.anims.create({ key: 'door_open', frames: this.anims.generateFrameNumbers('door_sheet', { start: 0, end: 4 }), frameRate: 8, repeat: 0 });
+        this.anims.create({ key: 'door_top', frames: [{ key: 'door_sheet', frame: 5 }], frameRate: 1, repeat: 0 });
+        this.anims.create({ key: 'door_side_open', frames: this.anims.generateFrameNumbers('door_side_sheet_32', { start: 1, end: 4 }), frameRate: 8, repeat: 0 });
+    }
 
     // Create plant bump animations
     this.anims.create({

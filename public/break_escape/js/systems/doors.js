@@ -32,7 +32,12 @@ function resolveStyleFor(roomId, connectedRoom, direction) {
 }
 /** Multiply a door part by the style's tint (#rrggbb, already validated by door-styles.js). Wall art is never tinted. */
 function applyDoorTint(sprite, tint) {
-    if (tint && sprite && typeof sprite.setTint === 'function') sprite.setTint(parseInt(tint.slice(1), 16));
+    if (tint && sprite && typeof sprite.setTint === 'function') {
+        const c = parseInt(tint.slice(1), 16);
+        sprite.setTint(c);
+        // the proximity highlight (interactions.js) puts this back instead of clearing the tint
+        sprite._restTint = c;
+    }
 }
 function partsFor(styleSpec, axis) {
     const ds = window.DoorStyles;

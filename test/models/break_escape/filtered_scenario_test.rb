@@ -110,6 +110,27 @@ module BreakEscape
       assert_not filtered["rooms"]["start"].key?("doorStyle")
     end
 
+    test 'filtered_scenario_for_bootstrap slices every doorStyle to style and tint' do
+      mission = break_escape_missions(:ceo_exfil)
+      player = break_escape_demo_users(:test_user)
+      data = @scenario_data.deep_dup
+      data["doorStyle"] = { "style" => "default", "tint" => "#111111", "extra" => "top-secret" }
+      data["rooms"]["next_room"]["doorStyle"] = { "style" => "default", "tint" => "#7a6a8a", "nested" => { "a" => "hidden-room" } }
+      data["rooms"]["next_room"]["doors"] = [
+        { "connectedRoom" => "start", "direction" => "west", "doorStyle" => { "style" => "default", "tint" => "#3a8a6a", "note" => "hidden-door" } }
+      ]
+
+      game = Game.new(mission: mission, player: player, scenario_data: data)
+      game.save(validate: false)
+
+      filtered = game.filtered_scenario_for_bootstrap
+      assert_equal({ "style" => "default", "tint" => "#111111" }, filtered["doorStyle"])
+      assert_equal({ "style" => "default", "tint" => "#7a6a8a" }, filtered["rooms"]["next_room"]["doorStyle"])
+      assert_equal [{ "connectedRoom" => "start", "direction" => "west", "doorStyle" => { "style" => "default", "tint" => "#3a8a6a" } }], filtered["rooms"]["next_room"]["doorStyles"]
+      assert_not_includes filtered.to_json, "hidden-"
+      assert_not_includes filtered.to_json, "top-secret"
+    end
+
     test 'filtered_scenario_for_bootstrap sends doors[] doorStyle entries as doorStyles and nothing else of the door' do
       mission = break_escape_missions(:ceo_exfil)
       player = break_escape_demo_users(:test_user)
