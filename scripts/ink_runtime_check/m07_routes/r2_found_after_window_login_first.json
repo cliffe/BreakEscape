@@ -173,7 +173,7 @@
   {
    "flag": 2
   },
-  { "said": ["it's Elena's door code, so she told the truth"], "notSaid": ["Before you log in", "The moment that operator flag goes through the relay"] },
+  { "said": ["it's Elena's door code, so she told the truth"], "notSaid": ["Before you log in", "When you submit the operator login flag at the relay"] },
   {
    "flag": 3
   },

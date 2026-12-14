@@ -242,7 +242,8 @@ scada_password = "CascadeWindow19"
           { "text": "" },
           { "text": "── INSIDE THE FACILITY ──", "style": "section-header" },
           { "text": "ON SITE: Searched room by room", "style": "entry" },
-          { "text": "DR. JAMES MERCER (BLACKOUT): Detained, signed casualty projection in evidence", "style": "entry", "condition": "globalVars.mercer_fate === 'arrested'" },
+          { "text": "DR. JAMES MERCER (BLACKOUT): Detained, signed casualty projection in evidence", "style": "entry", "condition": "globalVars.mercer_fate === 'arrested' && globalVars.casualty_projection_found" },
+          { "text": "DR. JAMES MERCER (BLACKOUT): Detained in the control room", "style": "entry", "condition": "globalVars.mercer_fate === 'arrested' && !globalVars.casualty_projection_found" },
           { "text": "DR. JAMES MERCER (BLACKOUT): Neutralised at the console, questioning deferred", "style": "warning", "condition": "globalVars.mercer_ko" },
           { "text": "DR. JAMES MERCER (BLACKOUT): Left before the cordon closed, no trace", "style": "warning", "condition": "globalVars.mercer_fate === 'escaped' && !globalVars.mercer_ko" },
           { "text": "DR. JAMES MERCER (BLACKOUT): Came at the agent, then gone before the police reached the room", "style": "warning", "condition": "globalVars.mercer_fate === 'ko' && !globalVars.mercer_ko" },
@@ -255,8 +256,8 @@ scada_password = "CascadeWindow19"
           { "text": "MERCER, CONFRONTED: Given nothing to answer", "style": "entry", "condition": "globalVars.mercer_stance === 'silent' && globalVars.mercer_fate !== 'arrested'" },
           { "text": "MERCER TOLD: He was the diversion, not the operation", "style": "entry", "condition": "globalVars.mercer_told_diversion" },
           { "text": "ELENA RODRIGUEZ: Turned, cooperating, contractor survey work now evidence", "style": "entry", "condition": "globalVars.elena_outcome === 'turned'" },
-          { "text": "ELENA RODRIGUEZ: Left the site before the abort, whereabouts unknown", "style": "warning", "condition": "globalVars.elena_outcome === 'fled'" },
-          { "text": "ELENA RODRIGUEZ: Neutralised, never questioned", "style": "warning", "condition": "globalVars.elena_ko" },
+          { "text": "ELENA RODRIGUEZ: Left the site, whereabouts unknown", "style": "warning", "condition": "globalVars.elena_outcome === 'fled'" },
+          { "text": "ELENA RODRIGUEZ: Knocked out at the rack, statement to follow", "style": "warning", "condition": "globalVars.elena_ko" },
           { "text": "ELENA RODRIGUEZ: Never spoken to, in the wind with everything she knows", "style": "warning", "condition": "!globalVars.elena_outcome && !globalVars.elena_ko && !globalVars.elena_met" },
           { "text": "ELENA RODRIGUEZ: Spoken to, left at the rack, still there when the police came down", "style": "warning", "condition": "!globalVars.elena_outcome && !globalVars.elena_ko && globalVars.elena_met" },
           { "text": "RAY HOLLIS: Talked, and handed over the zone badge", "style": "entry", "condition": "globalVars.hollis_resolved === 'talked'" },
@@ -284,7 +285,7 @@ scada_password = "CascadeWindow19"
           { "text": "── ON THE RECORD ──", "style": "section-header" },
           { "text": "AGENT 0x00: Defended the call, the triage was sound on what was known", "style": "entry", "condition": "globalVars.debrief_stance === 'defended'" },
           { "text": "AGENT 0x00: Owned the two that went unanswered", "style": "entry", "condition": "globalVars.debrief_stance === 'owned'" },
-          { "text": "AGENT 0x00: Refused the premise, one agent, four operations, no fourth option", "style": "entry", "condition": "globalVars.debrief_stance === 'refused'" },
+          { "text": "AGENT 0x00: Refused to rank the operations", "style": "entry", "condition": "globalVars.debrief_stance === 'refused'" },
           { "text": "AGENT 0x00: Wants the numbers before writing them, no more briefing off the Architect's figures", "style": "entry", "condition": "globalVars.debrief_stance === 'hardened'" },
           { "text": "" },
           { "text": "THE ARCHITECT: At large. He chose the night, and the questions you were given.", "style": "warning" },
@@ -332,7 +333,7 @@ scada_password = "CascadeWindow19"
       "type": "fingerprint_kit",
       "name": "Fingerprint Kit",
       "takeable": true,
-      "observations": "Powder, brush, lifting tape. The kit from the Albion job.",
+      "observations": "Powder, brush, lifting tape. Standard issue. Nothing here tonight needs it.",
       "puzzle_graph_role": "tool"
     },
     <%# PASS 4 (design review fix 2): the briefing is a one-off cutscene, so the
@@ -981,7 +982,7 @@ scada_password = "CascadeWindow19"
               "condition": "value === true && globalVars.scada_password_found === true && !globalVars.flag2_submitted && !globalVars.flag3_submitted && !globalVars.reuse_hint_sent",
               "onceOnly": true,
               "setGlobal": { "reuse_hint_sent": true },
-              "sendTimedMessage": { "delay": 9000, "message": "You've got the operator's name. Elena says he reuses passwords, so try her door code as his login. Once that operator flag hits the relay, the team window shuts." }
+              "sendTimedMessage": { "delay": 9000, "message": "You've got the operator's name. Elena says he reuses passwords, so try her door code as his login. When you submit that login flag, the team window shuts." }
             },
             {
               "_comment": "Elena turned after flag 1: keyed on her chat closing, never mid-scene, and after her verdict toast (1.5 s).",
@@ -989,14 +990,14 @@ scada_password = "CascadeWindow19"
               "condition": "globalVars.scada_password_found === true && globalVars.flag1_submitted === true && !globalVars.flag2_submitted && !globalVars.flag3_submitted && !globalVars.reuse_hint_sent",
               "onceOnly": true,
               "setGlobal": { "reuse_hint_sent": true },
-              "sendTimedMessage": { "delay": 6000, "message": "You've got the operator's name. Elena says he reuses passwords, so try her door code as his login. Once that operator flag hits the relay, the team window shuts." }
+              "sendTimedMessage": { "delay": 6000, "message": "You've got the operator's name. Elena says he reuses passwords, so try her door code as his login. When you submit that login flag, the team window shuts." }
             },
             {
               "_comment": "R5 (VM weave): once the operator password is in hand, submitting the login flag is what closes the redirect window. Fire a can't-miss warning the instant flag 2 lands while the window is still open, for every player (not only one who already revised the projection and assigned a team), so nobody loses the chance to move the team without warning. R4: the trigger is the flag going through the relay, not the act of logging in on the host.",
               "eventPattern": "global_variable_changed:flag2_submitted",
               "condition": "value === true && !globalVars.redirect_window_closed && !globalVars.team_redirected",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "The moment that operator flag goes through the relay, they see you and the window to move the team shuts for good. If you're moving them, now's the time." }
+              "sendTimedMessage": { "delay": 6000, "message": "When you submit the operator login flag at the relay, they see you and the window to move the team shuts for good. If you're moving them, now's the time." }
             },
             {
               "_comment": "PASS 5 alignment r1 (M3): the debrief tells a player who found the correction with the window open from one who found it after it shut. Set when the correction lands with the window open and the team on something other than Trojan Horse...",
@@ -1004,7 +1005,7 @@ scada_password = "CascadeWindow19"
               "condition": "value === true && globalVars.team_assigned === true && !globalVars.redirect_window_closed && globalVars.team_assignment !== 'trojan_horse'",
               "onceOnly": true,
               "setGlobal": { "revision_found_open": true },
-              "sendTimedMessage": { "delay": 2500, "message": "The team can still be moved. The timer on your screen is the window, and it shuts early the moment that operator flag goes through the relay." }
+              "sendTimedMessage": { "delay": 2500, "message": "The team can still be moved. The timer on your screen is the window, and it shuts early when you submit the operator login flag." }
             },
             {
               "_comment": "...or when a player who already had the correction commits the team somewhere else (the window is open from the commit).",
@@ -1012,7 +1013,7 @@ scada_password = "CascadeWindow19"
               "condition": "value === true && globalVars.projection_revised === true && !globalVars.redirect_window_closed && globalVars.team_assignment !== 'trojan_horse'",
               "onceOnly": true,
               "setGlobal": { "revision_found_open": true },
-              "sendTimedMessage": { "delay": 7000, "message": "The team can still be moved. The timer on your screen is the window, and it shuts early the moment that operator flag goes through the relay." }
+              "sendTimedMessage": { "delay": 7000, "message": "The team can still be moved. The timer on your screen is the window, and it shuts early when you submit the operator login flag." }
             },
             {
               "_comment": "PASS 5 alignment r2 (m1, m2): the correction was in hand before the team was committed, wherever it went and whether or not the window was open. The debrief stops telling an informed Trojan Horse commit that it had no way to know, and an informed commit elsewhere after a login that it found the correction late.",
@@ -1149,7 +1150,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "objective_task_completed:recover_vault_pin",
               "onceOnly": true,
               "setGlobal": { "vault_pin_found": true },
-              "sendTimedMessage": { "delay": 1500, "message": "'Don't write it down,' so they riveted it to the door. A code you can read off the room isn't a secret." }
+              "sendTimedMessage": { "delay": 1500, "message": "'Don't write it down,' so they read it off the switch plate. A code you can read off the room isn't a secret." }
             },
             {
               "_comment": "PASS 4 (design review fix 7): Park's talk-down needs the casualty projection, which is in the control room. Point at it once, only if the player hasn't read it and Park is still a live problem. A failed condition doesn't spend the onceOnly handler. PASS 5 alignment r1 (m4): it used to arrive 4 s into the first visit, before the player had tried anything. Now on a return after backing away from him; HaX's hub still has it (topic_park). PASS 5 puzzle chains r1 (F1): a third visit with the projection gets a last chance (Park's last_chance), so the hint now says to carry it back.",
@@ -1173,7 +1174,7 @@ scada_password = "CascadeWindow19"
             {
               "eventPattern": "npc_ko:elena_rodriguez",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "She's not talking now. You don't need her. How to read the vault code is in their site notes off the share, and their listener leaks the control room password." }
+              "sendTimedMessage": { "delay": 2000, "message": "She's not talking now. You don't need her. The vault code and the control room login are both findable on their host." }
             },
             {
               "eventPattern": "npc_ko:thomas_park",
@@ -1321,7 +1322,7 @@ scada_password = "CascadeWindow19"
               "condition": "data.objectType === 'vm-launcher'",
               "onceOnly": true,
               "setGlobal": { "vm_terminal_used": true, "recon_guide_offered": true, "nfs_guide_offered": true },
-              "sendTimedMessage": { "delay": 1500, "message": "Your attack box. Map the host first. NFS is the door they left open, and a listener on it talks too much. Recon guide, or the NFS and netcat one?" }
+              "sendTimedMessage": { "delay": 1500, "message": "Your attack box. Map the host first and see what it offers. Want the recon guide?" }
             },
             {
               "_comment": "Privesc guide -- PASS 2: offered on flag 3 (the operator login), which is now the point the player needs root next.",
@@ -1361,14 +1362,14 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:architect_signoff_done",
               "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && !globalVars.found_mole_evidence",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "Grid's held. Netherton wants you. The plant's south of the server hall if you want anything bagged. Call me when ready. Nine minutes from the abort, he's on anyway." }
+              "sendTimedMessage": { "delay": 2500, "message": "Grid's held. Netherton wants you. The plant's south of the server hall if you want anything bagged. In nine minutes he comes on the link either way." }
             },
             {
               "_comment": "PASS 4 round 2 (re-review F6): the same for a player who already has the intercept; disjoint on found_mole_evidence.",
               "eventPattern": "global_variable_changed:architect_signoff_done",
               "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && globalVars.found_mole_evidence === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "Grid's held. Netherton wants you on the link. Call me when you're ready. Nine minutes from the abort, he's on anyway." }
+              "sendTimedMessage": { "delay": 2500, "message": "Grid's held. Netherton wants you on the link. In nine minutes he comes on the link either way." }
             },
             {
               "_comment": "PASS 4 (design review fix 1): the fallback timer (debrief_fallback) fired before the player asked. Request the debrief and warn them; it opens on the next room entry or closed screen.",
@@ -1835,7 +1836,7 @@ scada_password = "CascadeWindow19"
           "readable": true,
           "readDisplay": "gameDisplay",
           "observations": "The muster board. Somebody has been crossing names off it in marker, fast, and then stopped partway down.",
-          "text": "SITE EVACUATION -- IN PROGRESS\nMUSTER POINT: NORTH PARKING LOT\n\nOPERATIONS\n31 / 34 CLEAR\n\nENGINEERING\n12 / 12 CLEAR\n\nFACILITIES\n6 / 6 CLEAR\n\nSECURITY\n5 / 6 CLEAR\n\nCONTRACTORS\nUNKNOWN\n\nDO NOT RE-ENTER THE BUILDING WITHOUT SITE CONTROLLER AUTHORISATION."
+          "text": "SITE EVACUATION -- IN PROGRESS\nMUSTER POINT: NORTH PARKING LOT\n\nOPERATIONS\n32 / 34 CLEAR\n\nENGINEERING\n12 / 12 CLEAR\n\nFACILITIES\n6 / 6 CLEAR\n\nSECURITY\n5 / 6 CLEAR\n\nCONTRACTORS\nUNKNOWN\n\nDO NOT RE-ENTER THE BUILDING WITHOUT SITE CONTROLLER AUTHORISATION."
         }
       ]
     },
@@ -1938,7 +1939,7 @@ scada_password = "CascadeWindow19"
           "globalVarOnKO": "gwen_ko",
           "behavior": { "hostile": { "leash": true, "chaseRange": 200 } },
           "needs": { "thirst": { "initial": 55, "decayPerMin": 8, "urgentAt": 30, "jitterPct": 10 } },
-          "chatter": { "cooler": ["Cooler's the only thing working.", "Plan's simple. Finish up, then out.", "I'd give a lot for real coffee.", "Last glass, then I'm off."] },
+          "chatter": { "cooler": ["Cooler's the only thing working.", "Plan's simple. Finish up, then out.", "Never seen this floor so quiet.", "Last glass, then I'm off."] },
           "eventMappings": [
             { "eventPattern": "npc_use_started:ops_cooler", "condition": "data.npcId === 'adaeze_okafor' && !globalVars.ops_staff_upset", "delayMs": 2000, "cooldown": 10000, "needs": { "set": { "thirst": 30 } } },
             { "eventPattern": "room_entered:generator_room", "condition": "globalVars.gwen_ko !== true", "onceOnly": true, "setGlobal": { "ops_staff_gone": true }, "setVisible": false },
@@ -2003,7 +2004,7 @@ scada_password = "CascadeWindow19"
           "observationDisplay": "gameDisplay",
           "addToNotes": false,
           "observations": "The regional substation map, ten feet wide. Twenty-three of the transformer symbols have been circled in red marker by somebody who did not have long.",
-          "text": "Regional transmission map. The twenty-three circled transformers are the ones the sequence over-temperatures first. Handwritten beneath, in the same red marker: \"THESE ARE NOT STOCK ITEMS. 4-7 DAYS EACH. WE DO NOT HAVE 23.\""
+          "text": "Regional transmission map. The twenty-three circled transformers are the ones the sequence over-temperatures first. Handwritten beneath, in the same red marker: \"SPARES 3 STATES AWAY. 4-7 DAYS EACH. WE DO NOT HAVE 23.\""
         },
         {
           "_comment": "PASS 2: the badge station PIN. In-world author with a motive: the night supervisor leaving it for the day shift, because the station locks after an audit. Clue on the ops floor, lock in the checkpoint, so the printer route is a backtrack.",
@@ -2012,7 +2013,7 @@ scada_password = "CascadeWindow19"
           "name": "Shift Handover Sheet",
           "takeable": true,
           "readable": true,
-          "observations": "A handover sheet in the supervisor's tray, under the plant key's fob. Half of it is about coffee.",
+          "observations": "A handover sheet in the supervisor's tray, under the plant key's fob. One line of it is about coffee.",
           "text": "NIGHT SHIFT HANDOVER -- OPS FLOOR\n\n- Rebalancing still showing DISABLED BY OPERATOR. Not us. Raised with Facilities, no answer.\n- Remote session on breaker control from a source we don't recognise. Raised with Security (Hollis). He says it's the OptiGrid contractor. Again.\n- Pulled the badge station print history for the 16 JUN renewal on the OptiGrid contractor (J. MERCER, log 218). Printed on the security desk login: RHOLLIS. Raised with Facilities. Still nothing.\n- Contractor badge station locked itself after the June audit. New PIN is <%= badge_pin %>, same as the audit date. Hollis has it too, so don't bother asking him.\n- Coffee machine: still broken. Still not my job.\n\n-- D. Halvorsen, shift supervisor",
           "onPickup": { "setVariable": { "renewal_signoff_read": true } },
           "puzzle_graph_role": "clue",
@@ -2095,7 +2096,7 @@ scada_password = "CascadeWindow19"
           "currentKnot": "start",
           "globalVarOnKO": "elena_ko",
           "taskOnKO": "question_elena",
-          "observations": "An electrical engineer in a contractor fleece, working a rack terminal with her back to the door. She has not run, and she has not called anyone.",
+          "observations": "An electrical engineer in a contractor fleece, kneeling at the backup rack with a laptop. She has not run, and she has not called anyone.",
 <%# WP9 -- Elena is the PRIMARY source of the SCADA control room password; the
     netcat C2 channel (flag 2) is the redundant one, annotated on the
     intercept_c2_channel task. The graph generator only bridges NPC actions to
@@ -2223,7 +2224,7 @@ scada_password = "CascadeWindow19"
           "name": "SCADA Backup Server",
           "position": "as-type:pnw_backup_server",
           "takeable": false,
-          "observations": "The backup server for the control stack, and since June the host driving the cascade. Its NFS export is world-readable, which is a configuration nobody chose and everybody inherited, and it is the reason there is anything to find tonight. The asset tag reads 172.16.0.2, maintenance VLAN. You reach it from the VM terminal, not from here."
+          "observations": "The backup server for the control stack, and since June the host driving the cascade. The asset tag gives its address on the maintenance VLAN; your attack box can find it. You reach it from the VM terminal, not from here."
         },
         {
           "type": "notes",
@@ -2336,7 +2337,7 @@ scada_password = "CascadeWindow19"
               "readable": true,
               "observations": "The console printed it without being asked. Grid control keeps paper for exactly this.",
               "observationDisplay": "gameDisplay",
-              "text": "PACIFIC NORTHWEST REGIONAL GRID CONTROL\nAUTOMATED SEQUENCE -- ABORT ACCEPTED\n\nSCHEDULED STEPS NOT YET EXECUTED\nCANCELLED\n\nBREAKER STATE\nHOLDING\n\nOriginating host no longer reachable on the control VLAN.\nAbort authorised from the relay.\n\nWhatever did not happen tonight, 8.4 million people will\nnever read about.",
+              "text": "PACIFIC NORTHWEST REGIONAL GRID CONTROL\nAUTOMATED SEQUENCE -- ABORT ACCEPTED\n\nSCHEDULED STEPS NOT YET EXECUTED\nCANCELLED\n\nBREAKER STATE\nHOLDING\n\nOriginating host no longer reachable on the control VLAN.\nAbort authorised from the relay.",
               "textVariants": [
                 {
                   "condition": "globalVars.countdown_expired",
@@ -2360,7 +2361,7 @@ scada_password = "CascadeWindow19"
           ],
           "takeable": false,
           "readable": true,
-          "observations": "The countdown display, four feet wide. It is not a warning. It is a schedule.",
+          "observations": "The countdown display, four feet wide. The sequence is loaded and waiting for its start signal.",
           "text": "AUTOMATED SEQUENCE -- LOADED\nAWAITING START SIGNAL FROM HOST\n\nThe sequence is local. Once the host starts it, it does not phone home, it cannot be paused from outside this building, and it does not care whether anyone is watching it.",
           "textVariants": [
             { "condition": "globalVars.grid_saved", "value": "AUTOMATED SEQUENCE -- ABORTED\n\nThe display has stopped. Nobody has thought to switch it off." },
@@ -2377,7 +2378,7 @@ scada_password = "CascadeWindow19"
           "readable": true,
           "observations": "A printed projection on the console beside Mercer, signed and dated in his own hand. He did not hide it.",
           "observationDisplay": "gameDisplay",
-          "text": "OPERATION BLACKOUT -- PROJECTED HUMAN COST, FIRST 72 HOURS\nPrepared and reviewed by: J. Mercer\n\nHospitals -- life support failure, delayed response\n120 - 180\n\nTraffic -- signal failure, collisions in darkness\n40 - 65\n\nExposure -- hypothermia, elderly and vulnerable\n80 - 140\n\nTOTAL\n240 - 385\n\nPlant destroyed: $2.4bn. Wider economic damage: $18bn.\nWater treatment fails at 48 hours. Restoration 4-7 days -- transformers are not stock items.\n\nReviewer's note, handwritten at the foot of the page:\n\"Twice now the warnings have been costed and declined. This is the third submission. It will be read.\"",
+          "text": "OPERATION BLACKOUT -- PROJECTED HUMAN COST, FIRST 72 HOURS\nPrepared and reviewed by: J. Mercer\n\nHospitals -- life support failure, delayed response\n120 - 180\n\nTraffic -- signal failure, collisions in darkness\n40 - 65\n\nExposure -- hypothermia, elderly and vulnerable\n80 - 140\n\nTOTAL\n240 - 385\n\nPlant destroyed: $2.4bn. Wider economic damage: $18bn.\nWater treatment fails at 48 hours. Restoration 4-7 days -- spares are three states away.\n\nReviewer's note, handwritten at the foot of the page:\n\"Twice now the warnings have been costed and declined. This is the third submission. It will be read.\"",
           "onRead": { "setVariable": { "casualty_projection_found": true } },
           "puzzle_graph_role": "clue",
           "puzzle_graph_reveals": "mercer_read_and_signed_the_casualty_projection"
@@ -2591,7 +2592,7 @@ scada_password = "CascadeWindow19"
           "name": "Intercepted Mail -- Deployment Confirmed",
           "takeable": true,
           "readable": true,
-          "observations": "An intercept pulled off the compromised host and printed here, on this side of the wire, by somebody who wanted a paper copy.",
+          "observations": "A printout tucked behind the splice housing: the deployment confirmation Park's site notes said stays with the splice.",
           "observationDisplay": "gameDisplay",
           "text": "From:    [REDACTED]@safetynet.gov\nTo:      architect@entropy.onion\nDate:    09:50 UTC\nSubject: Deployment confirmed\n\n\"Four targets, simultaneous. 0x00 to Portland. One team uncommitted --\nthey'll have to choose. Window: forty minutes.\"\n\n-- end of message --",
           "onRead": { "setVariable": { "found_mole_evidence": true } },
