@@ -20,6 +20,7 @@ module ScenarioGrep
   EXT = /\.(json|json\.erb|ink)\z/
   MD_EXT = /\.md\z/
   HIDDEN = '[header line hidden]'
+  RUBY_HIDDEN = '[ruby hidden]'
   STRING = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/
   B64 = %r{[A-Za-z0-9+/=]{16,}}
   ERB_HEADER = /^\s*[A-Za-z_]\w*\s*=/
@@ -38,6 +39,7 @@ module ScenarioGrep
   def ink_structure(line)
     l = line.chomp
     return l if l.strip.empty?
+    return l if l.match?(%r{\A\s*(// …|/\* … \*/)})
     return mask(l, ink: true) if l.match?(/\A\s*(===|=\s*\w|->|#|VAR\s|~|INCLUDE\s|EXTERNAL\s)/)
 
     if (m = l.match(/\A(\s*(?:[*+]\s*)+)(\([^)]*\)\s*)?(.*)\z/))
@@ -54,9 +56,11 @@ module ScenarioGrep
 
   def mask(line, ink: false)
     t = line.chomp.dup
-    t.gsub!(/<%.*?%>/, '[V]')
-    t.sub!(/<%.*\z/, '[V]')
-    t.sub!(/\A.*?%>/, '[V]') if t.include?('%>')
+    t.gsub!(/<%#.*?%>/, '<%# … %>')
+    t.sub!(/<%#(?:(?!%>).)*\z/, '<%# …')
+    t.gsub!(/<%(?!#).*?%>/, '[V]')
+    t.sub!(/<%(?!#).*\z/, '[V]') unless t.include?('<%# …')
+    t.sub!(/\A(?:(?!<%).)*?%>/, '[V]')
     if ink
       t = t.sub(INK_VAR) { "#{$1}VAR #{$2} = [V]" }
       t = t.sub(INK_ASSIGN) { "#{$1}~ #{$2} = [V]" }
@@ -72,23 +76,55 @@ module ScenarioGrep
     t
   end
 
-  # Returns an array of booleans: true where the whole line must be hidden.
+  # Returns an array: nil for a visible line, else the marker to print.
+  # The first <% %> block and header assignments show HIDDEN; every later
+  # multi-line block shows RUBY_HIDDEN.
   def hidden_lines(lines, erb)
-    return Array.new(lines.size, false) unless erb
+    return Array.new(lines.size) unless erb
 
     seen_first = false
-    in_tag = false
+    tag_marker = nil
     lines.map do |l|
-      hide = ERB_HEADER.match?(l)
-      if in_tag
-        hide = true
-        in_tag = false if l.include?('%>')
+      marker = ERB_HEADER.match?(l) ? HIDDEN : nil
+      if tag_marker
+        marker = tag_marker
+        tag_marker = nil if l.include?('%>')
       elsif (i = l.index('<%'))
-        hide = true unless seen_first && l.index('%>', i)
+        closes = l.index('%>', i)
+        marker = HIDDEN unless seen_first && closes
+        marker = RUBY_HIDDEN if seen_first && !closes
+        tag_marker = seen_first ? RUBY_HIDDEN : HIDDEN unless closes
         seen_first = true
-        in_tag = true unless l.index('%>', i)
       end
-      hide
+      marker
+    end
+  end
+
+  # Replaces ink // and /* */ comment text (multi-line included) with a stub.
+  def strip_ink_comments(lines)
+    in_block = false
+    lines.map do |l|
+      started_in_block = in_block
+      res = +''
+      i = 0
+      while i < l.length
+        if in_block
+          j = l.index('*/', i)
+          in_block = false if j
+          i = j ? j + 2 : l.length
+        elsif l[i, 2] == '//'
+          res << '// …'
+          break
+        elsif l[i, 2] == '/*'
+          res << '/* … */'
+          in_block = true
+          i += 2
+        else
+          res << l[i]
+          i += 1
+        end
+      end
+      started_in_block && res.strip.empty? ? '/* … */' : res
     end
   end
 
@@ -107,7 +143,7 @@ module ScenarioGrep
   end
 
   def render(lines, hidden, idx, kind, prose)
-    return HIDDEN if hidden[idx]
+    return hidden[idx] if hidden[idx]
 
     l = lines[idx]
     return mask(l, ink: kind == :ink) if prose || kind == :json
@@ -122,6 +158,7 @@ module ScenarioGrep
     files.each do |file|
       raw = File.binread(file).force_encoding('UTF-8').scrub('?')
       lines = raw.lines
+      shown_lines = file.end_with?('.ink') ? strip_ink_comments(lines) : lines
       hidden = hidden_lines(lines, file.end_with?('.erb'))
       kind = if file.end_with?('.ink') then :ink elsif file.end_with?('.md') then :md else :json end
       matches = lines.each_index.select { |i| re.match?(lines[i]) }
@@ -138,7 +175,7 @@ module ScenarioGrep
         out.puts '--' if context.positive? && prev && j > prev + 1
         out.puts '--' if context.positive? && prev.nil? && !first_group
         sep = shown[j] == :hit ? ':' : '-'
-        out.puts "#{file}#{sep}#{j + 1}#{sep} #{render(lines, hidden, j, kind, prose)}"
+        out.puts "#{file}#{sep}#{j + 1}#{sep} #{render(shown_lines, hidden, j, kind, prose)}"
         prev = j
       end
       first_group = false

@@ -58,7 +58,7 @@ class ScenarioGrepTest < Minitest::Test
     [code, out.string, err.string]
   end
 
-  SECRETS = %w[opensesame bluefalcon swordfish99 hunter2xyz 4821 07:45 zebra7788 quokka5599 plumb4321 9:30
+  SECRETS = %w[commentpw1 hdrcmtpw erbcmtpw rubycmtpw laterblockpw inkcmtpw blockcmtpw midblockpw jsoncmtpw jsonnotepw opensesame bluefalcon swordfish99 hunter2xyz 4821 07:45 zebra7788 quokka5599 plumb4321 9:30
                kiwi2468 mango1357 QUJDREVGR0hJSktMTU5PUA].freeze
 
   def refute_secrets(text)
@@ -159,6 +159,40 @@ class ScenarioGrepTest < Minitest::Test
     code, out, = run_grep('opensesame', @dir, '--md')
     assert_equal 0, code
     assert_includes out, '[prose, 10 words]'
+    refute_secrets out
+  end
+
+  def test_erb_comment_tag_masked_anywhere
+    write('c.json.erb', "<%# hdrcmtpw %>\n{\n  \"id\": \"cx\",\n  <%# erbcmtpw here %>\n  \"k\": 1\n}\n")
+    _, out, = run_grep('cx|k', File.join(@dir, 'c.json.erb'), '-C', '5')
+    assert_includes out, '<%# … %>'
+    refute_secrets out
+  end
+
+  def test_later_multiline_ruby_block_hidden
+    write('r.json.erb', "<% a = 1 %>\n{\n  \"id\": \"rx\",\n<%\n  # rubycmtpw\n  laterblockpw = 'x'\n%>\n  \"k\": 1\n}\n")
+    _, out, = run_grep('rubycmtpw|laterblockpw|rx', File.join(@dir, 'r.json.erb'), '-C', '9')
+    assert_includes out, '[ruby hidden]'
+    refute_secrets out
+  end
+
+  def test_ink_line_and_block_comments_masked
+    write('k.ink', "// inkcmtpw line\n-> done // inkcmtpw trailing\n/* blockcmtpw start\nmidblockpw\nend */\n=== done ===\n")
+    %w[inkcmtpw midblockpw].each do |pat|
+      _, out, = run_grep("#{pat}|done|blockcmtpw", File.join(@dir, 'k.ink'), '-C', '6')
+      assert_includes out, '// …'
+      assert_includes out, '/* … */'
+      refute_secrets out
+    end
+    _, out, = run_grep('done', File.join(@dir, 'k.ink'), '-C', '6', '--prose')
+    refute_secrets out
+  end
+
+  def test_json_comment_fields_masked
+    write('j.json', "{\n  \"_comment\": \"jsoncmtpw\",\n  \"note\": \"jsonnotepw\",\n  \"notes\": \"jsoncmtpw\",\n  \"comment\": \"jsonnotepw\"\n}\n")
+    _, out, = run_grep('comment|note', File.join(@dir, 'j.json'))
+    assert_includes out, '"_comment": "…"'
+    assert_includes out, '"note": "…"'
     refute_secrets out
   end
 
