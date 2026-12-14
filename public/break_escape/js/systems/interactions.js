@@ -97,6 +97,13 @@ function restTint(obj) {
     else obj.clearTint();
 }
 
+// A door's resting tint once its highlight ends: the door style's (sprite._restTint, set in
+// doors.js / door-gates.js) or none. Untinted doors (every shipped mission) just clear, as before.
+function restDoorTint(door) {
+    if (door._restTint !== undefined && typeof door.setTint === 'function') door.setTint(door._restTint);
+    else door.clearTint();
+}
+
 // Helper function to calculate interaction distance with direction-based offset
 // Extends reach from the edge of the player sprite in the direction the player is facing
 function getInteractionDistance(playerSprite, targetX, targetY) {
@@ -308,12 +315,12 @@ export function checkObjectInteractions() {
         if (room.doorSprites) {
             Object.values(room.doorSprites).forEach(door => {
                 // Skip if door is destroyed, inactive, not a valid door sprite, or already open
-                if (!door || door.scene === null || !door.active || !door.doorProperties || door.doorProperties.open) {
+                if (!door || door.scene === null || !door.active || !door.doorProperties || door.doorProperties.open || door.visualSuppressed) {
                     // Clear highlight if door was previously highlighted
                     if (door && door.isHighlighted) {
                         door.isHighlighted = false;
                         if (door.clearTint && typeof door.clearTint === 'function') {
-                            door.clearTint();
+                            restDoorTint(door);
                         }
                         // Clean up interaction sprite if exists
                         if (door.interactionIndicator) {
@@ -333,7 +340,7 @@ export function checkObjectInteractions() {
                     // Clear highlight if door is outside viewport
                     if (door.isHighlighted) {
                         door.isHighlighted = false;
-                        door.clearTint();
+                        restDoorTint(door);
                         // Clean up interaction sprite if exists
                         if (door.interactionIndicator) {
                             door.interactionIndicator.destroy();
@@ -357,7 +364,7 @@ export function checkObjectInteractions() {
                     }
                 } else if (door.isHighlighted) {
                     door.isHighlighted = false;
-                    door.clearTint();
+                    restDoorTint(door);
                     // Clean up interaction sprite if exists
                     if (door.interactionIndicator) {
                         door.interactionIndicator.destroy();

@@ -20,6 +20,239 @@ import { appendLockedHint, lockedHintDuration, doorRefusalTitle } from '../utils
 import { isRepeatInteraction } from './interaction-repeat.js';
 import { waitForRoomReady } from './room-ready.js';
 
+// Door styles (systems/door-styles.js) are reached through window so this file gains no import.
+// Without the catalogue (node harnesses) the default parts apply, which are today's keys and frames.
+const FALLBACK_PARTS = {
+    ns: { closed: 'door_32', sheet: 'door_sheet', openAnim: 'door_open', topAnim: 'door_top', staticOpenFrame: 5, staticTopFrame: 4, tint: null },
+    side: { closed: 'door_side_sheet_32', sheet: 'door_side_sheet_32', closedFrame: 0, openAnim: 'door_side_open', openFrame: 4, tint: null }
+};
+function resolveStyleFor(roomId, connectedRoom, direction) {
+    const ds = window.DoorStyles;
+    return ds ? ds.resolveDoorStyle(window.gameScenario, roomId, connectedRoom, direction) : { style: 'default', tint: null };
+}
+/** Multiply a door part by the style's tint (#rrggbb, already validated by door-styles.js). Wall art is never tinted. */
+function applyDoorTint(sprite, tint) {
+    if (tint && sprite && typeof sprite.setTint === 'function') {
+        const c = parseInt(tint.slice(1), 16);
+        sprite.setTint(c);
+        // the proximity highlight (interactions.js) puts this back instead of clearing the tint
+        sprite._restTint = c;
+    }
+}
+function partsFor(styleSpec, axis) {
+    const ds = window.DoorStyles;
+    return ds ? ds.doorParts(styleSpec, axis) : FALLBACK_PARTS[axis];
+}
+
+// ---------------------------------------------------------------------------------------------
+// Sloped doorways (door style sd2, R4 plan section 6). One decision per doorway, taken from the owner
+// room's side so both rooms agree; a door that fails a rule draws flat, with a console warning.
+// ---------------------------------------------------------------------------------------------
+
+/** doorway key "x|y" -> { sloped, ownerId, otherId, x, y, tint, rule, reason }. */
+export const slopedDecisions = new Map();
+/** doorway key -> { square, cut, cutKey }: built once, never destroyed when the door opens. */
+export const doorwayStyleParts = new Map();
+let sd2Profile = null; // lowest opaque row per column, union over every leaf frame and the square
+
+/** For tests: forget every decision, part and profile. */
+export function resetSlopedState() {
+    slopedDecisions.clear();
+    doorwayStyleParts.clear();
+    sd2Profile = null;
+}
+
+function rawMapJson(type) {
+    const m = gameRef?.cache?.tilemap?.get?.(type);
+    return m ? (m.json || m.data || null) : null;
+}
+
+function roomDoorList(id) {
+    const sc = window.gameScenario;
+    const pos = window.roomPositions?.[id];
+    const dim = window.roomDimensions?.[id];
+    const room = sc?.rooms?.[id];
+    if (!pos || !dim || !room?.connections) return [];
+    return calculateDoorPositionsForRoom(id, pos, dim, room.connections, window.roomPositions || {}, window.roomDimensions || {}, sc);
+}
+
+function isSlopedStyleSpec(spec) {
+    const parts = partsFor(spec, 'side');
+    return parts?.kind === 'sloped';
+}
+
+/**
+ * Decide, once per doorway, whether a side door whose style is sloped may draw sloped. Returns the decision.
+ * `doorInfo` is one calculateDoorPositionsForRoom entry of `roomId`.
+ */
+function slopedDecisionFor(roomId, doorInfo, tint, fullRoomData = null) {
+    const { x, y, direction, connectedRoom } = doorInfo;
+    const key = `${Math.round(x)}|${Math.round(y)}`;
+    const known = slopedDecisions.get(key);
+    if (known) return known;
+    const ds = window.DoorStyles;
+    const ownerId = direction === 'west' ? roomId : connectedRoom;
+    const otherId = ownerId === roomId ? connectedRoom : roomId;
+    const decision = { sloped: false, ownerId, otherId, x, y, tint, rule: 0, reason: '' };
+    slopedDecisions.set(key, decision);
+    if (!ds?.slopedEligible) { decision.reason = 'no door-style catalogue'; return decision; }
+    const sc = window.gameScenario;
+    const ownerPos = window.roomPositions?.[ownerId];
+    const otherPos = window.roomPositions?.[otherId];
+    const mirror = roomDoorList(connectedRoom).find(d => d.connectedRoom === roomId && d.direction === getOppositeDirection(direction));
+    const neighbourYs = [roomId, connectedRoom]
+        .flatMap(id => roomDoorList(id).map(d => ({ d, id })))
+        .filter(({ d }) => (d.direction === 'east' || d.direction === 'west') && Math.abs(d.x - x) < 2 && Math.abs(d.y - y) >= 1)
+        .filter(({ d, id }) => isSlopedStyleSpec(resolveStyleFor(id, d.connectedRoom, d.direction)))
+        .map(({ d }) => d.y);
+    const json = rawMapJson(sc?.rooms?.[ownerId]?.type);
+    const fmt = json ? ds.checkTiledFormat(json, sc.rooms[ownerId].type) : { ok: false, reason: `${sc?.rooms?.[ownerId]?.type}: map data is not loaded` };
+    const col = ownerPos ? Math.round((x - 16 - ownerPos.x) / TILE_SIZE) : -1;
+    const row = ownerPos ? Math.floor((y - ownerPos.y) / TILE_SIZE) : -1;
+    // A tileset texture the cut needs must be loaded: otherwise the cut would have a hole, so the door draws flat
+    if (fmt.ok && ownerPos) {
+        const missing = ds.wallCutDrawList(json, col, y - 48 - ownerPos.y, 96).find(t => !gameRef?.textures?.exists?.(t.key));
+        if (missing) {
+            fmt.ok = false;
+            fmt.reason = `${sc.rooms[ownerId].type}: tileset texture '${missing.key}' is not loaded`;
+        }
+    }
+    // Rule 7: a locked or gated door waits for the animated leaf (S6b). The decision reads the scenario as loaded
+    // (the server's lock state) and this room's own door entries. A lock or gate set after the doorway is drawn, and a
+    // gate that only the other room's door entry carries (the bootstrap scenario drops `doors`), are not seen.
+    const lockedOrGated = ds.doorwayLockedOrGated(sc?.rooms, roomId, connectedRoom, fullRoomData?.doors || []);
+    const res = ds.slopedEligible({
+        lockedOrGated,
+        shared: doorInfo.shared === true,
+        doorYA: y,
+        doorYB: mirror ? mirror.y : NaN,
+        posYA: ownerPos ? ownerPos.y : 0,
+        posYB: otherPos ? otherPos.y : 0,
+        neighbourYs,
+        ownerHasTile: !fmt.ok || !!(json && ds.hasVisibleTileAt(json, col, row)), // an unreadable map is reported by rule 6, not rule 5
+        formatOk: fmt.ok,
+        formatReason: fmt.reason
+    });
+    decision.sloped = res.ok;
+    decision.rule = res.rule;
+    decision.reason = res.reason;
+    if (!res.ok) console.warn(`Door ${ownerId} <-> ${otherId} uses sd2 but ${res.reason}; it draws flat`);
+    return decision;
+}
+
+/** Is the doorway at this world point a sloped one? (collision.js asks, through window, to keep the sheet tile.) */
+export function isSlopedDoorway(x, y) {
+    return slopedDecisions.get(`${Math.round(x)}|${Math.round(y)}`)?.sloped === true;
+}
+window.isSlopedDoorway = isSlopedDoorway;
+
+/** Alpha of one texture frame region as a flat w*h array, read through the scene's own canvas texture. */
+function readAlpha(textureKey, w, h, frameCount) {
+    const tex = gameRef.textures.createCanvas(`sd2_profile_${textureKey}`, w * frameCount, h);
+    const ctx = tex.context || tex.getContext?.();
+    ctx.drawImage(gameRef.textures.get(textureKey).getSourceImage(), 0, 0);
+    const data = ctx.getImageData(0, 0, w * frameCount, h).data;
+    gameRef.textures.remove?.(`sd2_profile_${textureKey}`);
+    const frames = [];
+    for (let f = 0; f < frameCount; f++) {
+        const a = new Array(w * h);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) a[y * w + x] = data[(y * w * frameCount + f * w + x) * 4 + 3];
+        frames.push(a);
+    }
+    return frames;
+}
+
+/** The union cut profile (frame rows) over every leaf frame and the square; cached. */
+function cutProfile() {
+    if (sd2Profile) return sd2Profile;
+    const ds = window.DoorStyles;
+    const side = ds.DOOR_STYLES.sd2.side;
+    const leaf = readAlpha(side.leaf, 32, 64, 5).map(a => ds.cutProfileFromAlpha(a, 32, 64));
+    const square = readAlpha(side.square, 32, 64, 1).map(a => ds.cutProfileFromAlpha(a, 32, 64));
+    sd2Profile = ds.unionProfiles([...leaf, ...square]);
+    return sd2Profile;
+}
+
+function buildWallCut(decision) {
+    const ds = window.DoorStyles;
+    const sc = window.gameScenario;
+    const json = rawMapJson(sc.rooms[decision.ownerId].type);
+    const ownerPos = window.roomPositions[decision.ownerId];
+    const key = `sd2cut_${Math.round(decision.x)}_${Math.round(decision.y)}`;
+    const col = Math.round((decision.x - 16 - ownerPos.x) / TILE_SIZE);
+    const top = decision.y - 48; // frame top: the leaf's origin is (0.5, 0.75) of 64 rows
+    const list = ds.wallCutDrawList(json, col, top - ownerPos.y, 96);
+    // A missing tileset texture would leave a hole in the cut: refuse (the caller cleans up; the decision step has
+    // already made the door flat when it saw one missing)
+    const missing = list.find(t => !gameRef.textures.exists?.(t.key));
+    if (missing) {
+        console.error(`Sloped door cut ${key}: tileset texture '${missing.key}' is not loaded; the cut is not built`);
+        throw new Error(`tileset texture '${missing.key}' is not loaded`);
+    }
+    if (gameRef.textures.exists?.(key)) gameRef.textures.remove?.(key); // a leftover from an earlier failed build
+    const tex = gameRef.textures.createCanvas(key, 32, 96);
+    if (!tex) throw new Error(`could not create the canvas texture ${key}`);
+    try {
+        const ctx = tex.context || tex.getContext?.();
+        for (const t of list) {
+            ctx.drawImage(gameRef.textures.get(t.key).getSourceImage(), t.sx, t.sy, t.sw, t.sh, t.dx, t.dy, t.sw, t.sh);
+        }
+        const profile = cutProfile();
+        for (let px = 0; px < 32; px++) {
+            if (profile[px] >= 0) ctx.clearRect(px, 0, 1, profile[px] + 1);
+        }
+        tex.refresh?.();
+    } catch (e) {
+        gameRef.textures.remove?.(key);
+        throw e;
+    }
+    return { key, tex };
+}
+
+/**
+ * Build, once per sloped doorway, the square and the wall cut, and show them as the rooms load. Called from
+ * rooms.js after a room's layers exist. The square shows as soon as either room has built it; the wall cut
+ * follows the owner room (it is built from the owner's map, so either load order gives the same pixels).
+ */
+export function buildDoorStyleParts(roomId) {
+    if (!gameRef || !window.DoorStyles) return;
+    const side = window.DoorStyles.DOOR_STYLES.sd2?.side;
+    for (const [key, d] of slopedDecisions) {
+        if (!d.sloped || (d.ownerId !== roomId && d.otherId !== roomId)) continue;
+        let parts = doorwayStyleParts.get(key);
+        if (!parts) {
+            let square = null, cut = null, cutKey = null;
+            try {
+                const depths = window.DoorStyles.slopedDoorDepths(d.y);
+                // The cut first: it is the part that can fail, and it leaves nothing behind when it does
+                cutKey = buildWallCut(d).key;
+                square = gameRef.add.image(d.x, d.y, side.square);
+                square.setOrigin(0.5, 0.75);
+                square.setDepth(depths.square);
+                applyDoorTint(square, d.tint);
+                cut = gameRef.add.image(d.x, d.y, cutKey);
+                cut.setOrigin(0.5, 0.5);
+                cut.setDepth(depths.cut);
+                cut.setVisible(false);
+                cut.setAlpha(0);
+                parts = { square, cut, cutKey, ownerId: d.ownerId };
+                doorwayStyleParts.set(key, parts);
+            } catch (e) {
+                // No stray square and no canvas key left, so the next room load can try again cleanly
+                try { square?.destroy?.(); cut?.destroy?.(); if (cutKey) gameRef.textures.remove?.(cutKey); } catch (_) { /* best effort */ }
+                console.error(`Could not build the sloped door parts at ${key}:`, e);
+                continue;
+            }
+        }
+        if (window.rooms?.[d.ownerId]) { // the owner room exists: its sheet is what the cut copies
+            parts.cut.setVisible(true);
+            parts.cut.setAlpha(1);
+        }
+    }
+}
+window.buildDoorStyleParts = buildDoorStyleParts;
+
+
 let gameRef = null;
 let rooms = null;
 
@@ -63,11 +296,19 @@ function worldToGrid(worldX, worldY) {
 }
 
 /**
+ * The width a room takes up when placed: its sheet width, less the shared wall column of an 11/16/21 wide
+ * sheet. N/S single doors sit at x + this - 48 on the right, so two rooms of mixed stacking (11 over 10)
+ * put their doors at the same x. Equal to widthPx for every sheet the shipped missions use.
+ */
+function stackingWidthOf(dim) {
+    return dim.stackingWidthPx ?? dim.widthPx;
+}
+
+/**
  * Place a single north door with asymmetric alignment fix
  * CRITICAL: Handles negative modulo correctly and aligns with multi-door rooms
  */
 function placeNorthDoorSingle(roomId, roomPosition, roomDimensions, connectedRoom, gameScenario, allPositions, allDimensions) {
-    const roomWidthPx = roomDimensions.widthPx;
 
     // CRITICAL: Check if connected room has multiple connections in opposite direction
     const connectedRoomData = gameScenario.rooms[connectedRoom];
@@ -84,7 +325,7 @@ function placeNorthDoorSingle(roomId, roomPosition, roomDimensions, connectedRoo
 
             // Use same spacing logic as placeNorthDoorsMultiple
             const edgeInset = TILE_SIZE * 1.5;
-            const availableWidth = connectedDim.widthPx - (edgeInset * 2);
+            const availableWidth = stackingWidthOf(connectedDim) - (edgeInset * 2);
             const doorCount = connectedSouthConnections.length;
             const spacing = availableWidth / (doorCount - 1);
 
@@ -107,8 +348,9 @@ function placeNorthDoorSingle(roomId, roomPosition, roomDimensions, connectedRoo
 
     let doorX;
     if (useRightSide) {
-        // Northeast corner
-        doorX = roomPosition.x + roomWidthPx - (TILE_SIZE * 1.5);
+        // Northeast corner. Measured to the stacking width: an 11/16/21 wide sheet's last column is shared with
+        // its east neighbour, and a 10/15/20 wide room beside it must get the same door x (R4 plan, 4.x)
+        doorX = roomPosition.x + stackingWidthOf(roomDimensions) - (TILE_SIZE * 1.5);
     } else {
         // Northwest corner
         doorX = roomPosition.x + (TILE_SIZE * 1.5);
@@ -134,12 +376,11 @@ export function snapToTileCentre(roomX, x) {
  * Place multiple north doors with even spacing
  */
 function placeNorthDoorsMultiple(roomId, roomPosition, roomDimensions, connectedRooms) {
-    const roomWidthPx = roomDimensions.widthPx;
     const doorPositions = [];
 
     // Available width after edge insets
     const edgeInset = TILE_SIZE * 1.5;
-    const availableWidth = roomWidthPx - (edgeInset * 2);
+    const availableWidth = stackingWidthOf(roomDimensions) - (edgeInset * 2);
 
     // Space between doors
     const doorCount = connectedRooms.length;
@@ -163,7 +404,6 @@ function placeNorthDoorsMultiple(roomId, roomPosition, roomDimensions, connected
  * Place a single south door with asymmetric alignment fix
  */
 function placeSouthDoorSingle(roomId, roomPosition, roomDimensions, connectedRoom, gameScenario, allPositions, allDimensions) {
-    const roomWidthPx = roomDimensions.widthPx;
     const roomHeightPx = roomDimensions.heightPx;
 
     // CRITICAL: Check if connected room has multiple north connections
@@ -179,7 +419,7 @@ function placeSouthDoorSingle(roomId, roomPosition, roomDimensions, connectedRoo
             const connectedDim = allDimensions[connectedRoom];
 
             const edgeInset = TILE_SIZE * 1.5;
-            const availableWidth = connectedDim.widthPx - (edgeInset * 2);
+            const availableWidth = stackingWidthOf(connectedDim) - (edgeInset * 2);
             const doorCount = connectedNorthConnections.length;
             const spacing = availableWidth / (doorCount - 1);
 
@@ -201,7 +441,7 @@ function placeSouthDoorSingle(roomId, roomPosition, roomDimensions, connectedRoo
 
     let doorX;
     if (useRightSide) {
-        doorX = roomPosition.x + roomWidthPx - (TILE_SIZE * 1.5);
+        doorX = roomPosition.x + stackingWidthOf(roomDimensions) - (TILE_SIZE * 1.5);
     } else {
         doorX = roomPosition.x + (TILE_SIZE * 1.5);
     }
@@ -214,12 +454,11 @@ function placeSouthDoorSingle(roomId, roomPosition, roomDimensions, connectedRoo
  * Place multiple south doors with even spacing
  */
 function placeSouthDoorsMultiple(roomId, roomPosition, roomDimensions, connectedRooms) {
-    const roomWidthPx = roomDimensions.widthPx;
     const roomHeightPx = roomDimensions.heightPx;
     const doorPositions = [];
 
     const edgeInset = TILE_SIZE * 1.5;
-    const availableWidth = roomWidthPx - (edgeInset * 2);
+    const availableWidth = stackingWidthOf(roomDimensions) - (edgeInset * 2);
     const doorCount = connectedRooms.length;
     const doorSpacing = availableWidth / (doorCount - 1);
 
@@ -321,6 +560,18 @@ function placeWestDoorsMultiple(roomId, roomPosition, roomDimensions, connectedR
 }
 
 /**
+ * `{ shared: true }` for an E/W door that stands in a wall column two rooms share (an 11/16/21 wide
+ * sheet's last column is its east neighbour's first, R4 plan section 5), else `{}`: the key is absent
+ * for every unshared door, so m01-m10 door objects are unchanged. An east door is shared when this
+ * room's sheet is stacked; a west door when the west neighbour's sheet is.
+ */
+function sharedFlag(direction, connectedRoom, roomDimensions, allDimensions) {
+    if (direction === 'east') return roomDimensions?.sharedEastWall ? { shared: true } : {};
+    if (direction === 'west') return allDimensions?.[connectedRoom]?.sharedEastWall ? { shared: true } : {};
+    return {};
+}
+
+/**
  * Calculate all door positions for a room
  * This is the main entry point for door placement
  * EXPORTED for use by collision.js to ensure wall removal matches door placement
@@ -360,7 +611,7 @@ export function calculateDoorPositionsForRoom(roomId, roomPosition, roomDimensio
             }
 
             if (doorPos) {
-                doorPositions.push({ ...doorPos, direction });
+                doorPositions.push({ ...doorPos, direction, ...sharedFlag(direction, connectedRoom, roomDimensions, allDimensions) });
             }
         } else {
             // Multiple connections
@@ -380,12 +631,79 @@ export function calculateDoorPositionsForRoom(roomId, roomPosition, roomDimensio
             }
 
             if (positions) {
-                positions.forEach(pos => doorPositions.push({ ...pos, direction }));
+                positions.forEach(pos => doorPositions.push({ ...pos, direction, ...sharedFlag(direction, pos.connectedRoom, roomDimensions, allDimensions) }));
             }
         }
     });
 
     return doorPositions;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Shared doorways (R4 plan section 5). Where an 11/16/21 wide sheet's last wall column is its east
+// neighbour's first, both rooms build a closed sprite at the same point. The east room owns the
+// doorway (the door stands in its west wall), so its sprite is the one drawn, whatever order the
+// rooms load in; the other keeps its body and zone, so both rooms' collision, clicks and gate
+// handling work as before, but is hidden (`visualSuppressed`) and skipped by the reveal passes.
+// ---------------------------------------------------------------------------------------------
+
+/** doorway key "x|y" -> { ownerRoomId, sprite, owns, parts }. `sprite` is the one drawn; `owns` is true when it is the owner's. */
+export const doorwayVisuals = new Map();
+
+export function sharedDoorwayKey(props) {
+    return `${Math.round(props.worldX)}|${Math.round(props.worldY)}`;
+}
+
+const spriteIsLive = (s) => !!s && s.active !== false && s.scene !== null;
+
+function suppressDoorVisual(sprite) {
+    if (!sprite) return;
+    sprite.visualSuppressed = true;
+    sprite.setVisible?.(false);
+    sprite.setAlpha?.(0);
+}
+
+/**
+ * A room made a closed sprite for a shared doorway. The owner is the room whose WEST door it is.
+ * If nothing is registered yet (or the registered sprite is gone), this sprite is registered and drawn,
+ * whichever room it belongs to. If the owner's sprite arrives after a non-owner's, the owner's takes the
+ * visuals and the earlier one is suppressed; a non-owner arriving after the owner is suppressed.
+ * Returns 'registered', 'took-over' or 'suppressed'.
+ */
+export function claimDoorwayVisual(sprite) {
+    const props = sprite?.doorProperties;
+    if (!props) return null;
+    const key = sharedDoorwayKey(props);
+    const owns = props.direction === 'west';
+    const ownerRoomId = owns ? props.roomId : props.connectedRoom;
+    const entry = doorwayVisuals.get(key);
+    if (!entry || !spriteIsLive(entry.sprite)) {
+        doorwayVisuals.set(key, { ownerRoomId, sprite, owns, parts: [sprite] });
+        return 'registered';
+    }
+    if (entry.sprite === sprite) return 'registered';
+    if (owns && !entry.owns) {
+        suppressDoorVisual(entry.sprite);
+        doorwayVisuals.set(key, { ownerRoomId, sprite, owns, parts: [sprite] });
+        return 'took-over';
+    }
+    suppressDoorVisual(sprite);
+    return 'suppressed';
+}
+
+/** A shared doorway opened: its registry entry goes (the animated door now stands there). */
+function releaseDoorwayVisual(props) {
+    if (props?.shared) doorwayVisuals.delete(sharedDoorwayKey(props));
+}
+
+/**
+ * Pure: the point an NPC's door-open sound is placed at. A side door's sprite sits in one room's wall
+ * column and the doorway on the boundary a half tile away (x +- 16); a shared doorway is the column itself.
+ */
+export function npcDoorSoundCentre(props, sprite) {
+    const side = props.direction === 'east' || props.direction === 'west';
+    const off = side && !props.shared ? (props.direction === 'east' ? 16 : -16) : 0;
+    return { cx: (props.worldX ?? sprite.x) + off, cy: props.worldY ?? sprite.y };
 }
 
 // Initialize door system
@@ -433,26 +751,37 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
 
     // Create door sprites for each calculated position
     doorPositions.forEach(doorInfo => {
-        const { x: doorX, y: doorY, direction, connectedRoom } = doorInfo;
+        const { x: doorX, y: doorY, direction, connectedRoom, shared = false } = doorInfo;
 
         // Set door size and texture based on direction
         let doorWidth, doorHeight, doorTexture, flipX, isSideDoor;
+        let doorStyleSpec = resolveStyleFor(roomId, connectedRoom, direction);
+        let doorAxisParts = partsFor(doorStyleSpec, (direction === 'north' || direction === 'south') ? 'ns' : 'side');
+        // A sloped (sd2) side door that fails a rule draws flat: the fallback is the default style, same tint
+        let sloped = false;
+        if ((direction === 'east' || direction === 'west') && doorAxisParts.kind === 'sloped') {
+            sloped = slopedDecisionFor(roomId, doorInfo, doorAxisParts.tint, fullRoomData).sloped;
+            if (!sloped) {
+                doorStyleSpec = { style: 'default', tint: doorAxisParts.tint };
+                doorAxisParts = partsFor(doorStyleSpec, 'side');
+            }
+        }
 
         if (direction === 'north' || direction === 'south') {
             // North/South doors: 1 tile wide, 2 tiles tall
             doorWidth = TILE_SIZE;
             doorHeight = TILE_SIZE * 2;
-            doorTexture = 'door_32';
+            doorTexture = doorAxisParts.closed;
             flipX = false;
             isSideDoor = false;
         } else {
             // East/West doors: 1 tile wide, 1 tile tall (single tile per room)
             doorWidth = TILE_SIZE;
             doorHeight = TILE_SIZE;
-            doorTexture = 'door_side_sheet_32';
+            doorTexture = doorAxisParts.closed;
             // East-facing doors (right room) should be flipped horizontally
-            // West-facing doors use the default orientation
-            flipX = (direction === 'east');
+            // West-facing doors use the default orientation. A sloped door is never flipped: one doorway, one art
+            flipX = (direction === 'east') && !sloped;
             isSideDoor = true;
         }
 
@@ -463,7 +792,8 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
         try {
             doorSprite = gameRef.add.sprite(doorX, doorY, doorTexture);
             // Set the initial frame (frame 0 = closed)
-            doorSprite.setFrame(0);
+            // A sloped doorway is always open: the leaf shows frame 4 whatever opens the door (R4 plan section 6, S6a)
+            doorSprite.setFrame(sloped ? doorAxisParts.openFrame : (doorAxisParts.closedFrame || 0));
             // Apply horizontal flip for west-facing doors
             if (flipX) {
                 doorSprite.setFlipX(true);
@@ -481,14 +811,15 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
             graphics.setPosition(doorX, doorY);
             doorSprite = graphics;
         }
-        doorSprite.setOrigin(0.5, 0.5);
+        doorSprite.setOrigin(0.5, sloped ? 0.75 : 0.5);
+        applyDoorTint(doorSprite, doorAxisParts.tint);
         const doorBottomY = doorY + doorHeight / 2;
         // E/W side doors sit flush in the wall and should always render behind the player,
         // so pin them to the wall-layer depth (roomWorldY + 0.2) — identical to how the
         // surrounding wall tiles are sorted.  N/S doors use their bottom-Y so the arch
         // can render in front of the player when they walk under it.
         const roomWallDepth = position.y + TILE_SIZE * 2 + 0.2;
-        doorSprite.setDepth(isSideDoor ? roomWallDepth : doorBottomY + 0.45);
+        doorSprite.setDepth(sloped ? window.DoorStyles.slopedDoorDepths(doorY).leaf : (isSideDoor ? roomWallDepth : doorBottomY + 0.45));
         doorSprite.setAlpha(1); // Visible by default
         doorSprite.setVisible(true); // Ensure visibility
 
@@ -520,6 +851,7 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
 
         // Set up door properties
         doorSprite.doorProperties = {
+            doorStyle: doorStyleSpec,
             roomId: roomId,
             connectedRoom: connectedRoom,
             direction: direction,
@@ -539,6 +871,10 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
             wardedMessage: lockProps.wardedMessage ?? connectedRoomData?.wardedMessage ?? null,
             difficulty: lockProps.difficulty || connectedRoomData?.difficulty,  // Include difficulty from scenario
             isSideDoor: isSideDoor,  // Track if this is a side (E/W) door for animation purposes
+            // An E/W door in a wall column two stacked rooms share: one doorway, drawn once (R4 plan 5)
+            ...(shared ? { shared: true } : {}),
+            // A sloped (sd2) doorway: the leaf stays on frame 4 and the square and wall cut stand with it
+            ...(sloped ? { sloped: true } : {}),
             door_sign: connectedRoomData?.door_sign || null,
             // Opt-in locked-door hint (SE lab): tells the player where the key comes from.
             // Doors/rooms without the field get null, so unlock-system.js keeps the plain
@@ -569,6 +905,9 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
             secondStep: lockProps.secondStep ?? connectedRoomData?.secondStep ?? null,
             npcStepOpener: lockProps.npcStepOpener ?? connectedRoomData?.npcStepOpener ?? null
         };
+
+        // A shared doorway is drawn once, by the east room's sprite (see claimDoorwayVisual)
+        if (shared) claimDoorwayVisual(doorSprite);
 
         // Debug door properties
         console.log(`🚪 Door properties set for ${roomId} -> ${connectedRoom}:`, {
@@ -602,6 +941,8 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
             doorSprite.body.setOffset(0, doorHeight - 8);
         } else {
             doorSprite.body.setSize(doorWidth, doorHeight);
+            // The sloped leaf frame is 64 tall with its origin at 0.75: the 32 px body is the bottom half-frame
+            if (sloped) doorSprite.body.setOffset(0, 32);
         }
         doorSprite.body.setImmovable(true);
 
@@ -1039,7 +1380,7 @@ function openDoor(doorSprite, opts = {}) {
         // the player can path towards the door.  The corridor is re-applied
         // automatically after every future rebuildWorldGrid call.
         if (props.isSideDoor && window.pathfindingManager) {
-            window.pathfindingManager.markSideDoorCorridor(props.worldX, props.worldY, props.direction);
+            window.pathfindingManager.markSideDoorCorridor(props.worldX, props.worldY, props.direction, props.shared);
         }
 
         // Update pathfinding grid to mark door tiles as walkable
@@ -1106,11 +1447,13 @@ function openDoor(doorSprite, opts = {}) {
                 window.removeWallTilesForDoorInRoom(props.connectedRoom, props.roomId, props.direction, doorSprite.x, doorSprite.y);
             }
             
+            releaseDoorwayVisual(props);
+
             // Remove the matching door sprite from the connected room
             removeMatchingDoorSprite(props.connectedRoom, props.roomId, props.direction, doorSprite.x, doorSprite.y);
             
             // Create animated door sprite on the opposite side
-            createAnimatedDoorOnOppositeSide(props.connectedRoom, props.roomId, props.direction, doorSprite.x, doorSprite.y);
+            createAnimatedDoorOnOppositeSide(props.connectedRoom, props.roomId, props.direction, doorSprite.x, doorSprite.y, props.doorStyle, props.shared === true, props.sloped === true);
             
             // Mark door as inactive immediately to prevent interaction checks from processing it
             doorSprite.setActive(false);
@@ -1312,9 +1655,7 @@ export function npcDoorSoundIndex(npcId, roomId) {
 function playNpcDoorSound(doorSprite, npcId) {
     try {
         const props = doorSprite.doorProperties;
-        const side = props.direction === 'east' || props.direction === 'west';
-        const cx = (props.worldX ?? doorSprite.x) + (side ? (props.direction === 'east' ? 16 : -16) : 0);
-        const cy = props.worldY ?? doorSprite.y;
+        const { cx, cy } = npcDoorSoundCentre(props, doorSprite);
         const room = window.currentPlayerRoom || window.lastPlayerRoom;
         const inDoorwayRoom = !!room && (room === props.roomId || room === props.connectedRoom);
         let distancePx = Infinity;
@@ -1506,7 +1847,8 @@ function removeMatchingDoorSprite(roomId, fromRoomId, direction, doorWorldX, doo
 }
 
 // Function to create animated door sprite on the opposite side
-function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWorldX, doorWorldY) {
+function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWorldX, doorWorldY, doorStyleSpec = null, shared = false, sloped = false) {
+    const styleSpec = doorStyleSpec || resolveStyleFor(fromRoomId, roomId, direction);
     console.log(`Creating animated door on opposite side in room ${roomId} for door from ${fromRoomId} (${direction}) at world position (${doorWorldX}, ${doorWorldY})`);
     
     // Use window.rooms to ensure we see the latest state
@@ -1594,22 +1936,43 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
     let animatedDoorSprite;
     let doorTopSprite;
     const isSideDoor = (direction === 'east' || direction === 'west');
+    const parts = partsFor(styleSpec, isSideDoor ? 'side' : 'ns');
+    // A shared doorway (R4 plan section 5) is the doorProperties.shared flag; the opposite point is then the
+    // animated door's own point. The geometry is only a check on the flag.
+    const sharedDoorway = isSideDoor && shared === true;
+    if (isSideDoor && sharedDoorway !== (Math.abs(oppositeDoorX - animatedDoorX) < 2 && Math.abs(oppositeDoorY - animatedDoorY) < 2)) {
+        console.warn(`Door flag and geometry disagree at (${animatedDoorX}, ${animatedDoorY}): shared=${shared}`);
+    }
 
     try {
-        if (isSideDoor) {
+        if (isSideDoor && sloped) {
+            // A sloped doorway was open from the start: the same leaf, frame 4, no animation. The square and wall
+            // cut already stand (buildDoorStyleParts) and stay.
+            animatedDoorSprite = gameRef.add.sprite(animatedDoorX, animatedDoorY, parts.sheet);
+            animatedDoorSprite.setOrigin(0.5, 0.75);
+            applyDoorTint(animatedDoorSprite, parts.tint);
+            animatedDoorSprite.setDepth(window.DoorStyles.slopedDoorDepths(animatedDoorY).leaf);
+            animatedDoorSprite.setFrame(parts.openFrame);
+            animatedDoorSprite.setVisible(true);
+            if (!room.animatedDoors) room.animatedDoors = [];
+            room.animatedDoors.push(animatedDoorSprite);
+            return;
+        } else if (isSideDoor) {
             // Create side door sprite (E/W doors) - animated
-            animatedDoorSprite = gameRef.add.sprite(animatedDoorX, animatedDoorY, 'door_side_sheet_32');
+            animatedDoorSprite = gameRef.add.sprite(animatedDoorX, animatedDoorY, parts.sheet);
             animatedDoorSprite.setOrigin(0.5, 0.5);
+            applyDoorTint(animatedDoorSprite, parts.tint);
             animatedDoorSprite.setDepth(roomWallDepth); // Wall-layer depth — always behind player sprites
             animatedDoorSprite.setVisible(true);
 
-            // Apply flip based on the OPPOSITE direction to show the door opening away
-            if (oppositeDirection === 'west') {
+            // Apply flip based on the OPPOSITE direction to show the door opening away.
+            // A shared doorway always opens as the east room's west door, the one that was drawn.
+            if (oppositeDirection === 'west' && !sharedDoorway) {
                 animatedDoorSprite.setFlipX(true);
             }
 
             // Play the side door opening animation
-            animatedDoorSprite.play('door_side_open');
+            animatedDoorSprite.play(parts.openAnim);
 
             // Store reference to the animated door in the room
             if (!room.animatedDoors) {
@@ -1619,14 +1982,20 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
 
             console.log(`Created animated side door sprite at (${animatedDoorX}, ${animatedDoorY}) in room ${roomId}`);
 
-            // Create static open door sprite on opposite side
-            let staticDoorSprite = gameRef.add.sprite(oppositeDoorX, oppositeDoorY, 'door_side_sheet_32');
+            // Create static open door sprite on opposite side. A shared doorway has no opposite
+            // side: the opposite point is the animated door's own, so one animation plays there.
+            if (sharedDoorway) {
+                console.log(`Shared doorway at (${animatedDoorX}, ${animatedDoorY}): no static opposite door`);
+                return;
+            }
+            let staticDoorSprite = gameRef.add.sprite(oppositeDoorX, oppositeDoorY, parts.sheet);
             staticDoorSprite.setOrigin(0.5, 0.5);
+            applyDoorTint(staticDoorSprite, parts.tint);
             staticDoorSprite.setDepth(roomWallDepth); // Wall-layer depth — always behind player sprites
             staticDoorSprite.setVisible(true);
             
             // Set to frame 5 (open state) for side doors
-            staticDoorSprite.setFrame(4);
+            staticDoorSprite.setFrame(parts.openFrame);
             
             // Apply opposite flip for the static door
             if (direction === 'west') {
@@ -1641,25 +2010,27 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
             console.log(`Created static open door sprite at (${oppositeDoorX}, ${oppositeDoorY}) in room ${roomId}`);
         } else {
             // Create main door sprite (N/S doors) - animated
-            animatedDoorSprite = gameRef.add.sprite(animatedDoorX, animatedDoorY, 'door_sheet');
+            animatedDoorSprite = gameRef.add.sprite(animatedDoorX, animatedDoorY, parts.sheet);
 
             // Calculate the bottom of the door (where it meets the ground)
             const doorBottomY = animatedDoorY + (TILE_SIZE * 2) / 2; // doorY is center, so add half height to get bottom
 
             // Set sprite properties
             animatedDoorSprite.setOrigin(0.5, 0.5);
+            applyDoorTint(animatedDoorSprite, parts.tint);
             animatedDoorSprite.setDepth(doorBottomY + 0.45); // Bottom Y + door layer offset
             animatedDoorSprite.setVisible(true);
 
             // Play the opening animation
-            animatedDoorSprite.play('door_open');
+            animatedDoorSprite.play(parts.openAnim);
 
             // Create door top sprite (6th frame) at high z-index
-            doorTopSprite = gameRef.add.sprite(animatedDoorX, animatedDoorY, 'door_sheet');
+            doorTopSprite = gameRef.add.sprite(animatedDoorX, animatedDoorY, parts.sheet);
             doorTopSprite.setOrigin(0.5, 0.5);
+            applyDoorTint(doorTopSprite, parts.tint);
             doorTopSprite.setDepth(doorBottomY + 0.55); // Bottom Y + door top layer offset
             doorTopSprite.setVisible(true);
-            doorTopSprite.play('door_top');
+            doorTopSprite.play(parts.topAnim);
 
             // Store references to the animated doors in the room
             if (!room.animatedDoors) {
@@ -1672,20 +2043,22 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
 
             // Create static open door sprite on opposite side
             const oppositeDoorBottomY = oppositeDoorY + (TILE_SIZE * 2) / 2;
-            let staticDoorSprite = gameRef.add.sprite(oppositeDoorX, oppositeDoorY, 'door_sheet');
+            let staticDoorSprite = gameRef.add.sprite(oppositeDoorX, oppositeDoorY, parts.sheet);
             staticDoorSprite.setOrigin(0.5, 0.5);
+            applyDoorTint(staticDoorSprite, parts.tint);
             staticDoorSprite.setDepth(oppositeDoorBottomY + 0.45);
             staticDoorSprite.setVisible(true);
             
             // Set to frame 5 (open state) for N/S doors
-            staticDoorSprite.setFrame(5);
+            staticDoorSprite.setFrame(parts.staticOpenFrame);
 
             // Create static door top sprite
-            let staticDoorTopSprite = gameRef.add.sprite(oppositeDoorX, oppositeDoorY, 'door_sheet');
+            let staticDoorTopSprite = gameRef.add.sprite(oppositeDoorX, oppositeDoorY, parts.sheet);
             staticDoorTopSprite.setOrigin(0.5, 0.5);
+            applyDoorTint(staticDoorTopSprite, parts.tint);
             staticDoorTopSprite.setDepth(oppositeDoorBottomY + 0.55);
             staticDoorTopSprite.setVisible(true);
-            staticDoorTopSprite.setFrame(4);
+            staticDoorTopSprite.setFrame(parts.staticTopFrame);
 
             if (!room.animatedDoors) {
                 room.animatedDoors = [];
@@ -1835,6 +2208,8 @@ export function updateDoorSpritesVisibility() {
         if (!room.doorSprites) return;
         
         room.doorSprites.forEach(doorSprite => {
+            // The hidden twin of a shared doorway stays hidden (the east room's sprite is the one drawn)
+            if (doorSprite.visualSuppressed) return;
             // Get the door sprite's bounds (it covers 2 tiles vertically)
             const doorSpriteBounds = {
                 x: doorSprite.x - TILE_SIZE/2, // Left edge of door sprite (center origin)

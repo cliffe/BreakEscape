@@ -1162,33 +1162,34 @@ export class NPCBehavior {
 
         const { x: npcX, y: npcY } = this.npcBodyPos();
 
-        // Check all loaded rooms to see which one contains the NPC
+        // Check all loaded rooms to see which one contains the NPC. A shared wall column (11/16/21 wide
+        // sheets) belongs to the east room whatever order rooms loaded in (window.roomOwnsPoint); with no
+        // hook, or a room it does not know, the first match wins as before.
         const roomBounds = pathfindingManager.roomBounds;
-        for (const [roomId, bounds] of roomBounds) {
+        const owns = typeof window !== 'undefined' ? window.roomOwnsPoint : null;
+        let roomId = null;
+        for (const [id, bounds] of roomBounds) {
             const roomMinX = bounds.worldX;
             const roomMinY = bounds.worldY;
             const roomMaxX = bounds.worldX + (bounds.mapWidth * 32);
             const roomMaxY = bounds.worldY + (bounds.mapHeight * 32);
-
-            // Check if NPC is within this room's bounds
-            if (npcX >= roomMinX && npcX <= roomMaxX && npcY >= roomMinY && npcY <= roomMaxY) {
-                if (this.roomId !== roomId) {
-                    console.log(`🚪 [${this.npcId}] Moved from ${this.roomId} to ${roomId}`);
-                    this.roomId = roomId;
-                    // A route walker's room is where he is (sight checks, LOS read npc.roomId);
-                    // so is a walk-in/walk-out walker's (npc-walk.js sets this._walk)
-                    if (this._walk || (this.config?.patrol?.multiRoom && this.config.patrol.route?.length > 0)) {
-                        const npcData = window.npcManager?.npcs?.get(this.npcId);
-                        if (npcData) npcData.roomId = roomId;
-                    }
-                    
-                    // Clear chase path since we're in a new room
-                    this.chasePath = [];
-                    this.chasePathIndex = 0;
-                }
-                return; // Found the room, stop checking
-            }
+            if (!(npcX >= roomMinX && npcX <= roomMaxX && npcY >= roomMinY && npcY <= roomMaxY)) continue;
+            if (!owns || owns(id, npcX, npcY)) { roomId = id; break; }
+            if (roomId === null) roomId = id;
         }
+        if (roomId === null || this.roomId === roomId) return;
+        console.log(`🚪 [${this.npcId}] Moved from ${this.roomId} to ${roomId}`);
+        this.roomId = roomId;
+        // A route walker's room is where he is (sight checks, LOS read npc.roomId);
+        // so is a walk-in/walk-out walker's (npc-walk.js sets this._walk)
+        if (this._walk || (this.config?.patrol?.multiRoom && this.config.patrol.route?.length > 0)) {
+            const npcData = window.npcManager?.npcs?.get(this.npcId);
+            if (npcData) npcData.roomId = roomId;
+        }
+
+        // Clear chase path since we're in a new room
+        this.chasePath = [];
+        this.chasePathIndex = 0;
     }
 
     /**

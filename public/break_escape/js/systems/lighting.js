@@ -299,10 +299,11 @@ export function workstationIndicators(data, npcs, size = {}) {
 /** NPCs for owner lookup: the live manager's, else the scenario's. */
 /**
  * The texture key an object's emitter is built from: the base key while screen-states.js
- * shows the locked look (`<key>_locked`, same screen, same glow), else the live key.
+ * shows the locked look (`<key>_locked`, same screen, same glow), or the prop-animation sheet
+ * (`<key>__anim`, systems/prop-animations.js, same prop), else the live key.
  */
 export function emitterKey(obj) {
-  return obj?._screenBaseKey ?? obj?.texture?.key;
+  return obj?._screenBaseKey ?? obj?._animBaseKey ?? obj?.texture?.key;
 }
 
 function knownNpcs() {
@@ -1809,7 +1810,10 @@ export class LightingSystem {
       if (!sp?.active || !sp.visible) continue;
       const fx = sp.body?.center?.x ?? sp.x, fy = sp.body?.center?.y ?? sp.y;
       if (fy < y0) continue;
-      if (areas.some(a => fx >= a.x && fx <= a.x + a.w && fy >= a.y && fy <= a.y + a.h)) return true;
+      // A stacked room's pieces are half-open on the east side: a centre exactly on the shared column's
+      // edge belongs to the east room only, not to both rooms' motion lights.
+      const eastOpen = (room.map.width ?? 0) % 5 === 1;
+      if (areas.some(a => fx >= a.x && (eastOpen ? fx < a.x + a.w : fx <= a.x + a.w) && fy >= a.y && fy <= a.y + a.h)) return true;
     }
     return false;
   }
@@ -2356,9 +2360,20 @@ export class LightingSystem {
     const rectOf = (r) => ({ x: r.position.x, y: r.position.y, w: r.map.widthInPixels, h: r.map.heightInPixels });
     const me = rectOf(all[roomId]);
     let pieces = [me];
+    // A sheet 11, 16 or 21 tiles wide shares its last wall column with the room to its east, and that room
+    // alone lights it (R4 plan, section 4): its fill takes the column off this room's, so no ambient stripe
+    // shows across the doorway whichever room is darker.
+    const mapCols = all[roomId].map.width ?? Math.round(me.w / TILE_SIZE);
+    const stacked = mapCols % 5 === 1;
     for (const [otherId, other] of Object.entries(all)) {
       if (otherId === roomId || !other?.map) continue;
       const o = rectOf(other);
+      // any vertical overlap, the same rule as ownsPoint (utils/room-stacking.js), so fill and ownership agree
+      if (stacked && o.x === me.x + me.w - TILE_SIZE
+          && Math.min(me.y + me.h, o.y + o.h) - Math.max(me.y, o.y) > 0) {
+        pieces = pieces.flatMap(p => subtractRect(p, o)); // the east neighbour, not a north or south one
+        continue;
+      }
       if (o.y <= me.y) continue; // only rooms further south claim the overlap
       pieces = pieces.flatMap(p => subtractRect(p, o));
     }

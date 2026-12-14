@@ -1,0 +1,62 @@
+{
+  "scenario_id": "test_door_styles",
+  "scenario_name": "Test: door styles and tints",
+  "scenario_brief": "TEST: door tints. The hall east door (purple, from the east room), the hall south door (rust, from the south room), the east room to far door (green, its own doors[] entry) and the south room to far door (gold, from far, and a gate) must show their tint closed and open. Every door is tinted, so compare with the default grey-white door in any other scenario.",
+  "endGoal": "Engine test. No win condition.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "startRoom": "hall",
+
+  "doorStyle": "default",
+
+  "player": { "id": "player", "displayName": "Tester", "spriteSheet": "female_hacker_hood_v2" },
+  "globalVariables": {},
+
+  "objectives": [
+    {
+      "aimId": "test", "title": "Look at the doors", "description": "Walk through each door.", "status": "active", "order": 0,
+      "tasks": [ { "taskId": "reach_far", "title": "Reach the far room", "type": "enter_room", "targetRoom": "far", "status": "active" } ]
+    }
+  ],
+
+  "rooms": {
+    "hall": {
+      "type": "room_office",
+      "door_sign": "Hall",
+      "connections": { "east": "plum", "south": "rust" },
+      "npcs": [],
+      "objects": []
+    },
+    "plum": {
+      "type": "room_office",
+      "door_sign": "Plum (tints its west door)",
+      "doorStyle": { "style": "default", "tint": "#7a6a8a" },
+      "connections": { "west": "hall", "south": "far" },
+      "doors": [
+        { "connectedRoom": "far", "direction": "south", "doorStyle": { "style": "default", "tint": "#3a8a6a" } }
+      ],
+      "npcs": [],
+      "objects": []
+    },
+    "rust": {
+      "type": "room_office",
+      "door_sign": "Rust (tints its north door)",
+      "doorStyle": { "style": "default", "tint": "#b0502e" },
+      "connections": { "north": "hall", "east": "far" },
+      "doors": [
+        { "connectedRoom": "far", "direction": "east",
+          "gate": { "openFor": [], "openRadius": 48, "holdMs": 4000 } }
+      ],
+      "npcs": [],
+      "objects": []
+    },
+    "far": {
+      "type": "room_office",
+      "door_sign": "Far (tints its west door, a gate)",
+      "doorStyle": { "style": "default", "tint": "#c9a227" },
+      "connections": { "north": "plum", "west": "rust" },
+      "npcs": [],
+      "objects": []
+    }
+  }
+}

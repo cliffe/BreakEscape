@@ -141,8 +141,16 @@ export function inRoomFloor(b, x, y) {
 /** The room id whose bounds hold (x, y), or null. roomBounds: Map id -> bounds. */
 export function roomAt(roomBounds, x, y) {
     if (!roomBounds?.entries) return null;
-    for (const [id, b] of roomBounds) if (inRoomBounds(b, x, y)) return id;
-    return null;
+    // A shared wall column (11/16/21 wide sheets) belongs to the east room whatever order rooms loaded in:
+    // prefer the room window.roomOwnsPoint names, else the first match as before (hook absent, or room unknown to it)
+    const own = typeof window !== 'undefined' ? window.roomOwnsPoint : null;
+    let first = null;
+    for (const [id, b] of roomBounds) {
+        if (!inRoomBounds(b, x, y)) continue;
+        if (!own || own(id, x, y)) return id;
+        if (first === null) first = id;
+    }
+    return first;
 }
 
 /**

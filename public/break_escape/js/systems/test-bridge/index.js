@@ -1004,6 +1004,11 @@ const bridge = {
         return throttleFps(fps, { game: window.game?.game, scene: window.game }, opts);
     },
 
+    /** Colour grade hook: setGrade({ saturation, contrast }) applies it, setGrade(null) removes it. */
+    setGrade(cfg) {
+        return window.setColorGrade ? window.setColorGrade(cfg ?? null) : null;
+    },
+
     /** Undo throttleFps. */
     unthrottleFps(opts) {
         return unthrottleFps({ game: window.game?.game }, opts);

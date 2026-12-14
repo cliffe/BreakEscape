@@ -1,0 +1,7 @@
+{
+  "display_name": "Sloped Door Test",
+  "description": "Technical test: the sloped (sd2) lodge doorway on shared wall columns between 11 wide rooms. The leaf stays open, the square stays in place, and figures pass below it behind the south part of the wall.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

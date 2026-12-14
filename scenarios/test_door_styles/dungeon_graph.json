@@ -1,0 +1,52 @@
+{
+  "scenario": "test_door_styles",
+  "start_room": "hall",
+  "nodes": [
+    {
+      "id": "hall",
+      "label": "Hall",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "plum",
+      "label": "Plum (tints its west door)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "rust",
+      "label": "Rust (tints its north door)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "far",
+      "label": "Far (tints its west door, a gate)",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "hall",
+      "to": "plum",
+      "soft": false
+    },
+    {
+      "from": "hall",
+      "to": "rust",
+      "soft": false
+    },
+    {
+      "from": "plum",
+      "to": "far",
+      "soft": false
+    },
+    {
+      "from": "rust",
+      "to": "far",
+      "soft": false
+    }
+  ]
+}

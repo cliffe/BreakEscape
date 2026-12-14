@@ -1,0 +1,62 @@
+{
+  "scenario_id": "test_hstack_rooms",
+  "scenario_name": "Test: horizontal room stacking",
+  "scenario_brief": "TEST: rooms on 11 and 21 tile sheets share their last wall column with the room to their east. Walk east from lit_a (11 wide) through dark_b (11 wide, dark), mix_c (11 wide) and plain_d (10 wide) to solo_e (10 wide, an unshared wall). North of lit_a is wide_n (21 wide) with lit_a and dark_b (both 11 wide) to its south.",
+  "endGoal": "Engine test. No win condition.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "startRoom": "lit_a",
+
+  "lighting": { "enabled": true, "defaultMode": "on" },
+
+  "player": {
+    "id": "player",
+    "displayName": "Investigator",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+
+  "globalVariables": { "test_vest": false, "test_window_on": false },
+
+  "objectives": [
+    {
+      "aimId": "test",
+      "title": "Cross the shared walls",
+      "description": "Walk east through every room.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "reach_end", "title": "Reach the last room", "type": "enter_room", "targetRoom": "solo_e", "status": "active" }
+      ]
+    }
+  ],
+
+  "rooms": {
+    "lit_a":   { "type": "room_hstack_w11", "door_sign": "Lit (11 wide)",    "lighting": { "mode": "on", "panels": false },   "connections": { "east": "dark_b", "north": "wide_n" }, "npcs": [ { "id": "snacker", "displayName": "Snacker", "npcType": "person", "position": { "x": 2, "y": 6 },
+        "spriteSheet": "female_office_worker_v2", "spriteTalk": "assets/characters/female_office_worker_talk.png",
+        "storyPath": "scenarios/test_needs_sims/ink/tom.json", "currentKnot": "start",
+        "behavior": { "facePlayer": true, "facePlayerDistance": 96 },
+        "needsHome": "snacker_pc", "needsSpeed": 90,
+        "needs": { "hunger": { "decayPerMin": 30, "urgentAt": 40, "initial": 50 } },
+        "needsKnownRooms": { "dark_b": ["hunger"] },
+        "_comment": "Hungry about 20 s in. She knows dark_b holds food, which is shut and unloaded, so she opens the shared lit_a|dark_b door herself (one door, one sound) and walks through." }, { "id": "walker", "displayName": "Walker", "npcType": "person", "position": { "x": 3, "y": 3 },
+        "spriteSheet": "male_security_guard_v2", "spriteTalk": "assets/characters/len_talk.png",
+        "behavior": { "patrol": { "enabled": true, "multiRoom": true, "waypointMode": "sequential", "pauseForPlayer": false, "speed": 90,
+          "route": [ { "room": "lit_a", "waypoints": [ { "x": 4, "y": 5, "dwellTime": 3000 } ] }, { "room": "dark_b", "waypoints": [ { "x": 4, "y": 5, "dwellTime": 3000 } ] } ] } } } ], "objects": [ { "type": "pc", "id": "snacker_pc", "name": "Snacker's PC", "takeable": false, "locked": false, "position": { "x": 2, "y": 4 }, "observations": "Her desk PC.", "affordance": { "useSeconds": 5 } } ] },
+    "dark_b":  { "type": "room_hstack_w11", "door_sign": "Dark (11 wide)",   "lighting": { "mode": "dark", "panels": false }, "connections": { "west": "lit_a", "east": "mix_c", "north": "wide_n" },    "objects": [ { "type": "notes", "id": "dark_b_fridge", "name": "Fridge", "sprite": "qdc_fridge1", "position": { "x": 5, "y": 1 }, "takeable": false, "interactable": true, "active": true, "observations": "A fridge.",
+        "affordance": { "satisfies": "hunger", "restores": 80, "useSeconds": 15, "capacity": 1, "useFrom": { "dx": 0, "dy": 1 }, "useSound": "eat_snack" } } ] },
+    "mix_c":   { "type": "room_hstack_w11", "door_sign": "Mixed (11 wide)",  "lighting": { "mode": "on", "panels": false },   "connections": { "west": "dark_b", "east": "plain_d" },
+      "doors": [ { "connectedRoom": "plain_d", "direction": "east", "gate": { "openFor": ["opener"], "openRadius": 64, "holdMs": 2500, "playerMayPassIf": "test_vest", "activeIf": "globalVars.test_window_on" } } ],
+      "npcs": [ { "id": "opener", "displayName": "Opener", "npcType": "person", "position": { "x": 3, "y": 3 },
+        "spriteSheet": "male_security_guard_v2", "spriteTalk": "assets/characters/len_talk.png",
+        "behavior": { "patrol": { "enabled": true, "multiRoom": true, "waypointMode": "sequential", "pauseForPlayer": false, "speed": 90,
+          "route": [ { "room": "mix_c", "waypoints": [ { "x": 4, "y": 5, "dwellTime": 6000 } ] }, { "room": "plain_d", "waypoints": [ { "x": 4, "y": 5, "dwellTime": 3000 } ] } ] } } } ],
+      "objects": [ { "type": "notes", "id": "switch_window", "name": "Switch: window on", "position": { "x": 6, "y": 7 }, "takeable": false, "interactable": true, "active": true, "readable": true,
+        "text": "Window on (gate live).", "triggerOnInteract": [ { "type": "set_global", "key": "test_window_on", "value": true } ], "observations": "Click: the gate on the mix_c|plain_d door goes live. Until then it is an ordinary door." },
+      { "type": "notes", "id": "switch_vest", "name": "Switch: vest", "position": { "x": 4, "y": 7 }, "takeable": false, "interactable": true, "active": true, "readable": true,
+        "text": "Vest on.", "triggerOnInteract": [ { "type": "set_global", "key": "test_vest", "value": true } ], "observations": "Click: the pass global (playerMayPassIf) becomes true." } ] },
+    "plain_d": { "type": "room_hstack_w10", "door_sign": "Plain (10 wide)",  "lighting": { "mode": "on", "panels": false },   "connections": { "west": "mix_c", "east": "solo_e" },  "objects": [] },
+    "solo_e":  { "type": "room_hstack_w10", "door_sign": "Solo (10 wide)",   "lighting": { "mode": "on", "panels": false },   "connections": { "west": "plain_d" },                  "objects": [] },
+    "wide_n":  { "type": "room_hstack_w21", "door_sign": "Wide (21 wide)",   "lighting": { "mode": "on", "panels": false },   "connections": { "south": ["lit_a", "dark_b"] },     "objects": [] }
+  }
+}

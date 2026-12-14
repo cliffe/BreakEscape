@@ -5065,6 +5065,39 @@
     "wait_locksmith"
    ]
   },
+  "test_color_grade": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "grade_brawler": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 25,
+     "chaseRange": 40,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 10,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": []
+  },
   "test_combat_arena": {
    "fightDifficulty": "standard",
    "hostile": {
@@ -5332,6 +5365,16 @@
     "priya_dm"
    ]
   },
+  "test_door_styles": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
+  "test_eh_art_skeleton": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_event_cascade": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -5514,6 +5557,15 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
+  },
+  "test_hstack_rooms": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "opener",
+    "snacker",
+    "walker"
+   ]
   },
   "test_ink_email": {
    "fightDifficulty": "story",
@@ -6587,6 +6639,11 @@
     "ep_host"
    ]
   },
+  "test_prop_animations": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_q53_wall_patrol": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6694,6 +6751,13 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
+  },
+  "test_sloped_door": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "south_guard"
+   ]
   },
   "test_social_board_indicators": {
    "fightDifficulty": "story",

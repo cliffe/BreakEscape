@@ -1,0 +1,197 @@
+// Door style catalogue and resolver (systems/door-styles.js). Run with: node test/js/door-styles.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+globalThis.window = {};
+const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
+const src = readFileSync(join(js, 'systems/door-styles.js'), 'utf8');
+const { resolveDoorStyle, normaliseDoorStyle, doorParts, doorOwner, createAnimations, DOOR_STYLES, TINT_RE } =
+    await import('../../public/break_escape/js/systems/door-styles.js');
+
+const DEF = { style: 'default', tint: null };
+const scen = (rooms, extra = {}) => ({ rooms, ...extra });
+
+test('no Phaser or other import at top level, so node can load it', () => {
+    assert.equal((src.match(/^\s*import\s/gm) || []).length, 0);
+});
+
+test('it registers window.DoorStyles for doors.js, door-gates.js and game.js', () => {
+    for (const k of ['resolveDoorStyle', 'normaliseDoorStyle', 'doorParts', 'doorOwner', 'createAnimations']) {
+        assert.equal(typeof window.DoorStyles[k], 'function', k);
+    }
+});
+
+test('normalise: string and object forms, lower-cased tint, a bad tint is dropped', () => {
+    assert.deepEqual(normaliseDoorStyle('sd2'), { style: 'sd2', tint: null });
+    assert.deepEqual(normaliseDoorStyle({ style: 'sd2', tint: '#B8A890' }), { style: 'sd2', tint: '#b8a890' });
+    assert.deepEqual(normaliseDoorStyle({ tint: '#7a6a8a' }), { style: 'default', tint: '#7a6a8a' });
+    const warn = console.warn; const warnings = []; console.warn = (m) => warnings.push(m);
+    try {
+        for (const bad of ['red', '#fff', '#12345g', '7a6a8a', 12, '#1234567']) {
+            assert.deepEqual(normaliseDoorStyle({ style: 'default', tint: bad }), DEF, String(bad));
+        }
+    } finally { console.warn = warn; }
+    assert.equal(warnings.length, 6, 'each bad tint is warned about');
+    for (const none of [null, undefined, '', 5, [], true]) assert.equal(normaliseDoorStyle(none), null);
+    assert.ok(TINT_RE.test('#aBc123') && !TINT_RE.test('#abc'));
+});
+
+test('owner room: the south room for N/S, the east room for E/W', () => {
+    assert.equal(doorOwner('a', 'b', 'north'), 'a');   // a's north door: b is north of a, so a is the south room
+    assert.equal(doorOwner('a', 'b', 'south'), 'b');
+    assert.equal(doorOwner('a', 'b', 'east'), 'b');    // b is east of a
+    assert.equal(doorOwner('a', 'b', 'west'), 'a');
+});
+
+test('resolver rung 4: nothing set gives the default, with or without rooms', () => {
+    assert.deepEqual(resolveDoorStyle(scen({ a: {}, b: {} }), 'a', 'b', 'north'), DEF);
+    assert.deepEqual(resolveDoorStyle({}, 'a', 'b', 'east'), DEF);
+    assert.deepEqual(resolveDoorStyle(null, 'a', 'b', 'east'), DEF);
+});
+
+test('resolver rung 3: the scenario doorStyle', () => {
+    const s = scen({ a: {}, b: {} }, { doorStyle: 'sd2' });
+    assert.deepEqual(resolveDoorStyle(s, 'a', 'b', 'north'), { style: 'sd2', tint: null });
+    assert.deepEqual(resolveDoorStyle(s, 'a', 'b', 'east'), { style: 'sd2', tint: null });
+});
+
+test('resolver rung 2: the owner room beats the scenario, whichever side asks (N/S)', () => {
+    // a south of b: a owns the N/S door between them
+    const s = scen({ a: { doorStyle: 'sd2' }, b: { doorStyle: { style: 'x', tint: '#112233' } } }, { doorStyle: 'scen' });
+    assert.deepEqual(resolveDoorStyle(s, 'a', 'b', 'north'), { style: 'sd2', tint: null });   // asked from a (south room)
+    assert.deepEqual(resolveDoorStyle(s, 'b', 'a', 'south'), { style: 'sd2', tint: null });   // asked from b (north room): same
+});
+
+test('resolver rung 2: the owner room beats the scenario, whichever side asks (E/W)', () => {
+    // b is east of a: b owns
+    const s = scen({ a: { doorStyle: 'west_room' }, b: { doorStyle: { style: 'east_room', tint: '#aabbcc' } } }, { doorStyle: 'scen' });
+    assert.deepEqual(resolveDoorStyle(s, 'a', 'b', 'east'), { style: 'east_room', tint: '#aabbcc' });
+    assert.deepEqual(resolveDoorStyle(s, 'b', 'a', 'west'), { style: 'east_room', tint: '#aabbcc' });
+});
+
+test('a non-owner room doorStyle is ignored, so both sides always match', () => {
+    const s = scen({ a: {}, b: { doorStyle: 'north_room' }, e: { doorStyle: 'east_room' }, w: { doorStyle: 'west_room' } });
+    // a is the south room of a-b: b's style is not used, from either side
+    assert.deepEqual(resolveDoorStyle(s, 'a', 'b', 'north'), DEF);
+    assert.deepEqual(resolveDoorStyle(s, 'b', 'a', 'south'), DEF);
+    // e is east of w: w's style is not used
+    assert.deepEqual(resolveDoorStyle(s, 'w', 'e', 'east'), { style: 'east_room', tint: null });
+    assert.deepEqual(resolveDoorStyle(scen({ w: { doorStyle: 'west_room' }, e: {} }), 'e', 'w', 'west'), DEF);
+});
+
+test('resolver rung 1: a doors[] entry beats room and scenario; both entries: the owner room wins', () => {
+    const s = scen({
+        a: { doorStyle: 'room_a', doors: [{ connectedRoom: 'b', direction: 'north', doorStyle: { style: 'entry_a', tint: '#010203' } }] },
+        b: { doorStyle: 'room_b', doors: [{ connectedRoom: 'a', direction: 'south', doorStyle: 'entry_b' }] }
+    }, { doorStyle: 'scen' });
+    // N/S: a is the south room, so a's entry wins
+    assert.deepEqual(resolveDoorStyle(s, 'a', 'b', 'north'), { style: 'entry_a', tint: '#010203' });
+    assert.deepEqual(resolveDoorStyle(s, 'b', 'a', 'south'), { style: 'entry_a', tint: '#010203' });
+    // only the non-owner has an entry: it still applies (the pair has one)
+    const only = scen({ a: { doorStyle: 'room_a' }, b: { doors: [{ connectedRoom: 'a', direction: 'south', doorStyle: 'entry_b' }] } });
+    assert.deepEqual(resolveDoorStyle(only, 'a', 'b', 'north'), { style: 'entry_b', tint: null });
+});
+
+test('E/W: both doors[] entries, the east room wins; an entry without doorStyle is skipped', () => {
+    const s = scen({
+        w: { doors: [{ connectedRoom: 'e', direction: 'east', doorStyle: 'west_entry' }] },
+        e: { doors: [{ connectedRoom: 'w', direction: 'west', doorStyle: 'east_entry' }] }
+    });
+    assert.deepEqual(resolveDoorStyle(s, 'w', 'e', 'east'), { style: 'east_entry', tint: null });
+    assert.deepEqual(resolveDoorStyle(s, 'e', 'w', 'west'), { style: 'east_entry', tint: null });
+    const blank = scen({ w: {}, e: { doorStyle: 'room_e', doors: [{ connectedRoom: 'w', direction: 'west', locked: true }] } });
+    assert.deepEqual(resolveDoorStyle(blank, 'w', 'e', 'east'), { style: 'room_e', tint: null });
+});
+
+test('a doors[] entry for another doorway or another direction does not match', () => {
+    const s = scen({ a: { doors: [{ connectedRoom: 'c', direction: 'north', doorStyle: 'wrong' }, { connectedRoom: 'b', direction: 'east', doorStyle: 'wrong2' }] }, b: {}, c: {} });
+    assert.deepEqual(resolveDoorStyle(s, 'a', 'b', 'north'), DEF);
+});
+
+test('default parts are today\'s keys and frames exactly (including 5 and 4)', () => {
+    assert.deepEqual(doorParts(DEF, 'ns'), {
+        closed: 'door_32', sheet: 'door_sheet', openAnim: 'door_open', topAnim: 'door_top',
+        staticOpenFrame: 5, staticTopFrame: 4, style: 'default', tint: null
+    });
+    assert.deepEqual(doorParts(DEF, 'side'), {
+        kind: 'flat', sheet: 'door_side_sheet_32', closedFrame: 0, openAnim: 'door_side_open', openFrame: 4,
+        closed: 'door_side_sheet_32', style: 'default', tint: null
+    });
+    assert.deepEqual(doorParts(undefined, 'ns'), doorParts(DEF, 'ns'));
+});
+
+test('an unknown style id falls back to default parts but keeps a valid tint', () => {
+    const p = doorParts({ style: 'no_such_style', tint: '#7a6a8a' }, 'ns');
+    assert.equal(p.style, 'default');
+    assert.equal(p.closed, 'door_32');
+    assert.equal(p.tint, '#7a6a8a');
+    assert.equal(doorParts('no_such_style', 'side').openAnim, 'door_side_open');
+});
+
+test('a style without an ns or side entry falls back to default for that axis', () => {
+    DOOR_STYLES.sideonly = { side: { kind: 'flat', sheet: 'x_side', closedFrame: 2, openAnim: 'x_open', openFrame: 3 } };
+    try {
+        assert.equal(doorParts('sideonly', 'ns').closed, 'door_32');
+        const s = doorParts('sideonly', 'side');
+        assert.deepEqual([s.sheet, s.closed, s.closedFrame, s.openAnim, s.style], ['x_side', 'x_side', 2, 'x_open', 'sideonly']);
+    } finally { delete DOOR_STYLES.sideonly; }
+});
+
+test('createAnimations builds the three default animations with unchanged names and frames', () => {
+    const made = [];
+    const scene = { anims: {
+        generateFrameNumbers: (key, { start, end }) => ({ gen: key, start, end }),
+        create: (cfg) => made.push(cfg)
+    } };
+    createAnimations(scene);
+    assert.deepEqual(made.map(m => m.key), ['door_open', 'door_top', 'door_side_open', 'door_sd2_open']); // sd2 (S6a) adds its own after the three defaults
+    assert.deepEqual(made[0], { key: 'door_open', frames: { gen: 'door_sheet', start: 0, end: 4 }, frameRate: 8, repeat: 0 });
+    assert.deepEqual(made[1], { key: 'door_top', frames: [{ key: 'door_sheet', frame: 5 }], frameRate: 1, repeat: 0 });
+    assert.deepEqual(made[2], { key: 'door_side_open', frames: { gen: 'door_side_sheet_32', start: 1, end: 4 }, frameRate: 8, repeat: 0 });
+    assert.deepEqual(made[3], { key: 'door_sd2_open', frames: { gen: 'door_sd2_leaf', start: 1, end: 4 }, frameRate: 8, repeat: 0 });
+});
+
+// ---- validator: a bad tint warns (scripts/validate_scenario.rb check_door_styles) ----
+import { spawnSync } from 'node:child_process';
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
+function doorStyleIssues(scenario) {
+    const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+      puts JSON.generate(check_door_styles(JSON.parse(STDIN.read)))`;
+    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(scenario), encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout.trim().split('\n').pop());
+}
+
+test('validator: good tints and no doorStyle give no warning', { skip }, () => {
+    assert.deepEqual(doorStyleIssues({ rooms: { a: {} } }), []);
+    assert.deepEqual(doorStyleIssues({
+        doorStyle: { style: 'default', tint: '#B8A890' },
+        rooms: { a: { doorStyle: 'default', doors: [{ connectedRoom: 'b', direction: 'north', doorStyle: { tint: '#7a6a8a' } }] } }
+    }), []);
+});
+
+test('validator: a bad tint on the scenario, a room or a doors[] entry warns, naming where', { skip }, () => {
+    const out = doorStyleIssues({
+        doorStyle: { tint: 'purple' },
+        rooms: { crypt: { doorStyle: { tint: '#abc' }, doors: [{ connectedRoom: 'nave', direction: 'east', doorStyle: { tint: 12 } }] } }
+    });
+    assert.equal(out.length, 3, out.join('\n'));
+    assert.ok(out[0].includes("tint \"purple\" on the scenario is not #rrggbb; the engine ignores it"), out[0]);
+    assert.ok(out[1].includes('on crypt is not #rrggbb'), out[1]);
+    assert.ok(out[2].includes('on crypt (door to nave) is not #rrggbb'), out[2]);
+    assert.ok(out.every(m => m.startsWith('⚠️ WARNING')), 'a warning, not an error');
+});
+
+test('doorStyles (the bootstrap form of doors[] entries) resolve like doors[] entries, on either side of the doorway', () => {
+    const s = { rooms: {
+        plum: { doorStyles: [{ connectedRoom: 'far', direction: 'south', doorStyle: { style: 'default', tint: '#3a8a6a' } }] },
+        far: { doorStyle: { style: 'default', tint: '#c9a227' } }
+    } };
+    assert.equal(resolveDoorStyle(s, 'plum', 'far', 'south').tint, '#3a8a6a');
+    assert.equal(resolveDoorStyle(s, 'far', 'plum', 'north').tint, '#3a8a6a');
+    assert.equal(resolveDoorStyle(s, 'far', 'plum', 'west').tint, '#c9a227');
+});

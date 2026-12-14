@@ -1,0 +1,114 @@
+/**
+ * Per-scenario colour grade: one ColorMatrix on the main camera, for saturation and
+ * contrast only. Darkness and tint stay with lighting.js's per-room `ambient`, which
+ * multiplies on top. Off unless the scenario sets it, so a scenario without the key
+ * renders exactly as before.
+ *
+ * Scenario (top level):
+ *   "colorGrade": { "saturation": -0.4, "contrast": 0.08 }
+ * Clamps: saturation -0.8 to 0.3, contrast -0.3 to 0.3. Zero means no change.
+ * Switch off with ?grade=off or localStorage breakEscapeGrade=off.
+ *
+ * Reached through window (set by the import in main.js) so game.js gains no import:
+ *   window.initColorGrade(scene, scenario)   game.js create, once
+ *   window.setColorGrade(cfg | null)         test hook: change or remove the grade live
+ *
+ * The grade runs on the main camera's finished frame, so it also dulls the light map,
+ * glows and in-canvas overlays. The DOM HUD is not graded. WebGL only; the Canvas
+ * renderer has no postFX and the grade is skipped.
+ */
+
+export const SATURATION_RANGE = [-0.8, 0.3];
+export const CONTRAST_RANGE = [-0.3, 0.3];
+
+// Rec. 601 luma weights: saturation -1 would give equal RGB rows.
+const LUMA = [0.299, 0.587, 0.114];
+
+const clamp = (v, [lo, hi]) => Math.min(hi, Math.max(lo, v));
+const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+
+/** The clamped { saturation, contrast }, or null when the grade does nothing. */
+export function normaliseGrade(cfg) {
+    if (!cfg || typeof cfg !== 'object') return null;
+    const saturation = clamp(num(cfg.saturation), SATURATION_RANGE);
+    const contrast = clamp(num(cfg.contrast), CONTRAST_RANGE);
+    if (saturation === 0 && contrast === 0) return null;
+    return { saturation, contrast };
+}
+
+/**
+ * The 20-number ColorMatrix (4 rows of 5) for saturation followed by contrast. The
+ * offset entries (4, 9, 14, 19) are in 0-255 units, as Phaser 3.60's matrix expects.
+ */
+export function gradeMatrix(cfg) {
+    const g = normaliseGrade(cfg) || { saturation: 0, contrast: 0 };
+    const s = 1 + g.saturation;
+    const k = 1 + g.contrast;
+    const offset = 128 * (1 - k);           // pivot on mid grey (128)
+    const out = new Array(20).fill(0);
+    for (let row = 0; row < 3; row++) {
+        for (let col = 0; col < 3; col++) {
+            // Saturation row (a mix toward luma), then scaled by the contrast gain.
+            out[row * 5 + col] = k * (LUMA[col] * (1 - s) + (row === col ? s : 0));
+        }
+        out[row * 5 + 4] = offset;
+    }
+    out[18] = 1;                            // alpha passes through
+    return out;
+}
+
+/** The grade for a scenario, or null (no key, both zero, or switched off). */
+export function readGradeConfig(scenario, location, storage) {
+    const loc = location ?? (typeof window !== 'undefined' ? window.location : null);
+    const store = storage ?? (typeof window !== 'undefined' ? safeStorage() : null);
+    if (gradeSwitchedOff(loc, store)) return null;
+    return normaliseGrade(scenario?.colorGrade);
+}
+
+function safeStorage() {
+    try { return window.localStorage; } catch (e) { return null; }
+}
+
+export function gradeSwitchedOff(location, storage) {
+    try {
+        const q = new URLSearchParams(location?.search || '');
+        if ((q.get('grade') || '').toLowerCase() === 'off') return true;
+    } catch (e) { /* no query */ }
+    try {
+        if ((storage?.getItem?.('breakEscapeGrade') || '').toLowerCase() === 'off') return true;
+    } catch (e) { /* no storage */ }
+    return false;
+}
+
+let activeFx = null;
+let activeScene = null;
+
+function webglCamera(scene) {
+    const P = typeof window !== 'undefined' ? window.Phaser : null;
+    if (P && scene?.sys?.game?.renderer?.type !== P.WEBGL) return null;
+    return scene?.cameras?.main?.postFX ? scene.cameras.main : null;
+}
+
+/** Apply (or replace, or with null remove) the grade on the main camera. Returns the config used. */
+export function applyColorGrade(scene, cfg) {
+    const cam = webglCamera(scene);
+    if (!cam) return null;
+    const grade = normaliseGrade(cfg);
+    if (activeFx && activeScene === scene) {
+        try { cam.postFX.remove(activeFx); } catch (e) { /* already gone */ }
+        activeFx = null;
+    }
+    activeScene = scene;
+    if (!grade) return null;
+    const fx = cam.postFX.addColorMatrix?.();
+    if (!fx) return null;
+    fx.set(gradeMatrix(grade));
+    activeFx = fx;
+    return grade;
+}
+
+if (typeof window !== 'undefined') {
+    window.initColorGrade = (scene, scenario) => applyColorGrade(scene, readGradeConfig(scenario));
+    window.setColorGrade = (cfg) => applyColorGrade(activeScene || window.game, cfg);
+    window.colorGradeMatrix = gradeMatrix;
+}

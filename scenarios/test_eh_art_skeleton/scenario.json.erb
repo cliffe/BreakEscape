@@ -1,0 +1,49 @@
+{
+  "scenario_id": "test_eh_art_skeleton",
+  "scenario_name": "Test: EH art skeleton-dressed rooms",
+  "scenario_brief": "TEST: room sheets dressed on the existing wall skeleton. Walk east through the rooms in order: lib_orig (original lodge library), lib_skel (new library sheet), lib_chunky (library, chunkier 2 px pixels), vest_orig (original vestry), vest_skel (new vestry sheet), office_orig (m01 office, original), office_skel (m01 office, new sheet), then the layered-dressing rooms: lib_shell (plain shell, original props), lib_layer_a, lib_layer_c, lib_layer_d (shell with the dressing as separate prop sprites), lib_oblique and lib_oblique_c (oblique room picture, walls leaning up and left). Furniture and props are the rooms' own.",
+  "endGoal": "Engine test. No win condition.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "startRoom": "lib_orig",
+
+  "lighting": { "enabled": true, "defaultMode": "on" },
+
+  "player": {
+    "id": "player",
+    "displayName": "Investigator",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+
+  "globalVariables": {},
+
+  "objectives": [
+    {
+      "aimId": "test",
+      "title": "Compare the rooms",
+      "description": "Walk east through every room and compare the original with the new sheet.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "reach_end", "title": "Reach the last office", "type": "enter_room", "targetRoom": "office_skel", "status": "active" }
+      ]
+    }
+  ],
+
+  "rooms": {
+    "lib_orig":   { "type": "room_lodge_library",        "door_sign": "Library (original)",  "lighting": { "mode": "on", "panels": false }, "connections": { "east": "lib_skel" },                       "objects": [] },
+    "lib_skel":   { "type": "room_eh_skel_library",      "door_sign": "Library (new)",       "lighting": { "mode": "on", "panels": false }, "connections": { "west": "lib_orig", "east": "lib_chunky" },   "objects": [] },
+    "lib_chunky": { "type": "room_eh_skel_library_chunky", "door_sign": "Library (chunky)",  "lighting": { "mode": "on", "panels": false }, "connections": { "west": "lib_skel", "east": "vest_orig" },    "objects": [] },
+    "vest_orig":  { "type": "room_lodge_vestry",         "door_sign": "Vestry (original)",   "lighting": { "mode": "on", "panels": false }, "connections": { "west": "lib_chunky", "east": "vest_skel" },  "objects": [] },
+    "vest_skel":  { "type": "room_eh_skel_vestry",       "door_sign": "Vestry (new)",        "lighting": { "mode": "on", "panels": false }, "connections": { "west": "vest_orig", "east": "office_orig" }, "objects": [] },
+    "office_orig": { "type": "room_office",              "door_sign": "Office (original)",   "lighting": { "mode": "on", "panels": false }, "connections": { "west": "vest_skel", "east": "office_skel" }, "objects": [] },
+    "office_skel": { "type": "room_eh_skel_office",      "door_sign": "Office (new)",        "lighting": { "mode": "on", "panels": false }, "connections": { "west": "office_orig", "east": "lib_shell" },     "objects": [] },
+    "lib_shell": { "type": "room_eh_layer_shell", "door_sign": "Library (shell only)", "lighting": { "mode": "on", "panels": false }, "connections": { "west": "office_skel", "east": "lib_layer_a" }, "objects": [] },
+    "lib_layer_a": { "type": "room_eh_layer_a", "door_sign": "Library (layers a)", "lighting": { "mode": "on", "panels": false }, "connections": { "west": "lib_shell", "east": "lib_layer_c" }, "objects": [] },
+    "lib_layer_c": { "type": "room_eh_layer_c", "door_sign": "Library (layers c)", "lighting": { "mode": "on", "panels": false }, "connections": { "west": "lib_layer_a", "east": "lib_layer_d" }, "objects": [] },
+    "lib_layer_d": { "type": "room_eh_layer_d", "door_sign": "Library (layers d)", "lighting": { "mode": "on", "panels": false }, "connections": { "west": "lib_layer_c", "east": "lib_oblique" }, "objects": [] },
+    "lib_oblique": { "type": "room_eh_oblique", "door_sign": "Library (oblique)", "lighting": { "mode": "on", "panels": false }, "connections": { "west": "lib_layer_d", "east": "lib_oblique_c" }, "objects": [] },
+    "lib_oblique_c": { "type": "room_eh_oblique_c", "door_sign": "Library (oblique, c props)", "lighting": { "mode": "on", "panels": false }, "connections": { "west": "lib_oblique" }, "objects": [] }
+  }
+}
