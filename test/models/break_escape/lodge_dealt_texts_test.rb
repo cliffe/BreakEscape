@@ -28,8 +28,8 @@ module BreakEscape
       data = authored
       skip = data.dig('social', 'deduction', 'roleSets', 'texts')
       PROFILES.each_key { |id| assert_equal 'on the forum', DeductionDealer.find_by_id(data, id, skip: skip)['text'][/Forum name: (.*)\./, 1] }
-      assert_equal 'the Chair of the Tidemark chapter', DeductionDealer.find_by_id(data, 'lodge_post_quayle', skip: skip)['value']
-      assert_equal 'see the record', DeductionDealer.find_by_id(data, 'lodge_dir_record', skip: skip)['value']
+      assert_includes DeductionDealer.find_by_id(data, 'lodge_item_60', skip: skip)['text'], 'Posted by: the Chair of the Tidemark chapter.'
+      assert_includes DeductionDealer.find_by_id(data, 'lodge_item_61', skip: skip)['text'], 'see the record'
     end
 
     test 'every deal writes each text from the member\'s own O value' do
@@ -43,8 +43,11 @@ module BreakEscape
           assert_equal marked, !name.match?(/\A(none|Prof\. H\. Quayle|R\. Menon|D\. Oduya|Mei Lin Hargreaves)\z/), "seed #{seed} #{mem}: #{name}"
           assert_equal 'none', name if (deal['clean'][mem] || {})['O'] == 'not_on_forum' && !marked
         end
-        record = DeductionDealer.find_by_id(data, 'lodge_dir_record', skip: data.dig('social', 'deduction', 'roleSets', 'texts'))['value']
+        skip = data.dig('social', 'deduction', 'roleSets', 'texts')
+        record = DeductionDealer.find_by_id(data, 'lodge_item_61', skip: skip)['text']
         assert_equal DeductionDealer.cell_state(deal, 'ded_l_wrona', 'O') == :mark, record.include?('Below board'), "seed #{seed} directory: #{record}"
+        byline = DeductionDealer.find_by_id(data, 'lodge_item_60', skip: skip)['text']
+        assert_equal DeductionDealer.cell_state(deal, 'ded_l_quayle', 'O') == :mark, byline.include?('as a handle'), "seed #{seed} byline: #{byline}"
       end
     end
   end
