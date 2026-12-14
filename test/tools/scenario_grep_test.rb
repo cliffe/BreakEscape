@@ -36,6 +36,9 @@ class ScenarioGrepTest < Minitest::Test
       ~ guard_pw = "mango1357"
       ~ count += 1
       Just talking about door_open here.
+      "The password is opensesame," said Mira. Code word: bluefalcon.
+      * [Ask about the vault] Fine, it is bluefalcon. -> vault_knot
+      === vault_knot ===
       Blob QUJDREVGR0hJSktMTU5PUA== done
     I
   end
@@ -55,7 +58,7 @@ class ScenarioGrepTest < Minitest::Test
     [code, out.string, err.string]
   end
 
-  SECRETS = %w[swordfish99 hunter2xyz 4821 07:45 zebra7788 quokka5599 plumb4321 9:30
+  SECRETS = %w[opensesame bluefalcon swordfish99 hunter2xyz 4821 07:45 zebra7788 quokka5599 plumb4321 9:30
                kiwi2468 mango1357 QUJDREVGR0hJSktMTU5PUA].freeze
 
   def refute_secrets(text)
@@ -81,7 +84,7 @@ class ScenarioGrepTest < Minitest::Test
 
   def test_number_and_time_masked_outside_strings
     write('n.md', "The code was 4821 at 07:45 and 9:30.\n")
-    _, out, = run_grep('code was', File.join(@dir, 'n.md'))
+    _, out, = run_grep('code was', File.join(@dir, 'n.md'), '--md', '--prose')
     assert_includes out, '[N]'
     assert_includes out, '[T]'
     refute_secrets out
@@ -108,7 +111,7 @@ class ScenarioGrepTest < Minitest::Test
   end
 
   def test_base64
-    _, out, = run_grep('Blob', @dir)
+    _, out, = run_grep('Blob', @dir, '--prose')
     assert_includes out, '[B]'
     refute_secrets out
   end
@@ -118,7 +121,44 @@ class ScenarioGrepTest < Minitest::Test
     assert_includes out, 'VAR vault_code = [V]'
     assert_includes out, '~ guard_pw = [V]'
     assert_includes out, '~ count = [V]'
-    assert_includes out, 'Just talking about door_open here.'
+    assert_includes out, '[prose, 5 words]'
+    refute_secrets out
+  end
+
+  def test_ink_prose_never_printed_by_default
+    code, out, = run_grep('opensesame|bluefalcon', @dir)
+    assert_equal 0, code
+    assert_includes out, '[prose, '
+    assert_includes out, '* ["…"] "…" -> vault_knot'
+    refute_secrets out
+  end
+
+  def test_ink_prose_printed_with_prose_flag
+    _, out, = run_grep('opensesame', File.join(@dir, 't.ink'), '--prose')
+    assert_includes out, 'said Mira'
+    assert_includes out, '"…"'
+  end
+
+  def test_ink_structure_kept
+    _, out, = run_grep('vault_knot', File.join(@dir, 't.ink'))
+    assert_includes out, '=== vault_knot ==='
+  end
+
+  def test_md_skipped_without_flag
+    write('n.md', "The mdonly password is opensesame and the code word is bluefalcon.\n")
+    code, out, = run_grep('mdonly', @dir)
+    assert_equal 1, code
+    assert_empty out
+    code, out, = run_grep('mdonly', File.join(@dir, 'n.md'))
+    assert_equal 1, code
+    assert_empty out
+  end
+
+  def test_md_prose_masked_with_md_flag
+    write('n.md', "The password is opensesame and the code word is bluefalcon.\n")
+    code, out, = run_grep('opensesame', @dir, '--md')
+    assert_equal 0, code
+    assert_includes out, '[prose, 10 words]'
     refute_secrets out
   end
 

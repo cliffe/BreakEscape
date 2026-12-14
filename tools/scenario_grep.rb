@@ -3,7 +3,13 @@
 
 # Masked search over scenario, ink and markdown files.
 #
-#   tools/scenario_grep.rb PATTERN [PATH...] [-i] [-C N]
+#   tools/scenario_grep.rb PATTERN [PATH...] [-i] [-C N] [--md] [--prose]
+#
+# Ink prose and dialogue (and markdown prose) print as "[prose, N words]";
+# only structure lines (knots, diverts, choices, tags, VAR/~) are shown.
+# *.md files are skipped unless --md is given.
+# --prose is for Sonnet or Opus only, never in Haiku briefs: it prints prose
+# with the ordinary masks, and unquoted passwords or code words can leak.
 #
 # PATTERN is a Ruby regex matched against the RAW line, so ids and keys can be
 # found. Only the masked text is printed; the raw line and the pattern are
@@ -11,7 +17,8 @@
 require 'optparse'
 
 module ScenarioGrep
-  EXT = /\.(json|json\.erb|ink|md)\z/
+  EXT = /\.(json|json\.erb|ink)\z/
+  MD_EXT = /\.md\z/
   HIDDEN = '[header line hidden]'
   STRING = /"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/
   B64 = %r{[A-Za-z0-9+/=]{16,}}
@@ -23,6 +30,28 @@ module ScenarioGrep
 
   # Masks one raw line. Order matters: tags first (they hold quotes), then
   # ink assignments, then strings, then numbers, times and base64 runs.
+  def prose_stub(line)
+    "[prose, #{line.split.size} words]"
+  end
+
+  # Structure-only view of an ink line: prose becomes a stub.
+  def ink_structure(line)
+    l = line.chomp
+    return l if l.strip.empty?
+    return mask(l, ink: true) if l.match?(/\A\s*(===|=\s*\w|->|#|VAR\s|~|INCLUDE\s|EXTERNAL\s)/)
+
+    if (m = l.match(/\A(\s*(?:[*+]\s*)+)(\([^)]*\)\s*)?(.*)\z/))
+      rest = m[3]
+      divert = rest[/->\s*[\w.]+/]
+      tags = rest[/\s#.*\z/]
+      out = "#{m[1]}#{m[2]}"
+      out += '["…"]' if rest.include?('[')
+      out += ' "…"' if rest.sub(/\[[^\]]*\]/, '').sub(/\s#.*\z/, '').sub(/->\s*[\w.]+/, '').strip.length.positive?
+      return mask("#{out}#{" #{divert}" if divert}#{tags}", ink: true)
+    end
+    prose_stub(l)
+  end
+
   def mask(line, ink: false)
     t = line.chomp.dup
     t.gsub!(/<%.*?%>/, '[V]')
@@ -63,12 +92,13 @@ module ScenarioGrep
     end
   end
 
-  def files_under(paths)
+  def files_under(paths, md: false)
+    ok = ->(f) { f.match?(EXT) || (md && f.match?(MD_EXT)) }
     paths.flat_map do |p|
       if File.directory?(p)
-        Dir.glob(File.join(p, '**', '*'), File::FNM_DOTMATCH).select { |f| File.file?(f) && f.match?(EXT) }.sort
+        Dir.glob(File.join(p, '**', '*'), File::FNM_DOTMATCH).select { |f| File.file?(f) && ok.call(f) }.sort
       elsif File.file?(p)
-        [p]
+        ok.call(p) ? [p] : []
       else
         warn "scenario_grep: no such path: #{p}"
         []
@@ -76,18 +106,24 @@ module ScenarioGrep
     end
   end
 
-  def render(lines, hidden, idx, ink)
-    hidden[idx] ? HIDDEN : mask(lines[idx], ink: ink)
+  def render(lines, hidden, idx, kind, prose)
+    return HIDDEN if hidden[idx]
+
+    l = lines[idx]
+    return mask(l, ink: kind == :ink) if prose || kind == :json
+    return l.strip.empty? ? '' : prose_stub(l) if kind == :md
+
+    ink_structure(l)
   end
 
-  def search(re, files, context, out)
+  def search(re, files, context, out, prose: false)
     hits = 0
     first_group = true
     files.each do |file|
       raw = File.binread(file).force_encoding('UTF-8').scrub('?')
       lines = raw.lines
       hidden = hidden_lines(lines, file.end_with?('.erb'))
-      ink = file.end_with?('.ink')
+      kind = if file.end_with?('.ink') then :ink elsif file.end_with?('.md') then :md else :json end
       matches = lines.each_index.select { |i| re.match?(lines[i]) }
       next if matches.empty?
 
@@ -102,7 +138,7 @@ module ScenarioGrep
         out.puts '--' if context.positive? && prev && j > prev + 1
         out.puts '--' if context.positive? && prev.nil? && !first_group
         sep = shown[j] == :hit ? ':' : '-'
-        out.puts "#{file}#{sep}#{j + 1}#{sep} #{render(lines, hidden, j, ink)}"
+        out.puts "#{file}#{sep}#{j + 1}#{sep} #{render(lines, hidden, j, kind, prose)}"
         prev = j
       end
       first_group = false
@@ -112,10 +148,14 @@ module ScenarioGrep
 
   def run(argv, out: $stdout, err: $stderr)
     ignore = false
+    md = false
+    prose = false
     context = 0
     parser = OptionParser.new do |o|
       o.banner = 'Usage: scenario_grep.rb PATTERN [PATH...] [-i] [-C N]'
       o.on('-i') { ignore = true }
+      o.on('--md') { md = true }
+      o.on('--prose', 'Sonnet or Opus only, never in Haiku briefs') { prose = true }
       o.on('-C N', Integer) { |n| context = [n, 0].max }
     end
     args = parser.parse(argv)
@@ -130,8 +170,8 @@ module ScenarioGrep
       return 2
     end
     paths = args.empty? ? ['scenarios'] : args
-    files = files_under(paths)
-    hits = search(re, files, context, out)
+    files = files_under(paths, md: md)
+    hits = search(re, files, context, out, prose: prose)
     err.puts "#{hits} hit#{'s' unless hits == 1}"
     hits.positive? ? 0 : 1
   rescue OptionParser::ParseError => e
