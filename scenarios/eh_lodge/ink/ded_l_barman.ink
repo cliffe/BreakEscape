@@ -234,12 +234,12 @@ Kwame Mensah: Leave it out by her office, would you? She'll want it.
     -> hub.topics
 }
 Kwame Mensah: You've done it? Let me check.
-Narrator: Show Kwame the till is open. #quest:ded_l_barman
+Narrator: You show Kwame the till is open. #quest:ded_l_barman
 { pq_ded_l_barman_refused != "":
     -> kwame_quest_refused
 }
 Kwame Mensah: Drawer, float, the lot. You're a wonder.
-Kwame Mensah: The bar reader answers to you now. If the night turns strange, that might be worth having.
+Kwame Mensah: The lost property under the bar is yours to go through whenever you like. Just ask.
 -> hub.topics
 
 === kwame_quest_refused ===

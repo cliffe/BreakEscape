@@ -141,7 +141,11 @@ If you're our engineer you'll be on our account, and I'll call the firm to check
 
 === wrong_number ===
 // lint: call-knot
-No bother. Night, now.
+{ code_given:
+    Right. Night, now.
+- else:
+    No bother. Night, now.
+}
 #exit_conversation
 -> DONE
 

@@ -398,8 +398,8 @@ Delphine Oduya: My briefcase is open, on the bar stool. Look through it if you l
 // --- Hand-in to a cultist: the reveal (read only after #quest: has landed, L7). ---
 === oduya_reveal ===
 Delphine Oduya: Thank you. You've just handed me the last loose thread.
-Delphine Oduya: The notices were mine all along. Leaf two-thirteen was never for sale. It was an invitation, and Father Dagon has accepted.
-Delphine Oduya: Stay up here, if you've any sense.
+Delphine Oduya: I posted the notices myself. They were never sales. They were the summons, and Father Dagon has accepted.
+Delphine Oduya: Mind the stairs. They're wet.
 Narrator: She gathers her briefcase and goes. #set_global:pq_ded_l_oduya_seen:true
 -> END
 

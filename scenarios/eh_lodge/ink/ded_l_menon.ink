@@ -112,7 +112,7 @@ VAR se_intel_lodge_hargreaves_where = false // Synced scenario global
 ~ menon_met = true
 Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug. Mind the cables, they bite.
 ~ pq_ded_l_menon_taken = true
-Ravi Menon: While you're here, a hand? My slides are stuck on a stick locked in the AV laptop. Could you get it out? #set_global:pq_ded_l_menon_taken:true
+Ravi Menon: While you're here, a hand? My slides are on a memory stick in my laptop bag, and the bag's lock has beaten me. The laptop's locked too. Could you get the stick out? #set_global:pq_ded_l_menon_taken:true
 { ded_l_menon_cascade_heard and not menon_cascade_noted and not ded_l_menon_burned: -> hub }
 { ded_l_menon_heard and not menon_heard_noted: -> hub }
 -> hub.topics
@@ -391,7 +391,7 @@ Ravi Menon: I've unlocked my flight case, by the desk. Take what's useful.
 === menon_quest_refused ===
 {
 - pq_ded_l_menon_refused == "steps":
-    Ravi Menon: Still stuck. The laptop's locked and my bag's jammed. Come back when it's free.
+    Ravi Menon: Still stuck. The bag's locked and so is the laptop. Come back when you've got the stick.
 - pq_ded_l_menon_refused == "item not held":
     Ravi Menon: Where's the stick? Come back when you've got it.
 - else:
@@ -403,7 +403,7 @@ Ravi Menon: I've unlocked my flight case, by the desk. Take what's useful.
 === menon_reveal ===
 Ravi Menon: Thank you. This is what we needed. The stick carries the names for tonight.
 Ravi Menon: The bell has rung. Father Dagon hears his name, and I'll be there to say it.
-Ravi Menon: Stay up here, if you've any sense left.
+Ravi Menon: The AV desk is yours. I'm busy.
 Narrator: He walks to the vestry. #set_global:pq_ded_l_menon_seen:true
 -> END
 

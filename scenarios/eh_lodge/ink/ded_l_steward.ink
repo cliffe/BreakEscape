@@ -372,12 +372,12 @@ Gwen Pryce: Leave it out by her office, would you? She'll want it.
     -> hub.topics
 }
 Gwen Pryce: You've had a look? Go on, then.
-Narrator: Tell Gwen what the cloakroom card mail said. #quest:ded_l_steward
+Narrator: You tell Gwen what the cloakroom card mail said. #quest:ded_l_steward
 { pq_ded_l_steward_refused != "":
     -> gwen_quest_refused
 }
 Gwen Pryce: So that's all it was. Bless you, love.
-Gwen Pryce: You know the card system now, same as I ought to. That could matter, the way tonight's going.
+Gwen Pryce: You know how the cloakroom card system works now, so you can use it.
 -> hub.topics
 
 === gwen_quest_refused ===

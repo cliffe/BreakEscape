@@ -65,10 +65,12 @@ Five members are under suspicion. Your casebook lists the signs of a cultist, an
 Members will ask for errands. Do one, and their file fills in. Do it for a cultist, and you've helped the rite.
 To accuse someone, hit them. You'll be asked to confirm first. Hit an honest member and the tide comes in fast.
 The tide's coming in slowly on its own. At high water the rite calls up Dagon. #delivery: slow, dry
+You've about an hour before the last bell. After that they start without you.
 Three warnings on your tide gauge. The wave: robes on the stair. The eye: Dagon awake below. The skull: the rite's begun.
 When you think you've heard enough, call me and report in.
 ~ eh_briefing_done = true
-Take the quay steps to the chapel door; it shuts behind you. Open your casebook first. Marks are only notes. #set_global:eh_briefing_done:true
+Open your casebook first. Marks in it are only notes, not proof.
+Then take the quay steps to the chapel door. It shuts behind you. #set_global:eh_briefing_done:true
 #exit_conversation
 -> DONE
 
@@ -85,10 +87,12 @@ Five members are under suspicion. Your casebook lists the signs of a cultist, an
 Members will ask for errands. Do one, and their file fills in. Do it for a cultist, and you've helped the rite.
 To accuse someone, hit them. You'll be asked to confirm first. Hit an honest member and the tide comes in fast.
 The tide's coming in slowly on its own. At high water the rite calls up Dagon.
+You've about an hour before the last bell. After that they start without you.
 Three warnings on your tide gauge. The wave: robes on the stair. The eye: Dagon awake below. The skull: the rite's begun.
 When you think you've heard enough, call me and report in.
 ~ eh_briefing_done = true
-Take the quay steps to the chapel door; it shuts behind you. Open your casebook first. Marks are only notes. #set_global:eh_briefing_done:true
+Open your casebook first. Marks in it are only notes, not proof.
+Then take the quay steps to the chapel door. It shuts behind you. #set_global:eh_briefing_done:true
 -> hub
 
 === hub ===
@@ -123,7 +127,7 @@ That's not all of them. Keep at it.
 -> hub.choices
 
 === go_below ===
-Bringing it up. Go down when you're ready, and not before.
+Opening the way down. Go when you're ready, and not before.
 ~ rite_call = rite_call + 1
 -> END
 
@@ -157,17 +161,16 @@ Read the key on the board closely. Most of its lines want two signs, and half a 
 -> hub.choices
 
 = deduced
-Half a line proves nothing, unless everyone else's tiles leave its missing sign nowhere else. The board stamps that person Deduced.
+If a line needs two signs, and nobody else can hold the second one, that person is Deduced. The board stamps them.
 -> hub.choices
 
 = errands
 { errands > 1:
-    You've had all my wisdom. Errands only for the cleared. The rest is on your board, and in their pockets.
+    You've had all my wisdom. Check each member against the board before you hand anything in. The rest is on the board, and in their pockets.
     -> hub.choices
 }
-An errand earns you a tip or a tool, never an answer about them.
-Don't do one for anyone you haven't cleared. Help one of the circle, and you've helped the rite.
-Hold each of them up against the key. That's all my wisdom.
+An errand pays off differently by member. Do one for an honest member and you get their help. Do one for a cultist and they unmask, and the tide rises.
+Hold each of them up against the key first. That's all my wisdom.
 -> hub.choices
 
 === kit_menu ===
@@ -195,7 +198,7 @@ Hold each of them up against the key. That's all my wisdom.
 Luggage locks. Your picks will do, but not with the owner sitting right there.
 Leave something of theirs well inside their room, not in a doorway, and step back.
 They'll walk off to put it away. While they're gone, the bag is yours.
-Gwen and Kwame keep the lost and found if you need another go. Or put Kwame's fridge food near them for a quick minute.
+Gwen and Kwame keep the lost and found if you need another go. Or leave some of Kwame's fridge food near them. That draws them away for a minute.
 -> kit_after
 
 === tool_devices ===

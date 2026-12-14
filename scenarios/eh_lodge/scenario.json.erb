@@ -101,7 +101,7 @@
   fedcond = lambda { |cond| (c = fedgate.call(cond)) ? %Q(, "condition": "#{c}") : '' }
 %>
 {
-  "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at a quiet harbour-town society. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion, and one or two of them serve Father Dagon. Look around, talk to people, and find out who. Then go below and send him back to the deep.\n\nThe key on your board: a member belongs to the circle with two marks of: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, followed the rite-moved link. Two of the four marks is enough. One mark proves nothing, and three clean cells clear them.\n\nStakes: Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Every cultist you beat is one fewer voice at the rite. Watch the tide.",
+  "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at a quiet harbour-town society. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion, and one or two of them serve Father Dagon. Look around, talk to people, and find out who. Then go below and send him back to the deep.\n\nThe key on your board: a member belongs to the circle with two of these four marks: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, followed the rite-moved link. Two of the four marks is enough. One mark proves nothing, and three clean cells clear them.\n\nStakes: Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Every cultist you beat is one fewer voice at the rite. Watch the tide.",
   "ttsNarrateUnvoicedStories": true,
   "narrator": {
     "id": "narrator",
@@ -432,7 +432,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 4000,
-                "message": "The circle's sealed. Finish what you want to finish up here. Then go below."
+                "message": "Two honest members trust you now. The rite is opening. Finish up here, then go below."
               }
             },
             {
@@ -442,7 +442,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 4000,
-                "message": "The bell's gone. They're starting without you. Go below when you're ready."
+                "message": "The last bell's gone. They're starting without you. Go below when you're ready."
               }
             }
           ]
@@ -1346,7 +1346,7 @@
               "_comment": "S7d: first punch after the accuse confirm (player-combat landPunch emits npc_attacked). Role-neutral bark; was the unreferenced <id>_accused knot.",
               "eventPattern": "npc_attacked:ded_l_menon",
               "onceOnly": true,
-              "bark": "You think I'm one of them? After I fixed your projector for nothing?"
+              "bark": "You think I'm one of them? I run the projector!"
             }
           ]
         }
@@ -2827,7 +2827,7 @@
             "x": 5.2,
             "y": 2.2
           },
-          "observations": "The library's catalogue terminal. Tidings is where members post their special dates. It reaches the forum, where members post as themselves or under made-up names. Its tray holds two printouts.",
+          "observations": "The library's catalogue terminal. Members post their special dates on Tidings here, and it reaches the forum. Two printouts sit in the tray.",
           "routeFacts": ["lodge_oduya_date", "lodge_hargreaves_date"],
           "routeKeepsText": true,
           "minigameData": {}
@@ -3370,7 +3370,7 @@
             },
           {
             "type": "notes", "id": "lodge_doorctl_manual", "name": "Door controller manual", "takeable": true, "readable": true,
-            "text": "Latchwell Controller 1.4. Admin sign-in is the office login. Cards are enrolled at the hall reader. The sea steps have no cards enrolled.",
+            "text": "Latchwell Controller 1.4. Admin sign-in is the office login. Cards are enrolled at the hall reader. Nobody is enrolled for the sea steps.",
             "observations": "A folded quick guide."
             }
           ]
@@ -5929,7 +5929,7 @@ CREDITS
             {
               "type": "hint",
               "title": "Down",
-              "message": "Prof. Harriet Quayle was one of the circle. One fewer voice for the rite tonight."
+              "message": "Prof. Harriet Quayle was one of the circle. One fewer voice at the rite."
             }
           ],
           "onWronged": [
@@ -5952,7 +5952,7 @@ CREDITS
         },
         "ded_l_menon": {
           "title": "Ravi Menon's stick",
-          "want": "Pull the stick from Ravi Menon's AV laptop.",
+          "want": "Get the stick out of Ravi Menon's laptop bag.",
           "room": "lodge_hall",
           "item": "lodge_q_stick",
           "steps": [
@@ -5984,7 +5984,7 @@ CREDITS
               "objectId": "lodge_menon_flightcase"
             },
             {
-              "type": "hint", "title": "Ravi", "message": "Ravi unlocks his flight case for you. Take what is useful, he says."
+              "type": "hint", "title": "Ravi", "message": "Flight case unlocked."
             },
             {
               "type": "doom_add",
@@ -6014,7 +6014,7 @@ CREDITS
             {
               "type": "hint",
               "title": "Down",
-              "message": "Ravi Menon went down fighting. One fewer voice for the circle tonight."
+              "message": "Ravi Menon was one of the circle. One fewer voice at the rite."
             }
           ],
           "onWronged": [
@@ -6069,7 +6069,7 @@ CREDITS
               "objectId": "lodge_oduya_briefcase"
             },
             {
-              "type": "hint", "title": "Delphine", "message": "Delphine opens her briefcase for you. Look through it, she says."
+              "type": "hint", "title": "Delphine", "message": "Briefcase unlocked."
             },
             {
               "type": "doom_add",
@@ -6099,7 +6099,7 @@ CREDITS
             {
               "type": "hint",
               "title": "Down",
-              "message": "Delphine Oduya went down hard. One fewer voice at the circle tonight."
+              "message": "Delphine Oduya was one of the circle. One fewer voice at the rite."
             }
           ],
           "onWronged": [
@@ -6115,7 +6115,7 @@ CREDITS
             {
               "type": "hint",
               "title": "Wrong",
-              "message": "Delphine Oduya was no cultist. You struck an innocent woman, and the lodge saw it."
+              "message": "Delphine Oduya was no cultist. You put an honest woman on the floor, and the lodge saw it."
             }
           ],
           "countsToGate": true
@@ -6177,7 +6177,7 @@ CREDITS
             {
               "type": "hint",
               "title": "Down",
-              "message": "Tomasz Wrona went down hard. One fewer voice at the circle tonight."
+              "message": "Tomasz Wrona was one of the circle. One fewer voice at the rite."
             }
           ],
           "onWronged": [
@@ -6193,7 +6193,7 @@ CREDITS
             {
               "type": "hint",
               "title": "Wrong",
-              "message": "Tomasz Wrona was no cultist. You struck an honest man, and the lodge saw it. His lamp no longer opens anything."
+              "message": "Tomasz Wrona was no cultist. You put an honest man on the floor, and the lodge saw it. His lamp no longer opens anything."
             }
           ],
           "countsToGate": true
@@ -6232,7 +6232,7 @@ CREDITS
               "objectId": "lodge_hargreaves_tote"
             },
             {
-              "type": "hint", "title": "Mei Lin", "message": "Mei Lin unlocks her tote for you. Look through it, she says."
+              "type": "hint", "title": "Mei Lin", "message": "Tote unlocked."
             },
             {
               "type": "doom_add",
@@ -6262,7 +6262,7 @@ CREDITS
             {
               "type": "hint",
               "title": "Down",
-              "message": "Mei Lin Hargreaves was one of the circle. One fewer voice for the rite tonight."
+              "message": "Mei Lin Hargreaves was one of the circle. One fewer voice at the rite."
             }
           ],
           "onWronged": [
@@ -6454,7 +6454,7 @@ CREDITS
         "credits": {
           "ded_l_quayle": {
             "beaten": "Prof. Quayle came at you in the dark, and went down.",
-            "wronged": "Prof. Quayle was never in the circle. You hit them anyway.",
+            "wronged": "Prof. Quayle was never in the circle. You hit them for nothing.",
             "handed_cultist": "Prof. Quayle had your help, and used it for the rite.",
             "helped_innocent": "Prof. Quayle got home safe, thanks to you.",
             "standing": "Prof. Quayle was still in the circle at the end.",
@@ -6462,7 +6462,7 @@ CREDITS
           },
           "ded_l_menon": {
             "beaten": "Ravi Menon came at you in the dark, and went down.",
-            "wronged": "Ravi Menon was never in the circle. You hit them anyway.",
+            "wronged": "Ravi Menon was never in the circle. You hit them for nothing.",
             "handed_cultist": "Ravi Menon had your help, and used it for the rite.",
             "helped_innocent": "Ravi Menon got home safe, thanks to you.",
             "standing": "Ravi Menon was still in the circle at the end.",
@@ -6470,7 +6470,7 @@ CREDITS
           },
           "ded_l_oduya": {
             "beaten": "Delphine Oduya came at you in the dark, and went down.",
-            "wronged": "Delphine Oduya was never in the circle. You hit them anyway.",
+            "wronged": "Delphine Oduya was never in the circle. You hit them for nothing.",
             "handed_cultist": "Delphine Oduya had your help, and used it for the rite.",
             "helped_innocent": "Delphine Oduya got home safe, thanks to you.",
             "standing": "Delphine Oduya was still in the circle at the end.",
@@ -6478,7 +6478,7 @@ CREDITS
           },
           "ded_l_wrona": {
             "beaten": "Tomasz Wrona came at you in the dark, and went down.",
-            "wronged": "Tomasz Wrona was never in the circle. You hit them anyway.",
+            "wronged": "Tomasz Wrona was never in the circle. You hit them for nothing.",
             "handed_cultist": "Tomasz Wrona had your help, and used it for the rite.",
             "helped_innocent": "Tomasz Wrona got home safe, thanks to you.",
             "standing": "Tomasz Wrona was still in the circle at the end.",
@@ -6486,7 +6486,7 @@ CREDITS
           },
           "ded_l_hargreaves": {
             "beaten": "Mei Lin Hargreaves came at you in the dark, and went down.",
-            "wronged": "Mei Lin Hargreaves was never in the circle. You hit them anyway.",
+            "wronged": "Mei Lin Hargreaves was never in the circle. You hit them for nothing.",
             "handed_cultist": "Mei Lin Hargreaves had your help, and used it for the rite.",
             "helped_innocent": "Mei Lin Hargreaves got home safe, thanks to you.",
             "standing": "Mei Lin Hargreaves was still in the circle at the end.",
@@ -6613,7 +6613,7 @@ CREDITS
         {
           "id": "cultist",
           "label": "Cultist",
-          "text": "Two marks of: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, followed the rite-moved link.",
+          "text": "Two of these four marks: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, followed the rite-moved link.",
           "parts": {
             "join": "all",
             "items": [

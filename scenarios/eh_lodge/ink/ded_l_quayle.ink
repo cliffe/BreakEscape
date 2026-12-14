@@ -123,7 +123,7 @@ VAR se_intel_lodge_hargreaves_where = false // Synced scenario global
 { quayle_met or quayle_done(): -> hub }
 ~ quayle_met = true
 Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll be our prospective member. Do sit, if the chairs allow it.
-Prof. Harriet Quayle: Since you offer. My slides are locked on the lectern laptop, and the helpdesk won't reset my password. Fetch them for me? #set_global:pq_ded_l_quayle_taken:true
+Prof. Harriet Quayle: While you're here, a favour? My slides are locked on the lectern laptop, and the helpdesk won't reset my password. Could you fetch them? #set_global:pq_ded_l_quayle_taken:true
 { ded_l_quayle_cascade_heard and not quayle_cascade_noted and not ded_l_quayle_burned: -> hub }
 { ded_l_quayle_heard and not quayle_heard_noted: -> hub }
 -> hub.topics
@@ -418,7 +418,7 @@ Prof. Harriet Quayle: Thank you. That saves me a fraught five minutes at the lec
 === quayle_reveal ===
 Prof. Harriet Quayle: Thank you. The circle has waited a year for these pages.
 Prof. Harriet Quayle: The bell has rung. Father Dagon hears his name tonight, and I am reading.
-Prof. Harriet Quayle: Stay up here, if you have any sense.
+Prof. Harriet Quayle: Don't follow me down.
 Narrator: She walks to the vestry. #set_global:pq_ded_l_quayle_seen:true
 -> END
 
