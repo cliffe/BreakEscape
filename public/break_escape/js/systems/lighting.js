@@ -1810,7 +1810,10 @@ export class LightingSystem {
       if (!sp?.active || !sp.visible) continue;
       const fx = sp.body?.center?.x ?? sp.x, fy = sp.body?.center?.y ?? sp.y;
       if (fy < y0) continue;
-      if (areas.some(a => fx >= a.x && fx <= a.x + a.w && fy >= a.y && fy <= a.y + a.h)) return true;
+      // A stacked room's pieces are half-open on the east side: a centre exactly on the shared column's
+      // edge belongs to the east room only, not to both rooms' motion lights.
+      const eastOpen = (room.map.width ?? 0) % 5 === 1;
+      if (areas.some(a => fx >= a.x && (eastOpen ? fx < a.x + a.w : fx <= a.x + a.w) && fy >= a.y && fy <= a.y + a.h)) return true;
     }
     return false;
   }
@@ -2365,8 +2368,9 @@ export class LightingSystem {
     for (const [otherId, other] of Object.entries(all)) {
       if (otherId === roomId || !other?.map) continue;
       const o = rectOf(other);
+      // any vertical overlap, the same rule as ownsPoint (utils/room-stacking.js), so fill and ownership agree
       if (stacked && o.x === me.x + me.w - TILE_SIZE
-          && Math.min(me.y + me.h, o.y + o.h) - Math.max(me.y, o.y) > TILE_SIZE * 2) {
+          && Math.min(me.y + me.h, o.y + o.h) - Math.max(me.y, o.y) > 0) {
         pieces = pieces.flatMap(p => subtractRect(p, o)); // the east neighbour, not a north or south one
         continue;
       }

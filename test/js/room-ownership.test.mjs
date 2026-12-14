@@ -21,6 +21,7 @@ globalThis.document = globalThis.document || { createElement: () => ({ getContex
 const stacking = await import(join(js, 'utils/room-stacking.js'));
 const iw = await import(join(js, 'systems/interaction-walls.js'));
 const roomsMod = await import(join(js, 'core/rooms.js'));
+const NeedsMod = await import(join(js, 'systems/npc-needs.js'));
 const realLog = console.log;
 console.log = () => {}; console.warn = () => {}; console.error = () => {};
 
@@ -209,23 +210,113 @@ test('fillAreas: 10 + 10 and N/S pairs give exactly today\'s pieces', () => {
     assert.deepEqual(pieces(Q, 'a'), [{ x: 0, y: 0, w: 480, h: 320 }]);
 });
 
-test('npc-needs roomAt rule: the object\'s own room first, then rooms in id order, with the shared column the east room\'s', () => {
-    // the rule as written in npc-needs.js queueCells, reproduced over the same inputs
-    const roomAt = (rooms, obj, x, y) => {
-        const inside = (id) => { const r = rooms[id]; return !!(r?.position && r.map && x >= r.position.x && y >= r.position.y
-            && x < r.position.x + r.map.widthInPixels && y < r.position.y + r.map.heightInPixels
-            && (window.roomOwnsPoint?.(id, x, y) ?? true)); };
-        if (inside(obj.roomId)) return obj.roomId;
-        for (const id of Object.keys(rooms).sort()) if (inside(id)) return id;
-        return obj.roomId;
-    };
-    const src = readFileSync(join(js, 'systems/npc-needs.js'), 'utf8');
-    assert.ok(src.includes("(W().roomOwnsPoint?.(id, x, y) ?? true)"), 'npc-needs.js carries the ownership test this copy mirrors');
+test('npc-needs queueCells (the real adapter closure): the shared column goes to the east room, with or without the object\'s own room', () => {
     const S = set({ a: [0, 0, 11], b: [320, 0, 11] });
-    window.roomOwnsPoint = (id, x, y) => stacking.ownsPoint(id, x, y, S.rs, S.ds);
-    assert.equal(roomAt(S.rs, { roomId: 'a' }, 335, 100), 'b', 'a cell in the shared column goes to b even for an object of a');
-    assert.equal(roomAt(S.rs, { roomId: 'a' }, 300, 100), 'a');
-    assert.equal(roomAt(S.rs, { roomId: 'b' }, 335, 100), 'b');
+    const pm = { findNearestWalkableWorldCell: (x, y) => ({ x, y }) };
+    const run = (rooms, hook, objRoom) => {
+        const prev = globalThis.window;
+        globalThis.window = { rooms, pathfindingManager: pm, roomOwnsPoint: hook, gameState: { globalVariables: {} } };
+        try {
+            const w = NeedsMod.createEngineWorld();
+            w.approachCell = () => ({ x: 303, y: 100 });
+            return w.queueCells({ roomId: objRoom }, [{ dx: 1, dy: 0 }, { dx: -2, dy: 0 }, { dx: 6, dy: 0 }]).map(c => c.roomId);
+        } finally { globalThis.window = prev; }
+    };
+    const hook = (rs) => (id, x, y) => stacking.ownsPoint(id, x, y, rs, S.ds);
+    for (const order of [['a', 'b'], ['b', 'a']]) {
+        const T2 = set({ a: [0, 0, 11], b: [320, 0, 11] }, order);
+        // 335 is in the shared column: b's, even for an object of a; 239 is a's; 495 is b's
+        assert.deepEqual(run(T2.rs, hook(T2.rs), 'a'), ['b', 'a', 'b'], order.join());
+        assert.deepEqual(run(T2.rs, hook(T2.rs), 'b'), ['b', 'a', 'b'], order.join());
+    }
+    // without the hook: today's rule (the object's own room first)
+    assert.equal(run(S.rs, undefined, 'a')[0], 'a');
+});
+
+// S3a review M2: NPC room tracking uses the same ownership rule, whatever order the rooms loaded in
+const { NPCBehavior } = await import(join(js, 'systems/npc-behavior.js'));
+const walkMod = await import(join(js, 'systems/npc-walk.js'));
+const boundsOf = (spec, order) => new Map(order.map(id => [id, { worldX: spec[id][0], worldY: spec[id][1], mapWidth: spec[id][2], mapHeight: spec[id][3] ?? 10 }]));
+
+test('npc-walk roomAt: the shared column is the east room\'s in both load orders; 10 + 10 and no hook keep first match', () => {
+    const spec = { a: [0, 0, 11], b: [320, 0, 11] };
+    for (const order of [['a', 'b'], ['b', 'a']]) {
+        const S = set(spec, order);
+        window.rooms = S.rs; window.roomDimensions = S.ds;
+        window.roomOwnsPoint = (id, x, y) => stacking.ownsPoint(id, x, y, S.rs, S.ds);
+        const rb = boundsOf(spec, order);
+        for (const x of [320, 335, 352]) assert.equal(walkMod.roomAt(rb, x, 100), 'b', `x ${x} ${order}`);
+        assert.equal(walkMod.roomAt(rb, 300, 100), 'a');
+        assert.equal(walkMod.roomAt(rb, 500, 100), 'b');
+        assert.equal(walkMod.roomAt(rb, 335, 600), null);
+    }
+    // 10 + 10: the seam point is the first room's in load order, as before
+    const spec2 = { a: [0, 0, 10], b: [320, 0, 10] };
+    const S2 = set(spec2);
+    window.rooms = S2.rs; window.roomDimensions = S2.ds;
+    window.roomOwnsPoint = (id, x, y) => stacking.ownsPoint(id, x, y, S2.rs, S2.ds);
+    assert.equal(walkMod.roomAt(boundsOf(spec2, ['a', 'b']), 320, 100), 'a');
+    assert.equal(walkMod.roomAt(boundsOf(spec2, ['b', 'a']), 320, 100), 'b');
+    // hook absent: first match
     delete window.roomOwnsPoint;
-    assert.equal(roomAt(S.rs, { roomId: 'a' }, 335, 100), 'a', 'without the hook, today\'s rule');
+    assert.equal(walkMod.roomAt(boundsOf(spec, ['a', 'b']), 335, 100), 'a');
+    // a room the hook does not know (not in window.rooms) still answers
+    window.roomOwnsPoint = () => false;
+    assert.equal(walkMod.roomAt(boundsOf(spec, ['a', 'b']), 335, 100), 'a', 'fallback to the first match');
+    delete window.roomOwnsPoint;
+});
+
+test('NPCBehavior.updateCurrentRoom: an NPC in the shared column is in the east room, in both load orders', () => {
+    const spec = { a: [0, 0, 11], b: [320, 0, 11] };
+    for (const order of [['a', 'b'], ['b', 'a']]) {
+        const S = set(spec, order);
+        window.rooms = S.rs; window.roomDimensions = S.ds;
+        window.roomOwnsPoint = (id, x, y) => stacking.ownsPoint(id, x, y, S.rs, S.ds);
+        const b = Object.create(NPCBehavior.prototype);
+        b.npcId = 'guard'; b.roomId = 'a'; b.chasePath = [1]; b.chasePathIndex = 3;
+        b.pathfindingManager = { roomBounds: boundsOf(spec, order) };
+        b.npcBodyPos = () => ({ x: 335, y: 100 });
+        b.updateCurrentRoom();
+        assert.equal(b.roomId, 'b', `shared column ${order}`);
+        assert.deepEqual(b.chasePath, [], 'a room change clears the chase path');
+        b.npcBodyPos = () => ({ x: 300, y: 100 });
+        b.updateCurrentRoom();
+        assert.equal(b.roomId, 'a', `west of the column ${order}`);
+        b.npcBodyPos = () => ({ x: 335, y: 900 });
+        b.updateCurrentRoom();
+        assert.equal(b.roomId, 'a', 'outside every room: unchanged');
+    }
+    delete window.roomOwnsPoint;
+    const b = Object.create(NPCBehavior.prototype);
+    b.npcId = 'guard'; b.roomId = 'z'; b.chasePath = []; b.chasePathIndex = 0;
+    b.pathfindingManager = { roomBounds: boundsOf(spec, ['a', 'b']) };
+    b.npcBodyPos = () => ({ x: 335, y: 100 });
+    b.updateCurrentRoom();
+    assert.equal(b.roomId, 'a', 'no hook: first match, as before');
+});
+
+// S3a review m2
+test('lighting fillAreas: a stacked room cedes the column to an east room overlapping it by any rows (same rule as ownsPoint)', () => {
+    // b starts 288 px up, so it overlaps a's top 32 rows (a north-side neighbour: only the east rule applies): ownsPoint cedes there, fillAreas now does too
+    const S = set({ a: [0, 0, 11, 10], b: [320, -288, 11, 10] });
+    window.rooms = S.rs; window.roomDimensions = S.ds;
+    window.roomOwnsPoint = (id, x, y) => stacking.ownsPoint(id, x, y, S.rs, S.ds);
+    const A = LightingSystem.prototype.fillAreas.call({}, 'a');
+    const inA = (x, y) => A.some(p => x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h);
+    assert.equal(window.roomOwnsPoint('b', 335, 20), true);
+    assert.equal(inA(335, 20), false, 'a\'s fill gives up the point that b owns');
+    assert.equal(inA(335, 100), true, 'rows b does not cover stay a\'s');
+    delete window.roomOwnsPoint;
+});
+
+test('lighting npcInRoom: an NPC centre exactly on the shared column\'s edge counts for the east room only', () => {
+    const S = set({ a: [0, 0, 11, 10], b: [320, 0, 11, 10] });
+    window.rooms = S.rs; window.roomDimensions = S.ds;
+    window.npcManager = { npcs: new Map([['n', { _sprite: { active: true, visible: true, x: 320, y: 200, body: { center: { x: 320, y: 200 } } } }]]) };
+    const ls = { fillAreas: LightingSystem.prototype.fillAreas, npcInRoom: LightingSystem.prototype.npcInRoom };
+    assert.equal(ls.npcInRoom.call(ls, { roomId: 'a' }), false, 'x === eastX is not a\'s');
+    assert.equal(ls.npcInRoom.call(ls, { roomId: 'b' }), true);
+    window.npcManager.npcs.get('n')._sprite.body.center.x = 319;
+    assert.equal(ls.npcInRoom.call(ls, { roomId: 'a' }), true);
+    delete window.npcManager;
 });

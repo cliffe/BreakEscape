@@ -101,7 +101,6 @@ function stackingWidthOf(dim) {
  * CRITICAL: Handles negative modulo correctly and aligns with multi-door rooms
  */
 function placeNorthDoorSingle(roomId, roomPosition, roomDimensions, connectedRoom, gameScenario, allPositions, allDimensions) {
-    const roomWidthPx = roomDimensions.widthPx;
 
     // CRITICAL: Check if connected room has multiple connections in opposite direction
     const connectedRoomData = gameScenario.rooms[connectedRoom];
@@ -118,7 +117,7 @@ function placeNorthDoorSingle(roomId, roomPosition, roomDimensions, connectedRoo
 
             // Use same spacing logic as placeNorthDoorsMultiple
             const edgeInset = TILE_SIZE * 1.5;
-            const availableWidth = connectedDim.widthPx - (edgeInset * 2);
+            const availableWidth = stackingWidthOf(connectedDim) - (edgeInset * 2);
             const doorCount = connectedSouthConnections.length;
             const spacing = availableWidth / (doorCount - 1);
 
@@ -169,12 +168,11 @@ export function snapToTileCentre(roomX, x) {
  * Place multiple north doors with even spacing
  */
 function placeNorthDoorsMultiple(roomId, roomPosition, roomDimensions, connectedRooms) {
-    const roomWidthPx = roomDimensions.widthPx;
     const doorPositions = [];
 
     // Available width after edge insets
     const edgeInset = TILE_SIZE * 1.5;
-    const availableWidth = roomWidthPx - (edgeInset * 2);
+    const availableWidth = stackingWidthOf(roomDimensions) - (edgeInset * 2);
 
     // Space between doors
     const doorCount = connectedRooms.length;
@@ -198,7 +196,6 @@ function placeNorthDoorsMultiple(roomId, roomPosition, roomDimensions, connected
  * Place a single south door with asymmetric alignment fix
  */
 function placeSouthDoorSingle(roomId, roomPosition, roomDimensions, connectedRoom, gameScenario, allPositions, allDimensions) {
-    const roomWidthPx = roomDimensions.widthPx;
     const roomHeightPx = roomDimensions.heightPx;
 
     // CRITICAL: Check if connected room has multiple north connections
@@ -214,7 +211,7 @@ function placeSouthDoorSingle(roomId, roomPosition, roomDimensions, connectedRoo
             const connectedDim = allDimensions[connectedRoom];
 
             const edgeInset = TILE_SIZE * 1.5;
-            const availableWidth = connectedDim.widthPx - (edgeInset * 2);
+            const availableWidth = stackingWidthOf(connectedDim) - (edgeInset * 2);
             const doorCount = connectedNorthConnections.length;
             const spacing = availableWidth / (doorCount - 1);
 
@@ -249,12 +246,11 @@ function placeSouthDoorSingle(roomId, roomPosition, roomDimensions, connectedRoo
  * Place multiple south doors with even spacing
  */
 function placeSouthDoorsMultiple(roomId, roomPosition, roomDimensions, connectedRooms) {
-    const roomWidthPx = roomDimensions.widthPx;
     const roomHeightPx = roomDimensions.heightPx;
     const doorPositions = [];
 
     const edgeInset = TILE_SIZE * 1.5;
-    const availableWidth = roomWidthPx - (edgeInset * 2);
+    const availableWidth = stackingWidthOf(roomDimensions) - (edgeInset * 2);
     const doorCount = connectedRooms.length;
     const doorSpacing = availableWidth / (doorCount - 1);
 

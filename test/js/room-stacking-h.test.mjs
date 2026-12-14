@@ -170,3 +170,38 @@ test('a lone 11 wide room and 10 wide rooms: door positions do not move', () => 
     assert.equal(doorTo(L, 'a', 'c').x, 304);
     assert.equal(L.dims.a.stackingWidthPx, L.dims.a.widthPx);
 });
+
+// S3a review M1: multi-door N/S spacing must use the stacking width, so the far door lands on a floor column of
+// the room beside it (never the 10 wide room's east wall column).
+for (const [wide, kids] of [[21, [10, 10]], [21, [11, 10]], [16, [5, 10]], [11, [5, 5]]]) {
+    for (const dir of ['south', 'north']) {
+        test(`${wide} wide room with ${dir}: [${kids}]: both doors sit on floor columns of their rooms`, () => {
+            const opp = dir === 'south' ? 'north' : 'south';
+            const spec = { top: [wide, { [dir]: ['a', 'b'] }], a: [kids[0], { [opp]: 'top' }], b: [kids[1], { [opp]: 'top' }] };
+            const L = layout(spec);
+            const ds = doorsOf(L, 'top');
+            // the wide room's doors use its stacking width: edge inset 48, spacing (stackingWidth - 96)
+            const sw = L.dims.top.stackingWidthPx;
+            assert.equal(ds.find(d => d.connectedRoom === 'a').x, L.positions.top.x + 48);
+            const far = ds.find(d => d.connectedRoom === 'b').x;
+            assert.equal(far, L.positions.top.x + Math.floor((sw - 48) / 32) * 32 + 16);
+            for (const id of ['a', 'b']) {
+                const own = doorTo(L, id, 'top');
+                const px = L.positions[id].x, w = L.dims[id].stackingWidthPx;
+                // room wall columns are the first and last tile (x..x+32, x+w-32..x+w); the door must be on floor
+                for (const dx of [ds.find(d => d.connectedRoom === id).x, own.x]) {
+                    assert.ok(dx > px + 32 && dx < px + w - 32, `${id}: door x ${dx} on floor (room ${px}..${px + w})`);
+                }
+            }
+            if (wide === 21 && kids[0] === 10 && kids[1] === 10) assert.equal(far - L.positions.top.x, 592);
+        });
+    }
+}
+test('single N/S door aligning with a multi-door neighbour uses the same stacking-width spacing', () => {
+    const L = layout({ top: [21, { south: ['a', 'b'] }], a: [10, { north: 'top' }], b: [10, { north: 'top' }] });
+    assert.equal(doorTo(L, 'b', 'top').x, doorTo(L, 'top', 'b').x);
+    assert.equal(doorTo(L, 'b', 'top').x - L.positions.top.x, 592);
+    const U = layout({ bot: [21, { north: ['a', 'b'] }], a: [10, { south: 'bot' }], b: [10, { south: 'bot' }] });
+    assert.equal(doorTo(U, 'b', 'bot').x, doorTo(U, 'bot', 'b').x);
+    assert.equal(doorTo(U, 'b', 'bot').x - U.positions.bot.x, 592);
+});
