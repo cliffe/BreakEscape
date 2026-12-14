@@ -316,6 +316,14 @@ test('ambiguity: two objects that set one global, or two osint desks in a room, 
     f.rooms.r.objects.push(setter('s2'));
     const ix = A.indexScenario(f);
     assert.throws(() => A.objectOf(ix, route, cell(ix)), /2 objects set "flag_x"/);
+    // Several setters are accepted when each names this cell in routeFacts, and only then.
+    const named = (id, facts) => ({ ...setter(id), routeFacts: facts });
+    f.rooms.r.objects.splice(-2, 2, named('s1', ['f_a_where']), named('s2', ['f_a_where']));
+    const ok = A.indexScenario(f);
+    assert.equal(A.objectOf(ok, route, cell(ok)), 's1', 'two setters naming the same fact resolve');
+    f.rooms.r.objects.splice(-2, 2, named('s1', ['f_a_where']), named('s2', ['f_other']));
+    const bad = A.indexScenario(f);
+    assert.throws(() => A.objectOf(bad, route, cell(bad)), /2 objects set "flag_x"/);
     const g = fixtureScenario();
     g.rooms.r.objects.push({ id: 'o1', type: 'osint-workstation' }, { id: 'o2', type: 'osint-workstation' });
     const ig = A.indexScenario(g);

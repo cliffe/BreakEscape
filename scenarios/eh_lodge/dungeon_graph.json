@@ -105,6 +105,12 @@
       "optional": false
     },
     {
+      "id": "lock_lodge_menon_flightcase",
+      "label": "Lodge Menon Flightcase",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "lock_lodge_library_drawer",
       "label": "Lodge Library Drawer",
       "kind": "lock",
@@ -179,12 +185,6 @@
     {
       "id": "lock_lodge_av_laptop",
       "label": "AV laptop<br/>Password lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "lock_lodge_menon_flightcase",
-      "label": "Menon's flight case<br/>Key lock",
       "kind": "lock",
       "optional": false
     },
@@ -566,6 +566,11 @@
     {
       "from": "lockpick",
       "to": "lock_lodge_hargreaves_tote",
+      "soft": false
+    },
+    {
+      "from": "lockpick",
+      "to": "lock_lodge_menon_flightcase",
       "soft": false
     },
     {

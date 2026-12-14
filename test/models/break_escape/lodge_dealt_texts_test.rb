@@ -29,7 +29,7 @@ module BreakEscape
     test 'the authored profile and byline texts are neutral' do
       data = authored
       skip = data.dig('social', 'deduction', 'roleSets', 'texts')
-      PROFILES.each_key { |id| assert_equal 'see the forum directory', DeductionDealer.find_by_id(data, id, skip: skip)['text'][/Forum name: (.*)\./, 1] }
+      PROFILES.each_key { |id| assert_equal 'see the forum records', DeductionDealer.find_by_id(data, id, skip: skip)['text'][/Forum name: (.*)\./, 1] }
       NEUTRAL_PROFILES.each { |id| assert_equal 'not shown on the profile', DeductionDealer.find_by_id(data, id, skip: skip)['text'][/Forum name: (.*)\./, 1] }
       assert_includes DeductionDealer.find_by_id(data, 'lodge_item_60', skip: skip)['text'], 'Posted by: the Chair of the Tidemark chapter.'
       assert_includes DeductionDealer.find_by_id(data, 'lodge_item_61', skip: skip)['text'], 'see the record'
@@ -49,7 +49,7 @@ module BreakEscape
         PROFILES.each do |id, mem|
           marked = DeductionDealer.cell_state(deal, mem, 'O') == :mark
           name = forum_name(data, id)
-          assert_not_equal 'see the forum directory', name, "seed #{seed} #{id} kept the neutral text"
+          assert_not_equal 'see the forum records', name, "seed #{seed} #{id} kept the neutral text"
           assert_equal marked, !name.match?(/\A(none|Prof\. H\. Quayle|R\. Menon|D\. Oduya|Mei Lin Hargreaves)\z/), "seed #{seed} #{mem}: #{name}"
           assert_equal 'none', name if (deal['clean'][mem] || {})['O'] == 'not_on_forum' && !marked
         end

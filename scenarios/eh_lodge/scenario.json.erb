@@ -190,6 +190,7 @@
         "lodge_wrona_duffel",
         "lodge_quayle_handbag",
         "lodge_hargreaves_tote",
+        "lodge_menon_flightcase",
         "lodge_library_drawer",
         "wrona_tablet_case",
         "lodge_relay_cabinet",
@@ -247,7 +248,7 @@
       "name": "Capture log",
       "sprite": "tablet",
       "takeable": true,
-      "observations": "Your capture tablet: the passwords and PINs the night has recorded, each shown in full. Check it after a raffle card is scanned or a keylogger is collected.",
+      "observations": "Your capture tablet: the passwords and PINs the night has recorded, each shown in full. Check it after you collect a keylogger.",
       "minigameData": {
         "view": "captures",
         "landingPageId": "lodge_captures"
@@ -1593,7 +1594,8 @@
           "keyPins": [45, 30, 55, 35],
           "difficulty": "easy",
           "contents": [
-            { "type": "notes", "id": "lodge_item_64", "name": "Cable list", "takeable": true, "readable": true, "addToNotes": false, "text": "Ravi's cable list for the hall: two HDMI, one long XLR, the spare dock lead." }
+            { "type": "notes", "id": "lodge_item_64", "name": "Cable list", "takeable": true, "readable": true, "addToNotes": false, "text": "Ravi's cable list for the hall: two HDMI, one long XLR, the spare dock lead." },
+            { "type": "notes", "id": "lodge_item_65", "name": "Rack label sheet", "takeable": true, "readable": true, "addToNotes": false, "text": "OFFICE RACK, label sheet.\n\nforum01: the members' forum.\ndoorctl01: the door cards.\nBoth sit on the office LAN." }
           ]
         },
         {
@@ -2213,6 +2215,7 @@
           "locked": true,
           "lockType": "key",
           "requires": "lodge_oduya_briefcase_lock",
+          "puzzle_graph_pick_only": true,
           "keyPins": [
             45,
             30,
@@ -2756,7 +2759,7 @@
           "takeable": true,
           "readable": true,
           "addToNotes": false,
-          "position": { "x": 4.5, "y": 2.9 },
+          "position": { "x": 4.5, "y": 3.3 },
           "text": "FORUM, latest posts, printed at the catalogue PC.\n\nPosted by: the Chair of the Tidemark chapter.",
           "observations": "A printout in the catalogue PC's tray."
         },
@@ -2768,7 +2771,7 @@
           "takeable": true,
           "readable": true,
           "addToNotes": false,
-          "position": { "x": 5.9, "y": 2.9 },
+          "position": { "x": 5.9, "y": 3.3 },
           "text": "FORUM DIRECTORY, moderator lookup, printed at the catalogue PC.\n\nSign-in record, T. Wrona: see the record.",
           "observations": "A second printout in the catalogue PC's tray."
         },
@@ -2850,6 +2853,7 @@
           "locked": true,
           "lockType": "key",
           "requires": "lodge_hargreaves_tote_lock",
+          "puzzle_graph_pick_only": true,
           "keyPins": [
             45,
             30,
@@ -3146,6 +3150,7 @@
             {
               "type": "ops_log_terminal", "id": "lodge_forum_mail_log", "name": "Forum mailer log", "takeable": false,
               "observations": "The forum's mailer, which hands the list mail to the lodge's relay. It keeps the relay's click log.",
+              "routeFacts": [ "lodge_oduya_m" ],
               "minigameData": {
                 "logSource": "oduya_mail_relay",
                 "anomaly": { "rowId": "s1" },
@@ -6974,7 +6979,7 @@ CREDITS
           "from": { "name": "Siobhan Doyle", "address": "secretary@rlyeh-society.example" },
           "to": "h.quayle@rlyeh-society.example",
           "subject": "Thursday's lectern talk",
-          "body": "The talk is booked for tonight. Slides are on the lectern laptop. Tea is at the bar afterwards.\n\nSiobhan",
+          "body": "The talk is booked for tonight. The slides are on the laptop in the cupboard under the lectern, in the hall. The lock sticks, so ask the desk if it will not open. Tea is at the bar afterwards.\n\nSiobhan",
           "time": "18:40",
           "unread": false,
           "folder": "inbox"
@@ -7903,7 +7908,7 @@ CREDITS
               "lodge_portal_quayle": true
             }
           },
-          "text": "Members' portal. Profile for H. Quayle.\n\nForum name: see the forum directory.\nSubscription paid to December. Member since 1987."
+          "text": "Members' portal. Profile for H. Quayle.\n\nForum name: see the forum records.\nSubscription paid to December. Member since 1987."
         }
       ]
     },
@@ -7969,7 +7974,7 @@ CREDITS
               "lodge_portal_wrona": true
             }
           },
-          "text": "Members' portal. Profile for T. Wrona.\n\nForum name: see the forum directory.\nSubscription paid to June. Member since 1998."
+          "text": "Members' portal. Profile for T. Wrona.\n\nForum name: see the forum records.\nSubscription paid to June. Member since 1998."
         }
       ]
     },
