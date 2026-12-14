@@ -11,7 +11,7 @@ export default async (page, bridge, mark) => {
   const vw = await watchVoice(page, mark);
   await sleep(800);
   mark('interact-sarah');
-  const r = await bridge.interact('sarah_martinez', { timeoutMs: 20000 });
+  const r = await bridge.interact('sarah_obrien', { timeoutMs: 20000 });
   mark('interact-result', { ok: r && r.ok, reason: r && r.reason });
   const w = await bridge.waitForMinigame('person-chat', { timeoutMs: 10000 });
   if (!w || w.ok === false) throw new Error('person-chat did not open ' + JSON.stringify(r).slice(0, 300));

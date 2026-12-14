@@ -15,6 +15,11 @@
 #   tools/check_mapping_index_drift.rb --pair NAME BASE.erb HEAD.erb
 #       Compares two files directly (used by tests and for branches not checked out).
 #
+# An intended pattern rename (an NPC id renamed, so saved games keep their own scenario copy and
+# their once-only keys) is listed in tools/mapping_drift_accepted.json as
+# {scenario, npc, index, from, to}. Only an exact match of all five is not a failure: an insert,
+# a removal or any other change at that index still fails.
+#
 # Prints "MAPDRIFT <scenario> <npc> base[i]=<pattern> head[i]=<pattern>" per failure and
 # "MAPDRIFT-CHECK n scenarios, f failures". Exit 1 on any failure.
 
@@ -24,6 +29,33 @@ require_relative '../lib/break_escape/scenario_binding'
 
 module MappingDrift
   module_function
+
+  ACCEPTED_PATH = File.expand_path('mapping_drift_accepted.json', __dir__)
+
+  # The listed intended renames ([] when the file is absent).
+  def accepted_list(path = ACCEPTED_PATH)
+    return [] unless File.exist?(path)
+
+    Array(JSON.parse(File.read(path))['accepted'])
+  end
+
+  # "scenarios/m01_first_contact/scenario.json.erb" -> "m01_first_contact"; a plain name stays.
+  def scenario_key(name)
+    m = name.to_s.match(%r{(?:\A|/)scenarios/([^/]+)/})
+    m ? m[1] : name.to_s
+  end
+
+  # A failure is accepted only when scenario, npc, index, from and to all match, and the head
+  # pattern exists (a removal is never accepted).
+  def accepted?(name, npc, index, base_pattern, head_pattern, list)
+    return false if head_pattern.nil?
+
+    key = scenario_key(name)
+    list.any? do |a|
+      a['scenario'] == key && a['npc'] == npc && a['index'] == index &&
+        a['from'] == base_pattern && a['to'] == head_pattern
+    end
+  end
 
   # { "npc id" => [eventMappings array, ...] } for every hash carrying an eventMappings array,
   # wherever it sits (rooms' npcs, top-level npcs, phone NPCs). A repeated id gets "#2", "#3".
@@ -70,8 +102,10 @@ module MappingDrift
     fails
   end
 
-  def check_texts(name, base_erb, head_erb)
-    compare(render(base_erb), render(head_erb)).map do |npc, i, bp, hp|
+  def check_texts(name, base_erb, head_erb, accepted: accepted_list)
+    fails = compare(render(base_erb), render(head_erb))
+    fails = fails.reject { |npc, i, bp, hp| accepted?(name, npc, i, bp, hp, accepted) }
+    fails.map do |npc, i, bp, hp|
       "MAPDRIFT #{name} #{npc} base[#{i}]=#{bp} head[#{i}]=#{hp.nil? ? '(missing)' : hp}"
     end
   end
