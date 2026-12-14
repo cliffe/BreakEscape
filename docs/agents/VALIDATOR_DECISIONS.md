@@ -275,13 +275,15 @@ Owner: m08. Acknowledged clue in a global (step 3), printed as a warning, not an
   "scenario": "scenarios/m05_insider_trading/scenario.json.erb",
   "route": "GET room/:id",
   "paths": [
-    "rooms/open_office_area/npcs[0]/rfidCard/rfid_data/cardNumber",
-    "rooms/open_office_area/npcs[0]/rfidCard/rfid_card_number"
+    "rooms/open_office_area/npcs[0]/rfidCard/rfid_data/cardNumber"
   ]
 }
 ```
 
 **Signed by the user (decisions page D160), 2026-11-18.** Owner: m05. Opened-state payload scan, class 4 by design: Owen Gallagher's EM4100 card number 4430 (low 16 bits of 2A0000114E) is the #4430 on the door log and the on-call lockbox code. The RFID cloner shows it when the player clones his badge, so the room payload carries it with his NPC. Matching badge, log and lockbox is the intended clue.
+
+
+2026-12-14 (Missions stream, fix/validator-rfid-fields): `rfid_card_number` is now a declared schema key, so the scan treats it as authored text (class 3) and no longer needs this exception. Only the `rfid_data/cardNumber` path stays.
 
 ## 2026-11-16: rogue_ap sprite waits on A3 art (RESOLVED 2026-11-16, entry removed)
 
