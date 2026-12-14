@@ -75,7 +75,7 @@ m02–m06 seed briefings), for character consistency.
 ## 3. Object ids
 
 - main_lobby: `badge_printer` (redundant rfid), `security_notice`
-- director_office: `suspect_dossiers` (flags pending M8-Q5), `director_safe` (pin) → `interrogation_key`, `nightshade_profile`
+- director_office: `suspect_dossiers` (Vector's flag made concrete, M8-Q5 = c, 14 Dec), `director_safe` (pin) → `interrogation_key`, `nightshade_profile`
 - operations_floor: `nightshade_personnel_record` (safe PIN source), `operations_board`
 - intel_analysis: `tactical_board` (sets `database_theft_understood`), `phantom_notes` (sets `found_phantom_lead`)
 - server_room: `vm_launcher_gitlist`, `flag_station_evidence_relay`, `server_access_logs`
@@ -355,6 +355,6 @@ See `DESIGN_REVIEW.md`, "Changes made (pass 4 design)".
 - **Netherton hub choices (all route to `audit_case` or its stitches):** "[I can name the leak, sir.]" (when `audit_ready()`), "[About the door audit, sir.]" (same knot, when not ready), "[About when the plan was opened, sir.]" (`named_on_evidence` and not `heard_reading`; goes to `audit_right.when`).
 - **`audit_right` stitches:** `when` (minute choices; 10:15 UTC, 10:32 UTC and 11:25 UTC get a line and loop back, 10:38 UTC goes on) and `reading` (sets `heard_reading`). Nothing is gated on the loop. `#verdict_close` sits on the question line, so the case closes before the minute is answered.
 - **Analyst's Monitor.** `ops_analyst_pc` on operations_floor is a readable decor PC (`readable`, `readDisplay` gameDisplay, `addToNotes` false). Its text is an unsent facilities chat that points at the break room for the archives passphrase and gives neither the passphrase nor the inquiry. It is not the Junior Analyst NPC (`background_analyst`).
-- **Pending M8-Q5 (owner decision, not changed here):** the suspects' dossier flags (`suspect_dossiers`) and the Director's instinct option (`name_forming`, `suspect_theory`).
+- **M8-Q5 = c (14 Dec):** Vector's dossier flag (`suspect_dossiers`) rewritten to concrete, checkable facts; Nightshade's and Phantom's flags and the Director's instinct option (`name_forming`, `suspect_theory`) unchanged.
 - **Voicing:** the changed spoken lines were voiced in train 864 (`fe56261b94`). Player choice text is not voiced.
 - **Ink routes:** the second "(Say nothing.)" in `m08_nightshade_confrontation.ink` `opening` is now "(Hold his gaze.)", and every m08 route's confrontation picks use "Hold his gaze" for the second pick. The `m08_closing_debrief.ink` header comment now says the no-coordinates case plays after the KO safety net or after an arrest where the player never asked "Where's The Architect?".
