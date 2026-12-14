@@ -973,7 +973,7 @@
             {
               "_kitKey": "chg_ca12_slip_arrived",
               "eventPattern": "npc_arrived:ca12d_v1",
-              "condition": "data.owner === 'walk' && data.owner !== 'needs' && globalVars.kit_ca12_out === true && globalVars.kit_ca12_slip_there !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca12_slip_gone !== true",
+              "condition": "data.owner === 'walk' && data.owner !== 'needs' && globalVars.kit_ca12_out === true && globalVars.kit_ca12_slip_there !== true && globalVars.kit_ca12_slip_gone !== true && globalVars.kit_key_caught !== true",
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca12_slip_there": true
