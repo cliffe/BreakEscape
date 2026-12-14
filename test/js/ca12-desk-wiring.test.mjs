@@ -255,9 +255,10 @@ test('reaction mappings read ca12d_vN_verdict, never kit_key_caught or a row mes
     if (!/ca12d_/.test(JSON.stringify(m))) continue;
     const cond = m.condition || '';
     // Slip-scene rows (kit_ca12_slip_ term) end in the kit_key_caught suffix by design.
+    // The defend-band check holds for every row, slip rows included.
+    assert.ok(!/_defend_(percent|reportRate|band)/.test(cond), `${npc}: ${cond}`);
     if (COMBINED && /kit_ca12_slip_/.test(cond)) { assert.match(cond, / && globalVars\.(kit_key_caught|kit_ca12_slip_there) !== true$/, `${npc}: slip row suffix or the slip_there guard`); continue; }
     assert.ok(!/kit_key_caught|kit_ca12_hivis_caught/.test(cond), `${npc}: ${cond}`);
-    assert.ok(!/_defend_(percent|reportRate|band)/.test(cond), `${npc}: ${cond}`);
   }
 });
 

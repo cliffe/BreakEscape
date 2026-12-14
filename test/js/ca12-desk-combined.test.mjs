@@ -27,7 +27,15 @@ test('the visitor records are the twin\'s, retargeted, and come after the existi
   const slipRow = (m) => /kit_ca12_slip_/.test(JSON.stringify(m)) && /kit_key_caught/.test(JSON.stringify(m));
   for (const id of ids) {
     const rec = JSON.parse(JSON.stringify(c[id]));
-    if (id === 'ca12d_v1') rec.eventMappings = rec.eventMappings.filter((m) => !slipRow(m));
+    if (id === 'ca12d_v1') {
+      const all = rec.eventMappings;
+      rec.eventMappings = all.filter((m) => !slipRow(m));
+      const n = all.length - rec.eventMappings.length;
+      assert.ok(n > 0, 'Salma has slip rows');
+      // The slip rows are appended: exactly the last n mappings, so no earlier index moves.
+      assert.ok(all.slice(-n).every(slipRow), 'Salma slip rows are the tail');
+      assert.ok(!all.slice(0, -n).some(slipRow), 'no slip row before the tail');
+    }
     assert.deepEqual(rec, retarget(t[id]), id);
   }
   const order = comb.rooms.training_room.npcs.map((n) => n.id);
