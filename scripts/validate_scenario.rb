@@ -877,6 +877,83 @@ def check_door_styles(json_data)
   issues
 end
 
+# Top-level colorGrade (systems/color-grade.js): { saturation, contrast } only. The engine clamps both and ignores other
+# keys, so a bad value is a warning. The ranges are read from the engine file so they cannot drift.
+COLOR_GRADE_JS = File.expand_path('../public/break_escape/js/systems/color-grade.js', __dir__)
+
+def color_grade_ranges
+  src = File.read(COLOR_GRADE_JS)
+  pick = lambda do |name, fallback|
+    m = src.match(/export const #{name} = \[\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\]/)
+    m ? [m[1].to_f, m[2].to_f] : fallback
+  end
+  { 'saturation' => pick.call('SATURATION_RANGE', [-0.8, 0.3]), 'contrast' => pick.call('CONTRAST_RANGE', [-0.3, 0.3]) }
+end
+
+def check_color_grade(json_data)
+  return [] unless json_data.is_a?(Hash) && json_data.key?('colorGrade')
+
+  grade = json_data['colorGrade']
+  return ["⚠️ WARNING: colorGrade must be an object like { \"saturation\": -0.4, \"contrast\": 0.08 } (got #{grade.inspect}); the engine ignores it"] unless grade.is_a?(Hash)
+
+  ranges = color_grade_ranges
+  issues = []
+  grade.each do |key, v|
+    unless ranges.key?(key)
+      issues << "⚠️ WARNING: colorGrade key #{key.inspect} is unknown (the engine reads #{ranges.keys.join(' and ')}); it is ignored"
+      next
+    end
+    unless v.is_a?(Numeric) && (!v.is_a?(Float) || v.finite?)
+      issues << "⚠️ WARNING: colorGrade.#{key} must be a number (got #{v.inspect}); the engine treats it as 0"
+      next
+    end
+    lo, hi = ranges[key]
+    issues << "⚠️ WARNING: colorGrade.#{key} #{v} is outside #{lo} to #{hi}; the engine clamps it" unless v.between?(lo, hi)
+  end
+  issues
+end
+
+# Top-level propAnimations (systems/prop-animations.js): each key is a PROP_ANIMATIONS key, its value false (off) or an
+# object { fps } with fps 1 to 8 (the engine clamps). Unknown keys do nothing.
+PROP_ANIMATIONS_JS = File.expand_path('../public/break_escape/js/systems/prop-animations.js', __dir__)
+
+def known_prop_animation_keys
+  src = File.read(PROP_ANIMATIONS_JS)
+  body = src[/export const PROP_ANIMATIONS = \{\n(.*?)^\};/m, 1].to_s
+  body.scan(/^    '([^']+)':/).flatten
+end
+
+def check_prop_animations(json_data)
+  return [] unless json_data.is_a?(Hash) && json_data.key?('propAnimations')
+
+  cfg = json_data['propAnimations']
+  return ["⚠️ WARNING: propAnimations must be an object of prop key to false or { \"fps\": n } (got #{cfg.inspect}); the engine ignores it"] unless cfg.is_a?(Hash)
+
+  known = known_prop_animation_keys
+  issues = []
+  cfg.each do |key, v|
+    unless known.include?(key)
+      issues << "⚠️ WARNING: propAnimations key #{key.inspect} is not in PROP_ANIMATIONS (systems/prop-animations.js); it does nothing"
+      next
+    end
+    next if v == false || v == true
+
+    unless v.is_a?(Hash)
+      issues << "⚠️ WARNING: propAnimations.#{key} must be false or an object with fps 1 to 8 (got #{v.inspect})"
+      next
+    end
+    next unless v.key?('fps')
+
+    fps = v['fps']
+    if !fps.is_a?(Numeric) || (fps.is_a?(Float) && !fps.finite?)
+      issues << "⚠️ WARNING: propAnimations.#{key}.fps must be a number from 1 to 8 (got #{fps.inspect}); the engine uses the default"
+    elsif !fps.between?(1, 8)
+      issues << "⚠️ WARNING: propAnimations.#{key}.fps #{fps} is outside 1 to 8; the engine clamps it"
+    end
+  end
+  issues
+end
+
 # combat.maxAttackers (attack tokens, slice 5) must be a whole number from 1 to 8 (systems/attack-tokens.js).
 def check_max_attackers(json_data)
   combat = json_data.is_a?(Hash) ? json_data['combat'] : nil
@@ -7643,7 +7720,23 @@ def sloped_door_style?(json_data, room_a, room_b)
   spec ||= json_data.dig('rooms', room_b, 'doorStyle')
   spec = json_data['doorStyle'] if spec.nil?
   id = spec.is_a?(String) ? spec : (spec.is_a?(Hash) ? spec['style'] : nil)
-  id == 'sd2'
+  sloped_door_style_ids.include?(id)
+end
+
+# The style ids whose side parts are sloped, read from the same catalogue text as known_door_style_ids: a top-level
+# style (four-space indent) counts when its `side:` entry has kind: 'sloped'. A style with no `side` takes the default's
+# flat side (as partsFor does), so it does not count. An unknown id is the default and is not in the list.
+def sloped_door_style_ids
+  src = File.read(DOOR_STYLES_JS)
+  body = src[/export const DOOR_STYLES = \{\n(.*?)^\};/m, 1].to_s
+  chunks = body.split(/^(?=    \w+: \{)/)
+  chunks.filter_map do |chunk|
+    id = chunk[/\A    (\w+): \{/, 1]
+    next unless id
+
+    side = chunk[/^\s+side:\s*\{([^\n]*)\}/, 1].to_s
+    id if side.match?(/kind:\s*'sloped'/)
+  end
 end
 
 # Door y of each east door of `rid` (side E) or west door (side W), by the engine's single / multiple rule.
@@ -11360,6 +11453,8 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_outdoor_rooms') { check_outdoor_rooms(json_data, repo_root) }
   run.call('check_max_attackers') { check_max_attackers(json_data) }
   run.call('check_door_styles') { check_door_styles(json_data) }
+  run.call('check_color_grade') { check_color_grade(json_data) }
+  run.call('check_prop_animations') { check_prop_animations(json_data) }
   run.call('check_room_widths') { check_room_widths(json_data, repo_root) }
   run.call('check_sloped_doors') { check_sloped_doors(json_data, repo_root) }
   run.call('check_hostile_poise') { check_hostile_poise(json_data) }

@@ -475,6 +475,8 @@ export function preload() {
     // Sloped lodge door (door style sd2): a 32x64 leaf (5 frames) and its square block
     this.load.spritesheet('door_sd2_leaf', 'tiles/door_sd2_leaf.png', { frameWidth: 32, frameHeight: 64 });
     this.load.image('door_sd2_square', 'tiles/door_sd2_square.png');
+    // Eldritch Hacker lodge oak N/S door (door styles eh_lodge and eh_lodge_sd2): six 32x64 frames, the layout of door_sheet
+    this.load.spritesheet('door_eh_lodge_ns', 'tiles/door_eh_lodge_ns.png', { frameWidth: 32, frameHeight: 64 });
 
     // Load hand frames for HUD interaction mode toggle (15 frames: open hand → fist → punch → back)
     this.load.spritesheet('hand_frames', 'icons/hand_frames.png', {
