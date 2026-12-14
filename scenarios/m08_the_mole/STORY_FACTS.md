@@ -107,7 +107,7 @@ At the start he knows the three names with planning access, that ENTROPY had the
 | "I'll need access." | not netherton_card_taken, not badge_cloned, not access_offered; before the three interviews (each seen, KO or hostile) he sends the player to the suspects, naming each unseen one | `neth:access_request` |
 | Card clone offered ("Step up beside him...") | access_offered, or interviews_done() and not badge_cloned; and not netherton_card_taken | `neth:clone_card` |
 | "Whatever you are carrying, Agent, I did not see it." | only after the cloner read succeeds (netherton_card_taken); a failed read gives "The cloner did not get a clean read" and returns to the hub, where the clone choice is offered again | `neth:clone_debrief` |
-| "I have a name forming." (suspect_theory; the Director's instinct option, pending M8-Q5) | interviews_done() and suspect_theory empty and not mole_identified | `neth:name_forming` |
+| "I have a name forming." (suspect_theory; the Director's instinct option, M8-Q5 = c, 14 Dec: unchanged) | interviews_done() and suspect_theory empty and not mole_identified | `neth:name_forming` |
 | "I can name the leak, sir." | (found_badge_audit or found_access_logs) and not mole_identified and not audit_closed | `neth:audit_case` |
 | "A login is a key, Agent, not a hand on it." | choice taken before found_badge_audit | `neth:audit_case` |
 | "You've brought me a door. Bring me a clock." | audit found, none of found_timeline, found_access_logs_hint, found_access_logs | `neth:audit_case` |
@@ -217,7 +217,7 @@ Main lobby (ATHENA, badge printer); Director's office north of the lobby (safe);
 - `earlyCollapse` (maxGuilty 1, minOpen 0): the opening rooms hold all three rows by design, so the board may be full early. The rows are raw times; the board never shows the minute the plan opened or a conclusion.
 - The decision rests on a clock the board does not carry. The player holds each row against the plan window, 10:38 to 11:25 UTC, taken from HaX's Leak Timeline in the break room (found_timeline) or from the server access log (found_access_logs_hint, or the box's logs after flag 4). Only Nightshade's row spans it.
 - Verdicts: report only, any time, shown at once, knockouts "fight", closeBeat "story". Reports go through Netherton (`neth:audit_report`) or HaX (`hax_read_1`); the engine refuses a second report on the same name. The ladder is the server's deduction_wrong_calls (declared 0 in `sc`): the first wrong name warns, the second closes. The board closes from `#verdict_close` in `neth:audit_right` and `hax_read_right`, from trigger `t_m08_named_by_director` (the Director reads Nightshade himself), and from the debrief backstop if nothing closed it earlier. A close with nobody reported grades Vector and Phantom right_clear and Nightshade missed_guilty.
-- Suspects' dossier flags and the Director's instinct option: unchanged, pending M8-Q5.
+- Suspects' dossier flags (`suspect_dossiers`): decided M8-Q5 = c, 14 Dec. Vector's flag was vague and is now as concrete as Nightshade's: "works odd hours, nights only, screen locked at all times. Signs hardware tokens out of the annex cabinet at night, reason left blank. Project not on any roster." Each fact is true to his innocent story (`vec:audit_beat` token from the cabinet; `vec:asked_project` locked screen and key schedule; project sheet and token slip in his locker; vetting query). It names no lab entry and no minute, so the door audit still decides. Nightshade's and Phantom's flags unchanged. The Director's instinct option is unchanged.
 
 ### Numbers (single source)
 
@@ -262,7 +262,7 @@ Suspect lines per accusation, apology, KO or hostile; recovered items; debrief s
 
 | Choice | Globals | Read by |
 |---|---|---|
-| First theory to Netherton ("I have a name forming"; pending M8-Q5) | suspect_theory (vector, phantom, nightshade) | credits "YOUR FIRST CALL TO THE DIRECTOR" (`sc`); `debrief:the_hunt` ("spent a night under a suspicion he did not earn"); set to nightshade by `neth:audit_right` if empty |
+| First theory to Netherton ("I have a name forming"; M8-Q5 = c, 14 Dec: unchanged) | suspect_theory (vector, phantom, nightshade) | credits "YOUR FIRST CALL TO THE DIRECTOR" (`sc`); `debrief:the_hunt` ("spent a night under a suspicion he did not earn"); set to nightshade by `neth:audit_right` if empty |
 | Accuse a suspect out loud (Vector, Phantom, Nightshade; once each) | accused_vector, accused_phantom, accused_nightshade (`~` in the suspect ink; Nightshade also by tag) | `sc` tip-off mapping (before the naming: nightshade_tipped_off, tipoff_source); `conf:opening` ("You put it on Vector and Phantom both"); `debrief:the_hunt`; credits suspect lines |
 | Apologise after a wrong accusation (Vector and Phantom only; open before or after the naming) | vector_apologised, phantom_apologised (set_global tags). Nightshade has no apology choice | `debrief:the_hunt`; credits ("You went back and apologised"); Vector's locker line |
 | Pick a locker in view of the off-duty agent | locker_seen_picked | warning text now, locker_breach_logged, tip-off (source locker) after the same 240 s window as the server-room breach, unless the go-bag, comms or manual are already out (before the naming); `off:on_locker_picked`; `debrief` line 139 group; credits |
