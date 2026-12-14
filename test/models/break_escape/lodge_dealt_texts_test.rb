@@ -30,7 +30,7 @@ module BreakEscape
       data = authored
       skip = data.dig('social', 'deduction', 'roleSets', 'texts')
       PROFILES.each_key { |id| assert_equal 'see the forum directory', DeductionDealer.find_by_id(data, id, skip: skip)['text'][/Forum name: (.*)\./, 1] }
-      NEUTRAL_PROFILES.each { |id| assert_equal 'see the forum directory', DeductionDealer.find_by_id(data, id, skip: skip)['text'][/Forum name: (.*)\./, 1] }
+      NEUTRAL_PROFILES.each { |id| assert_equal 'not shown on the profile', DeductionDealer.find_by_id(data, id, skip: skip)['text'][/Forum name: (.*)\./, 1] }
       assert_includes DeductionDealer.find_by_id(data, 'lodge_item_60', skip: skip)['text'], 'Posted by: the Chair of the Tidemark chapter.'
       assert_includes DeductionDealer.find_by_id(data, 'lodge_item_61', skip: skip)['text'], 'see the record'
     end
