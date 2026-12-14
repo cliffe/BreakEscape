@@ -880,7 +880,7 @@ end
 # Top-level colorGrade (systems/color-grade.js): { saturation, contrast } only. The schema (scenario-schema.json) already
 # errors on a wrong type or an out-of-range value, so this only warns about what the schema cannot say usefully: an
 # unknown key. The ranges are read from the engine file; when a pattern stops matching the range is nil and the key is
-# reported as unknown, so a reformat of color-grade.js fails loud (and test/js/validator-parity.test.mjs checks them).
+# reported as unknown, so a reformat of color-grade.js fails loud (and test/js/validator-js-parity.test.mjs checks them).
 COLOR_GRADE_JS = File.expand_path('../public/break_escape/js/systems/color-grade.js', __dir__)
 
 def color_grade_ranges
