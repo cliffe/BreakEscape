@@ -14,6 +14,43 @@ import { phoneStepLines, callStartKnots, classifyPhoneLine } from './phone-chat-
 // running its own copy and adding the opening twice (E1).
 const openingPreloads = new WeakMap();
 
+/**
+ * Is a hostile NPC in the player's room right now?
+ *
+ * A chasing hostile moves only its behaviour record's room; the NPC data's roomId keeps the
+ * authored room. So the room comes from the behaviour record, falling back to the NPC data when
+ * there is none. Hostile and knocked-out come from the hostile system (isNPCHostile, which has no
+ * side effects). Hidden NPCs (a setVisible false, or initiallyHidden never revealed) do not count.
+ * Pure: every dependency is passed in, and it never throws.
+ *
+ * @param {Object} o
+ * @param {Array} o.npcs - NPC entries (npcManager.getAllNPCs())
+ * @param {{getBehavior: Function}} o.behaviors - npcBehaviorManager
+ * @param {{isNPCHostile: Function, isNPCKO: Function}} o.hostileSystem
+ * @param {string} o.playerRoom
+ * @param {string} [o.who] - '' for any hostile, or one NPC id
+ * @returns {boolean}
+ */
+export function hostileInPlayerRoom({ npcs, behaviors, hostileSystem, playerRoom, who } = {}) {
+    try {
+        if (!npcs || !behaviors || !hostileSystem || !playerRoom) return false;
+        const wanted = typeof who === 'string' ? who : '';
+        for (const npc of npcs) {
+            if (!npc || !npc.id) continue;
+            if (wanted && npc.id !== wanted) continue;
+            if (!hostileSystem.isNPCHostile(npc.id)) continue;
+            if (hostileSystem.isNPCKO?.(npc.id)) continue;
+            if (npc.isVisible === false) continue;
+            if (npc.behavior?.initiallyHidden === true && npc.isVisible !== true) continue;
+            const room = behaviors.getBehavior?.(npc.id)?.roomId ?? npc.roomId;
+            if (room === playerRoom) return true;
+        }
+        return false;
+    } catch (e) {
+        return false;
+    }
+}
+
 export default class PhoneChatConversation {
     /**
      * Create a PhoneChatConversation instance
@@ -172,6 +209,18 @@ export default class PhoneChatConversation {
         // Equipment status - for Dr. Chen conversations
         this.engine.bindExternalFunction('equipment_status', () => {
             return window.gameState?.equipmentStatus || 'nominal';
+        });
+
+        // Is a hostile NPC in the player's room? who is '' (any) or one NPC id.
+        // Reads the behaviour room, which a chasing hostile updates (npcData.roomId goes stale).
+        this.engine.bindExternalFunction('hostile_in_player_room', (who) => {
+            return hostileInPlayerRoom({
+                npcs: window.npcManager?.getAllNPCs?.(),
+                behaviors: window.npcBehaviorManager,
+                hostileSystem: window.npcHostileSystem,
+                playerRoom: window.currentPlayerRoom,
+                who
+            });
         });
 
         console.log(`✅ External functions bound for ${this.npcId}`);
