@@ -35,6 +35,7 @@ const KNOTS = [
   ['ca16', 'niamh_doherty_ambient.json', 'ca16_signin', 'kit_ca16_signin_choice', 'silent'],
   ['ca18', 'lorna_easton_ambient.json', 'ca18_reset', 'kit_ca18_reset_choice', 'silent'],
   ['ca19', 'darren_price_ambient.json', 'ca19_restart', 'kit_ca19_restart_choice', 'silent'],
+  ['ca20', 'chidi_okeke_ambient.json', 'ca20_login', 'kit_ca20_login_choice', 'silent'],
 ];
 
 // The question is put and left open: a story at the knot with its choices showing and the global at "asked".

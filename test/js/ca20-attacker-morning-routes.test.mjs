@@ -91,7 +91,7 @@ test('mappings: set_trap sets ca20_trap_on in place; new mappings are last on Za
     assert.equal(z[40].setGlobal.ca20_cafe_done, true);
     assert.equal(z[40].eventPattern, 'global_variable_changed:ca20_call_ended');
     assert.match(z[41].bark, /ring her back/);
-    assert.equal(z.length, 53, 'five C7 mappings, the C12 plant-hide bark, the regate2 planted-pick mapping, the four R1205 cap mappings, the two joined-copy-moved picks, the venue-rejoin pick, then the held Wi-Fi nudge pair, then the lit-laptop bark, then the five release mappings moved from Kofi');
+    assert.equal(z.length, 57, 'five C7 mappings, the C12 plant-hide bark, the regate2 planted-pick mapping, the four R1205 cap mappings, the two joined-copy-moved picks, the venue-rejoin pick, then the held Wi-Fi nudge pair, then the lit-laptop bark, then the five release mappings moved from Kofi, then the four kit slip-scene mappings (quiet release, step-away out, aim unlock, task complete)');
 });
 
 async function go(s) { await s.fire('episode_world_beat', { beatId: 'set_trap' }); }
