@@ -328,9 +328,9 @@ const LEAD_IN_NO_DONE = new Set(['ca02', 'ca06', 'ca15']);
 const isDoneSilentBark = (m) => m.eventPattern === 'global_variable_changed:kit_ca07_call_choice' && /done === true/.test(m.condition || '') && /^That was the bank\./.test(m.bark || '');
 // ca01's pre-attack cue (the existing room_entered bark Agnieszka speaks before the attack half) is not part of the
 // look-up chain: it fires before kit_ca01_out exists, so the chain gates (kit_quiet, out) do not apply to it.
-const isPreAttackCue = (m) => !!m.bark && m.eventPattern === 'room_entered:training_room' && /kit_attack_done !== true && globalVars\.kit_defend_done !== true/.test(m.condition || '');
+const isPreAttackCue = (m, sc) => sc.globalVariables.kit_ep === 'ca01' && !!m.bark && m.eventPattern === 'room_entered:training_room';
 const barkGateOk = (m, sc) => {
-  if (isPreAttackCue(m)) return true;
+  if (isPreAttackCue(m, sc)) return true;
   const c = m.condition || '';
   if (m.targetKnot && hasBackstop(sc)) {
     const ep = (c.match(/kit_(ca\d+)_/) || [])[1];
@@ -474,7 +474,7 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     assert.ok(barks.length >= 1 && barks.length <= barkCap, where(`1 to ${barkCap} chain barks (including the re-arm; a complementary === true / !== true pair counts once), found ${barks.length}`));
     for (const { m, who } of barkRows) {
       assert.ok(barkGateOk(m, sc), where(`${who} bark gate (ask: no kit_quiet, !done, empty choice; others: kit_quiet)`));
-      assert.ok(isPreAttackCue(m) || globalsRead(m.condition).includes(outG), where(`${who} bark needs ${outG} (plan 4.5)`));
+      assert.ok(isPreAttackCue(m, sc) || globalsRead(m.condition).includes(outG), where(`${who} bark needs ${outG} (plan 4.5)`));
     }
     // the only episode_step_away mapping is the host's, and it sets only the out global
     // (a task-only step-away mapping, ca06's unlockTask for the notice objective, sets no global and is not the out mapping)
@@ -488,7 +488,7 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     assert.deepEqual(Object.keys(steps[0].m.setGlobal), [outG], where('step-away sets only the out global'));
     // every staff mapping listens on the out global, a kit_ global, or a chain event, with the out global in its condition
     const chainEvents = /^(npc_returned_post|workstation_owner_\w+|npc_use_failed|conversation_closed|game_loaded|npc_arrived:[\w]+|npc_use_started:[\w]+)/;
-    for (const { m, who } of staffMaps.filter((x) => !episodeBark(x) && !isPreAttackCue(x.m))) {
+    for (const { m, who } of staffMaps.filter((x) => !episodeBark(x) && !isPreAttackCue(x.m, sc))) {
       const ev = m.eventPattern;
       if (ev === `global_variable_changed:${outG}` || /^global_variable_changed:kit_/.test(ev)) continue;
       assert.ok(chainEvents.test(ev), where(`${who} mapping event ${ev} is not a chain event`));

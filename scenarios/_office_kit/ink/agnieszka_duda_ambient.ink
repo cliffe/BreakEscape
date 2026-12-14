@@ -3,9 +3,9 @@ VAR kit_ep = ""
 VAR kit_key_caught = false
 VAR kit_ca13_moved = false
 VAR kit_ca01_out = false  // Synced scenario global
-VAR kit_ca01_asked = false
+VAR kit_ca01_asked = false  // Synced scenario global
 VAR kit_ca01_form_choice = ""  // Synced scenario global
-VAR kit_ca01_done = false
+VAR kit_ca01_done = false  // Synced scenario global
 
 === start ===
 // A click before the visit bark lands (or the ask flag is set) still opens the visit, so an early click never strands it.
@@ -55,7 +55,7 @@ Agnieszka Duda: Hiya. The water cooler's over there if you need it.
     ~ kit_ca01_form_choice = "asked"
     Agnieszka Duda: Harlow are chasing us. Their invoice shows unpaid.
     Agnieszka Duda: The run paid an account from that email. Not theirs.
-    Agnieszka Duda: A form has come in from them now, with a phone number on it.
+    Agnieszka Duda: A form has come in, supposedly from them, with a phone number on it.
 }
 -> ca01_form
 

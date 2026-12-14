@@ -219,11 +219,11 @@ const runInk = (vars, start = 'start') => {
     while (s.canContinue) text += s.Continue();
     return { s, text, lines: text.split('\n').filter((l) => l.startsWith('Agnieszka Duda:')) };
 };
-const SLIP_BARK = "Come over here. Harlow's payment went somewhere odd.";
+const SLIP_BARK = "Come over here. Harlow's payment went to the wrong account.";
 const CLOSING = {
     ring: 'Good. Harlow will be paid the right way.',
-    form: 'Harlow still wants paying. Properly, this time.',
-    xclose: 'Come back when you want to talk about Harlow.'
+    form: "That number wasn't Harlow. Same scammers, second try.",
+    xclose: "I'll ring Harlow on the number we hold, then."
 };
 const live = { kit_ca01_there: true, kit_ca01_out: true, kit_quiet: true, kit_ca01_form_choice: '', kit_ca01_done: false, kit_ca01_form_talked: false };
 
@@ -236,7 +236,7 @@ test('ca01: the beat is slipOnly, explicit, and carries the slip card strings', 
         slipOnly: true, pickedKey: 'stepAwayPicked', strings: 'stepAway', facilitated: true, resumeOnDone: true, resumeGraceMs: 6000 };
     assert.deepEqual(Object.fromEntries(Object.keys(want).map((k) => [k, b[k]])), want);
     assert.equal(raw.strings.stepAwaySlipHeading, 'Something has happened on the floor');
-    assert.equal(raw.strings.stepAwaySlip, "Harlow's payment has gone somewhere odd. Agnieszka is waiting.");
+    assert.equal(raw.strings.stepAwaySlip, "Harlow's payment went to the wrong account. Agnieszka is waiting.");
     assert.equal(raw.strings.stepAwaySlipGo, 'Go and see');
     assert.equal(raw.strings.stepAwaySaving, 'Saving your result. The office opens in a moment.');
 });
@@ -249,7 +249,7 @@ test('ca01: a slip run shows the slip card (Go only), Go, the hold, then the deb
     saveLands(false);
     assert.ok(q('.epr-slip-card'));
     assert.equal(q('.epr-heading').textContent, 'Something has happened on the floor');
-    assert.equal(q('.epr-text').textContent, "Harlow's payment has gone somewhere odd. Agnieszka is waiting.");
+    assert.equal(q('.epr-text').textContent, "Harlow's payment went to the wrong account. Agnieszka is waiting.");
     assert.equal(q('.epr-look-up').textContent, 'Go and see');
     assert.deepEqual(buttons(), ['epr-button aw-button epr-look-up'], 'no Skip on a slip');
     click('.epr-look-up');
@@ -329,6 +329,7 @@ test('ca01: the three closing barks are exclusive, on done, one per outcome, and
     assert.deepEqual(speaking(state({ [CHOICE]: 'form' })), ['form']);
     assert.deepEqual(speaking(state({ [CHOICE]: '', kit_ca01_form_talked: true })), ['xclose']);
     assert.deepEqual(speaking(state({ [CHOICE]: 'silent' })), [], 'Say nothing gets no closing line');
+    assert.deepEqual(speaking(state({ [CHOICE]: 'silent', kit_ca01_form_talked: true })), ['xclose'], 'the lapse writing silent after an X-close still gets the X-close line');
     assert.deepEqual(speaking(state({ [CHOICE]: '', kit_ca01_form_talked: false })), [], 'never talked: nothing');
     for (const c of ['ring', 'form']) assert.deepEqual(speaking(state({ [CHOICE]: c, kit_key_caught: true })), [], 'a clean run hears none');
     assert.equal(fires(closing.ring[0], state({ [CHOICE]: 'ring' }), false), false, 'only when done turns true');

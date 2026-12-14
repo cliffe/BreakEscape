@@ -520,7 +520,7 @@
         "stepAway": "Step into the office for a minute. Agnieszka has something to ask you. Your place on the kiosk is saved.",
         "stepAwayGo": "Go and see",
         "stepAwaySlipHeading": "Something has happened on the floor",
-        "stepAwaySlip": "Harlow's payment has gone somewhere odd. Agnieszka is waiting.",
+        "stepAwaySlip": "Harlow's payment went to the wrong account. Agnieszka is waiting.",
         "stepAwaySlipGo": "Go and see",
         "stepAwaySaving": "Saving your result. The office opens in a moment.",
         "defendOnly": "These messages were written by people whose job is to make them look right, and anyone can be caught by one. Any you were caught out by are shown below, with what gave each one away.",
@@ -1233,14 +1233,14 @@
               "condition": "value === true && globalVars.kit_ca01_out === true && globalVars.kit_ca01_form_choice === 'form' && globalVars.kit_key_caught !== true",
               "onceOnly": true,
               "delayMs": 1000,
-              "bark": "Harlow still wants paying. Properly, this time."
+              "bark": "That number wasn't Harlow. Same scammers, second try."
             },
             {
               "eventPattern": "global_variable_changed:kit_ca01_done",
-              "condition": "value === true && globalVars.kit_ca01_out === true && globalVars.kit_ca01_form_choice === '' && globalVars.kit_ca01_form_talked === true && globalVars.kit_key_caught !== true",
+              "condition": "value === true && globalVars.kit_ca01_out === true && globalVars.kit_ca01_form_talked === true && globalVars.kit_ca01_form_choice !== 'ring' && globalVars.kit_ca01_form_choice !== 'form' && globalVars.kit_key_caught !== true",
               "onceOnly": true,
               "delayMs": 1000,
-              "bark": "Come back when you want to talk about Harlow."
+              "bark": "I'll ring Harlow on the number we hold, then."
             },
             {
               "eventPattern": "game_loaded",
@@ -1282,7 +1282,7 @@
               "condition": "value === true && globalVars.kit_ca01_out === true && globalVars.kit_ca01_form_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca01_done && globalVars.kit_ca01_form_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
-              "bark": "Come over here. Harlow's payment went somewhere odd.",
+              "bark": "Come over here. Harlow's payment went to the wrong account.",
               "targetKnot": "ca01_visit",
               "whenPerceivable": true,
               "setGlobal": {
@@ -1302,7 +1302,7 @@
               "condition": "globalVars.kit_ca01_there === true && globalVars.kit_ca01_out === true && !globalVars.kit_ca01_done && globalVars.kit_ca01_form_choice === '' && globalVars.kit_ca01_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca01_form_talked !== true",
               "onceOnly": true,
               "delayMs": 5500,
-              "bark": "Come over here. Harlow's payment went somewhere odd.",
+              "bark": "Come over here. Harlow's payment went to the wrong account.",
               "targetKnot": "ca01_visit",
               "whenPerceivable": true
             }

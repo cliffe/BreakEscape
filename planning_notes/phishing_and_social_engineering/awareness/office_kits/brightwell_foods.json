@@ -271,15 +271,15 @@
               "condition": "value === true && globalVars.kit_ca01_out === true && globalVars.kit_ca01_form_choice === 'form' && globalVars.kit_key_caught !== true",
               "onceOnly": true,
               "delayMs": 1000,
-              "bark": "Harlow still wants paying. Properly, this time."
+              "bark": "That number wasn't Harlow. Same scammers, second try."
             },
             {
               "_kitKey": "chg_ca01_done_says_xclose",
               "eventPattern": "global_variable_changed:kit_ca01_done",
-              "condition": "value === true && globalVars.kit_ca01_out === true && globalVars.kit_ca01_form_choice === '' && globalVars.kit_ca01_form_talked === true && globalVars.kit_key_caught !== true",
+              "condition": "value === true && globalVars.kit_ca01_out === true && globalVars.kit_ca01_form_talked === true && globalVars.kit_ca01_form_choice !== 'ring' && globalVars.kit_ca01_form_choice !== 'form' && globalVars.kit_key_caught !== true",
               "onceOnly": true,
               "delayMs": 1000,
-              "bark": "Come back when you want to talk about Harlow."
+              "bark": "I'll ring Harlow on the number we hold, then."
             },
             {
               "_kitKey": "chg_ca01_there_knot_ca01_visit_slip",
@@ -287,7 +287,7 @@
               "condition": "value === true && globalVars.kit_ca01_out === true && globalVars.kit_quiet === true && globalVars.kit_ca01_form_choice === '' && globalVars.kit_key_caught !== true",
               "onceOnly": true,
               "delayMs": 5500,
-              "bark": "Come over here. Harlow's payment went somewhere odd.",
+              "bark": "Come over here. Harlow's payment went to the wrong account.",
               "targetKnot": "ca01_visit"
             },
             {

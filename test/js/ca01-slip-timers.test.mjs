@@ -115,3 +115,71 @@ test('late backstop: set by out + 300 s plus the 30 s idle cap, even when asked 
     assert.equal(late.delayMs, 300000);
     assert.equal(late.idleMaxWaitMs, 30000);
 });
+
+// R1 M1: the X-close closing bark under the real timers. The player opens the chat, X-closes it at N s after the
+// ask, and the timers and Agnieszka's done mappings run on their own for 400 s. Exactly one closing bark must play
+// whatever order t_tail_slip and t_done come due in, none may overlap, and no timer may write within 30 s of the close.
+const agn = full.rooms ? Object.values(full.rooms).flatMap((r) => r.npcs || []).find((n) => n.id === 'kit_agnieszka_duda') : null;
+const agnMaps = (agn && agn.eventMappings) || [];
+const CLOSING_BARKS = [
+    'Good. Harlow will be paid the right way.',
+    "That number wasn't Harlow. Same scammers, second try.",
+    "I'll ring Harlow on the number we hold, then."
+];
+const runMappings = (m, barks, clock, used) => {
+    // a minimal host: any change to a global fires the mappings that listen on it, in order, with onceOnly kept
+    const fire = (eventPattern, payload) => {
+        agnMaps.forEach((map, i) => {
+            if (map.eventPattern !== eventPattern) return;
+            if (map.onceOnly && used.has(i)) return;
+            const ok = !map.condition || new Function('value', 'data', 'globalVars', `return (${map.condition});`)(payload.value, payload, m.gv);
+            if (!ok) return;
+            if (map.onceOnly) used.add(i);
+            if (map.bark) barks.push({ text: map.bark, at: clock.now + (map.delayMs || 0) });
+            for (const [k, v] of Object.entries(map.setGlobal || {})) {
+                if (m.gv[k] === v) continue;
+                const old = m.gv[k];
+                m.gv[k] = v;
+                quiet(() => bus.emit(`global_variable_changed:${k}`, { value: v, oldValue: old }));
+                fire(`global_variable_changed:${k}`, { value: v, oldValue: old });
+            }
+        });
+    };
+    for (const k of ['kit_ca01_done', 'kit_ca01_form_choice']) bus.on(`global_variable_changed:${k}`, (p) => fire(`global_variable_changed:${k}`, p));
+    return fire;
+};
+
+for (const closeAt of [20, 60, 90, 150]) {
+    test(`X-close ${closeAt} s after the ask: one closing bark, no overlap, no lapse within 30 s of the close`, () => {
+        assert.ok(agnMaps.length > 0, 'found Agnieszka mappings');
+        const m = make(false);
+        const clock = { now: 0 };
+        const barks = [];
+        const used = new Set();
+        // listeners for the mapping host must be registered after make() clears them
+        const fire = runMappings(m, barks, clock, used);
+        const writes = [];
+        for (const k of ['kit_ca01_done', 'kit_ca01_form_choice']) bus.on(`global_variable_changed:${k}`, (p) => writes.push({ k, v: p.value, at: clock.now }));
+        let open = false;
+        window.MinigameFramework = { isOpen: (s) => open && s === 'person-chat', currentMinigame: null };
+        ask(m);
+        m.at(1000);
+        open = true;
+        m.set('kit_ca01_form_choice', 'asked');
+        for (let t = 5000; t < closeAt * 1000; t += 1000) { clock.now = t; m.at(t); }
+        open = false;
+        clock.now = closeAt * 1000;
+        fire('conversation_closed:kit_agnieszka_duda', { value: undefined });
+        assert.equal(m.gv.kit_ca01_form_talked, true, 'the X-close mapping records talked');
+        const closedAt = clock.now;
+        writes.length = 0;
+        for (let t = closedAt; t <= 400000; t += 500) { clock.now = t; m.at(t); }
+        const closing = barks.filter((b) => CLOSING_BARKS.includes(b.text));
+        assert.equal(closing.length, 1, `one closing bark, got ${JSON.stringify(barks.map((b) => b.text))}`);
+        assert.equal(closing[0].text, CLOSING_BARKS[2]);
+        assert.equal(m.gv.kit_ca01_done, true, 'the scene ends');
+        assert.ok(writes.length > 0 && writes.every((w) => w.at - closedAt >= 30000), `no timer write within 30 s of the close: ${JSON.stringify(writes)}`);
+        const times = barks.map((b) => b.at).sort((a, b) => a - b);
+        for (let i = 1; i < times.length; i++) assert.ok(times[i] - times[i - 1] >= 3000, 'barks do not overlap');
+    });
+}

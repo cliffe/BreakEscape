@@ -5745,7 +5745,6 @@ RECURRING_SYNCED_INK_VARS = %w[
   card_needs_attack card_uid_only player_name current_mission_id npc_location mission_phase
   operational_stress_level equipment_status
   call_answer_seconds call_is_callback
-  kit_ca01_asked kit_ca01_done
 ].freeze
 
 def recurring_norm_words(text)

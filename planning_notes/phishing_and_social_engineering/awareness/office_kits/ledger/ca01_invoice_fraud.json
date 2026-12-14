@@ -24,14 +24,14 @@
    {"k": "chg_ca01_form_choice_sets_ca01_done", "h": "c9517387"},
    {"k": "chg_ca01_done", "h": "b5bdbf07"},
    {"k": "chg_ca01_done_says_ring", "h": "5924a740"},
-   {"k": "chg_ca01_done_says_form", "h": "1d5c3fc0"},
-   {"k": "chg_ca01_done_says_xclose", "h": "8f160685"},
+   {"k": "chg_ca01_done_says_form", "h": "acbb3685"},
+   {"k": "chg_ca01_done_says_xclose", "h": "dabf2e72"},
    {"k": "chg_ca01_there_sets_ca01_asked~rearm", "h": "7604f21f"},
    {"k": "chg_ca01_there_sets_ca01_asked~rearm_cue", "h": "37c3c4a1"},
    {"k": "chg_ca01_there_sets_ca01_asked~reminder", "h": "f9713ace"},
-   {"k": "chg_ca01_there_knot_ca01_visit_slip", "h": "4aa8976d"},
+   {"k": "chg_ca01_there_knot_ca01_visit_slip", "h": "ae0b1d5d"},
    {"k": "chg_ca01_done_slip_silent", "h": "4c6df915"},
-   {"k": "chg_ca01_there_knot_ca01_visit_slip~rearm", "h": "c3f74d72"}
+   {"k": "chg_ca01_there_knot_ca01_visit_slip~rearm", "h": "e65dd78f"}
   ]
  }
 }

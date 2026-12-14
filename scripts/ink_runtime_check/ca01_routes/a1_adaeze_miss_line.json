@@ -4,7 +4,7 @@
   "steps": [
     { "note": "Adaeze's miss debrief closes on the new line, not the old one" },
     { "talk": "adaeze", "knot": "start" },
-    { "said": ["Make the call before the form is filed, not after."], "notSaid": ["That one call is what stops this"] },
+    { "said": ["Make that call before any bank details change, not after."], "notSaid": ["That one call is what stops this"] },
     { "maxRun": 9 }
   ]
 }
