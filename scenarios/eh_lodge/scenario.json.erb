@@ -4065,34 +4065,9 @@
   <%# L7 (plan 10.3, 11). The ending: the tide gate's completionActions set lodge_ending, and this cue rolls the credits. Nothing says MISSION COMPLETE (DL9(h)): a neutral
       header, the cyber credits theme and a neutral ticker (eh_credits: outside the campaign). Outcome parity (DL32(c)): the walked-free and thrown-out lines exist for all five
       members. Every line reads the exported mirrors (eh_lodge_tide, written at Finish by onClose), the outcome globals or the sigil choice, never a doom_threshold_ latch. %>
-<%# The per-member credits lines, shared by the win and the LOST endings (DL32(c) parity in both). %>
+<%# Per-member credit lines come from the server (accusation.credits), same for the win and the LOST endings. %>
 <% member_credits = <<-'CREDITS'.chomp
-          { "text": "You faced Harriet Quayle, and named her.", "style": "entry", "condition": "globalVars.lodge_sigil_confront === true" },
-          { "text": "You had Harriet Quayle taken before the rite.", "style": "entry", "condition": "globalVars.lodge_sigil_taken === true" },
-          { "text": "Prof. Harriet Quayle walked free to the circle.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_l_quayle === 'missed_guilty'" },
-          { "text": "Ravi Menon walked free to the circle.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_l_menon === 'missed_guilty'" },
-          { "text": "Delphine Oduya walked free to the circle.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_l_oduya === 'missed_guilty'" },
-          { "text": "Tomasz Wrona walked free to the circle.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_l_wrona === 'missed_guilty'" },
-          { "text": "Mei Lin Hargreaves walked free to the circle.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_l_hargreaves === 'missed_guilty'" },
-          { "text": "Prof. Harriet Quayle was thrown out of the Society for nothing.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_l_quayle === 'wrong_guilty'" },
-          { "text": "Ravi Menon was thrown out of the Society for nothing.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_l_menon === 'wrong_guilty'" },
-          { "text": "Delphine Oduya was thrown out of the Society for nothing.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_l_oduya === 'wrong_guilty'" },
-          { "text": "Tomasz Wrona was thrown out of the Society for nothing.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_l_wrona === 'wrong_guilty'" },
-          { "text": "Mei Lin Hargreaves was thrown out of the Society for nothing.", "style": "warning", "condition": "globalVars.deduction_outcome_ded_l_hargreaves === 'wrong_guilty'" },
-          { "text": "You stood up for Prof. Harriet Quayle, and you were right to.", "style": "entry", "condition": "globalVars.deduction_outcome_ded_l_quayle === 'right_clear' && globalVars.deduction_verdict_ded_l_quayle === 'clear'" },
-          { "text": "You stood up for Ravi Menon, and you were right to.", "style": "entry", "condition": "globalVars.deduction_outcome_ded_l_menon === 'right_clear' && globalVars.deduction_verdict_ded_l_menon === 'clear'" },
-          { "text": "You stood up for Delphine Oduya, and you were right to.", "style": "entry", "condition": "globalVars.deduction_outcome_ded_l_oduya === 'right_clear' && globalVars.deduction_verdict_ded_l_oduya === 'clear'" },
-          { "text": "You stood up for Tomasz Wrona, and you were right to.", "style": "entry", "condition": "globalVars.deduction_outcome_ded_l_wrona === 'right_clear' && globalVars.deduction_verdict_ded_l_wrona === 'clear'" },
-          { "text": "You stood up for Mei Lin Hargreaves, and you were right to.", "style": "entry", "condition": "globalVars.deduction_outcome_ded_l_hargreaves === 'right_clear' && globalVars.deduction_verdict_ded_l_hargreaves === 'clear'" },
-          { "text": "You named Prof. Harriet Quayle, and the circle lost a voice.", "style": "entry", "condition": "globalVars.deduction_outcome_ded_l_quayle === 'right_guilty' && globalVars.lodge_sigil_confront !== true && globalVars.lodge_sigil_taken !== true" },
-          { "text": "You named Ravi Menon, and the circle lost a voice.", "style": "entry", "condition": "globalVars.deduction_outcome_ded_l_menon === 'right_guilty'" },
-          { "text": "You named Delphine Oduya, and the circle lost a voice.", "style": "entry", "condition": "globalVars.deduction_outcome_ded_l_oduya === 'right_guilty'" },
-          { "text": "You named Tomasz Wrona, and the circle lost a voice.", "style": "entry", "condition": "globalVars.deduction_outcome_ded_l_wrona === 'right_guilty'" },
-          { "text": "You named Mei Lin Hargreaves, and the circle lost a voice.", "style": "entry", "condition": "globalVars.deduction_outcome_ded_l_hargreaves === 'right_guilty'" },
-          { "text": "You fetched Prof. Harriet Quayle's cane, and the rite had its focus back.", "style": "warning", "condition": "globalVars.eh_end_a === true" },
-          { "text": "You fetched Delphine Oduya's umbrella, and the buyer's money paid for one more voice.", "style": "warning", "condition": "globalVars.eh_end_b === true" },
-          { "text": "Tomasz Wrona showed you the sea door, and you knew the way in from the water.", "style": "entry", "condition": "globalVars.eh_sea_door_known === true" },
-          { "text": "Mei Lin Hargreaves's charm went down the stair with you.", "style": "entry", "condition": "globalVars.eh_player_warded === true" },
+          { "memberCredits": true },
 CREDITS
 %>
   "creditsTheme": "cyber",
@@ -6847,7 +6822,7 @@ CREDITS
         "clueAlreadyHeld": "Nothing here you don't already have.",
         "stakesCostly": "Stakes: a wrong call will change what you can do next.",
         "notesHow": "Marks on your board are only notes. To name someone, tell them to their face or report them to your handler.",
-        "countTip": "Full rows have no room left, so a missing sign sits in a row with room. If only one row can hold it, name that person: it's stamped Deduced.",
+        "countTip": "Full rows have no room left, so a missing sign sits in a row with room. If only one row can hold it, that person is stamped Deduced.",
         "noBlameAllRight": "Every name matched the evidence. The circle is short of voices tonight.",
         "noBlameWorkedOut": "You saw them for what they were. Naming them is what stops them.",
         "truthGuiltyCount": "The evidence says: <noun>. When you named them, no sign on your board was whole yet. At best, it could be settled by count.",
@@ -7269,7 +7244,7 @@ CREDITS
   "doom": {
     "_why": "L6 (EH_LODGE_PLAN 10.1, DOOM_BAR_DESIGN DB-I): the tide bar. Rises are named sources applied by the server from the case's outcome lists (wrong_call, vouched, right_call, right_clear: DB18, never in a client list) and by Kwame's client trigger (word_out). Every outcome-list doom_add, every handler line (a hint) and the rite's confirm carry the close guard (checklist 18; probe P8): the close and Finish move no tide and offer nothing after themselves. Drift's own rise stops at 35, below the first mark (D18).",
     "label": "Tide",
-    "description": "Wrong names and vouching for the circle bring the tide in; clearing an innocent draws it back. Each mark makes Dagon stronger. Click the gauge for the marks.",
+    "description": "Knocking out the wrong person, and helping the circle, bring the tide in. Helping the honest and beating the circle push it back. Click the gauge for the marks.",
     "style": "tide",
     "icon": "wave",
     "max": 100,
