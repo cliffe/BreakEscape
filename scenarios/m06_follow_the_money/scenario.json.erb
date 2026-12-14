@@ -747,6 +747,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
     "asset_decision_deferred": false,
 
     "architect_identity_found": false,
+    "executive_safe_opened": false,
 
     "satoshi_stance": "",
     "assets_decided": false,
@@ -1684,7 +1685,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
     minigame_completed, sends one text. The safe gets its own clause. %>
 <% ready = "globalVars.assets_decided === true && globalVars.irina_fate_decided === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && globalVars.ready_to_extract !== true && globalVars.debrief_played !== true" %>
 <% triggers = %w[conversation_closed:satoshi_nakamoto conversation_closed:irina_volkova minigame_completed minigame_failed] + %w[reception_lobby security_checkpoint trading_floor server_room data_center blockchain_lab irina_office executive_wing satoshi_office].map { |r| "room_entered:#{r}" } %>
-<% variants = [["globalVars.architect_identity_found === true", "That's both calls made, and the backend's done. Look round if you want, then call me and I'll bring you in."], ["globalVars.architect_identity_found !== true", "That's both calls made, and the backend's done. Look round if you want, then call me and I'll bring you in. His safe's still shut, if that matters to you."]] %>
+<% variants = [["globalVars.architect_identity_found === true", "That's both calls made, and the backend's done. Look round if you want, then call me and I'll bring you in."], ["globalVars.architect_identity_found !== true && globalVars.executive_safe_opened !== true", "That's both calls made, and the backend's done. Look round if you want, then call me and I'll bring you in. His safe's still shut, if that matters to you."]] %>
 <% pairs = triggers.product(variants) %>
 <% pairs.each_with_index do |(pat, (vcond, msg)), i| %>
             {
@@ -1702,7 +1703,19 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
             { "eventPattern": "npc_ko:trader_npc", "setGlobal": { "floor_staff_ko": true } },
             { "eventPattern": "npc_ko:irina_volkova", "setGlobal": { "floor_staff_ko": true } },
             { "eventPattern": "npc_ko:lerato_dlamini", "setGlobal": { "floor_staff_ko": true } },
-            { "eventPattern": "npc_ko:tomasz_wisniewski", "setGlobal": { "floor_staff_ko": true } }
+            { "eventPattern": "npc_ko:tomasz_wisniewski", "setGlobal": { "floor_staff_ko": true } },
+            { "eventPattern": "item_unlocked", "condition": "data.itemId === 'executive_safe' && !globalVars.executive_safe_opened", "onceOnly": true, "setGlobal": { "executive_safe_opened": true } },
+<%# Safe opened, file left: its own timed line, appended after everything so no saved once index moves. The loop variant above now holds back for it. %>
+<% triggers.each do |pat| %>
+            {
+              "eventPattern": "<%= pat %>",
+              "condition": "<%= ready %> && globalVars.architect_identity_found !== true && globalVars.executive_safe_opened === true",
+              "setGlobal": { "ready_to_extract": true },
+              "unlockTask": "call_in_after_sweep",
+              "sendTimedMessage": { "delay": 13500, "message": "Both calls made, backend's done. Look round, then call me and I'll bring you in. You opened his safe and left the file in it, if that matters to you." },
+              "onceOnly": true
+            }<%= pat == triggers.last ? "" : "," %>
+<% end %>
           ]
         },
         {

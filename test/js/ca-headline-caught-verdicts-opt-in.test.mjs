@@ -1,6 +1,6 @@
 // scoring.headlineUsesCaughtVerdicts (opt-in per set): only a set that carries the flag lets
 // outcome.messageCaughtVerdicts narrow the debrief headline (phishCaught, the caught split, the
-// "without reporting" note). Every other set with the map (ca06, ca08, ca11, ca15, ca16, the test
+// "without reporting" note). Every other set with the map (ca06, ca08, ca11, ca15, the test
 // receptacle set and their defend twins) must score and render exactly as on main.
 // Run with: node --test test/js/ca-headline-caught-verdicts-opt-in.test.mjs
 // The golden is a secondary snapshot. Regenerate it ONLY from a JS tree known to be good (for
@@ -97,9 +97,11 @@ if (process.env.HEADLINE_DUMP) {
 }
 
 const golden = JSON.parse(readFileSync(join(here, 'fixtures/ca-headline-main-golden.json'), 'utf8'));
-const FLAGGED = new Set(['ca19_malware_and_updates/e19_lock_the_doors', 'ca19_malware_and_updates_defend/e19_lock_the_doors']);
+const FLAGGED = new Set(['ca19_malware_and_updates/e19_lock_the_doors', 'ca19_malware_and_updates_defend/e19_lock_the_doors',
+    // owner CA-ca16-bribe: the outside offer counts Report only, so the headline must narrow too
+    'ca16_insider_risk/e16_leaver_week_inbox', 'ca16_insider_risk_defend/e16_leaver_week_inbox']);
 
-test('the flag is set on exactly the ca19 sets that list a caught-verdicts map', () => {
+test('the flag is set on exactly the ca19 and ca16 sets that list a caught-verdicts map', () => {
     const flagged = Object.keys(sets).filter((k) => sets[k].scoring?.headlineUsesCaughtVerdicts === true).sort();
     assert.deepEqual(flagged, [...FLAGGED].sort());
 });
@@ -148,7 +150,7 @@ for (const key of Object.keys(sets)) {
 }
 
 test('ca19 sets (flag on): the ransom note narrows the headline', () => {
-    for (const key of FLAGGED) {
+    for (const key of [...FLAGGED].filter((k) => k.startsWith('ca19'))) {
         const t = table(key);
         assert.equal(t['e19_ransom_note/delete'].caught, 3, key);
         assert.match(t['e19_ransom_note/delete'].headline, /Problems caught: 3 of 4 \(.*1 deleted without reporting\)/, key);
@@ -157,6 +159,17 @@ test('ca19 sets (flag on): the ransom note narrows the headline', () => {
         assert.equal(t['e19_ransom_note/verify'].caught, 4, key);
         assert.equal(t['e19_ransom_note/verify'].verified, 1, key);
         assert.equal(t['e19_ransom_note/trust'].caught, 3, key);
+    }
+});
+
+test('ca16 sets (flag on): the outside offer is Report-only, Verify is a miss; the login request still accepts Verify', () => {
+    for (const key of ['ca16_insider_risk/e16_leaver_week_inbox', 'ca16_insider_risk_defend/e16_leaver_week_inbox']) {
+        const t = table(key);
+        assert.equal(t['e16_offer/report'].caught, 5, key);
+        assert.equal(t['e16_offer/verify'].caught, 4, key);
+        assert.equal(t['e16_offer/verify'].verified, 0, key);
+        assert.equal(t['e16_shared_login_req/verify'].caught, 5, key);
+        assert.equal(t['e16_shared_login_req/report'].caught, 5, key);
     }
 });
 

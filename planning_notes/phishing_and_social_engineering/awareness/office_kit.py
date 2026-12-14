@@ -776,6 +776,23 @@ def message_caught_verdicts(row):
     return {row['keyMessage']: list(v)}
 
 
+def row_message_caught_verdicts(row):
+    """The row's own `messageCaughtVerdicts` (message id -> accepted verdicts), for a message other than the
+    keyMessage that must be narrower than the engine default (Report, Delete or Verify): ca16's outside offer
+    counts only Report. Each id must be one of the row's own `messageGlobals` (so the kit owns the entry and
+    strip/apply can find it), and the verdicts are drawn from CAUGHT_VERDICTS. Rows without it add nothing."""
+    if not active(row) or is_convention(row):
+        return {}
+    mcv = copy.deepcopy(row.get('messageCaughtVerdicts', {}))
+    own = row_message_globals(row)
+    for k, v in mcv.items():
+        if k not in own:
+            raise ValueError(f"{row['id']}: row messageCaughtVerdicts {k!r} has no row messageGlobals entry")
+        if not isinstance(v, list) or not v or not all(x in CAUGHT_VERDICTS for x in v):
+            raise ValueError(f"{row['id']}: row messageCaughtVerdicts must list verdicts from {CAUGHT_VERDICTS}, not {v!r}")
+    return mcv
+
+
 def piece_message_caught_verdicts(kit, row):
     """The set piece's own outcome.messageCaughtVerdicts entries, written beside the row's keyMessage one.
     Each id must be one of the piece's messageGlobals (the kit owns the verdicts for its own message ids), and
@@ -951,7 +968,7 @@ def _build(kit, row, prefix, state_global):
     mg = {**message_globals(row), **row_message_globals(row), **piece_message_globals(kit, row)}
     if mg:
         out['messageGlobals'] = mg
-    mcv = {**message_caught_verdicts(row), **piece_message_caught_verdicts(kit, row)}
+    mcv = {**message_caught_verdicts(row), **row_message_caught_verdicts(row), **piece_message_caught_verdicts(kit, row)}
     if mcv:
         out['messageCaughtVerdicts'] = mcv
     out.update(kit_keyed(kit, row))     # resources / roles: present only when the kit has them

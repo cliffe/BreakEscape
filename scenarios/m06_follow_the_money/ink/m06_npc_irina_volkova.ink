@@ -70,7 +70,8 @@ VAR irina_badge_obtained = false   // set by the pickup mapping (lesson 26)
 VAR irina_badge_cloned = false     // set by HaX's card_cloned mapping (clone rule)
 VAR irina_exec_badge_given = false // set by the pickup mappings (lesson 26)
 VAR read_irina_notes = false       // onPickup of her research notes (P10)
-VAR architect_identity_found = false // safe opened (PASS 4 fix 3)
+VAR architect_identity_found = false // file taken from the safe (PASS 4 fix 3)
+VAR executive_safe_opened = false // safe opened, file may still be inside
 VAR read_settlement_log = false      // settlement log picked up (round 2, M3)
 VAR flag2_submitted = false          // story pass: the drop-site paid out the Ledger Hold Log
 VAR irina_ledger_leverage = false    // story pass: synced; she was turned with her own holds (debrief)
@@ -588,8 +589,12 @@ Narrator: You give her your word.
     Dr. Irina Volkova: And my pool holds everything six hours. Anything that landed sooner isn't his.
 }
 {not architect_identity_found:
-    Dr. Irina Volkova: His safe is 2140. The year the last bitcoin is mined. He told me once, as if it were clever.
-Dr. Irina Volkova: Whatever he keeps on The Architect is in there.
+    {executive_safe_opened:
+        Dr. Irina Volkova: You have his safe open already. Whatever he keeps on The Architect is in there, in a file.
+    - else:
+        Dr. Irina Volkova: His safe is 2140. The year the last bitcoin is mined. He told me once, as if it were clever.
+        Dr. Irina Volkova: Whatever he keeps on The Architect is in there.
+    }
 }
 Dr. Irina Volkova: The pool keys and the wallet map go to your handler tonight, and the name on the account that pays me.
 
