@@ -123,7 +123,7 @@ const jul = full.rooms ? Object.values(full.rooms).flatMap((r) => r.npcs || []).
 const julMaps = (jul && jul.eventMappings) || [];
 const CLOSING_BARKS = [
     "Catherine confirmed she sent nothing. The next payment is on hold.",
-    "That reply came from the fake inbox. Finance are chasing the payment now.",
+    "The reply went to the fake inbox. The second payment's gone too.",
     "I'll ring Catherine on the number we hold, then."
 ];
 const runMappings = (m, barks, clock, used) => {

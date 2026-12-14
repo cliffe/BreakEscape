@@ -472,7 +472,7 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     // ca11 (CA0 B1, 27 Nov): the two long printout barks are split into four short ones so each fits one bubble page
     const barkCap = (name === 'ca11_misdirected_data' ? 4 : row && row.tier === 'E' ? 3 : 2) + (hasAsk ? 1 : 0) + ((name === 'ca14_social_media' || name === 'ca18_credential_attacks_at_scale') ? 1 : 0);   // A3d: +1 for the slip game_loaded pair (not collapsed: both carry asked !== true). Every end-to-end row: ca12, ca06, ca09, ca15, ca16 (and the fixture, which is not a chain shell)
     // a slipOnly shell with no pre-attack cue (ca04) has no practice-view chain bark at all: its slip barks are filtered out above
-    assert.ok(barks.length >= (isSlipOnlyShell(sc) && !barkRows.length ? 0 : 1) && barks.length <= barkCap, where(`1 to ${barkCap} chain barks (including the re-arm; a complementary === true / !== true pair counts once), found ${barks.length}`));
+    assert.ok(barks.length >= (isSlipOnlyShell(sc) && !barkRows.length ? 0 : 1) && barks.length <= barkCap, where(`${isSlipOnlyShell(sc) && !barkRows.length ? 0 : 1} to ${barkCap} chain barks (including the re-arm; a complementary === true / !== true pair counts once), found ${barks.length}`));
     for (const { m, who } of barkRows) {
       assert.ok(barkGateOk(m, sc), where(`${who} bark gate (ask: no kit_quiet, !done, empty choice; others: kit_quiet)`));
       assert.ok(isPreAttackCue(m, sc) || globalsRead(m.condition).includes(outG), where(`${who} bark needs ${outG} (plan 4.5)`));

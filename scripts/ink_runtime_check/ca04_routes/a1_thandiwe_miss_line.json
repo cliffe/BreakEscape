@@ -4,7 +4,7 @@
   "steps": [
     { "note": "Thandiwe's miss debrief uses the new line, not the old one" },
     { "talk": "thandiwe", "knot": "start" },
-    { "said": ["Check who sent it, not just whose name is on it."], "notSaid": ["A name can be copied as easily as a voice"] },
+    { "said": ["Check the address it came from, not just whose name is on it."], "notSaid": ["A name can be copied as easily as a voice"] },
     { "maxRun": 9 }
   ]
 }

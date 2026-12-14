@@ -222,7 +222,7 @@ const runInk = (vars, start = 'start') => {
 const SLIP_BARK = "Come over here. A payment from this morning looks wrong.";
 const CLOSING = {
     ring: "Catherine confirmed she sent nothing. The next payment is on hold.",
-    reply: "That reply came from the fake inbox. Finance are chasing the payment now.",
+    reply: "The reply went to the fake inbox. The second payment's gone too.",
     xclose: "I'll ring Catherine on the number we hold, then."
 };
 const live = { kit_ca04_there: true, kit_ca04_out: true, kit_quiet: true, kit_ca04_wire_choice: '', kit_ca04_done: false, kit_ca04_wire_talked: false };
@@ -318,7 +318,7 @@ test('ca04: the three closing barks are exclusive, on done, one per outcome, and
         assert.equal(ms[0].eventPattern, `global_variable_changed:${DONE}`);
         assert.equal(ms[0].onceOnly, true);
         assert.equal(ms[0].delayMs, 1000);
-        assert.ok(CLOSING[k].split(/\s+/).length <= 14, `${k}: 14 words or fewer`);
+        assert.ok(CLOSING[k].split(/\s+/).length <= 12, `${k}: 12 words or fewer`);
         assert.ok(!ms[0].targetKnot, `${k}: a plain bark`);
     }
     const state = (over) => ({ ...live, kit_key_caught: false, ...over });
@@ -443,10 +443,10 @@ test('ca04: real reopen path: after an X-close the saved story resumes at the qu
     assert.equal(r.variablesState[CHOICE], 'ring');
 });
 
-test('ca04: the right pick is not the first-listed hint: both answers are offered, neither is flagged', { skip }, () => {
+test('ca04: the three buttons, in order, and no line flags the answer', { skip }, () => {
     const v = runInk({ kit_ca04_out: true, kit_ca04_asked: true, kit_key_caught: false }, 'ca04_visit');
     const texts = v.s.currentChoices.map((c) => c.text);
-    assert.deepEqual(texts, ['Ring Catherine on the number we hold', 'Email Catherine back to confirm', '[Say nothing]']);
+    assert.deepEqual(texts, ['Ring Catherine on the number we hold', 'Reply to the email to confirm', '[Say nothing]']);
     assert.ok(!/draft against|would have caught|the safe|the right/i.test(v.text));
 });
 

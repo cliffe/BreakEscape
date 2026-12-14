@@ -7,7 +7,7 @@
     { "expect": { "kit_ca04_wire_choice": "ring" } },
     { "set": { "kit_ca04_done": true } },
     { "talk": "julian", "knot": "start" },
-    { "said": ["I'm ringing Catherine on the number we hold."] },
+    { "said": ["Catherine never sent it. The next payment's on hold."] },
     { "maxRun": 9 }
   ]
 }

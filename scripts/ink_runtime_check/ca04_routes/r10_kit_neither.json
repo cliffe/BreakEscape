@@ -16,7 +16,7 @@
   {
    "said": [
     "That payment went out on an email that only looked like hers, straight to an account the attacker holds.",
-    "Check who sent it, not just whose name is on it. Ring her back on a number you already hold before anything leaves the account."
+    "Check the address it came from, not just whose name is on it. Ring her back on a number you already hold before anything leaves the account."
    ],
    "notSaid": [
     "In Tomás's seat you checked the payment email"
@@ -28,7 +28,7 @@
   },
   {
    "said": [
-    "Mind the model on the table. Finance have been in a mood all morning."
+    "Finance are on to the bank about that retainer. Not a good morning."
    ]
   },
   {

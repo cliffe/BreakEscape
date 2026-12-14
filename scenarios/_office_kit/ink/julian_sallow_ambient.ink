@@ -75,7 +75,7 @@ Julian Sallow: Someone followed a colleague in through the badge door without ba
         }
     }
 - else:
-    Julian Sallow: Mind the model on the table. Finance have been in a mood all morning.
+    Julian Sallow: Finance are on to the bank about that retainer. Not a good morning.
 }
 -> bye
 
@@ -119,10 +119,10 @@ Julian Sallow: What would you do before that one goes out?
     Julian Sallow: Right. I'll ring Catherine now.
     #exit_conversation
     -> DONE
-+ [Email Catherine back to confirm]
++ [Reply to the email to confirm]
     { kit_ca04_wire_choice != "asked": -> ca04_wire }
     ~ kit_ca04_wire_choice = "reply"
-    Julian Sallow: Right. I'll email Catherine to confirm.
+    Julian Sallow: Right. I'll reply and ask her to confirm.
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
@@ -134,9 +134,9 @@ Julian Sallow: What would you do before that one goes out?
 === ca04_after ===
 {
     - kit_ca04_wire_choice == "ring":
-        Julian Sallow: I'm ringing Catherine on the number we hold.
+        Julian Sallow: Catherine never sent it. The next payment's on hold.
     - kit_ca04_wire_choice == "reply":
-        Julian Sallow: I emailed to confirm. The reply said to pay it.
+        Julian Sallow: I replied to confirm. The fake inbox said to pay it, so we did.
     - else:
         Julian Sallow: Finance are ringing Catherine on the number we hold.
 }

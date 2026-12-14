@@ -195,6 +195,12 @@ test('mappings: 1 to 6 are unchanged, the four new ones are last, the globals ar
     const ms = thandiwe.eventMappings;
     assert.equal(ms.length, 16, 'the four kit host mappings (debrief seen, step-away, aim unlock, task complete) follow the original twelve: CA slip scene, ca04');
     assert.deepEqual(ms.slice(1, 7), OLD_MAPPINGS_1_TO_6);
+    // the four new host mappings are the last four in the key ledger, and the original twelve keep their places
+    const ledger = JSON.parse(readFileSync(join(root, 'planning_notes/phishing_and_social_engineering/awareness/office_kits/ledger/ca04_exec_whaling.json'), 'utf8')).lists.host;
+    assert.equal(ledger.length, 16);
+    assert.deepEqual(ledger.slice(12).map((e) => e.k), ['quiet_off_debrief_seen', 'step_away', 'step_away_unlocks_see_wire_ca04', 'chg_ca04_done_completes_see_wire_ca04']);
+    assert.ok(ms[13].eventPattern.includes('episode_step_away'), 'the step-away mapping is the 14th');
+    assert.equal(ms[15].completeTask, 'see_wire_ca04', 'the task completion is last');
     // [0] keeps its pattern and index (the drift check) but can no longer fire: the landing completion moved to [11]
     assert.equal(ms[0].eventPattern, 'global_variable_changed:phish_exec_pa_attempts');
     assert.equal(ms[0].condition, 'value < 0');
