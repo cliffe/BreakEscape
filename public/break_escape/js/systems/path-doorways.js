@@ -33,12 +33,15 @@ const NS_OFFSET = 42;
  *
  * - E/W: the opening spans the wall column of both rooms; its centre line is
  *   the door's y, and it crosses the boundary between the rooms at
- *   x = door.x ± 16.
+ *   x = door.x ± 16 (at x itself when `shared`: both rooms' doors are in one column).
  * - N/S: the rooms overlap by the two-tile doorway; the door sprite's centre
  *   (x, y) is the middle of the opening on both sides.
  */
 export function canonicalDoorway(door) {
-    const { x, y, direction } = door;
+    const { x, y, direction, shared } = door;
+    // A shared doorway stands in one wall column that belongs to both rooms (an 11/16/21 wide sheet's
+    // last column): its centre is the door's own x, so the two rooms' doors give the same doorway.
+    if (shared && (direction === 'east' || direction === 'west')) return { axis: 'x', cx: x, cy: y };
     if (direction === 'east') return { axis: 'x', cx: x + 16, cy: y };
     if (direction === 'west') return { axis: 'x', cx: x - 16, cy: y };
     if (direction === 'north' || direction === 'south') return { axis: 'y', cx: x, cy: y };

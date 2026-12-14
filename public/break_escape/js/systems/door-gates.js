@@ -370,6 +370,8 @@ export class DoorGates {
                 // The doorway's centre: every distance rule reads this (a side gate's
                 // g.x/g.y are the registering sprite's own position)
                 side, cx, cy,
+                // an E/W door in a wall column two stacked rooms share: one doorway, centred on the column
+                shared: !!props.shared,
                 roomId: props.roomId, connectedRoom: props.connectedRoom, direction: props.direction,
                 // The room the gate guards: the connectedRoom of the door entry carrying the
                 // config (the validator puts it on the entry into the locked room). Fixed here
@@ -655,7 +657,7 @@ export class DoorGates {
         const pm = W().pathfindingManager;
         if (pm && g.side) {
             // One corridor through both tiles of the side doorway
-            pm.markSideDoorCorridor?.(g.x, g.y, g.direction);
+            pm.markSideDoorCorridor?.(g.x, g.y, g.direction, g.shared);
             pm.rebuildWorldGrid?.();
         } else if (pm) {
             pm.markDoorWalkable?.(g.roomId, g.x, g.y, g.direction);

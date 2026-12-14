@@ -352,6 +352,18 @@ function placeWestDoorsMultiple(roomId, roomPosition, roomDimensions, connectedR
 }
 
 /**
+ * `{ shared: true }` for an E/W door that stands in a wall column two rooms share (an 11/16/21 wide
+ * sheet's last column is its east neighbour's first, R4 plan section 5), else `{}`: the key is absent
+ * for every unshared door, so m01-m10 door objects are unchanged. An east door is shared when this
+ * room's sheet is stacked; a west door when the west neighbour's sheet is.
+ */
+function sharedFlag(direction, connectedRoom, roomDimensions, allDimensions) {
+    if (direction === 'east') return roomDimensions?.sharedEastWall ? { shared: true } : {};
+    if (direction === 'west') return allDimensions?.[connectedRoom]?.sharedEastWall ? { shared: true } : {};
+    return {};
+}
+
+/**
  * Calculate all door positions for a room
  * This is the main entry point for door placement
  * EXPORTED for use by collision.js to ensure wall removal matches door placement
@@ -391,7 +403,7 @@ export function calculateDoorPositionsForRoom(roomId, roomPosition, roomDimensio
             }
 
             if (doorPos) {
-                doorPositions.push({ ...doorPos, direction });
+                doorPositions.push({ ...doorPos, direction, ...sharedFlag(direction, connectedRoom, roomDimensions, allDimensions) });
             }
         } else {
             // Multiple connections
@@ -411,12 +423,79 @@ export function calculateDoorPositionsForRoom(roomId, roomPosition, roomDimensio
             }
 
             if (positions) {
-                positions.forEach(pos => doorPositions.push({ ...pos, direction }));
+                positions.forEach(pos => doorPositions.push({ ...pos, direction, ...sharedFlag(direction, pos.connectedRoom, roomDimensions, allDimensions) }));
             }
         }
     });
 
     return doorPositions;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Shared doorways (R4 plan section 5). Where an 11/16/21 wide sheet's last wall column is its east
+// neighbour's first, both rooms build a closed sprite at the same point. The east room owns the
+// doorway (the door stands in its west wall), so its sprite is the one drawn, whatever order the
+// rooms load in; the other keeps its body and zone, so both rooms' collision, clicks and gate
+// handling work as before, but is hidden (`visualSuppressed`) and skipped by the reveal passes.
+// ---------------------------------------------------------------------------------------------
+
+/** doorway key "x|y" -> { ownerRoomId, sprite, owns, parts }. `sprite` is the one drawn; `owns` is true when it is the owner's. */
+export const doorwayVisuals = new Map();
+
+export function sharedDoorwayKey(props) {
+    return `${Math.round(props.worldX)}|${Math.round(props.worldY)}`;
+}
+
+const spriteIsLive = (s) => !!s && s.active !== false && s.scene !== null;
+
+function suppressDoorVisual(sprite) {
+    if (!sprite) return;
+    sprite.visualSuppressed = true;
+    sprite.setVisible?.(false);
+    sprite.setAlpha?.(0);
+}
+
+/**
+ * A room made a closed sprite for a shared doorway. The owner is the room whose WEST door it is.
+ * If nothing is registered yet (or the registered sprite is gone), this sprite is registered and drawn,
+ * whichever room it belongs to. If the owner's sprite arrives after a non-owner's, the owner's takes the
+ * visuals and the earlier one is suppressed; a non-owner arriving after the owner is suppressed.
+ * Returns 'registered', 'took-over' or 'suppressed'.
+ */
+export function claimDoorwayVisual(sprite) {
+    const props = sprite?.doorProperties;
+    if (!props) return null;
+    const key = sharedDoorwayKey(props);
+    const owns = props.direction === 'west';
+    const ownerRoomId = owns ? props.roomId : props.connectedRoom;
+    const entry = doorwayVisuals.get(key);
+    if (!entry || !spriteIsLive(entry.sprite)) {
+        doorwayVisuals.set(key, { ownerRoomId, sprite, owns, parts: [sprite] });
+        return 'registered';
+    }
+    if (entry.sprite === sprite) return 'registered';
+    if (owns && !entry.owns) {
+        suppressDoorVisual(entry.sprite);
+        doorwayVisuals.set(key, { ownerRoomId, sprite, owns, parts: [sprite] });
+        return 'took-over';
+    }
+    suppressDoorVisual(sprite);
+    return 'suppressed';
+}
+
+/** A shared doorway opened: its registry entry goes (the animated door now stands there). */
+function releaseDoorwayVisual(props) {
+    if (props?.shared) doorwayVisuals.delete(sharedDoorwayKey(props));
+}
+
+/**
+ * Pure: the point an NPC's door-open sound is placed at. A side door's sprite sits in one room's wall
+ * column and the doorway on the boundary a half tile away (x +- 16); a shared doorway is the column itself.
+ */
+export function npcDoorSoundCentre(props, sprite) {
+    const side = props.direction === 'east' || props.direction === 'west';
+    const off = side && !props.shared ? (props.direction === 'east' ? 16 : -16) : 0;
+    return { cx: (props.worldX ?? sprite.x) + off, cy: props.worldY ?? sprite.y };
 }
 
 // Initialize door system
@@ -464,7 +543,7 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
 
     // Create door sprites for each calculated position
     doorPositions.forEach(doorInfo => {
-        const { x: doorX, y: doorY, direction, connectedRoom } = doorInfo;
+        const { x: doorX, y: doorY, direction, connectedRoom, shared = false } = doorInfo;
 
         // Set door size and texture based on direction
         let doorWidth, doorHeight, doorTexture, flipX, isSideDoor;
@@ -574,6 +653,8 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
             wardedMessage: lockProps.wardedMessage ?? connectedRoomData?.wardedMessage ?? null,
             difficulty: lockProps.difficulty || connectedRoomData?.difficulty,  // Include difficulty from scenario
             isSideDoor: isSideDoor,  // Track if this is a side (E/W) door for animation purposes
+            // An E/W door in a wall column two stacked rooms share: one doorway, drawn once (R4 plan 5)
+            ...(shared ? { shared: true } : {}),
             door_sign: connectedRoomData?.door_sign || null,
             // Opt-in locked-door hint (SE lab): tells the player where the key comes from.
             // Doors/rooms without the field get null, so unlock-system.js keeps the plain
@@ -604,6 +685,9 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
             secondStep: lockProps.secondStep ?? connectedRoomData?.secondStep ?? null,
             npcStepOpener: lockProps.npcStepOpener ?? connectedRoomData?.npcStepOpener ?? null
         };
+
+        // A shared doorway is drawn once, by the east room's sprite (see claimDoorwayVisual)
+        if (shared) claimDoorwayVisual(doorSprite);
 
         // Debug door properties
         console.log(`🚪 Door properties set for ${roomId} -> ${connectedRoom}:`, {
@@ -1074,7 +1158,7 @@ function openDoor(doorSprite, opts = {}) {
         // the player can path towards the door.  The corridor is re-applied
         // automatically after every future rebuildWorldGrid call.
         if (props.isSideDoor && window.pathfindingManager) {
-            window.pathfindingManager.markSideDoorCorridor(props.worldX, props.worldY, props.direction);
+            window.pathfindingManager.markSideDoorCorridor(props.worldX, props.worldY, props.direction, props.shared);
         }
 
         // Update pathfinding grid to mark door tiles as walkable
@@ -1141,6 +1225,8 @@ function openDoor(doorSprite, opts = {}) {
                 window.removeWallTilesForDoorInRoom(props.connectedRoom, props.roomId, props.direction, doorSprite.x, doorSprite.y);
             }
             
+            releaseDoorwayVisual(props);
+
             // Remove the matching door sprite from the connected room
             removeMatchingDoorSprite(props.connectedRoom, props.roomId, props.direction, doorSprite.x, doorSprite.y);
             
@@ -1347,9 +1433,7 @@ export function npcDoorSoundIndex(npcId, roomId) {
 function playNpcDoorSound(doorSprite, npcId) {
     try {
         const props = doorSprite.doorProperties;
-        const side = props.direction === 'east' || props.direction === 'west';
-        const cx = (props.worldX ?? doorSprite.x) + (side ? (props.direction === 'east' ? 16 : -16) : 0);
-        const cy = props.worldY ?? doorSprite.y;
+        const { cx, cy } = npcDoorSoundCentre(props, doorSprite);
         const room = window.currentPlayerRoom || window.lastPlayerRoom;
         const inDoorwayRoom = !!room && (room === props.roomId || room === props.connectedRoom);
         let distancePx = Infinity;
@@ -1631,6 +1715,8 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
     let doorTopSprite;
     const isSideDoor = (direction === 'east' || direction === 'west');
     const parts = partsFor(styleSpec, isSideDoor ? 'side' : 'ns');
+    // A shared doorway (R4 plan section 5): the opposite point is the animated door's own point
+    const sharedDoorway = isSideDoor && Math.abs(oppositeDoorX - animatedDoorX) < 2 && Math.abs(oppositeDoorY - animatedDoorY) < 2;
 
     try {
         if (isSideDoor) {
@@ -1641,8 +1727,9 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
             animatedDoorSprite.setDepth(roomWallDepth); // Wall-layer depth — always behind player sprites
             animatedDoorSprite.setVisible(true);
 
-            // Apply flip based on the OPPOSITE direction to show the door opening away
-            if (oppositeDirection === 'west') {
+            // Apply flip based on the OPPOSITE direction to show the door opening away.
+            // A shared doorway always opens as the east room's west door, the one that was drawn.
+            if (oppositeDirection === 'west' && !sharedDoorway) {
                 animatedDoorSprite.setFlipX(true);
             }
 
@@ -1657,7 +1744,12 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
 
             console.log(`Created animated side door sprite at (${animatedDoorX}, ${animatedDoorY}) in room ${roomId}`);
 
-            // Create static open door sprite on opposite side
+            // Create static open door sprite on opposite side. A shared doorway has no opposite
+            // side: the opposite point is the animated door's own, so one animation plays there.
+            if (sharedDoorway) {
+                console.log(`Shared doorway at (${animatedDoorX}, ${animatedDoorY}): no static opposite door`);
+                return;
+            }
             let staticDoorSprite = gameRef.add.sprite(oppositeDoorX, oppositeDoorY, parts.sheet);
             staticDoorSprite.setOrigin(0.5, 0.5);
             applyDoorTint(staticDoorSprite, parts.tint);
@@ -1878,6 +1970,8 @@ export function updateDoorSpritesVisibility() {
         if (!room.doorSprites) return;
         
         room.doorSprites.forEach(doorSprite => {
+            // The hidden twin of a shared doorway stays hidden (the east room's sprite is the one drawn)
+            if (doorSprite.visualSuppressed) return;
             // Get the door sprite's bounds (it covers 2 tiles vertically)
             const doorSpriteBounds = {
                 x: doorSprite.x - TILE_SIZE/2, // Left edge of door sprite (center origin)

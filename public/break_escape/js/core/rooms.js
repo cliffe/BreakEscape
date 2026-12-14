@@ -3508,6 +3508,7 @@ export function revealRoom(roomId) {
         // Show door sprites for this room
         if (room.doorSprites) {
             room.doorSprites.forEach(doorSprite => {
+                if (doorSprite.visualSuppressed) return; // the hidden twin of a shared doorway (doors.js)
                 doorSprite.setVisible(true);
                 doorSprite.setAlpha(1);
                 console.log(`Made door sprite visible for room ${roomId}`);
