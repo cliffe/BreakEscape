@@ -130,6 +130,24 @@ function receptaclesNear(sprite, ctx, win, extraTiles = 0, atLeastTiles = 0) {
     return receptaclesInRange(room.objects, feet, tag, extraTiles, atLeastTiles);
 }
 
+/**
+ * The words for an item tapped onto a person (PQ S8 U1). Items go to people through their talk (a hand-in choice, a quest),
+ * never by a drop-on gesture, so a tap on one with the item menu open says where to go. UI text, not a spoken line.
+ */
+export function itemOnPersonText(name) {
+    const who = typeof name === 'string' && name.trim() ? name.trim() : '';
+    return who ? `Talk to ${who} to hand it over.` : 'Talk to them to hand it over.';
+}
+
+/** The tap that dismissed an item menu landed on a person: toast the hint. Returns true when it did. */
+export function itemOnPersonHint(w, clientX, clientY) {
+    const sprite = w?.npcAtClientPoint?.(clientX, clientY);
+    if (!sprite?.npcId) return false;
+    const npc = w.npcManager?.getNPC?.(sprite.npcId);
+    w.gameAlert?.(itemOnPersonText(npc?.displayName), 'info', '', 3000, { plainText: true });
+    return true;
+}
+
 function baseInventoryMenuFor(sprite, ctx = {}) {
     const data = sprite?.scenarioData;
     if (!data) return null;
@@ -374,7 +392,8 @@ export function openInventoryItemMenu(el, clientX, clientY, deps = {}) {
     })), x, y,
     // a menu of places to put the item says which item and highlights none of the rows: no row is the default
     putIds.size ? `Choose where ${el.scenarioData?.name || el.alt || 'it'} goes` : (el.scenarioData?.name || el.alt || 'Item'),
-    { numberKeys: true, holdKeys: !w.roomHasActiveHostile?.(), ...(avoid ? { avoid } : {}), ...(putIds.size ? { focusFirst: false } : {}) });
+    { numberKeys: true, holdKeys: !w.roomHasActiveHostile?.(), ...(avoid ? { avoid } : {}), ...(putIds.size ? { focusFirst: false } : {}),
+      onOutsideTap: (cx, cy) => itemOnPersonHint(w, cx, cy) });
     return true;
 }
 
