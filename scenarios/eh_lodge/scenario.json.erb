@@ -774,12 +774,12 @@
           "sprite": "comms_cabinet1",
           "takeable": false,
           "position": { "x": 2.0, "y": 2.6 },
-          "observations": "A locked cabinet beside the guest PC's cable: the mail relay for the Society's list.",
+          "observations": "A locked cabinet: the mail relay for the Society's list.",
           "routeFacts": ["lodge_oduya_m"],
           "locked": true,
           "lockType": "key",
           "requires": "lodge_relay_cabinet_lock",
-          "requiresGlobal": "pq_ded_l_oduya_tool",
+          "puzzle_graph_pick_only": true,
           "keyPins": [45, 30, 55, 35],
           "difficulty": "easy",
           "contents": [
@@ -789,7 +789,7 @@
               "name": "Mail relay panel",
               "sprite": "lodge_log_terminal1",
               "takeable": false,
-              "observations": "A panel on the mail relay, beside the guest PC's cable. It logs every click on a link the relay sent for Delphine Oduya's address.",
+              "observations": "A panel on the mail relay. It logs each notice the relay sent for the sale list, and from whose desk.",
               "routeFacts": [
                 "lodge_oduya_m"
               ],
@@ -799,7 +799,7 @@
                   "rowId": "s1"
                 },
                 "flagActionLabel": "Flag it",
-                "instructionText": "One click came before the notice was sent. Select that row, press Flag it, then press CONFIRM.",
+                "instructionText": "One notice came from the front-desk login, not from her mail. Select that row, press Flag it, then press CONFIRM.",
                 "flagCue": true,
                 "flagActions": [
                   {
@@ -843,7 +843,7 @@
               "id": "lodge_proxy_log",
               "name": "Mail link log",
               "takeable": false,
-              "observations": "The front desk's log of clicks on links in the Society's mail. It logs who clicked, and when.",
+              "observations": "The front desk's log of clicks on links in the Society's mail. It logs what each member did with the link, and when.",
               "minigameData": {
                 "logSource": "members_proxy",
                 "anomaly": {
@@ -1581,6 +1581,14 @@
             },
             {
               "type": "notes",
+              "id": "lodge_item_62",
+              "name": "Side pocket",
+              "takeable": true,
+              "readable": true,
+              "text": "A zipped side pocket, with something in it."
+            },
+            {
+              "type": "notes",
               "id": "lodge_item_19",
               "name": "Card",
               "takeable": true,
@@ -2073,6 +2081,7 @@
           "locked": true,
           "lockType": "key",
           "requires": "wrona_tablet_case_lock",
+          "puzzle_graph_pick_only": true,
           "keyPins": [45, 30, 55, 35],
           "difficulty": "easy",
           "contents": [
@@ -2526,7 +2535,7 @@
             "site": "lodge_tidings",
             "person": "ded_l_hargreaves",
             "posts": [
-              { "id": "lodge_feed_hargreaves_photo", "text": "Got one shot of that creepy door before anyone saw. The upload keeps the details, if you know where to look.", "fact": "hargreaves_photo", "date": "Friday" }
+              { "id": "lodge_feed_hargreaves_photo", "text": "Got one shot of that creepy door before anyone saw. I kept the original; the details are on my phone.", "fact": "hargreaves_photo", "date": "Friday" }
             ]
           },
           "needsHome": "lodge_hargreaves_tote",
@@ -2648,6 +2657,7 @@
           "locked": true,
           "lockType": "key",
           "requires": "lectern_laptop_lock",
+          "puzzle_graph_pick_only": true,
           "keyPins": [40, 55, 30, 45],
           "difficulty": "easy",
           "contents": [
@@ -2670,6 +2680,30 @@
           ]
         },
         {
+          "type": "notes",
+          "id": "lodge_item_60",
+          "routeFacts": ["lodge_quayle_o"],
+          "name": "Forum printout",
+          "takeable": true,
+          "readable": true,
+          "addToNotes": false,
+          "position": { "x": 4.5, "y": 2.9 },
+          "text": "FORUM, latest posts, printed at the catalogue PC.\n\nPosted by: the Chair of the Tidemark chapter.",
+          "observations": "A printout in the catalogue PC's tray."
+        },
+        {
+          "type": "notes",
+          "id": "lodge_item_61",
+          "routeFacts": ["lodge_wrona_o"],
+          "name": "Directory printout",
+          "takeable": true,
+          "readable": true,
+          "addToNotes": false,
+          "position": { "x": 5.9, "y": 2.9 },
+          "text": "FORUM DIRECTORY, moderator lookup, printed at the catalogue PC.\n\nSign-in record, T. Wrona: see the record.",
+          "observations": "A second printout in the catalogue PC's tray."
+        },
+        {
           "type": "osint-workstation",
           "id": "lodge_catalogue_pc",
           "name": "Catalogue PC",
@@ -2678,8 +2712,8 @@
             "x": 5.2,
             "y": 2.2
           },
-          "observations": "The library's catalogue terminal. Tidings is where members post their special dates. It reaches the forum, where members post as themselves or under a handle.",
-          "routeFacts": ["lodge_quayle_o", "lodge_wrona_o", "lodge_oduya_date", "lodge_hargreaves_date"],
+          "observations": "The library's catalogue terminal. Tidings is where members post their special dates. It reaches the forum, where members post as themselves or under made-up names. Its tray holds two printouts.",
+          "routeFacts": ["lodge_oduya_date", "lodge_hargreaves_date"],
           "routeKeepsText": true,
           "minigameData": {}
         },
@@ -4160,11 +4194,12 @@ CREDITS
       "seedRows": [
         {
           "id": "s1",
-          "at": "20:05",
+          "at": "20:10",
           "event": "link_followed",
+          "as": "ded_l_steward",
           "where": {
             "kind": "object",
-            "id": "lodge_guest_pc"
+            "id": "front_desk_pc"
           },
           "result": "ok"
         }
@@ -4202,13 +4237,6 @@ CREDITS
                   "text": "Tuesday. Notes on the harbour tide tables of 1790, for the lecture."
                 },
                 {
-                  "id": "lodge_post_quayle",
-                  "kind": "field",
-                  "label": "Posted by",
-                  "value": "the Chair of the Tidemark chapter",
-                  "fact": "lodge_quayle_o"
-                },
-                {
                   "id": "lodge_post_b",
                   "text": "Wednesday. Anyone else finding the new member's reading list a bit steep?"
                 },
@@ -4236,14 +4264,7 @@ CREDITS
                 },
                 {
                   "id": "lodge_dir_note",
-                  "text": "Forum directory. The moderators left one lookup open: the sign-in record for Tomasz Wrona."
-                },
-                {
-                  "id": "lodge_dir_record",
-                  "kind": "field",
-                  "label": "Sign-in record, T. Wrona",
-                  "value": "see the record",
-                  "fact": "lodge_wrona_o"
+                  "text": "Forum directory. The moderators left one lookup open: the sign-in record for Tomasz Wrona. Print it from the catalogue PC's tray."
                 }
               ]
             }
@@ -4441,7 +4462,7 @@ CREDITS
             {
               "via": "trigger",
               "id": "t_lodge_pq_quayle_w",
-              "place": "Prof. Quayle's lectern laptop, once you are signed in",
+              "place": "the calendar on Prof. Quayle's laptop, in the lectern cupboard",
               "room": "lodge_library"
             }
           ]
@@ -4451,15 +4472,16 @@ CREDITS
         "text": "Prof. Quayle's forum posts all carry her own name, 'Prof. H. Quayle'. Never a handle.",
         "label": "Quayle: posts under her own name",
         "subject": "ded_l_quayle",
-        "source": "lodge_post_quayle",
+        "source": "lodge_item_60",
         "deduction": {
           "suspect": "ded_l_quayle",
           "clue": "o_own",
           "routes": [
             {
-              "via": "osint",
+              "via": "trigger",
+              "id": "t_lodge_pq_quayle_o",
               "room": "lodge_library",
-              "place": "the forum, on the catalogue PC"
+              "place": "the forum printout in the catalogue PC's tray"
             },
             {
               "via": "trigger",
@@ -4683,15 +4705,16 @@ CREDITS
         "text": "Tomasz Wrona has no account on the forum.",
         "label": "Wrona: not on the forum",
         "subject": "ded_l_wrona",
-        "source": "lodge_dir_record",
+        "source": "lodge_item_61",
         "deduction": {
           "suspect": "ded_l_wrona",
           "clue": "o_own",
           "routes": [
             {
-              "via": "osint",
+              "via": "trigger",
+              "id": "t_lodge_pq_wrona_o",
               "room": "lodge_library",
-              "place": "the forum directory, on the catalogue PC"
+              "place": "the directory printout in the catalogue PC's tray"
             },
             {
               "via": "trigger",
@@ -5468,7 +5491,7 @@ CREDITS
                   "as": "{member}",
                   "where": {
                     "kind": "object",
-                    "id": "lodge_guest_pc"
+                    "id": "lodge_proxy_log"
                   },
                   "result": "ignored"
                 }
@@ -5485,7 +5508,7 @@ CREDITS
                   "as": "{member}",
                   "where": {
                     "kind": "object",
-                    "id": "lodge_guest_pc"
+                    "id": "lodge_proxy_log"
                   },
                   "result": "deleted"
                 }
@@ -5592,13 +5615,13 @@ CREDITS
           }
         },
         "texts": [
-          {"id": "lodge_post_quayle", "field": "value", "member": "ded_l_quayle", "slot": "O", "mark": "a handle, the Chair of the Tidemark chapter's second login", "clean": {"own_name": "Prof. H. Quayle, Chair of the Tidemark chapter"}},
-          {"id": "lodge_dir_record", "field": "value", "member": "ded_l_wrona", "slot": "O", "mark": "an account, on the Below board", "clean": {"not_on_forum": "no account"}},
-          {"id": "lodge_item_30", "field": "text", "member": "ded_l_quayle", "slot": "O", "mark": "Members' portal. Profile for H. Quayle.\n\nForum name: a handle, hidden from the directory.\nSubscription paid to December. Member since 1987.", "clean": {"own_name": "Members' portal. Profile for H. Quayle.\n\nForum name: Prof. H. Quayle.\nSubscription paid to December. Member since 1987."}},
-          {"id": "lodge_item_31", "field": "text", "member": "ded_l_menon", "slot": "O", "mark": "Members' portal. Profile for R. Menon.\n\nForum name: DeepOne (the administrator login).\nSubscription waived. Member since 2016.", "clean": {"own_name": "Members' portal. Profile for R. Menon.\n\nForum name: R. Menon.\nSubscription waived. Member since 2016."}},
-          {"id": "lodge_item_32", "field": "text", "member": "ded_l_oduya", "slot": "O", "mark": "Members' portal. Profile for D. Oduya.\n\nForum name: DeepOne (a shared login).\nSubscription paid to March. Member since 2012.", "clean": {"own_name": "Members' portal. Profile for D. Oduya.\n\nForum name: D. Oduya.\nSubscription paid to March. Member since 2012."}},
-          {"id": "lodge_item_33", "field": "text", "member": "ded_l_wrona", "slot": "O", "mark": "Members' portal. Profile for T. Wrona.\n\nForum name: a handle, hidden from the directory.\nSubscription paid to June. Member since 1998.", "clean": {"not_on_forum": "Members' portal. Profile for T. Wrona.\n\nForum name: none.\nSubscription paid to June. Member since 1998."}},
-          {"id": "lodge_item_34", "field": "text", "member": "ded_l_hargreaves", "slot": "O", "mark": "Members' portal. Profile for M. L. Hargreaves.\n\nForum name: a handle, hidden from the directory.\nSubscription paid to March. Member since this spring.", "clean": {"own_name": "Members' portal. Profile for M. L. Hargreaves.\n\nForum name: Mei Lin Hargreaves.\nSubscription paid to March. Member since this spring.", "not_on_forum": "Members' portal. Profile for M. L. Hargreaves.\n\nForum name: none.\nSubscription paid to March. Member since this spring."}}
+          {"id": "lodge_item_60", "field": "text", "member": "ded_l_quayle", "slot": "O", "mark": "FORUM, latest posts, printed at the catalogue PC.\n\nPosted by: the Chair of the Tidemark chapter, posting as a handle.", "clean": {"own_name": "FORUM, latest posts, printed at the catalogue PC.\n\nPosted by: Prof. H. Quayle, Chair of the Tidemark chapter."}},
+          {"id": "lodge_item_61", "field": "text", "member": "ded_l_wrona", "slot": "O", "mark": "FORUM DIRECTORY, moderator lookup, printed at the catalogue PC.\n\nSign-in record, T. Wrona: an account, on the Below board.", "clean": {"not_on_forum": "FORUM DIRECTORY, moderator lookup, printed at the catalogue PC.\n\nSign-in record, T. Wrona: no account."}},
+          {"id": "lodge_item_46", "field": "text", "member": "ded_l_hargreaves", "slot": "O", "mark": "Photo info, zoomed: her one shot of the door, stamped 20:30.\n\nUploaded from the forum app, under a handle.", "clean": {"own_name": "Photo info, zoomed: her one shot of the door, stamped 20:30.\n\nUploaded from the forum app as Mei Lin Hargreaves.", "not_on_forum": "Photo info, zoomed: her one shot of the door, stamped 20:30.\n\nUploaded to Tidings only. No forum account is signed in."}},
+          {"id": "lodge_item_18", "field": "text", "member": "ded_l_hargreaves", "slot": "W", "mark": "\"creepy door!!\" A dark door with a brass plate, stamped 20:30.\n\nLocation history, 21:13: the vestry reader.", "clean": {"in_library": "\"creepy door!!\" A dark door with a brass plate, stamped 20:30.\n\nLocation history, 21:13: the library."}},
+          {"id": "lodge_item_50", "field": "text", "member": "ded_l_quayle", "slot": "W", "mark": "Prof. Quayle's calendar for Friday. 21:13, the vestry, for the tide bell.", "clean": {"in_library": "Prof. Quayle's calendar for Friday. 21:13, the library desk, lecture notes."}},
+          {"id": "lodge_item_30", "field": "text", "member": "ded_l_quayle", "slot": "O", "mark": "Members' portal. Profile for H. Quayle.\n\nForum name: a handle.\nSubscription paid to December. Member since 1987.", "clean": {"own_name": "Members' portal. Profile for H. Quayle.\n\nForum name: Prof. H. Quayle.\nSubscription paid to December. Member since 1987."}},
+          {"id": "lodge_item_33", "field": "text", "member": "ded_l_wrona", "slot": "O", "mark": "Members' portal. Profile for T. Wrona.\n\nForum name: a handle.\nSubscription paid to June. Member since 1998.", "clean": {"not_on_forum": "Members' portal. Profile for T. Wrona.\n\nForum name: none.\nSubscription paid to June. Member since 1998."}}
         ],
         "documents": {
           "door_controller": {
@@ -6096,7 +6119,6 @@ CREDITS
           "title": "The forum's shared login",
           "want": "Find out where the forum's shared admin login is being used.",
           "room": "lodge_office",
-          "item": "lodge_q_forum_note",
           "steps": [
             {
               "kind": "log_read",
@@ -6126,7 +6148,6 @@ CREDITS
           "title": "The cloakroom card mail",
           "want": "Check the mail Gwen Pryce was sent about the cloakroom card system.",
           "room": "lodge_foyer",
-          "item": "lodge_q_card_note",
           "steps": [
             {
               "kind": "signed_in",
@@ -6156,7 +6177,6 @@ CREDITS
           "title": "Kwame's till",
           "want": "Get Kwame Mensah back into the till.",
           "room": "lodge_bar",
-          "item": "lodge_q_till_note",
           "steps": [
             {
               "kind": "unlocked",
@@ -7622,7 +7642,7 @@ CREDITS
               "lodge_portal_quayle": true
             }
           },
-          "text": "Members' portal. Profile for H. Quayle.\n\nForum name: on the forum.\nSubscription paid to December. Member since 1987."
+          "text": "Members' portal. Profile for H. Quayle.\n\nForum name: see the forum directory.\nSubscription paid to December. Member since 1987."
         }
       ]
     },
@@ -7644,7 +7664,7 @@ CREDITS
               "lodge_portal_menon": true
             }
           },
-          "text": "Members' portal. Profile for R. Menon.\n\nForum name: on the forum.\nSubscription waived. Member since 2016."
+          "text": "Members' portal. Profile for R. Menon.\n\nForum name: see the forum directory.\nSubscription waived. Member since 2016."
         }
       ]
     },
@@ -7666,7 +7686,7 @@ CREDITS
               "lodge_portal_oduya": true
             }
           },
-          "text": "Members' portal. Profile for D. Oduya.\n\nForum name: on the forum.\nSubscription paid to March. Member since 2012."
+          "text": "Members' portal. Profile for D. Oduya.\n\nForum name: see the forum directory.\nSubscription paid to March. Member since 2012."
         }
       ]
     },
@@ -7688,7 +7708,7 @@ CREDITS
               "lodge_portal_wrona": true
             }
           },
-          "text": "Members' portal. Profile for T. Wrona.\n\nForum name: on the forum.\nSubscription paid to June. Member since 1998."
+          "text": "Members' portal. Profile for T. Wrona.\n\nForum name: see the forum directory.\nSubscription paid to June. Member since 1998."
         }
       ]
     },
@@ -7710,7 +7730,7 @@ CREDITS
               "lodge_portal_hargreaves": true
             }
           },
-          "text": "Members' portal. Profile for M. L. Hargreaves.\n\nForum name: on the forum.\nSubscription paid to March. Member since this spring."
+          "text": "Members' portal. Profile for M. L. Hargreaves.\n\nForum name: see the forum directory.\nSubscription paid to March. Member since this spring."
         }
       ]
     }
@@ -7773,6 +7793,22 @@ CREDITS
   ],
   "triggers": [
     {
+      "id": "t_lodge_pq_quayle_o",
+      "_why": "PQ 7c R1 B1: the forum printout carries the dealt byline (room objects load lazily, the OSINT site ships whole); a neutral pickup grants the cell.",
+      "on": "item_picked_up:notes",
+      "where": { "itemId": "lodge_item_60" },
+      "once": true,
+      "actions": [ { "type": "grant_fact", "fact": "lodge_quayle_o" } ]
+    },
+    {
+      "id": "t_lodge_pq_wrona_o",
+      "_why": "PQ 7c R1 B1: the directory printout carries the dealt record; see t_lodge_pq_quayle_o.",
+      "on": "item_picked_up:notes",
+      "where": { "itemId": "lodge_item_61" },
+      "once": true,
+      "actions": [ { "type": "grant_fact", "fact": "lodge_wrona_o" } ]
+    },
+    {
       "id": "t_lodge_pq_quayle_w",
       "_why": "PQ 7c: a neutral note in the quest step's object grants the dealt cell; the cell text carries the value.",
       "on": "item_picked_up:notes",
@@ -7800,7 +7836,7 @@ CREDITS
       "id": "t_lodge_pq_menon_b",
       "_why": "PQ 7c: a neutral note in the quest step's object grants the dealt cell; the cell text carries the value.",
       "on": "item_picked_up:notes",
-      "where": { "itemId": "lodge_item_06" },
+      "where": { "itemId": "lodge_item_62" },
       "once": true,
       "actions": [ { "type": "grant_fact", "fact": "lodge_menon_b" } ]
     },

@@ -127,6 +127,22 @@ test('DL51 catches "no account on the forum" and "own name" in an object text', 
   assert.match(out, /ERROR[^\n]*DL51[^\n]*dl51_ownname/);
 });
 
+// R1 m8: DL51 also reads accountProfiles contents and an NPC's feed post text; "a handle" is a whole-phrase match.
+test('DL51 reads accountProfiles and NPC feed post text, and matches "a handle" on word boundaries', { skip }, () => {
+  const out = validate((s) => {
+    s.accountProfiles = { dl51_prof: { for: { people: ['ded_pq_vale'] }, contents: [{ type: 'text_file', id: 'dl51_profile', name: 'Profile', takeable: false, readable: true, text: 'Forum name: a handle. Member since 1987.' }] } };
+    const room = Object.values(s.rooms)[0];
+    room.npcs = room.npcs || [];
+    room.npcs.push({ id: 'dl51_feeder', displayName: 'Feeder', npcType: 'person', position: { x: 2, y: 2 },
+      feed: { site: 'dl51_site', person: 'dl51_feeder', posts: [{ id: 'dl51_post', text: 'Posting as a handle again.', date: 'Friday' }] } });
+    room.objects = room.objects || [];
+    room.objects.push({ type: 'notes', id: 'dl51_wordish', name: 'Slip', takeable: true, readable: true, text: 'The handleless door of the Chandler, a handlebar.' });
+  });
+  assert.match(out, /ERROR[^\n]*DL51[^\n]*dl51_profile[^\n]*a handle/);
+  assert.match(out, /ERROR[^\n]*DL51[^\n]*dl51_post[^\n]*a handle/);
+  assert.doesNotMatch(out, /DL51[^\n]*dl51_wordish/);
+});
+
 // R3 B1: a mail that grants a dealt cell may not sit in the inbox of the suspect who owns the box (its read-state is the value).
 test('DL51 flags a cell-granting mail in the owner suspect inbox, and not in a shared box or a sent folder', { skip }, () => {
   const setup = (box, folder) => (s) => {

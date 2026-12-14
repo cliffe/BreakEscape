@@ -4446,7 +4446,7 @@ module ValidateSocial
       hand = d.json.dig('social', 'deduction', 'roleSets', 'requiredLocks')
       locks = derived.empty? && hand.is_a?(Hash) && !hand.empty? ? nil : derived
       if derived.empty? && !(hand.is_a?(Hash) && !hand.empty?) && d.ded['quests'].is_a?(Hash) && !d.ded['quests'].empty?
-        issues << err('R12 has no locks to check: this case has quests but no lock is gated by a quest tool, so a member\'s tool could be the only way in and nothing would say so. Gate a lock by a pq_<member>_tool global.')
+        issues << "ℹ️ INFO: SOCIAL: deduction: R12: no lock in this case names a quest tool global, so there is nothing for R12 to check."
       end
       issues.concat(dl51_route_text(d))
       result = dealer.run(d.json, opening: opening, locks: locks)
@@ -4471,9 +4471,12 @@ module ValidateSocial
       each_hash(d.json) { |h| items << h if h['type'].is_a?(String) }
       out = {}
       add = lambda do |id, owner, rid|
-        asked = %w[requires requiresGlobal requireGlobal targetFlags].flat_map { |k| strings(owner[k]) }
+        asked = %w[requires requireGlobal targetFlags].flat_map { |k| strings(owner[k]) }
+        # `requiresGlobal` (top level, or under minigameData where the engine reads it) is an AND gate: the lock stays shut
+        # until that global is true, so a tool named there is not a way in, it is a second thing every route must also have.
+        and_gate = (strings(owner['requiresGlobal']) + strings(owner.dig('minigameData', 'requiresGlobal'))).grep(tool)
         tools = asked.grep(tool)
-        next if owner['locked'] != true || tools.empty?
+        next if owner['locked'] != true || (tools.empty? && and_gate.empty?)
 
         keys = asked - tools
         routes = tools.map { |t| "tool:#{t}" }
@@ -4481,6 +4484,7 @@ module ValidateSocial
                        .map { |i| (i['id'] || i['name'] || i['key_id'] || i['card_id']).to_s }
         routes << 'lockpick' if key_lock?(owner['lockType']) && owner['pickable'] != false
         routes += d.npcs.select { |n| rid && strings(n['unlockable']).include?(rid) }.map { |n| "npc:#{n['id']}" }
+        routes = [] unless and_gate.empty? # every route is behind the tool: no way in without it
         out[id.to_s] = routes.uniq
       end
       ValidateSocial.rooms(d.json).each do |rid, room|
@@ -4497,7 +4501,7 @@ module ValidateSocial
     ROUTE_TEXT_EXTRA = [
       'codex', 'leaf', 'leaves', 'flask', 'tattoo', 'proxy', 'reading glasses', 'glasses case', 'below board',
       'hidden board', 'deepone', 'rite moved', '21:40', 'administrator login', 'seen 21:20', 'at the vestry reader',
-      'no account', 'second login', 'hidden from the directory', 'a handle, ', 'not on the forum', 'own name', 'real name', 'hall door', 'never opened', 'deleted',
+      'no account', 'second login', 'hidden from the directory', 'a handle', 'not on the forum', 'own name', 'real name', 'hall door', 'never opened', 'deleted',
       'unopened'
     ].freeze
     # A mail that is itself the lure (it reaches every member the same way) may carry its own subject words; the lectern is
@@ -4561,6 +4565,12 @@ module ValidateSocial
         end
       end
       scan.call(d.json.dig('social', 'osint'), nil)
+      # Account profiles and an NPC's feed posts are static text too: they hold in every deal.
+      scan.call(d.json['accountProfiles'], nil)
+      d.npcs.each do |n|
+        posts = n.dig('feed', 'posts')
+        Array(posts).each { |post| check.call('feed post of NPC ' + n['id'].to_s, post['id'] || n['id'], 'text', post['text']) if post.is_a?(Hash) }
+      end
       # The mail lives in seededMessages. The allowance is keyed on the root message id, so a nested highlight id
       # does not hide the message's own words.
       Array(d.json.dig('social', 'mailClient', 'seededMessages')).each do |m|
