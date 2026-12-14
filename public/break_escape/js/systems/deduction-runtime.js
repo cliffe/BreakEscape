@@ -1782,7 +1782,13 @@ export function installDeductionRuntime({
             new Promise((resolve) => { timer = setTimeout(() => resolve(null), questReadyMs); })
         ]);
         clearTimeout(timer);
-        if (!steps) return readG(`pq_${npcId}_ready`) === true;
+        if (!steps) {
+            // PQ S8 R1 M2: stale data must never put up "a step is still open": the early flag is cleared on a timeout or failure
+            // (the hand-in, if it was ready, still shows on the old flag).
+            const staleItem = typeof deduction.quests[npcId].item === 'string' ? deduction.quests[npcId].item : '';
+            if (staleItem && readG(`pq_${npcId}_early`) === true) writeState(`pq_${npcId}_early`, false);
+            return readG(`pq_${npcId}_ready`) === true;
+        }
         const t = steps[npcId];
         const item = typeof deduction.quests[npcId].item === 'string' ? deduction.quests[npcId].item : '';
         const held = heldItemIds(window.inventory?.items).includes(item);

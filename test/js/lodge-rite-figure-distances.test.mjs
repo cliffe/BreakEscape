@@ -1,0 +1,41 @@
+// eh_lodge PQ S8 R1 M1: the robed rite figures in the undercroft stand clear of Dagon's wake, the sleeping doormen's wake and the doormen's patrol points.
+// Run with: node test/js/lodge-rite-figure-distances.test.mjs
+import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const src = fs.readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8');
+
+function render(seaHold) {
+    const erb = src.replace(/<% fb_sea_hold = (true|false) %>/, `<% fb_sea_hold = ${seaHold} %>`);
+    const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'],
+        { cwd: root, input: erb, encoding: 'utf8', env: plainRubyEnv(), maxBuffer: 64 * 1024 * 1024 });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout);
+}
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const DAGON_POST = { x: 10, y: 6 }; // erb dagon_post
+const FIGURES = ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves'].map((n) => `ded_l_rite_${n}`);
+
+for (const seaHold of [true, false]) {
+    test(`rite figures clear of Dagon, the doormen and their patrol points (fb_sea_hold ${seaHold})`, () => {
+        const room = render(seaHold).rooms.lodge_undercroft;
+        const byId = Object.fromEntries(room.npcs.map((n) => [n.id, n]));
+        const doormen = ['ded_l_robed_doorman_1', 'ded_l_robed_doorman_2'].map((id) => byId[id]);
+        const points = doormen.flatMap((d) => (d.behavior.patrol?.waypoints || []).map((w) => ({ x: w.x, y: w.y })));
+        if (seaHold) assert.ok(points.length >= 2, 'patrol waypoints found');
+        for (const id of FIGURES) {
+            const p = byId[id].position;
+            assert.ok(p.x >= 1.5 && p.x <= 17.8 && p.y >= 2.6 && p.y <= 7.8, `${id} on the floor, off the walls: ${JSON.stringify(p)}`);
+            assert.ok(dist(p, DAGON_POST) >= 6.3, `${id} is ${dist(p, DAGON_POST).toFixed(2)} tiles from Dagon's post`);
+            for (const d of doormen) assert.ok(dist(p, d.position) > 4.5, `${id} is ${dist(p, d.position).toFixed(2)} tiles from ${d.id}`);
+            for (const w of points) assert.ok(dist(p, w) >= 1.5, `${id} is ${dist(p, w).toFixed(2)} tiles from a patrol point`);
+            for (const o of FIGURES) if (o !== id) assert.ok(dist(p, byId[o].position) >= 1.0, `${id} and ${o} overlap`);
+        }
+    });
+}

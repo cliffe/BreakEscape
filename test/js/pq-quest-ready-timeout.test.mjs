@@ -86,3 +86,15 @@ test('PQ S8 m2: item held with a step open writes pq_<npc>_early; ticks done cle
     assert.ok(!('pq_a_early' in r.g), 'a talk quest has no early flag');
     r.rt.uninstall();
 });
+
+test('PQ S8 R1 M2: a timeout or failure clears a stale pq_<npc>_early (never the ready flag)', async () => {
+    const held = [{ scenarioData: { id: 'tool_a', type: 'text_file' } }];
+    for (const post of [() => new Promise(() => {}), () => Promise.reject(Object.assign(new Error('net'), { status: 0 }))]) {
+        const r = setup({ ready: false, item: 'tool_a', inventory: held, post });
+        r.g.pq_a_early = true;
+        assert.equal(await r.rt.syncQuestReady('a'), false);
+        assert.equal(r.g.pq_a_early, false, 'stale early cleared');
+        assert.equal(r.g[NAME], false, 'ready left as it was');
+        r.rt.uninstall();
+    }
+});
