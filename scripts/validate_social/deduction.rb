@@ -948,6 +948,8 @@ module ValidateSocial
       d.suspects.each { |s| server.push("deduction_verdict_#{s}", "deduction_outcome_#{s}") }
       d.hash_at('favours').each_key { |s| server << "deduction_favour_#{s}" }
       each_hash(d.ded) { |h| server << h['key'] if h['type'] == 'set_global' && h['key'].is_a?(String) }
+      fg = d.ded.dig('accusation', 'finaleGlobals')
+      fg.each_key { |k| server << k.to_s } if fg.is_a?(Hash)
       (server.uniq - ['mission_failed']).to_set
     end
 
@@ -3783,6 +3785,10 @@ module ValidateSocial
         end
       end
       out << { where: 'the final call', unlocks: [] } if d.allowed.include?('final')
+      # A quests case with a finale ends at the rite (Go below stamps the finale on the server): no verdict_close is needed
+      if d.ded['quests'].is_a?(Hash) && d.ded['quests'].any? && d.ded['accusation'].is_a?(Hash) && text?(d.ded['accusation']['finaleRoom'])
+        out << { where: 'the rite (Go below)', unlocks: [] }
+      end
       out
     end
 

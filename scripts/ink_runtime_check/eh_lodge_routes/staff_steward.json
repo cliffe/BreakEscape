@@ -1,0 +1,66 @@
+{
+ "steps": [
+  {
+   "note": "steward quest: refused once (steps), then handed in; a re-talk shows the already-done line"
+  },
+  {
+   "answer": {
+    "quest": {
+     "pq_ded_l_steward_refused": "steps"
+    }
+   }
+  },
+  {
+   "talk": "steward",
+   "picks": [
+    "I read that cloakroom card mail"
+   ]
+  },
+  {
+   "said": [
+    "You've not had a proper look"
+   ],
+   "notSaid": [
+    "So that's all it was"
+   ]
+  },
+  {
+   "answer": {
+    "quest": {
+     "pq_ded_l_steward_handed": true
+    }
+   }
+  },
+  {
+   "talk": "steward",
+   "picks": [
+    "I read that cloakroom card mail"
+   ]
+  },
+  {
+   "said": [
+    "So that's all it was"
+   ]
+  },
+  {
+   "expect": {
+    "pq_ded_l_steward_taken": true,
+    "pq_ded_l_steward_handed": true,
+    "pq_ded_l_steward_refused": ""
+   }
+  },
+  {
+   "talk": "steward",
+   "reload": "page",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "I read that cloakroom card mail"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

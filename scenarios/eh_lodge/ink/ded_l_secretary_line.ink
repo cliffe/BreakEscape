@@ -31,7 +31,7 @@
 // The code line is the only secret here; the PINs and the laptop password live nowhere in this file.
 // No topics, no #grant_fact, no #give_item (DL8: this is a foyer, i.e. opening-room, NPC, n2).
 
-VAR deduction_closed = false
+VAR pq_finale = false
 // Globals declared by D1 in wave 1 (LODGE_FIX_PLAN P4); read here, synced in from globalVars.
 VAR lodge_alarm_firm_seen = false
 VAR lodge_desk_wary = false
@@ -55,7 +55,7 @@ Front desk. Call any time.
 // lint: call-knot
 // Each dial re-runs this knot from the top, so the pretext must be re-made rather than carried over.
 ~ eh_called_alarm = false
-{ deduction_closed:
+{ pq_finale:
     Secretary's office. We're closing the lodge up for the night.
 - else:
     Secretary's office, Siobhan speaking.
@@ -66,15 +66,15 @@ Front desk. Call any time.
 // lint: call-knot
 + { not code_given } [Sorry, wrong number.]
     -> wrong_number
-+ { lodge_alarm_firm_seen && not eh_called_alarm && not deduction_closed } [This is Saltgate Security, your alarm engineer.]
++ { lodge_alarm_firm_seen && not eh_called_alarm && not pq_finale } [This is Saltgate Security, your alarm engineer.]
     -> claim_alarm
-+ { not lodge_alarm_firm_seen && not eh_called_alarm && not deduction_closed } [I'm calling from your alarm company.]
++ { not lodge_alarm_firm_seen && not eh_called_alarm && not pq_finale } [I'm calling from your alarm company.]
     -> generic_claim
-+ { eh_called_alarm && not code_given && not deduction_closed } [My engineer's on site. They need the spare card to test the loop.]
++ { eh_called_alarm && not code_given && not pq_finale } [My engineer's on site. They need the spare card to test the loop.]
     -> give_code
-+ { eh_called_alarm && not code_given && not deduction_closed } [Head office wants you to read the key-safe code back to me.]
++ { eh_called_alarm && not code_given && not pq_finale } [Head office wants you to read the key-safe code back to me.]
     -> refuse_pushy
-+ { not code_given && not deduction_closed } [Just give me the key-safe code.]
++ { not code_given && not pq_finale } [Just give me the key-safe code.]
     -> refuse_cold
 + { code_given } [(Hang up.)]
     -> wrong_number

@@ -1,0 +1,59 @@
+{
+ "steps": [
+  {
+   "note": "oduya quest, cultist: hand-in reveals; the chat ends; a re-talk shows the done line and no quest choice"
+  },
+  {
+   "answer": {
+    "quest": {
+     "pq_ded_l_oduya_handed": true,
+     "pq_ded_l_oduya_revealed": true
+    }
+   }
+  },
+  {
+   "talk": "oduya",
+   "picks": [
+    "About your notices",
+    "Give her the trace"
+   ]
+  },
+  {
+   "said": [
+    "The notices were mine all along",
+    "Father Dagon"
+   ]
+  },
+  {
+   "expect": {
+    "pq_ded_l_oduya_revealed": true,
+    "pq_ded_l_oduya_seen": true
+   }
+  },
+  {
+   "talk": "oduya",
+   "picks": []
+  },
+  {
+   "said": [
+    "You've seen what I am"
+   ],
+   "notSaid": [
+    "About your notices"
+   ]
+  },
+  {
+   "talk": "oduya",
+   "reload": "page",
+   "picks": []
+  },
+  {
+   "said": [
+    "You've seen what I am"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

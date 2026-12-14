@@ -47,6 +47,9 @@ VAR siobhan_print_noted = false
 VAR lodge_vestry_print = "" // Synced scenario global (c3r1 n4)
 VAR doom_threshold_stirs = false // Synced scenario global (c3r1 J1)
 VAR lodge_desk_code_given = false // Synced scenario global: set on the desk line when the key-safe code is given (m7)
+VAR pq_ded_l_secretary_handed = false // server-written (hand-in landed)
+VAR pq_ded_l_secretary_taken = false // ink-set at the quest ask (the casebook Quests row)
+VAR pq_ded_l_secretary_refused = "" // client-written: "" when the hand-in landed, else the refusal code
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -60,6 +63,7 @@ VAR lodge_desk_code_given = false // Synced scenario global: set on the desk lin
     Siobhan Doyle: Saltgate's engineer, are you? I hope the loop test went well.
 }
 Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foyer. She'll point you.
+Siobhan Doyle: Since you're here. That shared forum login I keep on about. I'd like to know where it's actually being signed in from. Find that out for me? #set_global:pq_ded_l_secretary_taken:true
 { ded_l_secretary_cascade_heard and not siobhan_cascade_noted and not ded_l_secretary_burned: -> hub }
 -> hub.topics
 
@@ -142,6 +146,7 @@ Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foye
 + {not siobhan_talk_night} [Busy night for the office?] -> siobhan_talk_night
 + {not se_intel_lodge_hs_siobhan_menon_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_menon_refused} [Who moderates the forum?] -> siobhan_menon
 + {not se_intel_lodge_hs_siobhan_oduya_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_oduya_refused} [Does anyone share the forum login?] -> siobhan_oduya
++ {not pq_ded_l_secretary_handed} [I found where the forum login is being used.] -> siobhan_hand_over
 + [I'll let you get back to it.] -> siobhan_leave
 
 === siobhan_talk_night ===
@@ -158,9 +163,9 @@ Siobhan Doyle: I've a confiscated notebook with Gwen and a forum password nobody
 -> siobhan_menon_grant
 
 === siobhan_menon_grant ===
-Siobhan Doyle: Ravi posts as DeepOne. I set the account up for him myself. #grant_fact:lodge_hs_siobhan_menon_deepone
+Siobhan Doyle: Ravi and the forum logins? I set them up for him myself, when it came in. #grant_fact:lodge_hs_siobhan_menon_deepone
 ~ se_intel_lodge_hs_siobhan_menon_deepone = true
-Siobhan Doyle: A moderator's handle should be boring. That one came with the forum, and nobody will change it.
+Siobhan Doyle: A login should be boring. Nobody here picks a good one.
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true
     Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
@@ -196,9 +201,9 @@ Siobhan Doyle: All right. Just this once. #delivery: reluctant
 -> siobhan_oduya_grant
 
 === siobhan_oduya_grant ===
-Siobhan Doyle: Delphine posts her sale notices as DeepOne{se_intel_lodge_hs_siobhan_menon_deepone: too}. Ravi lent her the login, and I've told him off twice. #grant_fact:lodge_hs_siobhan_oduya_deepone
+Siobhan Doyle: Delphine's name came up on the forum logins as well. Ravi has lent a few of them about, and I've told him off twice. #grant_fact:lodge_hs_siobhan_oduya_deepone
 ~ se_intel_lodge_hs_siobhan_oduya_deepone = true
-Siobhan Doyle: One login, two people. Nobody knows who wrote what. That's exactly why we don't share them.
+Siobhan Doyle: A shared login means nobody knows who wrote what. That's exactly why we don't share them.
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true
     Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
@@ -262,6 +267,29 @@ Siobhan Doyle: All right. Just this once. #delivery: reluctant
     }
 }
 ->->
+
+=== siobhan_hand_over ===
+{ pq_ded_l_secretary_handed:
+    Siobhan Doyle: You told me. Thank you for that.
+    -> hub.topics
+}
+Siobhan Doyle: You have it? Go on.
+Narrator: Tell Siobhan where the shared login is being signed in. #quest:ded_l_secretary
+{ pq_ded_l_secretary_refused != "":
+    -> siobhan_quest_refused
+}
+Siobhan Doyle: I knew it. One login, and look where it's walked. Thank you.
+Siobhan Doyle: You can reach the sign-in records yourself now. Keep that to hand tonight.
+-> hub.topics
+
+=== siobhan_quest_refused ===
+{
+- pq_ded_l_secretary_refused == "steps":
+    Siobhan Doyle: You've not got to the bottom of it yet. The sign-in log, when you can.
+- else:
+    Narrator: Nothing happens. Try again in a moment.
+}
+-> hub.topics
 
 === siobhan_leave ===
 Siobhan Doyle: Close the door on your way out. The reader logs it either way. #exit_conversation

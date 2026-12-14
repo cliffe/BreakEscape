@@ -27,15 +27,15 @@ test('the handler tips teach Deduced after the first call, within 25 words a lin
     const stitch = ink.split('= deduced\n')[1].split('-> hub.choices')[0].trim().split('\n');
     assert.ok(stitch.length >= 1);
     for (const l of stitch) assert.ok(words(l) <= 25, l);
-    assert.match(ink, /\{ calls_made\(\) and not deduced: -> deduced \}/);
+    assert.match(ink, /\{ not deduced: -> deduced \}/);
     assert.doesNotMatch(ink, /Tidings is on it too/);
     assert.match(ink, /Some members post their dates on Tidings, on the library catalogue PC/);
 });
 
 test('the tamper toast no longer claims a door was wiped (the fade picks the fact)', () => {
-    const tamper = JSON.stringify(sc).match(/"type":"deduction_tamper"[^}]*"text":"([^"]*)"/)[1];
+    const tamper = sc.social.deduction.tamperText; // PQ 7b: the text lives on the deduction block, not in a deduction_tamper action
     assert.doesNotMatch(tamper, /door/);
-    assert.match(tamper, /Evidence you hadn't found yet is gone/);
+    assert.match(tamper, /Your board shows what was lost/);
 });
 
 test('the timed tool texts carry the how and point at the kit menu or the notice board, 25 words or fewer', () => {

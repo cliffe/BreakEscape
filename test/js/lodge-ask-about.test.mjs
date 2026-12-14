@@ -19,13 +19,13 @@ const TARGETS = {
     oduya_sleeve: ['oduya_have_1'], oduya_phone: ['oduya_where', 'oduya_have_1'], wrona_duffel: ['wrona_have_2'], wrona_bench: ['wrona_have_2'],
     hargreaves_copies: ['hargreaves_have_1'], hargreaves_phone: ['hargreaves_where', 'hargreaves_have_1'],
 };
-// The topics a shut asker loses: the forum gossip, the other-members ask and the favour offer (exact choice text).
+// The topics a shut asker loses: the forum gossip and the other-members ask (exact choice text). The favour offers went with PQ 7e.
 const GONE_WHEN_SHUT = {
-    quayle: ['Who here posts on the forum?', 'What do you make of the other members?', 'Is there anything I can fetch for you?'],
-    menon: ['Who here likes a drink on the quiet?', 'What do you make of the other members?', 'Need a hand with anything?'],
-    oduya: ['Who here handles rare books, or posts on the forum?', 'What do you make of the other members?', 'Can I do anything for you tonight?'],
-    wrona: ['Do you follow the Society\'s forum?', 'What do you make of the other members?', 'Anything I can do for you?'],
-    hargreaves: ['Who runs the forum?', 'What do you make of the other members?', 'Do you need help with anything?'],
+    quayle: ['Who here posts on the forum?', 'What do you make of the other members?'],
+    menon: ['Who here likes a drink on the quiet?', 'What do you make of the other members?'],
+    oduya: ['Who here handles rare books, or posts on the forum?', 'What do you make of the other members?'],
+    wrona: ['Do you follow the Society\'s forum?', 'What do you make of the other members?'],
+    hargreaves: ['Who runs the forum?', 'What do you make of the other members?'],
 };
 const others = (s) => NAMES.filter((x) => x !== s);
 const inkSrc = (s) => readFileSync(join(root, `scenarios/eh_lodge/ink/ded_l_${s}.ink`), 'utf8');
@@ -175,7 +175,7 @@ test('a failure shuts the asker, sets the subject heard, plays refusal and narra
     }
 });
 
-test('after a failure the ask, gossip and favour topics are gone and the others stay; open when named or wary, closed with the case', () => {
+test('after a failure the ask and gossip topics are gone and the others stay; open when wary (the named and case-closed gates went with the old verdict)', () => {
     const topics = (s, o) => play(s, vars(s, o), 'hub.topics').choices;
     for (const s of NAMES) {
         const open = topics(s, {});
@@ -183,22 +183,11 @@ test('after a failure the ask, gossip and favour topics are gone and the others 
         assert.ok(open.includes('What do you make of the other members?'));
         assert.ok(!shut.includes('What do you make of the other members?'));
         const gone = open.filter((c) => !shut.includes(c));
-        assert.deepEqual(gone, GONE_WHEN_SHUT[s], `${s}: exactly the gossip, ask and favour topics leave`);
+        assert.deepEqual(gone, GONE_WHEN_SHUT[s], `${s}: exactly the gossip and ask topics leave`);
         assert.deepEqual(shut, open.filter((c) => !GONE_WHEN_SHUT[s].includes(c)), `${s}: every other topic stays, in order`);
-        assert.equal(shut.length, 8, `${s}: eight topics remain`);
-        assert.ok(topics(s, { [`ded_l_${s}_named`]: true }).includes('What do you make of the other members?'), `${s}: open once named`);
+        assert.equal(shut.length, open.length - 2, `${s}: only the two topics leave`);
         assert.ok(topics(s, { [`ded_l_${s}_wary`]: true }).includes('What do you make of the other members?'), `${s}: wary does not close it`);
-        assert.ok(!topics(s, { deduction_closed: true }).includes('What do you make of the other members?'), `${s}: closed with the case`);
         assert.ok(!topics(s, { [`ded_l_${s}_questions`]: 0 }).includes('What do you make of the other members?'), `${s}: after one small-talk topic`);
-    }
-});
-
-test('the favour hand-over also closes once shut', () => {
-    const give = { quayle: 'lodge_got_cane', menon: 'lodge_got_cable', oduya: 'lodge_got_umbrella', wrona: 'lodge_got_tin', hargreaves: 'lodge_got_notebook' };
-    for (const s of NAMES) {
-        const o = { [`${s}_asked`]: true, [give[s]]: true };
-        assert.equal(play(s, vars(s, o), 'hub.topics').choices.filter((c) => /^I've brought/.test(c)).length, 1, s);
-        assert.equal(play(s, vars(s, { ...o, [`${s}_ask_shut`]: true }), 'hub.topics').choices.filter((c) => /^I've brought/.test(c)).length, 0, s);
     }
 });
 

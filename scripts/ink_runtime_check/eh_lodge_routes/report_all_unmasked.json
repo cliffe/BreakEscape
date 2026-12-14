@@ -1,0 +1,44 @@
+{
+ "steps": [
+  {
+   "note": "Report in, way 2: all five unmasked; rite_call bumps and the call ends"
+  },
+  {
+   "set": {
+    "eh_briefing_done": true,
+    "pq_ded_l_quayle_revealed": true,
+    "pq_ded_l_menon_revealed": true,
+    "pq_ded_l_oduya_revealed": true,
+    "pq_ded_l_wrona_revealed": true,
+    "pq_ded_l_hargreaves_revealed": true
+   }
+  },
+  {
+   "answer": {
+    "report_in": {
+     "pq_report_failed": false,
+     "pq_all_revealed": true
+    }
+   }
+  },
+  {
+   "talk": "handler",
+   "picks": [
+    "Report in"
+   ]
+  },
+  {
+   "said": [
+    "That's all of them. Go and look"
+   ]
+  },
+  {
+   "expect": {
+    "rite_call": 1
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

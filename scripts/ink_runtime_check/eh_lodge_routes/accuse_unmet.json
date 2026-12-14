@@ -1,0 +1,115 @@
+{
+ "steps": [
+  {
+   "note": "accused before ever talking (a reload, or a chat opened late): no greeting, no quest ask, straight to the final line"
+  },
+  {
+   "set": {
+    "pq_ded_l_quayle_beaten": true
+   }
+  },
+  {
+   "talk": "quayle",
+   "picks": []
+  },
+  {
+   "said": [
+    "We are finished talking"
+   ],
+   "notSaid": [
+    "Good evening",
+    "Since you offer",
+    "While you",
+    "Actually, could you help",
+    "[choice] I've brought your slides"
+   ]
+  },
+  {
+   "set": {
+    "pq_ded_l_menon_beaten": true
+   }
+  },
+  {
+   "talk": "menon",
+   "picks": []
+  },
+  {
+   "said": [
+    "We're done talking"
+   ],
+   "notSaid": [
+    "Good evening",
+    "Since you offer",
+    "While you",
+    "Actually, could you help",
+    "[choice] About your stick"
+   ]
+  },
+  {
+   "set": {
+    "pq_ded_l_oduya_beaten": true
+   }
+  },
+  {
+   "talk": "oduya",
+   "picks": []
+  },
+  {
+   "said": [
+    "We're finished talking"
+   ],
+   "notSaid": [
+    "Good evening",
+    "Since you offer",
+    "While you",
+    "Actually, could you help",
+    "[choice] About your notices"
+   ]
+  },
+  {
+   "set": {
+    "pq_ded_l_wrona_beaten": true
+   }
+  },
+  {
+   "talk": "wrona",
+   "picks": []
+  },
+  {
+   "said": [
+    "We are done talking"
+   ],
+   "notSaid": [
+    "Good evening",
+    "Since you offer",
+    "While you",
+    "Actually, could you help",
+    "[choice] About your tablet"
+   ]
+  },
+  {
+   "set": {
+    "pq_ded_l_hargreaves_beaten": true
+   }
+  },
+  {
+   "talk": "hargreaves",
+   "picks": []
+  },
+  {
+   "said": [
+    "I don't want to talk"
+   ],
+   "notSaid": [
+    "Good evening",
+    "Since you offer",
+    "While you",
+    "Actually, could you help",
+    "[choice] I've found your phone"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

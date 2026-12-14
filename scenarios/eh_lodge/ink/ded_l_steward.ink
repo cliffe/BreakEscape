@@ -56,24 +56,13 @@ VAR gwen_lp2_oduya = false
 VAR gwen_lp2_wrona = false
 VAR gwen_lp2_hargreaves = false
 VAR gwen_met = false
-VAR gwen_remarked = false
 VAR gwen_stirs_noted = false
-VAR gwen_cloak_noted = false
-VAR gwen_clear_noted = false
 VAR gwen_robes_noted = false
 VAR doom_threshold_stirs = false // Synced scenario global (c3r1 J1)
 VAR doom_threshold_robes = false // Synced scenario global (c3r1 J1)
-VAR lodge_got_cane = false
-VAR lodge_got_cable = false
-VAR lodge_got_umbrella = false
-VAR lodge_got_tin = false
-VAR lodge_got_notebook = false
-VAR deduction_outcome_ded_l_quayle = ""
-VAR deduction_outcome_ded_l_menon = ""
-VAR deduction_outcome_ded_l_oduya = ""
-VAR deduction_outcome_ded_l_wrona = ""
-VAR deduction_outcome_ded_l_hargreaves = ""
-VAR lodge_favour_warned = false // Synced scenario global: set at the first favour ask anywhere; read here for the cloakroom choice (M1)
+VAR pq_ded_l_steward_handed = false // server-written (hand-in landed)
+VAR pq_ded_l_steward_taken = false // ink-set at the quest ask (the casebook Quests row)
+VAR pq_ded_l_steward_refused = "" // client-written: "" when the hand-in landed, else the refusal code
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -86,6 +75,7 @@ VAR lodge_favour_warned = false // Synced scenario global: set at the first favo
 Gwen Pryce: Evening, love! Welcome to Members' Night. Coats go through the hatch, when it agrees to open.
 Gwen Pryce: Kwame's fridge is full tonight, if you're peckish.
 Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
+Gwen Pryce: Oh, and, love. The office mailed me about a new card system for the hatch, and I can't make sense of it. Would you read it on the desk machine? #set_global:pq_ded_l_steward_taken:true
 { ded_l_steward_cascade_heard and not gwen_cascade_noted and not ded_l_steward_burned: -> hub }
 -> hub.topics
 
@@ -153,14 +143,6 @@ Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
 - else:
     Gwen Pryce: {&Hello again, love. Need anything?|Back, love? What can I do you for?|Still finding your feet? Ask away.}
 }
-{ not gwen_cloak_noted and not gwen_keys_given and (lodge_got_cane or lodge_got_cable or lodge_got_umbrella or lodge_got_tin or lodge_got_notebook):
-    ~ gwen_cloak_noted = true
-    Gwen Pryce: Somebody's been in my cloakroom without my keys, love. That lock fights me every night. I'm almost impressed.
-}
-{ not gwen_clear_noted and (deduction_outcome_ded_l_quayle == "right_clear" or deduction_outcome_ded_l_menon == "right_clear" or deduction_outcome_ded_l_oduya == "right_clear" or deduction_outcome_ded_l_wrona == "right_clear" or deduction_outcome_ded_l_hargreaves == "right_clear"):
-    ~ gwen_clear_noted = true
-    Gwen Pryce: Word is somebody vouched for one of ours tonight. That's kind of them, love.
-}
 { doom_threshold_robes and not gwen_robes_noted:
     ~ gwen_robes_noted = true
     Gwen Pryce: Somebody's tracked wet footprints up the vestry corridor. Bare feet, love. I'm not mopping that.
@@ -169,18 +151,14 @@ Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
     ~ gwen_stirs_noted = true
     Gwen Pryce: The tide bell's gone again, love, and hours early. My nan would've had us all home by now.
 }
-{ not gwen_remarked and (deduction_outcome_ded_l_quayle == "right_guilty" or deduction_outcome_ded_l_menon == "right_guilty" or deduction_outcome_ded_l_oduya == "right_guilty" or deduction_outcome_ded_l_wrona == "right_guilty" or deduction_outcome_ded_l_hargreaves == "right_guilty"):
-    ~ gwen_remarked = true
-    Gwen Pryce: They say someone had a quiet word with a member tonight. Never thought I'd see it, love.
-}
 -> topics
 
 = topics
 + {not gwen_talk_night} [How's the night going?] -> gwen_talk_night
 + {not se_intel_lodge_hs_gwen_hargreaves_vestry and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_witness_refused} [Did anyone slip out during the lecture?] -> gwen_witness
 + [Has anything been handed in?] -> gwen_lost_property
++ {not pq_ded_l_steward_handed} [I read that cloakroom card mail for you.] -> gwen_hand_over
 + [Where can I get something to eat?] -> gwen_food
-+ {lodge_favour_warned and not gwen_keys_given and not eh_circle_warned and not ded_l_steward_cold and not gwen_went_cold and not (lodge_got_cane and lodge_got_cable and lodge_got_umbrella and lodge_got_tin and lodge_got_notebook)} [Someone's asked me to fetch something from the cloakroom.] -> gwen_keys
 + {not eh_circle_warned and not gwen_keys_given and not ded_l_steward_cold and not gwen_went_cold} [I'll mind the desk if you want a break.] -> gwen_keys
 + [I'll let you get on.] -> gwen_leave
 
@@ -199,7 +177,7 @@ Gwen Pryce: And the tide bell went at thirteen minutes past nine, right on time.
 
 === gwen_witness_grant ===
 Gwen Pryce: Past my desk? Only young Mei Lin. Asked me for the loo just after ten past nine.
-Gwen Pryce: Came back up the vestry corridor right after the tide bell, white as a sheet. #grant_fact:lodge_hs_gwen_hargreaves_vestry
+Gwen Pryce: Came back right after the tide bell, white as a sheet. Wouldn't say where she'd been. #grant_fact:lodge_hs_gwen_hargreaves_vestry
 ~ se_intel_lodge_hs_gwen_hargreaves_vestry = true
 Gwen Pryce: I gave her a biscuit. Students never eat properly.
 { not lodge_nar_hs_heard:
@@ -386,6 +364,29 @@ Gwen Pryce: Lost property? Folk leave everything with me. Whose?
 Gwen Pryce: Membership forms, Siobhan's.
 Gwen Pryce: Leave it out by her office, would you? She'll want it.
 -> gwen_lp_menu
+
+=== gwen_hand_over ===
+{ pq_ded_l_steward_handed:
+    Gwen Pryce: You did, love. Ta for that.
+    -> hub.topics
+}
+Gwen Pryce: You've had a look? Go on, then.
+Narrator: Tell Gwen what the cloakroom card mail said. #quest:ded_l_steward
+{ pq_ded_l_steward_refused != "":
+    -> gwen_quest_refused
+}
+Gwen Pryce: So that's all it was. Bless you, love.
+Gwen Pryce: You know the card system now, same as I ought to. That could matter, the way tonight's going.
+-> hub.topics
+
+=== gwen_quest_refused ===
+{
+- pq_ded_l_steward_refused == "steps":
+    Gwen Pryce: You've not had a proper look yet, love. The desk machine, when you've a minute.
+- else:
+    Narrator: Nothing happens. Try again in a moment.
+}
+-> hub.topics
 
 === gwen_leave ===
 Gwen Pryce: Off you go, love. Don't let the hatch bite you. #exit_conversation

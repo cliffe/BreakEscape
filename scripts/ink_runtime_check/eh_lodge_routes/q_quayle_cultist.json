@@ -1,0 +1,59 @@
+{
+ "steps": [
+  {
+   "note": "quayle quest, cultist: hand-in reveals; the chat ends; a re-talk shows the done line and no quest choice"
+  },
+  {
+   "answer": {
+    "quest": {
+     "pq_ded_l_quayle_handed": true,
+     "pq_ded_l_quayle_revealed": true
+    }
+   }
+  },
+  {
+   "talk": "quayle",
+   "picks": [
+    "I've brought your slides",
+    "Give her the slides"
+   ]
+  },
+  {
+   "said": [
+    "The circle has waited a year",
+    "Father Dagon"
+   ]
+  },
+  {
+   "expect": {
+    "pq_ded_l_quayle_revealed": true,
+    "pq_ded_l_quayle_seen": true
+   }
+  },
+  {
+   "talk": "quayle",
+   "picks": []
+  },
+  {
+   "said": [
+    "You have seen what I am"
+   ],
+   "notSaid": [
+    "I've brought your slides"
+   ]
+  },
+  {
+   "talk": "quayle",
+   "reload": "page",
+   "picks": []
+  },
+  {
+   "said": [
+    "You have seen what I am"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -249,9 +249,9 @@
       "optional": false
     },
     {
-      "id": "tobacco_tin",
-      "label": "Tobacco tin",
-      "kind": "item",
+      "id": "card_lodge_gwen_card",
+      "label": "Staff card<br/>(Gwen Pryce)",
+      "kind": "key",
       "optional": false
     },
     {
@@ -744,12 +744,12 @@
       "soft": false
     },
     {
-      "from": "lodge_cloakroom",
-      "to": "tobacco_tin",
+      "from": "lodge_foyer",
+      "to": "card_lodge_gwen_card",
       "soft": false
     },
     {
-      "from": "tobacco_tin",
+      "from": "card_lodge_gwen_card",
       "to": "door_lodge_sea_steps",
       "soft": false
     },

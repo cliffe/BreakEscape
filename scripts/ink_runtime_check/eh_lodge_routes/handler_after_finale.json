@@ -1,0 +1,48 @@
+{
+ "steps": [
+  {
+   "note": "once pq_finale is set: one line, thread ends; tool knots read it first"
+  },
+  {
+   "set": {
+    "eh_briefing_done": true,
+    "pq_finale": true
+   }
+  },
+  {
+   "talk": "handler",
+   "picks": []
+  },
+  {
+   "said": [
+    "You're past what I can help with"
+   ],
+   "notSaid": [
+    "[choice] I found where the forum login"
+   ]
+  },
+  {
+   "talk": "handler",
+   "knot": "tool_bags",
+   "picks": []
+  },
+  {
+   "said": [
+    "You're past what I can help with"
+   ]
+  },
+  {
+   "talk": "handler",
+   "knot": "circle_warned",
+   "picks": []
+  },
+  {
+   "said": [
+    "You're past what I can help with"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

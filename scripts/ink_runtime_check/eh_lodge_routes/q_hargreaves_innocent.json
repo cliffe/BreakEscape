@@ -1,0 +1,71 @@
+{
+ "steps": [
+  {
+   "note": "hargreaves quest, innocent: refused once (steps), then handed in; nothing reveals, hub carries on"
+  },
+  {
+   "answer": {
+    "quest": {
+     "pq_ded_l_hargreaves_refused": "steps"
+    }
+   }
+  },
+  {
+   "talk": "hargreaves",
+   "picks": [
+    "I've found your phone",
+    "Give her the phone",
+    "I've found your phone",
+    "Not yet"
+   ]
+  },
+  {
+   "notSaid": [
+    "Dagon",
+    "circle has waited"
+   ]
+  },
+  {
+   "answer": {
+    "quest": {
+     "pq_ded_l_hargreaves_handed": true
+    }
+   }
+  },
+  {
+   "talk": "hargreaves",
+   "picks": [
+    "I've found your phone",
+    "Give her the phone"
+   ]
+  },
+  {
+   "notSaid": [
+    "Father Dagon hears",
+    "walks to the vestry",
+    "goes."
+   ]
+  },
+  {
+   "expect": {
+    "pq_ded_l_hargreaves_taken": true,
+    "pq_ded_l_hargreaves_handed": true,
+    "pq_ded_l_hargreaves_revealed": false,
+    "pq_ded_l_hargreaves_refused": ""
+   }
+  },
+  {
+   "talk": "hargreaves",
+   "reload": "page",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "Give her the phone"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

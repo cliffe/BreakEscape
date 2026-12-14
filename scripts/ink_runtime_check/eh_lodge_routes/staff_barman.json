@@ -1,0 +1,66 @@
+{
+ "steps": [
+  {
+   "note": "barman quest: refused once (steps), then handed in; a re-talk shows the already-done line"
+  },
+  {
+   "answer": {
+    "quest": {
+     "pq_ded_l_barman_refused": "steps"
+    }
+   }
+  },
+  {
+   "talk": "barman",
+   "picks": [
+    "I've got you back into the till"
+   ]
+  },
+  {
+   "said": [
+    "Still locked"
+   ],
+   "notSaid": [
+    "Drawer, float, the lot"
+   ]
+  },
+  {
+   "answer": {
+    "quest": {
+     "pq_ded_l_barman_handed": true
+    }
+   }
+  },
+  {
+   "talk": "barman",
+   "picks": [
+    "I've got you back into the till"
+   ]
+  },
+  {
+   "said": [
+    "Drawer, float, the lot"
+   ]
+  },
+  {
+   "expect": {
+    "pq_ded_l_barman_taken": true,
+    "pq_ded_l_barman_handed": true,
+    "pq_ded_l_barman_refused": ""
+   }
+  },
+  {
+   "talk": "barman",
+   "reload": "page",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "I've got you back into the till"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

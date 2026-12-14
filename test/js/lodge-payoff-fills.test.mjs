@@ -17,16 +17,18 @@ const trig = (id) => sc.triggers.find((t) => t.id === id);
 const objects = Object.fromEntries(Object.values(sc.rooms).flatMap((rm) => (rm.objects || []).map((o) => [o.id, o])));
 const item = (obj, id) => (objects[obj].contents || []).find((c) => c.id === id);
 
+// PQ 7e: the fills that survive the dealt case. The handbag summons still grants the fixed Tidemark degree fact; the zipped
+// pouch (Quayle B) and the loan slip (Hargreaves B) are second routes on the general B cells. The other old fills (forum
+// printout, zoomed photo, website proof, bar receipt, notice-board photos, the mail routes) grant nothing now: their cells
+// are dealt, and an object's own text is neutral.
 const FILLS = [
-    { t: 't_lodge_30', item: 'lodge_item_39', obj: 'lodge_quayle_handbag', fact: 'lodge_quayle_have_3', room: 'lodge_library', text: /Tidemark degree/ },
-    { t: 't_lodge_31', item: 'lodge_item_40', obj: 'lodge_oduya_briefcase', fact: 'lodge_hargreaves_online', room: 'lodge_bar', text: /Mei Lin Hargreaves/ },
-    { t: 't_lodge_33', item: 'lodge_item_46', obj: 'lodge_hargreaves_phone', fact: 'lodge_quayle_where', room: 'lodge_library', text: /21:13[\s\S]*Quayle/ },
-    { t: 't_lodge_34', item: 'lodge_item_47', obj: 'lodge_menon_bag', fact: 'lodge_quayle_have_2', room: 'lodge_hall', text: /Quayle[\s\S]*three wavy lines/ },
-    { t: 't_lodge_32', item: 'lodge_item_41', obj: 'lodge_wrona_duffel', fact: 'lodge_wrona_where', room: 'lodge_bar', text: /21:14[\s\S]*terrace/ },
+    { t: 't_lodge_30', item: 'lodge_item_39', obj: 'lodge_quayle_handbag', fact: 'lodge_quayle_have_3', room: null, text: /Tidemark degree/ },
+    { t: 't_lodge_31', item: 'lodge_item_20', obj: 'lodge_quayle_handbag', fact: 'lodge_quayle_b', room: 'lodge_library', text: /zipped inner pocket/ },
+    { t: 't_lodge_33', item: 'lodge_item_38', obj: 'lodge_hargreaves_tote', fact: 'lodge_hargreaves_b', room: 'lodge_library', text: /LOAN SLIP/ },
 ];
 
 for (const f of FILLS) {
-    test(`${f.t}: ${f.item} in ${f.obj} grants ${f.fact}, once, with no fade, and the cell lists the route`, () => {
+    test(`${f.t}: ${f.item} in ${f.obj} grants ${f.fact}, once, with no fade${f.room ? ', and the cell lists the route' : ''}`, () => {
         const it = item(f.obj, f.item);
         assert.ok(it && it.takeable && it.readable, 'item is a takeable readable note in its container');
         assert.match(it.text, f.text);
@@ -34,24 +36,25 @@ for (const f of FILLS) {
         assert.equal(t.on, 'item_picked_up:notes');
         assert.equal(t.where.itemId, f.item);
         assert.equal(t.once, true);
-        assert.equal(t.condition, undefined, 'no tamper fades the new route');
+        assert.equal(t.condition, undefined, 'no tamper fades the route');
         assert.deepEqual(t.actions, [{ type: 'grant_fact', fact: f.fact }]);
-        const route = facts[f.fact].deduction.routes.find((x) => x.id === f.t);
-        assert.ok(route, 'route listed on the cell');
-        assert.equal(route.room, f.room);
-        assert.equal(route.closedBy, undefined);
+        if (f.room) {
+            const route = facts[f.fact].deduction.routes.find((x) => x.id === f.t);
+            assert.ok(route, 'route listed on the cell');
+            assert.equal(route.room, f.room);
+            assert.equal(route.closedBy, undefined);
+        }
         assert.equal(objects[f.obj].locked, true, 'still behind a lock');
     });
 }
 
-test('H R1 M1(b): the notice board photos give Quayle\'s tattoo as well as Wrona\'s, as a route no tamper fades', () => {
-    const nb = objects.lodge_notice_board;
-    const grants = nb.triggerOnInteract.filter((a) => a.type === 'grant_fact').map((a) => a.fact);
-    assert.deepEqual(grants.sort(), ['lodge_quayle_have_1', 'lodge_wrona_have_1']);
-    assert.match(nb.text, /Prof\. Quayle[\s\S]*wave tattooed on her wrist/);
-    const route = facts.lodge_quayle_have_1.deduction.routes.find((x) => x.via === 'object' && x.id === 'lodge_notice_board');
-    assert.ok(route && route.room === 'lodge_foyer' && route.closedBy === undefined);
-    assert.ok(!JSON.stringify(sc).includes('deduction_faded_lodge_quayle_have_1'));
+test('the retired fills grant nothing: no trigger on the forum printout, website proof or bar receipt, and the notice board gives no fact', () => {
+    for (const id of ['lodge_item_40', 'lodge_item_47', 'lodge_item_41']) {
+        assert.deepEqual(sc.triggers.filter((t) => t.where && t.where.itemId === id).map((t) => t.id), [], `${id} grants nothing`);
+    }
+    for (const id of ['t_lodge_32', 't_lodge_34']) assert.equal(trig(id), undefined, id);
+    const grants = (objects.lodge_notice_board.triggerOnInteract || []).filter((a) => a.type === 'grant_fact');
+    assert.deepEqual(grants, [], 'the notice board gives no fact');
 });
 
 test('H R1 m2-m5: wording of the fills stays route-neutral and consistent', () => {
@@ -63,20 +66,15 @@ test('H R1 m2-m5: wording of the fills stays route-neutral and consistent', () =
     assert.doesNotMatch(summons, /who holds|vestry/i);
 });
 
-test('H R1 m1: both mail routes name the foyer guest PC and say no sign-in is needed', () => {
-    for (const f of ['lodge_menon_online', 'lodge_oduya_have_1']) {
-        const r = facts[f].deduction.routes.find((x) => x.via === 'mail');
-        assert.equal(r.room, 'lodge_foyer', f);
-        assert.match(r.place, /guest PC/);
-        assert.doesNotMatch(r.place, /sign|portal/i);
+test('no cell has a mail route naming the guest PC any more, and no old online or have cell is left', () => {
+    for (const [id, f] of Object.entries(facts)) {
+        for (const r of (f.deduction && f.deduction.routes) || []) assert.notEqual(r.via, 'mail', `${id}: no mail route`);
     }
+    for (const id of ['lodge_menon_online', 'lodge_oduya_have_1', 'lodge_quayle_have_1', 'lodge_wrona_have_1']) assert.equal(facts[id], undefined, `${id} is gone`);
 });
 
-test('the fills add no tamper fade: none of their cells has a deduction_faded global', () => {
-    const blob = JSON.stringify(sc);
-    for (const id of ['lodge_quayle_have_3', 'lodge_hargreaves_online', 'lodge_wrona_where']) {
-        assert.ok(!blob.includes(`deduction_faded_${id}`), `${id} is not faded by any tamper`);
-    }
+test('the fills add no tamper fade: no deduction_faded global anywhere in the lodge', () => {
+    assert.ok(!JSON.stringify(sc).includes('deduction_faded_'));
 });
 
 test('every lodge member has a member file on Siobhan\'s PC, in one format; only Quayle\'s grants and holds a degree', () => {

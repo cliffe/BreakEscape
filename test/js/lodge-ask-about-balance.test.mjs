@@ -36,12 +36,8 @@ const inkFiles = readdirSync(inkDir).filter((f) => f.endsWith('.ink'));
 const inkText = (f) => readFileSync(join(inkDir, f), 'utf8');
 
 // Ungated world grants of a cell (an object's triggerOnInteract, no lock). Each needs a comment saying why it is free.
-const ALLOWED_UNGATED = {
-    // The notice board in the foyer: no gate, and the same cell is already in the talk set through Wrona's show-me.
-    lodge_wrona_have_1: 'lodge_notice_board',
-    // MCI H R1 M1(b): the second photo on the same board, Quayle's tattoo. Same reasoning: ungated, and her show-me already puts the cell in the talk set. Tidemarked still needs her whereabouts, so it decides nothing alone.
-    lodge_quayle_have_1: 'lodge_notice_board',
-};
+// PQ 7e: the notice board's tattoo photos (lodge_wrona_have_1, lodge_quayle_have_1) went with the old profiles; nothing is ungated now.
+const ALLOWED_UNGATED = {};
 
 function inkGrantedCells() {
     const out = new Set();
@@ -82,14 +78,12 @@ function talkReach(start) {
     }
     return held;
 }
-/** The guard: [] when talk alone decides no guilty suspect. */
+/** The guard: [] when talk alone gives a member two of their own cells (a dealt profile is two marks, so two cells could settle it). */
 function guard(held) {
     const problems = [];
-    const ev = D.evaluateAll([...held], ded, facts);
-    for (const [sid, truthSide] of Object.entries(ded.solution)) {
-        if (truthSide === null) continue;
-        const e = ev[sid];
-        if (e.status !== D.STATUS.OPEN) problems.push(`${sid} (guilty as ${truthSide}) is ${e.status} by talk alone (decidedBy ${e.decidedBy})`);
+    for (const [sid, cells] of Object.entries(sc.social.deduction.roleSets.cells)) {
+        const mine = Object.values(cells).filter((c) => held.has(c));
+        if (mine.length >= 2) problems.push(`${sid} has ${mine.length} of their own cells by talk alone (${mine.join(', ')})`);
     }
     return problems;
 }
@@ -100,20 +94,19 @@ test('the allowed list of ungated world grants is exactly what the template has'
     assert.deepEqual(found, allowed, 'a new ungated cell grant has to be added to ALLOWED_UNGATED by hand, with its reason');
 });
 
-test('talk alone, followed through onEarn to found mail, decides no guilty suspect', () => {
+test('talk alone, followed through onEarn to found mail, gives no member two of their own cells', () => {
     const start = new Set([...inkGrantedCells(), ...Object.keys(ALLOWED_UNGATED)]);
     const held = talkReach(start);
     assert.ok(held.size >= start.size);
     assert.deepEqual(guard(held), []);
-    // the whereabouts chain stays closed: no talk route to either cell that opens a mailbox
-    assert.ok(!held.has('lodge_menon_where') && !held.has('lodge_oduya_where'), 'talk grants neither whereabouts cell');
+    assert.ok(!held.has('lodge_menon_w') && !held.has('lodge_oduya_w'), 'talk grants neither whereabouts cell, which open the found mailboxes');
 });
 
-test('mutation: a talk route to lodge_oduya_where reaches her cover note and the guard fails', () => {
-    const start = new Set([...inkGrantedCells(), ...Object.keys(ALLOWED_UNGATED), 'lodge_oduya_where']);
-    const held = talkReach(start);
-    assert.ok(held.has('lodge_oduya_have_1'), 'onEarn opens her mailbox and the cover note grants the Codex leaf');
-    assert.ok(guard(held).length > 0, 'the guard reports a guilty suspect decided by talk');
+test('mutation: a talk route that gives a member a second cell makes the guard fail', () => {
+    // The found mailboxes grant no cells now (the machine layer routes them), so the mutation adds the cells directly.
+    const held = talkReach(new Set([...inkGrantedCells(), 'lodge_oduya_w', 'lodge_oduya_o']));
+    assert.ok(guard(held).length > 0, 'the guard reports a member given two cells by talk');
+    assert.deepEqual(guard(talkReach(new Set(inkGrantedCells()))), []);
 });
 
 test('the ask-about knots grant no cell; no tide source, trigger or doom_add exists for asking', () => {

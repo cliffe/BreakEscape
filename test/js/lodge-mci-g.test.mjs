@@ -177,8 +177,9 @@ test('a machine entry with the owner at their post is a catch; with the owner aw
     // The new machine barks: one per laptop and PC, a bark only, on the same item and the same not-away condition
     for (const [s, item] of [['menon', 'lodge_av_laptop'], ['secretary', 'lodge_siobhan_pc']]) {
         const owner = npcs.find(n => n.id === `ded_l_${s}`);
-        const last = owner.eventMappings[owner.eventMappings.length - 1];
-        assert.equal(last.eventPattern, 'item_unlocked', `${s}: the machine bark is the last mapping`);
+        // PQ 7e: attacked replies (npc_attacked:*) are appended after it now, so it is the last item_unlocked mapping
+        const last = owner.eventMappings.filter(m => m.eventPattern === 'item_unlocked').pop();
+        assert.ok(last, `${s}: has a machine bark mapping`);
         assert.ok(last.condition.includes(item) && last.condition.includes(`lodge_away_ded_l_${s}`), `${s}: same item and away flag`);
         assert.ok(typeof last.bark === 'string' && last.bark.length > 0 && !last.actions && !last.setGlobal, `${s}: a bark only`);
     }
@@ -187,11 +188,12 @@ test('a machine entry with the owner at their post is a catch; with the owner aw
     for (const s of ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves', 'secretary']) assert.equal(inf(other, `ded_l_${s}`), 0, `the key safe is nobody's machine (${s})`);
 });
 
-test('a wrong accusation sets the target to Burned, whatever their stage; the cascade moves the friend one stage and never Kwame', () => {
+test('a set to -60 (the Burned action) sets the target to Burned, whatever their stage; the cascade moves the friend one stage and never Kwame', () => {
     for (const s of ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves']) {
-        const list = lodge.social.deduction.stakes.suspects[`ded_l_${s}`].onWrongGuilty;
-        const act = list.find(a => a.type === 'influence');
-        assert.deepEqual(act, { type: 'influence', npc: `ded_l_${s}`, set: -60, reason: 'wrong_accusation' }, s);
+        // PQ 7e: the per-suspect stakes (onWrongGuilty) are gone with the accusation; the Burned set and the cascade are the
+        // influence service's own, so the test applies the same action the old rows carried.
+        assert.equal(lodge.social.deduction.stakes.suspects, undefined, 'no per-suspect stakes in the lodge now');
+        const act = { type: 'influence', npc: `ded_l_${s}`, set: -60, reason: 'wrong_accusation' };
         for (const start of [0, -25, -45]) {
             const t = setup({ saved: start ? { [`ded_l_${s}_influence`]: start } : {} });
             quiet(() => t.service.applyAction(act, {}));
