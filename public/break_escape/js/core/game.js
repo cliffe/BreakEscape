@@ -272,6 +272,9 @@ export function preload() {
     this.load.tilemapTiledJSON('room_eh_skel_library_chunky', 'rooms/room_eh_skel_library_chunky.json'); // test_eh_art_skeleton: library_chunky sheet on the existing wall skeleton
     this.load.tilemapTiledJSON('room_eh_skel_office', 'rooms/room_eh_skel_office.json'); // test_eh_art_skeleton: office sheet on the existing wall skeleton
     this.load.tilemapTiledJSON('room_eh_layer_shell', 'rooms/room_eh_layer_shell.json'); // test_eh_art_skeleton: layered-dressing test room (shell)
+    this.load.tilemapTiledJSON('room_hstack_w10', 'rooms/room_hstack_w10.json'); // test_hstack_rooms: plain 10x10 sheet (R4 horizontal stacking test)
+    this.load.tilemapTiledJSON('room_hstack_w11', 'rooms/room_hstack_w11.json'); // test_hstack_rooms: plain 11x10 sheet, shares its last wall column with the room to its east
+    this.load.tilemapTiledJSON('room_hstack_w21', 'rooms/room_hstack_w21.json'); // test_hstack_rooms: plain 21x10 sheet
     this.load.tilemapTiledJSON('room_eh_layer_a', 'rooms/room_eh_layer_a.json'); // test_eh_art_skeleton: layered-dressing test room (a)
     this.load.tilemapTiledJSON('room_eh_layer_c', 'rooms/room_eh_layer_c.json'); // test_eh_art_skeleton: layered-dressing test room (c)
     this.load.tilemapTiledJSON('room_eh_layer_d', 'rooms/room_eh_layer_d.json'); // test_eh_art_skeleton: layered-dressing test room (d)

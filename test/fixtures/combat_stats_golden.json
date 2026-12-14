@@ -5658,6 +5658,11 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_hstack_rooms": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_ink_email": {
    "fightDifficulty": "story",
    "hostile": {},

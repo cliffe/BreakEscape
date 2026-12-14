@@ -1,0 +1,7 @@
+{
+  "display_name": "Horizontal Stacking Test",
+  "description": "Technical test: rooms on 11, 16 and 21 tile sheets stack side by side and share their last wall column with the room to their east.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

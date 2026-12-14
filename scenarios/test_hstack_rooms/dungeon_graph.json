@@ -1,0 +1,74 @@
+{
+  "scenario": "test_hstack_rooms",
+  "start_room": "lit_a",
+  "nodes": [
+    {
+      "id": "lit_a",
+      "label": "Lit (11 wide)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "dark_b",
+      "label": "Dark (11 wide)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "wide_n",
+      "label": "Wide (21 wide)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "mix_c",
+      "label": "Mixed (11 wide)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "plain_d",
+      "label": "Plain (10 wide)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "solo_e",
+      "label": "Solo (10 wide)",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "lit_a",
+      "to": "dark_b",
+      "soft": false
+    },
+    {
+      "from": "lit_a",
+      "to": "wide_n",
+      "soft": false
+    },
+    {
+      "from": "dark_b",
+      "to": "mix_c",
+      "soft": false
+    },
+    {
+      "from": "dark_b",
+      "to": "wide_n",
+      "soft": false
+    },
+    {
+      "from": "mix_c",
+      "to": "plain_d",
+      "soft": false
+    },
+    {
+      "from": "plain_d",
+      "to": "solo_e",
+      "soft": false
+    }
+  ]
+}

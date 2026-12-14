@@ -1,0 +1,42 @@
+{
+  "scenario_id": "test_hstack_rooms",
+  "scenario_name": "Test: horizontal room stacking",
+  "scenario_brief": "TEST: rooms on 11 and 21 tile sheets share their last wall column with the room to their east. Walk east from lit_a (11 wide) through dark_b (11 wide, dark), mix_c (11 wide) and plain_d (10 wide) to solo_e (10 wide, an unshared wall). North of lit_a is wide_n (21 wide) with lit_a and dark_b (both 11 wide) to its south.",
+  "endGoal": "Engine test. No win condition.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "startRoom": "lit_a",
+
+  "lighting": { "enabled": true, "defaultMode": "on" },
+
+  "player": {
+    "id": "player",
+    "displayName": "Investigator",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+
+  "globalVariables": {},
+
+  "objectives": [
+    {
+      "aimId": "test",
+      "title": "Cross the shared walls",
+      "description": "Walk east through every room.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "reach_end", "title": "Reach the last room", "type": "enter_room", "targetRoom": "solo_e", "status": "active" }
+      ]
+    }
+  ],
+
+  "rooms": {
+    "lit_a":   { "type": "room_hstack_w11", "door_sign": "Lit (11 wide)",    "lighting": { "mode": "on", "panels": false },   "connections": { "east": "dark_b", "north": "wide_n" }, "objects": [] },
+    "dark_b":  { "type": "room_hstack_w11", "door_sign": "Dark (11 wide)",   "lighting": { "mode": "dark", "panels": false }, "connections": { "west": "lit_a", "east": "mix_c", "north": "wide_n" },    "objects": [] },
+    "mix_c":   { "type": "room_hstack_w11", "door_sign": "Mixed (11 wide)",  "lighting": { "mode": "on", "panels": false },   "connections": { "west": "dark_b", "east": "plain_d" }, "objects": [] },
+    "plain_d": { "type": "room_hstack_w10", "door_sign": "Plain (10 wide)",  "lighting": { "mode": "on", "panels": false },   "connections": { "west": "mix_c", "east": "solo_e" },  "objects": [] },
+    "solo_e":  { "type": "room_hstack_w10", "door_sign": "Solo (10 wide)",   "lighting": { "mode": "on", "panels": false },   "connections": { "west": "plain_d" },                  "objects": [] },
+    "wide_n":  { "type": "room_hstack_w21", "door_sign": "Wide (21 wide)",   "lighting": { "mode": "on", "panels": false },   "connections": { "south": ["lit_a", "dark_b"] },     "objects": [] }
+  }
+}
