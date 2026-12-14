@@ -2027,7 +2027,7 @@
       "graphHtmlHash": "4f43936fe4ad542cc678f1899c5ec65e12e199cb832eb819bfb3554c82dfdd01"
     },
     "ca20_remote_and_mobile_working": {
-      "sourceHash": "9c7721d7c18fd5db368144191eaa475d335dd281bb210a795883a9b2bbebc854",
+      "sourceHash": "d162c634a35ae4f27db85587e17c59af5819ddb57702d4345fcae165c81ecb42",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca20_remote_and_mobile_working/scenario.json.erb",
@@ -2229,8 +2229,8 @@
           }
         ]
       },
-      "graphMdHash": "c076308a4d776e7e2470e6e677c02d15782dd228cfaead39853030e1c52c4fa8",
-      "graphHtmlHash": "add569893f5b954ce12d3ba21d435aa24689f10881fc8f46746f3f2967330100"
+      "graphMdHash": "c120f2e27a93fb7a6abcfc898f55cd0838b58494b74133b6bdc7dd5f9eb959c4",
+      "graphHtmlHash": "8e22c491db918aafbdf6d35678cf1b739a0e4094eda9ae872f5ed7c96e175909"
     },
     "ca20_remote_and_mobile_working_defend": {
       "sourceHash": "36945c22af024a0e7b7e998e0375f639dac6fe486bc33963455677b68918d8a0",
@@ -7435,6 +7435,13 @@
         "ca12_visitor_tailgater"
       ],
       "reason": "D2 ca12 desk (823014b7ca)",
+      "date": "2026-12-14"
+    },
+    {
+      "scenarios": [
+        "ca20_remote_and_mobile_working"
+      ],
+      "reason": "ca20 slip scene R1 wording fixes",
       "date": "2026-12-14"
     }
   ]
