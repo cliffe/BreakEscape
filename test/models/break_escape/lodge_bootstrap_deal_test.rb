@@ -4,7 +4,7 @@ require 'test_helper'
 
 # PQ 7c R1 B1: a dealt value must not reach the browser before it is earned. social.osint ships whole in the bootstrap, so
 # no dealt text may live there; dealt texts sit on room objects and profiles, which are served lazily. Two deals that differ
-# in a member's O cell must give byte-identical `social` data, and no text any deal can write may appear in the bootstrap.
+# in a member's O cell must give an identical whole bootstrap, and no text any deal can write may appear in the bootstrap.
 module BreakEscape
   class LodgeBootstrapDealTest < ActiveSupport::TestCase
     PATH = Engine.root.join('scenarios/eh_lodge/scenario.json.erb')
@@ -24,7 +24,7 @@ module BreakEscape
       %w[ded_l_quayle ded_l_wrona].map { |m| DeductionDealer.cell_state(deal, m, 'O') }
     end
 
-    test 'two deals with different O cells give the same bootstrap social data' do
+    test 'two deals with different O cells give the same whole bootstrap' do
       rendered = authored
       first, deal = bootstrap_for(rendered, 1)
       other = nil
@@ -36,7 +36,7 @@ module BreakEscape
         break
       end
       assert other, 'a second deal with different Quayle/Wrona O cells exists'
-      assert_equal JSON.parse(first)['social'], JSON.parse(other)['social']
+      assert_equal JSON.parse(first), JSON.parse(other)
     end
 
     test 'no dealt text value appears anywhere in the bootstrap' do
@@ -45,7 +45,7 @@ module BreakEscape
       values = texts.flat_map { |t| [t['mark'], *t['clean'].values] }.uniq
       (1..40).each do |seed|
         json, = bootstrap_for(rendered, seed)
-        values.each { |v| assert_not json.include?(JSON.generate(v)[1..-2]), "seed #{seed}: a dealt text is in the bootstrap: #{v[0, 40]}" }
+        values.each { |v| assert_not json.include?(JSON.generate(v)[1..-2]), "a dealt text is in the bootstrap: #{v[0, 40]}" }
       end
     end
   end
