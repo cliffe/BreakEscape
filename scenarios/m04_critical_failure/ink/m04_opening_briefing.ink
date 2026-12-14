@@ -30,7 +30,7 @@ Director Magnus Netherton: Agent 0x00. ENTROPY used to steal. Now they break the
 
 Director Magnus Netherton: I want my best in the room and my best on the wire. Nightshade has read the control systems. HaX has the rest.
 
-Agent 0x47 'Nightshade': The physics doesn't lie and neither do I. If they reach the safety interlocks, this stops being a hack and starts being a body count.
+Agent 0x47 'Nightshade': If they reach the safety interlocks, this stops being a hack and starts being a body count.
 
 Agent 0x47 'Nightshade': Get me a real reading off that floor, and I'll tell you how much time we actually have.
 
@@ -49,7 +49,7 @@ Agent HaX: Worse than Ransomware Incorporated. This lot don't want paying.
     Agent HaX: They want the lights out, and they've done the sums.
     -> briefing_main
 
-* [I'm ready. What's the target?]
+* [I'm ready. Go.]
     Agent HaX: Good. Hold on to that. This one may come to a fight.
     ~ combat_ready = true
     -> briefing_main
@@ -163,7 +163,7 @@ Agent HaX: Three operatives on site: Cipher, Relay and Static. And Voltage.
 
 Agent HaX: Yes. More of them than you've faced before, and none of them amateurs.
 
-Agent HaX: Cipher holds Battery Hall 1. Relay walks the inverter room. Static stays with Voltage in the plant room.
+Agent HaX: Cipher holds Battery Hall 1. Relay walks Hall 2. Static stays with Voltage in the plant room.
 
 Agent HaX: You don't have to fight all of them. Your cover and that cloner will get you past more than your fists will. If they make you, you're cleared to.
 
@@ -176,7 +176,6 @@ Agent HaX: Whatever force it takes to stop that trigger. But I want Voltage brea
     -> briefing_hub
 
 + [I'll keep it quiet where I can. No more fights than I have to.]
-    Agent HaX: Good. Just don't count on quiet lasting.
     -> briefing_hub
 
 === entropy_ideology ===
@@ -213,7 +212,7 @@ Agent HaX: He doesn't know about ENTROPY. The cover gets you in.
 
 Agent HaX: Your call. Vance is a safety-first career engineer, and nobody on site knows those control systems better. Tell him and he'll help.
 
-Agent HaX: But if they're watching him, your cover goes with his.
+Agent HaX: But if they're watching him, telling him could cost you your cover.
 
 Agent HaX: Read him first. Hard evidence will do the persuading for you.
 
@@ -243,9 +242,13 @@ Agent HaX: Well, it's winter, and this is the site.
     Agent HaX: You put Victoria Sterling in a hospital bed, and she hasn't said a word since. The directive came off the drive in her desk.
 }
 
-Agent HaX: Social Fabric are standing by to amplify the panic. Strikes across the region, all timed for eight o'clock.
+Agent HaX: Social Fabric are standing by to amplify the panic. Attacks across the region, all timed for eight o'clock.
 
-Agent HaX: One mind behind it, the one the directive named: The Architect. Voltage answers up that chain. Take him, and we're closer to whoever's setting the clock on all of it.
+Agent HaX: Someone inside has already let them in, and I can't say who. Keep your cover tight until you know.
+
+Agent HaX: One mind behind it, the one who signed that directive: The Architect. Voltage answers up that chain. Take him, and we're closer to whoever's setting the clock on all of it.
+
+Agent HaX: Whoever cut the interlocks only wins at eight o'clock if the trigger holder is still there. Stop him, then the shutdown works.
 
 + [So this is the attack the directive warned us about.]
     Agent HaX: The same one. Stop it, and bring out anything that names the next target.
@@ -265,15 +268,13 @@ Agent HaX: One mind behind it, the one the directive named: The Architect. Volta
 // Blind run A (worst line 3, m6): the numbered orders list read as written, and
 // "Nightshade's reading" was never explained. Spoken order, and the reading tied
 // to the racks; Nightshade asked for it at the top of the briefing.
-Agent HaX: So. Get in on the regulator cover and find Vance.
+Agent HaX: So. Get in on the regulator cover. Find Vance, then get Nightshade his reading in Hall 1.
 
 Agent HaX: Then prove how they took the control network. Their jump server's in the engineering workshop. Whatever you pull off it goes into the drop-site terminal.
 
 Agent HaX: The plant room has a hardwired Emergency Shutdown button, the ESD. No network path, so it's the one control they couldn't take.
 
-Agent HaX: Press it and the banks isolate, once grid control believes you. They'll believe Nightshade, if you get a real reading off those racks.
-
-Agent HaX: And the operatives. Voltage alive, if you can.
+Agent HaX: Press it and the banks isolate. Grid control will release the load once Nightshade has his reading and the site is secure.
 
 Agent HaX: Kit. Your picks, the cloner from the WhiteHat job, and a laptop with CyberChef on it. No PIN cracker. We have one, it's ENTROPY's, and it isn't leaving the lab.
 
@@ -308,7 +309,6 @@ Agent HaX: And I'm on the phone the whole way. Call me.
 
 Agent HaX: The attack. Eleven people on site, nine of them on the night crew, and everyone on that feed.
 
-Agent HaX: Take Voltage if you can. What he knows could save the next site.
 
 Agent HaX: But if he goes for the trigger, stop him any way you have to. Lives first. Intelligence second.
 
@@ -321,9 +321,9 @@ Agent HaX: But if he goes for the trigger, stop him any way you have to. Lives f
 
 Agent HaX: The site's twenty minutes out. Show the gate your regulator badge. You're a routine audit that came early.
 
-Agent HaX: {combat_ready: If it comes to a fight, keep your head.| Stay alert. They're expecting somebody.}
+Agent HaX: Stay alert. They're expecting somebody.
 
-Agent HaX: Good luck. Find Vance first.
+Agent HaX: Good luck.
 
 // This is a linear cutscene, not a hub conversation: it must terminate, not
 // loop back to `start`. The old `-> start` re-entered a knot whose once-only
