@@ -229,12 +229,19 @@ flowchart TD
   rc_npc_camila_ospina_9("Camila Ospina")
   rc_npc_jun_watanabe_10("Jun Watanabe")
   rc_npc_jo_fairweather_11("Jo Fairweather")
-  rc_ca12_badge_reader_12{"Studio door badge reader"}
-  rc_lobby_hotdesk_13{"Hot-desk workstation"}
-  rc_npc_delphine_arvanitis_14("Delphine Arvanitis")
-  rc_npc_yusuf_demir_15("Yusuf Demir")
-  rc_grant_ca12_auth_letter_16{"Authorisation letter<br/>(granted)"}
-  rc_grant_ca12_hivis_17{"Courier hi-vis<br/>(granted)"}
+  rc_npc_colette_marsh_12("Colette Marsh")
+  rc_npc_salma_khoury_13("Salma Khoury")
+  rc_npc_efua_owusu_14("Efua Owusu")
+  rc_npc_ray_dobbs_15("Ray Dobbs")
+  rc_npc_jamal_clarke_16("Jamal Clarke")
+  rc_npc_gurmeet_dhillon_17("Gurmeet Dhillon")
+  rc_npc_marisol_vega_18("Marisol Vega")
+  rc_ca12_badge_reader_19{"Studio door badge reader"}
+  rc_lobby_hotdesk_20{"Hot-desk workstation"}
+  rc_npc_delphine_arvanitis_21("Delphine Arvanitis")
+  rc_npc_yusuf_demir_22("Yusuf Demir")
+  rc_grant_ca12_auth_letter_23{"Authorisation letter<br/>(granted)"}
+  rc_grant_ca12_hivis_24{"Courier hi-vis<br/>(granted)"}
 
   training_room --> lobby
   training_room --> rc_training_kiosk_1
@@ -248,16 +255,23 @@ flowchart TD
   training_room --> rc_npc_camila_ospina_9
   training_room --> rc_npc_jun_watanabe_10
   training_room --> rc_npc_jo_fairweather_11
-  lobby --> rc_ca12_badge_reader_12
-  lobby --> rc_lobby_hotdesk_13
-  lobby --> rc_npc_delphine_arvanitis_14
-  lobby --> rc_npc_yusuf_demir_15
-  training_room -.-> rc_grant_ca12_auth_letter_16
-  training_room -.-> rc_grant_ca12_hivis_17
+  training_room --> rc_npc_colette_marsh_12
+  training_room --> rc_npc_salma_khoury_13
+  training_room --> rc_npc_efua_owusu_14
+  training_room --> rc_npc_ray_dobbs_15
+  training_room --> rc_npc_jamal_clarke_16
+  training_room --> rc_npc_gurmeet_dhillon_17
+  training_room --> rc_npc_marisol_vega_18
+  lobby --> rc_ca12_badge_reader_19
+  lobby --> rc_lobby_hotdesk_20
+  lobby --> rc_npc_delphine_arvanitis_21
+  lobby --> rc_npc_yusuf_demir_22
+  training_room -.-> rc_grant_ca12_auth_letter_23
+  training_room -.-> rc_grant_ca12_hivis_24
 
   class training_room lock
   class lobby room
-  class rc_training_kiosk_1,rc_ca12_kit_bag_2,rc_kit_sofa_3,rc_kit_ca12_journals_4,rc_kit_ca12_pc_5,rc_ca12_badge_reader_12,rc_lobby_hotdesk_13,rc_grant_ca12_auth_letter_16,rc_grant_ca12_hivis_17 item
-  class rc_npc_lorna_easton_6,rc_npc_thandiwe_moyo_7,rc_npc_julian_sallow_8,rc_npc_camila_ospina_9,rc_npc_jun_watanabe_10,rc_npc_jo_fairweather_11,rc_npc_delphine_arvanitis_14,rc_npc_yusuf_demir_15 npc
+  class rc_training_kiosk_1,rc_ca12_kit_bag_2,rc_kit_sofa_3,rc_kit_ca12_journals_4,rc_kit_ca12_pc_5,rc_ca12_badge_reader_19,rc_lobby_hotdesk_20,rc_grant_ca12_auth_letter_23,rc_grant_ca12_hivis_24 item
+  class rc_npc_lorna_easton_6,rc_npc_thandiwe_moyo_7,rc_npc_julian_sallow_8,rc_npc_camila_ospina_9,rc_npc_jun_watanabe_10,rc_npc_jo_fairweather_11,rc_npc_colette_marsh_12,rc_npc_salma_khoury_13,rc_npc_efua_owusu_14,rc_npc_ray_dobbs_15,rc_npc_jamal_clarke_16,rc_npc_gurmeet_dhillon_17,rc_npc_marisol_vega_18,rc_npc_delphine_arvanitis_21,rc_npc_yusuf_demir_22 npc
   class node_start start
 ```

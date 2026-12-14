@@ -59,3 +59,20 @@ for (const [name, run] of Object.entries(routes)) {
         assert.equal(b.doneGlobal, 'kit_ca01_done');
     });
 }
+
+// ca04 (slipOnly): same shape as ca01. Full route cover is in ca04-slip-routes.test.mjs.
+{
+    const ca04 = renderScenario('ca04_exec_whaling');
+    test('ca04: the beat is slipOnly, facilitated, keyed on kit_key_caught, with a 6 s resume grace', { skip: ca04.error || false }, () => {
+        const [b] = ca04.scenario.social.awarenessEpisode.stepAways;
+        assert.equal(b.slipOnly, true);
+        assert.equal(b.facilitated, true);
+        assert.equal(b.slipGlobal, 'kit_key_caught');
+        assert.equal(b.resumeGraceMs, 6000);
+        assert.equal(b.doneGlobal, 'kit_ca04_done');
+    });
+    test('ca04: the concept panel no longer sends the player to Thandiwe', { skip: ca04.error || false }, () => {
+        const panel = JSON.stringify(ca04.scenario.social.awarenessEpisode.strings.conceptPanel);
+        assert.ok(!/have a word with/.test(panel));
+    });
+}

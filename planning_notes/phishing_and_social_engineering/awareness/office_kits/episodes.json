@@ -213,7 +213,7 @@
       ],
       "setPiece": "ca04_full",
       "attack": true,
-      "stepAway": false,
+      "stepAway": true,
       "keyMessage": "e4_boarding_payment",
       "hostLine": true
     },

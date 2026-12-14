@@ -1,3 +1,5 @@
+// NOTE (D2, 14 Dec): this take predates D2. The combined ca12 shell no longer opens the triage form this script drives (the
+// defend half is now the reception desk). Re-write or retire it before any re-record; the ca12 take pack is not valid as is.
 // t08_triage: the defender's reception triage (beat 7). The "Take the calls" panel, Open the queue, the navy Brief screen, Start,
 // the six-row list ("0 of 6 sorted"), then one visitor card opened ("Expected client" first, "Unknown visitor" as the fallback).
 // Entry state: fresh game, run-take.sh ca12_visitor_tailgater t08_triage "" "--hide-hud --zoom-step 1". setup() (off camera, about

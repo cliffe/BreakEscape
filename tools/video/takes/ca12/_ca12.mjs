@@ -1,3 +1,5 @@
+// NOTE (D2, 14 Dec): this take predates D2. The combined ca12 shell no longer opens the triage form this script drives (the
+// defend half is now the reception desk). Re-write or retire it before any re-record; the ca12 take pack is not valid as is.
 // Shared helpers for the ca12 (Visitors and tailgating) take scripts. Mission-specific: the kiosk, the Resume and tutorial
 // gates, the button-driven kiosk panels, bubble marks. Generic helpers stay in ../lib/. Every helper here drives the real UI
 // (bridge or DOM clicks on the real buttons); nothing sets a global except the entry-state flags new-game.rb was given.
