@@ -99,8 +99,8 @@
       "optional": false
     },
     {
-      "id": "maintenance_work_orders",
-      "label": "Maintenance Work Orders",
+      "id": "vance_s_email_unscheduled_crew",
+      "label": "Vance's Email: Unscheduled Crew",
       "kind": "item",
       "optional": false
     },
@@ -149,6 +149,12 @@
     {
       "id": "optigrid_job_card_4782_back_page",
       "label": "OptiGrid Job Card #4782 (back page)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "bypass_module_config_sheet",
+      "label": "Bypass Module Config Sheet",
       "kind": "item",
       "optional": false
     },
@@ -342,7 +348,7 @@
     },
     {
       "from": "operations_office",
-      "to": "maintenance_work_orders",
+      "to": "vance_s_email_unscheduled_crew",
       "soft": false
     },
     {
@@ -393,6 +399,11 @@
     {
       "from": "lock_optigrid_tool_case",
       "to": "optigrid_job_card_4782_back_page",
+      "soft": false
+    },
+    {
+      "from": "lock_optigrid_tool_case",
+      "to": "bypass_module_config_sheet",
       "soft": false
     },
     {
