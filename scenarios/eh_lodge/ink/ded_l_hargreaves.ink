@@ -403,9 +403,7 @@ Narrator: She drops the phone in her tote and makes for the vestry stairs. #set_
 -> hargreaves_reveal
 
 // --- Accusation (engine-driven: the first punch posts accuse). Role-neutral reply. ---
-=== hargreaves_accused ===
-Mei Lin Hargreaves: You think I'm in a cult? I study them! This is a nightmare. #exit_conversation
--> END
+// The first-punch reply is an npc_attacked bark in scenario.json.erb (a chat cannot open on a now-hostile NPC).
 
 // Beaten / wronged narration: opened by a mapping on pq_ded_l_hargreaves_beaten / _wronged (both post-accusation, so role is public).
 === hargreaves_beaten ===

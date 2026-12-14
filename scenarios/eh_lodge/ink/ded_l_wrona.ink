@@ -406,9 +406,7 @@ Narrator: He pockets the tablet and goes. #set_global:pq_ded_l_wrona_seen:true
 -> wrona_reveal
 
 // --- Accusation (engine-driven: the first punch posts accuse). Role-neutral reply. ---
-=== wrona_accused ===
-Tomasz Wrona: You think I am one of them? Say what you mean, or say nothing. The sea teaches that. #exit_conversation
--> END
+// The first-punch reply is an npc_attacked bark in scenario.json.erb (a chat cannot open on a now-hostile NPC).
 
 // Beaten / wronged narration: opened by a mapping on pq_ded_l_wrona_beaten / _wronged (both post-accusation, so role is public).
 === wrona_beaten ===

@@ -405,9 +405,7 @@ Narrator: She walks to the vestry. #set_global:pq_ded_l_quayle_seen:true
 -> quayle_reveal
 
 // --- Accusation (engine-driven: the first punch posts accuse). Role-neutral reply. ---
-=== quayle_accused ===
-Prof. Harriet Quayle: You think I'm one of them? Eleven years I've kept this Society afloat. #exit_conversation
--> END
+// The first-punch reply is an npc_attacked bark in scenario.json.erb (a chat cannot open on a now-hostile NPC).
 
 // Beaten / wronged narration: opened by a mapping on pq_ded_l_quayle_beaten / _wronged (both post-accusation, so role is public).
 === quayle_beaten ===

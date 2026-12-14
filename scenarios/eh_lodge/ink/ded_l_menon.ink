@@ -407,9 +407,7 @@ Narrator: He walks to the vestry. #set_global:pq_ded_l_menon_seen:true
 -> menon_reveal
 
 // --- Accusation (engine-driven: the first punch posts accuse). Role-neutral reply. ---
-=== menon_accused ===
-Ravi Menon: You think I'm one of them? After I fixed your projector for nothing? #exit_conversation
--> END
+// The first-punch reply is an npc_attacked bark in scenario.json.erb (a chat cannot open on a now-hostile NPC).
 
 // Beaten / wronged narration: opened by a mapping on pq_ded_l_menon_beaten / _wronged (both post-accusation, so role is public).
 === menon_beaten ===
