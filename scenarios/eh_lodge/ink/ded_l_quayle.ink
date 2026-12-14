@@ -23,21 +23,20 @@
 // with a branch for the tide already at the cap; the offline else stays silent. The favour line shows on the
 // first favour only, and the first wrong call says the every-call task is gone. Same lines in all five.
 EXTERNAL se_influence(delta, reason)
-VAR deduction_verdict_ded_l_quayle = ""
-VAR deduction_outcome_ded_l_quayle = ""
-VAR deduction_favour_ded_l_quayle = false
-VAR deduction_closed = false
-VAR deduction_wrong_calls = 0 // Server-written (verdict count; I1 first-error line)
-VAR deduction_missed = 0 // Server-written (verdict count; I1 first-error line)
+// Personal quest (PQ S7d): the slides. The server answers through pq_ded_l_quayle_handed / _revealed / _beaten /
+// _wronged (synced scenario globals); the client writes pq_ded_l_quayle_refused ("" when the hand-in landed, else the
+// refusal code). The #quest tag sits on a Narrator line, so the branch below is read only after the answer is in.
+VAR pq_ded_l_quayle_handed = false // server-written (hand-in landed)
+VAR pq_ded_l_quayle_revealed = false // server-written (role surfaces here only, after the public act)
+VAR pq_ded_l_quayle_seen = false // ink-set (reveal shown)
+VAR pq_ded_l_quayle_taken = false // ink-set at the quest ask (the casebook Quests row)
+VAR pq_ded_l_quayle_refused = "" // client-written: "" when the hand-in landed, else the refusal code
+VAR pq_ded_l_quayle_beaten = false // server-written (accused, fought, beaten; guilty)
+VAR pq_ded_l_quayle_wronged = false // server-written (accused, fought, beaten; innocent)
 VAR doom_threshold_stirs = false // Synced scenario global: the tide has crossed the wave (c3r1 J1)
 VAR quayle_tide_noted = false
 VAR quayle_print_noted = false
 VAR lodge_vestry_print = "" // Synced scenario global (c3r1 n4)
-VAR doom_threshold_rite = false // Server-written doom latch: the tide is at the cap (I1, R1 m6)
-VAR deduction_favour_ded_l_oduya = false // Server-written (I1: the favour line shows on the first favour only)
-VAR deduction_favour_ded_l_menon = false // Server-written (I1: the favour line shows on the first favour only)
-VAR deduction_favour_ded_l_wrona = false // Server-written (I1: the favour line shows on the first favour only)
-VAR deduction_favour_ded_l_hargreaves = false // Server-written (I1: the favour line shows on the first favour only)
 VAR lodge_lure_forum_landed = false // Synced scenario global (P5: the lure's landing, read for one line only)
 VAR ded_l_quayle_questions = 0
 VAR ded_l_quayle_wary = false
@@ -71,13 +70,9 @@ VAR quayle_cascade_noted = false
 VAR quayle_thaw_noted = false
 VAR quayle_thaw_caught_n = 0 // Catches already counted when the thaw was noted (the bag line needs a newer one)
 VAR quayle_went_cold = false // This conversation only: a push just took her to Cold, before the global has synced back
-VAR ded_l_quayle_named = false
 VAR se_intel_lodge_quayle_have_1 = false // Synced scenario global
+VAR se_intel_lodge_quayle_b = false // Synced scenario global (the B cell: her wave tattoo, DL18 npc route)
 VAR lodge_got_cane = false
-VAR lodge_sigil_taken = false // Synced scenario global (the handler's sigil 'act'; the sigil is hers alone, d15)
-VAR lodge_favour_warned = false // Synced scenario global: set at the first ask anywhere; the warning shows at the first ask of the evening only, alike in all five (F2)
-VAR quayle_asked = false
-VAR quayle_given = false
 VAR quayle_met = false
 VAR lodge_lure_gossip_heard = false // Synced scenario global (M2: one shared once-only flag for the three bystanders)
 VAR quayle_caught = false
@@ -125,7 +120,8 @@ VAR se_intel_lodge_hargreaves_where = false // Synced scenario global
 { quayle_met: -> hub }
 ~ quayle_met = true
 Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll be our prospective member. Do sit, if the chairs allow it.
-{ ded_l_quayle_cascade_heard and not quayle_cascade_noted and not ded_l_quayle_burned and not ded_l_quayle_named: -> hub }
+Prof. Harriet Quayle: Since you offer. My slides are locked on the lectern laptop, and the helpdesk won't reset my password. Fetch them for me? #set_global:pq_ded_l_quayle_taken:true
+{ ded_l_quayle_cascade_heard and not quayle_cascade_noted and not ded_l_quayle_burned: -> hub }
 { ded_l_quayle_heard and not quayle_heard_noted: -> hub }
 -> hub.topics
 
@@ -137,14 +133,6 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll
 ~ quayle_went_cold = false
 ~ quayle_push_owed = false
 {
-- ded_l_quayle_named:
-    { deduction_outcome_ded_l_quayle == "right_guilty":
-        // The sigil 'act' (handler) has her stopped at the vestry, not named to her face: an inline branch, so the
-        // line count stays equal across the five (P13).
-        Prof. Harriet Quayle: {lodge_sigil_taken:Someone has been through my things tonight. I expect I have you to thank.|So. You think you know what I am. How tiresome of you to be right.} You'll get nothing more from me. #delivery: icy, unbothered
-    - else:
-        Prof. Harriet Quayle: So. You think you know what I am. Don't expect me to show you anything else. #delivery: icy
-    }
 - ded_l_quayle_burned:
     { not quayle_burned_noted:
         ~ quayle_burned_noted = true
@@ -185,8 +173,6 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll
 - lodge_lure_forum_landed and not lodge_lure_gossip_heard:
     ~ lodge_lure_gossip_heard = true
     Prof. Harriet Quayle: Siobhan tells me someone sent Ravi a forged forum renewal tonight. On Members' Night, of all nights. #delivery: dry, disapproving #set_global:lodge_lure_gossip_heard:true
-- deduction_verdict_ded_l_quayle == "clear":
-    Prof. Harriet Quayle: Ah, my seconder. Do sit.
 - ded_l_quayle_wary and ded_l_quayle_influence < -10:
     { not quayle_cool_noted:
         ~ quayle_cool_noted = true
@@ -224,13 +210,9 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll
 + {not quayle_talk_sea} [Why does a learned society meet by the sea?] -> quayle_talk_sea
 + {not se_intel_lodge_quayle_have_1 and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_show_refused} [What's that on your wrist?] -> quayle_show
 + {not quayle_ask_shut and not se_intel_lodge_hs_quayle_oduya_own_name and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_gossip_refused} [Who here posts on the forum?] -> quayle_gossip
-+ {ded_l_quayle_questions > 0 and not quayle_ask_shut and not ded_l_quayle_cold and not quayle_went_cold and not deduction_closed and quayle_ask_open()} [What do you make of the other members?] -> quayle_ask_about
++ {ded_l_quayle_questions > 0 and not quayle_ask_shut and not ded_l_quayle_cold and not quayle_went_cold and quayle_ask_open()} [What do you make of the other members?] -> quayle_ask_about
 + {not quayle_bag} [What's in the handbag?] -> quayle_bag
-+ {not quayle_ask_shut and ded_l_quayle_questions > 0 and not deduction_favour_ded_l_quayle and not quayle_asked and not deduction_closed and deduction_verdict_ded_l_quayle != "guilty"} [Is there anything I can fetch for you?] -> quayle_favour_ask
-+ {not quayle_ask_shut and quayle_asked and lodge_got_cane and not quayle_given and not deduction_favour_ded_l_quayle and not deduction_closed and deduction_verdict_ded_l_quayle != "guilty"} [I've brought your cane.] -> quayle_favour_done
-+ {ded_l_quayle_questions > 0 and not quayle_worry and deduction_verdict_ded_l_quayle == "" and not deduction_closed} [You look as if the evening's weighing on you.] -> quayle_worry
-+ {quayle_worry and deduction_verdict_ded_l_quayle == "" and not deduction_closed} [About your farewell.] -> quayle_trust_ask
-+ {deduction_verdict_ded_l_quayle == "" and not deduction_closed} [I know what you are, Harriet. You're one of the circle.] -> quayle_accuse
++ {not pq_ded_l_quayle_handed} [I've brought your slides.] -> quayle_hand_over
 + [I'll let you get back to your book.] -> quayle_leave
 
 === quayle_talk_lecture ===
@@ -261,15 +243,14 @@ Prof. Harriet Quayle: And this was a seamen's chapel. One feels obliged to keep 
 -> hub.topics
 
 === quayle_show ===
-// Named: refused. A one-line divert, so the grant below stays gated only on its own fact (DL8 models
-// the opening, when nobody is named). Below +5 influence it is a push (Not yet / Ask anyway).
-{ ded_l_quayle_named: -> quayle_show_refused }
+// Below +5 influence it is a push (Not yet / Ask anyway).
 { ded_l_quayle_influence < 5: -> quayle_show_price }
 -> quayle_show_grant
 
 === quayle_show_grant ===
-Narrator: She rolled back her cuff. A small blue wave was inked on the inside of her wrist. #grant_fact:lodge_quayle_have_1
+Narrator: She rolled back her cuff. A small blue wave was inked on the inside of her wrist. #grant_fact:lodge_quayle_have_1 #grant_fact:lodge_quayle_b
 ~ se_intel_lodge_quayle_have_1 = true
+~ se_intel_lodge_quayle_b = true
 Prof. Harriet Quayle: We all had our wilder years. Mine simply left a mark.
 -> quayle_push_close
 
@@ -295,10 +276,6 @@ Prof. Harriet Quayle: No. And I'd rather you didn't ask again. #set_global:ded_l
 ~ quayle_push_owed = true
 Prof. Harriet Quayle: Oh, very well. Since you insist. #delivery: grudging
 -> quayle_show_grant
-
-=== quayle_show_refused ===
-Prof. Harriet Quayle: Certainly not. I know what you think of me. #delivery: cold
--> hub.topics
 
 === quayle_gossip ===
 // Hearsay H6, and a lie: she covers for Delphine. Priced at +10 influence, shown from the first line.
@@ -376,126 +353,85 @@ Prof. Harriet Quayle: Oh, very well. Since you insist. #delivery: grudging
 Prof. Harriet Quayle: My handbag is my own affair, and the committee's at a pinch. Not yours, I'm afraid.
 -> hub.topics
 
-=== quayle_favour_ask ===
-~ quayle_asked = true
-{ lodge_got_cane:
-    Prof. Harriet Quayle: Is that my cane? Gwen's hatch must have relented. Hand it over when you're ready.
-- else:
-    Prof. Harriet Quayle: Since you offer. {quayle_talk_society:My cane, which you've heard about.|My cane is in the cloakroom, and Gwen's hatch has a mind of its own.}
-    Prof. Harriet Quayle: Bring it here, would you? The chair of the Society does not wait on her own cloakroom.
+// ---- Personal quest (PQ S7d): the slides ----
+// The Narrator confirm, the choice and the #quest tag read the same for both roles. The server answers
+// through pq_ded_l_quayle_handed / _revealed; the client writes pq_ded_l_quayle_refused. The tag sits on a
+// Narrator line, so the branch below is read only after the answer is in (L7).
+=== quayle_hand_over ===
+{ pq_ded_l_quayle_handed:
+    Prof. Harriet Quayle: You already brought them. They're on the lectern now. Thank you.
+    -> hub.topics
 }
-{ not lodge_favour_warned:
-    Narrator: A warning, before you handed it over. Down below, a favour for one of the circle weighed as much as a wrong name.
+Narrator: Give Harriet the slides? If she is in the circle, this helps the rite.
++ [Not yet.] -> hub.topics
++ [Give her the slides.] -> quayle_give
+
+=== quayle_give ===
+Narrator: You hold out the slides. #quest:ded_l_quayle
+{ pq_ded_l_quayle_refused != "":
+    -> quayle_quest_refused
 }
-~ lodge_favour_warned = true
+{ pq_ded_l_quayle_revealed:
+    -> quayle_reveal
+}
+Prof. Harriet Quayle: Thank you. That saves me a fraught five minutes at the lectern.
+Prof. Harriet Quayle: The laptop knows your face now. Borrow it if the evening needs it.
 -> hub.topics
 
-=== quayle_favour_done ===
-// F-054: one confirm before the hand-over, alike in all five; "Not yet" keeps the item.
-Narrator: You were holding Harriet's cane. You could give it back now, or keep it a while longer.
-+ [Not yet.] -> quayle_not_yet
-+ [Give it to her.] -> quayle_favour_give
-
-=== quayle_favour_give ===
-~ quayle_given = true
-{ not ded_l_quayle_cold and not quayle_went_cold:
-    ~ se_influence(20, "favour")
-}
-Narrator: You handed her the cane. #deduction_favour
-Prof. Harriet Quayle: Thank you. One good turn deserves another, so here it is.
-#give_item:id_badge:lodge_keepsake_quayle
-Prof. Harriet Quayle: And take this, a Society badge. Every new member should have one.
-{ deduction_verdict_ded_l_quayle == "" and not deduction_favour_ded_l_oduya and not deduction_favour_ded_l_menon and not deduction_favour_ded_l_wrona and not deduction_favour_ded_l_hargreaves:
-    Narrator: Doing her a favour was not a verdict. Your call on her was still open.
-}
--> hub.topics
-
-=== quayle_worry ===
-Prof. Harriet Quayle: Since you ask. I'm standing down as chair at the end of the night. Don't spread it about, or Gwen will bake.
-Prof. Harriet Quayle: Eleven years, and I'd rather not leave to silence. A kind word from the floor would mean a great deal.
--> quayle_trust_ask
-
-=== quayle_trust_ask ===
-+ [Not yet. Let me think about it.] -> quayle_not_yet
-+ [I'll vouch for you.] -> quayle_trust_confirm
-
-=== quayle_trust_confirm ===
-{ doom_threshold_rite:
-    Narrator: Vouching for Harriet would be final. Were she one of them, she would walk into the circle and give it one more voice. The tide could rise no higher.
-- else:
-    Narrator: Vouching for Harriet would be final. Were she one of them, she would walk into the circle, and the tide would come in harder than for a wrong name.
-}
-+ [Not yet.] -> quayle_not_yet
-+ [Vouch for her.] -> quayle_trust_go
-
-=== quayle_trust_go ===
-~ temp tide_capped = doom_threshold_rite
-{ not ded_l_quayle_cold and not quayle_went_cold:
-    ~ se_influence(20, "vouch")
-}
-Narrator: You told her you would back her, in front of anyone. #verdict:trust
+=== quayle_quest_refused ===
 {
-- deduction_outcome_ded_l_quayle == "right_clear":
-    Prof. Harriet Quayle: Thank you. It's a long time since anyone took my side without being asked twice.
-- deduction_outcome_ded_l_quayle == "missed_guilty":
-    Prof. Harriet Quayle: How very kind. I shan't forget it when the water's up. #delivery: warmly, a little too warmly
+- pq_ded_l_quayle_refused == "steps":
+    Prof. Harriet Quayle: Still locked. It's the helpdesk reset that beats me. Come back when it's done.
+- pq_ded_l_quayle_refused == "item not held":
+    Prof. Harriet Quayle: Where are the slides? Come back when you have them.
 - else:
-    Prof. Harriet Quayle: Thank you. I'll hold you to that.
-}
-{
-- deduction_outcome_ded_l_quayle == "right_clear":
-    Narrator: Professor Harriet Quayle was not one of the circle. Somewhere below, the water drew back a little. The fog, for its part, stayed put.
-- deduction_outcome_ded_l_quayle == "missed_guilty" and tide_capped:
-    Narrator: Professor Harriet Quayle was one of the circle, and you had just vouched for her. The tide could rise no higher, but the circle had gained a voice.
-- deduction_outcome_ded_l_quayle == "missed_guilty":
-    Narrator: Professor Harriet Quayle was one of the circle, and you had just vouched for her. The tide jumped a foot and a half.
-}
-{ deduction_outcome_ded_l_quayle == "missed_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
-    Narrator: From that moment, getting every call right was off the table. The rest still counted. I have lost a perfect night or two myself.
+    Narrator: Nothing happens. Try again in a moment.
 }
 -> hub.topics
 
-=== quayle_not_yet ===
-Prof. Harriet Quayle: Of course. Take your time. The tide always does.
--> hub.topics
+// --- Hand-in to a cultist: the reveal (read only after #quest: has landed, L7). ---
+=== quayle_reveal ===
+Prof. Harriet Quayle: Thank you. The circle has waited a year for these pages.
+Prof. Harriet Quayle: The bell has rung. Father Dagon hears his name tonight, and I am reading.
+Prof. Harriet Quayle: Stay up here, if you have any sense.
+Narrator: She walks to the vestry. #set_global:pq_ded_l_quayle_seen:true
+-> END
 
-=== quayle_accuse ===
-{ doom_threshold_rite:
-    Narrator: Naming Harriet as one of the circle, to her face, would be final. The tide could rise no higher, but a wrong name would still reach the circle.
+// A reload with the reveal still pending: the quest_reveal mapping opens a chat here.
+=== quayle_reveal_replay ===
+{ pq_ded_l_quayle_seen:
+    -> END
+}
+-> quayle_reveal
+
+// --- Accusation (engine-driven: the first punch posts accuse). Role-neutral reply. ---
+=== quayle_accused ===
+Prof. Harriet Quayle: You think I'm one of them? Eleven years I've kept this Society afloat. #exit_conversation
+-> END
+
+// Beaten / wronged narration: opened by a mapping on pq_ded_l_quayle_beaten / _wronged (both post-accusation, so role is public).
+=== quayle_beaten ===
+Narrator: Professor Harriet Quayle was one of the circle. One fewer voice for the rite tonight.
+-> END
+
+=== quayle_wronged ===
+Narrator: Professor Harriet Quayle was no cultist. You put an honest woman on the floor, and the lodge saw it.
+-> END
+
+// Player lost the fight: the member returns to her post.
+=== quayle_lost_fight ===
+Prof. Harriet Quayle: Sit down before you fall down. We'll say no more about it. #delivery: cold, even #exit_conversation
+-> END
+
+// The rite: a robed figure unmasks as Quayle. Two variants: already unmasked upstairs, or never named.
+=== quayle_unmask ===
+Narrator: A figure lowers its hood. Professor Harriet Quayle, chair of the Society.
+{ pq_ded_l_quayle_revealed:
+    Prof. Harriet Quayle: You already knew. You put the slides in my hand yourself. #exit_conversation
 - else:
-    Narrator: Naming Harriet as one of the circle, to her face, would be final. If you were wrong, the circle would hear, and the tide would come in hard.
+    Prof. Harriet Quayle: You never saw it, did you? Few did. #exit_conversation
 }
-+ [Not yet.] -> quayle_accuse_off
-+ [Say it.] -> quayle_accuse_go
-
-=== quayle_accuse_off ===
-Prof. Harriet Quayle: Do finish your sentences, or don't start them. #delivery: icy, unblinking
--> hub.topics
-
-=== quayle_accuse_go ===
-~ temp tide_capped = doom_threshold_rite
-Narrator: You told her what you had found. #verdict:accuse
-{
-- deduction_outcome_ded_l_quayle == "right_guilty":
-    Prof. Harriet Quayle: Clever. Rather late, but clever. Father Dagon keeps his own appointments. #delivery: quiet, unbothered
-- deduction_outcome_ded_l_quayle == "wrong_guilty":
-    Prof. Harriet Quayle: Eleven years I've kept this Society afloat. Get out of my sight. #delivery: cold fury
-- else:
-    Prof. Harriet Quayle: I see. Then we've nothing more to say.
-}
-{
-- deduction_outcome_ded_l_quayle == "right_guilty":
-    Narrator: Professor Harriet Quayle was one of the circle. One fewer voice at the rite. She would not help you again, which, to be fair, was mutual.
-- deduction_outcome_ded_l_quayle == "wrong_guilty" and tide_capped:
-    Narrator: Professor Harriet Quayle was never one of them. The tide could rise no higher, but the circle had heard. She never helped you again.
-- deduction_outcome_ded_l_quayle == "wrong_guilty":
-    Narrator: Professor Harriet Quayle was never one of them. The circle heard, and the tide leapt over a foot. She would have nothing more to do with you.
-}
-{ deduction_outcome_ded_l_quayle == "wrong_guilty" and (deduction_wrong_calls + deduction_missed) == 1:
-    Narrator: That ended any hope of a flawless night. The other calls still mattered.
-}
-Prof. Harriet Quayle: Good evening. #exit_conversation
--> hub.topics
+-> END
 
 === quayle_leave ===
 Prof. Harriet Quayle: Mind the third stair on your way out. It creaks like a committee. #exit_conversation
@@ -504,7 +440,6 @@ Prof. Harriet Quayle: Mind the third stair on your way out. It creaks like a com
 === caught_bag ===
 // Caught picking the handbag in view: the scenario's lockpick_used_in_view mapping opens this; the scenario's catch trigger takes 20 off ded_l_quayle_influence (MCI G), and the band, not the mapping, sets wary.
 // A fumbled approach only changes the tone (M5): never a lost clue, never a verdict.
-{ ded_l_quayle_named: -> hub }
 { not quayle_caught:
     Prof. Harriet Quayle: That is my handbag. Whatever you think you are doing with it, stop. #delivery: cold, precise
 - else:
