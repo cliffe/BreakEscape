@@ -1,0 +1,13 @@
+{
+  "key": "d3358a500712a0df51ce60920a29b1e0",
+  "npc": "kit_julian_sallow",
+  "text": "The visitor who followed a colleague through the badge door ended up at a spare desk. Facilities are walking them out. A pass check would have stopped it.",
+  "voice": "Rasalgethi",
+  "style": "Merrin & Sallow's co-founding partner, in his mid 60s, calm, measured and a little wry; sits on planning panels. Speak with a consistent southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "test_ca12_fallback",
+  "source": "generate",
+  "generated": "2026-12-14",
+  "recorded_at": "2026-12-14T09:12:45Z"
+}

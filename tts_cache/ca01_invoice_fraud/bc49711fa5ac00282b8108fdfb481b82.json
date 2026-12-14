@@ -1,0 +1,13 @@
+{
+  "key": "bc49711fa5ac00282b8108fdfb481b82",
+  "npc": "kit_agnieszka_duda",
+  "text": "Harlow confirmed it. They'll be paid properly this time.",
+  "voice": "Callirrhoe",
+  "style": "Brightwell's part-time payroll officer, in her 30s, calm and matter-of-fact. Speak with a consistent, lightly Polish-accented English throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca01_invoice_fraud",
+  "source": "generate",
+  "generated": "2026-12-14",
+  "recorded_at": "2026-12-14T06:12:32Z"
+}

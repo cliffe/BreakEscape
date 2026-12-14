@@ -218,6 +218,13 @@ export function trayOverflowSide(container) {
     return container.scrollLeft < hidden - 1 ? 'right' : 'left';
 }
 
+/** Screen width of what is pinned at the strip's left (the portrait group), up to its right edge. */
+function trayPinnedWidth(container) {
+    const group = container?.querySelector(':scope > #player-hud-buttons');
+    if (!group) return 0;
+    return Math.max(0, group.getBoundingClientRect().right - container.getBoundingClientRect().left);
+}
+
 function trayMoreButton(container) {
     let btn = document.getElementById(TRAY_MORE_ID);
     if (btn || !container?.parentNode) return btn;
@@ -229,7 +236,7 @@ function trayMoreButton(container) {
     btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const side = trayOverflowSide(container);
-        if (side === 'right') container.scrollBy({ left: Math.max(68, container.clientWidth - 140), behavior: 'auto' });
+        if (side === 'right') container.scrollBy({ left: Math.max(68, container.clientWidth - trayPinnedWidth(container) - 140), behavior: 'auto' });
         else if (side === 'left') container.scrollTo({ left: 0, behavior: 'auto' });
         updateTrayOverflow();
     });
@@ -289,7 +296,7 @@ export function revealTraySlot(slot) {
     const cue = btn && !btn.hidden ? btn.getBoundingClientRect().width : 0;
     const zoom = c.width && container.offsetWidth ? c.width / container.offsetWidth : 1;
     if (s.right > c.right - cue) container.scrollLeft += (s.right - (c.right - cue) + 4) / zoom;
-    else if (s.left < c.left) container.scrollLeft -= (c.left - s.left + 4) / zoom;
+    else if (s.left < c.left + trayPinnedWidth(container)) container.scrollLeft -= (c.left + trayPinnedWidth(container) - s.left + 4) / zoom;
     updateTrayOverflow();
 }
 

@@ -477,6 +477,20 @@
   width: 218px;
 }
 
+/* The group is the first thing in the scrolling strip: pin it to the strip's left edge so
+   a long inventory scrolls its slots past the portrait and hearts instead of carrying
+   them off screen. While slots are out of view a dark backing hides the ones passing
+   under it (inventory.js keeps the visible slots clear of it). */
+[data-ui-theme] #inventory-container > #player-hud-buttons {
+  position: sticky;
+  left: -20px; /* the strip's own padding, so the group reaches the screen edge */
+  z-index: 3;
+}
+
+[data-ui-theme] #inventory-container.tray-overflows > #player-hud-buttons {
+  background: linear-gradient(to bottom, transparent 0 18px, #0a0d16 18px);
+}
+
 /* Avatar ring */
 [data-ui-theme] #player-hud-buttons::before {
   content: '';
@@ -687,6 +701,10 @@
 @media (max-width: 480px) {
   [data-ui-theme] #inventory-container {
     padding: 0 8px;
+  }
+
+  [data-ui-theme] #inventory-container > #player-hud-buttons {
+    left: -8px;
   }
 
   [data-ui-theme] #player-hud-buttons,

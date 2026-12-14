@@ -72,6 +72,8 @@
       "_callActions": "MA3 (E12 C1, spec section 20.2 ruling: relabel). The built CALL_ACTIONS (triage-kinds.js) read for a phone call ('Say no and hang up', 'Hang up and ring back on a number you already hold'), which is wrong for a visitor standing at the desk. labels.callActions carries label + hint + past for each of the four call actions (triage-kinds.js relabel), so the buttons, their sub-hints and the summary-list past-tense tags all read for a desk. The verdict mapping (comply=trust, escalate=report, refuse=delete, verify_callback=verify) is unchanged. The set brief above names the new button words.",
       "labels": {
         "itemNoun": "visitor",
+        "cardScore": "Points for this visitor: {score} of 100",
+        "cardScoreNone": "No points for this visitor. The reason is above.",
         "kind": { "call": "Visitor" },
         "callHeading": "Visitor at reception",
         "callAria": "Visitor at reception",

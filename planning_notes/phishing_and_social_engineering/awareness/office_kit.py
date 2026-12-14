@@ -279,6 +279,7 @@ def _talked_key(choice_key):
     return choice_key[:-len('_choice')] + '_talked'
 
 
+# X-close lines must not use `choice === ''`.
 def _guard_spoken_lines(maps, choice_key, talked_key):
     """A line the colleague speaks aloud (bark or knot bark) while the choice is still empty is also held when the
     player opens her chat over it, and played again when the chat closes if the choice reads '' then. X puts the

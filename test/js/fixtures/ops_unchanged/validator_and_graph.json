@@ -3225,7 +3225,7 @@
       "graphHtmlHash": "651a960a79a052f66b24188b7dca91baa70f5625b8d23b66739d843b6ab389b2"
     },
     "ca12_visitor_tailgater": {
-      "sourceHash": "1307178b5e3b0dc89fa43cb9324df9fd738dbd3485a7710838879dd4dcbf085b",
+      "sourceHash": "94ecced3b5e34b5a71f41e1e14e5bafd030f75cd7536efc6eff8497f373d7afe",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca12_visitor_tailgater/scenario.json.erb",
@@ -3366,8 +3366,8 @@
           }
         ]
       },
-      "graphMdHash": "0c4a671e2082c703529cd655667d628cd940cb8bd2c5e8a8c94af86d03f1945a",
-      "graphHtmlHash": "89a130cb86a03288febedba216ca4c9514a2f26b8591beec4d4b91e60052eeb2"
+      "graphMdHash": "cf5d2a037db1229be5257860d9f3ded5bc1cc3a89e76f55d1cc6813ba3e00e6b",
+      "graphHtmlHash": "5ad5e5d4b86c58c775cf2ff8244d6affc8c9c84d9bacd61bd735c2161aa406c9"
     },
     "test_dm_social": {
       "sourceHash": "46d2107e49a0cd79cd3e31a57bb4a2d43c71a6f1825fc2355c1047b3a4bc36f4",
@@ -7430,6 +7430,13 @@
       ],
       "reason": "ca03 slip scene: erb strings, beat, bark (90485a40e3)",
       "date": "2026-12-13"
+    },
+    {
+      "scenarios": [
+        "ca12_visitor_tailgater"
+      ],
+      "reason": "D2 ca12 desk (823014b7ca)",
+      "date": "2026-12-14"
     }
   ]
 }

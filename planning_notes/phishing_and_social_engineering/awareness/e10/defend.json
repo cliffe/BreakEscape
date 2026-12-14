@@ -59,6 +59,8 @@
         "teamBadge": "Fake pages stopped for the team: {n}",
         "phishCaughtLabel": "Fake pages caught",
         "itemNoun": "page",
+        "cardScore": "Points for this page: {score} of 100",
+        "cardScoreNone": "No points for this page. The reason is above.",
         "next": "Next page",
         "verdictFeedback": {
           "delete": {

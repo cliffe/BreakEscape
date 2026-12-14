@@ -1,0 +1,13 @@
+{
+  "key": "18b43350f3c60bb9ac07a9f5b3cbe08a",
+  "npc": "lorna_easton",
+  "text": "She held that door on you just now. Now you're on the desk, and they'll try the same tricks on you.",
+  "voice": "Erinome",
+  "style": "Merrin & Sallow's reception and facilities lead, in her 40s, warm and reassuring. Speak with a consistent north-west England accent from Lancashire throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater",
+  "source": "generate",
+  "generated": "2026-12-14",
+  "recorded_at": "2026-12-14T07:03:45Z"
+}

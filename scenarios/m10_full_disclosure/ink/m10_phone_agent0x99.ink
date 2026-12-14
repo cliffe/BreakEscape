@@ -334,6 +334,7 @@ Go on. Who?
 // Order carries no hint (SCRIPT_EDIT_R1 B-01): Malhotra, the name on the
 // log, first; Kowalczyk neither first nor last.
 === accuse_who ===
+# keep_open
 + {officer_out != "malhotra"} [Malhotra.]
     ~ hax_suspect = "malhotra"
     -> accuse_confirm
