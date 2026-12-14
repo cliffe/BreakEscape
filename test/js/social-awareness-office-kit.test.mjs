@@ -944,11 +944,12 @@ const caughtVerdictProblems = (rows, readFn) => {
     if (!sc) continue;
     visited++;
     const got = sc.social?.triageSets?.[0]?.outcome?.messageCaughtVerdicts;
-    if (r.keyCaughtVerdicts) {
+    if (r.keyCaughtVerdicts || r.messageCaughtVerdicts) {
       withField++;
-      const want = { [r.keyMessage]: r.keyCaughtVerdicts, ...pieceVerdicts(r) };
+      // the row's own messageCaughtVerdicts (ca16's offer is Report-only) sit beside the keyMessage entry
+      const want = { ...(r.keyCaughtVerdicts ? { [r.keyMessage]: r.keyCaughtVerdicts } : {}), ...(r.messageCaughtVerdicts || {}), ...pieceVerdicts(r) };
       if (canon(got) !== canon(want)) problems.push(`${r.id}: messageCaughtVerdicts ${canon(got)}, want ${canon(want)}`);
-    } else if (got !== undefined) problems.push(`${r.id}: has messageCaughtVerdicts ${canon(got)} but the row has no keyCaughtVerdicts`);
+    } else if (got !== undefined) problems.push(`${r.id}: has messageCaughtVerdicts ${canon(got)} but the row has no keyCaughtVerdicts or messageCaughtVerdicts`);
   }
   return { problems, visited, withField };
 };
