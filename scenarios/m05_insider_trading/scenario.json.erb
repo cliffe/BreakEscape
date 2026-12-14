@@ -96,7 +96,7 @@ password_hint_sticky = "Server room temp password (expires Friday): #{server_roo
 # Round 2: Ben Ashworth and Amara Okafor make it a narrowing-down. Round 3:
 # only Amara is explained on the sheet; Ben is cleared by checking his times
 # against the incident log (23:47, transfers 02:00-04:00).
-door_log_text = "QDC BADGE READERS - AFTER-HOURS SWIPES (19:00-07:00)\nWed 16 Sep to Tue 6 Oct. Pulled by O. Gallagher for Security.\n\nWed 23 Sep  23:41  Main entrance    #4408 D. TORRES\nWed 23 Sep  23:47  Server hallway   #4471 R. HALLORAN (spare)\nThu 24 Sep  20:05  Main entrance    #4419 B. ASHWORTH\nThu 24 Sep  20:11  Server hallway   #4419 B. ASHWORTH\nTue 29 Sep  19:20  Main entrance    #4412 A. OKAFOR\nTue 29 Sep  22:05  Main entrance    #4412 A. OKAFOR (exit)\nWed 30 Sep  01:52  Main entrance    #4408 D. TORRES\nWed 30 Sep  01:58  Server hallway   #4471 R. HALLORAN (spare)\nFri 02 Oct  01:59  Main entrance    #4408 D. TORRES\nFri 02 Oct  02:05  Server hallway   #4471 R. HALLORAN (spare)\nSun 04 Oct  22:10  Main entrance    #4430 O. GALLAGHER\nSun 04 Oct  23:55  Main entrance    #4430 O. GALLAGHER (exit)\nMon 05 Oct  01:46  Main entrance    #4408 D. TORRES\nMon 05 Oct  01:52  Server hallway   #4471 R. HALLORAN (spare)\n\n#4462 R. HALLORAN (primary): no after-hours swipes in this period.\n\n[Pencilled at the bottom: \"4471 is a visitor spare. Spares are meant to be signed out. Amara stayed in the lab. Sunday was me, patching the core switch. - O\"]"
+door_log_text = "QDC BADGE READERS - AFTER-HOURS SWIPES (19:00-07:00)\nWed 16 Sep to Tue 6 Oct. Pulled by O. Gallagher for Security.\n\nWed 23 Sep  23:41  Main entrance    #4408 D. TORRES\nWed 23 Sep  23:47  Server hallway   #4471 R. HALLORAN (spare)\nThu 24 Sep  20:05  Main entrance    #4419 B. ASHWORTH\nThu 24 Sep  20:11  Server hallway   #4419 B. ASHWORTH\nTue 29 Sep  19:20  Main entrance    #4412 A. OKAFOR\nTue 29 Sep  22:05  Main entrance    #4412 A. OKAFOR (exit)\nWed 30 Sep  01:52  Main entrance    #4408 D. TORRES\nWed 30 Sep  01:58  Server hallway   #4471 R. HALLORAN (spare)\nFri 02 Oct  01:59  Main entrance    #4408 D. TORRES\nFri 02 Oct  02:05  Server hallway   #4471 R. HALLORAN (spare)\nSun 04 Oct  22:10  Main entrance    #4430 O. GALLAGHER\nSun 04 Oct  23:55  Main entrance    #4430 O. GALLAGHER (exit)\nMon 05 Oct  01:46  Main entrance    #4408 D. TORRES\nMon 05 Oct  01:52  Server hallway   #4471 R. HALLORAN (spare)\n\n#4462 R. HALLORAN (primary): no after-hours swipes in this period.\n\n[Pencilled at the bottom: \"4471 is a visitor spare. Spares are meant to be signed out. Sunday was me, patching the core switch. - O\"]"
 torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing retainer if I finish the upload tonight. Elena's first trial dose is Monday.\n\nI know what this costs. Thirty to forty-five people, by their own projections. Ambulances that don't arrive in time.\n\nI've talked myself round with their philosophy. The system is rotten. Collateral damage for the greater good.\n\nI read that back and I don't recognise the man who wrote it. Elena wouldn't either."
 %>
 {
@@ -334,7 +334,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
         },
         {
           "taskId": "obtain_security_badge",
-          "title": "Obtain visitor access badge",
+          "title": "Wear the visitor badge.",
           "type": "collect_items",
           "targetCount": 1,
           "showProgress": true,
@@ -404,7 +404,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "taskId": "find_vetting_file",
           "_comment": "Struggling run A (D2): was 'Find out who on the team is under pressure', which ticked on the hand-over of Torres' file (both files arrive together) and read as an answer. Now it says what ticks it.",
           "title": "Ask Patricia for the vetting files on the cryptography team",
-          "description": "Patricia Morgan keeps the personnel security files on the team in her office. Ask her for them. The key vault is a separate sweep, and HaX will ask for that once the upload is dead.",
+          "description": "Patricia Morgan keeps the personnel security files on the team in her office. Ask her for them.",
           "type": "collect_items",
           "targetCount": 1,
           "showProgress": true,
@@ -415,10 +415,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
         {
           "taskId": "find_entropy_pamphlet",
           "title": "Work out who has been recruiting in the building",
-          "type": "collect_items",
-          "targetCount": 1,
-          "showProgress": true,
-          "targetItemIds": ["entropy_pamphlet"],
+          "_comment": "Story rework S3: was collect_items on the leaflet alone, which ticked on pickup. Custom, ticked by two appended HaX mappings when both the leaflet (found_pamphlet) and the journal (found_torres_journal) have been read: the handwriting is the match.",
+          "type": "custom",
           "status": "active",
           "optional": true
         },
@@ -859,6 +857,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
     "patricia_cabinet_picked": false,
     "patricia_heard_clone": false,
     "escalation_fired": false,
+    "pamphlet_journal_matched": false,
+    "torres_strain_heard": false,
     "in_vault": false,
     "vault_walkin_done": false,
     "vault_chat_started": false,
@@ -882,6 +882,31 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
   "lighting": { "enabled": true, "defaultMode": "on", "ambient": "#c6c4c8" },
 <%# Office life (office_life/PLAN.md): break room and corridor only. %>
   "officePresets": true,
+  "timers": [
+    {
+      "_comment": "Story rework S3 (clone entry): readable text cannot branch, so the incident log's clone entry arrives as its own note, copied over by Patricia, once the player has chosen to log the clone. Only a timer, trigger or confirm action can run give_item (the validator checks), so a hidden timer (no showCountdown) starts on owen_logged_clone and waits for the player to be idle, so it never lands mid-chat.",
+      "id": "m05_clone_log_entry",
+      "startOnGlobal": "owen_logged_clone",
+      "delayMs": 15000,
+      "waitUntilIdle": true,
+      "idleForMs": 3000,
+      "condition": "globalVars.owen_logged_clone === true",
+      "actions": [
+        {
+          "type": "give_item",
+          "item": {
+            "type": "notes",
+            "id": "incident_log_clone",
+            "name": "Incident Log: Cloned Badge Entry",
+            "takeable": true,
+            "readable": true,
+            "text": "Cloned badge read at the server hallway reader. Logged by O. Gallagher. Forwarded to P. Morgan.",
+            "observations": "The new entry in the security incident log, copied over by Patricia."
+          }
+        }
+      ]
+    }
+  ],
   "rooms": {
     "reception_lobby": {
       "type": "room_qdc_lobby",
@@ -1067,7 +1092,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "type": "notes",
               "id": "relayed_door_log",
               "giveRequires": { "npcKo": "owen_gallagher" },
-              "name": "Badge-Reader Log (from IT's archive)",
+              "name": "After-Hours Badge Log (all doors, from IT's archive)",
               "takeable": true,
               "readable": true,
               "text": <%= door_log_text.to_json %>,
@@ -1189,7 +1214,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "onceOnly": true,
               "setGlobal": { "privesc_guide_offered": true },
               "completeTask": "access_bludit_vm",
-              "sendTimedMessage": { "delay": 1500, "message": "Manifest flag verified. Staged by badge 4471, no name on it. Find who carries that spare. The authorisation sits where only root can read. Sudo guide's yours." }
+              "sendTimedMessage": { "delay": 1500, "message": "Manifest flag verified. Staged by badge 4471, no name on it. Find who's been using that spare at night. The authorisation sits where only root can read. Sudo guide's yours." }
             },
             {
               "_comment": "M5: root flag in. HaX rings (untilAnswered: this one can't wait) to read the Architect's authorisation out loud in topic_architect. With the fate already set the debrief follows at once, so this is gated on final_choice === ''. Side effects fire at ring time (architect_approval_confirmed). Declined -> a callback row plus the text below.",
@@ -1293,7 +1318,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
 <%# Engine regression 2026-10-16 (E9): the data-centre printout now reads
     "Staged by: badge #4471" as the VM's does, so found_manifest pairs with the
     reasoned door log as flag 3 does (below). The upload schedule still names
-    him outright ("Operator on site: D. Torres"), in the same room. %>
+    him outright ("Operator on site: crypto lead"), in the same room. %>
 <% %w[found_upload_schedule].each do |g| %>
             {
               "eventPattern": "global_variable_changed:<%= g %>",
@@ -1630,7 +1655,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "eventPattern": "global_variable_changed:ashworth_lead_texted",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 9000, "message": "Ben Ashworth is short of money and works nights. That's a lead, not a name: test his times against the badge log before you use one.", "skipIfGlobal": "torres_identified" }
+              "sendTimedMessage": { "delay": 9000, "message": "Ben Ashworth is short of money and works nights. That's a lead, not a name: test his times against the badge log before you name him.", "skipIfGlobal": "torres_identified" }
             },
             {
               "_comment": "Blind run (finding 1): the upload terminal's transfer_queue.log states the 20:30 window, so reading it ticks the Find-the-upload-time task (the printed Upload Schedule does the same through found_upload_schedule). found_upload_schedule is left alone: that global also gates the 'he is the operator' evidence lines, and the log names only dtorres.",
@@ -1659,6 +1684,24 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "condition": "data.itemId === 'talentstack_envelope'",
               "onceOnly": true,
               "setGlobal": { "envelope_taken": true }
+            },
+            {
+              "_comment": "Story rework S3 (leaflet and journal): the leaflet and the journal are in the same hand. One mapping per global (an && condition cannot say either); whichever is read second passes the both-read test and ticks the task. pamphlet_journal_matched keeps the text to once. Appended last (index rule).",
+              "eventPattern": "global_variable_changed:found_pamphlet",
+              "condition": "value === true && globalVars.found_torres_journal === true && globalVars.pamphlet_journal_matched !== true",
+              "onceOnly": true,
+              "setGlobal": { "pamphlet_journal_matched": true },
+              "completeTask": "find_entropy_pamphlet",
+              "sendTimedMessage": { "delay": 2000, "message": "Same hand as his journal. He said yes months ago." }
+            },
+            {
+              "_comment": "Story rework S3: the other half of the pair above (journal read second).",
+              "eventPattern": "global_variable_changed:found_torres_journal",
+              "condition": "value === true && globalVars.found_pamphlet === true && globalVars.pamphlet_journal_matched !== true",
+              "onceOnly": true,
+              "setGlobal": { "pamphlet_journal_matched": true },
+              "completeTask": "find_entropy_pamphlet",
+              "sendTimedMessage": { "delay": 2000, "message": "Same hand as his journal. He said yes months ago." }
             }
           ]
         },
@@ -1826,7 +1869,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "eventPattern": "conversation_closed:patricia_morgan",
               "onceOnly": true,
               "setGlobal": { "patricia_phone_available": true },
-              "sendTimedMessage": { "delay": 2500, "message": "Patricia. This is my mobile. Ring me if anything changes; don't walk it back through reception." }
+              "sendTimedMessage": { "delay": 2500, "message": "Patricia. This is my mobile. Ring me rather than coming back past reception." }
             },
             {
               "_comment": "Story rework S1 (Patricia, one text per fate; no || in conditions, so one mapping per value). The arrest text and the called-in text exclude each other on torres_called_in.",
@@ -2059,7 +2102,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "chatterCooldownMin": 2,
           "chatter": {
             "coffee": ["Who keeps leaving the milk jug empty?", "I'll descale this tomorrow. Probably.", "Two sugars. It's been that sort of day.", "Not the good mugs, please."],
-            "cooler": ["My feet have given up.", "I've signed for four parcels today.", "Half five can't come soon enough.", "Facilities never fixed that blind."]
+            "cooler": ["My feet have given up.", "I've signed for four parcels today.", "Nearly home time.", "Facilities never fixed that blind."]
           },
           "needs": {
             "caffeine": { "initial": 55, "decayPerMin": 4, "urgentAt": 30, "jitterPct": 10 },
@@ -2180,7 +2223,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "takeable": false,
           "officeType": "coffee",
           "offWhen": "qdc_staff_upset",
-          "observations": "A free-standing espresso machine, a pamphlet lying at its foot.",
+          "observations": "A free-standing espresso machine, a crumpled leaflet half under it.",
           "affordance": { "capacity": 2, "chatter": "coffee", "overhearRadius": 360, "useSeconds": 22, "useFrom": { "dx": 0, "dy": 1 }, "queue": false }
         },
 <%# Lisa's tea trip goes to the fridge (milk for the tea), 90 px from her post, so the walk there and back is
@@ -2203,7 +2246,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "takeable": true,
           "readable": true,
           "text": "TALENTSTACK EXECUTIVE RECRUITING\n\"Every career has a turning point.\"\n\nFeeling undervalued? Carrying more than anyone knows?\nWe place exceptional people with partners who reward loyalty - and who look after their families.\n\nDiscreet. Confidential. Life-changing.\n\n[On the back, in small neat capitals and blue ink: \"R. CALLED AGAIN. RETAINER + THE DEBT, ALL OF IT. SAY YES BY THURS.\" Someone has scribbled over a pair of initials until the paper tore.]",
-          "observations": "A glossy recruitment leaflet, screwed up and dropped behind the coffee machine. Someone has written on the back.",
+          "observations": "A glossy recruitment leaflet, screwed up and kicked under the coffee machine. Someone has written on the back. Small neat capitals in blue ink. Not a fresh note: the fold's gone soft.",
           "onRead": { "setVariable": { "found_pamphlet": true } }
         }
       ]
@@ -2269,7 +2312,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "_comment": "PASS 4 (whodunnit): the red herring and its answer in one document. Given from his hub once Patricia's incident log has been read.",
               "type": "notes",
               "id": "server_door_log",
-              "name": "Server Hallway Badge Log",
+              "name": "After-Hours Badge Log (all doors)",
               "takeable": true,
               "readable": true,
               "text": <%= door_log_text.to_json %>,
@@ -2299,7 +2342,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "takeable": true,
           "position": { "x": 3.6, "y": 6.0 },
           "readable": true,
-          "text": "FINAL REMINDER\nMr B. Ashworth\n\nYour account is 61 days overdue. Pay GBP 1,860 by Friday 9 October or the debt passes to collections.\n\n[Stuck to it in biro, underlined twice: \"Overnight runs pay double. Ask Ruth for more nights. Always behind, always skint.\"]",
+          "text": "FINAL REMINDER\nMr B. Ashworth\n\nYour account is 61 days overdue. Pay £1,860 by Friday 9 October or the debt passes to collections.\n\n[Stuck to it in biro, underlined twice: \"Ask Ruth for more evenings. Pay this first.\"]",
           "observations": "A final-demand letter left at the end of a desk in the junior engineers' row, with a note stuck to it",
           "onRead": { "setVariable": { "found_ashworth_notice": true } }
         }
@@ -2375,7 +2418,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "takeable": false,
           "puzzle_graph_role": "vm",
           "puzzle_graph_note": "PASS 4 fix 16: hangs the VM flag chain off the server room in the dungeon graph",
-          "observations": "An admin workstation wired into the research network. SAFETYNET has loaded it with your audit toolkit. QDC's Bludit research portal is somewhere on this subnet.",
+          "observations": "An admin workstation wired into the research network. You plug in your audit toolkit. QDC's Bludit research portal is somewhere on this subnet.",
           "hacktivityMode": <%= vm_context && vm_context['hacktivity_mode'] ? 'true' : 'false' %>,
           "vm": <%= vm_object('attack_vm', {"id":5,"title":"kali","ip":"172.16.0.3","enable_console":true}) %>,
           "showPostit": true,
@@ -2658,6 +2701,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "readable": true,
               "text": "QDC PERSONNEL SECURITY - VETTING AFTERCARE (RESTRICTED)\n\nSubject: David Torres, Cryptography Lead\nClearance: Developed Vetting\n\nChange of circumstances: NOT DECLARED\n\nQuarterly credit check: three new loans in six weeks. Second charge on the family home. One account in arrears.\nKnown context: spouse in treatment abroad, invoiced in US dollars. Company insurer declined cover.\n\nAction: aftercare interview requested three weeks ago.\nCancelled by the CEO's office: \"Classified project. Do not disturb the team.\"\n\n- P. Morgan",
               "observations": "Patricia's vetting file on David Torres",
+              "readOnOpen": true,
               "onRead": { "setVariable": { "found_vetting_file": true } }
             },
             {
@@ -2703,7 +2747,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "name": "Security Incident Log",
           "takeable": true,
           "readable": true,
-          "text": "QUANTUM DYNAMICS - SECURITY INCIDENT LOG\n\nRECENT FLAGGED ACTIVITY:\n\n[2 weeks ago] Cryptography badge: after-hours server hallway access (23:47)\n[1 week ago] Research share: unusual transfer volumes, 02:00-04:00\n[5 days ago] Cryptography badge: failed logins on the restricted portal\n[3 days ago] Research share: large downloads, key-material directory\n\nNOTE: Escalated to management. Awaiting response.\nManagement response: 'Cryptography team is on a classified project. Activity authorised.'\n\nThe badge is always one of eight. The hours are always the same. Something is wrong. -PM\n\n[Added in pencil: \"Owen keeps the reader logs. Ask him whose badge.\"]",
+          "text": "QUANTUM DYNAMICS - SECURITY INCIDENT LOG\n\nRECENT FLAGGED ACTIVITY:\n\n[2 weeks ago] Cryptography badge: after-hours server hallway access (23:47)\n[1 week ago] Research share: unusual transfer volumes, 02:00-04:00\n[5 days ago] Cryptography account: failed logins on the restricted portal\n[3 days ago] Research share: large downloads, key-material directory\n\nNOTE: Escalated to management.\nManagement response: 'Cryptography team is on a classified project. Activity authorised.'\n\nThe badge is always one of eight. The hours are always the same. Something is wrong. -PM\n\n[Added in pencil: \"Owen keeps the reader logs. Ask him whose badge.\"]",
           "observations": "Patricia's log of flagged activity from the cryptography team",
           "onRead": { "setVariable": { "found_incident_log": true } }
         },
@@ -2725,7 +2769,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "name": "Printed Email from the CEO's Office",
               "takeable": true,
               "readable": true,
-              "text": "From: Office of the CEO (J. Zhao)\nTo: Patricia Morgan\nSubject: RE: Aftercare interview - cryptography team\n\nPatricia,\n\nStand this down. The Home Office readiness review is in three weeks and we cannot have a personnel security incident on file for the Heisenberg team.\n\nIf there's a problem, we'll deal with it quietly afterwards.\n\nJ.\n\n[Patricia has written across the top in red: \"Kept a copy. If this goes wrong, it went wrong here.\"]",
+              "text": "From: Office of the CEO (J. Zhao)\nTo: Patricia Morgan\nSubject: RE: Aftercare interview - cryptography team\n\nPatricia,\n\nStand this down. The Home Office readiness review is in three weeks and we cannot have a personnel security incident on file for the Heisenberg team.\n\nIf there's a problem, we'll deal with it quietly afterwards.\n\nJ.",
               "observations": "The email that stopped Patricia's investigation",
               "onRead": { "setVariable": { "found_stand_down_email": true } }
             }
@@ -3066,7 +3110,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "name": "transfer_queue.log",
               "takeable": false,
               "readable": true,
-              "text": "QUEUE: heisenberg_final.tar.gpg -> drop.talentstack-careers[.]net\nSTAGED: most of the package (previous sessions)\nTHIS SESSION: resuming, final segment...\nOPERATOR: dtorres\nWINDOW: 20:30 tonight\n\nThe last line has been typed and deleted several times: \"cancel?\"",
+              "text": "QUEUE: heisenberg_final.tar.gpg -> drop.talentstack-careers[.]net\nSTAGED: most of the package (previous sessions)\nTHIS SESSION: resuming, final segment...\nOPERATOR: svc-crypto (service account)\nUPLOAD TIME: 20:30 tonight\n\nThe last line has been typed and deleted several times: \"cancel?\"",
               "onRead": { "setVariable": { "found_transfer_log": true } }
             }
           ]
@@ -3074,12 +3118,12 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
         {
           "type": "notes",
           "id": "talentstack_envelope",
-          "name": "Sealed TalentStack Envelope",
+          "name": "TalentStack Envelope",
           "puzzle_graph_role": "item",
           "takeable": true,
           "droppable": true,
           "readable": true,
-          "text": "Inside a padded envelope addressed to a PO box in Reading, a printed spreadsheet:\n\nTALENTSTACK - CANDIDATE EVALUATION, NEXT COHORT\n\n47 rows. Initials, employer, role, clearance, and a column headed PRESSURE: 'mortgage arrears', 'custody case', 'gambling', 'carer, no respite', 'passed over x3'.\n\nEmployers include two water companies, a hospital trust, a council payroll office and a rail signalling contractor.\n\nA compliments slip is clipped to the top: \"D. - drop this at the usual place after tonight's upload. Last job, then you're clear. - R.\"",
+          "text": "Inside a padded envelope addressed to a PO box in Reading, a printed spreadsheet:\n\nTALENTSTACK - CANDIDATE EVALUATION, NEXT COHORT\n\n47 rows. Initials, employer, role, clearance, and a column headed PRESSURE: 'mortgage arrears', 'custody case', 'gambling', 'carer, no respite', 'passed over x3'.\n\nEmployers include two water companies, a hospital trust, a council payroll office and a rail signalling contractor.\n\nA compliments slip is clipped to the top: \"D. - post this as usual after tonight's upload. Last job, then you're clear. - R.\"",
           "observations": "A padded envelope tucked under the terminal keyboard. Torres was carrying more than the key material.",
           "onRead": { "setVariable": { "found_pipeline_list": true } }
         },
@@ -3090,7 +3134,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "puzzle_graph_role": "item",
           "takeable": true,
           "readable": true,
-          "text": "OPERATION SCHRÖDINGER - UPLOAD SCHEDULE\n\nSTATUS: FINAL APPROVAL GRANTED\n\nData package: Project Heisenberg key material + 999 dispatch rollout schedule\nDestination: ENTROPY drop-site (retained, not resold)\nUpload window: TONIGHT, 20:30\nOperator on site: D. Torres\n\nAcquisition budget released to the Initiative: $847,000 in cryptocurrency, via the TalentStack wallet.\nOperator compensation (from that budget): debt relief + standing consultancy retainer.\n\nApproved by: The Architect",
+          "text": "OPERATION SCHRÖDINGER - UPLOAD SCHEDULE\n\nSTATUS: FINAL APPROVAL GRANTED\n\nData package: Project Heisenberg key material + 999 dispatch rollout schedule\nDestination: ENTROPY drop-site (retained, not resold)\nUpload window: TONIGHT, 20:30\nOperator on site: crypto lead\n\nAcquisition budget released to the Initiative: $847,000 in cryptocurrency, via the TalentStack wallet.\nOperator compensation (from that budget): debt relief + standing consultancy retainer.\n\nApproved by: The Architect",
           "observations": "Torres' upload schedule: the final window is tonight",
           "onRead": { "setVariable": { "found_upload_schedule": true } }
         },

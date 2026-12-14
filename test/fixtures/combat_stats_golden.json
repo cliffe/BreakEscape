@@ -5805,7 +5805,9 @@
   "test_notes_counter": {
    "fightDifficulty": "story",
    "hostile": {},
-   "defaultNpcs": []
+   "defaultNpcs": [
+    "ruth"
+   ]
   },
   "test_npc_avoidance": {
    "fightDifficulty": "story",

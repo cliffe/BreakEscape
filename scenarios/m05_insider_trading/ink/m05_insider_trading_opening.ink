@@ -187,9 +187,9 @@ Agent HaX: Two. Build the case. Enough for the police to act on when we pass it 
 
 Agent HaX: ENTROPY's Insider Threat Initiative runs on a recruiter, working behind a headhunting firm.
 
-Agent HaX: Twenty-three active placements. Forty-seven more targets under evaluation.
+Agent HaX: At least twenty-three placements we know of, and no names.
 
-Agent HaX: Turn this insider into a double agent, and we map the lot.
+Agent HaX: Turn this insider and we start on the names.
 
 ~ knows_insider_profile = true
 

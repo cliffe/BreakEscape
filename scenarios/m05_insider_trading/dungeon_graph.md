@@ -14,7 +14,7 @@ Infiltrate Quantum Dynamics Corporation to identify and stop an insider threat. 
 | Physical locks | 8 |
 | AND-gate convergences | 1 |
 | Rooms | 10 |
-| Puzzle graph nodes / edges | 42 / 46 |
+| Puzzle graph nodes / edges | 43 / 47 |
 | Story graph nodes / edges | 20 / 19 |
 
 ## Critical Path
@@ -86,7 +86,7 @@ flowchart TD
   npc_owen_gallagher{"Owen Gallagher"}
   open_office_area("Open Office Area")
   it_spare_office_card{"IT Spare Office Card"}
-  server_hallway_badge_log{"Server Hallway Badge Log"}
+  after_hours_badge_log_all_doors{"After-Hours Badge Log (all doors)"}
   lock_it_oncall_lockbox["It Oncall Lockbox"]
   server_password_sticky_note{"Server Password Sticky Note"}
   bludit_cms_server_terminal["Bludit CMS Server Terminal"]
@@ -94,11 +94,12 @@ flowchart TD
   lock_vm_launcher_bludit["Vm Launcher Bludit"]
   mug{"Mug"}
   visitor_spare_4471{"Visitor Spare (#4471)"}
-  sealed_talentstack_envelope{"Sealed TalentStack Envelope"}
+  talentstack_envelope{"TalentStack Envelope"}
   upload_schedule{"Upload Schedule"}
   data_package_manifest{"Data Package Manifest"}
   npc_david_torres{"David Torres"}
   action_confront_torres>"Confront Torres and decide his fate"]
+  grant_incident_log_clone{"Incident Log: Cloned Badge Entry<br/>(granted)"}
   vmch_submit_flag1["Submit Flag 1: The handover note someone left on the portal (recon)"]
   vmfl_submit_flag1{"Flag1 Flag"}
   vmch_submit_flag2["Submit Flag 2: A foothold on the research portal (upload RCE)"]
@@ -125,8 +126,8 @@ flowchart TD
   open_office_area --> npc_owen_gallagher
   npc_owen_gallagher --> it_spare_office_card
   it_spare_office_card --> door_torres_office
-  npc_owen_gallagher --> server_hallway_badge_log
-  server_hallway_badge_log --> lock_it_oncall_lockbox
+  npc_owen_gallagher --> after_hours_badge_log_all_doors
+  after_hours_badge_log_all_doors --> lock_it_oncall_lockbox
   npc_owen_gallagher --> server_password_sticky_note
   server_password_sticky_note --> door_server_room
   server_room --> bludit_cms_server_terminal
@@ -139,11 +140,12 @@ flowchart TD
   lock_torres_briefcase -.-> visitor_spare_4471
   visitor_spare_4471 -.-> door_server_hallway
   patricia_office --> lock_patricia_filing_cabinet
-  data_center --> sealed_talentstack_envelope
+  data_center --> talentstack_envelope
   data_center --> upload_schedule
   data_center --> data_package_manifest
   data_center --> npc_david_torres
   npc_david_torres --> action_confront_torres
+  reception_lobby -.->|owen_logged_clone| grant_incident_log_clone
   vmch_submit_flag1 --> vmfl_submit_flag1
   vmch_submit_flag2 --> vmfl_submit_flag2
   vmfl_submit_flag1 -.-> vmch_submit_flag2
@@ -161,7 +163,7 @@ flowchart TD
 
   class door_server_hallway,door_server_room,door_torres_office,door_data_center,lock_torres_briefcase,lock_patricia_filing_cabinet,lock_it_oncall_lockbox,lock_vm_launcher_bludit lock
   class server_hallway,server_room,torres_office,data_center,reception_lobby,open_office_area,main_corridor,patricia_office,break_room,research_lab room
-  class lock_pick_kit,rfid_cloner,fingerprint_kit,server_hallway_badge_log,server_password_sticky_note,mug,sealed_talentstack_envelope,upload_schedule,data_package_manifest item
+  class lock_pick_kit,rfid_cloner,fingerprint_kit,after_hours_badge_log_all_doors,server_password_sticky_note,mug,talentstack_envelope,upload_schedule,data_package_manifest,grant_incident_log_clone item
   class npc_owen_gallagher,it_spare_office_card,research_portal_login_card,visitor_spare_4471,npc_david_torres key
   class bludit_cms_server_terminal,vmch_submit_flag1,vmch_submit_flag2,vmch_submit_flag3,vmch_submit_flag4 vm
   class action_confront_torres action
@@ -282,7 +284,7 @@ flowchart TD
   npc_owen_gallagher{"Owen Gallagher"}
   open_office_area("Open Office Area")
   it_spare_office_card{"IT Spare Office Card"}
-  server_hallway_badge_log{"Server Hallway Badge Log"}
+  after_hours_badge_log_all_doors{"After-Hours Badge Log (all doors)"}
   lock_it_oncall_lockbox["It Oncall Lockbox"]
   server_password_sticky_note{"Server Password Sticky Note"}
   bludit_cms_server_terminal["Bludit CMS Server Terminal"]
@@ -290,11 +292,12 @@ flowchart TD
   lock_vm_launcher_bludit["Vm Launcher Bludit"]
   mug{"Mug"}
   visitor_spare_4471{"Visitor Spare (#4471)"}
-  sealed_talentstack_envelope{"Sealed TalentStack Envelope"}
+  talentstack_envelope{"TalentStack Envelope"}
   upload_schedule{"Upload Schedule"}
   data_package_manifest{"Data Package Manifest"}
   npc_david_torres{"David Torres"}
   action_confront_torres>"Confront Torres and decide his fate"]
+  grant_incident_log_clone{"Incident Log: Cloned Badge Entry<br/>(granted)"}
   vmch_submit_flag1["Submit Flag 1: The handover note someone left on the portal (recon)"]
   vmfl_submit_flag1{"Flag1 Flag"}
   vmch_submit_flag2["Submit Flag 2: A foothold on the research portal (upload RCE)"]
@@ -341,8 +344,8 @@ flowchart TD
   open_office_area --> npc_owen_gallagher
   npc_owen_gallagher --> it_spare_office_card
   it_spare_office_card --> door_torres_office
-  npc_owen_gallagher --> server_hallway_badge_log
-  server_hallway_badge_log --> lock_it_oncall_lockbox
+  npc_owen_gallagher --> after_hours_badge_log_all_doors
+  after_hours_badge_log_all_doors --> lock_it_oncall_lockbox
   npc_owen_gallagher --> server_password_sticky_note
   server_password_sticky_note --> door_server_room
   server_room --> bludit_cms_server_terminal
@@ -355,11 +358,12 @@ flowchart TD
   lock_torres_briefcase -.-> visitor_spare_4471
   visitor_spare_4471 -.-> door_server_hallway
   patricia_office --> lock_patricia_filing_cabinet
-  data_center --> sealed_talentstack_envelope
+  data_center --> talentstack_envelope
   data_center --> upload_schedule
   data_center --> data_package_manifest
   data_center --> npc_david_torres
   npc_david_torres --> action_confront_torres
+  reception_lobby -.->|owen_logged_clone| grant_incident_log_clone
   vmch_submit_flag1 --> vmfl_submit_flag1
   vmch_submit_flag2 --> vmfl_submit_flag2
   vmfl_submit_flag1 -.-> vmch_submit_flag2
@@ -404,7 +408,7 @@ flowchart TD
 
   class door_server_hallway,door_server_room,door_torres_office,door_data_center,lock_torres_briefcase,lock_patricia_filing_cabinet,lock_it_oncall_lockbox,lock_vm_launcher_bludit lock
   class server_hallway,server_room,torres_office,data_center,reception_lobby,open_office_area,main_corridor,patricia_office,break_room,research_lab room
-  class lock_pick_kit,rfid_cloner,fingerprint_kit,server_hallway_badge_log,server_password_sticky_note,mug,sealed_talentstack_envelope,upload_schedule,data_package_manifest item
+  class lock_pick_kit,rfid_cloner,fingerprint_kit,after_hours_badge_log_all_doors,server_password_sticky_note,mug,talentstack_envelope,upload_schedule,data_package_manifest,grant_incident_log_clone item
   class npc_owen_gallagher,it_spare_office_card,research_portal_login_card,visitor_spare_4471,npc_david_torres key
   class bludit_cms_server_terminal,vmch_submit_flag1,vmch_submit_flag2,vmch_submit_flag3,vmch_submit_flag4 vm
   class action_confront_torres,story_knock_out_patricia_morgan,story_knock_out_owen_gallagher,story_enter_reception_lobby,story_enter_main_corridor,story_enter_break_room,story_enter_open_office_area,story_enter_server_hallway,story_enter_server_room_password_access_contact_it,story_enter_torres_office,story_enter_research_lab,story_enter_patricia_office,story_enter_key_vault_fingerprint_access_heisenberg_leads_only,story_talk_to_patricia_morgan,story_lockpick_used_in_view action
@@ -516,7 +520,7 @@ flowchart TD
   rc_relayed_contractor_pass_11{"Contractor Pass"}
   rc_relayed_server_password_note_12{"Server-Room Password (from IT's ticket queue)"}
   rc_safetynet_field_guide_rfid_cloning_13{"SAFETYNET Field Guide: RFID Cloning"}
-  rc_relayed_door_log_14{"Badge-Reader Log (from IT's archive)"}
+  rc_relayed_door_log_14{"After-Hours Badge Log (all doors, from IT's archive)"}
   rc_safetynet_field_guide_privilege_escalation_15{"SAFETYNET Field Guide: Privilege Escalation via Sudo"}
   rc_npc_the_recruiter_16("The Recruiter")
   rc_npc_patricia_morgan_17("Patricia Morgan")
@@ -535,7 +539,7 @@ flowchart TD
   rc_ashworth_final_notice_30{"Final Reminder: B. Ashworth"}
   rc_npc_owen_gallagher_31("Owen Gallagher")
   rc_torres_office_keycard_32{"IT Spare Office Card"}
-  rc_server_door_log_33{"Server Hallway Badge Log"}
+  rc_server_door_log_33{"After-Hours Badge Log (all doors)"}
   rc_server_password_note_34{"Server Password Sticky Note"}
   rc_it_access_notice_35{"IT Notice: Server Room Access"}
   rc_vm_launcher_bludit_36{"Bludit CMS Server Terminal"}
@@ -561,10 +565,11 @@ flowchart TD
   rc_ceo_stand_down_copy_56{"Patricia's Copy of the CEO's Email"}
   rc_obj57_57[["Exfiltration Upload Terminal"]]
   rc_obj58_58{"transfer_queue.log"}
-  rc_talentstack_envelope_59{"Sealed TalentStack Envelope"}
+  rc_talentstack_envelope_59{"TalentStack Envelope"}
   rc_upload_schedule_60{"Upload Schedule"}
   rc_data_package_manifest_61{"Data Package Manifest"}
   rc_npc_david_torres_62("David Torres")
+  rc_grant_incident_log_clone_63{"Incident Log: Cloned Badge Entry<br/>(granted)"}
 
   reception_lobby --> main_corridor
   reception_lobby --> patricia_office
@@ -637,10 +642,11 @@ flowchart TD
   data_center --> rc_upload_schedule_60
   data_center --> rc_data_package_manifest_61
   data_center --> rc_npc_david_torres_62
+  reception_lobby -.-> rc_grant_incident_log_clone_63
 
   class reception_lobby,main_corridor,break_room,open_office_area,research_lab,patricia_office room
   class server_hallway,server_room,torres_office,data_center lock
-  class rc_obj1_1,rc_safetynet_field_guide_bludit_cms_6,rc_safetynet_field_guide_lockpicking_7,rc_safetynet_field_guide_recon_network_mapping_8,rc_relayed_server_badge_9,rc_relayed_torres_office_card_10,rc_relayed_contractor_pass_11,rc_relayed_server_password_note_12,rc_safetynet_field_guide_rfid_cloning_13,rc_relayed_door_log_14,rc_safetynet_field_guide_privilege_escalation_15,rc_corridor_cooler_19,rc_collection_flyer_20,rc_break_bins_22,rc_break_espresso_23,rc_qdc_fridge_milk_24,rc_entropy_pamphlet_25,rc_ashworth_final_notice_30,rc_torres_office_keycard_32,rc_server_door_log_33,rc_server_password_note_34,rc_it_access_notice_35,rc_vm_launcher_bludit_36,rc_flag_station_evidence_37,rc_portal_login_card_39,rc_torres_mug_40,rc_personal_journal_42,rc_medical_bills_43,rc_research_lab_badge_44,rc_lab_rules_notice_45,rc_zurich_lanyard_46,rc_security_incident_log_48,rc_ceo_stand_down_email_50,rc_visitor_badge_52,rc_torres_vetting_file_53,rc_halloran_vetting_file_54,rc_ashworth_vetting_file_55,rc_ceo_stand_down_copy_56,rc_obj58_58,rc_talentstack_envelope_59,rc_upload_schedule_60,rc_data_package_manifest_61 item
+  class rc_obj1_1,rc_safetynet_field_guide_bludit_cms_6,rc_safetynet_field_guide_lockpicking_7,rc_safetynet_field_guide_recon_network_mapping_8,rc_relayed_server_badge_9,rc_relayed_torres_office_card_10,rc_relayed_contractor_pass_11,rc_relayed_server_password_note_12,rc_safetynet_field_guide_rfid_cloning_13,rc_relayed_door_log_14,rc_safetynet_field_guide_privilege_escalation_15,rc_corridor_cooler_19,rc_collection_flyer_20,rc_break_bins_22,rc_break_espresso_23,rc_qdc_fridge_milk_24,rc_entropy_pamphlet_25,rc_ashworth_final_notice_30,rc_torres_office_keycard_32,rc_server_door_log_33,rc_server_password_note_34,rc_it_access_notice_35,rc_vm_launcher_bludit_36,rc_flag_station_evidence_37,rc_portal_login_card_39,rc_torres_mug_40,rc_personal_journal_42,rc_medical_bills_43,rc_research_lab_badge_44,rc_lab_rules_notice_45,rc_zurich_lanyard_46,rc_security_incident_log_48,rc_ceo_stand_down_email_50,rc_visitor_badge_52,rc_torres_vetting_file_53,rc_halloran_vetting_file_54,rc_ashworth_vetting_file_55,rc_ceo_stand_down_copy_56,rc_obj58_58,rc_talentstack_envelope_59,rc_upload_schedule_60,rc_data_package_manifest_61,rc_grant_incident_log_clone_63 item
   class rc_npc_agent_hax_2,rc_npc_director_magnus_netherton_3,rc_npc_agent_0x47_nightshade_4,rc_npc_agent_hax_5,rc_npc_the_recruiter_16,rc_npc_patricia_morgan_17,rc_npc_agent_hax_18,rc_npc_man_in_glasses_21,rc_npc_lisa_park_26,rc_npc_thandiwe_moyo_27,rc_npc_niamh_doherty_28,rc_npc_bernadette_lyons_29,rc_npc_owen_gallagher_31,rc_npc_dr_ruth_halloran_47,rc_npc_patricia_morgan_51,rc_npc_david_torres_62 npc
   class rc_it_oncall_lockbox_38,rc_torres_briefcase_41,rc_patricia_filing_cabinet_49,rc_obj57_57 container
   class node_start start

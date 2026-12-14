@@ -275,7 +275,7 @@ If you're wrong, that's her career. And whoever it really is has just watched Se
     {torres_reason_guessed:
         Again? Fine. Convince me this time.
     - else:
-        David. Why?
+        David. What have you got?
     }
     -> phone_case_why
 }
@@ -283,7 +283,7 @@ If you're wrong, that's her career. And whoever it really is has just watched Se
 {torres_reason_guessed:
     Again? Fine. Convince me this time.
 - else:
-    David. Why?
+    David. What have you got?
 }
 -> phone_torres_why
 
