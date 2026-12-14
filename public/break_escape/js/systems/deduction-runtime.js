@@ -1775,7 +1775,9 @@ export function installDeductionRuntime({
         // A hung or failed request must not stop the chat or hide the hand-in: wait a short while, then leave the flag as it was.
         let timer = null;
         const steps = await Promise.race([
-            refreshQuestSteps(),
+            // Flush the client's unsaved state first: a tablet just unlocked or an item just taken reaches the server only on the
+            // next sync, so a first chat asked "ticked?" before the server knew and hid the hand-in until a reopen (PQ S8 U3).
+            (async () => { try { await window.stateSync?.sync?.(); } catch (e) { /* the timer retries it */ } return refreshQuestSteps(); })(),
             new Promise((resolve) => { timer = setTimeout(() => resolve(null), questReadyMs); })
         ]);
         clearTimeout(timer);
