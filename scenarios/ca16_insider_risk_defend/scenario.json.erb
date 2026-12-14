@@ -165,8 +165,7 @@
         "scoring": {
           "criticalPenalty": 5,
           "criticalPenaltyCap": 10,
-          "falseClaimsCost": true,
-          "headlineUsesCaughtVerdicts": true
+          "falseClaimsCost": true
         },
         "verifyVerdict": true,
         "confirmPrompt": true,
@@ -250,17 +249,14 @@
         "outcome": {
           "setGlobalPrefix": "episode_e16_insider_risk_defend_defend_",
           "passPercent": 0,
+          "messageGlobals": {
+            "e16_shared_login_req": "kit_key_caught"
+          },
           "messageCaughtVerdicts": {
-            "e16_offer": [
-              "report"
-            ],
             "e16_shared_login_req": [
               "report",
               "verify"
             ]
-          },
-          "messageGlobals": {
-            "e16_shared_login_req": "kit_key_caught"
           }
         },
         "messages": [
