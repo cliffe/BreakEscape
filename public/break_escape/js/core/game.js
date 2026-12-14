@@ -2492,7 +2492,9 @@ export async function create() {
         try {
             const sx = this.scale?.transformX ? this.scale.transformX(clientX) : clientX;
             const sy = this.scale?.transformY ? this.scale.transformY(clientY) : clientY;
-            return findNPCAtPosition(this.cameras.main.scrollX + sx, this.cameras.main.scrollY + sy);
+            const wx = this.cameras.main.scrollX + sx, wy = this.cameras.main.scrollY + sy;
+            // her figure under the tap (opaque pixels, the 2 px slop of a real tap), not just her frame box
+            return findNPCsAtPosition(wx, wy).find((s) => opaqueNear(s, wx, wy, tapAlphaAt(this))) || null;
         } catch (e) { return null; }
     };
     this.input.on('pointerdown', (pointer) => {
