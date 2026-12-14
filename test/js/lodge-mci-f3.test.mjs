@@ -106,7 +106,7 @@ test('priced thresholds: show +5, gossip +10, Gwen +5, each Siobhan topic +5; be
 test('hearsay grants (H2 to H5, H11, H14, H15 live in ink): one grant tag each, a VAR to match, and the caveat once', () => {
     const wanted = {
         wrona: ['lodge_hs_wrona_quayle_own_name'], steward: ['lodge_hs_gwen_hargreaves_vestry'], secretary: ['lodge_hs_siobhan_menon_deepone', 'lodge_hs_siobhan_oduya_deepone'],
-        barman: ['lodge_hs_kwame_quayle_tattoo', 'lodge_hs_kwame_wrona_terrace', 'lodge_hs_kwame_oduya_deepone', 'lodge_hs_kwame_quayle_vestry'],
+        barman: ['lodge_hs_kwame_quayle_vestry'], // PQ slice 7: the tattoo, terrace and deepone cards are gone
     };
     for (const [s, ids] of Object.entries(wanted)) {
         const t = src(s).replace(/\/\/.*$/gm, '');

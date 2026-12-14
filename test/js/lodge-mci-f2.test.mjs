@@ -129,12 +129,10 @@ test('the lies are flat, with no giveaway: no hedge on the true line, no "but I 
     const [flask, vestry] = lines('menon');
     assert.ok(!/\b(I think|probably|I believe|apparently|might|maybe)\b/i.test(flask), 'H7 flat');
     assert.ok(/dark coat/.test(vestry) && /one just like it/.test(vestry), 'H8 carries its honest reason');
-    const [codex, deepone] = lines('oduya');
-    assert.ok(!/\b(I think|probably|I believe|apparently|might|maybe)\b/i.test(codex), 'H9 flat');
-    // "I believe" is allowed on H10 (plan 11 m4: a hedge may fall on a cultist); an outright tell is not.
+    // PQ slice 7: Oduya's Codex hearsay is gone; her one remaining line (H10) is checked on its own.
+    const [deepone] = lines('oduya');
+    assert.ok(deepone, 'Oduya still gives the one hearsay line');
     assert.ok(!/\b(lie|lying|untrue|not sure|may be wrong|mistaken)\b/i.test(deepone), 'H10 no tell');
-    assert.ok(/I believe/.test(deepone), 'H10 keeps its hedge');
-    assert.ok(/Mei Lin/.test(codex) && /\bshe\b/.test(deepone), 'H9 names her, H10 follows with "she"');
 });
 
 test('the Cold greeting closes show-me, gossip and ask-about; a Cold NPC offers no push', () => {
@@ -169,7 +167,7 @@ test('B1: a granted push from 0 leaves Friendly (-10): no Cool line, and the cos
         assert.equal(r.v('lodge_nar_cool'), false, `${s} ${k}: no Cool beat`);
         const note = r.text.indexOf('It worked, but it cost you');
         assert.ok(note > 0, `${s} ${k}: cost note`);
-        const grant = r.text.search(/tilted the laptop|turned her phone|keeps a flask|photocopied leaf|Tomasz keeps|That girl/);
+        const grant = r.text.search(/tilted the laptop|turned her phone|keeps a flask|photocopied leaf|Tomasz keeps|That girl|had his bag open/);
         assert.ok(grant >= 0 && grant < note, `${s} ${k}: information first`);
     }
 });
