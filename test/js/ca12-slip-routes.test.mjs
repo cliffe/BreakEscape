@@ -13,13 +13,14 @@ const twin = load('ca12_visitor_tailgater_defend');
 const npcs = Object.fromEntries(sc.rooms.training_room.npcs.map((n) => [n.id, n]));
 const SUFFIX = / && globalVars\.kit_key_caught !== true$/;
 
-test('Julian: the six original mappings keep their indices; the slip mappings come after, all ending in the caught suffix bar one', () => {
+test('Julian: the six original mappings keep their indices; the slip mappings come after, all ending in the caught suffix bar the two clean-run releases', () => {
   const ms = npcs.kit_julian_sallow.eventMappings;
-  assert.equal(ms.length, 19);
+  assert.equal(ms.length, 20);
   const slip = ms.slice(6);
   const bare = slip.filter((m) => !SUFFIX.test(m.condition || ''));
-  assert.equal(bare.length, 1, 'only the clean-run release lacks the suffix');
-  assert.match(bare[0].condition, /kit_key_caught === true/);
+  assert.equal(bare.length, 2, 'only the clean-run release and its reload recovery lack the suffix');
+  for (const m of bare) assert.match(m.condition, /kit_key_caught === true/);
+  assert.equal(ms[ms.length - 1].eventPattern, 'game_loaded', 'the clean-run reload recovery is appended last');
 });
 
 test('Julian: only the two reload re-arms and nothing else in the slip block are not onceOnly', () => {
@@ -38,9 +39,9 @@ test('Julian: the call bark writes called and has a game_loaded copy that reads 
   assert.equal(live.bark, copy.bark);
 });
 
-test('Salma: five slip mappings after her original thirteen, each naming a slip global and ending in the caught suffix', () => {
+test('Salma: six slip mappings after her original thirteen, each naming a slip global and ending in the caught suffix', () => {
   const ms = npcs.ca12d_v1.eventMappings;
-  assert.equal(ms.length, 18);
+  assert.equal(ms.length, 19);
   for (const m of ms.slice(13)) {
     assert.match(JSON.stringify(m), /kit_ca12_slip_/);
     assert.match(m.condition, SUFFIX);
