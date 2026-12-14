@@ -1,0 +1,13 @@
+{
+  "mission": "ca01_invoice_fraud", "globals": { "kit_ep": "ca01", "kit_defend_done": true, "kit_key_caught": false, "kit_ca01_out": true, "kit_ca01_asked": true, "kit_ca01_done": false, "kit_ca01_form_choice": "" },
+  "steps": [
+    { "note": "Slip run: Say nothing records silent and Agnieszka does not answer" },
+    { "talk": "agnieszka", "knot": "start", "picks": ["Say nothing"] },
+    { "expect": { "kit_ca01_form_choice": "silent" } },
+    { "notSaid": ["Right. I'll"] },
+    { "set": { "kit_ca01_done": true } },
+    { "talk": "agnieszka", "knot": "start" },
+    { "said": ["Finance are sorting out Harlow's payment."] },
+    { "maxRun": 9 }
+  ]
+}

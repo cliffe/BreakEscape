@@ -1,0 +1,10 @@
+{
+  "mission": "ca01_invoice_fraud",
+  "globals": { "kit_ep": "ca01", "kit_defend_done": true, "kit_key_caught": true, "kit_ca01_out": true, "kit_ca01_asked": true, "kit_ca01_done": false, "kit_ca01_form_choice": "" },
+  "steps": [
+    { "note": "The visit lines are guarded on a slip: a clean run that somehow reaches the knot hears no consequence lines" },
+    { "talk": "agnieszka", "knot": "ca01_visit" },
+    { "notSaid": ["Harlow are chasing us", "Not theirs"] },
+    { "maxRun": 9 }
+  ]
+}

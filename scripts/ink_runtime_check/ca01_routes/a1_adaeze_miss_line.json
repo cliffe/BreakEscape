@@ -1,0 +1,10 @@
+{
+  "mission": "ca01_invoice_fraud",
+  "globals": { "kit_ep": "ca01", "kit_defend_done": true, "kit_key_caught": false, "kit_ca01_host_said": false },
+  "steps": [
+    { "note": "Adaeze's miss debrief closes on the new line, not the old one" },
+    { "talk": "adaeze", "knot": "start" },
+    { "said": ["Make the call before the form is filed, not after."], "notSaid": ["That one call is what stops this"] },
+    { "maxRun": 9 }
+  ]
+}

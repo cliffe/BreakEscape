@@ -46,3 +46,16 @@ for (const [name, run] of Object.entries(routes)) {
         assert.deepEqual(sim.open(), [], 'no open optional objective before defend completes');
     });
 }
+
+// ca01 (slipOnly): the shell's beat plays only for a player who slipped. Full route cover is in ca01-slip-routes.test.mjs.
+{
+    const ca01 = renderScenario('ca01_invoice_fraud');
+    test('ca01: the beat is slipOnly, facilitated, keyed on kit_key_caught, with a 6 s resume grace', { skip: ca01.error || false }, () => {
+        const [b] = ca01.scenario.social.awarenessEpisode.stepAways;
+        assert.equal(b.slipOnly, true);
+        assert.equal(b.facilitated, true);
+        assert.equal(b.slipGlobal, 'kit_key_caught');
+        assert.equal(b.resumeGraceMs, 6000);
+        assert.equal(b.doneGlobal, 'kit_ca01_done');
+    });
+}
