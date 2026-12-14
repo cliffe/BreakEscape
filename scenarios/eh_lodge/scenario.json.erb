@@ -356,7 +356,7 @@
             {
               "_why": "ICON_BOARD_PLAN §3 (C8): the plain reading retired (the key is the plain reading); this slot keeps its index and now sends one how-to-look text after the first wrong name or vouch for a cultist. lodge_hint_offered is a client global the two mappings below set; stakes never write it (BOARD_HINT_R1 M1). The text carries the whole line and names no knot: a timed text's knot only runs when its notification is clicked, and opening the phone any other way reopens the thread at the hub, so a knot line never arrived (ICON_BOARD_LIVE_R1 item 1).",
               "eventPattern": "global_variable_changed:lodge_hint_offered",
-              "condition": "globalVars.eh_briefing_done === true && value === true && globalVars.deduction_closed !== true",
+              "condition": "false",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 20000,
@@ -366,21 +366,21 @@
             {
               "_why": "A wrong name (server-written deduction_wrong_calls) sends the how-to-look line.",
               "eventPattern": "global_variable_changed:deduction_wrong_calls",
-              "condition": "globalVars.eh_briefing_done === true && value >= 1 && !globalVars.lodge_hint_offered",
+              "condition": "false",
               "onceOnly": true,
               "setGlobal": { "lodge_hint_offered": true }
             },
             {
               "_why": "A vouch for a cultist (server-written deduction_missed) is just as lost (BOARD_HINT_R1 m5).",
               "eventPattern": "global_variable_changed:deduction_missed",
-              "condition": "globalVars.eh_briefing_done === true && value >= 1 && !globalVars.lodge_hint_offered",
+              "condition": "false",
               "onceOnly": true,
               "setGlobal": { "lodge_hint_offered": true }
             },
             {
               "_why": "c3r1 J4: the handler celebrates the first correct cultist call (deduction_outcome_<s> is right_guilty, so a right clear never counts). One text only: the others must not already be right_guilty.",
               "eventPattern": "global_variable_changed:deduction_outcome_ded_l_quayle",
-              "condition": "value === \"right_guilty\" && globalVars.eh_briefing_done === true && globalVars.deduction_closed !== true && globalVars.deduction_outcome_ded_l_menon !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_oduya !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_wrona !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_hargreaves !== \"right_guilty\"",
+              "condition": "false",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 12000,
@@ -390,7 +390,7 @@
             {
               "_why": "c3r1 J4: the handler celebrates the first correct cultist call (deduction_outcome_<s> is right_guilty, so a right clear never counts). One text only: the others must not already be right_guilty.",
               "eventPattern": "global_variable_changed:deduction_outcome_ded_l_menon",
-              "condition": "value === \"right_guilty\" && globalVars.eh_briefing_done === true && globalVars.deduction_closed !== true && globalVars.deduction_outcome_ded_l_quayle !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_oduya !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_wrona !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_hargreaves !== \"right_guilty\"",
+              "condition": "false",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 12000,
@@ -400,7 +400,7 @@
             {
               "_why": "c3r1 J4: the handler celebrates the first correct cultist call (deduction_outcome_<s> is right_guilty, so a right clear never counts). One text only: the others must not already be right_guilty.",
               "eventPattern": "global_variable_changed:deduction_outcome_ded_l_oduya",
-              "condition": "value === \"right_guilty\" && globalVars.eh_briefing_done === true && globalVars.deduction_closed !== true && globalVars.deduction_outcome_ded_l_quayle !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_menon !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_wrona !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_hargreaves !== \"right_guilty\"",
+              "condition": "false",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 12000,
@@ -410,7 +410,7 @@
             {
               "_why": "c3r1 J4: the handler celebrates the first correct cultist call (deduction_outcome_<s> is right_guilty, so a right clear never counts). One text only: the others must not already be right_guilty.",
               "eventPattern": "global_variable_changed:deduction_outcome_ded_l_wrona",
-              "condition": "value === \"right_guilty\" && globalVars.eh_briefing_done === true && globalVars.deduction_closed !== true && globalVars.deduction_outcome_ded_l_quayle !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_menon !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_oduya !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_hargreaves !== \"right_guilty\"",
+              "condition": "false",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 12000,
@@ -420,7 +420,7 @@
             {
               "_why": "c3r1 J4: the handler celebrates the first correct cultist call (deduction_outcome_<s> is right_guilty, so a right clear never counts). One text only: the others must not already be right_guilty.",
               "eventPattern": "global_variable_changed:deduction_outcome_ded_l_hargreaves",
-              "condition": "value === \"right_guilty\" && globalVars.eh_briefing_done === true && globalVars.deduction_closed !== true && globalVars.deduction_outcome_ded_l_quayle !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_menon !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_oduya !== \"right_guilty\" && globalVars.deduction_outcome_ded_l_wrona !== \"right_guilty\"",
+              "condition": "false",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 12000,
@@ -430,11 +430,31 @@
             {
               "_why": "Playtest fix 6: the clicker lure worked but nothing said so. The first errand item any member carries off tells the player the owner is away. npc_picked_up data carries itemId (npc-needs.js).",
               "eventPattern": "npc_picked_up:*",
-              "condition": "data.itemId.includes('lodge_lv_') && globalVars.eh_briefing_done === true && globalVars.deduction_closed !== true",
+              "condition": "data.itemId.includes('lodge_lv_') && globalVars.eh_briefing_done === true && globalVars.pq_finale !== true",
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
                 "message": "They've gone to put it away. Their things are on their own until they're back."
+              }
+            },
+            {
+              "_why": "PQ S7d: the seal opens the rite (trigger t_pq_seal). This text is the handler's call on it, so Go below is on the phone after the X. Appended last; the server keys mappings by index.",
+              "eventPattern": "global_variable_changed:pq_seal",
+              "condition": "value === true && globalVars.pq_finale !== true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 4000,
+                "message": "The circle's sealed. Finish what you want to finish up here. Then go below."
+              }
+            },
+            {
+              "_why": "PQ S7d: the last bell opens the rite (trigger t_pq_last_bell). Appended last.",
+              "eventPattern": "global_variable_changed:pq_last_bell",
+              "condition": "value === true && globalVars.pq_finale !== true",
+              "onceOnly": true,
+              "sendTimedMessage": {
+                "delay": 4000,
+                "message": "That was the last bell. Finish up here if you need to. Then go below."
               }
             }
           ]
@@ -6484,9 +6504,6 @@ CREDITS
       },
       "verdicts": {
         "allowed": [
-          "accuse",
-          "report",
-          "act",
           "ko"
         ],
         "when": "anytime",
@@ -7338,26 +7355,18 @@ CREDITS
       {
         "id": "rite", "at": 100, "label": "Skull: the rite begins", "icon": "skull",
         "toast": "Your handler: \"The skull. The rite's begun. There's singing on this line, and I'm nowhere near the sea.\"",
-        "actions": [
-          {
-            "type": "confirm_action", "condition": "globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_quayle || globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_menon || globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_oduya || globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_wrona || globalVars.deduction_closed !== true && !globalVars.deduction_verdict_ded_l_hargreaves",
-            "text": "The water's in the undercroft, and the rite has begun. The tide can't rise any further. Any of the circle you haven't named will be down there. Every mistake tonight is down there with Dagon.",
-            "cancelLabel": "Name someone first",
-            "confirmLabel": "Go below",
-            "onConfirm": [ { "type": "verdict_close" } ]
-          },
-          {
-            "type": "confirm_action", "condition": "globalVars.deduction_closed !== true && globalVars.deduction_verdict_ded_l_quayle && globalVars.deduction_verdict_ded_l_menon && globalVars.deduction_verdict_ded_l_oduya && globalVars.deduction_verdict_ded_l_wrona && globalVars.deduction_verdict_ded_l_hargreaves",
-            "text": "The water's in the undercroft. Every member has a verdict. Nothing up here can change now. Every mistake tonight is down there with Dagon.",
-            "cancelLabel": "One moment",
-            "confirmLabel": "Go below",
-            "onConfirm": [ { "type": "verdict_close" } ]
-          }
-        ]
+        "actions": [ { "type": "open_rite" } ]
       }
     ]
   },
   "globalVariables": {
+    "rite_call": 0,
+    "pq_report_failed": false,
+    "pq_all_revealed": false,
+    "pq_finale": false,
+    "pq_seal": false,
+    "pq_last_bell": false,
+    "pq_wrong_ko_finale": false,
     "pq_ded_l_quayle_handed": false,
     "pq_ded_l_quayle_revealed": false,
     "pq_ded_l_quayle_seen": false,
@@ -7866,6 +7875,27 @@ CREDITS
     }
   ],
   "triggers": [
+    {
+      "id": "t_pq_rite_call",
+      "_why": "PQ 7a: the handler's Report in (all unmasked) and Go below bump rite_call; not once, so Go below after the X reopens the rite.",
+      "on": "global_variable_changed:rite_call",
+      "once": false,
+      "actions": [ { "type": "open_rite", "trigger": "auto" } ]
+    },
+    {
+      "id": "t_pq_seal",
+      "_why": "PQ 7a: the seal opens the rite with an X.",
+      "on": "global_variable_changed:pq_seal",
+      "where": { "value": true },
+      "actions": [ { "type": "open_rite", "trigger": "auto" } ]
+    },
+    {
+      "id": "t_pq_last_bell",
+      "_why": "PQ 7a: the last bell opens the rite with an X.",
+      "on": "global_variable_changed:pq_last_bell",
+      "where": { "value": true },
+      "actions": [ { "type": "open_rite", "trigger": "auto" } ]
+    },
     {
       "id": "t_lodge_pq_quayle_o",
       "_why": "PQ 7c R1 B1: the forum printout carries the dealt byline (room objects load lazily, the OSINT site ships whole); a neutral pickup grants the cell.",

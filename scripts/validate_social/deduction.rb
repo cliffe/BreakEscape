@@ -3783,6 +3783,10 @@ module ValidateSocial
         end
       end
       out << { where: 'the final call', unlocks: [] } if d.allowed.include?('final')
+      # A quests case with a finale ends at the rite (Go below stamps the finale on the server): no verdict_close is needed
+      if d.ded['quests'].is_a?(Hash) && d.ded['quests'].any? && d.ded['accusation'].is_a?(Hash) && text?(d.ded['accusation']['finaleRoom'])
+        out << { where: 'the rite (Go below)', unlocks: [] }
+      end
       out
     end
 
