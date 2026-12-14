@@ -4501,7 +4501,7 @@ module ValidateSocial
     ROUTE_TEXT_EXTRA = [
       'codex', 'leaf', 'leaves', 'flask', 'tattoo', 'proxy', 'reading glasses', 'glasses case', 'below board',
       'hidden board', 'deepone', 'rite moved', '21:40', 'administrator login', 'seen 21:20', 'at the vestry reader',
-      'no account', 'second login', 'hidden from the directory', 'a handle, ', 'not on the forum', 'own name', 'real name', 'hall door', 'never opened', 'deleted',
+      'no account', 'second login', 'hidden from the directory', 'a handle', 'not on the forum', 'own name', 'real name', 'hall door', 'never opened', 'deleted',
       'unopened'
     ].freeze
     # A mail that is itself the lure (it reaches every member the same way) may carry its own subject words; the lectern is
@@ -4565,6 +4565,12 @@ module ValidateSocial
         end
       end
       scan.call(d.json.dig('social', 'osint'), nil)
+      # Account profiles and an NPC's feed posts are static text too: they hold in every deal.
+      scan.call(d.json['accountProfiles'], nil)
+      d.npcs.each do |n|
+        posts = n.dig('feed', 'posts')
+        Array(posts).each { |post| check.call('feed post of NPC ' + n['id'].to_s, post['id'] || n['id'], 'text', post['text']) if post.is_a?(Hash) }
+      end
       # The mail lives in seededMessages. The allowance is keyed on the root message id, so a nested highlight id
       # does not hide the message's own words.
       Array(d.json.dig('social', 'mailClient', 'seededMessages')).each do |m|
