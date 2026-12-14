@@ -11,8 +11,16 @@ VAR kit_ca04_vm_caught = false
 // its sync overwrites the ink default harmlessly. Set to "trust" only while visitor 1 (the tailgater) is let in
 // live during the desk (before the kiosk save), so Julian reacts in the room. Test == "trust", never == "".
 VAR ca12d_v1_verdict = "open"
+VAR kit_ca04_out = false  // Synced scenario global
+VAR kit_ca04_asked = false  // Synced scenario global
+VAR kit_ca04_wire_choice = ""  // Synced scenario global
+VAR kit_ca04_done = false  // Synced scenario global
 
 === start ===
+// A click before the visit bark lands (or the ask flag is set) still opens the visit, so an early click never strands it.
+{ kit_ca04_asked || (kit_ca04_out && not kit_ca04_done):
+    -> ca04_visit
+}
 { not kit_defend_done && ca12d_v1_verdict == "trust":
     -> ca12_let_in
 }
@@ -67,7 +75,7 @@ Julian Sallow: Someone followed a colleague in through the badge door without ba
         }
     }
 - else:
-    Julian Sallow: The real supplier's chasing money that went to the wrong account. Messy.
+    Julian Sallow: Mind the model on the table. Finance have been in a mood all morning.
 }
 -> bye
 
@@ -81,5 +89,55 @@ Julian Sallow: Someone followed a colleague in through the badge door without ba
     Julian Sallow: Well judged. The rush and the "keep it between us" are there to stop you picking up the phone to check. #delivery: measured, dry
 - else:
     Julian Sallow: "Pay before I land, keep it quiet" is the whole trick. A genuine request survives a quick call to confirm. #delivery: measured, wry
+}
+-> bye
+
+// Reached only through the ca04 branch of start or the ca04 slip bark, so it never fires in another shell.
+// The first line inside the block marks the question asked, so a tail timer cannot cut the scene short.
+=== ca04_visit ===
+{ not kit_ca04_done && not kit_key_caught && kit_ca04_wire_choice == "":
+    ~ kit_ca04_wire_choice = "asked"
+    Julian Sallow: The retainer for Atelier Ribeira went out this morning.
+    Julian Sallow: Catherine landed and says she never sent it.
+    Julian Sallow: Another email in her name has come in, asking for the next one.
+}
+-> ca04_wire
+
+// Reached from the visit knot. A bark's knot sticks, so a second entry never re-answers.
+// Once the beat is over, or the player has answered, a late click gets the after line.
+=== ca04_wire ===
+{ kit_ca04_wire_choice == "ring" || kit_ca04_wire_choice == "reply" || kit_ca04_wire_choice == "silent" || kit_ca04_done:
+    -> ca04_after
+}
+Julian Sallow: What would you do before that one goes out?
+{ kit_ca04_wire_choice == "":
+    ~ kit_ca04_wire_choice = "asked"
+}
++ [Ring Catherine on the number we hold]
+    { kit_ca04_wire_choice != "asked": -> ca04_wire }
+    ~ kit_ca04_wire_choice = "ring"
+    Julian Sallow: Right. I'll ring Catherine now.
+    #exit_conversation
+    -> DONE
++ [Email Catherine back to confirm]
+    { kit_ca04_wire_choice != "asked": -> ca04_wire }
+    ~ kit_ca04_wire_choice = "reply"
+    Julian Sallow: Right. I'll email Catherine to confirm.
+    #exit_conversation
+    -> DONE
++ [\[Say nothing\]]
+    { kit_ca04_wire_choice != "asked": -> ca04_wire }
+    ~ kit_ca04_wire_choice = "silent"
+    #exit_conversation
+    -> DONE
+
+=== ca04_after ===
+{
+    - kit_ca04_wire_choice == "ring":
+        Julian Sallow: I'm ringing Catherine on the number we hold.
+    - kit_ca04_wire_choice == "reply":
+        Julian Sallow: I emailed to confirm. The reply said to pay it.
+    - else:
+        Julian Sallow: Finance are ringing Catherine on the number we hold.
 }
 -> bye
