@@ -6845,6 +6845,13 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_sloped_door": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "south_guard"
+   ]
+  },
   "test_social_board_indicators": {
    "fightDifficulty": "story",
    "hostile": {},
