@@ -1881,23 +1881,15 @@ The win condition itself (usually a `mission_complete` global set from a termina
 
 #### Where the player wakes after a KO
 
-When the player is knocked out and presses Respawn, the game wakes them in a room **next to the fight**, not back at `startRoom`. The mission clock keeps running, so a KO costs a short walk and the fight's own consequences. This needs no scenario work; these are the rules and the three switches.
+When the player is knocked out and presses Respawn, the page reloads with their progress kept and the mission clock still running. They wake in the **start room** (`startRoom`, `startPosition`). If the mission defines a `combat.respawnCheckpoint`, they wake there instead. A KO should cost a short walk back, so on a long mission add a checkpoint at a natural one-way point (a door that locks behind the player, a drop). There is no per-mission setting for "wake near the fight".
 
-- **Which room.** The browser picks the first room that qualifies, in this order: the room the player came from, other rooms they have stood in that touch the fight room, rooms up to three steps away they have stood in, then any neighbour of the fight room they have not. A candidate must have been loaded on this page (so the server will serve it again) and must hold no NPC that will still be hostile after the reset. The fight room is never chosen. A KO in a doorway counts both rooms of that doorway as the fight.
-- **Where in it.** Beside the door that leads back to the fight, 1.5 tiles in, facing the door. With no such door, the middle of the room.
-- **Hostile NPCs** go calm and return to their posts (as before). To keep one hostile, set `behavior.hostile.keepHostileOnRespawn: true` (a guard still waiting, a boss in a lair). Its post room and patrol rooms count as unsafe (the reload puts it back at its post, wherever it stood in the fight), so the player never wakes beside it. Pair it with `leash: true`, or it follows the player into the wake room (the validator warns). Do not use it on a `koImmune` NPC, which can never be beaten (the validator warns). HP still follows `keepDamageOnRespawn`. Make sure the player can beat it or route round it.
+- **Earlier rooms keep their place on the map.** The respawn load puts the rooms the save has already visited back into the discovered-rooms set (the start room, plus every room the bootstrap marks `locked: false`), so their door sprites and map reveal return. Rooms still build lazily as the player walks, and their state comes back from the save.
+- **Hostile NPCs** go calm and return to their posts. To keep one hostile, set `behavior.hostile.keepHostileOnRespawn: true` (a guard still waiting, a boss in a lair). Pair it with `leash: true`, or it follows the player through doors (the validator warns). Do not use it on a `koImmune` NPC, which can never be beaten (the validator warns). HP still follows `keepDamageOnRespawn`. Make sure the player can beat it or route round it, so a kept-hostile NPC never soft-locks the mission.
 - **Wake grace.** After every Respawn, hostile NPCs do not attack for 3 seconds (the clock starts once the title card or any chat has closed). No damage, timing or stat value changes.
-- **`combat.respawnCheckpoint`** keeps priority when it applies. **`combat.koRespawn: "start"`** turns the nearby wake off for the whole scenario (every Respawn wakes at the usual spawn). `"nearby"` is the default.
-- **Plain reloads** (F5, reopening the tab, the resume screen) still start at `startRoom`. Only the load after the Respawn button changes.
-
-Edge cases to know when you write story around a KO:
-
-- **KO in the room the game booted into, before moving anywhere.** After a reload only that room is built, so no neighbour has been loaded and the usual spawn applies (the KO card says "at the start"). A nearby wake needs at least one move to a built neighbour first.
-- **KO in the start room** with no qualifying neighbour: the usual spawn, which is the fight room itself. The wake grace gives the player time to leave.
-- **Dark rooms** are not avoided. A motion-light room lights on entry.
-- **A wake fires `room_entered` and `room_discovered` for the wake room**, with `firstVisit: true`, because a reload or a KO wake empties the page's discovered-rooms set. Put `onceOnly` on any `room_entered` or `room_discovered` mapping that must fire once.
+- **Plain reloads** (F5, reopening the tab, the resume screen) start at `startRoom` as before, and do not restore the discovered rooms. Only the load after the Respawn button does.
+- **Rooms authored `locked: false`** count as visited on a respawn load even if the player never went in. They only lose a first-visit trigger, so put `onceOnly` on any `room_entered` or `room_discovered` mapping that must fire once.
+- **The boot room is a first visit.** The wake fires `room_entered` and `room_discovered` for the room the player wakes in, with `firstVisit: true`, as any reload does.
 - **New-tab limit.** The list of kept-hostile NPCs lives in the tab's sessionStorage. In a new tab, a kept-hostile NPC whose room has not loaded yet goes calm on that tab's first Respawn.
-- **Nothing is saved server-side.** The wake choice is made in the browser; the server still refuses any room the save has not unlocked, and the next candidate is tried.
 
 #### Healing, regeneration and the chase leash
 
