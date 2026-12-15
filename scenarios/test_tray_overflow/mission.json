@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Tray overflow",
+  "description": "One room, 13 notes in the inventory tray. The tray's more cue sits in its own gutter, so slot 12 is never under it.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 1,
+  "test_type": "tray_overflow",
+  "test_objective": "Verify the tray's more arrow never covers a slot and every item is reachable"
+}

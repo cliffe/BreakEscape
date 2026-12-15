@@ -14,6 +14,7 @@ import * as tapPick from '../../public/break_escape/js/systems/tap-pick.js';
 import * as npcReach from '../../public/break_escape/js/systems/npc-reach.js';
 import { isGone } from '../../public/break_escape/js/utils/phaser-alive.js';
 import * as reachMod from '../../public/break_escape/js/systems/interaction-reach.js';
+import { openDoorwayWalkThrough } from '../../public/break_escape/js/systems/path-doorways.js';
 import { worldObservations } from '../../public/break_escape/js/utils/pc-observations.js';
 // The menu icons live in ui/interaction-menu.js (shared with the action menu); it sets
 // window globals as it loads, so a bare window must exist first
@@ -96,8 +97,8 @@ const STUBS = ['window', 'document', 'Phaser', 'player', 'playerIsMoving', 'pend
 // These fixtures model reach as a distance to the sprite's top-left corner; a sprite flagged topLeftReach keeps
 // that measure through reachX/reachY so the overlap-walk logic is tested on its own geometry, not on the span
 const legacyOr = (fn, pos) => (s, v) => (s && s.topLeftReach ? s[pos] : fn(s, v));
-const IMPORTS = { isGone, ...tapPick, ...reachMod, reachX: legacyOr(reachMod.reachX, 'x'), reachY: legacyOr(reachMod.reachY, 'y'), openHandIcon: menuIcons.openHandIcon, jabHandIcon: menuIcons.jabHandIcon, talkIcon: menuIcons.talkIcon };
-const IMPORT_NAMES = ['isGone', 'tapPickList', 'farUnderTap', 'npcYieldsToObject', 'npcYieldTarget', 'opaqueAt', 'opaqueNear', 'objectStandPoint',
+const IMPORTS = { isGone, openDoorwayWalkThrough, ...tapPick, ...reachMod, reachX: legacyOr(reachMod.reachX, 'x'), reachY: legacyOr(reachMod.reachY, 'y'), openHandIcon: menuIcons.openHandIcon, jabHandIcon: menuIcons.jabHandIcon, talkIcon: menuIcons.talkIcon };
+const IMPORT_NAMES = ['isGone', 'openDoorwayWalkThrough', 'tapPickList', 'farUnderTap', 'npcYieldsToObject', 'npcYieldTarget', 'opaqueAt', 'opaqueNear', 'objectStandPoint',
     'createPendingTapUse', 'aimX', 'reachX', 'reachY', 'withoutChairsIfOthers', 'takeablesBeforeChairs', 'npcGivesWay', 'objectIdOf',
     'withoutLeavingNpcsIfObjects', 'openHandIcon', 'jabHandIcon', 'talkIcon', 'pixelHits', 'soleHit', 'overlapStandPoint', 'overlapRetryTarget',
     'seatsGiveWay', 'occupantUnderTap', 'npcStandPoint', 'npcStandPointAllSides', 'sharedTwinYieldsToCurrentRoom'];

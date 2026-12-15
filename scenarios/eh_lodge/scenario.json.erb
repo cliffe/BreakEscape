@@ -101,7 +101,7 @@
   fedcond = lambda { |cond| (c = fedgate.call(cond)) ? %Q(, "condition": "#{c}") : '' }
 %>
 {
-  "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at a quiet harbour-town society. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion, and one or two of them serve Father Dagon. Look around, talk to people, and find out who. Then go below and send him back to the deep.\n\nThe key on your board: a member belongs to the circle with two marks of: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, followed the rite-moved link. Two of the four marks is enough. One mark proves nothing, and three clean cells clear them.\n\nStakes: Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Every cultist you beat is one fewer voice at the rite. Watch the tide.",
+  "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at a quiet harbour-town society. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion, and one or two of them serve Father Dagon. Look around, talk to people, and find out who. Then go below and send him back to the deep.\n\nThe key on your board: a member belongs to the circle with two of these four marks: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, followed the rite-moved link. Two of the four marks is enough. One mark proves nothing, and three clean cells clear them.\n\nStakes: Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Every cultist you beat is one fewer voice at the rite. Watch the tide.",
   "ttsNarrateUnvoicedStories": true,
   "narrator": {
     "id": "narrator",
@@ -432,7 +432,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 4000,
-                "message": "The circle's sealed. Finish what you want to finish up here. Then go below."
+                "message": "Two honest members trust you now. The rite is opening. Finish up here, then go below."
               }
             },
             {
@@ -442,7 +442,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 4000,
-                "message": "The bell's gone. They're starting without you. Go below when you're ready."
+                "message": "The last bell's gone. They're starting without you. Go below when you're ready."
               }
             }
           ]
@@ -455,11 +455,10 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_secretary_line.json",
           "currentKnot": "start",
           "livePreview": true,
-          "call": {
-            "knot": "desk_call",
-            "when": "!globalVars.lodge_desk_wary",
-            "unavailable": "no_answer"
-          }
+          "call": [
+            { "knot": "no_answer", "when": "globalVars.lodge_desk_wary" },
+            { "knot": "desk_call", "when": "!globalVars.lodge_desk_wary", "unavailable": "no_answer" }
+          ]
         },
         {
           "id": "ded_l_netmender",
@@ -473,6 +472,14 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_netmender.json",
           "currentKnot": "start",
           "koImmune": true,
+          "eventMappings": [
+            {
+              "_comment": "S8d: staff are not members and cannot be accused. First punch gets a plain bark saying so (same mechanism as the members' S7d first-punch bark). Appended last.",
+              "eventPattern": "npc_shrugged_off:ded_l_netmender",
+              "onceOnly": true,
+              "bark": "I mend nets. I'm not in your society, mate."
+            }
+          ],
           "behavior": {
             "patrol": {
               "enabled": true,
@@ -725,6 +732,12 @@
               "condition": "data.into === 'lodge_lost_property' && data.itemId.includes('lodge_lv_')",
               "cooldown": 0,
               "bark": "Someone will be glad of that. I'll see it gets back."
+            },
+            {
+              "_comment": "S8d: staff are not members and cannot be accused. First punch gets a plain bark saying so (same mechanism as the members' S7d first-punch bark). Appended last.",
+              "eventPattern": "npc_shrugged_off:ded_l_steward",
+              "onceOnly": true,
+              "bark": "I'm staff, love, not one of your lot."
             }
           ]
         }
@@ -1346,7 +1359,7 @@
               "_comment": "S7d: first punch after the accuse confirm (player-combat landPunch emits npc_attacked). Role-neutral bark; was the unreferenced <id>_accused knot.",
               "eventPattern": "npc_attacked:ded_l_menon",
               "onceOnly": true,
-              "bark": "You think I'm one of them? After I fixed your projector for nothing?"
+              "bark": "You think I'm one of them? I run the projector!"
             }
           ]
         }
@@ -1695,6 +1708,14 @@
           "creds": { "username": "k.mensah", "password": "sunshine1" },
           "currentKnot": "start",
           "koImmune": true,
+          "eventMappings": [
+            {
+              "_comment": "S8d: staff are not members and cannot be accused. First punch gets a plain bark saying so (same mechanism as the members' S7d first-punch bark). Appended last.",
+              "eventPattern": "npc_shrugged_off:ded_l_barman",
+              "onceOnly": true,
+              "bark": "I pour the drinks. Staff, not a member."
+            }
+          ],
           "needsHome": {
             "x": 2.9,
             "y": 3.9,
@@ -2195,7 +2216,7 @@
               "name": "Tide table",
               "takeable": true,
               "readable": true,
-              "text": "High water tonight, 23:10. Copied off the tablet's harbour page.",
+              "text": "High water tonight, when the last bell goes. Copied off the tablet's harbour page.",
               "observations": "The tide time Tomasz asked for."
             },
             {
@@ -2238,8 +2259,8 @@
               "name": "Printout of the trace",
               "takeable": true,
               "readable": true,
-              "text": "A printout of the sender's handle and where it was traced.",
-              "observations": "The printout Ms Oduya asked for."
+              "text": "Delphine's trace sheet for the sale notices: the headers copied out, the sender's line left blank.",
+              "observations": "Her trace sheet. She wants it back with the sender found."
             },
             {
               "type": "notes",
@@ -2827,7 +2848,7 @@
             "x": 5.2,
             "y": 2.2
           },
-          "observations": "The library's catalogue terminal. Tidings is where members post their special dates. It reaches the forum, where members post as themselves or under made-up names. Its tray holds two printouts.",
+          "observations": "The library's catalogue terminal. Members post their special dates on Tidings here, and it reaches the forum. Two printouts sit in the tray.",
           "routeFacts": ["lodge_oduya_date", "lodge_hargreaves_date"],
           "routeKeepsText": true,
           "minigameData": {}
@@ -3185,6 +3206,12 @@
               "condition": "data.itemId === \"lodge_siobhan_pc\" && !globalVars.lodge_away_ded_l_secretary",
               "cooldown": 30000,
               "bark": "Excuse me. That's my PC."
+            },
+            {
+              "_comment": "S8d: staff are not members and cannot be accused. First punch gets a plain bark saying so (same mechanism as the members' S7d first-punch bark). Appended last.",
+              "eventPattern": "npc_shrugged_off:ded_l_secretary",
+              "onceOnly": true,
+              "bark": "I'm staff, not a member. Wrong person."
             }
           ]
         }
@@ -3370,7 +3397,7 @@
             },
           {
             "type": "notes", "id": "lodge_doorctl_manual", "name": "Door controller manual", "takeable": true, "readable": true,
-            "text": "Latchwell Controller 1.4. Admin sign-in is the office login. Cards are enrolled at the hall reader. The sea steps have no cards enrolled.",
+            "text": "Latchwell Controller 1.4. Admin sign-in is the office login. Cards are enrolled at the hall reader. Nobody is enrolled for the sea steps.",
             "observations": "A folded quick guide."
             }
           ]
@@ -3762,12 +3789,13 @@
           "globalVarOnKO": "lodge_ko_doorman_2",
           "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_crowd_damage %>, "attackCooldown": <%= fb_crowd_cooldown %>, "fightStyle": "brawler", "maxHP": <%= fb_doormen_hp %>, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 112 }<% if fb_sea_hold %>, "patrol": { "enabled": true, "startDeferred": true, "pauseForPlayer": false, "waypointMode": "sequential", "speed": 70, "waypoints": [ { "x": 3.1, "y": 3.6, "dwellTime": 500 } ] }<% end %> }
         },
+        <%# PQ S8 L2 / R1 M1: the rite figures stand in the north-east, by the altars, at least 6.3 tiles from dagon_post (Dagon wakes at fb_dreamer_aggro, 3 tiles, and its ring is 2), more than 4.5 tiles from both doormen (aggro 3.5 tiles, so the sea-hold sleepers stay asleep) and at least 1.5 tiles from both doormen patrol points. test/js/lodge-rite-figure-distances.test.mjs pins all three. A player can walk up and accuse one by punching without entering any wake. They are stamped in or out of the room by apply_finale_payload!; positions are fixed per member, never per role. %>
         {
           "id": "ded_l_rite_quayle",
           "displayName": "Prof. Harriet Quayle (robed)",
           "npcType": "person",
           "unlockableAvatar": false,
-          "position": { "x": 4.5, "y": 3.0 },
+          "position": { "x": 17.8, "y": 5.9 },
           "spriteSheet": "female_hacker_hood_down_v2",
           "behavior": { "pushable": false },
           "storyPath": "scenarios/eh_lodge/ink/ded_l_rite.json",
@@ -3778,7 +3806,7 @@
           "displayName": "Ravi Menon (robed)",
           "npcType": "person",
           "unlockableAvatar": false,
-          "position": { "x": 6.5, "y": 3.0 },
+          "position": { "x": 16.3, "y": 4.5 },
           "spriteSheet": "male_hacker_hood_down_v2",
           "behavior": { "pushable": false },
           "storyPath": "scenarios/eh_lodge/ink/ded_l_rite.json",
@@ -3789,7 +3817,7 @@
           "displayName": "Delphine Oduya (robed)",
           "npcType": "person",
           "unlockableAvatar": false,
-          "position": { "x": 13.0, "y": 3.0 },
+          "position": { "x": 17.6, "y": 4.5 },
           "spriteSheet": "female_hacker_hood_down_v2",
           "behavior": { "pushable": false },
           "storyPath": "scenarios/eh_lodge/ink/ded_l_rite.json",
@@ -3800,7 +3828,7 @@
           "displayName": "Tomasz Wrona (robed)",
           "npcType": "person",
           "unlockableAvatar": false,
-          "position": { "x": 15.5, "y": 3.0 },
+          "position": { "x": 17.7, "y": 7.6 },
           "spriteSheet": "male_hacker_hood_down_v2",
           "behavior": { "pushable": false },
           "storyPath": "scenarios/eh_lodge/ink/ded_l_rite.json",
@@ -3811,7 +3839,7 @@
           "displayName": "Mei Lin Hargreaves (robed)",
           "npcType": "person",
           "unlockableAvatar": false,
-          "position": { "x": 10.0, "y": 2.8 },
+          "position": { "x": 16.4, "y": 7.4 },
           "spriteSheet": "female_hacker_hood_down_v2",
           "behavior": { "pushable": false },
           "storyPath": "scenarios/eh_lodge/ink/ded_l_rite.json",
@@ -5928,7 +5956,7 @@ CREDITS
             {
               "type": "hint",
               "title": "Down",
-              "message": "Prof. Harriet Quayle was one of the circle. One fewer voice for the rite tonight."
+              "message": "Prof. Harriet Quayle was one of the circle. One fewer voice at the rite."
             }
           ],
           "onWronged": [
@@ -5951,7 +5979,7 @@ CREDITS
         },
         "ded_l_menon": {
           "title": "Ravi Menon's stick",
-          "want": "Pull the stick from Ravi Menon's AV laptop.",
+          "want": "Get the stick out of Ravi Menon's laptop bag.",
           "room": "lodge_hall",
           "item": "lodge_q_stick",
           "steps": [
@@ -5983,7 +6011,7 @@ CREDITS
               "objectId": "lodge_menon_flightcase"
             },
             {
-              "type": "hint", "title": "Ravi", "message": "Ravi unlocks his flight case for you. Take what is useful, he says."
+              "type": "hint", "title": "Ravi", "message": "Flight case opens."
             },
             {
               "type": "doom_add",
@@ -6013,7 +6041,7 @@ CREDITS
             {
               "type": "hint",
               "title": "Down",
-              "message": "Ravi Menon went down fighting. One fewer voice for the circle tonight."
+              "message": "Ravi Menon was one of the circle. One fewer voice at the rite."
             }
           ],
           "onWronged": [
@@ -6068,7 +6096,7 @@ CREDITS
               "objectId": "lodge_oduya_briefcase"
             },
             {
-              "type": "hint", "title": "Delphine", "message": "Delphine opens her briefcase for you. Look through it, she says."
+              "type": "hint", "title": "Delphine", "message": "Briefcase opens."
             },
             {
               "type": "doom_add",
@@ -6098,7 +6126,7 @@ CREDITS
             {
               "type": "hint",
               "title": "Down",
-              "message": "Delphine Oduya went down hard. One fewer voice at the circle tonight."
+              "message": "Delphine Oduya was one of the circle. One fewer voice at the rite."
             }
           ],
           "onWronged": [
@@ -6114,7 +6142,7 @@ CREDITS
             {
               "type": "hint",
               "title": "Wrong",
-              "message": "Delphine Oduya was no cultist. You struck an innocent woman, and the lodge saw it."
+              "message": "Delphine Oduya was no cultist. You put an honest woman on the floor, and the lodge saw it."
             }
           ],
           "countsToGate": true
@@ -6176,7 +6204,7 @@ CREDITS
             {
               "type": "hint",
               "title": "Down",
-              "message": "Tomasz Wrona went down hard. One fewer voice at the circle tonight."
+              "message": "Tomasz Wrona was one of the circle. One fewer voice at the rite."
             }
           ],
           "onWronged": [
@@ -6192,7 +6220,7 @@ CREDITS
             {
               "type": "hint",
               "title": "Wrong",
-              "message": "Tomasz Wrona was no cultist. You struck an honest man, and the lodge saw it. His lamp no longer opens anything."
+              "message": "Tomasz Wrona was no cultist. You put an honest man on the floor, and the lodge saw it. His lamp no longer opens anything."
             }
           ],
           "countsToGate": true
@@ -6231,7 +6259,7 @@ CREDITS
               "objectId": "lodge_hargreaves_tote"
             },
             {
-              "type": "hint", "title": "Mei Lin", "message": "Mei Lin unlocks her tote for you. Look through it, she says."
+              "type": "hint", "title": "Mei Lin", "message": "Tote opens."
             },
             {
               "type": "doom_add",
@@ -6261,7 +6289,7 @@ CREDITS
             {
               "type": "hint",
               "title": "Down",
-              "message": "Mei Lin Hargreaves was one of the circle. One fewer voice for the rite tonight."
+              "message": "Mei Lin Hargreaves was one of the circle. One fewer voice at the rite."
             }
           ],
           "onWronged": [
@@ -6453,7 +6481,7 @@ CREDITS
         "credits": {
           "ded_l_quayle": {
             "beaten": "Prof. Quayle came at you in the dark, and went down.",
-            "wronged": "Prof. Quayle was never in the circle. You hit them anyway.",
+            "wronged": "Prof. Quayle was never in the circle. You hit them for nothing.",
             "handed_cultist": "Prof. Quayle had your help, and used it for the rite.",
             "helped_innocent": "Prof. Quayle got home safe, thanks to you.",
             "standing": "Prof. Quayle was still in the circle at the end.",
@@ -6461,7 +6489,7 @@ CREDITS
           },
           "ded_l_menon": {
             "beaten": "Ravi Menon came at you in the dark, and went down.",
-            "wronged": "Ravi Menon was never in the circle. You hit them anyway.",
+            "wronged": "Ravi Menon was never in the circle. You hit them for nothing.",
             "handed_cultist": "Ravi Menon had your help, and used it for the rite.",
             "helped_innocent": "Ravi Menon got home safe, thanks to you.",
             "standing": "Ravi Menon was still in the circle at the end.",
@@ -6469,7 +6497,7 @@ CREDITS
           },
           "ded_l_oduya": {
             "beaten": "Delphine Oduya came at you in the dark, and went down.",
-            "wronged": "Delphine Oduya was never in the circle. You hit them anyway.",
+            "wronged": "Delphine Oduya was never in the circle. You hit them for nothing.",
             "handed_cultist": "Delphine Oduya had your help, and used it for the rite.",
             "helped_innocent": "Delphine Oduya got home safe, thanks to you.",
             "standing": "Delphine Oduya was still in the circle at the end.",
@@ -6477,7 +6505,7 @@ CREDITS
           },
           "ded_l_wrona": {
             "beaten": "Tomasz Wrona came at you in the dark, and went down.",
-            "wronged": "Tomasz Wrona was never in the circle. You hit them anyway.",
+            "wronged": "Tomasz Wrona was never in the circle. You hit them for nothing.",
             "handed_cultist": "Tomasz Wrona had your help, and used it for the rite.",
             "helped_innocent": "Tomasz Wrona got home safe, thanks to you.",
             "standing": "Tomasz Wrona was still in the circle at the end.",
@@ -6485,7 +6513,7 @@ CREDITS
           },
           "ded_l_hargreaves": {
             "beaten": "Mei Lin Hargreaves came at you in the dark, and went down.",
-            "wronged": "Mei Lin Hargreaves was never in the circle. You hit them anyway.",
+            "wronged": "Mei Lin Hargreaves was never in the circle. You hit them for nothing.",
             "handed_cultist": "Mei Lin Hargreaves had your help, and used it for the rite.",
             "helped_innocent": "Mei Lin Hargreaves got home safe, thanks to you.",
             "standing": "Mei Lin Hargreaves was still in the circle at the end.",
@@ -6612,7 +6640,7 @@ CREDITS
         {
           "id": "cultist",
           "label": "Cultist",
-          "text": "Two marks of: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, followed the rite-moved link.",
+          "text": "Two of these four marks: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, followed the rite-moved link.",
           "parts": {
             "join": "all",
             "items": [
@@ -6726,7 +6754,7 @@ CREDITS
         "keyHeading": "The circle's signs",
         "clueAlreadyHeld": "Nothing here you don't already have.",
         "stakesCostly": "Stakes: a wrong call will change what you can do next.",
-        "notesHow": "Marks on your board are only notes. To name someone, knock them down.",
+        "notesHow": "Members only. Staff aren't suspects. To name someone, knock them down.",
         "countTip": "Full rows have no room left, so a missing sign sits in a row with room. If only one row can hold it, that person is stamped Deduced.",
         "noBlameAllRight": "Every name matched the evidence. The circle is short of voices tonight.",
         "noBlameWorkedOut": "You saw them for what they were. Naming them is what stops them.",
@@ -7437,6 +7465,11 @@ CREDITS
     "pq_ded_l_oduya_ready": false,
     "pq_ded_l_wrona_ready": false,
     "pq_ded_l_hargreaves_ready": false,
+    "pq_ded_l_quayle_early": false,
+    "pq_ded_l_menon_early": false,
+    "pq_ded_l_oduya_early": false,
+    "pq_ded_l_wrona_early": false,
+    "pq_ded_l_hargreaves_early": false,
     "pq_ded_l_secretary_ready": false,
     "pq_ded_l_steward_ready": false,
     "pq_ded_l_barman_ready": false,
@@ -7675,6 +7708,10 @@ CREDITS
     "call_is_callback": false,
     "lodge_alarm_firm_seen": false,
     "lodge_desk_wary": false,
+    "lodge_desk_wary_1": false,
+    "lodge_desk_wary_2": false,
+    "lodge_desk_wary_3": false,
+    "lodge_desk_wary_4": false,
     "ded_l_quayle_wary": false,
     "ded_l_menon_wary": false,
     "ded_l_oduya_wary": false,
@@ -8508,7 +8545,7 @@ CREDITS
       "on": "room_entered",
       "once": false,
       "condition": "globalVars.lodge_desk_wary === true",
-      "_why": "P4: a refused call to the desk line sets lodge_desk_wary and the call entry rings out while it holds. Any room entry clears it, so walking away is the later.",
+      "_why": "P4: a refused call to the desk line sets lodge_desk_wary and the desk line answers with its no_answer knot (Engaged) while it holds. Any room entry clears it, so walking away is the later.",
       "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ]
     },
     {
@@ -9648,11 +9685,17 @@ CREDITS
       "actions": [ { "type": "complete_task", "taskId": "lodge_rite_lost" } ]
     }<% end %>
   ],
+  <%# PQ S8 L1: Siobhan's desk line. A refusal sets lodge_desk_wary and the ink counts the refusals from the lodge_desk_wary_1 to _3 globals, each setting the next so that
+      one of these one-shot timers (they cannot re-arm) clears the wary flag 45 s later; a later refusal cancels the earlier timer (cancelOnGlobal) so every wait is a full 45 s; a fourth refusal sets lodge_desk_wary_4 and waits for a room change (t_lodge_desk_wary_clear).
+      The timers use `actions`, not `setGlobal`, because a timer whose setGlobal keys already hold their target is dropped at init. %>
   <%# PQ S7e, the last bell (PERSONAL_QUESTS_PLAN section 3, trigger 4; the time is PROVISIONAL): 60 minutes of game time after the briefing,
       pq_last_bell is set (trigger t_pq_last_bell opens the rite; the handler's text and Go below follow). Nothing happens once the finale has
       started. No penalty. The timers array is always emitted; the fed timers below are added only with cp_fed. %>
   "timers": [
-    { "id": "pq_last_bell_t", "startOnGlobal": "eh_briefing_done", "delayMs": 3600000, "condition": "globalVars.pq_finale !== true", "setGlobal": { "pq_last_bell": true } }<% if cp_fed %>,
+    { "id": "pq_last_bell_t", "startOnGlobal": "eh_briefing_done", "delayMs": 3600000, "condition": "globalVars.pq_finale !== true", "setGlobal": { "pq_last_bell": true } },
+    { "id": "lodge_desk_wary_t1", "startOnGlobal": "lodge_desk_wary_1", "cancelOnGlobal": "lodge_desk_wary_2", "delayMs": 45000, "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
+    { "id": "lodge_desk_wary_t2", "startOnGlobal": "lodge_desk_wary_2", "cancelOnGlobal": "lodge_desk_wary_3", "delayMs": 45000, "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
+    { "id": "lodge_desk_wary_t3", "startOnGlobal": "lodge_desk_wary_3", "delayMs": 45000, "cancelOnGlobal": "lodge_desk_wary_4", "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] }<% if cp_fed %>,
     <%# The fed cutscene's clocks (CULT_PENALTY §3; LODGE_REDRESS_PLAN rev 6 "framing and timing"), all from lodge_fed_below. The rise is held 6 s
         so the player sees Dagon before the chat covers the room. The 45 s fallback ends LOST only if the chat never opened (the fed knot's first
         line sets lodge_fed_chat_open, and the fallback is cancelled by it, so it cannot cut a voiced chat off); the backstop runs from lodge_fed_chat_open

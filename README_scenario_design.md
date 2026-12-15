@@ -2778,6 +2778,7 @@ Dynamic music based on in-game events:
 | `game_loaded` | Fires on game start/resume |
 | `conversation_closed:npc_id` | Fires when a conversation closes |
 | `npc_hostile_state_changed` | Fires when any NPC becomes hostile |
+| `npc_hostile_while_hidden` | NPC event mappings only (not music): a hidden NPC was turned hostile (`{npcId, isHostile: true}`). `npc_hostile_state_changed` waits for the reveal, so a mapping that walks the NPC in when he turns hostile uses this one |
 | `all_hostiles_ko` | Fires when all hostile NPCs are knocked out |
 | `global_variable_changed:var_name` | Fires when a global variable changes |
 

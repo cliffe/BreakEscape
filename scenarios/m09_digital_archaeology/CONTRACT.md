@@ -417,6 +417,9 @@ Story globals from MC §10 and the machinery from S4 §5. "Scenario" means stage
 | `identity_scene_started`, `identity_scene_done`, `identity_name_said` | bool | A1 `identity_scene` | A1; C6 (`identity_scene_done`) |
 | `hour_read_started`, `hour_read_done`, `hour_read_choice_reached` | bool | A1 `hour_read` | A1 |
 | `tesseract_call_started`, `tesseract_call_done` | bool | A1 `tesseract_call` | A1 |
+| `beta_wipe_started` | bool | scenario timer `startOnGlobal` (S4-5, wipe race); declared in S0, no behaviour yet | A1 (declared only) |
+| `beta_uplink_cut` | bool | scenario (the player cuts the Tomb Beta uplink; S4); declared in S0, no behaviour yet | A1, C2 (declared only) |
+| `beta_wiped` | bool | scenario timer `setGlobal` (S4-5, wipe race lost); declared in S0, no behaviour yet | A1, C2 (declared only). **Exported** (bare name; the importer prefixes `m09_`, `carry_over.rb:12-13`). |
 | `alpha_clip_played` | bool | C6 | none in ink; credits (ELSEWHERE, TOMB ALPHA). **Exported** (m10 reads `m09_<name>`; FINALE_ARC §3.4). |
 | `alpha_annotations_read` | bool | scenario (HaX promotes `alpha_annotations_opened` from the sheet's `onRead`, stage 9; was `alpha_annotations.onRead`, R1 A-05) | A1 hub 3b; now also an export (§5.1, stage 8) |
 | `start_debrief` | bool | A1 hub 1 (`#set_global`, re-emits) | A1 hub 1, 10 |

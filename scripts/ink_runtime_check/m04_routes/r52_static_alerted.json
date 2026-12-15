@@ -1,0 +1,35 @@
+{
+"steps": [
+{
+"note": "R52 (S7-20): the cell is alerted. Static opens with Relay's call and offers no talk-past choice."
+},
+{
+"set": {
+"briefing_played": true,
+"guard_admitted": true,
+"checkpoint_passed": true,
+"cell_alert_1": true
+}
+},
+{
+"talk": "static",
+"picks": [
+"Shove past"
+]
+},
+{
+"said": [
+"Relay called you in"
+]
+},
+{
+"notSaid": [
+"Voltage. Company",
+"Talk past him"
+]
+},
+{
+"maxRun": 9
+}
+]
+}

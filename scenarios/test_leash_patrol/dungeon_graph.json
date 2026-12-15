@@ -1,0 +1,10 @@
+{
+  "scenario": "test_leash_patrol",
+  "start_room": "hall",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}

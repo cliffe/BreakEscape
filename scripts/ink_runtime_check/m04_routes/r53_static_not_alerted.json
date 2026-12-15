@@ -1,0 +1,39 @@
+{
+"steps": [
+{
+"note": "R53 (S7-20): not alerted. The old opener and the talk-past choice are still there."
+},
+{
+"set": {
+"briefing_played": true,
+"guard_admitted": true,
+"checkpoint_passed": true
+}
+},
+{
+"talk": "static",
+"picks": [
+"not here for you"
+]
+},
+{
+"said": [
+"Voltage. Company",
+"Talk past him"
+]
+},
+{
+"notSaid": [
+"Relay called you in"
+]
+},
+{
+"expect": {
+"static_stood_aside": true
+}
+},
+{
+"maxRun": 9
+}
+]
+}
