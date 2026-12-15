@@ -668,17 +668,19 @@ CULVERT_PROPS = [
     {"key": "eh_lodge_ladder_stub", "x": 240, "y_top": 26, "layer": "items", "base": 0},
 ]
 
-# Vestry props (A6). Collision ids are the old pew collisions (13, 15 row 1; 17, 19 row 2). The pew is one 45x45 sprite
-# placed four times, the left column at x 140-185 and the right at x 209-254 (24 px aisle at x 185-209). The candle
+# Vestry props (A6). Collision ids are the old pew collisions (13, 15 row 1; 17, 19 row 2). The pew is one 45x28 sprite
+# (top-down, back rest on the south side) placed four times, the left column at x 140-185 and the right at x 209-254
+# (24 px aisle at x 185-209); the sprite bottoms stay at y 175 and 225, and its collision is the lower 24 px (A6 fix). The candle
 # stand's flame is on the light point (7.4, 1.4) = (236.8, 44.8): the light moved up 1.0 tile (A6 measured: at the old
 # y 2.4 the box covered the respawn (7.6, 3.0) and no sideways step clears both the lectern slot and the respawn).
-# The log desk keeps its catalogue sprite (the old table sprite stays, same footprint). Nothing in the NW corner, the S lane
+# The log desk is the old writing desk recoloured to dark oak (eh_lodge_writing_desk, same 44x28 footprint). Nothing in the NW corner, the S lane
 # (x 32-64) or the E lane (x 260-320, y 64-118).
 VESTRY_PROPS = [
-    {"key": "eh_lodge_pew", "x": 140, "y_top": 130, "layer": "items", "base": 12, "inset": 3, "replaces": 13},
-    {"key": "eh_lodge_pew", "x": 209, "y_top": 130, "layer": "items", "base": 12, "inset": 3, "replaces": 15},
-    {"key": "eh_lodge_pew", "x": 140, "y_top": 180, "layer": "items", "base": 12, "inset": 3, "replaces": 17},
-    {"key": "eh_lodge_pew", "x": 209, "y_top": 180, "layer": "items", "base": 12, "inset": 3, "replaces": 19},
+    {"key": "eh_lodge_pew", "x": 140, "y_top": 147, "layer": "items", "base": 24, "inset": 3, "replaces": 13},
+    {"key": "eh_lodge_pew", "x": 209, "y_top": 147, "layer": "items", "base": 24, "inset": 3, "replaces": 15},
+    {"key": "eh_lodge_pew", "x": 140, "y_top": 197, "layer": "items", "base": 24, "inset": 3, "replaces": 17},
+    {"key": "eh_lodge_pew", "x": 209, "y_top": 197, "layer": "items", "base": 24, "inset": 3, "replaces": 19},
+    {"key": "eh_lodge_writing_desk", "x": 36, "y_top": 132, "layer": "tables", "base": 0},
     {"key": "eh_lodge_chair_stack", "x": 84, "y_top": 190, "layer": "items", "base": 10, "inset": 4},
     {"key": "eh_lodge_kneeler_stack", "x": 264, "y_top": 196, "layer": "items", "base": 10, "inset": 4},
     {"key": "spooky-candles-eh_lodge_stand", "x": 226, "y_top": 40, "layer": "items", "base": 8, "inset": 6},
@@ -704,7 +706,7 @@ ART = {
     "lodge_terrace":   {"old": "room_lodge_terrace",   "type": "room_eh_lodge_terrace",   "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_terrace", "props": TERRACE_PROPS},
     "lodge_sea_steps": {"old": "room_lodge_sea_steps", "type": "room_eh_lodge_sea_steps", "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_sea_steps", "props": SEA_STEPS_PROPS},
     "lodge_culvert":   {"old": "room_lodge_culvert",   "type": "room_eh_lodge_culvert",   "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_culvert", "props": CULVERT_PROPS},
-    "lodge_vestry":    {"old": "room_lodge_vestry",    "type": "room_eh_lodge_vestry",    "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_vestry", "props": VESTRY_PROPS},
+    "lodge_vestry":    {"old": "room_lodge_vestry",    "type": "room_eh_lodge_vestry",    "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_vestry", "props": VESTRY_PROPS, "drop_tables": ("lodge_writing_desk1",)},
     "lodge_library":   {"old": "room_lodge_library",   "type": "room_eh_lodge_library",   "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_library", "props": LIBRARY_PROPS, "drop_tables": ("smalldesk1", "lw_oval_table1", "exec_desk_mahogany1")},
     "lodge_undercroft": {"old": "room_lodge_undercroft", "type": "room_eh_lodge_undercroft", "old_w": 20, "w": 21, "h": 10, "shell": None, "props": []},
     # the bar: 11 wide in phase 1 with NO new art (A5); its type is built from the old sheet, column 9 copies column 8
@@ -821,6 +823,7 @@ PROP_LOOKS = {
     "eh_lodge_globe": "old globe on a wooden stand",
     "eh_lodge_exec_desk": "dark wooden desk with a quill and papers",
     "eh_lodge_catalogue_desk": "small dark oak desk",
+    "eh_lodge_writing_desk": "small dark oak writing desk",
     "spooky-candles-eh_lodge_candelabra": "tall iron candelabra with three lit candles",
 }
 # Generic furniture words that really occur in object names, with the reason each is allowed. Never `bench`

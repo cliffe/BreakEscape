@@ -356,6 +356,25 @@ class A6VestryLibrary(unittest.TestCase):
         right = min(p["x"] for p in pews if p["x"] >= 180)
         self.assertEqual(right - left, 24)
 
+    def test_vestry_pew_is_the_low_top_down_bench_with_the_old_footprint_bottoms(self):
+        room = L.build_art("room_lodge_vestry")
+        pews = [p for p in L.VESTRY_PROPS if p["key"] == "eh_lodge_pew"]
+        w, h = L._png_size(str(L.OBJECTS_DIR) + "/eh_lodge_pew.png")
+        self.assertEqual((w, h), (45, 28))
+        self.assertEqual(sorted(p["y_top"] + h for p in pews), [175, 175, 225, 225])    # bottoms as the old pews
+        coll = {o["id"]: o for o in layer(room, "Object Layer 1")["objects"]}
+        for p in pews:                                    # collision = the lower `base` px, inside the sprite
+            c = coll[p["replaces"]]
+            self.assertEqual((c["y"] + c["height"], c["height"]), (p["y_top"] + h, p["base"]))
+            self.assertLessEqual(p["base"], h)
+
+    def test_vestry_writing_desk_is_the_dark_oak_prop_in_the_old_place(self):
+        old, new = L.BUILDERS["room_lodge_vestry"](), L.build_art("room_lodge_vestry")
+        (o,) = [x for x in layer(old, "tables")["objects"]]
+        (n,) = [x for x in layer(new, "tables")["objects"]]
+        self.assertEqual((n["x"], n["y"], n["width"], n["height"]), (o["x"], o["y"], o["width"], o["height"]))
+        self.assertEqual(objs(old, "Object Layer 1")[0][1:], objs(new, "Object Layer 1")[0][1:])    # its collision stays
+
     def test_vestry_candle_clears_the_respawn_and_the_library_reading_lamp_has_no_light_entry(self):
         self.assertIn("lodge_vestry", L.RESPAWNS)
         box = L.fixture_box(next(f for f in L.FIXTURES["lodge_vestry"] if f["id"] == "candle_stand"), (7.4 * 32, 1.4 * 32))

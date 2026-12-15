@@ -384,9 +384,9 @@
    "name": "tables",
    "objects": [
     {
-     "gid": 1546,
+     "gid": 1666,
      "height": 28,
-     "id": 8,
+     "id": 24,
      "name": "",
      "rotation": 0,
      "type": "",
@@ -409,7 +409,7 @@
    "objects": [
     {
      "gid": 1665,
-     "height": 45,
+     "height": 28,
      "id": 20,
      "name": "",
      "rotation": 0,
@@ -421,7 +421,7 @@
     },
     {
      "gid": 1665,
-     "height": 45,
+     "height": 28,
      "id": 21,
      "name": "",
      "rotation": 0,
@@ -433,7 +433,7 @@
     },
     {
      "gid": 1665,
-     "height": 45,
+     "height": 28,
      "id": 22,
      "name": "",
      "rotation": 0,
@@ -445,7 +445,7 @@
     },
     {
      "gid": 1665,
-     "height": 45,
+     "height": 28,
      "id": 23,
      "name": "",
      "rotation": 0,
@@ -458,7 +458,7 @@
     {
      "gid": 1663,
      "height": 51,
-     "id": 24,
+     "id": 25,
      "name": "",
      "rotation": 0,
      "type": "",
@@ -470,7 +470,7 @@
     {
      "gid": 1664,
      "height": 41,
-     "id": 26,
+     "id": 27,
      "name": "",
      "rotation": 0,
      "type": "",
@@ -480,9 +480,9 @@
      "y": 237.0
     },
     {
-     "gid": 1666,
+     "gid": 1667,
      "height": 39,
-     "id": 28,
+     "id": 29,
      "name": "",
      "rotation": 0,
      "type": "",
@@ -598,7 +598,7 @@
      "y": 140.0
     },
     {
-     "height": 12.0,
+     "height": 24.0,
      "id": 13,
      "name": "collision",
      "rotation": 0,
@@ -606,10 +606,10 @@
      "visible": true,
      "width": 39.0,
      "x": 143.0,
-     "y": 163.0
+     "y": 151.0
     },
     {
-     "height": 12.0,
+     "height": 24.0,
      "id": 15,
      "name": "collision",
      "rotation": 0,
@@ -617,10 +617,10 @@
      "visible": true,
      "width": 39.0,
      "x": 212.0,
-     "y": 163.0
+     "y": 151.0
     },
     {
-     "height": 12.0,
+     "height": 24.0,
      "id": 17,
      "name": "collision",
      "rotation": 0,
@@ -628,10 +628,10 @@
      "visible": true,
      "width": 39.0,
      "x": 143.0,
-     "y": 213.0
+     "y": 201.0
     },
     {
-     "height": 12.0,
+     "height": 24.0,
      "id": 19,
      "name": "collision",
      "rotation": 0,
@@ -639,11 +639,11 @@
      "visible": true,
      "width": 39.0,
      "x": 212.0,
-     "y": 213.0
+     "y": 201.0
     },
     {
      "height": 10.0,
-     "id": 25,
+     "id": 26,
      "name": "collision",
      "rotation": 0,
      "type": "",
@@ -654,7 +654,7 @@
     },
     {
      "height": 10.0,
-     "id": 27,
+     "id": 28,
      "name": "collision",
      "rotation": 0,
      "type": "",
@@ -665,7 +665,7 @@
     },
     {
      "height": 8.0,
-     "id": 29,
+     "id": 30,
      "name": "collision",
      "rotation": 0,
      "type": "",
@@ -683,7 +683,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 30,
+ "nextobjectid": 31,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -7585,7 +7585,7 @@
    "margin": 0,
    "name": "objects/eh_lodge_props",
    "spacing": 0,
-   "tilecount": 4,
+   "tilecount": 5,
    "tileheight": 51,
    "tilewidth": 45,
    "tiles": [
@@ -7604,11 +7604,17 @@
     {
      "id": 2,
      "image": "../objects/eh_lodge_pew.png",
-     "imageheight": 45,
+     "imageheight": 28,
      "imagewidth": 45
     },
     {
      "id": 3,
+     "image": "../objects/eh_lodge_writing_desk.png",
+     "imageheight": 28,
+     "imagewidth": 44
+    },
+    {
+     "id": 4,
      "image": "../objects/spooky-candles-eh_lodge_stand.png",
      "imageheight": 39,
      "imagewidth": 23

@@ -13,7 +13,7 @@ const game = readFileSync(join(pub, 'js/core/game.js'), 'utf8');
 const { PROP_ANIMATIONS } = await import(pathToFileURL(join(pub, 'js/systems/prop-animations.js')).href);
 
 // A2a keys that are static images without a flame sheet
-const STATIC_ONLY = ['eh_lodge_iron_pole_lantern', 'eh_lodge_caged_lantern', 'eh_lodge_net_stack', 'eh_lodge_cask', 'eh_lodge_stool', 'eh_lodge_stick_stand', 'eh_lodge_pew', 'eh_lodge_kneeler_stack', 'eh_lodge_chair_stack', 'eh_lodge_reading_table_lamp', 'eh_lodge_tall_lantern', 'eh_lodge_periodicals_rack', 'eh_lodge_globe', 'eh_lodge_exec_desk', 'eh_lodge_catalogue_desk'];
+const STATIC_ONLY = ['eh_lodge_iron_pole_lantern', 'eh_lodge_caged_lantern', 'eh_lodge_net_stack', 'eh_lodge_cask', 'eh_lodge_stool', 'eh_lodge_stick_stand', 'eh_lodge_pew', 'eh_lodge_kneeler_stack', 'eh_lodge_chair_stack', 'eh_lodge_reading_table_lamp', 'eh_lodge_tall_lantern', 'eh_lodge_periodicals_rack', 'eh_lodge_globe', 'eh_lodge_exec_desk', 'eh_lodge_catalogue_desk', 'eh_lodge_writing_desk'];
 const keys = [...new Set([...Object.keys(PROP_ANIMATIONS), ...STATIC_ONLY])];
 
 test('every animated or A2a prop key has a game.js load.image line for its static PNG', () => {
