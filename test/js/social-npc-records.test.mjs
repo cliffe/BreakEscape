@@ -204,7 +204,7 @@ test('unknown, empty and non-string names resolve to null', () => {
 // whole chat stack) and run against a fake minigame with the real NPCManager.
 
 const personChatSrc = readFileSync(join(sys, '../minigames/person-chat/person-chat-minigame.js'), 'utf8');
-function liftMethod(src, signature) {
+function liftMethod(src, signature, param = 'speakerId') {
     const start = src.indexOf(signature);
     assert.ok(start >= 0, `${signature} not found`);
     let i = src.indexOf('{', start), depth = 0, end = -1;
@@ -213,7 +213,7 @@ function liftMethod(src, signature) {
         else if (src[i] === '}' && --depth === 0) { end = i; break; }
     }
     const body = src.slice(src.indexOf('{', start) + 1, end);
-    return new Function('speakerId', body);
+    return new Function(param, body);
 }
 const normalizeSpeakerId = liftMethod(personChatSrc, 'normalizeSpeakerId(speakerId) {');
 
@@ -315,7 +315,7 @@ test('person-chat index: a registered NPC still wins a display-name tie over a r
 // loaded resolves from the roster that came with the host's ink (names, header art, voiced).
 // A loaded NPC always wins; entries are copied as plain strings (the header uses textContent).
 
-const addStorySpeakerRoster = liftMethod(personChatSrc, 'addStorySpeakerRoster(roster) {');
+const addStorySpeakerRoster = liftMethod(personChatSrc, 'addStorySpeakerRoster(roster) {', 'roster');
 
 test('speakerRoster: an unmet NPC resolves with its header art keys and voiced flag', () => {
     const chat = { characters: { gary: { id: 'gary', displayName: 'Gary Finch' } }, npc: { id: 'gary' } };
