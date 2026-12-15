@@ -1,0 +1,13 @@
+{
+  "key": "2e4b9964f136554de952bc85e96798a8",
+  "npc": "kowalczyk_post",
+  "text": "I packed that case with Arakawa. Ask him where he was at ten past.",
+  "voice": "Pulcherrima",
+  "style": "SAFETYNET breaching lead in her late forties, Polish-British, grew up in Ealing. Consistent West London English accent throughout -- do not shift to any other accent. Warm, funny, practical; the one joke in a tense room. Nothing in her voice gives anything away.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T07:10:38Z"
+}
