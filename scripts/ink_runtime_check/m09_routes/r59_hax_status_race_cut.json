@@ -1,0 +1,10 @@
+{
+"globals": { "dock_heard": true, "identity_scene_done": true, "hour_read_done": true, "tesseract_call_started": true, "tesseract_call_done": true, "beta_wipe_started": true, "beta_uplink_cut": true },
+"steps": [
+{ "note": "R59 (S4 race cut): after the uplink is pulled, Where do I stand? says we kept his box, and Bring me in is offered again." },
+{ "talk": "phone", "knot": "support_hub", "picks": ["Where do I stand", "That's all for now"] },
+{ "said": ["We kept his box. Tell me when you're ready to come in"],
+  "notSaid": ["Pull his uplink in the server closet"] },
+{ "maxRun": 9 }
+]
+}

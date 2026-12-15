@@ -1,0 +1,10 @@
+{
+"globals": { "dock_heard": true, "identity_scene_done": true, "hour_read_done": true, "tesseract_call_started": true, "tesseract_call_done": true, "beta_wipe_started": true, "beta_wiped": true },
+"steps": [
+{ "note": "R60 (S4 race missed): after the count runs out, Where do I stand? says he took his box back, and Bring me in is offered again." },
+{ "talk": "phone", "knot": "support_hub", "picks": ["Where do I stand", "That's all for now"] },
+{ "said": ["He took his box back. Tell me when you're ready to come in"],
+  "notSaid": ["Pull his uplink in the server closet"] },
+{ "maxRun": 9 }
+]
+}

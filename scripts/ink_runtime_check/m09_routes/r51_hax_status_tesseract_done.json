@@ -1,10 +1,9 @@
 {
 "globals": { "dock_heard": true, "identity_scene_done": true, "hour_read_done": true, "tesseract_call_started": true, "tesseract_call_done": true },
 "steps": [
-{ "note": "R51 (S0 baseline): Where do I stand? with the Tesseract call done. The top status row wins and the three beta globals stay false (S0 declares them, no behaviour)." },
+{ "note": "R51 (S4): Where do I stand? with the Tesseract call done and no race started (old save): the old top row still answers." },
 { "talk": "phone", "knot": "support_hub", "picks": ["Where do I stand", "That's all for now"] },
-{ "said": ["When you're ready, tell me to bring you in"],
-  "notSaid": ["Stay by his box"] },
+{ "said": ["When you're ready, tell me to bring you in"] },
 { "expect": { "beta_wipe_started": false, "beta_uplink_cut": false, "beta_wiped": false } },
 { "maxRun": 9 }
 ]

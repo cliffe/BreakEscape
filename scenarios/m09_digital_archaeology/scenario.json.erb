@@ -1687,27 +1687,25 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
           "takeable": false,
           "revealOnGlobal": "beta_wipe_started",
           "observations": "His uplink. The lights on it are going mad.",
-          "triggerOnInteract": {
-            "actions": [
-              { "type": "hint", "condition": "globalVars.beta_uplink_cut", "message": "Pulled. The lead hangs loose." },
-              { "type": "hint", "condition": "globalVars.beta_wiped", "message": "Dead. Nothing left on the other end." },
-              { "type": "hint", "condition": "!globalVars.beta_uplink_cut && !globalVars.beta_wiped", "message": "You pull the lead. The lights on it go out." },
-              {
-                "type": "give_item",
-                "condition": "!globalVars.beta_uplink_cut && !globalVars.beta_wiped",
-                "item": {
-                  "type": "notes",
-                  "id": "beta_defences_list",
-                  "name": "Tomb Beta: full defences list",
-                  "takeable": true,
-                  "readable": true,
-                  "text": "Tesseract's full list of Gamma defences, copied off Tomb Beta before the wipe could reach it.",
-                  "observations": "The list he meant to destroy."
-                }
-              },
-              { "type": "set_global", "condition": "!globalVars.beta_uplink_cut && !globalVars.beta_wiped", "key": "beta_uplink_cut", "value": true }
-            ]
-          }
+          "triggerOnInteract": [
+            { "type": "hint", "condition": "globalVars.beta_uplink_cut", "message": "Pulled. The lead hangs loose." },
+            { "type": "hint", "condition": "globalVars.beta_wiped", "message": "Dead. Nothing left on the other end." },
+            { "type": "hint", "condition": "!globalVars.beta_uplink_cut && !globalVars.beta_wiped", "message": "You pull the lead. The lights on it go out." },
+            {
+              "type": "give_item",
+              "condition": "!globalVars.beta_uplink_cut && !globalVars.beta_wiped",
+              "item": {
+                "type": "notes",
+                "id": "beta_defences_list",
+                "name": "Tomb Beta: full defences list",
+                "takeable": true,
+                "readable": true,
+                "text": "Tesseract's full list of Gamma defences, copied off Tomb Beta before the wipe could reach it.",
+                "observations": "The list he meant to destroy."
+              }
+            },
+            { "type": "set_global", "condition": "!globalVars.beta_uplink_cut && !globalVars.beta_wiped", "key": "beta_uplink_cut", "value": true }
+          ]
         },
         {
           "type": "notes",
