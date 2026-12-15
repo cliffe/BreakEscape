@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "R2: commit Meltdown. Hollis is backed off, re-sighted (wary_again) and slipped past (evaded on the server hall). T-10 at 30 min with nothing found: the warning is in the open-window line. The window shuts at 40 min. Elena is turned after the window shut: door password, and the vault rule not the digits; no page forty without asking why. Flag 2 corroborates her. The decode is read late and the deduction lands with the window shut. Login before the control room door; the clock runs out. Park: entry chat, backed off, second visit backed off, third visit turns him hostile (r2 m7). Debrief: found-after-the-window split, no 'Above expectations'."
+   "note": "R2: commit Meltdown. Hollis is backed off, re-sighted (wary_again) and slipped past (evaded on the server hall). T-10 at 30 min with nothing found: the warning is in the open-window line. The window shuts at 40 min. Elena is turned after the window shut: door password, and the vault rule not the digits; no page forty without asking why. Flag 2 corroborates her. The decode is read late and the deduction lands with the window shut. Login before the control room door; the clock runs out. Park: the player reaches the vault after the clock has run out, so the park_cut timer has fired (backup_cut) and Park opens on after_cut and leaves (S5); the evade and swing paths are covered by r13, r33 and r47. Debrief: found-after-the-window split, no 'Above expectations'."
   },
   {
    "talk": "briefing",
@@ -108,7 +108,16 @@
     "Help me stop it"
    ]
   },
-  { "said": ["What were you told about Austin", "You've already sent them", "One frightened engineer, but it fits. The window's shut."], "notSaid": ["page forty"] },
+  {
+   "said": [
+    "What were you told about Austin",
+    "You've already sent them",
+    "One frightened engineer, but it fits. The window's shut."
+   ],
+   "notSaid": [
+    "page forty"
+   ]
+  },
   {
    "talk": "elena",
    "picks": [
@@ -173,7 +182,15 @@
   {
    "flag": 2
   },
-  { "said": ["it's Elena's door code, so she told the truth"], "notSaid": ["Before you log in", "When you submit the operator login flag at the relay"] },
+  {
+   "said": [
+    "it's Elena's door code, so she told the truth"
+   ],
+   "notSaid": [
+    "Before you log in",
+    "When you submit the operator login flag at the relay"
+   ]
+  },
   {
    "flag": 3
   },
@@ -240,69 +257,23 @@
   {
    "talk": "park",
    "picks": [
-    "Nothing. I was never here."
-   ]
-  },
-  {
-   "expect": {
-    "park_resolved": "evaded"
-   }
-  },
-  {
-   "enter": "generator_room"
-  },
-  {
-   "enter": "cable_vault"
-  },
-  {
-   "said": [
-    "[opens thomas_park @start (person-chat)]",
-    "briefed on a building, not a body count"
-   ]
-  },
-  {
-   "talk": "park",
-   "knot": "start",
-   "picks": [
-    "Nothing. I was never here."
+    "Let him go."
    ]
   },
   {
    "said": [
-    "Second time. There isn't a third."
-   ]
-  },
-  {
-   "enter": "cable_vault"
-  },
-  {
-   "note": "PASS 5 alignment r2 (m7): the third visit turns Park hostile; no hub."
-  },
-  {
-   "talk": "park",
-   "knot": "start",
-   "picks": []
-  },
-  {
-   "said": [
-    "I said there wasn't a third.",
-    "cable cutters swinging",
-    "Park's swinging. F to punch, keep pressing for a harder one. Hold Q to block. Face him squarely."
+    "Park is already shouldering his bag",
+    "It's done. You're late."
    ],
    "notSaid": [
-    "Step away from the cable",
-    "You've got one sentence"
+    "Four minutes and I'd have been out"
    ]
   },
   {
    "expect": {
-    "park_resolved": "ko"
+    "backup_cut": true,
+    "park_resolved": ""
    }
-  },
-  {
-   "music": "npc_hostile_state_changed",
-   "isHostile": true,
-   "expect": null
   },
   {
    "talk": "phone",
@@ -330,14 +301,26 @@
     0
    ]
   },
-  { "said": ["Three mistakes they made, and you used all three.", "You found it after the window had closed", "The timing was his, not yours", "You found it after the window shut", "You finished it, Agent"], "notSaid": ["You knew, and the team stayed", "Above expectations"] },
+  {
+   "said": [
+    "Three mistakes they made, and you used all three.",
+    "You found it after the window had closed",
+    "The timing was his, not yours",
+    "You found it after the window shut",
+    "You finished it, Agent"
+   ],
+   "notSaid": [
+    "You knew, and the team stayed",
+    "Above expectations"
+   ]
+  },
   {
    "creditsSaid": [
     "ran out one step before the abort",
     "CORRECTION FOUND AFTER THE WINDOW SHUT",
     "Operation Meltdown",
     "Identified, not stopped, still on the checkpoint desk",
-    "THOMAS PARK: Fought off, not stopped"
+    "THOMAS PARK: Finished the cut. The plant lost its backup power."
    ],
    "creditsNotSaid": [
     "CORRECTION FOUND WITH THE WINDOW OPEN",
