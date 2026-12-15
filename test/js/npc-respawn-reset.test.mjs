@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { saveKoSpot, takeKoSpot, createKoTrail } from '../../public/break_escape/js/core/ko-respawn.js';
+import { saveKoSpot, takeKoSpot, createKoTrail, npcWakeEntry } from '../../public/break_escape/js/core/ko-respawn.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
@@ -262,4 +262,42 @@ test('the KO respawn path writes nothing into gameState (M1: player_state sync c
     assert.deepEqual(state, before, 'gameState is exactly as it was');
     assert.equal(JSON.stringify(state).includes('ko'), false, 'no KO key anywhere in the synced state');
     assert.ok(memory.has(KEEP_KEY), 'the keep list lives in sessionStorage instead');
+});
+
+test('the KO card preview rule matches the real reset, for all 128 combinations of NPC state (build review m2)', () => {
+    const bools = [true, false];
+    let n = 0;
+    // reads the system the way core/game.js koWakeInputs does
+    const entry = (id, afterReset, cfg) => {
+        const hasState = sys.hasHostileState(id);
+        return npcWakeEntry({
+            id, afterReset, hasState,
+            isHostile: hasState && sys.isNPCHostile(id) === true,
+            isKO: hasState && sys.isNPCKO(id) === true,
+            startHostile: cfg.startHostile, hasBehavior: cfg.hasBehavior,
+            onKeepList: sys.onKeepHostileList(id) === true, keepHostile: cfg.keepHostile,
+            postRoom: 'office', routeRooms: []
+        });
+    };
+    for (const hasState of bools) for (const isHostile of bools) for (const isKO of bools) for (const startHostile of bools)
+        for (const hasBehavior of bools) for (const keepHostile of bools) for (const onKeepList of bools) {
+            const id = `combo_${n}`;
+            if (hasBehavior) behaviors.set(id, { config: { hostile: { startHostile }, hostileBase: { keepHostileOnRespawn: keepHostile } }, hostile: isHostile });
+            else behaviors.delete(id);
+            if (hasState) {
+                quiet(() => {
+                    sys.setNPCHostile(id, true);
+                    if (isKO) sys.damageNPC(id, 10_000);
+                    if (!isHostile) sys.setNPCHostile(id, false);
+                });
+            }
+            memory.set(KEEP_KEY, JSON.stringify({ gameId: '7', ids: onKeepList ? [id] : [] }));
+            const cfg = { startHostile, hasBehavior, keepHostile };
+            const preview = entry(id, false, cfg);
+            quiet(() => sys.resetHostilesForRespawn());
+            const after = entry(id, true, cfg);
+            assert.equal(preview.willBeHostile, after.willBeHostile, JSON.stringify({ hasState, isHostile, isKO, startHostile, hasBehavior, keepHostile, onKeepList }));
+            n++;
+        }
+    assert.equal(n, 128);
 });

@@ -54,8 +54,9 @@ export function fightRoomsAt({ currentRoom, lastRoom, doorwayRooms } = {}) {
 }
 
 /**
- * Rooms where a will-be-hostile NPC is, or will be after a reload: its post room, the room it stands in and every
- * room of its patrol route. Each entry: { id, postRoom, currentRoom, routeRooms, willBeHostile }.
+ * Rooms where a will-be-hostile NPC is, or will be after a reload: its post room and every room of its patrol route
+ * (the reload puts every NPC back at its post, so where its sprite stands mid-fight does not count).
+ * Each entry: { id, postRoom, routeRooms, willBeHostile }.
  * @returns {string[]}
  */
 export function unsafeRooms(npcs) {
@@ -64,7 +65,6 @@ export function unsafeRooms(npcs) {
   for (const npc of Array.isArray(npcs) ? npcs : []) {
     if (!npc || npc.willBeHostile !== true) continue;
     add(npc.postRoom);
-    add(npc.currentRoom);
     for (const id of Array.isArray(npc.routeRooms) ? npc.routeRooms : []) add(id);
   }
   return out;
@@ -136,13 +136,62 @@ export function willBeHostileAfterReset({ hasState, isHostile, isKO, startHostil
  * patrol route rooms, because the reload puts every NPC back at its post. Where its sprite stands mid-fight is left
  * out on purpose: a keeper that chased the player to the door made the card say "at the start" (its room was unsafe),
  * and by the time Respawn was pressed it had gone home, so capture found a wake room. Same inputs, same answer.
- * @returns {{id: string, willBeHostile: boolean, postRoom: string|undefined, currentRoom: null, routeRooms: string[]}}
+ * @returns {{id: string, willBeHostile: boolean, postRoom: string|undefined, routeRooms: string[]}}
  */
 export function npcWakeEntry({ id, afterReset, hasState, isHostile, isKO, startHostile, hasBehavior, onKeepList, keepHostile, postRoom, routeRooms } = {}) {
   const willBeHostile = afterReset
     ? (hasState ? (isHostile === true && isKO !== true) : startHostile === true)
     : willBeHostileAfterReset({ hasState, isHostile, isKO, startHostile, hasBehavior, onKeepList, keepHostile });
-  return { id, willBeHostile, postRoom, currentRoom: null, routeRooms: Array.isArray(routeRooms) ? routeRooms : [] };
+  return { id, willBeHostile, postRoom, routeRooms: Array.isArray(routeRooms) ? routeRooms : [] };
+}
+
+/**
+ * The wake logic behind window.koRespawn, with the live reads passed in so node can test it. `snapshot()` is called at
+ * the KO moment (player-health.js, before any knockback, reset or hostility event) and keeps one copy of the inputs;
+ * `preview()` (the card, at show()) and `capture()` (the Respawn press) both use that copy, so the card and the boot
+ * cannot disagree because the fight moved in between. With no snapshot (a KO path that never took one) each reads the
+ * live game: the preview rule before the reset, the capture rule after it. The copy lives in memory only, never in
+ * gameState.
+ * read(afterReset) returns { scenario, fightRooms, trail, npcs, servedRooms, knownRooms }.
+ * onResult(kind, inputs, got, usedSnapshot) is for the console lines.
+ * @returns {{snapshot: Function, preview: Function, capture: Function, hasSnapshot: Function}}
+ */
+export function createKoWake({ read, startOnly, hasCheckpoint, saveSpot, onResult } = {}) {
+  let snap = null;
+  const copy = (inputs) => ({
+    scenario: inputs.scenario,
+    fightRooms: [...(inputs.fightRooms || [])],
+    trail: [...(inputs.trail || [])],
+    npcs: (inputs.npcs || []).map((n) => ({ ...n, routeRooms: [...(n.routeRooms || [])] })),
+    servedRooms: [...(inputs.servedRooms || [])],
+    knownRooms: [...(inputs.knownRooms || [])]
+  });
+  const note = (kind, inputs, got, used) => { try { onResult?.(kind, inputs, got, used); } catch (e) { /* logging only */ } };
+  return {
+    snapshot() {
+      try { snap = copy(read(false)); } catch (e) { snap = null; }
+      return snap !== null;
+    },
+    hasSnapshot: () => snap !== null,
+    preview() {
+      if (startOnly?.()) return false;
+      if (hasCheckpoint?.()) return false;
+      const inputs = snap || read(false);
+      const got = wakeCandidates(inputs);
+      note('preview', inputs, got, !!snap);
+      return Array.isArray(got) && got.length > 0;
+    },
+    capture() {
+      const used = !!snap;
+      const inputs = snap || read(true);
+      snap = null; // a later KO takes a new one
+      const got = wakeCandidates(inputs);
+      const list = Array.isArray(got) ? got : [];
+      note('capture', inputs, got, used);
+      if (list.length) saveSpot?.({ fightRooms: inputs.fightRooms, rooms: list });
+      return list;
+    }
+  };
 }
 
 /**

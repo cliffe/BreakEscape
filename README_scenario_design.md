@@ -1895,7 +1895,7 @@ Edge cases to know when you write story around a KO:
 - **KO in the room the game booted into, before moving anywhere.** After a reload only that room is built, so no neighbour has been loaded and the usual spawn applies (the KO card says "at the start"). A nearby wake needs at least one move to a built neighbour first.
 - **KO in the start room** with no qualifying neighbour: the usual spawn, which is the fight room itself. The wake grace gives the player time to leave.
 - **Dark rooms** are not avoided. A motion-light room lights on entry.
-- **A wake fires `room_entered` for the wake room**, as the checkpoint path does. A mapping on `room_entered:<room>` without `onceOnly` fires again.
+- **A wake fires `room_entered` for the wake room**, with `firstVisit: true` and `room_discovered`, because the set of discovered rooms is per page and a reload empties it (`rooms.js` 3632-3653, `main.js` 82); a plain reload into a room the player has already seen does the same. Put `onceOnly` on any `room_entered` or `room_discovered` mapping that must fire once.
 - **New-tab limit.** The list of kept-hostile NPCs lives in the tab's sessionStorage. In a new tab, a kept-hostile NPC whose room has not loaded yet goes calm on that tab's first Respawn.
 - **Nothing is saved server-side.** The wake choice is made in the browser; the server still refuses any room the save has not unlocked, and the next candidate is tried.
 

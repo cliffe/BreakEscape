@@ -46,10 +46,11 @@ test('fightRoomsAt: in a room, in a doorway, no sprite fallback', () => {
     for (const f of fights) assert.ok(!got.includes(f));
 });
 
-test('unsafeRooms: post, current room and route; calm or KO adds none', () => {
-    assert.deepEqual(M.unsafeRooms([{ id: 'a', postRoom: 'office', currentRoom: 'hall', routeRooms: ['arena', 'office'], willBeHostile: true }]),
-        ['office', 'hall', 'arena']);
-    assert.deepEqual(M.unsafeRooms([{ id: 'b', postRoom: 'office', currentRoom: 'hall', routeRooms: ['arena'], willBeHostile: false }]), []);
+test('unsafeRooms: post and route rooms; calm or KO adds none; a currentRoom field is ignored', () => {
+    assert.deepEqual(M.unsafeRooms([{ id: 'a', postRoom: 'office', routeRooms: ['arena', 'office'], willBeHostile: true }]),
+        ['office', 'arena']);
+    assert.deepEqual(M.unsafeRooms([{ id: 'a', postRoom: 'office', currentRoom: 'hall', routeRooms: [], willBeHostile: true }]), ['office']);
+    assert.deepEqual(M.unsafeRooms([{ id: 'b', postRoom: 'office', routeRooms: ['arena'], willBeHostile: false }]), []);
     assert.deepEqual(M.unsafeRooms([]), []);
     assert.deepEqual(M.unsafeRooms(null), []);
 });
@@ -88,7 +89,7 @@ test('unserved, unknown-NPC and unsafe neighbours are skipped; served room with 
     const t = ['lobby', 'hall'];
     assert.deepEqual(M.wakeCandidates({ ...base, trail: t, servedRooms: ['hall', 'lobby'], knownRooms: all }), ['lobby']);
     assert.deepEqual(M.wakeCandidates({ ...base, trail: t, servedRooms: all, knownRooms: ['hall', 'office', 'arena'] }), ['arena', 'office']);
-    const npcs = [{ id: 'k', postRoom: 'office', currentRoom: 'hall', routeRooms: [], willBeHostile: true }];
+    const npcs = [{ id: 'k', postRoom: 'office', routeRooms: ['hall'], willBeHostile: true }]; // patrols through hall
     assert.deepEqual(M.wakeCandidates({ ...base, trail: ['lobby', 'office', 'hall'], npcs }), ['lobby', 'arena']);
     // the knownRooms set may be a Set
     assert.deepEqual(M.wakeCandidates({ ...base, trail: t, servedRooms: new Set(['lobby']), knownRooms: new Set(['lobby']) }), ['lobby']);
@@ -243,27 +244,99 @@ test('npcWakeEntry: where the sprite stands mid-fight no longer changes the wake
     const capture = M.wakeCandidates({ ...base, npcs: [M.npcWakeEntry({ ...keeper, afterReset: true, spriteRoom: 'office' })] });
     assert.deepEqual(preview, ['hall', 'lobby']);
     assert.deepEqual(preview, capture);
-    // the old entry carried the sprite's room: hall was unsafe at preview time and dropped out of the list
-    const old = M.wakeCandidates({ ...base, npcs: [{ id: 'keeper', willBeHostile: true, postRoom: 'office', currentRoom: 'hall', routeRooms: [] }] });
-    assert.deepEqual(old, ['lobby']);
-    assert.equal(M.npcWakeEntry({ ...keeper, afterReset: false, spriteRoom: 'hall' }).currentRoom, null);
+    // the entry carries no sprite room at all
+    assert.equal('currentRoom' in M.npcWakeEntry({ ...keeper, afterReset: false, spriteRoom: 'hall' }), false);
 });
 
-test('npcWakeEntry: the preview rule predicts what the reset leaves, for every combination of NPC state', () => {
-    const bools = [true, false];
-    let n = 0;
-    for (const hasState of bools) for (const isHostile of bools) for (const isKO of bools) for (const startHostile of bools)
-        for (const hasBehavior of bools) for (const keepHostile of bools) for (const onKeepList of bools) {
-            const st = { hasState, isHostile, isKO, startHostile, hasBehavior, keepHostile, onKeepList, postRoom: 'a' };
-            const prev = M.npcWakeEntry({ id: 'n', afterReset: false, ...st });
-            // the reset (npc-hostile.js resetHostilesForRespawn) rewrites a hostile, not-KO state: kept (config, or the keep list with no behaviour) or startHostile (config)
-            let after = { ...st };
-            if (hasState && isHostile && !isKO) after = { ...st, isHostile: (hasBehavior ? keepHostile : onKeepList) || (hasBehavior && startHostile) };
-            const cap = M.npcWakeEntry({ id: 'n', afterReset: true, ...after });
-            assert.equal(prev.willBeHostile, cap.willBeHostile, JSON.stringify(st));
-            n++;
-        }
-    assert.equal(n, 128);
+// The preview rule against the real npc-hostile.js reset (all 128 combinations): test/js/npc-respawn-reset.test.mjs.
+
+function makeWake(live, calls = {}) {
+    const saved = [];
+    const kw = M.createKoWake({
+        read: () => ({ scenario, fightRooms: live.fightRooms, trail: live.trail, npcs: live.npcs, servedRooms: live.served, knownRooms: all }),
+        startOnly: () => live.startOnly === true,
+        hasCheckpoint: () => live.checkpoint === true,
+        saveSpot: (spot) => saved.push(spot),
+        onResult: (kind, inputs, got, used) => (calls.log || []).push([kind, used])
+    });
+    return { kw, saved };
+}
+const keeperEntry = (over = {}) => ({ id: 'keeper', willBeHostile: true, postRoom: 'office', routeRooms: [], ...over });
+
+test('createKoWake: the card and the press agree when the fight rooms change between show() and the press', () => {
+    const live = { fightRooms: ['office'], trail: ['lobby', 'hall', 'office'], served: ['lobby', 'hall', 'office'], npcs: [keeperEntry()] };
+    const { kw, saved } = makeWake(live);
+    assert.equal(kw.snapshot(), true);
+    // knockback slides the player into hall, then the KO'd body is read at the doorway: the live fight set is now different
+    live.fightRooms = ['hall'];
+    live.trail = ['lobby', 'hall'];
+    assert.equal(kw.preview(), true, 'the card says nearby');
+    live.fightRooms = ['hall', 'office']; // and again before the press
+    kw.capture();
+    assert.deepEqual(saved, [{ fightRooms: ['office'], rooms: ['hall', 'lobby'] }], 'the boot saves what the card previewed');
+    // without the snapshot the same drift would have picked another room (the failure the snapshot closes)
+    const drift = makeWake({ ...live, fightRooms: ['hall'], trail: ['lobby', 'hall'] });
+    drift.kw.capture();
+    assert.deepEqual(drift.saved[0].rooms, ['lobby']);
+});
+
+test('createKoWake: the card and the press agree when an NPC turns calm or hostile after the KO', () => {
+    const live = { fightRooms: ['office'], trail: ['lobby', 'hall', 'office'], served: ['lobby', 'hall', 'office'], npcs: [keeperEntry({ willBeHostile: false })] };
+    const { kw, saved } = makeWake(live);
+    kw.snapshot();
+    // the reset or a deduction handler makes the keeper (and a second NPC posted in hall) hostile after the snapshot
+    live.npcs = [keeperEntry(), { id: 'guard', willBeHostile: true, postRoom: 'hall', routeRooms: [] }];
+    const card = kw.preview();
+    kw.capture();
+    assert.equal(card, true);
+    assert.deepEqual(saved[0].rooms, ['hall', 'lobby'], 'hall was safe when the KO happened and the card said so');
+});
+
+test('createKoWake: an empty preview stays empty at the press, so the card "at the start" matches the boot', () => {
+    const live = { fightRooms: ['office'], trail: ['office'], served: ['office'], npcs: [keeperEntry()] };
+    const { kw, saved } = makeWake(live);
+    kw.snapshot();
+    live.trail = ['lobby', 'hall', 'office']; live.served = ['lobby', 'hall', 'office'];
+    assert.equal(kw.preview(), false);
+    assert.deepEqual(kw.capture(), []);
+    assert.deepEqual(saved, [], 'nothing saved, so the boot is the start');
+});
+
+test('createKoWake: no snapshot reads the live game, and a capture clears the snapshot for the next KO', () => {
+    const calls = { log: [] };
+    const live = { fightRooms: ['office'], trail: ['lobby', 'hall', 'office'], served: ['lobby', 'hall', 'office'], npcs: [keeperEntry()] };
+    const { kw, saved } = makeWake(live, calls);
+    assert.equal(kw.hasSnapshot(), false);
+    assert.equal(kw.preview(), true);
+    kw.snapshot();
+    assert.equal(kw.hasSnapshot(), true);
+    kw.capture();
+    assert.equal(kw.hasSnapshot(), false);
+    live.fightRooms = ['hall'];
+    kw.capture();
+    assert.deepEqual(calls.log, [['preview', false], ['capture', true], ['capture', false]]);
+    assert.deepEqual(saved.map((s) => s.fightRooms), [['office'], ['hall']]);
+});
+
+test('createKoWake: start-only and checkpoint rules, a throwing read and a throwing logger', () => {
+    const start = makeWake({ fightRooms: ['office'], trail: ['hall'], served: all, npcs: [], startOnly: true });
+    assert.equal(start.kw.preview(), false);
+    const cp = makeWake({ fightRooms: ['office'], trail: ['hall'], served: all, npcs: [], checkpoint: true });
+    assert.equal(cp.kw.preview(), false);
+    const bad = M.createKoWake({ read: () => { throw new Error('boom'); }, onResult: () => { throw new Error('log'); } });
+    assert.equal(bad.snapshot(), false);
+    assert.equal(bad.hasSnapshot(), false);
+    const okRead = M.createKoWake({ read: () => ({ scenario, fightRooms: ['office'], trail: ['hall'], npcs: [], servedRooms: all, knownRooms: all }), onResult: () => { throw new Error('log'); } });
+    assert.equal(okRead.preview(), true, 'a logger that throws does not change the answer');
+});
+
+test('createKoWake: the snapshot is a copy (later edits to the live arrays do not reach it)', () => {
+    const live = { fightRooms: ['office'], trail: ['lobby', 'hall'], served: ['lobby', 'hall', 'office'], npcs: [keeperEntry({ routeRooms: ['arena'] })] };
+    const { kw, saved } = makeWake(live);
+    kw.snapshot();
+    live.fightRooms.push('hall'); live.trail.length = 0; live.npcs[0].routeRooms.push('hall');
+    kw.capture();
+    assert.deepEqual(saved[0], { fightRooms: ['office'], rooms: ['hall', 'lobby'] });
 });
 
 test('koWakeSpot: with a floor, beside the door, and the face point is the door shifted by the feet offset', () => {

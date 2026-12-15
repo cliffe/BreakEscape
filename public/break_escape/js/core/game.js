@@ -5,7 +5,7 @@ import { createPlayer, updatePlayerMovement, movePlayerToPoint, facePlayerToward
 import { resumeSpawnFor } from './resume-spawn.js';
 import { swallowWorldPressAfterClose } from './world-click-guard.js';
 import { respawnCheckpointFor } from './respawn-checkpoint.js';
-import { chooseBootRoom, usableWakeRooms, takeKoSpot, saveKoSpot, createKoTrail, fightRoomsAt, neighboursOf, wakeCandidates, npcWakeEntry, koWakeSpot } from './ko-respawn.js';
+import { chooseBootRoom, usableWakeRooms, takeKoSpot, saveKoSpot, createKoTrail, fightRoomsAt, neighboursOf, wakeCandidates, npcWakeEntry, koWakeSpot, createKoWake } from './ko-respawn.js';
 import { minigameBlocksAttacks, startWakeGrace } from '../systems/npc-attack-guard.js';
 import { setHeldFormatVersion, showBootstrapRefusal } from '../format-guard.js';
 import { initializeInventory, processInitialInventoryItems, registerTrayRule, refreshInventoryTray } from '../systems/inventory.js';
@@ -1997,7 +1997,7 @@ function koWakeInputsSummary(inputs) {
 
 function koSkipReasons(inputs) {
     const reasons = {};
-    const hostileRooms = new Set(inputs.npcs.filter((n) => n.willBeHostile).flatMap((n) => [n.postRoom, n.currentRoom, ...n.routeRooms]));
+    const hostileRooms = new Set(inputs.npcs.filter((n) => n.willBeHostile).flatMap((n) => [n.postRoom, ...n.routeRooms]));
     for (const f of inputs.fightRooms) {
         for (const id of neighboursOf(inputs.scenario?.rooms, f)) {
             if (inputs.fightRooms.includes(id)) continue;
@@ -2009,29 +2009,29 @@ function koSkipReasons(inputs) {
     return reasons;
 }
 
-/** window.koRespawn: capture() runs when Respawn is pressed (after the hostility reset); preview() when the KO card shows. */
+/**
+ * window.koRespawn (createKoWake in core/ko-respawn.js): snapshot() runs at the KO moment (player-health.js); preview()
+ * when the KO card shows and capture() when Respawn is pressed both use that one snapshot.
+ */
 function installKoRespawn() {
-    window.koRespawn = {
-        capture() {
-            const inputs = koWakeInputs(true);
-            const got = wakeCandidates(inputs);
+    window.koRespawn = createKoWake({
+        read: koWakeInputs,
+        startOnly: () => window.gameScenario?.combat?.koRespawn === 'start',
+        hasCheckpoint: () => !!respawnCheckpointFor(window.gameScenario, window.gameState?.globalVariables, true),
+        saveSpot: (spot) => saveKoSpot(spot),
+        onResult: (kind, inputs, got, usedSnapshot) => {
             const list = Array.isArray(got) ? got : [];
-            console.log('🛏️ KO wake candidates:', JSON.stringify(list), 'fight:', JSON.stringify(inputs.fightRooms), Array.isArray(got) ? '' : '(koRespawn start)');
-            console.log('🛏️ KO wake inputs (capture):', koWakeInputsSummary(inputs));
-            for (const [id, why] of Object.entries(koSkipReasons(inputs))) console.log(`🛏️ KO wake skipped: ${id} (${why})`);
-            if (list.length) saveKoSpot({ fightRooms: inputs.fightRooms, rooms: list });
-            return list;
-        },
-        preview() {
-            if (window.gameScenario?.combat?.koRespawn === 'start') return false;
-            if (respawnCheckpointFor(window.gameScenario, window.gameState?.globalVariables, true)) return false;
-            const inputs = koWakeInputs(false);
-            const got = wakeCandidates(inputs);
-            console.log('🛏️ KO wake preview:', JSON.stringify(Array.isArray(got) ? got : []), 'fight:', JSON.stringify(inputs.fightRooms));
-            console.log('🛏️ KO wake inputs (preview):', koWakeInputsSummary(inputs));
-            return Array.isArray(got) && got.length > 0;
+            const src = usedSnapshot ? '(KO snapshot)' : '(live read)';
+            if (kind === 'capture') {
+                console.log('🛏️ KO wake candidates:', JSON.stringify(list), 'fight:', JSON.stringify(inputs.fightRooms), Array.isArray(got) ? '' : '(koRespawn start)');
+                console.log('🛏️ KO wake inputs (capture):', koWakeInputsSummary(inputs), src);
+                for (const [id, why] of Object.entries(koSkipReasons(inputs))) console.log(`🛏️ KO wake skipped: ${id} (${why})`);
+            } else {
+                console.log('🛏️ KO wake preview:', JSON.stringify(list), 'fight:', JSON.stringify(inputs.fightRooms));
+                console.log('🛏️ KO wake inputs (preview):', koWakeInputsSummary(inputs), src);
+            }
         }
-    };
+    });
 }
 
 export async function create() {

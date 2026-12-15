@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { saveKoSpot, takeKoSpot } from '../../public/break_escape/js/core/ko-respawn.js';
+import { saveKoSpot, takeKoSpot, createKoWake } from '../../public/break_escape/js/core/ko-respawn.js';
 import { JSDOM } from 'jsdom';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -39,8 +39,7 @@ test('game.js sets the wake grace at boot after a Respawn and starts its clock f
     const loop = game.indexOf('export function update(time, delta)');
     assert.ok(game.indexOf('startWakeGrace(window, Date.now())') > loop, 'the clock starts inside update()');
     assert.match(game, /window\.koTrail\?\.push\(startRoomId\)/);
-    assert.match(game, /window\.koRespawn = \{\s+capture\(\)/);
-});
+    });
 
 test('game-over-screen never statically imports core/ko-respawn.js (five tests copy this file and its imports)', () => {
     assert.ok(!/^import .*ko-respawn/m.test(overScreen));
@@ -101,7 +100,7 @@ test('restart(): a reset that throws still captures, awaits the sync and reloads
     assert.equal(reloaded, true);
 });
 
-test('restart() and the KO spot write nothing into gameState, so player_state never carries a KO field (M1)', async () => {
+test('restart() runs the real createKoWake capture and writes nothing into gameState, so player_state never carries a KO field (M1)', async () => {
     const deepFreeze = (o) => { if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.freeze(o); Object.values(o).forEach(deepFreeze); } return o; };
     const state = { globalVariables: { met_keeper: true, nested: { n: 1 } }, player_state: { currentRoom: 'office' }, unlockedRooms: ['lobby'] };
     const before = JSON.parse(JSON.stringify(state));
@@ -109,28 +108,51 @@ test('restart() and the KO spot write nothing into gameState, so player_state ne
     const store = { getItem: (k) => (kv.has(k) ? kv.get(k) : null), setItem: (k, v) => kv.set(k, String(v)), removeItem: (k) => kv.delete(k) };
     const savedStorage = globalThis.sessionStorage;
     globalThis.sessionStorage = store;
-    window.gameState = deepFreeze(state); // a write throws in these strict modules; the compare below catches anything else
+    window.gameState = deepFreeze(state); // a write throws in these strict modules; restart() catches and warns, so the compare below is what fails
     window.breakEscapeConfig = { gameId: 7 };
     window.location = { href: 'http://localhost/games/7' };
-    window.npcHostileSystem = { resetHostilesForRespawn: () => ['keeper'] };
-    // what koRespawn.capture() does with its answer (core/game.js): save the spot, nothing else
-    window.koRespawn = { capture: () => saveKoSpot({ fightRooms: ['office'], rooms: ['hall', 'lobby'] }) };
-    window.stateSync = { sync: async () => {} };
+    const order = [];
+    window.npcHostileSystem = { resetHostilesForRespawn: () => { order.push('reset'); return ['keeper']; } };
+    // the real capture (core/ko-respawn.js createKoWake) with a fake read, saving through the real saveKoSpot
+    const rooms = { lobby: { connections: { north: 'hall' } }, hall: { connections: { south: 'lobby', east: 'office' } }, office: { connections: { west: 'hall' } } };
+    const logged = [];
+    window.koRespawn = createKoWake({
+        read: () => ({ scenario: { rooms }, fightRooms: ['office'], trail: ['lobby', 'hall', 'office'], npcs: [],
+            servedRooms: ['lobby', 'hall', 'office'], knownRooms: ['lobby', 'hall', 'office'] }),
+        saveSpot: (spot) => { order.push('save'); return saveKoSpot(spot); },
+        onResult: (kind, inputs, got) => logged.push([kind, got])
+    });
+    window.stateSync = { sync: async () => { order.push('sync'); } };
     try {
         await quiet(() => new GameOverScreen().restart());
+        assert.deepEqual(order, ['reset', 'save', 'sync'], 'reset, then the real capture saves the spot, then the sync');
+        assert.deepEqual(logged, [['capture', ['hall', 'lobby']]]);
         assert.ok([...kv.keys()].some((k) => /ko_respawn/.test(k)), 'the spot went to sessionStorage');
         assert.deepEqual(takeKoSpot(store, 7), { fightRooms: ['office'], rooms: ['hall', 'lobby'] });
     } finally {
         globalThis.sessionStorage = savedStorage;
-        window.gameState = undefined; window.breakEscapeConfig = undefined;
+        window.gameState = undefined; window.breakEscapeConfig = undefined; window.koRespawn = undefined;
     }
     assert.deepEqual(state, before, 'gameState is exactly as it was');
     assert.equal(JSON.stringify(state).includes('ko'), false, 'no KO key anywhere in the synced state');
 });
 
-test('a KO field written to gameState or globalVariables is caught by the same check', () => {
-    const state = { globalVariables: {} };
-    const before = JSON.parse(JSON.stringify(state));
-    state.globalVariables.koSpot = { rooms: ['hall'] }; // the regression the test exists for
-    assert.notDeepEqual(state, before);
+test('restart(): the sessionStorage spot is what the capture returned (the stubs see real arguments)', async () => {
+    const seen = [];
+    window.location = { href: 'http://localhost/games/1' };
+    window.npcHostileSystem = { resetHostilesForRespawn: () => [] };
+    window.stateSync = { sync: async () => {} };
+    window.koRespawn = createKoWake({
+        read: () => ({ scenario: { rooms: { a: { connections: { north: 'b' } }, b: {} } }, fightRooms: ['b'], trail: ['a', 'b'], npcs: [], servedRooms: ['a', 'b'], knownRooms: ['a', 'b'] }),
+        saveSpot: (spot) => seen.push(spot)
+    });
+    try { await quiet(() => new GameOverScreen().restart()); } finally { window.koRespawn = undefined; }
+    assert.deepEqual(seen, [{ fightRooms: ['b'], rooms: ['a'] }]);
+});
+
+test('wiring: player-health takes the snapshot at the KO, game.js builds koRespawn from createKoWake', () => {
+    const health = readFileSync(join(js, 'systems/player-health.js'), 'utf8');
+    assert.ok(health.indexOf('window.koRespawn?.snapshot?.()') > health.indexOf('if (knockedOut) {'));
+    assert.ok(health.indexOf('window.koRespawn?.snapshot?.()') < health.indexOf('CombatEvents.PLAYER_KO, {'), 'before the PLAYER_KO event');
+    assert.match(game, /window\.koRespawn = createKoWake\(/);
 });
