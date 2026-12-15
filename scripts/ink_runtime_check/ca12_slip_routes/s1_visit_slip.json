@@ -2,7 +2,7 @@
   "steps": [
     { "note": "Slip run: Julian gives the visit lines, with the hi-vis line when it was missed" },
     { "talk": "julian", "knot": "start" },
-    { "said": ["Salma", "with our network in reach", "hi-vis", "Asking her for a pass at the door would have stopped it"] },
+    { "said": ["Salma", "with our network in reach", "hi-vis", "Asking to see a pass at the door would have stopped it"] },
     { "expect": { "kit_ca12_slip_talked": true } },
     { "maxRun": 9 }
   ] }
