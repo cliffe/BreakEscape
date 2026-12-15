@@ -4,6 +4,7 @@ require 'minitest/autorun'
 require 'json'
 require 'open3'
 require 'tmpdir'
+require 'fileutils'
 require_relative '../../tools/check_mapping_index_drift'
 
 # tools/check_mapping_index_drift.rb: eventMappings may be appended to or edited, never shifted.
@@ -101,6 +102,69 @@ class MappingIndexDriftTest < Minitest::Test
       out, status = Open3.capture2e('ruby', tool, '--pair', 'm02_other', base, head)
       refute status.success?, out
       assert_includes out, 'MAPDRIFT-CHECK 1 scenarios, 2 failures'
+    end
+  end
+
+  # A base ERB that reads a sibling data file must render against the base tree's copy, not the
+  # head tree's, when the branch changed both.
+  def with_sibling_repo
+    Dir.mktmpdir do |repo|
+      sh = ->(*cmd) { Open3.capture2e(*cmd, chdir: repo).tap { |o, s| assert s.success?, o } }
+      sh.call('git', 'init', '-q', '-b', 'main')
+      sh.call('git', 'config', 'user.email', 't@example.com')
+      sh.call('git', 'config', 'user.name', 't')
+      dir = File.join(repo, 'scenarios', 'm99_x')
+      FileUtils.mkdir_p(dir)
+      yield repo, dir, sh
+    end
+  end
+
+  def sibling_erb(npcs)
+    "<% raise 'stale' unless File.read('scenarios/m99_x/data.txt').strip == 'v#{npcs.size}' %>\n" + erb(npcs)
+  end
+
+  def run_tool(repo, *args)
+    tool = File.expand_path('../../tools/check_mapping_index_drift.rb', __dir__)
+    Open3.capture2e('ruby', tool, *args, chdir: repo)
+  end
+
+  def test_base_render_uses_base_tree_sibling_files
+    with_sibling_repo do |repo, dir, sh|
+      File.write(File.join(dir, 'scenario.json.erb'), sibling_erb([npc('a', %w[x])]))
+      File.write(File.join(dir, 'data.txt'), "v1\n")
+      sh.call('git', 'add', '-A')
+      sh.call('git', 'commit', '-qm', 'base')
+      File.write(File.join(dir, 'scenario.json.erb'), sibling_erb([npc('a', %w[x y]), npc('b', %w[q])]))
+      File.write(File.join(dir, 'data.txt'), "v2\n")
+      out, status = run_tool(repo, 'main')
+      assert status.success?, out
+      assert_includes out, 'MAPDRIFT-CHECK 1 scenarios, 0 failures'
+    end
+  end
+
+  def test_base_tree_retry_still_catches_drift
+    with_sibling_repo do |repo, dir, sh|
+      File.write(File.join(dir, 'scenario.json.erb'), sibling_erb([npc('a', %w[x y])]))
+      File.write(File.join(dir, 'data.txt'), "v1\n")
+      sh.call('git', 'add', '-A')
+      sh.call('git', 'commit', '-qm', 'base')
+      File.write(File.join(dir, 'scenario.json.erb'), sibling_erb([npc('a', %w[n x y]), npc('b', %w[q])]))
+      File.write(File.join(dir, 'data.txt'), "v2\n")
+      out, status = run_tool(repo, 'main')
+      refute status.success?, out
+      assert_includes out, 'MAPDRIFT scenarios/m99_x/scenario.json.erb a base[0]=x head[0]=n'
+    end
+  end
+
+  def test_render_error_reported_when_retry_also_fails
+    with_sibling_repo do |repo, dir, sh|
+      File.write(File.join(dir, 'scenario.json.erb'), "<% raise 'always' %>")
+      sh.call('git', 'add', '-A')
+      sh.call('git', 'commit', '-qm', 'base')
+      File.write(File.join(dir, 'scenario.json.erb'), "<% raise 'always' %> ")
+      out, status = run_tool(repo, 'main')
+      refute status.success?, out
+      assert_includes out, 'render-error'
     end
   end
 

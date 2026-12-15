@@ -3,6 +3,7 @@
 import { initializeRooms, calculateWorldBounds, calculateRoomPositions, createRoom, revealRoom, updatePlayerRoom, rooms } from './rooms.js';
 import { createPlayer, updatePlayerMovement, movePlayerToPoint, facePlayerToward, startHoldWalk, stopHoldWalk, stopClickToMove, player, isMoving as playerIsMoving } from './player.js';
 import { resumeSpawnFor } from './resume-spawn.js';
+import { swallowWorldPressAfterClose } from './world-click-guard.js';
 import { respawnCheckpointFor } from './respawn-checkpoint.js';
 import { setHeldFormatVersion, showBootstrapRefusal } from '../format-guard.js';
 import { initializeInventory, processInitialInventoryItems, registerTrayRule, refreshInventoryTray } from '../systems/inventory.js';
@@ -2604,6 +2605,9 @@ export async function create() {
             return;
         }
         
+        // The press that follows a panel's close (a double-click on the X) must not act on the world under it
+        if (swallowWorldPressAfterClose()) return;
+
         // Convert screen coordinates to world coordinates
         const worldX = this.cameras.main.scrollX + pointer.x;
         const worldY = this.cameras.main.scrollY + pointer.y;
