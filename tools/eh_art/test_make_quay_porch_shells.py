@@ -37,19 +37,45 @@ class QuayPorchShellTests(unittest.TestCase):
         self.assertTrue((a[0:64, 352:, 3] == 255).all())      # the quay's own wall east of the porch stays painted
         self.assertTrue((a[64:, :, 3] == 255).all())
 
+    def test_no_boat_ovals_in_the_water(self):
+        a = np.array(self.quay)[250:306, 40:640, :3].astype(int)
+        brown = (a[..., 0] > a[..., 2] + 10)                    # the old hulls were brown; water is blue-ish
+        self.assertEqual(int(brown.sum()), 0)
+
+    def test_floor_is_flagstones_not_small_brick(self):
+        a = np.array(self.quay)[64:240, 40:630, :3].astype(int)
+        dark = a.sum(-1) < 110                                   # grout pixels
+        line = dark.mean(1) > 0.2                                # rows that are (part of) a full-width course joint
+        runs = int((line[1:] & ~line[:-1]).sum()) + int(line[0])
+        self.assertTrue(5 <= runs <= 11, runs)                   # large flags; small brick gives 15 or more
+        self.assertGreater(int(dark.sum()), 3000)                # and the joints exist
+
+    def test_floor_is_dark(self):
+        a = np.array(self.quay)[70:230, 40:630, :3].astype(float)
+        self.assertLess(a.mean(), 75)
+        p = np.array(self.porch)[100:300, 40:310, :3].astype(float)
+        self.assertLess(p.mean(), 75)
+
+    def test_no_stitch_step_across_the_floor(self):
+        a = np.array(self.quay)[70:230, :, :3].astype(float).mean(axis=(0, 2))
+        win = [a[x:x + 60].mean() for x in range(40, 580, 20)]
+        self.assertLess(max(win) - min(win), 14)                 # no light half and dark half
+
+    def test_kerb_has_two_rings(self):
+        a = np.array(self.quay)[232:240, :, :3].astype(int)
+        rust = ((a[..., 0] > 85) & (a[..., 0] > a[..., 2] + 30))
+        self.assertGreaterEqual(int(rust.sum()), 6)
+
     def test_water_rows_have_no_checker(self):
         a = np.array(self.quay)[250:306, 40:600, :3].astype(int)
         cols = {tuple(p) for p in a.reshape(-1, 3)}
         self.assertGreater(len(cols), 12)                       # a gradient and dashes, not two tones
 
-    def test_porch_bottom_repeats_the_floor_and_the_frame_is_open(self):
+    def test_porch_bottom_floor_runs_on_and_side_walls_repeat(self):
         a = np.array(self.porch.convert("RGBA"))
-        # rows 288-319 come from rows 224-255 before widening: compare in the left 288 px (before the new column)
-        self.assertTrue((a[288:320, :288] == a[224:256, :288]).all())
-
-    def test_porch_new_column_copies_the_old_last_floor_column(self):
-        a = np.array(self.porch)
-        self.assertTrue((a[:, 288:320] == a[:, 256:288]).all())
+        self.assertLess(abs(float(a[288:320, 14:30, :3].mean()) - float(a[224:256, 14:30, :3].mean())), 12)   # the west wall runs on
+        self.assertTrue((a[:, 32:320, 3] == 255)[64:].all())                      # floor painted to the last row
+        self.assertGreater(int((a[296:318, 40:310, :3].sum(-1) < 110).sum()), 200)  # flag joints down there too
 
     def test_outer_frame_untouched_on_the_closed_sides(self):
         src = np.array(Image.open(os.path.join(M.SRC, "quay_w_g1.png")).convert("RGBA"))

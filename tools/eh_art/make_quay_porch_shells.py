@@ -8,6 +8,9 @@ halves of the old 640 px quay sheet) and porch_g1.png. No generation, no resizin
 one seeded random.Random per sheet, so a run always gives the same files.
 
 Quay (640 -> 672 x 320):
+  0. (v2) the floor, kerb and water are repainted whole by script on the widened sheet (paint_flags, add_puddles,
+     paint_kerb, paint_water, add_floor_fog): large worn flagstones, wet puddles, kerb stones with two iron rings,
+     deep water with fog and no boats. Steps 1-3b below now only matter for the back wall.
   1. the east half is colour-matched to the west half band by band (oak cap, wall, cobbles): per-channel mean and a
      std scaled to the west half's, so the two generated halves read as one quay;
   2. the seam (x 240-400) is an ordered-dither mix of the two halves, not a blend, so it reads as texture;
@@ -188,12 +191,252 @@ def edit_quay_water(a, rng):
     a[y0:y1 + 1, x0:x1 + 1, :3] = np.clip(out, 0, 255).astype(np.uint8)
 
 
+SLATE = (56, 67, 74)          # base flag colour, a little darker than the generated slate
+JOINT = (17, 24, 29)
+WET = (62, 98, 116)           # the cold highlight used for wet lines, dashes and sheen
+
+
+def _walk(rng, n, amp=2, p=0.2):
+    """Integer random walk of length n clamped to +-amp (joint wobble)."""
+    v, out = 0, []
+    for _ in range(n):
+        if rng.random() < p:
+            v = max(-amp, min(amp, v + rng.choice((-1, 1))))
+        out.append(v)
+    return out
+
+
+def paint_flags(a, rng, x0, x1, y0, y1, base=SLATE, course=(15, 25), width=(26, 58), moss_p=0.14):
+    """Repaint a floor rect with large worn flagstones: irregular courses and stone widths, wobbling 1-2 px joints,
+    a tone and a tint per stone, grit and wear noise, a lit top-left and shaded bottom-right edge on each stone,
+    hairline cracks, and moss and weed in the joints. Returns the joint mask (rect-local). Pure numpy/random."""
+    h, w = y1 - y0, x1 - x0
+    bounds = [0]
+    while bounds[-1] < h:
+        bounds.append(bounds[-1] + rng.randint(*course))
+        if h - bounds[-1] < 12:
+            bounds[-1] = h
+    bounds[-1] = h
+    ncourse = len(bounds) - 1
+    wy = _walk(rng, w, 1, 0.12)
+    cheight = [1 if rng.random() < 0.75 else 2 for _ in range(ncourse)]
+    cuts, offs = [], []
+    for c in range(ncourse):
+        xs, x = [], -rng.randint(0, 44)
+        while x < w:
+            x += rng.randint(*width)
+            xs.append(x)
+        cuts.append(xs)
+        offs.append([_walk(rng, bounds[c + 1] - bounds[c] + 4, 2, 0.18) for _ in xs])
+    tone = [[rng.uniform(0.90, 1.08) for _ in range(len(cuts[c]) + 1)] for c in range(ncourse)]
+    tint = [[(rng.randint(-2, 2), rng.randint(-1, 2), rng.randint(-1, 3)) for _ in range(len(cuts[c]) + 1)] for c in range(ncourse)]
+    joint = np.zeros((h, w), bool)
+    sid = np.zeros((h, w), int)
+    cid = np.zeros((h, w), int)
+    for y in range(h):
+        for x in range(w):
+            yy = y + wy[x]
+            c = max(0, min(ncourse - 1, next((k for k in range(ncourse) if yy < bounds[k + 1]), ncourse - 1)))
+            rel = yy - bounds[c]
+            j = 0 <= rel < cheight[c] and c > 0 or (y < 1)
+            s = len(cuts[c])
+            for k, cx in enumerate(cuts[c]):
+                o = offs[c][k][min(max(y - bounds[c], 0), len(offs[c][k]) - 1)]
+                if x < cx + o:
+                    s = k
+                    break
+                if x == cx + o or (x == cx + o + 1 and k % 3 == 0):
+                    s = k
+                    j = j or (k % 4 != 1 or x == cx + o)
+                    break
+            joint[y, x] = j
+            sid[y, x], cid[y, x] = s, c
+    grit = _noise(rng, h, w, 3, 3)
+    wear = _noise(rng, h, w, 26, 13)
+    rgb = np.zeros((h, w, 3), float)
+    b = np.array(base, float)
+    for y in range(h):
+        for x in range(w):
+            c, s = cid[y, x], sid[y, x]
+            t = tone[c][min(s, len(tone[c]) - 1)]
+            tn = tint[c][min(s, len(tint[c]) - 1)]
+            rgb[y, x] = b * t + np.array(tn) + (grit[y, x] - 0.5) * 9 + (wear[y, x] - 0.5) * 14
+    up, left = np.zeros_like(joint), np.zeros_like(joint)
+    up[1:] = joint[:-1]
+    left[:, 1:] = joint[:, :-1]
+    down, right = np.zeros_like(joint), np.zeros_like(joint)
+    down[:-1] = joint[1:]
+    right[:, :-1] = joint[:, 1:]
+    rgb[up & ~joint] += 9
+    rgb[left & ~joint] += 5
+    rgb[down & ~joint] -= 10
+    rgb[right & ~joint] -= 6
+    for _ in range(max(4, w // 55)):                               # hairline cracks
+        x, y = rng.randint(4, w - 5), rng.randint(3, h - 5)
+        dx = rng.choice((-1, 1))
+        for _s in range(rng.randint(8, 22)):
+            if 0 <= x < w and 0 <= y < h and not joint[y, x]:
+                rgb[y, x] *= 0.62
+            y += rng.choice((0, 1, 1)) if rng.random() < 0.7 else 0
+            x += dx if rng.random() < 0.8 else 0
+    for y, x in np.argwhere(joint):                               # grout, moss and weed
+        rgb[y, x] = JOINT
+        if rng.random() < moss_p:
+            rgb[y, x] = rng.choice(MOSS)
+            if rng.random() < 0.18 and y > 0:                       # a tuft growing out of the joint
+                rgb[y - 1, x] = rng.choice(MOSS)
+    for _ in range(max(3, w // 70)):                              # moss clumps on stone near joints
+        cx, cy = rng.randint(2, w - 3), rng.randint(2, h - 3)
+        for _k in range(rng.randint(5, 14)):
+            xx, yy = cx + rng.randint(-3, 3), cy + rng.randint(-2, 2)
+            if 0 <= xx < w and 0 <= yy < h:
+                rgb[yy, xx] = rgb[yy, xx] * 0.4 + np.array(rng.choice(MOSS)) * 0.6
+    a[y0:y1, x0:x1, :3] = np.clip(rgb, 0, 255).astype(np.uint8)
+    a[y0:y1, x0:x1, 3] = 255
+    return joint
+
+
+def add_puddles(a, rng, spots, ymax_pad=3):
+    """Wet puddles: an irregular dark glossy blob (the stone shows through a little), a darker rim, a wet halo on the
+    stone around it, and a few cold sheen dashes. spots: (cx, cy, rx, ry)."""
+    h, w = a.shape[:2]
+    nz = _noise(rng, h, w, 6, 4)
+    for cx, cy, rx, ry in spots:
+        mask = np.zeros((h, w), bool)
+        for y in range(max(cy - ry - 3, 0), min(cy + ry + 4, h)):
+            for x in range(max(cx - rx - 3, 0), min(cx + rx + 4, w)):
+                d = ((x - cx) / (rx + .5)) ** 2 + ((y - cy) / (ry + .5)) ** 2
+                if d < 1 + (nz[y, x] - 0.5) * 0.7:
+                    mask[y, x] = True
+        ed = mask.copy()
+        ed[1:] &= mask[:-1]; ed[:-1] &= mask[1:]; ed[:, 1:] &= mask[:, :-1]; ed[:, :-1] &= mask[:, 1:]
+        rim = mask & ~ed
+        halo = np.zeros_like(mask)
+        halo[1:] |= mask[:-1]; halo[:-1] |= mask[1:]; halo[:, 1:] |= mask[:, :-1]; halo[:, :-1] |= mask[:, 1:]
+        halo &= ~mask
+        for y, x in np.argwhere(halo):
+            a[y, x, :3] = (a[y, x, :3] * 0.72).astype(np.uint8)
+        ys = np.argwhere(mask)[:, 0]
+        y_lo, y_hi = ys.min(), ys.max()
+        for y, x in np.argwhere(mask):
+            k = (y - y_lo) / max(y_hi - y_lo, 1)
+            col = np.array((30, 47, 60)) * (1 - k) + np.array((16, 27, 37)) * k
+            a[y, x, :3] = np.clip(col * 0.6 + a[y, x, :3] * 0.4 * 0.6, 0, 255).astype(np.uint8)
+        for y, x in np.argwhere(rim):
+            a[y, x, :3] = (np.array((10, 17, 24)) * 0.8 + a[y, x, :3] * 0.2).astype(np.uint8)
+        inside = np.argwhere(ed)
+        for _ in range(max(2, rx // 6)):                           # sheen dashes in the upper half of the puddle
+            if not len(inside):
+                break
+            y, x = inside[rng.randrange(len(inside))]
+            for xx in range(x, x + rng.randint(3, 7)):
+                if 0 <= xx < w and ed[y, xx] and y < cy + 1:
+                    a[y, xx, :3] = WET
+
+
+def paint_kerb(a, rng, x0, x1, y0=240, rings=(170, 470)):
+    """Kerb stones along the water: lit top face y0..y0+2, a shadow line, a worn front face (3 rows), vertical joints
+    every 34-62 px, chips, moss in the joints, and iron mooring rings set in the top face."""
+    top, shade, face = (88, 95, 93), (38, 44, 47), (66, 73, 74)
+    x = x0 - rng.randint(0, 20)
+    cuts = []
+    while x < x1:
+        x += rng.randint(34, 62)
+        cuts.append(x)
+    ti = 0
+    for xx in range(x0, x1):
+        while ti < len(cuts) - 1 and xx > cuts[ti]:
+            ti += 1
+        t = 1 + 0.07 * (((ti * 7919) % 11) / 11 - 0.5) * 2
+        n = (rng.random() - 0.5) * 7
+        for r in range(3):
+            a[y0 + r, xx, :3] = np.clip(np.array(top) * t * (1 - 0.06 * r) + n, 0, 255)
+        a[y0 + 3, xx, :3] = shade
+        for r in range(4, 7):
+            a[y0 + r, xx, :3] = np.clip(np.array(face) * t * (1 - 0.1 * (r - 4)) + n, 0, 255)
+    for cx in cuts:
+        for y in range(y0, y0 + 7):
+            if x0 <= cx < x1:
+                a[y, cx, :3] = JOINT if rng.random() > 0.2 else MOSS[0]
+                if cx + 1 < x1:
+                    a[y, cx + 1, :3] = np.clip(a[y, cx + 1, :3].astype(int) + 10, 0, 255)
+    for _ in range((x1 - x0) // 40):                               # chips and a darker worn lip
+        cx = rng.randint(x0, x1 - 4)
+        for k in range(rng.randint(2, 5)):
+            a[y0 + rng.randint(0, 2), cx + k, :3] = (50, 57, 58)
+    for cx in rings:
+        cy = y0 - 3
+        for y in range(cy - 5, cy + 5):                            # iron plate, ring and bolts, seen from above
+            for xx in range(cx - 8, cx + 9):
+                if abs(xx - cx) <= 7 and abs(y - cy) <= 4 and (abs(xx - cx) == 7 or abs(y - cy) == 4):
+                    a[y, xx, :3] = (30, 29, 30)                    # plate edge
+                elif abs(xx - cx) < 7 and abs(y - cy) < 4:
+                    a[y, xx, :3] = (58, 56, 53)                    # plate
+                d = ((xx - cx) / 5.0) ** 2 + ((y - cy) / 3.0) ** 2
+                if 0.5 < d <= 1.0:
+                    a[y, xx, :3] = (112, 106, 96) if (y < cy and xx < cx) else (14, 13, 14)   # ring, lit top-left
+                elif 0.25 < d <= 0.5 and y < cy:
+                    a[y, xx, :3] = (96, 62, 42)                    # rust catching the light
+        for bx in (cx - 6, cx + 6):
+            a[cy, bx, :3] = (88, 86, 82)
+    a[y0 + 7, x0:x1, :3] = (50, 80, 96)                            # wet line under the kerb (was y 247)
+
+
+def paint_water(a, rng, x0=32, x1=640, y0=248, y1=308):
+    """Repaint the whole water band with depth: a dark undercut below the kerb, a cool shallow-to-deep gradient
+    (quantised, noise-broken), a darkened far edge, sparse pale dashes, a few brighter cold highlights, and fog
+    wisps lifting off the surface (dithered, so they read as pixel texture)."""
+    hh, ww = y1 - y0, x1 - x0
+    noise = _noise(rng, hh, ww, 30, 8)
+    shallow, deep = np.array([22, 36, 47]), np.array([7, 13, 20])
+    ty = np.linspace(0.0, 1.0, hh)[:, None] ** 0.8 + (noise - 0.5) * 0.30
+    q = np.clip(np.round(ty * 6) / 6, 0, 1)[..., None]
+    out = shallow * (1 - q) + deep * q
+    out[:2] = (10, 17, 23)                                         # dark undercut
+    out[2:4] *= 0.8
+    out[-6:] *= 0.75                                               # the far edge is darker
+    for _ in range(70):                                            # sparse pale dashes, dimmer with depth
+        yy, xx, ln = rng.randint(5, hh - 5), rng.randint(2, ww - 12), rng.randint(3, 9)
+        out[yy, xx:xx + ln] = np.array([58, 94, 114]) * (1 - 0.5 * yy / hh)
+    for _ in range(22):                                            # cold highlights
+        yy, xx, ln = rng.randint(6, hh - 8), rng.randint(2, ww - 8), rng.randint(2, 5)
+        out[yy, xx:xx + ln] = (104, 146, 166)
+        if rng.random() < 0.5:
+            out[yy + 1, xx + 1:xx + ln] = (62, 98, 116)
+    fog = _noise(rng, hh, ww, 70, 9)
+    prof = np.exp(-(((np.arange(hh) - 14) / 11.0) ** 2))[:, None] * 0.7 + np.exp(-(((np.arange(hh) - 46) / 10.0) ** 2))[:, None] * 0.5
+    dens = fog * prof
+    thr = B8[np.arange(hh)[:, None] % 8, (np.arange(ww)[None, :] + x0) % 8]
+    on = dens > (0.30 + 0.35 * thr)
+    out[on] = out[on] * 0.72 + np.array([92, 118, 132]) * 0.28
+    a[y0:y1, x0:x1, :3] = np.clip(out, 0, 255).astype(np.uint8)
+    a[y0:y1, x0:x1, 3] = 255
+
+
+def add_floor_fog(a, rng, x0, x1, y0, y1):
+    """A faint dithered fog low on the quay floor, where the cold air comes off the water."""
+    hh, ww = y1 - y0, x1 - x0
+    fog = _noise(rng, hh, ww, 60, 8)
+    prof = np.linspace(0.0, 1.0, hh)[:, None] ** 2
+    thr = B8[np.arange(hh)[:, None] % 8, (np.arange(ww)[None, :] + x0) % 8]
+    on = fog * prof > (0.28 + 0.4 * thr)
+    seg = a[y0:y1, x0:x1, :3].astype(float)
+    seg[on] = seg[on] * 0.86 + np.array([92, 118, 132]) * 0.14
+    a[y0:y1, x0:x1, :3] = seg.astype(np.uint8)
+
+
 def build_quay(w_img, e_img, seed=20261215):
     rng = random.Random(seed)
     a = stitch_quay(np.array(w_img.convert("RGBA")), np.array(e_img.convert("RGBA")))
-    add_grime(a, rng)
-    edit_quay_water(a, rng)
     wide = np.array(widen_shell(Image.fromarray(a, "RGBA"), 20))
+    # the back wall keeps the stitched art; the floor, kerb and water are repainted whole on the widened sheet
+    paint_flags(wide, rng, 32, 640, 64, 240)
+    add_puddles(wide, rng, [(95, 128, 22, 6), (212, 198, 28, 7), (331, 112, 18, 5), (420, 170, 30, 8),
+                            (520, 216, 24, 6), (585, 96, 20, 6), (290, 222, 16, 4)])
+    add_grime(wide, rng, floor_y=(64, 240), x_range=(36, 636), wet_from=206, moss=False)
+    paint_kerb(wide, rng, 32, 640)
+    paint_water(wide, rng)
+    add_floor_fog(wide, rng, 32, 640, 196, 240)
     wide[0:64, 0:352, :] = 0                                      # the open join: nothing painted over the porch
     assert wide.shape == (320, 672, 4), wide.shape
     return Image.fromarray(wide, "RGBA")
@@ -213,12 +456,18 @@ def build_porch(porch_img, quay_w_img, seed=20261216):
     rng = random.Random(seed)
     qw = np.array(quay_w_img.convert("RGBA"))
     a = grade_to(np.array(porch_img.convert("RGBA")), qw)
-    a[64:96, 32:288] = a[128:160, 32:288]                         # the pale band becomes flagstones
     a[12:24, 12:308] = qw[12:24, 12:308]                          # the quay's oak wall-top cap
     a[24:62, 40:280, :3] = (a[24:62, 40:280, :3].astype(float) * 0.82).astype(np.uint8)
-    add_grime(a, rng, floor_y=(96, 288), x_range=(36, 284), wet_from=250, moss=False)
     a[288:320] = a[224:256]                                       # the bottom wall is gone: the floor runs on
     out = np.array(widen_shell(Image.fromarray(a, "RGBA"), 10))
+    joint = paint_flags(out, rng, 32, 320, 64, 320, base=(54, 64, 71), moss_p=0.18)
+    sub = out[64:320, 32:320, :3].astype(float)                   # a worn path along the door lane: smoother, paler
+    path = np.zeros(sub.shape[:2], bool)
+    path[:, 4:68] = True
+    sub[path & ~joint] = sub[path & ~joint] * 1.06 + 3
+    out[64:320, 32:320, :3] = np.clip(sub, 0, 255).astype(np.uint8)
+    add_puddles(out, rng, [(222, 150, 26, 7), (130, 262, 22, 6), (262, 232, 16, 5)])
+    add_grime(out, rng, floor_y=(96, 288), x_range=(36, 316), wet_from=250, moss=False)
     assert out.shape == (320, 352, 4), out.shape
     return Image.fromarray(out, "RGBA")
 
