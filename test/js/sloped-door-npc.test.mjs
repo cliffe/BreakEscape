@@ -64,17 +64,27 @@ test('route walker after a reload: a shut unlocked sloped leaf into the next roo
     const w = reloadedGuard({ doorSprites: [l] });
     assert.deepEqual(w.opened.map(([s, id]) => [s === l, id]), [[true, 'south_guard']]);
     assert.equal(w.config.patrol.currentSegmentIndex, 1);
-    assert.equal(w.chosen, 1);
+    // the leg is planned after openDoor's 250 ms grid rebuild, not into a null path and a 2 s pause
+    assert.equal(w.chosen, 0, 'not planned this tick');
+    assert.equal(w._pathRetryAfter, 1300, 'planned 300 ms on');
+    assert.equal(w.patrolTarget, null);
 });
 
-test('route walker: the real openDoorForNpc refuses a locked leaf, so a locked sd2 door still stops him', () => {
+test('route walker: a refused leaf (locked: the real refusal of doors.js 1572) plans the leg at once, as before', () => {
     const locked = leaf({ locked: true });
-    let real = 0;
-    // the refusals of doors.js openDoorForNpc (props.locked without a pass hook), so the walker sees a refusal
-    const hook = (s) => { real++; return !(s.doorProperties.locked || s.doorProperties.open); };
+    let asked = 0;
+    // mirrors openDoorForNpc: props.locked without a pass hook is a refusal, an open leaf is skipped
+    const hook = (s) => { asked++; if (s.doorProperties.locked || s.doorProperties.open) return false; s.doorProperties.open = true; return true; };
     const w = reloadedGuard({ doorSprites: [locked], hook });
-    assert.equal(real, 1, 'asked once');
+    assert.equal(asked, 1, 'asked once');
     assert.equal(locked.doorProperties.open, false, 'the locked leaf stays shut');
+    assert.equal(w.chosen, 1, 'no settle delay: nothing opened, so the leg is planned now (a wrongly accepted refusal would defer it)');
+    assert.equal(w._pathRetryAfter, 0);
+    // and the same hook on an unlocked leaf does open it and defers the plan, so this test can tell the two apart
+    const free = leaf();
+    const w2 = reloadedGuard({ doorSprites: [free], hook });
+    assert.equal(free.doorProperties.open, true);
+    assert.equal(w2.chosen, 0);
 });
 
 test('route walker: a flat door, an open leaf, a leaf to another room and no door sprites are not touched', () => {

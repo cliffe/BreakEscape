@@ -692,8 +692,8 @@ globalThis.EasyStar = globalThis.EasyStar || vm.runInThisContext('EasyStar');
 const { NPCPathfindingManager } = await import(join(js, 'systems/npc-pathfinding.js'));
 const { NPCBehavior } = await import(join(js, 'systems/npc-behavior.js'));
 
-function reloadedWorld(mutate) {
-    buildWorld(PAIR, ['a', 'b'], 'sd2', mutate ? { mutate } : {});
+function reloadedWorld(mutate, style = 'sd2') {
+    buildWorld(PAIR, ['a', 'b'], style, mutate ? { mutate } : {});
     const leafA = sides('a')[0];
     const T = 32, dx = leafA.x, dy = leafA.y;
     const statics = [], dyn = [], later = [];
@@ -747,4 +747,38 @@ test('reloaded guard: a gated sd2 doorway is left to door-gates (the walker does
         assert.equal(guardOpens(), false);
         assert.equal(leg(), null);
     } finally { window.doorGates = undefined; }
+});
+
+// The real route-leg planner (chooseWaypointTargetMultiRoom) on the same world: his first leg is into a room he does not
+// stand in (route[0] = room b, he is in a), so transitionToNextRoom never runs. The unreachable-retry branch opens the
+// leaf, and plans again after openDoor's 250 ms rebuild (R1 minors 1 and 2), not after the 2 s back-off.
+function firstLegGuard(w, now = { t: 1000 }) {
+    const g = Object.create(NPCBehavior.prototype);
+    Object.assign(g, {
+        npcId: 'south_guard', roomId: 'a', sprite: { x: w.leafA.x - 96, y: w.leafA.y, body: null }, pathfindingManager: w.pm,
+        config: { patrol: { multiRoom: true, waypointMode: 'sequential', route: [{ room: 'b', waypoints: [{ x: 3, y: 3 }] }], currentSegmentIndex: 0, waypointIndex: 0, changeDirectionInterval: 3000 } },
+        patrolTarget: null, currentPath: [], pathIndex: 0, _pathRetryAfter: 0, _pathfindingInProgress: false, pathFollowingActive: false,
+        clockNow: () => now.t, _haltForRoute() {}, _haltNoPath() {}, _approachRouteGate: () => false
+    });
+    return g;
+}
+
+test('reloaded guard, first leg into a room he is not in: the unreachable branch opens the leaf and retries in 300 ms, then crosses', () => {
+    const w = reloadedWorld(); const now = { t: 1000 }; const g = firstLegGuard(w, now);
+    g.chooseWaypointTargetMultiRoom(now.t);
+    assert.equal(w.leafA.body.enable, false, 'the retry branch swung the leaf open');
+    assert.equal(g._pathRetryAfter, 1300, 'retries once the grid has rebuilt, not after 2 s');
+    assert.equal(g.currentPath.length, 0);
+    w.later.splice(0).forEach(f => f()); w.pm.worldPathfinder.enableSync();
+    now.t = 1300; g.chooseWaypointTargetMultiRoom(now.t);
+    assert.ok(g.currentPath.length > 0, 'the second plan crosses the doorway');
+    assert.ok(g.currentPath.some(p => p.x > w.leafA.x));
+});
+
+test('reloaded guard, first leg: a locked leaf is not opened by the retry branch (2 s back-off, no path)', () => {
+    const w = reloadedWorld((sc) => { sc.rooms.b.locked = true; sc.rooms.b.lockType = 'key'; sc.rooms.b.requires = 'k1'; }); const now = { t: 1000 }; const g = firstLegGuard(w, now);
+    g.chooseWaypointTargetMultiRoom(now.t);
+    assert.equal(w.leafA.body.enable, true);
+    assert.equal(g._pathRetryAfter, 3000);
+    assert.equal(g.currentPath.length, 0);
 });

@@ -29,6 +29,9 @@ import { hostileMayChase, shouldRefreshChaseAnchor, nearestPatrolPost, resolveCh
 import { resolveFightStyle, pickFleeHeading } from './fight-styles.js';
 import { isGone } from '../utils/phaser-alive.js';
 
+// A route walker plans his leg this long after swinging a shut door open: openDoor rebuilds the world grid 250 ms later.
+const ROUTE_LEAF_SETTLE_MS = 300;
+
 // How long an NPC's "can I see the player to turn to them" answer is reused (canSeePlayerToFace)
 const FACE_SIGHT_MS = 150;
 
@@ -2758,8 +2761,12 @@ export class NPCBehavior {
                     // out of its reach, he walks back to it first (it opens as he
                     // nears), or he would retry from where he stands for ever.
                     if (this._approachRouteGate(pathfindingManager, [currentSegment.room])) return;
-                    console.warn(`⚠️ [${this.npcId}] Waypoint (${nextWaypoint.x}, ${nextWaypoint.y}) in ${currentSegment.room} unreachable, retrying in 2s`);
-                    this._pathRetryAfter = this.clockNow() + 2000;
+                    // A shut, unlocked sloped leaf of his room into a route room (the first leg, rooms that
+                    // are not adjacent in the route, a second doorway): swing it open, then retry once
+                    // openDoor's 250 ms grid rebuild has run, not after the full back-off.
+                    const openedLeaf = this._openSlopedLeafToward(this._routeRoomIds());
+                    console.warn(`⚠️ [${this.npcId}] Waypoint (${nextWaypoint.x}, ${nextWaypoint.y}) in ${currentSegment.room} unreachable, retrying in ${openedLeaf ? 300 : 2000} ms`);
+                    this._pathRetryAfter = this.clockNow() + (openedLeaf ? ROUTE_LEAF_SETTLE_MS : 2000);
                     this._haltNoPath();   // no path: stand, never glide
                     this.currentPath = [];
                     this.patrolTarget = null;
@@ -2984,32 +2991,54 @@ export class NPCBehavior {
         }
 
         console.log(`🚪 [${this.npcId}] Route: ${currentSegment.room} → ${nextSegment.room} (walking)`);
-        this._openSlopedLeafToward(nextSegment.room);
+        const openedLeaf = this._openSlopedLeafToward(nextSegment.room);
         this.config.patrol.currentSegmentIndex = nextSegmentIndex;
         this.config.patrol.waypointIndex = 0;
+
+        if (openedLeaf) {
+            // The grid only becomes passable after openDoor's 250 ms rebuild: plan the leg after it
+            // (the update loop chooses a target once the back-off ends), not into a null path and a 2 s pause.
+            this._pathRetryAfter = this.clockNow() + ROUTE_LEAF_SETTLE_MS;
+            this.patrolTarget = null;
+            this.currentPath = [];
+            this.pathFollowingActive = false;
+            this._haltForRoute();
+            return;
+        }
 
         // Choose waypoint in new room
         this.chooseNewPatrolTarget(time);
     }
 
+    /** Ids of the rooms of this walker's route, other than the one he stands in. */
+    _routeRoomIds() {
+        const route = this.config?.patrol?.route || [];
+        return [...new Set(route.map(seg => seg.room))].filter(r => r && r !== this.roomId);
+    }
+
     /**
-     * A shut, unlocked sloped (sd2) leaf between the room he stands in and `roomId`: swing it open for him
-     * (doors.js openDoorForNpc) before the leg is planned. A shut leaf keeps its body, so the world grid
-     * blocks it and the leg is unreachable (after a reload every leaf is shut again: live game 23675,
-     * the guard stood for 90 s). Opening it carves the corridor and marks both rooms walkable. Only a
+     * Every shut, unlocked sloped (sd2) leaf between the room he stands in and `roomId` (one id or a list):
+     * swing it open for him (doors.js openDoorForNpc) before the leg is planned. A shut leaf keeps its body, so
+     * the world grid blocks it and the leg is unreachable (after a reload every leaf is shut again: live game
+     * 23675, the guard stood for 90 s). Opening it carves the corridor and marks both rooms walkable. Only a
      * sloped leaf: a flat door is left as it was. A locked leaf (openDoorForNpc refuses), a gate (opens
-     * by proximity) and a doorway into a room that is not loaded are left alone.
+     * by proximity) and a doorway into a room that is not loaded are left alone. All matching leaves open, so a
+     * pair of rooms joined by two doorways is covered. A guard leaving through a plain second doorway leaves it
+     * open, as an npc-walk walker does (npc-walk.js 535).
      * @returns {boolean} true if a leaf started opening
      */
     _openSlopedLeafToward(roomId) {
         const here = this.roomId;
-        if (!here || here === roomId || typeof window.openDoorForNpc !== 'function') return false;
+        const wanted = Array.isArray(roomId) ? roomId : [roomId];
+        if (!here || typeof window.openDoorForNpc !== 'function') return false;
         const sprites = window.rooms?.[here]?.doorSprites || [];
-        const leaf = sprites.find(s => {
+        const leaves = sprites.filter(s => {
             const p = s?.doorProperties;
-            return p && p.sloped === true && p.isSideDoor && p.connectedRoom === roomId && !p.open && s.active !== false;
+            return p && p.sloped === true && p.isSideDoor && wanted.includes(p.connectedRoom) && p.connectedRoom !== here && !p.open && s.active !== false;
         });
-        return leaf ? window.openDoorForNpc(leaf, this.npcId) === true : false;
+        let opened = false;
+        for (const leaf of leaves) if (window.openDoorForNpc(leaf, this.npcId) === true) opened = true;
+        return opened;
     }
 
     /**
