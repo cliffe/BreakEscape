@@ -119,3 +119,30 @@ export function takeStandIn(item, imageKey, extras = {}) {
         setVisible() { return this; }
     };
 }
+
+// An IT request form on a PC's desktop (ops layer S8b unit 22) has no sprite of its own: its icon
+// is the plain document glyph, and its name is the label under it.
+export const HELPDESK_FORM_TYPE = 'helpdesk_form';
+/** The plain document glyph: the icon of last resort for a desktop file with no picture of its own. */
+export const DOCUMENT_ICON = objectUrl('text_file');
+
+/**
+ * The icon of a file or item on a PC desktop or in a container grid. The scenario's "sprite" names
+ * its picture first, as the tray does (inventoryImageKey), then its type. Before, only the type was
+ * tried, so a log or form with a type that has no picture of its own showed a broken image
+ * (slice 8 playtest B: "Mail link log").
+ */
+export function objectIconUrl(item) {
+    if (item?.type === HELPDESK_FORM_TYPE) return DOCUMENT_ICON;
+    const named = item?.sprite;
+    return objectUrl((typeof named === 'string' && named) ? named : item?.type);
+}
+
+/** A picture that fails to load falls back once to the document glyph, never a broken image. */
+export function onIconError(img) {
+    img.addEventListener?.('error', () => {
+        if (img._iconFellBack || String(img.src || '').endsWith('/text_file.png')) return;
+        img._iconFellBack = true;
+        img.src = DOCUMENT_ICON;
+    });
+}

@@ -1,7 +1,7 @@
 // Container Minigame
 import { MinigameScene } from '../framework/base-minigame.js';
 import { addToInventory, removeFromInventory, inventoryImageKey } from '../../systems/inventory.js';
-import { containerImageUrl, containerImageHtml, takeStandIn, SHARE_ICON, shareLabelParts, fitWholeScale } from './container-item-image.js';
+import { containerImageUrl, containerImageHtml, takeStandIn, SHARE_ICON, shareLabelParts, fitWholeScale, objectIconUrl, onIconError, HELPDESK_FORM_TYPE } from './container-item-image.js';
 import { makeDraggable } from '../../utils/helpers.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { resolveObjectField } from '../../utils/conditional-text.js';
@@ -408,14 +408,6 @@ const LABEL_ELLIPSIS = '…';
 // hand-over (window.pendingContainerReturn.focusReturn, then the reopen's params), so a
 // return that never happens leaves nothing behind. byKey: a key opened the file.
 const iconKeyOf = (item) => String(item?.id ?? item?.name ?? '');
-// An IT request form on a PC's desktop (ops layer S8b unit 22) has no sprite of its own: its icon
-// is the plain document glyph, and its name is the label under it.
-const HELPDESK_FORM_TYPE = 'helpdesk_form';
-const HELPDESK_FORM_ICON = '/break_escape/assets/objects/text_file.png';
-function objectIconUrl(item) {
-    return item?.type === HELPDESK_FORM_TYPE ? HELPDESK_FORM_ICON : `/break_escape/assets/objects/${item.type}.png`;
-}
-
 export function iconFocusMark(item, byKey) {
     return item ? { key: iconKeyOf(item), byKey: byKey === true } : null;
 }
@@ -1928,6 +1920,7 @@ export class ContainerMinigame extends MinigameScene {
             // desktop that has no object sprite of its own).
             itemImg.src = item.iconImage || (item.type === 'folder' ? SHARE_ICON : objectIconUrl(item));
             itemImg.alt = item.name;
+            onIconError(itemImg);
             // No tooltip that repeats the name printed under the item (slice 2a review R1 m1);
             // a share's UNC path, which the label leaves out, is its title below
             
@@ -2055,6 +2048,7 @@ export class ContainerMinigame extends MinigameScene {
             iconImg.className = 'desktop-icon-image';
             iconImg.src = item.iconImage || (item.type === 'folder' ? SHARE_ICON : objectIconUrl(item));
             iconImg.alt = ''; // the icon's aria-label carries the name once
+            onIconError(iconImg);
             
             const iconLabel = document.createElement('div');
             iconLabel.className = 'desktop-icon-label';
