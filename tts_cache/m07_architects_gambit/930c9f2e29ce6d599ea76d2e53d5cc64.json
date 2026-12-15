@@ -1,0 +1,13 @@
+{
+  "key": "930c9f2e29ce6d599ea76d2e53d5cc64",
+  "npc": "thomas_park",
+  "text": "If somebody's had a tap on that run for months, they already had what they wanted from this building. They just needed the backup gone.",
+  "voice": "Rasalgethi",
+  "style": "A plant maintenance technician in his forties, sent to break the one thing that would have held the load. Consistent Korean-American accent, Pacific Northwest, throughout -- do not shift to any other accent. Mid-low pitch; short sentences, steady pace. Practical, terse, hands-first. Not a believer, and increasingly aware of it.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T18:08:59Z"
+}

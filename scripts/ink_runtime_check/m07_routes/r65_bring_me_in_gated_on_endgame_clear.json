@@ -1,0 +1,70 @@
+{
+ "globals": {
+  "briefing_played": true,
+  "team_assigned": true,
+  "team_assignment": "fracture",
+  "hurt_line_said": true
+ },
+ "steps": [
+  {
+   "note": "R65 (S7): grid held but Mercer's feeders still open (endgame_clear false): HaX's hub hides Bring me in. Once endgame_clear is set it shows. After debrief_requested it is gone."
+  },
+  {
+   "set": {
+    "flag1_submitted": true,
+    "flag2_submitted": true,
+    "flag3_submitted": true,
+    "flag4_submitted": true,
+    "mercer_sabotage_started": true
+   }
+  },
+  {
+   "set": {
+    "grid_saved": true
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "[choice] Bring me in."
+   ]
+  },
+  {
+   "set": {
+    "endgame_clear": true
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "said": [
+    "[choice] Bring me in."
+   ]
+  },
+  {
+   "set": {
+    "debrief_requested": true
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "[choice] Bring me in."
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

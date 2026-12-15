@@ -1,0 +1,42 @@
+{
+ "globals": {
+  "briefing_played": true,
+  "team_assigned": true,
+  "team_assignment": "fracture",
+  "hurt_line_said": true
+ },
+ "steps": [
+  {
+   "note": "R56 (S6): grid held before the cut; Park fought off. Netherton says the abort beat him to the cut."
+  },
+  {
+   "set": {
+    "grid_saved": true,
+    "team_assigned": true,
+    "team_assignment": "fracture",
+    "backup_cut": false,
+    "vault_entered": true,
+    "park_resolved": "ko"
+   }
+  },
+  {
+   "talk": "debrief",
+   "picks": [],
+   "knot": "the_people"
+  },
+  {
+   "said": [
+    "The abort came before he finished"
+   ],
+   "notSaid": [
+    "Park finished the cut",
+    "A later abort",
+    "runs on nothing",
+    "lost its backup power"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

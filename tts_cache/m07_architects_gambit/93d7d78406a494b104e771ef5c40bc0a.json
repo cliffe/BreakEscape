@@ -1,0 +1,13 @@
+{
+  "key": "93d7d78406a494b104e771ef5c40bc0a",
+  "npc": "closing_debrief",
+  "text": "Thomas Park came at you in the vault and was gone before the police got down. The abort came before he finished.",
+  "voice": "Charon",
+  "style": "SAFETYNET director reading a night that has already happened. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried even under a countdown. He does not raise his voice and he does not soften anything.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T18:06:07Z"
+}

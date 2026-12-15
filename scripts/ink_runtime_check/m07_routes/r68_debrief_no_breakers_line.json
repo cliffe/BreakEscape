@@ -1,0 +1,34 @@
+{
+ "globals": {
+  "briefing_played": true,
+  "team_assigned": true,
+  "team_assignment": "fracture",
+  "hurt_line_said": true
+ },
+ "steps": [
+  {
+   "note": "R68 (S7): no breakers line when the feeders were reclosed or never opened."
+  },
+  {
+   "set": {
+    "grid_saved": true,
+    "team_assignment": "fracture",
+    "breakers_lost": false,
+    "mercer_sabotage_reversed": true
+   }
+  },
+  {
+   "talk": "debrief",
+   "knot": "the_people",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "Twelve substations"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -1,0 +1,60 @@
+{
+ "globals": {
+  "briefing_played": true,
+  "team_assigned": true,
+  "team_assignment": "fracture",
+  "hurt_line_said": true
+ },
+ "steps": [
+  {
+   "note": "R63 (S6): while the feeders open Mercer will not talk; after a lost clock the walk-away line owns it and the resolved console reads red."
+  },
+  {
+   "set": {
+    "cascade_armed": true
+   }
+  },
+  {
+   "advance": 0.1
+  },
+  {
+   "talk": "mercer",
+   "knot": "start",
+   "picks": []
+  },
+  {
+   "said": [
+    "Not now. The feeders are opening"
+   ],
+   "notSaid": [
+    "Sit if you like"
+   ]
+  },
+  {
+   "advance": 2
+  },
+  {
+   "talk": "mercer",
+   "knot": "ending_walks",
+   "picks": []
+  },
+  {
+   "said": [
+    "Twelve substations are dark and crews are walking out to reclose them. That part was mine."
+   ]
+  },
+  {
+   "talk": "mercer",
+   "knot": "already_resolved",
+   "picks": []
+  },
+  {
+   "said": [
+    "The feeder board behind the console is still red."
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
