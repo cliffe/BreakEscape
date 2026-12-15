@@ -125,13 +125,13 @@ module BreakEscape
     test 'tts for a roster speaker is accepted under that id, and an id from no scenario NPC is refused' do
       game = real_game('m10_full_disclosure')
       extractor = TtsLineExtractor.cached('m10_full_disclosure', game.scenario_data)
-      line = extractor.entries.find { |e| e.npc_id == 'director_netherton' && e.source == 'tesseract' }
-      assert line, 'Tesseract voices a Netherton line'
+      text = extractor.spoken_lines.find { |key, _| key.start_with?('director_netherton|') }&.last
+      assert text, 'Tesseract voices a Netherton line'
       saved = ENV.delete('GEMINI_API_KEY')
       begin
-        post tts_game_url(game), params: { npc_id: 'director_netherton', text: line.text }
+        post tts_game_url(game), params: { npc_id: 'director_netherton', text: text }
         assert_includes [200, 503], response.status, 'the speaker id is accepted (clip served, or no key to generate)'
-        post tts_game_url(game), params: { npc_id: 'dr_sharma', text: line.text }
+        post tts_game_url(game), params: { npc_id: 'dr_sharma', text: text }
         assert_response :not_found
       ensure
         ENV['GEMINI_API_KEY'] = saved if saved
