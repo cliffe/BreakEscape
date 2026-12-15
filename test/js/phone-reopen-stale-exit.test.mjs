@@ -77,7 +77,10 @@ for (const homeKnot of ['start', 'support_hub']) {
         const result = await reopen(saved, { ...g, flag4_submitted: true }, homeKnot);
         assert.equal(result.renavigated, true);
         assert.ok(result.messages.some(m => /Tomb Gamma/.test(m)), `got ${JSON.stringify(result.messages)}`);
-        assert.ok(!result.result.choices.some(c => /Understood/.test(c.text)), 'the stale exit is gone');
+        // The read-out now runs to its own close (NP1 m11: no single-answer stops), which also ends
+        // on a lone "Understood.": the stale one is gone if the read-out's last line played first.
+        assert.ok(result.messages.some(m => /Nobody's wiping this box/.test(m)),
+            `the read-out reached its close: ${JSON.stringify(result.messages)}`);
     });
 }
 
