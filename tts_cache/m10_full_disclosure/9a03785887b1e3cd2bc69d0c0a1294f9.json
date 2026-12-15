@@ -1,0 +1,13 @@
+{
+  "key": "9a03785887b1e3cd2bc69d0c0a1294f9",
+  "npc": "director_netherton",
+  "text": "Agent 0x47, Nightshade. Fifteen years one of ours. He gave them the database. He is in the van.",
+  "voice": "Charon",
+  "style": "Cinematic thriller. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried. SAFETYNET's director, running a raid from a folding table in the Montana cold; he does not raise his voice and he does not soften anything, and under the control this one is personal.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T06:27:37Z"
+}
