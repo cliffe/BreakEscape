@@ -5,6 +5,7 @@
   "scenario_brief": "You're on a training day at Merrin & Sallow Architects. First you play the attacker with Jo Fairweather of Northlight Security, who the practice has hired to test the building. You'll pull on a hi-vis jacket, pick up a parcel, and see how far a friendly courier gets. This is a booked test, signed off by the partners. The scope is the front desk and the studio door. If you're challenged, step back. That's a result too. The letter's in Jo's bag with the hi-vis. The whole point is never to need it. Then you swap seats: you're on reception yourself, and the same kinds of visitor arrive. Only the reception seat is scored. Nothing you do leaves the game.",
   "endGoal": "At the training kiosk, run the front-desk pretext, then work the reception desk.",
   "version": "1.0",
+  "closedToastOnSkip": true,
   "disableAttacks": true,
   "npcThoughts": false,
   "startRoom": "training_room",
@@ -81,6 +82,23 @@
           "title": "Work through the reception desk",
           "type": "custom",
           "status": "active"
+        }
+      ]
+    },
+    {
+      "aimId": "see_the_spare_desk_aim",
+      "title": "See who is at the spare desk",
+      "description": "After the reception desk, Julian has something to tell you about a visitor. You can skip it and go straight to the debrief.",
+      "status": "locked",
+      "order": 2,
+      "tasks": [
+        {
+          "taskId": "see_spare_desk",
+          "title": "Go and see Julian Sallow in the studio",
+          "completionText": "You heard what Julian had to say about the stranger at the spare desk.",
+          "type": "custom",
+          "status": "locked",
+          "optional": true
         }
       ]
     }
@@ -172,7 +190,12 @@
     "ca12d_v6_there": false,
     "ca12d_v6_verdict": "",
     "ca12d_v6_flags": "",
-    "ca12d_v6_done": false
+    "ca12d_v6_done": false,
+    "kit_ca12_called": false,
+    "kit_ca12_slip_there": false,
+    "kit_ca12_slip_talked": false,
+    "kit_ca12_slip_gone": false,
+    "kit_ca12_scene_go": false
   },
   "chatter": {
     "kit_merrin": {
@@ -190,7 +213,7 @@
   "timers": [
     {
       "id": "kit_ca12_t_return",
-      "startOnGlobal": "kit_ca12_out",
+      "startOnGlobal": "kit_ca12_scene_go",
       "delayMs": 45000,
       "condition": "!globalVars.kit_ca12_sat",
       "setGlobal": {
@@ -228,7 +251,7 @@
     },
     {
       "id": "kit_ca12_t_done",
-      "startOnGlobal": "kit_ca12_out",
+      "startOnGlobal": "kit_ca12_scene_go",
       "delayMs": 150000,
       "condition": "!globalVars.kit_ca12_done",
       "setGlobal": {
@@ -540,6 +563,36 @@
       "condition": "globalVars.ca12d_v6_verdict !== 'trust' && globalVars.ca12d_v6_flags === ''",
       "setGlobal": {
         "ca12d_v6_flags": "-"
+      }
+    },
+    {
+      "id": "kit_ca12_t_slip_arrive",
+      "startOnGlobal": "kit_ca12_out",
+      "delayMs": 40000,
+      "condition": "!globalVars.kit_ca12_slip_there && globalVars.kit_key_caught !== true",
+      "setGlobal": {
+        "kit_ca12_slip_gone": true
+      }
+    },
+    {
+      "id": "kit_ca12_t_slip",
+      "startOnGlobal": "kit_ca12_slip_there",
+      "delayMs": 60000,
+      "condition": "!globalVars.kit_ca12_slip_talked && !globalVars.kit_ca12_slip_gone && globalVars.kit_key_caught !== true",
+      "setGlobal": {
+        "kit_ca12_slip_gone": true
+      },
+      "idleForMs": 30000,
+      "idleMaxWaitMs": 30000
+    },
+    {
+      "id": "kit_ca12_t_release",
+      "startOnGlobal": "kit_ca12_out",
+      "delayMs": 150000,
+      "condition": "!globalVars.kit_ca12_scene_go && globalVars.kit_key_caught !== true",
+      "setGlobal": {
+        "kit_ca12_slip_gone": true,
+        "kit_ca12_scene_go": true
       }
     }
   ],
@@ -1151,13 +1204,30 @@
         "stepAwayHeading": "Before the debrief",
         "stepAway": "Go and watch the studio for a couple of minutes before the debrief. See who comes and goes, keep an eye on any screen left unlocked, and say something if a visitor seems out of place or a screen's been left open. Your place on the kiosk is saved.",
         "stepAwayGo": "Watch the studio",
+        "stepAwaySlipHeading": "Keep an eye on the spare desk",
+        "stepAwaySlip": "Go out to the studio and watch the spare desk. Julian will call you over when there is something to see. Finish up at the kiosk afterwards.",
+        "stepAwaySlipGo": "Go and see Julian",
+        "stepAwaySaving": "Saving your result. The next step opens in a moment.",
         "defendIntro": "Now you're the one on the Merrin & Sallow desk. Visitors arrive one at a time: some are expected, some are not, and one or two will try to talk their way past a check. Take each as it comes; there's no clock on you here."
       },
       "debrief": {
         "mondayCard": "slot:customer_report_route",
         "noBlameLine": true
       },
-      "stepAway": true
+      "stepAways": [
+        {
+          "id": "watch_studio",
+          "after": "defend",
+          "event": "episode_step_away",
+          "readyGlobal": "kit_defend_done",
+          "doneGlobal": "kit_ca12_done",
+          "slipGlobal": "kit_key_caught",
+          "pickedKey": "stepAwayPicked",
+          "strings": "stepAway",
+          "facilitated": true,
+          "resumeOnDone": true
+        }
+      ]
     },
     "people": [
       {
@@ -1717,7 +1787,7 @@
             },
             {
               "eventPattern": "object_interacted",
-              "condition": "data.objectName === \"Thandiwe's workstation\" && globalVars.kit_ca12_out === true && !globalVars.kit_ca12_done",
+              "condition": "data.objectName === \"Thandiwe's workstation\" && globalVars.kit_ca12_out === true && globalVars.kit_ca12_scene_go === true && !globalVars.kit_ca12_done",
               "onceOnly": true,
               "setGlobal": {
                 "kit_ca12_screen_seen": true
@@ -2348,7 +2418,7 @@
           },
           "eventMappings": [
             {
-              "eventPattern": "global_variable_changed:kit_ca12_out",
+              "eventPattern": "global_variable_changed:kit_ca12_scene_go",
               "condition": "value === true",
               "onceOnly": true,
               "delayMs": 1000,
@@ -2399,7 +2469,7 @@
               }
             },
             {
-              "eventPattern": "global_variable_changed:kit_ca12_out",
+              "eventPattern": "global_variable_changed:kit_ca12_scene_go",
               "condition": "value === true && globalVars.kit_ca12_out === true && globalVars.kit_quiet === true",
               "onceOnly": true,
               "delayMs": 3000,
@@ -2465,7 +2535,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca12_out",
-              "condition": "value === true",
+              "condition": "value === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 500,
               "patrolOverride": {
@@ -2507,6 +2577,139 @@
               "condition": "value === true",
               "onceOnly": true,
               "needs": "resume"
+            },
+            {
+              "eventPattern": "npc_arrived:ca12d_v1",
+              "condition": "data.owner === 'walk' && data.owner !== 'needs' && globalVars.kit_ca12_out === true && globalVars.kit_ca12_slip_there !== true && globalVars.kit_ca12_slip_gone !== true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca12_slip_there": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca12_slip_there",
+              "condition": "value === true && globalVars.kit_ca12_out === true && !globalVars.kit_ca12_done && globalVars.kit_ca12_slip_talked !== true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 300,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 7.4,
+                  "y": 7.8
+                },
+                "speed": 90
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca12_slip_there",
+              "condition": "value === true && globalVars.kit_ca12_out === true && !globalVars.kit_ca12_done && globalVars.kit_ca12_slip_talked !== true && globalVars.kit_ca12_door_choice === '' && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "bark": "Can you come over? There's a visitor at the spare desk and nobody booked her.",
+              "targetKnot": "ca12_visit",
+              "whenPerceivable": true,
+              "setGlobal": {
+                "kit_ca12_called": true
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca12_slip_there === true && globalVars.kit_ca12_out === true && !globalVars.kit_ca12_done && globalVars.kit_ca12_door_choice === '' && globalVars.kit_ca12_called !== true && globalVars.kit_ca12_slip_talked !== true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 5500,
+              "bark": "Can you come over? There's a visitor at the spare desk and nobody booked her.",
+              "targetKnot": "ca12_visit",
+              "whenPerceivable": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca12_slip_talked",
+              "condition": "value === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 6000,
+              "setGlobal": {
+                "kit_ca12_slip_gone": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca12_slip_gone",
+              "condition": "value === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 1500,
+              "setGlobal": {
+                "kit_ca12_scene_go": true
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca12_out",
+              "condition": "value === true && globalVars.kit_key_caught === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca12_scene_go": true
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca12_slip_talked === true && globalVars.kit_ca12_slip_gone !== true && globalVars.kit_key_caught !== true",
+              "delayMs": 1000,
+              "setGlobal": {
+                "kit_ca12_slip_gone": true
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca12_out === true && globalVars.kit_ca12_slip_gone === true && globalVars.kit_ca12_scene_go !== true && globalVars.kit_key_caught !== true",
+              "delayMs": 1000,
+              "setGlobal": {
+                "kit_ca12_scene_go": true
+              }
+            },
+            {
+              "eventPattern": "episode_step_away",
+              "condition": "globalVars.kit_defend_done === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "unlockAim": "see_the_spare_desk_aim",
+              "unlockTask": "see_spare_desk"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca12_slip_talked",
+              "condition": "value === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "completeTask": "see_spare_desk"
+            },
+            {
+              "eventPattern": "global_variable_changed:episode_e12_visitor_tailgater_state",
+              "condition": "data.value.debriefSeen === true && globalVars.kit_ca12_out === true && globalVars.kit_ca12_slip_talked !== true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "skipTask": "see_spare_desk"
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca12_slip_gone",
+              "condition": "value === true && globalVars.kit_ca12_slip_talked !== true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "skipTask": "see_spare_desk"
+            },
+            {
+              "_comment": "A reload after out was saved but before the clean-run hand-back (scene_go) was written leaves nothing to start the usual scene.",
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca12_out === true && globalVars.kit_key_caught === true && globalVars.kit_ca12_scene_go !== true",
+              "onceOnly": true,
+              "delayMs": 1000,
+              "setGlobal": {
+                "kit_ca12_scene_go": true
+              }
+            },
+            {
+              "_comment": "A reload puts Julian back at his desk: send him to the spare desk again so the call still plays where Salma sits.",
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca12_slip_there === true && globalVars.kit_ca12_out === true && !globalVars.kit_ca12_done && globalVars.kit_ca12_slip_talked !== true && globalVars.kit_ca12_slip_gone !== true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 300,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 7.4,
+                  "y": 7.8
+                },
+                "speed": 90
+              }
             }
           ]
         },
@@ -2872,7 +3075,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca12_out",
-              "condition": "value === true",
+              "condition": "value === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "actions": [
                 {
@@ -3113,7 +3316,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.ca12d_v1_verdict === 'trust' && globalVars.ca12d_v2_there === true",
+              "condition": "globalVars.ca12d_v1_verdict === 'trust' && globalVars.ca12d_v2_there === true && globalVars.kit_ca12_slip_there !== true",
               "delayMs": 1500,
               "walkOut": {
                 "to": "lobby",
@@ -3124,6 +3327,70 @@
               "eventPattern": "game_loaded",
               "condition": "globalVars.ca12d_v1_verdict !== '' && globalVars.ca12d_v1_verdict !== 'trust' && globalVars.ca12d_v1_flags !== '' && !globalVars.ca12d_v1_done",
               "delayMs": 1500,
+              "walkOut": {
+                "to": "lobby",
+                "timeoutMs": 15000
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca12_out",
+              "condition": "value === true && globalVars.kit_ca12_slip_gone !== true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "walkIn": {
+                "from": "lobby",
+                "to": {
+                  "x": 8.4,
+                  "y": 7.8
+                },
+                "speed": 90,
+                "timeoutMs": 12000
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca12_slip_talked",
+              "condition": "value === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 2500,
+              "walkOut": {
+                "to": "lobby",
+                "timeoutMs": 15000
+              }
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca12_slip_gone",
+              "condition": "value === true && globalVars.kit_ca12_slip_talked !== true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 500,
+              "walkOut": {
+                "to": "lobby",
+                "timeoutMs": 15000
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca12_slip_there === true && globalVars.kit_ca12_slip_talked !== true && globalVars.kit_ca12_slip_gone !== true && globalVars.kit_key_caught !== true",
+              "delayMs": 2500,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 8.4,
+                  "y": 7.8
+                },
+                "speed": 90
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca12_slip_talked === true && globalVars.kit_key_caught !== true",
+              "delayMs": 2500,
+              "walkOut": {
+                "to": "lobby",
+                "timeoutMs": 15000
+              }
+            },
+            {
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.kit_ca12_slip_gone === true && globalVars.kit_ca12_slip_talked !== true && globalVars.kit_key_caught !== true",
+              "delayMs": 2500,
               "walkOut": {
                 "to": "lobby",
                 "timeoutMs": 15000
@@ -3426,8 +3693,8 @@
           "displayName": "Jamal Clarke",
           "npcType": "person",
           "position": {
-            "x": 8.5,
-            "y": 2.5
+            "x": 7.6,
+            "y": 6.3
           },
           "behavior": {
             "initiallyHidden": true
@@ -3449,8 +3716,8 @@
               "walkIn": {
                 "from": "lobby",
                 "to": {
-                  "x": 8.5,
-                  "y": 2.5
+                  "x": 7.6,
+                  "y": 6.3
                 },
                 "speed": 90,
                 "timeoutMs": 12000
@@ -3522,8 +3789,8 @@
               "walkIn": {
                 "from": "lobby",
                 "to": {
-                  "x": 8.5,
-                  "y": 2.5
+                  "x": 7.6,
+                  "y": 6.3
                 },
                 "speed": 90,
                 "timeoutMs": 12000
@@ -3985,7 +4252,7 @@
               "value": "Locked now. Hers to unlock."
             },
             {
-              "condition": "globalVars.kit_ca12_out === true && globalVars.kit_ca12_done !== true",
+              "condition": "globalVars.kit_ca12_out === true && globalVars.kit_ca12_scene_go === true && globalVars.kit_ca12_done !== true",
               "value": "Thandiwe's still signed in, with the Harbour job's client list open. Anyone passing could read it, or take a photo."
             }
           ],
@@ -4000,7 +4267,7 @@
               "value": "pc1_locked"
             },
             {
-              "condition": "globalVars.kit_ca12_out === true && globalVars.kit_ca12_screen_choice !== 'mention' && globalVars.kit_ca12_done !== true",
+              "condition": "globalVars.kit_ca12_out === true && globalVars.kit_ca12_scene_go === true && globalVars.kit_ca12_screen_choice !== 'mention' && globalVars.kit_ca12_done !== true",
               "value": "pc1_break"
             }
           ],

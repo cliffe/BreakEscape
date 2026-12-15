@@ -1,0 +1,21 @@
+{
+ "steps": [
+  {
+   "note": "PENDING S1i: Ghost second call, answer A (S5)."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "casualty_sheet_read": true,
+    "whodunit_live": true
+   }
+  },
+  {
+   "talk": "ghost",
+   "picks": []
+  },
+  {
+   "expect": {}
+  }
+ ]
+}

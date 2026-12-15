@@ -53,7 +53,7 @@ DOOR_STYLES = {"lodge_terrace": ({"style": "eh_lodge_sd2", "tint": OAK_TINT}, "l
 
 # A4: the net-mender walks the quay past the storm lantern (x 240): room-local px, y 4.8 tiles; a one-line test story
 # (scenarios/test_eh_lodge_art/ink) so tapping him opens a conversation.
-PATROLS = {("lodge_quay", "ded_l_netmender"): {"enabled": True, "speed": 55, "waypointMode": "sequential", "pauseForPlayer": False,
+PATROLS = {("lodge_quay", "ded_l_netmender"): {"enabled": True, "speed": 55, "waypointMode": "sequential",
                                               "waypoints": [{"x": 5, "y": 4.8, "dwellTime": 3000},
                                                             {"x": 13, "y": 4.8, "dwellTime": 3000}]}}   # 160 to 416 px
 STORIES = {"ded_l_netmender": "scenarios/test_eh_lodge_art/ink/netmender.json"}
@@ -67,6 +67,7 @@ def lighting_for(room_id, lighting, moved, lodge_rooms):
     if not lighting:
         return None
     lg = lodge_rooms.moved_lights(room_id, lighting) if moved else copy.deepcopy(lighting)
+    lg = lodge_rooms.anchor_emitters(room_id, lg)
     if lg.get("emitters"):
         lg["emitters"] = {(k if k.startswith(TEXTURE_EMITTER_KEYS) else pre(k)): v for k, v in lg["emitters"].items()}
     for i, v in enumerate(lg.get("variants", [])):
@@ -104,7 +105,8 @@ def build(types="old", moved=True):
             style, partner = DOOR_STYLES[rid]
             if room_type(lodge_rooms.ART[partner], partner, types) == lodge_rooms.ART[partner]["type"]:
                 room["doorStyle"] = dict(style)
-        lg = lighting_for(rid, r.get("lighting"), moved, lodge_rooms)
+        art_type = room["type"] == spec["type"]
+        lg = lighting_for(rid, lodge_rooms.test_lighting(rid, r.get("lighting")) if art_type else r.get("lighting"), moved, lodge_rooms)
         if lg:
             room["lighting"] = lg
             for i, _ in enumerate(lg.get("variants", [])):
@@ -143,7 +145,8 @@ def build(types="old", moved=True):
         "player": {"id": "player", "displayName": "Tester", "spriteSheet": "female_hacker_hood_v2"},
         "lighting": f["lighting"],
         # the lodge flame sheets are opt-in: the torches, candle stands and clusters animate in this test
-        "propAnimations": {"spooky-candles-eh_lodge_stand": {}, "spooky-candles-eh_lodge_cluster": {},
+        "propAnimations": {"spooky-candles-eh_lodge_stand": {}, "spooky-candles-eh_lodge_cluster": {}, "spooky-candles-eh_lodge_candelabra": {},
+                           "spooky-candles-eh_lodge_candelabra": {},
                            "torch-eh_lodge_wall": {}, "torch-eh_lodge_wall_short": {}, "eh_lodge_storm_lantern": {}},
         "globalVariables": flags,
         "objectives": [{

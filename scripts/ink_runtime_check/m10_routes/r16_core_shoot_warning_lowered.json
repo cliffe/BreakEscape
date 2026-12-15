@@ -6,7 +6,8 @@
   {
    "set": {
     "outer_lock_open": true,
-    "casualty_sheet_read": true
+    "casualty_sheet_read": true,
+    "whodunit_live": false
    }
   },
   {
@@ -50,6 +51,13 @@
     "And if ours go",
     "There's a third way"
    ]
+  },
+  {
+   "expect": {
+    "console_stop_pending": true,
+    "release_stopped": true,
+    "release_armed": true
+   }
   },
   {
    "talk": "tesseract",

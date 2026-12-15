@@ -1,0 +1,22 @@
+{
+ "steps": [
+  {
+   "note": "PENDING S1i: Vos arrested with Fonoti KO'd (fonoti_ko)."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "casualty_sheet_read": true,
+    "whodunit_live": true,
+    "fonoti_ko": true
+   }
+  },
+  {
+   "talk": "vos",
+   "picks": []
+  },
+  {
+   "expect": {}
+  }
+ ]
+}
