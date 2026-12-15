@@ -1,0 +1,13 @@
+{
+  "key": "49c29315b34ca258ae99c367c3701980",
+  "npc": "owen_gallagher",
+  "text": "The research share started pushing early. In daylight. It's never done that.",
+  "voice": "Puck",
+  "style": "Systems administrator in his late twenties. Speak with a consistent Manchester accent throughout — do not shift to any other accent. Mid-range pitch; quick, energetic pace. Friendly and a bit frazzled, sardonic about the state of the network, relieved someone competent has turned up.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T11:49:02Z"
+}
