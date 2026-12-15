@@ -1,0 +1,64 @@
+{
+ "globals": {
+  "briefing_played": true,
+  "team_assigned": true,
+  "team_assignment": "fracture",
+  "hurt_line_said": true
+ },
+ "steps": [
+  {
+   "note": "R59 (S6): flag 3 login starts the sabotage three seconds later; reclosing inside the 90 s clock cancels the loss."
+  },
+  {
+   "set": {
+    "cascade_armed": true
+   }
+  },
+  {
+   "advance": 0.1
+  },
+  {
+   "expect": {
+    "mercer_sabotage_started": true,
+    "breakers_lost": false
+   }
+  },
+  {
+   "said": [
+    "Mercer is opening breakers. Get to the panel in the SCADA room and close them. If the panel is already open, close it and open it again."
+   ]
+  },
+  {
+   "advance": 0.5
+  },
+  {
+   "set": {
+    "mercer_sabotage_reversed": true
+   }
+  },
+  {
+   "advance": 3
+  },
+  {
+   "expect": {
+    "breakers_lost": false
+   }
+  },
+  {
+   "said": [
+    "Feeders closed. Good work."
+   ],
+   "notSaid": [
+    "coming back faster now"
+   ]
+  },
+  {
+   "creditsSaid": [
+    "You reclosed the breakers Mercer opened."
+   ],
+   "creditsNotSaid": [
+    "dark for two hours"
+   ]
+  }
+ ]
+}

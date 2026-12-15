@@ -1,0 +1,85 @@
+{
+ "globals": {
+  "briefing_played": true,
+  "team_assigned": true,
+  "team_assignment": "fracture",
+  "hurt_line_said": true
+ },
+ "steps": [
+  {
+   "note": "R75 (S7 fold): Park after the cut, reopened through his start knot (a saved chat that ended or a pending knot) and then at the hub twice. The short line shows on each return, the opening never replays. The S6 live proof that failed this talked to Mercer (his 'Before you start' line), not Park."
+  },
+  {
+   "set": {
+    "backup_cut": true
+   }
+  },
+  {
+   "talk": "park",
+   "knot": "after_cut",
+   "picks": []
+  },
+  {
+   "said": [
+    "It's done. You're late."
+   ],
+   "notSaid": [
+    "nearly at the service stair"
+   ]
+  },
+  {
+   "talk": "park",
+   "knot": "start",
+   "picks": []
+  },
+  {
+   "said": [
+    "He is nearly at the service stair"
+   ],
+   "notSaid": [
+    "It's done. You're late."
+   ]
+  },
+  {
+   "talk": "park",
+   "knot": "after_cut_hub",
+   "picks": []
+  },
+  {
+   "said": [
+    "He is nearly at the service stair"
+   ],
+   "notSaid": [
+    "It's done. You're late."
+   ]
+  },
+  {
+   "talk": "park",
+   "knot": "after_cut_hub",
+   "picks": [
+    "Let him go"
+   ]
+  },
+  {
+   "said": [
+    "He steps round you"
+   ]
+  },
+  {
+   "talk": "park",
+   "knot": "start",
+   "picks": []
+  },
+  {
+   "said": [
+    "He is nearly at the service stair"
+   ],
+   "notSaid": [
+    "It's done. You're late."
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

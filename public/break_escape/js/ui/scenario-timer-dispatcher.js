@@ -271,6 +271,7 @@ class ScenarioTimerDispatcher {
       this.shiftTimers(away, { clock: false });
     }
     this._trackIdle(currentTimeMs);
+    this._holdForcedCallTimers(currentTimeMs);
     for (const timer of this.timers) {
       // Skip if already fired or cancelled, or its give_item is still settling
       if (this.firedTimers.has(timer.id)) continue;
@@ -314,6 +315,39 @@ class ScenarioTimerDispatcher {
         }
         this._fireTimer(timer);
       }
+    }
+  }
+
+  /**
+   * True while a forced minigame (opened with disableClose: no X, no Esc, it closes itself) is on screen.
+   * @returns {boolean}
+   */
+  _forcedMinigameOpen() {
+    try {
+      const cur = window.MinigameFramework?.currentMinigame;
+      return !!cur && !cur._ending && cur.params?.disableClose === true;
+    } catch (error) { return false; }
+  }
+
+  /**
+   * `holdWhileForced` timers (startOnGlobal only): the running time does not grow while a forced minigame is up.
+   * The player cannot act in one (it has no way out), so a clock that ran through it would take things away
+   * with no chance to answer. Each frame under one pushes the timer's start on by the frame's length, the way a
+   * pause does (shiftTimers), so the HUD countdown, a save and a reload all see the clock stopped. The clock
+   * runs as normal everywhere the player is free (an ordinary chat they can close included).
+   * @private
+   */
+  _holdForcedCallTimers(currentTimeMs) {
+    const forced = this._forcedMinigameOpen();
+    const last = this._forcedTick;
+    this._forcedTick = forced ? currentTimeMs : null;
+    if (!forced || !Number.isFinite(last)) return;
+    const dt = currentTimeMs - last;
+    if (!(dt > 0)) return;
+    for (const timer of this.timers) {
+      if (!timer.holdWhileForced || !timer.startOnGlobal || this.isDone(timer.id)) continue;
+      const startedAt = this._timerStartTimes.get(timer.id);
+      if (typeof startedAt === 'number') this._timerStartTimes.set(timer.id, startedAt + dt);
     }
   }
 

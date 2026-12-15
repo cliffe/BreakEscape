@@ -1,0 +1,49 @@
+{
+ "globals": {
+  "briefing_played": true,
+  "team_assigned": true,
+  "team_assignment": "fracture",
+  "hurt_line_said": true
+ },
+ "steps": [
+  {
+   "note": "R67 (S7): the debrief names the lost substations only when breakers_lost; the how-close reply is the new line."
+  },
+  {
+   "set": {
+    "grid_saved": true,
+    "team_assignment": "fracture",
+    "backup_cut": false,
+    "breakers_lost": true
+   }
+  },
+  {
+   "talk": "debrief",
+   "knot": "the_win",
+   "picks": [
+    "How close was it?"
+   ]
+  },
+  {
+   "said": [
+    "Closer than I would like. It still counts."
+   ],
+   "notSaid": [
+    "Close. Count it anyway."
+   ]
+  },
+  {
+   "talk": "debrief",
+   "knot": "the_people",
+   "picks": []
+  },
+  {
+   "said": [
+    "Twelve substations south of the city lost power for two hours. Crews reclosed them by hand."
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

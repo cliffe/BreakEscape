@@ -328,14 +328,17 @@ test('reload row: there and unanswered re-offers the ask cue quietly', () => {
   }
 });
 
-test('reload row: verdict set, log empty re-asks the log on Lorna (a bark, not a move)', () => {
+test('reload row: verdict set, log empty re-arms the quiet ask cue on Lorna but does not re-bark (OPS-ca12-bark-erb)', () => {
   for (const n of VISITORS) {
     for (const vd of ['verify', 'delete', 'report']) {
       const rows = armed({ [`ca12d_v${n}_there`]: true, [`ca12d_v${n}_verdict`]: vd });
       const l = rows.filter((r) => r.npc === 'lorna_easton');
-      assert.ok(has(l, 'lorna_easton', 'bark') && has(l, 'lorna_easton', 'askCue'), `v${n} ${vd}`);
+      assert.ok(has(l, 'lorna_easton', 'askCue') && !has(l, 'lorna_easton', 'bark'), `v${n} ${vd}`);
       const bark = rearmFor('lorna_easton').find((m) => m.bark && m.targetKnot === `log_v${n}`);
-      assert.ok(bark);
+      assert.ok(bark, 'the bark mapping is kept in its slot');
+      assert.ok(String(bark.condition).startsWith('false && '), `v${n} reload bark is gated off`);
+      const cue = rearmFor('lorna_easton').find((m) => m.askCue && m.askCueUntil === `ca12d_v${n}_flags`);
+      assert.ok(cue && cue.askCueQuiet === true && !String(cue.condition).startsWith('false'), `v${n} quiet ask cue still re-arms`);
       assert.ok(!rows.some((r) => r.npc !== 'ca12d_holder' && r.acts.includes('walkOut')), 'no visitor walk-out while the log is open');
     }
     // a trust never re-asks the log
