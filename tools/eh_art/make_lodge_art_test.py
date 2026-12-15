@@ -41,7 +41,14 @@ def lodge_fields(sea_hold=True):
 # A4: the quay is open on every side (water south, boathouse east later, kerb walk west, porch north) and the porch is
 # open to the south, so the two rooms form an open join (no door, no wall cut) at x 0-352 of the quay's top rows.
 # Applied only when the room is on its art type: the old room_lodge_* sheets have no wall-free sides.
-OUTDOOR = {"lodge_quay": ["north", "south", "east", "west"], "lodge_porch": ["south"]}
+OUTDOOR = {"lodge_quay": ["north", "south", "east", "west"], "lodge_porch": ["south"],
+           "lodge_terrace": ["south"], "lodge_culvert": ["east"]}   # A5: the sea wall (south) and the outlet (east)
+
+# A5: the bar - terrace E/W door is owned by the terrace (the east room) and uses the sloped oak style. The sloped rule
+# needs both rooms on 11-wide maps (the bar's new type), so it is set only when both are on their art types. A lighter
+# oak than plain wood, because oak reads very dark under a tint (owner note, A3 picks).
+OAK_TINT = "#b8946a"
+DOOR_STYLES = {"lodge_terrace": ({"style": "eh_lodge_sd2", "tint": OAK_TINT}, "lodge_bar")}
 
 
 # A4: the net-mender walks the quay past the storm lantern (x 240): room-local px, y 4.8 tiles; a one-line test story
@@ -93,6 +100,10 @@ def build(types="old", moved=True):
         }
         if rid in OUTDOOR and room["type"] == spec["type"]:
             room["outdoor"] = {"openSides": list(OUTDOOR[rid])}
+        if rid in DOOR_STYLES and room["type"] == spec["type"]:
+            style, partner = DOOR_STYLES[rid]
+            if room_type(lodge_rooms.ART[partner], partner, types) == lodge_rooms.ART[partner]["type"]:
+                room["doorStyle"] = dict(style)
         lg = lighting_for(rid, r.get("lighting"), moved, lodge_rooms)
         if lg:
             room["lighting"] = lg
