@@ -753,7 +753,9 @@ TEST_LIGHTING = {
 # offsets (px from the sprite centre) put the glow on the flame: flame y minus half the sprite height. Keyed by room,
 # then by the emitter key (texture-key prefix). The real eh_lodge vestry needs the same offsetY in B2.
 EMITTER_OFFSETS = {
-    "lodge_vestry": {"spooky-candles": {"offsetY": -14}},      # stand 23x39, flame (11, 5): 5 - 19.5 = -14.5
+    # radius 26: lighting.js spreads the flame tongues +-0.45 * radius sideways; the inherited 46 (variant 34) put one
+    # 18 px clear of the stand in the proof2 lit shot. 26 keeps them inside the 23 px sprite, as in the library.
+    "lodge_vestry": {"spooky-candles": {"offsetY": -14, "radius": 26}},   # stand 23x39, flame (11, 5): 5 - 19.5 = -14.5
     "lodge_library": {"spooky-candles": {"offsetY": -25}},     # candelabra 25x60, flame (13, 5): 5 - 30
 }
 

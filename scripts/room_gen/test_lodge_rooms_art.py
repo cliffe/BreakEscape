@@ -406,6 +406,17 @@ class A6VestryLibrary(unittest.TestCase):
                 _, vglow = L.placed_fixture_points(rid, fx, v)
                 self.assertLessEqual(max(abs(vglow[0] - flame[0]), abs(vglow[1] - flame[1])), 2, f"{rid} variant glow")
 
+    def test_candle_flame_tongues_stay_over_the_sprite(self):
+        """proof2: lighting.js places fire tongues at +-0.45 * radius from the glow centre (dx * radius * 0.9, dx in
+        -0.5..0.5). With the vestry's inherited radius 46 one floated 18 px clear of the stand. Every spooky-candles
+        emitter (base and variants) keeps that spread within the sprite's half width plus 2 px."""
+        for rid, fid in (("lodge_vestry", "candle_stand"), ("lodge_library", "candelabra")):
+            fx = next(f for f in L.FIXTURES[rid] if f["id"] == fid)
+            lg = self._anchored(rid)
+            for blk in [lg] + list(lg.get("variants", [])):
+                for d in blk.get("emitters", {}).get("spooky-candles", []):
+                    self.assertLessEqual(0.45 * d["radius"], fx["size"][0] / 2 + 2, f"{rid} radius {d['radius']}")
+
     def test_without_the_offsets_the_library_glow_sat_at_the_cups_not_the_flames(self):
         """Regression: the proof measured 11 px; the unanchored glow is 25 px below the flame."""
         fx = next(f for f in L.FIXTURES["lodge_library"] if f["id"] == "candelabra")
