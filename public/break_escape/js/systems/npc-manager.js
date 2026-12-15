@@ -2161,7 +2161,7 @@ export default class NPCManager {
           // a short hold (the owner 'walk' rules). Without it a scripted move is only held by the
           // player's body, so an NPC walking out of a chat spot can stall 30 s with the player in the way.
           // Off by default, so rushing nurses, guards and other moves meant to be blockable are unchanged.
-          if (override.detourPlayer === true) window.npcBehaviorManager.goToAndStay(npcId, worldX, worldY, speed, { owner: 'walk' });
+          if (override.detourPlayer === true) window.npcBehaviorManager.goToAndStay(npcId, worldX, worldY, speed, { owner: 'walk', detourPlayer: true });
           else window.npcBehaviorManager.goToAndStay(npcId, worldX, worldY, speed);
           console.log(`🚶 patrolOverride: ${npcId} → tile(${targetTile.x},${targetTile.y}) = world(${worldX},${worldY}) @ ${speed}px/s`);
         } else {
