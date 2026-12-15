@@ -1,0 +1,36 @@
+{
+ "imports": {
+  "m08_nightshade_triple_agent": true,
+  "m09_nightshade_shown_file": true,
+  "m09_completed": true
+ },
+ "steps": [
+  {
+   "note": "Nightshade at the table, m09 done with the Tomb Beta uplink cut in time (m09_beta_wiped stays false): the pointer line names the kept list. Not the plain entries line."
+  },
+  {
+   "talk": "nightshade",
+   "picks": [
+    "Go on. All of it",
+    "Why would he lie to you",
+    "Stay at the post"
+   ]
+  },
+  {
+   "said": [
+    "Helena gave us the entries he built from, and you kept his own list off Tomb Beta. Check both against the plans.",
+    "Nightshade's Override Key"
+   ],
+   "notSaid": [
+    "Not which door each one's on.",
+    "He's brought his payment."
+   ]
+  },
+  {
+   "expect": {
+    "door_scene_done": true,
+    "nightshade_taken_in": false
+   }
+  }
+ ]
+}
