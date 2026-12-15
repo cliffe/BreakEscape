@@ -241,6 +241,10 @@ const vmSteps = createVmSteps({
   const pageErrors = [];
   page.on('pageerror', e => pageErrors.push(String(e.message)));
   page.on('console', m => { if (m.type() === 'error') pageErrors.push('console: ' + m.text()); });
+  // --console-log <file>: append every console line (with a ms timestamp) so boot-time lines survive reloads.
+  if (typeof argv['console-log'] === 'string') {
+    page.on('console', m => { try { fs.appendFileSync(argv['console-log'], Date.now() + ' ' + m.text() + '\n'); } catch (_) {} });
+  }
 
   // ?skip_resume=1 suppresses the session-resume overlay entirely.
   //

@@ -6,7 +6,7 @@
 import { COMBAT_CONFIG } from '../config/combat-config.js';
 import { applyKnockback } from '../utils/knockback.js';
 import { getNPCDirection } from './npc-sprites.js';
-import { playerCanBeAttacked, attacksPausedByUI, minigameBlocksAttacks, ATTACK_RESUME_GRACE_MS } from './npc-attack-guard.js';
+import { playerCanBeAttacked, attackHeldByGrace, attacksPausedByUI, minigameBlocksAttacks, ATTACK_RESUME_GRACE_MS } from './npc-attack-guard.js';
 import { feetClear, playerFeet, doorGapRects } from './interaction-walls.js';
 import { overheadLift } from '../utils/constants.js';
 import { animRemainingMs } from './parry.js';
@@ -62,10 +62,10 @@ export function attackerSource(npcId) {
 
 /** The fixed shape of the debug counters (the probe JSON is the same in every slice). */
 export const OUTCOME_KEYS = ['started', 'landed', 'blocked', 'parried', 'cancelledByHit', 'cancelledByPoise',
-  'cancelledByGuardBreak', 'cancelledByPhase', 'missedRange', 'missedWall', 'pausedByUI', 'timeout'];
+  'cancelledByGuardBreak', 'cancelledByPhase', 'missedRange', 'missedWall', 'pausedByUI', 'heldByGrace', 'timeout'];
 const CANCEL_REASON_KEYS = {
   hit: 'cancelledByHit', poise: 'cancelledByPoise', guardBreak: 'cancelledByGuardBreak', phase: 'cancelledByPhase',
-  parry: 'parried', ko: 'cancelledByHit', ui: 'pausedByUI', timeout: 'timeout', range: 'missedRange', wall: 'missedWall'
+  parry: 'parried', ko: 'cancelledByHit', ui: 'pausedByUI', grace: 'heldByGrace', timeout: 'timeout', range: 'missedRange', wall: 'missedWall'
 };
 export function emptyOutcomes() {
   return Object.fromEntries(OUTCOME_KEYS.map((k) => [k, 0]));
@@ -203,7 +203,7 @@ export class NPCCombat {
    * poise, guard breaks, parries, phase changes). Hides the telegraph, drops every timer and listener,
    * counts the outcome under `reason` and opens the NPC's recovery.
    * @param {string} npcId
-   * @param {string} reason 'hit' | 'ko' | 'poise' | 'guardBreak' | 'phase' | 'ui' | 'timeout' | 'range' | 'wall'
+   * @param {string} reason 'hit' | 'ko' | 'poise' | 'guardBreak' | 'phase' | 'ui' | 'grace' | 'timeout' | 'range' | 'wall'
    * @returns {boolean} whether there was an attack to cancel
    */
   cancelAttack(npcId, reason = 'phase') {
@@ -1003,7 +1003,8 @@ export class NPCCombat {
 
     // The player was knocked out during the windup: stand down (CF-D)
     if (!playerCanBeAttacked()) {
-      this.cancelAttack(npcId, 'ui'); // one key for "the player cannot be attacked": pausedByUI (also at the landing)
+      // one key for "the player cannot be attacked": pausedByUI (also at the landing); the wake grace has its own, heldByGrace
+      this.cancelAttack(npcId, attackHeldByGrace() ? 'grace' : 'ui');
       return;
     }
 
@@ -1112,8 +1113,8 @@ export class NPCCombat {
 
     // The ending was committed mid-swing: no damage
     if (!playerCanBeAttacked()) {
-      console.log(`${npcId} attack held - the player cannot be attacked now (KO or ending)`);
-      setOutcome('pausedByUI');
+      console.log(`${npcId} attack held - the player cannot be attacked now (KO, ending or wake grace)`);
+      setOutcome(attackHeldByGrace() ? 'heldByGrace' : 'pausedByUI');
       return;
     }
 
