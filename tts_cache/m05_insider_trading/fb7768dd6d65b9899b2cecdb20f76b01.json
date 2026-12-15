@@ -1,0 +1,13 @@
+{
+  "key": "fb7768dd6d65b9899b2cecdb20f76b01",
+  "npc": "director_netherton",
+  "text": "After Voltage the whole sector is reading the full story. ENTROPY will be careful tonight.",
+  "voice": "Charon",
+  "style": "SAFETYNET's director. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried; sets the stakes then lets his people run the detail.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T11:44:30Z"
+}

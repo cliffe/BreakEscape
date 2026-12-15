@@ -1,0 +1,13 @@
+{
+  "key": "3b1b305e043b4e7bd75ea02e18605f6b",
+  "npc": "narrator",
+  "text": "You turn round. He is still breathing, barely.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T11:53:36Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "990f4c98ba514fa6acb703c7f22a8a73",
+  "npc": "director_netherton",
+  "text": "The signature you found on Voltage is why this one is yours.",
+  "voice": "Charon",
+  "style": "SAFETYNET's director. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried; sets the stakes then lets his people run the detail.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T11:44:48Z"
+}

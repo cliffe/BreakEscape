@@ -1,0 +1,13 @@
+{
+  "key": "6eed3d29f3f1d7d563c9bbc38bebb346",
+  "npc": "narrator",
+  "text": "You can hear him breathing. The only way out is past him.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T11:52:19Z"
+}
