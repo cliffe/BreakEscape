@@ -2,16 +2,17 @@
 """List the shared wall columns of a scenario and flag a door whose two sides disagree (R4 slice S4).
 
 A room on a sheet 11, 16 or 21 tiles wide shares its last wall column with the room to its east. The east
-room's art wins in the game: it owns the doorway sprite, and its wall tiles are what the player sees at the
-seam, so the west room's last column should be drawn the same. This draws both columns from the two room
+room OWNS the column (logic: the doorway sprite, who is in the room), but the WEST room PAINTS on top of it
+(seamDepthBias in utils/room-stacking.js), so the west room's last column is what the player sees at the seam
+and the east room's first column should be drawn the same. This draws both columns from the two room
 maps (every tile layer except doors, PIL) and compares them pixel by pixel over the rows the two rooms share
 in the world. The rows come from the engine's own placement (tools/eh_art/room_layout.mjs runs rooms.js), so
 rooms of different heights line up by world y, not by their top rows.
 
   python3 tools/eh_art/check_shared_columns.py scenarios/test_hstack_rooms/scenario.json.erb [--strict]
 
-A disagreement is a WARNING: it says which column the engine draws (the east room's) and where the other
-differs, so the author can redraw the west sheet or accept it. Exit 0 unless --strict, which exits 1 when any
+A disagreement is a WARNING: it says which column the engine draws (the west room's) and where the other
+differs, so the author can redraw the east sheet or accept it. Exit 0 unless --strict, which exits 1 when any
 column differs. Exit 2 when the scenario cannot be read (unknown room type, unreadable map).
 Room types are matched case-insensitively. A tile from a collection tileset is drawn when its tile entry
 carries an image, and skipped (with a count) otherwise; flip bits on a gid are ignored. Run from the repo root.
@@ -137,7 +138,7 @@ def main(argv):
             else:
                 differ += 1
                 print(head + f"WARNING sides differ in {diff} (x, y within the column, from its first shared row). "
-                      f"The engine draws {to}'s column (the east room owns the doorway); redraw {rid}'s last column to match it, or accept the difference.")
+                      f"The engine draws {rid}'s column (the west room paints on top; {to} owns the doorway); redraw {to}'s first column to match it, or accept the difference.")
     if skipped_tiles:
         print(f"note: {skipped_tiles} tile(s) from tilesets with no image for that tile were skipped")
     if not found:

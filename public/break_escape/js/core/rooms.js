@@ -20,10 +20,12 @@
  * ----------------
  * Room Layers (world Y + layer offset):
  * - Floor:     roomWorldY + 0.1
- * - Collision: roomWorldY + 0.15  
+ * - Collision: roomWorldY + 0.15
  * - Walls:     roomWorldY + 0.2
  * - Props:     roomWorldY + 0.3
  * - Other:     roomWorldY + 0.4
+ *   (a stacked room's roomWorldY includes seamDepthBias, at most 0.0055: the west room of a shared
+ *   wall column paints on top of the east room's copy of it)
  * 
  * Interactive Elements (world Y + layer offset):
  * - Doors:     doorY + 0.45 (between room tiles and sprites)
@@ -87,7 +89,7 @@ import { createRefusalMemo, isKnownLocked } from '../systems/room-load-refusals.
 import { decorDisplayName, decorTypeKey } from '../utils/decor-names.js';
 import { dropHandCursorIfInert, isInertScenarioObject } from '../utils/inert-object.js';
 import { isGone } from '../utils/phaser-alive.js';
-import { ownsPoint, stackingWidthTiles, isStackedWidthTiles } from '../utils/room-stacking.js';
+import { ownsPoint, stackingWidthTiles, isStackedWidthTiles, seamDepthBias, roomLayerDepths } from '../utils/room-stacking.js';
 
 // True when the saved inventory (restored on reload) holds this room-map item
 function heldInSavedInventory(id) {
@@ -1147,6 +1149,11 @@ export function initializeRooms(gameInstance) {
     console.log('Room positions calculated for lazy loading');
     // Who owns a point, for systems that must not import this module (the east room owns a shared column)
     window.roomOwnsPoint = (id, x, y) => ownsPoint(id, x, y, window.rooms, window.roomDimensions);
+    // Paint-order bias for a room's wall-depth parts (side doors), the same one its tile layers get
+    window.roomSeamBias = (id) => {
+        const pos = window.rooms?.[id]?.position ?? window.roomPositions?.[id];
+        return seamDepthBias(window.roomDimensions?.[id]?.widthTiles, pos?.x);
+    };
     
     // Initialize the new system modules
     initializeDoors(gameInstance, rooms);
@@ -2165,7 +2172,7 @@ function buildOutdoorGuards(roomId, position) {
             const b = outdoorRoomsLib.backdropRect(rect);
             const img = gameRef.add.image(b.x, b.y, cfg.backdrop).setOrigin(0, 0);
             img.setDisplaySize(b.w, b.h);
-            img.setDepth(position.y + TILE_SIZE * 2 + 0.1);
+            img.setDepth(position.y + TILE_SIZE * 2 + (window.roomSeamBias?.(roomId) ?? 0) + 0.1);
             img.setVisible(false);
             img.setAlpha(0);
             room.layers[`${roomId}_backdrop`] = img;
@@ -2367,7 +2374,9 @@ export function createRoom(roomId, roomData, position) {
 
         // Calculate base depth for this room's layers
         // Use world Y position + layer offset (room Y is 2 tiles south of actual room position)
-        const roomWorldY = position.y + TILE_SIZE * 2; // Room Y is 2 tiles south of room position
+        // Room Y is 2 tiles south of room position. A stacked room adds a tiny bias that falls eastward so the
+        // WEST room paints on top at a shared wall column (utils/room-stacking.js seamDepthBias); 0 otherwise.
+        const layerDepth = roomLayerDepths(map.width, position);
         
         // Create door sprites based on gameScenario connections
         // roomData is the full room from /room/:id: its `doors` (gate config) is not in the bootstrap scenario
@@ -2406,11 +2415,11 @@ export function createRoom(roomId, roomData, position) {
                 
                 // Set depth based on layer type and room position
                 if (layerData.name.toLowerCase().includes('floor')) {
-                    layer.setDepth(roomWorldY + 0.1);
-                    console.log(`Floor layer depth: ${roomWorldY + 0.1}`);
+                    layer.setDepth(layerDepth.floor);
+                    console.log(`Floor layer depth: ${layerDepth.floor}`);
                 } else if (layerData.name.toLowerCase().includes('walls')) {
-                    layer.setDepth(roomWorldY + 0.2);
-                    console.log(`Wall layer depth: ${roomWorldY + 0.2}`);
+                    layer.setDepth(layerDepth.walls);
+                    console.log(`Wall layer depth: ${layerDepth.walls}`);
                     
                     // Remove wall tiles under doors
                     removeTilesUnderDoor(layer, roomId, position, { layerKind });
@@ -2439,8 +2448,8 @@ export function createRoom(roomId, roomData, position) {
                         console.warn(`Error setting up collisions for ${uniqueLayerId}:`, e);
                     }
                 } else if (layerData.name.toLowerCase().includes('collision')) {
-                    layer.setDepth(roomWorldY + 0.15);
-                    console.log(`Collision layer depth: ${roomWorldY + 0.15}`);
+                    layer.setDepth(layerDepth.collision);
+                    console.log(`Collision layer depth: ${layerDepth.collision}`);
                     
                     // Set up collision layer (collision disabled - using custom collision boxes instead)
                     try {
@@ -2457,12 +2466,12 @@ export function createRoom(roomId, roomData, position) {
                         console.warn(`Error setting up collision layer ${uniqueLayerId}:`, e);
                     }
                 } else if (layerData.name.toLowerCase().includes('props')) {
-                    layer.setDepth(roomWorldY + 0.3);
-                    console.log(`Props layer depth: ${roomWorldY + 0.3}`);
+                    layer.setDepth(layerDepth.props);
+                    console.log(`Props layer depth: ${layerDepth.props}`);
                 } else {
                     // Other layers (decorations, etc.)
-                    layer.setDepth(roomWorldY + 0.4);
-                    console.log(`Other layer depth: ${roomWorldY + 0.4}`);
+                    layer.setDepth(layerDepth.other);
+                    console.log(`Other layer depth: ${layerDepth.other}`);
                 }
                 
                 layers[uniqueLayerId] = layer;
