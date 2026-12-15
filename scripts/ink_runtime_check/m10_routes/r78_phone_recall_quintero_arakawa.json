@@ -27,10 +27,10 @@
    "said": [
     "Quintero leads on the ground. If you're wrong, nobody's at your back at the end.",
     "Agent Quintero, come back up to the post. Now, please.",
-    "I took the drain. I didn't pack the case. Read the sheet.",
+    "I took the drain. I didn't pack the case. Read the sign-out.",
     "Get Quintero back first.",
     "Agent Quintero, you are cleared. Go back down.",
-    "Next time, read the sheet first."
+    "Next time, read the bench log first."
    ],
    "notSaid": [
     "Arakawa holds the county for us."
@@ -58,7 +58,7 @@
     "Officer Arakawa, back to the post. The county will have to manage without you.",
     "You were standing right next to me. Think.",
     "Officer Arakawa, you are cleared. Back to it.",
-    "You heard me on the phone to her. Then you thought I'd do this?"
+    "You heard me on the phone to my daughter. And you still thought it was me?"
    ],
    "notSaid": [
     "Get Arakawa back first."

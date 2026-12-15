@@ -95,7 +95,7 @@ VAR neth_plans_asked = false
 }
 // The cold start's mole (S2-09); his van is the silent branch.
 {not m08_completed:
-    Director Magnus Netherton: Agent 0x47, Nightshade. Fifteen years one of ours. He gave them the database. He is in the van, and he has said one word since.
+    Director Magnus Netherton: Agent 0x47, Nightshade. Fifteen years one of ours. He gave them the database. He is in the van.
 }
 + [Go on.]
     -> briefing_facts
@@ -120,15 +120,15 @@ agent_0x99: Our former chief strategist. He trained me, and half the field. He w
 // full disclosure (D-02).
 === briefing_stakes ===
 Director Magnus Netherton: At six he publishes every vulnerability we ever catalogued. Each one, with working detail, free, to anyone.
-Director Magnus Netherton: City by city from six. Or everywhere in the same minute, if someone presses his key.
+Director Magnus Netherton: City by city from six. Or everywhere in the same minute, if someone presses the release key on his console.
 Director Magnus Netherton: The cells get it at four, two hours early, as pay for stealing our database.
 {m08_completed and not neth_vector_present():
     Director Magnus Netherton: Vector declined. He said you would know why.
 }
 + [Has he costed it?]
-    Director Magnus Netherton: Signed it. Eleven hundred to twenty-six hundred, if the key is pressed. City by city, fewer, and later. Not few.
+    Director Magnus Netherton: He signed the figure himself. Eleven hundred to twenty-six hundred dead if the key is pressed. City by city, fewer and slower. Still hundreds.
 - {m07_completed and m07_debrief_stance == "hardened":
-    Director Magnus Netherton: The Council said yes. You asked for the numbers. You have them.
+    Director Magnus Netherton: The Council approved the raid on those numbers. You asked for them. You have them.
 }
 // Educational R1 E-M1: full disclosure is publishing to everyone; a silent vendor is the usual reason, not the definition.
 Director Magnus Netherton: Full disclosure is one researcher, one flaw, published to everyone, usually after the vendor stops answering. This is every weapon we hold, handed out at once.
@@ -143,7 +143,7 @@ Director Magnus Netherton: Full disclosure is one researcher, one flaw, publishe
 - else:
     agent_0x99: He rang me last night, and asked for 0x00 by name.
 }
-agent_0x99: The door will open for 0x00, he says. We should take our time getting there.
+agent_0x99: He says the door will open for 0x00, and we needn't hurry.
 + [It's a trap.]
 + [He wants me in there.]
 - Director Magnus Netherton: Very probably. We are going in anyway, because the alternative is six o'clock.
@@ -179,10 +179,10 @@ Agent 0x2D 'Anchor': For the record, I'd go in at noon tomorrow with twice the p
 {
 - neth_kow_gone():
     Director Magnus Netherton: Quintero leads on the ground. Arakawa breaches tonight. Malhotra runs comms from the van.
-    Director Magnus Netherton: The sheriff has closed the county road for Arakawa. Nobody asked who for.
+    Director Magnus Netherton: Arakawa asked the sheriff to close the county road. The sheriff didn't ask why.
 - else:
     Director Magnus Netherton: Quintero leads on the ground. Kowalczyk breaches. Malhotra runs comms from the van.
-    Director Magnus Netherton: Arakawa liaises. The sheriff has closed the county road for him, and nobody asked who for.
+    Director Magnus Netherton: Arakawa liaises. He had the sheriff close the county road, and the sheriff didn't ask why.
 }
 // FA row 88: Mercer's statement, arrested and not knocked out.
 {m07_completed and m07_mercer_fate == "arrested" and not m07_mercer_ko:
@@ -199,11 +199,14 @@ Agent 0x2D 'Anchor': For the record, I'd go in at noon tomorrow with twice the p
         Agent 0x5E 'Lantern': This one's mine. Never been through stores.
     }
 }
-{m07_completed and m07_team_assignment != "trojan_horse":
-    agent_0x99: Day thirteen. Eleven counties.
+{
+- m07_completed and m07_team_assignment != "trojan_horse" and m07_team_assignment != "":
+    agent_0x99: Eleven counties have been dropping emergency calls since Austin.
+- m07_completed and m07_team_assignment != "trojan_horse":
+    agent_0x99: Eleven counties are still dropping emergency calls.
 }
 ~ briefing_done = true
-Director Magnus Netherton: HaX. Go.
+Director Magnus Netherton: HaX, with me. You too, Agent.
 -> aside
 
 // ---------------- the private aside (arc §3 beat 10; FA §4.0) ----------------
@@ -226,7 +229,7 @@ Narrator: Netherton and HaX walk you to the van end. Through the open door the t
 }
 + [Do we know who?]
 + [Then we bench the team?]
-- Director Magnus Netherton: No. And if I bench four agents to find out, WREN knows we know.
+- Director Magnus Netherton: No. And if I bench the whole team to find out, WREN knows we know.
 Director Magnus Netherton: I will say nothing to them, and neither will you.
 Director Magnus Netherton: Whoever it is wants the same room you do. Find them before you get there.
 {m09_recruiter_offer == "named":
@@ -250,7 +253,7 @@ Narrator: Netherton and HaX walk you to the van end. Kowalczyk sits in the back 
 Director Magnus Netherton: She was the one the ledger meant. If there is a second, it does not show one. Watch anyway.
 Narrator: At the van window, Kowalczyk turns her head.
 Agent 0x5E 'Lantern': When did you know?
-+ [In Helena. She sold me your name.]
++ [In Helena. The Recruiter sold me your name.]
     ~ kowalczyk_answer = "bench"
 + [Before Helena. I had a feeling about you.]
     ~ kowalczyk_answer = "briefing"
@@ -271,7 +274,7 @@ agent_0x99: If she's in that room, she means it. Get past her. Don't argue with 
 ~ temp neth_branch = door_branch()
 {
 - neth_branch == "shown":
-    agent_0x99: Nightshade's at the table. He's brought his payment.
+    agent_0x99: Nightshade's at the table. He's brought something to trade, and he asked for you.
 - neth_branch == "unshown":
     agent_0x99: Nightshade's at the table. He asked for you.
 - neth_branch == "arrested":
@@ -395,7 +398,7 @@ agent_0x99: Start the gate console on your way past. Their cameras and doors wat
 - not door_scene_done:
     Director Magnus Netherton: At the table. He asked for you, and he is waiting.
 - neth_ns == "shown" and nightshade_taken_in:
-    Director Magnus Netherton: He went down with you. After tonight he has a new name.
+    Director Magnus Netherton: He went down with you. If he holds up, he gets a new identity after tonight.
 - neth_ns == "shown":
     Director Magnus Netherton: At the post, where nobody below can see him. He stays useful.
 - neth_ns == "unshown":

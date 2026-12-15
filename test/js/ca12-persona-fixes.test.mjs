@@ -40,7 +40,7 @@ const LINES = [
   }],
   ['julian_sallow_ambient.json', {
     clean: 'Glad the gate held.',
-    hivis_only: 'Someone was wandering the studio earlier, with our screens and our network in reach.',
+    hivis_only: 'The hi-vis visitor got waved through on the jacket alone.',
     tailgater_only: 'The visitor who followed a colleague through the badge door ended up at a spare desk.',
     both: 'Two strangers reached the floor. One followed a colleague through the badge door, one wore hi-vis.',
   }],

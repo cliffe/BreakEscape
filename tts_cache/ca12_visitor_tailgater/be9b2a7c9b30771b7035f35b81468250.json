@@ -1,0 +1,13 @@
+{
+  "key": "be9b2a7c9b30771b7035f35b81468250",
+  "npc": "kit_thandiwe_moyo",
+  "text": "Julian is at the spare desk. He wants a word with you.",
+  "voice": "Pulcherrima",
+  "style": "Merrin & Sallow's studio manager, in her 30s, calm and capable. Speak with a consistent southern English accent with a light Zimbabwean inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T05:07:42Z"
+}
