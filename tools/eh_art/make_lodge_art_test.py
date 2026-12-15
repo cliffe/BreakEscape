@@ -46,7 +46,7 @@ OUTDOOR = {"lodge_quay": ["north", "south", "east", "west"], "lodge_porch": ["so
 
 # A4: the net-mender walks the quay past the storm lantern (x 240): room-local px, y 4.8 tiles; a one-line test story
 # (scenarios/test_eh_lodge_art/ink) so tapping him opens a conversation.
-PATROLS = {("lodge_quay", "ded_l_netmender"): {"enabled": True, "speed": 55, "waypointMode": "sequential", "pauseForPlayer": True,
+PATROLS = {("lodge_quay", "ded_l_netmender"): {"enabled": True, "speed": 55, "waypointMode": "sequential", "pauseForPlayer": False,
                                               "waypoints": [{"x": 5, "y": 4.8, "dwellTime": 3000},
                                                             {"x": 13, "y": 4.8, "dwellTime": 3000}]}}   # 160 to 416 px
 STORIES = {"ded_l_netmender": "scenarios/test_eh_lodge_art/ink/netmender.json"}
@@ -111,6 +111,14 @@ def build(types="old", moved=True):
     q, p = rooms.get(pre("lodge_quay"), {}), rooms.get(pre("lodge_porch"), {})
     if q.get("lighting") and p.get("lighting"):
         p["lighting"]["ambient"] = q["lighting"]["ambient"]
+        # The porch's last ceiling-panel row (map y 288) lies in that overlap, but the quay's fill replaces the porch's
+        # light there and the quay's own first panel row is at y 96 (its top two tile rows count as wall), so the overlap
+        # rows came out darker than the porch floor above and the quay floor below. Three quay lights at the porch
+        # panels' x and the quay's y 32 (1.0 tile), in the panel colour (the ambient's hue, 35% to white) and strength
+        # (min(0.5, (1 - luma) * 0.8) = 0.46) and radius (spacing 128 * 0.8, rounded), put that light back.
+        for tx in (1.8, 5.5, 9.2):
+            q["lighting"].setdefault("lights", []).append(
+                {"x": tx, "y": 1.0, "color": "#c2ceff", "radius": 102, "intensity": 0.46})
     for rid, patrol in PATROLS.items():
         for n in rooms.get(pre(rid[0]), {}).get("npcs", []):
             if n["id"] == pre(rid[1]):

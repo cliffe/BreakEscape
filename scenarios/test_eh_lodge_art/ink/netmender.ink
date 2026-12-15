@@ -1,7 +1,11 @@
 === start ===
 # speaker:npc
 Mending nets. Tide's turning.
-+ [Carry on.] #exit_conversation
+-> hub
+
+=== hub ===
++ [Carry on.]
     # speaker:npc
     Mind the kerb.
--> END
+    #exit_conversation
+    -> hub
