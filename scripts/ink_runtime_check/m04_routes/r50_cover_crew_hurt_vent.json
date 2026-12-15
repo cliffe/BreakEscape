@@ -1,0 +1,62 @@
+{
+"steps": [
+{
+"note": "R50 (S6-12/13/18): the crew count reads crew_hurt (Eight or Nine) in the hub aside, the vent opener and the crew warning; after the warning the aside drops the count."
+},
+{
+"set": {
+"briefing_played": true,
+"guard_admitted": true,
+"checkpoint_passed": true,
+"vance_spoken": true,
+"crew_hurt": true
+}
+},
+{
+"talk": "vance",
+"picks": [
+"Just doing the job",
+"staff records",
+"Thank you. I'll start"
+]
+},
+{
+"talk": "vance",
+"picks": [
+"A few more questions",
+"That's all for now"
+]
+},
+{
+"said": [
+"eight on the module swap in Hall 2"
+],
+"notSaid": [
+"nine on the module swap"
+]
+},
+{
+"set": {
+"racks_vented": true
+}
+},
+{
+"talk": "vance",
+"knot": "initial_meeting",
+"reload": "wipe",
+"picks": [
+"I'm sorry",
+"That's all for now"
+]
+},
+{
+"said": [
+"Eight of mine were in Hall 2.",
+"Sorry won't cool the other two banks."
+]
+},
+{
+"maxRun": 9
+}
+]
+}

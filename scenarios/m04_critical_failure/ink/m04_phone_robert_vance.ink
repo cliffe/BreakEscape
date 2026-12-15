@@ -269,6 +269,7 @@ I can sound the evacuation from here. Klaxon and strobes in every hall.
     Whoever's in my plant room hears it too. Your clock's running anyway. All it costs you now is surprise.
 - else:
     And whoever's in my plant room hears it too. He'll not wait for morning.
+    Half an hour, maybe, and you've not finished in the workshop.
 }
 -> crew_offer_choices
 
