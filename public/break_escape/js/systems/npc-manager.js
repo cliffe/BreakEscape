@@ -2932,6 +2932,28 @@ export default class NPCManager {
   }
 
   /**
+   * Item 11 (CA kit follow-ups): the `needs` control a reload must put back. A mapping's
+   * `needs: "suspend"` is live state (scriptSuspended) that is not saved, and its onceOnly trigger is
+   * (restoreTriggeredEvents), so after a reload the NPC wandered again while the desk it was held
+   * for was still running. Reads this NPC's saved onceOnly mappings with a `needs` suspend or
+   * resume, in mapping order (the order a scenario writes them in story order), and returns
+   * "suspend" when the last one that fired was a suspend, else null (never suspended, or resumed).
+   * @param {string} npcId
+   * @returns {'suspend'|null}
+   */
+  restoredNeedsControl(npcId) {
+    const npc = this.npcs.get(npcId);
+    if (!npc) return null;
+    let last = null;
+    this._normalizeEventMappings(npc.eventMappings).forEach((m, i) => {
+      if (!m || (m.needs !== 'suspend' && m.needs !== 'resume') || !(m.onceOnly || m.once)) return;
+      const t = this.triggeredEvents.get(`${npcId}:${m.eventPattern}:${i}`);
+      if (t && t.persist && t.count > 0) last = m.needs;
+    });
+    return last === 'suspend' ? 'suspend' : null;
+  }
+
+  /**
    * Record an NPC's visibility as set by setVisible (npc-behavior.js setNPCVisible),
    * so it is saved (exportNpcVisibility) and applied when the NPC registers again.
    */

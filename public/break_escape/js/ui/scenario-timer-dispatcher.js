@@ -56,6 +56,9 @@ class ScenarioTimerDispatcher {
     this._idleSince = null;
     // Same, but only for a chat or phone chat (where a choice is recorded); memory only, never stored or synced.
     this._chatIdleSince = null;
+    // Item 12 (CA kit follow-ups): when a page-load overlay (the session-resume dialog, the title screen) came up
+    // over the running game; null while none is. Timers wait under it, and its length is taken off at its close.
+    this._overlayFrom = this._loadOverlayUp() ? now : null;
 
     // Saved at the last sync (exportState): timers already fired or cancelled, and how
     // long each started startOnGlobal timer had been running.
@@ -249,6 +252,18 @@ class ScenarioTimerDispatcher {
    * @param {number} currentTimeMs - Current timestamp in milliseconds (e.g., Date.now())
    */
   update(currentTimeMs) {
+    // A reload boots the world under the Resume / Start over dialog (and a new game under the title screen), with the
+    // clock running. Nothing counts while it is up: its length is pushed off every start time when it closes, as a
+    // paused modal's is, so a kit idle timer neither comes due nor lapses under it.
+    if (this._loadOverlayUp()) {
+      if (this._overlayFrom === null) this._overlayFrom = currentTimeMs;
+      return;
+    }
+    if (this._overlayFrom !== null) {
+      const away = currentTimeMs - this._overlayFrom;
+      this._overlayFrom = null;
+      this.shiftTimers(away);
+    }
     this._trackIdle(currentTimeMs);
     for (const timer of this.timers) {
       // Skip if already fired or cancelled, or its give_item is still settling
@@ -294,6 +309,18 @@ class ScenarioTimerDispatcher {
         this._fireTimer(timer);
       }
     }
+  }
+
+  /**
+   * True while a page-load overlay covers the game: the session-resume dialog (games/show.html.erb sets
+   * window.breakEscapeSessionOverlayShowing, see utils/session-overlay-pause.js) or the title screen.
+   * @private
+   */
+  _loadOverlayUp() {
+    try {
+      if (window.breakEscapeSessionOverlayShowing === true) return true;
+      return !!window.MinigameFramework?.isOpen?.('title-screen');
+    } catch (error) { return false; }
   }
 
   /**

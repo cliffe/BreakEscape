@@ -691,6 +691,8 @@ export class NPCNeedsSystem {
         });
         this._log(npcId, 'registered');
         this._applyRestored(this.states.get(npcId));
+        // A reload while a mapping held this NPC (needs: "suspend"): hold it again, with no event
+        if (this.world.restoredNeedsControl?.(npcId) === 'suspend') this.control(npcId, 'suspend');
         return true;
     }
 
@@ -5871,6 +5873,7 @@ export function createEngineWorld() {
             const v = W().rooms?.[roomId]?.needsPrivateTo ?? W().gameScenario?.rooms?.[roomId]?.needsPrivateTo;
             return Array.isArray(v) ? v : null;
         },
+        restoredNeedsControl: id => W().npcManager?.restoredNeedsControl?.(id) || null,
         getNpc: id => W().npcManager?.getNPC?.(id) || W().npcManager?.npcs?.get?.(id) || null,
         npcPos(id) {
             const b = behaviour(id);
