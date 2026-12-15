@@ -37,7 +37,7 @@
 {"talk": "phone", "picks": ["Bring me in", "Not yet", "I'm good for now"]},
 {"said": ["His safe's still shut"]},
 {"expect": {"start_debrief_cutscene": false}},
-{"note": "The sweep: the safe, 2140 (from Irina)."},
+{"note": "The sweep: the safe (Irina gives the meaning of the code, a year that matters to him, not the digits)."},
 {"set": {"architect_identity_found": true}},
 {"talk": "phone", "reload": "page", "picks": ["Bring me in", "Bring me in", "On my way"]},
 {"notSaid": ["His safe's still shut"]},
