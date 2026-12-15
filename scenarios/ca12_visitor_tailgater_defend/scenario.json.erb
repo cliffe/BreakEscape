@@ -1586,7 +1586,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.ca12d_v1_verdict === 'trust' && globalVars.ca12d_v2_there === true",
+              "condition": "globalVars.ca12d_v1_verdict === 'trust' && globalVars.ca12d_v2_there === true && globalVars.kit_ca12_slip_there !== true",
               "delayMs": 1500,
               "walkOut": {
                 "to": "lobby",
@@ -1899,8 +1899,8 @@
           "displayName": "Jamal Clarke",
           "npcType": "person",
           "position": {
-            "x": 8.5,
-            "y": 2.5
+            "x": 7.6,
+            "y": 6.3
           },
           "behavior": {
             "initiallyHidden": true
@@ -1922,8 +1922,8 @@
               "walkIn": {
                 "from": "lobby",
                 "to": {
-                  "x": 8.5,
-                  "y": 2.5
+                  "x": 7.6,
+                  "y": 6.3
                 },
                 "speed": 90,
                 "timeoutMs": 12000
@@ -1995,8 +1995,8 @@
               "walkIn": {
                 "from": "lobby",
                 "to": {
-                  "x": 8.5,
-                  "y": 2.5
+                  "x": 7.6,
+                  "y": 6.3
                 },
                 "speed": 90,
                 "timeoutMs": 12000

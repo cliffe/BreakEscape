@@ -247,6 +247,38 @@ test('the lodge art test scenario is walkable', () => {
     assert.ok(n >= 20, `only ${n} source/room checks ran`);
 });
 
+// A6 fix 2: the vestry respawn checkpoint (7.6, 3.0 tiles, read from RESPAWNS in lodge_rooms.py) must be standable and
+// reachable. The engine puts the player SPRITE centre on a spawn point (body BODY_DY below it); a bridge moveTo click puts
+// the FEET there (sprite centre about 31 px above it, which is why a proof's moveTo to (243, 96) read back (242, 65)).
+// Both bodies must be clear of every collision and of the NPCs, and reachable from every door lane.
+test('the vestry respawn is clear and reachable (sprite-centre spawn and feet click)', () => {
+    const py = readFileSync(join(root, 'scripts/room_gen/lodge_rooms.py'), 'utf8');
+    const m = /RESPAWNS = \{"lodge_vestry": \(([\d.]+) \* TILE, ([\d.]+) \* TILE\)\}/.exec(py);
+    assert.ok(m, 'RESPAWNS entry for lodge_vestry not found in lodge_rooms.py');
+    const rx = Number(m[1]) * TILE, ry = Number(m[2]) * TILE;
+    const fields = fieldsFromTest();
+    const r = fields.rooms.t_lodge_vestry;
+    const room = loadRoom('room_eh_lodge_vestry');
+    assert.ok(room, 'room_eh_lodge_vestry map missing');
+    const conns = Object.fromEntries(DIRS.filter((d) => r.connections?.[d]).map((d) => [d, r.connections[d]]));
+    const g = freeGrid(room, conns, (r.npcs || []).map((n) => [n.position.x * TILE, n.position.y * TILE + BODY_DY]));
+    const bodyFree = (cx, cy) => {
+        const body = [cx - BODY.w / 2, cy - BODY.h / 2, BODY.w, BODY.h];
+        return !room.blocked.some((b) => overlap(body, b));
+    };
+    assert.ok(bodyFree(rx, ry + BODY_DY), 'the sprite-centre spawn puts the body inside a collision');
+    assert.ok(bodyFree(rx, ry), 'a feet click at the respawn is inside a collision');
+    for (const [label, spritePt] of [['spawn', [rx, ry]], ['feet click', [rx, ry - 31]]]) {
+        const { seen, start } = flood(g, spritePt);
+        assert.ok(start, `${label}: no free cell near the respawn`);
+        assert.ok(Math.hypot(start[0] * STEP + STEP / 2 - spritePt[0], start[1] * STEP + STEP / 2 - spritePt[1]) <= STEP * 1.5, `${label}: nearest free cell is far from the respawn`);
+        for (const [d, p] of Object.entries(lanePoints(room, conns))) {
+            const probe = flood(g, p);
+            assert.ok(probe.start && seen[probe.start[1] * g.cols + probe.start[0]], `${label}: respawn cannot reach the ${d} door lane`);
+        }
+    }
+});
+
 test('the test scenario matches the lodge layout (same rooms, connections and NPC homes)', () => {
     const a = fieldsFromLodge(true), b = fieldsFromTest();
     assert.deepEqual(Object.keys(b.rooms), Object.keys(a.rooms).map((k) => `t_${k}`));
