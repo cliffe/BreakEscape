@@ -1,0 +1,104 @@
+{
+  "scenario_id": "test_leash_patrol",
+  "scenario_name": "Test: leash anchor on patrol",
+  "scenario_brief": "TEST: the chase leash on patrolling guards. One hall. guard_patrol walks to its waypoint at load; guard_deferred has a waypoint but its patrol never starts. Both are leashed (chaseRange 100). Wake each, lure it past the leash, back off, and check it returns to its waypoint or spawn rather than where it stopped. Nothing here unlocks anything.",
+  "endGoal": "Engine test. No win condition.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "startRoom": "hall",
+  "startPosition": {
+    "x": 1,
+    "y": 5
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Investigator",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+  "globalVariables": {},
+  "rooms": {
+    "hall": {
+      "type": "room_hstack_w11",
+      "door_sign": "Hall",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "guard_patrol",
+          "displayName": "Guard Patrol",
+          "npcType": "person",
+          "position": {
+            "x": 6,
+            "y": 8
+          },
+          "spriteSheet": "male_security_guard_v2",
+          "spriteTalk": "assets/characters/male_security_guard_talk.png",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": {
+            "hostile": {
+              "startHostile": true,
+              "leash": true,
+              "chaseRange": 100,
+              "aggroDistance": 160,
+              "chaseSpeed": 70,
+              "attackDamage": 1,
+              "attackCooldown": 5000
+            },
+            "patrol": {
+              "enabled": true,
+              "pauseForPlayer": false,
+              "waypointMode": "sequential",
+              "speed": 60,
+              "waypoints": [
+                {
+                  "x": 9,
+                  "y": 8,
+                  "dwellTime": 500
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": "guard_deferred",
+          "displayName": "Guard Deferred",
+          "npcType": "person",
+          "position": {
+            "x": 8,
+            "y": 2
+          },
+          "spriteSheet": "male_security_guard_v2",
+          "spriteTalk": "assets/characters/male_security_guard_talk.png",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": {
+            "hostile": {
+              "startHostile": true,
+              "leash": true,
+              "chaseRange": 100,
+              "aggroDistance": 160,
+              "chaseSpeed": 70,
+              "attackDamage": 1,
+              "attackCooldown": 5000
+            },
+            "patrol": {
+              "enabled": true,
+              "pauseForPlayer": false,
+              "waypointMode": "sequential",
+              "speed": 60,
+              "waypoints": [
+                {
+                  "x": 9,
+                  "y": 2,
+                  "dwellTime": 500
+                }
+              ],
+              "startDeferred": true
+            }
+          }
+        }
+      ],
+      "objects": []
+    }
+  }
+}

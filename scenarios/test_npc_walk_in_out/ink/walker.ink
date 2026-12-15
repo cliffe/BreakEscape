@@ -20,3 +20,19 @@ Just passing through. Carry on.
 # speaker:npc
 Ah, you found the inspection notice. I came straight over to talk you through it.
 -> hub
+
+// m05 E1: the hidden talker. The chat opens while he is hidden outside, with no close button.
+=== hidden_talk ===
+# speaker:npc
+You came in. Good. I'm standing out of sight, and you can still hear me.
+-> hidden_hub
+
+=== hidden_hub ===
++ [Let him go.]
+    # speaker:npc
+    Then I'll go quietly. #set_global:talker_chose:true #exit_conversation
+    -> hidden_hub
++ [Fight him.]
+    # speaker:npc
+    Then come and get me. #hostile:test_hidden_talker #exit_conversation
+    -> hidden_hub

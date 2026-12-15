@@ -40,8 +40,8 @@ Narrator: He's up the rack row, a handset already half out of its clip.
 
 ENTROPY Operative 'Cipher': Hey. Hey! This bay's locked off for maintenance. Who signed you in?
 
-* [Albion contracted me for the thermal survey. Check your list.]
-    ENTROPY Operative 'Cipher': There's no survey tonight. And you came in the wrong door for one.
+* [Regulator. Albion's expecting me. Check your list.]
+    ENTROPY Operative 'Cipher': Nobody told me about a regulator.
     -> cipher_alerts_team
 
 * [Put the radio down.]
@@ -123,13 +123,12 @@ Narrator: He says it too fast.
 // PASS 4 fix 7: the words land. He goes to look, and doesn't come back. The
 // global is set last, because its mapping hides him at once.
 === cipher_walks ===
-ENTROPY Operative 'Cipher': If you're lying, I'm coming back for you.
 // Fix pass 2026-10-17 (regression F2): after a Restart his radio call still
 // stands (cell_alerted), so "unradioed" only when the call never got out.
 { cell_alerted:
-    Narrator: He clips the handset back on his belt and walks for the Hall 2 door without looking at you again.
+    Narrator: He clips the handset back on his belt and walks for the Hall 2 door.
 - else:
-    Narrator: He clips the handset back on his belt, unradioed, and walks for the Hall 2 door without looking at you again.
+    Narrator: He clips the handset back on his belt without calling it in, and walks for the Hall 2 door.
 }
 #complete_task:neutralize_operative_cipher
 ~ cipher_walked = true
