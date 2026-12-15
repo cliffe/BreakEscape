@@ -1,0 +1,14 @@
+{
+  "key": "1deb442502a52d44797fc2cea6f209a0",
+  "npc": "asante",
+  "text": "I corrected his sums. He thanked me. He signed the old number anyway.",
+  "delivery": "a pause before the last sentence",
+  "voice": "Callirrhoe",
+  "style": "Systems lead, forty-five, Ghanaian-British from Peckham. Consistent South London accent throughout -- do not shift to any other accent. Crisp, exact, a little impatient; a true believer in the software who wants the numbers honest.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T07:12:16Z"
+}

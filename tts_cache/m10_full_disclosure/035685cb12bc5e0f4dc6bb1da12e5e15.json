@@ -1,0 +1,13 @@
+{
+  "key": "035685cb12bc5e0f4dc6bb1da12e5e15",
+  "npc": "arakawa_post",
+  "text": "I'll open the road at seven, our clock. Go and sit down.",
+  "voice": "Achird",
+  "style": "US liaison, forty-one, Japanese-American, Sacramento then Billings. Consistent Northern California American accent throughout -- do not shift to any other accent. Soft, slow, kind; a father with his mind half on a phone call home.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T07:11:05Z"
+}
