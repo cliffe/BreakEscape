@@ -255,7 +255,7 @@ Branch from `door_branch()`: shown, unshown, arrested, silent (silent has no sce
 | Gary | Walk out (talked_round), stay (card cloned), taken in | gary_t_stage 3, not dismissed | `gary:tech_menu` |
 | Imran | "You weren't supposed to be here, Gary." / "You'd have taken this job too." / "We told the board, in writing."; "Read what's pinned over my bench." | m02 protected / not protected / no m02 | `imran:workshop` |
 | Imran | Sheet and margin strip: "Not plain English." | casualty_sheet_read | `imran:imran_margin` |
-| Imran | "Keep him, and we get his supplier." (HaX); "Names, not stores. Look at the log." | imran_decide; talked round | `imran:imran_decide`, `imran:imran_menu` |
+| Imran | "Keep him, and we get his supplier." (HaX); "Some goes to named people, and the bench log has the names." | imran_decide; talked round | `imran:imran_decide`, `imran:imran_menu` |
 | Imran | Taken in: "Card's on my belt. Take your copy." (or he opens the door himself) | not / ghost_watch_on_route | `imran:imran_taken` |
 | Imran, Gary | Follow-ups when the other is gone or staying | gary_outcome | `imran:follows_gary` |
 | Farah | No lines. "She's on the gallery till six" (Imran, Gary) | imran not ko | `gary:tech_menu`, `imran:imran_menu` |
@@ -379,7 +379,7 @@ Exports: ending, database_outcome, sleeper_caught, wrong_accusation, head_start_
 
 1. "The forty-seven" (`six:fortyseven_*`, `hear:fortyseven`). Digest C read it as the forty-seven million backdoor systems. It is the Recruiter's forty-seven names, gated on m09_recruiter_secret ("kept"/"denied"), matching `tess:case_recruiter` "Forty-seven names". Digest wrong; no fix. But the same number names two things in one mission (47 million systems and 47 names). Suggest: keep, or change the backdoor figure so "the forty-seven" is unambiguous. Minor.
 2. Casualty sheet "his" vs "your". `tess:case` "You never read his sheet" is HaX to the player about Tesseract's sheet; the object says "His casualty sheet" (`sc` casualty_sheet observations). "your sheet" is the player to Tesseract (`tess:exch_1_menu`). Looks only; no fix.
-3. Kenji is Arakawa: `arak` speaker tag "Officer Kenji Arakawa"; `kow:post` "Kenji packed half of it". Settled; no fix. The player never hears "Kenji Arakawa" spoken; consider "Arakawa" in `kow:card_4` so the lie points at a name the player knows. Minor.
+3. Kenji is Arakawa: `arak` speaker tag "Officer Kenji Arakawa"; `kow:post` and `kow:card_4` now say "Arakawa" (S4 B01, B02), so the lie points at a name the player knows.
 4. Gallery call time: confirmed 03:45 (gallery_open sets raid_clock t0345; `hax:gallery_open_call` "Fifteen minutes to their head start"). Consistent.
 5. Clock zone: one clock, UTC (`arak:gate`). Montana appears only as place. Local Montana time would be evening at 06:00 UTC, yet `six:opening` reads like dawn-ish night work ("Go and get warm", floodlights) and Arakawa "I'll open the road at seven" (`arak:end_rest`) uses an unstated clock. Minor; owner call on whether to state "UTC" once more at the close.
 6. `head_start_out == "none"` (`six:scorched_close`): digest C said no setter. Setter exists (`sc` outer_lock_open mapping, both shares stopped). Digest wrong; no fix. But `six:numbers_core` has no "none" branch and falls to "The cells got nothing at four." which is right for none.
