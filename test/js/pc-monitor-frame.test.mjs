@@ -4,6 +4,7 @@
 // same frame for a PC's sign-in screen and its desktop. The real password-minigame.js,
 // container-minigame.js and base-minigame.js run against jsdom.
 // Run with: node test/js/pc-monitor-frame.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, existsSync } from 'node:fs';

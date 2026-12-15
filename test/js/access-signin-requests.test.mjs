@@ -7,6 +7,7 @@
 // - interactions.js: a sign-in PC goes to interactLoginPc (or handleUnlock without it)
 //   and stops there, before the workstation call and the generic flow.
 // Run with: node test/js/access-signin-requests.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
