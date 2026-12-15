@@ -1,0 +1,12 @@
+{
+"steps": [
+{ "note": "R54 (S0 baseline): Tran knocked out, then a talk. Same route as R11 plus the beta globals staying false; the hostile branches arrive with S3b and get their own routes then." },
+{ "ko": "jesse_tran" },
+{ "expect": { "tran_outcome": "ko", "beta_wipe_started": false, "beta_uplink_cut": false, "beta_wiped": false } },
+{ "flag": 1 },
+{ "set": { "cage_bin": "derek_file" } },
+{ "talk": "tran", "picks": ["Somebody's going to want a record", "Enjoy your night"] },
+{ "said": ["Living the dream"] },
+{ "maxRun": 9 }
+]
+}

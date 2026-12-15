@@ -1,0 +1,107 @@
+{
+ "steps": [
+  {
+   "note": "R53 (S5, S4 open items 1 and 2): Elena gives the correction before any team is sent, so no redirect call can ring. Four idle minutes later nothing says 'You missed his call' and redirect_call_missed stays false. Committing a team that is not Trojan Horse rings the call (redirect_call_rung, architect_contact both set by the mapping); only then does the fallback timer run, and three idle minutes after the ring HaX says he missed it."
+  },
+  {
+   "talk": "briefing",
+   "picks": [
+    "Understood. Talk to me"
+   ]
+  },
+  {
+   "expect": {
+    "team_assigned": false
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": []
+  },
+  {
+   "enter": "operations_floor"
+  },
+  {
+   "read": "shift_handover_sheet"
+  },
+  {
+   "pickup": "printed_contractor_badge"
+  },
+  {
+   "enter": "server_room"
+  },
+  {
+   "talk": "elena",
+   "picks": [
+    "You're Elena Rodriguez",
+    "What were you told this was",
+    "Why does an engineer",
+    "The other three operations",
+    "Why Austin",
+    "Assume I don't know",
+    "I need to keep moving"
+   ]
+  },
+  {
+   "expect": {
+    "projection_revised": true,
+    "revision_found_open": false,
+    "team_assigned": false
+   }
+  },
+  {
+   "said": [
+    "One frightened engineer, but it fits. When you call the team, that's where it goes."
+   ],
+   "notSaid": [
+    "If the team's in the wrong place"
+   ]
+  },
+  {
+   "advance": 4
+  },
+  {
+   "expect": {
+    "redirect_call_missed": false,
+    "redirect_call_rung": false
+   }
+  },
+  {
+   "notSaid": [
+    "You missed his call"
+   ]
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "ready to make the call",
+    "Fracture",
+    "Yes. Send them"
+   ]
+  },
+  {
+   "expect": {
+    "team_assigned": true,
+    "redirect_call_rung": true,
+    "architect_contact": true,
+    "redirect_call_missed": false
+   }
+  },
+  {
+   "advance": 4
+  },
+  {
+   "expect": {
+    "redirect_call_missed": true
+   }
+  },
+  {
+   "said": [
+    "You missed his call"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

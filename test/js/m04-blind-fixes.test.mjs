@@ -61,8 +61,9 @@ test('Vance: no crew topic before there is a hazard, or once it is moot', () => 
     }
 });
 
+// S9: the crew block moved into the debrief_people tunnel, so the helper opens at the first opener.
 function debrief(vars) {
-    const s = story('m04_closing_debrief', { ...quietNight, ...vars }, 'task_force_accepted');
+    const s = story('m04_closing_debrief', { ...quietNight, ...vars }, 'debrief_attack_stopped');
     const out = [];
     for (let i = 0; i < 40; i++) {
         out.push(...drain(s));
@@ -97,7 +98,7 @@ test('Static: the three hostile options say they start a fight; the quiet way do
     assert.equal(hostile.length, 3);
     for (const h of hostile) assert.match(h, /^\((Press|Needle|Shove)/, h);
     const calm = l.find((x) => /not here for you/.test(x));
-    assert.match(calm, /^\(Stand down\.\)/);
+    assert.match(calm, /^\(Talk past him\.\)/);
     // Blind m04 leg 2 (F2): the choice text says plainly that three of them start a fight (m07 "(Fight him.)")
     for (const h of hostile) assert.match(h, /\(Fight him\.\)$/, h);
     assert.ok(!/fight/i.test(calm), calm);

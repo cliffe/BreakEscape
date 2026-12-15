@@ -32,3 +32,14 @@ test('eh_lodge: every quest has a pq_<id>_ready global and its ink reads it on t
         assert.match(ink, new RegExp(`^\\+ \\{${g} and `, 'm'), `${n}: hand-in choice does not read ${g}`);
     }
 });
+
+test('PQ S8 m2: each item quest has a pq_<id>_early global and its ink answers the held-early case', () => {
+    const erb = read('scenarios/eh_lodge/scenario.json.erb');
+    for (const n of ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves']) {
+        const g = `pq_ded_l_${n}_early`;
+        assert.ok(erb.includes(`"${g}": false`), `${g} missing from globalVariables`);
+        const ink = read(`scenarios/eh_lodge/ink/ded_l_${n}.ink`);
+        assert.match(ink, new RegExp(`^\\+ \\{${g} and .*-> ${n}_early$`, 'm'), `${n}: no held-early choice`);
+        assert.match(ink, new RegExp(`^=== ${n}_early ===`, 'm'));
+    }
+});

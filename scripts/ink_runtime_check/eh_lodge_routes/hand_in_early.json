@@ -1,0 +1,8 @@
+{"steps":[
+ {"note":"item held, a step still open (pq_<npc>_early): the member offers the line, not the hand-in; the early choice is hidden once ready"},
+ {"set":{"pq_ded_l_wrona_taken":true,"pq_ded_l_wrona_early":true}},
+ {"talk":"wrona","picks":["into your tablet"]},
+ {"said":["a step is still open","Quests page"]},
+ {"notSaid":["Give him the tide table"]},
+ {"maxRun":9}
+]}

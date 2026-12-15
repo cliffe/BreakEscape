@@ -26,7 +26,7 @@ Narrator: Two forty-one in the morning, Pacific time. Rain on the I-5, and the s
 Director Magnus Netherton: Agent 0x00. Keep driving. I would rather you heard this from me than read it off a screen.
 
 // Phase 4 dialogue C1 (D7-17): two pairs merged, so the opening runs nine.
-Director Magnus Netherton: Four ENTROPY operations went live inside the same sixty seconds. Three days ago you followed the fund behind them.
+Director Magnus Netherton: Four ENTROPY operations got their go order inside the same sixty seconds. Three days ago you followed the fund behind them.
 
 // PASS 5 alignment r1 (m13): nod to m06's freeze-or-watch choice. Carry-over
 // (2026-10-17): a player who finished m06 hears their own choice named; the
@@ -51,7 +51,7 @@ Director Magnus Netherton: Pacific Northwest Regional Grid Control. One hundred 
 Director Magnus Netherton: A sequence on their SCADA stack takes it all down in four steps. It waits on a signal from a host inside the building. Nobody stops it from outside.
 
 // PASS 3 (capability arc): the kit, in the one knot every run opens on.
-Director Magnus Netherton: You have your go-bag: picks, the cloner, the print kit. No PIN cracker. Analysis still has it in pieces.
+Director Magnus Netherton: You have your go-bag: picks, the cloner, the fingerprint kit. No PIN cracker. Analysis still has it in pieces.
 
 -> briefing_questions
 
@@ -66,7 +66,7 @@ Director Magnus Netherton: You have your go-bag: picks, the cloner, the print ki
     Director Magnus Netherton: And Portland is the one target where a person inside the building changes the outcome. So that is where you are going.
     -> briefing_questions
 * [What happens if the cascade runs?]
-    Director Magnus Netherton: Twenty-three major transformers burn out. They are not a stock item. Restoration takes four to seven days.
+    Director Magnus Netherton: Twenty-three major transformers burn out. The spares are three states away. Restoration takes four to seven days.
     Director Magnus Netherton: Hospitals hold seventy-two hours on backup. Water treatment fails at forty-eight. It is winter.
     Director Magnus Netherton: The projection on my desk is two hundred and forty to three hundred and eighty-five dead in three days.
     -> briefing_questions
@@ -101,7 +101,7 @@ Director Magnus Netherton: The other two go unanswered.
 
 Narrator: The line holds for a second longer than a bad connection would explain.
 
-Director Magnus Netherton: We are faced with an impossible decision, Agent. #delivery: grave and quiet, a man who hates saying it
+Director Magnus Netherton: This one is your call, Agent. #delivery: grave and quiet, a man who hates saying it
 
 Director Magnus Netherton: Fracture, in Washington. Trojan Horse, outside Austin. Meltdown, in San Francisco. Ask about any of them, in any order.
 
@@ -122,7 +122,7 @@ Director Magnus Netherton: The desk's summary is on your handset if you want the
     -> brief_meltdown
 + {brief_fracture or brief_trojan_horse or brief_meltdown} [Put them side by side for me.]
     -> compare_operations
-+ {not (brief_fracture and brief_trojan_horse and brief_meltdown)} [Skip the rest. Where do you want them?]
++ {not (brief_fracture and brief_trojan_horse and brief_meltdown)} [You pick. Where do you want them?]
     -> netherton_declines
 + [I've made the call.]
     -> commit_menu
@@ -138,14 +138,14 @@ Director Magnus Netherton: Voter registration for forty-three states. A hundred 
 
 Director Magnus Netherton: Social Fabric controls a content cluster in the same building. Once the records are out, it publishes fraud evidence built from them.
 
-Director Magnus Netherton: The breach makes the lie checkable. The desk projects disorder in twenty cities, and twenty to forty dead in the first week.
+Director Magnus Netherton: Real records make the forged evidence look checkable. The desk projects disorder in twenty cities, and twenty to forty dead in the first week.
 
 * [Nothing happens tonight, then.]
     Director Magnus Netherton: Nothing you could put on a casualty board tonight. The deaths come over the week, city by city.
     Director Magnus Netherton: And the records cannot be un-leaked. They will be on darknet markets by the weekend.
     -> brief_fracture_tail
 * (stop_asked) [What can the team actually stop at this point?]
-    Director Magnus Netherton: Not the exfiltration. Sixty million records are gone before they land.
+    Director Magnus Netherton: Not the exfiltration. Sixty million records are gone before the team lands.
     Director Magnus Netherton: They can take the cluster before it publishes. A breach without the story is a scandal. With the story, it is a constitutional crisis.
     -> brief_fracture_tail
 + [Understood.]
@@ -157,7 +157,7 @@ Director Magnus Netherton: Cell lead is Michael Reeves, fifteen years an NSA ana
 // Phase 4 dialogue C1 (D7-18): every tail says what the team would stop, not
 // only Trojan Horse's.
 {not brief_fracture.stop_asked:
-    Director Magnus Netherton: If the team goes there, the story never runs. The breach does.
+    Director Magnus Netherton: If the team goes there, the forged story never runs. The leak still happens.
 }
 
 -> delegation_hub
@@ -207,7 +207,7 @@ Director Magnus Netherton: Twelve Fortune 500 companies at once, hit by forty-se
 
 Director Magnus Netherton: The projection: markets down twelve to eighteen per cent in a day, banking frozen, source code and keys stolen.
 
-Director Magnus Netherton: And ransomware across four thousand two hundred hospitals. Eighty to a hundred and forty dead from delayed care, this week.
+Director Magnus Netherton: One of the twelve runs hospital records. Through it, ransomware reaches four thousand two hundred hospitals. Eighty to a hundred and forty dead this week.
 
 * [Deaths on what timescale?]
     Director Magnus Netherton: This week. The ransomware lands with the rest of it and the theatre lists stop the same morning.
@@ -245,7 +245,7 @@ Director Magnus Netherton: Meltdown. Eighty to a hundred and forty dead this wee
 
 * [Meltdown, then. It has the highest toll on the board.]
     Director Magnus Netherton: That is the reading the numbers invite.
-    Director Magnus Netherton: It is also the loudest brief of the three. Loudest and worst are not always the same brief.
+    Director Magnus Netherton: Every one of those numbers came out of the same intercept. They are only as good as it is.
     -> compare_tail
 * [Where did these projections come from?]
     Director Magnus Netherton: The threat desk, modelling off the intercepted tasking. Target packages, deployment parameters, ENTROPY's own casualty estimates.
@@ -257,7 +257,7 @@ Director Magnus Netherton: Meltdown. Eighty to a hundred and forty dead this wee
     -> compare_tail
 
 === compare_tail ===
-Director Magnus Netherton: Read them how you like, Agent. A life, a vote and a decade of our security do not convert into each other.
+Director Magnus Netherton: Read them how you like, Agent.
 
 -> delegation_hub
 
@@ -266,11 +266,13 @@ Director Magnus Netherton: Read them how you like, Agent. A life, a vote and a d
 // ================================================
 
 === netherton_declines ===
+{netherton_declines > 1:
+    Director Magnus Netherton: Still yours, Agent.
+    -> delegation_hub
+}
 Narrator: A pause.
 
 Director Magnus Netherton: You want me to make it.
-
-Director Magnus Netherton: Twenty years of this work, Agent. A director who chooses for the agent he is sending in is choosing for himself, and calling it command.
 
 Director Magnus Netherton: The handbook has eleven pages on delegation of force. Not one of them tells you which lot of people to leave.
 
@@ -354,13 +356,13 @@ Director Magnus Netherton: Twenty-fourth floor. If they hold it, four thousand t
 // ================================================
 
 === handoff ===
-Director Magnus Netherton: Two operations now run with nobody in their way. On the record, that is my decision as much as yours.
+Director Magnus Netherton: On the record, that is my decision as much as yours.
 
-Director Magnus Netherton: Go. I will pick you up on the secure channel when it matters.
+Director Magnus Netherton: Go. I will be back on the secure channel when it matters.
 
 Narrator: Chain-link, a lowered barrier, three storeys of concrete. People are coming out of the front doors with coats over their heads.
 
-Director Magnus Netherton: The building is evacuating. The operations floor is past the security checkpoint, and one guard on that shift is compromised.
+Director Magnus Netherton: The operations floor is past the checkpoint. One guard on that shift is compromised.
 
 Director Magnus Netherton: Assume the badge readers are logging you. The sequence has not started. Assume that changes the moment they notice you. Agent HaX has your channel from here.
 

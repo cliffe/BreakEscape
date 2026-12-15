@@ -1,0 +1,14 @@
+{"steps":[
+ {"note":"R1 m2/m3: four refusals; the count comes from the globals, the fourth says walk and sets no timer global"},
+ {"talk":"secretary_line","knot":"desk_call","picks":["your alarm company"]},
+ {"talk":"secretary_line","knot":"desk_call","picks":["your alarm company"]},
+ {"talk":"secretary_line","knot":"desk_call","picks":["your alarm company"]},
+ {"expect":{"lodge_desk_wary_1":true,"lodge_desk_wary_2":true,"lodge_desk_wary_3":true}},
+ {"said":["Give her a minute"]},
+ {"talk":"secretary_line","knot":"desk_call","picks":["your alarm company"]},
+ {"expect":{"lodge_desk_wary_4":true}},
+ {"said":["Try again after a walk"]},
+ {"talk":"secretary_line","knot":"no_answer"},
+ {"said":["Try again after a walk"]},
+ {"maxRun":9}
+]}

@@ -506,6 +506,9 @@ def room_lodge_sea_steps():
     _solid(r, "lodge_gb_crate1", 118, 256, inset=2, depth=8)
     _solid(r, "lodge_gb_pot1", 154, 264, inset=2, depth=6)         # a lobster pot
     _deco(r, "lodge_gb_rope1", 70, 258)                            # a coil of hemp rope (32x24)
+    if _ART_MODE:
+        # art path: the widened map's new floor column (x 288-320) is more sea; keep the player out of it
+        r.collision(288.0, 126.0, 32.0, 170.0)
     return _build(r, "room_lodge_sea_steps")
 
 
@@ -594,11 +597,27 @@ E_LANE_11 = e_lane(11)       # (260, 320): the lane moves with the wall when a r
 # copy of the old second-to-last column, so every slot, NPC and light keeps its tile position. `shell` is the
 # sheet the room will use once it exists in assets/tiles/rooms (None until then: the old sheets are the baseline).
 # `props` are painted collection-tileset props (see _art_props); the A3-A9 slices fill them in.
+# Sea steps props (A3). Tops and bases are room-local px; sizes come from the PNGs. The torch box top is y 26
+# (box y 26-61) with the flame on the light point (see FIXTURES). No gauge, robe or rope tail is painted: those are
+# scenario objects. The rope coil stays: it is plain scenery with no object of that name, no interaction and no
+# collision, and it lies beside the bollard (a mooring line reads as fixed). The landing (x 62-207, y 248-288) is
+# keep-clear in the plan: only the bollard stands on it, at the water's edge; the crate and the creels moved to the
+# upper floor strip (y 64-126), clear of the W and N lanes. `replaces` is the id of an old decor collision that
+# becomes this prop's base (same id, new rect), so no old collision is lost and none sticks out of the art.
+SEA_STEPS_PROPS = [
+    {"key": "torch-eh_lodge_wall", "x": 105, "y_top": 26, "layer": "items", "base": 0},
+    {"key": "torch-eh_lodge_wall", "x": 217, "y_top": 26, "layer": "items", "base": 0},
+    {"key": "eh_lodge_iron_bollard", "x": 185, "y_top": 245, "layer": "items", "base": 7, "replaces": 8},
+    {"key": "eh_lodge_rope_coil", "x": 156, "y_top": 250, "layer": "items", "base": 0},
+    {"key": "eh_lodge_crate", "x": 236, "y_top": 84, "layer": "items", "base": 8, "replaces": 11},
+    {"key": "eh_lodge_pot_stack", "x": 124, "y_top": 88, "layer": "items", "base": 6, "replaces": 13},
+]
+
 ART = {
     "lodge_quay":      {"old": "room_lodge_quay",      "type": "room_eh_lodge_quay",      "old_w": 20, "w": 21, "h": 10, "shell": None, "props": []},
     "lodge_porch":     {"old": "room_lodge_porch",     "type": "room_eh_lodge_porch",     "old_w": 10, "w": 11, "h": 10, "shell": None, "props": []},
     "lodge_terrace":   {"old": "room_lodge_terrace",   "type": "room_eh_lodge_terrace",   "old_w": 10, "w": 11, "h": 10, "shell": None, "props": []},
-    "lodge_sea_steps": {"old": "room_lodge_sea_steps", "type": "room_eh_lodge_sea_steps", "old_w": 10, "w": 11, "h": 10, "shell": None, "props": []},
+    "lodge_sea_steps": {"old": "room_lodge_sea_steps", "type": "room_eh_lodge_sea_steps", "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_sea_steps", "props": SEA_STEPS_PROPS},
     "lodge_culvert":   {"old": "room_lodge_culvert",   "type": "room_eh_lodge_culvert",   "old_w": 10, "w": 11, "h": 10, "shell": None, "props": []},
     "lodge_vestry":    {"old": "room_lodge_vestry",    "type": "room_eh_lodge_vestry",    "old_w": 10, "w": 11, "h": 10, "shell": None, "props": []},
     "lodge_library":   {"old": "room_lodge_library",   "type": "room_eh_lodge_library",   "old_w": 10, "w": 11, "h": 10, "shell": None, "props": []},
@@ -617,9 +636,10 @@ ART_BY_TYPE = {v["type"]: k for k, v in ART.items()}
 LIGHT_MOVES = {
     ("lodge_quay", 0): (7.5, 2.5),
     ("lodge_quay", 1): (14.3, 2.5),
-    ("lodge_sea_steps", 0): (3.6, 1.7),
-    ("lodge_sea_steps", 1): (7.1, 1.7),
+    ("lodge_sea_steps", 0): (3.6, 1.1),
+    ("lodge_sea_steps", 1): (7.1, 1.1),
 }
+# Sea steps: the lights sit 1.1 tiles down (35 px), so the full 16x35 torch hangs at box y 26-61 (owner pick, 15 Dec).
 # Vestry: no move (the torch light at (150, 64) stays a sourceless glow).
 
 # Bands the fixtures must keep clear that the map does not show (room-local px, (x, y, w, h)).
@@ -642,13 +662,10 @@ FIXTURES = {
         {"id": "candle_stand", "key": "spooky-candles-eh_lodge_stand", "size": (23, 39), "flame": (11, 5), "kind": "floor", "light": 0, "place": "flame", "base": 8, "expect": None},
     ],
     "lodge_sea_steps": [
-        # The A2a torch has its flame at the top of a 35 px sprite, so a flame at the moved light (y 54) puts the
-        # box bottom at about y 85, below the wall base (y 64): the wall rule cannot hold. A3 must pick a shorter
-        # torch or a higher light. Pinned so the failure is on record, and the test fails when it stops failing.
-        {"id": "torch_1", "key": "torch-eh_lodge_wall", "size": (16, 35), "flame": (10, 3), "kind": "wall", "light": 0, "place": "flame", "base": 0,
-         "expect": "wall box bottom below y 64"},
-        {"id": "torch_2", "key": "torch-eh_lodge_wall", "size": (16, 35), "flame": (10, 3), "kind": "wall", "light": 1, "place": "flame", "base": 0,
-         "expect": "wall box bottom below y 64"},
+        # A3 torch (owner pick, 15 Dec): the full A2a torch (16x35, flame centre (10, 9)) on the back wall, flame on the
+        # light point at y 1.1 tiles (35 px), box y 26-61.
+        {"id": "torch_1", "key": "torch-eh_lodge_wall", "size": (16, 35), "flame": (10, 9), "kind": "wall", "light": 0, "place": "flame", "base": 0, "expect": None},
+        {"id": "torch_2", "key": "torch-eh_lodge_wall", "size": (16, 35), "flame": (10, 9), "kind": "wall", "light": 1, "place": "flame", "base": 0, "expect": None},
     ],
     # Planned boxes from the plan (no sprite yet): box top-left and flame inside it.
     "lodge_porch": [
@@ -665,6 +682,11 @@ PROP_LOOKS = {
     "spooky-candles-eh_lodge_stand": "iron candle stand with a few lit candles",
     "spooky-candles-eh_lodge_cluster": "cluster of lit candles, wax run down",
     "torch-eh_lodge_wall": "torch on an iron bracket",
+    "torch-eh_lodge_wall_short": "short torch on an iron bracket",
+    "eh_lodge_iron_bollard": "short iron bollard, plain and unmarked",
+    "eh_lodge_crate": "plain wooden crate, weathered",
+    "eh_lodge_pot_stack": "stack of netted lobster creels",
+    "eh_lodge_rope_coil": "coil of old rope",
     "eh_lodge_iron_pole_lantern": "iron pole lantern on a short standard",
 }
 # Generic furniture words that really occur in object names, with the reason each is allowed. Never `bench`
@@ -701,7 +723,7 @@ def _widen(room, w):
     assert w > old_w, (w, old_w)
 
     def src(c, is_doors):
-        if c < old_w - 1 and c <= old_w - 2:
+        if c < old_w - 1:
             return c
         if c == w - 1:
             return old_w - 1
@@ -731,7 +753,7 @@ def _use_shell(room, shell, w, h, tiles_dir=None):
     path = _os.path.join(tiles_dir, shell + ".png")
     assert _png_size(path) == (w * TILE, h * TILE), (shell, _png_size(path), (w * TILE, h * TILE))
     keep = [t for t in room["tilesets"] if not t.get("image", "").endswith(tuple(f"/{n}.png" for n in _sheet_names(room)))]
-    first = max(t["firstgid"] + t.get("tilecount", 0) for t in room["tilesets"])
+    first = _prop_gid_base(room)
     keep.append({"columns": w, "firstgid": first, "image": f"../tiles/rooms/{shell}.png", "imageheight": h * TILE,
                  "imagewidth": w * TILE, "margin": 0, "name": shell, "spacing": 0, "tilecount": w * h,
                  "tileheight": TILE, "tilewidth": TILE})
@@ -745,8 +767,15 @@ def _sheet_names(room):
     return [n for n in (ts.get("name", "") for ts in room["tilesets"]) if n.startswith("room_lodge_")]
 
 
+def _gid_extent(ts):
+    """How many gids a tileset occupies. A collection tileset (`tiles` with image per tile) spans its highest tile
+    id + 1, which can exceed `tilecount` (objects/hospital_extras: ids to 751, tilecount 742)."""
+    ids = [t["id"] for t in ts.get("tiles", []) if "id" in t]
+    return max(ts.get("tilecount", 0), (max(ids) + 1) if ids else 0)
+
+
 def _prop_gid_base(room):
-    return max(t["firstgid"] + t.get("tilecount", 0) for t in room["tilesets"])
+    return max(t["firstgid"] + _gid_extent(t) for t in room["tilesets"])
 
 
 def _art_props(r, room, spec=None, objects_dir=None):
@@ -766,7 +795,7 @@ def _art_props(r, room, spec=None, objects_dir=None):
     gid_of = {k: base + i for i, k in enumerate(keys)}
     room["tilesets"].append({
         "columns": 0, "firstgid": base, "grid": {"height": 1, "orientation": "orthogonal", "width": 1}, "margin": 0,
-        "name": "eh_lodge_props", "spacing": 0, "tilecount": len(keys),
+        "name": "objects/eh_lodge_props", "spacing": 0, "tilecount": len(keys),
         "tileheight": max(sizes[k][1] for k in keys), "tilewidth": max(sizes[k][0] for k in keys),
         "tiles": [{"id": i, "image": f"../objects/{k}.png", "imageheight": sizes[k][1], "imagewidth": sizes[k][0]}
                   for i, k in enumerate(keys)],
@@ -779,13 +808,19 @@ def _art_props(r, room, spec=None, objects_dir=None):
         _layer(room, p.get("layer", "items"))["objects"].append(
             {"gid": gid_of[p["key"]], "height": h, "id": oid, "name": "", "rotation": 0, "type": "", "visible": True,
              "width": w, "x": float(p["x"]), "y": float(p["y_top"] + h)})   # Tiled y is the bottom edge
+        base_rect = None
         if p.get("base"):
+            inset = p.get("inset", 1)
+            base_rect = (float(p["x"] + inset), float(p["y_top"] + h - p["base"]), float(w - 2 * inset), float(p["base"]))
+        if base_rect and p.get("replaces"):
+            old_obj = next(o for o in _layer(room, "Object Layer 1")["objects"] if o["id"] == p["replaces"])
+            old_obj["x"], old_obj["y"], old_obj["width"], old_obj["height"] = base_rect
+        elif base_rect:
             cid = room["nextobjectid"]
             room["nextobjectid"] = cid + 1
             _layer(room, "Object Layer 1")["objects"].append(
-                {"height": float(p["base"]), "id": cid, "name": "collision", "rotation": 0, "type": "", "visible": True,
-                 "width": float(w - 2 * p.get("inset", 1)), "x": float(p["x"] + p.get("inset", 1)),
-                 "y": float(p["y_top"] + h - p["base"])})
+                {"height": base_rect[3], "id": cid, "name": "collision", "rotation": 0, "type": "", "visible": True,
+                 "width": base_rect[2], "x": base_rect[0], "y": base_rect[1]})
         placed.append((p["key"], p["x"], p["y_top"], w, h))
     return placed
 
@@ -811,7 +846,10 @@ def build_art(old_type, art=True, tiles_dir=None, objects_dir=None):
         _ART_MODE = False
     _widen(room, spec["w"])
     shell = spec.get("shell")
-    if shell and _os.path.exists(_os.path.join(tiles_dir or TILES_DIR, shell + ".png")):
+    if shell:
+        shell_png = _os.path.join(tiles_dir or TILES_DIR, shell + ".png")
+        if not _os.path.exists(shell_png):    # never fall back to the old sheet: an art type must ship its shell
+            raise FileNotFoundError(f"{room_id}: shell sheet is missing: {shell_png}")
         _use_shell(room, shell, spec["w"], spec["h"], tiles_dir)
     room["_art_type"] = spec["type"]
     _art_props(None, room, spec, objects_dir)
@@ -832,7 +870,8 @@ def register_art(module):
     when their type is named on the command line."""
     global G
     G = module
-    return {spec["type"]: _make_art_builder(spec["old"]) for spec in ART.values()}
+    out = {spec["type"]: _make_art_builder(spec["old"]) for spec in ART.values()}
+    return out
 
 
 # --- light moves, fixtures and the echo check (used by the builder test and the test scenario) ---------------
@@ -854,9 +893,10 @@ def moved_lights(room_id, lighting):
 
 
 def fixture_box(fx, point):
-    """(x, y, w, h) of a fixture box with its flame on `point` (px)."""
+    """(x, y, w, h) of a fixture box with its flame on `point` (px), or `flame_dy` px below it when the fixture
+    sets one (negative = the flame sits above the point, as the short sea steps torch does)."""
     w, h = fx["size"]
-    return (point[0] - fx["flame"][0], point[1] - fx["flame"][1], w, h)
+    return (point[0] - fx["flame"][0], point[1] + fx.get("flame_dy", 0) - fx["flame"][1], w, h)
 
 
 def _overlap(a, b):

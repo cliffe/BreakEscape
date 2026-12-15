@@ -1,0 +1,112 @@
+{
+ "steps": [
+  {
+   "note": "R43 (S4): the deduction hands the player to the Architect's forced call; moving the team on it sets team_redirected, the call prints only its two lines, HaX confirms, and a re-open of the call is the one-liner."
+  },
+  {
+   "talk": "briefing",
+   "picks": [
+    "Understood. Talk to me",
+    "I've made the call",
+    "Fracture",
+    "Yes. Send them"
+   ]
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "Understood. Let"
+   ]
+  },
+  {
+   "enter": "operations_floor"
+  },
+  {
+   "read": "shift_handover_sheet"
+  },
+  {
+   "pickup": "printed_contractor_badge"
+  },
+  {
+   "enter": "server_room"
+  },
+  {
+   "event": "object_interacted",
+   "data": {
+    "objectType": "vm-launcher"
+   }
+  },
+  {
+   "flag": 1
+  },
+  {
+   "read": "coordination_extract"
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "Their schedule doesn't match",
+    "Trojan",
+    "The dormancy"
+   ]
+  },
+  {
+   "said": [
+    "Your phone. That's him. Take it."
+   ]
+  },
+  {
+   "talk": "architect",
+   "knot": "redirect_live",
+   "picks": [
+    "move the team to Austin"
+   ]
+  },
+  {
+   "said": [
+    "You found the correction. Then you know Austin was the real target",
+    "Move them, and Washington goes ahead without you. Stay, and Austin does. Tell HaX.",
+    "Austin it is. I will remember who chose it.",
+    "Redirecting. Austin confirmed, forty minutes out."
+   ],
+   "notSaid": [
+    "No caller ID"
+   ]
+  },
+  {
+   "expect": {
+    "team_redirected": true,
+    "team_assignment": "trojan_horse",
+    "redirect_call_done": true,
+    "redirect_declined": false
+   }
+  },
+  {
+   "notSaid": [
+    "Holding position",
+    "You missed his call"
+   ]
+  },
+  {
+   "talk": "architect",
+   "knot": "redirect_live",
+   "picks": []
+  },
+  {
+   "said": [
+    "You are late. The window is shut."
+   ]
+  },
+  {
+   "advance": 4
+  },
+  {
+   "expect": {
+    "redirect_call_missed": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

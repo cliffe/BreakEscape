@@ -19,6 +19,8 @@ VAR static_challenged = false
 VAR static_stood_aside = false
 // Local: skip the re-entry line once, right after a goodbye (m03 hub_quiet).
 VAR static_quiet = false
+// Synced: the cell knows an agent is on site.
+VAR cell_alert_1 = false
 
 === start ===
 {static_stood_aside: -> static_watching}
@@ -33,7 +35,11 @@ VAR static_quiet = false
 
 Narrator: He steps out from behind the plant-room door frame, putting himself squarely between you and the man at the laptop.
 
-ENTROPY Operative 'Static': Voltage. Company.
+{cell_alert_1:
+    ENTROPY Operative 'Static': Relay called you in. You took your time.
+- else:
+    ENTROPY Operative 'Static': Voltage. Company.
+}
 
 Narrator: Behind him, Voltage does not look up from the screen.
 
@@ -45,7 +51,7 @@ ENTROPY Operative 'Static': He doesn't need long. I just need you to be slow.
 // Engine robustness audit (m01-m08): set here, after his opening lines, so an Esc and a
 // reload during them replay the challenge instead of opening on bare choices.
 ~ static_challenged = true
-* [(Press him.) You're standing in a room that's about to catch fire. (Fight him.)]
+* [(Press him.) You're standing next to a hall that's about to catch fire. (Fight him.)]
     ENTROPY Operative 'Static': Then we'd better be quick.
     -> static_refuses
 
@@ -59,7 +65,7 @@ ENTROPY Operative 'Static': He doesn't need long. I just need you to be slow.
 
 // Pass 5 A3: the quiet way past. He doesn't move far, and a fight with Voltage
 // brings him in (#hostile:operative_static in Voltage's ink).
-+ [(Stand down.) I'm not here for you. I'm here to talk to him.]
++ {not cell_alert_1} [(Talk past him.) I'm not here for you. I'm here to talk to him.]
     -> static_steps_aside
 
 === static_steps_aside ===

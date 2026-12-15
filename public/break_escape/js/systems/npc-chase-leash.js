@@ -37,6 +37,48 @@ export function hostileMayChase({ playerPos, playerRoomId, anchor, chaseRange, a
   return true;
 }
 
+/** A patroller that has not chased for this long takes a fresh post when the next chase starts. */
+export const ANCHOR_REFRESH_AFTER_MS = 1500;
+
+/**
+ * True when a leashed patroller's post is stale and should be re-taken at the NPC's current
+ * spot. The post is set when the NPC first comes inside aggro distance, but a patroller keeps
+ * walking: after it gave up (or while it walks past), the old post sat in another room or far
+ * behind it, so every later chase was refused until 8 s outside aggro distance. A stationary
+ * NPC (or one walking home) keeps its home as the post. A chase that is under way refreshes
+ * its own timestamp every frame, so the post holds for the whole fight.
+ * @param {object} p
+ * @param {boolean} p.patrolling - patrol enabled and not walking home
+ * @param {boolean} p.hasAnchor
+ * @param {number} p.lastChaseAt - ms timestamp of the last chase frame
+ * @param {number} p.now - ms
+ * @returns {boolean}
+ */
+export function shouldRefreshChaseAnchor({ patrolling, hasAnchor, lastChaseAt, now, afterMs = ANCHOR_REFRESH_AFTER_MS }) {
+  return !!(patrolling && hasAnchor && (now - lastChaseAt) > afterMs);
+}
+
+/**
+ * The chase post for a single-room patroller: the patrol waypoint nearest to where it stands, so
+ * the leash is measured from the route and a player cannot lure it step by step away from it
+ * (each give-up plus re-anchor on its own spot would let the post walk). Null when there is no
+ * usable waypoint (random or bounds patrol, multi-room route): the caller uses the NPC's spot.
+ * @param {Array<{worldX:number,worldY:number}>|null} waypoints
+ * @param {{x:number,y:number}} pos - the NPC's body position
+ * @returns {{x:number,y:number}|null}
+ */
+export function nearestPatrolPost(waypoints, pos) {
+  if (!Array.isArray(waypoints) || !pos) return null;
+  let best = null;
+  let bestD = Infinity;
+  for (const w of waypoints) {
+    if (!Number.isFinite(w?.worldX) || !Number.isFinite(w?.worldY)) continue;
+    const d = Math.hypot(w.worldX - pos.x, w.worldY - pos.y);
+    if (d < bestD) { bestD = d; best = { x: w.worldX, y: w.worldY }; }
+  }
+  return best;
+}
+
 /**
  * The scenario's chase range for an NPC: behavior.hostile.chaseRange when it is
  * a positive number, otherwise the combat-config.js default.

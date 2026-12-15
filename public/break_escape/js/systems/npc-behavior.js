@@ -25,7 +25,7 @@ import { TILE_SIZE } from '../utils/constants.js';
 import { NPCPathfindingManager } from './npc-pathfinding.js';
 import { COMBAT_CONFIG } from '../config/combat-config.js';
 import { parseHostileConfig } from './hostile-config.js';
-import { hostileMayChase, resolveChaseRange, shouldCloseInDirectly, CLOSE_IN_MARGIN } from './npc-chase-leash.js';
+import { hostileMayChase, shouldRefreshChaseAnchor, nearestPatrolPost, resolveChaseRange, shouldCloseInDirectly, CLOSE_IN_MARGIN } from './npc-chase-leash.js';
 import { resolveFightStyle, pickFleeHeading } from './fight-styles.js';
 import { isGone } from '../utils/phaser-alive.js';
 
@@ -1251,6 +1251,15 @@ export class NPCBehavior {
         // A static NPC (a patient in a bed) never enters chase, so it neither walks nor swings
         // at the player; a punch still damages it, plays its hit reaction and can knock it out.
         if (isHostile && !this._isStaticSprite() && !this._wakeHeld() && distanceSq < this.config.hostile.aggroDistanceSq) {
+            if (this.config.hostile.leash && shouldRefreshChaseAnchor({
+                patrolling: !!this.config.patrol.enabled && !this.returningHome,
+                hasAnchor: !!this._chaseAnchor,
+                lastChaseAt: this._lastChaseAt,
+                now: Date.now()
+            })) {
+                // A patroller's post from an earlier pass is stale (another room, far behind it)
+                this._chaseAnchor = null;
+            }
             if (!this._chaseAnchor) this._chaseAnchor = this._chasePost();
             if (!this.config.hostile.leash || hostileMayChase({
                 playerPos,
@@ -1269,6 +1278,10 @@ export class NPCBehavior {
                 this.chasePath = [];
                 this.chasePathIndex = 0;
                 console.log(`🪢 [${this.npcId}] Gave up the chase (past its leash), returning to its post`);
+                // A stationary (or deferred-patrol) NPC walks home now: checkAndHandleHomePush only
+                // sends it once it is over homeReturnThreshold (32 px) away, so one that gave up
+                // 16 px from its spawn stood there for good (test_leash_patrol 6b)
+                if (!this.config.patrol.enabled) this._beginReturnHome();
             }
         } else {
             this._releaseChaseAnchor(isHostile);
@@ -1316,6 +1329,12 @@ export class NPCBehavior {
             return { x: this.homePosition.x, y: this.homePosition.y, roomId: this.homeRoomId };
         }
         const { x, y } = this.npcBodyPos();
+        // A single-room patroller is leashed to its route (nearest waypoint), not to wherever it
+        // happened to be when the player came into aggro range
+        if (!this.config.patrol.multiRoom) {
+            const wp = nearestPatrolPost(this.config.patrol.waypoints, { x, y });
+            if (wp) return { x: wp.x, y: wp.y, roomId: this.roomId };
+        }
         return { x, y, roomId: this.roomId };
     }
 
@@ -3890,7 +3909,8 @@ export class NPCBehavior {
         this.patrolTarget = null;
         this.currentPath = [];
         this.pathIndex = 0;
-        this.lastPatrolChange = 0;
+        this.lastPatrolChange = 0;        this.patrolReachedTime = 0;      // a finished walk home is judged afresh
+        this.pathFollowingActive = false;
     }
 
     /**
@@ -3914,9 +3934,17 @@ export class NPCBehavior {
 
         // If we're already returning home, check if we've arrived
         if (this.returningHome) {
-            if (distanceFromHome < 12) {
+            // The walk home follows a pathfinding grid whose last cell centre can sit up to a
+            // tile from the exact home spot (live: stopped 17 px short, patrol on, for good), so
+            // a finished walk within a tile and a half of home counts as arrived
+            const walkDone = this.patrolReachedTime > 0 && !this.pathFollowingActive && distanceFromHome < TILE_SIZE * 1.5;
+            if (distanceFromHome < 12 || walkDone) {
                 // Arrived home! Disable patrol and return to normal behavior
                 console.log(`🏠 [${this.npcId}] Arrived home, resuming normal behavior`);
+                // Close the last stretch (up to a tile and a half) so it stands on its spawn exactly
+                if (distanceFromHome >= 4 && typeof this.sprite.body.reset === 'function') {
+                    this.sprite.body.reset(this.sprite.x + (this.homePosition.x - hmnx), this.sprite.y + (this.homePosition.y - hmny));
+                }
                 this.returningHome = false;
                 this.config.patrol.enabled = false;
                 this.patrolTarget = null;
