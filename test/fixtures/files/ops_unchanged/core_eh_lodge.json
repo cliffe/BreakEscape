@@ -670,7 +670,7 @@
               "tea": {
                 "decayPerMin": 6,
                 "urgentAt": 40,
-                "initial": 70
+                "initial": 50
               }
             },
             "needsRooms": [
@@ -811,6 +811,13 @@
                 "eventPattern": "npc_shrugged_off:ded_l_steward",
                 "onceOnly": true,
                 "bark": "I'm staff, love, not one of your lot."
+              },
+              {
+                "_comment": "S8 tea: Gwen's trip to the foyer kettle leaves the front desk and her keys unwatched, so the player gets a plain warning. Appended last.",
+                "eventPattern": "npc_left_post:ded_l_steward",
+                "condition": "data.need === \"tea\"",
+                "cooldown": 60000,
+                "bark": "Kettle. Back in a minute."
               }
             ]
           }
@@ -901,7 +908,7 @@
             "sprite": "comms_cabinet1",
             "takeable": false,
             "position": {
-              "x": 2.0,
+              "x": 2.3,
               "y": 2.6
             },
             "observations": "A locked cabinet: the mail relay for the Society's list.",
@@ -979,6 +986,7 @@
                 "type": "ops_log_terminal",
                 "id": "lodge_proxy_log",
                 "name": "Mail link log",
+                "sprite": "lodge_log_terminal1",
                 "takeable": false,
                 "observations": "The front desk's log of clicks on links in the Society's mail. It logs what each member did with the link, and when.",
                 "minigameData": {
@@ -987,7 +995,7 @@
                     "rowId": "s1"
                   },
                   "flagActionLabel": "Flag it",
-                  "instructionText": "One click came before the notice was sent. Select that row, press Flag it, then press CONFIRM.",
+                  "instructionText": "One click came before the notice went out. Flag that row to save it as a lead, then press CONFIRM.",
                   "flagCue": true,
                   "flagActions": [
                     {
@@ -995,6 +1003,18 @@
                       "key": "lodge_proxy_log_done",
                       "value": true
                     }
+                  ]
+                }
+              },
+              {
+                "type": "mail_terminal",
+                "id": "lodge_front_desk_mail",
+                "name": "Mail",
+                "takeable": false,
+                "observations": "Gwen's mail.",
+                "minigameData": {
+                  "accountIds": [
+                    "lodge_gwen_mail"
                   ]
                 }
               }
@@ -1647,6 +1667,30 @@
             "droppable": true,
             "needsTag": "lodge_raffle_hargreaves",
             "observations": "A Members' Night raffle card with a QR code, made out to M. L. Hargreaves. Scan to win a signed first edition. Put it down well inside the room where they are sitting, near them, never in a doorway; they will take it to the drum by the front desk and scan it."
+          },
+          {
+            "_comment": "S8 tea: Gwen's only tea source was lodge_bar_kettle, two rooms away, so her tea parked no_source until the bar loaded. A kettle on the front desk loads with her. Between the front-desk PC and the phone; clear floor in front.",
+            "type": "kettle",
+            "id": "lodge_foyer_kettle",
+            "name": "Kettle",
+            "takeable": false,
+            "position": {
+              "x": 4.9,
+              "y": 2.6
+            },
+            "observations": "A kettle for tea.",
+            "sprite": "kettle1",
+            "affordance": {
+              "satisfies": [
+                "tea"
+              ],
+              "restores": 60,
+              "useSeconds": 8,
+              "useFrom": {
+                "dx": 0,
+                "dy": 1.5
+              }
+            }
           }
         ]
       },
@@ -1756,6 +1800,11 @@
               "lodge_library",
               "lodge_bar"
             ],
+            "needsKnownRooms": {
+              "lodge_bar": [
+                "caffeine"
+              ]
+            },
             "interests": {
               "lodge_av_kit": {
                 "weight": 4,
@@ -2407,6 +2456,11 @@
               "lodge_library",
               "lodge_foyer"
             ],
+            "needsKnownRooms": {
+              "lodge_terrace": [
+                "fresh_air"
+              ]
+            },
             "interests": {
               "lodge_collection": {
                 "weight": 4,
@@ -2548,6 +2602,11 @@
               "lodge_hall",
               "lodge_foyer"
             ],
+            "needsKnownRooms": {
+              "lodge_terrace": [
+                "fresh_air"
+              ]
+            },
             "interests": {
               "lodge_tide_papers": {
                 "weight": 4,
@@ -3892,7 +3951,7 @@
               "tea": {
                 "decayPerMin": 6,
                 "urgentAt": 40,
-                "initial": 70
+                "initial": 50
               },
               "hunger": {
                 "decayPerMin": 2,
@@ -3975,6 +4034,13 @@
                 "eventPattern": "npc_shrugged_off:ded_l_secretary",
                 "onceOnly": true,
                 "bark": "I'm staff, not a member. Wrong person."
+              },
+              {
+                "_comment": "S8 tea: her tea trip is the player's window at her PC and desk. Plain line, said as she leaves. Appended last so mapping indices stay stable.",
+                "eventPattern": "npc_left_post:ded_l_secretary",
+                "condition": "data.need === \"tea\"",
+                "cooldown": 60000,
+                "bark": "I'm parched. Back in a minute."
               }
             ]
           }
@@ -4248,6 +4314,46 @@
             "observations": "Siobhan's booking sheet for Members' Night.",
             "readable": true,
             "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band, Brinesong (R. Menon's, so no fee). Hall set up by 19:00."
+          },
+          {
+            "_comment": "S8 tea: Siobhan's only tea source used to be lodge_bar_kettle, three rooms away, so her tea parked no_source and she never left her PC. A kettle in her own room loads with her. On the side table, 1 tile below the booking sheet.",
+            "type": "kettle",
+            "id": "lodge_office_kettle",
+            "name": "Kettle",
+            "takeable": false,
+            "position": {
+              "x": 6.3,
+              "y": 5.25
+            },
+            "observations": "A kettle for tea and coffee.",
+            "sprite": "kettle1",
+            "affordance": {
+              "satisfies": [
+                "tea",
+                "caffeine"
+              ],
+              "restores": 60,
+              "useSeconds": 8,
+              "useFrom": {
+                "dx": 0,
+                "dy": 1.5
+              }
+            }
+          },
+          {
+            "type": "notes",
+            "id": "lodge_siobhan_postit",
+            "name": "Sticky note",
+            "takeable": true,
+            "addToNotes": false,
+            "position": {
+              "x": 3.2,
+              "y": 3.1
+            },
+            "sprite": "notes",
+            "observations": "A yellow sticky note by Siobhan's desk.",
+            "readable": true,
+            "text": "S. Doyle. PC: harbourlight"
           },
           {
             "type": "ops_log_terminal",
@@ -6062,7 +6168,7 @@
         ]
       },
       "members_proxy": {
-        "title": "Mail link log",
+        "title": "Mail link log: \"Rite moved to 21:40\"",
         "events": [
           "link_followed"
         ],
@@ -6100,6 +6206,7 @@
       }
     },
     "social": {
+      "trackLogReads": true,
       "osint": {
         "title": "The Society's forum and Tidings",
         "pinHints": true,
@@ -9162,6 +9269,15 @@
             "spoofsFrom": false
           },
           {
+            "id": "lodge_gwen_mail",
+            "address": "gwen@rlyeh-society.example",
+            "displayName": "Gwen Pryce",
+            "kind": "given",
+            "person": "ded_l_steward",
+            "mailbox": "lodge_gwen",
+            "spoofsFrom": false
+          },
+          {
             "id": "lodge_menon_mail",
             "address": "webmaster@rlyeh-society.example",
             "displayName": "Ravi Menon",
@@ -9196,6 +9312,10 @@
         "mailboxes": [
           {
             "id": "lodge_guest"
+          },
+          {
+            "id": "lodge_gwen",
+            "owner": "ded_l_steward"
           },
           {
             "id": "lodge_menon",
@@ -9324,6 +9444,34 @@
               "address": "news@rlyeh-society.example"
             },
             "to": "guest@rlyeh-society.example",
+            "subject": "Tonight: rite moved to 21:40",
+            "body": "Members,\n\nTonight's late item has moved to 21:40. Details are on the members' page: rlyeh-society.example/rite-time\n\nThe Committee",
+            "time": "20:15",
+            "unread": true,
+            "folder": "inbox"
+          },
+          {
+            "id": "lodge_gw_verify",
+            "mailbox": "lodge_gwen",
+            "from": {
+              "name": "Lodge office",
+              "address": "office@rlyeh-society.example"
+            },
+            "to": "gwen@rlyeh-society.example",
+            "subject": "Please verify the cloakroom card system",
+            "body": "Gwen,\n\nThe cloakroom hatch moves to the new card system tonight. The Mail link log on this PC shows who has followed the link in tonight's notice to members. Please check it, and tell the office if anything looks wrong.\n\nLodge office",
+            "time": "20:12",
+            "unread": true,
+            "folder": "inbox"
+          },
+          {
+            "id": "lodge_gw_rite_time",
+            "mailbox": "lodge_gwen",
+            "from": {
+              "name": "Rlyeh Society",
+              "address": "news@rlyeh-society.example"
+            },
+            "to": "gwen@rlyeh-society.example",
             "subject": "Tonight: rite moved to 21:40",
             "body": "Members,\n\nTonight's late item has moved to 21:40. Details are on the members' page: rlyeh-society.example/rite-time\n\nThe Committee",
             "time": "20:15",
@@ -10164,39 +10312,39 @@
       "ded_l_secretary_caught_at": 0,
       "ded_l_secretary_menon_refused": false,
       "ded_l_secretary_oduya_refused": false,
-      "lodge_ask_quayle_menon": 195,
-      "lodge_ask_quayle_oduya": 5535,
-      "lodge_ask_quayle_wrona": 2296,
-      "lodge_ask_quayle_hargreaves": 3716,
-      "lodge_ask_menon_quayle": 2462,
-      "lodge_ask_menon_oduya": 3255,
-      "lodge_ask_menon_wrona": 5396,
-      "lodge_ask_menon_hargreaves": 1431,
-      "lodge_ask_oduya_quayle": 4490,
-      "lodge_ask_oduya_menon": 1637,
-      "lodge_ask_oduya_wrona": 4031,
-      "lodge_ask_oduya_hargreaves": 5269,
-      "lodge_ask_wrona_quayle": 3730,
-      "lodge_ask_wrona_menon": 3828,
-      "lodge_ask_wrona_oduya": 5249,
-      "lodge_ask_wrona_hargreaves": 4670,
-      "lodge_ask_hargreaves_quayle": 3411,
-      "lodge_ask_hargreaves_menon": 984,
-      "lodge_ask_hargreaves_oduya": 1415,
-      "lodge_ask_hargreaves_wrona": 5317,
-      "lodge_push_quayle_show": 12,
-      "lodge_push_quayle_gossip": 98,
-      "lodge_push_hargreaves_show": 66,
-      "lodge_push_hargreaves_gossip": 85,
-      "lodge_push_menon_show": 55,
-      "lodge_push_menon_gossip": 57,
-      "lodge_push_oduya_show": 20,
-      "lodge_push_oduya_gossip": 80,
-      "lodge_push_wrona_show": 79,
-      "lodge_push_wrona_gossip": 60,
-      "lodge_push_steward_witness": 53,
-      "lodge_push_secretary_menon": 77,
-      "lodge_push_secretary_oduya": 14,
+      "lodge_ask_quayle_menon": 4776,
+      "lodge_ask_quayle_oduya": 4765,
+      "lodge_ask_quayle_wrona": 5404,
+      "lodge_ask_quayle_hargreaves": 1509,
+      "lodge_ask_menon_quayle": 3977,
+      "lodge_ask_menon_oduya": 4067,
+      "lodge_ask_menon_wrona": 4352,
+      "lodge_ask_menon_hargreaves": 5959,
+      "lodge_ask_oduya_quayle": 3936,
+      "lodge_ask_oduya_menon": 4378,
+      "lodge_ask_oduya_wrona": 4281,
+      "lodge_ask_oduya_hargreaves": 3838,
+      "lodge_ask_wrona_quayle": 5723,
+      "lodge_ask_wrona_menon": 5628,
+      "lodge_ask_wrona_oduya": 6,
+      "lodge_ask_wrona_hargreaves": 2133,
+      "lodge_ask_hargreaves_quayle": 1492,
+      "lodge_ask_hargreaves_menon": 2919,
+      "lodge_ask_hargreaves_oduya": 3754,
+      "lodge_ask_hargreaves_wrona": 3973,
+      "lodge_push_quayle_show": 11,
+      "lodge_push_quayle_gossip": 50,
+      "lodge_push_hargreaves_show": 16,
+      "lodge_push_hargreaves_gossip": 77,
+      "lodge_push_menon_show": 6,
+      "lodge_push_menon_gossip": 90,
+      "lodge_push_oduya_show": 51,
+      "lodge_push_oduya_gossip": 34,
+      "lodge_push_wrona_show": 71,
+      "lodge_push_wrona_gossip": 65,
+      "lodge_push_steward_witness": 11,
+      "lodge_push_secretary_menon": 1,
+      "lodge_push_secretary_oduya": 94,
       "lodge_nar_cool": false,
       "lodge_nar_cold": false,
       "lodge_nar_burned": false,
@@ -17109,6 +17257,15 @@
                   "displayName": "Guest account"
                 },
                 {
+                  "id": "lodge_gwen_mail",
+                  "kind": "given",
+                  "person": "ded_l_steward",
+                  "address": "gwen@rlyeh-society.example",
+                  "mailbox": "lodge_gwen",
+                  "spoofsFrom": false,
+                  "displayName": "Gwen Pryce"
+                },
+                {
                   "id": "lodge_menon_mail",
                   "kind": "found",
                   "person": "ded_l_menon",
@@ -17165,6 +17322,10 @@
               "mailboxes": [
                 {
                   "id": "lodge_guest"
+                },
+                {
+                  "id": "lodge_gwen",
+                  "owner": "ded_l_steward"
                 },
                 {
                   "id": "lodge_menon",
@@ -17235,6 +17396,34 @@
                   "folder": "inbox",
                   "unread": true,
                   "mailbox": "lodge_guest",
+                  "subject": "Tonight: rite moved to 21:40"
+                },
+                {
+                  "id": "lodge_gw_verify",
+                  "to": "gwen@rlyeh-society.example",
+                  "body": "Gwen,\n\nThe cloakroom hatch moves to the new card system tonight. The Mail link log on this PC shows who has followed the link in tonight's notice to members. Please check it, and tell the office if anything looks wrong.\n\nLodge office",
+                  "from": {
+                    "name": "Lodge office",
+                    "address": "office@rlyeh-society.example"
+                  },
+                  "time": "20:12",
+                  "folder": "inbox",
+                  "unread": true,
+                  "mailbox": "lodge_gwen",
+                  "subject": "Please verify the cloakroom card system"
+                },
+                {
+                  "id": "lodge_gw_rite_time",
+                  "to": "gwen@rlyeh-society.example",
+                  "body": "Members,\n\nTonight's late item has moved to 21:40. Details are on the members' page: rlyeh-society.example/rite-time\n\nThe Committee",
+                  "from": {
+                    "name": "Rlyeh Society",
+                    "address": "news@rlyeh-society.example"
+                  },
+                  "time": "20:15",
+                  "folder": "inbox",
+                  "unread": true,
+                  "mailbox": "lodge_gwen",
                   "subject": "Tonight: rite moved to 21:40"
                 }
               ],
@@ -17406,7 +17595,8 @@
                   "oduya_address"
                 ]
               }
-            ]
+            ],
+            "trackLogReads": true
           },
           "timers": [
             {
@@ -21490,16 +21680,16 @@
             "ded_l_wrona_recovered": false,
             "deduction_wrong_calls": 0,
             "lodge_alarm_firm_seen": false,
-            "lodge_ask_menon_oduya": 3255,
-            "lodge_ask_menon_wrona": 5396,
-            "lodge_ask_oduya_menon": 1637,
-            "lodge_ask_oduya_wrona": 4031,
-            "lodge_ask_wrona_menon": 3828,
-            "lodge_ask_wrona_oduya": 5249,
+            "lodge_ask_menon_oduya": 4067,
+            "lodge_ask_menon_wrona": 4352,
+            "lodge_ask_oduya_menon": 4378,
+            "lodge_ask_oduya_wrona": 4281,
+            "lodge_ask_wrona_menon": 5628,
+            "lodge_ask_wrona_oduya": 6,
             "lodge_desk_code_given": false,
-            "lodge_push_menon_show": 55,
-            "lodge_push_oduya_show": 20,
-            "lodge_push_wrona_show": 79,
+            "lodge_push_menon_show": 6,
+            "lodge_push_oduya_show": 51,
+            "lodge_push_wrona_show": 71,
             "lodge_vestry_log_done": false,
             "pq_ded_l_barman_ready": false,
             "pq_ded_l_barman_taken": false,
@@ -21524,18 +21714,18 @@
             "ded_l_quayle_recovered": false,
             "ded_l_secretary_burned": false,
             "ded_l_steward_caught_n": 0,
-            "lodge_ask_menon_quayle": 2462,
-            "lodge_ask_oduya_quayle": 4490,
-            "lodge_ask_quayle_menon": 195,
-            "lodge_ask_quayle_oduya": 5535,
-            "lodge_ask_quayle_wrona": 2296,
-            "lodge_ask_wrona_quayle": 3730,
+            "lodge_ask_menon_quayle": 3977,
+            "lodge_ask_oduya_quayle": 3936,
+            "lodge_ask_quayle_menon": 4776,
+            "lodge_ask_quayle_oduya": 4765,
+            "lodge_ask_quayle_wrona": 5404,
+            "lodge_ask_wrona_quayle": 5723,
             "lodge_away_ded_l_menon": false,
             "lodge_away_ded_l_oduya": false,
             "lodge_away_ded_l_wrona": false,
             "lodge_lure_aside_shown": false,
             "lodge_pair_office_said": false,
-            "lodge_push_quayle_show": 12,
+            "lodge_push_quayle_show": 11,
             "lodge_siobhan_dock_set": false,
             "pq_ded_l_barman_handed": false,
             "pq_ded_l_menon_refused": "",
@@ -21572,9 +21762,9 @@
             "lodge_lure_gossip_heard": false,
             "lodge_pair_library_said": false,
             "lodge_portal_hargreaves": false,
-            "lodge_push_menon_gossip": 57,
-            "lodge_push_oduya_gossip": 80,
-            "lodge_push_wrona_gossip": 60,
+            "lodge_push_menon_gossip": 90,
+            "lodge_push_oduya_gossip": 34,
+            "lodge_push_wrona_gossip": 65,
             "pq_ded_l_barman_refused": "",
             "pq_ded_l_menon_revealed": false,
             "pq_ded_l_oduya_revealed": false,
@@ -21593,7 +21783,7 @@
             "ded_l_oduya_show_refused": false,
             "ded_l_secretary_caught_n": 0,
             "ded_l_wrona_show_refused": false,
-            "lodge_push_quayle_gossip": 98,
+            "lodge_push_quayle_gossip": 50,
             "pq_ded_l_barman_revealed": false,
             "pq_ded_l_hargreaves_seen": false,
             "pq_ded_l_quayle_revealed": false,
@@ -21624,25 +21814,25 @@
             "ded_l_quayle_cascade_heard": false,
             "ded_l_wrona_gossip_refused": false,
             "helpdesk_lodge_desk_result": "",
-            "lodge_ask_hargreaves_menon": 984,
-            "lodge_ask_hargreaves_oduya": 1415,
-            "lodge_ask_hargreaves_wrona": 5317,
-            "lodge_ask_menon_hargreaves": 1431,
-            "lodge_ask_oduya_hargreaves": 5269,
-            "lodge_ask_wrona_hargreaves": 4670,
+            "lodge_ask_hargreaves_menon": 2919,
+            "lodge_ask_hargreaves_oduya": 3754,
+            "lodge_ask_hargreaves_wrona": 3973,
+            "lodge_ask_menon_hargreaves": 5959,
+            "lodge_ask_oduya_hargreaves": 3838,
+            "lodge_ask_wrona_hargreaves": 2133,
             "lodge_away_ded_l_secretary": false,
-            "lodge_push_hargreaves_show": 66,
-            "lodge_push_secretary_menon": 77,
-            "lodge_push_secretary_oduya": 14,
-            "lodge_push_steward_witness": 53,
+            "lodge_push_hargreaves_show": 16,
+            "lodge_push_secretary_menon": 1,
+            "lodge_push_secretary_oduya": 94,
+            "lodge_push_steward_witness": 11,
             "pq_ded_l_hargreaves_beaten": false,
             "pq_ded_l_hargreaves_handed": false,
             "pq_ded_l_secretary_refused": "",
             "se_intel_lodge_oduya_trade": false,
             "ded_l_quayle_gossip_refused": false,
             "ded_l_steward_cascade_heard": false,
-            "lodge_ask_hargreaves_quayle": 3411,
-            "lodge_ask_quayle_hargreaves": 3716,
+            "lodge_ask_hargreaves_quayle": 1492,
+            "lodge_ask_quayle_hargreaves": 1509,
             "lodge_away_ded_l_hargreaves": false,
             "lodge_lure_collector_landed": false,
             "pq_ded_l_hargreaves_refused": "",
@@ -21652,7 +21842,7 @@
             "se_intel_lodge_hargreaves_m": false,
             "se_intel_lodge_hargreaves_o": false,
             "se_intel_lodge_hargreaves_w": false,
-            "lodge_push_hargreaves_gossip": 85,
+            "lodge_push_hargreaves_gossip": 77,
             "pq_ded_l_hargreaves_revealed": false,
             "se_intel_lodge_quayle_have_3": false,
             "ded_l_hargreaves_show_refused": false,
@@ -22246,7 +22436,7 @@
                 "id": "ded_l_steward",
                 "needs": {
                   "tea": {
-                    "initial": 70,
+                    "initial": 50,
                     "urgentAt": 40,
                     "decayPerMin": 6
                   }
@@ -22407,6 +22597,12 @@
                     "bark": "I'm staff, love, not one of your lot.",
                     "onceOnly": true,
                     "eventPattern": "npc_shrugged_off:ded_l_steward"
+                  },
+                  {
+                    "bark": "Kettle. Back in a minute.",
+                    "cooldown": 60000,
+                    "condition": "data.need === \"tea\"",
+                    "eventPattern": "npc_left_post:ded_l_steward"
                   }
                 ]
               }
@@ -22543,7 +22739,7 @@
                 ],
                 "lockType": "key",
                 "position": {
-                  "x": 2.0,
+                  "x": 2.3,
                   "y": 2.6
                 },
                 "takeable": false,
@@ -23233,6 +23429,29 @@
                 "droppable": true,
                 "observations": "A Members' Night raffle card with a QR code, made out to M. L. Hargreaves. Scan to win a signed first edition. Put it down well inside the room where they are sitting, near them, never in a doorway; they will take it to the drum by the front desk and scan it.",
                 "referenced": true
+              },
+              {
+                "id": "lodge_foyer_kettle",
+                "name": "Kettle",
+                "type": "kettle",
+                "sprite": "kettle1",
+                "position": {
+                  "x": 4.9,
+                  "y": 2.6
+                },
+                "takeable": false,
+                "affordance": {
+                  "useFrom": {
+                    "dx": 0,
+                    "dy": 1.5
+                  },
+                  "restores": 60,
+                  "satisfies": [
+                    "tea"
+                  ],
+                  "useSeconds": 8
+                },
+                "observations": "A kettle for tea."
               }
             ],
             "door_sign": "Foyer",
@@ -23420,7 +23639,12 @@
                     "onceOnly": true,
                     "eventPattern": "npc_attacked:ded_l_menon"
                   }
-                ]
+                ],
+                "needsKnownRooms": {
+                  "lodge_bar": [
+                    "caffeine"
+                  ]
+                }
               }
             ],
             "type": "room_lodge_hall",
@@ -23926,6 +24150,11 @@
                     "eventPattern": "npc_attacked:ded_l_oduya"
                   }
                 ],
+                "needsKnownRooms": {
+                  "lodge_terrace": [
+                    "fresh_air"
+                  ]
+                },
                 "hasFeed": true
               },
               {
@@ -24053,7 +24282,12 @@
                     "onceOnly": true,
                     "eventPattern": "npc_attacked:ded_l_wrona"
                   }
-                ]
+                ],
+                "needsKnownRooms": {
+                  "lodge_terrace": [
+                    "fresh_air"
+                  ]
+                }
               }
             ],
             "type": "room_eh_lodge_bar",
@@ -24181,7 +24415,8 @@
                   ],
                   "useSeconds": 8
                 },
-                "observations": "A kettle for tea and coffee."
+                "observations": "A kettle for tea and coffee.",
+                "referenced": true
               },
               {
                 "id": "wrona_tablet_case",
@@ -25011,7 +25246,7 @@
                 "id": "ded_l_secretary",
                 "needs": {
                   "tea": {
-                    "initial": 70,
+                    "initial": 50,
                     "urgentAt": 40,
                     "decayPerMin": 6
                   },
@@ -25106,6 +25341,12 @@
                     "bark": "I'm staff, not a member. Wrong person.",
                     "onceOnly": true,
                     "eventPattern": "npc_shrugged_off:ded_l_secretary"
+                  },
+                  {
+                    "bark": "I'm parched. Back in a minute.",
+                    "cooldown": 60000,
+                    "condition": "data.need === \"tea\"",
+                    "eventPattern": "npc_left_post:ded_l_secretary"
                   }
                 ]
               }
@@ -25280,6 +25521,45 @@
                 "readable": true,
                 "takeable": false,
                 "observations": "Siobhan's booking sheet for Members' Night."
+              },
+              {
+                "id": "lodge_office_kettle",
+                "name": "Kettle",
+                "type": "kettle",
+                "sprite": "kettle1",
+                "position": {
+                  "x": 6.3,
+                  "y": 5.25
+                },
+                "takeable": false,
+                "affordance": {
+                  "useFrom": {
+                    "dx": 0,
+                    "dy": 1.5
+                  },
+                  "restores": 60,
+                  "satisfies": [
+                    "tea",
+                    "caffeine"
+                  ],
+                  "useSeconds": 8
+                },
+                "observations": "A kettle for tea and coffee."
+              },
+              {
+                "id": "lodge_siobhan_postit",
+                "name": "Sticky note",
+                "text": "S. Doyle. PC: harbourlight",
+                "type": "notes",
+                "sprite": "notes",
+                "position": {
+                  "x": 3.2,
+                  "y": 3.1
+                },
+                "readable": true,
+                "takeable": true,
+                "addToNotes": false,
+                "observations": "A yellow sticky note by Siobhan's desk."
               },
               {
                 "id": "lodge_door_log",
@@ -29444,6 +29724,15 @@
                   "displayName": "Guest account"
                 },
                 {
+                  "id": "lodge_gwen_mail",
+                  "kind": "given",
+                  "person": "ded_l_steward",
+                  "address": "gwen@rlyeh-society.example",
+                  "mailbox": "lodge_gwen",
+                  "spoofsFrom": false,
+                  "displayName": "Gwen Pryce"
+                },
+                {
                   "id": "lodge_menon_mail",
                   "kind": "found",
                   "person": "ded_l_menon",
@@ -29500,6 +29789,10 @@
               "mailboxes": [
                 {
                   "id": "lodge_guest"
+                },
+                {
+                  "id": "lodge_gwen",
+                  "owner": "ded_l_steward"
                 },
                 {
                   "id": "lodge_menon",
@@ -29570,6 +29863,34 @@
                   "folder": "inbox",
                   "unread": true,
                   "mailbox": "lodge_guest",
+                  "subject": "Tonight: rite moved to 21:40"
+                },
+                {
+                  "id": "lodge_gw_verify",
+                  "to": "gwen@rlyeh-society.example",
+                  "body": "Gwen,\n\nThe cloakroom hatch moves to the new card system tonight. The Mail link log on this PC shows who has followed the link in tonight's notice to members. Please check it, and tell the office if anything looks wrong.\n\nLodge office",
+                  "from": {
+                    "name": "Lodge office",
+                    "address": "office@rlyeh-society.example"
+                  },
+                  "time": "20:12",
+                  "folder": "inbox",
+                  "unread": true,
+                  "mailbox": "lodge_gwen",
+                  "subject": "Please verify the cloakroom card system"
+                },
+                {
+                  "id": "lodge_gw_rite_time",
+                  "to": "gwen@rlyeh-society.example",
+                  "body": "Members,\n\nTonight's late item has moved to 21:40. Details are on the members' page: rlyeh-society.example/rite-time\n\nThe Committee",
+                  "from": {
+                    "name": "Rlyeh Society",
+                    "address": "news@rlyeh-society.example"
+                  },
+                  "time": "20:15",
+                  "folder": "inbox",
+                  "unread": true,
+                  "mailbox": "lodge_gwen",
                   "subject": "Tonight: rite moved to 21:40"
                 }
               ],
@@ -29741,7 +30062,8 @@
                   "oduya_address"
                 ]
               }
-            ]
+            ],
+            "trackLogReads": true
           },
           "timers": [
             {
@@ -33825,16 +34147,16 @@
             "ded_l_wrona_recovered": false,
             "deduction_wrong_calls": 0,
             "lodge_alarm_firm_seen": false,
-            "lodge_ask_menon_oduya": 3255,
-            "lodge_ask_menon_wrona": 5396,
-            "lodge_ask_oduya_menon": 1637,
-            "lodge_ask_oduya_wrona": 4031,
-            "lodge_ask_wrona_menon": 3828,
-            "lodge_ask_wrona_oduya": 5249,
+            "lodge_ask_menon_oduya": 4067,
+            "lodge_ask_menon_wrona": 4352,
+            "lodge_ask_oduya_menon": 4378,
+            "lodge_ask_oduya_wrona": 4281,
+            "lodge_ask_wrona_menon": 5628,
+            "lodge_ask_wrona_oduya": 6,
             "lodge_desk_code_given": false,
-            "lodge_push_menon_show": 55,
-            "lodge_push_oduya_show": 20,
-            "lodge_push_wrona_show": 79,
+            "lodge_push_menon_show": 6,
+            "lodge_push_oduya_show": 51,
+            "lodge_push_wrona_show": 71,
             "lodge_vestry_log_done": false,
             "pq_ded_l_barman_ready": false,
             "pq_ded_l_barman_taken": false,
@@ -33859,18 +34181,18 @@
             "ded_l_quayle_recovered": false,
             "ded_l_secretary_burned": false,
             "ded_l_steward_caught_n": 0,
-            "lodge_ask_menon_quayle": 2462,
-            "lodge_ask_oduya_quayle": 4490,
-            "lodge_ask_quayle_menon": 195,
-            "lodge_ask_quayle_oduya": 5535,
-            "lodge_ask_quayle_wrona": 2296,
-            "lodge_ask_wrona_quayle": 3730,
+            "lodge_ask_menon_quayle": 3977,
+            "lodge_ask_oduya_quayle": 3936,
+            "lodge_ask_quayle_menon": 4776,
+            "lodge_ask_quayle_oduya": 4765,
+            "lodge_ask_quayle_wrona": 5404,
+            "lodge_ask_wrona_quayle": 5723,
             "lodge_away_ded_l_menon": false,
             "lodge_away_ded_l_oduya": false,
             "lodge_away_ded_l_wrona": false,
             "lodge_lure_aside_shown": false,
             "lodge_pair_office_said": false,
-            "lodge_push_quayle_show": 12,
+            "lodge_push_quayle_show": 11,
             "lodge_siobhan_dock_set": false,
             "pq_ded_l_barman_handed": false,
             "pq_ded_l_menon_refused": "",
@@ -33907,9 +34229,9 @@
             "lodge_lure_gossip_heard": false,
             "lodge_pair_library_said": false,
             "lodge_portal_hargreaves": false,
-            "lodge_push_menon_gossip": 57,
-            "lodge_push_oduya_gossip": 80,
-            "lodge_push_wrona_gossip": 60,
+            "lodge_push_menon_gossip": 90,
+            "lodge_push_oduya_gossip": 34,
+            "lodge_push_wrona_gossip": 65,
             "pq_ded_l_barman_refused": "",
             "pq_ded_l_menon_revealed": false,
             "pq_ded_l_oduya_revealed": false,
@@ -33928,7 +34250,7 @@
             "ded_l_oduya_show_refused": false,
             "ded_l_secretary_caught_n": 0,
             "ded_l_wrona_show_refused": false,
-            "lodge_push_quayle_gossip": 98,
+            "lodge_push_quayle_gossip": 50,
             "pq_ded_l_barman_revealed": false,
             "pq_ded_l_hargreaves_seen": false,
             "pq_ded_l_quayle_revealed": false,
@@ -33959,25 +34281,25 @@
             "ded_l_quayle_cascade_heard": false,
             "ded_l_wrona_gossip_refused": false,
             "helpdesk_lodge_desk_result": "",
-            "lodge_ask_hargreaves_menon": 984,
-            "lodge_ask_hargreaves_oduya": 1415,
-            "lodge_ask_hargreaves_wrona": 5317,
-            "lodge_ask_menon_hargreaves": 1431,
-            "lodge_ask_oduya_hargreaves": 5269,
-            "lodge_ask_wrona_hargreaves": 4670,
+            "lodge_ask_hargreaves_menon": 2919,
+            "lodge_ask_hargreaves_oduya": 3754,
+            "lodge_ask_hargreaves_wrona": 3973,
+            "lodge_ask_menon_hargreaves": 5959,
+            "lodge_ask_oduya_hargreaves": 3838,
+            "lodge_ask_wrona_hargreaves": 2133,
             "lodge_away_ded_l_secretary": false,
-            "lodge_push_hargreaves_show": 66,
-            "lodge_push_secretary_menon": 77,
-            "lodge_push_secretary_oduya": 14,
-            "lodge_push_steward_witness": 53,
+            "lodge_push_hargreaves_show": 16,
+            "lodge_push_secretary_menon": 1,
+            "lodge_push_secretary_oduya": 94,
+            "lodge_push_steward_witness": 11,
             "pq_ded_l_hargreaves_beaten": false,
             "pq_ded_l_hargreaves_handed": false,
             "pq_ded_l_secretary_refused": "",
             "se_intel_lodge_oduya_trade": false,
             "ded_l_quayle_gossip_refused": false,
             "ded_l_steward_cascade_heard": false,
-            "lodge_ask_hargreaves_quayle": 3411,
-            "lodge_ask_quayle_hargreaves": 3716,
+            "lodge_ask_hargreaves_quayle": 1492,
+            "lodge_ask_quayle_hargreaves": 1509,
             "lodge_away_ded_l_hargreaves": false,
             "lodge_lure_collector_landed": false,
             "pq_ded_l_hargreaves_refused": "",
@@ -33987,7 +34309,7 @@
             "se_intel_lodge_hargreaves_m": false,
             "se_intel_lodge_hargreaves_o": false,
             "se_intel_lodge_hargreaves_w": false,
-            "lodge_push_hargreaves_gossip": 85,
+            "lodge_push_hargreaves_gossip": 77,
             "pq_ded_l_hargreaves_revealed": false,
             "se_intel_lodge_quayle_have_3": false,
             "ded_l_hargreaves_show_refused": false,
