@@ -491,6 +491,9 @@ export class NPCBehaviorManager {
         if (npcData) {
             npcData.isVisible = visible;
         }
+        // A walk chain held until its chat closes (npc-manager _deferWalkChain) keeps this NPC's
+        // per-room server state as it was: a reload mid-walk then finds him hidden and replays the walk
+        const chainHeld = window.npcManager?.isWalkChainHeld?.(npcId) === true;
         // Saved with the state sync and re-applied when the NPC registers after a reload,
         // whether or not its sprite exists yet; a onceOnly reveal doesn't replay (N2)
         window.npcManager?.recordNpcVisibility?.(npcId, visible);
@@ -521,7 +524,7 @@ export class NPCBehaviorManager {
         if (!behavior || !sprite) {
             console.warn(`⚠️ setNPCVisible: no ${behavior ? 'sprite' : 'behavior'} for ${npcId} yet, recorded isVisible=${visible} for when it is created`);
             const syncRoom = this.scenarioRoomOf(npcId);
-            if (npcData && window.RoomStateSync && syncRoom) {
+            if (npcData && window.RoomStateSync && syncRoom && !chainHeld) {
                 window.RoomStateSync.updateNpcState(syncRoom, npcId, {
                     isVisible: visible
                 }).catch(err => {
@@ -559,7 +562,7 @@ export class NPCBehaviorManager {
         // Sync NPC visibility state to server for persistence (like KO state)
         const npc = window.npcManager?.getNPC(npcId);
         const syncRoom = this.scenarioRoomOf(npcId);
-        if (npc && window.RoomStateSync && syncRoom) {
+        if (npc && window.RoomStateSync && syncRoom && !chainHeld) {
             window.RoomStateSync.updateNpcState(syncRoom, npcId, {
                 isVisible: visible
             }).catch(err => {
@@ -568,6 +571,21 @@ export class NPCBehaviorManager {
         }
         
         console.log(`👁️ [${npcId}] Visibility set to ${visible}`);
+    }
+
+    /**
+     * Send an NPC's current visibility to the server's per-room state (one delta). Used when a held
+     * walk chain ends (npc-manager _flushWalkChain), since setNPCVisible skipped it while held.
+     */
+    syncNpcVisibility(npcId) {
+        const npc = window.npcManager?.getNPC(npcId);
+        const syncRoom = this.scenarioRoomOf(npcId);
+        const sprite = this.behaviors.get(npcId)?.sprite;
+        const visible = sprite ? sprite.visible !== false : npc?.isVisible;
+        if (!npc || !window.RoomStateSync || !syncRoom || typeof visible !== 'boolean') return;
+        window.RoomStateSync.updateNpcState(syncRoom, npcId, { isVisible: visible }).catch(err => {
+            console.error('Failed to sync NPC visibility state to server:', err);
+        });
     }
 }
 
