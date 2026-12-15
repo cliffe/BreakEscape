@@ -45,7 +45,7 @@ FRAME = 12
 
 TERRACE_FLOOR_Y = (64, 278)        # flags from the back wall base to the sea wall capstone
 CAP_Y = (12, 24)
-LANTERN_X = (99, 208)              # the two wall lanterns' flame x (props at x 90 and 199, flame 9 px in)
+LANTERN_X = (208,)                 # the one wall lantern's flame x (prop at x 199, flame 9 px in; its light point is (208,48))
 JOINT = np.array(Q.JOINT, float)
 
 
