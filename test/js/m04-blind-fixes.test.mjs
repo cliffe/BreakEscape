@@ -61,8 +61,9 @@ test('Vance: no crew topic before there is a hazard, or once it is moot', () => 
     }
 });
 
+// S9: the crew block moved into the debrief_people tunnel, so the helper opens at the first opener.
 function debrief(vars) {
-    const s = story('m04_closing_debrief', { ...quietNight, ...vars }, 'task_force_accepted');
+    const s = story('m04_closing_debrief', { ...quietNight, ...vars }, 'debrief_attack_stopped');
     const out = [];
     for (let i = 0; i < 40; i++) {
         out.push(...drain(s));
