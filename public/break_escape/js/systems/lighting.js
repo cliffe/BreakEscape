@@ -2374,6 +2374,10 @@ export class LightingSystem {
     const oj = window.outdoorRooms?.openJoinPair;
     const sc = window.gameScenario?.rooms;
     if (!oj || !sc) return null;
+    // Most scenarios have no openSides: answer null without a per-frame openJoinPair call (cached per rooms object).
+    const seen = LightingSystem.openSidesSeen || (LightingSystem.openSidesSeen = new WeakMap());
+    if (!seen.has(sc)) seen.set(sc, Object.values(sc).some(r => Array.isArray(r?.outdoor?.openSides) && r.outdoor.openSides.length));
+    if (!seen.get(sc)) return null;
     for (const side of ['south', 'north']) {
       const to = oj(sc, roomId, side);
       if (to) { const st = visible.find(v => v.roomId === to); if (st) return st; }

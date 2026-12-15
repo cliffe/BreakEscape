@@ -366,3 +366,13 @@ test('open join, mate is a strip north room: its early fill goes to its own tee,
     assert.equal(firstLight, pieces + r.sys.fillAreas('server').length, 'both rooms\' fills precede the first light');
   });
 });
+
+test('no openSides anywhere: a redraw never calls openJoinPair (no per-frame cost in missions)', () => {
+  let calls = 0;
+  try {
+    globalThis.window.outdoorRooms = { openJoinPair: (...a) => { calls++; return outdoor.openJoinPair(...a); } };
+    globalThis.window.gameScenario = { rooms: joinScenario(false) };
+    const r = makeRig({ weights: [] }); redraw(r); redraw(r);
+    assert.equal(calls, 0);
+  } finally { globalThis.window.outdoorRooms = undefined; globalThis.window.gameScenario = undefined; }
+});
