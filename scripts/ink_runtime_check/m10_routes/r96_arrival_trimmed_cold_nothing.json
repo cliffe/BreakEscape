@@ -1,0 +1,35 @@
+{
+ "imports": {
+  "m09_recruiter_offer": "double_crossed"
+ },
+ "steps": [
+  {
+   "note": "Arrival trim (S4): nothing went at four, m09 double-cross. Tesseract says 'Nothing went out at four.'; HaX's return and the clock instruction are one line."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "head_start_out": "none",
+    "whodunit_live": false
+   }
+  },
+  {
+   "talk": "tesseract",
+   "picks": [
+    "Go to his terminal"
+   ]
+  },
+  {
+   "said": [
+    "Nothing went out at four. You were thorough.",
+    "0x00. The line's clear again. Get on his box. His clock starts when you do, so keep moving.",
+    "Agent 0x99. You've done well with this one."
+   ],
+   "notSaid": [
+    "Still HaX.",
+    "Nothing left the lock",
+    "...back."
+   ]
+  }
+ ]
+}

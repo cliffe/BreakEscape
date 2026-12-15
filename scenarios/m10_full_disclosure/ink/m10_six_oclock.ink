@@ -119,7 +119,7 @@ Narrator: The forward post, a few minutes before six. Floodlights, engines runni
     -> walk_victoria
 + { not six_as and asante_here } [(Go to Dr Asante.)]
     -> walk_asante
-+ [That's everyone.]
++ [That's everyone. #ending_check]
     -> phone_beat
 
 // Alignment A2: Ghost's last word and the Recruiter's arrive here, inside the
@@ -252,7 +252,7 @@ Agent 0x5E 'Lantern': I liked you. I'd still have pressed it.
 - officer_out == "malhotra":
     Officer Dev Malhotra: I sat in the second van all night with my headset off. The log was right there.
 - officer_out == "arakawa":
-    Officer Kenji Arakawa: Sheriff opened the road at four. I'll still make Billings by Saturday.
+    Officer Kenji Arakawa: Sheriff opens the road at seven, our clock. I'll still make Billings by Saturday.
 - officer_out == "vector":
     { m08_accused_vector:
         Agent 0x23 'Vector': Twice now. I'll wait for the apology this time.
@@ -375,6 +375,9 @@ Narrator: Netherton comes down the line of vans with a tablet under his arm.
 { ending == "lethal":
     Director Magnus Netherton: He reached. I will put that first.
     Director Magnus Netherton: The cells have gone quiet since. They have a martyr now. Quiet is worse.
+}
+{ ending == "arrest" and reach_late:
+    Director Magnus Netherton: He turned the key. I will put that first.
 }
 -> numbers_core ->
 -> more_menu ->
