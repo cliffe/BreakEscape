@@ -127,7 +127,8 @@
     "kit_ca14_host_said": false,
     "kit_key_caught": false,
     "kit_ca14_photo_talked": false,
-    "kit_ca14_called": false
+    "kit_ca14_called": false,
+    "kit_ca14_photo_heard": false
   },
   "chatter": {
     "kit_merrin": {
@@ -1292,7 +1293,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca14_there",
-              "condition": "value === true && globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice === '' && globalVars.kit_key_caught === true && !globalVars.kit_ca14_done && globalVars.kit_ca14_photo_talked !== true",
+              "condition": "value === true && globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice === '' && globalVars.kit_key_caught === true && !globalVars.kit_ca14_done && globalVars.kit_ca14_photo_talked !== true && globalVars.kit_ca14_photo_heard !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Hang on, check this photo with me before I post it.",
@@ -1320,6 +1321,7 @@
               "condition": "globalVars.kit_ca14_photo_choice === 'asked' && globalVars.kit_ca14_out === true && globalVars.kit_ca14_seen === true",
               "setGlobal": {
                 "kit_ca14_photo_talked": true,
+                "kit_ca14_photo_heard": true,
                 "kit_ca14_photo_choice": ""
               }
             },
@@ -1369,7 +1371,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca14_there === true && globalVars.kit_ca14_out === true && !globalVars.kit_ca14_done && globalVars.kit_ca14_photo_choice === '' && globalVars.kit_ca14_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca14_photo_talked !== true",
+              "condition": "globalVars.kit_ca14_there === true && globalVars.kit_ca14_out === true && !globalVars.kit_ca14_done && globalVars.kit_ca14_photo_choice === '' && globalVars.kit_ca14_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca14_photo_talked !== true && globalVars.kit_ca14_photo_heard !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Hang on, check this photo with me before I post it.",
@@ -1402,7 +1404,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca14_asked",
-              "condition": "value === true && globalVars.kit_ca14_asked === true && globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice === '' && !globalVars.kit_ca14_done",
+              "condition": "value === true && globalVars.kit_ca14_asked === true && globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice === '' && !globalVars.kit_ca14_done && globalVars.kit_ca14_photo_heard !== true",
               "onceOnly": true,
               "delayMs": 30000,
               "askCue": true,
@@ -1413,7 +1415,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca14_there",
-              "condition": "value === true && globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca14_done && globalVars.kit_ca14_photo_talked !== true",
+              "condition": "value === true && globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca14_done && globalVars.kit_ca14_photo_talked !== true && globalVars.kit_ca14_photo_heard !== true",
               "onceOnly": true,
               "delayMs": 5600,
               "bark": "Got a minute? IT have just been round about that new Catherine Merrin account.",
@@ -1425,12 +1427,20 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca14_there === true && globalVars.kit_ca14_out === true && !globalVars.kit_ca14_done && globalVars.kit_ca14_photo_choice === '' && globalVars.kit_key_caught !== true && globalVars.kit_ca14_called !== true && globalVars.kit_ca14_photo_talked !== true",
+              "condition": "globalVars.kit_ca14_there === true && globalVars.kit_ca14_out === true && !globalVars.kit_ca14_done && globalVars.kit_ca14_photo_choice === '' && globalVars.kit_key_caught !== true && globalVars.kit_ca14_called !== true && globalVars.kit_ca14_photo_talked !== true && globalVars.kit_ca14_photo_heard !== true",
               "onceOnly": true,
               "delayMs": 5600,
               "bark": "Got a minute? IT have just been round about that new Catherine Merrin account.",
               "targetKnot": "ca14_visit",
               "whenPerceivable": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca14_done",
+              "condition": "value === true && globalVars.kit_ca14_out === true && globalVars.kit_ca14_photo_choice === '' && globalVars.kit_ca14_photo_heard === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca14_photo_choice": "silent"
+              }
             }
           ]
         },

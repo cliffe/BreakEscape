@@ -241,7 +241,8 @@
     "kit_ca20_done": false,
     "kit_ca20_login_choice": "",
     "kit_ca20_login_talked": false,
-    "kit_ca20_called": false
+    "kit_ca20_called": false,
+    "kit_ca20_login_heard": false
   },
   "chatter": {
     "kit_tarrowby": {
@@ -1215,6 +1216,7 @@
               "condition": "globalVars.kit_ca20_login_choice === 'asked' && globalVars.kit_ca20_out === true",
               "setGlobal": {
                 "kit_ca20_login_talked": true,
+                "kit_ca20_login_heard": true,
                 "kit_ca20_login_choice": ""
               }
             },
@@ -1280,7 +1282,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca20_asked",
-              "condition": "value === true && globalVars.kit_ca20_asked === true && globalVars.kit_ca20_out === true && globalVars.kit_ca20_login_choice === '' && !globalVars.kit_ca20_done",
+              "condition": "value === true && globalVars.kit_ca20_asked === true && globalVars.kit_ca20_out === true && globalVars.kit_ca20_login_choice === '' && !globalVars.kit_ca20_done && globalVars.kit_ca20_login_heard !== true",
               "onceOnly": true,
               "delayMs": 50000,
               "askCue": true,
@@ -1291,7 +1293,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca20_there",
-              "condition": "value === true && globalVars.kit_ca20_out === true && globalVars.kit_ca20_login_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca20_done && globalVars.kit_ca20_login_talked !== true",
+              "condition": "value === true && globalVars.kit_ca20_out === true && globalVars.kit_ca20_login_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca20_done && globalVars.kit_ca20_login_talked !== true && globalVars.kit_ca20_login_heard !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Come over here. The service desk flagged your sign-in.",
@@ -1311,12 +1313,20 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca20_there === true && globalVars.kit_ca20_out === true && !globalVars.kit_ca20_done && globalVars.kit_ca20_login_choice === '' && globalVars.kit_ca20_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca20_login_talked !== true",
+              "condition": "globalVars.kit_ca20_there === true && globalVars.kit_ca20_out === true && !globalVars.kit_ca20_done && globalVars.kit_ca20_login_choice === '' && globalVars.kit_ca20_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca20_login_talked !== true && globalVars.kit_ca20_login_heard !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Come over here. The service desk flagged your sign-in.",
               "targetKnot": "ca20_visit",
               "whenPerceivable": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca20_done",
+              "condition": "value === true && globalVars.kit_ca20_out === true && globalVars.kit_ca20_login_choice === '' && globalVars.kit_key_caught !== true && globalVars.kit_ca20_login_heard === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca20_login_choice": "silent"
+              }
             }
           ]
         },

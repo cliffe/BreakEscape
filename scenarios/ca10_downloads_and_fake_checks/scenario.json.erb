@@ -109,7 +109,8 @@
     "kit_ca10_host_said": false,
     "kit_key_caught": false,
     "kit_ca10_check_talked": false,
-    "kit_ca10_called": false
+    "kit_ca10_called": false,
+    "kit_ca10_check_heard": false
   },
   "chatter": {
     "kit_quayholt": {
@@ -1491,7 +1492,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca10_there",
-              "condition": "value === true && globalVars.kit_ca10_out === true && globalVars.kit_ca10_check_choice === '' && globalVars.kit_key_caught === true && !globalVars.kit_ca10_done && globalVars.kit_ca10_check_talked !== true",
+              "condition": "value === true && globalVars.kit_ca10_out === true && globalVars.kit_ca10_check_choice === '' && globalVars.kit_key_caught === true && !globalVars.kit_ca10_done && globalVars.kit_ca10_check_talked !== true && globalVars.kit_ca10_check_heard !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Have a look at this, will you?",
@@ -1519,6 +1520,7 @@
               "condition": "globalVars.kit_ca10_check_choice === 'asked' && globalVars.kit_ca10_out === true",
               "setGlobal": {
                 "kit_ca10_check_talked": true,
+                "kit_ca10_check_heard": true,
                 "kit_ca10_check_choice": ""
               }
             },
@@ -1559,7 +1561,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca10_there === true && globalVars.kit_ca10_out === true && !globalVars.kit_ca10_done && globalVars.kit_ca10_check_choice === '' && globalVars.kit_ca10_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca10_check_talked !== true",
+              "condition": "globalVars.kit_ca10_there === true && globalVars.kit_ca10_out === true && !globalVars.kit_ca10_done && globalVars.kit_ca10_check_choice === '' && globalVars.kit_ca10_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca10_check_talked !== true && globalVars.kit_ca10_check_heard !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Have a look at this, will you?",
@@ -1592,7 +1594,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca10_asked",
-              "condition": "value === true && globalVars.kit_ca10_asked === true && globalVars.kit_ca10_out === true && globalVars.kit_ca10_check_choice === '' && !globalVars.kit_ca10_done",
+              "condition": "value === true && globalVars.kit_ca10_asked === true && globalVars.kit_ca10_out === true && globalVars.kit_ca10_check_choice === '' && !globalVars.kit_ca10_done && globalVars.kit_ca10_check_heard !== true",
               "onceOnly": true,
               "delayMs": 30000,
               "askCue": true,
@@ -1616,7 +1618,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca10_there",
-              "condition": "value === true && globalVars.kit_ca10_out === true && globalVars.kit_ca10_check_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca10_done && globalVars.kit_ca10_check_talked !== true",
+              "condition": "value === true && globalVars.kit_ca10_out === true && globalVars.kit_ca10_check_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca10_done && globalVars.kit_ca10_check_talked !== true && globalVars.kit_ca10_check_heard !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Got a minute? IT have just taken a machine off the floor.",
@@ -1628,12 +1630,20 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca10_there === true && globalVars.kit_ca10_out === true && !globalVars.kit_ca10_done && globalVars.kit_ca10_check_choice === '' && globalVars.kit_ca10_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca10_check_talked !== true",
+              "condition": "globalVars.kit_ca10_there === true && globalVars.kit_ca10_out === true && !globalVars.kit_ca10_done && globalVars.kit_ca10_check_choice === '' && globalVars.kit_ca10_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca10_check_talked !== true && globalVars.kit_ca10_check_heard !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Got a minute? IT have just taken a machine off the floor.",
               "targetKnot": "ca10_visit",
               "whenPerceivable": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca10_done",
+              "condition": "value === true && globalVars.kit_ca10_out === true && globalVars.kit_ca10_check_choice === '' && globalVars.kit_ca10_check_heard === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca10_check_choice": "silent"
+              }
             }
           ]
         }

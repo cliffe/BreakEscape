@@ -125,7 +125,8 @@
     "ca15_drop_nudge": false,
     "ca15_drop_done": false,
     "kit_ca15_stick_talked": false,
-    "kit_ca15_called": false
+    "kit_ca15_called": false,
+    "kit_ca15_stick_heard": false
   },
   "chatter": {
     "kit_tarrowby": {
@@ -1379,7 +1380,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca15_there",
-              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_ca15_stick_choice === '' && globalVars.kit_key_caught === true && globalVars.kit_ca15_stick_talked !== true",
+              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_ca15_stick_choice === '' && globalVars.kit_key_caught === true && globalVars.kit_ca15_stick_talked !== true && globalVars.kit_ca15_stick_heard !== true",
               "onceOnly": true,
               "delayMs": 4500,
               "bark": "Can you look at this stick that turned up?",
@@ -1407,6 +1408,7 @@
               "condition": "globalVars.kit_ca15_stick_choice === 'asked' && globalVars.kit_ca15_out === true",
               "setGlobal": {
                 "kit_ca15_stick_talked": true,
+                "kit_ca15_stick_heard": true,
                 "kit_ca15_stick_choice": ""
               }
             },
@@ -1490,7 +1492,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca15_there === true && globalVars.kit_ca15_out === true && globalVars.kit_ca15_stick_choice === '' && !globalVars.kit_ca15_done && globalVars.kit_ca15_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca15_stick_talked !== true",
+              "condition": "globalVars.kit_ca15_there === true && globalVars.kit_ca15_out === true && globalVars.kit_ca15_stick_choice === '' && !globalVars.kit_ca15_done && globalVars.kit_ca15_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca15_stick_talked !== true && globalVars.kit_ca15_stick_heard !== true",
               "onceOnly": true,
               "delayMs": 4500,
               "bark": "Can you look at this stick that turned up?",
@@ -1523,7 +1525,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca15_asked",
-              "condition": "value === true && globalVars.kit_ca15_asked === true && globalVars.kit_ca15_out === true && globalVars.kit_ca15_stick_choice === '' && !globalVars.kit_ca15_done",
+              "condition": "value === true && globalVars.kit_ca15_asked === true && globalVars.kit_ca15_out === true && globalVars.kit_ca15_stick_choice === '' && !globalVars.kit_ca15_done && globalVars.kit_ca15_stick_heard !== true",
               "onceOnly": true,
               "delayMs": 60000,
               "askCue": true,
@@ -1534,7 +1536,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca15_there",
-              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_ca15_stick_choice === '' && globalVars.kit_key_caught !== true && globalVars.kit_ca15_stick_talked !== true",
+              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_ca15_stick_choice === '' && globalVars.kit_key_caught !== true && globalVars.kit_ca15_stick_talked !== true && globalVars.kit_ca15_stick_heard !== true",
               "onceOnly": true,
               "delayMs": 4500,
               "bark": "Got a minute? IT have just rung about that posted stick.",
@@ -1553,12 +1555,20 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca15_there === true && globalVars.kit_ca15_out === true && globalVars.kit_ca15_stick_choice === '' && !globalVars.kit_ca15_done && globalVars.kit_ca15_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca15_stick_talked !== true",
+              "condition": "globalVars.kit_ca15_there === true && globalVars.kit_ca15_out === true && globalVars.kit_ca15_stick_choice === '' && !globalVars.kit_ca15_done && globalVars.kit_ca15_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca15_stick_talked !== true && globalVars.kit_ca15_stick_heard !== true",
               "onceOnly": true,
               "delayMs": 4500,
               "bark": "Got a minute? IT have just rung about that posted stick.",
               "targetKnot": "ca15_visit",
               "whenPerceivable": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca15_done",
+              "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_ca15_stick_choice === '' && globalVars.kit_ca15_stick_heard === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca15_stick_choice": "leave"
+              }
             }
           ]
         },

@@ -123,7 +123,8 @@
     "kit_key_caught": false,
     "kit_ca06_debriefed": false,
     "kit_ca06_notice_talked": false,
-    "kit_ca06_called": false
+    "kit_ca06_called": false,
+    "kit_ca06_notice_heard": false
   },
   "chatter": {
     "kit_tarrowby": {
@@ -1294,7 +1295,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca06_there",
-              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_key_caught === true && globalVars.kit_ca06_notice_talked !== true",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_key_caught === true && globalVars.kit_ca06_notice_talked !== true && globalVars.kit_ca06_notice_heard !== true",
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "I've had a text I'm not sure about. Can you look?",
@@ -1322,6 +1323,7 @@
               "condition": "globalVars.kit_ca06_notice_choice === 'asked' && globalVars.kit_ca06_out === true",
               "setGlobal": {
                 "kit_ca06_notice_talked": true,
+                "kit_ca06_notice_heard": true,
                 "kit_ca06_notice_choice": ""
               }
             },
@@ -1359,7 +1361,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && !globalVars.kit_ca06_done && globalVars.kit_ca06_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca06_notice_talked !== true",
+              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && !globalVars.kit_ca06_done && globalVars.kit_ca06_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca06_notice_talked !== true && globalVars.kit_ca06_notice_heard !== true",
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "I've had a text I'm not sure about. Can you look?",
@@ -1392,7 +1394,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca06_asked",
-              "condition": "value === true && globalVars.kit_ca06_asked === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && !globalVars.kit_ca06_done && globalVars.kit_ca06_debriefed !== true",
+              "condition": "value === true && globalVars.kit_ca06_asked === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && !globalVars.kit_ca06_done && globalVars.kit_ca06_notice_heard !== true && globalVars.kit_ca06_debriefed !== true",
               "onceOnly": true,
               "delayMs": 56666,
               "askCue": true,
@@ -1403,7 +1405,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca06_there",
-              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca06_notice_talked !== true",
+              "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca06_notice_talked !== true && globalVars.kit_ca06_notice_heard !== true",
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "Got a minute? There's been bother with that car-park barrier code.",
@@ -1422,7 +1424,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && !globalVars.kit_ca06_done && globalVars.kit_ca06_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca06_notice_talked !== true",
+              "condition": "globalVars.kit_ca06_there === true && globalVars.kit_ca06_out === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && !globalVars.kit_ca06_done && globalVars.kit_ca06_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca06_notice_talked !== true && globalVars.kit_ca06_notice_heard !== true",
               "onceOnly": true,
               "delayMs": 4000,
               "bark": "Got a minute? There's been bother with that car-park barrier code.",
