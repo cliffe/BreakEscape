@@ -114,25 +114,13 @@
                  "type":"",
                  "visible":true,
                  "width":20,
-                 "x":568,
-                 "y":64
-                }, 
-                {
-                 "gid":1563,
-                 "height":52,
-                 "id":8,
-                 "name":"",
-                 "rotation":0,
-                 "type":"",
-                 "visible":true,
-                 "width":20,
-                 "x":590,
+                 "x":586,
                  "y":64
                 }, 
                 {
                  "gid":1564,
                  "height":30,
-                 "id":9,
+                 "id":8,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -240,7 +228,7 @@
          "y":0
         }],
  "nextlayerid":14,
- "nextobjectid":10,
+ "nextobjectid":9,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",

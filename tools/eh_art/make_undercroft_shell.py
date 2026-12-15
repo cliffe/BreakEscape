@@ -99,35 +99,86 @@ def _ellipse(cx, cy, rx, ry, shape):
     return ((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2
 
 
+def _erode(m, n):
+    """Shrink a boolean mask by n px (4-neighbour, n passes)."""
+    for _ in range(n):
+        o = m.copy()
+        o[1:] &= m[:-1]
+        o[:-1] &= m[1:]
+        o[:, 1:] &= m[:, :-1]
+        o[:, :-1] &= m[:, 1:]
+        m = o
+    return m
+
+
+def _dilate(m, n):
+    for _ in range(n):
+        o = m.copy()
+        o[1:] |= m[:-1]
+        o[:-1] |= m[1:]
+        o[:, 1:] |= m[:, :-1]
+        o[:, :-1] |= m[:, 1:]
+        m = o
+    return m
+
+
+def _water(a, mask, rng, y_top, y_bot, ripples):
+    """Dark teal-black water in mask (top lighter, bottom darker) with paler ripple dashes."""
+    yy = np.mgrid[0:a.shape[0], 0:a.shape[1]][0]
+    base_dark, base_light = np.array((12, 34, 36)), np.array((22, 58, 58))
+    t = ((yy - y_top) / max(1, y_bot - y_top)).clip(0, 1)
+    for y, x in np.argwhere(mask):
+        a[y, x, :3] = (base_light * (1 - t[y, x]) + base_dark * t[y, x]).astype(np.uint8)
+    pts = np.argwhere(mask)
+    for _ in range(ripples):
+        for _try in range(20):
+            y, x = pts[rng.randrange(len(pts))]
+            ln = rng.randint(3, 6)
+            if mask[y, min(x + ln - 1, mask.shape[1] - 1)] and mask[y, x]:
+                a[y, x:x + ln, :3] = (52, 110, 100) if rng.random() < 0.6 else (34, 82, 76)
+                break
+
+
 def paint_font(a, rng):
-    """The font: a round stone basin seen from above (pale worn rim lit from the top left, dark rim line, deep
-    teal-black water with a few paler ripple dashes) and a faint ring of damp round it. A floor decal: nothing here is
-    collision, and the plaque and Dagon's sprite sit over it."""
+    """The font: a basin sunk in the floor. A carved stone kerb 4 px thick (lit top-left edge, shadowed inner edge,
+    dark outline, radial block joints) round deep teal-black water with a few paler ripples, and a faint ring of damp
+    round it. A floor decal: nothing here is collision, and the plaque and Dagon's sprite sit over it."""
     cx, cy = FONT_C
     rx, ry = FONT_R
     d = _ellipse(cx, cy, rx, ry, a.shape[:2])
     damp = (d > 1.0) & (d <= 1.9)
     a[damp, :3] = np.clip(a[damp, :3].astype(float) * (1 - 0.22 * (1.9 - d[damp]))[:, None], 0, 255).astype(np.uint8)
-    rim_out, rim_in, water = d <= 1.0, d <= 0.72, d <= 0.62
-    outline = rim_out & ~(d <= 0.94)
+    outer = d <= 1.0
+    body = _erode(outer, 1)                                        # outline is the outermost px
+    water = _erode(outer, 6)                                       # kerb = 4 px between outline and water
+    kerb = body & ~water
     yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]]
-    lit = ((xx < cx) & (yy < cy))
-    for m, col_lit, col_dark in ((rim_out & ~rim_in, (112, 134, 130), (62, 78, 78)),):
-        a[m & lit, :3] = col_lit
-        a[m & ~lit, :3] = col_dark
-    a[outline, :3] = (22, 30, 31)
-    inner = (d > 0.62) & (d <= 0.72)
-    a[inner, :3] = (30, 40, 41)                                    # the shaded inner lip
-    base_dark, base_light = np.array((12, 34, 36)), np.array((22, 58, 58))
-    t = ((yy - (cy - ry * 0.62)) / (ry * 1.24)).clip(0, 1)
-    for y, x in np.argwhere(water):
-        a[y, x, :3] = (base_light * (1 - t[y, x]) + base_dark * t[y, x]).astype(np.uint8)
-    for _ in range(26):                                            # paler ripple dashes inside the water
-        for _try in range(20):
-            x, y, ln = rng.randint(cx - 40, cx + 34), rng.randint(cy - 14, cy + 14), rng.randint(3, 7)
-            if water[y, x] and water[y, x + ln - 1]:
-                a[y, x:x + ln, :3] = (52, 110, 100) if rng.random() < 0.6 else (34, 82, 76)
-                break
+    a[outer & ~body, :3] = (20, 28, 29)
+    a[kerb, :3] = (100, 122, 118)
+    top_lit = kerb & ~_erode(kerb | ~body, 1) & False
+    # lit top edge: kerb px whose upper (or left) neighbour is the outline, on the upper-left half
+    up = np.zeros_like(kerb); up[1:] = (outer & ~body)[:-1]
+    lf = np.zeros_like(kerb); lf[:, 1:] = (outer & ~body)[:, :-1]
+    a[kerb & (up | lf) & ((xx < cx + 20) & (yy < cy + 4)), :3] = (156, 178, 170)
+    a[kerb & (up | lf) & ~((xx < cx + 20) & (yy < cy + 4)), :3] = (126, 148, 142)
+    # inner kerb row against the water: shadowed on the upper inner edge, lighter on the lower inner edge
+    inner = kerb & _dilate(water, 1)
+    a[inner, :3] = (40, 54, 54)
+    dn = np.zeros_like(kerb); dn[:-1] = water[1:]
+    a[inner & dn, :3] = (104, 126, 122)
+    for k in range(14):                                            # radial block joints across the kerb
+        ang = k * 6.283 / 14 + 0.2
+        for r in np.linspace(0.8, 1.0, 12):
+            x, y = int(cx + rx * r * np.cos(ang)), int(cy + ry * r * np.sin(ang))
+            if kerb[y, x]:
+                a[y, x, :3] = (44, 58, 58)
+    _water(a, water, rng, cy - ry * 0.7, cy + ry * 0.7, 26)
+    # shadow on the first water rows under the upper kerb (the basin is sunk)
+    ws = water & ~_erode(water, 1)
+    for r in (0, 1):
+        sh = water & np.roll(~_erode(water, r + 1), 0, axis=0)
+    top = water.copy(); top[1:] &= ~water[:-1]
+    a[top, :3] = (6, 18, 20)
     for _ in range(40):                                            # faint dashes of damp on the stone round the rim
         ang = rng.uniform(0, 6.283)
         rr = rng.uniform(1.12, 1.7)
@@ -137,47 +188,61 @@ def paint_font(a, rng):
             a[y, x:x + ln, :3] = np.clip(a[y, x:x + ln, :3].astype(float) * 0.7 + np.array((30, 70, 66)) * 0.3, 0, 255).astype(np.uint8)
 
 
-def channel_path():
-    """Centre line of the brine channel: basin edge to the east door mouth (px), one smooth cubic curve."""
-    p0, p1, p2, p3 = (374, 192), (470, 186), (520, 96), (634, DOOR_E_Y)
-    pts = []
-    for i in range(0, 601):
-        t = i / 600
-        u = 1 - t
-        pts.append((u ** 3 * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t ** 3 * p3[0],
-                    u ** 3 * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t ** 3 * p3[1]))
-    return pts
+# The brine channel: a groove cut in the floor along slab joints, from the font's east rim along the joint at y 211,
+# north up the joint at x 543, then east along the joint at y 96 into the east door mouth. Right angles only.
+CH_W = 7
+CHANNEL_RUNS = ((368, 211, 543, 211), (543, 211, 543, 96), (543, 96, 634, 96))     # x0, y0, x1, y1 centre lines
+
+
+def channel_mask(shape):
+    m = np.zeros(shape[:2], bool)
+    h = CH_W // 2
+    for x0, y0, x1, y1 in CHANNEL_RUNS:
+        m[min(y0, y1) - h:max(y0, y1) + h + 1, min(x0, x1) - h:max(x0, x1) + h + 1] = True
+    return m
 
 
 def paint_channel(a, rng):
-    """A shallow brine groove, 7 px wide (dark teal, not black), a pale wet rim on its lit side and a dark undercut,
-    ending at the east door mouth. Walkable: pure decal."""
-    seen = set()
-    pts = channel_path()
-    for x, y in pts:
-        xi = int(round(x))
-        if xi in seen:
-            continue
-        seen.add(xi)
-        yc = int(round(y))
-        for dy in range(-5, 5):
-            yy = yc + dy
-            if not (66 <= yy < 306):
-                continue
-            if -3 <= dy <= 2:
-                t = (dy + 3) / 5
-                col = np.array((24, 62, 60)) * (1 - t) + np.array((16, 42, 42)) * t
-                a[yy, xi, :3] = col.astype(np.uint8)
-            elif dy == -4:
-                a[yy, xi, :3] = (98, 122, 118)
-            elif dy == 3:
-                a[yy, xi, :3] = (30, 42, 43)
-            elif dy == -5:
-                a[yy, xi, :3] = np.clip(a[yy, xi, :3].astype(float) * 0.85, 0, 255).astype(np.uint8)
-    for _ in range(18):                                            # a few pale ripple dashes in the groove
-        x, y = pts[rng.randrange(len(pts))]
-        xi, yc = int(x), int(round(y))
-        a[yc + rng.randint(-1, 1), xi:xi + rng.randint(2, 4), :3] = (60, 120, 108)
+    """A channel cut into the stone, 7 px wide: dark water (the font's water and ripples), a lighter worn stone lip
+    2 px each side, a 1 px shadow on the upper and left inner edges. Decal only: walkable."""
+    mask = channel_mask(a.shape)
+    fo = _ellipse(*FONT_C, *FONT_R, a.shape[:2]) <= 0.7
+    mask &= ~fo
+    lip = _dilate(mask, 2) & ~mask
+    lip &= ~(_ellipse(*FONT_C, *FONT_R, a.shape[:2]) <= 1.0)
+    yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]]
+    lip &= (yy >= 66) & (yy < 306) & (xx < 640)
+    a[lip, :3] = np.clip(a[lip, :3].astype(float) * 0.55 + np.array((120, 142, 138)) * 0.45, 0, 255).astype(np.uint8)
+    outl = _dilate(mask, 3) & ~_dilate(mask, 2) & (yy >= 66) & (xx < 640)
+    a[outl, :3] = np.clip(a[outl, :3].astype(float) * 0.7, 0, 255).astype(np.uint8)
+    _water(a, mask, rng, 90, 215, 30)
+    up = np.zeros_like(mask); up[1:] = ~mask[:-1]
+    lf = np.zeros_like(mask); lf[:, 1:] = ~mask[:, :-1]
+    a[mask & up, :3] = (6, 18, 20)
+    a[mask & lf & ~up, :3] = (8, 22, 24)
+
+
+def paint_stains(a, rng):
+    """Subtle cellar damp: darker stains and faint green-black slime along the back wall's base and near the channel.
+    Low contrast, no puddles, nothing that reads as an object or a mark."""
+    mask = channel_mask(a.shape)
+    near = _dilate(mask, 16) & ~_dilate(mask, 3)
+    yy, xx = np.mgrid[0:a.shape[0], 0:a.shape[1]]
+    fo = _ellipse(*FONT_C, *FONT_R, a.shape[:2]) <= 1.2
+    slime = np.array((26, 44, 36))
+    def blob(cx, cy, rx, ry, k, col):
+        d = _ellipse(cx, cy, rx, ry, a.shape[:2])
+        ok = (d < 1.0) & (yy >= 66) & (yy < 304) & (xx >= 34) & (xx < 638) & ~mask & ~fo
+        wgt = (1 - d[ok]) * k * (0.6 + 0.4 * np.array([rng.random() for _ in range(ok.sum())]))
+        a[ok, :3] = np.clip(a[ok, :3].astype(float) * (1 - wgt)[:, None] + np.array(col) * wgt[:, None], 0, 255).astype(np.uint8)
+    for _ in range(26):                                            # slime and damp along the back wall base
+        blob(rng.randint(50, 630), rng.randint(68, 76), rng.randint(8, 22), rng.randint(3, 6), 0.4, slime)
+    for _ in range(9):                                             # darker damp stains on the slabs
+        blob(rng.randint(50, 630), rng.randint(100, 290), rng.randint(14, 30), rng.randint(8, 16), 0.28, (22, 32, 32))
+    ys, xs = np.nonzero(near)
+    for _ in range(14):                                            # slime beside the channel
+        i = rng.randrange(len(xs))
+        blob(int(xs[i]), int(ys[i]), rng.randint(6, 14), rng.randint(3, 7), 0.4, slime)
 
 
 def build(seed=20261226):
@@ -192,6 +257,7 @@ def build(seed=20261226):
     # paint_flags writes a 1 px grout line at the top edge of the floor: the contact shadow below covers it
     add_grime(wide, rng, floor_y=(64, 308), x_range=(36, WIDTH - 36), wet_from=10_000, moss=False)
     shade_edges(wide)
+    paint_stains(wide, rng)
     paint_font(wide, rng)
     paint_channel(wide, rng)
     wide[..., 3] = np.where(wide[..., 3] == 0, 0, 255)

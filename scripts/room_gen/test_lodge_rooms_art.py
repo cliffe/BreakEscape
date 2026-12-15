@@ -474,7 +474,9 @@ class A7Undercroft(unittest.TestCase):
         slots = [(o[1], o[2] - o[4], o[3], o[4]) for name in ("conditional_items", "conditional_table_items")
                  for o in objs(room, name)]
         pillars = [p for p in spec["props"] if p["key"] == "eh_lodge_stone_pillar"]
-        self.assertEqual(len(pillars), 4)
+        self.assertEqual(len(pillars), 3)
+        xs = sorted(p["x"] for p in pillars)
+        self.assertTrue(all(b - a >= 50 for a, b in zip(xs, xs[1:])), xs)    # 30 px or more between pillars, deliberate spacing
         for p in pillars:
             self.assertGreaterEqual(p["y_top"], 0)
             self.assertLessEqual(p["y_top"] + 52, L.BACK_WALL_PX)

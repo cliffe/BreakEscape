@@ -700,15 +700,14 @@ LIBRARY_PROPS = [
     {"key": "eh_lodge_tall_lantern", "x": 292, "y_top": 195, "layer": "items", "base": 8, "inset": 5},
 ]
 
-# Undercroft props (A7). Four scripted stone pillars (20x52) stand on the back wall in rows 0-1 (y 12-64, wall layer, base 0,
+# Undercroft props (A7). Three scripted stone pillars (20x52: a pair west, one east centred in the free gap x 564-608) stand on the back wall in rows 0-1 (y 12-64, wall layer, base 0,
 # no collision), two either side of the altar run, clear of the plaque, the altars (x 192-564), the tide gate and the
 # doors. The candle cluster (34x30, flame (17, 12)) stands on the free floor light (5.0, 6.5) = (160, 208), base 0:
 # the combat floor takes no solids. Nothing on the hooks (x 16-41), the doormen's frames or the rite figures.
 UNDERCROFT_PROPS = [
     {"key": "eh_lodge_stone_pillar", "x": 100, "y_top": 12, "layer": "items", "base": 0},
     {"key": "eh_lodge_stone_pillar", "x": 150, "y_top": 12, "layer": "items", "base": 0},
-    {"key": "eh_lodge_stone_pillar", "x": 568, "y_top": 12, "layer": "items", "base": 0},
-    {"key": "eh_lodge_stone_pillar", "x": 590, "y_top": 12, "layer": "items", "base": 0},
+    {"key": "eh_lodge_stone_pillar", "x": 586, "y_top": 12, "layer": "items", "base": 0},
     {"key": "spooky-candles-eh_lodge_cluster", "x": 143, "y_top": 196, "layer": "items", "base": 0},
 ]
 
