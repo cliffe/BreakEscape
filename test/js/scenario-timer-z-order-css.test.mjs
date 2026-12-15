@@ -1,5 +1,5 @@
 // The scenario countdown HUD must show over a person-chat or phone-chat (.minigame-container) and
-// stay under the overlays that must be on top. The stack is read from the CSS files.
+// stay under the overlays that must be on top. The tutorial stays under chats. The stack is read from the CSS files.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -23,11 +23,12 @@ const modal = z('modals.css', /\.modal-overlay/);
 const confirm = z('notifications.css', /\.game-confirm-overlay/);
 const ending = z('notifications.css', /\.game-confirm-overlay\.ending-check-overlay/);
 
-test('timer is above the chat container', () => assert.ok(timer > chat, `${timer} > ${chat}`));
-test('timer is below the tutorial', () => {
-    assert.ok(timer < tutorial);
-    assert.ok(timer < tutorialPanel);
+// Stack pinned: tutorial < minigame (chat) < timer < pause menu, modals, confirm, ending check.
+test('tutorial is below the chat container, so an open chat covers it', () => {
+    assert.ok(tutorial < chat, `${tutorial} < ${chat}`);
+    assert.ok(tutorialPanel < chat, `${tutorialPanel} < ${chat}`);
 });
+test('timer is above the chat container', () => assert.ok(timer > chat, `${timer} > ${chat}`));
 test('timer is below the pause menu, modals, confirm dialogs and the ending check', () => {
     for (const [n, v] of Object.entries({ menu, modal, confirm, ending })) assert.ok(timer < v, `${n} ${v}`);
 });
