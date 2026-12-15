@@ -672,3 +672,30 @@ test('R3 M1 arrival: a gate that stays shut gives no arrival and no plan every f
         assert.ok(w.plans.length < 20, `retries are backed off (${w.plans.length} plans in 100 frames)`);
     } finally { w.clean(); }
 });
+
+// ===================================================================== patrolOverride detourPlayer (ca12 Julian, 15 Dec)
+test('patrolOverride: detourPlayer true asks for an owner "walk" move; without it the call is unchanged', () => {
+    const m = makeManager();
+    const calls = [];
+    window.npcBehaviorManager = { goToAndStay: (...args) => calls.push(args) };
+    window.rooms = { hall: { position: { x: 0, y: 0 } } };
+    try {
+        quietSync(() => fire(m, { cooldown: 0, patrolOverride: { targetTile: { x: 2, y: 3 }, speed: 90 } }, 0));
+        quietSync(() => fire(m, { cooldown: 0, patrolOverride: { targetTile: { x: 2, y: 3 }, speed: 90, detourPlayer: false } }, 1));
+        quietSync(() => fire(m, { cooldown: 0, patrolOverride: { targetTile: { x: 2, y: 3 }, speed: 90, detourPlayer: 'yes' } }, 2));
+        quietSync(() => fire(m, { cooldown: 0, patrolOverride: { targetTile: { x: 2, y: 3 }, speed: 90, detourPlayer: true } }, 3));
+        assert.deepEqual(calls[0], ['guard', 64, 96, 90], 'default: exactly the old four arguments');
+        assert.deepEqual(calls[1], ['guard', 64, 96, 90]);
+        assert.deepEqual(calls[2], ['guard', 64, 96, 90], 'only a real true opts in');
+        assert.deepEqual(calls[3], ['guard', 64, 96, 90, { owner: 'walk' }]);
+    } finally { delete window.npcBehaviorManager; delete window.rooms; }
+});
+
+test('a plain scripted move may not squeeze past the player; an owner "walk" move may', () => {
+    const b = patroller({ waypoints: WAYPOINTS, enabled: true, speed: 40 });
+    b._stopOnArrival = true;
+    b._moveOwner = undefined;
+    assert.equal(b._mayPassPlayer(), false, 'script move: unchanged, held by the player');
+    b._moveOwner = 'walk';
+    assert.equal(b._mayPassPlayer(), true, 'detourPlayer move: passes after the hold');
+});

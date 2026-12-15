@@ -199,3 +199,25 @@ test('item 9: the ca04 gate globals reach Thandiwe: both VARs exist in her story
   const after = run(loadStory('scenarios/ca04_exec_whaling/ink/thandiwe_moyo.json'), 'start', { kit_defend_done: true, kit_ca04_out: true, kit_ca04_done: true });
   assert.match(after.join(' '), /Check the address it came from, not just whose name is on it\./);
 });
+
+// Julian fix (15 Dec, live a7 a4): closing with X at the choices re-enters the knot that owns them. That knot
+// used to be `bye`, which prints nothing, so the engine re-showed the thanks line as a recap and it read as a repeat.
+test('Julian fix 4: the first pass prints the thanks only; a reopen at the choices re-enters a knot that prints the sign-off', () => {
+  const story = julianStory();
+  const first = run(story, 'ca12_after');
+  assert.deepEqual(first, ['Julian Sallow: Facilities have her. Thanks for coming over.']);
+  assert.equal(story.currentChoices.length, 1);
+  assert.equal(story.currentChoices[0].text, 'See you later.');
+  // The engine's reopen: re-enter the knot that owns the choices (choiceOwnerKnot)
+  const first0 = story.currentChoices[0];
+  const owner = (first0.sourcePath || first0._sourcePath.toString()).split('.')[0];
+  assert.equal(owner, 'ca12_bye');
+  const reopened = run(story, owner, { kit_ca12_after_said: true });
+  assert.deepEqual(reopened, ['Julian Sallow: All sorted here. Thanks again.']);
+  assert.equal(story.currentChoices.length, 1);
+  // The bye choice still ends the chat
+  story.ChooseChoiceIndex(0);
+  const tags = [];
+  while (story.canContinue) { story.Continue(); tags.push(...story.currentTags); }
+  assert.ok(tags.includes('exit_conversation'), 'See you later still exits');
+});

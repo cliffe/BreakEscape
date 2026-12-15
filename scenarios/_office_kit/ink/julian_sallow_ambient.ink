@@ -181,4 +181,15 @@ Julian Sallow: She sat down with our network in reach, and nobody asked why she 
 - else:
     Julian Sallow: All sorted here. Thanks again.
 }
--> bye
+-> ca12_bye.choices
+
+=== ca12_bye ===
+// The choice-owning knot for ca12_after. The flag is already saved (synced), but closing with X at the choices and
+// reopening re-enters the knot that owns them. bye prints nothing, so the engine re-showed the thanks line as a recap
+// and it read as a repeat. Re-entering here prints the sign-off instead (already voiced); the first pass jumps to the
+// choices below and skips it.
+Julian Sallow: All sorted here. Thanks again.
+- (choices)
++ [See you later.]
+    #exit_conversation
+    -> DONE

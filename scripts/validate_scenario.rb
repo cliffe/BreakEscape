@@ -5029,6 +5029,9 @@ def check_common_issues(json_data, valid_item_types = nil)
                   if po['speed'] && (!po['speed'].is_a?(Numeric) || po['speed'] <= 0)
                     issues << "❌ ERROR: '#{mapping_path}/patrolOverride/speed' must be a positive number"
                   end
+                  if po.is_a?(Hash) && po.key?('detourPlayer') && ![true, false].include?(po['detourPlayer'])
+                    issues << "❌ ERROR: '#{mapping_path}/patrolOverride/detourPlayer' must be true or false"
+                  end
                 end
 
                 # Validate barkDelay
