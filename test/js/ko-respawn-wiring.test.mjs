@@ -39,7 +39,7 @@ test('game.js sets the wake grace at boot after a Respawn and starts its clock f
     const loop = game.indexOf('export function update(time, delta)');
     assert.ok(game.indexOf('startWakeGrace(window, Date.now())') > loop, 'the clock starts inside update()');
     assert.match(game, /window\.koTrail\?\.push\(startRoomId\)/);
-    });
+});
 
 test('game-over-screen never statically imports core/ko-respawn.js (five tests copy this file and its imports)', () => {
     assert.ok(!/^import .*ko-respawn/m.test(overScreen));
@@ -150,9 +150,6 @@ test('restart(): the sessionStorage spot is what the capture returned (the stubs
     assert.deepEqual(seen, [{ fightRooms: ['b'], rooms: ['a'] }]);
 });
 
-test('wiring: player-health takes the snapshot at the KO, game.js builds koRespawn from createKoWake', () => {
-    const health = readFileSync(join(js, 'systems/player-health.js'), 'utf8');
-    assert.ok(health.indexOf('window.koRespawn?.snapshot?.()') > health.indexOf('if (knockedOut) {'));
-    assert.ok(health.indexOf('window.koRespawn?.snapshot?.()') < health.indexOf('CombatEvents.PLAYER_KO, {'), 'before the PLAYER_KO event');
+test('wiring: game.js builds koRespawn from createKoWake (player-health behaviour: player-health-persistence.test.mjs)', () => {
     assert.match(game, /window\.koRespawn = createKoWake\(/);
 });
