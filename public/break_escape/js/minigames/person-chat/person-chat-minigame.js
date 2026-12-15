@@ -135,9 +135,16 @@ export class PersonChatMinigame extends MinigameScene {
             // Scenario NPCs not registered yet are added after the registered ones, so a registered
             // NPC still wins a display-name tie.
             const rooms = this.scenario?.rooms || window.gameScenario?.rooms || {};
-            Object.values(rooms).forEach(room => (room?.npcs || []).forEach(def => {
+            const addDef = def => {
                 if (def && typeof def === 'object' && def.id && !allCharacters[def.id]) allCharacters[def.id] = def;
-            }));
+            };
+            Object.values(rooms).forEach(room => (room?.npcs || []).forEach(addDef));
+            // Speakers in no room (phone-only contacts, legacy root-level scenario.npcs, anyone
+            // npcManager already holds) resolve too, after the room NPCs.
+            const rootNpcs = this.scenario?.npcs || window.gameScenario?.npcs;
+            if (Array.isArray(rootNpcs)) rootNpcs.forEach(addDef);
+            const managed = window.npcManager?.npcs;
+            if (managed && typeof managed.values === 'function') Array.from(managed.values()).forEach(addDef);
             console.log(`👥 Using global character registry with ${Object.keys(allCharacters).length} characters:`, Object.keys(allCharacters));
             return allCharacters;
         }
