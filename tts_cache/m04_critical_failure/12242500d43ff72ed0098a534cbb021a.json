@@ -1,0 +1,13 @@
+{
+  "key": "12242500d43ff72ed0098a534cbb021a",
+  "npc": "operative_static",
+  "text": "Now. Are you leaving, or am I moving you?",
+  "voice": "Umbriel",
+  "style": "ENTROPY operative and Voltage's last line of defence, early thirties. Speak with a consistent Polish-accented English throughout, ten years in Britain -- do not shift to any other accent. Deep, low pitch; slow pace, very few words. Terse, loyal and immovable.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m04_critical_failure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T13:51:12Z"
+}
