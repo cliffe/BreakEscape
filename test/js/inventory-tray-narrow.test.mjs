@@ -5,6 +5,7 @@
 // - a change while the pointer rests on a tray item (a wearable put on or taken off)
 //   sets the hover label again, so it never reads "(worn)" for an item taken off.
 // Run with: node --test test/js/inventory-tray-narrow.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

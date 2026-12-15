@@ -5,6 +5,7 @@
 // is filed by the storeIn rule. An add from a share opened in the network view sends
 // source_resource_id.
 // Run with: node test/js/inventory-server-items.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
