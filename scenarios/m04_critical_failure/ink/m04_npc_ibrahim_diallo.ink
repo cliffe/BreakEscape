@@ -43,7 +43,7 @@ Ibrahim Diallo: Paper never needs me. That's its flaw.
 Ibrahim Diallo: Neither of us is on tonight's rota.
 Joanne Pell: Your swap was booked late, then?
 Ibrahim Diallo: After the rota went out. You're early.
-Joanne Pell: Inductions today. I'm not on anyone's list.
+Joanne Pell: Inductions today. I'm on nobody's list.
 -> DONE
 
 === ex_stay_out_of_the_halls ===
