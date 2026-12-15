@@ -65,6 +65,14 @@ class ArtBuilders(unittest.TestCase):
                     for ro, rn in zip(o, n):
                         if ro[0] not in replaced:
                             self.assertEqual(ro, rn, f"{rid} {name} {ro[0]}")
+                elif spec.get("drop_tables") and name in ("tables", "table_items"):
+                    # A6 library: the old oval table, its lamp and the exec desk sprites are dropped (new props
+                    # replace them); everything else in these layers is unchanged, ids included
+                    top = max(x[0] for x in objs(old, "Object Layer 1"))    # ids above the old map's are new props
+                    old_ids = [x for x in n if x[0] <= top]
+                    kept = [x for x in o if x in old_ids]
+                    self.assertEqual(kept, old_ids, f"{rid} {name}")
+                    self.assertTrue(len(o) - len(old_ids) <= 3, f"{rid} {name} dropped too many")
                 else:
                     self.assertEqual(o, n, f"{rid} {name}")
 
@@ -259,14 +267,19 @@ def clear_rects(rid, spec, f, room_json):
 
 class Fixtures(unittest.TestCase):
     def _lights(self, rid, f):
-        lg = L.moved_lights(rid, f["rooms"][rid].get("lighting") or {})
+        lg = L.moved_lights(rid, L.test_lighting(rid, f["rooms"][rid].get("lighting")) or {})
         return lg.get("lights", [])
 
-    def test_light_moves_are_applied_and_the_vestry_has_none(self):
+    def test_light_moves_are_applied_and_the_vestry_candle_moves_up_one_tile(self):
         f = fields()
         self.assertEqual([(l["x"], l["y"]) for l in self._lights("lodge_quay", f)][:2], [(7.5, 2.8), (14.3, 2.8)])
         self.assertEqual([l["y"] for l in self._lights("lodge_sea_steps", f)][:2], [1.1, 1.1])
-        self.assertFalse([k for k in L.LIGHT_MOVES if k[0] == "lodge_vestry"])
+        self.assertEqual([k for k in L.LIGHT_MOVES if k[0] == "lodge_vestry"], [("lodge_vestry", 0)])
+        v = self._lights("lodge_vestry", f)
+        self.assertEqual((v[0]["x"], v[0]["y"]), (7.4, 1.4))     # A6 measured, was (7.4, 2.4)
+        self.assertEqual((v[1]["x"], v[1]["y"]), (4.7, 2.0))     # the second light stays
+        var = L.moved_lights("lodge_vestry", f["rooms"]["lodge_vestry"]["lighting"])["variants"][0]["lights"]
+        self.assertEqual((var[0]["x"], var[0]["y"]), (7.4, 1.4))    # the variant copy moves with the base
         self.assertEqual(round(1.1 * 32), 35)
 
     def test_fixtures_against_slots_npcs_bands_lanes_and_overlap_rows(self):
@@ -326,6 +339,119 @@ class Fixtures(unittest.TestCase):
         self.assertEqual(far_box, (45, 25, 10, 10))
 
 
+class A6VestryLibrary(unittest.TestCase):
+    def test_vestry_and_library_slots_match_the_old_maps_exactly(self):
+        for rid in ("lodge_vestry", "lodge_library"):
+            spec = L.ART[rid]
+            self.assertEqual(spec["shell"], spec["type"])
+            old, new = L.BUILDERS[spec["old"]](), L.build_art(spec["old"])
+            for name in ("conditional_items", "conditional_table_items"):
+                self.assertEqual(objs(old, name), objs(new, name), f"{rid} {name}")
+                self.assertTrue(objs(new, name), f"{rid} {name} is not empty")
+
+    def test_vestry_pews_are_one_sprite_placed_four_times_with_a_24px_aisle(self):
+        pews = [p for p in L.VESTRY_PROPS if p["key"] == "eh_lodge_pew"]
+        self.assertEqual(len(pews), 4)
+        left = max(p["x"] for p in pews if p["x"] < 180) + 45
+        right = min(p["x"] for p in pews if p["x"] >= 180)
+        self.assertEqual(right - left, 24)
+
+    def test_vestry_pew_is_the_low_top_down_bench_with_the_old_footprint_bottoms(self):
+        room = L.build_art("room_lodge_vestry")
+        pews = [p for p in L.VESTRY_PROPS if p["key"] == "eh_lodge_pew"]
+        w, h = L._png_size(str(L.OBJECTS_DIR) + "/eh_lodge_pew.png")
+        self.assertEqual((w, h), (45, 28))
+        self.assertEqual(sorted(p["y_top"] + h for p in pews), [175, 175, 225, 225])    # bottoms as the old pews
+        coll = {o["id"]: o for o in layer(room, "Object Layer 1")["objects"]}
+        for p in pews:                                    # collision = the lower `base` px, inside the sprite
+            c = coll[p["replaces"]]
+            self.assertEqual((c["y"] + c["height"], c["height"]), (p["y_top"] + h, p["base"]))
+            self.assertLessEqual(p["base"], h)
+
+    def test_vestry_writing_desk_is_the_dark_oak_prop_in_the_old_place(self):
+        old, new = L.BUILDERS["room_lodge_vestry"](), L.build_art("room_lodge_vestry")
+        (o,) = [x for x in layer(old, "tables")["objects"]]
+        (n,) = [x for x in layer(new, "tables")["objects"]]
+        self.assertEqual((n["x"], n["y"], n["width"], n["height"]), (o["x"], o["y"], o["width"], o["height"]))
+        self.assertEqual(objs(old, "Object Layer 1")[0][1:], objs(new, "Object Layer 1")[0][1:])    # its collision stays
+
+    def test_vestry_candle_clears_the_respawn_and_the_library_reading_lamp_has_no_light_entry(self):
+        self.assertIn("lodge_vestry", L.RESPAWNS)
+        box = L.fixture_box(next(f for f in L.FIXTURES["lodge_vestry"] if f["id"] == "candle_stand"), (7.4 * 32, 1.4 * 32))
+        rx, ry = L.RESPAWNS["lodge_vestry"]
+        self.assertFalse(L._overlap(box, (rx - 10, ry - 16, 20, 32)))
+        lamp_keys = [p["key"] for p in L.LIBRARY_PROPS if "lamp" in p["key"]]
+        self.assertEqual(lamp_keys, ["eh_lodge_reading_table_lamp"])
+        lg = L.TEST_LIGHTING["lodge_library"]
+        self.assertEqual(len(lg["lights"]), 3)    # candelabra, tall lantern, exec desk pool; none for the reading lamp
+        self.assertIn("spooky-candles", lg["emitters"])
+        self.assertTrue(all(p["key"].startswith("spooky-candles-eh_lodge_") for p in L.LIBRARY_PROPS if "candelabra" in p["key"]))
+
+    def _anchored(self, rid):
+        lg = L.anchor_emitters(rid, L.test_lighting(rid, fields(True)["rooms"][rid].get("lighting")))
+        return L.moved_lights(rid, lg)
+
+    def test_placed_candle_props_have_flame_light_and_emitter_glow_together(self):
+        """A6 fix 2: models what the engine draws. The flame is where the PLACED prop puts it; the light point is the
+        lights entry; the emitter glow (lighting.js) is centred on the sprite centre plus offsetX/offsetY."""
+        for rid, fid, light_gap in (("lodge_vestry", "candle_stand", 2), ("lodge_library", "candelabra", 2)):
+            fx = next(f for f in L.FIXTURES[rid] if f["id"] == fid)
+            lg = self._anchored(rid)
+            lt = lg["lights"][fx["light"]]
+            flame, glow = L.placed_fixture_points(rid, fx, lg)
+            self.assertLessEqual(max(abs(flame[0] - lt["x"] * 32), abs(flame[1] - lt["y"] * 32)), light_gap, f"{rid} light")
+            self.assertIsNotNone(glow, f"{rid}: no emitter matches {fx['key']}")
+            self.assertLessEqual(max(abs(glow[0] - flame[0]), abs(glow[1] - flame[1])), 2, f"{rid} glow {glow} vs flame {flame}")
+            for v in lg.get("variants", []):        # the vestry variant's glow stays on the flame too
+                _, vglow = L.placed_fixture_points(rid, fx, v)
+                self.assertLessEqual(max(abs(vglow[0] - flame[0]), abs(vglow[1] - flame[1])), 2, f"{rid} variant glow")
+
+    def test_candle_flame_tongues_stay_over_the_sprite(self):
+        """proof2: lighting.js places fire tongues at +-0.45 * radius from the glow centre (dx * radius * 0.9, dx in
+        -0.5..0.5). With the vestry's inherited radius 46 one floated 18 px clear of the stand. Every spooky-candles
+        emitter (base and variants) keeps that spread within the sprite's half width plus 2 px."""
+        for rid, fid in (("lodge_vestry", "candle_stand"), ("lodge_library", "candelabra")):
+            fx = next(f for f in L.FIXTURES[rid] if f["id"] == fid)
+            lg = self._anchored(rid)
+            for blk in [lg] + list(lg.get("variants", [])):
+                for d in blk.get("emitters", {}).get("spooky-candles", []):
+                    self.assertLessEqual(0.45 * d["radius"], fx["size"][0] / 2 + 2, f"{rid} radius {d['radius']}")
+
+    def test_without_the_offsets_the_library_glow_sat_at_the_cups_not_the_flames(self):
+        """Regression: the proof measured 11 px; the unanchored glow is 25 px below the flame."""
+        fx = next(f for f in L.FIXTURES["lodge_library"] if f["id"] == "candelabra")
+        raw = L.test_lighting("lodge_library", None)
+        flame, glow = L.placed_fixture_points("lodge_library", fx, raw)
+        self.assertGreater(glow[1] - flame[1], 8)
+
+    def test_tall_lantern_flame_is_at_its_light_point(self):
+        fx = next(f for f in L.FIXTURES["lodge_library"] if f["id"] == "tall_lantern")
+        lg = self._anchored("lodge_library")
+        lt = lg["lights"][fx["light"]]
+        flame, glow = L.placed_fixture_points("lodge_library", fx, lg)
+        self.assertIsNone(glow)       # no emitter prefix matches it: its glow is the light entry only
+        self.assertLessEqual(max(abs(flame[0] - lt["x"] * 32), abs(flame[1] - lt["y"] * 32)), 2)
+
+    def test_vestry_stand_collision_and_sprite_clear_the_respawn_sprite_and_feet_click(self):
+        room = L.build_art("room_lodge_vestry")
+        rx, ry = L.RESPAWNS["lodge_vestry"]
+        stand = next(p for p in L.VESTRY_PROPS if p["key"].endswith("_stand"))
+        self.assertLessEqual(stand["y_top"] + 39, ry - 16)       # sprite box ends above the respawn body (y 80)
+        feet_body = (rx - 9, ry - 5, 18, 10)                      # a click at the respawn puts the feet there
+        sprite_body = (rx - 9, ry + 26 - 5, 18, 10)               # startPosition puts the sprite centre there
+        for o in layer(room, "Object Layer 1")["objects"]:
+            r = (o["x"], o["y"], o["width"], o["height"])
+            self.assertFalse(L._overlap(feet_body, r) or L._overlap(sprite_body, r), ("respawn body in collision", o["id"], r))
+
+    def test_library_collisions_stay_clear_of_the_east_lane(self):
+        room = L.build_art("room_lodge_library")
+        lane = (260, 64, 60, 54)
+        for o in layer(room, "Object Layer 1")["objects"]:
+            r = (o["x"], o["y"], o["width"], o["height"])
+            self.assertFalse(L._overlap(r, lane) and o["name"] == "collision" and r[0] < 320 and r[0] + r[2] > 260 and r[1] + r[3] > 64
+                             and not (r[0] >= 320), ("collision in the east lane", o["id"], r))
+
+
 class Echo(unittest.TestCase):
     def _words(self):
         words = set()
@@ -358,7 +484,8 @@ class Echo(unittest.TestCase):
         self.assertIn("iron pole lantern", look)
         for key, lk in L.PROP_LOOKS.items():
             self.assertNotIn("post", key.split("_"), key)
-            self.assertNotIn("lamp", key)
+            if key != "eh_lodge_reading_table_lamp":    # the one key that keeps "lamp": lighting.js lights it itself
+                self.assertNotIn("lamp", key)
             self.assertNotIn("post", lk.lower().split(), key)
 
     def test_m10_no_prop_key_equals_or_starts_with_an_object_type(self):

@@ -57,8 +57,13 @@
   {
    "expect": {
     "wren_at_core": true,
-    "quintero_wounded": false
+    "quintero_wounded": false,
+    "console_stop_pending": true,
+    "console_choice": "stopped"
    }
+  },
+  {
+   "maxRun": 9
   }
  ],
  "imports": {

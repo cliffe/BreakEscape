@@ -1,0 +1,69 @@
+{
+ "steps": [
+  {
+   "note": "S1i: Quintero out (quintero_ko) with WREN free: Stop it gives only Stop her, and no Quintero line."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "casualty_sheet_read": true,
+    "whodunit_live": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "picks": [
+    "Go to his terminal"
+   ]
+  },
+  {
+   "set": {
+    "flag1_submitted": true,
+    "flag2_submitted": true,
+    "flag3_submitted": true,
+    "flag4_submitted": true
+   }
+  },
+  {
+   "set": {
+    "quintero_ko": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "knot": "start",
+   "picks": [
+    "Understood",
+    "Go on, then",
+    "You'd kill",
+    "You've had all night",
+    "I'm not pressing",
+    "I know what they cost",
+    "Someone corrected your sheet",
+    "Go on.",
+    "Only a shock",
+    "And the last one",
+    "Better you",
+    "Stop it"
+   ]
+  },
+  {
+   "said": [
+    "The service door opens. Kowalczyk comes through it fast and goes for the key."
+   ],
+   "notSaid": [
+    "Quintero! Take her!",
+    "Quintero comes in from the lock"
+   ]
+  },
+  {
+   "expect": {
+    "wren_entering": true,
+    "quintero_enters_core": false
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
