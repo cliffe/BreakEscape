@@ -1,0 +1,13 @@
+{
+  "key": "da294bd34d2a58374a8538c14e9438b6",
+  "npc": "narrator",
+  "text": "He watches you do it. He doesn't try to stop you.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, grave. A Cold War bunker under Montana, and a man at a console who has been expecting you.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T04:59:13Z"
+}

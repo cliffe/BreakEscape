@@ -1,0 +1,13 @@
+{
+  "key": "e9478aec68ebec4b813ff1a42b541fc6",
+  "npc": "narrator",
+  "text": "You put your hand on the disarm. Seattle's list is out, but the count is over.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, grave. A Cold War bunker under Montana, and a man at a console who has been expecting you.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T04:58:48Z"
+}
