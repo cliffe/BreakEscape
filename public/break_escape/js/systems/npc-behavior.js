@@ -3923,6 +3923,10 @@ export class NPCBehavior {
             if (distanceFromHome < 12 || walkDone) {
                 // Arrived home! Disable patrol and return to normal behavior
                 console.log(`🏠 [${this.npcId}] Arrived home, resuming normal behavior`);
+                // Close the last stretch (up to a tile and a half) so it stands on its spawn exactly
+                if (distanceFromHome >= 4 && typeof this.sprite.body.reset === 'function') {
+                    this.sprite.body.reset(this.sprite.x + (this.homePosition.x - hmnx), this.sprite.y + (this.homePosition.y - hmny));
+                }
                 this.returningHome = false;
                 this.config.patrol.enabled = false;
                 this.patrolTarget = null;

@@ -271,9 +271,13 @@ test('a finished walk home that ends 17 px short of the spawn counts as arrived'
     assert.equal(b.patrolReachedTime, 0, 'walk not yet done');
     silently(() => b.checkAndHandleHomePush());
     assert.equal(b.returningHome, true, 'still walking: not arrived at once');
+    let reset = null;
+    b.sprite.body.reset = (x, y) => { reset = { x, y }; };
+    b.sprite.x = 17; b.sprite.y = 0;
     b.patrolReachedTime = 5000;       // updatePatrol: path complete
     b.pathFollowingActive = false;
     silently(() => b.checkAndHandleHomePush());
     assert.equal(b.returningHome, false, 'arrived');
+    assert.deepEqual(reset, { x: 0, y: 0 }, 'snapped the last stretch onto the spawn');
     assert.equal(b.config.patrol.enabled, false, 'stands at home again');
 });
