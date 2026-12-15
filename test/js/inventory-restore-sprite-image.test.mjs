@@ -6,6 +6,7 @@
 // until the reload). The stand-in now uses "sprite" first, and a picture that fails
 // to load falls back once to the type's own.
 // Run with: node --test test/js/inventory-restore-sprite-image.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync, existsSync } from 'node:fs';
