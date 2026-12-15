@@ -86,6 +86,36 @@ test('Gwen: the cloakroom is locked until her reward; the coats hold the B route
     }
 });
 
+test('R11 for containers: every member a shared container lists is a member the slot is general for', () => {
+    // A slot is general for a member unless roleSets.questOnly holds it back (the dealer's model.general). A container
+    // that serves several members (the coat rail) must list only members for whom its slot is general: a quest-only
+    // route would otherwise sit in a place every player can reach.
+    const questOnly = sc.social.deduction.roleSets.questOnly;
+    const general = (who, slot) => !(questOnly[`ded_l_${who}`] || []).includes(slot.toUpperCase());
+    const shared = [];
+    for (const room of Object.values(sc.rooms)) {
+        for (const o of allObjects(room)) {
+            const facts = (o.routeFacts || []).map((f) => /^lodge_([a-z]+)_([wobm])$/.exec(f)).filter(Boolean);
+            if (new Set(facts.map((m) => m[1])).size < 2) continue;
+            shared.push(o.id);
+            for (const [f, who, slot] of facts) assert.ok(general(who, slot), `${o.id}: ${f} is quest-only for ${who}`);
+        }
+    }
+    assert.ok(shared.includes('lodge_coat_rail'), 'the coat rail is covered (the check is not vacuous)');
+    // the coat items themselves: each trigger grants one fact, and that fact is general for its owner
+    for (const who of ['quayle', 'oduya', 'hargreaves']) {
+        const t = sc.triggers.find((x) => x.id === `t_lodge_coat_${who}`);
+        for (const a of t.actions.filter((x) => x.type === 'grant_fact')) {
+            const m = /^lodge_([a-z]+)_([wobm])$/.exec(a.fact);
+            assert.equal(m[1], who, `${t.id} grants only ${who}'s own fact`);
+            assert.ok(general(who, m[2]), `${t.id}: ${a.fact} is general`);
+        }
+    }
+    // the coat texts never name a member they do not belong to
+    const rail = find('lodge_cloakroom', 'lodge_coat_rail');
+    for (const c of rail.contents) assert.ok(!/Menon|Wrona/.test(c.text), `${c.id} names a quest-only member`);
+});
+
 test('Kwame: lost property and the terrace are not offered before the reward, are offered straight after the hand-in, and the reason is given once at the ask', () => {
     const hidden = (vars) => offered('barman', 'hub.topics', vars).filter((c) => /handed in|tide bell/.test(c));
     assert.deepEqual(hidden({}), [], 'not offered before the hand-in');
