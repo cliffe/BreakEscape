@@ -687,3 +687,19 @@ test('kOf (the real controller): 1 before any update, k during a fade, 1 for an 
     w.fade.setEnabled(false);
     assert.equal(w.fade.kOf('S'), 1, 'cleared when disabled');
 });
+
+test('seam-hidden tiles: no cap for a seam-hidden row-1 face, and the fade restore leaves a seam-hidden tile hidden', () => {
+    const w = capWorld();
+    w.roomLayer.grid[1][0].__seamHidden = true; w.roomLayer.grid[1][0].visible = false;
+    w.fade.update(0); w.fade.update(300);
+    assert.equal(w.images.length, 3, 'the seam-hidden face gets no cap');
+    const w2 = world();
+    const walls = w2.S.layers.s_walls;
+    walls.grid[0][1].__seamHidden = true;
+    w2.fade.update(0); w2.fade.update(300);
+    assert.equal(walls.grid[0][1].visible, false);
+    w2.player.body.y = 400;
+    w2.fade.update(316); w2.fade.update(700);
+    assert.equal(walls.grid[0][1].visible, false, 'still hidden after the fade restored');
+    assert.equal(walls.grid[0][2]?.visible ?? true, true);
+});

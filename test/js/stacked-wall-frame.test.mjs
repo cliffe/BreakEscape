@@ -2,7 +2,7 @@
 // walls of room_eh_sloped_shell.png carry the same frame as an ordinary wall: a 2 px grey outline, an 8 px white
 // cap and a 2 px grey outline, 12 px in all, on the outer edge of the column. An earlier build pasted a
 // frameless crop over both columns (tools/eh_art/make_sloped_rooms.py), which left a wall with no cap.
-// The sheet is 352 wide: col 0 is the west wall, col 10 the east wall (the east room draws its own col 0 over it).
+// The sheet is 352 wide: col 0 is the west wall, col 10 the east wall (the east room owns that column, but the west room paints on top, so col 10 is what shows).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

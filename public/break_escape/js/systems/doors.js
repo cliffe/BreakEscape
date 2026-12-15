@@ -818,7 +818,7 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
         // so pin them to the wall-layer depth (roomWorldY + 0.2) — identical to how the
         // surrounding wall tiles are sorted.  N/S doors use their bottom-Y so the arch
         // can render in front of the player when they walk under it.
-        const roomWallDepth = position.y + TILE_SIZE * 2 + 0.2;
+        const roomWallDepth = position.y + TILE_SIZE * 2 + (window.roomSeamBias?.(roomId) ?? 0) + 0.2;
         doorSprite.setDepth(sloped ? window.DoorStyles.slopedDoorDepths(doorY).leaf : (isSideDoor ? roomWallDepth : doorBottomY + 0.45));
         doorSprite.setAlpha(1); // Visible by default
         doorSprite.setVisible(true); // Ensure visibility
@@ -1870,7 +1870,7 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
 
     // Wall-layer depth for E/W doors — matches the surrounding tilemap wall tiles so
     // the door frame always renders behind the player regardless of their Y position.
-    const roomWallDepth = roomPosition.y + TILE_SIZE * 2 + 0.2;
+    const roomWallDepth = roomPosition.y + TILE_SIZE * 2 + (window.roomSeamBias?.(roomId) ?? 0) + 0.2;
     
     // Get room dimensions from tilemap (same as door sprite creation)
     const map = gameRef.cache.tilemap.get(roomData.type);
