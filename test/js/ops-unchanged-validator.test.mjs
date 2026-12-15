@@ -146,8 +146,11 @@ test('the fixture holds exactly the scenarios this test names', { skip }, () => 
     assert.deepEqual(Object.keys(fixture.scenarios).sort(), [...SCENARIOS].sort());
 });
 
+// In record mode the fixture was just written from this run, so comparing against it proves nothing; with
+// OPS_UNCHANGED_ONLY the scenarios not re-recorded have no result at all and each compare threw (15 false failures).
+const compareSkip = skip || (record && 'record mode: the fixture was just written');
 for (const name of SCENARIOS) {
-    test(`${name}: validator lines and graph JSON are unchanged`, { skip }, () => {
+    test(`${name}: validator lines and graph JSON are unchanged`, { skip: compareSkip }, () => {
         const want = fixture.scenarios[name];
         const got = results[name];
         const hint = got.sourceHash === want.sourceHash

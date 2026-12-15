@@ -1568,6 +1568,10 @@
           "requiresItemHint": "Darren's workstation. The Fernside supplier portal is open in a tab, a bookmark he uses every week. It's his to sign in to.",
           "requiresItemHintVariants": [
             {
+              "condition": "globalVars.kit_ca10_moved === true && globalVars.kit_ca10_check_choice === 'silent'",
+              "value": "Darren's workstation. The 'Verify you are human' box has gone. Nobody told him not to, so he did as the page asked."
+            },
+            {
               "condition": "globalVars.kit_ca10_moved === true",
               "value": "Darren's workstation. The 'Verify you are human' box has gone and nothing on screen looks wrong. Whatever that line did, it did quietly."
             },
@@ -1696,7 +1700,7 @@
         "darren_price": {
           "position": {
             "x": 3.0,
-            "y": 6.0
+            "y": 5.0
           },
           "needsHome": "kit_ca10_pc",
           "needs": {
@@ -1731,7 +1735,7 @@
               "condition": "value === true && globalVars.kit_ca10_out === true && globalVars.kit_quiet === true && globalVars.kit_ca10_check_choice === '' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 5500,
-              "bark": "It says press Windows and R, then paste and press Enter. It's off my bookmarks. Shall I?",
+              "bark": "Have a look at this, will you?",
               "targetKnot": "ca10_visit"
             },
             {
