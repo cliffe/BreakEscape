@@ -18,8 +18,9 @@ VAR kit_ca04_done = false  // Synced scenario global
 VAR kit_ca12_slip_there = false  // Synced scenario global
 VAR kit_ca12_slip_talked = false  // Synced scenario global
 VAR kit_ca12_slip_gone = false  // Synced scenario global
-// Local to this story (not synced): set once the closing line has been said.
-VAR ca12_after_said = false
+// Synced on purpose: a synced global is saved the moment it is set, so closing the chat with X before the bye
+// choice cannot bring the once-only closing line back.
+VAR kit_ca12_after_said = false  // Synced scenario global
 
 === start ===
 // A click before the visit bark lands (or the ask flag is set) still opens the visit, so an early click never strands it.
@@ -172,9 +173,23 @@ Julian Sallow: She sat down with our network in reach, and nobody asked why she 
 -> DONE
 
 === ca12_after ===
-// Said once; a later click gets only the bye stub, so the same line never repeats.
-{ not ca12_after_said:
-    ~ ca12_after_said = true
+// The thanks is said once, and the flag is set before the line so an X-close counts as heard. Later clicks get a
+// short sign-off instead of an empty bubble.
+{ not kit_ca12_after_said:
+    ~ kit_ca12_after_said = true
     Julian Sallow: Facilities have her. Thanks for coming over.
+- else:
+    Julian Sallow: All sorted here. Thanks again.
 }
--> bye
+-> ca12_bye.choices
+
+=== ca12_bye ===
+// The choice-owning knot for ca12_after. The flag is already saved (synced), but closing with X at the choices and
+// reopening re-enters the knot that owns them. bye prints nothing, so the engine re-showed the thanks line as a recap
+// and it read as a repeat. Re-entering here prints the sign-off instead (already voiced); the first pass jumps to the
+// choices below and skips it.
+Julian Sallow: All sorted here. Thanks again.
+- (choices)
++ [See you later.]
+    #exit_conversation
+    -> DONE

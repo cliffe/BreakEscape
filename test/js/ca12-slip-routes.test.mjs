@@ -15,12 +15,14 @@ const SUFFIX = / && globalVars\.kit_key_caught !== true$/;
 
 test('Julian: the six original mappings keep their indices; the slip mappings come after, all ending in the caught suffix bar the two clean-run releases', () => {
   const ms = npcs.kit_julian_sallow.eventMappings;
-  assert.equal(ms.length, 21);
+  assert.equal(ms.length, 22);
   const slip = ms.slice(6);
   const bare = slip.filter((m) => !SUFFIX.test(m.condition || ''));
   assert.equal(bare.length, 2, 'only the clean-run release and its reload recovery lack the suffix');
   for (const m of bare) assert.match(m.condition, /kit_key_caught === true/);
-  assert.equal(ms[ms.length - 1].eventPattern, 'game_loaded', 'the clean-run reload recovery is appended last');
+  // The server keys eventMappings by index, so the Julian-clear-of-sofa walk (15 Dec) was appended after the recovery.
+  assert.equal(ms[ms.length - 2].eventPattern, 'game_loaded', 'the clean-run reload recovery sits just before the sofa walk-away');
+  assert.equal(ms[ms.length - 1].eventPattern, 'global_variable_changed:kit_ca12_slip_gone', 'the sofa walk-away is appended last');
 });
 
 test('Julian: only the two reload re-arms and nothing else in the slip block are not onceOnly', () => {
