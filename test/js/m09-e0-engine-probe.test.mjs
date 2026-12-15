@@ -23,6 +23,7 @@ const stub = (src) => `'${dataUrl(src)}'`;
 const handlers = {};
 globalThis.window = {
     gameState: { globalVariables: {} },
+    lockRef: (item) => item?.opens_lock,
     eventDispatcher: {
         on: (e, h) => { (handlers[e] = handlers[e] || []).push(h); },
         off() {},
