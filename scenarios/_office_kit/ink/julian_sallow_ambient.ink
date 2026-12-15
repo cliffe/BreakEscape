@@ -47,8 +47,8 @@ Julian Sallow: Mind the model on the table.
 // Plays only once she has been let in with a trust, and only before the kiosk save (not kit_defend_done).
 === ca12_let_in ===
 Julian Sallow: Someone followed a colleague in through the badge door without badging. Did anyone get the visitor's name?
-+ [No, I waved them through.]
-    Julian Sallow: Next time ring facilities before they're past the desk.
++ [No, I waved her through.]
+    Julian Sallow: Next time ring facilities before she's past the desk.
     -> bye
 + [See you later.]
     Julian Sallow: Right. I'll ask around.
@@ -161,12 +161,12 @@ Julian Sallow: What would you do before that one goes out?
 Julian Sallow: That's Salma. She followed someone through the badge door and said she was with them.
 Julian Sallow: She sat down with our network in reach, and nobody asked why she was here.
 { not kit_ca12_hivis_caught:
-    Julian Sallow: The visitor in the hi-vis vest got in as well. That was no fire inspector.
+    Julian Sallow: The man in the hi-vis vest got in as well. He was no fire inspector.
 }
 { not kit_ca12_hivis_caught:
-    Julian Sallow: Facilities are walking them out. Asking to see a pass at the door would have stopped it.
+    Julian Sallow: Facilities are walking them both out. Asking to see a pass at the door would have stopped it.
 - else:
-    Julian Sallow: Facilities are walking Salma out. Asking to see a pass at the door would have stopped it.
+    Julian Sallow: Facilities are walking her out. Asking to see a pass at the door would have stopped it.
 }
 #exit_conversation
 -> DONE

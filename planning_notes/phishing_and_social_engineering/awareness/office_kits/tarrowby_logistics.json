@@ -531,7 +531,7 @@
               "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_quiet === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 4000,
-              "bark": "This one says my parking permit needs renewing. Is it one of ours?",
+              "bark": "Got a minute? I've had a text about parking.",
               "targetKnot": "ca06_visit"
             },
             {
@@ -914,7 +914,7 @@
               "condition": "value === true && globalVars.kit_ca09_out === true && globalVars.kit_quiet === true && globalVars.kit_ca09_note_choice === '' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 3500,
-              "bark": "Right, sorted. New one's on a sticky note on my screen so I don't forget it. Owt I should flag?",
+              "bark": "Got a minute? Have a look at my screen.",
               "targetKnot": "ca09_visit"
             },
             {
@@ -1255,7 +1255,7 @@
               "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_quiet === true && globalVars.kit_ca15_stick_choice === '' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 4500,
-              "bark": "No name on it, nothing. What do you reckon I do with it?",
+              "bark": "Got a minute? I've found a stick with no name on it.",
               "targetKnot": "ca15_visit"
             },
             {
@@ -1710,7 +1710,7 @@
               "condition": "value === true && globalVars.kit_ca02_out === true && globalVars.kit_quiet === true && globalVars.kit_ca02_cv_choice === '' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 5500,
-              "bark": "Microsoft's blocked it. The email says how to get round it. Do I?",
+              "bark": "Got a minute? This CV won't open properly.",
               "targetKnot": "ca02_visit"
             },
             {

@@ -879,7 +879,7 @@
               "eventPattern": "global_variable_changed:kit_ca12_sat",
               "condition": "value === true && globalVars.kit_ca12_out === true && globalVars.kit_quiet === true",
               "onceOnly": true,
-              "bark": "Right, that's me back. Anything I should know?",
+              "bark": "Have you got a minute?",
               "targetKnot": "ca12_screen"
             },
             {
@@ -1524,7 +1524,7 @@
               "condition": "value === true && globalVars.kit_ca14_out === true && globalVars.kit_quiet === true && globalVars.kit_ca14_photo_choice === '' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 5500,
-              "bark": "It's all of us at our desks. Fine to post?",
+              "bark": "Got a minute? I'm about to post a photo.",
               "targetKnot": "ca14_visit"
             },
             {
@@ -1836,7 +1836,7 @@
               "condition": "value === true && globalVars.kit_ca18_out === true && globalVars.kit_quiet === true && globalVars.kit_ca18_reset_choice === '' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 5500,
-              "bark": "Kept my old one, changed the season. One less thing to remember. That'll do, won't it?",
+              "bark": "Got a minute? I've just reset my password.",
               "targetKnot": "ca18_visit"
             },
             {

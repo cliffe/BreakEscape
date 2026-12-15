@@ -400,7 +400,7 @@ test('ca12 let-in: Julian says it true for the whole round and the learner can a
     const conv = await openStub(stub, { kit_defend_done: false, ca12d_v1_verdict: 'trust' });
     const { text, choices } = firstChoices(conv);
     assert.ok(/Did anyone get the visitor's name\?/.test(text) && !/now/i.test(text), `Julian's line is not tied to the moment, got "${text}"`);
-    const idx = choices.findIndex(c => /waved them through/i.test(choiceText(c)));
+    const idx = choices.findIndex(c => /waved her through/i.test(choiceText(c)));
     assert.ok(idx >= 0, `a reply names the habit, got ${JSON.stringify(choices.map(choiceText))}`);
     conv.engine.choose(idx);
     const next = firstChoices(conv);

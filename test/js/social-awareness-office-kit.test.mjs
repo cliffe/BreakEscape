@@ -1028,7 +1028,7 @@ const W5 = {
   ca05_signin_pages: { ep: 'ca05', company: 'quayholt_insurance', setPiece: 'ca05_signin_prompt', colleague: 'kit_darren_price', stub: 'darren_price',
     partner: 'kit_anjali_rao', partnerStub: 'anjali_rao', partnerGuard: 'kit_ca05_moved && kit_key_caught', hostId: 'niamh_doherty', hostSpeaks: false,
     there: 'kit_ca05_there', choice: 'kit_ca05_prompt_choice', silent: 'silent', knot: 'ca05_prompt', visit: 'ca05_visit', caughtGate: true, right: 'stop', wrong: 'approve', values: ['stop', 'approve', 'silent'],
-    staffBarks: 3, hostBarks: 0, panelEntries: 3, arrayWrap: true, walks: 1, spawn: { x: 3, y: 6 }, pcPos: { x: 2.6875, y: 6.96875, elevation: 24.2 },
+    staffBarks: 3, hostBarks: 0, panelEntries: 3, arrayWrap: true, walks: 1, spawn: { x: 3, y: 5 }, pcPos: { x: 2.6875, y: 6.96875, elevation: 24.2 },
     pcName: "Darren's workstation", pron: 'his', movedSprite: 'pc1', requestDelay: 5500,
     // CA R5 C11: the follow-through pair drops !done (a chat held open past the done backstop must not drop the bark) and
     // reads the live choice instead, so a Deny picked after the backstop flipped the choice to silent plays no bark.
@@ -1818,9 +1818,9 @@ test('wave 4: each request knot guards itself, offers only allowed values, and t
     }
     const reqBark = (w4Shell(name).rooms.training_room.npcs.find((n) => n.id === `kit_${w.stub}`).eventMappings.find((m) => m.targetKnot === (w.visitKnot || w.visit || w.knot)) || {}).bark;
     const firstSpoken = lines.find((l) => /^[A-Z][A-Za-z ]+: /.test(l));
-    // ca10 uses a short lead-in bark so the question prints once, in the chat (follow-up item 1).
-    if (w.ep !== 'ca10') assert.equal(firstSpoken.replace(/^[^:]+: /, '').replace(/ #.*$/, ''), reqBark, `${name}: first spoken line is the request bark`);
-    else assert.notEqual(firstSpoken.replace(/^[^:]+: /, '').replace(/ #.*$/, ''), reqBark, `${name}: the lead-in bark is not repeated in the chat`);
+    // Follow-ups A and A2: the bark is a short lead-in, so the question prints once, in the chat, never twice in a row.
+    assert.notEqual(firstSpoken.replace(/^[^:]+: /, '').replace(/ #.*$/, ''), reqBark, `${name}: the lead-in bark is not repeated in the chat`);
+    assert.ok(reqBark && reqBark.length < 70, `${name}: the lead-in bark is short`);
     assert.ok(/~ kit_\w+_choice = "asked"|~ [a-z0-9_]+ = "asked"/.test(body), `${name}: knot writes "asked"`);
     const writes = [...body.matchAll(new RegExp(`~ ${w.choice} = "(\\w*)"`, 'g'))].map((x) => x[1]);
     assert.ok(writes.every((v) => ['asked', ...w.values].includes(v)), `${name}: every write is an allowed value (${writes})`);
@@ -2004,9 +2004,9 @@ test('wave 5: knot guard: the request knot opens with the moved guard, then the 
     }
     const reqBark = (w5CM(readShell(name), w).find((m) => m.targetKnot === (w.visitKnot || w.visit || w.knot)) || {}).bark;
     const firstSpoken = lines.find((l) => /^[A-Z][A-Za-z ]+: /.test(l));
-    // ca10 uses a short lead-in bark so the question prints once, in the chat (follow-up item 1).
-    if (w.ep !== 'ca10') assert.equal(firstSpoken.replace(/^[^:]+: /, '').replace(/ #.*$/, ''), reqBark, `${name}: first spoken line is the request bark`);
-    else assert.notEqual(firstSpoken.replace(/^[^:]+: /, '').replace(/ #.*$/, ''), reqBark, `${name}: the lead-in bark is not repeated in the chat`);
+    // Follow-ups A and A2: the bark is a short lead-in, so the question prints once, in the chat, never twice in a row.
+    assert.notEqual(firstSpoken.replace(/^[^:]+: /, '').replace(/ #.*$/, ''), reqBark, `${name}: the lead-in bark is not repeated in the chat`);
+    assert.ok(reqBark && reqBark.length < 70, `${name}: the lead-in bark is short`);
     assert.ok(new RegExp(`~ ${w.choice} = "asked"`).test(body), `${name}: knot writes "asked"`);
     const writes = [...body.matchAll(new RegExp(`~ ${w.choice} = "(\\w*)"`, 'g'))].map((x) => x[1]);
     assert.ok(writes.every((v) => ['asked', ...w.values].includes(v)), `${name}: every write is an allowed value (${writes})`);
@@ -2199,7 +2199,8 @@ test('wave 5: PC: three mirrored literal variant entries (moved, right answer, o
     assert.deepEqual([pc.type, pc.sprite, pc.workstation, pc.owner, pc.lockChance, pc.interactable, pc.takeable, pc.requiresItem, pc.triggerOnInteract],
       ['pc', 'pc1_locked', true, w.colleague, 0, true, false, `kit_${w.ep}_gate_item`, []], `${name}: PC flags`);
     assert.equal(pc.name, w.pcName, `${name}: PC name`);
-    assert.deepEqual(pc.affordance, { useFrom: { dx: 0, dy: -1 } }, `${name}: affordance is exactly useFrom (no satisfies)`);
+    // ca05 and ca10 (follow-ups A2): the colleague's return cell is 2 tiles north of the PC so he never comes back onto it
+    assert.deepEqual(pc.affordance, { useFrom: { dx: 0, dy: (w.ep === 'ca05' || w.ep === 'ca10') ? -2 : -1 } }, `${name}: affordance is exactly useFrom (no satisfies)`);
     assert.ok(!pc.observationVariants, `${name}: no observationVariants`);
     assert.deepEqual(pc.position, w.pcPos, `${name}: PC position`);
     // ca10 (R1215 m3) opens its base hint with what is on Darren's screen; every other shell keeps the plain line
@@ -2424,9 +2425,9 @@ test('wave 6: knot guard: the request knot opens with the moved guard, then the 
     }
     const reqBark = (w5CM(sc, w).find((m) => m.targetKnot === (w.visitKnot || w.visit || w.knot)) || {}).bark;
     const firstSpoken = lines.find((l) => /^[A-Z][A-Za-z ]+: /.test(l));
-    // ca10 uses a short lead-in bark so the question prints once, in the chat (follow-up item 1).
-    if (w.ep !== 'ca10') assert.equal(firstSpoken.replace(/^[^:]+: /, '').replace(/ #.*$/, ''), reqBark, `${name}: first spoken line is the request bark`);
-    else assert.notEqual(firstSpoken.replace(/^[^:]+: /, '').replace(/ #.*$/, ''), reqBark, `${name}: the lead-in bark is not repeated in the chat`);
+    // Follow-ups A and A2: the bark is a short lead-in, so the question prints once, in the chat, never twice in a row.
+    assert.notEqual(firstSpoken.replace(/^[^:]+: /, '').replace(/ #.*$/, ''), reqBark, `${name}: the lead-in bark is not repeated in the chat`);
+    assert.ok(reqBark && reqBark.length < 70, `${name}: the lead-in bark is short`);
     assert.ok(new RegExp(`~ ${w.choice} = "asked"`).test(body), `${name}: knot writes "asked"`);
     const writes = [...body.matchAll(new RegExp(`~ ${w.choice} = "(\\w*)"`, 'g'))].map((x) => x[1]);
     assert.ok(writes.every((v) => ['asked', ...w.values].includes(v)), `${name}: every write is an allowed value (${writes})`);

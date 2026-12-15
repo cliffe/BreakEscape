@@ -65,36 +65,55 @@ test('item 2: Say nothing and Go on give different PC text after the paste', () 
   assert.match(silent, /Nobody told him not to, so he did as the page asked/);
 });
 
-test('item 3: Darren stands clear of his PC so a tap on the PC does not open his chat', () => {
-  const { npcs, objects } = npcsAndObjects(ca10.scenario);
-  const darren = npcs.find((n) => n.id === 'kit_darren_price');
-  const pc = objects.find((o) => o.id === 'kit_ca10_pc');
-  assert.equal(darren.needsHome, 'kit_ca10_pc');
-  const dy = pc.position.y - darren.position.y;
-  const dx = Math.abs(pc.position.x - darren.position.x);
-  assert.ok(dy >= 1.5 || dx >= 1.5, `Darren (${darren.position.x},${darren.position.y}) is too close to the PC (${pc.position.x},${pc.position.y})`);
-  assert.ok(darren.position.y < pc.position.y, 'Darren stays behind the desk, facing the player');
-});
+// Follow-ups A2: the same overlap in ca05, ca08 and ca19. Darren's spawn, his needs home (the cell he walks back to
+// after a resume) and any walk target the kit sends him to must all sit at least 1.5 tiles from every PC in the room.
+const PCS = {
+  ca05_signin_pages: ['kit_ca05_pc'],
+  ca08_after_the_click: ['kit_ca08_screen'],
+  ca10_downloads_and_fake_checks: ['kit_ca10_pc'],
+  ca19_malware_and_updates: ['kit_ca19_running', 'kit_ca19_isolated'],
+};
+for (const [name, pcIds] of Object.entries(PCS)) {
+  test(`item 3 (${name}): Darren spawns, returns and walks clear of his PC so a tap on the PC does not open his chat`, () => {
+    const sc = name === 'ca10_downloads_and_fake_checks' ? ca10.scenario : renderScenario(name).scenario;
+    const { npcs, objects } = npcsAndObjects(sc);
+    const darren = npcs.find((n) => n.id === 'kit_darren_price');
+    const pcs = pcIds.map((id) => objects.find((o) => o.id === id));
+    assert.ok(darren && pcs.every(Boolean), `${name}: Darren and the PCs exist`);
+    const far = (pt, what) => {
+      for (const pc of pcs) {
+        const d = Math.hypot(pc.position.x - pt.x, pc.position.y - pt.y);
+        assert.ok(d >= 1.5, `${name}: ${what} (${pt.x},${pt.y}) is ${d.toFixed(2)} tiles from ${pc.id}`);
+      }
+    };
+    far(darren.position, 'spawn');
+    // The return cell: a coordinate home as written, or (PC id home) the engine's fallback cell, useFrom tiles from the PC
+    if (typeof darren.needsHome === 'string') {
+      const own = objects.find((o) => o.id === darren.needsHome);
+      const uf = own.affordance.useFrom;
+      far({ x: own.position.x + uf.dx, y: own.position.y + uf.dy }, 'needsHome return cell');
+    } else {
+      far(darren.needsHome, 'needsHome');
+    }
+    for (const m of darren.eventMappings || []) if (m.patrolOverride?.targetTile) far(m.patrolOverride.targetTile, `walk target (${m._kitKey})`);
+    assert.ok(darren.position.y < Math.min(...pcs.map((p) => p.position.y)), 'Darren stays behind the desk, facing the player');
+  });
+}
 
-test('item 6: Julian names no gendered pronoun for the unnamed visitors', () => {
-  const gendered = /\b(she|her|he|his|him|man)\b/i;
-  const letIn = run(julianStory(), 'ca12_let_in', { ca12d_v1_verdict: 'trust' });
-  assert.ok(!letIn.some((l) => gendered.test(l.replace(/^Julian Sallow:\s*/, '')) && /waved|past the desk/.test(l)));
+test('item 6: Julian uses the fixed visitors\' own pronouns (Salma she, the hi-vis man he) and "them both" for two', () => {
   const story = julianStory();
   run(story, 'ca12_let_in');
-  const choice = story.currentChoices.find((c) => /waved them through/.test(c.text));
-  assert.ok(choice, 'the reply says "waved them through"');
+  const choice = story.currentChoices.find((c) => /waved her through/.test(c.text));
+  assert.ok(choice, 'the reply says "waved her through"');
   story.ChooseChoiceIndex(choice.index);
-  const reply = run(story).join(' ');
-  assert.match(reply, /before they're past the desk/);
-  // Visit with the hi-vis visitor in: no "he", and the exit line says "them".
+  assert.match(run(story).join(' '), /before she's past the desk/);
+  // Hi-vis visitor in too: he is a man, so "he"; two people leave, so "them both".
   const visit = run(julianStory(), 'ca12_visit', { kit_ca12_hivis_caught: false }).join('\n');
-  assert.match(visit, /The visitor in the hi-vis vest got in as well\. That was no fire inspector\./);
-  assert.match(visit, /Facilities are walking them out\./);
-  assert.ok(!/\bhe\b|\bher\b/i.test(visit.split('\n').slice(2).join('\n')), `no gendered pronoun after Salma's lines: ${visit}`);
-  // Hi-vis caught: only Salma is walked out, and she is named.
+  assert.match(visit, /The man in the hi-vis vest got in as well\. He was no fire inspector\./);
+  assert.match(visit, /Facilities are walking them both out\./);
+  // Hi-vis caught: only Salma is walked out.
   const caught = run(julianStory(), 'ca12_visit', { kit_ca12_hivis_caught: true }).join('\n');
-  assert.match(caught, /Facilities are walking Salma out\./);
+  assert.match(caught, /Facilities are walking her out\./);
   assert.ok(!/hi-vis/.test(caught));
 });
 
