@@ -16,7 +16,7 @@
 // Run with: node test/js/lodge-art-walkability.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -45,6 +45,8 @@ test('engine constants are the ones this test assumes', () => {
 });
 
 // ---- room models ---------------------------------------------------------------------------------------------
+
+const artRan = new Set();   // art types whose map was found and checked (the art half must not be vacuous)
 
 function loadRoom(type) {
     const path = join(root, 'public/break_escape/assets/rooms', `${type}.json`);
@@ -188,6 +190,7 @@ function checkScenario(fields, label, typeFor = (t) => [t]) {
         for (const type of typeFor(r.type)) {
             const room = loadRoom(type);
             if (!room) continue;
+            if (type.startsWith('room_eh_lodge_')) artRan.add(type);
             const conns = Object.fromEntries(DIRS.filter((d) => r.connections?.[d]).map((d) => [d, r.connections[d]]));
             const lanes = lanePoints(room, conns);
             const npcs = (r.npcs || []).map((n) => ({ id: n.id, x: n.position.x * TILE, y: n.position.y * TILE }));
@@ -264,4 +267,12 @@ test('the checker sees a sealed room: a wall of NPCs across the floor cuts the d
     const { seen } = flood(g, lanes.south);
     const probe = flood(g, lanes.north);
     assert.ok(!(probe.start && seen[probe.start[1] * g.cols + probe.start[0]]));
+});
+
+// Last on purpose (tests run in definition order): the art half of the checks above really ran on built maps.
+test('the art half ran: every built room_eh_lodge_* map on disk was checked, and at least the sea steps exists', () => {
+    const dir = join(root, 'public/break_escape/assets/rooms');
+    const built = readdirSync(dir).filter((f) => /^room_eh_lodge_[a-z_]+\.json$/.test(f)).map((f) => f.replace('.json', ''));
+    assert.ok(built.includes('room_eh_lodge_sea_steps'), built.join(','));
+    for (const t of built) assert.ok(artRan.has(t), `${t} exists on disk but no check ran on it`);
 });

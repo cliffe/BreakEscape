@@ -48,7 +48,7 @@ function readPng(path) {
 
 const OPT_IN = { propAnimations: {} };
 
-const LODGE_KEYS = ['spooky-candles-eh_lodge_cluster', 'spooky-candles-eh_lodge_stand', 'torch-eh_lodge_wall'];
+const LODGE_KEYS = ['spooky-candles-eh_lodge_cluster', 'spooky-candles-eh_lodge_stand', 'torch-eh_lodge_wall', 'torch-eh_lodge_wall_short'];
 // A scenario with any propAnimations object enables every catalogue entry (m3), so a test scenario that only
 // wants the original candles switches the lodge keys off, as scenarios/test_prop_animations does.
 const LODGE_OFF = Object.fromEntries(LODGE_KEYS.map((k) => [k, false]));

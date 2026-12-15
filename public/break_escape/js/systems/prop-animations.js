@@ -32,7 +32,9 @@ export const PROP_ANIMATIONS = {
     // (eh_lodge_iron_pole_lantern) keeps its flame inside the glass and is static.
     'spooky-candles-eh_lodge_stand':   { sheet: 'objects/spooky-candles-eh_lodge_stand_flame4.png',   frameWidth: 23, frameHeight: 39, frames: 4, fps: DEFAULT_FPS },
     'spooky-candles-eh_lodge_cluster': { sheet: 'objects/spooky-candles-eh_lodge_cluster_flame4.png', frameWidth: 34, frameHeight: 30, frames: 4, fps: DEFAULT_FPS },
-    'torch-eh_lodge_wall':             { sheet: 'objects/torch-eh_lodge_wall_flame4.png',             frameWidth: 16, frameHeight: 35, frames: 4, fps: DEFAULT_FPS }
+    'torch-eh_lodge_wall':             { sheet: 'objects/torch-eh_lodge_wall_flame4.png',             frameWidth: 16, frameHeight: 35, frames: 4, fps: DEFAULT_FPS },
+    // A3: the same torch cut to its top 24 rows so it fits under the back wall at the moved sea steps light
+    'torch-eh_lodge_wall_short':       { sheet: 'objects/torch-eh_lodge_wall_short_flame4.png',       frameWidth: 16, frameHeight: 24, frames: 4, fps: DEFAULT_FPS }
 };
 
 /** The texture/animation key a base key's frames live under. */
