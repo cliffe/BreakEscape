@@ -753,7 +753,7 @@
               "eventPattern": "npc_left_post:ded_l_steward",
               "condition": "data.need === \"tea\"",
               "cooldown": 60000,
-              "bark": "Kettle. Back in a minute."
+              "bark": "Kettle on, love. Won't be long."
             }
           ]
         }
@@ -3291,7 +3291,14 @@
             {
               "type": "ops_log_terminal", "id": "lodge_forum_log", "name": "Forum sign-in log", "takeable": false,
               "observations": "The forum's sign-in history.",
-              "minigameData": { "logSource": "forum_signins", "instructionText": "Read the forum's recent sign-ins." }
+              "minigameData": {
+                "logSource": "forum_signins",
+                "anomaly": { "rowId": "s3" },
+                "flagActionLabel": "Flag it",
+                "instructionText": "The forum login is only meant to be used at the Forum admin PC. Flag the sign-in from somewhere else to save it as a lead, then press CONFIRM.",
+                "flagCue": true,
+                "flagActions": [ { "type": "set_global", "key": "lodge_forum_log_done", "value": true } ]
+              }
             },
             {
               "type": "ops_log_terminal", "id": "lodge_forum_mail_log", "name": "Forum mailer log", "takeable": false,
@@ -3482,22 +3489,22 @@
           "name": "Booking sheet",
           "takeable": false,
           "position": {
-            "x": 6.3,
-            "y": 4.2
+            "x": 6.15,
+            "y": 4.1
           },
           "observations": "Siobhan's booking sheet for Members' Night.",
           "readable": true,
           "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band, Brinesong (R. Menon's, so no fee). Hall set up by 19:00."
         },
         {
-          "_comment": "S8 tea: Siobhan's only tea source used to be lodge_bar_kettle, three rooms away, so her tea parked no_source and she never left her PC. A kettle in her own room loads with her. On the side table, 1 tile below the booking sheet.",
+          "_comment": "S8 tea: Siobhan's only tea source used to be lodge_bar_kettle, three rooms away, so her tea parked no_source and she never left her PC. A kettle in her own room loads with her. On the side table (x 196-228, y 132-173 px), 32 px clear of the booking sheet; the old y 5.25 hung off the bottom edge.",
           "type": "kettle",
           "id": "lodge_office_kettle",
           "name": "Kettle",
           "takeable": false,
           "position": {
-            "x": 6.3,
-            "y": 5.25
+            "x": 6.9,
+            "y": 5.0
           },
           "observations": "A kettle for tea and coffee.",
           "sprite": "kettle1",
@@ -3521,7 +3528,7 @@
           "takeable": true,
           "addToNotes": false,
           "position": {
-            "x": 3.2,
+            "x": 3.4,
             "y": 3.1
           },
           "sprite": "notes",
@@ -4363,7 +4370,8 @@ CREDITS
       "where": { "objects": ["lodge_forum_pc"] },
       "seedRows": [
         { "id": "s1", "at": "19:12", "event": "signin_ok", "as": "ded_l_secretary", "where": { "kind": "pc", "id": "lodge_forum_pc" }, "result": "ok" },
-        { "id": "s2", "at": "20:31", "event": "signin_ok", "as": "ded_l_secretary", "where": { "kind": "pc", "id": "lodge_forum_pc" }, "result": "ok" }
+        { "id": "s2", "at": "20:31", "event": "signin_ok", "as": "ded_l_secretary", "where": { "kind": "pc", "id": "lodge_forum_pc" }, "result": "ok" },
+        { "id": "s3", "at": "21:12", "event": "signin_ok", "as": "DeepOne", "where": { "kind": "pc", "id": "lodge_portal_pc" }, "result": "ok" }
       ]
     },
     "door_controller": {
@@ -6465,8 +6473,8 @@ CREDITS
           "room": "lodge_office",
           "steps": [
             {
-              "kind": "log_read",
-              "id": "forum_signins"
+              "kind": "talked",
+              "id": "lodge_forum_log_done"
             },
             {
               "kind": "signed_in",
@@ -7927,6 +7935,7 @@ CREDITS
     "ded_l_wrona_named": false,
     "ded_l_hargreaves_named": false,
     "lodge_door_log_done": false,
+    "lodge_forum_log_done": false,
     "lodge_vestry_log_done": false,
     "lodge_av_dock_set": false,
     "lodge_siobhan_dock_set": false,

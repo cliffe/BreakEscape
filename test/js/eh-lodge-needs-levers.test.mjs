@@ -19,7 +19,16 @@ const r = spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STD
 assert.equal(r.status, 0, r.stderr);
 const sc = JSON.parse(r.stdout);
 
-const ALWAYS_LOADED = ['lodge_foyer'];
+// Rooms every route in loads before the player can act: the scenario's start room and the rooms one door
+// from it, read from the scenario (the same rule the validator uses for needsKnownRooms).
+const doorsOf = (roomId) => Object.values(sc.rooms[roomId]?.connections || {}).flat().filter((x) => typeof x === 'string');
+assert.ok(sc.rooms[sc.startRoom], 'the scenario names a real startRoom');
+const LOAD_DEPTH = 2; // quay -> porch -> foyer: the foyer is the first room past the porch, on every route in
+const ALWAYS_LOADED = [sc.startRoom];
+for (let d = 0, frontier = [sc.startRoom]; d < LOAD_DEPTH; d++) {
+    frontier = frontier.flatMap(doorsOf).filter((r) => !ALWAYS_LOADED.includes(r));
+    ALWAYS_LOADED.push(...frontier);
+}
 const SELF_SERVED = ['hunger', 'social_media'];
 // NPCs whose absence is a lever, with the needs that must have a visible source.
 const LEVERS = {
@@ -44,10 +53,14 @@ const npcs = {};
 for (const [roomId, room] of Object.entries(sc.rooms)) {
     for (const n of room.npcs || []) npcs[n.id] = { ...n, roomId };
 }
+// A source room counts only if it is loaded without the player's help (the NPC's own room, the room the
+// scenario starts in, or a needsKnownRooms room for this need) AND the NPC may walk there (needsRooms leash).
+const leashed = (npc, room) => room === npc.roomId || (npc.needsRooms || []).includes(room);
 const reachable = (npc, need) => {
     const rooms = sources[need] || [];
     const known = npc.needsKnownRooms || {};
-    return rooms.some((room) => room === npc.roomId || ALWAYS_LOADED.includes(room) || (known[room] || []).includes(need));
+    return rooms.some((room) => leashed(npc, room)
+        && (room === npc.roomId || ALWAYS_LOADED.includes(room) || (known[room] || []).includes(need)));
 };
 
 for (const [id, needs] of Object.entries(LEVERS)) {

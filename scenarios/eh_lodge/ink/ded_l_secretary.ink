@@ -85,7 +85,7 @@ Siobhan Doyle: Since you're here. That shared forum login I keep on about. I'd l
 
 === siobhan_accept ===
 ~ pq_ded_l_secretary_taken = true
-Siobhan Doyle: Would you? Thank you. The forum's sign-in log will say where it's being used from. #set_global:pq_ded_l_secretary_taken:true
+Siobhan Doyle: Would you? Thank you. The forum's sign-in log will say where it's being used from. Flag the sign-in that doesn't belong. #set_global:pq_ded_l_secretary_taken:true
 -> hub.topics
 
 === hub ===
@@ -324,7 +324,7 @@ Narrator: You tell Siobhan where the shared login is being signed in. #quest:ded
 { pq_ded_l_secretary_refused != "":
     -> siobhan_quest_refused
 }
-Siobhan Doyle: I knew it. One login, and look where it's walked. Thank you.
+Siobhan Doyle: The members' portal PC. I knew it. That login has no business on a members' machine. Thank you.
 Siobhan Doyle: I've set you up on the door controller. The door log in my office will open for you now.
 -> hub.topics
 

@@ -1018,7 +1018,7 @@
         "triageSets": {"type": "array", "items": {"$ref": "#/definitions/socialTriageSet"}},
         "exercises": {"type": "array", "description": "Named exercise configs an exercise-station object (or an ink tag, or an event mapping) opens by id: each { id, scene, config }. Linted by scripts/validate_social/exercises.rb.", "items": {"$ref": "#/definitions/socialExercise"}},
         "pretextNpcs": {"type": "array", "items": {"$ref": "#/definitions/socialPretextCall"}},
-        "trackLogReads": {"type": "boolean", "description": "Personal quests (slice 2): true makes an ops_log_terminal tell the server when its rows were served, so a log_read quest step can tick (POST /log_read). Public and the same in every deal. The server also logs reads for a case with deduction.quests or roleSets, but the browser posts only when this flag is true, so a log_read quest step needs it set. Absent leaves the log terminal exactly as before (the live lodge until slice 7)."},
+        "trackLogReads": {"type": "boolean", "description": "Personal quests (slice 2): true makes an ops_log_terminal tell the server when its rows were served, so a log_read quest step can tick (POST /log_read). Public and the same in every deal. The server also logs reads for a case with deduction.quests or roleSets, but the browser posts only when this flag is true, so a log_read quest step needs it set. Absent leaves the log terminal exactly as before. eh_lodge sets it."},
         "awarenessEpisode": {"$ref": "#/definitions/socialAwarenessEpisode"},
         "deduction": {"$ref": "#/definitions/socialDeduction"},
         "awareness": {
