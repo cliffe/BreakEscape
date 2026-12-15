@@ -31,6 +31,7 @@ VAR architect_contact = false
 VAR architect_signoff_done = false
 VAR cascade_armed = false
 VAR architect_echo_heard = false
+VAR redirect_call_done = false // S3-I4: the redirect call with HaX has happened (set by the HaX redirect knot)
 
 // Local -- which transmissions this handset has already carried
 VAR heard_t30 = false
@@ -111,11 +112,10 @@ Four fires tonight, and only one of you. I set them so you'd have to choose. #de
 // PASS 4 (user decision P6, the Tesseract thread from m06): HaX says the
 // same thing to her agents (moral_soundingboard) because he taught it to her.
 // He knows who runs this agent. HaX's hub picks it up (topic_teacher). The tag
-// is above the lines so an early close still records it.
-#set_global:architect_echo_heard:true
+// S3-I1: the theme line is no longer said in the T-30 close; the first guarded close later says it once.
 There is a decision in front of you tonight. Make it however you like. I only want to see it made.
 
-Let it hurt afterwards, not during. I expect you've been told that.
+You are in my building now, Agent. Look up.
 
 Narrator: The line drops. The log shows one call: no number, no name.
 
@@ -223,8 +223,6 @@ Narrator: Dead air, then the ordinary hiss of the line.
 {
 - team_redirected:
     You moved them. I had wondered whether you would.
-- cascade_armed:
-    You logged in. The door closed behind you.
 - redirect_window_closed:
     Forty minutes. Your team is committed now, wherever you left it.
 // Phase 4 dialogue C1 (D7-20): a direct Trojan player has heard "no bodies in
@@ -232,6 +230,8 @@ Narrator: Dead air, then the ordinary hiss of the line.
 // the open-window branches now speak it (one clip), since the window is still open on them.
 - team_assignment == "trojan_horse":
     You sent them to Austin. I'd like to know what you saw in it.
+- redirect_call_done:
+    We have already talked about your team. Now I have a plant to take down.
 - projection_revised:
     Ten minutes before your team is too committed to move.
     You've found the discrepancy. Good. Now watch how long it takes you to act on it.
@@ -256,9 +256,11 @@ Stop this, and something else fails. Someone else dies. You simply won't be in t
 // lint: call-knot
 + [Then I'll be in this one.]
     Yes. Be there.
+    Park, you can start.
     -> t10_close
 + [You're not as clever as you sound.]
     Very possibly. It has never been the requirement.
+    Park, you can start.
     -> t10_close
 
 === t10_close ===
@@ -557,12 +559,11 @@ Narrator: The line goes quiet.
 === taunt_t30_vm ===
 // lint: call-knot
 ~ heard_t30 = true
-#set_global:architect_echo_heard:true
 // M6: an opener in his voice, since this is a message to someone who let it ring; "No caller ID" is the
 // phone's label, not his, so it is dropped.
 voice: You let it ring. Sensible. Don't look for the trace.
 voice: There is a decision in front of you tonight. Make it however you like. I only want to see it made.
-voice: Let it hurt afterwards, not during. I expect you've been told that.
+voice: You are in my building now, Agent. Look up.
 -> DONE
 
 === taunt_t20_vm ===
@@ -618,6 +619,7 @@ voice: Stop this, and something else fails. Someone else dies. You simply won't 
 - else:
     voice: You can still move your team. I'd hurry, but that's your business.
 }
+voice: Park, you can start.
 -> DONE
 
 === taunt_t5_vm ===

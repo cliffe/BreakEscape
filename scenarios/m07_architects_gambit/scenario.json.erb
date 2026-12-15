@@ -758,6 +758,18 @@ scada_password = "CascadeWindow19"
         on grid_saved, so a reload mid sign-off can't strand it; 9 min covers
         the roughly 1-minute sign-off plus the "eight minutes" HaX promises. %>
     {
+      "_comment": "S3-W7: Park's cut. Starts when the Architect releases him (park_cut_started, set by the T-10 mapping), eight minutes later opens the transfer switch unless Park is down, talked round, or the grid is already held. waitUntilIdle: never fires over an open VM, chat or notes.",
+      "id": "park_cut",
+      "condition": "!globalVars.park_ko && globalVars.park_resolved !== 'talked' && !globalVars.grid_saved",
+      "label": "Backup power cut",
+      "delayMs": 480000,
+      "startOnGlobal": "park_cut_started",
+      "cancelOnGlobal": "grid_saved",
+      "setGlobal": { "backup_cut": true },
+      "showCountdown": false,
+      "waitUntilIdle": true
+    },
+    {
       "id": "debrief_fallback",
       "condition": "!globalVars.debrief_requested",
       "label": "Debrief",
@@ -1440,6 +1452,20 @@ scada_password = "CascadeWindow19"
               "condition": "data.objectName === 'Cascade Control System' && globalVars.grid_saved === true",
               "onceOnly": true,
               "setGlobal": { "abort_at_console": true }
+            },
+            {
+              "_comment": "S3-W5 (m07 story rework): the T-20 world event, named once by HaX. The lighting change itself is the room variants on server_room and generator_room.",
+              "eventPattern": "global_variable_changed:architect_t20_played",
+              "condition": "value === true && !globalVars.grid_saved",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 4000, "message": "That was the Architect again. The server hall and generator hall just went to emergency lighting. He is moving on the plant." }
+            },
+            {
+              "_comment": "S3-W9: the T-10 world event. The text mirrors the genset panel fault, so a player who stays in the wing reads it twice at most.",
+              "eventPattern": "global_variable_changed:park_cut_started",
+              "condition": "value === true && !globalVars.grid_saved",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 3000, "message": "The generator hall control run just tripped. Someone is cutting backup power. Get down there." }
             }
           ],
           "itemsHeld": [
@@ -1604,7 +1630,7 @@ scada_password = "CascadeWindow19"
             {
               "type": "keycard",
               "id": "hollis_server_badge",
-              "name": "Facility Access Badge -- Server Zone",
+              "name": "Server Zone Badge - R. Hollis",
               "takeable": true,
               "opens_lock": "server_zone_badge",
               "observations": "Hollis's badge. It opens the server zone, which a checkpoint guard's badge has no business doing, and the renewal stamp on the back is dated the same month a maintenance contractor called Mercer stopped needing an escort.",
@@ -1635,7 +1661,7 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "T-30 equivalent: first contact once the player is inside. A withheld voiced call (No caller ID, his terminal look), not an auto-opened one, so the ringer waits for any open conversation or terminal before it rings (lesson 20). Declined or missed, it leaves taunt_t30_vm. PASS 5 scenario design r1 (m4): skipped when T-20 has already played, because T-20 was then the first contact and this call would ring on dead air.",
               "eventPattern": "room_entered:operations_floor",
-              "condition": "!globalVars.architect_t20_played",
+              "condition": "!globalVars.architect_t20_played && !globalVars.grid_saved",
               "onceOnly": true,
               "setGlobal": { "architect_contact": true },
               "delayMs": 5000,
@@ -1732,6 +1758,20 @@ scada_password = "CascadeWindow19"
               "conversationMode": "phone-chat",
               "targetKnot": "seattle_call",
               "ring": { "withheld": true, "onMissed": "voicemail", "voicemailKnot": "seattle_call_vm" }
+            },
+            {
+              "_comment": "S3-W2 (m07 story rework): the T-20 call is first contact when the player never stood on the ops floor first. Appended last; sets architect_contact once, no delay, so the ops floor red lighting and the staff barks follow. The T-30 row sets it when it plays first.",
+              "eventPattern": "global_variable_changed:architect_t20_played",
+              "condition": "value === true && !globalVars.architect_contact",
+              "onceOnly": true,
+              "setGlobal": { "architect_contact": true }
+            },
+            {
+              "_comment": "S3-W6: the T-10 world event. The timer sets architect_t10_played even when the call is skipped, so this fires either way. It starts the park_cut timer (startOnGlobal park_cut_started) and trips the genset control run on screen. The keypad puzzle stays; nothing unlocks.",
+              "eventPattern": "global_variable_changed:architect_t10_played",
+              "condition": "value === true && !globalVars.park_cut_started && !globalVars.grid_saved",
+              "onceOnly": true,
+              "setGlobal": { "park_cut_started": true }
             }
           ]
         },
@@ -1850,8 +1890,10 @@ scada_password = "CascadeWindow19"
         "panels": false,
         "emitters": {
           "situation_board": [
+            { "condition": "globalVars.architect_contact && globalVars.architect_t1_played && !globalVars.countdown_expired && !globalVars.grid_saved", "color": "#ff2a20", "radius": 60, "intensity": 0.95, "effect": "breathe", "offsetY": 30, "floorTint": 0.5, "above": true },
             { "condition": "globalVars.countdown_expired && !globalVars.grid_saved", "color": "#ff2a20", "radius": 60, "intensity": 0.95, "effect": "breathe", "offsetY": 30, "floorTint": 0.5, "above": true },
             { "condition": "globalVars.cascade_armed && !globalVars.grid_saved", "color": "#ff7a1a", "radius": 60, "intensity": 0.8, "effect": "breathe", "offsetY": 30, "floorTint": 0.45, "above": true },
+            { "condition": "globalVars.architect_contact && !globalVars.grid_saved", "color": "#ff2a20", "radius": 60, "intensity": 0.6, "effect": "screen", "offsetY": 30, "floorTint": 0.3, "above": true },
             { "color": "#ffa030", "radius": 60, "intensity": 0.55, "effect": "screen", "offsetY": 30, "floorTint": 0.35, "above": true }
           ],
           "pnw_console": [ { "color": "#8fe0c0", "radius": 30, "intensity": 0.45, "effect": "screen", "offsetY": -10 } ],
@@ -1862,6 +1904,19 @@ scada_password = "CascadeWindow19"
           { "x": 7.9, "y": 2.25, "color": "#ff9020", "radius": 52, "intensity": 0.55 }
         ],
         "variants": [
+          { "condition": "globalVars.architect_contact && globalVars.architect_t1_played && !globalVars.countdown_expired && !globalVars.grid_saved", "ambient": "#b0606a", "lights": [
+            { "x": 4.2, "y": 2.25, "color": "#ff2a20", "radius": 52, "intensity": 0.95 },
+            { "x": 7.9, "y": 2.25, "color": "#ff2a20", "radius": 52, "intensity": 0.95 }
+          ] },
+          { "condition": "globalVars.architect_contact && globalVars.countdown_expired && !globalVars.grid_saved", "ambient": "#b0606a", "lights": [
+            { "x": 4.2, "y": 2.25, "color": "#ff2a20", "radius": 52, "intensity": 0.7 },
+            { "x": 7.9, "y": 2.25, "color": "#ff2a20", "radius": 52, "intensity": 0.7 }
+          ] },
+          { "condition": "globalVars.architect_contact && globalVars.cascade_armed && !globalVars.grid_saved", "ambient": "#b0606a", "lights": [
+            { "x": 4.2, "y": 2.25, "color": "#ff4a10", "radius": 52, "intensity": 0.7 },
+            { "x": 7.9, "y": 2.25, "color": "#ff4a10", "radius": 52, "intensity": 0.7 }
+          ] },
+          { "condition": "globalVars.architect_contact && !globalVars.grid_saved", "ambient": "#b0606a" },
           { "condition": "globalVars.countdown_expired && !globalVars.grid_saved", "lights": [
             { "x": 4.2, "y": 2.25, "color": "#ff2a20", "radius": 52, "intensity": 0.7 },
             { "x": 7.9, "y": 2.25, "color": "#ff2a20", "radius": 52, "intensity": 0.7 }
@@ -1912,7 +1967,8 @@ scada_password = "CascadeWindow19"
             { "eventPattern": "room_entered:generator_room", "condition": "globalVars.adaeze_ko !== true", "onceOnly": true, "setGlobal": { "ops_staff_gone": true }, "setVisible": false },
             { "eventPattern": "room_entered:scada_control", "condition": "globalVars.adaeze_ko !== true", "onceOnly": true, "setGlobal": { "ops_staff_gone": true }, "setVisible": false },
             { "eventPattern": "room_entered:operations_floor", "condition": "globalVars.ops_staff_gone === true && globalVars.adaeze_ko !== true", "onceOnly": true, "setVisible": false },
-            { "eventPattern": "door_opened", "condition": "data.connectedRoom === 'operations_floor' && globalVars.ops_staff_gone === true && globalVars.adaeze_ko !== true", "onceOnly": true, "setVisible": false }
+            { "eventPattern": "door_opened", "condition": "data.connectedRoom === 'operations_floor' && globalVars.ops_staff_gone === true && globalVars.adaeze_ko !== true", "onceOnly": true, "setVisible": false },
+            { "_comment": "S3-I9: the ops floor goes red when the Architect makes first contact. Appended mappings elsewhere are not needed: this NPC registers when the room loads, and contact is set on entry.", "eventPattern": "global_variable_changed:architect_contact", "condition": "value === true && !globalVars.ops_staff_gone && !globalVars.adaeze_ko", "onceOnly": true, "bark": "Every screen just went red.", "barkDelay": 1500 }
           ]
         },
         {
@@ -1944,7 +2000,8 @@ scada_password = "CascadeWindow19"
             { "eventPattern": "room_entered:generator_room", "condition": "globalVars.gwen_ko !== true", "onceOnly": true, "setGlobal": { "ops_staff_gone": true }, "setVisible": false },
             { "eventPattern": "room_entered:scada_control", "condition": "globalVars.gwen_ko !== true", "onceOnly": true, "setGlobal": { "ops_staff_gone": true }, "setVisible": false },
             { "eventPattern": "room_entered:operations_floor", "condition": "globalVars.ops_staff_gone === true && globalVars.gwen_ko !== true", "onceOnly": true, "setVisible": false },
-            { "eventPattern": "door_opened", "condition": "data.connectedRoom === 'operations_floor' && globalVars.ops_staff_gone === true && globalVars.gwen_ko !== true", "onceOnly": true, "setVisible": false }
+            { "eventPattern": "door_opened", "condition": "data.connectedRoom === 'operations_floor' && globalVars.ops_staff_gone === true && globalVars.gwen_ko !== true", "onceOnly": true, "setVisible": false },
+            { "_comment": "S3-I9: Pritchard reacts to the Architect contact, as Okafor does.", "eventPattern": "global_variable_changed:architect_contact", "condition": "value === true && !globalVars.ops_staff_gone && !globalVars.gwen_ko", "onceOnly": true, "bark": "That isn't ours. Nobody touch anything.", "barkDelay": 4500 }
           ]
         }
       ],
@@ -2062,6 +2119,9 @@ scada_password = "CascadeWindow19"
         "mode": "motion",
         "ambient": "#a0b0c0",
         "darkAmbient": "#0a0f1c",
+        "variants": [
+          { "condition": "globalVars.architect_t20_played && !globalVars.grid_saved", "mode": "on", "ambient": "#6a2a30", "flicker": true }
+        ],
         "emitters": {
           "server_rack": [ { "floorTint": 0.25 } ],
           "pnw_server_sign": [ { "color": "#e8f0ff", "radius": 12, "intensity": 0.3, "offsetY": 6, "above": true } ],
@@ -2399,6 +2459,9 @@ scada_password = "CascadeWindow19"
         "mode": "motion",
         "ambient": "#bcc0b8",
         "darkAmbient": "#121828",
+        "variants": [
+          { "condition": "globalVars.architect_t20_played && !globalVars.grid_saved", "mode": "on", "ambient": "#6a2a30", "flicker": true }
+        ],
         "emitters": {
           "backup_transfer_switch": [
             { "condition": "globalVars.vault_entered === true && !globalVars.park_ko && globalVars.park_resolved !== 'talked'", "color": "#ffa020", "radius": 10, "intensity": 1.0, "effect": "blink", "offsetX": 1, "offsetY": -20, "above": true },
@@ -2457,6 +2520,10 @@ scada_password = "CascadeWindow19"
           "text": "AUTOMATIC TRANSFER SWITCH -- ATS-1\nSTATUS: ARMED / AUTO\nRating plate: ATS-1   S/N 0098-<%= vault_pin %>\n\nThe cover screws are on the floor. There is a fresh jumper across the control terminals and a length of cable coiled underneath it that is not part of the installation. Whoever left it there did not finish, and did not take their tools.",
           "textVariants": [
             {
+              "condition": "globalVars.backup_cut",
+              "value": "AUTOMATIC TRANSFER SWITCH -- ATS-1\nSTATUS: OPEN -- CONTROL RUN CUT\nRating plate: ATS-1   S/N 0098-<%= vault_pin %>\n\nThe jumper is live and the lamp is dark. The switch will not close on its own."
+            },
+            {
               "condition": "globalVars.vault_entered === true && !globalVars.park_ko && globalVars.park_resolved !== 'talked'",
               "value": "AUTOMATIC TRANSFER SWITCH -- ATS-1\nSTATUS: ARMED / AUTO -- CONTROL RUN FAULT\nRating plate: ATS-1   S/N 0098-<%= vault_pin %>\n\nThe jumper across the control terminals is finished now, and the fault lamp on the control run is blinking amber. Somewhere below, the run that feeds this switch is being cut."
             }
@@ -2472,7 +2539,11 @@ scada_password = "CascadeWindow19"
           "host": "GENSET-CTL-01",
           "position": "as-type:pnw_genset_panel",
           "takeable": false,
-          "observations": "Three generators, 72 hours of rating between them, all reading ready. For the moment."
+          "observations": "Three generators, 72 hours of rating between them, all reading ready. For the moment.",
+          "observationVariants": [
+            { "condition": "globalVars.backup_cut", "value": "CONTROL RUN OPEN. Transfer switch open. Backup power is cut." },
+            { "condition": "globalVars.park_cut_started", "value": "CONTROL RUN FAULT. Transfer logic reports an open command from the vault side." }
+          ]
         }
       ]
     },
