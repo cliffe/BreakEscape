@@ -2359,6 +2359,26 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "text": "FINAL REMINDER\nMr B. Ashworth\n\nYour account is 61 days overdue. Pay £1,860 by Friday 9 October or the debt passes to collections.\n\n[Stuck to it in biro, underlined twice: \"Ask Ruth for more evenings. Pay this first.\"]",
           "observations": "A final-demand letter left at the end of a desk in the junior engineers' row, with a note stuck to it",
           "onRead": { "setVariable": { "found_ashworth_notice": true } }
+        },
+        {
+          "_comment": "Story rework S2 row 12 (built 2026-12-15): the open-plan news screen. A live display (textVariants, addToNotes false, stays on the wall): ordinary headlines until the player chooses public exposure, then Torres is the story. Display only, no globals set, no codes. Position is a back-wall spot right of the schedule board; check with a render.",
+          "type": "notes",
+          "sprite": "uni_tv1",
+          "id": "open_office_news_screen",
+          "name": "Wall News Screen",
+          "position": { "x": 8.1, "y": 0.9 },
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "takeable": false,
+          "readable": true,
+          "text": "NEWS 24, rolling\n\nENERGY PRICES: regulator to review standing charges\nRAIL: weekend closures confirmed for the northern line\nTECH: chipmaker shares steady ahead of results\nWEATHER: rain clearing by evening",
+          "textVariants": [
+            { "condition": "globalVars.final_choice === 'public_exposure'", "value": "NEWS 24, BREAKING\n\nQUANTUM DYNAMICS ENGINEER NAMED IN SECURITY LEAK\nDavid Torres, 41, accused of passing defence research to a foreign-linked buyer\nCompany: 'we are cooperating fully'\nFamily home surrounded by reporters\n\nEvery cubicle in the room has stopped to watch." }
+          ],
+          "observations": "A wall-mounted screen on a rolling news channel, sound off",
+          "observationVariants": [
+            { "condition": "globalVars.final_choice === 'public_exposure'", "value": "The news screen is all Torres now. Nobody in the office is pretending to work." }
+          ]
         }
       ]
     },
