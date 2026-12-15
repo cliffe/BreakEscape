@@ -111,8 +111,8 @@
       "optional": false
     },
     {
-      "id": "facility_access_badge_server_zone",
-      "label": "Facility Access Badge -- Server Zone",
+      "id": "server_zone_badge_r_hollis",
+      "label": "Server Zone Badge - R. Hollis",
       "kind": "key",
       "optional": false
     },
@@ -343,11 +343,11 @@
     },
     {
       "from": "npc_ray_hollis",
-      "to": "facility_access_badge_server_zone",
+      "to": "server_zone_badge_r_hollis",
       "soft": false
     },
     {
-      "from": "facility_access_badge_server_zone",
+      "from": "server_zone_badge_r_hollis",
       "to": "door_server_room",
       "soft": false
     },

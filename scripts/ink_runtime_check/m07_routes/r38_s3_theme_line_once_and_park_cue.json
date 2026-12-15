@@ -1,0 +1,16 @@
+{
+ "steps": [
+  { "note": "R38 (S3-I1, S3-I4): T-30 close says the new line and not the theme line; the first guarded close later says the theme line once; T-10 with the redirect call done skips the window lines and ends on the Park cue; a second guarded close does not repeat the theme line." },
+  { "talk": "briefing", "picks": ["Understood. Talk to me", "I've made the call", "Fracture", "Yes. Send them"] },
+  { "talk": "architect", "knot": "taunt_t30", "picks": ["I don't take calls from ENTROPY"] },
+  { "said": ["You are in my building now, Agent. Look up."], "notSaid": ["I expect you've been told that"] },
+  { "expect": { "architect_echo_heard": false } },
+  { "set": { "redirect_call_done": true } },
+  { "talk": "architect", "knot": "taunt_t10", "picks": ["Then I'll be in this one"] },
+  { "said": ["We have already talked about your team. Now I have a plant to take down.", "Park, you can start.", "Let it hurt afterwards, not during."], "notSaid": ["You logged in", "Ten minutes before your team"] },
+  { "expect": { "architect_echo_heard": true } },
+  { "talk": "architect", "knot": "taunt_t5", "picks": [] },
+  { "notSaid": ["Let it hurt afterwards"] },
+  { "maxRun": 9 }
+]
+}

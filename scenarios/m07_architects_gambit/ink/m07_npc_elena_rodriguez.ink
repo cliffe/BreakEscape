@@ -155,13 +155,13 @@ Elena Rodriguez: If you're not one of his, you're law. Either way, let me finish
 === q_told ===
 ~ asked_told = true
 
-Elena Rodriguez: Six hours. One region. Ten at night to four in the morning, on a Sunday in September, when nobody needs the heating.
+Elena Rodriguez: Six hours, one region, ten at night to four in the morning. The plan I signed was for a Sunday in September, when nobody needs heating.
 
-Elena Rodriguez: It's December. It's below freezing out there.
+Elena Rodriguez: They moved it to December. It's below freezing out there.
 
 Elena Rodriguez: Hospitals, dialysis, water treatment, all carved out. I asked about each one, and got a schedule with all three on it.
 
-Elena Rodriguez: Long enough that the committee that's ignored this grid for eleven years would have to read about it. Nobody hurt.
+Elena Rodriguez: Six hours is long enough that the committee that's ignored this grid for eleven years has to read about it. Nobody hurt.
 
 Elena Rodriguez: That was the plan I agreed to. I have the version I signed off. It's on that laptop.
 
@@ -174,7 +174,7 @@ Elena Rodriguez: Because the grid really is that fragile. That part was never a 
 
 Elena Rodriguez: I wrote a cascade study in 2019. Twenty-three transformers. If the spares were gone, eighteen months to build replacements.
 
-Elena Rodriguez: They found spares since. Four to seven days, this time. In December, that's long enough.
+Elena Rodriguez: There are spares now, three states away. Four to seven days to move them. In December, that's long enough.
 
 Elena Rodriguez: I sent it to the operator, the regulator and a congressional committee. One of them acknowledged receipt.
 
@@ -193,7 +193,7 @@ Elena Rodriguez: I could be out of the parking lot in four minutes. I'd still ha
 
 Elena Rodriguez: And there's a small chance. The load-shed tables decide who stays on. Get them back, and the hospitals stay lit whatever else goes.
 
-Elena Rodriguez: It's a thin plan. The other one is feeling bad in a different building.
+Elena Rodriguez: It's a thin plan. The other one is driving home and feeling sorry.
 
 -> back
 
@@ -202,12 +202,12 @@ Elena Rodriguez: It's a thin plan. The other one is feeling bad in a different b
 
 Elena Rodriguez: James Mercer. My professor's professor. Twenty years at the Department of Energy, until he said out loud what everyone said in the corridor.
 
-Elena Rodriguez: He's the most convincing man I've ever met. I think he lied to himself first, and I was downstream.
+Elena Rodriguez: He's the most convincing man I've ever met. I think he believed it first, and then he sold it to me.
 
 Elena Rodriguez: He's in the control room, through the north door. He won't come out. He'd have to look at somebody who believed him.
 
 {not scada_password_found and elena_outcome == "":
-    Elena Rodriguez: Don't ask me for the door. Not yet.
+    Elena Rodriguez: I have the door code. You get it when you've seen what he signed.
 }
 
 -> back
@@ -262,9 +262,9 @@ Elena Rodriguez: And I read the vendor manifest. Over a third of the entries are
     -> revision_dispatch
 
 === revision_dispatch ===
-Elena Rodriguez: They hold signing keys for the systems that decide whether an ambulance comes, and where, and how fast.
+Elena Rodriguez: Those vendors hold the signing keys for the systems that decide whether an ambulance comes, and where, and how fast.
 
-Elena Rodriguez: Whoever wrote your brief didn't have the manifest, or was handed it by somebody who wanted it filed under strategic.
+Elena Rodriguez: Whoever wrote your brief didn't have the manifest, or was handed it by somebody who wanted it to look harmless.
 
 Elena Rodriguez: I spent six months telling myself I was the one operation where nobody dies. I wasn't even the worst one on the page.
 
@@ -280,7 +280,7 @@ Elena Rodriguez: I spent six months telling myself I was the one operation where
     Elena Rodriguez: If you've already sent people somewhere tonight, you sent them on those numbers.
 }
 {team_assigned and team_assignment != "trojan_horse" and redirect_window_closed:
-    Elena Rodriguez: You've already sent them, haven't you. I'm sorry. I'd rather have known this in June.
+    Elena Rodriguez: You've already sent them, haven't you. I'm sorry. I should have said something months ago.
 }
 {team_assignment == "trojan_horse":
     Elena Rodriguez: If your people are in Austin, they're in the right place. Tell them about dispatch.
@@ -301,7 +301,7 @@ Elena Rodriguez: You know what you're asking. Help you, and there's no version o
 // PASS 5 alignment r1 (regression m-6): only once she has told you about page forty.
 + {asked_why} [Then do it for the reason you wrote page forty.]
     Elena Rodriguez: That's a cheap thing to say to me.
-    Elena Rodriguez: It's also the only true thing anyone's said in this building since Thursday.
+    Elena Rodriguez: It's also the only true thing anyone's said in this building tonight.
     -> turn_yes
 + [Nine days. Dispatch systems. Decide.]
     Narrator: She does not answer for a long moment. Then she closes the laptop and stands up.
@@ -322,7 +322,7 @@ Elena Rodriguez: Mercer's tech reset the vault keypad after my survey. The plant
 
 Elena Rodriguez: The new code is the last four of the serial on the transfer switch plate.
 
-Elena Rodriguez: The trunk runs are down there. That's where the physical half of this got in.
+Elena Rodriguez: The trunk runs are down there. That's where they wired in the hardware.
 
 Elena Rodriguez: He'll be at the master console. He won't be armed. He'll want to explain.
 
@@ -335,7 +335,7 @@ Elena Rodriguez: He'll be at the master console. He won't be armed. He'll want t
 
 === post_turn_hub ===
 {not hub_quiet:
-    Elena Rodriguez: {&The tables are coming back. Slowly.|What else?}
+    Elena Rodriguez: {&I'm working round the read-only lock. Slowly.|What else?}
 }
 ~ hub_quiet = false
 // PASS 2: was gated on "not gave_keys", which was always true by here, so
@@ -351,7 +351,7 @@ Elena Rodriguez: He'll be at the master console. He won't be armed. He'll want t
 
 + [What happens to you after tonight?]
     Elena Rodriguez: I tell somebody with a recorder everything I know, for as long as they want. Then I go where they put me.
-    Elena Rodriguez: Don't call it brave. It's the only door left I don't have to lie my way through.
+    Elena Rodriguez: Don't call it brave. It's the one thing left I don't have to lie about.
     -> post_turn_back
 
 + [Stay on the load-shed tables. Keep the hospitals lit.]
@@ -424,7 +424,7 @@ Narrator: The service door swings. The stairwell is empty both ways.
 === already_gone ===
 Narrator: Her laptop lies by the backup rack, screen dark. The load-shed tables are half done.
 
-+ [Nothing to find here.]
++ [Leave her laptop where it is.]
     Narrator: The half-finished tables stay as she left them.
     #exit_conversation
     -> already_gone

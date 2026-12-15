@@ -87,7 +87,7 @@ flowchart TD
   contractor_badge_station["Contractor Badge Station"]
   audited_visitor_log{"Audited Visitor Log"}
   npc_ray_hollis{"Ray Hollis"}
-  facility_access_badge_server_zone{"Facility Access Badge -- Server Zone"}
+  server_zone_badge_r_hollis{"Server Zone Badge - R. Hollis"}
   operations_floor("Operations Floor")
   plant_maintenance_key{"Plant Maintenance Key"}
   shift_handover_sheet{"Shift Handover Sheet"}
@@ -129,8 +129,8 @@ flowchart TD
   contractor_badge_station -.-> door_server_room
   security_checkpoint --> audited_visitor_log
   security_checkpoint --> npc_ray_hollis
-  npc_ray_hollis --> facility_access_badge_server_zone
-  facility_access_badge_server_zone --> door_server_room
+  npc_ray_hollis --> server_zone_badge_r_hollis
+  server_zone_badge_r_hollis --> door_server_room
   operations_floor --> plant_maintenance_key
   plant_maintenance_key --> door_generator_room
   operations_floor --> shift_handover_sheet
@@ -165,7 +165,7 @@ flowchart TD
   class door_server_room,door_scada_control,door_generator_room,door_cable_vault,lock_badge_printer,contractor_badge_station,lock_crisis_control_system,cascade_control_system lock
   class server_room,scada_control,generator_room,cable_vault,security_checkpoint,operations_floor room
   class lock_pick_kit,rfid_cloner,fingerprint_kit,threat_desk_summary_tasking_02_41_pt,audited_visitor_log,shift_handover_sheet,safetynet_relay_terminal,signed_casualty_projection,plant_maintenance_log,recovered_site_reference_tomb_gamma,intercepted_mail_deployment_confirmed item
-  class printed_contractor_badge,npc_ray_hollis,facility_access_badge_server_zone,plant_maintenance_key,npc_elena_rodriguez,backup_power_transfer_switch key
+  class printed_contractor_badge,npc_ray_hollis,server_zone_badge_r_hollis,plant_maintenance_key,npc_elena_rodriguez,backup_power_transfer_switch key
   class field_console_kali,vmch_recover_coordination_traffic,vmch_intercept_c2_channel,vmch_escalate_on_attack_host,vmch_terminate_cascade_scripts vm
   class action_question_elena action
   class andgate1 gate
@@ -259,7 +259,7 @@ flowchart TD
   contractor_badge_station["Contractor Badge Station"]
   audited_visitor_log{"Audited Visitor Log"}
   npc_ray_hollis{"Ray Hollis"}
-  facility_access_badge_server_zone{"Facility Access Badge -- Server Zone"}
+  server_zone_badge_r_hollis{"Server Zone Badge - R. Hollis"}
   operations_floor("Operations Floor")
   plant_maintenance_key{"Plant Maintenance Key"}
   shift_handover_sheet{"Shift Handover Sheet"}
@@ -308,8 +308,8 @@ flowchart TD
   contractor_badge_station -.-> door_server_room
   security_checkpoint --> audited_visitor_log
   security_checkpoint --> npc_ray_hollis
-  npc_ray_hollis --> facility_access_badge_server_zone
-  facility_access_badge_server_zone --> door_server_room
+  npc_ray_hollis --> server_zone_badge_r_hollis
+  server_zone_badge_r_hollis --> door_server_room
   operations_floor --> plant_maintenance_key
   plant_maintenance_key --> door_generator_room
   operations_floor --> shift_handover_sheet
@@ -360,7 +360,7 @@ flowchart TD
   class door_server_room,door_scada_control,door_generator_room,door_cable_vault,lock_badge_printer,contractor_badge_station,lock_crisis_control_system,cascade_control_system lock
   class server_room,scada_control,generator_room,cable_vault,security_checkpoint,operations_floor room
   class lock_pick_kit,rfid_cloner,fingerprint_kit,threat_desk_summary_tasking_02_41_pt,audited_visitor_log,shift_handover_sheet,safetynet_relay_terminal,signed_casualty_projection,plant_maintenance_log,recovered_site_reference_tomb_gamma,intercepted_mail_deployment_confirmed item
-  class printed_contractor_badge,npc_ray_hollis,facility_access_badge_server_zone,plant_maintenance_key,npc_elena_rodriguez,backup_power_transfer_switch key
+  class printed_contractor_badge,npc_ray_hollis,server_zone_badge_r_hollis,plant_maintenance_key,npc_elena_rodriguez,backup_power_transfer_switch key
   class field_console_kali,vmch_recover_coordination_traffic,vmch_intercept_c2_channel,vmch_escalate_on_attack_host,vmch_terminate_cascade_scripts vm
   class action_question_elena action
   class andgate1 gate
@@ -460,7 +460,7 @@ flowchart TD
   rc_m07_ssh_field_guide_11{"SAFETYNET Field Guide: SSH Access and Bruteforce"}
   rc_m07_privesc_field_guide_12{"SAFETYNET Field Guide: Privilege Escalation"}
   rc_npc_ray_hollis_13("Ray Hollis")
-  rc_hollis_server_badge_14{"Facility Access Badge -- Server Zone"}
+  rc_hollis_server_badge_14{"Server Zone Badge - R. Hollis"}
   rc_npc_the_architect_15("The Architect")
   rc_npc_director_magnus_netherton_16("Director Magnus Netherton")
   rc_generator_maintenance_key_17{"Plant Maintenance Key"}
