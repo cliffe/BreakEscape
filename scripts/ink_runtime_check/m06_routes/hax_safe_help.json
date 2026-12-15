@@ -1,0 +1,26 @@
+{
+"steps": [
+{
+"set": {
+"briefing_played": true,
+"guard_resolved": true,
+"found_architects_fund": true
+}
+},
+{
+"talk": "phone",
+"picks": [
+"Where do I look for the safe",
+"I'm good for now"
+]
+},
+{
+"said": [
+"Three things: the email on Volkova's desk, Priya's margin notes"
+]
+},
+{
+"maxRun": 9
+}
+]
+}
