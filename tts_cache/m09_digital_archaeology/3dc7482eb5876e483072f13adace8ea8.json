@@ -1,0 +1,13 @@
+{
+  "key": "3dc7482eb5876e483072f13adace8ea8",
+  "npc": "nightshade_phone",
+  "text": "Sorensen's card is on custom keys. The factory ones won't read it. Don't guess.",
+  "voice": "Enceladus",
+  "style": "SAFETYNET's cryptographic-hardware analyst, now a triple agent. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Calm, precise, collegial; serene and a little tired.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m09_digital_archaeology",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T17:50:56Z"
+}
