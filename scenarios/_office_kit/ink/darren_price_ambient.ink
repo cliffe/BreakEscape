@@ -178,18 +178,23 @@ Darren Price: It says press Windows and R, then paste and press Enter. It's off 
 + [Close that tab and ring security now.]
     { kit_ca10_check_choice != "asked": -> ca10_check }
     ~ kit_ca10_check_choice = "close"
-    Darren Price: Closing it. I'll ring security.
+    Darren Price: Closing it. I haven't touched a key.
+    Darren Price: Ringing security now. I'll give them the supplier's name, so they can warn Fernside and block that page for everyone.
+    Darren Price: Nothing ran on this machine, so IT have nothing to carry off. #delivery: dry, relieved
     #exit_conversation
     -> DONE
 + [Go on. Your phone prompt still guards the account.]
     { kit_ca10_check_choice != "asked": -> ca10_check }
     ~ kit_ca10_check_choice = "paste"
     Darren Price: Pasted. The box has gone. #delivery: cheerful, unbothered
+    Darren Price: The screen flickered once, and that's all. Odd. #delivery: puzzled
     #exit_conversation
     -> DONE
 + [\[Say nothing\]]
     { kit_ca10_check_choice != "asked": -> ca10_check }
     ~ kit_ca10_check_choice = "silent"
+    Darren Price: Nothing? It's off my bookmarks, so it must be fine. I'll paste it. #delivery: shrugging
+    Darren Price: Done. The box has gone, and the screen flickered once. #delivery: puzzled
     #exit_conversation
     -> DONE
 
