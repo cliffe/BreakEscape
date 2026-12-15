@@ -1109,6 +1109,8 @@ export default class NPCManager {
       }
     };
     pending.set(check.eventKey, setTimeout(fire, config.delayMs));
+    // A pending resume is lost on a reload: do not leave the NPC saved as held meanwhile (releaseSavedHold)
+    if (config.needs === 'resume') window.npcNeedsSystem?.releaseSavedHold?.(npcId);
     const unseen = config.whenPerceivable && window.askCue && !window.askCue.perceivable(npcId);
     if (reactionCandidate && window.MinigameFramework?.currentMinigame && !(Number(config.delayMs) > NPCManager.REACTION_MARK_MAX_DELAY_MS) && !unseen) {
       this._addDueMark(npcId, check.eventKey);
@@ -1739,7 +1741,12 @@ export default class NPCManager {
     const result = (fire, reason) => ({ fire, reason, eventKey, triggered, now });
 
     // Check if this is a once-only event that's already triggered
-    if (config.once && triggered.count > 0) {
+    // An ask-cue restore mapping (askCueQuiet on game_loaded) is meant to fire once per load. It is no longer
+    // saved (noPersist, see _handleEventMapping), but a count an older save carries must not stop it either
+    // (item 14: the marker was lost on the second reload). Other askCueQuiet mappings (a verdict on
+    // global_variable_changed) keep their saved count: once only across reloads.
+    const firedHere = (config.askCueQuiet && eventPattern === 'game_loaded') ? triggered.count - (triggered.restoredCount || 0) : triggered.count;
+    if (config.once && firedHere > 0) {
       return result(false, 'once-only handler already fired');
     }
 
@@ -1979,6 +1986,8 @@ export default class NPCManager {
     // when the chat closes (_persistTriggerOnClose -> _flushWalkChain).
     const deferWalk = !isRing && !opensConversation && !opensMinigame && this._deferWalkChain(npcId, npc, config, eventKey);
     if ((config.once || config.maxTriggers) && ((!opensConversation && !opensMinigame) || isRing) && !deferWalk) triggered.persist = true;
+    // The ask-cue restore mapping is never saved (it runs again at every load, so its count would only grow)
+    if (config.askCueQuiet && eventPattern === 'game_loaded') { triggered.persist = false; triggered.noPersist = true; }
     this.triggeredEvents.set(eventKey, triggered);
     const persistOnClose = (config.once || config.maxTriggers) && opensConversation && !isRing
       ? () => this._persistTriggerOnClose(npcId, eventKey)
@@ -2161,7 +2170,10 @@ export default class NPCManager {
     // Needs control (npc-needs.js): "resume" | "suspend" | { set: { need: level } }.
     // After patrolOverride, so a mapping can move the NPC and then hand it back.
     if (config.needs && window.npcNeedsSystem) {
-      window.npcNeedsSystem.control(npcId, config.needs);
+      // A mapping that also starts a walk is not saved as a hold (see NPCNeedsSystem.control, opts.walks)
+      const walks = !!(config.patrolOverride || (config.walkIn !== undefined && config.walkIn !== false) ||
+        (config.walkOut !== undefined && config.walkOut !== false));
+      window.npcNeedsSystem.control(npcId, config.needs, { walks });
     }
 
     // Record a capture into se_captures (NPC_NEEDS_SYSTEM.md §13). The static template
@@ -2908,7 +2920,7 @@ export default class NPCManager {
   exportTriggeredEvents() {
     const out = {};
     for (const [key, triggered] of this.triggeredEvents) {
-      if (triggered.persist && triggered.count > 0) out[key] = triggered.count;
+      if (triggered.persist && !triggered.noPersist && triggered.count > 0) out[key] = triggered.count;
     }
     return out;
   }
@@ -2925,6 +2937,7 @@ export default class NPCManager {
       if (!Number.isInteger(count) || count <= 0) continue;
       const existing = this.triggeredEvents.get(key) || { count: 0, lastTime: 0 };
       existing.count = Math.max(existing.count, count);
+      existing.restoredCount = Math.max(existing.restoredCount || 0, count);
       existing.persist = true;
       this.triggeredEvents.set(key, existing);
     }
