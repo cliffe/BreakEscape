@@ -23,6 +23,7 @@ VAR wrona_tide_noted = false
 // _beaten / _wronged are server-written at the accusation settle (a cultist -> beaten, else -> wronged).
 VAR pq_ded_l_wrona_handed = false
 VAR pq_ded_l_wrona_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
+VAR pq_ded_l_wrona_early = false // Synced scenario global: the quest item is held but a step is still open (PQ S8 m2)
 VAR pq_ded_l_wrona_revealed = false
 VAR pq_ded_l_wrona_seen = false
 VAR pq_ded_l_wrona_taken = false
@@ -211,6 +212,7 @@ Tomasz Wrona: While you are here, a hand? My tablet is locked, case and all, and
 + {ded_l_wrona_questions > 0 and not wrona_ask_shut and not ded_l_wrona_cold and not wrona_went_cold and not pq_finale and wrona_ask_open()} [What do you make of the other members?] -> wrona_ask_about
 + {not wrona_bag} [What's in the duffel?] -> wrona_bag
 + {pq_ded_l_wrona_ready and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [I am into your tablet.] -> wrona_hand_over
++ {pq_ded_l_wrona_early and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [I am into your tablet.] -> wrona_early
 + [I'll let you get back to your drink.] -> wrona_leave
 
 === wrona_talk_job ===
@@ -357,6 +359,11 @@ Tomasz Wrona: Fine. Since you are so keen. #delivery: reluctant
 Tomasz Wrona: My duffel? A pilot's business. Not for show.
 -> hub.topics
 
+=== wrona_early ===
+// PQ S8 m2: the item is held but a step is open. No hint of guilt, only what the casebook shows.
+Narrator: You hold it, but a step is still open. The casebook's Quests page shows which.
+-> hub.topics
+
 === wrona_hand_over ===
 { pq_ded_l_wrona_handed:
     Tomasz Wrona: You got me in already. I have my tide now. My thanks.
@@ -375,9 +382,9 @@ Narrator: You hand him the tide table. #quest:ded_l_wrona
 { pq_ded_l_wrona_revealed:
     -> wrona_reveal
 }
-Tomasz Wrona: Good. A pilot pays his debts. Mark this down.
+Tomasz Wrona: Good. A pilot pays his debts.
 #give_item:lamp:lodge_harbour_lamp
-Tomasz Wrona: Take my old harbour lamp. If you ever need the back way down, the sea door by the terrace opens to this lamp.
+Tomasz Wrona: Take my old harbour lamp. If you ever need the back way down, the sea door by the terrace opens when you carry this lamp.
 -> hub.topics
 
 === wrona_quest_refused ===
