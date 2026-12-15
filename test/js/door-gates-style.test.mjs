@@ -106,3 +106,24 @@ test('an untinted door is never given setTint', () => {
     gates._applySprite(s, true); gates._applySprite(s, false); s.texture.key = 'x'; s._done();
     assert.equal(called, false);
 });
+
+test('S6b: a gate on an sd2 leaf plays door_sd2_open, closes the leaf only (reverse, then shut frame 0 on its own sheet)', () => {
+    const gates = new DoorGates();
+    for (const doorStyle of [{ style: 'sd2', tint: '#d2ac7e' }, { style: 'eh_lodge_sd2', tint: null }]) {
+        const s = sprite({ direction: 'west', isSideDoor: true, shared: true, sloped: true, open: false, doorStyle });
+        const tints = [];
+        s.setTint = (c) => tints.push(c);
+        s.texture.key = 'door_sd2_leaf';
+        gates._applySprite(s, true);
+        assert.deepEqual(s.log, ['play:door_sd2_open'], doorStyle.style);
+        assert.equal(s.doorProperties.open, true);
+        s.log.length = 0;
+        gates._applySprite(s, false);
+        assert.deepEqual(s.log, ['rev:cur'], 'the leaf swings shut again');
+        s.log.length = 0;
+        s._done();
+        assert.deepEqual(s.log, ['frame:0'], 'ends on the shut frame of the same sheet, never the old open frame');
+        // nothing but the registered sprite is touched: the square and wall cut are images the gate never sees
+        assert.equal(s.doorProperties.open, false);
+    }
+});

@@ -2,7 +2,7 @@
 
 # test_sloped_door — Scenario Graph Reference
 
-TEST: five 11 wide rooms in a row (room_a to room_e) joined by sloped (sd2) doorways on shared wall columns; the doorway into room_e is locked, so it draws flat (locked sd2 waits for the animated leaf, S6b). A patrol guard walks room_a to room_b along the south bar. room_c is a dark motion-sensor room. Walk east, then west, past the square.
+TEST: five 11 wide rooms in a row (room_a to room_e) joined by sloped (sd2) doorways on shared wall columns; the doorway into room_e is locked and the doorway from room_c back west to room_b is gated (one-way, deniedText); both stay sloped, drawn shut, and the animated leaf opens them (S6b). A patrol guard walks room_a to room_b along the south bar. room_c is a dark motion-sensor room. Walk east, then west, past the square.
 
 ## Scenario Statistics
 

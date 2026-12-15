@@ -92,7 +92,7 @@ test('a scenario with the sloped pair named per door (doors[] entry) is checked 
 });
 
 // ---- review round 1 fixes ----
-test('rule 7: a locked room, or a locked or gated door entry, warns that sd2 waits for the animated leaf (S6b)', { skip }, () => {
+test('a locked room, or a locked or gated door entry, no longer warns: the animated leaf draws it (S6b)', { skip }, () => {
     const repo = fakeRepo({ w11: mapJson(11), w10: mapJson(10) });
     const variants = {
         'locked connected room': (sc) => { sc.rooms.b.locked = true; },
@@ -103,8 +103,7 @@ test('rule 7: a locked room, or a locked or gated door entry, warns that sd2 wai
     for (const [name, mut] of Object.entries(variants)) {
         const sc = pair(); mut(sc);
         const out = check(repo, sc);
-        assert.equal(out.length, 1, `${name}: ${out.join('|')}`);
-        assert.match(out[0], /uses sd2 but the doorway is locked or gated and waits for the animated leaf \(S6b\)/, name);
+        assert.deepEqual(out, [], name);
     }
     assert.deepEqual(check(repo, pair()), [], 'an open pair stays clean');
 });
@@ -159,14 +158,13 @@ test('eh_lodge_sd2 set on the owner room alone is checked like sd2', { skip }, (
     sc.rooms.b.doorStyle = { style: 'eh_lodge_sd2', tint: '#445566' };
     assert.deepEqual(check(fakeRepo({ w11: mapJson(11), w10: mapJson(10) }), sc), []);
     sc.rooms.b.locked = true;
-    assert.equal(check(fakeRepo({ w11: mapJson(11), w10: mapJson(10) }), sc).length, 1);
+    assert.deepEqual(check(fakeRepo({ w11: mapJson(11), w10: mapJson(10) }), sc), []);
 });
 
-test('eh_lodge_sd2 on a locked door gives the rule 7 warning', { skip }, () => {
+test('eh_lodge_sd2 on a locked door is clean (S6b)', { skip }, () => {
     const sc = lodge('eh_lodge_sd2'); sc.rooms.b.locked = true;
     const out = check(fakeRepo({ w11: mapJson(11), w10: mapJson(10) }), sc);
-    assert.equal(out.length, 1, out.join('|'));
-    assert.match(out[0], /uses eh_lodge_sd2 but the doorway is locked or gated and waits for the animated leaf \(S6b\)/);
+    assert.deepEqual(out, []);
 });
 
 test('eh_lodge (flat side) never warns, locked or not, shared column or not', { skip }, () => {
@@ -190,9 +188,9 @@ test('eh_lodge_sd2 with a 10-wide west neighbour gives the rule 1 warning', { sk
     assert.doesNotMatch(out[0], /uses sd2/);
 });
 
-test('plain sd2 still warns on a locked door and is clean on an open one', { skip }, () => {
+test('plain sd2 is clean on a locked door and on an open one', { skip }, () => {
     const repo = fakeRepo({ w11: mapJson(11), w10: mapJson(10) });
     assert.deepEqual(check(repo, pair()), []);
     const sc = pair(); sc.rooms.b.locked = true;
-    assert.equal(check(repo, sc).length, 1);
+    assert.deepEqual(check(repo, sc), []);
 });
