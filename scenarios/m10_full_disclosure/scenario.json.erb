@@ -4462,7 +4462,8 @@ not_tethered = '!globalVars.nightshade_tethered'
             { "eventPattern": "room_entered:core", "condition": "globalVars.ending !== ''", "setVisible": false },
             { "eventPattern": "global_variable_changed:wren_down", "condition": "value === true && globalVars.ending === ''", "conversationMode": "person-chat", "targetKnot": "core_router", "delayMs": 1500 },
             { "eventPattern": "room_entered:core", "condition": "globalVars.wren_fight_lost === true && !globalVars.wren_down && globalVars.ending === ''", "conversationMode": "person-chat", "targetKnot": "core_router", "delayMs": 1500 },
-            { "eventPattern": "room_entered:core", "condition": "globalVars.release_fired === true && !globalVars.tess_fired_said && globalVars.ending === '' && !globalVars.wren_fight_live", "conversationMode": "person-chat", "targetKnot": "core_router", "delayMs": 1500 }
+            { "eventPattern": "room_entered:core", "condition": "globalVars.release_fired === true && !globalVars.tess_fired_said && globalVars.ending === '' && !globalVars.wren_fight_live", "conversationMode": "person-chat", "targetKnot": "core_router", "delayMs": 1500 },
+            { "eventPattern": "global_variable_changed:reach_late", "condition": "value === true && globalVars.ending === ''", "conversationMode": "person-chat", "targetKnot": "core_router", "delayMs": 300 }
           ],
           "observations": "A man in his sixties at the key console, one hand resting beside a key under a hinged cover. He looks up as if you were expected, which you were."
         },
