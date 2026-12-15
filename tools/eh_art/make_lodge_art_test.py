@@ -82,8 +82,8 @@ ATMOSPHERE = {
     # fogSpriteAlpha), and under the light map the dark ambient multiplies it down (0.24 still peaked near 0.03 on
     # screen, proof2). `above: true` adds it over the light map instead, so it reads on the flags as on the water.
     "lodge_porch": {
-        "fog": {"color": "#9ab8d8", "alpha": 0.26, "speed": 4, "direction": 0, "above": True,
-                "rects": [[3.0, 4.8, 8.0, 3.2]]},
+        "fog": {"color": "#9ab8d8", "alpha": 0.42, "speed": 4, "direction": 0, "above": True,
+                "rects": [[3.5, 5.4, 6.5, 2.2]]},
     },
     # the south sea-wall strip and the flags above it (y 256-307); no door or lane is south of the bench
     "lodge_terrace": {
