@@ -77,13 +77,15 @@ ATMOSPHERE = {
         "fog": {"color": "#9ab8d8", "alpha": 0.18, "speed": 5, "direction": 0, "rects": [[1.0, 7.7, 19.0, 1.95]]},
         "shimmer": {"color": "#c8d8f0", "alpha": 0.35, "rects": [[1.0, 7.7, 19.0, 1.95]]},
     },
-    # the porch's south half (y 160-256); porch rows y 256-320 lie under the quay's open join and stay clear
+    # the porch's south half, off the entry lane (x 32-96) so that lane stays clear; rows y 256-320 lie under the quay's
+    # open join and stay clear. The floor here is lighter than the quay water, and one wisp is only alpha/3 (lighting.js
+    # fogSpriteAlpha), so 0.12 was invisible; a pale tint and 0.24 give the quay's strength.
     "lodge_porch": {
-        "fog": {"color": "#9ab8d8", "alpha": 0.12, "speed": 4, "direction": 0, "rects": [[1.0, 5.0, 9.0, 3.0]]},
+        "fog": {"color": "#c8dcf4", "alpha": 0.24, "speed": 4, "direction": 0, "rects": [[3.0, 4.8, 8.0, 3.2]]},
     },
-    # the south sea-wall strip only (coping y 280-310)
+    # the south sea-wall strip and the flags above it (y 256-307); no door or lane is south of the bench
     "lodge_terrace": {
-        "fog": {"color": "#9ab8d8", "alpha": 0.15, "speed": 4, "direction": 180, "rects": [[0.5, 8.4, 10.0, 1.2]]},
+        "fog": {"color": "#dcecff", "alpha": 0.28, "speed": 4, "direction": 180, "rects": [[0.5, 8.0, 10.0, 1.6]]},
     },
     # the channel (x 24-336, y 150-195), fog from x 96 so the S door's west lane (x 32-92) stays clear
     "lodge_culvert": {
@@ -91,6 +93,12 @@ ATMOSPHERE = {
         "shimmer": {"color": "#c8d8f0", "alpha": 0.3, "rects": [[0.8, 4.8, 9.7, 1.3]]},
         "glow": [{"x": 6.4, "y": 1.7, "color": "#5cff9a", "radius": 36, "intensity": 0.35, "effect": "breathe"}],
     },
+}
+
+# The quay's two lanterns (y 90) throw light up into the porch's south rows, and the porch's own lamps are at the north
+# wall, so the porch side of the join read about 6 levels darker than the quay. One soft lamp at the porch's south end.
+JOIN_LIGHTS = {
+    "lodge_porch": [{"x": 7.5, "y": 6.0, "color": "#ffd9a0", "radius": 90, "intensity": 0.3}],
 }
 
 
@@ -151,6 +159,8 @@ def build(types="old", moved=True):
                 lg.setdefault("variants", []).append({"condition": f"globalVars.{ATMOSPHERE_OFF_FLAG} === true",
                                                       "fog": None, "shimmer": None, "glow": []})
                 flags[ATMOSPHERE_OFF_FLAG] = False
+            if art_type and rid in JOIN_LIGHTS:
+                lg.setdefault("lights", []).extend(copy.deepcopy(JOIN_LIGHTS[rid]))
         room["npcs"] = [{"id": pre(n["id"]), "displayName": n["name"], "npcType": "person", "spriteSheet": n["sprite"],
                          "position": n["position"]} for n in r.get("npcs", [])]
         room["objects"] = [{k: v for k, v in {"type": o["type"], "name": o["name"], "id": pre(o["id"]),
