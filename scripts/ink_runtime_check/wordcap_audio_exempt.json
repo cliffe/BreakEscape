@@ -1,11 +1,5 @@
 [
   {
-    "file": "m04_critical_failure/ink/m04_closing_debrief.ink",
-    "text_md5": "d88bdf4ed02b25cf43dc9b93023112d1",
-    "start": "you ran their own way in back at",
-    "reason": "cached voice audio in tts_cache/m04_critical_failure"
-  },
-  {
     "file": "sis03_cyber_insurance/ink/npc_eleanor_vance.ink",
     "text_md5": "a3ad75a357474d2e9622aecae68a419e",
     "start": "albion has fortyeight hours to either accept our",

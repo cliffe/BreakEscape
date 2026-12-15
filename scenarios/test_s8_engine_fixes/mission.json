@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: S8 engine fixes",
+  "description": "Focused test floor for the slice 8 engine fixes: held hash in a readable takeable file, takeable note, tap chooser, keyed door with a lockpick, desktop icons.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 30,
+  "test_type": "s8_engine_fixes",
+  "test_objective": "Each of the five slice 8 fixes can be shown on this floor"
+}

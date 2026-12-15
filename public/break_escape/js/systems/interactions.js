@@ -2220,6 +2220,9 @@ export function handleObjectInteraction(sprite) {
                 });
             }
 
+            // A kept note (addToNotes:false, taken or held) is a tray item: its page opens as a filed
+            // page, not a Notepad entry, and taking it says "Picked up" once
+            const keptNote = data.addToNotes === false && (data.takeable || isInventoryItem);
             if (data.takeable) {
                 const takeableBefore = sprite.scenarioData.takeable;
                 sprite.scenarioData.takeable = false; // Prevent re-firing
@@ -2228,11 +2231,12 @@ export function handleObjectInteraction(sprite) {
                 // awaited: the reader opens at once. (UI slot skipped in inventory.js.)
                 // A harness that stubs inventory.js without the helper keeps the bare add.
                 Promise.resolve((inventoryModule.takeNoteAndAnnounce || addToInventory)(sprite, takeableBefore))
+                    .then(res => { if (keptNote) window.announcePickup?.(sprite, res); })
                     .catch(err => console.warn('[Interaction] note take failed:', err));
             }
             if (window.startNotesMinigame) {
                 // A filed item opens the same page but is not added to the Notepad.
-                if (filedInHolder) window.startNotesMinigame(sprite, resolvedText, resolvedObservations, null, false, false);
+                if (filedInHolder || keptNote) window.startNotesMinigame(sprite, resolvedText, resolvedObservations, null, false, false);
                 else window.startNotesMinigame(sprite, resolvedText, resolvedObservations);
                 return;
             }
