@@ -1,0 +1,11 @@
+{
+"globals": { "dock_heard": true, "identity_scene_done": true, "hour_read_done": true },
+"steps": [
+{ "note": "R52 (S0 baseline): Where do I stand? after the hour read, before the Tesseract call. The hour_read_done row answers." },
+{ "talk": "phone", "knot": "support_hub", "picks": ["Where do I stand", "That's all for now"] },
+{ "said": ["Stay by his box. I don't think he's finished with us"],
+  "notSaid": ["When you're ready, tell me to bring you in"] },
+{ "expect": { "beta_wipe_started": false, "beta_uplink_cut": false, "beta_wiped": false } },
+{ "maxRun": 9 }
+]
+}

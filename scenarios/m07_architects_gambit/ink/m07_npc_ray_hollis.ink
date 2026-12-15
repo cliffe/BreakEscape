@@ -90,7 +90,7 @@ Ray Hollis: Building's evacuating. So you're lost, or you're the other thing.
 ~ hub_quiet = false
 + {not bluff_burned} [I'm on the contractor list. Check it.]
     -> bluff
-+ [The grid goes down tonight. You know that.]
++ {not pressed_once} [The grid goes down tonight. You know that.]
     -> stakes
 // PASS 3: the handover's print-history line names the date, the row, Mercer and
 // his login, so it is enough on its own. The log alone only asks the question.
@@ -123,10 +123,6 @@ Ray Hollis: Nice try. Keep your hands where I can see them.
 -> back
 
 === stakes ===
-{pressed_once:
-    Ray Hollis: I heard you the first time.
-    -> back
-}
 ~ pressed_once = true
 Ray Hollis: What I know is my shift ends at six, and there's a number in my account that says stand here.
 
@@ -186,7 +182,7 @@ Narrator: The flashlight beam drops to the floor. His hand stays where it is.
 
 Ray Hollis: I renewed a badge. That's all I did. Nobody said anything about the grid.
 
-+ [Nobody ever does. That's what the money is for.]
++ [Who paid you, Ray?]
     -> deal
 + [Then help me, and say so to the police when they ask.]
     Ray Hollis: I'm not saying anything to anybody. Don't ask me that again.
@@ -209,12 +205,12 @@ Ray Hollis: What do you want.
 #complete_task:clear_the_checkpoint
 Narrator: He unclips the badge and holds it out at arm's length.
 
-Ray Hollis: Six months I've been waiting for somebody to come and ask. Turns out I just wanted the asking over with.
+Ray Hollis: Six months I've been waiting for somebody to come and ask. I'm glad someone finally asked.
 
 Ray Hollis: Badge station behind me prints contractor stock. You'd have got in either way. I know that.
 
 // PASS 3: what only talking him round gets. The vault rule (P6) and Park.
-Ray Hollis: Day after the OptiGrid survey, their plant guy reset the vault keypad. I held the riser door.
+Ray Hollis: Day after the OptiGrid survey, Mercer's contractor reset the vault keypad. I held the riser door.
 
 Ray Hollis: He read the number off the plate on the transfer switch. Said that way nobody has to write it down.
 
@@ -251,7 +247,7 @@ Ray Hollis: Stay there. STAY THERE.
 === goes_loud ===
 Ray Hollis: I can't afford you. I'm sorry. I mean it.
 
-Narrator: He comes off the frame at you with his fists up. This is going to be a fight.
+Narrator: He comes off the frame at you with his fists up. He won't come quietly.
 
 ~ hollis_resolved = "ko"
 #set_global:hollis_resolved:ko

@@ -58,7 +58,7 @@ def build_layer(room, variant, placement, props):
     gid_of = {n: max_gid + i for i, n in enumerate(names)}
     room["tilesets"].append({
         "columns": 0, "firstgid": max_gid, "grid": {"height": 1, "orientation": "orthogonal", "width": 1},
-        "margin": 0, "name": "eh_layer_" + variant, "spacing": 0, "tilecount": len(names),
+        "margin": 0, "name": "objects/eh_layer_" + variant, "spacing": 0, "tilecount": len(names),
         "tileheight": max(props[n]["h"] for n in names), "tilewidth": max(props[n]["w"] for n in names),
         "tiles": [{"id": i, "image": "../objects/%s.png" % n,
                    "imageheight": props[n]["h"], "imagewidth": props[n]["w"]} for i, n in enumerate(names)],

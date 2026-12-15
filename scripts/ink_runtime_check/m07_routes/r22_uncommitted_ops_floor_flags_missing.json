@@ -13,7 +13,7 @@
   { "flag": 3 },
   { "said": ["The team's still over Denver waiting on your call"] },
   { "talk": "phone", "knot": "hub", "picks": ["Where do I stand?", "I'll check back in"] },
-  { "said": ["[choice] Where the team goes", "The team's still waiting on your call. Make it first, then:", "Their host has an NFS share open to anyone"] },
+  { "said": ["[choice] Where the team goes", "The team's still waiting on your call. Make it first, then:", "Get onto their host from the Kali box"] },
   { "flag": 4 },
   { "advance": 15 },
   { "expect": { "countdown_expired": true } },

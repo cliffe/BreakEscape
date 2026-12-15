@@ -271,6 +271,7 @@ export function preload() {
     this.load.tilemapTiledJSON('room_eh_skel_vestry', 'rooms/room_eh_skel_vestry.json'); // test_eh_art_skeleton: vestry sheet on the existing wall skeleton
     this.load.tilemapTiledJSON('room_eh_skel_library_chunky', 'rooms/room_eh_skel_library_chunky.json'); // test_eh_art_skeleton: library_chunky sheet on the existing wall skeleton
     this.load.tilemapTiledJSON('room_eh_skel_office', 'rooms/room_eh_skel_office.json'); // test_eh_art_skeleton: office sheet on the existing wall skeleton
+    this.load.tilemapTiledJSON('room_eh_lodge_sea_steps', 'rooms/room_eh_lodge_sea_steps.json'); // A3 sea steps (art type, 11 wide)
     this.load.tilemapTiledJSON('room_eh_layer_shell', 'rooms/room_eh_layer_shell.json'); // test_eh_art_skeleton: layered-dressing test room (shell)
     this.load.tilemapTiledJSON('room_hstack_w10', 'rooms/room_hstack_w10.json'); // test_hstack_rooms: plain 10x10 sheet (R4 horizontal stacking test)
     this.load.tilemapTiledJSON('room_hstack_w11', 'rooms/room_hstack_w11.json'); // test_hstack_rooms: plain 11x10 sheet, shares its last wall column with the room to its east
@@ -1627,6 +1628,12 @@ export function preload() {
     this.load.image('spooky-candles-eh_lodge_cluster', 'objects/spooky-candles-eh_lodge_cluster.png');
     this.load.image('torch-eh_lodge_wall', 'objects/torch-eh_lodge_wall.png');
     this.load.image('eh_lodge_iron_pole_lantern', 'objects/eh_lodge_iron_pole_lantern.png');
+    this.load.image('torch-eh_lodge_wall_short', 'objects/torch-eh_lodge_wall_short.png'); // A3 sea steps: 16x24 torch, flame on the back wall
+    this.load.image('eh_lodge_iron_bollard', 'objects/eh_lodge_iron_bollard.png'); // A3 sea steps
+    this.load.image('eh_lodge_crate', 'objects/eh_lodge_crate.png'); // A3 sea steps
+    this.load.image('eh_lodge_pot_stack', 'objects/eh_lodge_pot_stack.png'); // A3 sea steps
+    this.load.image('eh_lodge_rope_coil', 'objects/eh_lodge_rope_coil.png'); // A3 sea steps
+    this.load.image('room_eh_lodge_sea_steps', 'tiles/rooms/room_eh_lodge_sea_steps.png'); // A3 sea steps shell sheet (352x320)
 
     // Load legacy character sprite sheets (64x64, frame-based)
     this.load.spritesheet('hacker', 'characters/hacker.png', {
