@@ -983,7 +983,10 @@ export class StateSync {
       // GameClock is wall-clock based, so a hidden page's clock does not drift), and a
       // pagehide after a hidden flush that went up does not send the clock again.
       const afterHidden = reason === 'pagehide' && this._hiddenFlushKey !== null;
-      let changes = this.buildChanges({ forceClock: reason === 'pagehide' && !afterHidden });
+      // A hide while a started timer runs also sends the clock: a phone may kill the tab with no pagehide, and the
+      // run time saved at the last sync would otherwise be what a reopen resumes from
+      const timerRunning = Object.keys(window.scenarioTimerDispatcher?.exportState?.()?.started || {}).length > 0;
+      let changes = this.buildChanges({ forceClock: (reason === 'pagehide' && !afterHidden) || (reason === 'hidden' && timerRunning) });
       if (!changes) return;
       key = flushKeyOf(changes, this._parts.keys());
       if (afterHidden && key === this._hiddenFlushKey) {
