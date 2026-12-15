@@ -106,9 +106,13 @@ VAR fund_greeting_said = false // S4b: the "visitors tonight, badge on the door 
     -> start.passed_choices
 
 = standoff_choices
-// S4b: with the fund found the FCA line still tempts, and still fails.
-+ {found_architects_fund} [The FCA. Mr Nakamoto's compliance file has my name on it.]
-    -> fca_too_late
+// S4b: with the fund found the FCA line still talks him round (narrowed from the
+// dead-option version): the badge on the door log is real, so he steps aside.
+// Same gate as the pre-fund challenge: a strained cover or a seen pick still
+// closes the FCA line, so the HaX "the FCA line is dead now" pointer stays true
+// and a strained cover is still only beaten by Irina's word.
++ {found_architects_fund and not cover_strained and not saw_picks} [The FCA. Mr Nakamoto's compliance file has my name on it.]
+    -> talked_past
 + {irina_recruited and not irina_ko} [Dr Volkova sent me up. Ring her if you like.]
     -> irina_vouches
 // Struggling run A (S1): a non-combat way past him on every route with the fund
@@ -168,6 +172,14 @@ VAR fund_greeting_said = false // S4b: the "visitors tonight, badge on the door 
 #speaker:satoshi_minder
 ~ minder_passed = true
 #set_variable:minder_passed=true
+// S4b: with the fund found he checks the badge against the door log and steps
+// aside, grudging. One line, then the door.
+{ found_architects_fund:
+    Kemal Aydin: The door log has your name, right enough. Go in. I was never here.
+    #unlock_door:satoshi_office
+    #exit_conversation
+    -> start.passed_choices
+}
 { sighted_open:
     Kemal Aydin: It does tonight, then.
 - else:
@@ -245,12 +257,6 @@ Narrator: A hand the size of a shovel closes over yours before the second pin se
 #speaker:satoshi_minder
 Kemal Aydin: No.
 -> cover_blown
-
-// S4b: the FCA cover is worthless once the player is holding the fund.
-=== fca_too_late ===
-#speaker:satoshi_minder
-Kemal Aydin: The FCA line won't do tonight.
--> start.standoff_choices
 
 // S4b: console_tripped. The custody alarm turned him before the player arrived.
 === alarm_hostile ===

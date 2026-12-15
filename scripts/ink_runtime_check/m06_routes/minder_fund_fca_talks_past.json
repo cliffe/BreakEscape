@@ -1,0 +1,12 @@
+{"steps":[
+{"note": "S4b (P-KEMAL-FIRST, narrowed): with the fund found, Kemal opens on the badge; the FCA line is still offered and still TALKS HIM PAST (narrowed from the dead-option version). He checks the door log, grumbles and steps aside; minder_passed, FCA cover held."},
+{"set": {"briefing_played": true, "guard_resolved": true, "exchange_infiltrated": true, "found_architects_fund": true}},
+{"room": "executive_wing"},
+{"talk": "minder", "picks": ["The FCA. Mr Nakamoto's compliance file"]},
+{"said": ["Mr Nakamoto isn't taking visitors tonight. Your badge is on the door log.", "The door log has your name, right enough. Go in. I was never here."], "notSaid": ["The FCA line won't do tonight.", "There. It is open. I will be outside the door."]},
+{"expect": {"minder_passed": true, "minder_hostile": false, "minder_vouched": false, "minder_walked": false, "door_open_satoshi_office": true}},
+{"note": "Re-open after passing: he only opens the door now."},
+{"talk": "minder", "picks": ["Thanks"]},
+{"said": ["Do not thank me. I only open the door."]},
+{"maxRun": 9}
+]}

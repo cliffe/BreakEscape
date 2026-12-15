@@ -24,7 +24,7 @@
 {"room": "server_room"},
 {"room": "data_center"},
 {"room": "executive_wing"},
-{"talk": "minder", "knot": "on_sighted", "picks": ["Wrong floor"]},
+{"talk": "minder", "knot": "on_sighted", "picks": ["Back off down the corridor"]},
 {"said": []},
 {"talk": "minder", "reload": "page", "knot": "on_sighted", "picks": ["compliance file"]},
 {"said": ["I told you once. This floor is closed."], "notSaid": ["steps squarely into your path"]},
