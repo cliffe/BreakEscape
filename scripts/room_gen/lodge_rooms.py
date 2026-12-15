@@ -743,10 +743,49 @@ TEST_LIGHTING = {
             {"x": 9.47, "y": 7.13, "color": "#ffb066", "radius": 70, "intensity": 0.4},    # tall lantern flame (303, 228)
             {"x": 6.75, "y": 7.0, "color": "#ffc27a", "radius": 70, "intensity": 0.4},     # pool on the exec desk
         ],
-        "emitters": {"spooky-candles": [{"color": "#ffb066", "radius": 40, "intensity": 0.6, "effect": "fire",
+        "emitters": {"spooky-candles": [{"color": "#ffb066", "radius": 26, "intensity": 0.6, "effect": "fire",
                                          "flames": 3, "above": True, "floorTint": 0.1}]},
     },
 }
+
+# A6 fix 2: lighting.js centres an emitter's glow and flame tongues on the OBJECT'S CENTRE (+ offsetX/offsetY), not on
+# the flame. A tall candle prop's flames are near its top, so without an offset the glow sat at the cups and arms. These
+# offsets (px from the sprite centre) put the glow on the flame: flame y minus half the sprite height. Keyed by room,
+# then by the emitter key (texture-key prefix). The real eh_lodge vestry needs the same offsetY in B2.
+EMITTER_OFFSETS = {
+    "lodge_vestry": {"spooky-candles": {"offsetY": -14}},      # stand 23x39, flame (11, 5): 5 - 19.5 = -14.5
+    "lodge_library": {"spooky-candles": {"offsetY": -25}},     # candelabra 25x60, flame (13, 5): 5 - 30
+}
+
+
+def anchor_emitters(room_id, lighting):
+    """A deep copy of a room's `lighting` with EMITTER_OFFSETS merged into the matching emitter entries of the base
+    block and of every variant (same keys, so a variant's glow stays on its flame)."""
+    import copy
+    out = copy.deepcopy(lighting)
+    if not out:
+        return out
+    for blk in [out] + list(out.get("variants", [])):
+        for key, off in EMITTER_OFFSETS.get(room_id, {}).items():
+            for d in (blk.get("emitters", {}).get(key) or []):
+                d.update(off)
+    return out
+
+
+def placed_fixture_points(room_id, fx, lighting):
+    """What the engine draws for a fixture, from the PLACED prop (not from the light point): the flame point
+    (slot x + flame, y_top + flame), and the emitter glow centre (sprite centre + offsets) when the fixture key matches an
+    emitter of `lighting`, else None. Room-local px."""
+    prop = next(p for p in ART[room_id]["props"] if p["key"] == fx["key"])
+    w, h = fx["size"]
+    flame = (prop["x"] + fx["flame"][0], prop["y_top"] + fx["flame"][1])
+    glow = None
+    for key, defs in (lighting.get("emitters") or {}).items():
+        if fx["key"].startswith(key) and defs:
+            d = defs[0]
+            glow = (prop["x"] + w / 2 + d.get("offsetX", 0), prop["y_top"] + h / 2 + d.get("offsetY", 0))
+    return flame, glow
+
 
 # A respawn checkpoint a painted fixture must not cover (room-local px, a 20 x 32 player body centred on the point).
 RESPAWNS = {"lodge_vestry": (7.6 * TILE, 3.0 * TILE)}

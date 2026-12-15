@@ -67,6 +67,7 @@ def lighting_for(room_id, lighting, moved, lodge_rooms):
     if not lighting:
         return None
     lg = lodge_rooms.moved_lights(room_id, lighting) if moved else copy.deepcopy(lighting)
+    lg = lodge_rooms.anchor_emitters(room_id, lg)
     if lg.get("emitters"):
         lg["emitters"] = {(k if k.startswith(TEXTURE_EMITTER_KEYS) else pre(k)): v for k, v in lg["emitters"].items()}
     for i, v in enumerate(lg.get("variants", [])):

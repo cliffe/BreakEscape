@@ -387,6 +387,51 @@ class A6VestryLibrary(unittest.TestCase):
         self.assertIn("spooky-candles", lg["emitters"])
         self.assertTrue(all(p["key"].startswith("spooky-candles-eh_lodge_") for p in L.LIBRARY_PROPS if "candelabra" in p["key"]))
 
+    def _anchored(self, rid):
+        lg = L.anchor_emitters(rid, L.test_lighting(rid, fields(True)["rooms"][rid].get("lighting")))
+        return L.moved_lights(rid, lg)
+
+    def test_placed_candle_props_have_flame_light_and_emitter_glow_together(self):
+        """A6 fix 2: models what the engine draws. The flame is where the PLACED prop puts it; the light point is the
+        lights entry; the emitter glow (lighting.js) is centred on the sprite centre plus offsetX/offsetY."""
+        for rid, fid, light_gap in (("lodge_vestry", "candle_stand", 2), ("lodge_library", "candelabra", 2)):
+            fx = next(f for f in L.FIXTURES[rid] if f["id"] == fid)
+            lg = self._anchored(rid)
+            lt = lg["lights"][fx["light"]]
+            flame, glow = L.placed_fixture_points(rid, fx, lg)
+            self.assertLessEqual(max(abs(flame[0] - lt["x"] * 32), abs(flame[1] - lt["y"] * 32)), light_gap, f"{rid} light")
+            self.assertIsNotNone(glow, f"{rid}: no emitter matches {fx['key']}")
+            self.assertLessEqual(max(abs(glow[0] - flame[0]), abs(glow[1] - flame[1])), 2, f"{rid} glow {glow} vs flame {flame}")
+            for v in lg.get("variants", []):        # the vestry variant's glow stays on the flame too
+                _, vglow = L.placed_fixture_points(rid, fx, v)
+                self.assertLessEqual(max(abs(vglow[0] - flame[0]), abs(vglow[1] - flame[1])), 2, f"{rid} variant glow")
+
+    def test_without_the_offsets_the_library_glow_sat_at_the_cups_not_the_flames(self):
+        """Regression: the proof measured 11 px; the unanchored glow is 25 px below the flame."""
+        fx = next(f for f in L.FIXTURES["lodge_library"] if f["id"] == "candelabra")
+        raw = L.test_lighting("lodge_library", None)
+        flame, glow = L.placed_fixture_points("lodge_library", fx, raw)
+        self.assertGreater(glow[1] - flame[1], 8)
+
+    def test_tall_lantern_flame_is_at_its_light_point(self):
+        fx = next(f for f in L.FIXTURES["lodge_library"] if f["id"] == "tall_lantern")
+        lg = self._anchored("lodge_library")
+        lt = lg["lights"][fx["light"]]
+        flame, glow = L.placed_fixture_points("lodge_library", fx, lg)
+        self.assertIsNone(glow)       # no emitter prefix matches it: its glow is the light entry only
+        self.assertLessEqual(max(abs(flame[0] - lt["x"] * 32), abs(flame[1] - lt["y"] * 32)), 2)
+
+    def test_vestry_stand_collision_and_sprite_clear_the_respawn_sprite_and_feet_click(self):
+        room = L.build_art("room_lodge_vestry")
+        rx, ry = L.RESPAWNS["lodge_vestry"]
+        stand = next(p for p in L.VESTRY_PROPS if p["key"].endswith("_stand"))
+        self.assertLessEqual(stand["y_top"] + 39, ry - 16)       # sprite box ends above the respawn body (y 80)
+        feet_body = (rx - 9, ry - 5, 18, 10)                      # a click at the respawn puts the feet there
+        sprite_body = (rx - 9, ry + 26 - 5, 18, 10)               # startPosition puts the sprite centre there
+        for o in layer(room, "Object Layer 1")["objects"]:
+            r = (o["x"], o["y"], o["width"], o["height"])
+            self.assertFalse(L._overlap(feet_body, r) or L._overlap(sprite_body, r), ("respawn body in collision", o["id"], r))
+
     def test_library_collisions_stay_clear_of_the_east_lane(self):
         room = L.build_art("room_lodge_library")
         lane = (260, 64, 60, 54)
