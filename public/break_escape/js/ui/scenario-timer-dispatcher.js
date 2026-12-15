@@ -56,6 +56,9 @@ class ScenarioTimerDispatcher {
     this._idleSince = null;
     // Same, but only for a chat or phone chat (where a choice is recorded); memory only, never stored or synced.
     this._chatIdleSince = null;
+    // Item 12 (CA kit follow-ups): when a page-load overlay (the session-resume dialog, the title screen) came up
+    // over the running game; null while none is. Timers wait under it, and its length is taken off at its close.
+    this._overlayFrom = this._loadOverlayUp() ? now : null;
 
     // Saved at the last sync (exportState): timers already fired or cancelled, and how
     // long each started startOnGlobal timer had been running.
@@ -191,7 +194,7 @@ class ScenarioTimerDispatcher {
    * Push every start time on by `ms`, so time spent paused (a modal over a paused game) does not count towards a
    * timer, the game's elapsed time or a reload's saved elapsed values.
    */
-  shiftTimers(ms) {
+  shiftTimers(ms, { clock: shiftClock = true } = {}) {
     if (!Number.isFinite(ms) || ms <= 0) return;
     if (Number.isFinite(this.startTime)) this.startTime += ms;
     if (Number.isFinite(this._idleSince)) this._idleSince += ms;
@@ -202,8 +205,9 @@ class ScenarioTimerDispatcher {
     for (const [id, startedAt] of this._timerStartTimes) {
       if (typeof startedAt === 'number') this._timerStartTimes.set(id, startedAt + ms);
     }
-    // The game clock counts wall time too: one call moves both, so there is no second path to forget
-    const clock = typeof window !== 'undefined' ? window.gameClock : null;
+    // The game clock counts wall time too: one call moves both, so there is no second path to forget.
+    // { clock: false } leaves it: under a load overlay the world keeps running, so game time must not step back
+    const clock = shiftClock && typeof window !== 'undefined' ? window.gameClock : null;
     if (clock && Number.isFinite(clock.startTime)) clock.startTime += ms;
     if (clock && Number.isFinite(clock._exportedMs)) clock._exportedMs = Math.max(0, clock._exportedMs - ms);
   }
@@ -219,6 +223,9 @@ class ScenarioTimerDispatcher {
    * started startOnGlobal timer has been running.
    */
   exportState(now = Date.now()) {
+    // Under a load overlay nothing counts (update), so a save made then (state-sync interval, pagehide) measures at
+    // the moment the overlay came up. Otherwise the server keeps the larger value and the overlay's length is saved.
+    if (this._overlayFrom !== null && this._overlayFrom !== undefined) now = Math.min(now, this._overlayFrom);
     const started = {};
     for (const [id, startedAt] of this._timerStartTimes) {
       if (typeof startedAt === 'number' && !this.isDone(id)) started[id] = Math.max(0, now - startedAt);
@@ -249,6 +256,20 @@ class ScenarioTimerDispatcher {
    * @param {number} currentTimeMs - Current timestamp in milliseconds (e.g., Date.now())
    */
   update(currentTimeMs) {
+    // A reload boots the world under the Resume / Start over dialog (and a new game under the title screen), with the
+    // clock running. Nothing counts while it is up: its length is pushed off every start time when it closes, as a
+    // paused modal's is, so a kit idle timer neither comes due nor lapses under it.
+    if (this._loadOverlayUp()) {
+      if (this._overlayFrom === null) this._overlayFrom = currentTimeMs;
+      return;
+    }
+    if (this._overlayFrom !== null) {
+      const away = currentTimeMs - this._overlayFrom;
+      this._overlayFrom = null;
+      // Scenario timers only: the world ran under the dialog, so the game clock (message and bark stamps,
+      // visible countdowns) is left alone
+      this.shiftTimers(away, { clock: false });
+    }
     this._trackIdle(currentTimeMs);
     for (const timer of this.timers) {
       // Skip if already fired or cancelled, or its give_item is still settling
@@ -294,6 +315,21 @@ class ScenarioTimerDispatcher {
         this._fireTimer(timer);
       }
     }
+  }
+
+  /**
+   * True while a page-load overlay covers the game: the session-resume dialog (games/show.html.erb sets
+   * window.breakEscapeSessionOverlayShowing, see utils/session-overlay-pause.js) or the title screen.
+   * The dialog flag is read first because both can be up at once on a reload (the title screen is built under
+   * the Resume dialog), and the dialog is the one that lasts; MinigameFramework.isOpen is false while the title
+   * scene is ending, which is the right answer for the moment it closes.
+   * @private
+   */
+  _loadOverlayUp() {
+    try {
+      if (window.breakEscapeSessionOverlayShowing === true) return true;
+      return !!window.MinigameFramework?.isOpen?.('title-screen');
+    } catch (error) { return false; }
   }
 
   /**
