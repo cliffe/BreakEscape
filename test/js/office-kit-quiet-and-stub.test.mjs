@@ -420,7 +420,7 @@ test('ca12 let-in: after the kiosk save a trust verdict reaches the ca12 knot, n
     const t = firstChoices(await openStub({ person: 'thandiwe_moyo', npcId: 'kit_thandiwe_moyo' }, { ...saved, ca12d_v3_verdict: 'trust' })).text;
     assert.ok(/got onto the floor earlier/i.test(t) && !/wandering about the studio/i.test(t), `Thandiwe after the kiosk, got "${t}"`);
     const j = firstChoices(await openStub({ person: 'julian_sallow', npcId: 'kit_julian_sallow' }, { ...saved, ca12d_v1_verdict: 'trust' })).text;
-    assert.ok(/wandering the studio earlier/i.test(j) && !/Did anyone get the visitor's name/.test(j), `Julian after the kiosk, got "${j}"`);
+    assert.ok(/hi-vis visitor got waved through/i.test(j) && !/Did anyone get the visitor's name/.test(j), `Julian after the kiosk, got "${j}"`);
 });
 
 // Thandiwe's start: the screen-return bark's knot wins over the live let-in reaction.
