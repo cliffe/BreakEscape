@@ -218,7 +218,7 @@ def room_lodge_bar():
     its west end, drinks cabinet, the fridge at the east end clear of the E lane) is along the back
     wall. The four counter items (Quayle's notes, the sherry glass, Menon's clicker, Siobhan's sheet)
     are 32 px apart at y >= 110, below Kwame's frame. Oduya (3.4, 5.6; frame x 69-149, y 108-188) and
-    Wrona (5.9, 5.6, moved west in S8c so his tablet case and duffel clear his frame; the table stays where it was) each have a round table and chairs south of the
+    Wrona (5.9, 5.6, moved west in S8c so his tablet case and duffel clear his frame; his table and chairs sit under him, x 189) each have a round table and chairs south of the
     frames (y >= 190) with their bag and phone beside them, outside the frames. The snack dish (its
     stand point +1.5 tiles south) is on a small snug table between them at y >= 190. Kettle stand point
     (96,118) is clear (the counter starts at x 112). Hidden rows y >= 256: nothing lower. Door lanes
@@ -253,10 +253,10 @@ def room_lodge_bar():
     _deco(r, "lw_chair_e1", 80, 208)
     _deco(r, "lw_chair_w1", 134, 208)
     # Wrona's table and chairs, duffel
-    _table(r, "cafe_table_round1", 204, 206, depth=18)
+    _table(r, "cafe_table_round1", 189, 206, depth=18)
     _slot(r, "suitcase8", 7.62, 6.25)                            # Wrona's duffel (sprite bag7)
-    _deco(r, "lw_chair_e1", 188, 208)
-    _deco(r, "lw_chair_w1", 242, 208)
+    _deco(r, "lw_chair_e1", 173, 208)
+    _deco(r, "lw_chair_w1", 227, 208)
     return _build(r, "room_lodge_bar")
 
 
@@ -417,10 +417,10 @@ def room_lodge_porch():
     Slots: notes5 (the notice case), lodge_gb_bellpull1 (the bell-pull).
     """
     r = G._Uni()
-    _deco(r, "m10_caged_lamp1", 92, 30)
+    _deco(r, "m10_caged_lamp1", 119, 30)
     _deco(r, "m10_caged_lamp1", 250, 30)
     _slot(r, "notes5", 4.4, 0.85)                                  # Notice case (sprite notice_board1)
-    _slot(r, "lodge_gb_bellpull1", 2.35, 0.55)                     # the bell-pull (sprite lodge_gb_bellpull1)
+    _slot(r, "lodge_gb_bellpull1", 3.35, 0.55)                     # the bell-pull (3.35 tiles = 107 px: 43 px clear of the door, so a click on the door opens no chooser) (sprite lodge_gb_bellpull1)
     _solid(r, "lodge_gb_bench1", 150, 196, inset=2, depth=12)      # a waiting bench
     _solid(r, "lodge_gb_cask1", 258, 136, inset=2, depth=8)        # a rain cask
     _deco(r, "lodge_gb_stand1", 236, 100)                          # a stick and umbrella stand by the cask
@@ -640,7 +640,7 @@ QUAY_PROPS = [
     {"key": "eh_lodge_rope_coil", "x": 432, "y_top": 216, "layer": "items", "base": 0},
 ]
 PORCH_PROPS = [
-    {"key": "eh_lodge_caged_lantern", "x": 93, "y_top": 21, "layer": "items", "base": 0},
+    {"key": "eh_lodge_caged_lantern", "x": 120, "y_top": 21, "layer": "items", "base": 0},
     {"key": "eh_lodge_caged_lantern", "x": 241, "y_top": 21, "layer": "items", "base": 0},
     {"key": "eh_lodge_stool", "x": 152, "y_top": 192, "layer": "items", "base": 10, "replaces": 6},
     {"key": "eh_lodge_stool", "x": 184, "y_top": 192, "layer": "items", "base": 10},

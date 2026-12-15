@@ -526,7 +526,7 @@
         "mode": "on",
         "ambient": "#5c6c92",
         "lights": [
-          { "x": 3.2, "y": 1.4, "color": "#ffd9a0", "radius": 110, "intensity": 0.6 },
+          { "x": 4.03, "y": 1.4, "color": "#ffd9a0", "radius": 110, "intensity": 0.6 },
           { "x": 7.8, "y": 1.4, "color": "#ffd9a0", "radius": 110, "intensity": 0.6 }
         ]
       },
@@ -1166,6 +1166,7 @@
     },
     "lodge_hall": {
       "type": "room_lodge_hall",
+      "doorStyle": { "style": "default", "tint": "#b8946a" },
       "lighting": {
         "ambient": "#b6b2b8",
         "lights": [
@@ -2506,7 +2507,20 @@
       ]
     },
     "lodge_library": {
-      "type": "room_lodge_library",
+      "type": "room_eh_lodge_library",
+      "lighting": {
+        "mode": "on",
+        "panels": false,
+        "ambient": "#6e625c",
+        "lights": [
+          { "x": 8.6, "y": 6.09, "color": "#ffb066", "radius": 90, "intensity": 0.5 },
+          { "x": 9.47, "y": 7.13, "color": "#ffb066", "radius": 70, "intensity": 0.4 },
+          { "x": 6.75, "y": 7.0, "color": "#ffc27a", "radius": 70, "intensity": 0.4 }
+        ],
+        "emitters": {
+          "spooky-candles": [ { "color": "#ffb066", "radius": 26, "intensity": 0.6, "effect": "fire", "flames": 3, "above": true, "floorTint": 0.1, "offsetY": -25 } ]
+        }
+      },
       "door_sign": "Library",
       "connections": {
         "east": "lodge_hall"
@@ -3508,7 +3522,8 @@
           "contents": [
             { "type": "notes", "id": "lodge_coat_quayle", "name": "Quayle's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Prof. Quayle's long coat, hook 1. You go through the pockets." },
             { "type": "notes", "id": "lodge_coat_oduya", "name": "Oduya's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Delphine Oduya's wax jacket, hook 4. You go through the pockets." },
-            { "type": "notes", "id": "lodge_coat_hargreaves", "name": "Hargreaves's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Mei Lin Hargreaves's mac, hook 6. You go through the pockets." }
+            { "type": "notes", "id": "lodge_coat_hargreaves", "name": "Hargreaves's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Mei Lin Hargreaves's mac, hook 6. You go through the pockets." },
+            { "type": "notes", "id": "lodge_coat_empty_hooks", "name": "Empty hooks", "takeable": false, "readable": true, "text": "Ravi Menon's and Tomasz Wrona's hooks are empty. Their coats are not here." }
           ],
           "sprite": "coat_stand1"
         },
@@ -3532,7 +3547,7 @@
     },
     "lodge_vestry": {
       <%# T0: room_lodge_vestry (10x10, cold flags). The Robing chest and the Codex lectern have their own slots (lodge_robing_chest1, lodge_codex_lectern1), the reader display sits on the west wall. %>
-      "type": "room_lodge_vestry",
+      "type": "room_eh_lodge_vestry",
       <%# Lighting (lodge-light): lit only by its candles ("Candles, lit, in a locked room"), so it is on from the start and has no ceiling
           panels: a warm pool round the candle stand and the wall torch, the reader desk lit by its own screen, and the pews and corners left dim.
           When the tide reaches the robes at 50 (lodge_codex_margin 2, "The vestry candles gutter all at once") the candles burn low and the room cools. %>
@@ -3541,11 +3556,11 @@
         "panels": false,
         "ambient": "#8c7c74",
         "lights": [
-          { "x": 7.4, "y": 2.4, "color": "#ffb066", "radius": 120, "intensity": 0.6 },
+          { "x": 7.4, "y": 1.4, "color": "#ffb066", "radius": 120, "intensity": 0.6 },
           { "x": 4.7, "y": 2.0, "color": "#ffa860", "radius": 70, "intensity": 0.35 }
         ],
         "emitters": {
-          "spooky-candles": [ { "color": "#ffb066", "radius": 46, "intensity": 0.7, "effect": "fire", "flames": 4, "above": true, "floorTint": 0.15 } ],
+          "spooky-candles": [ { "color": "#ffb066", "radius": 26, "intensity": 0.7, "effect": "fire", "flames": 4, "above": true, "floorTint": 0.15, "offsetY": -14 } ],
           "torch-": [ { "color": "#ffb066", "radius": 40, "intensity": 0.55, "effect": "fire", "flames": 1 } ]
         },
         "variants": [
@@ -3553,11 +3568,11 @@
             "condition": "globalVars.lodge_codex_margin >= 2",
             "ambient": "#76707c",
             "lights": [
-              { "x": 7.4, "y": 2.4, "color": "#ff9a50", "radius": 90, "intensity": 0.4 },
+              { "x": 7.4, "y": 1.4, "color": "#ff9a50", "radius": 90, "intensity": 0.4 },
               { "x": 4.7, "y": 2.0, "color": "#ff9a50", "radius": 60, "intensity": 0.25 }
             ],
             "emitters": {
-              "spooky-candles": [ { "color": "#ff9a50", "radius": 34, "intensity": 0.45, "effect": "fire", "flames": 2, "above": true, "floorTint": 0.08 } ]
+              "spooky-candles": [ { "color": "#ff9a50", "radius": 26, "intensity": 0.45, "effect": "fire", "flames": 2, "above": true, "floorTint": 0.08, "offsetY": -14 } ]
             }
           }
         ]
@@ -7473,6 +7488,14 @@ CREDITS
       "resets": ["password"],
       "questionLabels": { "staff_no": "Staff number", "manager": "Line manager" }
     }
+  },
+  "propAnimations": {
+    "spooky-candles-eh_lodge_stand": {},
+    "spooky-candles-eh_lodge_cluster": {},
+    "spooky-candles-eh_lodge_candelabra": {},
+    "torch-eh_lodge_wall": {},
+    "torch-eh_lodge_wall_short": {},
+    "eh_lodge_storm_lantern": {}
   },
   "globalVariables": {
     "rite_call": 0,
