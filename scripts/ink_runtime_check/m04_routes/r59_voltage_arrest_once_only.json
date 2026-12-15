@@ -1,0 +1,15 @@
+{
+"steps": [
+{
+"note": "R59 (S8): Static down, arrest. His laptop line, then taken; on a re-talk the Nothing-to-tell-me choice answers once and is then gone."
+},
+{"set": {"briefing_played": true, "vance_met": true, "plant_room_entered": true, "operative_static_defeated": true}},
+{"talk": "voltage", "picks": ["It's over", "take that laptop", "coming with me", "check your sums"]},
+{"said": ["It goes at eight whether I'm standing here or in a cell.", "I could still make that keystroke before you reached me."]},
+{"talk": "voltage", "picks": ["Nothing you want to tell me"]},
+{"said": ["Nothing you want"]},
+{"talk": "voltage", "picks": ["Say nothing"]},
+{"notSaid": ["Nothing you want to tell me?"]},
+{"maxRun": 9}
+]
+}

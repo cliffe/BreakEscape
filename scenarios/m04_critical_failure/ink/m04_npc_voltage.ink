@@ -52,6 +52,9 @@ VAR crew_warned = false
 VAR crew_lost = false
 VAR static_stood_aside = false
 VAR static_engaged = false
+// m04 S8: the alert (Vance passed the lie on) and the layout the player read. Read only.
+VAR cell_alert_1 = false
+VAR marked_layout_read = false
 
 // External variables (set by game)
 EXTERNAL player_name()
@@ -104,7 +107,11 @@ EXTERNAL player_name()
 
 // Voltage at laptop, notices player entry
 
-One of you. I'd budgeted for more.
+{cell_alert_1:
+    I heard you were coming. Hands off the bench.
+- else:
+    One of you. I'd budgeted for more.
+}
 
 ~ temp down = 0
 {operative_cipher_defeated:
@@ -142,7 +149,7 @@ But you're late. This place has no security worth the name, and we've had three 
 * [It's over, Voltage. Stand down.]
     -> voltage_professional_approach
 
-* [You're not burning this hall down.]
+* [You're not burning this site down.]
     -> voltage_confrontational
 
 === voltage_professional_approach ===
@@ -246,7 +253,7 @@ Voltage: You think I don't know it. I know it to one decimal place.
 
 * [And you came anyway.]
     Voltage: I came because of it.
-    Voltage: A grid that kills fifty when it stumbles was built wrong. Somebody has to make that legible.
+    Voltage: A grid that kills forty people when it stumbles was built wrong.
     -> voltage_owns_it
 
 * [Say their names, then.]
@@ -265,7 +272,7 @@ Voltage: There's no version of this where I blink. You should have worked that o
 #speaker:voltage
 #set_global:blackout_named:true
 
-Voltage: The Architect? You'll never find him.
+Voltage: The Architect? He paid for tonight. That's all you'll get.
 
 Voltage: Not in your databases, not on your cameras, not from your informants. Directives come down, cells carry them out. That's the whole of it.
 
@@ -303,7 +310,7 @@ Voltage: I run this site. Blackout signs for Critical Mass. Above him it stops b
 {attack_mechanism_known and anomaly_detected:
     Voltage: So. The button, or me.
 - else:
-    Voltage: The button? Press it. Grid control won't shed a megawatt on what you've got.
+    Voltage: The button? Press it. Grid control will not take the load off on what you have got.
 }
 
 // PASS 3 P11a/P11b: with Static up, a fight is a race he can win, so "both" is
@@ -315,11 +322,21 @@ Voltage: I run this site. Blackout signs for Critical Mass. Above him it stops b
 - attack_mechanism_known and anomaly_detected:
     Voltage: Fight me and the keystroke lands before you get to your button. I'd decide quickly.
 - else:
-    Voltage: And Static's still in this room. I'd decide quickly.
+    Voltage: Static's two steps away. You're not walking me out past him.
 }
+
+-> confrontation_stances
+
+=== confrontation_stances ===
+#speaker:voltage
 
 + [I'm taking you down. Now.] #color:red
     -> choice_fight
+
+// m04 S8-09: once-only, only when the player has read the layout. He answers; the stances stay.
+* {marked_layout_read} [Your own layout counts everyone in Hall 2.]
+    Voltage: It counts everyone. That's what a layout is for.
+    -> confrontation_stances
 
 // Scenario design m9 (orchestrator decision 2): SAFETYNET has no arrest powers;
 // agents detain and hand over to the police (bible safetynet/overview.md, "The
@@ -382,8 +399,8 @@ Narrator: He looks at your hands, then at the door behind you.
 // Blind run A (worst line 2): "Nobody left to stop you. All right." folded in one
 // beat. He weighs the keystroke now, and the player's line gives him his reason:
 // a court reads his casualty model out loud, which is what he says he wants.
-Voltage: You're between me and the dock. I could still make that keystroke before you reached me.
-Voltage: So give me a reason not to.
+Voltage: I could still make that keystroke before you reached me.
+Voltage: I don't need the laptop. It goes at eight whether I'm standing here or in a cell.
 
 // PASS 4 fix 21: the optional second print gives the arrest line its evidence.
 + {voltage_print_on_bypass} [Your thumb's on the bypass module. Explain that to a court.]
@@ -429,7 +446,7 @@ Narrator: You break for the wall. He doesn't try to stop you. He goes the other 
     Narrator: Static peels off the wall and goes with him without a word.
 }
 
-Voltage: Good. That's the right call.
+Voltage: You're closer to that button than I am to the laptop. I'll take the safehouse.
 
 // Round 2 (review m6): after a vent with the crew in Hall 2, there is no eleven left to save.
 {crew_lost:
@@ -483,7 +500,7 @@ Narrator: The dock door bangs open onto the loading bay and the cold, and he's g
     -> voltage_captured_end
 
 + [Not yet.]
-    Voltage: Take your time. The number won't.
+    Voltage: Take your time.
     #exit_conversation
     -> voltage_after_trigger
 
@@ -509,7 +526,7 @@ Narrator: The dock door bangs open onto the loading bay and the cold, and he's g
     Voltage: {&Still counting?|You've got me. You haven't got him.} #delivery: flat
 }
 
-+ [Nothing you want to tell me?]
+* [Nothing you want to tell me?]
     // Phase 4 dialogue C2 (D6-10): only if he stated it on this route. The visit
     // count is lost on a reload, and the fallback is still true then.
     {voltage_states_the_number:
