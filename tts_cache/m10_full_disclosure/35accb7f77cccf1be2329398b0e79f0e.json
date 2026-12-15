@@ -1,0 +1,13 @@
+{
+  "key": "35accb7f77cccf1be2329398b0e79f0e",
+  "npc": "asante",
+  "text": "I wrote that release, and I'd stand behind every line of it. Whatever you decided down there.",
+  "voice": "Callirrhoe",
+  "style": "Systems lead, forty-five, Ghanaian-British from Peckham. Consistent South London accent throughout -- do not shift to any other accent. Crisp, exact, a little impatient; a true believer in the software who wants the numbers honest.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T06:29:41Z"
+}

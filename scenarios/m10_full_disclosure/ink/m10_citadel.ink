@@ -20,7 +20,7 @@ VAR cit_quiet = false
 === opening ===
 ~ citadel_open = true
 Narrator: The Citadel, an hour later. Netherton reports to the Council on the wall screen from Montana. HaX's channel is open beside his. Nobody has spoken on it.
-Director Magnus Netherton: He said it had to be one of ours. He was right, and I signed for that agent myself.
+Director Magnus Netherton: He wanted one of ours to press it. He got one, and I signed for that agent myself.
 // Alignment m5: one line on what the player betrayed, by a short fixed priority.
 {
 - m02_completed and m02_gary_protected:
@@ -34,7 +34,7 @@ Director Magnus Netherton: He said it had to be one of ours. He was right, and I
 Narrator: Somewhere on a road out of Montana, your phone lights. One message from HaX. '0x00.' You don't answer.
 + [(Keep driving.)]
 -
-Narrator: At the Citadel, a second screen shows the casualty count. It climbs. Nobody turns it off.
+Narrator: At the Citadel, a second screen lists the hospitals reporting outages. The list grows. Nobody turns it off.
 #set_global:closing_done:true
 Director Magnus Netherton: Find 0x00. Bring them in, and bring them to me.
 ~ cit_quiet = true
