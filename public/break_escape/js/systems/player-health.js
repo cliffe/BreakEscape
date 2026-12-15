@@ -112,6 +112,10 @@ function damagePlayer(amount, source) {
   // Check for KO
   if (knockedOut) {
 
+    // One snapshot of where the fight is, before any knockback, reset or hostility event, for the KO card and the
+    // Respawn press to share (core/ko-respawn.js createKoWake). A failure here never stops the knockout.
+    try { window.koRespawn?.snapshot?.(); } catch (e) { /* no snapshot: the card and the press read the live game */ }
+
     // Play death animation
     if (window.player) {
       playPlayerDeathAnimation();

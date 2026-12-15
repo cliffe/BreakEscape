@@ -22,6 +22,10 @@
       "ambient": "#c2bcbc",
       "darkAmbient": "#151b2e"
     },
+    "colorGrade": {
+      "saturation": -0.25,
+      "contrast": 0.06
+    },
     "startRoom": "lodge_quay",
     "startPosition": {
       "x": 3,
@@ -200,7 +204,33 @@
               "radius": 200,
               "intensity": 0.25
             }
-          ]
+          ],
+          "fog": {
+            "color": "#9ab8d8",
+            "alpha": 0.18,
+            "speed": 5,
+            "direction": 0,
+            "rects": [
+              [
+                1.0,
+                7.7,
+                19.0,
+                1.95
+              ]
+            ]
+          },
+          "shimmer": {
+            "color": "#c8d8f0",
+            "alpha": 0.35,
+            "rects": [
+              [
+                1.0,
+                7.7,
+                19.0,
+                1.95
+              ]
+            ]
+          }
         },
         "door_sign": "Quay",
         "connections": {
@@ -517,7 +547,7 @@
           "ambient": "#5c6c92",
           "lights": [
             {
-              "x": 3.2,
+              "x": 4.03,
               "y": 1.4,
               "color": "#ffd9a0",
               "radius": 110,
@@ -529,8 +559,30 @@
               "color": "#ffd9a0",
               "radius": 110,
               "intensity": 0.6
+            },
+            {
+              "x": 7.5,
+              "y": 6.0,
+              "color": "#ffd9a0",
+              "radius": 90,
+              "intensity": 0.3
             }
-          ]
+          ],
+          "fog": {
+            "color": "#9ab8d8",
+            "alpha": 0.42,
+            "speed": 4,
+            "direction": 0,
+            "above": true,
+            "rects": [
+              [
+                3.5,
+                5.4,
+                6.5,
+                2.2
+              ]
+            ]
+          }
         },
         "door_sign": "Porch",
         "connections": {
@@ -1600,6 +1652,10 @@
       },
       "lodge_hall": {
         "type": "room_lodge_hall",
+        "doorStyle": {
+          "style": "default",
+          "tint": "#b8946a"
+        },
         "lighting": {
           "ambient": "#b6b2b8",
           "lights": [
@@ -2444,7 +2500,7 @@
             "displayName": "Tomasz Wrona",
             "npcType": "person",
             "position": {
-              "x": 6.4,
+              "x": 5.9,
               "y": 5.6
             },
             "spriteSheet": "male_security_guard_v2",
@@ -2717,10 +2773,10 @@
             "sprite": "bag5",
             "takeable": false,
             "position": {
-              "x": 7.8,
-              "y": 4.7
+              "x": 8.5,
+              "y": 4.3
             },
-            "observations": "A padded case with a small brass lock, under the bar's end stool.",
+            "observations": "A padded case with a small brass lock, past the end of the bar.",
             "routeFacts": [
               "lodge_wrona_b"
             ],
@@ -2882,8 +2938,10 @@
             },
             "observations": "A phone on charge on the shelf beside her stool.",
             "routeFacts": [
-              "lodge_oduya_b"
+              "lodge_oduya_b",
+              "lodge_oduya_trade"
             ],
+            "routeKeepsText": true,
             "sprite": "phone2",
             "locked": true,
             "lockType": "pin",
@@ -2904,7 +2962,7 @@
                 "name": "Note",
                 "takeable": true,
                 "readable": true,
-                "text": "Insurer: cover for tonight's stock is confirmed. Do not leave the stock in the van."
+                "text": "Insurer: Oduya Books, cover for tonight's stock is confirmed. Do not leave the stock in the van."
               }
             ]
           },
@@ -3029,7 +3087,22 @@
               "radius": 90,
               "intensity": 0.55
             }
-          ]
+          ],
+          "fog": {
+            "color": "#9ab8d8",
+            "alpha": 0.2,
+            "speed": 4,
+            "direction": 180,
+            "above": true,
+            "rects": [
+              [
+                0.5,
+                8.0,
+                10.0,
+                1.6
+              ]
+            ]
+          }
         },
         "door_sign": "Terrace",
         "connections": {
@@ -3078,7 +3151,49 @@
         ]
       },
       "lodge_library": {
-        "type": "room_lodge_library",
+        "type": "room_eh_lodge_library",
+        "lighting": {
+          "mode": "on",
+          "panels": false,
+          "ambient": "#6e625c",
+          "lights": [
+            {
+              "x": 8.6,
+              "y": 6.09,
+              "color": "#ffb066",
+              "radius": 90,
+              "intensity": 0.5
+            },
+            {
+              "x": 9.47,
+              "y": 7.13,
+              "color": "#ffb066",
+              "radius": 70,
+              "intensity": 0.4
+            },
+            {
+              "x": 6.75,
+              "y": 7.0,
+              "color": "#ffc27a",
+              "radius": 70,
+              "intensity": 0.4
+            }
+          ],
+          "emitters": {
+            "spooky-candles": [
+              {
+                "color": "#ffb066",
+                "radius": 26,
+                "intensity": 0.6,
+                "effect": "fire",
+                "flames": 3,
+                "above": true,
+                "floorTint": 0.1,
+                "offsetY": -25
+              }
+            ]
+          }
+        },
         "door_sign": "Library",
         "connections": {
           "east": "lodge_hall"
@@ -3389,8 +3504,8 @@
             "sprite": "bag5",
             "takeable": false,
             "position": {
-              "x": 3.4,
-              "y": 2.3
+              "x": 1.2,
+              "y": 2.1
             },
             "observations": "A small cupboard under the lectern, with a brass lock. A laptop is shut in it, still awake.",
             "routeFacts": [
@@ -3447,7 +3562,7 @@
             "readable": true,
             "addToNotes": false,
             "position": {
-              "x": 4.5,
+              "x": 5.0,
               "y": 3.3
             },
             "text": "FORUM, latest posts, printed at the catalogue PC.\n\nPosted by: the Chair of the Tidemark chapter.",
@@ -3464,7 +3579,7 @@
             "readable": true,
             "addToNotes": false,
             "position": {
-              "x": 5.9,
+              "x": 6.3,
               "y": 3.3
             },
             "text": "FORUM DIRECTORY, moderator lookup, printed at the catalogue PC.\n\nSign-in record, T. Wrona: see the record.",
@@ -3767,6 +3882,11 @@
             "storyPath": "scenarios/eh_lodge/ink/ded_l_secretary.json",
             "currentKnot": "start",
             "koImmune": true,
+            "rfidCard": {
+              "name": "Staff card",
+              "card_id": "lodge_secretary_card",
+              "rfid_protocol": "EM4100"
+            },
             "needsHome": "lodge_siobhan_pc",
             "needs": {
               "tea": {
@@ -3990,6 +4110,14 @@
             "requires": "harbourlight",
             "contents": [
               {
+                "type": "keycard",
+                "id": "lodge_secretary_badge",
+                "name": "Siobhan's admin badge",
+                "takeable": true,
+                "card_id": "lodge_secretary_card",
+                "observations": "Siobhan's own badge, the one the door controller's log panel reads."
+              },
+              {
                 "type": "notes",
                 "id": "lodge_item_28",
                 "name": "Membership roll",
@@ -4103,7 +4231,7 @@
                 "name": "Door controller manual",
                 "takeable": true,
                 "readable": true,
-                "text": "Latchwell Controller 1.4. Admin sign-in is the office login. Cards are enrolled at the hall reader. Nobody is enrolled for the sea steps.",
+                "text": "Latchwell Controller 1.4. Admin access is Siobhan's staff badge. Cards are enrolled at the hall reader. Nobody is enrolled for the sea steps.",
                 "observations": "A folded quick guide."
               }
             ]
@@ -4128,7 +4256,15 @@
             "sprite": "m09_door_controller1",
             "takeable": false,
             "position": "as-type:m09_door_controller",
-            "observations": "The door controller's log panel. Readers: hall, terrace and vestry take members' cards; the sea steps have no cards enrolled. It logs which cards opened which doors, and when.",
+            "observations": "The door controller's log panel. It reads Siobhan's staff badge before it will show anything.",
+            "locked": true,
+            "lockType": "rfid",
+            "requires": "lodge_secretary_card",
+            "access": {
+              "people": [
+                "ded_l_secretary"
+              ]
+            },
             "routeFacts": [
               "lodge_menon_w",
               "lodge_oduya_w"
@@ -4190,17 +4326,55 @@
         "npcs": [],
         "objects": [
           {
-            "type": "notes",
+            "type": "suitcase",
             "id": "lodge_coat_rail",
             "name": "Coat tree",
             "takeable": false,
             "position": "as-type:coat_stand",
-            "readable": true,
-            "readDisplay": "gameDisplay",
-            "addToNotes": false,
-            "text": "A coat tree by the bench. The members' coats hang on the numbered hooks along the back wall.",
-            "observations": "Members' coats on numbered hooks.",
-            "observationVariants": [],
+            "locked": false,
+            "observations": "Members' coats on numbered hooks. Some of them have something in the pockets.",
+            "routeFacts": [
+              "lodge_quayle_b",
+              "lodge_oduya_b",
+              "lodge_hargreaves_b"
+            ],
+            "contents": [
+              {
+                "type": "notes",
+                "id": "lodge_coat_quayle",
+                "name": "Quayle's coat pocket",
+                "takeable": true,
+                "readable": true,
+                "addToNotes": false,
+                "text": "Prof. Quayle's long coat, hook 1. You go through the pockets."
+              },
+              {
+                "type": "notes",
+                "id": "lodge_coat_oduya",
+                "name": "Oduya's coat pocket",
+                "takeable": true,
+                "readable": true,
+                "addToNotes": false,
+                "text": "Delphine Oduya's wax jacket, hook 4. You go through the pockets."
+              },
+              {
+                "type": "notes",
+                "id": "lodge_coat_hargreaves",
+                "name": "Hargreaves's coat pocket",
+                "takeable": true,
+                "readable": true,
+                "addToNotes": false,
+                "text": "Mei Lin Hargreaves's mac, hook 6. You go through the pockets."
+              },
+              {
+                "type": "notes",
+                "id": "lodge_coat_empty_hooks",
+                "name": "Empty hooks",
+                "takeable": false,
+                "readable": true,
+                "text": "Ravi Menon's and Tomasz Wrona's hooks are empty. Their coats are not here."
+              }
+            ],
             "sprite": "coat_stand1"
           },
           {
@@ -4230,7 +4404,7 @@
         ]
       },
       "lodge_vestry": {
-        "type": "room_lodge_vestry",
+        "type": "room_eh_lodge_vestry",
         "lighting": {
           "mode": "on",
           "panels": false,
@@ -4238,7 +4412,7 @@
           "lights": [
             {
               "x": 7.4,
-              "y": 2.4,
+              "y": 1.4,
               "color": "#ffb066",
               "radius": 120,
               "intensity": 0.6
@@ -4255,12 +4429,13 @@
             "spooky-candles": [
               {
                 "color": "#ffb066",
-                "radius": 46,
+                "radius": 26,
                 "intensity": 0.7,
                 "effect": "fire",
                 "flames": 4,
                 "above": true,
-                "floorTint": 0.15
+                "floorTint": 0.15,
+                "offsetY": -14
               }
             ],
             "torch-": [
@@ -4280,7 +4455,7 @@
               "lights": [
                 {
                   "x": 7.4,
-                  "y": 2.4,
+                  "y": 1.4,
                   "color": "#ff9a50",
                   "radius": 90,
                   "intensity": 0.4
@@ -4297,12 +4472,13 @@
                 "spooky-candles": [
                   {
                     "color": "#ff9a50",
-                    "radius": 34,
+                    "radius": 26,
                     "intensity": 0.45,
                     "effect": "fire",
                     "flames": 2,
                     "above": true,
-                    "floorTint": 0.08
+                    "floorTint": 0.08,
+                    "offsetY": -14
                   }
                 ]
               }
@@ -4478,6 +4654,44 @@
                 "flames": 1
               }
             ]
+          },
+          "fog": {
+            "color": "#9ab8d8",
+            "alpha": 0.25,
+            "speed": 5,
+            "direction": 190,
+            "rects": [
+              [
+                5.2,
+                4.0,
+                4.8,
+                3.75
+              ],
+              [
+                6.5,
+                7.75,
+                3.5,
+                1.45
+              ]
+            ]
+          },
+          "shimmer": {
+            "color": "#c8d8f0",
+            "alpha": 0.35,
+            "rects": [
+              [
+                5.2,
+                4.0,
+                4.8,
+                3.75
+              ],
+              [
+                6.5,
+                7.75,
+                3.5,
+                1.45
+              ]
+            ]
           }
         },
         "door_sign": "Sea steps",
@@ -4515,6 +4729,42 @@
               "color": "#6fa8c8",
               "radius": 100,
               "intensity": 0.45
+            }
+          ],
+          "fog": {
+            "color": "#9ab8d8",
+            "alpha": 0.15,
+            "speed": 4,
+            "direction": 0,
+            "rects": [
+              [
+                3.0,
+                4.7,
+                7.4,
+                1.5
+              ]
+            ]
+          },
+          "shimmer": {
+            "color": "#c8d8f0",
+            "alpha": 0.3,
+            "rects": [
+              [
+                0.8,
+                4.8,
+                9.7,
+                1.3
+              ]
+            ]
+          },
+          "glow": [
+            {
+              "x": 6.4,
+              "y": 1.7,
+              "color": "#5cff9a",
+              "radius": 36,
+              "intensity": 0.35,
+              "effect": "breathe"
             }
           ]
         },
@@ -6537,6 +6787,12 @@
                   "ded_l_quayle_cold",
                   "ded_l_quayle_show_refused"
                 ]
+              },
+              {
+                "via": "trigger",
+                "id": "t_lodge_coat_quayle",
+                "place": "the coats in the cloakroom",
+                "room": "lodge_cloakroom"
               }
             ]
           }
@@ -6699,6 +6955,12 @@
                 "id": "t_lodge_14",
                 "place": "Oduya's phone, charging by her stool",
                 "room": "lodge_bar"
+              },
+              {
+                "via": "trigger",
+                "id": "t_lodge_coat_oduya",
+                "place": "the coats in the cloakroom",
+                "room": "lodge_cloakroom"
               }
             ]
           }
@@ -6846,6 +7108,12 @@
                   "ded_l_hargreaves_cold",
                   "ded_l_hargreaves_show_refused"
                 ]
+              },
+              {
+                "via": "trigger",
+                "id": "t_lodge_coat_hargreaves",
+                "place": "the coats in the cloakroom",
+                "room": "lodge_cloakroom"
               }
             ]
           }
@@ -8267,6 +8535,10 @@
                 "value": true
               },
               {
+                "type": "unlock_object",
+                "objectId": "lodge_door_log"
+              },
+              {
                 "type": "doom_add",
                 "source": "helped_ded_l_secretary"
               }
@@ -8294,6 +8566,10 @@
                 "type": "set_global",
                 "key": "pq_ded_l_steward_tool",
                 "value": true
+              },
+              {
+                "type": "unlock_door",
+                "room_id": "lodge_cloakroom"
               },
               {
                 "type": "doom_add",
@@ -9597,6 +9873,14 @@
         }
       }
     },
+    "propAnimations": {
+      "spooky-candles-eh_lodge_stand": {},
+      "spooky-candles-eh_lodge_cluster": {},
+      "spooky-candles-eh_lodge_candelabra": {},
+      "torch-eh_lodge_wall": {},
+      "torch-eh_lodge_wall_short": {},
+      "eh_lodge_storm_lantern": {}
+    },
     "globalVariables": {
       "rite_call": 0,
       "helpdesk_lodge_desk_result": "",
@@ -9645,6 +9929,9 @@
       "pq_ded_l_secretary_ready": false,
       "pq_ded_l_steward_ready": false,
       "pq_ded_l_barman_ready": false,
+      "pq_ded_l_barman_tool": false,
+      "pq_ded_l_steward_tool": false,
+      "pq_ded_l_secretary_tool": false,
       "pq_ded_l_wrona_beaten": false,
       "pq_ded_l_wrona_wronged": false,
       "pq_ded_l_hargreaves_handed": false,
@@ -9832,39 +10119,39 @@
       "ded_l_secretary_caught_at": 0,
       "ded_l_secretary_menon_refused": false,
       "ded_l_secretary_oduya_refused": false,
-      "lodge_ask_quayle_menon": 1026,
-      "lodge_ask_quayle_oduya": 4414,
-      "lodge_ask_quayle_wrona": 5598,
-      "lodge_ask_quayle_hargreaves": 117,
-      "lodge_ask_menon_quayle": 5858,
-      "lodge_ask_menon_oduya": 3934,
-      "lodge_ask_menon_wrona": 6,
-      "lodge_ask_menon_hargreaves": 1115,
-      "lodge_ask_oduya_quayle": 630,
-      "lodge_ask_oduya_menon": 963,
-      "lodge_ask_oduya_wrona": 4508,
-      "lodge_ask_oduya_hargreaves": 781,
-      "lodge_ask_wrona_quayle": 1198,
-      "lodge_ask_wrona_menon": 1355,
-      "lodge_ask_wrona_oduya": 3484,
-      "lodge_ask_wrona_hargreaves": 821,
-      "lodge_ask_hargreaves_quayle": 3569,
-      "lodge_ask_hargreaves_menon": 5270,
-      "lodge_ask_hargreaves_oduya": 5968,
-      "lodge_ask_hargreaves_wrona": 4821,
-      "lodge_push_quayle_show": 41,
-      "lodge_push_quayle_gossip": 16,
-      "lodge_push_hargreaves_show": 53,
-      "lodge_push_hargreaves_gossip": 79,
-      "lodge_push_menon_show": 98,
-      "lodge_push_menon_gossip": 89,
-      "lodge_push_oduya_show": 8,
-      "lodge_push_oduya_gossip": 18,
-      "lodge_push_wrona_show": 8,
-      "lodge_push_wrona_gossip": 98,
-      "lodge_push_steward_witness": 43,
-      "lodge_push_secretary_menon": 65,
-      "lodge_push_secretary_oduya": 89,
+      "lodge_ask_quayle_menon": 3630,
+      "lodge_ask_quayle_oduya": 5831,
+      "lodge_ask_quayle_wrona": 4695,
+      "lodge_ask_quayle_hargreaves": 1324,
+      "lodge_ask_menon_quayle": 1694,
+      "lodge_ask_menon_oduya": 2726,
+      "lodge_ask_menon_wrona": 2698,
+      "lodge_ask_menon_hargreaves": 4964,
+      "lodge_ask_oduya_quayle": 996,
+      "lodge_ask_oduya_menon": 3345,
+      "lodge_ask_oduya_wrona": 4145,
+      "lodge_ask_oduya_hargreaves": 3970,
+      "lodge_ask_wrona_quayle": 452,
+      "lodge_ask_wrona_menon": 4944,
+      "lodge_ask_wrona_oduya": 5742,
+      "lodge_ask_wrona_hargreaves": 5671,
+      "lodge_ask_hargreaves_quayle": 575,
+      "lodge_ask_hargreaves_menon": 1309,
+      "lodge_ask_hargreaves_oduya": 4469,
+      "lodge_ask_hargreaves_wrona": 698,
+      "lodge_push_quayle_show": 20,
+      "lodge_push_quayle_gossip": 68,
+      "lodge_push_hargreaves_show": 39,
+      "lodge_push_hargreaves_gossip": 17,
+      "lodge_push_menon_show": 16,
+      "lodge_push_menon_gossip": 44,
+      "lodge_push_oduya_show": 67,
+      "lodge_push_oduya_gossip": 13,
+      "lodge_push_wrona_show": 86,
+      "lodge_push_wrona_gossip": 48,
+      "lodge_push_steward_witness": 4,
+      "lodge_push_secretary_menon": 43,
+      "lodge_push_secretary_oduya": 29,
       "lodge_nar_cool": false,
       "lodge_nar_cold": false,
       "lodge_nar_burned": false,
@@ -12786,6 +13073,7 @@
       },
       {
         "id": "t_lodge_14",
+        "_why": "The PIN-locked phone route costs more than the free coat (t_lodge_coat_oduya), so it pays more: the insurer note on the stock also gives her trade fact, which the coat does not.",
         "on": "item_picked_up:notes",
         "where": {
           "itemId": "lodge_item_14"
@@ -12795,6 +13083,10 @@
           {
             "type": "grant_fact",
             "fact": "lodge_oduya_b"
+          },
+          {
+            "type": "grant_fact",
+            "fact": "lodge_oduya_trade"
           }
         ]
       },
@@ -13894,6 +14186,48 @@
         ]
       },
       {
+        "id": "t_lodge_coat_quayle",
+        "on": "item_picked_up:notes",
+        "where": {
+          "itemId": "lodge_coat_quayle"
+        },
+        "once": true,
+        "actions": [
+          {
+            "type": "grant_fact",
+            "fact": "lodge_quayle_b"
+          }
+        ]
+      },
+      {
+        "id": "t_lodge_coat_oduya",
+        "on": "item_picked_up:notes",
+        "where": {
+          "itemId": "lodge_coat_oduya"
+        },
+        "once": true,
+        "actions": [
+          {
+            "type": "grant_fact",
+            "fact": "lodge_oduya_b"
+          }
+        ]
+      },
+      {
+        "id": "t_lodge_coat_hargreaves",
+        "on": "item_picked_up:notes",
+        "where": {
+          "itemId": "lodge_coat_hargreaves"
+        },
+        "once": true,
+        "actions": [
+          {
+            "type": "grant_fact",
+            "fact": "lodge_hargreaves_b"
+          }
+        ]
+      },
+      {
         "id": "t_lodge_fed_scene",
         "on": "room_entered:lodge_undercroft",
         "once": false,
@@ -14620,6 +14954,10 @@
                 },
                 "variants": []
               },
+              "doorStyle": {
+                "style": "default",
+                "tint": "#b8946a"
+              },
               "hasPresentNpc": true,
               "locked": false
             },
@@ -14630,6 +14968,20 @@
               },
               "door_sign": "Quay",
               "lighting": {
+                "fog": {
+                  "alpha": 0.18,
+                  "color": "#9ab8d8",
+                  "rects": [
+                    [
+                      1.0,
+                      7.7,
+                      19.0,
+                      1.95
+                    ]
+                  ],
+                  "speed": 5,
+                  "direction": 0
+                },
                 "mode": "on",
                 "lights": [
                   {
@@ -14661,7 +15013,19 @@
                     "intensity": 0.25
                   }
                 ],
-                "ambient": "#5c6c92"
+                "ambient": "#5c6c92",
+                "shimmer": {
+                  "alpha": 0.35,
+                  "color": "#c8d8f0",
+                  "rects": [
+                    [
+                      1.0,
+                      7.7,
+                      19.0,
+                      1.95
+                    ]
+                  ]
+                }
               },
               "outdoor": {
                 "openSides": [
@@ -14694,10 +15058,25 @@
               },
               "door_sign": "Porch",
               "lighting": {
+                "fog": {
+                  "above": true,
+                  "alpha": 0.42,
+                  "color": "#9ab8d8",
+                  "rects": [
+                    [
+                      3.5,
+                      5.4,
+                      6.5,
+                      2.2
+                    ]
+                  ],
+                  "speed": 4,
+                  "direction": 0
+                },
                 "mode": "on",
                 "lights": [
                   {
-                    "x": 3.2,
+                    "x": 4.03,
                     "y": 1.4,
                     "color": "#ffd9a0",
                     "radius": 110,
@@ -14709,6 +15088,13 @@
                     "color": "#ffd9a0",
                     "radius": 110,
                     "intensity": 0.6
+                  },
+                  {
+                    "x": 7.5,
+                    "y": 6.0,
+                    "color": "#ffd9a0",
+                    "radius": 90,
+                    "intensity": 0.3
                   }
                 ],
                 "ambient": "#5c6c92"
@@ -14750,7 +15136,7 @@
               "hasPresentNpc": true
             },
             "lodge_vestry": {
-              "type": "room_lodge_vestry",
+              "type": "room_eh_lodge_vestry",
               "connections": {
                 "east": "lodge_undercroft",
                 "south": "lodge_hall"
@@ -14768,7 +15154,7 @@
                 "lights": [
                   {
                     "x": 7.4,
-                    "y": 2.4,
+                    "y": 1.4,
                     "color": "#ffb066",
                     "radius": 120,
                     "intensity": 0.6
@@ -14799,7 +15185,8 @@
                       "color": "#ffb066",
                       "effect": "fire",
                       "flames": 4,
-                      "radius": 46,
+                      "radius": 26,
+                      "offsetY": -14,
                       "floorTint": 0.15,
                       "intensity": 0.7
                     }
@@ -14810,7 +15197,7 @@
                     "lights": [
                       {
                         "x": 7.4,
-                        "y": 2.4,
+                        "y": 1.4,
                         "color": "#ff9a50",
                         "radius": 90,
                         "intensity": 0.4
@@ -14831,7 +15218,8 @@
                           "color": "#ff9a50",
                           "effect": "fire",
                           "flames": 2,
-                          "radius": 34,
+                          "radius": 26,
+                          "offsetY": -14,
                           "floorTint": 0.08,
                           "intensity": 0.45
                         }
@@ -14851,6 +15239,30 @@
               },
               "door_sign": "Culvert",
               "lighting": {
+                "fog": {
+                  "alpha": 0.15,
+                  "color": "#9ab8d8",
+                  "rects": [
+                    [
+                      3.0,
+                      4.7,
+                      7.4,
+                      1.5
+                    ]
+                  ],
+                  "speed": 4,
+                  "direction": 0
+                },
+                "glow": [
+                  {
+                    "x": 6.4,
+                    "y": 1.7,
+                    "color": "#5cff9a",
+                    "effect": "breathe",
+                    "radius": 36,
+                    "intensity": 0.35
+                  }
+                ],
                 "mode": "motion",
                 "lights": [
                   {
@@ -14863,6 +15275,18 @@
                 ],
                 "panels": false,
                 "ambient": "#5a7c8a",
+                "shimmer": {
+                  "alpha": 0.3,
+                  "color": "#c8d8f0",
+                  "rects": [
+                    [
+                      0.8,
+                      4.8,
+                      9.7,
+                      1.3
+                    ]
+                  ]
+                },
                 "darkAmbient": "#0c1624"
               },
               "doorStyle": {
@@ -14878,11 +15302,53 @@
               "locked": false
             },
             "lodge_library": {
-              "type": "room_lodge_library",
+              "type": "room_eh_lodge_library",
               "connections": {
                 "east": "lodge_hall"
               },
               "door_sign": "Library",
+              "lighting": {
+                "mode": "on",
+                "lights": [
+                  {
+                    "x": 8.6,
+                    "y": 6.09,
+                    "color": "#ffb066",
+                    "radius": 90,
+                    "intensity": 0.5
+                  },
+                  {
+                    "x": 9.47,
+                    "y": 7.13,
+                    "color": "#ffb066",
+                    "radius": 70,
+                    "intensity": 0.4
+                  },
+                  {
+                    "x": 6.75,
+                    "y": 7.0,
+                    "color": "#ffc27a",
+                    "radius": 70,
+                    "intensity": 0.4
+                  }
+                ],
+                "panels": false,
+                "ambient": "#6e625c",
+                "emitters": {
+                  "spooky-candles": [
+                    {
+                      "above": true,
+                      "color": "#ffb066",
+                      "effect": "fire",
+                      "flames": 3,
+                      "radius": 26,
+                      "offsetY": -25,
+                      "floorTint": 0.1,
+                      "intensity": 0.6
+                    }
+                  ]
+                }
+              },
               "hasPresentNpc": true,
               "locked": false
             },
@@ -14894,6 +15360,21 @@
               },
               "door_sign": "Terrace",
               "lighting": {
+                "fog": {
+                  "above": true,
+                  "alpha": 0.2,
+                  "color": "#9ab8d8",
+                  "rects": [
+                    [
+                      0.5,
+                      8.0,
+                      10.0,
+                      1.6
+                    ]
+                  ],
+                  "speed": 4,
+                  "direction": 180
+                },
                 "mode": "motion",
                 "lights": [
                   {
@@ -14973,6 +15454,26 @@
               "door_sign": "Sea steps",
               "lockedHint": "Barred from the far side. Tomasz's lamp would open it, when the way down is open.",
               "lighting": {
+                "fog": {
+                  "alpha": 0.25,
+                  "color": "#9ab8d8",
+                  "rects": [
+                    [
+                      5.2,
+                      4.0,
+                      4.8,
+                      3.75
+                    ],
+                    [
+                      6.5,
+                      7.75,
+                      3.5,
+                      1.45
+                    ]
+                  ],
+                  "speed": 5,
+                  "direction": 190
+                },
                 "mode": "on",
                 "lights": [
                   {
@@ -15006,6 +15507,24 @@
                 ],
                 "panels": false,
                 "ambient": "#626e8c",
+                "shimmer": {
+                  "alpha": 0.35,
+                  "color": "#c8d8f0",
+                  "rects": [
+                    [
+                      5.2,
+                      4.0,
+                      4.8,
+                      3.75
+                    ],
+                    [
+                      6.5,
+                      7.75,
+                      3.5,
+                      1.45
+                    ]
+                  ]
+                },
                 "emitters": {
                   "torch-": [
                     {
@@ -19434,6 +19953,10 @@
                 {
                   "type": "grant_fact",
                   "route": 0
+                },
+                {
+                  "fact": "lodge_oduya_trade",
+                  "type": "grant_fact"
                 }
               ]
             },
@@ -20490,6 +21013,48 @@
               ]
             },
             {
+              "id": "t_lodge_coat_quayle",
+              "on": "item_picked_up:notes",
+              "once": true,
+              "where": {
+                "itemId": "lodge_coat_quayle"
+              },
+              "actions": [
+                {
+                  "type": "grant_fact",
+                  "route": 0
+                }
+              ]
+            },
+            {
+              "id": "t_lodge_coat_oduya",
+              "on": "item_picked_up:notes",
+              "once": true,
+              "where": {
+                "itemId": "lodge_coat_oduya"
+              },
+              "actions": [
+                {
+                  "type": "grant_fact",
+                  "route": 0
+                }
+              ]
+            },
+            {
+              "id": "t_lodge_coat_hargreaves",
+              "on": "item_picked_up:notes",
+              "once": true,
+              "where": {
+                "itemId": "lodge_coat_hargreaves"
+              },
+              "actions": [
+                {
+                  "type": "grant_fact",
+                  "route": 0
+                }
+              ]
+            },
+            {
               "id": "t_lodge_fed_scene",
               "on": "room_entered:lodge_undercroft",
               "once": false,
@@ -20535,6 +21100,10 @@
             "start": "Fri 21:30"
           },
           "startRoom": "lodge_quay",
+          "colorGrade": {
+            "contrast": 0.06,
+            "saturation": -0.25
+          },
           "objectives": [
             {
               "aimId": "lodge_members_night",
@@ -20669,6 +21238,14 @@
             ],
             "operation": "MEMBERS' NIGHT"
           },
+          "propAnimations": {
+            "torch-eh_lodge_wall": {},
+            "eh_lodge_storm_lantern": {},
+            "torch-eh_lodge_wall_short": {},
+            "spooky-candles-eh_lodge_stand": {},
+            "spooky-candles-eh_lodge_cluster": {},
+            "spooky-candles-eh_lodge_candelabra": {}
+          },
           "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at a quiet harbour-town society. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion, and one or two of them serve Father Dagon. Look around, talk to people, and find out who. Then go below and send him back to the deep.\n\nThe key on your board: a member belongs to the circle with two of these four marks: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, followed the rite-moved link. Two of the four marks is enough. One mark proves nothing, and three clean cells clear them.\n\nStakes: Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Every cultist you beat is one fewer voice at the rite. Watch the tide.",
           "globalVariables": {
             "pq_seal": false,
@@ -20794,6 +21371,7 @@
             "lodge_sigil_confront": false,
             "lodge_taught_devices": false,
             "pq_ded_l_barman_seen": false,
+            "pq_ded_l_barman_tool": false,
             "pq_ded_l_menon_early": false,
             "pq_ded_l_menon_ready": false,
             "pq_ded_l_menon_taken": false,
@@ -20822,16 +21400,16 @@
             "ded_l_wrona_recovered": false,
             "deduction_wrong_calls": 0,
             "lodge_alarm_firm_seen": false,
-            "lodge_ask_menon_oduya": 3934,
-            "lodge_ask_menon_wrona": 6,
-            "lodge_ask_oduya_menon": 963,
-            "lodge_ask_oduya_wrona": 4508,
-            "lodge_ask_wrona_menon": 1355,
-            "lodge_ask_wrona_oduya": 3484,
+            "lodge_ask_menon_oduya": 2726,
+            "lodge_ask_menon_wrona": 2698,
+            "lodge_ask_oduya_menon": 3345,
+            "lodge_ask_oduya_wrona": 4145,
+            "lodge_ask_wrona_menon": 4944,
+            "lodge_ask_wrona_oduya": 5742,
             "lodge_desk_code_given": false,
-            "lodge_push_menon_show": 98,
-            "lodge_push_oduya_show": 8,
-            "lodge_push_wrona_show": 8,
+            "lodge_push_menon_show": 16,
+            "lodge_push_oduya_show": 67,
+            "lodge_push_wrona_show": 86,
             "lodge_vestry_log_done": false,
             "pq_ded_l_barman_ready": false,
             "pq_ded_l_barman_taken": false,
@@ -20843,6 +21421,7 @@
             "pq_ded_l_quayle_ready": false,
             "pq_ded_l_quayle_taken": false,
             "pq_ded_l_steward_seen": false,
+            "pq_ded_l_steward_tool": false,
             "pq_ded_l_wrona_beaten": false,
             "pq_ded_l_wrona_handed": false,
             "acct_lodge_quayle_mail": false,
@@ -20855,18 +21434,18 @@
             "ded_l_quayle_recovered": false,
             "ded_l_secretary_burned": false,
             "ded_l_steward_caught_n": 0,
-            "lodge_ask_menon_quayle": 5858,
-            "lodge_ask_oduya_quayle": 630,
-            "lodge_ask_quayle_menon": 1026,
-            "lodge_ask_quayle_oduya": 4414,
-            "lodge_ask_quayle_wrona": 5598,
-            "lodge_ask_wrona_quayle": 1198,
+            "lodge_ask_menon_quayle": 1694,
+            "lodge_ask_oduya_quayle": 996,
+            "lodge_ask_quayle_menon": 3630,
+            "lodge_ask_quayle_oduya": 5831,
+            "lodge_ask_quayle_wrona": 4695,
+            "lodge_ask_wrona_quayle": 452,
             "lodge_away_ded_l_menon": false,
             "lodge_away_ded_l_oduya": false,
             "lodge_away_ded_l_wrona": false,
             "lodge_lure_aside_shown": false,
             "lodge_pair_office_said": false,
-            "lodge_push_quayle_show": 41,
+            "lodge_push_quayle_show": 20,
             "lodge_siobhan_dock_set": false,
             "pq_ded_l_barman_handed": false,
             "pq_ded_l_menon_refused": "",
@@ -20903,15 +21482,16 @@
             "lodge_lure_gossip_heard": false,
             "lodge_pair_library_said": false,
             "lodge_portal_hargreaves": false,
-            "lodge_push_menon_gossip": 89,
-            "lodge_push_oduya_gossip": 18,
-            "lodge_push_wrona_gossip": 98,
+            "lodge_push_menon_gossip": 44,
+            "lodge_push_oduya_gossip": 13,
+            "lodge_push_wrona_gossip": 48,
             "pq_ded_l_barman_refused": "",
             "pq_ded_l_menon_revealed": false,
             "pq_ded_l_oduya_revealed": false,
             "pq_ded_l_quayle_refused": "",
             "pq_ded_l_quayle_wronged": false,
             "pq_ded_l_secretary_seen": false,
+            "pq_ded_l_secretary_tool": false,
             "pq_ded_l_steward_handed": false,
             "pq_ded_l_wrona_revealed": false,
             "se_intel_lodge_quayle_b": false,
@@ -20923,7 +21503,7 @@
             "ded_l_oduya_show_refused": false,
             "ded_l_secretary_caught_n": 0,
             "ded_l_wrona_show_refused": false,
-            "lodge_push_quayle_gossip": 16,
+            "lodge_push_quayle_gossip": 68,
             "pq_ded_l_barman_revealed": false,
             "pq_ded_l_hargreaves_seen": false,
             "pq_ded_l_quayle_revealed": false,
@@ -20954,25 +21534,25 @@
             "ded_l_quayle_cascade_heard": false,
             "ded_l_wrona_gossip_refused": false,
             "helpdesk_lodge_desk_result": "",
-            "lodge_ask_hargreaves_menon": 5270,
-            "lodge_ask_hargreaves_oduya": 5968,
-            "lodge_ask_hargreaves_wrona": 4821,
-            "lodge_ask_menon_hargreaves": 1115,
-            "lodge_ask_oduya_hargreaves": 781,
-            "lodge_ask_wrona_hargreaves": 821,
+            "lodge_ask_hargreaves_menon": 1309,
+            "lodge_ask_hargreaves_oduya": 4469,
+            "lodge_ask_hargreaves_wrona": 698,
+            "lodge_ask_menon_hargreaves": 4964,
+            "lodge_ask_oduya_hargreaves": 3970,
+            "lodge_ask_wrona_hargreaves": 5671,
             "lodge_away_ded_l_secretary": false,
-            "lodge_push_hargreaves_show": 53,
-            "lodge_push_secretary_menon": 65,
-            "lodge_push_secretary_oduya": 89,
-            "lodge_push_steward_witness": 43,
+            "lodge_push_hargreaves_show": 39,
+            "lodge_push_secretary_menon": 43,
+            "lodge_push_secretary_oduya": 29,
+            "lodge_push_steward_witness": 4,
             "pq_ded_l_hargreaves_beaten": false,
             "pq_ded_l_hargreaves_handed": false,
             "pq_ded_l_secretary_refused": "",
             "se_intel_lodge_oduya_trade": false,
             "ded_l_quayle_gossip_refused": false,
             "ded_l_steward_cascade_heard": false,
-            "lodge_ask_hargreaves_quayle": 3569,
-            "lodge_ask_quayle_hargreaves": 117,
+            "lodge_ask_hargreaves_quayle": 575,
+            "lodge_ask_quayle_hargreaves": 1324,
             "lodge_away_ded_l_hargreaves": false,
             "lodge_lure_collector_landed": false,
             "pq_ded_l_hargreaves_refused": "",
@@ -20982,7 +21562,7 @@
             "se_intel_lodge_hargreaves_m": false,
             "se_intel_lodge_hargreaves_o": false,
             "se_intel_lodge_hargreaves_w": false,
-            "lodge_push_hargreaves_gossip": 79,
+            "lodge_push_hargreaves_gossip": 17,
             "pq_ded_l_hargreaves_revealed": false,
             "se_intel_lodge_quayle_have_3": false,
             "ded_l_hargreaves_show_refused": false,
@@ -21406,6 +21986,20 @@
               ]
             },
             "lighting": {
+              "fog": {
+                "alpha": 0.18,
+                "color": "#9ab8d8",
+                "rects": [
+                  [
+                    1.0,
+                    7.7,
+                    19.0,
+                    1.95
+                  ]
+                ],
+                "speed": 5,
+                "direction": 0
+              },
               "mode": "on",
               "lights": [
                 {
@@ -21437,7 +22031,19 @@
                   "intensity": 0.25
                 }
               ],
-              "ambient": "#5c6c92"
+              "ambient": "#5c6c92",
+              "shimmer": {
+                "alpha": 0.35,
+                "color": "#c8d8f0",
+                "rects": [
+                  [
+                    1.0,
+                    7.7,
+                    19.0,
+                    1.95
+                  ]
+                ]
+              }
             },
             "door_sign": "Quay",
             "connections": {
@@ -21486,10 +22092,25 @@
               ]
             },
             "lighting": {
+              "fog": {
+                "above": true,
+                "alpha": 0.42,
+                "color": "#9ab8d8",
+                "rects": [
+                  [
+                    3.5,
+                    5.4,
+                    6.5,
+                    2.2
+                  ]
+                ],
+                "speed": 4,
+                "direction": 0
+              },
               "mode": "on",
               "lights": [
                 {
-                  "x": 3.2,
+                  "x": 4.03,
                   "y": 1.4,
                   "color": "#ffd9a0",
                   "radius": 110,
@@ -21501,6 +22122,13 @@
                   "color": "#ffd9a0",
                   "radius": 110,
                   "intensity": 0.6
+                },
+                {
+                  "x": 7.5,
+                  "y": 6.0,
+                  "color": "#ffd9a0",
+                  "radius": 90,
+                  "intensity": 0.3
                 }
               ],
               "ambient": "#5c6c92"
@@ -22954,6 +23582,10 @@
               },
               "variants": []
             },
+            "doorStyle": {
+              "tint": "#b8946a",
+              "style": "default"
+            },
             "door_sign": "Great Hall",
             "connections": {
               "east": "lodge_bar",
@@ -23235,7 +23867,7 @@
                   }
                 },
                 "position": {
-                  "x": 6.4,
+                  "x": 5.9,
                   "y": 5.6
                 },
                 "interests": {
@@ -23475,12 +24107,12 @@
                 ],
                 "lockType": "key",
                 "position": {
-                  "x": 7.8,
-                  "y": 4.7
+                  "x": 8.5,
+                  "y": 4.3
                 },
                 "takeable": false,
                 "difficulty": "easy",
-                "observations": "A padded case with a small brass lock, under the bar's end stool.",
+                "observations": "A padded case with a small brass lock, past the end of the bar.",
                 "hasContents": true,
                 "routeObject": true,
                 "referenced": true
@@ -23707,6 +24339,21 @@
               ]
             },
             "lighting": {
+              "fog": {
+                "above": true,
+                "alpha": 0.2,
+                "color": "#9ab8d8",
+                "rects": [
+                  [
+                    0.5,
+                    8.0,
+                    10.0,
+                    1.6
+                  ]
+                ],
+                "speed": 4,
+                "direction": 180
+              },
               "mode": "motion",
               "lights": [
                 {
@@ -24011,7 +24658,7 @@
                 "hasFeed": true
               }
             ],
-            "type": "room_lodge_library",
+            "type": "room_eh_lodge_library",
             "objects": [
               {
                 "id": "lectern_laptop",
@@ -24027,8 +24674,8 @@
                 ],
                 "lockType": "key",
                 "position": {
-                  "x": 3.4,
-                  "y": 2.3
+                  "x": 1.2,
+                  "y": 2.1
                 },
                 "takeable": false,
                 "difficulty": "easy",
@@ -24043,7 +24690,7 @@
                 "text": "FORUM, latest posts, printed at the catalogue PC.\n\nPosted by: the Chair of the Tidemark chapter.",
                 "type": "notes",
                 "position": {
-                  "x": 4.5,
+                  "x": 5.0,
                   "y": 3.3
                 },
                 "readable": true,
@@ -24059,7 +24706,7 @@
                 "text": "FORUM DIRECTORY, moderator lookup, printed at the catalogue PC.\n\nSign-in record, T. Wrona: see the record.",
                 "type": "notes",
                 "position": {
-                  "x": 5.9,
+                  "x": 6.3,
                   "y": 3.3
                 },
                 "readable": true,
@@ -24214,6 +24861,48 @@
                 "revealOnGlobal": "lodge_printout_shown"
               }
             ],
+            "lighting": {
+              "mode": "on",
+              "lights": [
+                {
+                  "x": 8.6,
+                  "y": 6.09,
+                  "color": "#ffb066",
+                  "radius": 90,
+                  "intensity": 0.5
+                },
+                {
+                  "x": 9.47,
+                  "y": 7.13,
+                  "color": "#ffb066",
+                  "radius": 70,
+                  "intensity": 0.4
+                },
+                {
+                  "x": 6.75,
+                  "y": 7.0,
+                  "color": "#ffc27a",
+                  "radius": 70,
+                  "intensity": 0.4
+                }
+              ],
+              "panels": false,
+              "ambient": "#6e625c",
+              "emitters": {
+                "spooky-candles": [
+                  {
+                    "above": true,
+                    "color": "#ffb066",
+                    "effect": "fire",
+                    "flames": 3,
+                    "radius": 26,
+                    "offsetY": -25,
+                    "floorTint": 0.1,
+                    "intensity": 0.6
+                  }
+                ]
+              }
+            },
             "door_sign": "Library",
             "connections": {
               "east": "lodge_hall"
@@ -24247,6 +24936,11 @@
                 "position": {
                   "x": 4.0,
                   "y": 4.4
+                },
+                "rfidCard": {
+                  "name": "Staff card",
+                  "card_id": "lodge_secretary_card",
+                  "rfid_protocol": "EM4100"
                 },
                 "interests": {
                   "lodge_sign_in": {
@@ -24470,7 +25164,7 @@
                   {
                     "id": "lodge_doorctl_manual",
                     "name": "Door controller manual",
-                    "text": "Latchwell Controller 1.4. Admin sign-in is the office login. Cards are enrolled at the hall reader. Nobody is enrolled for the sea steps.",
+                    "text": "Latchwell Controller 1.4. Admin access is Siobhan's staff badge. Cards are enrolled at the hall reader. Nobody is enrolled for the sea steps.",
                     "type": "notes",
                     "readable": true,
                     "takeable": true,
@@ -24501,8 +25195,16 @@
                 "id": "lodge_door_log",
                 "name": "Door controller",
                 "type": "ops_log_terminal",
+                "access": {
+                  "people": [
+                    "ded_l_secretary"
+                  ]
+                },
+                "locked": true,
                 "sprite": "m09_door_controller1",
+                "lockType": "rfid",
                 "position": "as-type:m09_door_controller",
+                "requires": "lodge_secretary_card",
                 "takeable": false,
                 "minigameData": {
                   "anomaly": {
@@ -24520,7 +25222,7 @@
                   "flagActionLabel": "Flag it",
                   "instructionText": "Hall, terrace, vestry: members' cards. Sea steps: no cards enrolled. Select the row that does not fit, press Flag it, then press CONFIRM."
                 },
-                "observations": "The door controller's log panel. Readers: hall, terrace and vestry take members' cards; the sea steps have no cards enrolled. It logs which cards opened which doors, and when.",
+                "observations": "The door controller's log panel. It reads Siobhan's staff badge before it will show anything.",
                 "routeObject": true,
                 "referenced": true
               }
@@ -24569,16 +25271,53 @@
               {
                 "id": "lodge_coat_rail",
                 "name": "Coat tree",
-                "text": "A coat tree by the bench. The members' coats hang on the numbered hooks along the back wall.",
-                "type": "notes",
+                "type": "suitcase",
+                "locked": false,
                 "sprite": "coat_stand1",
+                "contents": [
+                  {
+                    "id": "lodge_coat_quayle",
+                    "name": "Quayle's coat pocket",
+                    "text": "Prof. Quayle's long coat, hook 1. You go through the pockets.",
+                    "type": "notes",
+                    "readable": true,
+                    "takeable": true,
+                    "addToNotes": false,
+                    "referenced": true
+                  },
+                  {
+                    "id": "lodge_coat_oduya",
+                    "name": "Oduya's coat pocket",
+                    "text": "Delphine Oduya's wax jacket, hook 4. You go through the pockets.",
+                    "type": "notes",
+                    "readable": true,
+                    "takeable": true,
+                    "addToNotes": false,
+                    "referenced": true
+                  },
+                  {
+                    "id": "lodge_coat_hargreaves",
+                    "name": "Hargreaves's coat pocket",
+                    "text": "Mei Lin Hargreaves's mac, hook 6. You go through the pockets.",
+                    "type": "notes",
+                    "readable": true,
+                    "takeable": true,
+                    "addToNotes": false,
+                    "referenced": true
+                  },
+                  {
+                    "id": "lodge_coat_empty_hooks",
+                    "name": "Empty hooks",
+                    "text": "Ravi Menon's and Tomasz Wrona's hooks are empty. Their coats are not here.",
+                    "type": "notes",
+                    "readable": true,
+                    "takeable": false
+                  }
+                ],
                 "position": "as-type:coat_stand",
-                "readable": true,
                 "takeable": false,
-                "addToNotes": false,
-                "readDisplay": "gameDisplay",
-                "observations": "Members' coats on numbered hooks.",
-                "observationVariants": []
+                "observations": "Members' coats on numbered hooks. Some of them have something in the pockets.",
+                "routeObject": true
               },
               {
                 "id": "lodge_lost_property",
@@ -24641,7 +25380,7 @@
           "room_id": "lodge_vestry",
           "room": {
             "npcs": [],
-            "type": "room_lodge_vestry",
+            "type": "room_eh_lodge_vestry",
             "locked": true,
             "objects": [
               {
@@ -24751,7 +25490,7 @@
               "lights": [
                 {
                   "x": 7.4,
-                  "y": 2.4,
+                  "y": 1.4,
                   "color": "#ffb066",
                   "radius": 120,
                   "intensity": 0.6
@@ -24782,7 +25521,8 @@
                     "color": "#ffb066",
                     "effect": "fire",
                     "flames": 4,
-                    "radius": 46,
+                    "radius": 26,
+                    "offsetY": -14,
                     "floorTint": 0.15,
                     "intensity": 0.7
                   }
@@ -24793,7 +25533,7 @@
                   "lights": [
                     {
                       "x": 7.4,
-                      "y": 2.4,
+                      "y": 1.4,
                       "color": "#ff9a50",
                       "radius": 90,
                       "intensity": 0.4
@@ -24814,7 +25554,8 @@
                         "color": "#ff9a50",
                         "effect": "fire",
                         "flames": 2,
-                        "radius": 34,
+                        "radius": 26,
+                        "offsetY": -14,
                         "floorTint": 0.08,
                         "intensity": 0.45
                       }
@@ -24850,6 +25591,26 @@
             "locked": true,
             "objects": [],
             "lighting": {
+              "fog": {
+                "alpha": 0.25,
+                "color": "#9ab8d8",
+                "rects": [
+                  [
+                    5.2,
+                    4.0,
+                    4.8,
+                    3.75
+                  ],
+                  [
+                    6.5,
+                    7.75,
+                    3.5,
+                    1.45
+                  ]
+                ],
+                "speed": 5,
+                "direction": 190
+              },
               "mode": "on",
               "lights": [
                 {
@@ -24883,6 +25644,24 @@
               ],
               "panels": false,
               "ambient": "#626e8c",
+              "shimmer": {
+                "alpha": 0.35,
+                "color": "#c8d8f0",
+                "rects": [
+                  [
+                    5.2,
+                    4.0,
+                    4.8,
+                    3.75
+                  ],
+                  [
+                    6.5,
+                    7.75,
+                    3.5,
+                    1.45
+                  ]
+                ]
+              },
               "emitters": {
                 "torch-": [
                   {
@@ -24938,6 +25717,30 @@
               ]
             },
             "lighting": {
+              "fog": {
+                "alpha": 0.15,
+                "color": "#9ab8d8",
+                "rects": [
+                  [
+                    3.0,
+                    4.7,
+                    7.4,
+                    1.5
+                  ]
+                ],
+                "speed": 4,
+                "direction": 0
+              },
+              "glow": [
+                {
+                  "x": 6.4,
+                  "y": 1.7,
+                  "color": "#5cff9a",
+                  "effect": "breathe",
+                  "radius": 36,
+                  "intensity": 0.35
+                }
+              ],
               "mode": "motion",
               "lights": [
                 {
@@ -24950,6 +25753,18 @@
               ],
               "panels": false,
               "ambient": "#5a7c8a",
+              "shimmer": {
+                "alpha": 0.3,
+                "color": "#c8d8f0",
+                "rects": [
+                  [
+                    0.8,
+                    4.8,
+                    9.7,
+                    1.3
+                  ]
+                ]
+              },
               "darkAmbient": "#0c1624"
             },
             "doorStyle": {
@@ -26384,6 +27199,10 @@
                 },
                 "variants": []
               },
+              "doorStyle": {
+                "style": "default",
+                "tint": "#b8946a"
+              },
               "hasPresentNpc": true,
               "locked": false
             },
@@ -26394,6 +27213,20 @@
               },
               "door_sign": "Quay",
               "lighting": {
+                "fog": {
+                  "alpha": 0.18,
+                  "color": "#9ab8d8",
+                  "rects": [
+                    [
+                      1.0,
+                      7.7,
+                      19.0,
+                      1.95
+                    ]
+                  ],
+                  "speed": 5,
+                  "direction": 0
+                },
                 "mode": "on",
                 "lights": [
                   {
@@ -26425,7 +27258,19 @@
                     "intensity": 0.25
                   }
                 ],
-                "ambient": "#5c6c92"
+                "ambient": "#5c6c92",
+                "shimmer": {
+                  "alpha": 0.35,
+                  "color": "#c8d8f0",
+                  "rects": [
+                    [
+                      1.0,
+                      7.7,
+                      19.0,
+                      1.95
+                    ]
+                  ]
+                }
               },
               "outdoor": {
                 "openSides": [
@@ -26458,10 +27303,25 @@
               },
               "door_sign": "Porch",
               "lighting": {
+                "fog": {
+                  "above": true,
+                  "alpha": 0.42,
+                  "color": "#9ab8d8",
+                  "rects": [
+                    [
+                      3.5,
+                      5.4,
+                      6.5,
+                      2.2
+                    ]
+                  ],
+                  "speed": 4,
+                  "direction": 0
+                },
                 "mode": "on",
                 "lights": [
                   {
-                    "x": 3.2,
+                    "x": 4.03,
                     "y": 1.4,
                     "color": "#ffd9a0",
                     "radius": 110,
@@ -26473,6 +27333,13 @@
                     "color": "#ffd9a0",
                     "radius": 110,
                     "intensity": 0.6
+                  },
+                  {
+                    "x": 7.5,
+                    "y": 6.0,
+                    "color": "#ffd9a0",
+                    "radius": 90,
+                    "intensity": 0.3
                   }
                 ],
                 "ambient": "#5c6c92"
@@ -26514,7 +27381,7 @@
               "hasPresentNpc": true
             },
             "lodge_vestry": {
-              "type": "room_lodge_vestry",
+              "type": "room_eh_lodge_vestry",
               "connections": {
                 "east": "lodge_undercroft",
                 "south": "lodge_hall"
@@ -26532,7 +27399,7 @@
                 "lights": [
                   {
                     "x": 7.4,
-                    "y": 2.4,
+                    "y": 1.4,
                     "color": "#ffb066",
                     "radius": 120,
                     "intensity": 0.6
@@ -26563,7 +27430,8 @@
                       "color": "#ffb066",
                       "effect": "fire",
                       "flames": 4,
-                      "radius": 46,
+                      "radius": 26,
+                      "offsetY": -14,
                       "floorTint": 0.15,
                       "intensity": 0.7
                     }
@@ -26574,7 +27442,7 @@
                     "lights": [
                       {
                         "x": 7.4,
-                        "y": 2.4,
+                        "y": 1.4,
                         "color": "#ff9a50",
                         "radius": 90,
                         "intensity": 0.4
@@ -26595,7 +27463,8 @@
                           "color": "#ff9a50",
                           "effect": "fire",
                           "flames": 2,
-                          "radius": 34,
+                          "radius": 26,
+                          "offsetY": -14,
                           "floorTint": 0.08,
                           "intensity": 0.45
                         }
@@ -26615,6 +27484,30 @@
               },
               "door_sign": "Culvert",
               "lighting": {
+                "fog": {
+                  "alpha": 0.15,
+                  "color": "#9ab8d8",
+                  "rects": [
+                    [
+                      3.0,
+                      4.7,
+                      7.4,
+                      1.5
+                    ]
+                  ],
+                  "speed": 4,
+                  "direction": 0
+                },
+                "glow": [
+                  {
+                    "x": 6.4,
+                    "y": 1.7,
+                    "color": "#5cff9a",
+                    "effect": "breathe",
+                    "radius": 36,
+                    "intensity": 0.35
+                  }
+                ],
                 "mode": "motion",
                 "lights": [
                   {
@@ -26627,6 +27520,18 @@
                 ],
                 "panels": false,
                 "ambient": "#5a7c8a",
+                "shimmer": {
+                  "alpha": 0.3,
+                  "color": "#c8d8f0",
+                  "rects": [
+                    [
+                      0.8,
+                      4.8,
+                      9.7,
+                      1.3
+                    ]
+                  ]
+                },
                 "darkAmbient": "#0c1624"
               },
               "doorStyle": {
@@ -26642,11 +27547,53 @@
               "locked": false
             },
             "lodge_library": {
-              "type": "room_lodge_library",
+              "type": "room_eh_lodge_library",
               "connections": {
                 "east": "lodge_hall"
               },
               "door_sign": "Library",
+              "lighting": {
+                "mode": "on",
+                "lights": [
+                  {
+                    "x": 8.6,
+                    "y": 6.09,
+                    "color": "#ffb066",
+                    "radius": 90,
+                    "intensity": 0.5
+                  },
+                  {
+                    "x": 9.47,
+                    "y": 7.13,
+                    "color": "#ffb066",
+                    "radius": 70,
+                    "intensity": 0.4
+                  },
+                  {
+                    "x": 6.75,
+                    "y": 7.0,
+                    "color": "#ffc27a",
+                    "radius": 70,
+                    "intensity": 0.4
+                  }
+                ],
+                "panels": false,
+                "ambient": "#6e625c",
+                "emitters": {
+                  "spooky-candles": [
+                    {
+                      "above": true,
+                      "color": "#ffb066",
+                      "effect": "fire",
+                      "flames": 3,
+                      "radius": 26,
+                      "offsetY": -25,
+                      "floorTint": 0.1,
+                      "intensity": 0.6
+                    }
+                  ]
+                }
+              },
               "hasPresentNpc": true,
               "locked": false
             },
@@ -26658,6 +27605,21 @@
               },
               "door_sign": "Terrace",
               "lighting": {
+                "fog": {
+                  "above": true,
+                  "alpha": 0.2,
+                  "color": "#9ab8d8",
+                  "rects": [
+                    [
+                      0.5,
+                      8.0,
+                      10.0,
+                      1.6
+                    ]
+                  ],
+                  "speed": 4,
+                  "direction": 180
+                },
                 "mode": "motion",
                 "lights": [
                   {
@@ -26737,6 +27699,26 @@
               "door_sign": "Sea steps",
               "lockedHint": "Barred from the far side. Tomasz's lamp would open it, when the way down is open.",
               "lighting": {
+                "fog": {
+                  "alpha": 0.25,
+                  "color": "#9ab8d8",
+                  "rects": [
+                    [
+                      5.2,
+                      4.0,
+                      4.8,
+                      3.75
+                    ],
+                    [
+                      6.5,
+                      7.75,
+                      3.5,
+                      1.45
+                    ]
+                  ],
+                  "speed": 5,
+                  "direction": 190
+                },
                 "mode": "on",
                 "lights": [
                   {
@@ -26770,6 +27752,24 @@
                 ],
                 "panels": false,
                 "ambient": "#626e8c",
+                "shimmer": {
+                  "alpha": 0.35,
+                  "color": "#c8d8f0",
+                  "rects": [
+                    [
+                      5.2,
+                      4.0,
+                      4.8,
+                      3.75
+                    ],
+                    [
+                      6.5,
+                      7.75,
+                      3.5,
+                      1.45
+                    ]
+                  ]
+                },
                 "emitters": {
                   "torch-": [
                     {
@@ -31198,6 +32198,10 @@
                 {
                   "type": "grant_fact",
                   "route": 0
+                },
+                {
+                  "fact": "lodge_oduya_trade",
+                  "type": "grant_fact"
                 }
               ]
             },
@@ -32254,6 +33258,48 @@
               ]
             },
             {
+              "id": "t_lodge_coat_quayle",
+              "on": "item_picked_up:notes",
+              "once": true,
+              "where": {
+                "itemId": "lodge_coat_quayle"
+              },
+              "actions": [
+                {
+                  "type": "grant_fact",
+                  "route": 0
+                }
+              ]
+            },
+            {
+              "id": "t_lodge_coat_oduya",
+              "on": "item_picked_up:notes",
+              "once": true,
+              "where": {
+                "itemId": "lodge_coat_oduya"
+              },
+              "actions": [
+                {
+                  "type": "grant_fact",
+                  "route": 0
+                }
+              ]
+            },
+            {
+              "id": "t_lodge_coat_hargreaves",
+              "on": "item_picked_up:notes",
+              "once": true,
+              "where": {
+                "itemId": "lodge_coat_hargreaves"
+              },
+              "actions": [
+                {
+                  "type": "grant_fact",
+                  "route": 0
+                }
+              ]
+            },
+            {
               "id": "t_lodge_fed_scene",
               "on": "room_entered:lodge_undercroft",
               "once": false,
@@ -32299,6 +33345,10 @@
             "start": "Fri 21:30"
           },
           "startRoom": "lodge_quay",
+          "colorGrade": {
+            "contrast": 0.06,
+            "saturation": -0.25
+          },
           "objectives": [
             {
               "aimId": "lodge_members_night",
@@ -32433,6 +33483,14 @@
             ],
             "operation": "MEMBERS' NIGHT"
           },
+          "propAnimations": {
+            "torch-eh_lodge_wall": {},
+            "eh_lodge_storm_lantern": {},
+            "torch-eh_lodge_wall_short": {},
+            "spooky-candles-eh_lodge_stand": {},
+            "spooky-candles-eh_lodge_cluster": {},
+            "spooky-candles-eh_lodge_candelabra": {}
+          },
           "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at a quiet harbour-town society. At 21:13 the tide bell rang and the handler's sensor saw the vestry door open. Five members are under suspicion, and one or two of them serve Father Dagon. Look around, talk to people, and find out who. Then go below and send him back to the deep.\n\nThe key on your board: a member belongs to the circle with two of these four marks: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, followed the rite-moved link. Two of the four marks is enough. One mark proves nothing, and three clean cells clear them.\n\nStakes: Help a member with their errand and their file fills in, but if they serve Dagon, you have helped the rite. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Every cultist you beat is one fewer voice at the rite. Watch the tide.",
           "globalVariables": {
             "pq_seal": false,
@@ -32558,6 +33616,7 @@
             "lodge_sigil_confront": false,
             "lodge_taught_devices": false,
             "pq_ded_l_barman_seen": false,
+            "pq_ded_l_barman_tool": false,
             "pq_ded_l_menon_early": false,
             "pq_ded_l_menon_ready": false,
             "pq_ded_l_menon_taken": false,
@@ -32586,16 +33645,16 @@
             "ded_l_wrona_recovered": false,
             "deduction_wrong_calls": 0,
             "lodge_alarm_firm_seen": false,
-            "lodge_ask_menon_oduya": 3934,
-            "lodge_ask_menon_wrona": 6,
-            "lodge_ask_oduya_menon": 963,
-            "lodge_ask_oduya_wrona": 4508,
-            "lodge_ask_wrona_menon": 1355,
-            "lodge_ask_wrona_oduya": 3484,
+            "lodge_ask_menon_oduya": 2726,
+            "lodge_ask_menon_wrona": 2698,
+            "lodge_ask_oduya_menon": 3345,
+            "lodge_ask_oduya_wrona": 4145,
+            "lodge_ask_wrona_menon": 4944,
+            "lodge_ask_wrona_oduya": 5742,
             "lodge_desk_code_given": false,
-            "lodge_push_menon_show": 98,
-            "lodge_push_oduya_show": 8,
-            "lodge_push_wrona_show": 8,
+            "lodge_push_menon_show": 16,
+            "lodge_push_oduya_show": 67,
+            "lodge_push_wrona_show": 86,
             "lodge_vestry_log_done": false,
             "pq_ded_l_barman_ready": false,
             "pq_ded_l_barman_taken": false,
@@ -32607,6 +33666,7 @@
             "pq_ded_l_quayle_ready": false,
             "pq_ded_l_quayle_taken": false,
             "pq_ded_l_steward_seen": false,
+            "pq_ded_l_steward_tool": false,
             "pq_ded_l_wrona_beaten": false,
             "pq_ded_l_wrona_handed": false,
             "acct_lodge_quayle_mail": false,
@@ -32619,18 +33679,18 @@
             "ded_l_quayle_recovered": false,
             "ded_l_secretary_burned": false,
             "ded_l_steward_caught_n": 0,
-            "lodge_ask_menon_quayle": 5858,
-            "lodge_ask_oduya_quayle": 630,
-            "lodge_ask_quayle_menon": 1026,
-            "lodge_ask_quayle_oduya": 4414,
-            "lodge_ask_quayle_wrona": 5598,
-            "lodge_ask_wrona_quayle": 1198,
+            "lodge_ask_menon_quayle": 1694,
+            "lodge_ask_oduya_quayle": 996,
+            "lodge_ask_quayle_menon": 3630,
+            "lodge_ask_quayle_oduya": 5831,
+            "lodge_ask_quayle_wrona": 4695,
+            "lodge_ask_wrona_quayle": 452,
             "lodge_away_ded_l_menon": false,
             "lodge_away_ded_l_oduya": false,
             "lodge_away_ded_l_wrona": false,
             "lodge_lure_aside_shown": false,
             "lodge_pair_office_said": false,
-            "lodge_push_quayle_show": 41,
+            "lodge_push_quayle_show": 20,
             "lodge_siobhan_dock_set": false,
             "pq_ded_l_barman_handed": false,
             "pq_ded_l_menon_refused": "",
@@ -32667,15 +33727,16 @@
             "lodge_lure_gossip_heard": false,
             "lodge_pair_library_said": false,
             "lodge_portal_hargreaves": false,
-            "lodge_push_menon_gossip": 89,
-            "lodge_push_oduya_gossip": 18,
-            "lodge_push_wrona_gossip": 98,
+            "lodge_push_menon_gossip": 44,
+            "lodge_push_oduya_gossip": 13,
+            "lodge_push_wrona_gossip": 48,
             "pq_ded_l_barman_refused": "",
             "pq_ded_l_menon_revealed": false,
             "pq_ded_l_oduya_revealed": false,
             "pq_ded_l_quayle_refused": "",
             "pq_ded_l_quayle_wronged": false,
             "pq_ded_l_secretary_seen": false,
+            "pq_ded_l_secretary_tool": false,
             "pq_ded_l_steward_handed": false,
             "pq_ded_l_wrona_revealed": false,
             "se_intel_lodge_quayle_b": false,
@@ -32687,7 +33748,7 @@
             "ded_l_oduya_show_refused": false,
             "ded_l_secretary_caught_n": 0,
             "ded_l_wrona_show_refused": false,
-            "lodge_push_quayle_gossip": 16,
+            "lodge_push_quayle_gossip": 68,
             "pq_ded_l_barman_revealed": false,
             "pq_ded_l_hargreaves_seen": false,
             "pq_ded_l_quayle_revealed": false,
@@ -32718,25 +33779,25 @@
             "ded_l_quayle_cascade_heard": false,
             "ded_l_wrona_gossip_refused": false,
             "helpdesk_lodge_desk_result": "",
-            "lodge_ask_hargreaves_menon": 5270,
-            "lodge_ask_hargreaves_oduya": 5968,
-            "lodge_ask_hargreaves_wrona": 4821,
-            "lodge_ask_menon_hargreaves": 1115,
-            "lodge_ask_oduya_hargreaves": 781,
-            "lodge_ask_wrona_hargreaves": 821,
+            "lodge_ask_hargreaves_menon": 1309,
+            "lodge_ask_hargreaves_oduya": 4469,
+            "lodge_ask_hargreaves_wrona": 698,
+            "lodge_ask_menon_hargreaves": 4964,
+            "lodge_ask_oduya_hargreaves": 3970,
+            "lodge_ask_wrona_hargreaves": 5671,
             "lodge_away_ded_l_secretary": false,
-            "lodge_push_hargreaves_show": 53,
-            "lodge_push_secretary_menon": 65,
-            "lodge_push_secretary_oduya": 89,
-            "lodge_push_steward_witness": 43,
+            "lodge_push_hargreaves_show": 39,
+            "lodge_push_secretary_menon": 43,
+            "lodge_push_secretary_oduya": 29,
+            "lodge_push_steward_witness": 4,
             "pq_ded_l_hargreaves_beaten": false,
             "pq_ded_l_hargreaves_handed": false,
             "pq_ded_l_secretary_refused": "",
             "se_intel_lodge_oduya_trade": false,
             "ded_l_quayle_gossip_refused": false,
             "ded_l_steward_cascade_heard": false,
-            "lodge_ask_hargreaves_quayle": 3569,
-            "lodge_ask_quayle_hargreaves": 117,
+            "lodge_ask_hargreaves_quayle": 575,
+            "lodge_ask_quayle_hargreaves": 1324,
             "lodge_away_ded_l_hargreaves": false,
             "lodge_lure_collector_landed": false,
             "pq_ded_l_hargreaves_refused": "",
@@ -32746,7 +33807,7 @@
             "se_intel_lodge_hargreaves_m": false,
             "se_intel_lodge_hargreaves_o": false,
             "se_intel_lodge_hargreaves_w": false,
-            "lodge_push_hargreaves_gossip": 79,
+            "lodge_push_hargreaves_gossip": 17,
             "pq_ded_l_hargreaves_revealed": false,
             "se_intel_lodge_quayle_have_3": false,
             "ded_l_hargreaves_show_refused": false,

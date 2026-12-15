@@ -127,7 +127,7 @@
                  "type":"",
                  "visible":true,
                  "width":34,
-                 "x":204,
+                 "x":189,
                  "y":237
                 }],
          "opacity":1,
@@ -246,7 +246,7 @@
                  "type":"",
                  "visible":true,
                  "width":17,
-                 "x":188,
+                 "x":173,
                  "y":240
                 }, 
                 {
@@ -258,7 +258,7 @@
                  "type":"",
                  "visible":true,
                  "width":17,
-                 "x":242,
+                 "x":227,
                  "y":240
                 }],
          "opacity":1,
@@ -488,7 +488,7 @@
                  "type":"",
                  "visible":true,
                  "width":32,
-                 "x":205,
+                 "x":190,
                  "y":219
                 }],
          "opacity":1,

@@ -11,7 +11,7 @@
 {"room": "server_room"},
 {"room": "data_center"},
 {"room": "executive_wing"},
-{"talk": "minder", "knot": "on_sighted", "picks": ["compliance file"]},
+{"talk": "minder", "knot": "on_sighted", "picks": ["casualty line"]},
 {"room": "satoshi_office"},
 {"ko": "satoshi_nakamoto"},
 {"talk": "phone", "knot": "on_satoshi_ko", "picks": ["Leave it running"]},

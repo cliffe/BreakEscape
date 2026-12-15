@@ -373,3 +373,14 @@ test('W: an unlock_object task targets a token connectsTo', { skip }, () => {
   const l = issues(tokenSc(TOKEN, { top: { objectives: [{ id: 'o', tasks: [{ type: 'unlock_object', targetObject: 'lena_pc' }] }] } }));
   assertWarn(l, "an unlock_object task targets 'lena_pc', a token's connectsTo");
 });
+
+test('W: a hash record with no capture_log that holds captures is never listed', { skip }, () => {
+  const file = { id: 'h_file', type: 'text_file', name: 'h.dat', credential: 'h1', takeable: true };
+  const HASH = { kind: 'hash', account: 'lena', proof: { held: 'h_file' } };
+  const itemsOnly = { id: 'log', type: 'capture_log', name: 'Log', holds: { items: true } };
+  const bad = issues(sc({ h1: HASH }, { objects: [PC(), file, itemsOnly] }));
+  assertWarn(bad, 'no capture_log item has holds.captures true');
+  const logOk = { id: 'log', type: 'capture_log', name: 'Log', holds: { captures: true } };
+  const ok = issues(sc({ h1: HASH }, { objects: [PC(), file, logOk] }));
+  assert.ok(!has(warnings(ok), 'holds.captures true'), ok.join('\n'));
+});

@@ -1,0 +1,13 @@
+{
+  "key": "6a5aec84a6ec0159ee451972d4eee26e",
+  "npc": "trader_npc",
+  "text": "I put the wallet names in the daily report. It's on the desk. A few have got \"ENTROPY\" right there in the address.",
+  "voice": "Puck",
+  "style": "Young man, a cryptocurrency trader in his early twenties, British-Nigerian, jittery on caffeine and increasingly frightened by what he has noticed. Speak with a consistent south-east London (Peckham) accent throughout — do not shift to any other accent. Mid-to-high pitch; fast, nervy pace, over-explaining.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T10:49:04Z"
+}

@@ -1,0 +1,17 @@
+{"steps":[
+{"note": "Fold C: Volkova's closing line, fund not yet found, names the next step plainly: the settlement log in the data centre."},
+{"set": {"briefing_played": true}},
+{"room": "security_checkpoint"},
+{"talk": "guard", "picks": ["Financial Conduct Authority", "Dr Volkova"]},
+{"room": "trading_floor"},
+{"talk": "irina", "picks": ["Let's be quick", "That's all for now"]},
+{"said": ["The settlement log is in the data centre. Start there"]},
+{"set": {"read_settlement_log": true}},
+{"talk": "irina", "picks": ["That's all for now"]},
+{"said": ["Check a slot against it at the custody console"]},
+{"note": "Found fund: the old exit line is untouched."},
+{"set": {"found_architects_fund": true}},
+{"talk": "irina", "picks": ["That's all for now"]},
+{"notSaid": ["data centre", "custody console"]},
+{"maxRun": 9}
+]}

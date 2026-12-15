@@ -1,0 +1,34 @@
+{
+ "steps": [
+  {
+   "note": "R71 (F10): escaped route says out through the dock."
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "guard_admitted": true,
+    "checkpoint_passed": true,
+    "vance_met": true,
+    "vance_is_ally": true,
+    "vance_provided_keycard": true,
+    "plant_room_entered": true,
+    "vance_spoken": true,
+    "all_flags_in": true,
+    "attack_mechanism_known": true,
+    "esd_authorized": true,
+    "attack_prevented": true,
+    "voltage_neutralised": true,
+    "voltage_escaped": true
+   }
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    "Voltage is out through the dock"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

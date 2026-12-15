@@ -108,14 +108,16 @@ test('S7-23 Relay sets the relay_alerted_team global with a tag', () => {
 const SC = render(join(root, 'scenarios/m04_critical_failure/scenario.json.erb'));
 const hax = findAll(SC.rooms, n => n.id === 'agent_0x99' && n.eventMappings)[0];
 const blackout = hax.eventMappings.filter(m => m.eventPattern === 'global_variable_changed:attack_mechanism_known' && m.sendTimedMessage && /Lights are gone/.test(m.sendTimedMessage.message));
-test('blackout text: the hunt line needs Relay not defeated; a defeated Relay gets a no-hunt line, last in the list', () => {
+test('blackout text: the hunt line needs Relay not defeated; a defeated Relay gets a no-hunt line, after it only the F1 door warnings', () => {
     assert.equal(blackout.length, 3);
     const hunt = blackout.find(m => /looking for you/.test(m.sendTimedMessage.message));
     assert.match(hunt.condition, /operative_relay_defeated !== true/);
     const down = blackout.find(m => /Relay is down/.test(m.sendTimedMessage.message));
     assert.match(down.condition, /cell_alert_1 === true/);
     assert.match(down.condition, /operative_relay_defeated === true/);
-    assert.equal(hax.eventMappings[hax.eventMappings.length - 1], down);
+    // F1 (post-rework playtest) appended three plant-door warnings after it.
+    const idx = hax.eventMappings.indexOf(down);
+    assert.ok(hax.eventMappings.slice(idx + 1).every(m => m.eventPattern === 'door_unlocked'));
     assert.ok(down.sendTimedMessage.message.split(/\s+/).length <= 25);
     assert.equal(down.setGlobal.blackout_on, true);
 });

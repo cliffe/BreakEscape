@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import * as tapPick from '../../public/break_escape/js/systems/tap-pick.js';
 import * as npcReach from '../../public/break_escape/js/systems/npc-reach.js';
 import { isGone } from '../../public/break_escape/js/utils/phaser-alive.js';
+import { swallowWorldPressAfterClose } from '../../public/break_escape/js/core/world-click-guard.js';
 import * as reachMod from '../../public/break_escape/js/systems/interaction-reach.js';
 import { openDoorwayWalkThrough } from '../../public/break_escape/js/systems/path-doorways.js';
 import { worldObservations } from '../../public/break_escape/js/utils/pc-observations.js';
@@ -97,8 +98,8 @@ const STUBS = ['window', 'document', 'Phaser', 'player', 'playerIsMoving', 'pend
 // These fixtures model reach as a distance to the sprite's top-left corner; a sprite flagged topLeftReach keeps
 // that measure through reachX/reachY so the overlap-walk logic is tested on its own geometry, not on the span
 const legacyOr = (fn, pos) => (s, v) => (s && s.topLeftReach ? s[pos] : fn(s, v));
-const IMPORTS = { isGone, openDoorwayWalkThrough, ...tapPick, ...reachMod, reachX: legacyOr(reachMod.reachX, 'x'), reachY: legacyOr(reachMod.reachY, 'y'), openHandIcon: menuIcons.openHandIcon, jabHandIcon: menuIcons.jabHandIcon, talkIcon: menuIcons.talkIcon };
-const IMPORT_NAMES = ['isGone', 'openDoorwayWalkThrough', 'tapPickList', 'farUnderTap', 'npcYieldsToObject', 'npcYieldTarget', 'opaqueAt', 'opaqueNear', 'objectStandPoint',
+const IMPORTS = { isGone, swallowWorldPressAfterClose, openDoorwayWalkThrough, ...tapPick, ...reachMod, reachX: legacyOr(reachMod.reachX, 'x'), reachY: legacyOr(reachMod.reachY, 'y'), openHandIcon: menuIcons.openHandIcon, jabHandIcon: menuIcons.jabHandIcon, talkIcon: menuIcons.talkIcon };
+const IMPORT_NAMES = ['isGone', 'swallowWorldPressAfterClose', 'openDoorwayWalkThrough', 'tapPickList', 'farUnderTap', 'npcYieldsToObject', 'npcYieldTarget', 'opaqueAt', 'opaqueNear', 'objectStandPoint',
     'createPendingTapUse', 'aimX', 'reachX', 'reachY', 'withoutChairsIfOthers', 'takeablesBeforeChairs', 'npcGivesWay', 'objectIdOf',
     'withoutLeavingNpcsIfObjects', 'openHandIcon', 'jabHandIcon', 'talkIcon', 'pixelHits', 'soleHit', 'overlapStandPoint', 'overlapRetryTarget',
     'seatsGiveWay', 'occupantUnderTap', 'npcStandPoint', 'npcStandPointAllSides', 'sharedTwinYieldsToCurrentRoom'];
@@ -436,8 +437,39 @@ test('handler R2 m1: both in reach, a tap on the log drawn over her opens the me
     w.tap(150, 65);
     assert.deepEqual(w.log, ['menu:signin_log|sarah']);
     const w2 = world({ player, objects: [log_], npcs: [sarah] });
-    w2.tap(150, 58);                             // her uncovered figure, within the log's slop
-    assert.deepEqual(w2.log, ['menu:signin_log|sarah']);
+    w2.tap(150, 58);                             // her uncovered figure, within the log's slop only
+    assert.deepEqual(w2.log, ['talk:sarah']);   // slice 8: the tap is for her, the log is merely near it
+});
+
+test('handler slice 8: a tap on her figure with a prop only near it talks to her; a prop within her 2 px slop still asks (R1 m4)', () => {
+    const player = { x: 140, y: 80 };
+    const barman = npc('barman', 150, 60, { depth: 80 });                // figure x 140-160, y 42-82
+    // A kettle whose only opaque pixel is its left column, drawn x 156-157 (inside her figure)
+    const kettle = (id, left) => sprite(id, left, 60, 12, 12, { depth: 95, shape: (lx) => lx < 2 });
+    const w = world({ player, objects: [kettle('kettle', 156)], npcs: [barman] });
+    w.tap(158, 66);                             // on both: her figure and the kettle's pixel
+    assert.ok(w.log[0].startsWith('menu:'), w.log.join());
+    // The kettle's pixels are 8 px right of the tap: its box holds the tap, its pixels are not near it
+    const w2 = world({ player, objects: [sprite('kettle', 150, 60, 12, 12, { depth: 95, shape: (lx) => lx >= 10 })], npcs: [barman] });
+    w2.tap(152, 66);
+    assert.deepEqual(w2.log, ['talk:barman']);
+    // Pixels 2 px from the tap on the figure: the slop counts them
+    const w3 = world({ player, objects: [sprite('kettle', 150, 60, 12, 12, { depth: 95, shape: (lx) => lx >= 4 && lx < 6 })], npcs: [barman] });
+    w3.tap(152, 66);
+    assert.ok(w3.log[0].startsWith('menu:'), w3.log.join());
+});
+
+test('handler slice 8 R1 m3: a tap on a leaving NPC\'s figure near her desk\'s prop does not talk to her', () => {
+    const player = { x: 140, y: 80 };
+    const dana = npc('dana', 150, 60, { depth: 80, body: { velocity: { x: 40, y: 0 } } });
+    const prop = sprite('dana_pc', 150, 60, 12, 12, { depth: 95, shape: (lx) => lx >= 10 });
+    const prev = globalThis.window.workstationState;
+    globalThis.window.workstationState = { leftBy: (obj, who) => obj === 'dana_pc' && who === 'dana' };
+    try {
+        const w = world({ player, objects: [prop], npcs: [dana] });
+        w.tap(152, 66);                           // her figure; the PC only near the tap
+        assert.ok(!w.log.includes('talk:dana'), w.log.join());
+    } finally { globalThis.window.workstationState = prev; }
 });
 
 test('handler R2 m1: a tap on a memo\'s pixels beside an in-reach NPC opens the memo', () => {

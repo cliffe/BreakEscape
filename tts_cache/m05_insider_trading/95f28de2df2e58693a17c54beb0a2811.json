@@ -1,0 +1,13 @@
+{
+  "key": "95f28de2df2e58693a17c54beb0a2811",
+  "npc": "narrator",
+  "text": "She slides a printout across the desk.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T11:51:21Z"
+}

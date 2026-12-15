@@ -71,10 +71,12 @@ test('HaX "Everything below is still open" is once only, not on every reload spa
     assert.ok(!/"cooldown"/.test(line));
 });
 
-test('the decode task closes when the model terminal accepts the password, and that mapping is last in HaX\'s list', () => {
+test('the decode task closes when the model terminal accepts the password, the last of the pre-W8 appends in HaX\'s list', () => {
     const lines = ERB.split('\n');
     const i = lines.findIndex((l) => l.includes('"item_unlocked"') && l.includes("model_terminal") && l.includes('decode_the_margin'));
     assert.ok(i > 0);
     assert.match(lines[i], /"onceOnly": true/);
-    assert.equal(lines[i + 1].trim(), ']');
+    // The W8 (S1w) release-batch mappings were appended after it; decode is the last of the earlier appends.
+    const next = lines.slice(i + 1).find((l) => /"eventPattern"/.test(l));
+    assert.match(next, /"eventPattern": "global_variable_changed:release_fired"/);
 });

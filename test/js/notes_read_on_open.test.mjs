@@ -117,7 +117,7 @@ test('pickNote leaves the key off ordinary notes so their sync diff is unchanged
 
 test('the inventory reward path (give_item action) defers the same way', () => {
     const src = readFileSync(join(js, 'systems/inventory.js'), 'utf8');
-    const body = src.match(/function receiveRewardNote\(item\) \{[\s\S]*?\n\}\n/)[0];
+    const body = src.match(/function receiveRewardNote\(item(?:, \{[^}]*\} = \{\})?\) \{[\s\S]*?\n\}\n/)[0];
     assert.match(body, /deferredReadAction\(item\)/);
     assert.match(body, /markPendingRead\(added, deferredVars\)/);
     assert.match(body, /if \(!deferred && readAction\?\.setVariable/);

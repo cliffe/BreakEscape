@@ -121,6 +121,7 @@
     "ambient": "#c2bcbc",
     "darkAmbient": "#151b2e"
   },
+  "colorGrade": { "saturation": -0.25, "contrast": 0.06 },
   "startRoom": "lodge_quay",
   "startPosition": {
     "x": 3,
@@ -245,7 +246,9 @@
           { "x": 14.3, "y": 2.8, "color": "#ffd9a0", "radius": 150, "intensity": 0.7 },
           { "x": 4.5, "y": 4.5, "color": "#8aa8d8", "radius": 200, "intensity": 0.3 },
           { "x": 12.0, "y": 5.0, "color": "#8aa8d8", "radius": 200, "intensity": 0.25 }
-        ]
+        ],
+        "fog": {"color": "#9ab8d8", "alpha": 0.18, "speed": 5, "direction": 0, "rects": [[1.0, 7.7, 19.0, 1.95]]},
+        "shimmer": {"color": "#c8d8f0", "alpha": 0.35, "rects": [[1.0, 7.7, 19.0, 1.95]]}
       },
       "door_sign": "Quay",
       "connections": {
@@ -526,9 +529,11 @@
         "mode": "on",
         "ambient": "#5c6c92",
         "lights": [
-          { "x": 3.2, "y": 1.4, "color": "#ffd9a0", "radius": 110, "intensity": 0.6 },
-          { "x": 7.8, "y": 1.4, "color": "#ffd9a0", "radius": 110, "intensity": 0.6 }
-        ]
+          { "x": 4.03, "y": 1.4, "color": "#ffd9a0", "radius": 110, "intensity": 0.6 },
+          { "x": 7.8, "y": 1.4, "color": "#ffd9a0", "radius": 110, "intensity": 0.6 },
+          {"x": 7.5, "y": 6.0, "color": "#ffd9a0", "radius": 90, "intensity": 0.3}
+        ],
+        "fog": {"color": "#9ab8d8", "alpha": 0.42, "speed": 4, "direction": 0, "above": true, "rects": [[3.5, 5.4, 6.5, 2.2]]}
       },
       "door_sign": "Porch",
       "connections": {
@@ -1166,6 +1171,7 @@
     },
     "lodge_hall": {
       "type": "room_lodge_hall",
+      "doorStyle": { "style": "default", "tint": "#b8946a" },
       "lighting": {
         "ambient": "#b6b2b8",
         "lights": [
@@ -1936,7 +1942,7 @@
           "displayName": "Tomasz Wrona",
           "npcType": "person",
           "position": {
-            "x": 6.4,
+            "x": 5.9,
             "y": 5.6
           },
           "spriteSheet": "male_security_guard_v2",
@@ -2161,10 +2167,10 @@
           "sprite": "bag5",
           "takeable": false,
           "position": {
-            "x": 7.8,
-            "y": 4.7
+            "x": 8.5,
+            "y": 4.3
           },
-          "observations": "A padded case with a small brass lock, under the bar's end stool.",
+          "observations": "A padded case with a small brass lock, past the end of the bar.",
           "routeFacts": [
             "lodge_wrona_b"
           ],
@@ -2317,7 +2323,8 @@
             "y": 6.63
           },
           "observations": "A phone on charge on the shelf beside her stool.",
-          "routeFacts": ["lodge_oduya_b"],
+          "routeFacts": ["lodge_oduya_b", "lodge_oduya_trade"],
+          "routeKeepsText": true,
           "sprite": "phone2",
           "locked": true,
           "lockType": "pin",
@@ -2338,7 +2345,7 @@
               "name": "Note",
               "takeable": true,
               "readable": true,
-              "text": "Insurer: cover for tonight's stock is confirmed. Do not leave the stock in the van."
+              "text": "Insurer: Oduya Books, cover for tonight's stock is confirmed. Do not leave the stock in the van."
             }
           ]
         },
@@ -2456,7 +2463,8 @@
             "radius": 90,
             "intensity": 0.55
           }
-        ]
+        ],
+        "fog": {"color": "#9ab8d8", "alpha": 0.2, "speed": 4, "direction": 180, "above": true, "rects": [[0.5, 8.0, 10.0, 1.6]]}
       },
       "door_sign": "Terrace",
       "connections": {
@@ -2505,7 +2513,20 @@
       ]
     },
     "lodge_library": {
-      "type": "room_lodge_library",
+      "type": "room_eh_lodge_library",
+      "lighting": {
+        "mode": "on",
+        "panels": false,
+        "ambient": "#6e625c",
+        "lights": [
+          { "x": 8.6, "y": 6.09, "color": "#ffb066", "radius": 90, "intensity": 0.5 },
+          { "x": 9.47, "y": 7.13, "color": "#ffb066", "radius": 70, "intensity": 0.4 },
+          { "x": 6.75, "y": 7.0, "color": "#ffc27a", "radius": 70, "intensity": 0.4 }
+        ],
+        "emitters": {
+          "spooky-candles": [ { "color": "#ffb066", "radius": 26, "intensity": 0.6, "effect": "fire", "flames": 3, "above": true, "floorTint": 0.1, "offsetY": -25 } ]
+        }
+      },
       "door_sign": "Library",
       "connections": {
         "east": "lodge_hall"
@@ -2778,8 +2799,8 @@
           "sprite": "bag5",
           "takeable": false,
           "position": {
-            "x": 3.4,
-            "y": 2.3
+            "x": 1.2,
+            "y": 2.1
           },
           "observations": "A small cupboard under the lectern, with a brass lock. A laptop is shut in it, still awake.",
           "routeFacts": [
@@ -2828,7 +2849,7 @@
           "takeable": true,
           "readable": true,
           "addToNotes": false,
-          "position": { "x": 4.5, "y": 3.3 },
+          "position": { "x": 5.0, "y": 3.3 },
           "text": "FORUM, latest posts, printed at the catalogue PC.\n\nPosted by: the Chair of the Tidemark chapter.",
           "observations": "A printout in the catalogue PC's tray."
         },
@@ -2840,7 +2861,7 @@
           "takeable": true,
           "readable": true,
           "addToNotes": false,
-          "position": { "x": 5.9, "y": 3.3 },
+          "position": { "x": 6.3, "y": 3.3 },
           "text": "FORUM DIRECTORY, moderator lookup, printed at the catalogue PC.\n\nSign-in record, T. Wrona: see the record.",
           "observations": "A second printout in the catalogue PC's tray."
         },
@@ -3129,6 +3150,7 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_secretary.json",
           "currentKnot": "start",
           "koImmune": true,
+          "rfidCard": { "name": "Staff card", "card_id": "lodge_secretary_card", "rfid_protocol": "EM4100" },
           "needsHome": "lodge_siobhan_pc",
           "needs": {
             "tea": {
@@ -3293,6 +3315,14 @@
           "requires": "harbourlight",
           "contents": [
             {
+              "type": "keycard",
+              "id": "lodge_secretary_badge",
+              "name": "Siobhan's admin badge",
+              "takeable": true,
+              "card_id": "lodge_secretary_card",
+              "observations": "Siobhan's own badge, the one the door controller's log panel reads."
+            },
+            {
               "type": "notes",
               "id": "lodge_item_28",
               "name": "Membership roll",
@@ -3402,7 +3432,7 @@
             },
           {
             "type": "notes", "id": "lodge_doorctl_manual", "name": "Door controller manual", "takeable": true, "readable": true,
-            "text": "Latchwell Controller 1.4. Admin sign-in is the office login. Cards are enrolled at the hall reader. Nobody is enrolled for the sea steps.",
+            "text": "Latchwell Controller 1.4. Admin access is Siobhan's staff badge. Cards are enrolled at the hall reader. Nobody is enrolled for the sea steps.",
             "observations": "A folded quick guide."
             }
           ]
@@ -3427,7 +3457,11 @@
           "sprite": "m09_door_controller1",
           "takeable": false,
           "position": "as-type:m09_door_controller",
-          "observations": "The door controller's log panel. Readers: hall, terrace and vestry take members' cards; the sea steps have no cards enrolled. It logs which cards opened which doors, and when.",
+          "observations": "The door controller's log panel. It reads Siobhan's staff badge before it will show anything.",
+          "locked": true,
+          "lockType": "rfid",
+          "requires": "lodge_secretary_card",
+          "access": { "people": [ "ded_l_secretary" ] },
           "routeFacts": ["lodge_menon_w", "lodge_oduya_w"],
           "minigameData": {
             "logSource": "door_controller",
@@ -3483,17 +3517,19 @@
       "npcs": [],
       "objects": [
         {
-          "type": "notes",
+          "type": "suitcase",
           "id": "lodge_coat_rail",
           "name": "Coat tree",
           "takeable": false,
           "position": "as-type:coat_stand",
-          "readable": true,
-          "readDisplay": "gameDisplay",
-          "addToNotes": false,
-          "text": "A coat tree by the bench. The members' coats hang on the numbered hooks along the back wall.",
-          "observations": "Members' coats on numbered hooks.",
-          "observationVariants": [
+          "locked": false,
+          "observations": "Members' coats on numbered hooks. Some of them have something in the pockets.",
+          "routeFacts": ["lodge_quayle_b", "lodge_oduya_b", "lodge_hargreaves_b"],
+          "contents": [
+            { "type": "notes", "id": "lodge_coat_quayle", "name": "Quayle's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Prof. Quayle's long coat, hook 1. You go through the pockets." },
+            { "type": "notes", "id": "lodge_coat_oduya", "name": "Oduya's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Delphine Oduya's wax jacket, hook 4. You go through the pockets." },
+            { "type": "notes", "id": "lodge_coat_hargreaves", "name": "Hargreaves's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Mei Lin Hargreaves's mac, hook 6. You go through the pockets." },
+            { "type": "notes", "id": "lodge_coat_empty_hooks", "name": "Empty hooks", "takeable": false, "readable": true, "text": "Ravi Menon's and Tomasz Wrona's hooks are empty. Their coats are not here." }
           ],
           "sprite": "coat_stand1"
         },
@@ -3517,7 +3553,7 @@
     },
     "lodge_vestry": {
       <%# T0: room_lodge_vestry (10x10, cold flags). The Robing chest and the Codex lectern have their own slots (lodge_robing_chest1, lodge_codex_lectern1), the reader display sits on the west wall. %>
-      "type": "room_lodge_vestry",
+      "type": "room_eh_lodge_vestry",
       <%# Lighting (lodge-light): lit only by its candles ("Candles, lit, in a locked room"), so it is on from the start and has no ceiling
           panels: a warm pool round the candle stand and the wall torch, the reader desk lit by its own screen, and the pews and corners left dim.
           When the tide reaches the robes at 50 (lodge_codex_margin 2, "The vestry candles gutter all at once") the candles burn low and the room cools. %>
@@ -3526,11 +3562,11 @@
         "panels": false,
         "ambient": "#8c7c74",
         "lights": [
-          { "x": 7.4, "y": 2.4, "color": "#ffb066", "radius": 120, "intensity": 0.6 },
+          { "x": 7.4, "y": 1.4, "color": "#ffb066", "radius": 120, "intensity": 0.6 },
           { "x": 4.7, "y": 2.0, "color": "#ffa860", "radius": 70, "intensity": 0.35 }
         ],
         "emitters": {
-          "spooky-candles": [ { "color": "#ffb066", "radius": 46, "intensity": 0.7, "effect": "fire", "flames": 4, "above": true, "floorTint": 0.15 } ],
+          "spooky-candles": [ { "color": "#ffb066", "radius": 26, "intensity": 0.7, "effect": "fire", "flames": 4, "above": true, "floorTint": 0.15, "offsetY": -14 } ],
           "torch-": [ { "color": "#ffb066", "radius": 40, "intensity": 0.55, "effect": "fire", "flames": 1 } ]
         },
         "variants": [
@@ -3538,11 +3574,11 @@
             "condition": "globalVars.lodge_codex_margin >= 2",
             "ambient": "#76707c",
             "lights": [
-              { "x": 7.4, "y": 2.4, "color": "#ff9a50", "radius": 90, "intensity": 0.4 },
+              { "x": 7.4, "y": 1.4, "color": "#ff9a50", "radius": 90, "intensity": 0.4 },
               { "x": 4.7, "y": 2.0, "color": "#ff9a50", "radius": 60, "intensity": 0.25 }
             ],
             "emitters": {
-              "spooky-candles": [ { "color": "#ff9a50", "radius": 34, "intensity": 0.45, "effect": "fire", "flames": 2, "above": true, "floorTint": 0.08 } ]
+              "spooky-candles": [ { "color": "#ff9a50", "radius": 26, "intensity": 0.45, "effect": "fire", "flames": 2, "above": true, "floorTint": 0.08, "offsetY": -14 } ]
             }
           }
         ]
@@ -3668,7 +3704,9 @@
         ],
         "emitters": {
           "torch-": [ { "color": "#ffb066", "radius": 40, "intensity": 0.55, "effect": "fire", "flames": 1 } ]
-        }
+        },
+        "fog": {"color": "#9ab8d8", "alpha": 0.25, "speed": 5, "direction": 190, "rects": [[5.2, 4.0, 4.8, 3.75], [6.5, 7.75, 3.5, 1.45]]},
+        "shimmer": {"color": "#c8d8f0", "alpha": 0.35, "rects": [[5.2, 4.0, 4.8, 3.75], [6.5, 7.75, 3.5, 1.45]]}
       },
       "door_sign": "Sea steps",
       "locked": true,
@@ -3695,7 +3733,10 @@
         "darkAmbient": "#0c1624",
         "lights": [
           { "x": 5.0, "y": 5.0, "color": "#6fa8c8", "radius": 100, "intensity": 0.45 }
-        ]
+        ],
+        "fog": {"color": "#9ab8d8", "alpha": 0.15, "speed": 4, "direction": 0, "rects": [[3.0, 4.7, 7.4, 1.5]]},
+        "shimmer": {"color": "#c8d8f0", "alpha": 0.3, "rects": [[0.8, 4.8, 9.7, 1.3]]},
+        "glow": [{"x": 6.4, "y": 1.7, "color": "#5cff9a", "radius": 36, "intensity": 0.35, "effect": "breathe"}]
       },
       "door_sign": "Culvert",
       "connections": {
@@ -4680,6 +4721,12 @@ CREDITS
                 "ded_l_quayle_cold",
                 "ded_l_quayle_show_refused"
               ]
+            },
+            {
+              "via": "trigger",
+              "id": "t_lodge_coat_quayle",
+              "place": "the coats in the cloakroom",
+              "room": "lodge_cloakroom"
             }
           ]
         }
@@ -4842,6 +4889,12 @@ CREDITS
               "id": "t_lodge_14",
               "place": "Oduya's phone, charging by her stool",
               "room": "lodge_bar"
+            },
+            {
+              "via": "trigger",
+              "id": "t_lodge_coat_oduya",
+              "place": "the coats in the cloakroom",
+              "room": "lodge_cloakroom"
             }
           ]
         }
@@ -4989,6 +5042,12 @@ CREDITS
                 "ded_l_hargreaves_cold",
                 "ded_l_hargreaves_show_refused"
               ]
+            },
+            {
+              "via": "trigger",
+              "id": "t_lodge_coat_hargreaves",
+              "place": "the coats in the cloakroom",
+              "room": "lodge_cloakroom"
             }
           ]
         }
@@ -6340,6 +6399,10 @@ CREDITS
               "value": true
             },
             {
+              "type": "unlock_object",
+              "objectId": "lodge_door_log"
+            },
+            {
               "type": "doom_add",
               "source": "helped_ded_l_secretary"
             }
@@ -6367,6 +6430,10 @@ CREDITS
               "type": "set_global",
               "key": "pq_ded_l_steward_tool",
               "value": true
+            },
+            {
+              "type": "unlock_door",
+              "room_id": "lodge_cloakroom"
             },
             {
               "type": "doom_add",
@@ -7433,6 +7500,14 @@ CREDITS
       "questionLabels": { "staff_no": "Staff number", "manager": "Line manager" }
     }
   },
+  "propAnimations": {
+    "spooky-candles-eh_lodge_stand": {},
+    "spooky-candles-eh_lodge_cluster": {},
+    "spooky-candles-eh_lodge_candelabra": {},
+    "torch-eh_lodge_wall": {},
+    "torch-eh_lodge_wall_short": {},
+    "eh_lodge_storm_lantern": {}
+  },
   "globalVariables": {
     "rite_call": 0,
     "helpdesk_lodge_desk_result": "",
@@ -7481,6 +7556,9 @@ CREDITS
     "pq_ded_l_secretary_ready": false,
     "pq_ded_l_steward_ready": false,
     "pq_ded_l_barman_ready": false,
+    "pq_ded_l_barman_tool": false,
+    "pq_ded_l_steward_tool": false,
+    "pq_ded_l_secretary_tool": false,
     "pq_ded_l_wrona_beaten": false,
     "pq_ded_l_wrona_wronged": false,
     "pq_ded_l_hargreaves_handed": false,
@@ -9006,6 +9084,7 @@ CREDITS
     },
     {
       "id": "t_lodge_14",
+      "_why": "The PIN-locked phone route costs more than the free coat (t_lodge_coat_oduya), so it pays more: the insurer note on the stock also gives her trade fact, which the coat does not.",
       "on": "item_picked_up:notes",
       "where": {
         "itemId": "lodge_item_14"
@@ -9015,6 +9094,10 @@ CREDITS
         {
           "type": "grant_fact",
           "fact": "lodge_oduya_b"
+        },
+        {
+          "type": "grant_fact",
+          "fact": "lodge_oduya_trade"
         }
       ]
     },
@@ -9664,7 +9747,10 @@ CREDITS
       "where": { "value": true },
       "once": true,
       "actions": [ { "type": "hint", "title": "Your handler", "message": "It's down. Shut that gate before it remembers how to get up." } ]
-    }<% if cp_fed %>,
+    },
+    { "id": "t_lodge_coat_quayle", "on": "item_picked_up:notes", "where": { "itemId": "lodge_coat_quayle" }, "once": true, "actions": [ { "type": "grant_fact", "fact": "lodge_quayle_b" } ] },
+    { "id": "t_lodge_coat_oduya", "on": "item_picked_up:notes", "where": { "itemId": "lodge_coat_oduya" }, "once": true, "actions": [ { "type": "grant_fact", "fact": "lodge_oduya_b" } ] },
+    { "id": "t_lodge_coat_hargreaves", "on": "item_picked_up:notes", "where": { "itemId": "lodge_coat_hargreaves" }, "once": true, "actions": [ { "type": "grant_fact", "fact": "lodge_hargreaves_b" } ] }<% if cp_fed %>,
     <%# CULT_PENALTY §3, the fed cutscene (route a, owner: "With a cut scene involving Dagon's sprite"). Arrival: the lights drop and the fifth
         stage rises at dagon_post (reveal_hostiles also shows a non-hostile NPC, and asks a sync); lodge_fed_below (syncSoon) starts the timers.
         Once only by its condition, so a reload before lodge_fed_below reached the server replays the scene on the next descent.

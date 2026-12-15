@@ -77,8 +77,8 @@ flowchart TD
   data_center("Data Centre")
   door_irina_office["Dr. I. Volkova, CTO<br/>RFID lock"]
   irina_office("Dr. I. Volkova, CTO")
-  door_executive_wing["Executive<br/>RFID lock"]
-  executive_wing("Executive")
+  door_executive_wing["Executive Lift and Stairs<br/>RFID lock"]
+  executive_wing("Executive Lift and Stairs")
   door_satoshi_office["CEO<br/>Key lock"]
   satoshi_office("CEO")
   reception_lobby("HashChain Exchange")
@@ -280,8 +280,8 @@ flowchart TD
   data_center("Data Centre")
   door_irina_office["Dr. I. Volkova, CTO<br/>RFID lock"]
   irina_office("Dr. I. Volkova, CTO")
-  door_executive_wing["Executive<br/>RFID lock"]
-  executive_wing("Executive")
+  door_executive_wing["Executive Lift and Stairs<br/>RFID lock"]
+  executive_wing("Executive Lift and Stairs")
   door_satoshi_office["CEO<br/>Key lock"]
   satoshi_office("CEO")
   reception_lobby("HashChain Exchange")
@@ -475,7 +475,7 @@ flowchart TD
   data_center["Data Centre<br/>(locked)"]
   blockchain_lab("Blockchain Analysis")
   irina_office["Dr. I. Volkova, CTO<br/>(locked)"]
-  executive_wing["Executive<br/>(locked)"]
+  executive_wing["Executive Lift and Stairs<br/>(locked)"]
   satoshi_office["CEO<br/>(locked)"]
 
   reception_lobby --> security_checkpoint
@@ -524,7 +524,7 @@ flowchart TD
   data_center["Data Centre<br/>(locked)"]
   blockchain_lab("Blockchain Analysis")
   irina_office["Dr. I. Volkova, CTO<br/>(locked)"]
-  executive_wing["Executive<br/>(locked)"]
+  executive_wing["Executive Lift and Stairs<br/>(locked)"]
   satoshi_office["CEO<br/>(locked)"]
   rc_hashchain_brochure_1{"HashChain Exchange Brochure"}
   rc_npc_agent_hax_2("Agent HaX")

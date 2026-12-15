@@ -708,6 +708,17 @@ def check_respawn_checkpoint(json_data, repo_root = nil)
   check_spawn_spec('combat.respawnCheckpoint', spec, json_data, repo_root, true)
 end
 
+# combat.koRespawn must be "nearby" or "start" (core/ko-respawn.js wakeCandidates).
+def check_ko_respawn(json_data)
+  combat = json_data.is_a?(Hash) ? json_data['combat'] : nil
+  return [] unless combat.is_a?(Hash) && combat.key?('koRespawn')
+
+  v = combat['koRespawn']
+  return [] if %w[nearby start].include?(v)
+
+  ["❌ ERROR: combat.koRespawn must be \"nearby\" or \"start\" (got #{v.inspect})"]
+end
+
 # combat.fightDifficulty must be "story", "standard" or "hard" (systems/hostile-config.js resolveFightDifficulty).
 def check_fight_difficulty(json_data)
   combat = json_data.is_a?(Hash) ? json_data['combat'] : nil
@@ -7676,8 +7687,9 @@ def check_room_widths(json_data, repo_root)
   issues
 end
 
-# Sloped doors (R4 plan section 6, door style sd2): the seven rules of slopedEligible in door-styles.js, in Ruby, so a
-# scenario that asks for a sloped door that the engine will draw flat is told why. Only east/west connections can be
+# Sloped doors (R4 plan section 6, door style sd2): the six rules of slopedEligible in door-styles.js, in Ruby, so a
+# scenario that asks for a sloped door that the engine will draw flat is told why. A locked or gated doorway is not a
+# reason: the animated leaf (S6b) draws it shut and opens it. Only east/west connections can be
 # sloped; the owner room is the east room (the door stands in its west wall).
 SD2_GID_MASK = 0x1FFFFFFF
 
@@ -7738,16 +7750,6 @@ def sloped_tileset_usable?(ts)
   n = ts['name'].to_s
   !n.include?('Interiors_48x48') && !%w[objects tables].include?(n) && !n.include?('../objects/') &&
     !n.include?('../tables/') && ts['columns'].to_i.positive?
-end
-
-# Rule 7: the doorway between a and b is locked, or a gate sits on it (a room's `locked`, or a door entry of either room
-# with `locked` or `gate`). The engine draws such a door flat until the animated leaf of S6b.
-def sloped_doorway_locked_or_gated?(rooms, a, b)
-  return true if rooms[a]['locked'] || rooms[b]['locked']
-
-  [[a, b], [b, a]].any? do |from, to|
-    Array(rooms[from]['doors']).any? { |d| d.is_a?(Hash) && d['connectedRoom'] == to && (d['locked'] == true || d['gate']) }
-  end
 end
 
 # [ok, reason] for the owner map: rule 5 (a visible non-walls tile at the door cell) and rule 6 (the wall-cut builder's format).
@@ -7839,7 +7841,6 @@ def check_sloped_doors(json_data, repo_root)
       ok, why = sloped_owner_map_check(path, 0, ((ya - positions[b][1]) / GEOM_TILE_SIZE).floor)
       reason = why unless ok
     end
-    reason ||= "the doorway is locked or gated and waits for the animated leaf (S6b)" if sloped_doorway_locked_or_gated?(rooms, a, b)
     style_id = sloped_door_style_id(json_data, a, b)
     issues << "⚠️ WARNING: door #{a}–#{b} uses #{style_id} but #{reason}; it will draw flat" if reason
   end
@@ -10075,6 +10076,26 @@ def check_credentials(json_data)
     end
   end
 
+  # A hash record is listed on a capture log whose holds.captures is true, and nowhere else: a log
+  # that holds only items shows "Nothing recorded yet" however many hashes the player carries.
+  hash_ids = creds.select { |_id, e| e.is_a?(Hash) && e['kind'] == 'hash' }.keys
+  if hash_ids.any?
+    log_with_captures = false
+    walk = lambda do |node|
+      case node
+      when Hash
+        log_with_captures = true if node['type'] == 'capture_log' && node['holds'].is_a?(Hash) && node['holds']['captures'] == true
+        node.each_value { |v| walk.call(v) }
+      when Array
+        node.each { |v| walk.call(v) }
+      end
+    end
+    walk.call(json_data)
+    unless log_with_captures
+      warn.call("hash records (#{hash_ids.join(', ')}) are declared but no capture_log item has holds.captures true, so no hash row is ever listed and the cracker cannot be opened from the log.")
+    end
+  end
+
   issues
 end
 
@@ -11430,6 +11451,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_recurring_bugs') { check_recurring_bugs(json_data, repo_root) }
   run.call('check_retired_keys') { check_retired_keys(json_data) }
   run.call('check_respawn_checkpoint') { check_respawn_checkpoint(json_data, repo_root) }
+  run.call('check_ko_respawn') { check_ko_respawn(json_data) }
   run.call('check_fight_difficulty') { check_fight_difficulty(json_data) }
   run.call('check_outdoor_rooms') { check_outdoor_rooms(json_data, repo_root) }
   run.call('check_max_attackers') { check_max_attackers(json_data) }

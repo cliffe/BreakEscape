@@ -5739,6 +5739,68 @@
     "test_guard"
    ]
   },
+  "test_ko_respawn": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "arena_guard": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 70,
+     "chaseRange": 110,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 60,
+     "attackRange": 32,
+     "attackCooldown": 1500,
+     "attackDamageResolved": 60,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 400,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    },
+    "office_keeper": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 70,
+     "chaseRange": 110,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 40,
+     "currentHP": 40,
+     "startHP": null,
+     "attackDamage": 30,
+     "attackRange": 32,
+     "attackCooldown": 2200,
+     "attackDamageResolved": 30,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 950,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": [
+    "hall_clerk"
+   ]
+  },
   "test_launch_device_prompt": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6931,6 +6993,17 @@
     "s7_npc"
    ]
   },
+  "test_s8_engine_fixes": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "dana",
+    "deskadmin",
+    "eli",
+    "farah",
+    "sparedesk"
+   ]
+  },
   "test_seating": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -6999,7 +7072,8 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
-    "south_guard"
+    "south_guard",
+    "west_guard"
    ]
   },
   "test_social_board_indicators": {

@@ -21,6 +21,12 @@
       "optional": false
     },
     {
+      "id": "room_f",
+      "label": "Room F (flat door)",
+      "kind": "room",
+      "optional": false
+    },
+    {
       "id": "room_b",
       "label": "Room B",
       "kind": "room",
@@ -43,6 +49,11 @@
     {
       "from": "door_room_e",
       "to": "room_e",
+      "soft": false
+    },
+    {
+      "from": "room_a",
+      "to": "room_f",
       "soft": false
     },
     {

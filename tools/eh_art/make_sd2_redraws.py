@@ -80,10 +80,11 @@ def build_narrow(ramp):
     return frames, square
 
 
-def build_top():
+def build_top(tiles=None):
     """The existing sd2 sheets with the level block cut back to X+22..29."""
-    leaf = Image.open(os.path.join(md.TILES, 'door_sd2_leaf.png')).convert('RGBA')
-    square = Image.open(os.path.join(md.TILES, 'door_sd2_square.png')).convert('RGBA')
+    tiles = tiles or md.TILES
+    leaf = Image.open(os.path.join(tiles, 'door_sd2_leaf.png')).convert('RGBA')
+    square = Image.open(os.path.join(tiles, 'door_sd2_square.png')).convert('RGBA')
     keep = lambda x: 22 <= x <= 29
     frames = [leaf.crop((32 * i, 0, 32 * i + 32, 64)) for i in range(5)]
     frames[0] = md.clip_x(frames[0], lambda x: x < 20 or keep(x))
@@ -194,11 +195,28 @@ def render_all(out_dir, review_dir):
     both.save(os.path.join(review_dir, 'both.png'))
 
 
+def register(tiles=None):
+    """Write the (b) top-redrawn sheets over the registered sd2 sheets (same keys, same 32x64 frames), then
+    rebuild the light variants from them with make_lodge_door_light, so nothing is hand edited. Run from the
+    pristine oak sheets or from already registered ones: build_top() clips idempotently."""
+    tiles = tiles or md.TILES
+    frames, square = build_top(tiles)
+    sheet_of(frames).save(os.path.join(tiles, 'door_sd2_leaf.png'))
+    square.save(os.path.join(tiles, 'door_sd2_square.png'))
+    import make_lodge_door_light as ml
+    ml.build(tiles)
+    return tiles
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--out', default=OUT)
     ap.add_argument('--review', default=None, help='directory for a.png, b.png and both.png')
+    ap.add_argument('--register', action='store_true', help='write the (b) sheets into assets/tiles and rebuild the light variants')
     args = ap.parse_args()
+    if args.register:
+        print('registered (b) sheets and light variants in', register())
+        return
     render_all(args.out, args.review)
     print('wrote sheets to', args.out)
 

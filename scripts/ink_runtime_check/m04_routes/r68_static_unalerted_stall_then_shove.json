@@ -1,0 +1,41 @@
+{
+ "steps": [
+  {
+   "note": "R68 (F1/F2): not alerted. Stall, then Shove. Beat shows the single-opponent line, no Relay line."
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "guard_admitted": true,
+    "checkpoint_passed": true,
+    "vance_met": true,
+    "vance_is_ally": true,
+    "vance_provided_keycard": true,
+    "plant_room_entered": true,
+    "vance_spoken": true
+   }
+  },
+  {
+   "talk": "static",
+   "picks": [
+    "Stall him",
+    
+    "Shove past"
+   ]
+  },
+  {
+   "said": [
+    "It goes at eight",
+    "He drops his weight onto his back foot",
+    "One of him, and the door behind you."
+   ],
+   "notSaid": [
+    "Boots on the tile behind you",
+    "Two of them, then."
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

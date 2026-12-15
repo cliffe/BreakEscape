@@ -7,8 +7,29 @@
     "call_started": false,
     "alarm": false,
     "seen": false,
-    "skip_hax": false
+    "skip_hax": false,
+    "probe_start": false,
+    "probe_cancel": false,
+    "probe_miss": false,
+    "probe_ink": false,
+    "probe_choice": false,
+    "probe_cut": false
   },
+
+  "timers": [
+    {
+      "id": "probe_wipe",
+      "delayMs": 25000,
+      "startOnGlobal": "probe_start",
+      "cancelOnGlobal": "probe_cancel",
+      "showCountdown": true,
+      "label": "PROBE WIPING",
+      "setGlobal": { "probe_miss": true },
+      "actions": [
+        { "type": "hint", "title": "Probe", "message": "The probe timer ran out." }
+      ]
+    }
+  ],
 
   "objectives": [
     {
@@ -86,6 +107,12 @@
               "conversationMode": "phone-chat",
               "voiced": true,
               "cooldown": 0
+            },
+            {
+              "eventPattern": "ring_probe",
+              "conversationMode": "phone-chat",
+              "targetKnot": "probe_batch",
+              "cooldown": 0
             }
           ]
         }
@@ -99,6 +126,45 @@
           "readable": true,
           "text": "TEST: HaX calls with delivery notes. Set the global alarm, then close the call: the reopen re-runs the knot and speaks the new lines with their notes.",
           "observations": "Test instructions."
+        },
+        {
+          "type": "notes",
+          "id": "probe_reveal",
+          "name": "Probe reveal",
+          "position": { "x": 4, "y": 2 },
+          "takeable": false,
+          "readable": true,
+          "text": "Revealed by an ink tag.",
+          "observations": "Probe reveal object.",
+          "revealOnGlobal": "probe_ink"
+        },
+        {
+          "type": "notes",
+          "id": "probe_lead",
+          "name": "Probe lead",
+          "position": { "x": 6, "y": 2 },
+          "takeable": false,
+          "observations": "Probe lead object.",
+          "triggerOnInteract": [
+            { "type": "hint", "message": "Already cut: the lead is spent.", "condition": "globalVars.probe_cut && !globalVars.probe_miss" },
+            { "type": "hint", "message": "Already wiped: the lead is dead.", "condition": "globalVars.probe_miss" },
+            { "type": "hint", "message": "You cut the lead.", "condition": "!globalVars.probe_cut && !globalVars.probe_miss" },
+            { "type": "give_item", "item": { "type": "notes", "id": "probe_cutting", "name": "Probe cutting", "takeable": true, "observations": "A cutting from the lead." }, "condition": "!globalVars.probe_cut && !globalVars.probe_miss" },
+            { "type": "set_global", "key": "probe_cut", "value": true, "condition": "!globalVars.probe_cut && !globalVars.probe_miss" }
+          ]
+        },
+        {
+          "type": "notes",
+          "id": "probe_variants",
+          "name": "Probe variants",
+          "position": { "x": 8, "y": 2 },
+          "takeable": false,
+          "readable": false,
+          "observations": "Probe default text.",
+          "observationVariants": [
+            { "condition": "globalVars.probe_miss", "value": "Probe miss text." },
+            { "condition": "globalVars.probe_cut", "value": "Probe cut text." }
+          ]
         }
       ]
     }

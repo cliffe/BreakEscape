@@ -152,6 +152,16 @@ export function unionProfiles(profiles) {
     return out;
 }
 
+/**
+ * The rects (x, y, w, h) to clear from the 32 x h wall-cut canvas once the wall tiles are drawn on it. A column the
+ * door art covers (profile >= 0) is cleared down to its lowest opaque row, so the wall below it redraws in front of
+ * figures in the gap. A column the art does not cover (profile -1: the seam lines beside the door) is cleared whole,
+ * so the cut and its wood patch stay inside the door's own columns and the room layer shows through there.
+ */
+export function wallCutClearRects(profile, h) {
+    return profile.map((low, x) => [x, 0, 1, low >= 0 ? Math.min(h, low + 1) : h]);
+}
+
 /** A profile for a flipX sprite: the columns run the other way. */
 export function mirrorProfile(profile) {
     return profile.slice().reverse();
@@ -174,14 +184,14 @@ export function figureKInRange(k) {
 }
 
 /**
- * May this door draw sloped? The six rules of the plan plus rule 7 (locked or gated), first failure wins. Input:
+ * May this door draw sloped? The six rules of the plan, first failure wins. A locked or gated doorway is no longer
+ * a reason to draw flat: the animated leaf (S6b) draws it shut and opens it. Input:
  *   shared        the door stands on a column two rooms share
  *   doorYA/doorYB the y each room places the door at
  *   posYA/posYB   the two rooms' top y
  *   neighbourYs   y of every other sloped door on the same wall column
  *   ownerHasTile  the owner room has a visible non-walls tile at the door cell
  *   formatOk / formatReason   the owner map's wall-cut format check
- *   lockedOrGated the doorway is locked, or a gate sits on it (rule 7, until the animated leaf of S6b)
  * Returns { ok, rule, reason }.
  */
 export function slopedEligible(i) {
@@ -194,20 +204,7 @@ export function slopedEligible(i) {
     if (near !== undefined) return no(4, `another sloped door on the same wall is ${Math.abs(near - i.doorYA)} px away (96 needed)`);
     if (!i.ownerHasTile) return no(5, 'the owner room has no visible tile at the door cell');
     if (!i.formatOk) return no(6, i.formatReason || 'the owner map cannot be read by the wall-cut builder');
-    if (i.lockedOrGated) return no(7, SLOPED_LOCKED_REASON);
     return { ok: true, rule: 0, reason: '' };
-}
-export const SLOPED_LOCKED_REASON = 'locked or gated sd2 waits for the animated leaf (S6b)';
-
-/**
- * Rule 7 input: is the doorway between rooms `a` and `b` locked or gated? Reads, from a scenario's rooms map,
- * either room's `locked` and any door entry (`doors[]`, when the caller has it) between the two with `locked` or
- * `gate`. A room's lock is the lock on the door into it, so either room being locked makes the doorway locked.
- */
-export function doorwayLockedOrGated(rooms, a, b, extraDoors = []) {
-    if (rooms?.[a]?.locked || rooms?.[b]?.locked) return true;
-    const entries = [...extraDoors, ...(rooms?.[a]?.doors || []), ...(rooms?.[b]?.doors || [])];
-    return entries.some(d => d && (d.connectedRoom === a || d.connectedRoom === b) && (d.locked === true || !!d.gate));
 }
 
 /** Does removeTilesUnderDoor take this layer's tile for a door of this style? A sloped door keeps the sheet tile. */
@@ -319,7 +316,7 @@ export function wallCutDrawList(json, col, y0, h) {
 if (typeof window !== 'undefined') {
     window.DoorStyles = {
         DOOR_STYLES, resolveDoorStyle, normaliseDoorStyle, doorParts, doorOwner, createAnimations,
-        cutProfileFromAlpha, unionProfiles, mirrorProfile, slopedDoorDepths, slopedEligible, tilesToRemoveForDoor,
-        checkTiledFormat, hasVisibleTileAt, wallCutDrawList, layerKindOf, tilesetUsable, doorwayLockedOrGated
+        cutProfileFromAlpha, unionProfiles, mirrorProfile, wallCutClearRects, slopedDoorDepths, slopedEligible, tilesToRemoveForDoor,
+        checkTiledFormat, hasVisibleTileAt, wallCutDrawList, layerKindOf, tilesetUsable
     };
 }

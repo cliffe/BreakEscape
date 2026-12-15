@@ -481,6 +481,8 @@ export const MinigameFramework = {
         }
         if (this.currentMinigame) {
             const ending = this.currentMinigame;
+            // Stamp the close: the scene drops a world press right after it (core/world-click-guard.js)
+            try { globalThis.__minigameClosedAt = (typeof performance !== 'undefined' ? performance.now() : Date.now()); } catch (e) { /* no clock */ }
             // A success already decided and shown, closed during its hold by X, Esc, a click
             // outside or a forced end, still counts: the unlock must not be lost
             if (!success && ending._successPending === true) {
