@@ -1,0 +1,8 @@
+{
+"globals": { "hax_confession_answer": "same_in_your_place" },
+"steps": [
+{ "note": "R53 (S0 baseline): the closing debrief on default state leaves the three beta globals false. S0 declares them with no behaviour." },
+{ "talk": "debrief", "picks": ["It was in my pocket", "No. Not about any of it", "Hold it", "WREN", "The Recruiter", "Montana", "One more thing", "Montana", "Sign it"] },
+{ "expect": { "beta_wipe_started": false, "beta_uplink_cut": false, "beta_wiped": false } }
+]
+}
