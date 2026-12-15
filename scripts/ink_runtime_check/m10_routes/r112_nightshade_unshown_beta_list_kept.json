@@ -1,0 +1,50 @@
+{
+ "imports": {
+  "m08_nightshade_triple_agent": true,
+  "m09_completed": true
+ },
+ "steps": [
+  {
+   "note": "Nightshade at the table, kept but not shown the file; m09 done with the Tomb Beta list kept (m09_beta_wiped false): the payment pointer names the kept list, not the plain entries line."
+  },
+  {
+   "talk": "nightshade",
+   "picks": [
+    "What does he get out of this",
+    "We'll go by your map"
+   ]
+  },
+  {
+   "said": [
+    "All of it, as promised. Every door, and where he got the idea.",
+    "Nightshade's Payment: The Defences",
+    "Helena gave us the entries he built from, and you kept his own list off Tomb Beta. Check both against the plans.",
+    "I am keeping him. If he burns you twice, that is on my signature as well.",
+    "A little longer being useful to both sides.",
+    "They always borrow a badge, and it's never the borrower's.",
+    "The plans are good plans. They are old plans.",
+    "Then the post is empty at half two. Go in when it is."
+   ],
+   "notSaid": [
+    "He wrote fifteen years of me",
+    "You said no deals.",
+    "Not which door each one's on."
+   ]
+  },
+  {
+   "expect": {
+    "door_scene_done": true,
+    "nightshade_map_used": true
+   }
+  },
+  {
+   "talk": "nightshade",
+   "picks": []
+  },
+  {
+   "said": [
+    "You have my map. Use it while it's still true."
+   ]
+  }
+ ]
+}
