@@ -55,7 +55,7 @@ Margaret Sorensen: You came in by the maintenance code, not my hatch. You're the
     -> after_placed
 
 === after_placed ===
-agent_0x99: Bin by the hatch is Derek Lawson's file, written up by whoever ran him. It's the only place anyone wrote down why he did what he did.
+agent_0x99: One bin is Derek Lawson's file, written up by whoever ran him. It's the only place anyone wrote down why he did what he did.
 {m08_nightshade_tidied:
     agent_0x99: The other's what Nightshade cleared from his locker. His own words on what he took. One of them's ash in a minute.
 - else:
@@ -67,7 +67,7 @@ agent_0x99: Bin by the hatch is Derek Lawson's file, written up by whoever ran h
     #set_global:bin_chosen:true
     Margaret Sorensen: Put that down.
     Narrator: You keep hold of it.
-    Margaret Sorensen: Then take him. He'd want to be read.
+    Margaret Sorensen: Then take it. He'd want to be read.
     Narrator: She tips the other bin into the feed without looking at it.
     #exit_conversation
     -> DONE
@@ -100,7 +100,7 @@ agent_0x99: Bin by the hatch is Derek Lawson's file, written up by whoever ran h
     Narrator: Derek Lawson's file is on top of the nearer bin. You pull it through as you pass.
     Margaret Sorensen: Put that down.
     Narrator: You don't.
-    Margaret Sorensen: Then that one. The other's going in.
+    Margaret Sorensen: Then take that one. The other's going in.
     Narrator: She tips the other bin into the feed without looking at it.
     #exit_conversation
     -> DONE
@@ -114,6 +114,6 @@ agent_0x99: Bin by the hatch is Derek Lawson's file, written up by whoever ran h
 Narrator: One bin by the feed is already empty. Derek Lawson's file is still in the other. You pull it clear before she reaches it.
 Margaret Sorensen: Put that down.
 Narrator: You keep hold of it.
-Margaret Sorensen: Then take it. The other bin went in while you were at the gate.
+Margaret Sorensen: Then take it. You should have chosen at the hatch.
 #exit_conversation
 -> DONE

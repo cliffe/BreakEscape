@@ -6,7 +6,7 @@
   "notSaid": ["Didn't need me, then"] },
 { "expect": { "gary_called": true } },
 { "talk": "torres", "knot": "call", "picks": ["Are you safe"] },
-{ "said": ["I gave you this address back in October", "Then the placing sheet", "Look for the ones with a sick parent", "Safe enough. Please be quick"],
+{ "said": ["I gave you this address back in October", "Find the firm's box, then read its placing sheet", "Look for the ones with a sick parent", "Safe enough. Please be quick"],
   "notSaid": ["Two names from the firm's sheet", "Read the placing sheet in the firm's box"] },
 { "expect": { "torres_called": true } }
 ]

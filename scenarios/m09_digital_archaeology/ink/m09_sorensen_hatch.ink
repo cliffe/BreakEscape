@@ -192,7 +192,7 @@ agent_0x99: Bin by the hatch is Derek Lawson's file, written up by whoever ran h
     -> back
 + {bin_chosen and hatch_asked_run and not hatch_asked_kept} [What did you keep?]
     ~ hatch_asked_kept = true
-    Margaret Sorensen: A stamp. And every box that went in the feed, in my head, by number.
+    Margaret Sorensen: A stamp, and every box that went in the feed, by number, in my head.
     -> back
 + {ledger_read_heard and not hatch_asked_wren} [Who's WREN?]
     ~ hatch_asked_wren = true

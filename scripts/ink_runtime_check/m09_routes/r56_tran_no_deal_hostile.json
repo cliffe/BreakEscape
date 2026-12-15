@@ -4,7 +4,7 @@
 { "flag": 1 },
 { "set": { "cage_bin": "letters" } },
 { "talk": "tran", "picks": ["You can explain these", "No deal"] },
-{ "said": ["He reads the courier line, J.T.", "Fine. I kill the wipe", "Then we do it the other way", "He pulls his hands off the keyboard and stands", "hostile"],
+{ "said": ["He reads the courier line, J.T.", "Fine. I kill the wipe", "Then we do this the hard way", "He stands and rolls his shoulders", "hostile"],
   "notSaid": ["Your call. The wipe keeps running", "The Bozeman number gets one call"] },
 { "hostileCount": { "jesse_tran": 1 } },
 { "expect": { "tran_outcome": "left" } },

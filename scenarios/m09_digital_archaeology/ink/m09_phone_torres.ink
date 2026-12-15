@@ -37,7 +37,7 @@ I am still a live placement. Every morning I wake up, and I am still a line in h
     {hl_box_opened:
         The old placements are filed under the firm that placed them. Read the placing sheet in the firm's box.
     - else:
-        The old placements are filed under the firm that placed them. Then the placing sheet.
+        The old placements are filed under the firm that placed them. Find the firm's box, then read its placing sheet.
     }
     // R2 C-R2-05: the shortlist arm already points at next of kin.
     They pick people with someone to lose. Look for the ones with a sick parent.

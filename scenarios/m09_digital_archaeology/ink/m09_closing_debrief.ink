@@ -50,6 +50,7 @@ VAR asked_archive = false
 VAR asked_wren = false
 VAR asked_recruiter = false
 VAR asked_notice = false
+VAR asked_walkthrough = false
 VAR notice_answered = false
 
 VAR said_floor_line = false   // R3 I-7 guard (ink-local)
@@ -324,8 +325,13 @@ Narrator: He lays the Montana order on a crate and uncaps a pen.
 - m08_debrief_stance == "defended":
     Director Magnus Netherton: Before I forget. Thank you.
 }
+// Seam choice (S3 dialog review): breaks the long spine; the VM recap below is opt-in.
++ [Let HaX walk us through how we got in, sir.]
+    ~ asked_walkthrough = true
++ [Just sign it, sir.]
+    ~ asked_walkthrough = false
 // HaX, last on the line, by her confession answer; "the rest" still owed on every answer.
-Narrator: HaX is on the line from the Citadel, already packing.
+- Narrator: HaX is on the line from the Citadel, already packing.
 {
 - hax_confession_answer == "should_have_told":
     agent_0x99: Everything I have on the bunker is on your phone. As promised.
@@ -335,8 +341,10 @@ Narrator: HaX is on the line from the Citadel, already packing.
     agent_0x99: You said afterwards. I'm holding you to it.
 }
 // R36 (VM weave): HaX names the player's own technical arc once, concept level.
-agent_0x99: And think how we did it. Onto their catalogue on a night-run login someone left on a slip, then up to the box's keeper to reach the ledger.
-agent_0x99: Onto the Architect's own server through a hole in his enrolment site, then the same climb to lift his name and his notice. Access, escalate, recover. Twice over.
+{asked_walkthrough:
+    agent_0x99: And think how we did it. Onto their catalogue on a night-run login someone left on a slip, then up to the box's keeper to reach the ledger.
+    agent_0x99: Onto the Architect's own server through a hole in his enrolment site, then the same climb to lift his name and his notice. Access, escalate, recover. Twice over.
+}
 agent_0x99: I still owe you the rest. When this is over.
 // Why the team goes in together, the last spoken line. double_crossed first.
 {

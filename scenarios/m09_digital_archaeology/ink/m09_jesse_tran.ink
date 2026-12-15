@@ -81,8 +81,8 @@ Jesse Tran: Paper. You people break into buildings at night for paper.
     #exit_conversation
     -> back
 + [No deal.]
-    Jesse Tran: Then we do it the other way.
-    Narrator: He pulls his hands off the keyboard and stands.
+    Jesse Tran: Then we do this the hard way.
+    Narrator: He stands and rolls his shoulders.
     #hostile:jesse_tran
     #exit_conversation
     -> DONE

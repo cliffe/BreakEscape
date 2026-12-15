@@ -35,7 +35,7 @@ Agent 0x00. I'd ask how the leave was, but HaX would tell me to get off her line
     - cage_opened:
         You're past her gate. The plan cabinet was never on her schedule. That's how you know he wanted it kept. Read it.
     - else:
-        Her card won't read on the factory keys. It's on custom keys. Don't guess.
+        Sorensen's card is on custom keys. The factory ones won't read it. Don't guess.
         That plan cabinet isn't on her schedule. It never was. Whatever's in it, he wanted kept.
 }
 + [Why help me?]
