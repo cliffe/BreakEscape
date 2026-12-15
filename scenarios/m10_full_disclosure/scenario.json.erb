@@ -1346,6 +1346,7 @@ end
   "npcThoughts": false,
   "ttsPregenerateChatter": true,
   "startRoom": "forward_post",
+  "combat": { "respawnCheckpoint": { "room": "power_room", "x": 2, "y": 3, "whenGlobal": "ko_power_passed" } },
   "officePresets": true,
   "lighting": { "enabled": true, "defaultMode": "on", "ambient": "#b8bfce" },
 
@@ -2085,7 +2086,9 @@ end
 <%# S5 G3 (06_s5_gallery): a state-neutral confirmation the stair has opened, shown however it opened and independent of HaX (jammed on the walkway). Appended last so no saved once index moves. %>
             { "eventPattern": "global_variable_changed:gallery_open", "condition": "value === true", "onceOnly": true, "actions": [ { "type": "hint", "title": "Gallery stair", "message": "Stair's open." } ] },
 <%# S5 G4 (06_s5_gallery): once the flags are in and the shutter is cut, if Ghost was refused in m02 and his second call is unanswered the stair is his to release, so point the player at the ringing phone. The cut term keeps it clear of the shutter bark above. Appended last so no saved once index moves. %>
-            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'gallery' && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.gallery_shutter_cut === true && globalVars.m02_ghost_deal_refused === true && !globalVars.ghost_second_done", "bark": "Ghost's on your phone. Answer it." }
+            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'gallery' && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.gallery_shutter_cut === true && globalVars.m02_ghost_deal_refused === true && !globalVars.ghost_second_done", "bark": "Ghost's on your phone. Answer it." },
+<%# KO checkpoint: the fights sit on or past the power room, so a KO after the first entry wakes the player there (combat.respawnCheckpoint) instead of at the forward post. Appended last (the server keys mappings by index). HaX is always loaded, so the entry is seen from any room. %>
+            { "eventPattern": "room_entered:power_room", "onceOnly": true, "setGlobal": { "ko_power_passed": true } }
           ]
         },
 <%# --- Nightshade (RL 2.1): the table on three branches, the van on the silent one. Each copy is its own NPC; all koImmune. door_branch(): shown = triple_agent && shown_file; unshown = triple_agent; arrested = arrested && !ko_before_fate; else silent. --- %>
@@ -4774,6 +4777,7 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
     "tess_loose2_said": false,
     "trace_loss_told": false,
     "hax_seattle_said": false,
+    "ko_power_passed": false,
     "tess_rec": 0,
     "tess_rec_albion": false,
     "tess_rec_derek": false,
