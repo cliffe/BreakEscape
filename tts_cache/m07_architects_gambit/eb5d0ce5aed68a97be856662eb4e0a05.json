@@ -1,0 +1,13 @@
+{
+  "key": "eb5d0ce5aed68a97be856662eb4e0a05",
+  "npc": "elena_rodriguez",
+  "text": "Whoever wrote your brief didn't have the manifest, or was handed it by somebody who wanted it to look harmless.",
+  "voice": "Leda",
+  "style": "A grid engineer in her early thirties who helped build tonight's outage believing nobody would be hurt, and has just read otherwise. Consistent Californian American accent with Mexican-American Spanish inflection throughout -- do not shift to any other accent. Mid-range pitch. Frightened and entirely competent at the same time: the technical sentences come out steady and fast, the ones about herself do not.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T18:07:19Z"
+}

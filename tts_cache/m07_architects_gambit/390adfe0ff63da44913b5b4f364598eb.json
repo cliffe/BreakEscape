@@ -1,0 +1,13 @@
+{
+  "key": "390adfe0ff63da44913b5b4f364598eb",
+  "npc": "elena_rodriguez",
+  "text": "Those vendors hold the signing keys for the systems that decide whether an ambulance comes, and where, and how fast.",
+  "voice": "Leda",
+  "style": "A grid engineer in her early thirties who helped build tonight's outage believing nobody would be hurt, and has just read otherwise. Consistent Californian American accent with Mexican-American Spanish inflection throughout -- do not shift to any other accent. Mid-range pitch. Frightened and entirely competent at the same time: the technical sentences come out steady and fast, the ones about herself do not.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T18:07:15Z"
+}

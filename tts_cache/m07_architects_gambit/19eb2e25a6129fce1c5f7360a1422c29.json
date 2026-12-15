@@ -1,0 +1,13 @@
+{
+  "key": "19eb2e25a6129fce1c5f7360a1422c29",
+  "npc": "opening_briefing_cutscene",
+  "text": "One of the twelve runs hospital records. Through it, ransomware reaches four thousand two hundred hospitals. Eighty to a hundred and forty dead this week.",
+  "voice": "Charon",
+  "style": "SAFETYNET director reading a night that has already happened. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried even under a countdown. He does not raise his voice and he does not soften anything.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T18:03:08Z"
+}

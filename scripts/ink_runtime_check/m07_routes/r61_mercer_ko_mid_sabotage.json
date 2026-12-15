@@ -1,0 +1,51 @@
+{
+ "globals": {
+  "briefing_played": true,
+  "team_assigned": true,
+  "team_assignment": "fracture",
+  "hurt_line_said": true
+ },
+ "steps": [
+  {
+   "note": "R61 (S6): Mercer knocked out mid-sabotage prints only the narrator line, no menu; the clock still resolves."
+  },
+  {
+   "set": {
+    "cascade_armed": true
+   }
+  },
+  {
+   "advance": 0.1
+  },
+  {
+   "set": {
+    "mercer_fate": "ko",
+    "mercer_ko": true
+   }
+  },
+  {
+   "talk": "mercer",
+   "knot": "start",
+   "picks": []
+  },
+  {
+   "said": [
+    "He is out cold. The feeders he opened stay open until someone recloses them."
+   ],
+   "notSaid": [
+    "Not now. The feeders are opening"
+   ]
+  },
+  {
+   "advance": 2
+  },
+  {
+   "expect": {
+    "breakers_lost": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

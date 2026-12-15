@@ -1,0 +1,13 @@
+{
+  "key": "2afbc30793afaf5b32f1fdbede0ba002",
+  "npc": "ray_hollis",
+  "text": "Day after the OptiGrid survey, Mercer's contractor reset the vault keypad. I held the riser door.",
+  "voice": "Puck",
+  "style": "A facility guard in his mid-thirties, six months into taking money he has stopped being able to explain. Consistent working-class American accent, Pacific Northwest, throughout -- do not shift to any other accent. Low, flat pitch; slow, too-casual pace. Talks like a man rehearsing an answer he has already given himself.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T18:03:41Z"
+}

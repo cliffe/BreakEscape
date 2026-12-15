@@ -1,0 +1,41 @@
+{
+ "globals": {
+  "briefing_played": true,
+  "team_assigned": true,
+  "team_assignment": "fracture",
+  "hurt_line_said": true
+ },
+ "steps": [
+  {
+   "note": "R57 (S6): grid held before the cut; the player saw Park and left him working."
+  },
+  {
+   "set": {
+    "grid_saved": true,
+    "team_assigned": true,
+    "team_assignment": "fracture",
+    "backup_cut": false,
+    "vault_entered": true
+   }
+  },
+  {
+   "talk": "debrief",
+   "picks": [],
+   "knot": "the_people"
+  },
+  {
+   "said": [
+    "left him to it"
+   ],
+   "notSaid": [
+    "Park finished the cut",
+    "A later abort",
+    "runs on nothing",
+    "lost its backup power"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
