@@ -1,13 +1,13 @@
 {
-  "key": "f234c4e35efd15eee85c9ecdd367c8d7",
+  "key": "dd5d59ce6992db2781a8f35b4b231148",
   "npc": "closing_debrief",
-  "text": "If I bench anyone tonight, WREN knows we know. They come. You watch them.",
+  "text": "The police make the arrests at oh-three-hundred, an hour before Tesseract's cells get the Publication. Nobody moves before then. WREN would hear.",
   "voice": "Charon",
   "style": "SAFETYNET's director. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried. Tonight he can finally prove what he has suspected for months, and he will not say the name until he can; under the control is grief for two agents he sent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m09_digital_archaeology",
   "source": "generate",
-  "generated": "2026-11-17",
-  "recorded_at": "2026-11-17T10:25:51Z"
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T20:30:23Z"
 }
