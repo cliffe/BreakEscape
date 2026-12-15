@@ -251,6 +251,13 @@
               "takeable": true,
               "rfid_protocol": "EM4100"
             }
+          ],
+          "speakerRoster": [
+            {
+              "id": "security_guard",
+              "displayName": "Security Guard",
+              "spriteSheet": "hacker-red"
+            }
           ]
         }
       },
@@ -486,6 +493,13 @@
               "card_id": "master_keycard",
               "takeable": true,
               "rfid_protocol": "EM4100"
+            }
+          ],
+          "speakerRoster": [
+            {
+              "id": "security_guard",
+              "displayName": "Security Guard",
+              "spriteSheet": "hacker-red"
             }
           ]
         }

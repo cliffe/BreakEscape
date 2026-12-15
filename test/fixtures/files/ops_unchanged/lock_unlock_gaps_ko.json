@@ -375,6 +375,13 @@
                 "wheelCount": 6
               }
             }
+          ],
+          "speakerRoster": [
+            {
+              "id": "test_courier",
+              "displayName": "Courier",
+              "spriteSheet": "female_security_guard_v2"
+            }
           ]
         }
       },
@@ -737,6 +744,13 @@
               "type": "notes",
               "readable": true,
               "takeable": true
+            }
+          ],
+          "speakerRoster": [
+            {
+              "id": "test_courier",
+              "displayName": "Courier",
+              "spriteSheet": "female_security_guard_v2"
             }
           ]
         }

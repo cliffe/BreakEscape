@@ -430,7 +430,25 @@
           "gainedFootholds": [],
           "npcFrustration": {},
           "feedPosts": {},
-          "lockoutPcs": []
+          "lockoutPcs": [],
+          "speakerRoster": [
+            {
+              "id": "jake",
+              "displayName": "Jake"
+            },
+            {
+              "id": "lena",
+              "displayName": "Lena"
+            },
+            {
+              "id": "omar",
+              "displayName": "Omar"
+            },
+            {
+              "id": "nia",
+              "displayName": "Nia"
+            }
+          ]
         }
       },
       {
@@ -696,6 +714,24 @@
               "type": "phone_friendface",
               "owner": "lena",
               "takeable": true
+            }
+          ],
+          "speakerRoster": [
+            {
+              "id": "jake",
+              "displayName": "Jake"
+            },
+            {
+              "id": "lena",
+              "displayName": "Lena"
+            },
+            {
+              "id": "omar",
+              "displayName": "Omar"
+            },
+            {
+              "id": "nia",
+              "displayName": "Nia"
             }
           ]
         }

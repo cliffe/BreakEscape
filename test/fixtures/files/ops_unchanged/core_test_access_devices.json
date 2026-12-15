@@ -1394,6 +1394,21 @@
               "rogueDevice": true,
               "observations": "A palm-sized network drop box from the kit, with an Ethernet socket and its own radio. Plug it into a live wall port to join that port's network."
             }
+          ],
+          "speakerRoster": [
+            {
+              "id": "ruth_phone",
+              "displayName": "Ruth Adeyemi",
+              "spriteTalk": "assets/characters/ruth_adeyemi_talk.png",
+              "spriteVisemes": "assets/characters/ruth_adeyemi_visemes.png"
+            },
+            {
+              "id": "kieran",
+              "displayName": "Kieran Doyle",
+              "spriteSheet": "kieran_doyle",
+              "spriteTalk": "assets/characters/kieran_doyle_talk.png",
+              "spriteVisemes": "assets/characters/kieran_doyle_visemes.png"
+            }
           ]
         }
       },
@@ -3118,6 +3133,21 @@
               "takeable": false,
               "footholdId": "wifi_lw_guest",
               "observations": "Your Wi-Fi link to Ledgerwell guest Wi-Fi. Open it to see what it reaches."
+            }
+          ],
+          "speakerRoster": [
+            {
+              "id": "ruth_phone",
+              "displayName": "Ruth Adeyemi",
+              "spriteTalk": "assets/characters/ruth_adeyemi_talk.png",
+              "spriteVisemes": "assets/characters/ruth_adeyemi_visemes.png"
+            },
+            {
+              "id": "kieran",
+              "displayName": "Kieran Doyle",
+              "spriteSheet": "kieran_doyle",
+              "spriteTalk": "assets/characters/kieran_doyle_talk.png",
+              "spriteVisemes": "assets/characters/kieran_doyle_visemes.png"
             }
           ]
         }

@@ -290,7 +290,13 @@
           "gainedFootholds": [],
           "npcFrustration": {},
           "feedPosts": {},
-          "lockoutPcs": []
+          "lockoutPcs": [],
+          "speakerRoster": [
+            {
+              "id": "cr_npc",
+              "displayName": "Cass"
+            }
+          ]
         }
       },
       {
@@ -463,6 +469,12 @@
               "name": "Station Map",
               "type": "text_file",
               "takeable": true
+            }
+          ],
+          "speakerRoster": [
+            {
+              "id": "cr_npc",
+              "displayName": "Cass"
             }
           ]
         }

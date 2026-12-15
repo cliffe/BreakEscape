@@ -3892,7 +3892,128 @@
             }
           },
           "feedPosts": {},
-          "lockoutPcs": []
+          "lockoutPcs": [],
+          "speakerRoster": [
+            {
+              "id": "sade",
+              "displayName": "Sade Okafor",
+              "spriteSheet": "female_scientist_v2",
+              "spriteTalk": "assets/characters/female_scientist_talk.png",
+              "spriteVisemes": "assets/characters/female_scientist_visemes.png"
+            },
+            {
+              "id": "hamid",
+              "displayName": "Hamid Rahimi",
+              "spriteSheet": "male_telecom_v2",
+              "spriteTalk": "assets/characters/male_telecom_talk.png",
+              "spriteVisemes": "assets/characters/male_telecom_visemes.png"
+            },
+            {
+              "id": "kim",
+              "displayName": "Kim Nguyen",
+              "spriteSheet": "female_office_worker_v2",
+              "spriteTalk": "assets/characters/female_office_worker_talk.png",
+              "spriteVisemes": "assets/characters/female_office_worker_visemes.png"
+            },
+            {
+              "id": "nadia",
+              "displayName": "Nadia Okonkwo",
+              "spriteSheet": "female_office_worker_v2",
+              "spriteTalk": "assets/characters/female_office_worker_talk.png",
+              "spriteVisemes": "assets/characters/female_office_worker_visemes.png"
+            },
+            {
+              "id": "theo",
+              "displayName": "Theo Marsh",
+              "spriteSheet": "male_nerd_v2",
+              "spriteTalk": "assets/characters/male_nerd_talk.png",
+              "spriteVisemes": "assets/characters/male_nerd_visemes.png"
+            },
+            {
+              "id": "greg",
+              "displayName": "Greg Fenwick",
+              "spriteSheet": "male_office_worker_v2",
+              "spriteTalk": "assets/characters/male_office_worker_talk.png",
+              "spriteVisemes": "assets/characters/male_office_worker_visemes.png"
+            },
+            {
+              "id": "ruth",
+              "displayName": "Ruth Adeyemi",
+              "spriteSheet": "female_blowse_v2",
+              "spriteTalk": "assets/characters/female_blowse_talk.png",
+              "spriteVisemes": "assets/characters/female_blowse_visemes.png"
+            },
+            {
+              "id": "asha",
+              "displayName": "Asha Rao",
+              "spriteSheet": "female_blowse_v2",
+              "spriteTalk": "assets/characters/female_blowse_talk.png",
+              "spriteVisemes": "assets/characters/female_blowse_visemes.png"
+            },
+            {
+              "id": "kofi",
+              "displayName": "Kofi Mensah",
+              "spriteSheet": "male_office_worker_v2",
+              "spriteTalk": "assets/characters/male_office_worker_talk.png",
+              "spriteVisemes": "assets/characters/male_office_worker_visemes.png"
+            },
+            {
+              "id": "mei",
+              "displayName": "Mei Tanaka",
+              "spriteSheet": "female_scientist_v2",
+              "spriteTalk": "assets/characters/female_scientist_talk.png",
+              "spriteVisemes": "assets/characters/female_scientist_visemes.png"
+            },
+            {
+              "id": "tomasz",
+              "displayName": "Tomasz Nowak",
+              "spriteSheet": "male_nerd_v2",
+              "spriteTalk": "assets/characters/male_nerd_talk.png",
+              "spriteVisemes": "assets/characters/male_nerd_visemes.png"
+            },
+            {
+              "id": "ivy",
+              "displayName": "Ivy Clarke",
+              "spriteSheet": "female_office_worker_v2",
+              "spriteTalk": "assets/characters/female_office_worker_talk.png",
+              "spriteVisemes": "assets/characters/female_office_worker_visemes.png"
+            },
+            {
+              "id": "guard",
+              "displayName": "Dev Patel",
+              "spriteSheet": "male_security_guard_v2",
+              "spriteTalk": "assets/characters/len_talk.png",
+              "spriteVisemes": "assets/characters/male_security_guard_visemes.png"
+            },
+            {
+              "id": "jake",
+              "displayName": "Jake Brooks",
+              "spriteSheet": "male_office_worker_v2",
+              "spriteTalk": "assets/characters/male_office_worker_talk.png",
+              "spriteVisemes": "assets/characters/male_office_worker_visemes.png"
+            },
+            {
+              "id": "lena",
+              "displayName": "Lena Fox",
+              "spriteSheet": "female_office_worker_v2",
+              "spriteTalk": "assets/characters/female_office_worker_talk.png",
+              "spriteVisemes": "assets/characters/female_office_worker_visemes.png"
+            },
+            {
+              "id": "omar",
+              "displayName": "Omar Haddad",
+              "spriteSheet": "male_nerd_v2",
+              "spriteTalk": "assets/characters/male_nerd_talk.png",
+              "spriteVisemes": "assets/characters/male_nerd_visemes.png"
+            },
+            {
+              "id": "priya",
+              "displayName": "Priya Shah",
+              "spriteSheet": "female_blowse_v2",
+              "spriteTalk": "assets/characters/female_blowse_talk.png",
+              "spriteVisemes": "assets/characters/female_blowse_visemes.png"
+            }
+          ]
         }
       },
       {
@@ -4719,7 +4840,128 @@
             }
           },
           "feedPosts": {},
-          "lockoutPcs": []
+          "lockoutPcs": [],
+          "speakerRoster": [
+            {
+              "id": "sade",
+              "displayName": "Sade Okafor",
+              "spriteSheet": "female_scientist_v2",
+              "spriteTalk": "assets/characters/female_scientist_talk.png",
+              "spriteVisemes": "assets/characters/female_scientist_visemes.png"
+            },
+            {
+              "id": "hamid",
+              "displayName": "Hamid Rahimi",
+              "spriteSheet": "male_telecom_v2",
+              "spriteTalk": "assets/characters/male_telecom_talk.png",
+              "spriteVisemes": "assets/characters/male_telecom_visemes.png"
+            },
+            {
+              "id": "kim",
+              "displayName": "Kim Nguyen",
+              "spriteSheet": "female_office_worker_v2",
+              "spriteTalk": "assets/characters/female_office_worker_talk.png",
+              "spriteVisemes": "assets/characters/female_office_worker_visemes.png"
+            },
+            {
+              "id": "nadia",
+              "displayName": "Nadia Okonkwo",
+              "spriteSheet": "female_office_worker_v2",
+              "spriteTalk": "assets/characters/female_office_worker_talk.png",
+              "spriteVisemes": "assets/characters/female_office_worker_visemes.png"
+            },
+            {
+              "id": "theo",
+              "displayName": "Theo Marsh",
+              "spriteSheet": "male_nerd_v2",
+              "spriteTalk": "assets/characters/male_nerd_talk.png",
+              "spriteVisemes": "assets/characters/male_nerd_visemes.png"
+            },
+            {
+              "id": "greg",
+              "displayName": "Greg Fenwick",
+              "spriteSheet": "male_office_worker_v2",
+              "spriteTalk": "assets/characters/male_office_worker_talk.png",
+              "spriteVisemes": "assets/characters/male_office_worker_visemes.png"
+            },
+            {
+              "id": "ruth",
+              "displayName": "Ruth Adeyemi",
+              "spriteSheet": "female_blowse_v2",
+              "spriteTalk": "assets/characters/female_blowse_talk.png",
+              "spriteVisemes": "assets/characters/female_blowse_visemes.png"
+            },
+            {
+              "id": "asha",
+              "displayName": "Asha Rao",
+              "spriteSheet": "female_blowse_v2",
+              "spriteTalk": "assets/characters/female_blowse_talk.png",
+              "spriteVisemes": "assets/characters/female_blowse_visemes.png"
+            },
+            {
+              "id": "kofi",
+              "displayName": "Kofi Mensah",
+              "spriteSheet": "male_office_worker_v2",
+              "spriteTalk": "assets/characters/male_office_worker_talk.png",
+              "spriteVisemes": "assets/characters/male_office_worker_visemes.png"
+            },
+            {
+              "id": "mei",
+              "displayName": "Mei Tanaka",
+              "spriteSheet": "female_scientist_v2",
+              "spriteTalk": "assets/characters/female_scientist_talk.png",
+              "spriteVisemes": "assets/characters/female_scientist_visemes.png"
+            },
+            {
+              "id": "tomasz",
+              "displayName": "Tomasz Nowak",
+              "spriteSheet": "male_nerd_v2",
+              "spriteTalk": "assets/characters/male_nerd_talk.png",
+              "spriteVisemes": "assets/characters/male_nerd_visemes.png"
+            },
+            {
+              "id": "ivy",
+              "displayName": "Ivy Clarke",
+              "spriteSheet": "female_office_worker_v2",
+              "spriteTalk": "assets/characters/female_office_worker_talk.png",
+              "spriteVisemes": "assets/characters/female_office_worker_visemes.png"
+            },
+            {
+              "id": "guard",
+              "displayName": "Dev Patel",
+              "spriteSheet": "male_security_guard_v2",
+              "spriteTalk": "assets/characters/len_talk.png",
+              "spriteVisemes": "assets/characters/male_security_guard_visemes.png"
+            },
+            {
+              "id": "jake",
+              "displayName": "Jake Brooks",
+              "spriteSheet": "male_office_worker_v2",
+              "spriteTalk": "assets/characters/male_office_worker_talk.png",
+              "spriteVisemes": "assets/characters/male_office_worker_visemes.png"
+            },
+            {
+              "id": "lena",
+              "displayName": "Lena Fox",
+              "spriteSheet": "female_office_worker_v2",
+              "spriteTalk": "assets/characters/female_office_worker_talk.png",
+              "spriteVisemes": "assets/characters/female_office_worker_visemes.png"
+            },
+            {
+              "id": "omar",
+              "displayName": "Omar Haddad",
+              "spriteSheet": "male_nerd_v2",
+              "spriteTalk": "assets/characters/male_nerd_talk.png",
+              "spriteVisemes": "assets/characters/male_nerd_visemes.png"
+            },
+            {
+              "id": "priya",
+              "displayName": "Priya Shah",
+              "spriteSheet": "female_blowse_v2",
+              "spriteTalk": "assets/characters/female_blowse_talk.png",
+              "spriteVisemes": "assets/characters/female_blowse_visemes.png"
+            }
+          ]
         }
       }
     ],

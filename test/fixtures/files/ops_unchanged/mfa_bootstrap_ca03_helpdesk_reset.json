@@ -2698,7 +2698,56 @@
           "gainedFootholds": [],
           "npcFrustration": {},
           "feedPosts": {},
-          "lockoutPcs": []
+          "lockoutPcs": [],
+          "speakerRoster": [
+            {
+              "id": "darren_price",
+              "displayName": "Darren Price",
+              "spriteSheet": "darren_price",
+              "spriteTalk": "assets/characters/darren_price_talk.png",
+              "spriteVisemes": "assets/characters/darren_price_visemes.png"
+            },
+            {
+              "id": "leila_servicedesk",
+              "displayName": "Leila Nassar",
+              "spriteTalk": "assets/characters/leila_nassar_talk.png",
+              "spriteVisemes": "assets/characters/leila_nassar_visemes.png"
+            },
+            {
+              "id": "kit_anjali_rao",
+              "displayName": "Anjali Rao",
+              "spriteSheet": "anjali_rao",
+              "spriteTalk": "assets/characters/anjali_rao_talk.png",
+              "spriteVisemes": "assets/characters/anjali_rao_visemes.png"
+            },
+            {
+              "id": "kit_niamh_doherty",
+              "displayName": "Niamh Doherty",
+              "spriteSheet": "niamh_doherty",
+              "spriteTalk": "assets/characters/niamh_doherty_talk.png",
+              "spriteVisemes": "assets/characters/niamh_doherty_visemes.png"
+            },
+            {
+              "id": "ring_gordon",
+              "displayName": "Gordon McLeish",
+              "spriteSheet": "derek_lawson"
+            },
+            {
+              "id": "ring_caller",
+              "displayName": "The caller",
+              "spriteSheet": "graham_reeves"
+            },
+            {
+              "id": "ring_supplier",
+              "displayName": "Vanteq Systems switchboard",
+              "spriteSheet": "hamza_iqbal"
+            },
+            {
+              "id": "ring_marcus",
+              "displayName": "Marcus Hale",
+              "spriteSheet": "kemal_aydin"
+            }
+          ]
         }
       },
       {
@@ -4306,7 +4355,56 @@
           "gainedFootholds": [],
           "npcFrustration": {},
           "feedPosts": {},
-          "lockoutPcs": []
+          "lockoutPcs": [],
+          "speakerRoster": [
+            {
+              "id": "darren_price",
+              "displayName": "Darren Price",
+              "spriteSheet": "darren_price",
+              "spriteTalk": "assets/characters/darren_price_talk.png",
+              "spriteVisemes": "assets/characters/darren_price_visemes.png"
+            },
+            {
+              "id": "leila_servicedesk",
+              "displayName": "Leila Nassar",
+              "spriteTalk": "assets/characters/leila_nassar_talk.png",
+              "spriteVisemes": "assets/characters/leila_nassar_visemes.png"
+            },
+            {
+              "id": "kit_anjali_rao",
+              "displayName": "Anjali Rao",
+              "spriteSheet": "anjali_rao",
+              "spriteTalk": "assets/characters/anjali_rao_talk.png",
+              "spriteVisemes": "assets/characters/anjali_rao_visemes.png"
+            },
+            {
+              "id": "kit_niamh_doherty",
+              "displayName": "Niamh Doherty",
+              "spriteSheet": "niamh_doherty",
+              "spriteTalk": "assets/characters/niamh_doherty_talk.png",
+              "spriteVisemes": "assets/characters/niamh_doherty_visemes.png"
+            },
+            {
+              "id": "ring_gordon",
+              "displayName": "Gordon McLeish",
+              "spriteSheet": "derek_lawson"
+            },
+            {
+              "id": "ring_caller",
+              "displayName": "The caller",
+              "spriteSheet": "graham_reeves"
+            },
+            {
+              "id": "ring_supplier",
+              "displayName": "Vanteq Systems switchboard",
+              "spriteSheet": "hamza_iqbal"
+            },
+            {
+              "id": "ring_marcus",
+              "displayName": "Marcus Hale",
+              "spriteSheet": "kemal_aydin"
+            }
+          ]
         }
       }
     ],

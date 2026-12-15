@@ -1904,7 +1904,93 @@
           "gainedFootholds": [],
           "npcFrustration": {},
           "feedPosts": {},
-          "lockoutPcs": []
+          "lockoutPcs": [],
+          "speakerRoster": [
+            {
+              "id": "rowan",
+              "displayName": "Rowan Price",
+              "spriteSheet": "male_telecom_v2",
+              "spriteTalk": "assets/characters/male_telecom_talk.png",
+              "spriteVisemes": "assets/characters/male_telecom_visemes.png"
+            },
+            {
+              "id": "ian",
+              "displayName": "Ian Shaw",
+              "spriteSheet": "male_nerd_v2",
+              "spriteTalk": "assets/characters/male_nerd_talk.png",
+              "spriteVisemes": "assets/characters/male_nerd_visemes.png"
+            },
+            {
+              "id": "kai",
+              "displayName": "Kai Brennan",
+              "spriteSheet": "male_spy_v2",
+              "spriteTalk": "assets/characters/male_spy_talk.png",
+              "spriteVisemes": "assets/characters/male_spy_visemes.png"
+            },
+            {
+              "id": "mei",
+              "displayName": "Mei Lin",
+              "spriteSheet": "female_scientist_v2",
+              "spriteTalk": "assets/characters/female_scientist_talk.png",
+              "spriteVisemes": "assets/characters/female_scientist_visemes.png"
+            },
+            {
+              "id": "tom",
+              "displayName": "Tom Fletcher",
+              "spriteSheet": "male_hacker_hood_down_v2",
+              "spriteTalk": "assets/characters/male_hacker_hood_down_v2_talk.png",
+              "spriteVisemes": "assets/characters/male_hacker_hood_down_v2_visemes.png"
+            },
+            {
+              "id": "dana",
+              "displayName": "Dana Reyes",
+              "spriteSheet": "female_office_worker_v2",
+              "spriteTalk": "assets/characters/female_office_worker_talk.png",
+              "spriteVisemes": "assets/characters/female_office_worker_visemes.png"
+            },
+            {
+              "id": "gary",
+              "displayName": "Gary Whitlock",
+              "spriteSheet": "male_security_guard_v2",
+              "spriteTalk": "assets/characters/len_talk.png",
+              "spriteVisemes": "assets/characters/male_security_guard_visemes.png"
+            },
+            {
+              "id": "sara",
+              "displayName": "Sara Quinn",
+              "spriteSheet": "female_security_guard_v2",
+              "spriteTalk": "assets/characters/female_security_guard_talk.png",
+              "spriteVisemes": "assets/characters/female_security_guard_visemes.png"
+            },
+            {
+              "id": "lena",
+              "displayName": "Lena Fox",
+              "spriteSheet": "female_telecom_v2",
+              "spriteTalk": "assets/characters/female_telecom_talk.png",
+              "spriteVisemes": "assets/characters/female_telecom_visemes.png"
+            },
+            {
+              "id": "noor",
+              "displayName": "Noor Qureshi",
+              "spriteSheet": "female_hacker_hood_down_v2",
+              "spriteTalk": "assets/characters/female_hacker_hood_down_v2_talk.png",
+              "spriteVisemes": "assets/characters/female_hacker_hood_down_v2_visemes.png"
+            },
+            {
+              "id": "omar",
+              "displayName": "Omar Haddad",
+              "spriteSheet": "male_office_worker_v2",
+              "spriteTalk": "assets/characters/male_office_worker_talk.png",
+              "spriteVisemes": "assets/characters/male_office_worker_visemes.png"
+            },
+            {
+              "id": "priya",
+              "displayName": "Priya Nair",
+              "spriteSheet": "female_blowse_v2",
+              "spriteTalk": "assets/characters/female_blowse_talk.png",
+              "spriteVisemes": "assets/characters/female_blowse_visemes.png"
+            }
+          ]
         }
       },
       {
@@ -4173,7 +4259,93 @@
           "gainedFootholds": [],
           "npcFrustration": {},
           "feedPosts": {},
-          "lockoutPcs": []
+          "lockoutPcs": [],
+          "speakerRoster": [
+            {
+              "id": "rowan",
+              "displayName": "Rowan Price",
+              "spriteSheet": "male_telecom_v2",
+              "spriteTalk": "assets/characters/male_telecom_talk.png",
+              "spriteVisemes": "assets/characters/male_telecom_visemes.png"
+            },
+            {
+              "id": "ian",
+              "displayName": "Ian Shaw",
+              "spriteSheet": "male_nerd_v2",
+              "spriteTalk": "assets/characters/male_nerd_talk.png",
+              "spriteVisemes": "assets/characters/male_nerd_visemes.png"
+            },
+            {
+              "id": "kai",
+              "displayName": "Kai Brennan",
+              "spriteSheet": "male_spy_v2",
+              "spriteTalk": "assets/characters/male_spy_talk.png",
+              "spriteVisemes": "assets/characters/male_spy_visemes.png"
+            },
+            {
+              "id": "mei",
+              "displayName": "Mei Lin",
+              "spriteSheet": "female_scientist_v2",
+              "spriteTalk": "assets/characters/female_scientist_talk.png",
+              "spriteVisemes": "assets/characters/female_scientist_visemes.png"
+            },
+            {
+              "id": "tom",
+              "displayName": "Tom Fletcher",
+              "spriteSheet": "male_hacker_hood_down_v2",
+              "spriteTalk": "assets/characters/male_hacker_hood_down_v2_talk.png",
+              "spriteVisemes": "assets/characters/male_hacker_hood_down_v2_visemes.png"
+            },
+            {
+              "id": "dana",
+              "displayName": "Dana Reyes",
+              "spriteSheet": "female_office_worker_v2",
+              "spriteTalk": "assets/characters/female_office_worker_talk.png",
+              "spriteVisemes": "assets/characters/female_office_worker_visemes.png"
+            },
+            {
+              "id": "gary",
+              "displayName": "Gary Whitlock",
+              "spriteSheet": "male_security_guard_v2",
+              "spriteTalk": "assets/characters/len_talk.png",
+              "spriteVisemes": "assets/characters/male_security_guard_visemes.png"
+            },
+            {
+              "id": "sara",
+              "displayName": "Sara Quinn",
+              "spriteSheet": "female_security_guard_v2",
+              "spriteTalk": "assets/characters/female_security_guard_talk.png",
+              "spriteVisemes": "assets/characters/female_security_guard_visemes.png"
+            },
+            {
+              "id": "lena",
+              "displayName": "Lena Fox",
+              "spriteSheet": "female_telecom_v2",
+              "spriteTalk": "assets/characters/female_telecom_talk.png",
+              "spriteVisemes": "assets/characters/female_telecom_visemes.png"
+            },
+            {
+              "id": "noor",
+              "displayName": "Noor Qureshi",
+              "spriteSheet": "female_hacker_hood_down_v2",
+              "spriteTalk": "assets/characters/female_hacker_hood_down_v2_talk.png",
+              "spriteVisemes": "assets/characters/female_hacker_hood_down_v2_visemes.png"
+            },
+            {
+              "id": "omar",
+              "displayName": "Omar Haddad",
+              "spriteSheet": "male_office_worker_v2",
+              "spriteTalk": "assets/characters/male_office_worker_talk.png",
+              "spriteVisemes": "assets/characters/male_office_worker_visemes.png"
+            },
+            {
+              "id": "priya",
+              "displayName": "Priya Nair",
+              "spriteSheet": "female_blowse_v2",
+              "spriteTalk": "assets/characters/female_blowse_talk.png",
+              "spriteVisemes": "assets/characters/female_blowse_visemes.png"
+            }
+          ]
         }
       }
     ],

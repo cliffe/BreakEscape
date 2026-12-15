@@ -689,7 +689,33 @@
           "gainedFootholds": [],
           "npcFrustration": {},
           "feedPosts": {},
-          "lockoutPcs": []
+          "lockoutPcs": [],
+          "speakerRoster": [
+            {
+              "id": "len",
+              "displayName": "Len Okafor"
+            },
+            {
+              "id": "exec",
+              "displayName": "Morgan Hale"
+            },
+            {
+              "id": "imran",
+              "displayName": "Imran Siddiqui"
+            },
+            {
+              "id": "gary",
+              "displayName": "Gary Whitlock"
+            },
+            {
+              "id": "jake",
+              "displayName": "Jake Brooks"
+            },
+            {
+              "id": "dana",
+              "displayName": "Dana White"
+            }
+          ]
         }
       },
       {
@@ -1017,7 +1043,33 @@
           "gainedFootholds": [],
           "npcFrustration": {},
           "feedPosts": {},
-          "lockoutPcs": []
+          "lockoutPcs": [],
+          "speakerRoster": [
+            {
+              "id": "len",
+              "displayName": "Len Okafor"
+            },
+            {
+              "id": "exec",
+              "displayName": "Morgan Hale"
+            },
+            {
+              "id": "imran",
+              "displayName": "Imran Siddiqui"
+            },
+            {
+              "id": "gary",
+              "displayName": "Gary Whitlock"
+            },
+            {
+              "id": "jake",
+              "displayName": "Jake Brooks"
+            },
+            {
+              "id": "dana",
+              "displayName": "Dana White"
+            }
+          ]
         }
       }
     ],

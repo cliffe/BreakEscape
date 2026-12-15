@@ -3427,6 +3427,29 @@
               "rogueDevice": true,
               "observations": "A small grey box with a network port and a status light. It plugs into a wall port."
             }
+          ],
+          "speakerRoster": [
+            {
+              "id": "sam",
+              "displayName": "Sam Okafor",
+              "spriteSheet": "male_office_worker_v2",
+              "spriteTalk": "assets/characters/male_office_worker_talk.png",
+              "spriteVisemes": "assets/characters/male_office_worker_visemes.png"
+            },
+            {
+              "id": "lena",
+              "displayName": "Lena Fox",
+              "spriteSheet": "female_blowse_v2",
+              "spriteTalk": "assets/characters/female_blowse_talk.png",
+              "spriteVisemes": "assets/characters/female_blowse_visemes.png"
+            },
+            {
+              "id": "ian",
+              "displayName": "Ian Shaw",
+              "spriteSheet": "male_nerd_v2",
+              "spriteTalk": "assets/characters/male_nerd_talk.png",
+              "spriteVisemes": "assets/characters/male_nerd_visemes.png"
+            }
           ]
         }
       },
@@ -7520,6 +7543,29 @@
               "takeable": false,
               "footholdId": "implant_door_box",
               "observations": "Your implant on HB-DOOR-01. Open it to see what it reaches."
+            }
+          ],
+          "speakerRoster": [
+            {
+              "id": "sam",
+              "displayName": "Sam Okafor",
+              "spriteSheet": "male_office_worker_v2",
+              "spriteTalk": "assets/characters/male_office_worker_talk.png",
+              "spriteVisemes": "assets/characters/male_office_worker_visemes.png"
+            },
+            {
+              "id": "lena",
+              "displayName": "Lena Fox",
+              "spriteSheet": "female_blowse_v2",
+              "spriteTalk": "assets/characters/female_blowse_talk.png",
+              "spriteVisemes": "assets/characters/female_blowse_visemes.png"
+            },
+            {
+              "id": "ian",
+              "displayName": "Ian Shaw",
+              "spriteSheet": "male_nerd_v2",
+              "spriteTalk": "assets/characters/male_nerd_talk.png",
+              "spriteVisemes": "assets/characters/male_nerd_visemes.png"
             }
           ]
         }

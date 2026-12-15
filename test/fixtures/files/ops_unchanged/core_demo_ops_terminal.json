@@ -1569,6 +1569,36 @@
               "rogueDevice": true,
               "observations": "A palm-sized network drop box. Plug it into a live wall port to join that port's network."
             }
+          ],
+          "speakerRoster": [
+            {
+              "id": "ama_owusu",
+              "displayName": "Ama Owusu",
+              "spriteSheet": "ama_owusu",
+              "spriteTalk": "assets/characters/ama_owusu_talk.png",
+              "spriteVisemes": "assets/characters/ama_owusu_visemes.png"
+            },
+            {
+              "id": "chidi_okeke",
+              "displayName": "Chidi Okeke",
+              "spriteSheet": "chidi_okeke",
+              "spriteTalk": "assets/characters/chidi_okeke_talk.png",
+              "spriteVisemes": "assets/characters/chidi_okeke_visemes.png"
+            },
+            {
+              "id": "graham_whitfield",
+              "displayName": "Graham Whitfield",
+              "spriteSheet": "graham_whitfield",
+              "spriteTalk": "assets/characters/graham_whitfield_talk.png",
+              "spriteVisemes": "assets/characters/graham_whitfield_visemes.png"
+            },
+            {
+              "id": "zainab_hussain",
+              "displayName": "Zainab Hussain",
+              "spriteSheet": "zainab_hussain",
+              "spriteTalk": "assets/characters/zainab_hussain_talk.png",
+              "spriteVisemes": "assets/characters/zainab_hussain_visemes.png"
+            }
           ]
         }
       },
@@ -2946,6 +2976,36 @@
               "takeable": true,
               "rogueDevice": true,
               "observations": "A palm-sized network drop box. Plug it into a live wall port to join that port's network."
+            }
+          ],
+          "speakerRoster": [
+            {
+              "id": "ama_owusu",
+              "displayName": "Ama Owusu",
+              "spriteSheet": "ama_owusu",
+              "spriteTalk": "assets/characters/ama_owusu_talk.png",
+              "spriteVisemes": "assets/characters/ama_owusu_visemes.png"
+            },
+            {
+              "id": "chidi_okeke",
+              "displayName": "Chidi Okeke",
+              "spriteSheet": "chidi_okeke",
+              "spriteTalk": "assets/characters/chidi_okeke_talk.png",
+              "spriteVisemes": "assets/characters/chidi_okeke_visemes.png"
+            },
+            {
+              "id": "graham_whitfield",
+              "displayName": "Graham Whitfield",
+              "spriteSheet": "graham_whitfield",
+              "spriteTalk": "assets/characters/graham_whitfield_talk.png",
+              "spriteVisemes": "assets/characters/graham_whitfield_visemes.png"
+            },
+            {
+              "id": "zainab_hussain",
+              "displayName": "Zainab Hussain",
+              "spriteSheet": "zainab_hussain",
+              "spriteTalk": "assets/characters/zainab_hussain_talk.png",
+              "spriteVisemes": "assets/characters/zainab_hussain_visemes.png"
             }
           ]
         }

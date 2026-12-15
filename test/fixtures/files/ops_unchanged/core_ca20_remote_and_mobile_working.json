@@ -4057,6 +4057,70 @@
               "takeable": true,
               "observations": "Your work phone"
             }
+          ],
+          "speakerRoster": [
+            {
+              "id": "cafe_barista",
+              "displayName": "Kofi Mensah",
+              "spriteSheet": "kofi_mensah",
+              "spriteTalk": "assets/characters/kofi_mensah_talk_init.png",
+              "spriteVisemes": "assets/characters/kofi_mensah_visemes.png"
+            },
+            {
+              "id": "jun_watanabe",
+              "displayName": "Jun Watanabe",
+              "spriteSheet": "jun_watanabe",
+              "spriteTalk": "assets/characters/jun_watanabe_talk.png",
+              "spriteVisemes": "assets/characters/jun_watanabe_visemes.png"
+            },
+            {
+              "id": "graham_whitfield",
+              "displayName": "Graham Whitfield",
+              "spriteSheet": "graham_whitfield",
+              "spriteTalk": "assets/characters/graham_whitfield_talk.png",
+              "spriteVisemes": "assets/characters/graham_whitfield_visemes.png"
+            },
+            {
+              "id": "agnieszka_duda",
+              "displayName": "Agnieszka Duda",
+              "spriteSheet": "agnieszka_duda",
+              "spriteTalk": "assets/characters/agnieszka_duda_talk.png",
+              "spriteVisemes": "assets/characters/agnieszka_duda_visemes.png"
+            },
+            {
+              "id": "yusuf_demir",
+              "displayName": "Yusuf Demir",
+              "spriteSheet": "yusuf_demir",
+              "spriteTalk": "assets/characters/yusuf_demir_talk.png",
+              "spriteVisemes": "assets/characters/yusuf_demir_visemes.png"
+            },
+            {
+              "id": "zainab_hussain",
+              "displayName": "Zainab Hussain",
+              "spriteSheet": "zainab_hussain",
+              "spriteTalk": "assets/characters/zainab_hussain_talk.png",
+              "spriteVisemes": "assets/characters/zainab_hussain_visemes.png"
+            },
+            {
+              "id": "kit_fatima_begum",
+              "displayName": "Fatima Begum",
+              "spriteSheet": "fatima_begum",
+              "spriteTalk": "assets/characters/fatima_begum_talk.png",
+              "spriteVisemes": "assets/characters/fatima_begum_visemes.png"
+            },
+            {
+              "id": "kit_chidi_okeke",
+              "displayName": "Chidi Okeke",
+              "spriteSheet": "chidi_okeke",
+              "spriteTalk": "assets/characters/chidi_okeke_talk.png",
+              "spriteVisemes": "assets/characters/chidi_okeke_visemes.png"
+            },
+            {
+              "id": "lorna_easton",
+              "displayName": "Lorna Easton",
+              "spriteTalk": "assets/characters/lorna_easton_talk.png",
+              "spriteVisemes": "assets/characters/lorna_easton_visemes.png"
+            }
           ]
         }
       },
@@ -7116,6 +7180,70 @@
               "phoneId": "player_phone",
               "takeable": true,
               "observations": "Your work phone"
+            }
+          ],
+          "speakerRoster": [
+            {
+              "id": "cafe_barista",
+              "displayName": "Kofi Mensah",
+              "spriteSheet": "kofi_mensah",
+              "spriteTalk": "assets/characters/kofi_mensah_talk_init.png",
+              "spriteVisemes": "assets/characters/kofi_mensah_visemes.png"
+            },
+            {
+              "id": "jun_watanabe",
+              "displayName": "Jun Watanabe",
+              "spriteSheet": "jun_watanabe",
+              "spriteTalk": "assets/characters/jun_watanabe_talk.png",
+              "spriteVisemes": "assets/characters/jun_watanabe_visemes.png"
+            },
+            {
+              "id": "graham_whitfield",
+              "displayName": "Graham Whitfield",
+              "spriteSheet": "graham_whitfield",
+              "spriteTalk": "assets/characters/graham_whitfield_talk.png",
+              "spriteVisemes": "assets/characters/graham_whitfield_visemes.png"
+            },
+            {
+              "id": "agnieszka_duda",
+              "displayName": "Agnieszka Duda",
+              "spriteSheet": "agnieszka_duda",
+              "spriteTalk": "assets/characters/agnieszka_duda_talk.png",
+              "spriteVisemes": "assets/characters/agnieszka_duda_visemes.png"
+            },
+            {
+              "id": "yusuf_demir",
+              "displayName": "Yusuf Demir",
+              "spriteSheet": "yusuf_demir",
+              "spriteTalk": "assets/characters/yusuf_demir_talk.png",
+              "spriteVisemes": "assets/characters/yusuf_demir_visemes.png"
+            },
+            {
+              "id": "zainab_hussain",
+              "displayName": "Zainab Hussain",
+              "spriteSheet": "zainab_hussain",
+              "spriteTalk": "assets/characters/zainab_hussain_talk.png",
+              "spriteVisemes": "assets/characters/zainab_hussain_visemes.png"
+            },
+            {
+              "id": "kit_fatima_begum",
+              "displayName": "Fatima Begum",
+              "spriteSheet": "fatima_begum",
+              "spriteTalk": "assets/characters/fatima_begum_talk.png",
+              "spriteVisemes": "assets/characters/fatima_begum_visemes.png"
+            },
+            {
+              "id": "kit_chidi_okeke",
+              "displayName": "Chidi Okeke",
+              "spriteSheet": "chidi_okeke",
+              "spriteTalk": "assets/characters/chidi_okeke_talk.png",
+              "spriteVisemes": "assets/characters/chidi_okeke_visemes.png"
+            },
+            {
+              "id": "lorna_easton",
+              "displayName": "Lorna Easton",
+              "spriteTalk": "assets/characters/lorna_easton_talk.png",
+              "spriteVisemes": "assets/characters/lorna_easton_visemes.png"
             }
           ]
         }
