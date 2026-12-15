@@ -1,0 +1,13 @@
+{
+  "key": "d850f4cf03851038a9a46bf4d390d7ae",
+  "npc": "kit_zainab_hussain",
+  "text": "I've had a text I'm not sure about. Can you look?",
+  "voice": "Achernar",
+  "style": "Tarrowby's field service engineer, in her 30s, steady and down-to-earth; eight years working from vans and trains. Speak with a consistent northern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca06_texts_and_qr",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T14:30:13Z"
+}

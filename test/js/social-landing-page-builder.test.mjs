@@ -357,6 +357,14 @@ test('E5-13: a choice changed after a Score replaces the old verdict in the live
     pickChip(s, 'padlock:off');
     assert.doesNotMatch(s.live.textContent, /Convincing enough/);
     assert.match(s.live.textContent, /Score again/);
+    // the button agrees with the line: it reads "Score again" after the change, not "Score"
+    assert.equal(s.container.querySelector('.lpb-score-btn').textContent, 'Score again');
+});
+
+test('the Score button reads "Score" until the first Score has run', () => {
+    setGlobals();
+    const s = open();
+    assert.equal(s.container.querySelector('.lpb-score-btn').textContent, 'Score');
 });
 
 test('P3 N-7: when the brand\'s logo image fails to load, the score panel leaves out the Logo line', () => {

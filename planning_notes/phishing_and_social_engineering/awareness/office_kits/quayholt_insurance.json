@@ -256,7 +256,7 @@
               "condition": "value === true && globalVars.kit_ca03_out === true && globalVars.kit_quiet === true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 4000,
-              "bark": "There's a caller saying he's from IT. He wants me to read him the number on this sign-in prompt, to clear the error. Should I?",
+              "bark": "Got a minute? I've got someone on the phone.",
               "targetKnot": "ca03_ask"
             },
             {
@@ -442,6 +442,8 @@
       ],
       "staff": {
         "darren_price": {
+          "position": { "x": 3.0, "y": 5.0 },
+          "needsHome": { "room": "training_room", "x": 3.0, "y": 5.0, "facing": "south" },
           "needs": {
             "thirst": {
               "decayPerMin": 0.01,
@@ -728,6 +730,8 @@
       ],
       "staff": {
         "niamh_doherty": {
+          "position": { "x": 5.5, "y": 5.0 },
+          "needsHome": { "room": "training_room", "x": 5.5, "y": 5.0, "facing": "south" },
           "needs": {
             "thirst": {
               "decayPerMin": 0.01,
@@ -795,6 +799,8 @@
           ]
         },
         "darren_price": {
+          "position": { "x": 3.0, "y": 5.0 },
+          "needsHome": { "room": "training_room", "x": 3.0, "y": 5.0, "facing": "south" },
           "eventMappings": [
             {
               "_kitKey": "chg_ca19_out",
@@ -811,8 +817,8 @@
               "delayMs": 1000,
               "patrolOverride": {
                 "targetTile": {
-                  "x": 2.5,
-                  "y": 7.0
+                  "x": 3.0,
+                  "y": 5.0
                 },
                 "speed": 90
               }
@@ -1102,7 +1108,7 @@
               "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_quiet === true && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 2000,
-              "bark": "It won't take my password at all. Could I borrow your login for an hour?",
+              "bark": "Got a minute? I can't sign in.",
               "targetKnot": "ca16_visit"
             },
             {
@@ -1261,7 +1267,7 @@
           "affordance": {
             "useFrom": {
               "dx": 0,
-              "dy": -1
+              "dy": -2
             }
           },
           "takeable": false,
@@ -1390,7 +1396,7 @@
         "darren_price": {
           "position": {
             "x": 3.0,
-            "y": 6.0
+            "y": 5.0
           },
           "needsHome": "kit_ca05_pc",
           "needs": {
@@ -1425,7 +1431,7 @@
               "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_quiet === true && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 5500,
-              "bark": "Password's in, and now my phone wants me to approve it. Fine to say yes?",
+              "bark": "Sorry to interrupt. I need a second opinion on my phone.",
               "targetKnot": "ca05_visit"
             },
             {
@@ -1558,7 +1564,7 @@
           "affordance": {
             "useFrom": {
               "dx": 0,
-              "dy": -1
+              "dy": -2
             }
           },
           "takeable": false,
@@ -1568,8 +1574,20 @@
           "requiresItemHint": "Darren's workstation. The Fernside supplier portal is open in a tab, a bookmark he uses every week. It's his to sign in to.",
           "requiresItemHintVariants": [
             {
+              "condition": "globalVars.kit_ca10_moved === true && globalVars.kit_ca10_check_choice === 'silent'",
+              "value": "Darren's workstation. The 'Verify you are human' box has gone. Nobody told him not to, so he did as the page asked."
+            },
+            {
               "condition": "globalVars.kit_ca10_moved === true",
               "value": "Darren's workstation. The 'Verify you are human' box has gone and nothing on screen looks wrong. Whatever that line did, it did quietly."
+            },
+            {
+              "condition": "globalVars.kit_ca10_check_choice === 'paste'",
+              "value": "Darren's workstation. He's pasting the line into the Run box now."
+            },
+            {
+              "condition": "globalVars.kit_ca10_check_choice === 'silent'",
+              "value": "Darren's workstation. He's pasting the line into the Run box now."
             },
             {
               "condition": "globalVars.kit_ca10_check_choice === 'close'",
@@ -1587,7 +1605,19 @@
           },
           "spriteVariants": [
             {
+              "condition": "globalVars.kit_ca10_moved === true && globalVars.kit_ca10_check_choice === 'silent'",
+              "value": "pc1"
+            },
+            {
               "condition": "globalVars.kit_ca10_moved === true",
+              "value": "pc1"
+            },
+            {
+              "condition": "globalVars.kit_ca10_check_choice === 'paste'",
+              "value": "pc1"
+            },
+            {
+              "condition": "globalVars.kit_ca10_check_choice === 'silent'",
               "value": "pc1"
             },
             {
@@ -1696,7 +1726,7 @@
         "darren_price": {
           "position": {
             "x": 3.0,
-            "y": 6.0
+            "y": 5.0
           },
           "needsHome": "kit_ca10_pc",
           "needs": {
@@ -1731,7 +1761,7 @@
               "condition": "value === true && globalVars.kit_ca10_out === true && globalVars.kit_quiet === true && globalVars.kit_ca10_check_choice === '' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 5500,
-              "bark": "It says press Windows and R, then paste and press Enter. It's off my bookmarks. Shall I?",
+              "bark": "Have a look at this, will you?",
               "targetKnot": "ca10_visit"
             },
             {
@@ -2047,7 +2077,7 @@
               "condition": "value === true && globalVars.kit_ca16_out === true && globalVars.kit_quiet === true && globalVars.kit_ca16_signin_choice === '' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 2000,
-              "bark": "It won't take my password at all. Could I borrow your login for an hour?",
+              "bark": "Got a minute? I can't sign in.",
               "targetKnot": "ca16_visit"
             },
             {

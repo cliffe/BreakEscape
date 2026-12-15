@@ -41,7 +41,7 @@ test('S4-M2: main.js asks at game_loaded; the title card only auto-continues whe
 test('S4-M2: game.js marks loadFollowsRespawn only when respawnCheckpointFor applies, and clears it on the fallback', () => {
   const g = readFileSync(join(js, 'core/game.js'), 'utf8');
   assert.match(g, /window\.loadFollowsRespawn = !!respawnCheckpointFor\(gameScenario, window\.gameState\?\.globalVariables, afterRespawn\)/);
-  // the chooser says whether the load follows a Respawn: true for a checkpoint or KO wake room, false once refused
+  // the chooser says whether the load follows a Respawn: true for a checkpoint room, false once refused
   assert.match(g, /window\.loadFollowsRespawn = boot\.loadFollowsRespawn;/);
 });
 

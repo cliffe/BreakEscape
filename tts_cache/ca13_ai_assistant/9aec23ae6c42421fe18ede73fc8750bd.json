@@ -1,0 +1,13 @@
+{
+  "key": "9aec23ae6c42421fe18ede73fc8750bd",
+  "npc": "kit_graham_whitfield",
+  "text": "Got a minute? The assistant has drafted a reply.",
+  "voice": "Umbriel",
+  "style": "Brightwell's finance training lead, in his early 60s, unhurried and kind. Speak with a consistent West Yorkshire accent from Halifax throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca13_ai_assistant",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T14:30:45Z"
+}

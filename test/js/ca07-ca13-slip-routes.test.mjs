@@ -360,7 +360,7 @@ for (const sh of SHELLS) {
         assert.ok(out && /kit_key_caught === true/.test(out.condition));
         assert.equal(fires(out, { kit_ca13_out: true, kit_quiet: true, kit_key_caught: false }), false);
         assert.equal(fires(out, { kit_ca13_out: true, kit_quiet: true, kit_key_caught: true }), true);
-        const asks = l.filter((m) => m.bark && /Just send it\?/.test(m.bark));
+        const asks = l.filter((m) => m.bark && /The assistant has drafted a reply/.test(m.bark));
         assert.equal(asks.length, 2, 'the live ask and its reload copy');
         for (const a of asks) {
             assert.ok(/kit_key_caught === true/.test(a.condition), a.eventPattern);
