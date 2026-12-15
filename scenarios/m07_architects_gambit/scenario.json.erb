@@ -817,7 +817,7 @@ scada_password = "CascadeWindow19"
       "waitUntilIdle": true
     },
     {
-      "_comment": "S6-W3: the 90 s clock. No grid_saved term on purpose: once started it always resolves, so a late reclose cannot undo the loss. Reclosing in time cancels it.",
+      "_comment": "S6-W3: the 90 s clock. No grid_saved term on purpose: once started it always resolves, so a late reclose cannot undo the loss. Reclosing in time cancels it. holdWhileForced: the clock stands still while a forced call (disableClose, the Architect's sign-off) is on screen, because the player cannot act in one.",
       "id": "mercer_breakers",
       "condition": "!globalVars.mercer_sabotage_reversed",
       "label": "Breakers opening",
@@ -826,7 +826,8 @@ scada_password = "CascadeWindow19"
       "cancelOnGlobal": "mercer_sabotage_reversed",
       "setGlobal": { "breakers_lost": true },
       "showCountdown": true,
-      "waitUntilIdle": true
+      "waitUntilIdle": true,
+      "holdWhileForced": true
     },
     {
       "id": "debrief_fallback",
