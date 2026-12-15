@@ -560,7 +560,8 @@ Director Magnus Netherton: I know. I kept it to one page.
 -> fortyseven ->
 { ending == "arrest":
     Narrator: The van pulls out through the gate.
-    { m09_hax_confession_answer == "afterwards":
+    {
+    - m09_hax_confession_answer == "afterwards":
         agent_0x99: It's afterwards.
     - m09_completed or hax_rest_promised:
         agent_0x99: It's six. I owe you the rest.
