@@ -35,8 +35,8 @@ const LINES = [
   ['thandiwe_moyo_ambient.json', {
     clean: 'Sounds like the front desk had a good morning.',
     hivis_only: 'Someone in hi-vis got onto the floor earlier. Nobody here booked an inspector.',
-    tailgater_only: 'Someone slipped in behind a colleague and got as far as a desk near mine.',
-    both: "Two people reached the floor who shouldn't have, one in hi-vis and someone who followed a colleague in.",
+    tailgater_only: 'Someone slipped in behind a colleague and sat two desks from me.',
+    both: "Two people reached the floor who shouldn't have, one in hi-vis and one who followed a colleague in.",
   }],
   ['julian_sallow_ambient.json', {
     clean: 'Glad the gate held.',

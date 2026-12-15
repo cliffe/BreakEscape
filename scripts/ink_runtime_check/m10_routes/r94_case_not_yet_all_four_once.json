@@ -1,0 +1,37 @@
+{
+ "steps": [
+  {
+   "note": "S1i: all four flags in, Tesseract's case pitch: 'Not yet' once, then back. 'All four. Good. Now it's my turn.' plays on the first visit only."
+  },
+  {
+   "set": {
+    "flag1_submitted": true,
+    "flag2_submitted": true,
+    "flag3_submitted": true,
+    "flag4_submitted": true,
+    "flag4_heard": true,
+    "core_greeted": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "picks": [
+    "Not yet. I want to finish something."
+   ]
+  },
+  {
+   "said": [
+    "All four. Good. Now it's my turn."
+   ]
+  },
+  {
+   "talk": "tesseract",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "All four. Good. Now it's my turn."
+   ]
+  }
+ ]
+}

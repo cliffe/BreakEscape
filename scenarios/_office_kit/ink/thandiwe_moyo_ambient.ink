@@ -8,6 +8,8 @@ VAR kit_ca12_screen_asked = false
 VAR kit_ca12_screen_choice = ""
 VAR kit_ca12_screen_seen = false
 VAR kit_ca12_done = false
+VAR kit_ca12_slip_there = false  // Synced scenario global
+VAR kit_ca12_slip_gone = false  // Synced scenario global
 // Default "open" (not "") on purpose: the validator's "read but never set" check skips non-false/0/"" defaults,
 // so the attack and fallback shells (which never declare this global) gain no warning. The twin declares it "";
 // its sync overwrites the ink default harmlessly. Set to "trust" only while visitor 3 is let into the studio
@@ -19,6 +21,11 @@ VAR ca12d_v3_verdict = "open"
 === start ===
 { kit_ca12_screen_asked:
     -> ca12_screen
+}
+// ca12 slip scene: Julian is with a stranger at the spare desk and wants the player.
+{ kit_ca12_slip_there && not kit_ca12_slip_gone:
+    Thandiwe Moyo: Julian is at the spare desk. He wants a word with you.
+    -> bye
 }
 { not kit_defend_done && ca12d_v3_verdict == "trust":
     -> ca12_let_in
@@ -42,9 +49,9 @@ Thandiwe Moyo: That bloke in the hi-vis is wandering about the studio. Did anyon
 // Priority: tailgater in (with a line for both-in and tailgater-only), then hi-vis only, then the clean/pre-save fallback.
 { kit_defend_done && not kit_key_caught:
     { not kit_ca12_hivis_caught:
-        Thandiwe Moyo: Two people reached the floor who shouldn't have, one in hi-vis and someone who followed a colleague in. Both being walked out. A pass check would have caught it.
+        Thandiwe Moyo: Two people reached the floor who shouldn't have, one in hi-vis and one who followed a colleague in. Both have been walked out.
     - else:
-        Thandiwe Moyo: Someone slipped in behind a colleague and got as far as a desk near mine. Security are walking them out. A pass check would have stopped it.
+        Thandiwe Moyo: Someone slipped in behind a colleague and sat two desks from me. Facilities have walked them out.
     }
 - else:
     { kit_defend_done && not kit_ca12_hivis_caught:

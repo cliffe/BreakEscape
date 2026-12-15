@@ -1,0 +1,7 @@
+{ "mission": "scenarios/ca12_visitor_tailgater", "globals": { "kit_ep": "ca12", "kit_defend_done": true, "kit_ca12_out": true, "kit_key_caught": true, "kit_ca12_slip_there": false },
+  "steps": [
+    { "note": "Clean run: no slip lines" },
+    { "talk": "julian", "knot": "start" },
+    { "notSaid": ["spare desk with our network", "passes before you let anyone through"] },
+    { "maxRun": 9 }
+  ] }

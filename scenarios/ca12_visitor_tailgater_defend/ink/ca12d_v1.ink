@@ -5,6 +5,8 @@
 
 VAR ca12d_v1_there = false
 VAR ca12d_v1_verdict = ""
+VAR kit_ca12_slip_there = false  // Synced scenario global (full shell only; false in the twin)
+VAR kit_ca12_slip_gone = false  // Synced scenario global (full shell only; false in the twin)
 
 === start ===
 { ca12d_v1_verdict != "":
@@ -44,6 +46,11 @@ Salma Khoury: Cheers, I'm with them.
     -> DONE
 
 === after ===
+// The slip scene: she is back at the spare desk after the desk round. She is the attacker's pretext and does not confess.
+{ kit_ca12_slip_there && not kit_ca12_slip_gone:
+    Salma Khoury: I was told someone would collect me.
+    -> bye
+}
 Salma Khoury: Right. I'll get out of your way.
 -> bye
 

@@ -1,0 +1,272 @@
+// m05 story rework, slice S1 (scenario wiring, act 1 and the Recruiter rings; no ink).
+// Pins the mapping chain: the corridor sighting plays once, the escalation fires once and
+// moves the clock a relative 20 minutes, the print-lift ring and its reload twin, the
+// retired naming rings never fire, the post-fate ring, the per-fate Patricia texts, the
+// envelope pickup latch, the lab spare moving into Torres's briefcase, and the imports.
+// Run with: node --test test/js/m05_act1_wiring.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = join(here, '../..');
+const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
+
+function render() {
+    const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+      d, _ = render_erb_to_json(${JSON.stringify(join(root, 'scenarios/m05_insider_trading/scenario.json.erb'))}, {}, include_rendered: true)
+      puts JSON.generate(d)`;
+    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' }, maxBuffer: 64 * 1024 * 1024 });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout.trim().split('\n').pop());
+}
+
+const scenario = skip ? null : render();
+const npcs = scenario ? Object.entries(scenario.rooms).flatMap(([roomId, r]) => (r.npcs || []).map(n => ({ ...n, roomId }))) : [];
+const npc = id => npcs.find(n => n.id === id);
+const maps = id => npc(id).eventMappings;
+
+// Tiny evaluator for the NPC condition grammar: &&, !, ===, !== on globalVars.x, data.x and value.
+function evalCond(cond, { globalVars = {}, data = {}, value } = {}) {
+    if (cond === undefined || cond === '') return true;
+    const term = t => {
+        t = t.trim();
+        let neg = false;
+        if (t.startsWith('!') && !t.startsWith('!=')) { neg = true; t = t.slice(1).trim(); }
+        const m = t.match(/^(.+?)\s*(===|!==)\s*(.+)$/);
+        const val = x => {
+            x = x.trim();
+            if (x === 'true') return true;
+            if (x === 'false') return false;
+            const q = x.match(/^'(.*)'$/);
+            if (q) return q[1];
+            if (x === 'value') return value;
+            if (x.startsWith('globalVars.')) return globalVars[x.slice(11)];
+            if (x.startsWith('data.')) return data[x.slice(5)];
+            throw new Error('bad term ' + x);
+        };
+        let r;
+        if (m) r = m[2] === '===' ? val(m[1]) === val(m[3]) : val(m[1]) !== val(m[3]);
+        else r = !!val(t);
+        return neg ? !r : r;
+    };
+    return cond.split('&&').every(term);
+}
+const fires = (m, ctx) => evalCond(m.condition, ctx);
+
+function globalsIn(cond) {
+    return [...new Set([...(cond || '').matchAll(/globalVars\.([a-z_0-9]+)/g)].map(x => x[1]))];
+}
+
+test('torres_seen: the sighting plays once and a twin hides him afterwards', { skip }, () => {
+    const t = npc('torres_seen');
+    assert.ok(t, 'torres_seen exists');
+    assert.equal(t.roomId, 'main_corridor');
+    assert.equal(t.displayName, 'Man in glasses');
+    assert.equal(t.npcType, 'person');
+    assert.equal(t.behavior.initiallyHidden, true);
+    assert.equal(t.storyPath, undefined, 'no ink');
+    const [walkIn, arrived, left, twin] = t.eventMappings;
+    assert.equal(walkIn.eventPattern, 'room_entered:main_corridor');
+    assert.equal(walkIn.onceOnly, true);
+    assert.deepEqual(walkIn.walkIn, { from: 'open_office_area' });
+    assert.ok(scenario.rooms.open_office_area, 'the walk-in source is a real room');
+    assert.equal(arrived.eventPattern, 'npc_arrived:torres_seen');
+    assert.equal(arrived.bark, 'Evening.');
+    assert.deepEqual(arrived.walkOut, { to: 'server_hallway' });
+    assert.ok(scenario.rooms.server_hallway, 'the walk-out target is a real room');
+    assert.equal(left.eventPattern, 'npc_left:torres_seen');
+    assert.deepEqual(left.setGlobal, { torres_sighted: true });
+    // the mapping that tests torres_sighted never sets it
+    assert.ok(!walkIn.setGlobal && !twin.setGlobal);
+    assert.equal(twin.eventPattern, 'room_entered:main_corridor');
+    assert.equal(twin.setVisible, false);
+    // fresh game: walk-in fires, twin does not. After the sighting: the reverse.
+    const fresh = { globalVars: { torres_sighted: false } };
+    const seen = { globalVars: { torres_sighted: true } };
+    assert.ok(fires(walkIn, fresh) && !fires(twin, fresh));
+    assert.ok(!fires(walkIn, seen) && fires(twin, seen));
+    assert.equal(scenario.globalVariables.torres_sighted, false);
+});
+
+test('escalation fires once on the first server_room entry and moves the clock by a relative 20 minutes', { skip }, () => {
+    const hax = maps('agent_0x99_handler');
+    const idx = hax.map((m, i) => ({ m, i })).filter(x => x.m.eventPattern === 'room_entered:server_room' && x.m.setGlobal?.escalation_fired);
+    assert.equal(idx.length, 1);
+    const { m, i } = idx[0];
+    assert.equal(m.onceOnly, true);
+    assert.deepEqual(m.setGlobal, { escalation_fired: true });
+    assert.equal(m.sendTimedMessage.delay, 4000);
+    assert.equal(m.sendTimedMessage.message, "Owen's traffic says the upload's started early. Assume the last piece goes before half eight.");
+    assert.ok(m.sendTimedMessage.message.split(/\s+/).length <= 25);
+    assert.ok(!m.condition, 'tests nothing it sets');
+    assert.ok(i >= hax.length - 6, 'appended near the tail (S3 and the S6 exposure ring come later)');
+    const anchors = scenario.gameClock.anchors;
+    assert.equal(anchors.length, 6);
+    const last = anchors[anchors.length - 1];
+    assert.deepEqual(last, { condition: 'globalVars.escalation_fired === true', time: '+20m' });
+    // the four naming anchors keep index and condition; only the time is relative
+    assert.deepEqual(anchors.slice(0, 4).map(a => a.time), ['+15m', '+10m', '+10m', '+10m']);
+    assert.match(anchors[0].condition, /^globalVars\.torres_identified === true$/);
+    assert.equal(anchors[4].time, 'Thu 09:00');
+});
+
+test('the print lift rings the Recruiter early; a game_loaded twin covers a reload in the delay', { skip }, () => {
+    const rec = maps('recruiter');
+    const ring = rec.find(m => m.eventPattern === 'global_variable_changed:torres_print_collected');
+    const twin = rec.find(m => m.eventPattern === 'game_loaded' && m.targetKnot === 'early_threat');
+    assert.ok(ring && twin);
+    for (const m of [ring, twin]) {
+        assert.equal(m.onceOnly, true);
+        assert.equal(m.delayMs, 6000, 'after the HaX print text at 1.5 s');
+        assert.equal(m.conversationMode, 'phone-chat');
+        assert.equal(m.targetKnot, 'early_threat');
+        assert.ok(!m.setGlobal, 'recruiter_threat_made is set by ink when answered, never here');
+    }
+    assert.ok(fires(ring, { globalVars: { final_choice: '' }, value: true }));
+    assert.ok(!fires(ring, { globalVars: { final_choice: '' }, value: false }));
+    const base = { torres_print_collected: true, recruiter_threat_made: false, final_choice: '', mission_complete: false };
+    assert.ok(fires(twin, { globalVars: base }));
+    assert.ok(!fires(twin, { globalVars: { ...base, recruiter_threat_made: true } }));
+    assert.ok(!fires(twin, { globalVars: { ...base, torres_print_collected: false } }));
+    assert.ok(!fires(twin, { globalVars: { ...base, final_choice: 'arrest' } }));
+    // appended after every retired ring
+    const lastRetired = Math.max(...rec.map((m, i) => (m.targetKnot === 'first_call' && /torres_identified !== true/.test(m.condition || '') ? i : -1)));
+    assert.ok(rec.indexOf(ring) > lastRetired && rec.indexOf(twin) > lastRetired);
+});
+
+test('missed or declined early ring sends the early text; post-fate copies keep the old text', { skip }, () => {
+    const rec = maps('recruiter');
+    const texts = rec.filter(m => /^phone_call_(declined|missed):recruiter$/.test(m.eventPattern));
+    assert.equal(texts.length, 4);
+    const early = texts.filter(m => /final_choice === ''/.test(m.condition || ''));
+    const post = texts.filter(m => /final_choice !== ''/.test(m.condition || ''));
+    assert.equal(early.length, 2);
+    assert.equal(post.length, 2);
+    for (const m of early) {
+        assert.equal(m.sendTimedMessage.message, "TalentStack. Nice print. QDC's chief executive would love to see it. We'll speak again tonight. - R.");
+        assert.ok(m.sendTimedMessage.message.split(/\s+/).length <= 25);
+    }
+    for (const m of post) assert.match(m.sendTimedMessage.message, /We should talk before you do anything you can't take back/);
+    // a given fate state fires exactly one declined copy
+    for (const fc of ['', 'arrest']) {
+        const ctx = { globalVars: { final_choice: fc }, data: {} };
+        assert.equal(texts.filter(m => m.eventPattern.includes('declined') && fires(m, ctx)).length, 1);
+    }
+});
+
+test('the retired naming rings can never fire', { skip }, () => {
+    const rec = maps('recruiter');
+    const retired = rec.filter(m => /^conversation_closed:(patricia_morgan|patricia_phone|agent_0x99_handler)$/.test(m.eventPattern) && m.targetKnot === 'first_call');
+    const retiredTwin = rec.filter(m => m.eventPattern === 'game_loaded' && m.targetKnot === 'first_call' && /torres_identified !== true/.test(m.condition || ''));
+    assert.equal(retired.length, 3);
+    assert.equal(retiredTwin.length, 1);
+    for (const m of [...retired, ...retiredTwin]) {
+        const names = globalsIn(m.condition);
+        // brute force every true/false assignment of the globals the condition names
+        for (let bits = 0; bits < (1 << names.length); bits++) {
+            const g = Object.fromEntries(names.map((n, k) => [n, !!(bits & (1 << k))]));
+            assert.ok(!fires(m, { globalVars: g }), `${m.eventPattern} must never fire`);
+        }
+    }
+});
+
+test('post-fate ring: once on final_choice, a twin for a reload, one Patricia text per fate', { skip }, () => {
+    const rec = maps('recruiter');
+    const ring = rec.find(m => m.eventPattern === 'global_variable_changed:final_choice');
+    const twin = rec.find(m => m.eventPattern === 'game_loaded' && m.targetKnot === 'first_call' && /final_choice !== ''/.test(m.condition || ''));
+    assert.ok(ring && twin);
+    assert.equal(ring.targetKnot, 'first_call');
+    assert.equal(ring.onceOnly, true);
+    assert.ok(fires(ring, { value: 'arrest', globalVars: {} }));
+    assert.ok(!fires(ring, { value: '', globalVars: {} }), 'an empty choice never rings');
+    assert.ok(fires(twin, { globalVars: { final_choice: 'public_exposure' } }));
+    assert.ok(!fires(twin, { globalVars: { final_choice: '' } }));
+    assert.ok(!fires(twin, { globalVars: { final_choice: 'arrest', recruiter_deal_decided: true } }));
+
+    const pat = maps('patricia_phone').filter(m => m.eventPattern === 'global_variable_changed:final_choice');
+    assert.equal(pat.length, 4);
+    const expect = {
+        'arrest:false': 'Security have him. He didn\'t say a word. Thank you.',
+        'turn_double_agent:false': "He's walked out the front. I'm trusting you on this.",
+        'public_exposure:false': "It's out. By morning every desk here will know.",
+        'arrest:true': 'Security have him. Go and see HaX.',
+    };
+    for (const [k, text] of Object.entries(expect)) {
+        const [fc, called] = k.split(':');
+        const hits = pat.filter(m => fires(m, { value: fc, globalVars: { torres_called_in: called === 'true', patricia_ko: false } }));
+        assert.equal(hits.length, 1, k + ' fires exactly one text');
+        assert.equal(hits[0].sendTimedMessage.message, text);
+        assert.equal(hits[0].onceOnly, true);
+    }
+    for (const fc of ['combat_lethal', 'combat_nonlethal']) {
+        assert.equal(pat.filter(m => fires(m, { value: fc, globalVars: { torres_called_in: false, patricia_ko: false } })).length, 0, fc + ' sends none');
+    }
+    assert.equal(pat.filter(m => fires(m, { value: 'arrest', globalVars: { torres_called_in: false, patricia_ko: true } })).length, 0, 'a knocked-out Patricia sends nothing');
+});
+
+test("Patricia's cabinet: picking it in her sight opens cabinet_caught once", { skip }, () => {
+    const p = maps('patricia_morgan').filter(m => m.eventPattern === 'lockpick_used_in_view');
+    assert.equal(p.length, 1);
+    assert.equal(p[0].conversationMode, 'person-chat');
+    assert.equal(p[0].targetKnot, 'cabinet_caught');
+    assert.equal(p[0].onceOnly, true);
+    assert.match(p[0].condition, /patricia_filing_cabinet/);
+});
+
+test('envelope pickup sets envelope_taken, once, from the notes event only for that item', { skip }, () => {
+    const hax = maps('agent_0x99_handler');
+    const m = hax.find(x => x.setGlobal?.envelope_taken);
+    assert.ok(m);
+    assert.equal(m.eventPattern, 'item_picked_up:notes');
+    assert.equal(m.onceOnly, true);
+    assert.ok(fires(m, { data: { itemId: 'talentstack_envelope' } }));
+    assert.ok(!fires(m, { data: { itemId: 'medical_bills' } }));
+    const env = Object.values(scenario.rooms).flatMap(r => r.objects || []).find(o => o.id === 'talentstack_envelope');
+    assert.equal(env.type, 'notes', 'a note-type item raises item_picked_up:notes');
+    const setters = npcs.flatMap(n => (n.eventMappings || []).filter(x => x.setGlobal && 'envelope_taken' in x.setGlobal));
+    assert.equal(setters.length, 1, 'nothing else sets it');
+});
+
+test('the lab spare moves from Halloran into the briefcase', { skip }, () => {
+    const h = npc('dr_halloran');
+    assert.ok(!(h.itemsHeld || []).some(i => i.id === 'research_lab_badge'));
+    const objs = Object.values(scenario.rooms).flatMap(r => r.objects || []);
+    const bc = objs.find(o => o.id === 'torres_briefcase');
+    const spare = bc.contents.find(c => c.id === 'research_lab_badge');
+    assert.ok(spare);
+    assert.equal(spare.type, 'keycard');
+    assert.equal(spare.opens_lock, 'employee_badge');
+    assert.equal(spare.observations, "The lab's night spare. Signed out to nobody.");
+    assert.equal(bc.contents.filter(c => c.id === 'research_lab_badge').length, 1);
+});
+
+test('globals and imports: new names declared once, imports follow the m04 export names', { skip }, () => {
+    const g = scenario.globalVariables;
+    for (const n of ['torres_sighted', 'owen_named_torres', 'owen_knows_cover', 'owen_logged_clone', 'owen_clone_decided', 'spare_missing_known',
+        'patricia_cabinet_picked', 'patricia_heard_clone', 'escalation_fired', 'in_vault', 'vault_walkin_done', 'vault_chat_started',
+        'vault_held', 'recruiter_sold_him', 'recruiter_threat_made', 'envelope_taken', 'envelope_posted', 'upload_drive_pulled']) {
+        assert.equal(g[n], false, n);
+    }
+    assert.ok(!('owen_told' in g), 'the knot name is never a global');
+    assert.ok(!Object.keys(g).some(k => k.startsWith('m04_')), 'imported names are merged by the engine, not declared');
+    const imp = scenario.importGlobals.map(i => i.var);
+    assert.deepEqual(imp, ['voltage_captured', 'voltage_escaped', 'disclosure_choice', 'crew_hurt', 'mercer_signature_found']);
+    const byVar = Object.fromEntries(scenario.importGlobals.map(i => [i.var, i]));
+    assert.equal(byVar.disclosure_choice.default, '');
+    assert.equal(byVar.crew_hurt.default, false);
+    assert.equal(byVar.mercer_signature_found.default, false);
+    assert.ok(scenario.importGlobals.every(i => i.from === 'm04_critical_failure'));
+});
+
+test('no em dashes or clock times in the new player-facing texts', { skip }, () => {
+    const hax = maps('agent_0x99_handler');
+    const rec = maps('recruiter');
+    const pat = maps('patricia_phone');
+    const msgs = [...hax, ...rec, ...pat].map(m => m.sendTimedMessage?.message).filter(Boolean)
+        .filter(t => /Owen's traffic|TalentStack\. Nice|Security have him|walked out the front|It's out\./.test(t));
+    assert.ok(msgs.length >= 7);
+    for (const t of msgs) assert.doesNotMatch(t, /[–—]/);
+});

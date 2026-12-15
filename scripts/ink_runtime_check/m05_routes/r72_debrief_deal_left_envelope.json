@@ -1,0 +1,60 @@
+{
+ "steps": [
+  {
+   "note": "R72 (S6): deal taken after the fate. The debrief says the envelope was left, with the forty-seven, and the call is after Torres was dealt with."
+  },
+  {
+   "set": {
+    "found_medical_bills": true,
+    "found_vetting_file": true,
+    "found_door_log": true,
+    "found_incident_log": true,
+    "found_pamphlet": true,
+    "found_stand_down_email": true,
+    "found_halloran_vetting": true,
+    "found_torres_journal": true,
+    "found_upload_schedule": true,
+    "found_manifest": true,
+    "flag1_submitted": true,
+    "flag2_submitted": true,
+    "flag3_submitted": true,
+    "flag4_submitted": true,
+    "torres_identified": true,
+    "knows_full_stakes": true,
+    "final_choice": "arrest",
+    "elena_treatment_funded": false,
+    "torres_arrested": true,
+    "recruiter_deal_offered": true,
+    "recruiter_deal_decided": true,
+    "recruiter_deal_accepted": true,
+    "found_pipeline_list": true,
+    "player_approach": "cautious"
+   }
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    "How close was it",
+    "And the research portal",
+    "Whose job",
+    "Actions have consequences",
+    "She offered to keep me out",
+    "Same hand",
+    "Did I get him right"
+   ]
+  },
+  {
+   "said": [
+    "You left the envelope. Forty-seven people will get her call.",
+    "once Torres was dealt with. Long enough to say yes.",
+    "We'll warn the forty-seven we can reach"
+   ],
+   "notSaid": [
+    "right after you named him"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

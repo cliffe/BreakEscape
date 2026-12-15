@@ -1,0 +1,52 @@
+{
+ "steps": [
+  {
+   "note": "S1i: wren_down set after the fight: stop_lands plays the win text."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "casualty_sheet_read": true,
+    "whodunit_live": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "picks": [
+    "Go to his terminal"
+   ]
+  },
+  {
+   "set": {
+    "flag1_submitted": true,
+    "flag2_submitted": true,
+    "flag3_submitted": true,
+    "flag4_submitted": true
+   }
+  },
+  {
+   "set": {
+    "release_armed": true,
+    "console_stop_pending": true,
+    "wren_entering": true,
+    "wren_fight_live": true,
+    "wren_down": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "knot": "start",
+   "picks": []
+  },
+  {
+   "said": [
+    "Kowalczyk goes down hard by the service door and stays down. Your hand finds the disarm."
+   ]
+  },
+  {
+   "expect": {
+    "console_choice": "stopped"
+   }
+  }
+ ]
+}

@@ -2283,6 +2283,12 @@ export async function create() {
     window.initColorGrade?.(this, window.gameScenario);
 
     // Initialize NPC Behavior Manager (async lazy loading)
+    // window.npcWalkReady settles once the walk module is installed on the behaviour manager (or the
+    // import failed). A walkIn/walkOut mapping fired before then (m05 vault: the player starts in the
+    // vault, so room_entered fires during bootstrap) waits on it instead of being dropped.
+    let settleNpcWalkReady;
+    window.npcWalkReady = new Promise(resolve => { settleNpcWalkReady = resolve; });
+    if (!window.npcManager) settleNpcWalkReady();
     if (window.npcManager) {
         import('../systems/npc-behavior.js')
             .then(module => {
@@ -2292,7 +2298,8 @@ export async function create() {
                 // test harness copy list has to carry npc-walk.js
                 import('../systems/npc-walk.js')
                     .then(m => m.installNpcWalk(window.npcBehaviorManager))
-                    .catch(err => console.error('❌ npc-walk.js failed to load:', err));
+                    .catch(err => console.error('❌ npc-walk.js failed to load:', err))
+                    .finally(() => settleNpcWalkReady());
                 // NOTE: Individual behaviors registered per-room in rooms.js createNPCSpritesForRoom()
                 // That skips NPCs whose sprites were created before this import finished
                 // (the start room can win the race), so register those now.
@@ -2359,6 +2366,7 @@ export async function create() {
             })
             .catch(error => {
                 console.error('❌ Failed to initialize NPC Behavior Manager:', error);
+                settleNpcWalkReady();
             });
     }
 

@@ -65,14 +65,55 @@
   },
   {
    "said": [
+    "She turns on you. She means it.",
+    "[engine: kowalczyk_core hostile]"
+   ],
+   "notSaid": [
     "You get to her first. She doesn't fight you for it.",
-    "I sent her mum flowers."
+    "Your hand finds the disarm."
    ]
   },
   {
    "expect": {
-    "wren_stopped": true,
-    "wren_at_core": true
+    "wren_fight_live": true,
+    "wren_stopped": false,
+    "console_choice": "",
+    "console_stop_pending": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "picks": []
+  },
+  {
+   "said": [
+    "She's still standing, Agent."
+   ],
+   "notSaid": [
+    "Your hand finds the disarm."
+   ]
+  },
+  {
+   "set": {
+    "wren_down": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "picks": []
+  },
+  {
+   "said": [
+    "Kowalczyk goes down hard by the service door and stays down. Your hand finds the disarm.",
+    "I sent her mum flowers.",
+    "Then we do it the slow way. In court."
+   ]
+  },
+  {
+   "expect": {
+    "console_choice": "stopped",
+    "wren_at_core": true,
+    "wren_stopped": false
    }
   }
  ]

@@ -1,0 +1,78 @@
+{
+ "steps": [
+  {
+   "note": "S4: Owen's clone debrief, telling him the cover. He keeps quiet, Niamh passes the gossip on, and the password evidence still works."
+  },
+  {
+   "set": {
+    "briefing_played": true
+   }
+  },
+  {
+   "talk": "patricia",
+   "picks": [
+    "Fill me in",
+    "Who has access",
+    "without tipping",
+    "Where should I start"
+   ]
+  },
+  {
+   "read": "security_incident_log"
+  },
+  {
+   "talk": "owen",
+   "picks": [
+    "What can you tell me",
+    "That's useful",
+    "Lean over",
+    "Someone in this building is selling",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "Then I didn't see that"
+   ]
+  },
+  {
+   "expect": {
+    "owen_knows_cover": true,
+    "owen_logged_clone": false,
+    "owen_clone_decided": true
+   }
+  },
+  {
+   "talk": "niamh"
+  },
+  {
+   "said": [
+    "IT says the consultant isn't a consultant"
+   ]
+  },
+  {
+   "set": {
+    "server_door_seen": true
+   }
+  },
+  {
+   "talk": "owen",
+   "picks": [
+    "wants a password",
+    "Patricia's log: a crypto badge",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "Nobody logged that with me"
+   ],
+   "notSaid": [
+    "Get Patricia's say-so"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

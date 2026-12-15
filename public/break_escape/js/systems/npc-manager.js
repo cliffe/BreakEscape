@@ -2189,19 +2189,46 @@ export default class NPCManager {
     // (node harnesses, an import still in flight) both fall back to setVisible.
     let walkInPending = null;
     const bm = window.npcBehaviorManager;
-    if (config.walkIn !== undefined && config.walkIn !== false && bm) {
-      const opts = (config.walkIn && typeof config.walkIn === 'object') ? config.walkIn : {};
-      if (typeof bm.walkNPCIn === 'function') {
-        const p = bm.walkNPCIn(npcId, opts);
-        if (p && typeof p.then === 'function' && !p.immediate) walkInPending = p;
-      } else {
-        bm.setNPCVisible(npcId, true);
+    const wantsWalk = (config.walkIn !== undefined && config.walkIn !== false) ||
+      (config.walkOut !== undefined && config.walkOut !== false);
+    // The walk module installs a moment after the scene starts. A trigger that fires first (the player
+    // starts in the vault, so room_entered comes during bootstrap) used to find no manager, or no
+    // walkNPCIn, and either did nothing or just showed the NPC with no npc_arrived: the chain never
+    // started. Wait for the install (window.npcWalkReady) and then run it for real. Without that promise
+    // (node harnesses) the old fallbacks below apply.
+    const walkReady = wantsWalk && (!bm || typeof bm.walkNPCIn !== 'function') &&
+      typeof window.npcWalkReady?.then === 'function' ? window.npcWalkReady : null;
+    if (walkReady) {
+      console.log(`⏳ walk mapping for ${npcId} waits for the walk module`);
+      walkInPending = walkReady.then(() => {
+        const bm2 = window.npcBehaviorManager;
+        let how;
+        if (config.walkIn !== undefined && config.walkIn !== false && bm2) {
+          const o = (config.walkIn && typeof config.walkIn === 'object') ? config.walkIn : {};
+          how = typeof bm2.walkNPCIn === 'function' ? bm2.walkNPCIn(npcId, o) : (bm2.setNPCVisible(npcId, true), 'instant');
+        }
+        if (config.walkOut !== undefined && config.walkOut !== false && bm2) {
+          const o = (config.walkOut && typeof config.walkOut === 'object') ? config.walkOut : {};
+          if (typeof bm2.walkNPCOut === 'function') bm2.walkNPCOut(npcId, o);
+          else bm2.setNPCVisible(npcId, false);
+        }
+        return how;
+      });
+    } else {
+      if (config.walkIn !== undefined && config.walkIn !== false && bm) {
+        const opts = (config.walkIn && typeof config.walkIn === 'object') ? config.walkIn : {};
+        if (typeof bm.walkNPCIn === 'function') {
+          const p = bm.walkNPCIn(npcId, opts);
+          if (p && typeof p.then === 'function' && !p.immediate) walkInPending = p;
+        } else {
+          bm.setNPCVisible(npcId, true);
+        }
       }
-    }
-    if (config.walkOut !== undefined && config.walkOut !== false && bm) {
-      const opts = (config.walkOut && typeof config.walkOut === 'object') ? config.walkOut : {};
-      if (typeof bm.walkNPCOut === 'function') bm.walkNPCOut(npcId, opts);
-      else bm.setNPCVisible(npcId, false);
+      if (config.walkOut !== undefined && config.walkOut !== false && bm) {
+        const opts = (config.walkOut && typeof config.walkOut === 'object') ? config.walkOut : {};
+        if (typeof bm.walkNPCOut === 'function') bm.walkNPCOut(npcId, opts);
+        else bm.setNPCVisible(npcId, false);
+      }
     }
 
     // Scenario actions (apply-actions.js): hint, take_off, remove_item, remove_world_item,

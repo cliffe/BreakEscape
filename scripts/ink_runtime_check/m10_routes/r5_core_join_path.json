@@ -16,6 +16,15 @@
    ]
   },
   {
+   "said": [
+    "He turns a small key beside the cover. The readout above it changes to ARMED.",
+    "That's Seattle, my first city. The moment you start on my terminal, its count begins."
+   ],
+   "notSaid": [
+    "Take your time. It goes at six"
+   ]
+  },
+  {
    "set": {
     "flag1_submitted": true,
     "flag2_submitted": true,
@@ -112,6 +121,12 @@
     "ending": "joined",
     "console_choice": "joined",
     "database_outcome": "published"
+   }
+  },
+  {
+   "expect": {
+    "release_armed": true,
+    "release_stopped": true
    }
   }
  ]

@@ -1,0 +1,30 @@
+{
+ "imports": {},
+ "steps": [
+  {
+   "note": "S4 (m04 hand-off): Netherton's briefing reacts to m04's disclosure choice (None)."
+  },
+  {
+   "talk": "briefing",
+   "picks": [
+    "Bought with what",
+    "I'm ready"
+   ]
+  },
+  {
+   "said": [
+    "Task Force Null is three people"
+   ],
+   "notSaid": [
+    "full story",
+    "stayed quiet",
+    "half public",
+    "night crew",
+    "signature you found"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

@@ -1,0 +1,21 @@
+{
+ "steps": [
+  {
+   "note": "PENDING S1i: Vos arrested, Fonoti on duty: Fonoti turns hostile (S6; arrest option needs the S6 build)."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "casualty_sheet_read": true,
+    "whodunit_live": true
+   }
+  },
+  {
+   "talk": "vos",
+   "picks": []
+  },
+  {
+   "expect": {}
+  }
+ ]
+}
