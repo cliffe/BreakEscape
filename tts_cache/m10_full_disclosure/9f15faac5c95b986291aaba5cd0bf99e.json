@@ -1,0 +1,13 @@
+{
+  "key": "9f15faac5c95b986291aaba5cd0bf99e",
+  "npc": "imran",
+  "text": "Read the sheet over my bench first. Then decide. Somebody'll ask why I've stopped soldering.",
+  "voice": "Puck",
+  "style": "Hospital IT technician turned bench hand, twenty-six, British-Pakistani. Consistent Birmingham accent throughout -- do not shift to any other accent. Quick and bitter; clever, sacked, and sure the other side is no worse.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T14:20:53Z"
+}

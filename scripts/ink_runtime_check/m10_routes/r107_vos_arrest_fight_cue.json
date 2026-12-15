@@ -1,0 +1,63 @@
+{
+ "steps": [
+  {
+   "note": "F1: with Fonoti at his post the arrest choice says so, a beat plays, and the fight starts on Square up. The closed route is said after."
+  },
+  {
+   "talk": "vos",
+   "picks": []
+  },
+  {
+   "said": [
+    "[choice] You're under arrest, Mr Vos. (Fonoti will fight you.)"
+   ],
+   "notSaid": [
+    "[choice] You're under arrest, Mr Vos.\n"
+   ]
+  },
+  {
+   "talk": "vos",
+   "picks": [
+    "under arrest, Mr Vos"
+   ]
+  },
+  {
+   "said": [
+    "Arrest. On whose warrant?",
+    "Fonoti. This one wants to arrest me.",
+    "Fonoti comes off the wall with his hand on his baton.",
+    "[choice] Square up."
+   ],
+   "notSaid": [
+    "[engine: lock_guard hostile]"
+   ]
+  },
+  {
+   "talk": "vos",
+   "picks": [
+    "Square up."
+   ]
+  },
+  {
+   "said": [
+    "[engine: lock_guard hostile]"
+   ]
+  },
+  {
+   "expect": {
+    "vos_outcome": "arrested_here"
+   }
+  },
+  {
+   "talk": "vos",
+   "picks": [
+    "Goodbye, Mr Vos"
+   ]
+  },
+  {
+   "said": [
+    "He won't deal with someone who tried to arrest him. His offer is closed."
+   ]
+  }
+ ]
+}
