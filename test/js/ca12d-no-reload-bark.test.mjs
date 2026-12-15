@@ -19,12 +19,16 @@ test('ca12d: Lorna is present with game_loaded bark mappings', () => {
   assert.ok(barkMappings.length >= 6, `expected at least 6 game_loaded bark mappings, got ${barkMappings.length}`);
 });
 
-test('ca12d: every game_loaded bark on lorna_easton is disabled with "false &&"', () => {
+test('ca12d: every game_loaded bark on lorna_easton is disabled with a bare "false && ..." term', () => {
   const barkMappings = (lorna.eventMappings || []).filter((m) => m.eventPattern === 'game_loaded' && m.targetKnot);
   for (const m of barkMappings) {
     assert.ok(
-      typeof m.condition === 'string' && m.condition.startsWith('false &&'),
+      typeof m.condition === 'string' && m.condition.startsWith('false && globalVars.ca12d_v'),
       `bark "${m.bark}" (${m.targetKnot}) still re-fires on reload: condition ${JSON.stringify(m.condition)}`
+    );
+    assert.ok(
+      !/[()]/.test(m.condition) && !m.condition.includes('||'),
+      `bark "${m.targetKnot}" condition must have no parentheses or "||" (validator rejects them): ${JSON.stringify(m.condition)}`
     );
   }
 });
