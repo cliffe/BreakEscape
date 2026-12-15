@@ -56,10 +56,18 @@
    ]
   },
   {
-   "talk": "phone",
+   "note": "S4: the redirect is taken on the Architect's live call."
+  },
+  {
+   "talk": "architect",
+   "knot": "redirect_live",
    "picks": [
-    "I want the team moved",
-    "Move them"
+    "move the team to Austin"
+   ]
+  },
+  {
+   "said": [
+    "Austin it is. I will remember who chose it."
    ]
   },
   {
@@ -100,7 +108,17 @@
     "Then I'll be in this one"
    ]
   },
-  { "said": ["You moved them. I had wondered whether you would."], "notSaid": ["The door closed behind you", "Ten minutes before", "You've sent your team.", "Almost nobody picks the one with no bodies in the brief"] },
+  {
+   "said": [
+    "You moved them. I had wondered whether you would."
+   ],
+   "notSaid": [
+    "The door closed behind you",
+    "Ten minutes before",
+    "You've sent your team.",
+    "Almost nobody picks the one with no bodies in the brief"
+   ]
+  },
   {
    "note": "Phase 4 dialogue C1: no conversation runs more than nine lines without a choice."
   },

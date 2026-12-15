@@ -1,0 +1,58 @@
+{
+ "globals": {
+  "briefing_played": true,
+  "team_assigned": true,
+  "team_assignment": "fracture",
+  "hurt_line_said": true
+ },
+ "steps": [
+  {
+   "note": "R47 (S5): Park is knocked out before the cut. The timer's condition (!park_ko) blocks it; backup_cut stays false; down_and_out keeps 'The backup power stays up'; HaX keeps the 'hadn't finished' text; credits say neutralised."
+  },
+  {
+   "enter": "generator_room"
+  },
+  {
+   "enter": "cable_vault"
+  },
+  {
+   "set": {
+    "architect_t10_played": true
+   }
+  },
+  {
+   "ko": "thomas_park"
+  },
+  {
+   "advance": 9
+  },
+  {
+   "expect": {
+    "backup_cut": false
+   }
+  },
+  {
+   "talk": "park"
+  },
+  {
+   "said": [
+    "The backup power stays up."
+   ],
+   "notSaid": [
+    "already open"
+   ]
+  },
+  {
+   "creditsSaid": [
+    "Neutralised in the vault"
+   ],
+   "creditsNotSaid": [
+    "Finished the cut",
+    "Knocked out after the cut"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

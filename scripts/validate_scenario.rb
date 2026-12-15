@@ -7839,7 +7839,7 @@ def check_sloped_doors(json_data, repo_root)
       ok, why = sloped_owner_map_check(path, 0, ((ya - positions[b][1]) / GEOM_TILE_SIZE).floor)
       reason = why unless ok
     end
-    reason ||= "locked or gated #{sloped_door_style_id(json_data, a, b)} waits for the animated leaf (S6b)" if sloped_doorway_locked_or_gated?(rooms, a, b)
+    reason ||= "the doorway is locked or gated and waits for the animated leaf (S6b)" if sloped_doorway_locked_or_gated?(rooms, a, b)
     style_id = sloped_door_style_id(json_data, a, b)
     issues << "⚠️ WARNING: door #{a}–#{b} uses #{style_id} but #{reason}; it will draw flat" if reason
   end

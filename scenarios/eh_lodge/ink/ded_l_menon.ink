@@ -23,6 +23,7 @@ VAR lodge_vestry_print = "" // Synced scenario global (c3r1 n4)
 // _beaten / _wronged are server-written at the accusation settle (a cultist -> beaten, else -> wronged).
 VAR pq_ded_l_menon_handed = false
 VAR pq_ded_l_menon_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
+VAR pq_ded_l_menon_early = false // Synced scenario global: the quest item is held but a step is still open (PQ S8 m2)
 VAR pq_ded_l_menon_revealed = false
 VAR pq_ded_l_menon_seen = false
 VAR pq_ded_l_menon_taken = false
@@ -111,7 +112,7 @@ VAR se_intel_lodge_hargreaves_where = false // Synced scenario global
 ~ menon_met = true
 Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug. Mind the cables, they bite.
 ~ pq_ded_l_menon_taken = true
-Ravi Menon: While you're here, a hand? My slides are stuck on a stick locked in the AV laptop. Could you get it out? #set_global:pq_ded_l_menon_taken:true
+Ravi Menon: While you're here, a hand? My slides are on a stick in my laptop bag. The bag's locked, and so is the laptop. Could you get it out? #set_global:pq_ded_l_menon_taken:true
 { ded_l_menon_cascade_heard and not menon_cascade_noted and not ded_l_menon_burned: -> hub }
 { ded_l_menon_heard and not menon_heard_noted: -> hub }
 -> hub.topics
@@ -212,6 +213,7 @@ Ravi Menon: While you're here, a hand? My slides are stuck on a stick locked in 
 + {ded_l_menon_questions > 0 and not menon_ask_shut and not ded_l_menon_cold and not menon_went_cold and not pq_finale and menon_ask_open()} [What do you make of the other members?] -> menon_ask_about
 + {not menon_bag} [What's in the laptop bag?] -> menon_bag
 + {pq_ded_l_menon_ready and pq_ded_l_menon_taken and not pq_ded_l_menon_handed and not menon_done()} [I have your stick.] -> menon_hand_over
++ {pq_ded_l_menon_early and pq_ded_l_menon_taken and not pq_ded_l_menon_handed and not menon_done()} [I have your stick.] -> menon_early
 + [I'll let you get on.] -> menon_leave
 
 === menon_talk_lecture ===
@@ -359,6 +361,11 @@ Ravi Menon: Oh, fine. Since you're so keen. #delivery: reluctant
 Ravi Menon: The laptop bag? Work stuff. Volunteer work stuff, which is worse. Not showing you, sorry.
 -> hub.topics
 
+=== menon_early ===
+// PQ S8 m2: the item is held but a step is open. No hint of guilt, only what the casebook shows.
+Narrator: You hold it, but a step is still open. The casebook's Quests page shows which.
+-> hub.topics
+
 === menon_hand_over ===
 { pq_ded_l_menon_handed:
     Ravi Menon: You already pulled it for me. Slide nine's behaving. Thanks again.
@@ -384,7 +391,11 @@ Ravi Menon: I've unlocked my flight case, by the desk. Take what's useful.
 === menon_quest_refused ===
 {
 - pq_ded_l_menon_refused == "steps":
-    Ravi Menon: Still stuck. The laptop's locked and my bag's jammed. Come back when it's free.
+    { pq_ded_l_menon_early:
+        Ravi Menon: Still stuck. The bag's locked and so is the laptop. Come back when they're open.
+    - else:
+        Ravi Menon: Still stuck. The bag's locked and so is the laptop. Come back when you've got the stick.
+    }
 - pq_ded_l_menon_refused == "item not held":
     Ravi Menon: Where's the stick? Come back when you've got it.
 - else:
@@ -396,7 +407,7 @@ Ravi Menon: I've unlocked my flight case, by the desk. Take what's useful.
 === menon_reveal ===
 Ravi Menon: Thank you. This is what we needed. The stick carries the names for tonight.
 Ravi Menon: The bell has rung. Father Dagon hears his name, and I'll be there to say it.
-Ravi Menon: Stay up here, if you've any sense left.
+Ravi Menon: The AV desk is yours. I'm busy.
 Narrator: He walks to the vestry. #set_global:pq_ded_l_menon_seen:true
 -> END
 

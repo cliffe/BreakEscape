@@ -96,9 +96,10 @@ module ValidateSocial
       json.reject { |k, _| k == 'doom' }
     end
 
-    # Ink comments (`// ...` lines and `/* ... */` blocks) are authors' notes, not tags or logic.
+    # Ink comments (`// ...` lines, trailing `// ...` on a content line, `TODO:` lines and `/* ... */` blocks) are authors' notes, not tags or logic.
+    # A `//` inside dialogue (a URL) is cut too: that can only make a check stricter, never hide a missing tag.
     def self.strip_ink_comments(text)
-      text.gsub(%r{/\*.*?\*/}m, '').lines.reject { |l| l.lstrip.start_with?('//') }.join
+      text.gsub(%r{/\*.*?\*/}m, '').lines.reject { |l| l.lstrip.start_with?('//') || l.match?(/\A\s*TODO:/) }.map { |l| l.sub(%r{//.*\z}m, l.end_with?("\n") ? "\n" : '') }.join
     end
 
     # ink sources the scenario's NPCs name: [[file, text]]

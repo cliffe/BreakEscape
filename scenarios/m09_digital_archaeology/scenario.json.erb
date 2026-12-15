@@ -2687,7 +2687,7 @@ rows = imports.map { |m, v, d| %Q(    { "from": "#{m}", "var": "#{v}", "default"
                     "cage_bin", "legacy_files_saved", "alpha_annotations_read",
                     "memo_stance", "raid_team_answer", "kowalczyk_reply", "sorensen_fate", "tran_outcome",
                     "noor_told", "alpha_clip_played",
-                    "reading_told_hax", "noor_ko", "old_coyote_ko", "debrief_notice_before"],
+                    "reading_told_hax", "noor_ko", "old_coyote_ko", "debrief_notice_before", "beta_wiped"],
 
 <%# Globals (CONTRACT §5.1, §5.3, §5.5; S4 §5). Ink file-locals (dock_heard,
     hub_quiet, said_floor_line, confession_heard, asked_*, ...) are NOT here.
@@ -2696,6 +2696,7 @@ rows = imports.map { |m, v, d| %Q(    { "from": "#{m}", "var": "#{v}", "default"
     never on Noor's base box); alpha_annotations_opened (the sheet's onRead
     fires on the blank-stock read too, so HaX's mapping promotes it to
     alpha_annotations_read only when the readable variant is showing). %>
+  "timers": [],
   "globalVariables": {
     "recruiter_offer": "",
     "deck_pulled": "",
@@ -2819,6 +2820,9 @@ rows = imports.map { |m, v, d| %Q(    { "from": "#{m}", "var": "#{v}", "default"
     "albion_folder_opened": false,
     "memo_read": false,
     "tesseract_call_closed": false,
+    "beta_wipe_started": false,
+    "beta_uplink_cut": false,
+    "beta_wiped": false,
     "archive_guard_ko": false
   }
 }

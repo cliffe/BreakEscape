@@ -108,7 +108,7 @@ test('board icons: every slot and clue has an existing icon and a short; the one
     assert.ok(!('icon' in p), 'the default hood badge');
     // the checklist items are in the brief word for word (DL10)
     for (const item of p.parts.items) assert.ok(sc.scenario_brief.toLowerCase().includes(item.toLowerCase()), item);
-    assert.match(sc.scenario_brief, /two marks/i);
+    assert.match(sc.scenario_brief, /two of these four marks/i);
     assert.doesNotMatch(sc.scenario_brief, /Anyone who|shown as a cult sign/);
 });
 

@@ -16,7 +16,7 @@
  */
 
 import * as D from './social-deduction.js';
-import { deductionStrings, fillString, belowNowView, questActCounts, firstPunchNotice, grantNotice, kindWord, nudgeHowLine, outcomeToast } from './deduction-strings.js';
+import { deductionStrings, fillString, belowNowView, questActCounts, firstPunchNotice, grantNotice, kindWord, nudgeHowLine, outcomeToast, heldItemIds } from './deduction-strings.js';
 import { writeGlobal } from './global-writer.js';
 import { playerBusy } from './player-idle.js';
 import { grantFact as grantIntelFact, intelGlobal } from './social-intel.js';
@@ -1766,7 +1766,7 @@ export function installDeductionRuntime({
     }
     /**
      * Writes pq_<npc>_ready (a scenario global the ink reads) for one quest giver: true only when the server says both steps
-     * are ticked and the quest item (if any) is in the inventory. Role-neutral. Resolves the value, or null for a non-quest NPC.
+     * are ticked and the quest item (if any) is in the inventory. It also writes pq_<npc>_early (item held, a step still open) for a quest that has an item. Role-neutral. Resolves the value, or null for a non-quest NPC.
      * The chat calls it before the story loads, so the hand-in choice is hidden until it can land. It waits at most questReadyMs (about 2.5 s)
      * for the server; on a timeout or a failed request the flag stays as it was.
      */
@@ -1775,18 +1775,32 @@ export function installDeductionRuntime({
         // A hung or failed request must not stop the chat or hide the hand-in: wait a short while, then leave the flag as it was.
         let timer = null;
         const steps = await Promise.race([
-            refreshQuestSteps(),
+            // Flush the client's unsaved sync_state first: the steps that ride on it (talked, and the other global-backed kinds) are
+            // only known to the server after a sync. `unlocked` and `held` are already server-side by request time (their own
+            // /unlock and /inventory calls). A failed or slow sync never blocks the chat: the cap below still opens it (PQ S8 U3).
+            (async () => { try { await window.stateSync?.sync?.(); } catch (e) { /* the timer retries it */ } return refreshQuestSteps(); })(),
             new Promise((resolve) => { timer = setTimeout(() => resolve(null), questReadyMs); })
         ]);
         clearTimeout(timer);
-        if (!steps) return readG(`pq_${npcId}_ready`) === true;
+        if (!steps) {
+            // PQ S8 R1 M2: stale data must never put up "a step is still open": the early flag is cleared on a timeout or failure
+            // (the hand-in, if it was ready, still shows on the old flag).
+            const staleItem = typeof deduction.quests[npcId].item === 'string' ? deduction.quests[npcId].item : '';
+            if (staleItem && readG(`pq_${npcId}_early`) === true) writeState(`pq_${npcId}_early`, false);
+            return readG(`pq_${npcId}_ready`) === true;
+        }
         const t = steps[npcId];
         const item = typeof deduction.quests[npcId].item === 'string' ? deduction.quests[npcId].item : '';
-        const inv = Array.isArray(window.inventory?.items) ? window.inventory.items : [];
-        const held = inv.some((it) => { const d = it && (it.scenarioData || it); return d && (d.id === item || d.type === item); });
+        const held = heldItemIds(window.inventory?.items).includes(item);
         const ready = Array.isArray(t) && t[0] === true && t[1] === true && (!item || held);
         const name = `pq_${npcId}_ready`;
         if (readG(name) !== ready) writeState(name, ready);
+        // PQ S8 m2: the item is in hand but a step is open: pq_<npc>_early lets the member say so (no word of guilt)
+        if (item) {
+            const early = held && !ready;
+            const earlyName = `pq_${npcId}_early`;
+            if (readG(earlyName) !== early) writeState(earlyName, early);
+        }
         return ready;
     }
     /** "Below now" for the gauge popover: { tierLine, because } or null (not a quests case, or no tide marks). */

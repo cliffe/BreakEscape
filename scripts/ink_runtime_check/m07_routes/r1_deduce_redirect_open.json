@@ -57,7 +57,7 @@
    "talk": "hollis",
    "picks": [
     "You renewed Mercer",
-    "Nobody ever does",
+    "Who paid you",
     "Your badge. Server zone. Then you go"
    ]
   },
@@ -163,7 +163,7 @@
    "said": [
     "Ten minutes before your team is too committed to move",
     "You've found the discrepancy",
-    "You still have a door open"
+    "You can still move your team"
    ],
    "notSaid": [
     "The door closed behind you"
@@ -257,14 +257,13 @@
   },
   {
    "said": [
-    "Three doors they left open, and you went through all of them before the clock did",
-    "That is the order that kept it clean",
+    "Three mistakes they made, and you used all three before the clock ran out",
     "You changed your mind under a countdown",
     "dispatch and health-record keys",
     "Above expectations"
    ],
    "notSaid": [
-    "You knew. You found it"
+    "You knew, and the team stayed"
    ]
   },
   {
