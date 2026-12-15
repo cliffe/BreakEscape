@@ -28,8 +28,6 @@ Narrator: A SAFETYNET operations room. Director Netherton is already on his feet
 
 Director Magnus Netherton: Agent 0x00. ENTROPY used to steal. Now they break the things people can't live without.
 
-Director Magnus Netherton: I want my best in the room and my best on the wire. Nightshade has read the control systems. HaX has the rest.
-
 Agent 0x47 'Nightshade': If they reach the safety interlocks, this stops being a hack and starts being a body count.
 
 Agent 0x47 'Nightshade': Get me a real reading off that floor, and I'll tell you how much time we actually have.
@@ -39,8 +37,6 @@ Director Magnus Netherton: HaX. Go.
 #speaker:agent_0x99
 
 Agent HaX: A grid battery site, and ENTROPY are inside it.
-
-Agent HaX: Worse than Ransomware Incorporated. This lot don't want paying.
 
 * [Go ahead. I'm listening.]
     -> briefing_main
@@ -248,7 +244,8 @@ Agent HaX: Someone inside has already let them in, and I can't say who. Keep you
 
 Agent HaX: One mind behind it, the one who signed that directive: The Architect. Voltage answers up that chain. Take him, and we're closer to whoever's setting the clock.
 
-Agent HaX: Whoever cut the interlocks only wins at eight o'clock if the trigger holder is still there. Stop him, then the shutdown works.
+// F5 (post-rework playtest): said plainly. The shutdown only holds once Voltage is dealt with.
+Agent HaX: Voltage has his hand on the trigger. The shutdown only holds once he's dealt with.
 
 + [So this is the attack the directive warned us about.]
     Agent HaX: The same one. Stop it, and bring out anything that names the next target.
@@ -276,7 +273,7 @@ Agent HaX: The plant room has a hardwired Emergency Shutdown button, the ESD. No
 
 Agent HaX: Press it and the banks isolate. Grid control will release the load once Nightshade has his reading and the site is secure.
 
-Agent HaX: Kit. Your picks, the cloner from the WhiteHat job, and a laptop with CyberChef on it. No PIN cracker. We have one, it's ENTROPY's, and it isn't leaving the lab.
+Agent HaX: Kit: your picks, the cloner from the WhiteHat job, and a laptop with CyberChef. No PIN cracker. It's ENTROPY's, and it stays in the lab.
 
 * [Got it. I'm on my way.]
     Agent HaX: Go carefully. They've had three days to get ready for you.

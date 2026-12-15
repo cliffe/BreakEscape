@@ -21,6 +21,8 @@ VAR asked_the_number = false
 
 // Engine-owned; set by the racks_vent timer. Read only.
 VAR racks_vented = false
+// F8: the Bank B hydrogen advisory (synced, read only).
+VAR hydrogen_alarm = false
 VAR casualties_occurred = false
 // PASS 3 P11b: set by the trigger_race timer when Voltage reached the laptop.
 VAR vented_by_trigger = false
@@ -116,7 +118,8 @@ Agent, report.
 * {vented_by_trigger} [He reached the laptop before I stopped him. Shutdown held A and C.]
     -> debrief_attack_stopped
 
-* [Voltage is {voltage_captured:down and secured.|out through the dock.}]
+// F10 (post-rework playtest): the wording follows the route: KO'd, arrested, or run.
+* [Voltage is {voltage_captured:{voltage_ko:down and secured.|in cuffs.}|out through the dock.}]
     -> debrief_voltage_status
 
 === debrief_attack_stopped ===
@@ -131,7 +134,13 @@ Agent, report.
         Bank B's gone, but you isolated A and C and forced the vents. It could have been the whole hall. It wasn't.
     }
 - else:
-    Clean. Runaway aborted before a single cell vented. Banks isolated.
+    // F8 (post-rework playtest): the Bank B advisory toast says it was venting hydrogen,
+    // so "before a single cell vented" contradicted it. Say what happened.
+    {hydrogen_alarm:
+        Clean. Bank B was venting gas, but you aborted the runaway before a single cell caught. Banks isolated.
+    - else:
+        Clean. Runaway aborted before a single cell vented. Banks isolated.
+    }
 }
 
 -> debrief_people ->
@@ -353,10 +362,7 @@ Agent HaX: Before you write it up: nearly everything that let them in let you in
 Agent HaX: The HV door took one finger, and that finger was on a panel he touched every two hours. A print names you. It can't prove you're the one standing there.
 Agent HaX: And the control room believed its own sensors. The honest ones weren't on the bus: a dial on a wall, and a gas monitor off their network.
 
-// Phase 4 dialogue C1 (D5-4): the lecture split by a player beat; each fix sits
-// beside its weakness, no fragment list. Both questions get the same answer.
-* [And the network?]
-    -> debrief_what_failed_fixes
+// F7: one beat, not two buttons that led to the same place.
 * [So what do they fix first?]
     -> debrief_what_failed_fixes
 
@@ -365,44 +371,31 @@ Agent HaX: And the control room believed its own sensors. The honest ones weren'
 // Scenario design M1 (orchestrator decision 1): what the four flags exposed, at
 // the brief's level (no commands, ports or exploit detail). Check against SecGen
 // by the user.
-Agent HaX: A remote-access service on an OT box, running commands before it ever asked who was calling. That's the crew's way back in, and it comes off the network.
-Agent HaX: An FTP service handing their cross-cell plan to anyone who looked, and a jump-server account with more privilege than it ever needed. Somebody reviews those.
-Agent HaX: And on site: encrypted cards, a second factor on the HV door, and a gauge in every hall that somebody reads.
+// F7: two paragraphs, not four.
+Agent HaX: The remote-access service ran commands before it asked who was calling. The FTP service handed their plan to anyone who looked. Both come off the network.
+Agent HaX: The jump-server account loses its extra privilege.
+Agent HaX: On site: encrypted cards, a second factor on the HV door, and a gauge in every hall that somebody reads.
 // VM weave fix R36 (m04): one beat naming the player's own access -> escalation ->
 // recover arc, at the brief's level (no commands). Conclude requires all four
 // flags, so this always has the VM work behind it.
-Agent HaX: You ran their own way in back at them tonight. Onto that jump server through the same service, up to root, and from there you could read the charge-ceiling override they'd pushed to every bank.
+Agent HaX: You ran their own way in back at them tonight. Onto that jump server, up to root, and on to the charge-ceiling override they'd pushed to every bank.
 
 * {vance_spoken or vance_is_ally} [It goes in the report. Vance will want every line.]
-    -> debrief_big_picture
+    -> debrief_architect_revelation
 
 * {not vance_spoken and not vance_is_ally} [It goes in the report.]
-    -> debrief_big_picture
+    -> debrief_architect_revelation
 
 * [The budget let them in as much as the readers did.]
     Agent HaX: Put that in too. It's the line nobody upstairs will want to read.
-    -> debrief_big_picture
-
-=== debrief_big_picture ===
-#speaker:agent_0x99
-
-// C2 (D6-18): "None of this was random." cut.
-// C3 (D7-4): true on routes where nothing burned.
-* [The Architect. He's running all of it.]
     -> debrief_architect_revelation
 
-* [How far does this reach?]
-    -> debrief_scale_explanation
-
+// F7: the Architect beat and the scale line are one short beat now (the old
+// "The Architect / How far does this reach?" menu offered two ways into the same announcement).
 === debrief_architect_revelation ===
 #speaker:agent_0x99
 
-We've just watched one of his strikes from the inside. Now we know how the cells fit together.
-
--> debrief_task_force_announcement
-
-=== debrief_scale_explanation ===
-#speaker:agent_0x99
+We've just watched one of his strikes from the inside. The Architect, running all of it.
 
 // Scenario design m7: he said it in the plant room (voltage_six_cities); in
 // custody he has given only his casualty figure.
@@ -411,8 +404,6 @@ We've just watched one of his strikes from the inside. Now we know how the cells
 - else:
     OptiGrid's contracts turn up at dozens of infrastructure sites.
 }
-
-We've never seen it run this tight.
 
 -> debrief_task_force_announcement
 
