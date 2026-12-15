@@ -1,0 +1,14 @@
+{
+  "key": "5d50ee55fffa5cb387842ee04b4e9f44",
+  "npc": "the_architect",
+  "text": "You found the correction. Then you know Austin was the real target, and your team is in Washington.",
+  "delivery": "calm, unhurried, as though discussing the weather",
+  "voice": "Sadaltager",
+  "style": "ENTROPY's planner, a man in his sixties, on a handset he took without being invited. Deliberately unplaceable -- an educated, faintly mid-Atlantic English with every regional marker sanded off, which could be Western European or North American; keep it consistent throughout. Low pitch that never lifts; quiet, slow, deliberate pace with a lecturer's precision. Faintly amused. Nothing that happens tonight surprises him, including losing.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T18:04:29Z"
+}

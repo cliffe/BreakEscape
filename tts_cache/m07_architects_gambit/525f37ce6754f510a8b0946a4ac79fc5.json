@@ -1,0 +1,13 @@
+{
+  "key": "525f37ce6754f510a8b0946a4ac79fc5",
+  "npc": "narrator",
+  "text": "He is nearly at the service stair. He doesn't turn round.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, grave. A building full of machinery that is about to be used against people.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T18:09:34Z"
+}
