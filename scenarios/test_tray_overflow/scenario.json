@@ -1,0 +1,108 @@
+{
+  "scenario_name": "test_tray_overflow",
+  "scenario_brief": "A tray holding 13 notes: the more cue must never sit over a slot.",
+  "startRoom": "lobby",
+  "startItemsInInventory": [
+    {
+      "id": "tray_note_01",
+      "type": "notes",
+      "name": "Note 1",
+      "observations": "Tray test note 1."
+    },
+    {
+      "id": "tray_note_02",
+      "type": "notes",
+      "name": "Note 2",
+      "observations": "Tray test note 2."
+    },
+    {
+      "id": "tray_note_03",
+      "type": "notes",
+      "name": "Note 3",
+      "observations": "Tray test note 3."
+    },
+    {
+      "id": "tray_note_04",
+      "type": "notes",
+      "name": "Note 4",
+      "observations": "Tray test note 4."
+    },
+    {
+      "id": "tray_note_05",
+      "type": "notes",
+      "name": "Note 5",
+      "observations": "Tray test note 5."
+    },
+    {
+      "id": "tray_note_06",
+      "type": "notes",
+      "name": "Note 6",
+      "observations": "Tray test note 6."
+    },
+    {
+      "id": "tray_note_07",
+      "type": "notes",
+      "name": "Note 7",
+      "observations": "Tray test note 7."
+    },
+    {
+      "id": "tray_note_08",
+      "type": "notes",
+      "name": "Note 8",
+      "observations": "Tray test note 8."
+    },
+    {
+      "id": "tray_note_09",
+      "type": "notes",
+      "name": "Note 9",
+      "observations": "Tray test note 9."
+    },
+    {
+      "id": "tray_note_10",
+      "type": "notes",
+      "name": "Note 10",
+      "observations": "Tray test note 10."
+    },
+    {
+      "id": "tray_note_11",
+      "type": "notes",
+      "name": "Note 11",
+      "observations": "Tray test note 11."
+    },
+    {
+      "id": "tray_note_12",
+      "type": "notes",
+      "name": "Note 12",
+      "observations": "Tray test note 12."
+    },
+    {
+      "id": "tray_note_13",
+      "type": "notes",
+      "name": "Note 13",
+      "observations": "Tray test note 13."
+    }
+  ],
+  "objectives": [
+    {
+      "aimId": "aim_1",
+      "title": "Look at the tray",
+      "status": "active",
+      "order": 1,
+      "tasks": [
+        {
+          "taskId": "task_1",
+          "title": "Open the tray",
+          "type": "custom",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "lobby": {
+      "type": "room_office",
+      "connections": {},
+      "objects": []
+    }
+  }
+}

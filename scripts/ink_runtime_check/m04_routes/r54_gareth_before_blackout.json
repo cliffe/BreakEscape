@@ -1,0 +1,38 @@
+{
+"steps": [
+{
+"note": "R54 (S7-21): Gareth before the blackout: permit line, klaxon, panel. No lights or Dee line."
+},
+{
+"set": {
+"briefing_played": true,
+"guard_admitted": true,
+"checkpoint_passed": true
+}
+},
+{
+"talk": "gareth",
+"picks": [
+"leave if there was an alarm",
+"wrong in here",
+"Nothing. Carry on"
+]
+},
+{
+"said": [
+"Bay's closed unless",
+"klaxon goes, we go",
+"sour since midnight"
+]
+},
+{
+"notSaid": [
+"Who killed the lights",
+"Dee went for the breaker"
+]
+},
+{
+"maxRun": 9
+}
+]
+}

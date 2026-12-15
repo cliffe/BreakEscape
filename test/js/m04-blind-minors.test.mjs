@@ -40,6 +40,6 @@ test('BP-6: the Relay card task says whose card and what it is', () => {
     const m = erb.match(/"taskId": "neutralize_operative_relay",\s*"title": "([^"]+)"/);
     assert.ok(m, 'task found');
     assert.match(m[1], /Relay/);
-    assert.match(m[1], /Level 2 workshop card/);
+    assert.match(m[1], /Level 2 card/); // S3-26 shortened the title
     assert.doesNotMatch(m[1], /\bcell\b/i);
 });

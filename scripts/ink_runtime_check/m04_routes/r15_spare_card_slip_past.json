@@ -44,7 +44,8 @@
 {
 "set": {
 "vance_met": false,
-"vance_spoken": false
+"vance_spoken": false,
+"progress_read_stage": -1
 }
 },
 {

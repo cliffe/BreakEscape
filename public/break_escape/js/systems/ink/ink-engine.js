@@ -3,7 +3,7 @@
 // Externals that only read window.gameState; they stay bound during a look-ahead probe.
 const PURE_EXTERNALS = [
   'player_name', 'current_mission_id', 'npc_location',
-  'mission_phase', 'operational_stress_level', 'equipment_status'
+  'mission_phase', 'operational_stress_level', 'equipment_status', 'hostile_in_player_room'
 ];
 
 export default class InkEngine {

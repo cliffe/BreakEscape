@@ -90,7 +90,7 @@ Security Guard: Alright, sign in here. Mr Vance said there was an audit today. H
 === guard_directions ===
 #speaker:security_guard
 
-Security Guard: He'll be at his desk or in the control room at this hour.
+Security Guard: He'll be at his desk at this hour.
 
 -> guard_entry_granted
 
@@ -109,7 +109,7 @@ Security Guard: Go on through, my lover. Operations office is straight down the 
 === guard_inspection_response ===
 #speaker:security_guard
 
-A visit? I've an audit on my list, not a visit.
+Security Guard: A visit? I've an audit on my list, not a visit.
 
 * [It's on today's list. I'm early. Check with your supervisor if you like.]
     -> guard_confused_allows
@@ -120,7 +120,7 @@ A visit? I've an audit on my list, not a visit.
 === guard_confused_allows ===
 #speaker:security_guard
 
-Security Guard: Right. Sign in anyway, let me cover myself.
+Security Guard: Right. Badge, then, and sign the book.
 
 -> guard_entry_granted
 
@@ -185,7 +185,7 @@ Security Guard: Go on, then. Let's have a proper look at it.
 + [Anything unusual on shift tonight?]
     {
     - security_unusual_asked:
-        Security Guard: {&Same as I said. The OptiGrid lot, late on the ninth, and Mr Vance knows more than I do.|Nothing new. If something turns up, you'll hear the radio before I do.}
+        Security Guard: {&Same as I said. The OptiGrid lot, late on the ninth, and Mr Vance knows more than I do.|Nothing new. If something turns up, Mr Vance will know before I do.}
     - else:
         ~ security_unusual_asked = true
         Security Guard: Quiet. That OptiGrid lot came through late on the ninth, but they had cards. Mr Vance is the one to ask.
@@ -193,7 +193,7 @@ Security Guard: Go on, then. Let's have a proper look at it.
     -> guard_idle
 
 + [Where's Mr Vance?]
-    Security Guard: Operations office, down the hall. Or the control room.
+    Security Guard: Operations office, down the hall.
     -> guard_idle
 
 + [Nothing. Carry on.]
