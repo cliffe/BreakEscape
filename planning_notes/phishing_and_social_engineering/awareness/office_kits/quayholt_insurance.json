@@ -1429,7 +1429,7 @@
               "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_quiet === true && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 5500,
-              "bark": "Got a minute? My phone's asking me something.",
+              "bark": "Sorry to interrupt. I need a second opinion on my phone.",
               "targetKnot": "ca05_visit"
             },
             {

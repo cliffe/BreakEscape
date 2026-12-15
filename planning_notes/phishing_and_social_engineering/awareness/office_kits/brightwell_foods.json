@@ -963,7 +963,7 @@
               "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && globalVars.kit_ca07_call_choice === '' && globalVars.kit_ca07_vm_trusted !== true",
               "onceOnly": true,
               "delayMs": 5500,
-              "bark": "Got a minute? It's about this call.",
+              "bark": "Come and listen to this call with me, would you?",
               "targetKnot": "ca07_call"
             },
             {
@@ -1040,7 +1040,7 @@
               "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && globalVars.kit_ca07_call_choice === '' && globalVars.kit_ca07_vm_trusted === true",
               "onceOnly": true,
               "delayMs": 9000,
-              "bark": "Got a minute? It's about this call.",
+              "bark": "Come and listen to this call with me, would you?",
               "targetKnot": "ca07_call"
             },
             {

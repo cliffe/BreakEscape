@@ -531,7 +531,7 @@
               "condition": "value === true && globalVars.kit_ca06_out === true && globalVars.kit_quiet === true && globalVars.kit_ca06_notice_choice === '' && globalVars.kit_ca06_debriefed !== true && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 4000,
-              "bark": "Got a minute? I've had a text about parking.",
+              "bark": "I've had a text I'm not sure about. Can you look?",
               "targetKnot": "ca06_visit"
             },
             {
@@ -914,7 +914,7 @@
               "condition": "value === true && globalVars.kit_ca09_out === true && globalVars.kit_quiet === true && globalVars.kit_ca09_note_choice === '' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 3500,
-              "bark": "Got a minute? Have a look at my screen.",
+              "bark": "Could you check something on my screen?",
               "targetKnot": "ca09_visit"
             },
             {
@@ -1255,7 +1255,7 @@
               "condition": "value === true && globalVars.kit_ca15_out === true && globalVars.kit_quiet === true && globalVars.kit_ca15_stick_choice === '' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 4500,
-              "bark": "Got a minute? I've found a stick with no name on it.",
+              "bark": "Can you look at this stick that turned up?",
               "targetKnot": "ca15_visit"
             },
             {
@@ -1710,7 +1710,7 @@
               "condition": "value === true && globalVars.kit_ca02_out === true && globalVars.kit_quiet === true && globalVars.kit_ca02_cv_choice === '' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 5500,
-              "bark": "Got a minute? This CV won't open properly.",
+              "bark": "Mind having a look at this CV with me?",
               "targetKnot": "ca02_visit"
             },
             {
