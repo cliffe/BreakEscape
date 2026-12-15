@@ -404,8 +404,9 @@ hax_maps.concat(hax_rerings("globalVars.tesseract_call_started && !globalVars.te
 hax_maps << { "eventPattern" => "global_variable_changed:tesseract_call_done", "condition" => "value === true", "onceOnly" => true, "completeTask" => "hear_the_mirror_job" }
 hax_maps << { "eventPattern" => "global_variable_changed:albion_notified", "condition" => "value === true", "onceOnly" => true, "completeTask" => "send_the_notice" }
 # Blind m09 B1: a signpost once the call is over. Text, not voiced. Both choices live in her thread.
-hax_maps << text_map("global_variable_changed:tesseract_call_done", "value === true && !globalVars.start_debrief && globalVars.beta_wipe_started",
-                     "Server closet, east of the open stacks. Pull his uplink.", delay: 15000)
+# S4 review R2 B1: the pointer hangs on the race start (the Understood tap), not on the call ending, so the delay's first check can pass; a cut inside 15 s cancels it at delivery.
+hax_maps << text_map("global_variable_changed:beta_wipe_started", "globalVars.beta_wipe_started === true && !globalVars.beta_uplink_cut && !globalVars.beta_wiped",
+                     "Server closet. Find his uplink.", delay: 15000)
 
 # Re-ring 3 of the Recruiter's call: HaX's deck_resume, once she has gone
 # (S4 §6.1). Voiced.

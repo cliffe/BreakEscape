@@ -56,10 +56,19 @@ test('HaX mapping tail: the two S4-10 texts are last, in order; a swapped pair c
   assert.ok(tail.every(m => m.onceOnly === true));
   const mutated = [...maps.slice(0, -7), tail[1], tail[0], ...maps.slice(-5)];
   assert.notEqual(fp(mutated), fp(maps), 'mutation check: swapping the pair must change the fingerprint');
-  const signpost = maps.findIndex(m => m.eventPattern === 'global_variable_changed:tesseract_call_done'
-    && JSON.stringify(m).includes('Pull his uplink'));
-  assert.ok(signpost >= 0 && signpost < maps.length - 7, 'S4-13 text stays in place, before the S4-10 pair');
-  assert.ok(maps[signpost].condition.includes('globalVars.beta_wipe_started'), 'S4-13 text is not sent when the call ended without a race');
+  const signposts = maps.filter(m => m.delayMs === 15000 && m.sendTimedMessage);
+  assert.equal(signposts.length, 1);
+  const sp = signposts[0];
+  assert.ok(maps.indexOf(sp) < maps.length - 7, 'S4-13 text stays in place, before the S4-10 pair');
+  // R2 B1: it must hang on the race start. On tesseract_call_done its first check ran before beta_wipe_started existed.
+  assert.equal(sp.eventPattern, 'global_variable_changed:beta_wipe_started');
+  assert.equal(sp.condition, 'globalVars.beta_wipe_started === true && !globalVars.beta_uplink_cut && !globalVars.beta_wiped');
+  assert.equal(sp.sendTimedMessage.message, 'Server closet. Find his uplink.');
+  const at = s => evalCond(sp.condition, s);
+  assert.equal(at({ beta_wipe_started: true, beta_uplink_cut: false, beta_wiped: false }), true, 'fires when the race has just started (event time and 15 s later)');
+  assert.equal(at({ beta_wipe_started: true, beta_uplink_cut: true, beta_wiped: false }), false, 'a cut before 15 s cancels it at delivery');
+  assert.equal(at({ beta_wipe_started: true, beta_uplink_cut: false, beta_wiped: true }), false);
+  assert.equal(at({ beta_wipe_started: false, beta_uplink_cut: false, beta_wiped: false }), false, 'no race, no pointer');
 });
 
 test('game_loaded texts: no pointer to "Bring me in" while the race runs; conditions use && terms only', () => {
