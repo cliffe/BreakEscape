@@ -57,7 +57,8 @@ module BreakEscape
 
     test "Siobhan's hand-in writes lodge_door_log into unlockedObjects" do
       game = build_game('encounteredNPCs' => %w[ded_l_secretary],
-                        'logsRead' => %w[forum_signins], 'signedInPcs' => %w[lodge_forum_pc])
+                        'logsRead' => %w[forum_signins], 'signedInPcs' => %w[lodge_forum_pc],
+                        'globalVariables' => { 'lodge_forum_log_done' => true })
       refute_includes unlocked_objects(game), 'lodge_door_log'
       post deduction_quest_game_url(game), params: { suspect: 'ded_l_secretary' }, as: :json
       assert_response :success, response.body
