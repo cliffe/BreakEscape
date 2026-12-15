@@ -1794,7 +1794,7 @@ end
             { "eventPattern": "global_variable_changed:<%= half %>", "condition": "value === true && <%= breach %>", "unlockDoor": "blast_tunnel", "delayMs": 1500 },
 <% end %>
             { "eventPattern": "game_loaded", "condition": "<%= breach %>", "unlockDoor": "blast_tunnel", "delayMs": 1500 },
-            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'blast_tunnel' && <%= breach %>", "unlockDoor": "blast_tunnel", "sendTimedMessage": { "delay": 1000, "message": "The blast door's open. Go on through." }, "cooldown": 0 },
+            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'blast_tunnel' && <%= breach %>", "unlockDoor": "blast_tunnel", "cooldown": 0 },
             { "eventPattern": "door_unlocked_by_npc", "condition": "data.roomId === 'blast_tunnel' && data.npcId === 'agent_0x99' && !globalVars.breach_open", "setGlobal": { "breach_open": true } },
             { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'blast_tunnel' && !globalVars.door_scene_done", "bark": "Netherton won't call it till the table's settled." },
             { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'blast_tunnel' && globalVars.door_scene_done === true && !globalVars.flag1_submitted", "bark": "Their monitoring first. Then we go." },
