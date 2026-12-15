@@ -1,0 +1,8 @@
+{ "mission": "scenarios/ca12_visitor_tailgater", "globals": { "kit_ep": "ca12", "kit_defend_done": true, "kit_ca12_out": true, "kit_key_caught": false, "kit_ca12_slip_there": true, "kit_ca12_slip_gone": true },
+  "steps": [
+    { "note": "Salma written off before the player came: Julian does not run the visit" },
+    { "talk": "julian", "knot": "start" },
+    { "notSaid": ["spare desk with our network"] },
+    { "expect": { "kit_ca12_slip_talked": false } },
+    { "maxRun": 9 }
+  ] }

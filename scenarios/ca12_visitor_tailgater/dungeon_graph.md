@@ -8,20 +8,20 @@ You're on a training day at Merrin & Sallow Architects. First you play the attac
 
 | Metric | Value |
 |---|---|
-| Story aims | 2 |
-| Total tasks | 4 (2 optional) |
+| Story aims | 3 |
+| Total tasks | 5 (3 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 1 |
 | AND-gate convergences | 0 |
 | Rooms | 1 |
 | Puzzle graph nodes / edges | 4 / 3 |
-| Story graph nodes / edges | 2 / 0 |
+| Story graph nodes / edges | 4 / 1 |
 
 ## Critical Path
 
-0 hops through story aims — minimum mandatory sequence to reach mission completion:
+1 hops through story aims — minimum mandatory sequence to reach mission completion:
 
-****
+**episode step away → See who is at the spare desk**
 
 ## How to Read These Diagrams
 
@@ -108,9 +108,13 @@ flowchart TD
 
   aim_red_team_aim{{"Run the front-desk pretext"}}
   aim_reception_desk_aim{{"Cover the reception desk"}}
+  aim_see_the_spare_desk_aim{{"See who is at the spare desk"}}
+  story_episode_step_away>"episode step away"]
 
+  story_episode_step_away -.->|unlockAim| aim_see_the_spare_desk_aim
 
   class aim_red_team_aim,aim_reception_desk_aim aim
+  class aim_see_the_spare_desk_aim,story_episode_step_away critical
 ```
 
 ## Story + Puzzle (Integrated)
@@ -144,15 +148,19 @@ flowchart TD
   grant_ca12_hivis{"Courier hi-vis<br/>(granted)"}
   aim_red_team_aim{{"Run the front-desk pretext"}}
   aim_reception_desk_aim{{"Cover the reception desk"}}
+  aim_see_the_spare_desk_aim{{"See who is at the spare desk"}}
+  story_episode_step_away>"episode step away"]
 
   door_training_room --> training_room
   training_room -.-> grant_ca12_auth_letter
   training_room -.-> grant_ca12_hivis
+  story_episode_step_away -.->|unlockAim| aim_see_the_spare_desk_aim
 
   class door_training_room lock
   class training_room room
   class grant_ca12_auth_letter,grant_ca12_hivis item
   class aim_red_team_aim,aim_reception_desk_aim aim
+  class aim_see_the_spare_desk_aim,story_episode_step_away critical
   class node_start start
 ```
 
