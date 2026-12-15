@@ -11,21 +11,15 @@ VAR crew_hurt = false
 // Synced from the scenario.
 VAR blackout_on = false
 VAR dee_window_over = false
-// Local: skip the opener once, right after a goodbye.
-VAR gareth_quiet = false
 
 === start ===
-{gareth_quiet:
-    ~ gareth_quiet = false
+{
+- dee_window_over:
+    Gareth Price: Dee went for the breaker. She's not back.
+- blackout_on:
+    Gareth Price: Who killed the lights?
 - else:
-    {
-    - dee_window_over:
-        Gareth Price: Dee went for the breaker. She's not back.
-    - blackout_on:
-        Gareth Price: Who killed the lights?
-    - else:
-        Gareth Price: Bay's closed unless you've a permit.
-    }
+    Gareth Price: Bay's closed unless you've a permit.
 }
 -> gareth_hub
 
@@ -37,7 +31,5 @@ VAR gareth_quiet = false
     Gareth Price: Hall's been sour since midnight. The panel says it's fine.
     -> gareth_hub
 + [Nothing. Carry on.]
-    ~ gareth_quiet = true
-    #exit_conversation
-    Gareth Price: Mind how you go.
+    Gareth Price: Mind how you go. #exit_conversation
     -> start
