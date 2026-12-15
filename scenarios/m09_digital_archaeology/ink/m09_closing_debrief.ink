@@ -99,7 +99,7 @@ VAR said_floor_line = false   // R3 I-7 guard (ink-local)
 
 === the_hour ===
 // Beat 3 (fixed), then the name, once.
-Director Magnus Netherton: Oh-six-hundred, day thirteen. Twenty hours, and he chose the hour.
+Director Magnus Netherton: Oh-six-hundred, day thirteen. That leaves us twenty hours.
 Director Magnus Netherton: Dr Adrian Tesseract. It is easier to say in a hangar than it was on the plane.
 // S4-16: the wipe race outcome, one line (cut or miss; neither if the call ended early).
 {
@@ -198,7 +198,7 @@ Director Magnus Netherton: It is your find. You decide. I will sign whichever.
     - recruiter_offer == "named":
         // C-4: the police make the arrests, never SAFETYNET; WREN still mustn't hear.
         Director Magnus Netherton: Her handler list is with Analysis. Ours are on it by codename only. She kept the key to the names.
-        Director Magnus Netherton: The police make the arrests at oh-three-hundred, an hour before his cells get it. Nobody moves before then. WREN would hear.
+        Director Magnus Netherton: The police make the arrests at oh-three-hundred, an hour before Tesseract's cells get the Publication. Nobody moves before then. WREN would hear.
     - recruiter_offer == "double_crossed":
         Director Magnus Netherton: We have about half of her network. She warned the rest, and she warned Kowalczyk.
     - recruiter_offer == "taken":
@@ -310,7 +310,7 @@ Director Magnus Netherton: I sent them.
     Director Magnus Netherton: Sun River. Analysis found the lease an hour ago. It was in Mrs Sorensen's office all night. That is where the order sends us.
 }
 // Teaching R2-n5: the account lesson, brought back as a consequence (voiced).
-Director Magnus Netherton: His staff login stayed live seven years after he left. Every leaver's account is being checked before Monday.
+Director Magnus Netherton: We never revoked Tesseract's credential when he left. Every leaver's account is being checked before Monday.
 // R3 I-7: the ruthless save, remembered once (pays off the briefing's
 // "Nobody mentions why.").
 // Ink-local guard: ink variables survive a reload (visit counts don't), so a
@@ -350,7 +350,7 @@ Narrator: He lays the Montana order on a crate and uncaps a pen.
 }
 // R36 (VM weave): HaX names the player's own technical arc once, concept level.
 {asked_walkthrough:
-    agent_0x99: Same climb twice tonight. In through a login someone left on a slip, up to the keeper's account, out with what we came for.
+    agent_0x99: Two boxes, same climb. In through a login on a slip, then a hole in his enrolment site. The keeper's account both times. Access, escalate, recover.
 }
 agent_0x99: I still owe you the rest. When this is over.
 // Why the team goes in together, the last spoken line. double_crossed first.
