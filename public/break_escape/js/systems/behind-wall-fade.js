@@ -191,7 +191,7 @@ export function createBehindWallFade(env) {
         const doorXs = northDoorXs(roomId);
         for (const cell of state.cells) {
             const { face, layer } = cell;
-            if (!layer || face.y !== BACK_WALL_ROWS - 1) continue;
+            if (!layer || face.y !== BACK_WALL_ROWS - 1 || face.__seamHidden) continue;   // a seam-hidden tile shows nothing, so no cap
             const scene = layer.scene;
             if (!scene?.add || typeof scene.add.image !== 'function') continue;
             try {
@@ -244,7 +244,7 @@ export function createBehindWallFade(env) {
                 if (face) { cells.push({ face, hidden, layer: faceLayer }); hiddenCount += hidden.length; }
             }
         }
-        for (const cell of cells) for (const t of cell.hidden) t.visible = false;
+        for (const cell of cells) for (const t of cell.hidden) { t.__fadeHidden = true; t.visible = false; }
         state.cells = cells;
         state.hiddenCount = hiddenCount;
         buildCaps(roomId, state);
@@ -254,7 +254,7 @@ export function createBehindWallFade(env) {
         destroyCaps(state);
         if (!state.cells) return;
         for (const cell of state.cells) {
-            try { cell.face.alpha = 1; for (const t of cell.hidden) t.visible = true; } catch (e) { /* tile gone */ }
+            try { cell.face.alpha = 1; for (const t of cell.hidden) { t.__fadeHidden = false; if (!t.__seamHidden) t.visible = true; } } catch (e) { /* tile gone */ }
         }
         state.cells = null;
         state.hiddenCount = 0;

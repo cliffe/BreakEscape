@@ -7669,7 +7669,7 @@ def check_room_widths(json_data, repo_root)
     Array(east).each do |to|
       next unless to.is_a?(String) && rooms.key?(to)
 
-      issues << "ℹ️ INFO: rooms #{id} and #{to} share #{id}'s last wall column; the east room's art wins; draw it " \
+      issues << "ℹ️ INFO: rooms #{id} and #{to} share #{id}'s last wall column; #{to} owns it, #{id} paints on top (its art shows); draw it " \
                 'the same in both sheets (tools/eh_art/check_shared_columns.py)'
     end
   end
