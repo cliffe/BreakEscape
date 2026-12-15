@@ -730,6 +730,8 @@
       ],
       "staff": {
         "niamh_doherty": {
+          "position": { "x": 5.5, "y": 5.0 },
+          "needsHome": { "room": "training_room", "x": 5.5, "y": 5.0, "facing": "south" },
           "needs": {
             "thirst": {
               "decayPerMin": 0.01,
@@ -1580,7 +1582,11 @@
               "value": "Darren's workstation. The 'Verify you are human' box has gone and nothing on screen looks wrong. Whatever that line did, it did quietly."
             },
             {
-              "condition": "(globalVars.kit_ca10_check_choice === 'paste' || globalVars.kit_ca10_check_choice === 'silent') && globalVars.kit_ca10_moved !== true",
+              "condition": "globalVars.kit_ca10_check_choice === 'paste'",
+              "value": "Darren's workstation. He's pasting the line into the Run box now."
+            },
+            {
+              "condition": "globalVars.kit_ca10_check_choice === 'silent'",
               "value": "Darren's workstation. He's pasting the line into the Run box now."
             },
             {
@@ -1607,7 +1613,11 @@
               "value": "pc1"
             },
             {
-              "condition": "(globalVars.kit_ca10_check_choice === 'paste' || globalVars.kit_ca10_check_choice === 'silent') && globalVars.kit_ca10_moved !== true",
+              "condition": "globalVars.kit_ca10_check_choice === 'paste'",
+              "value": "pc1"
+            },
+            {
+              "condition": "globalVars.kit_ca10_check_choice === 'silent'",
               "value": "pc1"
             },
             {

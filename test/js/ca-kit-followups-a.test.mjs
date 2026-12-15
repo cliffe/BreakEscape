@@ -97,6 +97,15 @@ for (const [name, pcIds] of Object.entries(PCS)) {
     }
     for (const m of darren.eventMappings || []) if (m.patrolOverride?.targetTile) far(m.patrolOverride.targetTile, `walk target (${m._kitKey})`);
     assert.ok(darren.position.y < Math.min(...pcs.map((p) => p.position.y)), 'Darren stays behind the desk, facing the player');
+    // Follow-ups A (live A2): ca19's Niamh spawned on kit_ca19_isolated and a real tap on kit_ca19_running opened her chat
+    if (name === 'ca19_malware_and_updates') {
+      const niamh = npcs.find((n) => n.id === 'kit_niamh_doherty');
+      assert.ok(niamh, 'ca19: Niamh exists');
+      far(niamh.position, 'Niamh spawn');
+      far(niamh.needsHome, 'Niamh needsHome');
+      for (const m of niamh.eventMappings || []) if (m.patrolOverride?.targetTile) far(m.patrolOverride.targetTile, `Niamh walk target (${m._kitKey})`);
+      assert.ok(niamh.position.y < Math.min(...pcs.map((p) => p.position.y)), 'Niamh stays behind the desks');
+    }
   });
 }
 

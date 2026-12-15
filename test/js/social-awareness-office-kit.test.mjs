@@ -2209,6 +2209,8 @@ test('wave 5: PC: three mirrored literal variant entries (moved, right answer, o
     const conds = [`globalVars.kit_${w.ep}_moved === true`, `globalVars.${w.choice} === '${w.right}'`, `globalVars.kit_${w.ep}_out === true`];
     // ca10 (follow-ups A item 2): Say nothing has its own PC text, ahead of the shared moved entry
     if (w.ep === 'ca10') conds.unshift(`globalVars.kit_ca10_moved === true && globalVars.${w.choice} === 'silent'`);
+    // ca10: the in-between text while Darren pastes (choice made, moved not yet set), one entry per choice (no ||), after moved
+    if (w.ep === 'ca10') conds.splice(2, 0, `globalVars.${w.choice} === 'paste'`, `globalVars.${w.choice} === 'silent'`);
     // ca14: a fourth variant ("Lorna is waiting to hear" only while the choice is still 'asked') sits before the plain out one
     if (w.ep === 'ca14') conds.splice(2, 0, `globalVars.kit_ca14_out === true && globalVars.${w.choice} === 'asked' && !globalVars.kit_ca14_done`);
     // ca14 and ca18 (A3d): a slip variant (the learner missed the key message) sits just before the asked/plain out entry
