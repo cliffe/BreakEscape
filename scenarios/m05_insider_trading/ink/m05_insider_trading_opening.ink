@@ -17,7 +17,7 @@ VAR player_name = "Agent 0x00"
 VAR m04_voltage_captured = false // Imported (read-only) from m04 voltage_captured: Voltage arrested or KO'd
 VAR m04_voltage_escaped = false  // Imported (read-only) from m04 voltage_escaped: the player took the button and he reached the dock
 VAR m04_disclosure_choice = ""   // Imported (read-only) from m04 disclosure_choice: full, quiet, partial, or empty when m04 was never played
-VAR m04_crew_hurt = false        // Imported (read-only) from m04 crew_hurt: a night-crew member was tied up in the control room
+VAR m04_crew_hurt = false        // Imported (read-only) from m04 crew_hurt: a night-crew member was tied up in the SCADA room
 VAR m04_mercer_signature_found = false // Imported (read-only) from m04 mercer_signature_found: the player found Mercer's signature on Voltage
 VAR third_told = false           // local: "Three. Stop the final upload" has been said once (D003)
 // No m04_completed: m04's debrief opens only after the shutdown, which needs
@@ -63,7 +63,7 @@ Director Magnus Netherton: I have brought Nightshade in because catching a mole 
     Director Magnus Netherton: Voltage is half public, so expect ENTROPY to be nervous tonight.
 }
 {m04_crew_hurt:
-    Director Magnus Netherton: One of the night crew was tied up in the control room. Let's not add to it tonight.
+    Director Magnus Netherton: One of the night crew was tied up in the SCADA room. Let's not add to it tonight.
 }
 {m04_mercer_signature_found:
     Director Magnus Netherton: The signature you found on Voltage is why this one is yours.
