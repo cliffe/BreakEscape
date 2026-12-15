@@ -68,7 +68,7 @@ agent_0x99: If that's wrong, Netherton loses Phantom till you can clear him. Sur
 + [I'm sure.]
     ~ officer_out = "phantom"
     ~ wrong_accusation = true
-    Agent 0x88 'Phantom': You've seen my list. Two names on it. Neither is mine.
+    Agent 0x88 'Phantom': Two names signed for that case. Neither is mine.
     Director Magnus Netherton: Then I am a pair of hands short. Carry on.
     ~ pha_quiet = true
     #exit_conversation

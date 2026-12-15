@@ -128,25 +128,18 @@ Dr Adrian Tesseract: The rest go at six, whatever we say. Or all of it now, if s
 { m06_assets_seized:
     Dr Adrian Tesseract: You froze my bank. I had to economise on guards. I expect you noticed.
 }
-// S4 trim: HaX's return, the head-start recap (traced runs only; Tesseract's own line has
-// said the rest) and the clock instruction share one tap. A44: wording matches hax:what_went_out.
+// S4 trim: HaX's return, the trace note (traced runs only; Tesseract's own line has
+// already said what went) and the clock instruction share one tap. S4 review: no recap of what
+// went at four, since his line just said it.
 {
-- head_start_out == "both" and share_zero_day == "traced":
-    agent_0x99: ...back. 0x00. Both shares went at four. I'm on Zero Day's.
+- (head_start_out == "both" or head_start_out == "zero_day") and share_zero_day == "traced":
     { m09_recruiter_offer == "double_crossed":
-        agent_0x99: I've got you clean now. Get on his box. His clock starts when you do, so keep moving.
+        agent_0x99: 0x00. The line's clear again, and I'm on Zero Day's share. Get on his box. His clock starts when you do, so keep moving.
     - else:
-        agent_0x99: Get on his box. His clock starts when you do, so keep moving.
-    }
-- head_start_out == "zero_day" and share_zero_day == "traced":
-    agent_0x99: ...back. 0x00. Zero Day's share went, and I'm on it.
-    { m09_recruiter_offer == "double_crossed":
-        agent_0x99: I've got you clean now. Get on his box. His clock starts when you do, so keep moving.
-    - else:
-        agent_0x99: Get on his box. His clock starts when you do, so keep moving.
+        agent_0x99: ...back. 0x00. I'm on Zero Day's share. Get on his box. His clock starts when you do, so keep moving.
     }
 - m09_recruiter_offer == "double_crossed":
-    agent_0x99: 0x00. I've got you clean now. Get on his box. His clock starts when you do, so keep moving.
+    agent_0x99: 0x00. The line's clear again. Get on his box. His clock starts when you do, so keep moving.
 - else:
     agent_0x99: ...back. 0x00. Get on his box. His clock starts when you do, so keep moving.
 }
@@ -829,7 +822,7 @@ Dr Adrian Tesseract: I taught rooms of twenty, once. Let it hurt afterwards, not
 }
 Dr Adrian Tesseract: Somebody has to be the during. Better me.
 { m09_hax_confession_answer == "should_have_told":
-    agent_0x99: My agent told me I should have told them. They were right.
+    agent_0x99: My agent told me I should have told them about you. They were right.
 }
 ~ tess_menu = true
 -> exch_3_menu

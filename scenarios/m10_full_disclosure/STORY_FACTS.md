@@ -31,7 +31,7 @@ Premise: SAFETYNET raids Tomb Gamma, a converted Cold War bunker in Montana (`si
 
 ### Clock (one clock, UTC)
 
-The HUD clock starts at 01:45 and moves on anchors set by `raid_clock` (`sc` gameClock, about line 1324). Arakawa says the raid clock is UTC (`arak:gate` "Our clock runs on UTC."). Montana is the place, not the zone; no local time is used.
+The HUD clock starts at 01:45 and moves on anchors set by `raid_clock` (`sc` gameClock, about line 1324). Arakawa says the raid clock is UTC (`arak:gate` "Our clock runs on UTC. Out here it's gone seven": local evening at 02:10 UTC, UTC minus seven). Montana is the place, not the zone; no local time is used.
 
 | Time | Beat | Anchor setter / pointer |
 |---|---|---|
@@ -142,7 +142,7 @@ Starts: trained Tesseract's student; "the rest" is held for six (haxp sets hax_r
 | Accusation: "Go on. Who?" then the cost per name; "I'll put it to Netherton." | both clues, whodunit_live, accused empty, not wren_at_core | `hax:accuse`, `hax:accuse_confirm` |
 | Shares: Zero Day's traced, stopped or live; "Sterling goes with whoever's winning." | share_zero_day, share_resale, head_start_killed; m03_victoria_fate recruited | `hax:whats_live` |
 | Return lines: "Confirmed. Both shares went at four." (also zero_day, ghost, nothing) | head_start_out | `hax:what_went_out` |
-| Arrival (S4): Tesseract "Nothing went out at four." on none; HaX repeats the recap only on a trace ("Both shares went at four. I'm on Zero Day's."), same wording as `hax:what_went_out`; one HaX line carries "...back" and "Get on his box. His clock starts when you do" | head_start_out; share_zero_day | `tess:arrival` |
+| Arrival (S4 review): Tesseract says what went ("Nothing went out at four." on none); HaX does not repeat it. On a trace her one line adds "I'm on Zero Day's share."; the same line carries "...back" and "Get on his box. His clock starts when you do". `hax:what_went_out` ("Both shares went at four.") stays for the optional ask | head_start_out; share_zero_day | `tess:arrival` |
 | Backdoor: fourteen or forty-seven million | m07_team_redirected | `hax:backdoor_topic` |
 | Hatch, monitoring, box: where the kill config and the access code sit (no values) | flag states, outer_lock_open | `hax:hatch_topic`, `hax:monitor_topic`, `hax:box_topic` |
 | "Fifteen minutes to their head start." (03:45) | gallery_open, no head_start_out | `hax:gallery_open_call` |
@@ -166,7 +166,7 @@ Starts: the Helena three things (name, hour, WREN); his own copy of the database
 | "Noted, Agent Quintero. Twice now." | m09_completed | `neth:briefing_objection` |
 | Team: "Quintero leads on the ground. Arakawa breaches tonight."; road closed "for Arakawa" | neth_kow_gone() | `neth:briefing_team` |
 | Third thing: WREN, placed eleven years ago | not m09_completed | `neth:aside` |
-| Nightshade: tether question; Netherton reports his one word, "Door."; in the van he says "At the door. Not here."; split call "Quintero, take a minder" | not neth_tether_seen; split_started | `neth:tether`, `neth:split_line` |
+| Nightshade: tether question; Netherton reports he has said almost nothing, only "Door."; in the van he says "At the door. Not here." (about the door, so Netherton's "Still just the door." holds); split call "Quintero, take a minder" | not neth_tether_seen; split_started | `neth:tether`, `neth:split_line` |
 | Wrong accusation: each officer sent back (Arakawa and Quintero to the post, Malhotra to the van, Vector and Phantom "a pair of hands short") | accuse_check "I'm sure" | `quin:accuse_check` and the other officer files |
 | Right accusation: Kowalczyk "stays cuffed"; Quintero detains her | kowalczyk_ko; hax_quintero_free() | `hax:accuse_right` |
 | Database: costs of patching; "Send ours to the vendors, and two operations go dark." (op names by m03, m05, m06, m08, m04 state) | database_costs, database_ops | `tess:database_costs`, `tess:database_ops` |
@@ -397,7 +397,7 @@ Exports: ending, database_outcome, sleeper_caught, wrong_accusation, head_start_
 18. HaX cut_call exists (`hax:cut_call`; `sc` HaX mappings on phone_voice_is_hax, set on game_loaded when neither Vance nor Elena applies). Digest B wrong; no fix.
 19. Carryover comment counts: header "four functions" (five: ko_pattern, door_branch, landed_count, close_compute, season_line); "the four exports m09 added" lists five; ko_pattern "0 to 8" has nine mission blocks (0 to 9). Real, comments only.
 20. Cross-mission values: share_zero_day and head_start_killed are m10-only (no hits in m01-m09). m03 victoria_fate values (recruited, arrested, escaped, ko) match m10's reads. m09 recruiter_offer (taken, double_crossed, named, refused) and recruiter_secret (kept, confessed, told, denied) are all set in m09 (`m09_phone_recruiter.ink`, `m09_phone_agent0x99.ink`). Tesseract's other carry-over reads (m01, m04, m06, m07 values) not checked †.
-21. Arakawa's "I'll open the road at seven" (`arak:end_rest`) vs `six:walk_officer` (Arakawa wrongly sent back), now "Sheriff opened the road at seven, our clock." (S4). Settled: both say seven, our clock. On the UTC raid clock seven is an hour after release, which fits. Recommended fix: "I'll open the road at seven, our clock." 
+21. Arakawa's "I'll open the road at seven" (`arak:end_rest`) vs `six:walk_officer` (Arakawa wrongly sent back), now "Sheriff opens the road at seven, our clock." (S4 review: present tense, because the scene is at about 06:00 UTC and seven is still ahead). Settled: both say seven, our clock. On the UTC raid clock seven is an hour after release, which fits. Recommended fix: "I'll open the road at seven, our clock." 
 22. UTC clock against the Montana setting (owner direction: take the recommendation). Recommendation: keep one UTC clock and say so (Arakawa already does). Local Montana time is UTC minus seven, so 01:45 to 06:00 UTC is early to late evening locally; Arakawa's "At home it's her bedtime" fits that. Cut any dawn cue from `six:opening` and the close; keep night (floodlights, "Go and get warm"). No new line needed beyond item 21.
 23. Phantom's wrong-accusation line differs between files. `pha:accuse_check` (`m10_phantom.ink:71`) says "Ask me for my list next time. It has two names on it. Neither is mine." `hax:accuse_wrong` (`m10_phone_agent0x99.ink:454`) says "It has a name on it, and it isn't mine." Fix: align the phone copy to "two names". Also "Sterling goes with whoever's winning" appears twice in the phone file (lines 540 and 759, the second in `gallery_open_call`), not once as digest F2 says. Minor.
 
