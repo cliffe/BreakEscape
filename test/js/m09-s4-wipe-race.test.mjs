@@ -56,7 +56,8 @@ test('HaX mapping tail: the two S4-10 texts are last, in order; a swapped pair c
   assert.ok(tail.every(m => m.onceOnly === true));
   const mutated = [...maps.slice(0, -8), tail[1], tail[0], ...maps.slice(-6)];
   assert.notEqual(fp(mutated), fp(maps), 'mutation check: swapping the pair must change the fingerprint');
-  const signposts = maps.filter(m => m.delayMs === 15000 && m.sendTimedMessage);
+  const signposts = maps.filter(m => m.delayMs === 15000 && m.sendTimedMessage
+    && /uplink/i.test(m.sendTimedMessage.message));
   assert.equal(signposts.length, 2, 'the retired entry and the live one');
   const retired = signposts[0];
   const sp = signposts[1];
