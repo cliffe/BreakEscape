@@ -274,3 +274,35 @@ test('a segment needs both rooms in the visible list', () => {
   assert.equal(r.tm.calls.add + r.tm.calls.get, 0);
   assert.deepEqual(r.sys.stripBlendDebug().segments, []);
 });
+
+// ---------- open join: both fills before either room's lights ----------
+// hall (north, lit, panel inside the 64 px overlap) over server (south, dark). Without a join the south fill is
+// drawn after the hall's panel and wipes it across the overlap; with an open join both fills come first.
+const outdoor = await import(pathToFileURL(join(js, 'systems/outdoor-rooms.js')).href);
+const joinScenario = (open) => ({
+  hall: { connections: { south: 'server' }, ...(open ? { outdoor: { openSides: ['south'] } } : {}) },
+  server: { connections: { north: 'hall' }, ...(open ? { outdoor: { openSides: ['north'] } } : {}) },
+});
+const stampKinds = (r) => rtStamps(r.log, 0, r.log.findIndex(e => e.t === 'rt' && e.op === 'end'))
+  .slice(1, -1).map(e => (e.key === 'be_light_block' ? 'fill' : 'light'));   // slice(1, -1): the white base fill and the closing black ADD
+
+test('open join: both rooms\' fills are drawn before the first light, so no fill wipes the north panel', () => {
+  globalThis.window.outdoorRooms = { openJoinPair: outdoor.openJoinPair };
+  globalThis.window.gameScenario = { rooms: joinScenario(true) };
+  const r = makeRig({ weights: [] }); redraw(r);
+  const kinds = stampKinds(r);
+  const firstLight = kinds.indexOf('light'), lastFill = kinds.lastIndexOf('fill');
+  assert.ok(firstLight > 0 && lastFill < firstLight, `fills ${lastFill} before lights ${firstLight}: ${kinds.join(',')}`);
+  assert.equal(kinds.filter(k => k === 'fill').length, 2, 'one fill piece per room, none drawn twice');
+});
+
+test('no open join: the south fill still comes after the north room\'s panel (closed rooms unchanged)', () => {
+  globalThis.window.outdoorRooms = { openJoinPair: outdoor.openJoinPair };
+  globalThis.window.gameScenario = { rooms: joinScenario(false) };
+  const r = makeRig({ weights: [] }); redraw(r);
+  const kinds = stampKinds(r);
+  assert.ok(kinds.lastIndexOf('fill') > kinds.indexOf('light'), kinds.join(','));
+  globalThis.window.outdoorRooms = undefined; globalThis.window.gameScenario = undefined;
+  const r2 = makeRig({ weights: [] }); redraw(r2);
+  assert.deepEqual(stampKinds(r2), kinds, 'no outdoorRooms at all gives the same stamps');
+});

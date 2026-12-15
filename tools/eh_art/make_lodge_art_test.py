@@ -2,7 +2,8 @@
 
 The test scenario keeps only what the art needs: room ids, types, connections, lighting (with the agreed light
 moves), objects (id, type, name, position, sprite) and NPCs (id, name, position, sprite) of the lodge. Every id is
-prefixed `t_`. It has no observations, contents, ink, locks, globals or secrets; its NPCs are static, with no story.
+prefixed `t_`. It has no observations, contents, locks, globals or secrets; its NPCs are static, except the net-mender (a quay patrol
+and a one-line test conversation, ink/netmender.ink).
 The layout is read by tools/eh_art/lodge_fields.rb, which renders the lodge in memory and prints those fields only,
 so the lodge scenario is never written to disk by this tool.
 
@@ -35,6 +36,20 @@ def lodge_fields(sea_hold=True):
     env = {k: v for k, v in os.environ.items() if not k.startswith(("BUNDLE", "RUBY", "GEM"))}
     out = subprocess.run(cmd, capture_output=True, text=True, check=True, env=env, cwd=ROOT).stdout
     return json.loads(out)
+
+
+# A4: the quay is open on every side (water south, boathouse east later, kerb walk west, porch north) and the porch is
+# open to the south, so the two rooms form an open join (no door, no wall cut) at x 0-352 of the quay's top rows.
+# Applied only when the room is on its art type: the old room_lodge_* sheets have no wall-free sides.
+OUTDOOR = {"lodge_quay": ["north", "south", "east", "west"], "lodge_porch": ["south"]}
+
+
+# A4: the net-mender walks the quay past the storm lantern (x 240): room-local px, y 4.8 tiles; a one-line test story
+# (scenarios/test_eh_lodge_art/ink) so tapping him opens a conversation.
+PATROLS = {("lodge_quay", "ded_l_netmender"): {"enabled": True, "speed": 55, "waypointMode": "sequential", "pauseForPlayer": False,
+                                              "waypoints": [{"x": 5, "y": 4.8, "dwellTime": 3000},
+                                                            {"x": 13, "y": 4.8, "dwellTime": 3000}]}}   # 160 to 416 px
+STORIES = {"ded_l_netmender": "scenarios/test_eh_lodge_art/ink/netmender.json"}
 
 
 def pre(s):
@@ -76,6 +91,8 @@ def build(types="old", moved=True):
             "door_sign": rid.replace("lodge_", "").replace("_", " ").title(),
             "connections": {d: pre(t) for d, t in r["connections"].items()},
         }
+        if rid in OUTDOOR and room["type"] == spec["type"]:
+            room["outdoor"] = {"openSides": list(OUTDOOR[rid])}
         lg = lighting_for(rid, r.get("lighting"), moved, lodge_rooms)
         if lg:
             room["lighting"] = lg
@@ -88,10 +105,24 @@ def build(types="old", moved=True):
                                                "observations": "Test object."}.items() if v is not None}
                            for o in r.get("objects", [])]
         rooms[pre(rid)] = room
+    # A4: the porch's south 64 px sit under the quay's open join, and the engine gives that overlap to the quay's ambient
+    # fill (lighting.js fillAreas). A different porch ambient shows as a darker rectangle across the join, so the two
+    # rooms of the one quayside share the quay's ambient.
+    q, p = rooms.get(pre("lodge_quay"), {}), rooms.get(pre("lodge_porch"), {})
+    if q.get("lighting") and p.get("lighting"):
+        p["lighting"]["ambient"] = q["lighting"]["ambient"]
+        # No join lights needed: lighting.js draws both fills of an open join before either room's lights, so the
+        # porch's last panel rows keep their light across the overlap.
+    for rid, patrol in PATROLS.items():
+        for n in rooms.get(pre(rid[0]), {}).get("npcs", []):
+            if n["id"] == pre(rid[1]):
+                n["behavior"] = {"patrol": copy.deepcopy(patrol)}
+                n["storyPath"] = STORIES[rid[1]]
+                n["currentKnot"] = "start"
     return {
         "scenario_id": "test_eh_lodge_art",
         "scenario_name": "Test: Eldritch Hacker lodge art",
-        "scenario_brief": "TEST: the lodge's rooms with its layout and no story, to check the art rollout: walkability, fixtures, light points and the shell sheets. Static NPCs, test objects, no puzzles.",
+        "scenario_brief": "TEST: the lodge's rooms with its layout and no story, to check the art rollout: walkability, fixtures, light points and the shell sheets. One test patrol and one-line talk for the net-mender, otherwise static NPCs, test objects, no puzzles.",
         "endGoal": "Engine test. No win condition.",
         "version": "1.0",
         "show_scenario_brief": "never",
@@ -102,7 +133,7 @@ def build(types="old", moved=True):
         "lighting": f["lighting"],
         # the lodge flame sheets are opt-in: the torches, candle stands and clusters animate in this test
         "propAnimations": {"spooky-candles-eh_lodge_stand": {}, "spooky-candles-eh_lodge_cluster": {},
-                           "torch-eh_lodge_wall": {}, "torch-eh_lodge_wall_short": {}},
+                           "torch-eh_lodge_wall": {}, "torch-eh_lodge_wall_short": {}, "eh_lodge_storm_lantern": {}},
         "globalVariables": flags,
         "objectives": [{
             "aimId": "test", "title": "Look at the rooms", "description": "Walk the lodge.", "status": "active", "order": 0,

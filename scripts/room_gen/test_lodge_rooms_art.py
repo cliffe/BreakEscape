@@ -154,7 +154,7 @@ class ShellAndProps(unittest.TestCase):
     def test_a_room_without_a_shell_still_builds_on_the_old_sheet(self):
         import tempfile
         with tempfile.TemporaryDirectory() as d:
-            self.assertEqual(L.build_art("room_lodge_porch", tiles_dir=d)["width"], 11)
+            self.assertEqual(L.build_art("room_lodge_terrace", tiles_dir=d)["width"], 11)
 
     def test_gid_base_uses_the_highest_tile_id_not_the_tilecount(self):
         room = {"tilesets": [{"firstgid": 1, "tilecount": 100},
@@ -240,7 +240,7 @@ class Fixtures(unittest.TestCase):
 
     def test_light_moves_are_applied_and_the_vestry_has_none(self):
         f = fields()
-        self.assertEqual([(l["x"], l["y"]) for l in self._lights("lodge_quay", f)][:2], [(7.5, 2.5), (14.3, 2.5)])
+        self.assertEqual([(l["x"], l["y"]) for l in self._lights("lodge_quay", f)][:2], [(7.5, 2.8), (14.3, 2.8)])
         self.assertEqual([l["y"] for l in self._lights("lodge_sea_steps", f)][:2], [1.1, 1.1])
         self.assertFalse([k for k in L.LIGHT_MOVES if k[0] == "lodge_vestry"])
         self.assertEqual(round(1.1 * 32), 35)
