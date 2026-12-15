@@ -1962,7 +1962,7 @@ end
             { "eventPattern": "global_variable_changed:vos_secret_used", "condition": "value === true && globalVars.head_start_out === ''", "setGlobal": { "share_zero_day": "stopped" } },
             { "eventPattern": "npc_ko:victoria_gallery", "condition": "globalVars.victoria_gallery !== 'confronted' && globalVars.victoria_gallery !== 'trusted' && globalVars.victoria_gallery !== 'talked_down' && globalVars.victoria_gallery !== 'walked'", "setGlobal": { "victoria_gallery": "ko" } },
             { "eventPattern": "npc_ko:victoria_threat", "setGlobal": { "victoria_gallery": "ko" } },
-            { "eventPattern": "npc_ko:vos", "setGlobal": { "vos_outcome": "ko" } },
+            { "eventPattern": "npc_ko:vos", "condition": "globalVars.vos_outcome !== 'arrested_here'", "setGlobal": { "vos_outcome": "ko" } },
             { "eventPattern": "room_exited", "condition": "data.roomId === 'gallery' && globalVars.m03_victoria_fate === 'recruited' && globalVars.victoria_gallery === ''", "setGlobal": { "victoria_gallery": "refused" } },
             { "eventPattern": "global_variable_changed:outer_lock_open", "condition": "value === true && globalVars.m03_victoria_fate === 'recruited' && globalVars.victoria_gallery === ''", "setGlobal": { "victoria_gallery": "refused" } },
             { "eventPattern": "room_exited", "condition": "data.roomId === 'gallery' && globalVars.m03_victoria_fate === 'escaped' && globalVars.victoria_gallery === ''", "setGlobal": { "victoria_gallery": "avoided" } },
@@ -2063,7 +2063,10 @@ end
 <%# Blind m10 m1: the blast door is unlocked from the net with no sound or toast, and an unlocked door that is not yet pushed open gives no cue. HaX says so once, a beat after the breach. Appended last so no saved once index moves. %>
             { "eventPattern": "global_variable_changed:breach_open", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "The blast door's unlocked. Go on through." } },
 <%# Blind m10 minors (p3 m): the decode task closed only when the model file was read, so a decoded strip and an unlocked terminal left it open. Password accepted on the terminal also closes it. Appended last. %>
-            { "eventPattern": "item_unlocked", "condition": "data.itemId === 'model_terminal'", "onceOnly": true, "completeTask": "decode_the_margin" }
+            { "eventPattern": "item_unlocked", "condition": "data.itemId === 'model_terminal'", "onceOnly": true, "completeTask": "decode_the_margin" },
+<%# W8 (S1w): HaX marks the first batch going out, once. The game_loaded twin, flagged by hax_seattle_said, covers a release that fires while HaX is jammed or across a reload. Appended last so no saved once index moves. %>
+            { "eventPattern": "global_variable_changed:release_fired", "condition": "value === true && !globalVars.hax_jammed && !globalVars.hax_seattle_said", "onceOnly": true, "setGlobal": { "hax_seattle_said": true }, "sendTimedMessage": { "delay": 1500, "message": "Seattle's out. The rest is still ours." } },
+            { "eventPattern": "game_loaded", "condition": "globalVars.release_fired === true && !globalVars.hax_jammed && !globalVars.hax_seattle_said", "setGlobal": { "hax_seattle_said": true }, "sendTimedMessage": { "delay": 1500, "message": "Seattle's out. The rest is still ours." } }
           ]
         },
 <%# --- Nightshade (RL 2.1): the table on three branches, the van on the silent one. Each copy is its own NPC; all koImmune. door_branch(): shown = triple_agent && shown_file; unshown = triple_agent; arrested = arrested && !ko_before_fate; else silent. --- %>
@@ -4556,7 +4559,11 @@ not_tethered = '!globalVars.nightshade_tethered'
           "position": "as-type:m10_readout",
           "observations": "The key console's readout, a hand's width from the key.",
           "observationVariants": [
-            { "condition": "globalVars.database_outcome === 'published'", "value": "RELEASED. ALL CITIES." }
+            { "condition": "globalVars.database_outcome === 'published'", "value": "RELEASED. ALL CITIES." },
+            { "condition": "globalVars.release_fired === true", "value": "RELEASED." },
+            { "condition": "globalVars.release_stopped === true && globalVars.console_choice === 'stopped'", "value": "DISARMED." },
+            { "condition": "globalVars.release_stopped === true && globalVars.console_stop_pending === true && globalVars.console_choice === ''", "value": "COUNT STOPPED." },
+            { "condition": "globalVars.release_armed === true", "value": "ARMED." }
           ],
           "text": <%= j.(clock_default_text) %>,
           "textVariants": <%= j.(countdown_variants.()) %>
@@ -4737,6 +4744,7 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
     "shutter_text_sent": false,
     "tess_loose2_said": false,
     "trace_loss_told": false,
+    "hax_seattle_said": false,
     "tess_rec": 0,
     "tess_rec_albion": false,
     "tess_rec_derek": false,
