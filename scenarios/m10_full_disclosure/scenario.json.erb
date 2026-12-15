@@ -4452,7 +4452,10 @@ not_tethered = '!globalVars.nightshade_tethered'
 <% %w[scorched joined arrest surrender lethal executed].each do |ending| %>
             { "eventPattern": "conversation_closed:tesseract", "condition": "globalVars.ending === '<%= ending %>'", "setVisible": false },
 <% end %>
-            { "eventPattern": "room_entered:core", "condition": "globalVars.ending !== ''", "setVisible": false }
+            { "eventPattern": "room_entered:core", "condition": "globalVars.ending !== ''", "setVisible": false },
+            { "eventPattern": "global_variable_changed:wren_down", "condition": "value === true && globalVars.ending === ''", "conversationMode": "person-chat", "targetKnot": "core_router", "delayMs": 1500 },
+            { "eventPattern": "room_entered:core", "condition": "globalVars.wren_fight_lost === true && !globalVars.wren_down && globalVars.ending === ''", "conversationMode": "person-chat", "targetKnot": "core_router", "delayMs": 1500 },
+            { "eventPattern": "room_entered:core", "condition": "globalVars.release_fired === true && !globalVars.tess_fired_said && globalVars.ending === '' && !globalVars.wren_fight_live", "conversationMode": "person-chat", "targetKnot": "core_router", "delayMs": 1500 }
           ],
           "observations": "A man in his sixties at the key console, one hand resting beside a key under a hinged cover. He looks up as if you were expected, which you were."
         },
@@ -4489,13 +4492,17 @@ not_tethered = '!globalVars.nightshade_tethered'
           "storyPath": "scenarios/m10_full_disclosure/ink/m10_kowalczyk_core.json",
           "currentKnot": "start",
           "voice": <%= voice.(:kowalczyk) %>,
-          "koImmune": true,
-          "behavior": { "initiallyHidden": true },
+          "koImmune": false,
+          "globalVarOnKO": "wren_down",
+          "behavior": { "initiallyHidden": true, "hostile": { "chaseSpeed": 125, "attackDamage": 10, "pauseToAttack": true } },
           "eventMappings": [
             <%= after_end_json.('core') %>
             { "eventPattern": "global_variable_changed:wren_entering", "condition": "value === true && !globalVars.wren_at_core && !globalVars.closing_done", "setVisible": true },
             { "eventPattern": "global_variable_changed:wren_stopped", "condition": "value === true", "setVisible": false },
-            { "eventPattern": "global_variable_changed:wren_at_core", "condition": "value === true && globalVars.wren_entering === true", "setVisible": false, "delayMs": 500 }
+            { "eventPattern": "global_variable_changed:wren_at_core", "condition": "value === true && globalVars.wren_entering === true", "setVisible": false, "delayMs": 500 },
+            { "eventPattern": "player_ko", "condition": "globalVars.wren_fight_live === true && !globalVars.wren_down", "setGlobal": { "wren_fight_lost": true } },
+            { "eventPattern": "room_entered:core", "condition": "globalVars.wren_fight_live === true && !globalVars.wren_down && !globalVars.wren_fight_lost", "actions": [ { "type": "reveal_hostiles", "npcs": ["kowalczyk_core"] } ] },
+            { "eventPattern": "global_variable_changed:wren_fight_lost", "condition": "value === true", "setVisible": false }
           ],
           "observations": "Kowalczyk through the service door, one hand out for the key."
         },
@@ -4533,7 +4540,9 @@ not_tethered = '!globalVars.nightshade_tethered'
             <%# scorched_card folded in here (ASSET_LIST 4: objects have no visibility condition). %>
             { "condition": "globalVars.ending === 'scorched'", "value": "His console, dark. A card on the edge, in his handwriting: Afterwards, then." },
             { "condition": "globalVars.database_outcome === 'published'", "value": "His console. The cover is up, and the key is down." },
-            { "condition": "globalVars.console_choice === 'stopped'", "value": "His console. The cover is down. The disarm's lamp is green." }
+            { "condition": "globalVars.console_choice === 'stopped'", "value": "His console. The cover is down. The disarm's lamp is green." },
+            { "condition": "globalVars.release_armed === true && !globalVars.release_stopped && globalVars.flag4_heard === true", "value": "His console. The key under the cover is turned, the readout above it says ARMED, and the count runs in the corner of your screen." },
+            { "condition": "globalVars.release_armed === true && !globalVars.release_stopped", "value": "His console. The key under the cover is turned, and the readout above it says ARMED." }
           ]
         },
         {
@@ -4850,6 +4859,18 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
     "cold_lowered": false,
     "fire_held": false,
     "hax_asked_database": false,
+    "release_armed": false,
+    "release_fired": false,
+    "release_stopped": false,
+    "tess_fired_said": false,
+    "console_stop_pending": false,
+    "wren_fight_live": false,
+    "wren_down": false,
+    "wren_fight_lost": false,
+    "tess_reaching": false,
+    "reach_late": false,
+    "ghost_second_done": false,
+    "ghost_second": "",
 <%# --- THE CLOSE'S FIVE STRINGS (S6 §3.1) --- %>
     "close_secure_cell": "",
     "close_cell_name": "",
@@ -4869,5 +4890,30 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
     "teaser_enabled": false,
     "night_closed": false,
     "asante_ko": false
-  }
+  },
+  "timers": [
+    {
+      "id": "seattle_release",
+      "label": "SEATTLE RELEASE",
+      "showCountdown": true,
+      "startOnGlobal": "flag4_heard",
+      "delayMs": 480000,
+      "waitUntilIdle": true,
+      "cancelOnGlobal": "release_stopped",
+      "condition": "globalVars.ending === '' && !globalVars.release_stopped && globalVars.release_armed",
+      "setGlobal": { "release_fired": true },
+      "actions": [ { "type": "lighting_dip", "level": 0.2, "ms": 3000 } ]
+    },
+    {
+      "id": "purge_reach",
+      "label": "PURGE",
+      "showCountdown": true,
+      "startOnGlobal": "tess_reaching",
+      "delayMs": 10000,
+      "cancelOnGlobal": "ending",
+      "condition": "globalVars.ending === ''",
+      "setGlobal": { "reach_late": true },
+      "actions": [ { "type": "lighting_dip", "level": 0.2, "ms": 3000 } ]
+    }
+  ]
 }

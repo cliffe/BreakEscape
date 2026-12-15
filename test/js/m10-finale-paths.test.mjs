@@ -66,7 +66,7 @@ test('seated (the reported path): "You\'re under arrest." then Hold fire ends in
     const c = take(s, /^You're under arrest\.$/);
     assert.ok(!(c.tags || []).includes('ending_check'), 'the step before the reach does not ask');
     const reach = drain(s);
-    assert.ok(reach.lines.some((l) => /hand goes to the console/.test(l)));
+    assert.ok(reach.lines.some((l) => /hand goes under the console to a second key/.test(l)));
     assert.deepEqual(s.currentChoices.map((x) => x.text), ['Fire.', 'Hold fire.']);
     const out = takeEnding(s, /^Hold fire\.$/, 'arrest');
     assert.equal(s.variablesState.fire_held, true);

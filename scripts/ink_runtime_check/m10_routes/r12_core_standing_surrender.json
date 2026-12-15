@@ -6,7 +6,8 @@
   {
    "set": {
     "outer_lock_open": true,
-    "casualty_sheet_read": true
+    "casualty_sheet_read": true,
+    "whodunit_live": false
    }
   },
   {
@@ -18,7 +19,8 @@
   {
    "said": [
     "Zero Day has it. You didn't stop that one",
-    "Still HaX."
+    "Still HaX.",
+    "The readout above it changes to ARMED."
    ]
   },
   {
@@ -50,6 +52,13 @@
     "And if ours go",
     "There's a third way"
    ]
+  },
+  {
+   "expect": {
+    "console_stop_pending": true,
+    "release_stopped": true,
+    "release_armed": true
+   }
   },
   {
    "talk": "tesseract",
