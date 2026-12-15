@@ -185,23 +185,29 @@ class ShellAndProps(unittest.TestCase):
             self.assertFalse(L._overlap((p["x"], p["y_top"], *sizes[key]), (32, 64, 32, 64)), key)    # N lane
 
     def test_every_prop_collision_sits_inside_the_prop_art(self):
+        """Every collision a prop owns, re-fitted (`replaces`) or new (a plain `base`), lies inside that prop's art."""
         room = L.build_art("room_lodge_sea_steps")
+        spec = L.ART["lodge_sea_steps"]
+        bare = dict(L.ART, lodge_sea_steps=dict(spec, props=[]))    # same widened room, no props: its ids are not prop-owned
+        saved, L.ART = L.ART, bare
+        try:
+            baseline_ids = {o["id"] for o in layer(L.build_art("room_lodge_sea_steps"), "Object Layer 1")["objects"]}
+        finally:
+            L.ART = saved
         gids = {t["tiles"][i]["image"]: t["firstgid"] + i for t in room["tilesets"] if t["name"] == "objects/eh_lodge_props"
                 for i in range(len(t["tiles"]))}
         art = [(o["x"], o["y"] - o["height"], o["width"], o["height"]) for o in layer(room, "items")["objects"]
-               if not any(k in str(o["gid"]) for k in ("zz",)) and o["gid"] in gids.values()
+               if o["gid"] in gids.values()
                and not next(i for i, g in gids.items() if g == o["gid"]).split("/")[-1].startswith("torch")]
-        spec = L.ART["lodge_sea_steps"]
         replaced = {p["replaces"] for p in spec["props"] if p.get("replaces")}
+        based = [p for p in spec["props"] if p.get("base") and not p["key"].startswith("torch")]
         self.assertEqual(len(art), 4)    # bollard, rope coil, crate, creels (the torches are left out)
-        checked = 0
-        for o in layer(room, "Object Layer 1")["objects"]:
-            if o["id"] in replaced:
-                checked += 1
-                r = (o["x"], o["y"], o["width"], o["height"])
-                self.assertTrue(any(a[0] <= r[0] and r[0] + r[2] <= a[0] + a[2] and a[1] <= r[1] and r[1] + r[3] <= a[1] + a[3]
-                                    for a in art), ("collision outside every prop", o["id"], r))
-        self.assertEqual(checked, len(replaced))
+        owned = [o for o in layer(room, "Object Layer 1")["objects"] if o["id"] in replaced or o["id"] not in baseline_ids]
+        self.assertEqual(len(owned), len(based))    # one collision per prop that has a base, none stray
+        for o in owned:
+            r = (o["x"], o["y"], o["width"], o["height"])
+            self.assertTrue(any(a[0] <= r[0] and r[0] + r[2] <= a[0] + a[2] and a[1] <= r[1] and r[1] + r[3] <= a[1] + a[3]
+                                for a in art), ("collision outside every prop", o["id"], r))
 
     def test_the_rope_coil_is_decor_only(self):
         spec = L.ART["lodge_sea_steps"]

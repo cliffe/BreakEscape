@@ -157,7 +157,10 @@ def edit_water(a, rng):
         for x in range(W):
             if not m[y, x]:
                 continue
-            t = min(d[y, x] / 75.0, 1.0) + (noise[y, x] - 0.5) * 0.10
+            # darker towards the far (east) edge, with only a shallow darkening near the stone: depth no longer peaks
+            # in the pool centre, so the bands run north-south instead of closing into a whirl.
+            t = 0.25 * min(d[y, x] / 24.0, 1.0) + 0.60 * (x - WATER_BOX[0]) / (WATER_BOX[1] - WATER_BOX[0]) \
+                + (noise[y, x] - 0.5) * 0.06
             q = min(max(int(round(t * levels)), 0), levels) / levels
             a[y, x, :3] = shallow * (1 - q) + deep * q
     # about half of the old dashes (old: ~95 dashes of ~8 px), seeded random places and lengths, dimmer when deep
@@ -165,7 +168,7 @@ def edit_water(a, rng):
         for _try in range(20):
             y, x, ln = rng.randint(130, 294), rng.randint(168, 316), rng.randint(3, 9)
             if all(m[y, xx] and d[y, xx] >= 4 for xx in range(x, min(x + ln, W))) and x + ln < 320:
-                dk = min(d[y, x] / 75.0, 1.0)
+                dk = min(0.25 * min(d[y, x] / 24.0, 1.0) + 0.60 * (x - WATER_BOX[0]) / (WATER_BOX[1] - WATER_BOX[0]), 1.0)
                 col = np.array([58, 94, 114]) * (1 - 0.45 * dk)
                 for xx in range(x, x + ln):
                     a[y, xx, :3] = col
