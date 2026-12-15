@@ -681,3 +681,70 @@ test('NPC route: openDoorForNpc opens a shut sd2 leaf as it does a flat door, an
         window.doorGates = undefined;
     }
 });
+
+// ---- the reloaded guard: a shut sd2 leaf blocks the world grid; the route walker swings it open (real code throughout) ----
+// Real doors.js leaf, real NPCPathfindingManager on the vendored EasyStar, real NPCBehavior._openSlopedLeafToward.
+// Before the fix nothing opened the leaf for a patrol (only npc-walk walkers call openDoorForNpc), so the leg was
+// unreachable for ever (live game 23675); these fail on the engine without _openSlopedLeafToward.
+import vm from 'node:vm';
+vm.runInThisContext(readFileSync(join(js, '../../../test/js/vendor/easystar-0.4.4.js'), 'utf8'));
+globalThis.EasyStar = globalThis.EasyStar || vm.runInThisContext('EasyStar');
+const { NPCPathfindingManager } = await import(join(js, 'systems/npc-pathfinding.js'));
+const { NPCBehavior } = await import(join(js, 'systems/npc-behavior.js'));
+
+function reloadedWorld(mutate) {
+    buildWorld(PAIR, ['a', 'b'], 'sd2', mutate ? { mutate } : {});
+    const leafA = sides('a')[0];
+    const T = 32, dx = leafA.x, dy = leafA.y;
+    const statics = [], dyn = [], later = [];
+    const box = (list, cx, cy, w, h) => { const b = { enable: true, immovable: true, left: cx - w / 2, right: cx + w / 2, top: cy - h / 2, bottom: cy + h / 2 }; list.push(b); return b; };
+    // walls: the shared column except at the door row, guard bars either side of the door, a ceiling and a floor
+    for (let y = -64; y < 400; y += T) if (Math.abs(y + T / 2 - dy) > T / 2) box(statics, dx, y + T / 2, 16, T);
+    box(statics, dx, dy - T / 2, T * 2, 8); box(statics, dx, dy + T / 2, T * 2, 8);
+    for (let x = dx - 480; x < dx + 480; x += T) { box(statics, x, -8, T, 16); box(statics, x, 328, T, 16); }
+    for (let y = -64; y < 400; y += T) { box(statics, dx - 480, y, 16, T); box(statics, dx + 480, y, 16, T); }
+    // both leaves: frame 0, body on, as after a reload. Sprite body = the 32 px bottom half-frame at the door centre
+    for (const id of ['a', 'b']) for (const sp of sides(id)) { sp.body = Object.assign(box(dyn, sp.x, sp.y, T, T), { setSize() {}, setOffset() {}, setImmovable() {} }); const d0 = sp.destroy; sp.destroy = function () { this.body.enable = false; d0.call(this); }; }
+    const scene = { time: { delayedCall: (ms, fn) => later.push(fn) }, physics: { world: { bounds: { x: dx - 600, y: -200, width: 1200, height: 800 }, staticBodies: { iterate: f => statics.forEach(f) }, bodies: { iterate: f => dyn.forEach(f) } } } };
+    const pm = new NPCPathfindingManager(scene);
+    pm.roomBounds.set('a', { x: 2, y: 2, width: 6, height: 6, mapWidth: 11, mapHeight: 10, worldX: window.roomPositions.a.x, worldY: window.roomPositions.a.y });
+    pm.roomBounds.set('b', { x: 2, y: 2, width: 6, height: 6, mapWidth: 10, mapHeight: 10, worldX: window.roomPositions.b.x, worldY: window.roomPositions.b.y });
+    pm.rebuildWorldGrid(); pm.worldPathfinder.enableSync();
+    window.pathfindingManager = pm; window.removeWallTilesForDoorInRoom = () => {};
+    window.rooms.a.doorSprites.forEach(sp => { sp.scene = { time: scene.time, tweens: { killTweensOf() {} } }; });
+    const leg = () => { let got = 'unset'; pm.findWorldPath(dx - 96, dy, dx + 96, dy, (p) => { got = p; }); return got; };
+    return { leafA, pm, leg, later };
+}
+const guardOpens = (npcId = 'south_guard') => NPCBehavior.prototype._openSlopedLeafToward.call({ roomId: 'a', npcId }, 'b');
+
+test('reloaded guard: a shut sd2 leaf (frame 0, body on, room_b loaded) leaves his leg unreachable until the walker opens it', () => {
+    const { leafA, pm, leg, later } = reloadedWorld();
+    assert.equal(leafA.frame, 0); assert.equal(leafA.body.enable, true); assert.ok(window.rooms.b);
+    assert.equal(leg(), null, 'no path across the shut leaf: this is the stall');
+    assert.equal(guardOpens(), true);
+    assert.equal(leafA.body.enable, false, 'no body is left for the player to bump');
+    // openDoor rebuilds the grid 250 ms later (the far leaf's body is gone by then); a first plan inside that gap
+    // may still miss, and the route walker retries after 2 s
+    later.splice(0).forEach(f => f()); pm.worldPathfinder.enableSync();
+    const path = leg();
+    assert.ok(path && path.length > 0, 'the leg now crosses the doorway');
+    assert.ok(path.some(p => p.x > leafA.x) && path[0].x < leafA.x);
+    assert.equal(animatedLeaves().length > 0, true, 'the leaf swings open visibly (door_sd2_open)');
+});
+
+test('reloaded guard: a LOCKED sd2 door still stops him (no open, no corridor, leg unreachable)', () => {
+    const { leafA, leg } = reloadedWorld((sc) => { sc.rooms.b.locked = true; sc.rooms.b.lockType = 'key'; sc.rooms.b.requires = 'k1'; });
+    assert.equal(guardOpens(), false);
+    assert.equal(leafA.body.enable, true);
+    assert.equal(leafA.doorProperties.open, false);
+    assert.equal(leg(), null);
+});
+
+test('reloaded guard: a gated sd2 doorway is left to door-gates (the walker does not open it)', () => {
+    window.doorGates = { isGate: () => true, register: () => false };
+    try {
+        const { leg } = reloadedWorld();
+        assert.equal(guardOpens(), false);
+        assert.equal(leg(), null);
+    } finally { window.doorGates = undefined; }
+});

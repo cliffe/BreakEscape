@@ -2984,11 +2984,32 @@ export class NPCBehavior {
         }
 
         console.log(`🚪 [${this.npcId}] Route: ${currentSegment.room} → ${nextSegment.room} (walking)`);
+        this._openSlopedLeafToward(nextSegment.room);
         this.config.patrol.currentSegmentIndex = nextSegmentIndex;
         this.config.patrol.waypointIndex = 0;
 
         // Choose waypoint in new room
         this.chooseNewPatrolTarget(time);
+    }
+
+    /**
+     * A shut, unlocked sloped (sd2) leaf between the room he stands in and `roomId`: swing it open for him
+     * (doors.js openDoorForNpc) before the leg is planned. A shut leaf keeps its body, so the world grid
+     * blocks it and the leg is unreachable (after a reload every leaf is shut again: live game 23675,
+     * the guard stood for 90 s). Opening it carves the corridor and marks both rooms walkable. Only a
+     * sloped leaf: a flat door is left as it was. A locked leaf (openDoorForNpc refuses), a gate (opens
+     * by proximity) and a doorway into a room that is not loaded are left alone.
+     * @returns {boolean} true if a leaf started opening
+     */
+    _openSlopedLeafToward(roomId) {
+        const here = this.roomId;
+        if (!here || here === roomId || typeof window.openDoorForNpc !== 'function') return false;
+        const sprites = window.rooms?.[here]?.doorSprites || [];
+        const leaf = sprites.find(s => {
+            const p = s?.doorProperties;
+            return p && p.sloped === true && p.isSideDoor && p.connectedRoom === roomId && !p.open && s.active !== false;
+        });
+        return leaf ? window.openDoorForNpc(leaf, this.npcId) === true : false;
     }
 
     /**

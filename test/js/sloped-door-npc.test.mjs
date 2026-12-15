@@ -19,10 +19,10 @@ const npcb = await import(join(js, 'systems/npc-behavior.js'));
 console.log = () => {}; console.warn = () => {}; console.error = () => {};
 
 // The guard's stall after a reload: the next route room is not loaded, whatever the door style.
-function routeWalker(loadedRooms) {
-    window.rooms = Object.fromEntries(loadedRooms.map(r => [r, {}]));
+function routeWalker(loadedRooms, roomData = {}) {
+    window.rooms = Object.fromEntries(loadedRooms.map(r => [r, roomData[r] || {}]));
     const self = {
-        npcId: 'south_guard', _pathRetryAfter: 0, patrolTarget: { x: 1, y: 1 }, currentPath: [1], pathFollowingActive: true,
+        npcId: 'south_guard', roomId: 'room_a', _openSlopedLeafToward: npcb.NPCBehavior.prototype._openSlopedLeafToward, _pathRetryAfter: 0, patrolTarget: { x: 1, y: 1 }, currentPath: [1], pathFollowingActive: true,
         config: { patrol: { route: [{ room: 'room_a', waypoints: [{ x: 8, y: 3 }] }, { room: 'room_b', waypoints: [{ x: 2, y: 3 }] }], currentSegmentIndex: 0, waypointIndex: 1 } },
         clockNow: () => 1000, halted: 0, chosen: 0,
         _haltForRoute() { this.halted++; },
@@ -45,4 +45,48 @@ test('route walker: with room_b loaded he moves on to its first waypoint', () =>
     assert.equal(w.config.patrol.currentSegmentIndex, 1);
     assert.equal(w.config.patrol.waypointIndex, 0);
     assert.equal(w.chosen, 1);
+});
+
+// ---- the shut sd2 leaf (a reload puts every leaf back at frame 0 with its body on) ----
+// The route leg is planned on the world grid, and a shut leaf's body blocks it, so the guard stood at his last
+// waypoint for ever (live game 23675). transitionToNextRoom swings a shut, unlocked sloped leaf open first.
+const leaf = (over = {}) => ({ active: true, frame: 0, body: { enable: true }, doorProperties: { sloped: true, isSideDoor: true, connectedRoom: 'room_b', open: false, locked: false, ...over } });
+function reloadedGuard({ doorSprites, rooms = ['room_a', 'room_b'], hook } = {}) {
+    const opened = [];
+    window.openDoorForNpc = hook || ((s, id) => { opened.push([s, id]); return true; });
+    const w = routeWalker(rooms, { room_a: { doorSprites } });
+    w.opened = opened;
+    return w;
+}
+
+test('route walker after a reload: a shut unlocked sloped leaf into the next room is opened for him, then he plans the leg', () => {
+    const l = leaf();
+    const w = reloadedGuard({ doorSprites: [l] });
+    assert.deepEqual(w.opened.map(([s, id]) => [s === l, id]), [[true, 'south_guard']]);
+    assert.equal(w.config.patrol.currentSegmentIndex, 1);
+    assert.equal(w.chosen, 1);
+});
+
+test('route walker: the real openDoorForNpc refuses a locked leaf, so a locked sd2 door still stops him', () => {
+    const locked = leaf({ locked: true });
+    let real = 0;
+    // the refusals of doors.js openDoorForNpc (props.locked without a pass hook), so the walker sees a refusal
+    const hook = (s) => { real++; return !(s.doorProperties.locked || s.doorProperties.open); };
+    const w = reloadedGuard({ doorSprites: [locked], hook });
+    assert.equal(real, 1, 'asked once');
+    assert.equal(locked.doorProperties.open, false, 'the locked leaf stays shut');
+});
+
+test('route walker: a flat door, an open leaf, a leaf to another room and no door sprites are not touched', () => {
+    for (const sprites of [[leaf({ sloped: false })], [leaf({ open: true })], [leaf({ connectedRoom: 'room_c' })], [leaf({ isSideDoor: false })], []]) {
+        const w = reloadedGuard({ doorSprites: sprites });
+        assert.equal(w.opened.length, 0);
+        assert.equal(w.chosen, 1, 'the leg is still planned, as before');
+    }
+});
+
+test('route walker: with the next room not loaded no leaf is opened (the retry comes first)', () => {
+    const w = reloadedGuard({ doorSprites: [leaf()], rooms: ['room_a'] });
+    assert.equal(w.opened.length, 0);
+    assert.equal(w._pathRetryAfter, 3000);
 });
