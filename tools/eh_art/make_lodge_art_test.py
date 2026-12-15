@@ -59,6 +59,52 @@ PATROLS = {("lodge_quay", "ded_l_netmender"): {"enabled": True, "speed": 55, "wa
 STORIES = {"ded_l_netmender": "scenarios/test_eh_lodge_art/ink/netmender.json"}
 
 
+# B1c: fog, shimmer and glow (lighting.js "Atmosphere", rects in tiles from the room's top-left, 32 px a tile). Applied
+# only to a room on its art type. The rects come from each art map's painted water and the collision that keeps the player
+# off it (scripts/room_gen/lodge_rooms.py, the shells in assets/tiles/rooms): see work/B1c/DESIGN_REPORT.md. Fog over a
+# lane, door or object point never exceeds 0.12. Each room also gets one variant that switches all three off with the
+# global t_atmosphere_off, so a proof can shoot every room fog on and off from one scenario.
+ATMOSPHERE_OFF_FLAG = "t_atmosphere_off"
+ATMOSPHERE = {
+    # the sea: the water box x 166-320, y 128-248 beside the stair, then x 208-320 down to y 295 beyond the landing
+    "lodge_sea_steps": {
+        "fog": {"color": "#9ab8d8", "alpha": 0.25, "speed": 5, "direction": 190,
+                "rects": [[5.2, 4.0, 4.8, 3.75], [6.5, 7.75, 3.5, 1.45]]},
+        "shimmer": {"color": "#c8d8f0", "alpha": 0.35, "rects": [[5.2, 4.0, 4.8, 3.75], [6.5, 7.75, 3.5, 1.45]]},
+    },
+    # the water below the kerb: collision from y 244 down, x 32-640 (the wide quay's whole floor width)
+    "lodge_quay": {
+        "fog": {"color": "#9ab8d8", "alpha": 0.18, "speed": 5, "direction": 0, "rects": [[1.0, 7.7, 19.0, 1.95]]},
+        "shimmer": {"color": "#c8d8f0", "alpha": 0.35, "rects": [[1.0, 7.7, 19.0, 1.95]]},
+    },
+    # the porch's south half, off the entry lane (x 32-96) so that lane stays clear; rows y 256-320 lie under the quay's
+    # open join and stay clear. The floor here is lighter than the quay water, and one wisp is only alpha/3 (lighting.js
+    # fogSpriteAlpha), and under the light map the dark ambient multiplies it down (0.24 still peaked near 0.03 on
+    # screen, proof2). `above: true` adds it over the light map instead, so it reads on the flags as on the water.
+    "lodge_porch": {
+        "fog": {"color": "#9ab8d8", "alpha": 0.42, "speed": 4, "direction": 0, "above": True,
+                "rects": [[3.5, 5.4, 6.5, 2.2]]},
+    },
+    # the south sea-wall strip and the flags above it (y 256-307); no door or lane is south of the bench
+    "lodge_terrace": {
+        "fog": {"color": "#9ab8d8", "alpha": 0.2, "speed": 4, "direction": 180, "above": True,
+                "rects": [[0.5, 8.0, 10.0, 1.6]]},
+    },
+    # the channel (x 24-336, y 150-195), fog from x 96 so the S door's west lane (x 32-92) stays clear
+    "lodge_culvert": {
+        "fog": {"color": "#9ab8d8", "alpha": 0.15, "speed": 4, "direction": 0, "rects": [[3.0, 4.7, 7.4, 1.5]]},
+        "shimmer": {"color": "#c8d8f0", "alpha": 0.3, "rects": [[0.8, 4.8, 9.7, 1.3]]},
+        "glow": [{"x": 6.4, "y": 1.7, "color": "#5cff9a", "radius": 36, "intensity": 0.35, "effect": "breathe"}],
+    },
+}
+
+# The quay's two lanterns (y 90) throw light up into the porch's south rows, and the porch's own lamps are at the north
+# wall, so the porch side of the join read about 6 levels darker than the quay. One soft lamp at the porch's south end.
+JOIN_LIGHTS = {
+    "lodge_porch": [{"x": 7.5, "y": 6.0, "color": "#ffd9a0", "radius": 90, "intensity": 0.3}],
+}
+
+
 def pre(s):
     return PREFIX + s
 
@@ -111,6 +157,13 @@ def build(types="old", moved=True):
             room["lighting"] = lg
             for i, _ in enumerate(lg.get("variants", [])):
                 flags[f"t_variant_{rid}_{i}"] = False
+            if art_type and rid in ATMOSPHERE:
+                lg.update(copy.deepcopy(ATMOSPHERE[rid]))
+                lg.setdefault("variants", []).append({"condition": f"globalVars.{ATMOSPHERE_OFF_FLAG} === true",
+                                                      "fog": None, "shimmer": None, "glow": []})
+                flags[ATMOSPHERE_OFF_FLAG] = False
+            if art_type and rid in JOIN_LIGHTS:
+                lg.setdefault("lights", []).extend(copy.deepcopy(JOIN_LIGHTS[rid]))
         room["npcs"] = [{"id": pre(n["id"]), "displayName": n["name"], "npcType": "person", "spriteSheet": n["sprite"],
                          "position": n["position"]} for n in r.get("npcs", [])]
         room["objects"] = [{k: v for k, v in {"type": o["type"], "name": o["name"], "id": pre(o["id"]),
