@@ -138,6 +138,38 @@ No. I'd rather not leave on that. #delivery: a pause after the no
 My share stays where it is. A clean exit, for once.
 -> ghost_close_und
 
+// ---------------------------------------------------------------
+// Ghost's second call (S5 G4t). Rings once flag 3 is in, the player turned him
+// down in m02 and the first call is done. Targets this knot with resume and
+// disableClose (a call cannot be closed mid-menu). What each option gives and
+// costs is spoken before the pick. Both options write the done flag and the
+// string; only "Open it." writes lock_guard_known and tells who has the card.
+// ---------------------------------------------------------------
+=== ghost_hold ===
+// lint: call-knot
+{ghost_second_done:
+    -> ghost_after
+}
+You turned me down once. I'm holding the stair lock from the duty desk.
+Vos buys for Zero Day. Zero Day wants the hospitals.
+I can open it now, and tell you who carries the card for the outer lock.
+My hand's on that door in the log, and I can't take it back.
+Or you keep my desk out of it, and HaX opens it her way. No name from me.
+-> ghost_hold_menu
+
+=== ghost_hold_menu ===
++ [Open it.]
+    ~ ghost_second = "opened"
+    ~ ghost_second_done = true
+    ~ lock_guard_known = true
+    Done. Fonoti carries the code card.
+    -> ghost_close_got
++ [Keep your lock. HaX will open it.]
+    ~ ghost_second = "declined"
+    ~ ghost_second_done = true
+    Your call. Then it's hers to open.
+    -> ghost_close_und
+
 // After the call: no text, one way out. The handset's mapping is gated on
 // !ghost_call_done, so the call itself never reopens.
 === ghost_after ===
