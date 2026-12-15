@@ -80,6 +80,14 @@
    "hud": "redirect_window_display"
   },
   {
+   "advance": 4
+  },
+  {
+   "expect": {
+    "redirect_call_missed": true
+   }
+  },
+  {
    "talk": "phone",
    "reload": "page",
    "picks": [

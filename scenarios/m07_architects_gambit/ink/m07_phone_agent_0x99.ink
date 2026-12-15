@@ -21,6 +21,8 @@ VAR mercer_ko = false
 VAR grid_saved = false
 VAR countdown_expired = false
 VAR redirect_declined = false
+VAR redirect_call_done = false // Synced scenario global: the Architect's redirect call, or the hub fallback, was answered
+VAR redirect_call_missed = false // S4: the call went unanswered; the hub carries the choice
 VAR found_coordination_traffic = false
 VAR decode_read_open = false // Synced scenario global (PASS 5 r2, m3): the decode was read with the window open and the team elsewhere
 VAR revision_before_commit = false // Synced scenario global (Phase 4 dialogue C1, D7-12): the correction was stated before the team was committed
@@ -71,6 +73,7 @@ VAR first_contact = true
 VAR delegation_registered = false
 VAR moral_discussed = false
 VAR redirect_closed_discussed = false
+VAR redirect_handoff_done = false // S4: HaX has handed the player to the Architect's call
 VAR hollis_discussed = false
 VAR elena_discussed = false
 VAR traffic_discussed = false
@@ -273,12 +276,13 @@ Meltdown. Passed up and confirmed.
     -> commit_team
 
 // --- The redirect window: open (never when the team is already there) ---
-+ {projection_revised and team_assigned and team_assignment != "trojan_horse" and not team_redirected and not redirect_window_closed} [Those numbers were understated. I want the team moved to Trojan Horse.]
++ {projection_revised and team_assigned and team_assignment != "trojan_horse" and not team_redirected and not redirect_window_closed and (redirect_call_done or redirect_call_missed)} [Those numbers were understated. I want the team moved to Trojan Horse.]
     -> redirect_open
 
 // --- The redirect window: closed, refused out loud ---
 // Phase 4 dialogue C1 (D7-5): not after the abort. deduce_right already tells a
 // late finder the window is shut, and the hub has to fit in nine.
+// S4-I6 note: no call gate here; a closed window means the redirect call never rings, so call_done/missed may never be set.
 + {projection_revised and team_assigned and team_assignment != "trojan_horse" and not team_redirected and redirect_window_closed and not redirect_closed_discussed and not grid_saved} [Can I still move the team to Trojan Horse?]
     -> redirect_closed
 
@@ -401,7 +405,7 @@ Meltdown. Passed up and confirmed.
     -> password_line ->
 - not flag3_submitted:
     Log in on their host as their operator. That account holds the next flag. Submit it and the clock starts.
-    {projection_revised and team_assigned and team_assignment != "trojan_horse" and not team_redirected and not redirect_window_closed:
+    {projection_revised and team_assigned and team_assignment != "trojan_horse" and not team_redirected and not redirect_window_closed and (redirect_call_done or redirect_call_missed):
         If you mean to move the team, do it before that flag's in.
     }
 - not flag4_submitted:
@@ -644,6 +648,8 @@ Austin. What's wrong with it?
 // The tags sit above the lines, so an early close still records them.
 // verdict_sent stops Elena's verdict text repeating this.
 === deduce_right ===
+// S4: the Architect's redirect call rings once this global flips, so HaX hands the player over.
+~ temp ring_due = not projection_revised and team_assigned and not redirect_window_closed and not team_redirected and team_assignment != "trojan_horse" and not grid_saved and not cascade_armed
 #set_global:projection_revised:true
 #set_global:verdict_sent:true
 ~ projection_revised = true
@@ -666,7 +672,17 @@ One authority signs for all four. It's one operation, run in four places.
         }
     }
 }
+{ring_due and not redirect_handoff_done:
+    -> redirect_handoff
+}
 -> hub
+
+// S4-I4: once-only, its own knot. Exits the call so the Architect's forced ring can come through.
+=== redirect_handoff ===
+~ redirect_handoff_done = true
+Your phone. That's him. Take it.
+#exit_conversation
+-> DONE
 
 // ===========================================
 // THE REDIRECT
@@ -699,8 +715,10 @@ The window stays open until that operator login goes through the relay, or the t
 + [Move them. Trojan Horse. Now.]
     #set_global:team_redirected:true
     #set_global:team_assignment:trojan_horse
+    #set_global:redirect_call_done:true
     ~ team_redirected = true
     ~ team_assignment = "trojan_horse"
+    ~ redirect_call_done = true
     // Blind A m7: a decline followed by a move leaves only the move on record.
     #set_global:redirect_declined:false
     ~ redirect_declined = false
@@ -712,7 +730,9 @@ The window stays open until that operator login goes through the relay, or the t
 
 + [No. Leave them where they are.]
     #set_global:redirect_declined:true
+    #set_global:redirect_call_done:true
     ~ redirect_declined = true
+    ~ redirect_call_done = true
     Then they stay. I'll log that you weighed it and held. Tell me if that changes while the window's open.
     -> hub
 
@@ -902,7 +922,7 @@ Submit its flag and the relay hands you the capture. The control room password's
 You've got a name from the share and a password from the listener. That's one login, and that account holds the next flag.
 
 But open the control room door first. The moment you put that login flag through the relay, assume they see you and start the clock.
-{projection_revised and team_assigned and team_assignment != "trojan_horse" and not team_redirected and not redirect_window_closed:
+{projection_revised and team_assigned and team_assignment != "trojan_horse" and not team_redirected and not redirect_window_closed and (redirect_call_done or redirect_call_missed):
     And if you mean to move the team, do it before that flag's in.
 }
 -> hub

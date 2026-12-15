@@ -31,7 +31,8 @@ VAR architect_contact = false
 VAR architect_signoff_done = false
 VAR cascade_armed = false
 VAR architect_echo_heard = false
-VAR redirect_call_done = false // S3-I4: the redirect call with HaX has happened (set by the HaX redirect knot)
+VAR redirect_call_done = false // Synced scenario global: the redirect call (or the hub fallback) has been answered
+VAR redirect_declined = false // Synced scenario global: set by the redirect call choice
 
 // Local -- which transmissions this handset has already carried
 VAR heard_t30 = false
@@ -278,6 +279,56 @@ Stop this, and something else fails. Someone else dies. You simply won't be in t
 
 Narrator: The call ends mid-syllable.
 
+#exit_conversation
+-> DONE
+
+// ===========================================
+// S4 -- the redirect, offered on his live call (forced ring, withheld).
+// The ringer runs start for a call before the target knot; start is silent for
+// ringer calls, so nothing prints ahead of these lines. A resumed call re-enters
+// this knot, so the top diverts once the choice is made or the window is shut.
+// ===========================================
+
+=== redirect_live ===
+// lint: call-knot
+{team_redirected or redirect_window_closed or redirect_call_done:
+    -> redirect_gone
+}
+You found the correction. Then you know Austin was the real target, and your team is in {team_assignment == "fracture": Washington|San Francisco}. #delivery: calm, unhurried, as though discussing the weather
+
+Move them, and {team_assignment == "fracture": Washington|San Francisco} goes ahead without you. Stay, and Austin does. Tell HaX. #delivery: soft, a little pleased, then silence
+-> redirect_live_choices
+
+// Choices-only, so a re-navigation replays none of the text above.
+=== redirect_live_choices ===
+// lint: call-knot
+{team_redirected or redirect_window_closed or redirect_call_done:
+    -> redirect_gone
+}
++ [Tell HaX: move the team to Austin]
+    #set_global:team_redirected:true
+    #set_global:team_assignment:trojan_horse
+    #set_global:redirect_declined:false
+    #set_global:redirect_call_done:true
+    ~ team_redirected = true
+    ~ team_assignment = "trojan_horse"
+    ~ redirect_declined = false
+    ~ redirect_call_done = true
+    Austin it is. I will remember who chose it. #delivery: quiet, almost warm
+    #exit_conversation
+    -> DONE
++ [Tell HaX: hold them where they are]
+    #set_global:redirect_declined:true
+    #set_global:redirect_call_done:true
+    ~ redirect_declined = true
+    ~ redirect_call_done = true
+    Staying put. Loyal. Noted. #delivery: dry, a small exhale
+    #exit_conversation
+    -> DONE
+
+=== redirect_gone ===
+// lint: call-knot
+You are late. The window is shut. #delivery: flat, final
 #exit_conversation
 -> DONE
 

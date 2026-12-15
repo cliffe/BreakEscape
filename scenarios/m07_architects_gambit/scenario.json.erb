@@ -770,6 +770,18 @@ scada_password = "CascadeWindow19"
       "waitUntilIdle": true
     },
     {
+      "_comment": "S4-W2: if the Architect's redirect call goes unanswered for three idle minutes, HaX's hub carries the choice instead (redirect_call_missed). Idle-gated so it never fires over an open chat.",
+      "id": "redirect_call_fallback",
+      "condition": "!globalVars.redirect_call_done && !globalVars.redirect_window_closed && !globalVars.grid_saved && !globalVars.team_redirected && globalVars.team_assignment !== 'trojan_horse'",
+      "label": "Redirect call",
+      "delayMs": 180000,
+      "startOnGlobal": "projection_revised",
+      "cancelOnGlobal": "grid_saved",
+      "setGlobal": { "redirect_call_missed": true },
+      "showCountdown": false,
+      "waitUntilIdle": true
+    },
+    {
       "id": "debrief_fallback",
       "condition": "!globalVars.debrief_requested",
       "label": "Debrief",
@@ -1466,6 +1478,27 @@ scada_password = "CascadeWindow19"
               "condition": "value === true && !globalVars.grid_saved",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 3000, "message": "The generator hall control run just tripped. Someone is cutting backup power. Get down there." }
+            },
+            {
+              "_comment": "S4-I5 A: HaX confirms the move after the Architect's redirect call. Plain text, no ink braces.",
+              "eventPattern": "global_variable_changed:redirect_call_done",
+              "condition": "value === true && globalVars.team_redirected && !globalVars.redirect_call_missed",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "Redirecting. Austin confirmed, forty minutes out." }
+            },
+            {
+              "_comment": "S4-I5 B: HaX confirms the hold after the Architect's redirect call.",
+              "eventPattern": "global_variable_changed:redirect_call_done",
+              "condition": "value === true && !globalVars.team_redirected && !globalVars.redirect_call_missed",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "Holding position. The team stays where it is." }
+            },
+            {
+              "_comment": "S4-I8: the redirect call went unanswered; the hub option is open as a fallback.",
+              "eventPattern": "global_variable_changed:redirect_call_missed",
+              "condition": "value === true && !globalVars.redirect_call_done && !globalVars.redirect_window_closed && !globalVars.team_redirected && !globalVars.grid_saved",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "You missed his call. If the window's still open, you can still move the team through me." }
             }
           ],
           "itemsHeld": [
@@ -1772,6 +1805,16 @@ scada_password = "CascadeWindow19"
               "condition": "value === true && !globalVars.park_cut_started && !globalVars.grid_saved",
               "onceOnly": true,
               "setGlobal": { "park_cut_started": true }
+            },
+            {
+              "_comment": "S4-W1: the redirect offer on the Architect's live call. Fires when HaX's deduction lands (projection_revised) with the window still open. Forced ring: cannot be dismissed, re-rings until answered. The call's start knot is silent for ringer calls, so redirect_live prints nothing extra. The timer redirect_call_fallback hands the choice back to HaX's hub if the call is never answered.",
+              "eventPattern": "global_variable_changed:projection_revised",
+              "condition": "value === true && globalVars.team_assigned && !globalVars.redirect_window_closed && !globalVars.team_redirected && globalVars.team_assignment !== 'trojan_horse' && !globalVars.grid_saved && !globalVars.cascade_armed",
+              "onceOnly": true,
+              "conversationMode": "phone-chat",
+              "targetKnot": "redirect_live",
+              "ring": { "withheld": true },
+              "disableClose": true
             }
           ]
         },
@@ -2693,7 +2736,8 @@ scada_password = "CascadeWindow19"
                     "countdown_expired", "hollis_resolved", "found_tomb_gamma", "debrief_stance",
                     "mercer_ko", "elena_ko", "teacher_discussed",
                     "backup_cut", "breakers_lost", "mercer_sabotage_started",
-                    "mercer_sabotage_reversed", "endgame_clear", "park_cut_started"],
+                    "mercer_sabotage_reversed", "endgame_clear", "park_cut_started",
+                    "redirect_call_done", "redirect_call_missed"],
 
 <%# ---------------------------------------------------------------------------
     STATE CONTRACT. CONTRACT.md is the authority; this block must match it
@@ -2727,6 +2771,8 @@ scada_password = "CascadeWindow19"
     "team_redirected": false,
     "redirect_window_closed": false,
     "redirect_declined": false,
+    "redirect_call_done": false,
+    "redirect_call_missed": false,
     "revision_found_open": false,
     "revision_before_commit": false,
     "decode_read_open": false,
