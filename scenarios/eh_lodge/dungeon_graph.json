@@ -129,12 +129,6 @@
       "optional": false
     },
     {
-      "id": "lock_lodge_door_log",
-      "label": "Lodge Door Log",
-      "kind": "lock",
-      "optional": false
-    },
-    {
       "id": "lock_lectern_laptop",
       "label": "Lectern Laptop",
       "kind": "lock",
@@ -252,6 +246,18 @@
       "id": "lock_lodge_siobhan_pc",
       "label": "Siobhan's PC<br/>Password lock",
       "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_lodge_door_log",
+      "label": "Door controller<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "card_lodge_secretary_card",
+      "label": "Staff card<br/>(Siobhan Doyle)",
+      "kind": "key",
       "optional": false
     },
     {
@@ -590,11 +596,6 @@
     },
     {
       "from": "lockpick",
-      "to": "lock_lodge_door_log",
-      "soft": false
-    },
-    {
-      "from": "lockpick",
       "to": "lock_lectern_laptop",
       "soft": false
     },
@@ -750,6 +751,16 @@
     },
     {
       "from": "lodge_office",
+      "to": "lock_lodge_door_log",
+      "soft": false
+    },
+    {
+      "from": "lodge_office",
+      "to": "card_lodge_secretary_card",
+      "soft": false
+    },
+    {
+      "from": "card_lodge_secretary_card",
       "to": "lock_lodge_door_log",
       "soft": false
     },

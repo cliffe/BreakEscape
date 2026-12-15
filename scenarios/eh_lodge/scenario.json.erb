@@ -168,7 +168,6 @@
         "lodge_library_drawer",
         "wrona_tablet_case",
         "lodge_relay_cabinet",
-        "lodge_door_log",
         "lectern_laptop"
       ],
       "observations": "A slim set of picks, tucked into your cuff."
@@ -2162,7 +2161,7 @@
             "x": 8.5,
             "y": 4.3
           },
-          "observations": "A padded case with a small brass lock, under the bar's end stool.",
+          "observations": "A padded case with a small brass lock, past the end of the bar.",
           "routeFacts": [
             "lodge_wrona_b"
           ],
@@ -3125,6 +3124,7 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_secretary.json",
           "currentKnot": "start",
           "koImmune": true,
+          "rfidCard": { "name": "Staff card", "card_id": "lodge_secretary_card", "rfid_protocol": "EM4100" },
           "needsHome": "lodge_siobhan_pc",
           "needs": {
             "tea": {
@@ -3289,6 +3289,14 @@
           "requires": "harbourlight",
           "contents": [
             {
+              "type": "keycard",
+              "id": "lodge_secretary_badge",
+              "name": "Siobhan's admin badge",
+              "takeable": true,
+              "card_id": "lodge_secretary_card",
+              "observations": "Siobhan's own badge, the one the door controller's log panel reads."
+            },
+            {
               "type": "notes",
               "id": "lodge_item_28",
               "name": "Membership roll",
@@ -3423,13 +3431,11 @@
           "sprite": "m09_door_controller1",
           "takeable": false,
           "position": "as-type:m09_door_controller",
-          "observations": "The door controller's log panel. It wants an admin sign-in before it will show anything.",
+          "observations": "The door controller's log panel. It wants Siobhan's sign-in before it will show anything.",
           "locked": true,
-          "lockType": "key",
-          "requires": "lodge_door_log_lock",
-          "puzzle_graph_pick_only": true,
-          "keyPins": [40, 25, 55, 30],
-          "difficulty": "easy",
+          "lockType": "rfid",
+          "requires": "lodge_secretary_card",
+          "access": { "people": [ "ded_l_secretary" ] },
           "routeFacts": ["lodge_menon_w", "lodge_oduya_w"],
           "minigameData": {
             "logSource": "door_controller",
@@ -3494,9 +3500,9 @@
           "observations": "Members' coats on numbered hooks. Some of them have something in the pockets.",
           "routeFacts": ["lodge_quayle_b", "lodge_oduya_b", "lodge_hargreaves_b"],
           "contents": [
-            { "type": "notes", "id": "lodge_coat_quayle", "name": "Quayle's coat", "takeable": true, "readable": true, "addToNotes": false, "text": "Prof. Quayle's long coat, hook 1. The inside pocket has been gone through, and put back." },
-            { "type": "notes", "id": "lodge_coat_oduya", "name": "Oduya's coat", "takeable": true, "readable": true, "addToNotes": false, "text": "Delphine Oduya's wax jacket, hook 4. Something flat and stiff sits in the lining." },
-            { "type": "notes", "id": "lodge_coat_hargreaves", "name": "Hargreaves's coat", "takeable": true, "readable": true, "addToNotes": false, "text": "Mei Lin Hargreaves's mac, hook 6. A folded page pokes out of one pocket." }
+            { "type": "notes", "id": "lodge_coat_quayle", "name": "Quayle's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Prof. Quayle's long coat, hook 1. You go through the pockets." },
+            { "type": "notes", "id": "lodge_coat_oduya", "name": "Oduya's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Delphine Oduya's wax jacket, hook 4. You go through the pockets." },
+            { "type": "notes", "id": "lodge_coat_hargreaves", "name": "Hargreaves's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Mei Lin Hargreaves's mac, hook 6. You go through the pockets." }
           ],
           "sprite": "coat_stand1"
         },
@@ -6362,11 +6368,6 @@ CREDITS
               "objectId": "lodge_door_log"
             },
             {
-              "type": "hint",
-              "title": "Door controller",
-              "message": "Siobhan has set you up on the door controller. The door log in her office will open for you now."
-            },
-            {
               "type": "doom_add",
               "source": "helped_ded_l_secretary"
             }
@@ -6398,11 +6399,6 @@ CREDITS
             {
               "type": "unlock_door",
               "room_id": "lodge_cloakroom"
-            },
-            {
-              "type": "hint",
-              "title": "Cloakroom",
-              "message": "Gwen has unlocked the cloakroom for you."
             },
             {
               "type": "doom_add",
@@ -9045,6 +9041,7 @@ CREDITS
     },
     {
       "id": "t_lodge_14",
+      "_why": "The PIN-locked phone route costs more than the free coat (t_lodge_coat_oduya), so it pays more: the insurer note on the stock also gives her trade fact, which the coat does not.",
       "on": "item_picked_up:notes",
       "where": {
         "itemId": "lodge_item_14"
@@ -9054,6 +9051,10 @@ CREDITS
         {
           "type": "grant_fact",
           "fact": "lodge_oduya_b"
+        },
+        {
+          "type": "grant_fact",
+          "fact": "lodge_oduya_trade"
         }
       ]
     },
