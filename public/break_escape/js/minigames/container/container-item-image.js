@@ -119,3 +119,44 @@ export function takeStandIn(item, imageKey, extras = {}) {
         setVisible() { return this; }
     };
 }
+
+// An IT request form on a PC's desktop (ops layer S8b unit 22) has no sprite of its own: its icon
+// is the plain document glyph, and its name is the label under it.
+export const HELPDESK_FORM_TYPE = 'helpdesk_form';
+/** The plain document glyph: the icon of last resort for a desktop file with no picture of its own. */
+export const DOCUMENT_ICON = objectUrl('text_file');
+
+/**
+ * The icons to try for a file or item on a PC desktop or in a container grid, in order: the
+ * scenario's "sprite" (the tray's own picture, inventoryImageKey), then its type, then the plain
+ * document glyph. Before, only the type was tried, so a log or form with a type that has no
+ * picture of its own showed a broken image (slice 8 playtest B: "Mail link log").
+ */
+export function objectIconChain(item) {
+    if (item?.type === HELPDESK_FORM_TYPE) return [DOCUMENT_ICON];
+    const named = item?.sprite;
+    const chain = [];
+    if (typeof named === 'string' && named) chain.push(objectUrl(named));
+    if (item?.type) chain.push(objectUrl(item.type));
+    chain.push(DOCUMENT_ICON);
+    return chain.filter((url, i) => chain.indexOf(url) === i);
+}
+
+/** The first picture to try: the item's sprite, else its type. */
+export function objectIconUrl(item) {
+    return objectIconChain(item)[0];
+}
+
+/**
+ * A picture that fails to load tries the next one (sprite, then type, then the document glyph),
+ * never a broken image. Pass the item to get the chain; without it only the glyph is the fallback.
+ */
+export function onIconError(img, item = null) {
+    img.addEventListener?.('error', () => {
+        const chain = item ? objectIconChain(item) : [null, DOCUMENT_ICON];
+        const step = (img._iconStep ?? 0) + 1;
+        if (step >= chain.length) return;
+        img._iconStep = step;
+        img.src = chain[step];
+    });
+}

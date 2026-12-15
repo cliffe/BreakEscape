@@ -1,0 +1,31 @@
+{
+ "imports": {
+  "m04_disclosure_choice": "full"
+ },
+ "steps": [
+  {
+   "note": "S4 (m04 hand-off): Netherton's briefing reacts to m04's disclosure choice ('full')."
+  },
+  {
+   "talk": "briefing",
+   "picks": [
+    "Bought with what",
+    "I'm ready"
+   ]
+  },
+  {
+   "said": [
+    "the whole sector is reading the full story"
+   ],
+   "notSaid": [
+    "Voltage stayed quiet",
+    "half public",
+    "night crew",
+    "signature you found"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

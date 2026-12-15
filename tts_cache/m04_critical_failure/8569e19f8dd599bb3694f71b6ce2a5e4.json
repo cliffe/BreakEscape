@@ -1,0 +1,13 @@
+{
+  "key": "8569e19f8dd599bb3694f71b6ce2a5e4",
+  "npc": "agent_nightshade",
+  "text": "If they reach the safety interlocks, this stops being a hack and starts being a body count.",
+  "voice": "Enceladus",
+  "style": "SAFETYNET's cryptographic-hardware analyst. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Calm, precise, technically fluent; a colleague you trust.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m04_critical_failure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T02:20:23Z"
+}

@@ -19,6 +19,10 @@ VAR static_challenged = false
 VAR static_stood_aside = false
 // Local: skip the re-entry line once, right after a goodbye (m03 hub_quiet).
 VAR static_quiet = false
+// Synced: the cell knows an agent is on site.
+VAR cell_alert_1 = false
+// F1: read only (synced), so the opening can warn that Relay is behind the player.
+VAR operative_relay_defeated = false
 
 === start ===
 {static_stood_aside: -> static_watching}
@@ -33,9 +37,17 @@ VAR static_quiet = false
 
 Narrator: He steps out from behind the plant-room door frame, putting himself squarely between you and the man at the laptop.
 
-ENTROPY Operative 'Static': Voltage. Company.
+{cell_alert_1:
+    ENTROPY Operative 'Static': Relay called you in. You took your time.
+- else:
+    ENTROPY Operative 'Static': Voltage. Company.
+}
 
-Narrator: Behind him, Voltage does not look up from the screen.
+{cell_alert_1 and not operative_relay_defeated:
+    Narrator: Boots on the tile behind you. Relay, and she isn't slowing down.
+}
+
+Narrator: Voltage does not look up from the screen.
 
 ENTROPY Operative 'Static': He doesn't need long. I just need you to be slow.
 
@@ -45,21 +57,24 @@ ENTROPY Operative 'Static': He doesn't need long. I just need you to be slow.
 // Engine robustness audit (m01-m08): set here, after his opening lines, so an Esc and a
 // reload during them replay the challenge instead of opening on bare choices.
 ~ static_challenged = true
-* [(Press him.) You're standing in a room that's about to catch fire. (Fight him.)]
+* [(Press him.) You're standing next to a hall that's about to catch fire. (Fight him.)]
     ENTROPY Operative 'Static': Then we'd better be quick.
     -> static_refuses
 
-* [(Needle him.) He's not going to wait for you. Look at him. (Fight him.)]
-    Narrator: For a fraction of a second, Static's eyes flick to the laptop, and to the man who has still not looked up.
-    ENTROPY Operative 'Static': He doesn't have to wait for me. That's the job.
-    -> static_refuses
+// F2: a real alternative. Stalling costs nothing and learns something, then the
+// choices come back without it. He is not talking you out of anything.
+* [(Stall him.) What's he running on that laptop?]
+    ENTROPY Operative 'Static': The last test. It goes at eight, whether you're here or not.
+    Narrator: He says it flatly. Not a boast, a timetable.
+    ENTROPY Operative 'Static': Now. Are you leaving, or am I moving you?
+    -> static_standoff
 
 + [(Shove past.) Out of my way. (Fight him.)]
     -> static_refuses
 
 // Pass 5 A3: the quiet way past. He doesn't move far, and a fight with Voltage
 // brings him in (#hostile:operative_static in Voltage's ink).
-+ [(Stand down.) I'm not here for you. I'm here to talk to him.]
++ {not cell_alert_1} [(Talk past him.) I'm not here for you. I'm here to talk to him.]
     -> static_steps_aside
 
 === static_steps_aside ===
@@ -87,6 +102,9 @@ ENTROPY Operative 'Static': Talk, then. From there.
 
 === static_refuses ===
 ENTROPY Operative 'Static': Not past me.
+
+// F1: a beat before the first blow, so the turn is seen coming.
+Narrator: He drops his weight onto his back foot and raises his guard. {cell_alert_1 and not operative_relay_defeated:Behind you, Relay's footsteps stop. Two of them, then.|One of him, and the door behind you.}
 
 #hostile
 #exit_conversation

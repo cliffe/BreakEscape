@@ -1,0 +1,63 @@
+{
+"steps": [
+{
+"note": "R49 (S6-19): the call is never taken. No opener, no flag, nothing changes; the number choice is once-only; an ally never sees it."
+},
+{
+"set": {
+"briefing_played": true,
+"guard_admitted": true,
+"checkpoint_passed": true
+}
+},
+{
+"talk": "vance",
+"picks": [
+"Just doing the job",
+"staff records",
+"Thank you. I'll start"
+]
+},
+{
+"talk": "vance",
+"picks": [
+"If anything turns up"
+]
+},
+{
+"expect": {
+"vance_number_given": true,
+"vance_lied_escort": false,
+"vance_told_on_phone": false
+}
+},
+{
+"notSaid": []
+},
+{
+"talk": "vance",
+"picks": [
+"That's all for now"
+]
+},
+{
+"talk": "vance",
+"knot": "initial_meeting",
+"reload": "wipe",
+"picks": [
+"A few more questions",
+"That's all for now"
+]
+},
+{
+"notSaid": [
+"Gareth's not with you",
+"You said it on the phone",
+"If anything turns up"
+]
+},
+{
+"maxRun": 9
+}
+]
+}

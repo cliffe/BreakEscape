@@ -1,0 +1,7 @@
+{"steps":[
+{"note":"Minor 5 (15 Dec): watch route (not seized), first tranche swept before the player reached Satoshi. Fund-first path skips operation_disrupted, so cell_disruption names the loss. 'him' is now 'Satoshi' (no referent on this path)."},
+{"set": {"briefing_played": true, "found_blockchain_evidence": true, "found_architects_fund": true, "found_wallet_keys": true, "flag1_submitted": true, "flag2_submitted": true, "flag3_submitted": true, "flag4_submitted": true, "assets_decided": true, "satoshi_spoken": true, "satoshi_confronted": true, "monitoring_enabled": true, "sweep_1_lost": true}},
+{"talk": "debrief", "picks": ["Start with the fund", "How does anyone"]},
+{"said": ["$3.2 million went out before you reached Satoshi, into wallets we'll never tag", "Every cell that took a tagged payout is on our map"], "notSaid": ["had gone into wallets we never saw", "in our wallet", "reached him"]},
+{"maxRun": 9}
+]}

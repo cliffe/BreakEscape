@@ -3,6 +3,7 @@
 // item's click opens a menu that says "Drop here" (inventory-menu.js), and a touch
 // screen never showed the hover label.
 // Run with: node --test test/js/inventory-drop-label.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';

@@ -41,7 +41,7 @@
 "What can you tell me",
 "That's useful",
 "Lean over",
-"Sorry. Habit",
+"Someone in this building is selling",
 "23:47. Whose",
 "That's everything"
 ]
@@ -209,7 +209,7 @@
 },
 {
 "said": [
-"Detained at the terminal",
+"Detained at the vault door",
 "DETAINED AT THE TERMINAL"
 ],
 "notSaid": [

@@ -6,7 +6,8 @@
   {
    "set": {
     "outer_lock_open": true,
-    "casualty_sheet_read": true
+    "casualty_sheet_read": true,
+    "whodunit_live": false
    }
   },
   {
@@ -18,7 +19,7 @@
   {
    "said": [
     "Zero Day has it. You didn't stop that one",
-    "Still HaX."
+    "Get on his box."
    ]
   },
   {
@@ -37,7 +38,6 @@
     "Go on, then",
     "You'd kill",
     "You've had all night",
-    "I'm not pressing",
     "I know what they cost",
     "Your schedule puts the hospitals",
     "Go on.",
@@ -52,6 +52,13 @@
    ]
   },
   {
+   "expect": {
+    "console_stop_pending": true,
+    "release_stopped": true,
+    "release_armed": true
+   }
+  },
+  {
    "talk": "tesseract",
    "picks": [
     "Secure it",
@@ -61,18 +68,22 @@
   },
   {
    "said": [
-    "Feed's dead. Hold. He's done.",
-    "Then he holds out his wrists."
+    "Purge is dead. Hold. He's done.",
+    "Then he holds out his wrists.",
+    "His hand goes under the console to a second key.",
+    "You have ten seconds."
    ],
    "notSaid": [
     "You fire.",
-    "I'll sign under you."
+    "I'll sign under you.",
+    "Feed's dead"
    ]
   },
   {
    "expect": {
     "ending": "arrest",
-    "fire_held": true
+    "fire_held": true,
+    "tess_reaching": true
    }
   }
  ]

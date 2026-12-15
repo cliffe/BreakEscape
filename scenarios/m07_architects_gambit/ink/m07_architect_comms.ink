@@ -31,6 +31,8 @@ VAR architect_contact = false
 VAR architect_signoff_done = false
 VAR cascade_armed = false
 VAR architect_echo_heard = false
+VAR redirect_call_done = false // Synced scenario global: the redirect call (or the hub fallback) has been answered
+VAR redirect_declined = false // Synced scenario global: set by the redirect call choice
 
 // Local -- which transmissions this handset has already carried
 VAR heard_t30 = false
@@ -100,7 +102,7 @@ Four fires tonight, and only one of you. I set them so you'd have to choose. #de
 === taunt_t30_choices ===
 // lint: call-knot
 + [Who am I speaking to?]
-    Someone with a little of your attention tonight and no interest in wasting it.
+    The one who set tonight up. You don't need a name.
     -> t30_close
 + [I don't take calls from ENTROPY.]
     You took this one.
@@ -111,11 +113,10 @@ Four fires tonight, and only one of you. I set them so you'd have to choose. #de
 // PASS 4 (user decision P6, the Tesseract thread from m06): HaX says the
 // same thing to her agents (moral_soundingboard) because he taught it to her.
 // He knows who runs this agent. HaX's hub picks it up (topic_teacher). The tag
-// is above the lines so an early close still records it.
-#set_global:architect_echo_heard:true
+// S3-I1: the theme line is no longer said in the T-30 close; the first guarded close later says it once.
 There is a decision in front of you tonight. Make it however you like. I only want to see it made.
 
-Let it hurt afterwards, not during. I expect you've been told that.
+You are in my building now, Agent. Look up.
 
 Narrator: The line drops. The log shows one call: no number, no name.
 
@@ -151,7 +152,7 @@ You've sent your team.
         // Phase 4 dialogue C1 (D7-11): a redirect before minute 10. The direct
         // wording echoes Netherton's commit line (m08 pays it off): keep it.
         {team_redirected:
-            You moved them already. You read the column nobody reads, and the one you chose first goes dark with the other.
+            You moved them already. You read the column nobody reads.
         - else:
             The update pipeline. Interesting. Almost nobody picks the one with no bodies in the brief.
         }
@@ -174,7 +175,7 @@ You've sent your team.
     -> t20_close
 + [Say what you want to say.]
     // Phase 4 dialogue C1 (D7-15): he goes on talking, so not "I have."
-    Nearly.
+    All right.
     -> t20_close
 
 === t20_close ===
@@ -223,8 +224,6 @@ Narrator: Dead air, then the ordinary hiss of the line.
 {
 - team_redirected:
     You moved them. I had wondered whether you would.
-- cascade_armed:
-    You logged in. The door closed behind you.
 - redirect_window_closed:
     Forty minutes. Your team is committed now, wherever you left it.
 // Phase 4 dialogue C1 (D7-20): a direct Trojan player has heard "no bodies in
@@ -232,6 +231,8 @@ Narrator: Dead air, then the ordinary hiss of the line.
 // the open-window branches now speak it (one clip), since the window is still open on them.
 - team_assignment == "trojan_horse":
     You sent them to Austin. I'd like to know what you saw in it.
+- redirect_call_done:
+    We have already talked about your team. Now I have a plant to take down.
 - projection_revised:
     Ten minutes before your team is too committed to move.
     You've found the discrepancy. Good. Now watch how long it takes you to act on it.
@@ -256,17 +257,19 @@ Stop this, and something else fails. Someone else dies. You simply won't be in t
 // lint: call-knot
 + [Then I'll be in this one.]
     Yes. Be there.
+    Park, you can start.
     -> t10_close
 + [You're not as clever as you sound.]
     Very possibly. It has never been the requirement.
+    Park, you can start.
     -> t10_close
 
 === t10_close ===
 // lint: call-knot
 {redirect_window_closed or team_assignment == "trojan_horse":
-    Doors close. It's the one thing they reliably do.
+    Your team's committed now. That choice is made.
 - else:
-    You still have a door open. I'd hurry, but that's your business.
+    You can still move your team. I'd hurry, but that's your business.
 }
 
 {not architect_echo_heard:
@@ -276,6 +279,56 @@ Stop this, and something else fails. Someone else dies. You simply won't be in t
 
 Narrator: The call ends mid-syllable.
 
+#exit_conversation
+-> DONE
+
+// ===========================================
+// S4 -- the redirect, offered on his live call (forced ring, withheld).
+// The ringer runs start for a call before the target knot; start is silent for
+// ringer calls, so nothing prints ahead of these lines. A resumed call re-enters
+// this knot, so the top diverts once the choice is made or the window is shut.
+// ===========================================
+
+=== redirect_live ===
+// lint: call-knot
+{team_redirected or redirect_window_closed or redirect_call_done:
+    -> redirect_gone
+}
+You found the correction. Then you know Austin was the real target, and your team is in {team_assignment == "fracture": Washington|San Francisco}. #delivery: calm, unhurried, as though discussing the weather
+
+Move them, and {team_assignment == "fracture": Washington|San Francisco} goes ahead without you. Stay, and Austin does. Tell HaX. #delivery: soft, a little pleased, then silence
+-> redirect_live_choices
+
+// Choices-only, so a re-navigation replays none of the text above.
+=== redirect_live_choices ===
+// lint: call-knot
+{team_redirected or redirect_window_closed or redirect_call_done:
+    -> redirect_gone
+}
++ [Tell HaX: move the team to Austin]
+    #set_global:team_redirected:true
+    #set_global:team_assignment:trojan_horse
+    #set_global:redirect_declined:false
+    #set_global:redirect_call_done:true
+    ~ team_redirected = true
+    ~ team_assignment = "trojan_horse"
+    ~ redirect_declined = false
+    ~ redirect_call_done = true
+    Austin it is. I will remember who chose it. #delivery: quiet, almost warm
+    #exit_conversation
+    -> DONE
++ [Tell HaX: hold them where they are]
+    #set_global:redirect_declined:true
+    #set_global:redirect_call_done:true
+    ~ redirect_declined = true
+    ~ redirect_call_done = true
+    Staying put. Loyal. Noted. #delivery: dry, a small exhale
+    #exit_conversation
+    -> DONE
+
+=== redirect_gone ===
+// lint: call-knot
+You are late. The window is shut. #delivery: flat, final
 #exit_conversation
 -> DONE
 
@@ -369,7 +422,7 @@ Narrator: Static. Then nothing.
 {countdown_expired:
     Late. I did wonder.
 - else:
-    Closer than the file suggested. Not close enough to be comfortable.
+    Closer than I expected. Not close enough to be comfortable.
 }
 
 But the grid was never the point.
@@ -383,7 +436,7 @@ But the grid was never the point.
     They do. And I have written every one of them down.
     -> t1_close
 + [Then what is it about?]
-    You'll work it out. Probably tonight. Probably in a room with a tablet in it.
+    You'll work it out. Probably tonight.
     -> t1_close
 
 === t1_close ===
@@ -418,7 +471,7 @@ But the grid was never the point.
 }
 
 {not abort_at_console:
-    That was your host, not anyone at the console. I felt it go from here.
+    That was your host, not anyone at the console. I watched it go from here.
 }
 
 {countdown_expired:
@@ -557,12 +610,11 @@ Narrator: The line goes quiet.
 === taunt_t30_vm ===
 // lint: call-knot
 ~ heard_t30 = true
-#set_global:architect_echo_heard:true
 // M6: an opener in his voice, since this is a message to someone who let it ring; "No caller ID" is the
 // phone's label, not his, so it is dropped.
 voice: You let it ring. Sensible. Don't look for the trace.
 voice: There is a decision in front of you tonight. Make it however you like. I only want to see it made.
-voice: Let it hurt afterwards, not during. I expect you've been told that.
+voice: You are in my building now, Agent. Look up.
 -> DONE
 
 === taunt_t20_vm ===
@@ -614,10 +666,11 @@ voice: Stop this, and something else fails. Someone else dies. You simply won't 
 // window is open the live call's open-door line stands in, so the voicemail never tells a player who can
 // still redirect that they can't.
 {redirect_window_closed or team_assignment == "trojan_horse":
-    voice: Doors close. It's the one thing they reliably do.
+    voice: Your team's committed now. That choice is made.
 - else:
-    voice: You still have a door open. I'd hurry, but that's your business.
+    voice: You can still move your team. I'd hurry, but that's your business.
 }
+voice: Park, you can start.
 -> DONE
 
 === taunt_t5_vm ===
@@ -651,10 +704,10 @@ voice: The man in your control room would give you his figure and defend it to y
     voice: Late. I did wonder.
     voice: But the grid was never the point.
 - else:
-    voice: Closer than the file suggested. Not close enough to be comfortable.
+    voice: Closer than I expected. Not close enough to be comfortable.
     voice: But the grid was never the point.
 }
-voice: You'll work it out. Probably tonight. Probably in a room with a tablet in it.
+voice: You'll work it out. Probably tonight.
 // M6: "them" had no referent in the message; name it, as the live call does.
 voice: Eight point four million people. I have written every one of them down.
 -> DONE

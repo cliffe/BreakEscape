@@ -42,7 +42,7 @@ Wendell Briggs: You with the data company? Nobody told me there'd be a visit.
     ~ wend_asked = true
     Wendell Briggs: Data company out of Denver. They need clean power and no questions. I'm good at both.
     -> wendell_menu
-+ [Those servers are set to shut down hospitals at six. That's the job.]
++ [Those servers publish a way into every hospital at six. People will die. That's the job.]
     ~ wendell_outcome = "told"
     ~ server_hall_warned = true
     // Alignment R9-m5: he makes the cut only on a live shutter, and then no phone voice is credited with it.
@@ -65,7 +65,7 @@ Wendell Briggs: You with the data company? Nobody told me there'd be a visit.
     -> wendell_rest
 
 === wendell_switch_done ===
-Wendell Briggs: There. Key's turned, breaker's down. That door won't move again tonight.
+Wendell Briggs: There. Key's turned, breaker's down. That shutter won't move again tonight.
 -> wendell_dale
 
 === wendell_dale ===

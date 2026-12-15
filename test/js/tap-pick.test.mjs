@@ -16,6 +16,44 @@ const RANGE = 32;      // INTERACTION_RANGE
 // tested through game.js's own handler code in tap-pick-handler.test.mjs.
 
 // ── tapPickList on its own ──
+test('tapPickList: a tap on an NPC figure drops a prop that is only near the tap (barman and kettle)', () => {
+    const barman = { label: 'Kwame Mensah', isNpc: true, underTap: true };
+    const kettleNear = { label: 'Kettle', isObject: true, underTap: false, onObjectPixels: false };
+    const kettleBox = { label: 'Kettle', isObject: true, underTap: true, onObjectPixels: false };
+    assert.deepEqual(tapPickList([barman, kettleNear], []).map(c => c.label), ['Kwame Mensah']);
+    assert.deepEqual(tapPickList([barman, kettleBox], []).map(c => c.label), ['Kwame Mensah'], 'the empty part of its box is not the kettle');
+});
+
+test('tapPickList: a tap on both the figure and the prop pixels still asks', () => {
+    const barman = { label: 'Kwame Mensah', isNpc: true, underTap: true };
+    const kettle = { label: 'Kettle', isObject: true, underTap: true, onObjectPixels: true };
+    const list = [barman, kettle];
+    assert.deepEqual(tapPickList(list, []).map(c => c.label), ["Kwame Mensah", "Kettle"]);
+});
+
+test('tapPickList: a tap off the NPC keeps the near prop, and a chair is left to the seat rules', () => {
+    const barman = { label: 'Kwame Mensah', isNpc: true, underTap: false };
+    const kettleNear = { label: 'Kettle', isObject: true, underTap: false, onObjectPixels: false };
+    assert.deepEqual(tapPickList([barman, kettleNear], []).map(c => c.label), ['Kwame Mensah', 'Kettle']);
+    const figure = { label: 'Kwame Mensah', isNpc: true, underTap: true };
+    const chair = { label: 'Stool', isObject: true, isChair: true, underTap: false, onObjectPixels: false };
+    assert.deepEqual(tapPickList([figure, chair], []).map(c => c.label), ['Kwame Mensah', 'Stool']);
+});
+
+test('tapPickList R1 m3: a leaving NPC\'s figure does not drop the prop near the tap', () => {
+    const leaving = { label: 'Dana', isNpc: true, underTap: true, leavingNpc: true };
+    const prop = { label: 'Kettle', isObject: true, underTap: true, onObjectPixels: false };
+    assert.deepEqual(tapPickList([leaving, prop], []).map(c => c.label), ['Dana', 'Kettle']);
+});
+
+test('tapPickList R1 m4: a prop within the figure\'s own 2 px slop (onObjectNear) is kept; one beyond it is dropped', () => {
+    const barman = { label: 'Kwame Mensah', isNpc: true, underTap: true };
+    const nearProp = { label: 'Kettle', isObject: true, underTap: true, onObjectPixels: false, onObjectNear: true };
+    const farProp = { label: 'Mug', isObject: true, underTap: true, onObjectPixels: false, onObjectNear: false };
+    assert.deepEqual(tapPickList([barman, nearProp], []).map(c => c.label), ['Kwame Mensah', 'Kettle']);
+    assert.deepEqual(tapPickList([barman, farProp], []).map(c => c.label), ['Kwame Mensah']);
+});
+
 test('tapPickList: nothing far under the tap leaves the list as it was', () => {
     const list = [{ label: 'a' }, { label: 'b', underTap: true }];
     assert.equal(tapPickList(list, []), list);
@@ -1094,4 +1132,20 @@ test('a re-armed use starts fresh: the retried mark does not carry to the next t
     p.arm(person, 1000);
     st.moving = false; st.inReach = true; p.update(1100);
     assert.deepEqual(log, ['retry', 'use:stopped']);
+});
+
+// ── CA kit follow-up 10: a staff NPC whose frame overlaps a visitor never takes a tap on the visitor ──
+// ca12 desk: Julian's frame held the tap in front of a visitor (persona run 14 Dec). The tap goes to
+// whoever's figure is under it; the staff frame alone is not a hit, near or far.
+test('a tap on a visitor figure inside a staff frame: the visitor is the sole hit and Julian drops out', () => {
+    const visitor = { npcId: 'v1', _isNPC: true, x: 244, y: 169, depth: 169 };
+    const staff = { npcId: 'julian', _isNPC: true, x: 220, y: 229, depth: 229 };
+    const deps = { onPixels: () => false, npcOnFigure: (s) => s === visitor };
+    const under = pixelHits({ npcsUnderTap: [staff, visitor] }, deps);
+    assert.deepEqual(under.allHits, [visitor]);
+    assert.equal(soleHit(under), visitor, 'a far tap walks to and opens the visitor');
+    // The visitor far on her figure: Julian, in reach but only near the tap, drops out of the list
+    const far = farUnderTap({ npcsUnderTap: [staff, visitor] }, { inReach: (n) => n === staff, npcOnFigure: deps.npcOnFigure });
+    assert.deepEqual(far.farNpcs, [visitor]);
+    assert.deepEqual(tapPickList([{ label: 'Julian', isNpc: true, underTap: false }], [], far.farNpcs), [], 'Julian drops out; the handler walks to the visitor');
 });

@@ -59,8 +59,8 @@
         "teamBadge": "Fake pages stopped for the team: {n}",
         "phishCaughtLabel": "Fake pages caught",
         "itemNoun": "page",
-        "cardScore": "Points for this page: {score} of 100",
-        "cardScoreNone": "No points for this page. The reason is above.",
+        "cardScore": "Points for this page (your call, plus the clues you named): {score} of 100",
+        "cardScoreNone": "No points for this page: the call or the clues missed it. The reason is above.",
         "next": "Next page",
         "verdictFeedback": {
           "delete": {
@@ -299,7 +299,7 @@
     "defend": { "setId": "e10_browser_morning", "reportAlwaysVisible": true },
     "debrief": { "mondayCard": "slot:customer_report_route", "noBlameLine": true },
     "strings": {
-      "teamLine": "By reporting or avoiding {n} of these pages rather than carrying on, you stopped fake pages reaching the rest of your team.",
+      "teamLine": "By reporting fake pages or going the trusted way instead of carrying on, you kept them from reaching the rest of your team.",
       "weakestTells": "The signs most often missed: {names} ({counts} each).",
       "weakestTell": "The sign most often missed: {names} ({counts}).",
       "brief": "You're on a training day at Quayholt Insurance. First you play the attacker: build a fake 'verify you are human' check from ready-made parts on a supplier site, and send one email to bring a colleague to it. Then you swap seats and work through a morning of web pages, the kind that try to get you to download, paste or call. Only the pages are scored. Nothing is built for real and nothing is collected.",

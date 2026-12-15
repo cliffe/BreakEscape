@@ -18,12 +18,19 @@ VAR heard_ex_heading_home = false
 // Skips the opener once after a goodbye, so the line printed behind the exit tag is not shown (m03 pattern).
 VAR hub_quiet = false
 
+VAR owen_knows_cover = false // Synced scenario global (S4): the player told Owen what they are really doing; set by Owen
+VAR gossip_said = false // local (S4): the cover gossip has been said, once
+
 === start ===
 -> choices
 
 === choices ===
-{hub_quiet:
+{
+- hub_quiet:
     ~ hub_quiet = false
+- owen_knows_cover and not gossip_said:
+    ~ gossip_said = true
+    Niamh Doherty: IT says the consultant isn't a consultant.
 - else:
     Niamh Doherty: Sorry, deadline. Can it wait?
 }

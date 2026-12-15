@@ -20,12 +20,12 @@
   },
   {
    "said": [
-    "if I bench four agents to find out, WREN knows we know.",
-    "Nightshade's at the table. He's brought his payment.",
+    "if I bench the whole team to find out, WREN knows we know.",
+    "Nightshade's at the table. He's brought something to trade, and he asked for you.",
     "Start the gate console on your way past."
    ],
    "notSaid": [
-    "He asked for you.",
+    
     "in cuffs",
     "Nightshade's in the van."
    ]

@@ -41,7 +41,7 @@
 "What can you tell me",
 "That's useful",
 "Lean over",
-"Sorry. Habit",
+"Someone in this building is selling",
 "23:47. Whose",
 "That's everything"
 ]
@@ -60,7 +60,7 @@
 }
 },
 {"note":"Patricia gave her mobile (conversation_closed:patricia_morgan sets patricia_phone_available); set here so the Call button rings."},
-{"set":{"patricia_phone_available":true}},
+{"set":{"patricia_phone_available":true,"torres_strain_heard":true}},
 {
 "talk": "patricia_phone", "knot": "phone_call",
 "picks": [

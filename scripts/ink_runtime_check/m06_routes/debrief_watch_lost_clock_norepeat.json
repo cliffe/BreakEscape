@@ -1,0 +1,7 @@
+{"steps":[
+{"note":"Minor 5 guard (15 Dec): watch route (not seized), three tranches swept. 'What's left of that clock?' visits operation_disrupted (names the $9.6M loss with 'reached him', which keeps a referent on this path). cell_disruption must then NOT repeat the loss line."},
+{"set": {"briefing_played": true, "found_blockchain_evidence": true, "found_architects_fund": true, "found_wallet_keys": true, "flag1_submitted": true, "flag2_submitted": true, "flag3_submitted": true, "flag4_submitted": true, "assets_decided": true, "satoshi_spoken": true, "satoshi_confronted": true, "monitoring_enabled": true, "sweep_1_lost": true, "sweep_2_lost": true, "sweep_3_lost": true}},
+{"talk": "debrief", "picks": ["What does it give us", "What's left of that clock", "How does anyone"]},
+{"said": ["Before you reached him, $9.6 million had gone into wallets we never saw", "They don't know we're watching"], "notSaid": ["went out before you reached Satoshi", "That's gone, watch or no watch"]},
+{"maxRun": 9}
+]}

@@ -160,7 +160,7 @@ Every HaX line the scenario sends as a text (unvoiced, `sendTimedMessage`, no pr
 | "She's booked you. You're in her ledger now." | `global_variable_changed:office_entered` with `value === true && globalVars.recruiter_offer === 'taken'` (once, `delayMs: 20000`, text delay 5000 ms); or `global_variable_changed:office_entered` with `value === true && globalVars.recruiter_offer === 'double_crossed'` (once, `delayMs: 20000`, text delay 5000 ms) | A3-13b |
 | "If the cipher's new to you, there's an archive-code field guide. Ask me." | `global_variable_changed:salvage_keypad_seen` with `value === true && !globalVars.m02_gary_protected` (once, sets `archive_code_guide_offered`) | A3-20 |
 | "Field guide for his box is ready. Say the word." | `room_entered:salvage_cage` (once, sets `tomb_beta_guide_offered`) | A3-19 |
-| "Bring me Nightshade's file from the plan cabinet. Then we say the name." | `global_variable_changed:flag3_submitted` with `value === true && !globalVars.nightshade_file_held` (once, `delayMs: 2500`) | A3-14 |
+| "Bring me Nightshade's file from the plan cabinet in the restricted cage, east of the restricted stacks. Then we say the name." | `global_variable_changed:flag3_submitted` with `value === true && !globalVars.nightshade_file_held` (once, `delayMs: 2500`) | A3-14 |
 | "Nightshade's file first. Then the rest of the box." | `global_variable_changed:flag4_submitted` with `value === true && !globalVars.identity_scene_started && !globalVars.nightshade_file_held` (`delayMs: 1500`) | A3-15 |
 | "Owner first. Get me flag three, then we read the rest of his box." | `global_variable_changed:flag4_submitted` with `value === true && !globalVars.identity_scene_started && globalVars.nightshade_file_held && !globalVars.flag3_submitted` (`delayMs: 1500`) | A3-16 |
 | "There it is. Tomb Gamma has an address." | `item_picked_up:notes` with `data.itemId === 'lease_file' && !globalVars.m08_tomb_gamma_location_known` (once) | A3-21 |
@@ -417,6 +417,9 @@ Story globals from MC §10 and the machinery from S4 §5. "Scenario" means stage
 | `identity_scene_started`, `identity_scene_done`, `identity_name_said` | bool | A1 `identity_scene` | A1; C6 (`identity_scene_done`) |
 | `hour_read_started`, `hour_read_done`, `hour_read_choice_reached` | bool | A1 `hour_read` | A1 |
 | `tesseract_call_started`, `tesseract_call_done` | bool | A1 `tesseract_call` | A1 |
+| `beta_wipe_started` | bool | scenario timer `startOnGlobal` (S4-5, wipe race); declared in S0, no behaviour yet | A1 (declared only) |
+| `beta_uplink_cut` | bool | scenario (the player cuts the Tomb Beta uplink; S4); declared in S0, no behaviour yet | A1, C2 (declared only) |
+| `beta_wiped` | bool | scenario timer `setGlobal` (S4-5, wipe race lost); declared in S0, no behaviour yet | A1, C2 (declared only). **Exported** (bare name; the importer prefixes `m09_`, `carry_over.rb:12-13`). |
 | `alpha_clip_played` | bool | C6 | none in ink; credits (ELSEWHERE, TOMB ALPHA). **Exported** (m10 reads `m09_<name>`; FINALE_ARC §3.4). |
 | `alpha_annotations_read` | bool | scenario (HaX promotes `alpha_annotations_opened` from the sheet's `onRead`, stage 9; was `alpha_annotations.onRead`, R1 A-05) | A1 hub 3b; now also an export (§5.1, stage 8) |
 | `start_debrief` | bool | A1 hub 1 (`#set_global`, re-emits) | A1 hub 1, 10 |
@@ -1039,7 +1042,7 @@ Voiced delta: +1 Netherton line, 1 HaX line reworded (379 → 380).
 
 **Blind playtest fix pass** (`PLAYTEST_BLIND.md`, 0/0/6/4; the last fix pass before the targeted check).
 - F1, fingerprint compare: no content change. The reference cards are drawn by the engine from each candidate's name, and the card itself shows nothing else; a per-card cue (a named feature or a pattern label) needs the dusting UI. A wrong pick is already a recoverable, informative miss: the card greys out with "No match: the ridge endings and forks near the core sit in different places. Compare them card by card." (or the pattern mismatch), and the player picks again. The stamp stays on `medium` (one same-pattern decoy, the forensic challenge). `easy` would make it two cards of different patterns.
-- F2: `match_the_hand`'s title names "Nightshade's file (Candidate Assessment, Intake 2011)", and HaX's topic is "[The hand on Nightshade's file.]".
+- F2: `match_the_hand`'s title names "Nightshade's file (0x47, 2011) (renamed S1; was Candidate Assessment, Intake 2011)", and HaX's topic is "[The hand on Nightshade's file.]".
 - F3: A3-43 on `sleeper_shortlist`: "That sheet leaves two, and nothing in this building splits them. That one's for Montana."
 - F4: in the debrief, "[Montana, sir.]" with any topic still unasked goes to `montana_confirm`. Netherton: "Then I sign, and that is the night closed. Anything else first?" The buttons are "[Sign it, sir.]" and "[One more thing.]" (back to the hub).
 - F5: on Noor's shredder cover (`noor_cover == "contractor"`, not `noor_told`), Sorensen opens "Noor says you've come about my shredder. It has never jammed in eleven years. There's a chair on your side." and her own choices knot `opening_contractor` follows ("[Then you won't mind me looking at the feed.]" with "Look all you like. Keep your sleeves clear of it." / "[I'll stand.]"). Recognition then says "You're not here for my shredder." Every cover value was checked in inkjs: auditor and none keep the auditor guess; SAFETYNET gets "Noor rang through" or the goodnight line; contractor with `noor_told` falls back to the auditor guess, because Noor went home without passing the cover on.

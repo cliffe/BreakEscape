@@ -37,6 +37,18 @@
       "label": "Annex",
       "kind": "room",
       "optional": false
+    },
+    {
+      "id": "walk_chamber",
+      "label": "Chamber",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "walk_back",
+      "label": "Back room",
+      "kind": "room",
+      "optional": false
     }
   ],
   "edges": [
@@ -58,6 +70,16 @@
     {
       "from": "walk_ward",
       "to": "walk_annex",
+      "soft": false
+    },
+    {
+      "from": "walk_store",
+      "to": "walk_chamber",
+      "soft": false
+    },
+    {
+      "from": "walk_chamber",
+      "to": "walk_back",
       "soft": false
     }
   ]

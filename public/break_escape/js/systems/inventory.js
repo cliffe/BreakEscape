@@ -9,6 +9,7 @@ import { CSRF_TOKEN } from '../config.js';
 import { setHudLabel, clearHudLabel } from '../ui/info-label.js';
 import { inventoryBlockedByForcedMinigame } from './forced-minigame-guard.js';
 import { markObjectConsumed } from './consumables.js';
+import { deferredReadAction, markPendingRead } from '../utils/note-read-on-open.js';
 
 // The img is only as big as its sprite (the phone is 22x44 px), but the slot is 64px: a click
 // on the slot beside the img is forwarded to the img's own click handler, with the pointer
@@ -210,12 +211,172 @@ function refreshHoveredLabel(items) {
 export const TRAY_OVERFLOW_CLASS = 'tray-overflows';
 const TRAY_MORE_ID = 'inventory-more';
 
+/**
+ * Pure layout maths for the strip. The "more" cue sits in a gutter (a right border on the
+ * strip, see ui-themes.css) that is outside the scrolling area, so no slot can sit under
+ * it. The strip needs the cue only when its slots do not fit the FULL width, so the
+ * decision always compares against clientWidth plus the gutter once the gutter is on
+ * (no flip-flop for content that fits the full width but not the narrowed one).
+ * Returns 'right', 'left' (scrolled to the end) or null.
+ */
+export function trayOverflowFromMetrics({ scrollWidth, clientWidth, scrollLeft, gutter = 0 }) {
+    const fullWidth = clientWidth + Math.max(0, gutter);
+    if (!(scrollWidth - fullWidth > 1)) return null;
+    const hidden = scrollWidth - clientWidth;
+    return scrollLeft < hidden - 1 ? 'right' : 'left';
+}
+
+/** Width of the gutter the strip reserves for the cue (0 while the cue is off). */
+function trayGutter(container) {
+    if (!container?.classList?.contains(TRAY_OVERFLOW_CLASS)) return 0;
+    return Math.max(0, (container.offsetWidth || 0) - (container.clientWidth || 0));
+}
+
+/**
+ * Snapped layout (pure; every length in the strip's own CSS px). The strip shows a whole
+ * number k of slot pitches, so no slot is ever cut at the strip's end, and the leftover
+ * width goes to the cue's gutter. Scroll positions are whole pitches too, offset by e so
+ * the slot beside the pinned portrait group starts just clear of it:
+ *   fullWidth    the strip's whole width, gutter included
+ *   pinnedRight  where the portrait group ends (its stuck position)
+ *   slotStart    where the first slot's margin box begins (scroll 0)
+ *   pitch        slot width plus both margins; slotBox the slot's own width
+ *   count        slots in the tray; minGutter the least the cue needs
+ * Returns { overflow:false } when every slot fits, else { overflow, k, gutter, e, start,
+ * pitch, jMax }. Window j shows slots j..j+k-1 at scrollLeft = e + j*pitch.
+ */
+export function trayLayoutSnap({ fullWidth, pinnedRight, slotStart, pitch, slotBox, count, minGutter }) {
+    if (!(pitch > 0) || !(count > 0)) return { overflow: false };
+    const margin = Math.max(0, (pitch - slotBox) / 2);
+    const e = Math.max(0, slotStart - pinnedRight - margin);
+    const start = slotStart - e;
+    const k = Math.max(1, Math.floor((fullWidth - minGutter - start) / pitch + 1e-6));
+    if (k >= count) return { overflow: false, k, e, start, pitch, jMax: 0 };
+    return { overflow: true, k, gutter: fullWidth - (start + k * pitch), e, start, pitch, jMax: count - k };
+}
+
+/** scrollLeft for window j. */
+export function traySnapScroll(layout, j) {
+    return layout.e + Math.max(0, Math.min(layout.jMax, j)) * layout.pitch;
+}
+
+/** The window a scrollLeft is nearest to. */
+export function traySnapWindow(layout, scrollLeft) {
+    const j = Math.round((scrollLeft - layout.e) / layout.pitch);
+    return Math.max(0, Math.min(layout.jMax, j));
+}
+
+/** The window to move to so slot i (0-based) is fully in view, moving as little as possible. */
+export function trayRevealWindow(layout, currentJ, i) {
+    if (i < currentJ) return Math.max(0, i);
+    if (i > currentJ + layout.k - 1) return Math.min(layout.jMax, i - layout.k + 1);
+    return currentJ;
+}
+
+/**
+ * Which slots sit (even partly) under the pinned portrait group (pure). `lefts` are the
+ * slots' left edges in the strip's own px (scroll already applied) and `pinnedRight` is
+ * the group's stuck right edge. A slot that starts left of it is hidden outright, so no
+ * item or icon overflow shows through or above the group. Returns the indexes to hide.
+ */
+export function trayHiddenUnderGroup(lefts, pinnedRight) {
+    const hidden = [];
+    lefts.forEach((l, i) => { if (l < pinnedRight - 0.5) hidden.push(i); });
+    return hidden;
+}
+
+export const TRAY_UNDER_CLASS = 'tray-under-hud';
+
+/** Hide the slots scrolled under the portrait group; show the rest (all, while the tray fits). */
+function trayApplyClip(container, layout) {
+    const slots = trayVisibleSlots(container);
+    let hidden = [];
+    if (layout?.overflow && typeof container.getBoundingClientRect === 'function') {
+        const rect = container.getBoundingClientRect();
+        const z = rect.width && container.offsetWidth ? rect.width / container.offsetWidth : 1;
+        const pinned = trayPinnedRight(container);
+        const lefts = slots.map(el => (el.getBoundingClientRect().left - rect.left) / z);
+        hidden = trayHiddenUnderGroup(lefts, pinned);
+    }
+    const set = new Set(hidden);
+    slots.forEach((el, i) => el.classList?.toggle(TRAY_UNDER_CLASS, set.has(i)));
+}
+
+/**
+ * The group's stuck right edge in the strip's own px, measured live (its width follows the
+ * health style and --hud-zoom). Sticky with a left offset of -padding sits flush at 0.
+ */
+function trayPinnedRight(container) {
+    const group = container.querySelector(':scope > #player-hud-buttons');
+    if (!group) return 0;
+    const rect = container.getBoundingClientRect();
+    const z = rect.width && container.offsetWidth ? rect.width / container.offsetWidth : 1;
+    const gr = group.getBoundingClientRect();
+    const w = gr.width ? gr.width / z : group.offsetWidth;
+    const cs = (el) => getComputedStyle(el);
+    const edge = Math.max(0, (parseFloat(cs(container).paddingLeft) || 0) + (parseFloat(cs(group).left) || 0));
+    return edge + w;
+}
+
+function trayVisibleSlots(container) {
+    return [...container.querySelectorAll(':scope > .inventory-slot')].filter(el => el.offsetWidth > 0);
+}
+
+/** Measure the strip and work out its snapped layout (null where there is no layout to read). */
+function trayMeasure(container) {
+    if (typeof container?.querySelector !== 'function') return null;
+    const group = container.querySelector(':scope > #player-hud-buttons');
+    const slots = container ? trayVisibleSlots(container) : [];
+    if (!group || !slots.length || !container.offsetWidth) return null;
+    const cs = (el) => getComputedStyle(el);
+    const first = slots[0];
+    const mL = parseFloat(cs(first).marginLeft) || 0;
+    const mR = parseFloat(cs(first).marginRight) || 0;
+    const pitch = slots.length > 1 && slots[1].offsetLeft > first.offsetLeft
+        ? slots[1].offsetLeft - first.offsetLeft
+        : first.offsetWidth + mL + mR;
+    const rect = container.getBoundingClientRect();
+    const z = rect.width && container.offsetWidth ? rect.width / container.offsetWidth : 1;
+    const btn = document.getElementById(TRAY_MORE_ID);
+    const cue = (btn && parseFloat(cs(btn).width)) || 44;
+    return trayLayoutSnap({
+        fullWidth: container.offsetWidth,
+        pinnedRight: trayPinnedRight(container),
+        slotStart: first.offsetLeft - mL,
+        pitch,
+        slotBox: first.offsetWidth,
+        count: slots.length,
+        minGutter: (cue + 4) / z,
+    });
+}
+
+let traySnapTimer = null;
+function scheduleTraySnap(container) {
+    if (traySnapTimer) clearTimeout(traySnapTimer);
+    traySnapTimer = setTimeout(() => {
+        traySnapTimer = null;
+        const layout = trayMeasure(container);
+        if (!layout?.overflow) return;
+        const want = traySnapScroll(layout, traySnapWindow(layout, container.scrollLeft));
+        if (Math.abs(container.scrollLeft - want) > 0.5) container.scrollLeft = want;
+    }, 120);
+    traySnapTimer?.unref?.();
+}
+
 /** Whether the strip has slots out of view: 'right', 'left' (scrolled to the end) or null. */
 export function trayOverflowSide(container) {
     if (!container) return null;
-    const hidden = container.scrollWidth - container.clientWidth;
-    if (!(hidden > 1)) return null;
-    return container.scrollLeft < hidden - 1 ? 'right' : 'left';
+    const layout = trayMeasure(container);
+    if (layout) {
+        if (!layout.overflow) return null;
+        return traySnapWindow(layout, container.scrollLeft) >= layout.jMax ? 'left' : 'right';
+    }
+    return trayOverflowFromMetrics({
+        scrollWidth: container.scrollWidth,
+        clientWidth: container.clientWidth,
+        scrollLeft: container.scrollLeft,
+        gutter: trayGutter(container),
+    });
 }
 
 /** Screen width of what is pinned at the strip's left (the portrait group), up to its right edge. */
@@ -236,7 +397,11 @@ function trayMoreButton(container) {
     btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const side = trayOverflowSide(container);
-        if (side === 'right') container.scrollBy({ left: Math.max(68, container.clientWidth - trayPinnedWidth(container) - 140), behavior: 'auto' });
+        const layout = trayMeasure(container);
+        if (layout?.overflow) {
+            const j = traySnapWindow(layout, container.scrollLeft);
+            container.scrollLeft = traySnapScroll(layout, side === 'right' ? j + Math.max(1, layout.k - 1) : 0);
+        } else if (side === 'right') container.scrollBy({ left: Math.max(68, container.clientWidth - trayPinnedWidth(container) - 140), behavior: 'auto' });
         else if (side === 'left') container.scrollTo({ left: 0, behavior: 'auto' });
         updateTrayOverflow();
     });
@@ -252,9 +417,19 @@ export function updateTrayOverflow() {
     const container = document.getElementById('inventory-container');
     if (!container) return null;
     let side = trayOverflowSide(container);
+    const layout = trayMeasure(container);
+    if (layout?.overflow) container.style.setProperty('--tray-gutter-px', `${layout.gutter}px`);
+    const wasOn = container.classList.contains(TRAY_OVERFLOW_CLASS);
     container.classList.toggle(TRAY_OVERFLOW_CLASS, !!side);
-    // The class adds end padding, which can change the scroll width: read it again
+    // The class adds the gutter, which changes the strip's width: read it again
     side = trayOverflowSide(container);
+    // Newly overflowing, or off the snapped windows: rest on a whole window (never mid-slot)
+    if (layout?.overflow) {
+        const want = traySnapScroll(layout, traySnapWindow(layout, container.scrollLeft));
+        if (!wasOn && Math.abs(container.scrollLeft - want) > 0.5) container.scrollLeft = want;
+        else scheduleTraySnap(container);
+    }
+    trayApplyClip(container, layout);
     // A classic scrollbar takes height from the strip; the CSS adds it back
     const bar = Math.max(0, container.offsetHeight - container.clientHeight);
     const barPx = `${bar}px`;
@@ -284,6 +459,16 @@ export function revealTraySlot(slot) {
     const container = slot?.parentElement;
     if (!container || container.id !== 'inventory-container') return;
     updateTrayOverflow();
+    const layout = trayMeasure(container);
+    if (layout?.overflow) {
+        const i = trayVisibleSlots(container).indexOf(slot);
+        if (i >= 0) {
+            const j = trayRevealWindow(layout, traySnapWindow(layout, container.scrollLeft), i);
+            container.scrollLeft = traySnapScroll(layout, j);
+            updateTrayOverflow();
+            return;
+        }
+    }
     // The last slot: scroll to the very end, so nothing is left to the right
     if (slot === container.lastElementChild) {
         container.scrollLeft = container.scrollWidth;
@@ -293,8 +478,9 @@ export function revealTraySlot(slot) {
     const c = container.getBoundingClientRect();
     const s = slot.getBoundingClientRect();
     const btn = document.getElementById(TRAY_MORE_ID);
-    const cue = btn && !btn.hidden ? btn.getBoundingClientRect().width : 0;
     const zoom = c.width && container.offsetWidth ? c.width / container.offsetWidth : 1;
+    // The cue lives in the gutter, outside the scrolling area; keep the old cue width as a floor
+    const cue = Math.max(trayGutter(container) * zoom, btn && !btn.hidden ? btn.getBoundingClientRect().width : 0);
     if (s.right > c.right - cue) container.scrollLeft += (s.right - (c.right - cue) + 4) / zoom;
     else if (s.left < c.left + trayPinnedWidth(container)) container.scrollLeft -= (c.left + trayPinnedWidth(container) - s.left + 4) / zoom;
     updateTrayOverflow();
@@ -652,17 +838,22 @@ export function announceNoteAdded(name) {
  * apply its onRead/onPickup setVariable and emit item_picked_up. Mirrors
  * NPCGameBridge._receiveNote; window.addNote de-duplicates by title and text.
  */
-function receiveRewardNote(item) {
+function receiveRewardNote(item, { kept = false } = {}) {
     const text = item.text || item.observations || '';
-    if (text && window.addNote) {
+    // readOnOpen: the onRead waits until the player first opens the note in the notes minigame
+    let deferred = false;
+    // A kept note (addToNotes:false) is a tray item: it is not added to the Notepad or announced as a note
+    if (text && window.addNote && !kept) {
         const body = item.observations && item.text ? `${item.text}\n\nObservation: ${item.observations}` : text;
         const added = window.addNote(item.name || 'Note', body, !!item.important);
+        const deferredVars = deferredReadAction(item);
+        if (deferredVars) deferred = markPendingRead(added, deferredVars) || added?.read === true;
         // addNote returns the existing note (marked read) for a duplicate: toast only a new one
         if (added && added.read !== true) announceNoteAdded(item.name);
     }
 
     const readAction = item.onRead || item.onPickup;
-    if (readAction?.setVariable && window.gameState?.globalVariables) {
+    if (!deferred && readAction?.setVariable && window.gameState?.globalVariables) {
         Object.entries(readAction.setVariable).forEach(([varName, value]) => {
             const oldValue = window.gameState.globalVariables[varName];
             window.gameState.globalVariables[varName] = value;
@@ -725,7 +916,8 @@ const PICKUP_TOAST_TEXT = {
 export function pickupToast(data) {
     if (!data || typeof data !== 'object') return null;
     const type = data.type || '';
-    if (/^notes\d*$/.test(type) || OWN_PICKUP_TOAST_TYPES.has(type)) return null;
+    // A note that goes to the Notepad has its own toast; a kept one (addToNotes:false) is a tray item
+    if ((/^notes\d*$/.test(type) && data.addToNotes !== false) || OWN_PICKUP_TOAST_TYPES.has(type)) return null;
     const name = String(data.name || type || 'item');
     const special = PICKUP_TOAST_TEXT[type];
     if (special) return { message: special(name), type: 'success', title: 'Item Acquired', duration: 5000 };
@@ -767,6 +959,8 @@ export async function takeNoteAndAnnounce(sprite, previousTakeable = sprite?.sce
     const data = sprite?.scenarioData;
     const roomId = window.currentPlayerRoom;
     let result;
+    // The note reader runs onRead; this function sends item_picked_up. The slot adds neither (addToInventory)
+    if (sprite) sprite._noteHandled = true;
     try {
         result = await addToInventory(sprite);
     } catch (error) {
@@ -1061,7 +1255,9 @@ export async function addToInventory(sprite) {
         // them to the notepad and fire onRead/item_picked_up as reading one in the world does.
         // World pickups, container takes and NPC gifts (which npc-game-bridge handles itself)
         // don't use that objectId, so they are never added twice.
-        if (/^notes\d*$/.test(sprite.scenarioData?.type)) {
+        // A takeable note marked addToNotes:false is not a Notepad page, so it keeps a tray slot
+        // and can be read again; without one it would be in neither place.
+        if (/^notes\d*$/.test(sprite.scenarioData?.type) && sprite.scenarioData?.addToNotes !== false) {
             if (/^action_item_/.test(sprite.objectId || '')) {
                 receiveRewardNote(sprite.scenarioData);
             }
@@ -1167,10 +1363,19 @@ export async function addToInventory(sprite) {
 
         // An item the server put back or made itself (slice 9.3a: the link item, a device
         // returned by an unplug) was not picked up: no onPickup, no item_picked_up.
-        if (!sprite._serverAdded) applyPickupAction(sprite);
+        // A kept note (addToNotes:false) was read, and its onRead/onPickup and item_picked_up were
+        // already run by the note reader and takeNoteAndAnnounce, so the slot adds neither again.
+        // Not so a kept note from a route that does not run them itself (a give_item reward, a gameDisplay
+        // note taken in the world): those run the pickup action here, and a reward its onRead too.
+        const isNote = /^notes\d*$/.test(sprite.scenarioData?.type || '');
+        const noteHandled = isNote && (sprite._noteHandled || sprite._restoredFromSave || sprite._serverAdded);
+        const rewardNote = isNote && !noteHandled && /^action_item_/.test(sprite.objectId || '');
+        if (rewardNote) receiveRewardNote(sprite.scenarioData, { kept: true });
+        const keptNote = noteHandled || rewardNote;
+        if (!sprite._serverAdded && !keptNote) applyPickupAction(sprite);
 
         // Emit NPC event for item pickup
-        if (window.eventDispatcher && !sprite._serverAdded) {
+        if (window.eventDispatcher && !sprite._serverAdded && !keptNote) {
             window.eventDispatcher.emit(`item_picked_up:${sprite.scenarioData.type}`, {
                 itemType: sprite.scenarioData.type,
                 itemName: sprite.scenarioData.name,

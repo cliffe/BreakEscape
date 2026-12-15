@@ -31,6 +31,7 @@
 
 // Synced from scenario globals
 VAR player_name = "Agent 0x00"
+VAR torres_strain_heard = false // Synced scenario global (S4, new): the player has heard David is under strain at home
 VAR proof_given = false // Fixes round 3 (2026-10-17): local; the front-door reason completed the proof in phone_log_reason_right, so phone_case_why's right answer is the naming
 VAR topic_taken = false // Phone-calls M3: local; set true when a topic is taken on this call (reset at phone_call), so the hub's goodbye reads right after one
 VAR patricia_ko = false
@@ -221,7 +222,7 @@ Ben. Why?
     That's why he might. It isn't how. Ben's on that log one night, Thursday the 24th, eight in the evening, on his own badge.
     -> phone_ashworth_cleared
 }
-Skint and on the overnight rota. That's a lead, not a case. Half my caseload is skint.
+Skint and on the overnight rota. That's a lead, not a case. Half this building is skint.
 Owen keeps the badge readers. See when Ben's really in that hallway, then ring back.
 #exit_conversation
 -> DONE
@@ -259,11 +260,32 @@ Don't throw names at me. Ring back when you're sure.
     #exit_conversation
     -> DONE
 }
-Ruth. Her spare, at two in the morning. All right. I'll suspend her access and keep her in the lab for the police.
-~ halloran_accused = true
-If you're wrong, that's her career. And whoever it really is has just watched Security move.
-#exit_conversation
--> DONE
+Ruth. Why?
+-> phone_halloran_why
+
+// S4 (D048): twin of halloran_why in person. The suspension rests on the log.
+=== phone_halloran_why ===
+// lint: call-knot
+{patricia_ko: -> no_answer}
+{halloran_accused or torres_identified: -> hub}
+#speaker:patricia_morgan
++ {found_door_log} [Her spare is on the server hallway at night. It's in the badge log.]
+    Ruth. Her spare, on the server hallway in the small hours.
+    All right. I'll suspend her access and keep her in the lab for the police.
+    ~ halloran_accused = true
+    If you're wrong, that's her career. And whoever it really is has just watched Security move.
+    #exit_conversation
+    -> DONE
++ [She runs the team. She'd know how.]
+    ~ torres_reason_guessed = true
+    So would half the lab. Ring back when you have more than a job title.
+    #exit_conversation
+    -> DONE
++ [She's been fighting the CEO over the research.]
+    ~ torres_reason_guessed = true
+    That's an argument, not evidence. Ring back when you're sure.
+    #exit_conversation
+    -> DONE
 
 === phone_name_torres ===
 // lint: call-knot
@@ -275,7 +297,7 @@ If you're wrong, that's her career. And whoever it really is has just watched Se
     {torres_reason_guessed:
         Again? Fine. Convince me this time.
     - else:
-        David. Why?
+        David. What have you got?
     }
     -> phone_case_why
 }
@@ -283,7 +305,7 @@ If you're wrong, that's her career. And whoever it really is has just watched Se
 {torres_reason_guessed:
     Again? Fine. Convince me this time.
 - else:
-    David. Why?
+    David. What have you got?
 }
 -> phone_torres_why
 
@@ -299,7 +321,7 @@ If you're wrong, that's her career. And whoever it really is has just watched Se
     Read it again. His badge never touches the server hallway. Hers does.
     #exit_conversation
     -> DONE
-+ [He's been under strain. His wife's ill.]
++ {torres_strain_heard} [He's been under strain. His wife's ill.]
     ~ torres_reason_guessed = true
     Half this building has someone ill at home. That's not evidence.
     #exit_conversation
@@ -348,7 +370,8 @@ I sign that log off every Monday. I never once read the front door.
 }
 // D1 (2026-10-16): with flag 3 in, the pattern ties the manifest's badge 4471 to him.
 {flag3_submitted or found_manifest or found_upload_schedule:
-    That's a pattern, and it ties him to the package. That's how. I still don't know why.
+    That's a pattern, and it ties him to the package. That's how he's doing it.
+    I still need why, and you'll find that in his office.
 - else:
     That's a pattern. It puts him at the door. It doesn't tell me why, and it doesn't show me the data leaving.
 }
@@ -426,14 +449,14 @@ I sign that log off every Monday. I never once read the front door.
 #complete_task:identify_torres
 ~ torres_identified = true
 ~ patricia_authorised_office = true
-The vault's just logged his print. He's at the upload terminal.
+The spare's just gone through the hallway, and the vault's logged his print. He's heading for the vault.
 {not owen_ko and not office_card_obtained:
     I've told Owen you can have the spare for his office.
 }
 // m6: the "finish the research server" sign-off is HaX's job and her texts say it, so it is cut here.
 {
 - torres_print_collected:
-    You've got his print, then. Go.
+    That settles it. You've already got his print for the vault door, so go.
 - not vault_reader_seen:
     The data centre door reads his fingerprint. Something from his office will carry it.
 - else:

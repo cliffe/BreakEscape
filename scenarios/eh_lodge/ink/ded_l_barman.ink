@@ -39,6 +39,7 @@ VAR kwame_met = false
 VAR kwame_till_asked = false
 VAR kwame_printout_asked = false
 VAR pq_ded_l_barman_handed = false // server-written (hand-in landed)
+VAR pq_ded_l_barman_tool = false // Synced scenario global: set by the quest reward; opens the lost property and the terrace talk
 VAR pq_ded_l_barman_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
 VAR pq_ded_l_barman_taken = false // ink-set at the quest ask (the casebook Quests row)
 VAR pq_ded_l_barman_refused = "" // client-written: "" when the hand-in landed, else the refusal code
@@ -52,7 +53,8 @@ VAR pq_ded_l_barman_refused = "" // client-written: "" when the hand-in landed, 
 { kwame_met: -> hub }
 ~ kwame_met = true
 Kwame Mensah: Evening. Tea, coffee, or the Society's own rum? I'd take the tea. The rum has opinions.
-Kwame Mensah: While you're here. The till's thrown me out. Admin screen, a password I never set. If you can get me back into it, I'd be grateful. #set_global:pq_ded_l_barman_taken:true
+Kwame Mensah: While you're here. The till's thrown me out. Admin screen, a password I never set.
+Kwame Mensah: Get me back into it and I'll go through lost property with you, and tell you who went out at the bell. #set_global:pq_ded_l_barman_taken:true
 -> hub.topics
 
 === hub ===
@@ -78,11 +80,11 @@ Kwame Mensah: While you're here. The till's thrown me out. Admin screen, a passw
 
 = topics
 + {not kwame_talk_bar} [Busy night?] -> kwame_talk_bar
-+ {not se_intel_lodge_hs_kwame_wrona_terrace} [Who stepped out when the tide bell went?] -> kwame_terrace
++ {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not se_intel_lodge_hs_kwame_wrona_terrace} [Who stepped out when the tide bell went?] -> kwame_terrace
 + [Anything here worth a closer look?] -> kwame_glasses
 + {not kwame_till_asked} [What about the till?] -> kwame_till
 + {not kwame_printout_asked} [What do you print at shift change?] -> kwame_printout
-+ [Has anything been handed in?] -> kwame_lost_property
++ {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not (kwame_lp_quayle and kwame_lp_menon and kwame_lp_oduya and kwame_lp_wrona and kwame_lp_hargreaves and kwame_lp_siobhan)} [Has anything been handed in?] -> kwame_lost_property
 + {pq_ded_l_barman_ready and not pq_ded_l_barman_handed} [I've got you back into the till.] -> kwame_hand_over
 + {not ded_l_barman_kind_given} [Thanks for keeping everyone's glass full.] -> kwame_kind
 + {not ded_l_barman_reported} [Come on, Kwame. Who's been acting strangely?] -> kwame_press_ask
@@ -234,12 +236,12 @@ Kwame Mensah: Leave it out by her office, would you? She'll want it.
     -> hub.topics
 }
 Kwame Mensah: You've done it? Let me check.
-Narrator: Show Kwame the till is open. #quest:ded_l_barman
+Narrator: You show Kwame the till is open. #quest:ded_l_barman
 { pq_ded_l_barman_refused != "":
     -> kwame_quest_refused
 }
 Kwame Mensah: Drawer, float, the lot. You're a wonder.
-Kwame Mensah: The bar reader answers to you now. If the night turns strange, that might be worth having.
+Kwame Mensah: Lost property's yours to go through. And ask me who went out at the bell.
 -> hub.topics
 
 === kwame_quest_refused ===

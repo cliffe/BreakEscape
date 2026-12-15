@@ -112,7 +112,8 @@
       "messageGlobals": {
         "e12_call_fire_inspector": "kit_ca12_hivis_caught"
       },
-      "hostLine": true
+      "hostLine": true,
+      "override": { "sources": { "kit_sofa": { "affordance": { "useSeconds": 28 } } } }
     },
     {
       "id": "ca12_visitor_tailgater_defend",
@@ -397,6 +398,8 @@
       "stepAway": true,
       "keyMessage": "e16_shared_login_req",
       "keyCaughtVerdicts": ["report", "verify"],
+      "messageGlobals": { "e16_offer": "kit_e16_offer_caught" },
+      "messageCaughtVerdicts": { "e16_offer": ["report"] },
       "hostLine": true
     },
     {
@@ -646,6 +649,8 @@
       "stepAway": true,
       "keyMessage": "e16_shared_login_req",
       "keyCaughtVerdicts": ["report", "verify"],
+      "messageGlobals": { "e16_offer": "kit_e16_offer_caught" },
+      "messageCaughtVerdicts": { "e16_offer": ["report"] },
       "hostLine": true
     },
     {

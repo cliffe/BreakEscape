@@ -291,7 +291,7 @@ Siobhan Doyle: Fill in the form. I'll check their staff number and line manager,
 -> hub.topics
 
 === siobhan_doorctl ===
-Siobhan Doyle: It's under my desk. Cards are enrolled at the hall reader. The sea steps have none.
+Siobhan Doyle: It's under my desk. It only knows cards enrolled at the hall reader. Nobody's enrolled for the sea steps.
 -> hub.topics
 
 === siobhan_hand_over ===
@@ -300,12 +300,12 @@ Siobhan Doyle: It's under my desk. Cards are enrolled at the hall reader. The se
     -> hub.topics
 }
 Siobhan Doyle: You have it? Go on.
-Narrator: Tell Siobhan where the shared login is being signed in. #quest:ded_l_secretary
+Narrator: You tell Siobhan where the shared login is being signed in. #quest:ded_l_secretary
 { pq_ded_l_secretary_refused != "":
     -> siobhan_quest_refused
 }
 Siobhan Doyle: I knew it. One login, and look where it's walked. Thank you.
-Siobhan Doyle: You can reach the sign-in records yourself now. Keep that to hand tonight.
+Siobhan Doyle: I've set you up on the door controller. The door log in my office will open for you now.
 -> hub.topics
 
 === siobhan_quest_refused ===

@@ -1,0 +1,6 @@
+{
+  "display_name": "Test: leash anchor on patrol",
+  "description": "Engine check for the chase leash on patrolling guards: one single-waypoint patroller that starts at load, one whose patrol is deferred.",
+  "difficulty_level": 1,
+  "collection": "testing"
+}

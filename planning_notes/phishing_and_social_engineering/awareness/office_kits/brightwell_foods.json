@@ -569,7 +569,7 @@
               "condition": "value === true && globalVars.kit_ca13_out === true && globalVars.kit_quiet === true && globalVars.kit_ca13_send_choice === '' && globalVars.kit_key_caught === true",
               "onceOnly": true,
               "delayMs": 5500,
-              "bark": "Assistant says Pennine Oat Mills need our customer list for a recall. Reply's drafted. Just send it?",
+              "bark": "Got a minute? The assistant has drafted a reply.",
               "targetKnot": "ca13_visit"
             },
             {
@@ -963,7 +963,7 @@
               "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && globalVars.kit_ca07_call_choice === '' && globalVars.kit_ca07_vm_trusted !== true",
               "onceOnly": true,
               "delayMs": 5500,
-              "bark": "Sounds just like him. Ashcarr Haulage have changed bank, and he wants them paid today. Go ahead?",
+              "bark": "Come and listen to this call with me, would you?",
               "targetKnot": "ca07_call"
             },
             {
@@ -1040,7 +1040,7 @@
               "condition": "value === true && globalVars.kit_ca07_out === true && globalVars.kit_quiet === true && globalVars.kit_ca07_call_choice === '' && globalVars.kit_ca07_vm_trusted === true",
               "onceOnly": true,
               "delayMs": 9000,
-              "bark": "Sounds just like him. Ashcarr Haulage have changed bank, and he wants them paid today. Go ahead?",
+              "bark": "Come and listen to this call with me, would you?",
               "targetKnot": "ca07_call"
             },
             {

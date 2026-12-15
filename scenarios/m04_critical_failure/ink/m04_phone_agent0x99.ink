@@ -100,6 +100,10 @@ VAR cipher_walked = false
 VAR static_left = false
 VAR voltage_captured = false
 VAR voltage_escaped = false
+VAR relay_hunting = false           // S1 global: the hunter record is walking the halls
+VAR crew_hurt = false               // S1 global: Dee taken
+VAR progress_read_stage = -1        // S5-17: the last stage the progress read covered
+VAR progress_read_down = -1
 
 // Local: greet on the first open only (m03 D2-14); one gated hint per stuck
 // point, retired once given (m03 pass 5 P1-12).
@@ -116,6 +120,9 @@ VAR operative_down_given = false
 
 // External variables (set by game)
 EXTERNAL player_name()
+// E1: is a hostile NPC in the player's room? who is "" (any) or one NPC id. The fallback runs
+// under the standalone ink runner and keeps the old global-based test (ignores who).
+EXTERNAL hostile_in_player_room(who)
 
 // Root divert (m03 pattern). When a conversation has ended, the engine restores
 // only its variables on the next talk and continues from the root; without this
@@ -178,7 +185,7 @@ EXTERNAL player_name()
 + {attack_mechanism_known and not voltage_priority_discussed and not voltage_neutralised} [I've got their attack mechanism mapped.]
     -> event_attack_mechanism_identified
 
-+ {server_room_reached and not server_room_advice_given and not all_flags_in} [I'm on the OT network. What am I looking at?]
++ {server_room_reached and not server_room_advice_given and not all_flags_in} [I'm in the workshop. What am I looking at?]
     -> event_server_room_entered
 
 + {plant_reader_seen and not plant_room_entered and not hint_reader_given} [How do I get through the plant-room reader?]
@@ -309,7 +316,7 @@ Sent. Paste it in, hit Magic, and it'll tell you what it is.
     }
 }
 
-And the hall doesn't care who's winning. Watch the hydrogen panel.
+Watch the hydrogen panel.
 
 -> support_hub
 
@@ -323,14 +330,14 @@ And the hall doesn't care who's winning. Watch the hydrogen panel.
 #speaker:agent_0x99
 ~ hint_guard_given = true
 Show him the regulator badge. You're a routine audit that came early. He'll grumble and sign you in.
-Don't try to walk past him. He's the one person on that site doing his job properly.
+Don't try to walk past him.
 -> support_hub
 
 === hint_clone ===
 #speaker:agent_0x99
 ~ hint_clone_given = true
 Vance's door card is old prox. Stand close while he talks and the cloner reads it off his lanyard.
-If that goes wrong, there's a spare Level 1 in the security office locker. It's a pin tumbler.
+Site plans list a spare Level 1 in the security office locker. Your picks will open it.
 -> support_hub
 
 === hint_dial ===
@@ -359,7 +366,7 @@ Or put her down. She won't chase far, so if she turns on you, back off and cross
     The duty panel in Hall 1. He logs every round on it.
 - else:
     That reader wants a finger, not a card. The crew beat it on the ninth with their own kit.
-    Their tool case is under the workshop bench. Open it.
+    Their tool case is at the end of the bench. Open it.
 }
 -> support_hub
 
@@ -429,8 +436,12 @@ Not from here. The site's evacuation alarm is on Vance's desk.
 
 === extract_call ===
 // lint: call-knot
-{hostile_standing(): -> extract_blocked}
+{hostile_in_player_room(""): -> extract_blocked}
 -> extract_offer_text
+
+// E1 fallback (standalone ink runner only; the engine binds the external).
+=== function hostile_in_player_room(who) ===
+~ return hostile_standing()
 
 // Phase 8 final check (F1).
 === function hostile_standing() ===
@@ -441,7 +452,7 @@ Not from here. The site's evacuation alarm is on Vance's desk.
 ~ return cipher_walked or operative_cipher_defeated
 
 === function relay_done() ===
-~ return relay_card_cloned or operative_relay_defeated
+~ return operative_relay_defeated or (relay_card_cloned and not relay_hunting)
 
 === function static_done() ===
 ~ return static_left or operative_static_defeated
@@ -544,6 +555,8 @@ Not from here. The site's evacuation alarm is on Vance's desk.
 // lint: call-knot
 #speaker:agent_0x99
 {
+- relay_hunting and not operative_relay_defeated and hostile_in_player_room("relay_hunter"):
+    Relay's still loose in the halls. Police will take her at the gate.
 - relay_engaged and not operative_relay_defeated:
     Not with Relay still on you. Lose her or put her down, then call.
 - cipher_engaged and not operative_cipher_defeated:
@@ -553,7 +566,9 @@ Not from here. The site's evacuation alarm is on Vance's desk.
 - guard_hostile and not security_guard_ko:
     Not with the gate guard still after you. Lose him or put him down, then call.
 - else:
-    Not with Voltage still on his feet. Put him down, then call.
+    {voltage_fight_started and not voltage_neutralised:
+        Not with Voltage still on his feet. Put him down, then call.
+    }
 }
 -> extract_blocked_choices
 
@@ -588,7 +603,11 @@ Not from here. The site's evacuation alarm is on Vance's desk.
 // lint: call-knot
 + [Bring me in.]
     Loading dock. The van with no livery.
-    #complete_task:call_in_after_sweep
+    // Post-rework playtest F9: the sweep ticks only when the bench log and the go-bag
+    // are both done. Leaving without them leaves it open (the offer text above names them).
+    {lore_architect_directive_found and lore_safehouse_address_found:
+        #complete_task:call_in_after_sweep
+    }
     -> extract_confirm
 + [Not yet. I'm still looking.]
     Fine. The banks will keep.
@@ -620,7 +639,7 @@ Albion's grid is someone else's problem now.
 === on_relay_ko_card ===
 #speaker:agent_0x99
 #give_item:keycard:relayed_workshop_keycard
-Relay's down. I've pulled her Level 2 number off the reader logs and pushed you a copy. That's the workshop.
+Relay's down. Your cloner caught her card as she went down. That's the workshop.
 // Blind run A (m4): this event call used to end on a lone "On it." menu. Later
 // texts landed under it, so the hub (field guides included) looked gone until
 // the chat was closed and reopened. m04 keeps the hub after the give (a lone "Thanks." menu is the Blind run A
@@ -662,7 +681,6 @@ Sending the copy again. Check your kit.
 }
 Nightshade's had a look at your reading. Thirty-three degrees over what the screens show.
 His words: those cells are past safe, and they won't wait for 0800, trigger or no trigger.
-ENTROPY are feeding the control room. That dial isn't on their network.
 -> on_anomaly_confirmed_choices
 
 === on_anomaly_confirmed_choices ===
@@ -740,7 +758,7 @@ Agent, status check. Are you inside the facility?
 {vance_is_ally:
     ~ handler_confidence += 15
 
-    Good. Lean on Vance when you need to. Nobody on that site knows those systems better.
+    Good. Lean on Vance when you need to. He can sound the alarm and he knows the plant reader.
 - else:
     How's he taking the cover? Buying it, or watching you?
 
@@ -792,7 +810,7 @@ Copy. Find how they're driving the attack, then kill it. Take Voltage alive if y
 
 Nothing new. Still encrypted traffic between the site and somewhere outside.
 
-Whatever it is, it's set for 0800. Time, but not much.
+The trigger's still set for 0800. Time, but not much.
 
 -> first_call_objectives
 
@@ -885,7 +903,7 @@ Three of them were in here for hours. They left something behind. Find it, and w
     They'll know someone's opened the workshop. Keep an eye on the door.
 }
 
-Message me when you've got something.
+Ring when you're in.
 
 #exit_conversation
 -> support_hub
@@ -900,7 +918,7 @@ Message me when you've got something.
 
 ~ handler_confidence += 20
 
-Your flags are in. Grid control can see it too.
+Your clock's running, so quickly. Your flags are in. Grid control can see it too.
 
 They own the SCADA layer, and there's a remote trigger sitting on top of it.
 -> event_attack_mechanism_identified_choices
@@ -1049,8 +1067,65 @@ Last stretch. Anyone still standing with him goes down first.
 // whose content the gated hints above now carry. First unmet step wins.
 // ===========================================
 
+// Mirrors the report_progress cascade (stage * 10 + the sub-variant of that stage's text), so a repeat
+// ask can tell whether anything changed. Keep the two in step.
+=== function progress_stage() ===
+{
+- attack_prevented:
+    ~ return 0
+- not guard_admitted and not security_guard_ko and not checkpoint_passed:
+    ~ return 10
+- not vance_met and not robert_vance_ko and not vance_provided_keycard and not level1_card_held and not plant_reader_seen:
+    ~ return 20
+- not vance_provided_keycard and not level1_card_held and not plant_reader_seen:
+    ~ return 30
+- not anomaly_detected and not server_room_reached:
+    ~ return 40
+- not server_room_reached:
+    {
+    - relay_card_cloned or relay_card_received:
+        ~ return 51
+    - operative_relay_defeated and not relay_card_sent:
+        ~ return 52
+    - operative_relay_defeated:
+        ~ return 53
+    - else:
+        ~ return 50
+    }
+- not attack_mechanism_known:
+    {not anomaly_detected:
+        ~ return 61
+    }
+    ~ return 60
+- not anomaly_detected:
+    ~ return 70
+- not plant_room_entered:
+    {
+    - vance_print_lifted:
+        ~ return 81
+    - not fingerprint_kit_found:
+        ~ return 82
+    }
+    ~ return 80
+- not voltage_neutralised:
+    ~ return 90
+- not esd_authorized:
+    ~ return 100
+- else:
+    ~ return 110
+}
+~ return 0
+
 === report_progress ===
 #speaker:agent_0x99
+// S5-17: once per state. A second ask with nothing changed gets a short exit, not the same lines again.
+~ temp stage = progress_stage()
+{stage == progress_read_stage and down_count() == progress_read_down:
+    Nothing new on that.
+    -> support_hub
+}
+~ progress_read_stage = stage
+~ progress_read_down = down_count()
 {
 - attack_prevented:
     It's done. The banks are isolated and cooling.
@@ -1061,7 +1136,7 @@ Last stretch. Anyone still standing with him goes down first.
 - not guard_admitted and not security_guard_ko and not checkpoint_passed:
     You're not in yet. Regulator badge at the gate. A routine audit that came early.
 - not vance_met and not robert_vance_ko and not vance_provided_keycard and not level1_card_held and not plant_reader_seen:
-    Find Robert Vance, in the operations office. Nobody knows that plant better.
+    Find Robert Vance, in the operations office. He can sound the alarm and he knows the plant reader.
 - not vance_provided_keycard and not level1_card_held and not plant_reader_seen:
     You need Vance's door card. It's old prox: the cloner copies it while he talks. There's a spare in the security office locker.
 - not anomaly_detected and not server_room_reached:

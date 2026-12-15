@@ -3,7 +3,7 @@
 // of a sheet has the same mean luma, and the loop stays under 3 changes a second).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -48,8 +48,14 @@ function readPng(path) {
 
 const OPT_IN = { propAnimations: {} };
 
-test('the catalogue holds both candle sheets at 4 fps by default', () => {
-    assert.deepEqual(Object.keys(PROP_ANIMATIONS).sort(), ['spooky-candles', 'spooky-candles2']);
+const LODGE_KEYS = ['spooky-candles-eh_lodge_cluster', 'spooky-candles-eh_lodge_candelabra', 'spooky-candles-eh_lodge_stand', 'torch-eh_lodge_wall', 'torch-eh_lodge_wall_short', 'eh_lodge_storm_lantern'];
+// A scenario with any propAnimations object enables every catalogue entry (m3), so a test scenario that only
+// wants the original candles switches the lodge keys off, as scenarios/test_prop_animations does.
+const LODGE_OFF = Object.fromEntries(LODGE_KEYS.map((k) => [k, false]));
+
+test('the catalogue holds the candle sheets and the lodge kit at 4 fps by default', () => {
+    assert.deepEqual(Object.keys(PROP_ANIMATIONS).sort(), ['spooky-candles', 'spooky-candles2', ...LODGE_KEYS].sort());
+    assert.ok(!Object.keys(PROP_ANIMATIONS).some((k) => /lamp|post/.test(k)), 'no lamp or post in a key (lighting.js)');
     assert.equal(DEFAULT_FPS, 4);
     assert.equal(resolvePropAnimation('spooky-candles', OPT_IN).fps, 4);
     assert.equal(resolvePropAnimation('spooky-candles2', OPT_IN).frameWidth, 46);
@@ -77,7 +83,7 @@ test('scenario override: fps per texture key, false turns a sheet off, clamps 1-
     const off = { propAnimations: { 'spooky-candles': false } };
     assert.equal(resolvePropAnimation('spooky-candles', off), null);
     assert.equal(resolvePropAnimation('spooky-candles2', off).fps, 4);
-    assert.deepEqual(enabledPropAnimations(off).map(([k]) => k), ['spooky-candles2']);
+    assert.deepEqual(enabledPropAnimations(off).map(([k]) => k), Object.keys(PROP_ANIMATIONS).filter((k) => k !== 'spooky-candles'));
 });
 
 test('the loop cycles at most 3 times a second, at any allowed rate', () => {
@@ -190,7 +196,7 @@ test('queue and create: one spritesheet and one looping animation per enabled sh
         load: { spritesheet: (k, url, cfg) => loads.push([k, url, cfg]) },
         anims: { exists: (k) => created.some((c) => c.key === k), create: (c) => created.push(c), generateFrameNumbers: (k, r) => [k, r] }
     };
-    const sc = { propAnimations: { 'spooky-candles2': { fps: 2 } } };
+    const sc = { propAnimations: { 'spooky-candles2': { fps: 2 }, ...LODGE_OFF } };
     queuePropAnimationLoads(scene, sc);
     assert.deepEqual(loads.map((l) => l[0]), ['spooky-candles__anim', 'spooky-candles2__anim']);
     assert.deepEqual(loads[1][2], { frameWidth: 46, frameHeight: 52 });
@@ -201,4 +207,22 @@ test('queue and create: one spritesheet and one looping animation per enabled sh
     assert.equal(created.length, 2);
     assert.deepEqual(created.map((c) => [c.key, c.frameRate, c.repeat]), [['spooky-candles__anim', 4, -1], ['spooky-candles2__anim', 2, -1]]);
     assert.equal(animKey('x'), 'x__anim');
+});
+
+test('every catalogue sheet exists on disk, so no opted-in scenario can 404', () => {
+    for (const [key, entry] of Object.entries(PROP_ANIMATIONS)) {
+        assert.ok(existsSync(join(assets, entry.sheet)), `${key}: ${entry.sheet}`);
+        assert.ok(existsSync(join(assets, `objects/${key}.png`)), `${key}: static sprite`);
+    }
+});
+
+test('scenarios/test_prop_animations keeps the lodge flame sheets off (m3) and names only catalogue keys', () => {
+    const erb = readFileSync(join(here, '../../scenarios/test_prop_animations/scenario.json.erb'), 'utf8');
+    const m = erb.match(/"propAnimations":\s*(\{[^\n]*\}),/);
+    assert.ok(m, 'propAnimations line');
+    const cfg = JSON.parse(m[1]);
+    for (const k of LODGE_KEYS) assert.equal(cfg[k], false, k);
+    for (const k of Object.keys(cfg)) assert.ok(Object.hasOwn(PROP_ANIMATIONS, k), k);
+    const enabled = enabledPropAnimations({ propAnimations: cfg }).map(([k]) => k);
+    assert.deepEqual(enabled, ['spooky-candles', 'spooky-candles2']);
 });

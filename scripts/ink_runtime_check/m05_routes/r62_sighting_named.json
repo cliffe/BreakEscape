@@ -1,0 +1,36 @@
+{
+ "steps": [
+  {
+   "note": "S4: after the hallway sighting Owen names David on request; his later answers agree."
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "torres_sighted": true
+   }
+  },
+  {
+   "talk": "owen",
+   "picks": [
+    "What can you tell me",
+    "That's useful",
+    "Who went into the server hallway",
+    "Anyone on the crypto team",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "David Torres. Crypto lead."
+   ]
+  },
+  {
+   "expect": {
+    "owen_named_torres": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

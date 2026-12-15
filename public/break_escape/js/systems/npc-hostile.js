@@ -134,7 +134,7 @@ function applyGlanceColumns(state, stats) {
  * hurt one keeps its HP, capped at the new maximum.
  */
 function applyHostileStats(state, stats) {
-  if (stats.attackDamage) state.attackDamage = stats.attackDamage;
+  if (typeof stats.attackDamage === 'number') state.attackDamage = stats.attackDamage;
   if (typeof stats.bystander === 'boolean') state.bystander = stats.bystander;
   if (typeof stats.poiseScale === 'number') state.poiseScale = stats.poiseScale;
   if (typeof stats.reactivityScale === 'number') state.reactivityScale = stats.reactivityScale;
@@ -176,7 +176,7 @@ export function installWorkingHostile(npcId, { phase, freshDial = false, behavio
   cfg.hostile = working;
   state.phase = working.phase;
   const stats = configuredHostileStats(npcId, working, dial);
-  if (stats.attackDamage) state.attackDamage = stats.attackDamage;
+  if (typeof stats.attackDamage === 'number') state.attackDamage = stats.attackDamage;
   if (stats.attackCooldown) state.attackCooldown = stats.attackCooldown;
   if (typeof stats.poiseScale === 'number') state.poiseScale = stats.poiseScale;
   if (typeof stats.reactivityScale === 'number') state.reactivityScale = stats.reactivityScale;
@@ -200,6 +200,10 @@ export function initNPCHostileSystem() {
   return {
     setNPCHostile: (npcId, isHostile, config) => setNPCHostile(npcId, isHostile, config),
     isNPCHostile: (npcId) => isNPCHostile(npcId),
+    // True when a state exists. Unlike getState it never creates one (the KO wake preview reads it)
+    hasHostileState: (npcId) => npcHostileStates.has(npcId),
+    // True when the per-tab keep list names this NPC (a kept-hostile NPC whose room is not loaded)
+    onKeepHostileList: (npcId) => onKeepHostileList(npcId),
     getState: (npcId) => getNPCHostileState(npcId),
     damageNPC: (npcId, amount) => damageNPC(npcId, amount),
     isNPCKO: (npcId) => isNPCKO(npcId),
@@ -241,7 +245,7 @@ export function refreshHostileStats() {
     // A boss re-reads its phase, its difficulty patch and its melee cooldown with everything else
     if (installWorkingHostile(npcId, { freshDial: true, behavior })) { n++; continue; }
     const stats = configuredHostileStats(npcId);
-    if (stats.attackDamage) { state.attackDamage = stats.attackDamage; n++; }
+    if (typeof stats.attackDamage === 'number') { state.attackDamage = stats.attackDamage; n++; }
     // The poise scale follows the dial at the same moments as the damage (room entry, respawn), never mid-fight
     if (typeof stats.poiseScale === 'number') state.poiseScale = stats.poiseScale;
     if (typeof stats.reactivityScale === 'number') state.reactivityScale = stats.reactivityScale;
@@ -268,7 +272,13 @@ export function resetHostilesForRespawn() {
   for (const [npcId, state] of npcHostileStates) {
     if (!state.isHostile || state.isKO) continue;
     const behavior = window.npcBehaviorManager?.getBehavior?.(npcId);
-    state.isHostile = behavior?.config?.hostile?.startHostile === true;
+    // keepHostileOnRespawn (opt-in): the NPC stays hostile. With no behaviour (its room is not loaded on
+    // this page) the config is unknown, so the per-tab keep list answers instead.
+    const keep = behavior
+      ? behavior.config?.hostileBase?.keepHostileOnRespawn === true || behavior.config?.hostile?.keepHostileOnRespawn === true
+      : onKeepHostileList(npcId);
+    if (behavior) { if (keep) addToKeepHostileList(npcId); else removeFromKeepHostileList(npcId); } // the current behaviour decides
+    state.isHostile = keep || behavior?.config?.hostile?.startHostile === true;
     window.npcCombat?.cancelAttack?.(npcId, 'phase'); // closes any open record and gives the token back
     window.npcCombat?.clearHold?.(npcId);
     window.npcCombat?.resetGlancing?.(npcId);
@@ -288,6 +298,56 @@ export function resetHostilesForRespawn() {
   }
   if (reset.length) console.log(`⚔️ Respawn: reset hostility for ${reset.join(', ')}`);
   return reset;
+}
+
+// NPCs kept hostile by keepHostileOnRespawn, per tab and per game (sessionStorage; never player_state). The list
+// lets a second Respawn keep an NPC whose room is not loaded on the new page, where there is no behaviour to read.
+const KEEP_HOSTILE_KEY = 'break_escape_keep_hostile_on_respawn';
+
+function keepListStore() {
+  try { return globalThis.sessionStorage || null; } catch (e) { return null; }
+}
+
+function keepListGameId() {
+  const id = globalThis.window?.breakEscapeConfig?.gameId;
+  return id === undefined || id === null ? null : String(id);
+}
+
+function readKeepHostileList() {
+  const store = keepListStore();
+  const gameId = keepListGameId();
+  if (!store || !gameId) return [];
+  try {
+    const parsed = JSON.parse(store.getItem(KEEP_HOSTILE_KEY));
+    if (parsed && String(parsed.gameId) === gameId && Array.isArray(parsed.ids)) {
+      return parsed.ids.filter((id) => typeof id === 'string');
+    }
+  } catch (e) { /* no list */ }
+  return [];
+}
+
+function onKeepHostileList(npcId) {
+  return readKeepHostileList().includes(npcId);
+}
+
+/** Drops an id from the keep list (the NPC was calmed by the story, or its behaviour no longer keeps it hostile). */
+function removeFromKeepHostileList(npcId) {
+  const store = keepListStore();
+  const gameId = keepListGameId();
+  if (!store || !gameId) return;
+  const ids = readKeepHostileList();
+  if (!ids.includes(npcId)) return;
+  try { store.setItem(KEEP_HOSTILE_KEY, JSON.stringify({ gameId, ids: ids.filter((id) => id !== npcId) })); } catch (e) { /* storage full or blocked */ }
+}
+
+function addToKeepHostileList(npcId) {
+  const store = keepListStore();
+  const gameId = keepListGameId();
+  if (!store || !gameId) return;
+  const ids = readKeepHostileList();
+  if (ids.includes(npcId)) return;
+  ids.push(npcId);
+  try { store.setItem(KEEP_HOSTILE_KEY, JSON.stringify({ gameId, ids })); } catch (e) { /* storage full or blocked */ }
 }
 
 /** The direction a knocked-out NPC fell facing, or null if not known. */
@@ -435,6 +495,7 @@ function setNPCHostile(npcId, isHostile, config) {
 
   const wasHostile = state.isHostile;
   state.isHostile = isHostile;
+  if (!isHostile) removeFromKeepHostileList(npcId); // calmed through the story: no longer kept hostile across a Respawn
   if (isHostile) installWorkingHostile(npcId, { freshDial: true }); // a boss turning takes its phase, difficulty patch and dial now
   if (!isHostile) { // calm: an open wind-up is called off, which gives its attack token back (slice 5)
     window.npcCombat?.cancelAttack?.(npcId, 'phase');
@@ -452,6 +513,10 @@ function setNPCHostile(npcId, isHostile, config) {
     if (window.npcManager?.isHiddenByMapping?.(npcId) || hiding?.sprite?.visible === false) {
       if (hiding) hiding._startHostileOnReveal = true;
       console.log(`⚔️ NPC ${npcId} hostile while hidden: recorded, announced at the reveal`);
+      // A scene that brings the NPC in when it turns (a mapping that walks it in) cannot hear
+      // npc_hostile_state_changed, which waits for the reveal. This separate event says only that
+      // the turn happened; nothing in the engine listens to it.
+      window.eventDispatcher?.emit('npc_hostile_while_hidden', { npcId, isHostile: true });
       return true;
     }
   }

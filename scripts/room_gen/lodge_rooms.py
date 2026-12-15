@@ -21,6 +21,8 @@ doors on row 2 (mouth y 64-118, x 32-92 west, 228-288 east). Keep those lanes cl
 """
 
 G = None   # the generate_rooms module, set by register()
+_ART_MODE = False   # True only inside build_art(): decor sprites are dropped, every slot and collision is kept
+_ART_DROP_TABLES = ()   # table sprite names the art path drops (a prop of the room's `props` replaces them); ids stay
 
 SHEETS = {
     "room_lodge_foyer": "room_lodge_foyer",
@@ -79,11 +81,21 @@ def _slot(r, name, tx, ty, table=False):
 
 
 def _deco(r, name, x, ytop, layer="items"):
-    """Decor by its top-left px."""
+    """Decor by its top-left px. Art path: the sprite is dropped (the new shell and props replace it)
+    but an object id is still consumed, so every later slot keeps the id it has in the old map."""
+    if _ART_MODE:
+        r._next()
+        return
     r.item(name, float(x), float(ytop + _h(name)), layer=layer)
 
 
 def _solid(r, name, x, ytop, inset=2, depth=10):
+    if _ART_MODE:
+        # art path: keep the collision line exactly (same ids as the old map), drop the sprite
+        y = float(ytop + _h(name))
+        r._next()
+        r.collision(x + inset, y - depth, G.lookup("objects", name)["w"] - 2 * inset, depth)
+        return
     r.solid(name, float(x), float(ytop + _h(name)), inset=inset, depth=depth)
 
 
@@ -94,6 +106,8 @@ def _table(r, name, x, ytop, collide=True, depth=None):
     info = G.lookup(kind, name)
     h = info["h"]
     t = r.table(name, float(x), float(ytop + h), kind=kind)
+    if _ART_MODE and name in _ART_DROP_TABLES:
+        r.tables.remove(t)    # the id stays used; the room's props place the new table in the same layer
     if collide:
         d = depth or int(h * 0.66)
         r.collision(float(x) + 1, float(ytop + h - d), info["w"] - 2, float(d))
@@ -204,7 +218,7 @@ def room_lodge_bar():
     its west end, drinks cabinet, the fridge at the east end clear of the E lane) is along the back
     wall. The four counter items (Quayle's notes, the sherry glass, Menon's clicker, Siobhan's sheet)
     are 32 px apart at y >= 110, below Kwame's frame. Oduya (3.4, 5.6; frame x 69-149, y 108-188) and
-    Wrona (6.4, 5.6; frame x 165-245, y 108-188) each have a round table and chairs south of the
+    Wrona (5.9, 5.6, moved west in S8c so his tablet case and duffel clear his frame; his table and chairs sit under him, x 189) each have a round table and chairs south of the
     frames (y >= 190) with their bag and phone beside them, outside the frames. The snack dish (its
     stand point +1.5 tiles south) is on a small snug table between them at y >= 190. Kettle stand point
     (96,118) is clear (the counter starts at x 112). Hidden rows y >= 256: nothing lower. Door lanes
@@ -239,10 +253,10 @@ def room_lodge_bar():
     _deco(r, "lw_chair_e1", 80, 208)
     _deco(r, "lw_chair_w1", 134, 208)
     # Wrona's table and chairs, duffel
-    _table(r, "cafe_table_round1", 204, 206, depth=18)
+    _table(r, "cafe_table_round1", 189, 206, depth=18)
     _slot(r, "suitcase8", 7.62, 6.25)                            # Wrona's duffel (sprite bag7)
-    _deco(r, "lw_chair_e1", 188, 208)
-    _deco(r, "lw_chair_w1", 242, 208)
+    _deco(r, "lw_chair_e1", 173, 208)
+    _deco(r, "lw_chair_w1", 227, 208)
     return _build(r, "room_lodge_bar")
 
 
@@ -278,6 +292,8 @@ def room_lodge_library():
     # the oval reading table with a lamp
     oval = _table(r, "lw_oval_table1", 100, 200, depth=24)
     r.on(oval, "bankers_lamp1", 0.40, 0.35)
+    if _ART_MODE and "lw_oval_table1" in _ART_DROP_TABLES:
+        r.table_items.pop()    # the lamp is part of the new reading table's art
     # Hargreaves's desk, her phone and tote
     _table(r, "exec_desk_mahogany1", 186, 200, depth=34)
     _slot(r, "phone1", 5.94, 6.44, table=True)                   # Hargreaves's phone (sprite phone3)
@@ -384,6 +400,9 @@ def room_lodge_quay():
     _deco(r, "lodge_gb_rope1", 436, 214)
     # pipe dottle under the terrace wall, east end
     _slot(r, "lodge_gb_dottle1", 16.5, 4.5)                        # Pipe dottle (sprite lodge_gb_dottle1)
+    if _ART_MODE:
+        # art path: the widened map's new floor column (x 608-640) has water below the kerb like the rest
+        r.collision(608.0, 244.0, 32.0, 64.0)
     return _build(r, "room_lodge_quay", "20x10_wide")
 
 
@@ -398,10 +417,10 @@ def room_lodge_porch():
     Slots: notes5 (the notice case), lodge_gb_bellpull1 (the bell-pull).
     """
     r = G._Uni()
-    _deco(r, "m10_caged_lamp1", 92, 30)
+    _deco(r, "m10_caged_lamp1", 119, 30)
     _deco(r, "m10_caged_lamp1", 250, 30)
     _slot(r, "notes5", 4.4, 0.85)                                  # Notice case (sprite notice_board1)
-    _slot(r, "lodge_gb_bellpull1", 2.35, 0.55)                     # the bell-pull (sprite lodge_gb_bellpull1)
+    _slot(r, "lodge_gb_bellpull1", 3.35, 0.55)                     # the bell-pull (3.35 tiles = 107 px: 43 px clear of the door, so a click on the door opens no chooser) (sprite lodge_gb_bellpull1)
     _solid(r, "lodge_gb_bench1", 150, 196, inset=2, depth=12)      # a waiting bench
     _solid(r, "lodge_gb_cask1", 258, 136, inset=2, depth=8)        # a rain cask
     _deco(r, "lodge_gb_stand1", 236, 100)                          # a stick and umbrella stand by the cask
@@ -495,6 +514,9 @@ def room_lodge_sea_steps():
     _solid(r, "lodge_gb_crate1", 118, 256, inset=2, depth=8)
     _solid(r, "lodge_gb_pot1", 154, 264, inset=2, depth=6)         # a lobster pot
     _deco(r, "lodge_gb_rope1", 70, 258)                            # a coil of hemp rope (32x24)
+    if _ART_MODE:
+        # art path: the widened map's new floor column (x 288-320) is more sea; keep the player out of it
+        r.collision(288.0, 126.0, 32.0, 170.0)
     return _build(r, "room_lodge_sea_steps")
 
 
@@ -545,6 +567,622 @@ BUILDERS = {
     "room_lodge_undercroft": room_lodge_undercroft,
     "room_lodge_culvert": room_lodge_culvert,
 }
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Art rollout (slice A1 of ROLLOUT_PLAN_V2, section 3). Everything below is opt-in: generate_rooms.py with no
+# arguments builds only the old room_lodge_* maps above (byte-identical), and an art map is built only when its
+# type is named on the command line, e.g.  python3 scripts/generate_rooms.py room_eh_lodge_bar
+# ---------------------------------------------------------------------------------------------------------
+import json as _json
+import os as _os
+import struct as _struct
+
+_BASE = _os.path.abspath(_os.path.join(_os.path.dirname(__file__), "..", ".."))
+ASSETS = _os.path.join(_BASE, "public", "break_escape", "assets")
+TILES_DIR = _os.path.join(ASSETS, "tiles", "rooms")
+OBJECTS_DIR = _os.path.join(ASSETS, "objects")
+
+TILE = 32
+BACK_WALL_PX = 64            # the top two rows (lighting.js BACK_WALL_PX)
+OVERLAP_PX = 64              # rows shared with the neighbour above or below
+
+# Door lanes (px, room-local), plan section 1. N and S doors sit in the left corner; W doors on row 2.
+LANE_NS = (32, 64)           # x range, y 64-118
+LANE_W = (32, 92)            # x range, y 64-118
+LANE_Y = (64, 118)
+
+
+def e_lane(width_tiles):
+    """East door lane x range: the east wall column is the last 32 px, the mouth is 60 px wide inside it
+    (10 wide 228-288, 11 wide 260-320, 20 wide 548-608, 21 wide 580-640)."""
+    return (width_tiles * TILE - 92, width_tiles * TILE - 32)
+
+
+E_LANE_11 = e_lane(11)       # (260, 320): the lane moves with the wall when a room is widened
+
+# The art table: scenario room id -> new type, old type, old and new width in tiles. The new floor column is a
+# copy of the old second-to-last column, so every slot, NPC and light keeps its tile position. `shell` is the
+# sheet the room will use once it exists in assets/tiles/rooms (None until then: the old sheets are the baseline).
+# `props` are painted collection-tileset props (see _art_props); the A3-A9 slices fill them in.
+# Sea steps props (A3). Tops and bases are room-local px; sizes come from the PNGs. The torch box top is y 26
+# (box y 26-61) with the flame on the light point (see FIXTURES). No gauge, robe or rope tail is painted: those are
+# scenario objects. The rope coil stays: it is plain scenery with no object of that name, no interaction and no
+# collision, and it lies beside the bollard (a mooring line reads as fixed). The landing (x 62-207, y 248-288) is
+# keep-clear in the plan: only the bollard stands on it, at the water's edge; the crate and the creels moved to the
+# upper floor strip (y 64-126), clear of the W and N lanes. `replaces` is the id of an old decor collision that
+# becomes this prop's base (same id, new rect), so no old collision is lost and none sticks out of the art.
+SEA_STEPS_PROPS = [
+    {"key": "torch-eh_lodge_wall", "x": 105, "y_top": 26, "layer": "items", "base": 0},
+    {"key": "torch-eh_lodge_wall", "x": 217, "y_top": 26, "layer": "items", "base": 0},
+    {"key": "eh_lodge_iron_bollard", "x": 185, "y_top": 245, "layer": "items", "base": 7, "replaces": 8},
+    {"key": "eh_lodge_rope_coil", "x": 156, "y_top": 250, "layer": "items", "base": 0},
+    {"key": "eh_lodge_crate", "x": 236, "y_top": 84, "layer": "items", "base": 8, "replaces": 11},
+    {"key": "eh_lodge_pot_stack", "x": 124, "y_top": 88, "layer": "items", "base": 6, "replaces": 13},
+]
+
+# Quay and porch props (A4; props_sheet.png). Bases replace old decor collisions of the same id (same rule as A3), so
+# no old collision is lost. Lantern boxes: the quay lanterns stand with their flame on the (moved) light point, box top
+# y 66, clear of the open join rows (y 0-64). The porch lanterns hang on the back wall (box y 21-57). Bollards stand on
+# the kerb at the two iron rings (x 170 and x 470); the rope coils lie beside them.
+QUAY_PROPS = [
+    {"key": "eh_lodge_storm_lantern", "x": 228, "y_top": 66, "layer": "items", "base": 8, "inset": 6},
+    {"key": "eh_lodge_storm_lantern", "x": 446, "y_top": 66, "layer": "items", "base": 8, "inset": 6},
+    {"key": "eh_lodge_net_stack", "x": 34, "y_top": 124, "layer": "items", "base": 8, "replaces": 12},
+    {"key": "eh_lodge_cask", "x": 88, "y_top": 118, "layer": "items", "base": 8, "replaces": 15},
+    {"key": "eh_lodge_crate", "x": 301, "y_top": 166, "layer": "items", "base": 8, "replaces": 17},
+    {"key": "eh_lodge_crate", "x": 335, "y_top": 172, "layer": "items", "base": 8, "replaces": 19},
+    {"key": "eh_lodge_cask", "x": 366, "y_top": 152, "layer": "items", "base": 8, "replaces": 21},
+    {"key": "eh_lodge_crate", "x": 397, "y_top": 184, "layer": "items", "base": 8, "replaces": 23},
+    {"key": "eh_lodge_iron_bollard", "x": 160, "y_top": 216, "layer": "items", "base": 6, "replaces": 4},
+    {"key": "eh_lodge_iron_bollard", "x": 460, "y_top": 216, "layer": "items", "base": 6, "replaces": 8},
+    {"key": "eh_lodge_rope_coil", "x": 128, "y_top": 216, "layer": "items", "base": 0},
+    {"key": "eh_lodge_rope_coil", "x": 432, "y_top": 216, "layer": "items", "base": 0},
+]
+PORCH_PROPS = [
+    {"key": "eh_lodge_caged_lantern", "x": 120, "y_top": 21, "layer": "items", "base": 0},
+    {"key": "eh_lodge_caged_lantern", "x": 241, "y_top": 21, "layer": "items", "base": 0},
+    {"key": "eh_lodge_stool", "x": 152, "y_top": 192, "layer": "items", "base": 10, "replaces": 6},
+    {"key": "eh_lodge_stool", "x": 184, "y_top": 192, "layer": "items", "base": 10},
+    {"key": "eh_lodge_stick_stand", "x": 226, "y_top": 92, "layer": "items", "base": 6},
+    {"key": "eh_lodge_cask", "x": 266, "y_top": 124, "layer": "items", "base": 8, "replaces": 8},
+]
+
+# Terrace props (A5). Two caged wall lanterns (the first has its flame on the light point (6.5, 1.5) = (208, 48)), a
+# bollard and two crates by the sea wall (bases replace the old decor collisions of the same id). Nothing stands on the
+# smoker's seat, the flask, the seat's stand point (128, 208) with 48 px in front of it, or the W lane; no sprite at
+# the mid-floor light (5.0, 4.6), which stays a sourceless glow.
+TERRACE_PROPS = [
+    {"key": "eh_lodge_caged_lantern", "x": 199, "y_top": 24, "layer": "items", "base": 0},
+    # A5 (549ebc081c) dropped the unlit second lantern at x 90; the one lit lantern above stays.
+    {"key": "eh_lodge_iron_bollard", "x": 268, "y_top": 238, "layer": "items", "base": 6, "replaces": 8},
+    {"key": "eh_lodge_crate", "x": 40, "y_top": 244, "layer": "items", "base": 8, "replaces": 10},
+    {"key": "eh_lodge_crate", "x": 78, "y_top": 246, "layer": "items", "base": 8, "replaces": 12},
+]
+# Culvert props (A5). The cask stands south of the channel by the E wall (base replaces the old cask collision); the
+# pipe run and the ladder stub hang on the rock back wall (no collision). The grille slot (6.4, 2.0) and the S and W
+# lanes stay bare. No new light sprite.
+CULVERT_PROPS = [
+    {"key": "eh_lodge_cask", "x": 248, "y_top": 194, "layer": "items", "base": 8, "inset": 6, "replaces": 4},
+    {"key": "eh_lodge_wall_conduit", "x": 112, "y_top": 30, "layer": "items", "base": 0},
+    {"key": "eh_lodge_ladder_stub", "x": 240, "y_top": 26, "layer": "items", "base": 0},
+]
+
+# Vestry props (A6). Collision ids are the old pew collisions (13, 15 row 1; 17, 19 row 2). The pew is one 45x28 sprite
+# (top-down, back rest on the south side) placed four times, the left column at x 140-185 and the right at x 209-254
+# (24 px aisle at x 185-209); the sprite bottoms stay at y 175 and 225, and its collision is the lower 24 px (A6 fix). The candle
+# stand's flame is on the light point (7.4, 1.4) = (236.8, 44.8): the light moved up 1.0 tile (A6 measured: at the old
+# y 2.4 the box covered the respawn (7.6, 3.0) and no sideways step clears both the lectern slot and the respawn).
+# The log desk is the old writing desk recoloured to dark oak (eh_lodge_writing_desk, same 44x28 footprint). Nothing in the NW corner, the S lane
+# (x 32-64) or the E lane (x 260-320, y 64-118).
+VESTRY_PROPS = [
+    {"key": "eh_lodge_pew", "x": 140, "y_top": 147, "layer": "items", "base": 24, "inset": 3, "replaces": 13},
+    {"key": "eh_lodge_pew", "x": 209, "y_top": 147, "layer": "items", "base": 24, "inset": 3, "replaces": 15},
+    {"key": "eh_lodge_pew", "x": 140, "y_top": 197, "layer": "items", "base": 24, "inset": 3, "replaces": 17},
+    {"key": "eh_lodge_pew", "x": 209, "y_top": 197, "layer": "items", "base": 24, "inset": 3, "replaces": 19},
+    {"key": "eh_lodge_writing_desk", "x": 36, "y_top": 132, "layer": "tables", "base": 0},
+    {"key": "eh_lodge_chair_stack", "x": 84, "y_top": 190, "layer": "items", "base": 10, "inset": 4},
+    {"key": "eh_lodge_kneeler_stack", "x": 264, "y_top": 196, "layer": "items", "base": 10, "inset": 4},
+    {"key": "spooky-candles-eh_lodge_stand", "x": 226, "y_top": 40, "layer": "items", "base": 8, "inset": 6},
+]
+# Library props (A6). Collision ids: bookcases 2, 4, 6; globe 12; rack 14; reading table 19. The exec desk keeps the old
+# collision (id 22, same footprint x 187-245). Bookcase 3 stops at x 258 so its base never reaches the E lane (x 260+).
+LIBRARY_PROPS = [
+    {"key": "eh_layer_c_bookcase1", "x": 66, "y_top": 7, "layer": "items", "base": 6, "inset": 2, "replaces": 2},
+    {"key": "eh_layer_c_bookcase2", "x": 128, "y_top": 11, "layer": "items", "base": 6, "inset": 2, "replaces": 4},
+    {"key": "eh_layer_c_bookcase3", "x": 196, "y_top": 7, "layer": "items", "base": 6, "inset": 2, "replaces": 6},
+    {"key": "eh_lodge_globe", "x": 40, "y_top": 90, "layer": "items", "base": 10, "inset": 5, "replaces": 12},
+    {"key": "eh_lodge_periodicals_rack", "x": 240, "y_top": 119, "layer": "items", "base": 8, "inset": 2, "replaces": 14},
+    {"key": "eh_lodge_reading_table_lamp", "x": 118, "y_top": 182, "layer": "tables", "base": 22, "inset": 3, "replaces": 19},
+    {"key": "eh_lodge_exec_desk", "x": 187, "y_top": 195, "layer": "tables", "base": 0},
+    {"key": "eh_lodge_catalogue_desk", "x": 164, "y_top": 64, "layer": "tables", "base": 0},
+    {"key": "spooky-candles-eh_lodge_candelabra", "x": 262, "y_top": 190, "layer": "items", "base": 6, "inset": 8},
+    {"key": "eh_lodge_tall_lantern", "x": 292, "y_top": 195, "layer": "items", "base": 8, "inset": 5},
+]
+
+# Undercroft props (A7). Three scripted stone pillars (20x52: a pair west, one east centred in the free gap x 564-608) stand on the back wall in rows 0-1 (y 12-64, wall layer, base 0,
+# no collision), two either side of the altar run, clear of the plaque, the altars (x 192-564), the tide gate and the
+# doors. The candle cluster (34x30, flame (17, 12)) stands on the free floor light (5.0, 6.5) = (160, 208), base 0:
+# the combat floor takes no solids. Nothing on the hooks (x 16-41), the doormen's frames or the rite figures.
+UNDERCROFT_PROPS = [
+    {"key": "eh_lodge_stone_pillar", "x": 100, "y_top": 12, "layer": "items", "base": 0},
+    {"key": "eh_lodge_stone_pillar", "x": 150, "y_top": 12, "layer": "items", "base": 0},
+    {"key": "eh_lodge_stone_pillar", "x": 586, "y_top": 12, "layer": "items", "base": 0},
+    {"key": "spooky-candles-eh_lodge_cluster", "x": 143, "y_top": 196, "layer": "items", "base": 0},
+]
+
+ART = {
+    "lodge_quay":      {"old": "room_lodge_quay",      "type": "room_eh_lodge_quay",      "old_w": 20, "w": 21, "h": 10, "shell": "room_eh_lodge_quay", "props": QUAY_PROPS},
+    "lodge_porch":     {"old": "room_lodge_porch",     "type": "room_eh_lodge_porch",     "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_porch", "props": PORCH_PROPS},
+    "lodge_terrace":   {"old": "room_lodge_terrace",   "type": "room_eh_lodge_terrace",   "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_terrace", "props": TERRACE_PROPS},
+    "lodge_sea_steps": {"old": "room_lodge_sea_steps", "type": "room_eh_lodge_sea_steps", "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_sea_steps", "props": SEA_STEPS_PROPS},
+    "lodge_culvert":   {"old": "room_lodge_culvert",   "type": "room_eh_lodge_culvert",   "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_culvert", "props": CULVERT_PROPS},
+    "lodge_vestry":    {"old": "room_lodge_vestry",    "type": "room_eh_lodge_vestry",    "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_vestry", "props": VESTRY_PROPS, "drop_tables": ("lodge_writing_desk1",)},
+    "lodge_library":   {"old": "room_lodge_library",   "type": "room_eh_lodge_library",   "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_library", "props": LIBRARY_PROPS, "drop_tables": ("smalldesk1", "lw_oval_table1", "exec_desk_mahogany1")},
+    "lodge_undercroft": {"old": "room_lodge_undercroft", "type": "room_eh_lodge_undercroft", "old_w": 20, "w": 21, "h": 10, "shell": "room_eh_lodge_undercroft", "props": UNDERCROFT_PROPS},
+    # the bar: 11 wide in phase 1 with NO new art (A5); its type is built from the old sheet, column 9 copies column 8
+    "lodge_bar":       {"old": "room_lodge_bar",       "type": "room_eh_lodge_bar",       "old_w": 10, "w": 11, "h": 10, "shell": None, "props": [], "keep_decor": True},
+    # phase 3 (approved, held until A8/A9)
+    "lodge_foyer":     {"old": "room_lodge_foyer",     "type": "room_eh_lodge_foyer",     "old_w": 10, "w": 11, "h": 10, "shell": None, "props": []},
+    "lodge_hall":      {"old": "room_lodge_hall",      "type": "room_eh_lodge_hall",      "old_w": 10, "w": 11, "h": 10, "shell": None, "props": []},
+    "lodge_office":    {"old": "room_lodge_office",    "type": "room_eh_lodge_office",    "old_w": 10, "w": 11, "h": 10, "shell": None, "props": []},
+    "lodge_cloakroom": {"old": "room_lodge_cloakroom", "type": "room_eh_lodge_cloakroom", "old_w": 10, "w": 11, "h": 6,  "shell": None, "props": []},
+}
+ART_BY_TYPE = {v["type"]: k for k, v in ART.items()}
+
+# The light moves agreed with 58 (plan section 2 step 4): (room, light index) -> new (x, y) in tiles.
+LIGHT_MOVES = {
+    ("lodge_quay", 0): (7.5, 2.8),
+    ("lodge_quay", 1): (14.3, 2.8),
+    ("lodge_sea_steps", 0): (3.6, 1.1),
+    ("lodge_sea_steps", 1): (7.1, 1.1),
+    # A6 measured: the vestry candle stand's light moves up 1.0 tile (y 2.4 -> 1.4). At (7.4, 2.4) its 23x39 box
+    # (x 226-249, y 72-111) covers the respawn (7.6, 3.0); no sideways step clears the lectern slot (x 182-212) and
+    # the respawn together, and east runs into the E lane. Base lights and the variant copy move together.
+    ("lodge_vestry", 0): (7.4, 1.4),
+}
+# Sea steps: the lights sit 1.1 tiles down (35 px), so the full 16x35 torch hangs at box y 26-61 (owner pick, 15 Dec).
+# Vestry: the candle light moves up 1.0 tile (A6, measured); the torch light at (150, 64) stays a sourceless glow.
+
+# The library block of the TEST scenario only (the real eh_lodge gets it in B2): a dim warm room lit by the reading lamp
+# (automatic emitter, no entry here), the candelabra (`emitters`, the vestry form), the tall lantern and the exec desk.
+TEST_LIGHTING = {
+    "lodge_library": {
+        "mode": "on", "panels": False, "ambient": "#6e625c",
+        "lights": [
+            {"x": 8.6, "y": 6.09, "color": "#ffb066", "radius": 90, "intensity": 0.5},     # candelabra flame (275, 195)
+            {"x": 9.47, "y": 7.13, "color": "#ffb066", "radius": 70, "intensity": 0.4},    # tall lantern flame (303, 228)
+            {"x": 6.75, "y": 7.0, "color": "#ffc27a", "radius": 70, "intensity": 0.4},     # pool on the exec desk
+        ],
+        "emitters": {"spooky-candles": [{"color": "#ffb066", "radius": 26, "intensity": 0.6, "effect": "fire",
+                                         "flames": 3, "above": True, "floorTint": 0.1}]},
+    },
+}
+
+# A6 fix 2: lighting.js centres an emitter's glow and flame tongues on the OBJECT'S CENTRE (+ offsetX/offsetY), not on
+# the flame. A tall candle prop's flames are near its top, so without an offset the glow sat at the cups and arms. These
+# offsets (px from the sprite centre) put the glow on the flame: flame y minus half the sprite height. Keyed by room,
+# then by the emitter key (texture-key prefix). The real eh_lodge vestry needs the same offsetY in B2.
+EMITTER_OFFSETS = {
+    # radius 26: lighting.js spreads the flame tongues +-0.45 * radius sideways; the inherited 46 (variant 34) put one
+    # 18 px clear of the stand in the proof2 lit shot. 26 keeps them inside the 23 px sprite, as in the library.
+    "lodge_vestry": {"spooky-candles": {"offsetY": -14, "radius": 26}},   # stand 23x39, flame (11, 5): 5 - 19.5 = -14.5
+    "lodge_library": {"spooky-candles": {"offsetY": -25}},     # candelabra 25x60, flame (13, 5): 5 - 30
+    # A7: cluster 34x30, flame (17, 12): 12 - 15 = -3. Radius 36 keeps the flame tongues (+-0.45 * radius = 16 px) inside
+    # the 34 px sprite (the real block says 42, which would put them 19 px out).
+    "lodge_undercroft": {"spooky-candles": {"offsetY": -3, "radius": 36}},
+}
+
+
+def anchor_emitters(room_id, lighting):
+    """A deep copy of a room's `lighting` with EMITTER_OFFSETS merged into the matching emitter entries of the base
+    block and of every variant (same keys, so a variant's glow stays on its flame)."""
+    import copy
+    out = copy.deepcopy(lighting)
+    if not out:
+        return out
+    for blk in [out] + list(out.get("variants", [])):
+        for key, off in EMITTER_OFFSETS.get(room_id, {}).items():
+            for d in (blk.get("emitters", {}).get(key) or []):
+                d.update(off)
+    return out
+
+
+def placed_fixture_points(room_id, fx, lighting):
+    """What the engine draws for a fixture, from the PLACED prop (not from the light point): the flame point
+    (slot x + flame, y_top + flame), and the emitter glow centre (sprite centre + offsets) when the fixture key matches an
+    emitter of `lighting`, else None. Room-local px."""
+    prop = next(p for p in ART[room_id]["props"] if p["key"] == fx["key"])
+    w, h = fx["size"]
+    flame = (prop["x"] + fx["flame"][0], prop["y_top"] + fx["flame"][1])
+    glow = None
+    for key, defs in (lighting.get("emitters") or {}).items():
+        if fx["key"].startswith(key) and defs:
+            d = defs[0]
+            glow = (prop["x"] + w / 2 + d.get("offsetX", 0), prop["y_top"] + h / 2 + d.get("offsetY", 0))
+    return flame, glow
+
+
+# A respawn checkpoint a painted fixture must not cover (room-local px, a 20 x 32 player body centred on the point).
+RESPAWNS = {"lodge_vestry": (7.6 * TILE, 3.0 * TILE)}
+
+# Bands the fixtures must keep clear that the map does not show (room-local px, (x, y, w, h)).
+# Quay net-mender patrol: y 4.8 tiles from x 5 to 13, a tile either side (plan section 2 table).
+PATROL_BANDS = {"lodge_quay": [(5 * TILE, int(4.8 * TILE) - TILE, 8 * TILE, 2 * TILE)]}
+# The quay is the south room of an open join with the porch: its rows y 0-64 show the porch and stay unpainted.
+OPEN_JOIN_BANDS = {"lodge_quay": [(0, 0, 352, OVERLAP_PX)]}
+
+# Fixtures (lantern, torch, candle boxes against light points; plan section 2 step 4). `flame` is the flame centre
+# inside the sprite (px from its top-left, measured on the A2a art). `kind` wall: the box stays on the back wall
+# (y 0-64) and its flame is within 8 px of the light point. `kind` floor: the flame is at the point (2 px) and a base
+# collision rect stands under it. `place` is how the box is placed: "flame" puts the flame on the light point,
+# (x, y) gives a box top-left in px. `expect` is None, or a short reason when the check is known to fail today.
+FIXTURES = {
+    "lodge_quay": [
+        # A4: the storm lantern (24x41, flame centre (12, 24)) replaces the pole lantern; the lights moved 0.3 tile
+        # down (y 2.8 = 89.6 px) so the box clears the open join rows (box top y 65.6)
+        {"id": "harbour_lantern_1", "key": "eh_lodge_storm_lantern", "size": (24, 41), "flame": (12, 24), "kind": "floor", "light": 0, "place": "flame", "base": 8, "expect": None},
+        {"id": "harbour_lantern_2", "key": "eh_lodge_storm_lantern", "size": (24, 41), "flame": (12, 24), "kind": "floor", "light": 1, "place": "flame", "base": 8, "expect": None},
+    ],
+    "lodge_vestry": [
+        {"id": "candle_stand", "key": "spooky-candles-eh_lodge_stand", "size": (23, 39), "flame": (11, 5), "kind": "floor", "light": 0, "place": "flame", "base": 8, "expect": None},
+    ],
+    # A6: the library's lights are in TEST_LIGHTING (the real eh_lodge gets its block in B2). The reading lamp is lit by
+    # lighting.js's automatic "lamp" emitter and has no `lights` entry.
+    "lodge_library": [
+        {"id": "candelabra", "key": "spooky-candles-eh_lodge_candelabra", "size": (25, 60), "flame": (13, 5), "kind": "floor", "light": 0, "place": "flame", "base": 6, "expect": None},
+        {"id": "tall_lantern", "key": "eh_lodge_tall_lantern", "size": (26, 51), "flame": (11, 33), "kind": "floor", "light": 1, "place": "flame", "base": 8, "expect": None},
+    ],
+    "lodge_undercroft": [
+        # A7: the cluster (34x30, flame (17, 12)) on the free floor light L3 (5.0, 6.5); base 0, no floor solid
+        {"id": "candle_cluster", "key": "spooky-candles-eh_lodge_cluster", "size": (34, 30), "flame": (17, 12), "kind": "floor", "light": 3, "place": "flame", "base": 0, "expect": None},
+    ],
+    "lodge_sea_steps": [
+        # A3 torch (owner pick, 15 Dec): the full A2a torch (16x35, flame centre (10, 9)) on the back wall, flame on the
+        # light point at y 1.1 tiles (35 px), box y 26-61.
+        {"id": "torch_1", "key": "torch-eh_lodge_wall", "size": (16, 35), "flame": (10, 9), "kind": "wall", "light": 0, "place": "flame", "base": 0, "expect": None},
+        {"id": "torch_2", "key": "torch-eh_lodge_wall", "size": (16, 35), "flame": (10, 9), "kind": "wall", "light": 1, "place": "flame", "base": 0, "expect": None},
+    ],
+    # Planned boxes from the plan (no sprite yet): box top-left and flame inside it.
+    "lodge_porch": [
+        {"id": "caged_lantern_1", "key": "eh_lodge_caged_lantern", "size": (18, 36), "flame": (9, 24), "kind": "wall", "light": 0, "place": "flame", "base": 0, "expect": None},
+        {"id": "caged_lantern_2", "key": "eh_lodge_caged_lantern", "size": (18, 36), "flame": (9, 24), "kind": "wall", "light": 1, "place": "flame", "base": 0, "expect": None},
+    ],
+    "lodge_terrace": [
+        # A5: the caged lantern (18x36, flame (9, 24)) on the back wall, flame on the light point (208, 48): box y 24-60
+        {"id": "wall_lantern", "key": "eh_lodge_caged_lantern", "size": (18, 36), "flame": (9, 24), "kind": "wall", "light": 0, "place": "flame", "base": 0, "expect": None},
+    ],
+}
+
+# One-line looks of the new prop keys, for the echo check (plan section 2 step 6). Keys come from A2a.
+PROP_LOOKS = {
+    "spooky-candles-eh_lodge_stand": "iron candle stand with a few lit candles",
+    "spooky-candles-eh_lodge_cluster": "cluster of lit candles, wax run down",
+    "torch-eh_lodge_wall": "torch on an iron bracket",
+    "torch-eh_lodge_wall_short": "short torch on an iron bracket",
+    "eh_lodge_stone_pillar": "plain round stone pillar",
+    "eh_lodge_iron_bollard": "short iron bollard, plain and unmarked",
+    "eh_lodge_crate": "plain wooden crate, weathered",
+    "eh_lodge_pot_stack": "stack of netted lobster creels",
+    "eh_lodge_rope_coil": "coil of old rope",
+    "eh_lodge_iron_pole_lantern": "iron pole lantern on a short standard",
+    "eh_lodge_storm_lantern": "lit iron storm lantern on the ground",
+    "eh_lodge_caged_lantern": "small caged iron lantern, lit",
+    "eh_lodge_net_stack": "heap of old fishing net",
+    "eh_lodge_cask": "hooped wooden cask",
+    "eh_lodge_stool": "three-legged wooden stool",
+    "eh_lodge_stick_stand": "stand of walking sticks and boathooks",
+    "eh_lodge_wall_conduit": "run of rusty iron conduit on two brackets",
+    "eh_lodge_ladder_stub": "short rusty iron ladder bolted to the rock",
+    "eh_lodge_pew": "dark wooden chapel pew",
+    "eh_lodge_kneeler_stack": "stack of worn padded kneelers",
+    "eh_lodge_chair_stack": "stack of folding wooden chairs",
+    "eh_lodge_reading_table_lamp": "reading table with open pages and a green shaded reading lamp",
+    "eh_lodge_tall_lantern": "tall iron lantern with a lit candle",
+    "eh_lodge_periodicals_rack": "wooden stand of old journals",
+    "eh_lodge_globe": "old globe on a wooden stand",
+    "eh_lodge_exec_desk": "dark wooden desk with a quill and papers",
+    "eh_lodge_catalogue_desk": "small dark oak desk",
+    "eh_lodge_writing_desk": "small dark oak writing desk",
+    "spooky-candles-eh_lodge_candelabra": "tall iron candelabra with three lit candles",
+}
+# Generic furniture words that really occur in object names, with the reason each is allowed. Never `bench`
+# (a terrace puzzle object: a prop must not echo it) and never `post` (the tide post).
+ECHO_ALLOW = {
+    "net": "occupation of the quay NPC, no puzzle role",
+    "desk": "furniture word (porter desk, AV desk, writing desk), no clue attached",
+    "stand": "furniture word (visitors stand, candle stand, lantern standard)",
+    "table": "furniture word (hall tables, reading table)",
+    "crate": "plain storage, no object carries the word",
+    "cask": "plain storage, no object carries the word",
+}
+ECHO_IGNORE = {"a", "an", "the", "of", "on", "in", "with", "and", "to", "for", "eh", "lodge", "as", "type"}
+
+
+def _png_size(path):
+    with open(path, "rb") as f:
+        head = f.read(24)
+    return _struct.unpack(">II", head[16:24])
+
+
+def _layer(room, name):
+    return next(layer for layer in room["layers"] if layer["name"] == name)
+
+
+def _widen(room, w):
+    """Widen a built room map from its width to `w` tiles: the new floor columns copy the old second-to-last
+    column (walls and room layers) and the old last column (the east wall) moves to the new last column; the doors
+    layer gets nothing in the new floor columns. Objects do not move: every slot, NPC and light keeps its tile
+    position (the plan's stacking rule; the make_sloped_rooms.py widen_walls method). Returns the room."""
+    old_w, h = room["width"], room["height"]
+    if w == old_w:
+        return room
+    assert w > old_w, (w, old_w)
+
+    def src(c, is_doors):
+        if c < old_w - 1:
+            return c
+        if c == w - 1:
+            return old_w - 1
+        return None if is_doors else old_w - 2
+
+    for layer in room["layers"]:
+        if layer["type"] != "tilelayer":
+            continue
+        is_doors = layer["name"] == "doors"
+        old = layer["data"]
+        assert len(old) == old_w * h, (layer["name"], len(old))
+        out = []
+        for row in range(h):
+            for c in range(w):
+                sc = src(c, is_doors)
+                out.append(0 if sc is None else old[row * old_w + sc])
+        layer["data"] = out
+        layer["width"] = w
+    room["width"] = w
+    return room
+
+
+def _use_shell(room, shell, w, h, tiles_dir=None):
+    """Point the `room` tile layer at a single new shell sheet (w*32 x h*32, identity gids), the way
+    make_sloped_rooms.py does. The old room tilesets are replaced; the other tilesets keep their gids."""
+    tiles_dir = tiles_dir or TILES_DIR
+    path = _os.path.join(tiles_dir, shell + ".png")
+    assert _png_size(path) == (w * TILE, h * TILE), (shell, _png_size(path), (w * TILE, h * TILE))
+    keep = [t for t in room["tilesets"] if not t.get("image", "").endswith(tuple(f"/{n}.png" for n in _sheet_names(room)))]
+    first = _prop_gid_base(room)
+    keep.append({"columns": w, "firstgid": first, "image": f"../tiles/rooms/{shell}.png", "imageheight": h * TILE,
+                 "imagewidth": w * TILE, "margin": 0, "name": shell, "spacing": 0, "tilecount": w * h,
+                 "tileheight": TILE, "tilewidth": TILE})
+    room["tilesets"] = keep
+    _layer(room, "room")["data"] = [first + r * w + c for r in range(h) for c in range(w)]
+    return room
+
+
+def _sheet_names(room):
+    """Names of the lodge sheets a built room uses (its old per-room sheet and any east half)."""
+    return [n for n in (ts.get("name", "") for ts in room["tilesets"]) if n.startswith("room_lodge_")]
+
+
+def _gid_extent(ts):
+    """How many gids a tileset occupies. A collection tileset (`tiles` with image per tile) spans its highest tile
+    id + 1, which can exceed `tilecount` (objects/hospital_extras: ids to 751, tilecount 742)."""
+    ids = [t["id"] for t in ts.get("tiles", []) if "id" in t]
+    return max(ts.get("tilecount", 0), (max(ids) + 1) if ids else 0)
+
+
+def _prop_gid_base(room):
+    return max(t["firstgid"] + _gid_extent(t) for t in room["tilesets"])
+
+
+def _art_props(r, room, spec=None, objects_dir=None):
+    """Write the painted props of `spec["props"]` into a built room as tile objects of one collection tileset
+    (`eh_lodge_props`, the make_layer_rooms.py pattern). Each prop is {key, x, y_top, layer: items|tables,
+    base: px of collision under it (0 = none)}; sizes come from the PNG on disk, never from the table, so a prop
+    that is the wrong size cannot be placed. Returns the list of placed (key, x, y_top, w, h) for the tests. A prop
+    ALSO needs one load.image in game.js, in the commit that adds its PNG (review R3 m2)."""
+    spec = spec if spec is not None else ART[_room_id_of(room)]
+    props = spec.get("props") or []
+    if not props:
+        return []
+    objects_dir = objects_dir or OBJECTS_DIR
+    keys = sorted({p["key"] for p in props})
+    sizes = {k: _png_size(_os.path.join(objects_dir, k + ".png")) for k in keys}
+    base = _prop_gid_base(room)
+    gid_of = {k: base + i for i, k in enumerate(keys)}
+    room["tilesets"].append({
+        "columns": 0, "firstgid": base, "grid": {"height": 1, "orientation": "orthogonal", "width": 1}, "margin": 0,
+        "name": "objects/eh_lodge_props", "spacing": 0, "tilecount": len(keys),
+        "tileheight": max(sizes[k][1] for k in keys), "tilewidth": max(sizes[k][0] for k in keys),
+        "tiles": [{"id": i, "image": f"../objects/{k}.png", "imageheight": sizes[k][1], "imagewidth": sizes[k][0]}
+                  for i, k in enumerate(keys)],
+    })
+    placed = []
+    for p in props:
+        w, h = sizes[p["key"]]
+        oid = room["nextobjectid"]
+        room["nextobjectid"] = oid + 1
+        _layer(room, p.get("layer", "items"))["objects"].append(
+            {"gid": gid_of[p["key"]], "height": h, "id": oid, "name": "", "rotation": 0, "type": "", "visible": True,
+             "width": w, "x": float(p["x"]), "y": float(p["y_top"] + h)})   # Tiled y is the bottom edge
+        base_rect = None
+        if p.get("base"):
+            inset = p.get("inset", 1)
+            base_rect = (float(p["x"] + inset), float(p["y_top"] + h - p["base"]), float(w - 2 * inset), float(p["base"]))
+        if base_rect and p.get("replaces"):
+            old_obj = next(o for o in _layer(room, "Object Layer 1")["objects"] if o["id"] == p["replaces"])
+            old_obj["x"], old_obj["y"], old_obj["width"], old_obj["height"] = base_rect
+        elif base_rect:
+            cid = room["nextobjectid"]
+            room["nextobjectid"] = cid + 1
+            _layer(room, "Object Layer 1")["objects"].append(
+                {"height": base_rect[3], "id": cid, "name": "collision", "rotation": 0, "type": "", "visible": True,
+                 "width": base_rect[2], "x": base_rect[0], "y": base_rect[1]})
+        placed.append((p["key"], p["x"], p["y_top"], w, h))
+    return placed
+
+
+def _room_id_of(room):
+    return ART_BY_TYPE[room["_art_type"]]
+
+
+def build_art(old_type, art=True, tiles_dir=None, objects_dir=None):
+    """Build the art map for `old_type` (an old room_lodge_* type). art=True runs the old builder with the decor
+    sprites dropped and every _slot, _solid and collision line kept (same ids), widens it to the new width
+    (E lane and east wall move, objects do not), points the room layer at the room's shell sheet when one exists,
+    and writes the room's painted props. The old builders and maps are never touched."""
+    global _ART_MODE, _ART_DROP_TABLES
+    room_id = next(k for k, v in ART.items() if v["old"] == old_type)
+    spec = ART[room_id]
+    if not art:
+        return BUILDERS[old_type]()
+    _ART_MODE = not spec.get("keep_decor")    # the bar keeps its old decor sprites: it is widened with no new art
+    _ART_DROP_TABLES = tuple(spec.get("drop_tables", ()))
+    try:
+        room = BUILDERS[old_type]()
+    finally:
+        _ART_MODE = False
+        _ART_DROP_TABLES = ()
+    _widen(room, spec["w"])
+    shell = spec.get("shell")
+    if shell:
+        shell_png = _os.path.join(tiles_dir or TILES_DIR, shell + ".png")
+        if not _os.path.exists(shell_png):    # never fall back to the old sheet: an art type must ship its shell
+            raise FileNotFoundError(f"{room_id}: shell sheet is missing: {shell_png}")
+        _use_shell(room, shell, spec["w"], spec["h"], tiles_dir)
+    room["_art_type"] = spec["type"]
+    _art_props(None, room, spec, objects_dir)
+    del room["_art_type"]
+    room["editorsettings"] = {"export": {"format": "json", "target": spec["type"] + ".json"}}
+    return room
+
+
+def _make_art_builder(old_type):
+    def builder():
+        return build_art(old_type)
+    builder.__name__ = ART[next(k for k, v in ART.items() if v["old"] == old_type)]["type"]
+    return builder
+
+
+def register_art(module):
+    """Art builders by their new type name. NOT merged into the default run: generate_rooms.main() builds them only
+    when their type is named on the command line."""
+    global G
+    G = module
+    out = {spec["type"]: _make_art_builder(spec["old"]) for spec in ART.values()}
+    return out
+
+
+# --- light moves, fixtures and the echo check (used by the builder test and the test scenario) ---------------
+
+def test_lighting(room_id, lighting):
+    """The room's `lighting`, or this tool's TEST_LIGHTING block when the real scenario has none yet (library)."""
+    import copy
+    return lighting or copy.deepcopy(TEST_LIGHTING.get(room_id)) or lighting
+
+
+def moved_lights(room_id, lighting):
+    """A deep copy of a room's `lighting` with the agreed light moves applied to the base lights and to every
+    variant's lights at the same index (the vestry has none)."""
+    import copy
+    out = copy.deepcopy(lighting)
+    if not out:
+        return out
+    for (rid, idx), (x, y) in LIGHT_MOVES.items():
+        if rid != room_id:
+            continue
+        for lst in [out.get("lights", [])] + [v.get("lights", []) for v in out.get("variants", [])]:
+            if idx < len(lst):
+                lst[idx]["x"], lst[idx]["y"] = x, y
+    return out
+
+
+def fixture_box(fx, point):
+    """(x, y, w, h) of a fixture box with its flame on `point` (px), or `flame_dy` px below it when the fixture
+    sets one (negative = the flame sits above the point, as the short sea steps torch does)."""
+    w, h = fx["size"]
+    return (point[0] - fx["flame"][0], point[1] + fx.get("flame_dy", 0) - fx["flame"][1], w, h)
+
+
+def _overlap(a, b):
+    return a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
+
+
+def keep_clear_rects(room_id, room_json, npcs, connections, w_tiles):
+    """Named rects a painted fixture must not cover (room-local px): scenario slots (the conditional layers of the
+    map), NPC homes (32 px square centred on the home), patrol bands, door lanes and the overlap rows."""
+    out = []
+    for lname in ("conditional_items", "conditional_table_items"):
+        for o in _layer(room_json, lname)["objects"]:
+            out.append((f"slot {o['id']}", (o["x"], o["y"] - o["height"], o["width"], o["height"])))
+    for n in npcs:
+        pos = n["position"]
+        out.append((f"npc {n['id']}", (pos["x"] * TILE - 16, pos["y"] * TILE - 16, 32, 32)))
+    for i, b in enumerate(PATROL_BANDS.get(room_id, [])):
+        out.append((f"patrol band {i}", b))
+    if room_id in RESPAWNS:
+        rx, ry = RESPAWNS[room_id]
+        out.append(("respawn", (rx - 10, ry - 16, 20, 32)))
+    for i, b in enumerate(OPEN_JOIN_BANDS.get(room_id, [])):
+        out.append((f"open join rows {i}", b))
+    h_px = room_json["height"] * TILE
+    if "south" in connections:
+        out.append(("south overlap rows", (0, h_px - OVERLAP_PX, w_tiles * TILE, OVERLAP_PX)))
+        out.append(("south door lane", (LANE_NS[0], LANE_Y[0], LANE_NS[1] - LANE_NS[0], LANE_Y[1] - LANE_Y[0])))
+    if "north" in connections:
+        out.append(("north door lane", (LANE_NS[0], LANE_Y[0], LANE_NS[1] - LANE_NS[0], LANE_Y[1] - LANE_Y[0])))
+    if "west" in connections:
+        out.append(("west door lane", (LANE_W[0], LANE_Y[0], LANE_W[1] - LANE_W[0], LANE_Y[1] - LANE_Y[0])))
+    if "east" in connections:
+        lo, hi = e_lane(w_tiles)
+        out.append(("east door lane", (lo, LANE_Y[0], hi - lo, LANE_Y[1] - LANE_Y[0])))
+    return out
+
+
+def check_fixture(fx, point, clear):
+    """Problems (a list of strings) for one fixture whose flame sits on `point`: the light-point gap rule and every
+    overlap against the keep-clear rects. The base collision rect of a floor fixture counts as part of its box."""
+    probs = []
+    box = fixture_box(fx, point)
+    fx_flame = (box[0] + fx["flame"][0], box[1] + fx["flame"][1])
+    gap = max(abs(fx_flame[0] - point[0]), abs(fx_flame[1] - point[1]))
+    limit = 8 if fx["kind"] == "wall" else 2
+    if gap > limit:
+        probs.append(f"flame {gap:.0f} px from the light point (limit {limit})")
+    if fx["kind"] == "wall":
+        if box[1] < 0:
+            probs.append("wall box top above y 0")
+        if box[1] + box[3] > BACK_WALL_PX:
+            probs.append("wall box bottom below y 64")
+    if box[0] < 0:
+        probs.append("box left of the room")
+    for name, rect in clear:
+        if _overlap(box, rect):
+            probs.append(f"overlaps {name}")
+    return probs
+
+
+def echo_words(text):
+    import re
+    return {w for w in re.split(r"[^a-z]+", text.lower()) if len(w) > 1} - ECHO_IGNORE
+
+
+def echo_problems(prop_key, look, scenario_words, allow=None):
+    """Words a new prop (its key or one-line look) shares with the interactable ids, names and types of its room
+    or a neighbour, minus the allow-list. Empty means the prop echoes nothing."""
+    allow = ECHO_ALLOW if allow is None else allow
+    return sorted((echo_words(prop_key) | echo_words(look)) & scenario_words - set(allow))
+
+
+def prop_type_clash(prop_key, object_types):
+    """m10 (review R3): the item pool pairs a scenario object with a painted item by base type, so no prop key may
+    equal or start with any scenario object `type`. Returns the clashing types."""
+    return sorted(t for t in set(object_types) if t and (prop_key == t or prop_key.startswith(t)))
+
+
+def missing_loads(prop_keys, game_js_text):
+    """m2 (review R3): one `load.image('<key>'` line per prop key in the commit that adds its PNG."""
+    return [k for k in prop_keys if f"this.load.image('{k}'" not in game_js_text]
 
 
 def register(module):

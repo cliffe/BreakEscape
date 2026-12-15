@@ -1,0 +1,71 @@
+{
+"steps": [
+{
+"note": "HaX S5: Satoshi knocked down mid-sweep; the freeze reply names what is left by lost count."
+},
+{
+"set": {
+"briefing_played": true
+}
+},
+{
+"room": "security_checkpoint"
+},
+{
+"talk": "guard",
+"picks": [
+"Financial Conduct Authority",
+"Dr Volkova"
+]
+},
+{
+"room": "trading_floor"
+},
+{
+"set": {
+"found_blockchain_evidence": true,
+"flag1_submitted": true,
+"flag2_submitted": true,
+"flag3_submitted": true,
+"flag4_submitted": true,
+"found_wallet_keys": true,
+"found_architects_fund": true,
+"transfer_started": true
+}
+},
+{
+"set": {
+"sweep_1_lost": true,
+"sweep_2_lost": true,
+"sweep_3_lost": true
+}
+},
+{
+"room": "satoshi_office"
+},
+{
+"ko": "satoshi_nakamoto"
+},
+{
+"talk": "phone",
+"knot": "on_satoshi_ko",
+"picks": [
+"Freeze it"
+]
+},
+{
+"said": [
+"The $3.2 million that hadn't gone out"
+]
+},
+{
+"expect": {
+"assets_seized": true,
+"assets_decided": true
+}
+},
+{
+"maxRun": 9
+}
+]
+}

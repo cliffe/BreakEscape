@@ -1,0 +1,13 @@
+{
+  "key": "b0833ffd2b3c1fd80187f5452793788f",
+  "npc": "robert_vance_phone",
+  "text": "OptiGrid's site lead just rang. Says the regulator's walking my halls alone. I said escorted. Where are you?",
+  "voice": "Orus",
+  "style": "Operations manager and OT engineer at a grid battery site, mid-fifties. Speak with a consistent North-East English (Teesside) accent throughout -- do not shift to any other accent. Firm, low-to-mid pitch; brisk, clipped pace. Conscientious and overworked; defensive at first, then alarmed and determined once he realises the threat is real. Speaking over a phone line from the control room.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m04_critical_failure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T02:21:26Z"
+}

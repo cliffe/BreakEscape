@@ -1,0 +1,13 @@
+{
+  "key": "e08ee2cf02f3e6392ace38e57f4f2012",
+  "npc": "wendell",
+  "text": "There. Key's turned, breaker's down. That shutter won't move again tonight.",
+  "voice": "Algieba",
+  "style": "Power-room technician, sixty-three, white Montanan. Consistent rural Montana American accent throughout -- do not shift to any other accent. Slow, laconic, low; a man who has kept old machines running for forty years and asks no questions about who pays.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T07:12:12Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "830bdf2007f96746822dd69c5f216874",
+  "npc": "director_netherton",
+  "text": "Arakawa asked the sheriff to close the county road. The sheriff didn't ask why.",
+  "voice": "Charon",
+  "style": "Cinematic thriller. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried. SAFETYNET's director, running a raid from a folding table in the Montana cold; he does not raise his voice and he does not soften anything, and under the control this one is personal.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T06:28:02Z"
+}

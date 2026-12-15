@@ -419,8 +419,8 @@
               "isPhish": true,
               "flags": [],
               "correct": "report",
-              "reportReply": "Length and unpredictability beat complexity rules. The company name plus a year plus a symbol is near the top of every guess list, exactly the pattern a guesser tries first. Colin did not build his password that way, so the list missed him; anyone who does is opened in the first few guesses. Another random word adds far more than a capital or a symbol does.",
-              "ifTrusted": "A company name with a year and a symbol is the first pattern a guesser tries, and a famous line from a song or film sits in every cracking wordlist, so its length does not help. Three words picked at random have no pattern and no known phrase behind them, which is what makes them hard to guess."
+              "reportReply": "Length and unpredictability beat complexity rules. A company name, a year and a symbol sit near the top of every guess list; Colin didn't build his that way, so the list missed him. Another random word adds far more than a capital or a symbol.",
+              "ifTrusted": "The company-name, year and symbol pattern is the first a guesser tries, and a famous song or film line sits in every cracking wordlist, so length won't save it. Three random words have no pattern or known phrase to find."
             }
           },
           {
@@ -453,7 +453,7 @@
               "flags": [],
               "correct": "report",
               "reportReply": "A unique generated password means a breach of Fuelr can't open anything else. Let the manager make and remember it; you never have to type or recall it.",
-              "ifTrusted": "Reusing your usual password turns a breach of any one site into a break-in everywhere you used it. A variant you make up yourself, such as your usual one with the site's name or a number added, is guessed almost as fast and still points back to the password you reuse. A password manager makes a different random one for each site, so one breach opens only that site."
+              "ifTrusted": "Reusing your work password on a sign-up site means one breach there hands an attacker your work login, inbox and files. Give that site its own throwaway password and keep the work one for work."
             }
           },
           {
@@ -486,7 +486,7 @@
               "flags": [],
               "correct": "report",
               "reportReply": "A true security answer can be found online or guessed from what you've posted, so a made-up one kept in the manager is safer. Treat the answer like another password.",
-              "ifTrusted": "A real maiden name, and other true answers like a pet's name or the street you grew up on, are the sort of thing a guesser looks up or works out from public posts, the same way the guess list in this episode was built. A made-up answer kept in the manager has nothing public behind it."
+              "ifTrusted": "A real first school or mother's maiden name is easy to look up or guess, so a true answer is a weak one. Give a made-up answer only you would know, and store it in the password manager."
             }
           },
           {
@@ -555,7 +555,7 @@
               "flags": [],
               "correct": "report",
               "reportReply": "A shared login means nobody knows who did what, the password spreads to anyone who walks past, and leavers keep access. Don't use a found password; ask the service desk for your own account.",
-              "ifTrusted": "Signing in on someone else's password leaves a record in their name and keeps a login going that anyone in the bay can read. Taking the note down is tidier, but it is still a shared account that nobody is accountable for and that leavers keep. The fix is your own account from the service desk."
+              "ifTrusted": "Ticking 'keep me signed in' on a shared machine leaves your account open for whoever sits down next. Sign out, use a private window, and clear it when you are done, so the next person starts with nothing of yours."
             }
           }
         ]
@@ -743,7 +743,7 @@
           },
           {
             "heading": "A password for free",
-            "text": "To a real attacker, a password reused somewhere else is a work account for free. From there the account is turned on the depot, and a text offering to stop the prompts collects the one-time code that is left. A sign-in written on a note that anyone passing can read is a second opening, because no one can then say who used the account. A password manager and a passkey are where the chain breaks, because reuse stops mattering and every sign-in belongs to one person again.\n\nA password reused from a breached hobby site can open a work account for free, and a login left on a note where others can read it means no one can tie a single action to a person. A manager and a passkey put that right: one password per account, and each sign-in belonging to just one person."
+            "text": "To a real attacker, a password reused somewhere else is a work account for free. From there the account is turned on the depot, and a text offering to stop the prompts collects the one-time code that is left. A sign-in written on a note that anyone passing can read is a second opening, because no one can then say who used the account. A password manager and a passkey are where the chain breaks, because reuse stops mattering and every sign-in belongs to one person again."
           },
           {
             "heading": "Taking the note down",
@@ -1287,7 +1287,7 @@
               "condition": "value === true && globalVars.kit_ca09_out === true && globalVars.kit_ca09_note_choice === '' && globalVars.kit_key_caught === true && !globalVars.kit_ca09_done && globalVars.kit_ca09_note_talked !== true",
               "onceOnly": true,
               "delayMs": 3500,
-              "bark": "Right, sorted. New one's on a sticky note on my screen so I don't forget it. Owt I should flag?",
+              "bark": "Could you check something on my screen?",
               "targetKnot": "ca09_visit",
               "whenPerceivable": true,
               "setGlobal": {
@@ -1390,7 +1390,7 @@
               "condition": "globalVars.kit_ca09_note_up === true && globalVars.kit_ca09_out === true && !globalVars.kit_ca09_done && globalVars.kit_ca09_note_choice === '' && globalVars.kit_ca09_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca09_note_talked !== true",
               "onceOnly": true,
               "delayMs": 3500,
-              "bark": "Right, sorted. New one's on a sticky note on my screen so I don't forget it. Owt I should flag?",
+              "bark": "Could you check something on my screen?",
               "targetKnot": "ca09_visit",
               "whenPerceivable": true
             },

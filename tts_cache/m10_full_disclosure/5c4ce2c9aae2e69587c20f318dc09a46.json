@@ -1,0 +1,13 @@
+{
+  "key": "5c4ce2c9aae2e69587c20f318dc09a46",
+  "npc": "victoria_line",
+  "text": "He had my desk by Monday. He's been selling my clients' orders twice since Tuesday. I'd rather he lost than I won.",
+  "voice": "Despina",
+  "style": "CEO and former conference speaker, late forties. Speak with a consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Smooth, low-to-mid pitch; unhurried, polished pace. Cool, precise and amused; never raises her voice, because she has never needed to.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T07:11:38Z"
+}

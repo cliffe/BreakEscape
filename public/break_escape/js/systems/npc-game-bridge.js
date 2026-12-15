@@ -8,6 +8,7 @@
  */
 
 import { isGone } from '../utils/phaser-alive.js';
+import { deferredReadAction, markPendingRead } from '../utils/note-read-on-open.js';
 
 /**
  * Every door sprite, in any loaded room, that leads to a room (the bridge's own lookup, also
@@ -56,9 +57,14 @@ export class NPCGameBridge {
    */
   _receiveNote(item) {
     const text = item.text || item.observations || '';
-    if (text && window.addNote) {
+    // readOnOpen: the onRead waits until the player first opens the note in the notes minigame
+    let deferred = false;
+    // addToNotes:false: a tray item, not a Notepad page (the pickup toast says it was received)
+    if (text && window.addNote && item.addToNotes !== false) {
       const body = item.observations && item.text ? `${item.text}\n\nObservation: ${item.observations}` : text;
       const added = window.addNote(item.name || 'Note', body, !!item.important);
+      const deferredVars = deferredReadAction(item);
+      if (deferredVars) deferred = markPendingRead(added, deferredVars) || added?.read === true;
       // addNote returns the existing note (marked read) for a duplicate: toast only a new one
       if (added && added.read !== true && window.gameAlert) {
         window.gameAlert(`Added "${item.name}" to your notes.`, 'info', 'Note Added', 3000);
@@ -66,7 +72,7 @@ export class NPCGameBridge {
     }
 
     const readAction = item.onRead || item.onPickup;
-    if (readAction?.setVariable && window.gameState?.globalVariables) {
+    if (!deferred && readAction?.setVariable && window.gameState?.globalVariables) {
       Object.entries(readAction.setVariable).forEach(([varName, value]) => {
         const oldValue = window.gameState.globalVariables[varName];
         window.gameState.globalVariables[varName] = value;
@@ -384,6 +390,8 @@ export class NPCGameBridge {
       // This prevents the race condition where validate_unlock is called before the
       // inventory POST /inventory request completes, causing a spurious 422.
       tempSprite._quietRefusal = true;
+      // A notes gift runs its own onRead and item_picked_up below (_receiveNote); the tray slot of a kept one adds neither
+      if (/^notes\d*$/.test(item.type)) tempSprite._noteHandled = true;
       let addResult = await window.addToInventory(tempSprite);
       delete tempSprite._quietRefusal;
       // Server trust S8: a give gated on a KO (giveRequires) can reach the server before the KO

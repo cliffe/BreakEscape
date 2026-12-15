@@ -6,7 +6,8 @@
   {
    "set": {
     "outer_lock_open": true,
-    "casualty_sheet_read": true
+    "casualty_sheet_read": true,
+    "whodunit_live": false
    }
   },
   {
@@ -18,7 +19,8 @@
   {
    "said": [
     "Zero Day has it. You didn't stop that one",
-    "Still HaX."
+    "Get on his box.",
+    "The readout above it changes to ARMED."
    ]
   },
   {
@@ -37,7 +39,6 @@
     "Go on, then",
     "You'd kill",
     "You've had all night",
-    "I'm not pressing",
     "I know what they cost",
     "Someone corrected your sheet",
     "Go on.",
@@ -50,6 +51,13 @@
     "And if ours go",
     "There's a third way"
    ]
+  },
+  {
+   "expect": {
+    "console_stop_pending": true,
+    "release_stopped": true,
+    "release_armed": true
+   }
   },
   {
    "talk": "tesseract",

@@ -152,6 +152,7 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
         this.choices = null;
         this.scored = null;            // the current ScoreResult, or null when stale/unscored
         this.scoredSig = null;         // the choice signature the score was for
+        this.everScored = false;       // a Score has run this session: the button then reads "Score again", also after a choice changed
         this.scoreBlock = null;        // why the last Score press refused (blocked address), or null
         this._openCards = new Set();
         this._attached = false;        // this session attached the page
@@ -909,7 +910,7 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
     _actionBar() {
         const bar = h('div', { class: 'lpb-actions' });
         const scoreBtn = h('button', { type: 'button', class: 'lpb-score-btn minigame-button', 'data-focus': 'score',
-            text: this.scored && !this._stale() ? 'Score again' : 'Score' });
+            text: this.everScored ? 'Score again' : 'Score' });
         this.addEventListener(scoreBtn, 'click', (e) => { e.preventDefault?.(); this.score(); });
         bar.appendChild(scoreBtn);
 
@@ -1018,6 +1019,7 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
         }
         this.scoreBlock = null;
         this.scored = result;
+        this.everScored = true;
         this.scoredSig = this._sig();
         if (persist) {
             const existing = this._record();

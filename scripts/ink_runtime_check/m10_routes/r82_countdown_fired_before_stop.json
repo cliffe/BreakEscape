@@ -1,0 +1,62 @@
+{
+ "steps": [
+  {
+   "note": "S1i: count fired before Stop: first_city_gone plays once, then not again."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "casualty_sheet_read": true,
+    "whodunit_live": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "picks": [
+    "Go to his terminal"
+   ]
+  },
+  {
+   "set": {
+    "flag1_submitted": true,
+    "flag2_submitted": true,
+    "flag3_submitted": true,
+    "flag4_submitted": true
+   }
+  },
+  {
+   "set": {
+    "release_armed": true,
+    "release_fired": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "knot": "start",
+   "picks": [
+    "Understood"
+   ]
+  },
+  {
+   "expect": {
+    "tess_fired_said": true,
+    "release_fired": true
+   }
+  },
+  {
+   "said": [
+    "Seattle's gone. The other cities wait for six, or for you."
+   ]
+  },
+  {
+   "talk": "tesseract",
+   "knot": "start",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "Seattle's gone. The other cities wait for six, or for you."
+   ]
+  }
+ ]
+}

@@ -140,3 +140,144 @@ test('unleashed (the default), a hostile follows through doors and past chaseRan
     const b = guard({ hostile: { chaseRange: 64, aggroDistance: 200 } }, { x: 40, y: 0 });
     assert.equal(b.determineState({ x: 120, y: 0 }), 'chase');
 });
+
+// Stale post on a patroller (m04 E1 proof, 15 Dec): the post was taken where the guard stood when
+// the player first came inside aggro distance, then never moved while the guard patrolled on.
+test('shouldRefreshChaseAnchor: only a patroller with a post that has been idle past the grace', async () => {
+    const { shouldRefreshChaseAnchor } = await import(pathToFileURL(join(dir, 'npc-chase-leash.mjs')).href);
+    const base = { patrolling: true, hasAnchor: true, lastChaseAt: 0, now: 5000 };
+    assert.equal(shouldRefreshChaseAnchor(base), true);
+    assert.equal(shouldRefreshChaseAnchor({ ...base, now: 1000 }), false, 'mid-fight: keep the post');
+    assert.equal(shouldRefreshChaseAnchor({ ...base, patrolling: false }), false, 'stationary or walking home: home is the post');
+    assert.equal(shouldRefreshChaseAnchor({ ...base, hasAnchor: false }), false);
+});
+
+test('a patroller that gave up in one room chases from where it now stands', () => {
+    window.currentPlayerRoom = 'lobby';
+    let at = { x: 0, y: 0 };
+    const b = guard({ hostile: { leash: true, chaseRange: 160, aggroDistance: 400 }, patrol: { enabled: true } }, at);
+    b.npcBodyPos = () => ({ ...at });
+    // Player in the next room: it gives up, post = (0,0) in 'office'
+    assert.equal(silently(() => b.determineState({ x: 100, y: 0 })), 'patrol');
+    assert.equal(b._chaseAnchor.roomId, 'office');
+    // The guard patrols through the door into the lobby; 2 s later the player is beside it
+    b.roomId = 'lobby';
+    at = { x: 300, y: 0 };
+    b._lastChaseAt = Date.now() - 2000;
+    assert.equal(silently(() => b.determineState({ x: 330, y: 0 })), 'chase', 'fresh post in the player room');
+    assert.deepEqual({ x: b._chaseAnchor.x, roomId: b._chaseAnchor.roomId }, { x: 300, roomId: 'lobby' });
+});
+
+test('a chase under way keeps its post (no refresh while chasing each frame)', () => {
+    window.currentPlayerRoom = 'office';
+    let at = { x: 0, y: 0 };
+    const b = guard({ hostile: { leash: true, chaseRange: 160, aggroDistance: 400 }, patrol: { enabled: true } }, at);
+    b.npcBodyPos = () => ({ ...at });
+    assert.equal(b.determineState({ x: 50, y: 0 }), 'chase');
+    at = { x: 100, y: 0 };
+    assert.equal(b.determineState({ x: 150, y: 0 }), 'chase');
+    assert.equal(b._chaseAnchor.x, 0, 'post is where the chase began');
+    assert.equal(silently(() => b.determineState({ x: 260, y: 0 })), 'patrol', 'past 160 px of the post it still gives up');
+});
+
+// eh_lodge doormen: one deferred waypoint, leashed. The post is the waypoint, not where it stopped.
+const wp = (x, y) => ({ worldX: x, worldY: y, dwellTime: 500 });
+
+test('nearestPatrolPost: the nearest usable waypoint, or null', async () => {
+    const { nearestPatrolPost } = await import(pathToFileURL(join(dir, 'npc-chase-leash.mjs')).href);
+    assert.deepEqual(nearestPatrolPost([wp(300, 0), wp(0, 0)], { x: 250, y: 10 }), { x: 300, y: 0 });
+    assert.equal(nearestPatrolPost(null, { x: 0, y: 0 }), null);
+    assert.equal(nearestPatrolPost([{ dwellTime: 0 }], { x: 0, y: 0 }), null);
+});
+
+test('a leashed patroller posts on its waypoint, not where it stood when the player came near', () => {
+    window.currentPlayerRoom = 'office';
+    const at = { x: 380, y: 0 };
+    const b = guard({ hostile: { leash: true, chaseRange: 160, aggroDistance: 400 }, patrol: { enabled: true } }, at);
+    b.config.patrol.waypoints = [wp(300, 0)];
+    b.npcBodyPos = () => ({ ...at });
+    assert.equal(silently(() => b.determineState({ x: 400, y: 0 })), 'chase');
+    assert.equal(b._chaseAnchor.x, 300);
+});
+
+test('a lured leashed patroller gives up near its waypoint and re-posts there, so it cannot be led away in steps', () => {
+    window.currentPlayerRoom = 'office';
+    let at = { x: 300, y: 0 };
+    const b = guard({ hostile: { leash: true, chaseRange: 160, aggroDistance: 400 }, patrol: { enabled: true } }, at);
+    b.config.patrol.waypoints = [wp(300, 0)];
+    b.npcBodyPos = () => ({ ...at });
+    assert.equal(b.determineState({ x: 340, y: 0 }), 'chase');
+    // Player backs off 200 px past the post: the guard stops where the leash ends (about 460)
+    at = { x: 455, y: 0 };
+    assert.equal(silently(() => b.determineState({ x: 520, y: 0 })), 'patrol', 'past 160 px of the waypoint: gives up');
+    // 2 s later, standing 155 px out, it re-posts on the waypoint, not on its own spot
+    b._lastChaseAt = Date.now() - 2000;
+    assert.equal(silently(() => b.determineState({ x: 520, y: 0 })), 'patrol', 'still refused: 220 px from the waypoint');
+    assert.equal(b._chaseAnchor.x, 300);
+    // On its walk back to the waypoint the player is no longer within reach of the post
+    at = { x: 310, y: 0 };
+    assert.equal(b.determineState({ x: 330, y: 0 }), 'chase', 'back at the waypoint it takes the fight again');
+    assert.ok(Math.abs(at.x - 300) < 30, 'ends near its waypoint');
+});
+
+// EH1: a leashed hostile whose patrol is deferred (start_patrol never fired) is a stationary NPC
+// for the leash: it posts on its spawn, never on the spot where it stopped.
+test('a deferred-patrol hostile woken and led off posts on its spawn, and is sent home', () => {
+    window.currentPlayerRoom = 'office';
+    const b = guard({ hostile: { leash: true, chaseRange: 100, aggroDistance: 400 }, patrol: { enabled: true, startDeferred: true } }, { x: 0, y: 0 });
+    assert.equal(b.config.patrol.enabled, false, 'deferred patrol stays off until start_patrol');
+    b.config.patrol.waypoints = [wp(64, 0)];
+    let at = { x: 60, y: 0 };
+    b.npcBodyPos = () => ({ ...at });
+    // Woken 60 px out; its post is the spawn (0,0), not where it stands
+    assert.equal(silently(() => b.determineState({ x: 90, y: 0 })), 'chase');
+    assert.deepEqual({ x: b._chaseAnchor.x, y: b._chaseAnchor.y }, { x: 0, y: 0 });
+    // Player escapes beyond the leash; 2 s later it still posts on the spawn, so it gives up again
+    at = { x: 95, y: 0 };
+    assert.notEqual(silently(() => b.determineState({ x: 200, y: 0 })), 'chase');
+    b._lastChaseAt = Date.now() - 2000;
+    assert.notEqual(silently(() => b.determineState({ x: 200, y: 0 })), 'chase');
+    assert.equal(b._chaseAnchor.x, 0, 'the post did not move to where it stopped');
+});
+
+// Live failure (test_leash_patrol 6b): it gave up 16 px from its spawn, inside the 32 px
+// home-push threshold, so nothing sent it home and it stood where it stopped.
+test('a stationary hostile that gives up within the home-push threshold still walks home', () => {
+    window.currentPlayerRoom = 'office';
+    const b = guard({ hostile: { leash: true, chaseRange: 100, aggroDistance: 400 }, patrol: { enabled: true, startDeferred: true } }, { x: 0, y: 0 });
+    let at = { x: 16, y: 0 };
+    b.npcBodyPos = () => ({ ...at });
+    assert.equal(silently(() => b.determineState({ x: 60, y: 0 })), 'chase');
+    assert.notEqual(silently(() => b.determineState({ x: 400, y: 0 })), 'chase');
+    assert.equal(b._gaveUpChase, true);
+    silently(() => b.checkAndHandleHomePush());
+    assert.equal(b.returningHome, true, 'sent home');
+    assert.equal(b.config.patrol.enabled, true, 'home walk is a one-waypoint patrol');
+    assert.equal(b.config.patrol.waypoints[0].worldX, 0, 'its waypoint is the spawn');
+    assert.equal(silently(() => b.determineState({ x: 400, y: 0 })), 'patrol');
+});
+
+// Live proof 4 (6b again): the walk home ends on a grid cell up to a tile from the spawn, so the
+// 12 px arrival test never passed and the guard stood 17 px short with patrol on for good.
+test('a finished walk home that ends 17 px short of the spawn counts as arrived', () => {
+    window.currentPlayerRoom = 'office';
+    let at = { x: 17, y: 0 };
+    const b = guard({ hostile: { leash: true, chaseRange: 100, aggroDistance: 400 }, patrol: { enabled: true, startDeferred: true } }, { x: 0, y: 0 });
+    b.npcBodyPos = () => ({ ...at });
+    silently(() => b.determineState({ x: 60, y: 0 }));
+    silently(() => b.determineState({ x: 400, y: 0 }));
+    silently(() => b.checkAndHandleHomePush());
+    assert.equal(b.returningHome, true);
+    assert.equal(b.patrolReachedTime, 0, 'walk not yet done');
+    silently(() => b.checkAndHandleHomePush());
+    assert.equal(b.returningHome, true, 'still walking: not arrived at once');
+    let reset = null;
+    b.sprite.body.reset = (x, y) => { reset = { x, y }; };
+    b.sprite.x = 17; b.sprite.y = 0;
+    b.patrolReachedTime = 5000;       // updatePatrol: path complete
+    b.pathFollowingActive = false;
+    silently(() => b.checkAndHandleHomePush());
+    assert.equal(b.returningHome, false, 'arrived');
+    assert.deepEqual(reset, { x: 0, y: 0 }, 'snapped the last stretch onto the spawn');
+    assert.equal(b.config.patrol.enabled, false, 'stands at home again');
+});

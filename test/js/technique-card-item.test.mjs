@@ -4,6 +4,7 @@
 // (a room object, a container take, an NPC gift) all go through addToInventory then announcePickup
 // (interactions.js, container take, npc-game-bridge.js:283-305); the card loads from game.js.
 // Run with: node test/js/technique-card-item.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync, existsSync } from 'node:fs';
@@ -99,6 +100,18 @@ test('a notes1 item in the same flow gets no slot and no toast (why the card has
     assert.equal(window.inventory.items.length, 0);
     assert.equal(inv.announcePickup(s, res), false);
     assert.deepEqual(toasts, []);
+});
+
+test('a takeable note marked addToNotes false keeps a tray slot and a pickup toast (slice 8, cash-up slip)', async () => {
+    resetInventory();
+    const slip = { id: 'cash_slip', type: 'notes', name: 'Cash-up slip', takeable: true, addToNotes: false };
+    const s = sprite(slip);
+    const res = await inv.addToInventory(s);
+    assert.deepEqual(res, { ok: true, reason: 'added' });
+    assert.equal(slots(), 1, 'a kept note is held in the tray, so it can be read again');
+    assert.equal(window.inventory.items.length, 1);
+    assert.equal(inv.announcePickup(s, res), true);
+    assert.deepEqual(toasts, [['Picked up Cash-up slip', 'info', '', 2500, { immediate: true }]]);
 });
 
 test('the art is a byte copy of qr_card.png and game.js loads it', () => {

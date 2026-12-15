@@ -25,6 +25,7 @@
 
 require 'json'
 require 'open3'
+require 'tmpdir'
 require_relative '../lib/break_escape/scenario_binding'
 
 module MappingDrift
@@ -102,8 +103,33 @@ module MappingDrift
     fails
   end
 
-  def check_texts(name, base_erb, head_erb, accepted: accepted_list)
-    fails = compare(render(base_erb), render(head_erb))
+  # Render the base ref's ERB with the base tree's copy of the scenario directory as the working
+  # directory, for ERBs that read sibling data files by relative path (the head tree's copies may
+  # have changed with the ERB). Returns the parsed JSON.
+  def render_in_base_tree(base_ref, path, base_erb)
+    dir = File.dirname(path)
+    Dir.mktmpdir('mapdrift-base') do |tmp|
+      tar, ok = Open3.capture2('git', 'archive', '--format=tar', base_ref, '--', dir, err: File::NULL)
+      raise "git archive #{base_ref} #{dir} failed" unless ok.success?
+
+      _, st = Open3.capture2('tar', '-x', '-C', tmp, stdin_data: tar)
+      raise 'tar extract failed' unless st.success?
+
+      Dir.chdir(tmp) { render(base_erb) }
+    end
+  end
+
+  # base_retry (optional, a callable returning the base JSON) runs only when the first base render
+  # raises; if it raises too, that error propagates as a render-error.
+  def check_texts(name, base_erb, head_erb, accepted: accepted_list, base_retry: nil)
+    base_json = begin
+      render(base_erb)
+    rescue StandardError
+      raise unless base_retry
+
+      base_retry.call
+    end
+    fails = compare(base_json, render(head_erb))
     fails = fails.reject { |npc, i, bp, hp| accepted?(name, npc, i, bp, hp, accepted) }
     fails.map do |npc, i, bp, hp|
       "MAPDRIFT #{name} #{npc} base[#{i}]=#{bp} head[#{i}]=#{hp.nil? ? '(missing)' : hp}"
@@ -136,7 +162,8 @@ if $PROGRAM_NAME == __FILE__
       next unless ok && File.exist?(path) # new or deleted scenario: nothing to drift
 
       count += 1
-      lines.concat(MappingDrift.check_texts(path, base_text, File.read(path)))
+      retry_base = -> { MappingDrift.render_in_base_tree(base_ref, path, base_text) }
+      lines.concat(MappingDrift.check_texts(path, base_text, File.read(path), base_retry: retry_base))
     rescue StandardError => e
       lines << "MAPDRIFT #{path} render-error #{e.class}: #{e.message[0, 160]}"
     end

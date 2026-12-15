@@ -1,0 +1,557 @@
+"""Builder tests for the eh_lodge art rollout (slice A1): lodge_rooms.py art=True builders, the fixture check, the
+echo check, m10 (prop keys against scenario object types) and m2 (load.image per placed prop key).
+
+Run: python3 -m unittest scripts/room_gen/test_lodge_rooms_art.py
+The lodge layout is read through tools/eh_art/lodge_fields.rb (rendered in memory, whitelisted fields only).
+"""
+import copy
+import json
+import os
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent.parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(ROOT / "scripts"))
+import generate_rooms as G  # noqa: E402
+import lodge_rooms as L  # noqa: E402
+
+L.register(G)
+
+_CACHE = {}
+
+
+def fields(sea_hold=True):
+    if sea_hold not in _CACHE:
+        cmd = ["/usr/bin/ruby", "-rerb", str(ROOT / "tools" / "eh_art" / "lodge_fields.rb"),
+               str(ROOT / "scenarios" / "eh_lodge" / "scenario.json.erb")]
+        if not sea_hold:
+            cmd.append("--sea-hold=false")
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("BUNDLE", "RUBY", "GEM"))}
+        _CACHE[sea_hold] = json.loads(subprocess.run(cmd, capture_output=True, text=True, check=True, env=env, cwd=ROOT).stdout)
+    return _CACHE[sea_hold]
+
+
+def objs(room, name):
+    return [(o["id"], float(o["x"]), float(o["y"]), float(o.get("width") or 0), float(o.get("height") or 0),
+             json.dumps(o.get("properties"), sort_keys=True))
+            for layer in room["layers"] if layer["name"] == name for o in layer["objects"]]
+
+
+def layer(room, name):
+    return next(x for x in room["layers"] if x["name"] == name)
+
+
+class ArtBuilders(unittest.TestCase):
+    def test_every_room_has_an_art_entry(self):
+        self.assertEqual(set(L.ART), set(fields()["rooms"]))
+        for rid, spec in L.ART.items():
+            self.assertIn(spec["old"], L.BUILDERS, rid)
+            self.assertEqual(spec["type"], spec["old"].replace("room_lodge_", "room_eh_lodge_"))
+
+    def test_slots_and_collisions_match_the_old_map_exactly(self):
+        for rid, spec in L.ART.items():
+            old, new = L.BUILDERS[spec["old"]](), L.build_art(spec["old"])
+            for name in ("conditional_items", "conditional_table_items", "table_items", "tables", "Object Layer 1"):
+                o, n = objs(old, name), objs(new, name)
+                if name == "Object Layer 1" and spec["shell"]:
+                    # a shell room may add collisions (the new sea column), never lose one, and may re-fit an old
+                    # decor collision to the art of the prop that replaced it (same id, listed in `replaces`)
+                    self.assertEqual([x[0] for x in o], [x[0] for x in n[:len(o)]], f"{rid} {name} ids")
+                    replaced = {p["replaces"] for p in spec["props"] if p.get("replaces")}
+                    for ro, rn in zip(o, n):
+                        if ro[0] not in replaced:
+                            self.assertEqual(ro, rn, f"{rid} {name} {ro[0]}")
+                elif spec.get("drop_tables") and name in ("tables", "table_items"):
+                    # A6 library: the old oval table, its lamp and the exec desk sprites are dropped (new props
+                    # replace them); everything else in these layers is unchanged, ids included
+                    top = max(x[0] for x in objs(old, "Object Layer 1"))    # ids above the old map's are new props
+                    old_ids = [x for x in n if x[0] <= top]
+                    kept = [x for x in o if x in old_ids]
+                    self.assertEqual(kept, old_ids, f"{rid} {name}")
+                    self.assertTrue(len(o) - len(old_ids) <= 3, f"{rid} {name} dropped too many")
+                else:
+                    self.assertEqual(o, n, f"{rid} {name}")
+
+    def test_art_mode_is_off_afterwards_and_old_builders_are_unchanged(self):
+        before = {k: json.dumps(b(), sort_keys=True) for k, b in L.BUILDERS.items()}
+        for spec in L.ART.values():
+            L.build_art(spec["old"])
+        self.assertFalse(L._ART_MODE)
+        self.assertEqual(before, {k: json.dumps(b(), sort_keys=True) for k, b in L.BUILDERS.items()})
+
+    def test_default_run_builds_no_art_types(self):
+        regs = L.register(G)
+        self.assertEqual(set(regs), set(L.BUILDERS))
+        self.assertFalse([k for k in regs if k.startswith("room_eh_lodge")])
+        art = L.register_art(G)
+        self.assertEqual(set(art), {s["type"] for s in L.ART.values()})
+        main_src = (ROOT / "scripts" / "generate_rooms.py").read_text()
+        self.assertIn("art_builders = lodge_rooms.register_art", main_src)
+        self.assertNotIn("builders.update(art_builders)", main_src)
+        self.assertNotIn("builders.update(lodge_rooms.register_art", main_src)
+
+    def test_widen_adds_one_floor_column_and_keeps_the_east_wall_last(self):
+        for rid, spec in L.ART.items():
+            old, new = L.BUILDERS[spec["old"]](), L.build_art(spec["old"])
+            ow, nw, h = spec["old_w"], spec["w"], spec["h"]
+            self.assertEqual((old["width"], new["width"], new["height"]), (ow, nw, h), rid)
+            for name in ("walls", "room", "doors"):
+                o, n = layer(old, name)["data"], layer(new, name)["data"]
+                self.assertEqual((len(o), len(n)), (ow * h, nw * h), f"{rid} {name}")
+                if name == "room" and spec["shell"]:
+                    # a shell room has its own sheet: the room layer is the identity gid run of the tileset named
+                    # after the shell, covering the whole map (the other layers are checked below)
+                    ts = next(t for t in new["tilesets"] if t["name"] == spec["shell"])
+                    self.assertEqual(n, [ts["firstgid"] + i for i in range(nw * h)], f"{rid} room layer")
+                    self.assertEqual((ts["tilecount"], ts["columns"]), (nw * h, nw), rid)
+                    continue
+                for row in range(h):
+                    orow, nrow = o[row * ow:(row + 1) * ow], n[row * nw:(row + 1) * nw]
+                    self.assertEqual(nrow[:ow - 1], orow[:ow - 1], f"{rid} {name} row {row}")
+                    self.assertEqual(nrow[nw - 1], orow[ow - 1], f"{rid} {name} east wall row {row}")
+                    self.assertEqual(nrow[ow - 1], 0 if name == "doors" else orow[ow - 2], f"{rid} {name} new column")
+
+    def test_e_lane(self):
+        self.assertEqual(L.e_lane(10), (228, 288))
+        self.assertEqual(L.E_LANE_11, (260, 320))
+        self.assertEqual(L.e_lane(20), (548, 608))
+        self.assertEqual(L.e_lane(21), (580, 640))
+
+    def test_shell_swap_refuses_a_wrong_size_sheet(self):
+        import tempfile
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as d:
+            Image.new("RGBA", (320, 320)).save(os.path.join(d, "shell_x.png"))
+            with self.assertRaises(AssertionError):
+                L._use_shell(L.BUILDERS["room_lodge_porch"](), "shell_x", 11, 10, d)
+            Image.new("RGBA", (352, 320)).save(os.path.join(d, "shell_y.png"))
+            room = L._widen(L.BUILDERS["room_lodge_porch"](), 11)
+            L._use_shell(room, "shell_y", 11, 10, d)
+            self.assertEqual(len(layer(room, "room")["data"]), 110)
+
+    def test_props_are_sized_from_the_png_and_get_a_base_collision(self):
+        import tempfile
+        from PIL import Image
+        with tempfile.TemporaryDirectory() as d:
+            Image.new("RGBA", (11, 40)).save(os.path.join(d, "k1.png"))
+            room = L._widen(L.BUILDERS["room_lodge_porch"](), 11)
+            n_col = len(layer(room, "Object Layer 1")["objects"])
+            spec = {"props": [{"key": "k1", "x": 100, "y_top": 60, "layer": "items", "base": 8}]}
+            placed = L._art_props(None, room, spec, d)
+            self.assertEqual(placed, [("k1", 100, 60, 11, 40)])
+            self.assertEqual(len(layer(room, "Object Layer 1")["objects"]), n_col + 1)
+            self.assertEqual(room["tilesets"][-1]["name"], "objects/eh_lodge_props")
+            ids = [o["id"] for lyr in room["layers"] if lyr["type"] == "objectgroup" for o in lyr["objects"]]
+            self.assertEqual(len(ids), len(set(ids)))
+
+
+class ShellAndProps(unittest.TestCase):
+    """R1 fixes: fail loud on a missing shell, gid bases from the highest tile id, props off the landing, no
+    collision sticking out of the art, no loose decor that looks like a pick-up."""
+
+    def test_missing_shell_png_raises_instead_of_keeping_the_old_sheet(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(FileNotFoundError):
+                L.build_art("room_lodge_sea_steps", tiles_dir=d)
+
+    def test_a_room_without_a_shell_still_builds_on_the_old_sheet(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(L.build_art("room_lodge_bar", tiles_dir=d)["width"], 11)
+
+    def test_the_bar_keeps_its_decor_sprites_and_only_widens(self):
+        old, new = L.BUILDERS["room_lodge_bar"](), L.build_art("room_lodge_bar")
+        self.assertTrue(L.ART["lodge_bar"].get("keep_decor"))
+        self.assertIsNone(L.ART["lodge_bar"]["shell"])
+        self.assertEqual(L.ART["lodge_bar"]["props"], [])
+        n_items = lambda r: sum(len(l.get("objects", [])) for l in r["layers"] if l["type"] == "objectgroup")
+        self.assertEqual(n_items(old), n_items(new))
+        self.assertEqual(new["width"], 11)
+
+    def test_terrace_and_culvert_props_keep_their_slots_clear(self):
+        # the terrace seat stand point (128, 208) with 48 px in front, the flask slot and the W lane stay bare
+        flask_seat = (104, 150, 176, 256)    # x0, y0, x1, y1: the seat, its stand point and 48 px in front, the flask
+        import os
+        root = os.path.join(os.path.dirname(__file__), "..", "..", "public", "break_escape", "assets", "objects")
+        from PIL import Image
+        for rooms in (L.TERRACE_PROPS, L.CULVERT_PROPS):
+            for p in rooms:
+                with Image.open(os.path.join(root, p["key"] + ".png")) as im:
+                    w, h = im.size
+                self.assertTrue(p["x"] >= 0 and p["x"] + w <= 352 - 32, p)
+                if rooms is L.TERRACE_PROPS:
+                    boxed = p["x"] < flask_seat[2] and p["x"] + w > flask_seat[0] and p["y_top"] + h > flask_seat[1] and p["y_top"] < flask_seat[3]
+                    self.assertFalse(boxed and p["y_top"] > 64, p)
+
+    def test_gid_base_uses_the_highest_tile_id_not_the_tilecount(self):
+        room = {"tilesets": [{"firstgid": 1, "tilecount": 100},
+                             {"firstgid": 801, "tilecount": 742, "tiles": [{"id": 0}, {"id": 751}]}]}
+        self.assertEqual(L._prop_gid_base(room), 801 + 752)      # tilecount alone would give 1543: a clash
+        self.assertEqual(L._prop_gid_base({"tilesets": [{"firstgid": 5, "tilecount": 3}]}), 8)
+
+    def test_built_sea_steps_tilesets_do_not_overlap(self):
+        room = L.build_art("room_lodge_sea_steps")
+        spans = sorted((t["firstgid"], t["firstgid"] + L._gid_extent(t)) for t in room["tilesets"])
+        for (a0, a1), (b0, b1) in zip(spans, spans[1:]):
+            self.assertLessEqual(a1, b0, (a0, a1, b0, b1))
+
+    def test_sea_steps_props_are_off_the_landing_except_the_bollard_and_its_rope(self):
+        spec = L.ART["lodge_sea_steps"]
+        landing = (62, 248, 146, 41)    # x, y, w, h: the keep-clear landing of the plan
+        sizes = {p["key"]: L._png_size(os.path.join(L.OBJECTS_DIR, p["key"] + ".png")) for p in spec["props"]}
+        on = sorted(p["key"] for p in spec["props"] if L._overlap(
+            (p["x"], p["y_top"], *sizes[p["key"]]), landing) and not p["key"].startswith("torch"))
+        self.assertEqual(on, ["eh_lodge_iron_bollard", "eh_lodge_rope_coil"])
+        bollard = next(p for p in spec["props"] if p["key"] == "eh_lodge_iron_bollard")
+        rope = next(p for p in spec["props"] if p["key"] == "eh_lodge_rope_coil")
+        self.assertLessEqual(abs(rope["x"] + sizes[rope["key"]][0] - bollard["x"]), 6)    # lies beside the bollard
+        for key in ("eh_lodge_crate", "eh_lodge_pot_stack"):
+            p = next(p for p in spec["props"] if p["key"] == key)
+            self.assertTrue(64 <= p["y_top"] and p["y_top"] + sizes[key][1] <= 126, key)  # on the upper floor strip
+            self.assertFalse(L._overlap((p["x"], p["y_top"], *sizes[key]), (0, 64, 92, 54)), key)    # W lane
+            self.assertFalse(L._overlap((p["x"], p["y_top"], *sizes[key]), (32, 64, 32, 64)), key)    # N lane
+
+    def test_every_prop_collision_sits_inside_the_prop_art(self):
+        """Every collision a prop owns, re-fitted (`replaces`) or new (a plain `base`), lies inside that prop's art."""
+        room = L.build_art("room_lodge_sea_steps")
+        spec = L.ART["lodge_sea_steps"]
+        bare = dict(L.ART, lodge_sea_steps=dict(spec, props=[]))    # same widened room, no props: its ids are not prop-owned
+        saved, L.ART = L.ART, bare
+        try:
+            baseline_ids = {o["id"] for o in layer(L.build_art("room_lodge_sea_steps"), "Object Layer 1")["objects"]}
+        finally:
+            L.ART = saved
+        gids = {t["tiles"][i]["image"]: t["firstgid"] + i for t in room["tilesets"] if t["name"] == "objects/eh_lodge_props"
+                for i in range(len(t["tiles"]))}
+        art = [(o["x"], o["y"] - o["height"], o["width"], o["height"]) for o in layer(room, "items")["objects"]
+               if o["gid"] in gids.values()
+               and not next(i for i, g in gids.items() if g == o["gid"]).split("/")[-1].startswith("torch")]
+        replaced = {p["replaces"] for p in spec["props"] if p.get("replaces")}
+        based = [p for p in spec["props"] if p.get("base") and not p["key"].startswith("torch")]
+        self.assertEqual(len(art), 4)    # bollard, rope coil, crate, creels (the torches are left out)
+        owned = [o for o in layer(room, "Object Layer 1")["objects"] if o["id"] in replaced or o["id"] not in baseline_ids]
+        self.assertEqual(len(owned), len(based))    # one collision per prop that has a base, none stray
+        for o in owned:
+            r = (o["x"], o["y"], o["width"], o["height"])
+            self.assertTrue(any(a[0] <= r[0] and r[0] + r[2] <= a[0] + a[2] and a[1] <= r[1] and r[1] + r[3] <= a[1] + a[3]
+                                for a in art), ("collision outside every prop", o["id"], r))
+
+    def test_the_rope_coil_is_decor_only(self):
+        spec = L.ART["lodge_sea_steps"]
+        rope = [p for p in spec["props"] if p["key"] == "eh_lodge_rope_coil"]
+        self.assertEqual(len(rope), 1)
+        self.assertFalse(rope[0].get("base"))
+        room = L.build_art("room_lodge_sea_steps")
+        for lname in ("conditional_items", "conditional_table_items", "table_items", "tables"):
+            self.assertEqual(layer(room, lname).get("objects", []), [], lname)
+        for o in layer(room, "items")["objects"]:
+            self.assertEqual((o.get("name"), o.get("type"), o.get("properties")), ("", "", None), o["id"])
+
+    def test_pot_stack_look_says_netted_creels(self):
+        self.assertIn("creel", L.PROP_LOOKS["eh_lodge_pot_stack"])
+        self.assertNotIn("cooking", L.PROP_LOOKS["eh_lodge_pot_stack"])
+
+
+def clear_rects(rid, spec, f, room_json):
+    r = f["rooms"][rid]
+    conns = {}
+    for d in r["connections"]:
+        conns[d] = r["connections"][d]
+    return L.keep_clear_rects(rid, room_json, r.get("npcs", []), conns, spec["w"])
+
+
+class Fixtures(unittest.TestCase):
+    def _lights(self, rid, f):
+        lg = L.moved_lights(rid, L.test_lighting(rid, f["rooms"][rid].get("lighting")) or {})
+        return lg.get("lights", [])
+
+    def test_light_moves_are_applied_and_the_vestry_candle_moves_up_one_tile(self):
+        f = fields()
+        self.assertEqual([(l["x"], l["y"]) for l in self._lights("lodge_quay", f)][:2], [(7.5, 2.8), (14.3, 2.8)])
+        self.assertEqual([l["y"] for l in self._lights("lodge_sea_steps", f)][:2], [1.1, 1.1])
+        self.assertEqual([k for k in L.LIGHT_MOVES if k[0] == "lodge_vestry"], [("lodge_vestry", 0)])
+        v = self._lights("lodge_vestry", f)
+        self.assertEqual((v[0]["x"], v[0]["y"]), (7.4, 1.4))     # A6 measured, was (7.4, 2.4)
+        self.assertEqual((v[1]["x"], v[1]["y"]), (4.7, 2.0))     # the second light stays
+        var = L.moved_lights("lodge_vestry", f["rooms"]["lodge_vestry"]["lighting"])["variants"][0]["lights"]
+        self.assertEqual((var[0]["x"], var[0]["y"]), (7.4, 1.4))    # the variant copy moves with the base
+        self.assertEqual(round(1.1 * 32), 35)
+
+    def test_fixtures_against_slots_npcs_bands_lanes_and_overlap_rows(self):
+        problems, unexpected_pass = [], []
+        for sea_hold in (True, False):
+            f = fields(sea_hold)
+            for rid, fxs in L.FIXTURES.items():
+                spec = L.ART[rid]
+                room_json = L.build_art(spec["old"])
+                clear = clear_rects(rid, spec, f, room_json)
+                lights = self._lights(rid, f)
+                for fx in fxs:
+                    lt = lights[fx["light"]]
+                    probs = L.check_fixture(fx, (lt["x"] * 32, lt["y"] * 32), clear)
+                    tag = f"{rid}/{fx['id']} (sea hold {sea_hold})"
+                    if fx["expect"]:
+                        if not any(fx["expect"] in p for p in probs):
+                            unexpected_pass.append(f"{tag}: pinned failure '{fx['expect']}' no longer happens: {probs}")
+                    elif probs:
+                        problems.append(f"{tag}: {probs}")
+        self.assertEqual(problems, [])
+        self.assertEqual(unexpected_pass, [])
+
+    def test_sea_steps_torch_is_the_full_torch_at_the_high_light(self):
+        """Owner pick (15 Dec): the full A2a torch (flame centre (10, 9)) hangs at box y 26-61 with the light at
+        y 1.1 tiles (35 px). At the old light (y 54) its box would end at y 90, below the back wall."""
+        full = {"size": (16, 35), "flame": (10, 9), "kind": "wall", "base": 0}
+        self.assertEqual(L.check_fixture(full, (3.6 * 32, 1.7 * 32), []), ["wall box bottom below y 64"])
+        for fx in L.FIXTURES["lodge_sea_steps"]:
+            self.assertEqual(fx["key"], "torch-eh_lodge_wall")
+            self.assertEqual(fx["size"], (16, 35))
+            lt = L.LIGHT_MOVES[("lodge_sea_steps", fx["light"])]
+            self.assertEqual(lt[1], 1.1)
+            box = L.fixture_box(fx, (lt[0] * 32, lt[1] * 32))
+            self.assertAlmostEqual(box[1], 26, delta=0.5)
+            self.assertAlmostEqual(box[1] + box[3], 61, delta=0.5)
+            self.assertLessEqual(box[1] + box[3], L.BACK_WALL_PX)
+            self.assertEqual(L.check_fixture(fx, (lt[0] * 32, lt[1] * 32), []), [], fx["id"])
+
+    def test_placed_torch_boxes_match_the_fixture_rule(self):
+        spec = L.ART["lodge_sea_steps"]
+        tops = {(p["x"], p["y_top"]) for p in spec["props"] if p["key"] == "torch-eh_lodge_wall"}
+        self.assertEqual(len(tops), 2)
+        self.assertFalse([p for p in spec["props"] if p["key"] == "torch-eh_lodge_wall_short"])
+        for fx, pt in zip(L.FIXTURES["lodge_sea_steps"], [(3.6, 1.1), (7.1, 1.1)]):
+            box = L.fixture_box(fx, (pt[0] * 32, pt[1] * 32))
+            self.assertTrue(any(abs(x - box[0]) <= 1 and abs(y - box[1]) <= 1 for x, y in tops), (box, tops))
+
+    def test_check_fixture_catches_each_rule(self):
+        fx = {"size": (10, 10), "flame": (5, 5), "kind": "wall", "base": 0}
+        self.assertEqual(L.check_fixture(fx, (50, 30), []), [])
+        self.assertTrue(L.check_fixture(fx, (50, 62), []))            # bottom below the wall
+        self.assertTrue(L.check_fixture(fx, (50, 2), []))             # top above the room
+        self.assertTrue(L.check_fixture(fx, (50, 30), [("slot 1", (48, 28, 4, 4))]))
+        far = dict(fx, flame=(5, 5))
+        far_box = L.fixture_box(far, (50, 30))
+        self.assertEqual(far_box, (45, 25, 10, 10))
+
+
+class A6VestryLibrary(unittest.TestCase):
+    def test_vestry_and_library_slots_match_the_old_maps_exactly(self):
+        for rid in ("lodge_vestry", "lodge_library"):
+            spec = L.ART[rid]
+            self.assertEqual(spec["shell"], spec["type"])
+            old, new = L.BUILDERS[spec["old"]](), L.build_art(spec["old"])
+            for name in ("conditional_items", "conditional_table_items"):
+                self.assertEqual(objs(old, name), objs(new, name), f"{rid} {name}")
+                self.assertTrue(objs(new, name), f"{rid} {name} is not empty")
+
+    def test_vestry_pews_are_one_sprite_placed_four_times_with_a_24px_aisle(self):
+        pews = [p for p in L.VESTRY_PROPS if p["key"] == "eh_lodge_pew"]
+        self.assertEqual(len(pews), 4)
+        left = max(p["x"] for p in pews if p["x"] < 180) + 45
+        right = min(p["x"] for p in pews if p["x"] >= 180)
+        self.assertEqual(right - left, 24)
+
+    def test_vestry_pew_is_the_low_top_down_bench_with_the_old_footprint_bottoms(self):
+        room = L.build_art("room_lodge_vestry")
+        pews = [p for p in L.VESTRY_PROPS if p["key"] == "eh_lodge_pew"]
+        w, h = L._png_size(str(L.OBJECTS_DIR) + "/eh_lodge_pew.png")
+        self.assertEqual((w, h), (45, 28))
+        self.assertEqual(sorted(p["y_top"] + h for p in pews), [175, 175, 225, 225])    # bottoms as the old pews
+        coll = {o["id"]: o for o in layer(room, "Object Layer 1")["objects"]}
+        for p in pews:                                    # collision = the lower `base` px, inside the sprite
+            c = coll[p["replaces"]]
+            self.assertEqual((c["y"] + c["height"], c["height"]), (p["y_top"] + h, p["base"]))
+            self.assertLessEqual(p["base"], h)
+
+    def test_vestry_writing_desk_is_the_dark_oak_prop_in_the_old_place(self):
+        old, new = L.BUILDERS["room_lodge_vestry"](), L.build_art("room_lodge_vestry")
+        (o,) = [x for x in layer(old, "tables")["objects"]]
+        (n,) = [x for x in layer(new, "tables")["objects"]]
+        self.assertEqual((n["x"], n["y"], n["width"], n["height"]), (o["x"], o["y"], o["width"], o["height"]))
+        self.assertEqual(objs(old, "Object Layer 1")[0][1:], objs(new, "Object Layer 1")[0][1:])    # its collision stays
+
+    def test_vestry_candle_clears_the_respawn_and_the_library_reading_lamp_has_no_light_entry(self):
+        self.assertIn("lodge_vestry", L.RESPAWNS)
+        box = L.fixture_box(next(f for f in L.FIXTURES["lodge_vestry"] if f["id"] == "candle_stand"), (7.4 * 32, 1.4 * 32))
+        rx, ry = L.RESPAWNS["lodge_vestry"]
+        self.assertFalse(L._overlap(box, (rx - 10, ry - 16, 20, 32)))
+        lamp_keys = [p["key"] for p in L.LIBRARY_PROPS if "lamp" in p["key"]]
+        self.assertEqual(lamp_keys, ["eh_lodge_reading_table_lamp"])
+        lg = L.TEST_LIGHTING["lodge_library"]
+        self.assertEqual(len(lg["lights"]), 3)    # candelabra, tall lantern, exec desk pool; none for the reading lamp
+        self.assertIn("spooky-candles", lg["emitters"])
+        self.assertTrue(all(p["key"].startswith("spooky-candles-eh_lodge_") for p in L.LIBRARY_PROPS if "candelabra" in p["key"]))
+
+    def _anchored(self, rid):
+        lg = L.anchor_emitters(rid, L.test_lighting(rid, fields(True)["rooms"][rid].get("lighting")))
+        return L.moved_lights(rid, lg)
+
+    def test_placed_candle_props_have_flame_light_and_emitter_glow_together(self):
+        """A6 fix 2: models what the engine draws. The flame is where the PLACED prop puts it; the light point is the
+        lights entry; the emitter glow (lighting.js) is centred on the sprite centre plus offsetX/offsetY."""
+        for rid, fid, light_gap in (("lodge_vestry", "candle_stand", 2), ("lodge_library", "candelabra", 2)):
+            fx = next(f for f in L.FIXTURES[rid] if f["id"] == fid)
+            lg = self._anchored(rid)
+            lt = lg["lights"][fx["light"]]
+            flame, glow = L.placed_fixture_points(rid, fx, lg)
+            self.assertLessEqual(max(abs(flame[0] - lt["x"] * 32), abs(flame[1] - lt["y"] * 32)), light_gap, f"{rid} light")
+            self.assertIsNotNone(glow, f"{rid}: no emitter matches {fx['key']}")
+            self.assertLessEqual(max(abs(glow[0] - flame[0]), abs(glow[1] - flame[1])), 2, f"{rid} glow {glow} vs flame {flame}")
+            for v in lg.get("variants", []):        # the vestry variant's glow stays on the flame too
+                _, vglow = L.placed_fixture_points(rid, fx, v)
+                self.assertLessEqual(max(abs(vglow[0] - flame[0]), abs(vglow[1] - flame[1])), 2, f"{rid} variant glow")
+
+    def test_candle_flame_tongues_stay_over_the_sprite(self):
+        """proof2: lighting.js places fire tongues at +-0.45 * radius from the glow centre (dx * radius * 0.9, dx in
+        -0.5..0.5). With the vestry's inherited radius 46 one floated 18 px clear of the stand. Every spooky-candles
+        emitter (base and variants) keeps that spread within the sprite's half width plus 2 px."""
+        for rid, fid in (("lodge_vestry", "candle_stand"), ("lodge_library", "candelabra")):
+            fx = next(f for f in L.FIXTURES[rid] if f["id"] == fid)
+            lg = self._anchored(rid)
+            for blk in [lg] + list(lg.get("variants", [])):
+                for d in blk.get("emitters", {}).get("spooky-candles", []):
+                    self.assertLessEqual(0.45 * d["radius"], fx["size"][0] / 2 + 2, f"{rid} radius {d['radius']}")
+
+    def test_without_the_offsets_the_library_glow_sat_at_the_cups_not_the_flames(self):
+        """Regression: the proof measured 11 px; the unanchored glow is 25 px below the flame."""
+        fx = next(f for f in L.FIXTURES["lodge_library"] if f["id"] == "candelabra")
+        raw = L.test_lighting("lodge_library", None)
+        flame, glow = L.placed_fixture_points("lodge_library", fx, raw)
+        self.assertGreater(glow[1] - flame[1], 8)
+
+    def test_tall_lantern_flame_is_at_its_light_point(self):
+        fx = next(f for f in L.FIXTURES["lodge_library"] if f["id"] == "tall_lantern")
+        lg = self._anchored("lodge_library")
+        lt = lg["lights"][fx["light"]]
+        flame, glow = L.placed_fixture_points("lodge_library", fx, lg)
+        self.assertIsNone(glow)       # no emitter prefix matches it: its glow is the light entry only
+        self.assertLessEqual(max(abs(flame[0] - lt["x"] * 32), abs(flame[1] - lt["y"] * 32)), 2)
+
+    def test_vestry_stand_collision_and_sprite_clear_the_respawn_sprite_and_feet_click(self):
+        room = L.build_art("room_lodge_vestry")
+        rx, ry = L.RESPAWNS["lodge_vestry"]
+        stand = next(p for p in L.VESTRY_PROPS if p["key"].endswith("_stand"))
+        self.assertLessEqual(stand["y_top"] + 39, ry - 16)       # sprite box ends above the respawn body (y 80)
+        feet_body = (rx - 9, ry - 5, 18, 10)                      # a click at the respawn puts the feet there
+        sprite_body = (rx - 9, ry + 26 - 5, 18, 10)               # startPosition puts the sprite centre there
+        for o in layer(room, "Object Layer 1")["objects"]:
+            r = (o["x"], o["y"], o["width"], o["height"])
+            self.assertFalse(L._overlap(feet_body, r) or L._overlap(sprite_body, r), ("respawn body in collision", o["id"], r))
+
+    def test_library_collisions_stay_clear_of_the_east_lane(self):
+        room = L.build_art("room_lodge_library")
+        lane = (260, 64, 60, 54)
+        for o in layer(room, "Object Layer 1")["objects"]:
+            r = (o["x"], o["y"], o["width"], o["height"])
+            self.assertFalse(L._overlap(r, lane) and o["name"] == "collision" and r[0] < 320 and r[0] + r[2] > 260 and r[1] + r[3] > 64
+                             and not (r[0] >= 320), ("collision in the east lane", o["id"], r))
+
+
+class A7Undercroft(unittest.TestCase):
+    def test_undercroft_slots_match_the_old_map_exactly(self):
+        spec = L.ART["lodge_undercroft"]
+        self.assertEqual(spec["shell"], spec["type"])
+        self.assertEqual((spec["old_w"], spec["w"]), (20, 21))
+        old, new = L.BUILDERS[spec["old"]](), L.build_art(spec["old"])
+        for name in ("conditional_items", "conditional_table_items"):
+            self.assertEqual(objs(old, name), objs(new, name), name)
+        self.assertEqual(len(objs(new, "conditional_items")), 4)
+
+    def test_undercroft_adds_no_floor_solid(self):
+        spec = L.ART["lodge_undercroft"]
+        old, new = L.BUILDERS[spec["old"]](), L.build_art(spec["old"])
+        self.assertEqual([o[:5] for o in objs(old, "collision")], [o[:5] for o in objs(new, "collision")])
+        self.assertTrue(all(p["base"] == 0 for p in spec["props"]))
+
+    def test_pillars_stand_on_the_back_wall_clear_of_slots_and_door_corners(self):
+        spec = L.ART["lodge_undercroft"]
+        room = L.build_art(spec["old"])
+        slots = [(o[1], o[2] - o[4], o[3], o[4]) for name in ("conditional_items", "conditional_table_items")
+                 for o in objs(room, name)]
+        pillars = [p for p in spec["props"] if p["key"] == "eh_lodge_stone_pillar"]
+        self.assertEqual(len(pillars), 3)
+        xs = sorted(p["x"] for p in pillars)
+        self.assertTrue(all(b - a >= 50 for a, b in zip(xs, xs[1:])), xs)    # 30 px or more between pillars, deliberate spacing
+        for p in pillars:
+            self.assertGreaterEqual(p["y_top"], 0)
+            self.assertLessEqual(p["y_top"] + 52, L.BACK_WALL_PX)
+            box = (p["x"], p["y_top"], 20, 52)
+            for sl in slots:
+                self.assertFalse(L._overlap(box, sl), (p, sl))
+            self.assertFalse(p["x"] < 64 or p["x"] + 20 > 672 - 64 + 12, p)    # not under either door corner
+
+    def test_cluster_flame_sits_on_light_three_and_the_emitter_offset_centres_the_glow(self):
+        f = fields()
+        lt = L.moved_lights("lodge_undercroft", f["rooms"]["lodge_undercroft"]["lighting"])["lights"][3]
+        fx = L.FIXTURES["lodge_undercroft"][0]
+        flame, glow = L.placed_fixture_points("lodge_undercroft", fx, L.anchor_emitters("lodge_undercroft", f["rooms"]["lodge_undercroft"]["lighting"]))
+        self.assertLessEqual(max(abs(flame[0] - lt["x"] * 32), abs(flame[1] - lt["y"] * 32)), 2)
+        self.assertLessEqual(max(abs(glow[0] - flame[0]), abs(glow[1] - flame[1])), 2)
+        self.assertEqual(L.LIGHT_MOVES.get(("lodge_undercroft", 3)), None)    # A7 moved no light
+
+    def test_cluster_clears_the_doormen_frames_and_the_hook_taps(self):
+        f = fields()
+        p = next(p for p in L.ART["lodge_undercroft"]["props"] if p["key"].startswith("spooky-candles"))
+        box = (p["x"], p["y_top"], 34, 30)
+        for npc in f["rooms"]["lodge_undercroft"].get("npcs", []):
+            cx, cy = npc["position"]["x"] * 32, npc["position"]["y"] * 32     # NPC frame: x +-40, y centre-71 .. centre+9 (A6 convention)
+            self.assertFalse(L._overlap(box, (cx - 40, cy - 71, 80, 80)), npc.get("id"))
+        self.assertFalse(L._overlap(box, (16, 160, 25, 64)))
+
+
+class Echo(unittest.TestCase):
+    def _words(self):
+        words = set()
+        for sea_hold in (True, False):
+            for r in fields(sea_hold)["rooms"].values():
+                for o in r.get("objects", []):
+                    for s in (o["id"], o["name"], o["type"], o.get("sprite") or ""):
+                        words |= L.echo_words(s.replace("_", " "))
+                for n in r.get("npcs", []):
+                    words |= L.echo_words(n["name"] or "")
+        return words
+
+    def test_allow_list_is_the_agreed_set_with_reasons_and_never_bench(self):
+        self.assertEqual(set(L.ECHO_ALLOW), {"net", "desk", "stand", "table", "crate", "cask"})
+        self.assertTrue(all(len(v) > 10 for v in L.ECHO_ALLOW.values()))
+        self.assertNotIn("bench", L.ECHO_ALLOW)
+
+    def test_bench_would_be_flagged(self):
+        self.assertEqual(L.echo_problems("oak_bench", "", {"bench", "post"}), ["bench"])
+
+    def test_every_prop_key_and_look_echoes_nothing_outside_the_allow_list(self):
+        words = self._words()
+        for key, look in L.PROP_LOOKS.items():
+            # the player sees the look, never the texture key (torch-eh_lodge_wall shares "wall" with the hall's
+            # "Spare wall port" but nobody reads the key), so the check runs on the look
+            self.assertEqual(L.echo_problems("", look, words), [], key)
+
+    def test_the_quay_lantern_family_is_iron_pole_lantern_never_post(self):
+        look = L.PROP_LOOKS["eh_lodge_iron_pole_lantern"]
+        self.assertIn("iron pole lantern", look)
+        for key, lk in L.PROP_LOOKS.items():
+            self.assertNotIn("post", key.split("_"), key)
+            if key != "eh_lodge_reading_table_lamp":    # the one key that keeps "lamp": lighting.js lights it itself
+                self.assertNotIn("lamp", key)
+            self.assertNotIn("post", lk.lower().split(), key)
+
+    def test_m10_no_prop_key_equals_or_starts_with_an_object_type(self):
+        types = {o["type"] for sh in (True, False) for r in fields(sh)["rooms"].values() for o in r.get("objects", [])}
+        for key in list(L.PROP_LOOKS) + [p["key"] for s in L.ART.values() for p in s["props"]]:
+            self.assertEqual(L.prop_type_clash(key, types), [], key)
+        self.assertEqual(L.prop_type_clash("notes_stand", {"notes", "pc"}), ["notes"])
+
+    def test_m2_every_placed_prop_key_has_a_load_image(self):
+        game_js = (ROOT / "public" / "break_escape" / "js" / "core" / "game.js").read_text()
+        placed = sorted({p["key"] for s in L.ART.values() for p in s["props"]})
+        self.assertEqual(L.missing_loads(placed, game_js), [])
+        self.assertEqual(L.missing_loads(["zz_not_loaded"], game_js), ["zz_not_loaded"])
+
+
+if __name__ == "__main__":
+    unittest.main()

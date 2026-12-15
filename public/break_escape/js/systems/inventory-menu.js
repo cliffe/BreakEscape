@@ -130,6 +130,43 @@ function receptaclesNear(sprite, ctx, win, extraTiles = 0, atLeastTiles = 0) {
     return receptaclesInRange(room.objects, feet, tag, extraTiles, atLeastTiles);
 }
 
+/**
+ * The words for an item tapped onto a person (PQ S8 U1). Items go to people through their talk (a hand-in choice, a quest),
+ * never by a drop-on gesture, so a tap on one with the item menu open says where to go. UI text, not a spoken line.
+ * It promises nothing: not every person takes something, and saying who would give the answer away.
+ */
+export function itemOnPersonText(name) {
+    const who = typeof name === 'string' && name.trim() ? name.trim() : '';
+    return who ? `Items change hands in conversation. Talk to ${who}.` : 'Items change hands in conversation. Talk to them.';
+}
+
+const MENU_OVERLAY_ID = 'be-interaction-menu-overlay';
+
+/** True when the topmost thing under the point (the menu overlay ignored) is the game canvas, not the tray, HUD or a panel. */
+function tapIsOnGameCanvas(clientX, clientY) {
+    if (typeof document === 'undefined' || typeof document.elementsFromPoint !== 'function') return true;
+    const top = document.elementsFromPoint(clientX, clientY).find((el) => el.id !== MENU_OVERLAY_ID);
+    return !!top && String(top.tagName).toUpperCase() === 'CANVAS';
+}
+
+/**
+ * The tap that dismissed an item menu landed on a person: toast the hint. Returns true when it did.
+ * Only a tap on the game canvas counts (not the tray or HUD), and only for a person who is visible, in view, not
+ * hostile and not knocked out. A person in a dark room still counts (the lighting system gives no cheap answer).
+ */
+export function itemOnPersonHint(w, clientX, clientY) {
+    if (!tapIsOnGameCanvas(clientX, clientY)) return false;
+    const sprite = w?.npcAtClientPoint?.(clientX, clientY);
+    const id = sprite?.npcId;
+    if (!id) return false;
+    if (sprite.visible === false || sprite.alpha === 0) return false;
+    if (w.npcHostileSystem?.isNPCHostile?.(id) || w.npcHostileSystem?.isNPCKO?.(id)) return false;
+    if (w.askCue?.inView?.(id) === false) return false;
+    const npc = w.npcManager?.getNPC?.(id);
+    w.gameAlert?.(itemOnPersonText(npc?.displayName), 'info', '', 3000, { plainText: true });
+    return true;
+}
+
 function baseInventoryMenuFor(sprite, ctx = {}) {
     const data = sprite?.scenarioData;
     if (!data) return null;
@@ -374,7 +411,8 @@ export function openInventoryItemMenu(el, clientX, clientY, deps = {}) {
     })), x, y,
     // a menu of places to put the item says which item and highlights none of the rows: no row is the default
     putIds.size ? `Choose where ${el.scenarioData?.name || el.alt || 'it'} goes` : (el.scenarioData?.name || el.alt || 'Item'),
-    { numberKeys: true, holdKeys: !w.roomHasActiveHostile?.(), ...(avoid ? { avoid } : {}), ...(putIds.size ? { focusFirst: false } : {}) });
+    { numberKeys: true, holdKeys: !w.roomHasActiveHostile?.(), ...(avoid ? { avoid } : {}), ...(putIds.size ? { focusFirst: false } : {}),
+      onOutsideTap: (cx, cy) => itemOnPersonHint(w, cx, cy) });
     return true;
 }
 

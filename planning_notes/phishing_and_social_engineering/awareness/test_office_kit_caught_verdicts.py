@@ -102,6 +102,28 @@ class KeyCaughtVerdicts(unittest.TestCase):
             kit = ok.load_kit(r['company'])
             self.assertEqual(ok.piece_message_caught_verdicts(kit, r), {'e11_payroll_notice': ['report', 'verify']}, rid)
 
+    def test_row_message_caught_verdicts_ca16_offer_is_report_only(self):
+        # Owner (CA-ca16-bribe): an outside offer to buy access is Report-only; Verify is a miss. The login
+        # request on the same shell keeps Report or Verify.
+        for rid in ('ca16_insider_risk', 'ca16_insider_risk_defend'):
+            r = ok.row_for(rid)
+            self.assertEqual(ok.row_message_caught_verdicts(r), {'e16_offer': ['report']}, rid)
+            self.assertEqual(ok.message_caught_verdicts(r), {'e16_shared_login_req': ['report', 'verify']}, rid)
+            built = ok.build(ok.load_kit(r['company']), r, 'p_', 's')
+            self.assertEqual(built['messageCaughtVerdicts'],
+                             {'e16_shared_login_req': ['report', 'verify'], 'e16_offer': ['report']}, rid)
+            self.assertEqual(built['messageGlobals']['e16_offer'], 'kit_e16_offer_caught', rid)
+
+    def test_row_message_caught_verdicts_rules(self):
+        self.assertEqual(ok.row_message_caught_verdicts(row()), {})
+        with self.assertRaises(ValueError):       # no row messageGlobals entry for the id
+            ok.row_message_caught_verdicts(row(messageCaughtVerdicts={'m1': ['report']}))
+        for bad in (['trust'], [], 'report'):
+            with self.assertRaises(ValueError):
+                ok.row_message_caught_verdicts(row(messageGlobals={'m1': 'kit_m1'}, messageCaughtVerdicts={'m1': bad}))
+        self.assertEqual(ok.row_message_caught_verdicts(row(messageGlobals={'m1': 'kit_m1'}, messageCaughtVerdicts={'m1': ['report']})),
+                         {'m1': ['report']})
+
 
 if __name__ == '__main__':
     unittest.main()

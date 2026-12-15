@@ -39,9 +39,9 @@ function take(s, re) {
     return choice;
 }
 /** Take an ending choice: it asks first, it ends the talk, and `ending` is set. */
-function takeEnding(s, re, ending) {
+function takeEnding(s, re, ending, { checked = true } = {}) {
     const c = take(s, re);
-    assert.ok((c.tags || []).includes('ending_check'), `"${c.text}" carries #ending_check`);
+    if (checked) assert.ok((c.tags || []).includes('ending_check'), `"${c.text}" carries #ending_check`);
     const out = drain(s);
     assert.ok(out.tags.includes('exit_conversation'), `"${c.text}" closes the conversation`);
     assert.equal(s.variablesState.ending, ending);
@@ -64,11 +64,11 @@ test('seated (the reported path): "You\'re under arrest." then Hold fire ends in
     const s = at('his_end', SEATED);
     drain(s);
     const c = take(s, /^You're under arrest\.$/);
-    assert.ok(!(c.tags || []).includes('ending_check'), 'the step before the reach does not ask');
+    assert.ok((c.tags || []).includes('ending_check'), 'the arrest pick asks, before the reach starts');
     const reach = drain(s);
-    assert.ok(reach.lines.some((l) => /hand goes to the console/.test(l)));
+    assert.ok(reach.lines.some((l) => /hand goes under the console to a second key/.test(l)));
     assert.deepEqual(s.currentChoices.map((x) => x.text), ['Fire.', 'Hold fire.']);
-    const out = takeEnding(s, /^Hold fire\.$/, 'arrest');
+    const out = takeEnding(s, /^Hold fire\.$/, 'arrest', { checked: false });
     assert.equal(s.variablesState.fire_held, true);
     assert.ok(out.lines.some((l) => /holds out his wrists/.test(l)));
 });
@@ -78,7 +78,7 @@ test('seated: "You\'re under arrest." then Fire ends lethal', () => {
     drain(s);
     take(s, /^You're under arrest\.$/);
     drain(s);
-    takeEnding(s, /^Fire\.$/, 'lethal');
+    takeEnding(s, /^Fire\.$/, 'lethal', { checked: false });
 });
 
 test('seated: shoot him where he sits, then Do it, ends executed', () => {
@@ -99,7 +99,7 @@ test('seated: lower the weapon goes back to the arrest, which still reaches the 
     assert.ok(!s.currentChoices.some((c) => /Shoot him/.test(c.text)), 'shoot is gone once lowered');
     take(s, /^You're under arrest\.$/);
     drain(s);
-    takeEnding(s, /^Hold fire\.$/, 'arrest');
+    takeEnding(s, /^Hold fire\.$/, 'arrest', { checked: false });
 });
 
 test('standing: cooperate ends in surrender; no deal ends in arrest', () => {
@@ -126,7 +126,7 @@ test('a reopen after the opening beat goes straight back to the same choices', (
     drain(s);
     take(s, /^You're under arrest\.$/);
     drain(s);
-    takeEnding(s, /^Hold fire\.$/, 'arrest');
+    takeEnding(s, /^Hold fire\.$/, 'arrest', { checked: false });
 });
 
 test('the database: wipe both ends scorched', () => {

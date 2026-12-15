@@ -1,0 +1,13 @@
+{
+  "key": "12bcfb7dbd5b23bd993eaa8faeb9a9cf",
+  "npc": "narrator",
+  "text": "A laptop on the desk is open to a transfer window, a bar crawling across it.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T10:49:43Z"
+}

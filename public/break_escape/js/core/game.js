@@ -3,11 +3,15 @@
 import { initializeRooms, calculateWorldBounds, calculateRoomPositions, createRoom, revealRoom, updatePlayerRoom, rooms } from './rooms.js';
 import { createPlayer, updatePlayerMovement, movePlayerToPoint, facePlayerToward, startHoldWalk, stopHoldWalk, stopClickToMove, player, isMoving as playerIsMoving } from './player.js';
 import { resumeSpawnFor } from './resume-spawn.js';
+import { swallowWorldPressAfterClose } from './world-click-guard.js';
 import { respawnCheckpointFor } from './respawn-checkpoint.js';
+import { chooseBootRoom, visitedRoomsForBoot } from './ko-respawn.js';
+import { minigameBlocksAttacks, startWakeGrace } from '../systems/npc-attack-guard.js';
 import { setHeldFormatVersion, showBootstrapRefusal } from '../format-guard.js';
 import { initializeInventory, processInitialInventoryItems, registerTrayRule, refreshInventoryTray } from '../systems/inventory.js';
 import { checkObjectInteractions, setGameInstance, isObjectInInteractionRange } from '../systems/interactions.js';
 import { wallClearFrom, findClearStandPoint, sameRoomFrom, playerFeet } from '../systems/interaction-walls.js';
+import { openDoorwayWalkThrough } from '../systems/path-doorways.js';
 import { sharedTwinYieldsToCurrentRoom, aimX, reachX, reachY, withoutChairsIfOthers, takeablesBeforeChairs, npcGivesWay, objectIdOf, withoutLeavingNpcsIfObjects, walkAwayTracker, occupantUnderTap, npcStandPoint, npcStandPointAllSides } from '../systems/interaction-reach.js';
 import '../systems/door-gaps.js'; // registers open-doorway lookup for combat reach
 import { createInfoLabel, updateInfoLabel } from '../ui/info-label.js';
@@ -271,6 +275,15 @@ export function preload() {
     this.load.tilemapTiledJSON('room_eh_skel_vestry', 'rooms/room_eh_skel_vestry.json'); // test_eh_art_skeleton: vestry sheet on the existing wall skeleton
     this.load.tilemapTiledJSON('room_eh_skel_library_chunky', 'rooms/room_eh_skel_library_chunky.json'); // test_eh_art_skeleton: library_chunky sheet on the existing wall skeleton
     this.load.tilemapTiledJSON('room_eh_skel_office', 'rooms/room_eh_skel_office.json'); // test_eh_art_skeleton: office sheet on the existing wall skeleton
+    this.load.tilemapTiledJSON('room_eh_lodge_sea_steps', 'rooms/room_eh_lodge_sea_steps.json'); // A3 sea steps (art type, 11 wide)
+    this.load.tilemapTiledJSON('room_eh_lodge_quay', 'rooms/room_eh_lodge_quay.json'); // A4 quay (art type, 21 wide, two-half shell in one 672x320 sheet)
+    this.load.tilemapTiledJSON('room_eh_lodge_porch', 'rooms/room_eh_lodge_porch.json'); // A4 porch (art type, 11 wide)
+    this.load.tilemapTiledJSON('room_eh_lodge_terrace', 'rooms/room_eh_lodge_terrace.json'); // A5 terrace (art type, 11 wide)
+    this.load.tilemapTiledJSON('room_eh_lodge_culvert', 'rooms/room_eh_lodge_culvert.json'); // A5 culvert (art type, 11 wide)
+    this.load.tilemapTiledJSON('room_eh_lodge_vestry', 'rooms/room_eh_lodge_vestry.json'); // A6 vestry (art type, 11 wide)
+    this.load.tilemapTiledJSON('room_eh_lodge_library', 'rooms/room_eh_lodge_library.json'); // A6 library (art type, 11 wide)
+    this.load.tilemapTiledJSON('room_eh_lodge_undercroft', 'rooms/room_eh_lodge_undercroft.json'); // A7 undercroft (art type, 21 wide, one 672x320 sheet)
+    this.load.tilemapTiledJSON('room_eh_lodge_bar', 'rooms/room_eh_lodge_bar.json'); // A5 bar (art type, 11 wide, old decor kept)
     this.load.tilemapTiledJSON('room_eh_layer_shell', 'rooms/room_eh_layer_shell.json'); // test_eh_art_skeleton: layered-dressing test room (shell)
     this.load.tilemapTiledJSON('room_hstack_w10', 'rooms/room_hstack_w10.json'); // test_hstack_rooms: plain 10x10 sheet (R4 horizontal stacking test)
     this.load.tilemapTiledJSON('room_hstack_w11', 'rooms/room_hstack_w11.json'); // test_hstack_rooms: plain 11x10 sheet, shares its last wall column with the room to its east
@@ -475,6 +488,10 @@ export function preload() {
     // Sloped lodge door (door style sd2): a 32x64 leaf (5 frames) and its square block
     this.load.spritesheet('door_sd2_leaf', 'tiles/door_sd2_leaf.png', { frameWidth: 32, frameHeight: 64 });
     this.load.image('door_sd2_square', 'tiles/door_sd2_square.png');
+    // Eldritch Hacker lodge oak N/S door (door styles eh_lodge and eh_lodge_sd2): six 32x64 frames, the layout of door_sheet
+    this.load.spritesheet('door_eh_lodge_ns', 'tiles/door_eh_lodge_ns.png', { frameWidth: 32, frameHeight: 64 });
+    // Light-base variant (door style eh_lodge_light), the same layout, made by tools/eh_art/make_lodge_door_light.py
+    this.load.spritesheet('door_eh_lodge_light_ns', 'tiles/door_eh_lodge_light_ns.png', { frameWidth: 32, frameHeight: 64 });
 
     // Load hand frames for HUD interaction mode toggle (15 frames: open hand → fist → punch → back)
     this.load.spritesheet('hand_frames', 'icons/hand_frames.png', {
@@ -1621,6 +1638,44 @@ export function preload() {
     this.load.image('torch-left', 'objects/torch-left.png');
     this.load.image('torch-right', 'objects/torch-right.png');
     this.load.image('torch-1', 'objects/torch-1.png');
+    this.load.image('spooky-candles-eh_lodge_stand', 'objects/spooky-candles-eh_lodge_stand.png');
+    this.load.image('spooky-candles-eh_lodge_cluster', 'objects/spooky-candles-eh_lodge_cluster.png');
+    this.load.image('eh_lodge_stone_pillar', 'objects/eh_lodge_stone_pillar.png'); // A7
+    this.load.image('torch-eh_lodge_wall', 'objects/torch-eh_lodge_wall.png');
+    this.load.image('eh_lodge_iron_pole_lantern', 'objects/eh_lodge_iron_pole_lantern.png');
+    this.load.image('torch-eh_lodge_wall_short', 'objects/torch-eh_lodge_wall_short.png'); // A3 sea steps: 16x24 torch, flame on the back wall
+    this.load.image('eh_lodge_iron_bollard', 'objects/eh_lodge_iron_bollard.png'); // A3 sea steps
+    this.load.image('eh_lodge_crate', 'objects/eh_lodge_crate.png'); // A3 sea steps
+    this.load.image('eh_lodge_pot_stack', 'objects/eh_lodge_pot_stack.png'); // A3 sea steps
+    this.load.image('eh_lodge_rope_coil', 'objects/eh_lodge_rope_coil.png'); // A3 sea steps
+    this.load.image('room_eh_lodge_sea_steps', 'tiles/rooms/room_eh_lodge_sea_steps.png'); // A3 sea steps shell sheet (352x320)
+    // A4 quay and porch: two shell sheets (quay 672x320, porch 352x320), two tilemaps, six new props
+    this.load.image('room_eh_lodge_quay', 'tiles/rooms/room_eh_lodge_quay.png');
+    this.load.image('room_eh_lodge_porch', 'tiles/rooms/room_eh_lodge_porch.png');
+    this.load.image('room_eh_lodge_terrace', 'tiles/rooms/room_eh_lodge_terrace.png'); // A5 terrace shell sheet (352x320)
+    this.load.image('room_eh_lodge_culvert', 'tiles/rooms/room_eh_lodge_culvert.png'); // A5 culvert shell sheet (352x320)
+    this.load.image('room_eh_lodge_vestry', 'tiles/rooms/room_eh_lodge_vestry.png'); // A6 vestry shell sheet (352x320)
+    this.load.image('room_eh_lodge_library', 'tiles/rooms/room_eh_lodge_library.png'); // A6 library shell sheet (352x320)
+    this.load.image('room_eh_lodge_undercroft', 'tiles/rooms/room_eh_lodge_undercroft.png'); // A7 undercroft shell sheet (672x320)
+    this.load.image('eh_lodge_pew', 'objects/eh_lodge_pew.png'); // A6
+    this.load.image('eh_lodge_kneeler_stack', 'objects/eh_lodge_kneeler_stack.png'); // A6
+    this.load.image('eh_lodge_chair_stack', 'objects/eh_lodge_chair_stack.png'); // A6
+    this.load.image('eh_lodge_reading_table_lamp', 'objects/eh_lodge_reading_table_lamp.png'); // A6
+    this.load.image('eh_lodge_tall_lantern', 'objects/eh_lodge_tall_lantern.png'); // A6
+    this.load.image('eh_lodge_periodicals_rack', 'objects/eh_lodge_periodicals_rack.png'); // A6
+    this.load.image('eh_lodge_globe', 'objects/eh_lodge_globe.png'); // A6
+    this.load.image('eh_lodge_exec_desk', 'objects/eh_lodge_exec_desk.png'); // A6
+    this.load.image('eh_lodge_catalogue_desk', 'objects/eh_lodge_catalogue_desk.png'); // A6
+    this.load.image('eh_lodge_writing_desk', 'objects/eh_lodge_writing_desk.png'); // A6 fix
+    this.load.image('spooky-candles-eh_lodge_candelabra', 'objects/spooky-candles-eh_lodge_candelabra.png'); // A6
+    this.load.image('eh_lodge_wall_conduit', 'objects/eh_lodge_wall_conduit.png');
+    this.load.image('eh_lodge_ladder_stub', 'objects/eh_lodge_ladder_stub.png');
+    this.load.image('eh_lodge_storm_lantern', 'objects/eh_lodge_storm_lantern.png'); // animated, flame sheet in PROP_ANIMATIONS
+    this.load.image('eh_lodge_caged_lantern', 'objects/eh_lodge_caged_lantern.png');
+    this.load.image('eh_lodge_net_stack', 'objects/eh_lodge_net_stack.png');
+    this.load.image('eh_lodge_cask', 'objects/eh_lodge_cask.png');
+    this.load.image('eh_lodge_stool', 'objects/eh_lodge_stool.png');
+    this.load.image('eh_lodge_stick_stand', 'objects/eh_lodge_stick_stand.png');
 
     // Load legacy character sprite sheets (64x64, frame-based)
     this.load.spritesheet('hacker', 'characters/hacker.png', {
@@ -2234,6 +2289,12 @@ export async function create() {
     window.initColorGrade?.(this, window.gameScenario);
 
     // Initialize NPC Behavior Manager (async lazy loading)
+    // window.npcWalkReady settles once the walk module is installed on the behaviour manager (or the
+    // import failed). A walkIn/walkOut mapping fired before then (m05 vault: the player starts in the
+    // vault, so room_entered fires during bootstrap) waits on it instead of being dropped.
+    let settleNpcWalkReady;
+    window.npcWalkReady = new Promise(resolve => { settleNpcWalkReady = resolve; });
+    if (!window.npcManager) settleNpcWalkReady();
     if (window.npcManager) {
         import('../systems/npc-behavior.js')
             .then(module => {
@@ -2243,7 +2304,8 @@ export async function create() {
                 // test harness copy list has to carry npc-walk.js
                 import('../systems/npc-walk.js')
                     .then(m => m.installNpcWalk(window.npcBehaviorManager))
-                    .catch(err => console.error('❌ npc-walk.js failed to load:', err));
+                    .catch(err => console.error('❌ npc-walk.js failed to load:', err))
+                    .finally(() => settleNpcWalkReady());
                 // NOTE: Individual behaviors registered per-room in rooms.js createNPCSpritesForRoom()
                 // That skips NPCs whose sprites were created before this import finished
                 // (the start room can win the race), so register those now.
@@ -2310,6 +2372,7 @@ export async function create() {
             })
             .catch(error => {
                 console.error('❌ Failed to initialize NPC Behavior Manager:', error);
+                settleNpcWalkReady();
             });
     }
 
@@ -2325,6 +2388,9 @@ export async function create() {
     // Only a respawn that boots into combat.respawnCheckpoint counts: others behave as a plain load.
     // (Also read by the title card to skip its Continue? click.)
     window.loadFollowsRespawn = !!respawnCheckpointFor(gameScenario, window.gameState?.globalVariables, afterRespawn);
+    // KO wake grace: hostile NPCs hold their attacks for a few seconds after every Respawn (npc-attack-guard.js).
+    // The clock starts in the update loop once no minigame blocks attacks.
+    window.koWakeGrace = afterRespawn ? { pending: true, startedAt: null, held: 0 } : null;
     window.playerHealth = initPlayerHealth();
     // HP saved before a reload (m05 E6); a save at 0 HP comes back as full. Always called, even
     // with no saved HP (the server withholds a 0 HP save): restore also uses up the Respawn mark,
@@ -2372,7 +2438,7 @@ export async function create() {
     let checkpoint = respawnCheckpointFor(gameScenario, window.gameState?.globalVariables, afterRespawn);
     // resumeSpawn (opt-in): a reload may start in the room it names, once its whenGlobal holds
     let resumeAt = checkpoint ? null : resumeSpawnFor(gameScenario, window.gameState?.globalVariables);
-    let startRoomId = checkpoint ? checkpoint.room : (resumeAt?.room || gameScenario.startRoom);
+    let startRoomId = gameScenario.startRoom;
     let startingRoomPosition = roomPositions[startRoomId];
     
     if (!startingRoomPosition) {
@@ -2388,20 +2454,26 @@ export async function create() {
             return;
         }
         
-        console.log(`Loading starting room ${startRoomId} from API...`);
-        let response = await fetch(`/break_escape/games/${gameId}/room/${startRoomId}`);
-
-        // respawnCheckpoint room refused (the server serves only start, unlocked, world and route
-        // rooms, so a room the save never unlocked is a 403): fall back to the usual spawn, never a blank game
-        // (resumeSpawn.room likewise: its x,y are in that room's tiles, so they go with it)
-        if (!response.ok && (checkpoint || resumeAt?.room)) {
-            console.warn(`${checkpoint ? 'respawnCheckpoint' : 'resumeSpawn'} room ${startRoomId} refused (${response.status}); using startRoom`);
-            checkpoint = null;
-            window.loadFollowsRespawn = false;
-            resumeAt = null;
-            startRoomId = gameScenario.startRoom;
-            startingRoomPosition = roomPositions[startRoomId];
-            response = await fetch(`/break_escape/games/${gameId}/room/${startRoomId}`);
+        // checkpoint, then a resumeSpawn room, then startRoom. A room the server refuses (it serves only start,
+        // unlocked, world and route rooms: 403) or that fails to load falls to the next, never a blank game.
+        const boot = await chooseBootRoom({
+            checkpoint, resumeAt, startRoom: gameScenario.startRoom, roomPositions,
+            fetchRoom: (id) => fetch(`/break_escape/games/${gameId}/room/${id}`)
+        });
+        const response = boot.response;
+        startRoomId = boot.roomId;
+        resumeAt = boot.resumeAt;
+        if (boot.mode !== 'checkpoint') checkpoint = null;
+        window.loadFollowsRespawn = boot.loadFollowsRespawn;
+        startingRoomPosition = roomPositions[startRoomId];
+        console.log(`Loaded starting room ${startRoomId} from API (${boot.mode})`);
+        if (afterRespawn) {
+            console.log(`🛏️ Respawn boot: ${boot.mode} ${startRoomId}`);
+            // Earlier rooms keep their door sprites and stay on the map: discoveredRooms is empty after any load, so
+            // put back the rooms the server says were visited. Rooms still build lazily as the player walks.
+            const seeded = visitedRoomsForBoot(gameScenario.rooms, gameScenario.startRoom, startRoomId);
+            for (const id of seeded) window.discoveredRooms?.add(id);
+            console.log(`🛏️ Respawn boot: rooms kept on the map: ${JSON.stringify(seeded)}`);
         }
 
         if (!response.ok) {
@@ -2519,6 +2591,16 @@ export async function create() {
     if (window.MinigameFramework && !window.MinigameFramework.mainGameScene) {
         window.MinigameFramework.init(this);
     }
+    // The person under a screen point, for the tray menu's "talk to them" hint (inventory-menu.js, PQ S8 U1)
+    window.npcAtClientPoint = (clientX, clientY) => {
+        try {
+            const sx = this.scale?.transformX ? this.scale.transformX(clientX) : clientX;
+            const sy = this.scale?.transformY ? this.scale.transformY(clientY) : clientY;
+            const wx = this.cameras.main.scrollX + sx, wy = this.cameras.main.scrollY + sy;
+            // her figure under the tap (opaque pixels, the 2 px slop of a real tap), not just her frame box
+            return findNPCsAtPosition(wx, wy).find((s) => opaqueNear(s, wx, wy, tapAlphaAt(this))) || null;
+        } catch (e) { return null; }
+    };
     this.input.on('pointerdown', (pointer) => {
         pendingGateWalk.clear(); // any new click replaces a far click on a gate
         pendingTapUse.clear();   // ...and a far tap on an object
@@ -2537,6 +2619,9 @@ export async function create() {
             return;
         }
         
+        // The press that follows a panel's close (a double-click on the X) must not act on the world under it
+        if (swallowWorldPressAfterClose()) return;
+
         // Convert screen coordinates to world coordinates
         const worldX = this.cameras.main.scrollX + pointer.x;
         const worldY = this.cameras.main.scrollY + pointer.y;
@@ -2664,7 +2749,7 @@ export async function create() {
             // A chair with someone seated on it, tapped on her figure, is for her (interaction-reach.js occupantUnderTap)
             const koSys = window.npcHostileSystem;
             const seatTakenByNpc = (obj) => !!occupantUnderTap(obj, npcsUnderTap, { npcOnFigure, isKo: (n) => !!(koSys && n.npcId && koSys.isNPCKO(n.npcId)) });
-            const tapTests = { onPixels, npcOnFigure, seatTakenByNpc, npcCovered: (npc) => npcYieldsToObject(npc, farObjectsUnderTap, yieldDeps) };
+            const tapTests = { onPixels, onPixelsNear: npcOnFigure, npcOnFigure, seatTakenByNpc, npcCovered: (npc) => npcYieldsToObject(npc, farObjectsUnderTap, yieldDeps) };
             const nearClick = gatherInteractablesNearClick(worldX, worldY, tapObjectIds, tapTests);
             const gathered = tapPickList(nearClick, farObjects, farNpcs);
             if (seatsGiveWay(nearClick.filter(c => !c.hostile), farObjects)) farFirst = farObjects[0];   // D6
@@ -2803,6 +2888,14 @@ export async function create() {
         // No interactable objects found or player out of range - allow movement.
         // Begin hold-to-walk tracking: if the button stays held, the player will
         // continuously walk toward the live cursor position (see updateHoldWalk).
+        // A tap inside an open doorway walks on through it (an open door has no sprite to tap)
+        const doorwayThrough = window.player
+            ? openDoorwayWalkThrough(window.pathfindingManager?.openDoorways, { x: worldX, y: worldY }, playerFeet(window.player))
+            : null;
+        if (doorwayThrough) {
+            movePlayerToPoint(doorwayThrough.x, doorwayThrough.y);
+            return;
+        }
         movePlayerToPoint(worldX, worldY);
         startHoldWalk();
     });
@@ -2933,6 +3026,9 @@ export function update(time, delta) {
     
     // Update player room (check for room transitions)
     updatePlayerRoom();
+
+    // KO wake grace: the clock starts on the first frame no minigame (title card, chat) blocks attacks
+    if (window.koWakeGrace?.pending && !minigameBlocksAttacks()) startWakeGrace(window, Date.now());
 
     // Update NPC behaviors
     if (window.npcBehaviorManager) {
@@ -3081,6 +3177,7 @@ function findObjectsAtPosition(worldX, worldY) {
  * @param {string[]} [tapObjectIds] - ids of the objects under the tap (an NPC leaving one of them gives way)
  * @param {object} [tapTests] - pixel tests for the tap (tap-pick.js); bounds alone when not given
  * @param {function(object): boolean} [tapTests.onPixels] - the tap is on the sprite's opaque pixels (opaqueAt)
+ * @param {function(object): boolean} [tapTests.onPixelsNear] - the same with the NPC figure's 2 px slop (opaqueNear)
  * @param {function(object): boolean} [tapTests.npcOnFigure] - the tap is on the NPC's figure, with a
  *   2 px slop (opaqueNear); an NPC is under the tap only there
  * @param {function(object): boolean} [tapTests.npcCovered] - an object of her room drawn above her is
@@ -3088,7 +3185,7 @@ function findObjectsAtPosition(worldX, worldY) {
  * @returns {Array<{label:string, detail:?string, onSelect:Function}>}
  */
 function gatherInteractablesNearClick(worldX, worldY, tapObjectIds = [], tapTests = {}) {
-    const { onPixels = null, npcOnFigure = onPixels, npcCovered = null, seatTakenByNpc = null } = tapTests || {};
+    const { onPixels = null, onPixelsNear = onPixels, npcOnFigure = onPixels, npcCovered = null, seatTakenByNpc = null } = tapTests || {};
     const player = window.player;
     if (!player || !window.rooms) return [];
 
@@ -3150,6 +3247,8 @@ function gatherInteractablesNearClick(worldX, worldY, tapObjectIds = [], tapTest
                     underTap: hitsBounds(obj),
                     // On the object's own pixels: what the player points at (R2 m1)
                     onObjectPixels: hitsBounds(obj) && (onPixels ? onPixels(obj) : true),
+                    // The same with the NPC figure's 2 px slop: a prop this near the tap is not dropped for her (R1 m4)
+                    onObjectNear: hitsBounds(obj) && (onPixelsNear ? onPixelsNear(obj) : true),
                     // Menu order is topmost first (D14); kind and id name the entry for the bridge
                     depth: obj.depth || 0, inReach: true, kind: 'object', entityId: data.id || obj.objectId || obj.name || null,
                     sprite: obj,

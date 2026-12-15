@@ -16,6 +16,15 @@
    ]
   },
   {
+   "said": [
+    "He turns a small key beside the cover. The readout above it changes to ARMED.",
+    "That's Seattle, my first city. The moment you start on my terminal, its count begins."
+   ],
+   "notSaid": [
+    "Take your time. It goes at six"
+   ]
+  },
+  {
    "set": {
     "flag1_submitted": true,
     "flag2_submitted": true,
@@ -31,7 +40,6 @@
     "Go on, then",
     "You'd kill",
     "You've had all night",
-    "I'm not pressing",
     "I know what they cost",
     "Someone corrected your sheet",
     "Go on.",
@@ -46,7 +54,7 @@
     "All three of your answers landed",
     "It's a key. You press it. Everything I've told you happens.",
     "You've beaten me. Now you want the key?",
-    "Eleven hundred to twenty-six hundred people, the first month",
+    "Pressing it publishes everything, everywhere, at once",
     "You can still step back."
    ],
    "notSaid": [
@@ -112,6 +120,12 @@
     "ending": "joined",
     "console_choice": "joined",
     "database_outcome": "published"
+   }
+  },
+  {
+   "expect": {
+    "release_armed": true,
+    "release_stopped": true
    }
   }
  ]

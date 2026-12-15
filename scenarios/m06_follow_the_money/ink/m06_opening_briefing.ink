@@ -81,8 +81,6 @@ Agent HaX: HashChain Exchange. A trading platform on paper. In practice, the ban
 
 Agent HaX: Their mixer takes Bitcoin in, runs it through Monero, and pays it into one of their own cold wallets.
 
-Agent HaX: From outside, the trail stops there. Their own records pick it up again.
-
 Agent HaX: Two people matter. The CEO calls himself "Satoshi Nakamoto the Second". True believer. Nobody turns him.
 
 Agent HaX: The CTO, Dr Irina Volkova, built the mixer. She might turn.
@@ -119,7 +117,7 @@ Agent HaX: Regulators ask to see everything, so nobody minds when you do.
 
 Agent HaX: The paperwork gets you past reception. It won't survive a phone call to the FCA, so don't give anyone a reason to make one.
 
-Agent HaX: Your usual kit: picks, the RFID cloner and the print kit. No PIN cracker this time. R&D still have it on the bench.
+Agent HaX: Your usual kit: picks, the RFID cloner and the print kit.
 
 + [What am I looking for?]
     -> targets

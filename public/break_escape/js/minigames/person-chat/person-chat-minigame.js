@@ -121,6 +121,26 @@ export class PersonChatMinigame extends MinigameScene {
     }
     
     /**
+     * Add the speakers an NPC's ink response names (its `speakerRoster`: id, displayName, header art
+     * keys, voiced) to this.characters, so a prefix naming an NPC whose room has not loaded shows that
+     * NPC's header and is voiced as them. Only ids not already known: a loaded NPC always wins. Only
+     * string fields are copied, and the name reaches the page through textContent.
+     * @param {Array|undefined} roster - the story JSON's speakerRoster
+     */
+    addStorySpeakerRoster(roster) {
+        if (!Array.isArray(roster) || !this.characters) return;
+        const keys = ['displayName', 'spriteSheet', 'spriteTalk', 'spriteVisemes'];
+        roster.forEach(def => {
+            if (!def || typeof def !== 'object' || typeof def.id !== 'string' || !def.id) return;
+            if (Object.prototype.hasOwnProperty.call(this.characters, def.id)) return;
+            const entry = { id: def.id };
+            keys.forEach(key => { if (typeof def[key] === 'string' && def[key]) entry[key] = def[key]; });
+            if (def.voiced === true) entry.voiced = true;
+            this.characters[def.id] = entry;
+        });
+    }
+
+    /**
      * Build index of all available characters (player + NPCs)
      * Uses global character registry populated as NPCs are registered
      * @returns {Object} Map of character ID to character data
@@ -135,9 +155,16 @@ export class PersonChatMinigame extends MinigameScene {
             // Scenario NPCs not registered yet are added after the registered ones, so a registered
             // NPC still wins a display-name tie.
             const rooms = this.scenario?.rooms || window.gameScenario?.rooms || {};
-            Object.values(rooms).forEach(room => (room?.npcs || []).forEach(def => {
+            const addDef = def => {
                 if (def && typeof def === 'object' && def.id && !allCharacters[def.id]) allCharacters[def.id] = def;
-            }));
+            };
+            Object.values(rooms).forEach(room => (room?.npcs || []).forEach(addDef));
+            // Speakers in no room (phone-only contacts, legacy root-level scenario.npcs, anyone
+            // npcManager already holds) resolve too, after the room NPCs.
+            const rootNpcs = this.scenario?.npcs || window.gameScenario?.npcs;
+            if (Array.isArray(rootNpcs)) rootNpcs.forEach(addDef);
+            const managed = window.npcManager?.npcs;
+            if (managed && typeof managed.values === 'function') Array.from(managed.values()).forEach(addDef);
             console.log(`👥 Using global character registry with ${Object.keys(allCharacters).length} characters:`, Object.keys(allCharacters));
             return allCharacters;
         }
@@ -288,6 +315,59 @@ export class PersonChatMinigame extends MinigameScene {
         };
     }
 
+    /** After a mouse click inside the chat, blur a focused chat button so a later Space cannot press it again (PQ S8 U2). */
+    blurChatButtonAfterPointer(e) {
+        if (!(e && e.detail > 0)) return;
+        const el = document.activeElement;
+        if (el && el.tagName === 'BUTTON' && this.container && this.container.contains(el)) el.blur();
+    }
+
+    /** Spacebar (continue; never acts on visible choices) and number keys (choices). */
+    onChatKeydown(e) {
+            // Only handle keyboard input when minigame is active
+            if (!this.gameState.isActive) {
+                return;
+            }
+            
+            // Don't trigger if user is typing in an input field
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+                return;
+            }
+            
+            // Handle spacebar for continue button
+            if (e.key === ' ' || e.code === 'Space') {
+                e.preventDefault();
+                e.stopPropagation();
+                // With choices on screen (a confirm, a hand-in) Space picks nothing and closes nothing:
+                // a choice is a click or a number key. It still cuts a voice line short (PQ S8 U2)
+                if (this.ui.getChoiceButtons().length > 0) {
+                    if (this.ttsManager) this.ttsManager.stop();
+                    return;
+                }
+                this.handleContinueButtonClick();
+                return;
+            }
+            
+            // Handle number keys (1-9) for choice selection
+            // Only allow if choices are actually visible in the UI (not just pending in lastResult)
+            const visibleChoiceButtons = this.ui.getChoiceButtons();
+            if (visibleChoiceButtons.length > 0) {
+                const key = e.key;
+                const numKey = parseInt(key);
+
+                // Check if it's a valid number key (1-9) and within the visible choices range
+                if (!isNaN(numKey) && numKey >= 1 && numKey <= 9 && numKey <= visibleChoiceButtons.length) {
+                    e.preventDefault();
+                    e.stopPropagation();
+
+                    // numKey is 1-based, but choice index is 0-based
+                    const choiceIndex = numKey - 1;
+                    console.log(`🔢 Number key ${numKey} pressed, selecting choice ${choiceIndex}`);
+                    this.handleChoice(choiceIndex);
+                }
+            }
+    }
+
     /**
      * Set up event listeners for UI interactions
      */
@@ -311,44 +391,12 @@ export class PersonChatMinigame extends MinigameScene {
         }
 
         // Keyboard handler for spacebar (continue) and number keys (choices)
-        this.addEventListener(window, 'keydown', (e) => {
-            // Only handle keyboard input when minigame is active
-            if (!this.gameState.isActive) {
-                return;
-            }
-            
-            // Don't trigger if user is typing in an input field
-            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
-                return;
-            }
-            
-            // Handle spacebar for continue button
-            if (e.key === ' ' || e.code === 'Space') {
-                e.preventDefault();
-                e.stopPropagation();
-                this.handleContinueButtonClick();
-                return;
-            }
-            
-            // Handle number keys (1-9) for choice selection
-            // Only allow if choices are actually visible in the UI (not just pending in lastResult)
-            const visibleChoiceButtons = this.ui.getChoiceButtons();
-            if (visibleChoiceButtons.length > 0) {
-                const key = e.key;
-                const numKey = parseInt(key);
+        this.addEventListener(window, 'keydown', (e) => this.onChatKeydown(e));
 
-                // Check if it's a valid number key (1-9) and within the visible choices range
-                if (!isNaN(numKey) && numKey >= 1 && numKey <= 9 && numKey <= visibleChoiceButtons.length) {
-                    e.preventDefault();
-                    e.stopPropagation();
-
-                    // numKey is 1-based, but choice index is 0-based
-                    const choiceIndex = numKey - 1;
-                    console.log(`🔢 Number key ${numKey} pressed, selecting choice ${choiceIndex}`);
-                    this.handleChoice(choiceIndex);
-                }
-            }
-        });
+        // A mouse click leaves the clicked button focused, and a later Space would click it again (the X, a choice):
+        // drop that focus. A keyboard user who Tabbed to a control keeps the normal Space behaviour (click detail 0).
+        // Capture phase: the Continue and choice handlers stop propagation, so a bubbling listener would miss their clicks
+        this.addEventListener(this.container, 'click', (e) => this.blurChatButtonAfterPointer(e), { capture: true });
 
         // Listen for conversation end event from the conversation handler
         this.addEventListener(window, 'npc-conversation-ended', (e) => {
@@ -505,7 +553,6 @@ export class PersonChatMinigame extends MinigameScene {
                 try { await syncQuestReady(this.npcId); } catch (e) { /* the refusal branch still answers */ }
             }
             const loaded = await this.conversation.loadStory(storySource);
-
             // Closed while the story was loading, or ended by another minigame opening
             // over it (cleanup() without complete(), F25): the UI is torn down and the
             // social run already ended, so there is nothing to start or show
@@ -516,6 +563,9 @@ export class PersonChatMinigame extends MinigameScene {
                 this.showError('Failed to load conversation');
                 return;
             }
+
+            // Speakers the reply names (after the teardown check: cleanup clears the conversation)
+            this.addStorySpeakerRoster(this.conversation?.storyJson?.speakerRoster);
 
             // Begin the per-run influence ledger before any choice is made or the
             // story is restored, so pretext_say / pretext_ask / se_influence are
@@ -1885,7 +1935,7 @@ export class PersonChatMinigame extends MinigameScene {
                 parsedSpeaker.displayName === this.npc.displayName;
             const ttsSpeakerId = block.isNarrator
                 ? 'narrator'
-                : (block.speaker && block.speaker !== 'player' && !isOwnNpcByName && parsedSpeaker?.voice
+                : (block.speaker && block.speaker !== 'player' && !isOwnNpcByName && (parsedSpeaker?.voice || parsedSpeaker?.voiced)
                     ? block.speaker
                     : this.npcId);
             // The line's #delivery: note goes to the voice, never on screen. One ink line
@@ -1908,7 +1958,7 @@ export class PersonChatMinigame extends MinigameScene {
                 const nextParsed = this.parseDialogueLine(lines[nextLineIndex]);
                 const nextSpeakerId = nextParsed && !nextParsed.isNarrator
                     && nextParsed.speaker && nextParsed.speaker !== 'player'
-                    && this.characters[nextParsed.speaker]?.voice
+                    && (this.characters[nextParsed.speaker]?.voice || this.characters[nextParsed.speaker]?.voiced)
                     && this.characters[nextParsed.speaker].displayName !== this.npc?.displayName
                     ? nextParsed.speaker
                     : this.npcId;

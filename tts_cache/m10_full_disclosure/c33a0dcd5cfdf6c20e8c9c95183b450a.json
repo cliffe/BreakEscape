@@ -1,0 +1,13 @@
+{
+  "key": "c33a0dcd5cfdf6c20e8c9c95183b450a",
+  "npc": "nightshade_table",
+  "text": "Then here it is. Every door he changed, the way he told it to me before Portland.",
+  "voice": "Enceladus",
+  "style": "SAFETYNET's cryptographic-hardware analyst. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Calm, precise, technically fluent; a colleague you trust. Tonight he is caught, cooperating or not, watching the agent he once taught walk into his old master's house.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T07:10:15Z"
+}

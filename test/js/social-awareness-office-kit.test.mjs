@@ -555,8 +555,9 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     // ca07's step-away sends the learner to hear the call at Graham Whitfield's desk, so its stepAway waiting card and its debrief (which narrate what happened at his desk) name him on purpose: ca07 R1205, 5 Dec
     // ca15's slip card names Fatima, who is at lost property with the second stick, so the card points to the right person: A3b, 13 Dec
     // ca13's step-away sends the learner to Graham Whitfield's PC to read the summary and have a word with him, so its stepAway strings name him on purpose too: R1205 persona fix, 5 Dec
+    // ca12's slip card names Julian, who is at the spare desk with the news of the visitor: CA slip scene, ca12 (A3e2)
     // ca01's slip card names Agnieszka and ca04's names Julian, each at their desk with the news: CA slip scene. ca01: who is at her desk with the news of what the misdirected payment cost: CA slip scene, ca01
-    for (const n of sc.rooms.training_room.npcs.filter((x) => x.id.startsWith('kit_') && x.displayName && name !== 'ca11_misdirected_data' && !(name === 'ca01_invoice_fraud' && x.id === 'kit_agnieszka_duda') && !(name === 'ca04_exec_whaling' && x.id === 'kit_julian_sallow') && !(name === 'ca20_remote_and_mobile_working' && x.id === 'kit_chidi_okeke') && !(name === 'ca08_after_the_click' && x.id === 'kit_darren_price') && !(name === 'ca19_malware_and_updates' && x.id === 'kit_niamh_doherty') && !(name === 'ca19_malware_and_updates' && x.id === 'kit_darren_price') && !(name === 'ca06_texts_and_qr' && x.id === 'kit_zainab_hussain') && !(name === 'ca15_shadow_it' && x.id === 'kit_fatima_begum') && !(name === 'ca05_signin_pages' && x.id === 'kit_darren_price') && !(name === 'ca17_acceptable_use_defend' && x.id === 'kit_fatima_begum') && !(name === 'ca17_acceptable_use_defend' && x.id === 'kit_chidi_okeke') && !(name === 'ca09_passwords' && x.id === 'kit_chidi_okeke') && !(name === 'ca02_cv_lures' && x.id === 'kit_chidi_okeke') && !(name.startsWith('ca16_insider_risk') && x.id === 'kit_niamh_doherty') && !(name === 'ca10_downloads_and_fake_checks' && x.id === 'kit_darren_price') && !(name === 'ca12_visitor_tailgater' && x.id === 'kit_thandiwe_moyo') && !(name === 'ca14_social_media' && x.id === 'kit_lorna_easton') && !(name === 'ca13_ai_assistant' && x.id === 'kit_graham_whitfield') && !(name === 'ca07_voice_ceo' && x.id === 'kit_graham_whitfield') && !(name === 'ca18_credential_attacks_at_scale' && x.id === 'kit_lorna_easton'))) {
+    for (const n of sc.rooms.training_room.npcs.filter((x) => x.id.startsWith('kit_') && x.displayName && name !== 'ca11_misdirected_data' && !(name === 'ca01_invoice_fraud' && x.id === 'kit_agnieszka_duda') && !(name === 'ca04_exec_whaling' && x.id === 'kit_julian_sallow') && !(name === 'ca12_visitor_tailgater' && x.id === 'kit_julian_sallow') && !(name === 'ca20_remote_and_mobile_working' && x.id === 'kit_chidi_okeke') && !(name === 'ca08_after_the_click' && x.id === 'kit_darren_price') && !(name === 'ca19_malware_and_updates' && x.id === 'kit_niamh_doherty') && !(name === 'ca19_malware_and_updates' && x.id === 'kit_darren_price') && !(name === 'ca06_texts_and_qr' && x.id === 'kit_zainab_hussain') && !(name === 'ca15_shadow_it' && x.id === 'kit_fatima_begum') && !(name === 'ca05_signin_pages' && x.id === 'kit_darren_price') && !(name === 'ca17_acceptable_use_defend' && x.id === 'kit_fatima_begum') && !(name === 'ca17_acceptable_use_defend' && x.id === 'kit_chidi_okeke') && !(name === 'ca09_passwords' && x.id === 'kit_chidi_okeke') && !(name === 'ca02_cv_lures' && x.id === 'kit_chidi_okeke') && !(name.startsWith('ca16_insider_risk') && x.id === 'kit_niamh_doherty') && !(name === 'ca10_downloads_and_fake_checks' && x.id === 'kit_darren_price') && !(name === 'ca12_visitor_tailgater' && x.id === 'kit_thandiwe_moyo') && !(name === 'ca14_social_media' && x.id === 'kit_lorna_easton') && !(name === 'ca13_ai_assistant' && x.id === 'kit_graham_whitfield') && !(name === 'ca07_voice_ceo' && x.id === 'kit_graham_whitfield') && !(name === 'ca18_credential_attacks_at_scale' && x.id === 'kit_lorna_easton'))) {
       assert.deepEqual(nameOffenders(sc.social, [n.displayName]), [], where(`${n.displayName} appears in social`));
     }
     // the shared stub diverts on kit_defend_done and kit_ep
@@ -944,11 +945,12 @@ const caughtVerdictProblems = (rows, readFn) => {
     if (!sc) continue;
     visited++;
     const got = sc.social?.triageSets?.[0]?.outcome?.messageCaughtVerdicts;
-    if (r.keyCaughtVerdicts) {
+    if (r.keyCaughtVerdicts || r.messageCaughtVerdicts) {
       withField++;
-      const want = { [r.keyMessage]: r.keyCaughtVerdicts, ...pieceVerdicts(r) };
+      // the row's own messageCaughtVerdicts (ca16's offer is Report-only) sit beside the keyMessage entry
+      const want = { ...(r.keyCaughtVerdicts ? { [r.keyMessage]: r.keyCaughtVerdicts } : {}), ...(r.messageCaughtVerdicts || {}), ...pieceVerdicts(r) };
       if (canon(got) !== canon(want)) problems.push(`${r.id}: messageCaughtVerdicts ${canon(got)}, want ${canon(want)}`);
-    } else if (got !== undefined) problems.push(`${r.id}: has messageCaughtVerdicts ${canon(got)} but the row has no keyCaughtVerdicts`);
+    } else if (got !== undefined) problems.push(`${r.id}: has messageCaughtVerdicts ${canon(got)} but the row has no keyCaughtVerdicts or messageCaughtVerdicts`);
   }
   return { problems, visited, withField };
 };
@@ -1026,7 +1028,7 @@ const W5 = {
   ca05_signin_pages: { ep: 'ca05', company: 'quayholt_insurance', setPiece: 'ca05_signin_prompt', colleague: 'kit_darren_price', stub: 'darren_price',
     partner: 'kit_anjali_rao', partnerStub: 'anjali_rao', partnerGuard: 'kit_ca05_moved && kit_key_caught', hostId: 'niamh_doherty', hostSpeaks: false,
     there: 'kit_ca05_there', choice: 'kit_ca05_prompt_choice', silent: 'silent', knot: 'ca05_prompt', visit: 'ca05_visit', caughtGate: true, right: 'stop', wrong: 'approve', values: ['stop', 'approve', 'silent'],
-    staffBarks: 3, hostBarks: 0, panelEntries: 3, arrayWrap: true, walks: 1, spawn: { x: 3, y: 6 }, pcPos: { x: 2.6875, y: 6.96875, elevation: 24.2 },
+    staffBarks: 3, hostBarks: 0, panelEntries: 3, arrayWrap: true, walks: 1, spawn: { x: 3, y: 5 }, pcPos: { x: 2.6875, y: 6.96875, elevation: 24.2 },
     pcName: "Darren's workstation", pron: 'his', movedSprite: 'pc1', requestDelay: 5500,
     // CA R5 C11: the follow-through pair drops !done (a chat held open past the done backstop must not drop the bark) and
     // reads the live choice instead, so a Deny picked after the backstop flipped the choice to silent plays no bark.
@@ -1047,7 +1049,7 @@ const W6 = {
     hostSpeaks: false, hostBarks: 0, staffBarks: 3,
     partner: 'kit_anjali_rao', partnerStub: 'anjali_rao', partnerGuard: 'kit_ca10_moved',
     there: 'kit_ca10_there', choice: 'kit_ca10_check_choice', silent: 'silent', knot: 'ca10_check', visit: 'ca10_visit', caughtGate: true, right: 'close', wrong: 'paste', values: ['close', 'paste', 'silent'],
-    askedFirst: 'kit_ca05_asked', kioskVariants: 2, requestDelay: 5500, spawn: { x: 3, y: 6 }, pcPos: { x: 2.6875, y: 6.96875, elevation: 24.2 },
+    askedFirst: 'kit_ca05_asked', kioskVariants: 2, requestDelay: 5500, spawn: { x: 3, y: 5 }, pcPos: { x: 2.6875, y: 6.96875, elevation: 24.2 },
     pcName: "Darren's workstation", pron: 'his', movedSprite: 'pc1', panelEntries: 2, arrayWrap: false, walks: 1,
     // CA lost-bark fix (Quayholt): as ca05, the follow-through pair drops !done and reads the live choice.
     followThroughNoDone: true,
@@ -1816,7 +1818,9 @@ test('wave 4: each request knot guards itself, offers only allowed values, and t
     }
     const reqBark = (w4Shell(name).rooms.training_room.npcs.find((n) => n.id === `kit_${w.stub}`).eventMappings.find((m) => m.targetKnot === (w.visitKnot || w.visit || w.knot)) || {}).bark;
     const firstSpoken = lines.find((l) => /^[A-Z][A-Za-z ]+: /.test(l));
-    assert.equal(firstSpoken.replace(/^[^:]+: /, '').replace(/ #.*$/, ''), reqBark, `${name}: first spoken line is the request bark`);
+    // Follow-ups A and A2: the bark is a short lead-in, so the question prints once, in the chat, never twice in a row.
+    assert.notEqual(firstSpoken.replace(/^[^:]+: /, '').replace(/ #.*$/, ''), reqBark, `${name}: the lead-in bark is not repeated in the chat`);
+    assert.ok(reqBark && reqBark.length < 70, `${name}: the lead-in bark is short`);
     assert.ok(/~ kit_\w+_choice = "asked"|~ [a-z0-9_]+ = "asked"/.test(body), `${name}: knot writes "asked"`);
     const writes = [...body.matchAll(new RegExp(`~ ${w.choice} = "(\\w*)"`, 'g'))].map((x) => x[1]);
     assert.ok(writes.every((v) => ['asked', ...w.values].includes(v)), `${name}: every write is an allowed value (${writes})`);
@@ -2000,7 +2004,9 @@ test('wave 5: knot guard: the request knot opens with the moved guard, then the 
     }
     const reqBark = (w5CM(readShell(name), w).find((m) => m.targetKnot === (w.visitKnot || w.visit || w.knot)) || {}).bark;
     const firstSpoken = lines.find((l) => /^[A-Z][A-Za-z ]+: /.test(l));
-    assert.equal(firstSpoken.replace(/^[^:]+: /, '').replace(/ #.*$/, ''), reqBark, `${name}: first spoken line is the request bark`);
+    // Follow-ups A and A2: the bark is a short lead-in, so the question prints once, in the chat, never twice in a row.
+    assert.notEqual(firstSpoken.replace(/^[^:]+: /, '').replace(/ #.*$/, ''), reqBark, `${name}: the lead-in bark is not repeated in the chat`);
+    assert.ok(reqBark && reqBark.length < 70, `${name}: the lead-in bark is short`);
     assert.ok(new RegExp(`~ ${w.choice} = "asked"`).test(body), `${name}: knot writes "asked"`);
     const writes = [...body.matchAll(new RegExp(`~ ${w.choice} = "(\\w*)"`, 'g'))].map((x) => x[1]);
     assert.ok(writes.every((v) => ['asked', ...w.values].includes(v)), `${name}: every write is an allowed value (${writes})`);
@@ -2193,11 +2199,18 @@ test('wave 5: PC: three mirrored literal variant entries (moved, right answer, o
     assert.deepEqual([pc.type, pc.sprite, pc.workstation, pc.owner, pc.lockChance, pc.interactable, pc.takeable, pc.requiresItem, pc.triggerOnInteract],
       ['pc', 'pc1_locked', true, w.colleague, 0, true, false, `kit_${w.ep}_gate_item`, []], `${name}: PC flags`);
     assert.equal(pc.name, w.pcName, `${name}: PC name`);
-    assert.deepEqual(pc.affordance, { useFrom: { dx: 0, dy: -1 } }, `${name}: affordance is exactly useFrom (no satisfies)`);
+    // ca05 and ca10 (follow-ups A2): the colleague's return cell is 2 tiles north of the PC so he never comes back onto it
+    assert.deepEqual(pc.affordance, { useFrom: { dx: 0, dy: (w.ep === 'ca05' || w.ep === 'ca10') ? -2 : -1 } }, `${name}: affordance is exactly useFrom (no satisfies)`);
     assert.ok(!pc.observationVariants, `${name}: no observationVariants`);
     assert.deepEqual(pc.position, w.pcPos, `${name}: PC position`);
-    assert.equal(pc.requiresItemHint, `${w.pcName}. It's ${w.pron} to sign in to.`, `${name}: base hint`);
+    // ca10 (R1215 m3) opens its base hint with what is on Darren's screen; every other shell keeps the plain line
+    if (w.ep === 'ca10') assert.equal(pc.requiresItemHint, `${w.pcName}. The Fernside supplier portal is open in a tab, a bookmark he uses every week. It's ${w.pron} to sign in to.`, `${name}: base hint`);
+    else assert.equal(pc.requiresItemHint, `${w.pcName}. It's ${w.pron} to sign in to.`, `${name}: base hint`);
     const conds = [`globalVars.kit_${w.ep}_moved === true`, `globalVars.${w.choice} === '${w.right}'`, `globalVars.kit_${w.ep}_out === true`];
+    // ca10 (follow-ups A item 2): Say nothing has its own PC text, ahead of the shared moved entry
+    if (w.ep === 'ca10') conds.unshift(`globalVars.kit_ca10_moved === true && globalVars.${w.choice} === 'silent'`);
+    // ca10: the in-between text while Darren pastes (choice made, moved not yet set), one entry per choice (no ||), after moved
+    if (w.ep === 'ca10') conds.splice(2, 0, `globalVars.${w.choice} === 'paste'`, `globalVars.${w.choice} === 'silent'`);
     // ca14: a fourth variant ("Lorna is waiting to hear" only while the choice is still 'asked') sits before the plain out one
     if (w.ep === 'ca14') conds.splice(2, 0, `globalVars.kit_ca14_out === true && globalVars.${w.choice} === 'asked' && !globalVars.kit_ca14_done`);
     // ca14 and ca18 (A3d): a slip variant (the learner missed the key message) sits just before the asked/plain out entry
@@ -2205,7 +2218,7 @@ test('wave 5: PC: three mirrored literal variant entries (moved, right answer, o
     // ca14 (A3d m1): the slip hint also has a 'Lorna is waiting' variant above it while the choice is asked
     if (w.ep === 'ca14') conds.splice(2, 0, `globalVars.kit_ca14_out === true && globalVars.kit_key_caught !== true && globalVars.${w.choice} === 'asked' && !globalVars.kit_ca14_done`);
     assert.deepEqual((pc.spriteVariants || []).map((v) => v.condition), conds, `${name}: spriteVariants conditions, in order`);
-    assert.deepEqual((pc.spriteVariants || []).map((v) => v.value), conds.map((c, i) => (i === 0 ? w.movedSprite : 'pc1')), `${name}: spriteVariants values`);
+    assert.deepEqual((pc.spriteVariants || []).map((v) => v.value), conds.map((c, i) => (i === 0 || (w.ep === 'ca10' && i === 1) ? w.movedSprite : 'pc1')), `${name}: spriteVariants values`);
     assert.deepEqual((pc.requiresItemHintVariants || []).filter((v) => /^ca1[48]_/.test(name) || !/kit_key_caught/.test(v.condition)).map((v) => v.condition), conds, `${name}: hint variants mirror the sprite variants`);
     for (const v of pc.requiresItemHintVariants) assert.ok(typeof v.value === 'string' && v.value.startsWith(w.pcName), `${name}: hint variant text names the PC`);
     assert.equal(w.movedSprite, w.ep === 'ca02' ? 'pc1_locked_isolated' : 'pc1', `${name}: moved sprite`);
@@ -2414,7 +2427,9 @@ test('wave 6: knot guard: the request knot opens with the moved guard, then the 
     }
     const reqBark = (w5CM(sc, w).find((m) => m.targetKnot === (w.visitKnot || w.visit || w.knot)) || {}).bark;
     const firstSpoken = lines.find((l) => /^[A-Z][A-Za-z ]+: /.test(l));
-    assert.equal(firstSpoken.replace(/^[^:]+: /, '').replace(/ #.*$/, ''), reqBark, `${name}: first spoken line is the request bark`);
+    // Follow-ups A and A2: the bark is a short lead-in, so the question prints once, in the chat, never twice in a row.
+    assert.notEqual(firstSpoken.replace(/^[^:]+: /, '').replace(/ #.*$/, ''), reqBark, `${name}: the lead-in bark is not repeated in the chat`);
+    assert.ok(reqBark && reqBark.length < 70, `${name}: the lead-in bark is short`);
     assert.ok(new RegExp(`~ ${w.choice} = "asked"`).test(body), `${name}: knot writes "asked"`);
     const writes = [...body.matchAll(new RegExp(`~ ${w.choice} = "(\\w*)"`, 'g'))].map((x) => x[1]);
     assert.ok(writes.every((v) => ['asked', ...w.values].includes(v)), `${name}: every write is an allowed value (${writes})`);
@@ -2645,7 +2660,7 @@ test('A3b slip scenes: ca02 and ca09 have a slip bark and its reload copy last o
 // stops after done, keeps the live choice, the `talked` guard and, in a slip shell, the slip clause. The copy never
 // writes `called` itself (a bark's condition is read again while it waits). `called` is one boolean per piece.
 test('R1 M1 / m5: every lead-in bark writes the piece\'s called flag; its game_loaded copy reads it, not asked, and stops after done', () => {
-  const SLIP = ['ca01_invoice_fraud', 'ca02_cv_lures', 'ca03_helpdesk_reset', 'ca04_exec_whaling', 'ca05_signin_pages', 'ca06_texts_and_qr', 'ca09_passwords', 'ca10_downloads_and_fake_checks', 'ca13_ai_assistant',
+  const SLIP = ['ca01_invoice_fraud', 'ca02_cv_lures', 'ca03_helpdesk_reset', 'ca04_exec_whaling', 'ca05_signin_pages', 'ca06_texts_and_qr', 'ca09_passwords', 'ca10_downloads_and_fake_checks', 'ca12_visitor_tailgater', 'ca13_ai_assistant',
     'ca14_social_media', 'ca15_shadow_it', 'ca16_insider_risk', 'ca16_insider_risk_defend', 'ca18_credential_attacks_at_scale', 'ca20_remote_and_mobile_working'];
   const seenSlip = new Set();
   let copies = 0;
@@ -2682,6 +2697,6 @@ test('R1 M1 / m5: every lead-in bark writes the piece\'s called flag; its game_l
       if (slip) seenSlip.add(name);
     }
   }
-  assert.deepEqual([...seenSlip].sort(), SLIP.slice().sort(), 'all 15 slip shells have a reload copy and were checked');
+  assert.deepEqual([...seenSlip].sort(), SLIP.slice().sort(), 'all 16 slip shells have a reload copy and were checked');
   assert.ok(copies >= 10, 'compared the copies');
 });

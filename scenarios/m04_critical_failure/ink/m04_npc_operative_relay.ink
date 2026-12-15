@@ -23,6 +23,7 @@ VAR cell_alerted = false
 VAR relay_card_cloned = false
 // Pass 5 decision 1: Vance's evacuation alarm. Read only.
 VAR crew_warned = false
+VAR crew_hurt = false                    // global; Dee taken, so eight in Hall 2 not nine
 // Round 2: ink-local; true when the clone was a rush from relay_last_chance.
 VAR clone_rushed = false
 
@@ -38,7 +39,7 @@ VAR clone_rushed = false
 // she has been waiting for whoever caused it.
 === relay_waiting_alarm ===
 Narrator: The strobes are still going. She's standing in the middle of the aisle, watching the door, as if she's been waiting for it to open.
-ENTROPY Operative 'Relay': Nine of them went past me in their hi-vis. Somebody told them to. That'll be you.
+ENTROPY Operative 'Relay': {crew_hurt:Eight|Nine} of them went past me in their hi-vis. Somebody told them to. That'll be you.
 -> relay_standoff
 
 === relay_waiting ===
@@ -53,7 +54,7 @@ ENTROPY Operative 'Relay': Cipher said we had a live one. That'll be you.
 === relay_patrol_alert ===
 Narrator: She comes round the end of the inverter cabinets mid-stride and stops dead.
 
-ENTROPY Operative 'Relay': Inverter room's closed. Has been all week.
+ENTROPY Operative 'Relay': Inverter room's closed tonight.
 
 * [Then why are you walking it?]
     Narrator: Her hand is already moving for the radio.
@@ -75,6 +76,7 @@ ENTROPY Operative 'Relay': Inverter room's closed. Has been all week.
 
 === relay_alerts_team ===
 ~ relay_alerted_team = true
+#set_global:relay_alerted_team:true
 
 ENTROPY Operative 'Relay': All units, inverter room. We have company.
 
@@ -93,7 +95,7 @@ ENTROPY Operative 'Relay': You're not getting to those rack banks.
 === relay_standoff_choices ===
 // PASS 4 fix 6, the quiet route: her card is old prox, like Vance's. Sticky so
 // a failed read can be retried.
-+ {not relay_card_cloned} [(Keep her talking. Step in close enough for the cloner to find her card.)]
++ {not relay_card_cloned} [(Keep her talking. Step in close.)]
     -> relay_clone
 
 * [I don't need to. I need you to understand what they'll do.]
@@ -118,7 +120,7 @@ Narrator: There is no flinch in it.
     -> relay_refuses
 
 * {not crew_warned} [Then you know the night crew is still in Hall 2.]
-    ENTROPY Operative 'Relay': They were told to clear at midnight. If they didn't, that's on them.
+    ENTROPY Operative 'Relay': They're behind that wall. They were told to clear at midnight. That's on them.
     -> relay_refuses
 
 * {crew_warned} [You watched nine people walk past you and let them go.]
@@ -163,7 +165,7 @@ ENTROPY Operative 'Relay': Last chance to be somewhere else.
 // quiet route survives whatever the player said first. Choices-only knot, so a
 // resumed clone lands on choices. Sticky, so a missed read can be retried.
 === relay_last_chance ===
-+ {not relay_card_cloned} [(Close the gap before she moves. The cloner's already reading.)]
++ {not relay_card_cloned} [(Close the gap before she moves.)]
     -> relay_clone_close
 + [Then we do this the hard way.]
     #hostile

@@ -14,7 +14,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 1400; /* Below minigames (1500+) but above objectives (1500) */
+    z-index: 1400; /* Below person-chat and phone-chat (.minigame-container, 1500), so an open chat covers it; the scenario timer (1600) sits above both */
     animation: fadeIn 0.3s ease-in;
     pointer-events: none; /* Allow clicks through to game */
 }
@@ -133,7 +133,7 @@
     right: 0;
     bottom: 0;
     background: transparent; /* No overlay - game visible during tutorial */
-    z-index: 1400; /* Below minigames (1500+) but above objectives (1500) */
+    z-index: 1400; /* Below person-chat and phone-chat (.minigame-container, 1500), so an open chat covers it; the scenario timer (1600) sits above both */
     pointer-events: none;
     animation: fadeIn 0.3s ease-in;
 }

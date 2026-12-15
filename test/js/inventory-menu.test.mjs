@@ -207,7 +207,7 @@ test('the tray click maps the entries onto drop, examine and use', () => {
     assert.equal(opened, true);
     assert.equal(shown.title, 'Beacon');
     assert.deepEqual([shown.x, shown.y], [10, 20]);
-    assert.deepEqual(shown.opts, { numberKeys: true, holdKeys: true }, 'no fight: holds the game keys');
+    assert.deepEqual({ ...shown.opts, onOutsideTap: undefined }, { numberKeys: true, holdKeys: true, onOutsideTap: undefined }, 'no fight: holds the game keys');
     assert.deepEqual(shown.entries.map(e => e.label), ['Use', 'Drop here', 'Examine']);
     shown.entries.forEach(e => e.onSelect());
     assert.deepEqual(calls, [['use', el], ['drop', el], ['examine', el]]);
@@ -220,7 +220,7 @@ test('the tray click maps the entries onto drop, examine and use', () => {
         dropBlockedReason: () => null,
         showInteractionMenu: (entries, x, y, title, opts) => { fightShown = opts; }
     });
-    assert.deepEqual(fightShown, { numberKeys: true, holdKeys: false });
+    assert.deepEqual({ ...fightShown, onOutsideTap: undefined }, { numberKeys: true, holdKeys: false, onOutsideTap: undefined });
 
     // no menu: the caller runs the click as before
     const phone = held({ type: 'phone', id: 'p', name: 'Phone' });

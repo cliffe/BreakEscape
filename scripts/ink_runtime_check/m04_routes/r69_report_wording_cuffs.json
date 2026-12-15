@@ -1,0 +1,35 @@
+{
+ "steps": [
+  {
+   "note": "R69 (F10): arrest route (voltage_captured, not KO) says in cuffs, not down and secured."
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "guard_admitted": true,
+    "checkpoint_passed": true,
+    "vance_met": true,
+    "vance_is_ally": true,
+    "vance_provided_keycard": true,
+    "plant_room_entered": true,
+    "vance_spoken": true,
+    "all_flags_in": true,
+    "attack_mechanism_known": true,
+    "esd_authorized": true,
+    "attack_prevented": true,
+    "voltage_neutralised": true,
+    "voltage_captured": true,
+    "voltage_ko": false
+   }
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    "Voltage is in cuffs"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

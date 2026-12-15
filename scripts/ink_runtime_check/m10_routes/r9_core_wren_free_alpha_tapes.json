@@ -32,7 +32,6 @@
     "Go on, then",
     "You'd kill",
     "You've had all night",
-    "I'm not pressing",
     "I know what they cost",
     "Someone corrected your sheet",
     "Go on.",
@@ -57,8 +56,13 @@
   {
    "expect": {
     "wren_at_core": true,
-    "quintero_wounded": false
+    "quintero_wounded": false,
+    "console_stop_pending": true,
+    "console_choice": "stopped"
    }
+  },
+  {
+   "maxRun": 9
   }
  ],
  "imports": {

@@ -25,9 +25,17 @@ import { TILE_SIZE } from '../utils/constants.js';
 import { NPCPathfindingManager } from './npc-pathfinding.js';
 import { COMBAT_CONFIG } from '../config/combat-config.js';
 import { parseHostileConfig } from './hostile-config.js';
-import { hostileMayChase, resolveChaseRange, shouldCloseInDirectly, CLOSE_IN_MARGIN } from './npc-chase-leash.js';
+import { hostileMayChase, shouldRefreshChaseAnchor, nearestPatrolPost, resolveChaseRange, shouldCloseInDirectly, CLOSE_IN_MARGIN } from './npc-chase-leash.js';
 import { resolveFightStyle, pickFleeHeading } from './fight-styles.js';
 import { isGone } from '../utils/phaser-alive.js';
+
+// A route walker plans his leg this long after swinging a shut door open: openDoor rebuilds the world grid 250 ms later.
+const ROUTE_LEAF_SETTLE_MS = 300;
+// A shut side door opens for a walker once he is this near its centre (he walks to the floor beside it first), so a
+// door never swings open across the room on its own
+const ROUTE_DOOR_REACH_PX = TILE_SIZE * 2;
+// The spot he walks to is this far inside his own room from the door's centre
+const ROUTE_DOOR_SPOT_PX = TILE_SIZE * 1.5;
 
 // How long an NPC's "can I see the player to turn to them" answer is reused (canSeePlayerToFace)
 const FACE_SIGHT_MS = 150;
@@ -491,6 +499,9 @@ export class NPCBehaviorManager {
         if (npcData) {
             npcData.isVisible = visible;
         }
+        // A walk chain held until its chat closes (npc-manager _deferWalkChain) keeps this NPC's
+        // per-room server state as it was: a reload mid-walk then finds him hidden and replays the walk
+        const chainHeld = window.npcManager?.isWalkChainHeld?.(npcId) === true;
         // Saved with the state sync and re-applied when the NPC registers after a reload,
         // whether or not its sprite exists yet; a onceOnly reveal doesn't replay (N2)
         window.npcManager?.recordNpcVisibility?.(npcId, visible);
@@ -521,7 +532,7 @@ export class NPCBehaviorManager {
         if (!behavior || !sprite) {
             console.warn(`⚠️ setNPCVisible: no ${behavior ? 'sprite' : 'behavior'} for ${npcId} yet, recorded isVisible=${visible} for when it is created`);
             const syncRoom = this.scenarioRoomOf(npcId);
-            if (npcData && window.RoomStateSync && syncRoom) {
+            if (npcData && window.RoomStateSync && syncRoom && !chainHeld) {
                 window.RoomStateSync.updateNpcState(syncRoom, npcId, {
                     isVisible: visible
                 }).catch(err => {
@@ -559,7 +570,7 @@ export class NPCBehaviorManager {
         // Sync NPC visibility state to server for persistence (like KO state)
         const npc = window.npcManager?.getNPC(npcId);
         const syncRoom = this.scenarioRoomOf(npcId);
-        if (npc && window.RoomStateSync && syncRoom) {
+        if (npc && window.RoomStateSync && syncRoom && !chainHeld) {
             window.RoomStateSync.updateNpcState(syncRoom, npcId, {
                 isVisible: visible
             }).catch(err => {
@@ -568,6 +579,21 @@ export class NPCBehaviorManager {
         }
         
         console.log(`👁️ [${npcId}] Visibility set to ${visible}`);
+    }
+
+    /**
+     * Send an NPC's current visibility to the server's per-room state (one delta). Used when a held
+     * walk chain ends (npc-manager _flushWalkChain), since setNPCVisible skipped it while held.
+     */
+    syncNpcVisibility(npcId) {
+        const npc = window.npcManager?.getNPC(npcId);
+        const syncRoom = this.scenarioRoomOf(npcId);
+        const sprite = this.behaviors.get(npcId)?.sprite;
+        const visible = sprite ? sprite.visible !== false : npc?.isVisible;
+        if (!npc || !window.RoomStateSync || !syncRoom || typeof visible !== 'boolean') return;
+        window.RoomStateSync.updateNpcState(syncRoom, npcId, { isVisible: visible }).catch(err => {
+            console.error('Failed to sync NPC visibility state to server:', err);
+        });
     }
 }
 
@@ -1233,6 +1259,15 @@ export class NPCBehavior {
         // A static NPC (a patient in a bed) never enters chase, so it neither walks nor swings
         // at the player; a punch still damages it, plays its hit reaction and can knock it out.
         if (isHostile && !this._isStaticSprite() && !this._wakeHeld() && distanceSq < this.config.hostile.aggroDistanceSq) {
+            if (this.config.hostile.leash && shouldRefreshChaseAnchor({
+                patrolling: !!this.config.patrol.enabled && !this.returningHome,
+                hasAnchor: !!this._chaseAnchor,
+                lastChaseAt: this._lastChaseAt,
+                now: Date.now()
+            })) {
+                // A patroller's post from an earlier pass is stale (another room, far behind it)
+                this._chaseAnchor = null;
+            }
             if (!this._chaseAnchor) this._chaseAnchor = this._chasePost();
             if (!this.config.hostile.leash || hostileMayChase({
                 playerPos,
@@ -1251,6 +1286,10 @@ export class NPCBehavior {
                 this.chasePath = [];
                 this.chasePathIndex = 0;
                 console.log(`🪢 [${this.npcId}] Gave up the chase (past its leash), returning to its post`);
+                // A stationary (or deferred-patrol) NPC walks home now: checkAndHandleHomePush only
+                // sends it once it is over homeReturnThreshold (32 px) away, so one that gave up
+                // 16 px from its spawn stood there for good (test_leash_patrol 6b)
+                if (!this.config.patrol.enabled) this._beginReturnHome();
             }
         } else {
             this._releaseChaseAnchor(isHostile);
@@ -1298,6 +1337,12 @@ export class NPCBehavior {
             return { x: this.homePosition.x, y: this.homePosition.y, roomId: this.homeRoomId };
         }
         const { x, y } = this.npcBodyPos();
+        // A single-room patroller is leashed to its route (nearest waypoint), not to wherever it
+        // happened to be when the player came into aggro range
+        if (!this.config.patrol.multiRoom) {
+            const wp = nearestPatrolPost(this.config.patrol.waypoints, { x, y });
+            if (wp) return { x: wp.x, y: wp.y, roomId: this.roomId };
+        }
         return { x, y, roomId: this.roomId };
     }
 
@@ -2721,8 +2766,14 @@ export class NPCBehavior {
                     // out of its reach, he walks back to it first (it opens as he
                     // nears), or he would retry from where he stands for ever.
                     if (this._approachRouteGate(pathfindingManager, [currentSegment.room])) return;
-                    console.warn(`⚠️ [${this.npcId}] Waypoint (${nextWaypoint.x}, ${nextWaypoint.y}) in ${currentSegment.room} unreachable, retrying in 2s`);
-                    this._pathRetryAfter = this.clockNow() + 2000;
+                    // A shut, unlocked side door (flat or sloped) of his room into a route room (the first leg, rooms that
+                    // are not adjacent in the route, a second doorway): swing it open, then retry once
+                    // openDoor's 250 ms grid rebuild has run, not after the full back-off.
+                    // Only the door toward the room of the segment he is heading for, opened as he reaches it.
+                    const openedDoor = this._openSideDoorToward(currentSegment.room, { near: true });
+                    if (openedDoor === 'walking') return;
+                    console.warn(`⚠️ [${this.npcId}] Waypoint (${nextWaypoint.x}, ${nextWaypoint.y}) in ${currentSegment.room} unreachable, retrying in ${openedDoor ? 300 : 2000} ms`);
+                    this._pathRetryAfter = this.clockNow() + (openedDoor ? ROUTE_LEAF_SETTLE_MS : 2000);
                     this._haltNoPath();   // no path: stand, never glide
                     this.currentPath = [];
                     this.patrolTarget = null;
@@ -2947,11 +2998,120 @@ export class NPCBehavior {
         }
 
         console.log(`🚪 [${this.npcId}] Route: ${currentSegment.room} → ${nextSegment.room} (walking)`);
+        const openedDoor = this._openSideDoorToward(nextSegment.room, { near: true });
+        // He is walking to the floor beside the shut door first. The segment is not taken yet: on arrival the next
+        // choice finds his waypoints done and comes back here, near enough to open it.
+        if (openedDoor === 'walking') return;
         this.config.patrol.currentSegmentIndex = nextSegmentIndex;
         this.config.patrol.waypointIndex = 0;
 
+        if (openedDoor) {
+            // The grid only becomes passable after openDoor's 250 ms rebuild: plan the leg after it
+            // (the update loop chooses a target once the back-off ends), not into a null path and a 2 s pause.
+            this._pathRetryAfter = this.clockNow() + ROUTE_LEAF_SETTLE_MS;
+            this.patrolTarget = null;
+            this.currentPath = [];
+            this.pathFollowingActive = false;
+            this._haltForRoute();
+            return;
+        }
+
         // Choose waypoint in new room
         this.chooseNewPatrolTarget(time);
+    }
+
+    /** Ids of the rooms of this walker's route, other than the one he stands in. */
+    _routeRoomIds() {
+        const route = this.config?.patrol?.route || [];
+        return [...new Set(route.map(seg => seg.room))].filter(r => r && r !== this.roomId);
+    }
+
+    /**
+     * Every shut, unlocked east/west side door (flat or sloped sd2) between the room he stands in and `roomId`
+     * (one id or a list): swing it open for him (doors.js openDoorForNpc) before the leg is planned. A shut side
+     * door keeps its body, so the world grid blocks it and the leg is unreachable (after a reload every door is
+     * shut again: live game 23675, the guard stood for 90 s). Opening it carves the corridor and marks both
+     * rooms walkable. North/south doors need nothing: their opening is carved into the grid when the door is
+     * built and an NPC has no collider with a door. A locked door (openDoorForNpc refuses), a gate (opens
+     * by proximity) and a doorway into a room that is not loaded are left alone. All matching doors open, so a
+     * pair of rooms joined by two doorways is covered. A guard leaving through a plain second doorway leaves it
+     * open, as an npc-walk walker does (npc-walk.js 535).
+     * @returns {boolean} true if a door started opening
+     */
+    _openSideDoorToward(roomId, opts = {}) {
+        const here = this.roomId;
+        const wanted = Array.isArray(roomId) ? roomId : [roomId];
+        if (!here || typeof window.openDoorForNpc !== 'function') return false;
+        const sprites = window.rooms?.[here]?.doorSprites || [];
+        let doorsToOpen = sprites.filter(s => {
+            const p = s?.doorProperties;
+            return p && p.isSideDoor && wanted.includes(p.connectedRoom) && p.connectedRoom !== here && !p.open && s.active !== false;
+        });
+        // opts.near: open a door only once he is within reach of it. Farther off he walks to the floor beside the nearest
+        // door he could open (_walkToSideDoor) and 'walking' is returned; the caller asks again on arrival. Without a
+        // body position or a door position (a stub), or when that walk cannot be planned, every door opens at once.
+        if (opts?.near && doorsToOpen.length && typeof this.npcBodyPos === 'function' && typeof this._walkToSideDoor === 'function'
+            && doorsToOpen.every(d => Number.isFinite(d.doorProperties.worldX) && Number.isFinite(d.doorProperties.worldY))) {
+            const { x, y } = this.npcBodyPos();
+            const dist = d => Math.hypot(d.doorProperties.worldX - x, d.doorProperties.worldY - y);
+            const near = doorsToOpen.filter(d => dist(d) <= ROUTE_DOOR_REACH_PX);
+            if (near.length) {
+                doorsToOpen = near;
+            } else {
+                const p = d => d.doorProperties;
+                const openable = doorsToOpen.filter(d => !p(d).locked && window.rooms?.[p(d).connectedRoom] && !window.doorGates?.isGate?.(d));
+                openable.sort((a, b) => dist(a) - dist(b));
+                if (openable.length && this._walkToSideDoor(openable[0])) return 'walking';
+            }
+        }
+        let opened = false;
+        for (const door of doorsToOpen) if (window.openDoorForNpc(door, this.npcId) === true) opened = true;
+        return opened;
+    }
+
+    /**
+     * Walk to the floor tile inside his own room beside a shut side door (the way _approachRouteGate walks back to a gate),
+     * so it is opened as he reaches it. If no path to that spot can be planned the door opens at once, so he never stands.
+     * @returns {boolean} true when he is now planning or walking the leg; false when he already stands at the spot
+     */
+    _walkToSideDoor(door) {
+        const pfm = this.pathfindingManager || window.pathfindingManager;
+        const props = door?.doorProperties;
+        if (typeof pfm?.findWorldPath !== 'function' || !props) return false;
+        const { x, y } = this.npcBodyPos();
+        // east door: the floor is to its west; west door: to its east
+        const inward = props.direction === 'west' ? 1 : -1;
+        const sx = props.worldX + inward * ROUTE_DOOR_SPOT_PX, sy = props.worldY;
+        const dest = pfm.findNearestWalkableWorldCell?.(sx, sy) || { x: sx, y: sy };
+        if ((dest.x - x) ** 2 + (dest.y - y) ** 2 < 8 * 8) return false;
+        const from = pfm.findNearestWalkableStartCell?.(x, y) || { x, y };
+        const target = { x: dest.x, y: dest.y, dwellTime: 0, routeAction: null, gateApproach: true, doorApproach: true };
+        this.patrolTarget = target;
+        this.currentPath = [];
+        this.pathIndex = 0;
+        this.patrolReachedTime = 0;
+        this.pathFollowingActive = false;
+        this._pathfindingInProgress = true;
+        console.log(`🚪 [${this.npcId}] Shut side door to ${props.connectedRoom} out of reach: walking to it at (${dest.x.toFixed(0)}, ${dest.y.toFixed(0)})`);
+        this._planMovePath(pfm, from.x, from.y, dest.x, dest.y, (path) => {
+            this._pathfindingInProgress = false;
+            if (this.patrolTarget !== target) return;   // re-targeted meanwhile
+            if (path && path.length > 0) {
+                this._pathRetryAfter = 0;
+                this.currentPath = path;
+                this.pathIndex = 0;
+                this.pathFollowingActive = true;
+            } else {
+                // No way to the spot: open it from here, as before, and replan once the grid has rebuilt
+                window.openDoorForNpc?.(door, this.npcId);
+                this._haltNoPath();
+                this._pathRetryAfter = this.clockNow() + ROUTE_LEAF_SETTLE_MS;
+                this.currentPath = [];
+                this.patrolTarget = null;
+                this.pathFollowingActive = false;
+            }
+        });
+        return true;
     }
 
     /**
@@ -3872,7 +4032,8 @@ export class NPCBehavior {
         this.patrolTarget = null;
         this.currentPath = [];
         this.pathIndex = 0;
-        this.lastPatrolChange = 0;
+        this.lastPatrolChange = 0;        this.patrolReachedTime = 0;      // a finished walk home is judged afresh
+        this.pathFollowingActive = false;
     }
 
     /**
@@ -3896,9 +4057,17 @@ export class NPCBehavior {
 
         // If we're already returning home, check if we've arrived
         if (this.returningHome) {
-            if (distanceFromHome < 12) {
+            // The walk home follows a pathfinding grid whose last cell centre can sit up to a
+            // tile from the exact home spot (live: stopped 17 px short, patrol on, for good), so
+            // a finished walk within a tile and a half of home counts as arrived
+            const walkDone = this.patrolReachedTime > 0 && !this.pathFollowingActive && distanceFromHome < TILE_SIZE * 1.5;
+            if (distanceFromHome < 12 || walkDone) {
                 // Arrived home! Disable patrol and return to normal behavior
                 console.log(`🏠 [${this.npcId}] Arrived home, resuming normal behavior`);
+                // Close the last stretch (up to a tile and a half) so it stands on its spawn exactly
+                if (distanceFromHome >= 4 && typeof this.sprite.body.reset === 'function') {
+                    this.sprite.body.reset(this.sprite.x + (this.homePosition.x - hmnx), this.sprite.y + (this.homePosition.y - hmny));
+                }
                 this.returningHome = false;
                 this.config.patrol.enabled = false;
                 this.patrolTarget = null;

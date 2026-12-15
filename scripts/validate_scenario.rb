@@ -877,6 +877,58 @@ def check_door_styles(json_data)
   issues
 end
 
+# Top-level colorGrade (systems/color-grade.js): { saturation, contrast } only. The schema (scenario-schema.json) already
+# errors on a wrong type or an out-of-range value, so this only warns about what the schema cannot say usefully: an
+# unknown key. The ranges are read from the engine file; when a pattern stops matching the range is nil and the key is
+# reported as unknown, so a reformat of color-grade.js fails loud (and test/js/validator-js-parity.test.mjs checks them).
+COLOR_GRADE_JS = File.expand_path('../public/break_escape/js/systems/color-grade.js', __dir__)
+
+def color_grade_ranges
+  src = File.read(COLOR_GRADE_JS)
+  pick = lambda do |name|
+    m = src.match(/export const #{name} = \[\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\]/)
+    m ? [m[1].to_f, m[2].to_f] : nil
+  end
+  { 'saturation' => pick.call('SATURATION_RANGE'), 'contrast' => pick.call('CONTRAST_RANGE') }.compact
+end
+
+def check_color_grade(json_data)
+  return [] unless json_data.is_a?(Hash) && json_data['colorGrade'].is_a?(Hash)
+
+  ranges = color_grade_ranges
+  json_data['colorGrade'].keys.reject { |key| ranges.key?(key) }.map do |key|
+    "⚠️ WARNING: colorGrade key #{key.inspect} is unknown (the engine reads #{ranges.keys.join(' and ')}); it is ignored"
+  end
+end
+
+# Top-level propAnimations (systems/prop-animations.js): each key is a PROP_ANIMATIONS key, its value false (off) or an
+# object { fps }. The schema already errors on a bad fps; this warns about an unknown key (the schema cannot know the
+# catalogue) and about a value that is not false or an object (including true, which the schema rejects too).
+PROP_ANIMATIONS_JS = File.expand_path('../public/break_escape/js/systems/prop-animations.js', __dir__)
+
+def known_prop_animation_keys
+  src = File.read(PROP_ANIMATIONS_JS)
+  body = src[/export const PROP_ANIMATIONS = \{\n(.*?)^\};/m, 1].to_s
+  body.scan(/^    '([^']+)':/).flatten
+end
+
+def check_prop_animations(json_data)
+  return [] unless json_data.is_a?(Hash) && json_data['propAnimations'].is_a?(Hash)
+
+  known = known_prop_animation_keys
+  issues = []
+  json_data['propAnimations'].each do |key, v|
+    unless known.include?(key)
+      issues << "⚠️ WARNING: propAnimations key #{key.inspect} is not in PROP_ANIMATIONS (systems/prop-animations.js); it does nothing"
+      next
+    end
+    next if v == false || v.is_a?(Hash)
+
+    issues << "⚠️ WARNING: propAnimations.#{key} must be false or an object like { \"fps\": 4 } (got #{v.inspect}); true is not allowed"
+  end
+  issues
+end
+
 # combat.maxAttackers (attack tokens, slice 5) must be a whole number from 1 to 8 (systems/attack-tokens.js).
 def check_max_attackers(json_data)
   combat = json_data.is_a?(Hash) ? json_data['combat'] : nil
@@ -3936,11 +3988,11 @@ end
 # NPC walk-in / walk-out (docs/agents/NPC_WALK_IN_OUT_PLAN.md sections 2 and 8)
 #
 # An eventMapping may carry `walkIn` or `walkOut` in place of `setVisible`:
-#   walkIn:  true | { from: <roomId>|"offscreen"|{room,x,y}, to: {x,y}, speed, timeoutMs }
+#   walkIn:  true | { from: <roomId>|"offscreen"|{room,x,y}, to: {x,y}, speed, timeoutMs, arriveIfPresent }
 #   walkOut: true | { to: <roomId>|"offscreen"|{room,x,y}, speed, timeoutMs }
 # This check validates their shape, the rooms they name and the tiles they use. The "pop" check
 # (a visible NPC shown or hidden in place by setVisible) lives in check_npc_pop below.
-WALK_IN_KEYS = %w[from to speed timeoutMs].freeze
+WALK_IN_KEYS = %w[from to speed timeoutMs arriveIfPresent].freeze
 WALK_OUT_KEYS = %w[to speed timeoutMs].freeze
 
 def walk_event_mappings(npc)
@@ -7617,19 +7669,25 @@ def check_room_widths(json_data, repo_root)
     Array(east).each do |to|
       next unless to.is_a?(String) && rooms.key?(to)
 
-      issues << "ℹ️ INFO: rooms #{id} and #{to} share #{id}'s last wall column; the east room's art wins; draw it " \
+      issues << "ℹ️ INFO: rooms #{id} and #{to} share #{id}'s last wall column; #{to} owns it, #{id} paints on top (its art shows); draw it " \
                 'the same in both sheets (tools/eh_art/check_shared_columns.py)'
     end
   end
   issues
 end
 
-# Sloped doors (R4 plan section 6, door style sd2): the seven rules of slopedEligible in door-styles.js, in Ruby, so a
-# scenario that asks for a sloped door that the engine will draw flat is told why. Only east/west connections can be
+# Sloped doors (R4 plan section 6, door style sd2): the six rules of slopedEligible in door-styles.js, in Ruby, so a
+# scenario that asks for a sloped door that the engine will draw flat is told why. A locked or gated doorway is not a
+# reason: the animated leaf (S6b) draws it shut and opens it. Only east/west connections can be
 # sloped; the owner room is the east room (the door stands in its west wall).
 SD2_GID_MASK = 0x1FFFFFFF
 
 def sloped_door_style?(json_data, room_a, room_b)
+  !sloped_door_style_id(json_data, room_a, room_b).nil?
+end
+
+# The sloped style id a doorway asks for, or nil when it is not sloped (so a warning can name the real style).
+def sloped_door_style_id(json_data, room_a, room_b)
   spec = nil
   [[room_b, room_a, 'west'], [room_a, room_b, 'east']].each do |from, to, dir|
     r = json_data.dig('rooms', from)
@@ -7643,7 +7701,23 @@ def sloped_door_style?(json_data, room_a, room_b)
   spec ||= json_data.dig('rooms', room_b, 'doorStyle')
   spec = json_data['doorStyle'] if spec.nil?
   id = spec.is_a?(String) ? spec : (spec.is_a?(Hash) ? spec['style'] : nil)
-  id == 'sd2'
+  sloped_door_style_ids.include?(id) ? id : nil
+end
+
+# The style ids whose side parts are sloped, read from the same catalogue text as known_door_style_ids: a top-level
+# style (four-space indent) counts when its `side:` entry has kind: 'sloped'. A style with no `side` takes the default's
+# flat side (as partsFor does), so it does not count. An unknown id is the default and is not in the list.
+def sloped_door_style_ids
+  src = File.read(DOOR_STYLES_JS)
+  body = src[/export const DOOR_STYLES = \{\n(.*?)^\};/m, 1].to_s
+  chunks = body.split(/^(?=    \w+: \{)/)
+  chunks.filter_map do |chunk|
+    id = chunk[/\A    (\w+): \{/, 1]
+    next unless id
+
+    side = chunk[/^\s+side:\s*\{([^\n]*)\}/, 1].to_s
+    id if side.match?(/kind:\s*'sloped'/)
+  end
 end
 
 # Door y of each east door of `rid` (side E) or west door (side W), by the engine's single / multiple rule.
@@ -7665,16 +7739,6 @@ def sloped_tileset_usable?(ts)
   n = ts['name'].to_s
   !n.include?('Interiors_48x48') && !%w[objects tables].include?(n) && !n.include?('../objects/') &&
     !n.include?('../tables/') && ts['columns'].to_i.positive?
-end
-
-# Rule 7: the doorway between a and b is locked, or a gate sits on it (a room's `locked`, or a door entry of either room
-# with `locked` or `gate`). The engine draws such a door flat until the animated leaf of S6b.
-def sloped_doorway_locked_or_gated?(rooms, a, b)
-  return true if rooms[a]['locked'] || rooms[b]['locked']
-
-  [[a, b], [b, a]].any? do |from, to|
-    Array(rooms[from]['doors']).any? { |d| d.is_a?(Hash) && d['connectedRoom'] == to && (d['locked'] == true || d['gate']) }
-  end
 end
 
 # [ok, reason] for the owner map: rule 5 (a visible non-walls tile at the door cell) and rule 6 (the wall-cut builder's format).
@@ -7766,8 +7830,8 @@ def check_sloped_doors(json_data, repo_root)
       ok, why = sloped_owner_map_check(path, 0, ((ya - positions[b][1]) / GEOM_TILE_SIZE).floor)
       reason = why unless ok
     end
-    reason ||= 'locked or gated sd2 waits for the animated leaf (S6b)' if sloped_doorway_locked_or_gated?(rooms, a, b)
-    issues << "⚠️ WARNING: door #{a}–#{b} uses sd2 but #{reason}; it will draw flat" if reason
+    style_id = sloped_door_style_id(json_data, a, b)
+    issues << "⚠️ WARNING: door #{a}–#{b} uses #{style_id} but #{reason}; it will draw flat" if reason
   end
   issues
 end
@@ -10001,6 +10065,26 @@ def check_credentials(json_data)
     end
   end
 
+  # A hash record is listed on a capture log whose holds.captures is true, and nowhere else: a log
+  # that holds only items shows "Nothing recorded yet" however many hashes the player carries.
+  hash_ids = creds.select { |_id, e| e.is_a?(Hash) && e['kind'] == 'hash' }.keys
+  if hash_ids.any?
+    log_with_captures = false
+    walk = lambda do |node|
+      case node
+      when Hash
+        log_with_captures = true if node['type'] == 'capture_log' && node['holds'].is_a?(Hash) && node['holds']['captures'] == true
+        node.each_value { |v| walk.call(v) }
+      when Array
+        node.each { |v| walk.call(v) }
+      end
+    end
+    walk.call(json_data)
+    unless log_with_captures
+      warn.call("hash records (#{hash_ids.join(', ')}) are declared but no capture_log item has holds.captures true, so no hash row is ever listed and the cracker cannot be opened from the log.")
+    end
+  end
+
   issues
 end
 
@@ -11360,6 +11444,8 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_outdoor_rooms') { check_outdoor_rooms(json_data, repo_root) }
   run.call('check_max_attackers') { check_max_attackers(json_data) }
   run.call('check_door_styles') { check_door_styles(json_data) }
+  run.call('check_color_grade') { check_color_grade(json_data) }
+  run.call('check_prop_animations') { check_prop_animations(json_data) }
   run.call('check_room_widths') { check_room_widths(json_data, repo_root) }
   run.call('check_sloped_doors') { check_sloped_doors(json_data, repo_root) }
   run.call('check_hostile_poise') { check_hostile_poise(json_data) }

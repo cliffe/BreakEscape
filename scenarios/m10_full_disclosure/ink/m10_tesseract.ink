@@ -16,6 +16,8 @@ VAR tess_quiet = false      // set before every exit, so a reopen of `parked` re
 VAR tess_menu = false       // set before every divert into a choices-only menu; a reopen finds it false and re-routes
 VAR tess_recap_said = false // L3-3: the which-answers-landed recap is said once
 VAR tess_bridge = false     // true only on the first pass through exch_bridge
+VAR tess_count_said = false // I6: HaX says once that Seattle's count keeps running on an excursion
+VAR tess_console_said = false // I19: the console argument is said once, a reopen gets "Well?"
 
 === start ===
 -> core_router
@@ -36,6 +38,16 @@ VAR tess_bridge = false     // true only on the first pass through exch_bridge
 {
 - m09_recruiter_offer == "double_crossed" and not wren_at_core:
     -> double_cross_open
+- release_fired and not tess_fired_said and ending == "":
+    -> first_city_gone
+- console_stop_pending and console_choice == "" and wren_fight_live and not wren_down and not wren_fight_lost:
+    -> wren_fight_wait
+- console_stop_pending and console_choice == "" and wren_entering and not wren_at_core and not wren_fight_live and not wren_fight_lost and not wren_down:
+    -> wren_resume
+- console_stop_pending and console_choice == "" and (wren_held or m09_recruiter_offer == "taken") and not wren_entering:
+    -> held_grab
+- console_stop_pending and console_choice == "":
+    -> stop_lands
 - not core_greeted:
     -> arrival
 - not (flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted):
@@ -52,8 +64,6 @@ VAR tess_bridge = false     // true only on the first pass through exch_bridge
     -> exch_3
 - console_choice == "":
     -> console
-- whodunit_live and not wren_held and not kowalczyk_ko and console_choice == "stopped" and not wren_at_core:
-    -> wren_beat
 - database_outcome == "":
     -> database
 - ending == "":
@@ -108,45 +118,42 @@ Narrator: She goes out through the lock without looking back at him.
 - head_start_out == "ghost":
     Dr Adrian Tesseract: Someone's buyers have it. Not Zero Day's.
 - else:
-    Dr Adrian Tesseract: Nothing went at four. You were thorough.
+    Dr Adrian Tesseract: Nothing went out at four. You were thorough.
 }
-Dr Adrian Tesseract: Take your time. It goes at six whatever we say. Or now, if someone presses this. I'd rather it was you.
+Narrator: He turns a small key beside the cover. The readout above it changes to ARMED.
+Dr Adrian Tesseract: That's Seattle, my first city. The moment you start on my terminal, its count begins.
+Dr Adrian Tesseract: The rest go at six, whatever we say. Or all of it now, if someone presses this. I'd rather it was you.
+~ release_armed = true
 // FA row 72; alignment A6 moved it here from his case: the freeze.
 { m06_assets_seized:
     Dr Adrian Tesseract: You froze my bank. I had to economise on guards. I expect you noticed.
 }
-{ m09_recruiter_offer == "double_crossed":
-    agent_0x99: 0x00. I've got you clean now.
-- else:
-    agent_0x99: ...back. 0x00.
-}
+// S4 trim: HaX's return, the trace note (traced runs only; Tesseract's own line has
+// already said what went) and the clock instruction share one tap. S4 review: no recap of what
+// went at four, since his line just said it.
 {
-// Playtest R1 m-9: a trace gets its acknowledgement here, not only at 06:00.
-- head_start_out == "both" and share_zero_day == "traced":
-    agent_0x99: Confirmed. Both shares went at the lock. I'm on Zero Day's.
-- head_start_out == "both":
-    agent_0x99: Confirmed. Both shares went at the lock.
-- head_start_out == "zero_day" and share_zero_day == "traced":
-    agent_0x99: Confirmed. Zero Day's share went, and I'm on it.
-- head_start_out == "zero_day":
-    agent_0x99: Confirmed. Zero Day's share went.
-- head_start_out == "ghost":
-    agent_0x99: Confirmed. The resale went.
+- (head_start_out == "both" or head_start_out == "zero_day") and share_zero_day == "traced":
+    { m09_recruiter_offer == "double_crossed":
+        agent_0x99: 0x00. The line's clear again, and I'm on Zero Day's share. Get on his box. His clock starts when you do, so keep moving.
+    - else:
+        agent_0x99: ...back. 0x00. I'm on Zero Day's share. Get on his box. His clock starts when you do, so keep moving.
+    }
+- m09_recruiter_offer == "double_crossed":
+    agent_0x99: 0x00. The line's clear again. Get on his box. His clock starts when you do, so keep moving.
 - else:
-    agent_0x99: Confirmed. Nothing left the lock.
+    agent_0x99: ...back. 0x00. Get on his box. His clock starts when you do, so keep moving.
 }
 { m04_voltage_captured:
     agent_0x99: Voltage said above Blackout it stops being a person you can arrest. There's the person.
 }
-Dr Adrian Tesseract: Ninety-nine. You've done well with them.
-agent_0x99: Still HaX.
-// R38: the reason first. If he reaches for the key, HaX wants a hand on the feed before anything leaves that console.
-agent_0x99: Get on his box. If anything moves off that console, I want a hand on the feed before it does. He'll keep.
+Dr Adrian Tesseract: Agent 0x99. You've done well with this one.
+// R38: the reason first. I3: the clock is the reason, said before the player walks to his terminal (HaX line above).
 ~ core_greeted = true
 ~ tess_menu = true
 -> arrival_menu
 
 === arrival_menu ===
+{ release_fired and not tess_fired_said: -> first_city_gone }
 { tess_menu:
     ~ tess_menu = false
 - else:
@@ -167,6 +174,7 @@ agent_0x99: Get on his box. If anything moves off that console, I want a hand on
     -> parked
 
 === arrival_menu_2 ===
+{ release_fired and not tess_fired_said: -> first_city_gone }
 { tess_menu:
     ~ tess_menu = false
 - else:
@@ -178,9 +186,23 @@ agent_0x99: Get on his box. If anything moves off that console, I want a hand on
     #exit_conversation
     -> parked
 
+// I5: the count reached zero. Once, whatever menu the player was in; the router
+// and every choice knot divert here, then it goes back to the router.
+=== first_city_gone ===
+~ tess_fired_said = true
+~ tess_menu = false
+Narrator: The readout flips to RELEASED. Somewhere in Seattle, a list goes out.
+Dr Adrian Tesseract: Seattle's gone. The other cities wait for six, or for you.
+-> core_router
+
 // OT §4.6 step 3: walked up before flag 4.
 === finish_box ===
-Dr Adrian Tesseract: Finish on my box first. I'll keep.
+// A close before the count starts: say so, and what starts it (the count begins when the box is done).
+{ release_armed and not flag4_heard:
+    Dr Adrian Tesseract: Finish on my box first. Seattle's count hasn't started. It does when you're done.
+- else:
+    Dr Adrian Tesseract: Finish on my box first. I'll keep.
+}
 ~ tess_quiet = true
 #exit_conversation
 -> parked
@@ -200,13 +222,15 @@ Dr Adrian Tesseract: Finish on my box first. I'll keep.
     agent_0x99: He argued for the vendor nine years ago and lost.
     agent_0x99: The notice he wrote to the vendor is on his box. He never sent it.
 }
-agent_0x99: I've got his box. I can try to kill the feed. Try.
+agent_0x99: I'm on his box. I can try to kill the release feed from here.
 + [Only try?]
     agent_0x99: His console. I can't see what he's wired behind it.
 + [Understood.]
 -
-agent_0x99: And the line into our vault is open from here. We left it open.
+agent_0x99: And our vault's line is open from this box. I've kept it open, so whatever you decide reaches our copy too.
 ~ flag4_heard = true
+Narrator: The count in the corner of your screen starts.
+agent_0x99: Seattle's counting: eight minutes. Anything you do elsewhere comes out of that, so choose what's worth it.
 -> core_router
 
 // FA §4.1 step 1; SE §2.2; MC §6.2. The Publication, the offer every player
@@ -214,6 +238,7 @@ agent_0x99: And the line into our vault is open from here. We left it open.
 // Recruiter beat. A choice at least every three lines. R2-m1: resumes by
 // tess_case_step, so a reload never replays the pitch or a finished record.
 === case ===
+{ release_fired and not tess_fired_said: -> first_city_gone }
 {
 - tess_case_step >= 2:
     -> case_recruiter
@@ -225,7 +250,10 @@ agent_0x99: And the line into our vault is open from here. We left it open.
     ~ tess_menu = true
     -> case_why
 }
-Dr Adrian Tesseract: All four. Good. Now it's my turn.
+{
+- not tess_warned:
+    Dr Adrian Tesseract: All four. Good. Now it's my turn.
+}
 // Scenario design R1 M1: the ending rule. Once, before the case commits: what this
 // starts, at most one loose end from HaX, and a way out that sets nothing.
 {
@@ -272,6 +300,10 @@ Dr Adrian Tesseract: All four. Good. Now it's my turn.
 + [Not yet. I want to finish something.]
     // Dialogue R2 m1 / scenario design R2 n1: not "I'll keep." twice; reuses his arrival line.
     Dr Adrian Tesseract: I'll be here.
+    { not tess_count_said and not release_stopped and not release_fired:
+        ~ tess_count_said = true
+        agent_0x99: Clock's still running. Be quick.
+    }
     ~ tess_quiet = true
     #exit_conversation
     -> parked
@@ -296,6 +328,7 @@ Dr Adrian Tesseract: Every year your service keeps its map, it costs more than t
 // Dialogue R1 M1: the second half of the pitch, its own knot so a reopen resumes
 // here ("Where was I. Why you.") and not at "All four. Good."
 === case_why ===
+{ release_fired and not tess_fired_said: -> first_city_gone }
 { tess_menu:
     ~ tess_menu = false
 - else:
@@ -309,9 +342,7 @@ Dr Adrian Tesseract: Either you press it, or I get a courtroom. I've costed both
 { m01_player_launched_attack:
     Dr Adrian Tesseract: You pressed it once, on your first day. You know what it costs, and you know you could.
 }
-+ [I'm not pressing anything.]
-+ [Why would I?]
--
+// F7 (playtest 16 Dec): the click-through pair here is gone; his next lines follow at once.
 ~ tess_case_step = 1
 { m07_completed:
     Dr Adrian Tesseract: I told you once I prefer to watch. I've watched you since your first day.
@@ -468,7 +499,11 @@ Dr Adrian Tesseract: Either you press it, or I get a courtroom. I've costed both
 - else:
     -> core_router
 }
-Dr Adrian Tesseract: Two of yours died at the sites nobody covered. I've read their names.
+{ m07_completed or m09_completed:
+    Dr Adrian Tesseract: Two of yours died at the sites nobody covered. I've read their names.
+- else:
+    Dr Adrian Tesseract: Your service has buried agents for less.
+}
 + { m07_completed or m09_completed } [Callum Fraser. Ana Lúcia Ferreira.]
     Dr Adrian Tesseract: Yes. You say them better than I do.
 + { not m07_completed and not m09_completed } [I know what they cost.]
@@ -511,7 +546,7 @@ agent_0x99: Ghost wasn't wrong about the problem. I said so then. Wrong about th
     agent_0x99: They told me. Next.
 - m09_recruiter_secret == "denied":
     Dr Adrian Tesseract: You heard the receipt in Helena, Ninety-nine. Forty-seven names, and your agent kept every one of them from you.
-    agent_0x99: You told me she was fishing.
+    agent_0x99: Agent, you told me the Recruiter was fishing.
 }
 {
 - m09_recruiter_offer == "double_crossed":
@@ -553,6 +588,7 @@ Dr Adrian Tesseract: That's the cheapest it will ever be. Wait a year and the nu
 -> exch_1_menu
 
 === exch_1_menu ===
+{ release_fired and not tess_fired_said: -> first_city_gone }
 { tess_menu:
     ~ tess_menu = false
 - else:
@@ -700,6 +736,7 @@ Dr Adrian Tesseract: Nobody fixes anything until it hurts everyone at once.
 -> exch_2_menu
 
 === exch_2_menu ===
+{ release_fired and not tess_fired_said: -> first_city_gone }
 { tess_menu:
     ~ tess_menu = false
 - else:
@@ -753,7 +790,7 @@ Dr Adrian Tesseract: Nobody fixes anything until it hurts everyone at once.
     { m09_recruiter_offer == "named":
         Dr Adrian Tesseract: No. You'd rather the slow way. It worked.
     - else:
-        Dr Adrian Tesseract: No. You let her keep her people sooner than pay her. I didn't think your service still did that.
+        Dr Adrian Tesseract: No. You'd sooner leave her people in place than pay her for one. I didn't think your service still did that.
     }
     -> bridge_in
 + { slot3 and not slot4 } [Eleven hundred people at the low end. You can't spend them.]
@@ -780,7 +817,7 @@ Dr Adrian Tesseract: That's the price again. I've moved on to why.
 - exchange_2 == "record":
     Dr Adrian Tesseract: Then it can be done without bodies. Someone still has to make them do it.
 - else:
-    Dr Adrian Tesseract: You can't tell me who hoards. Then let me tell you who pays.
+    Dr Adrian Tesseract: You can't tell me what else works. Then let me tell you who pays.
 }
 Dr Adrian Tesseract: I taught rooms of twenty, once. Let it hurt afterwards, not during.
 { m07_architect_echo_heard:
@@ -788,12 +825,13 @@ Dr Adrian Tesseract: I taught rooms of twenty, once. Let it hurt afterwards, not
 }
 Dr Adrian Tesseract: Somebody has to be the during. Better me.
 { m09_hax_confession_answer == "should_have_told":
-    agent_0x99: My agent told me I sat on it. They were right. You never told me anything.
+    agent_0x99: My agent told me I should have told them about you. They were right.
 }
 ~ tess_menu = true
 -> exch_3_menu
 
 === exch_3_menu ===
+{ release_fired and not tess_fired_said: -> first_city_gone }
 { tess_menu:
     ~ tess_menu = false
 - else:
@@ -924,12 +962,24 @@ Dr Adrian Tesseract: Nobody elected the people who hoard, either. I asked who do
     ~ tess_menu = true
     -> join_1_menu
 }
+// I19: a reopen gets one word, not the argument again.
+{ tess_console_said:
+    Dr Adrian Tesseract: Well?
+    ~ tess_menu = true
+    -> console_menu
+}
+~ tess_console_said = true
 Narrator: His hand is still beside the key.
 Dr Adrian Tesseract: That's my argument. The key is yours to use or not.
+// I7 (PA A48 a): the cost of "Stop it" is said before the menu, once.
+{ backdoor_channel_live and not backdoor_closed and partial_release != "published":
+    agent_0x99: His backdoor's still open. If you stop him now, its queue goes out.
+}
 ~ tess_menu = true
 -> console_menu
 
 === console_menu ===
+{ release_fired and not tess_fired_said: -> first_city_gone }
 { tess_menu:
     ~ tess_menu = false
 - else:
@@ -945,9 +995,33 @@ Dr Adrian Tesseract: That's my argument. The key is yours to use or not.
     ~ tess_menu = true
     -> join_1_menu
 
-// "Stop it": written on the pick. The partial release goes now if the
-// backdoor's channel was left open (FA §4.2).
+// "Stop it" (I8): the count stops on the pick (release_stopped), but the stop has
+// not landed. The router sends it to stop_lands, which first lets WREN come for
+// the key when she is free. console_choice stays empty until then.
 === console_stop ===
+~ console_stop_pending = true
+~ release_stopped = true
+{
+- m09_deck_pulled == "alpha_tapes" and whodunit_live and not wren_held and not kowalczyk_ko and not wren_at_core:
+    // The tapes line carries the beat; no disarm narration, to keep the run short.
+    {m09_alpha_clip_played:
+        agent_0x99: Service door. You heard him on the tape. He always builds his own way out first.
+    - else:
+        agent_0x99: Service door. He always builds his own way out first.
+    }
+- release_fired:
+    Narrator: You put your hand on the disarm. Seattle's list is out, but the count is over.
+- else:
+    Narrator: You put your hand on the disarm. The count stops.
+}
+-> core_router
+
+// I9: the stop lands. The partial release goes now if the backdoor's channel was
+// left open (FA §4.2). WREN free and not yet met: she comes first (wren_beat).
+=== stop_lands ===
+{ whodunit_live and not wren_held and not kowalczyk_ko and not wren_at_core and not wren_entering and m09_recruiter_offer != "taken":
+    -> wren_beat
+}
 ~ console_choice = "stopped"
 {
 - backdoor_channel_live and not backdoor_closed and m07_team_redirected:
@@ -957,19 +1031,37 @@ Dr Adrian Tesseract: That's my argument. The key is yours to use or not.
 - else:
     ~ partial_release = "none"
 }
-{ m09_deck_pulled == "alpha_tapes" and whodunit_live and not wren_held and not kowalczyk_ko and not wren_at_core:
-    {m09_alpha_clip_played:
-        agent_0x99: Service door. You heard him on the tape. He always builds his own way out first.
-    - else:
-        agent_0x99: Service door. He always builds his own way out first.
-    }
-}
-Narrator: The release goes dead under your hands, the way his kill config said it would. He doesn't try to stop you.
 {
-- m09_reading_finished and m09_cage_bin != "derek_file":
-    Dr Adrian Tesseract: Then I was wrong about two things.
+- wren_down:
+    ~ wren_at_core = true
+    Narrator: Kowalczyk goes down hard by the service door and stays down. Your hand finds the disarm.
+    -> wren_react ->
+- wren_fight_lost:
+    ~ wren_at_core = true
+    {
+    - quintero_ko or officer_out == "quintero":
+        Narrator: When you come round, two of the van team have Kowalczyk pinned by the service door. The readout has stopped.
+        // F5: what the knock-out cost, said plainly.
+        agent_0x99: You went down, 0x00. The van team had to finish it for you.
+    - else:
+        ~ quintero_enters_core = true
+        ~ quintero_wounded = true
+        Narrator: When you come round, Quintero has Kowalczyk face down by the service door, and she's holding her own shoulder. The readout has stopped.
+        Agent 0x2D 'Anchor': Shoulder. Leave it.
+        // F5: what the knock-out cost, said plainly.
+        agent_0x99: You went down, 0x00. Quintero finished it for you, and it cost her that shoulder.
+    }
+    -> wren_react ->
+- wren_held or m09_recruiter_offer == "taken":
+    // console_stop already told the disarm; held_grab shows the grab.
+- wren_entering:
+    // console_stop already told the disarm.
+- else:
+    Narrator: He watches you do it. He doesn't try to stop you.
+}
+{
 - m09_reading_finished:
-    Dr Adrian Tesseract: Then I was wrong about one thing.
+    Dr Adrian Tesseract: Then I was wrong about you.
 - else:
     Dr Adrian Tesseract: Then we do it the slow way. In court. I've a lot to say.
 }
@@ -979,14 +1071,18 @@ Narrator: The release goes dead under your hands, the way his kill config said i
 - partial_release == "small":
     agent_0x99: That's the backdoor. What was left on it just went. Fourteen million systems.
 }
-{ partial_release != "none" and m07_countdown_expired:
-    Dr Adrian Tesseract: Seattle first. As scheduled.
-}
-{ wren_held or m09_recruiter_offer == "taken":
-    Narrator: He glances at the service door. Nobody comes through it.
-    Dr Adrian Tesseract: You found her. I wondered whether you would.
+{ release_fired:
+    Dr Adrian Tesseract: Seattle went anyway. You were slow.
 }
 -> core_router
+
+// I12: WREN is already held (or the Recruiter's offer was taken), so nobody comes
+// through the door and he reaches for the key himself. Narration only.
+=== held_grab ===
+Narrator: He glances at the service door. Nobody comes through it.
+Dr Adrian Tesseract: You found her. Then I'll do it myself.
+Narrator: He lunges for the key. You catch his wrist, with the disarm already under your other hand.
+-> stop_lands
 
 === join_1 ===
 { join_step < 1:
@@ -1012,11 +1108,12 @@ Dr Adrian Tesseract: It's a key. You press it. Everything I've told you happens.
 { m09_completed and m09_memo_stance == "yes_albion":
     Dr Adrian Tesseract: You said I was right about Albion. This is Albion, for everyone.
 }
-Narrator: Pressing it publishes the database to everyone, everywhere, in the same minute. Eleven hundred to twenty-six hundred people, the first month, by his own figure. You can still step back.
+Narrator: Pressing it publishes everything, everywhere, at once. You can still step back.
 ~ tess_menu = true
 -> join_1_menu
 
 === join_1_menu ===
+{ release_fired and not tess_fired_said: -> first_city_gone }
 { tess_menu:
     ~ tess_menu = false
 - else:
@@ -1041,6 +1138,7 @@ Narrator: If you take it, the mission ends here, and you work for ENTROPY.
 -> join_2_menu
 
 === join_2_menu ===
+{ release_fired and not tess_fired_said: -> first_city_gone }
 { tess_menu:
     ~ tess_menu = false
 - else:
@@ -1061,6 +1159,7 @@ Narrator: If you take it, the mission ends here, and you work for ENTROPY.
 Narrator: The key console asks once. Publish the database to everyone, now?
 + [Yes. Publish it. #ending_check]
     ~ console_choice = "joined"
+    ~ release_stopped = true
     ~ database_outcome = "published"
     ~ partial_release = "published"
     ~ media_story_ran = false
@@ -1093,27 +1192,69 @@ Agent 0x5E 'Lantern': Adrian.
     -> wren_react ->
     -> core_router
 - else:
+    ~ tess_menu = true
+    -> wren_choice
+}
+
+// I11: Quintero is on duty and can take her, at a cost, or the player goes first.
+=== wren_choice ===
+{ release_fired and not tess_fired_said: -> first_city_gone }
+{ tess_menu:
+    ~ tess_menu = false
+- else:
+    -> core_router
+}
+// F2 (playtest 16 Dec): the choice says which one is the fight, and what the other costs.
++ [Stay back! I've got her. (You fight her.)]
+    -> wren_fight
++ [Quintero! Take her! (She'll be hurt.)]
     ~ quintero_enters_core = true
     ~ quintero_wounded = true
     ~ wren_at_core = true
-    Narrator: Quintero comes in from the lock at the noise. They go down hard against the console, and Quintero gets up holding her shoulder, with Kowalczyk pinned.
+    Narrator: Quintero comes in from the lock at the shout. They go down hard against the console, and Quintero gets up holding her shoulder, with Kowalczyk pinned.
     Agent 0x2D 'Anchor': Shoulder. Leave it.
     -> wren_react ->
-    -> core_router
-}
+    -> stop_lands
 
+// Quintero is down: the player is the only one who can stop her.
 === wren_stop ===
 { tess_menu:
     ~ tess_menu = false
 - else:
     -> core_router
 }
-+ [Stop her.]
-    ~ wren_stopped = true
-    ~ wren_at_core = true
-    Narrator: You get to her first. She doesn't fight you for it.
-    -> wren_react ->
-    -> core_router
++ [I've got her. (You fight her.)]
+    -> wren_fight
+
+// The fight is the engine's (#hostile + combat). The chat closes and stays closed
+// until Kowalczyk is down (wren_down) or the player is (wren_fight_lost); the
+// scenario mappings then reopen the chat through core_router.
+=== wren_fight ===
+// F2: a beat before the first hit; the fight starts on the reply.
+Narrator: She turns on you. She means it. She sets her feet and comes at you.
++ [Square up.]
+    ~ wren_fight_live = true
+    ~ tess_quiet = true
+    #hostile:kowalczyk_core
+    #exit_conversation
+    -> parked
+
+=== wren_fight_wait ===
+Dr Adrian Tesseract: She's still standing, Agent.
+~ tess_quiet = true
+#exit_conversation
+-> parked
+
+// Reopened mid-reveal: the menu again, never the fight skipped.
+=== wren_resume ===
+Narrator: Kowalczyk is still coming for the key.
+~ tess_menu = true
+{
+- quintero_ko or officer_out == "quintero":
+    -> wren_stop
+- else:
+    -> wren_choice
+}
 
 // SCRIPT_EDIT_R1 A-03: the reveal gets one reaction. Not when she was already
 // named on the line (his "Too late to stop her walking in." covers that).
@@ -1184,6 +1325,7 @@ Director Magnus Netherton: Then nobody has it, and nobody fixes anything either.
 -> database_menu
 
 === database_menu ===
+{ release_fired and not tess_fired_said: -> first_city_gone }
 { tess_menu:
     ~ tess_menu = false
 - else:
@@ -1199,11 +1341,16 @@ Director Magnus Netherton: Then nobody has it, and nobody fixes anything either.
     -> core_router
 + [Wipe both. Theirs and ours. #ending_check]
     ~ database_outcome = "both_wiped"
+    ~ release_stopped = true
     ~ media_story_ran = m07_completed and m07_team_assignment != "fracture"
     ~ ending = "scorched"
     -> ending_scorched
 + [Not yet. I want to finish something.]
     Dr Adrian Tesseract: I'll be here.
+    { not tess_count_said and not release_stopped and not release_fired:
+        ~ tess_count_said = true
+        agent_0x99: Clock's still running. Be quick.
+    }
     ~ tess_quiet = true
     #exit_conversation
     -> parked
@@ -1262,6 +1409,12 @@ Director Magnus Netherton: Send ours to the vendors, and two operations go dark.
 // The cold choice is always last, and "Lower the weapon." removes it.
 // ===========================================
 === his_end ===
+{ reach_late:
+    -> reach_ran_out
+}
+{ tess_reaching:
+    -> reach
+}
 ~ points_landed = landed_count()
 // Dialogue R1 m10: a reopen after the opening beat goes straight back to the choice.
 { tess_end_said:
@@ -1290,6 +1443,7 @@ Director Magnus Netherton: Send ours to the vendors, and two operations go dark.
 }
 
 === end_menu_standing ===
+{ release_fired and not tess_fired_said: -> first_city_gone }
 { tess_menu:
     ~ tess_menu = false
 - else:
@@ -1307,28 +1461,71 @@ Director Magnus Netherton: Send ours to the vendors, and two operations go dark.
     -> cold_warning
 
 === end_menu_seated ===
+{ release_fired and not tess_fired_said: -> first_city_gone }
+{ reach_late: -> reach_ran_out }
 { tess_menu:
     ~ tess_menu = false
 - else:
     -> core_router
 }
-+ [You're under arrest.]
+// F3 (playtest 16 Dec): the one ending warning for this path comes here, before the
+// reach scene starts. Fire, Hold fire and Brace inside it carry no check.
++ [You're under arrest. #ending_check]
     -> reach
 + { not cold_lowered } [Shoot him where he sits.]
     -> cold_warning
 
-// Fewer than two points: the dangerous moment. No timer.
+// Fewer than two points: the dangerous moment. His hand goes for the room purge
+// key and the ten seconds are a scenario timer (purge_reach). The first pass sets
+// tess_reaching; a reopen says "Still counting".
 === reach ===
-Narrator: His hand goes to the console. One key, and the first city's list goes out anyway.
-+ [Fire. #ending_check]
+{ reach_late:
+    -> reach_ran_out
+}
+{
+- tess_reaching:
+    Dr Adrian Tesseract: Ten seconds, Agent. Decide.
+- else:
+    ~ tess_reaching = true
+    Narrator: His hand goes under the console to a second key. One turn, and this room seals and purges, with you in it.
+    Dr Adrian Tesseract: You have ten seconds.
+}
++ [Fire.]
+    { reach_late:
+        -> reach_too_late
+    }
     ~ media_story_ran = m07_completed and m07_team_assignment != "fracture"
     ~ ending = "lethal"
     -> ending_lethal
-+ [Hold fire. #ending_check]
++ [Hold fire.]
+    { reach_late:
+        -> reach_too_late
+    }
     ~ fire_held = true
     ~ media_story_ran = m07_completed and m07_team_assignment != "fracture"
     ~ ending = "arrest"
     -> ending_arrest
+
+// The ten seconds ran out with no pick. The scenario's reach_late mapping jumps an
+// open chat here (core_router lands here too on a reopen), so the Fire / Hold fire
+// menu never outlives its ten seconds. No ending check here (F3): "You're under arrest."
+// asked it before the reach scene began.
+=== reach_ran_out ===
+Narrator: Ten seconds. His hand tightens on the key.
++ [Brace.]
+    -> reach_too_late
+
+// The ten seconds ran out: the purge goes, HaX holds the doors, he is arrested.
+=== reach_too_late ===
+~ media_story_ran = m07_completed and m07_team_assignment != "fracture"
+~ ending = "arrest"
+Narrator: You take too long. The key turns.
+agent_0x99: I've got the doors. Hold on.
+agent_0x99: Holding. He's done.
+Narrator: In the emergency light he takes his hand off the key and holds out his wrists.
+~ tess_quiet = true
+#exit_conversation
+-> parked
 
 // MC §6.6 steps 2-4, word for word.
 === cold_warning ===
@@ -1354,7 +1551,7 @@ Narrator: His hands are empty and in plain sight. He isn't moving. If you fire n
 // ===========================================
 === ending_arrest ===
 { fire_held:
-    agent_0x99: Got it. Feed's dead. Hold. He's done. #delivery: a breath out before the last sentence, relief
+    agent_0x99: Got it. Purge is dead. Hold. He's done. #delivery: a breath out before the last sentence, relief
     Narrator: He takes his hand off the key and looks at it.
     Dr Adrian Tesseract: Ninety-nine.
     Narrator: Then he holds out his wrists.
@@ -1374,7 +1571,7 @@ Dr Adrian Tesseract: They never knew who I was. They'll work out who you are by 
 -> parked
 
 === ending_lethal ===
-Narrator: His hand is on the key. You fire. He falls against the console before it's pressed.
+Narrator: His hand is on the purge key. You fire. He falls against the console before it turns.
 agent_0x99: I was a second behind you. Log it. I'll sign under you.
 ~ tess_quiet = true
 #exit_conversation

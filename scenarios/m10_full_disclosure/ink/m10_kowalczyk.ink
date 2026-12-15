@@ -63,7 +63,7 @@ VAR kow_from_peel = false
 }
 + {not pair_back and not kow_case_asked} [What's in the case?]
     ~ kow_case_asked = true
-    Agent 0x5E 'Lantern': Everything that opens a door. Kenji packed half of it, so if anything jams, it's his half.
+    Agent 0x5E 'Lantern': Everything that opens a door. Arakawa packed half of it, so if anything jams, it's his half.
     ~ kow_quiet = true
     -> post
 + {pair_back and not kow_door_asked} [Where did you go?]
@@ -225,7 +225,7 @@ Agent 0x5E 'Lantern': Then somebody did. Wasn't me.
 
 // Her second lie, broken from the player's own memory (card 3).
 === card_4 ===
-Agent 0x5E 'Lantern': I packed that case with Kenji. Ask him where he was at ten past.
+Agent 0x5E 'Lantern': I packed that case with Arakawa. Ask him where he was at ten past.
 + [At the gate, next to me. I was there.]
     -> card_5
 + [That's enough. Netherton can have you.]
@@ -235,7 +235,7 @@ Agent 0x5E 'Lantern': I packed that case with Kenji. Ask him where he was at ten
 === card_5 ===
 Narrator: For a moment she has nothing to say.
 // Puzzle chains P5: the rack seen, not just the room entered.
-+ {cracker_rack_seen} [You said it never went through stores. Then it came straight off his bench.]
++ {cracker_rack_seen} [You said it never went through stores. Its twins are on the rack in the workshop.]
     -> crack
 + [That's enough. Netherton can have you.]
     -> stonewall
@@ -248,7 +248,7 @@ Narrator: For a moment she has nothing to say.
 ~ sleeper_caught = true
 ~ wren_held = true
 {m09_completed:
-    agent_0x99: "The long way is over." I said that the morning you handed it over.
+    agent_0x99: You handed me that cracker in Helena. I trusted it because it was yours.
 }
 Agent 0x5E 'Lantern': Well. It was a good cracker. #delivery: flat on the first word, then almost laughing, rueful
 // m09 A1: what the player said to her about it on the apron.

@@ -92,7 +92,7 @@ test('a scenario with the sloped pair named per door (doors[] entry) is checked 
 });
 
 // ---- review round 1 fixes ----
-test('rule 7: a locked room, or a locked or gated door entry, warns that sd2 waits for the animated leaf (S6b)', { skip }, () => {
+test('a locked room, or a locked or gated door entry, no longer warns: the animated leaf draws it (S6b)', { skip }, () => {
     const repo = fakeRepo({ w11: mapJson(11), w10: mapJson(10) });
     const variants = {
         'locked connected room': (sc) => { sc.rooms.b.locked = true; },
@@ -103,8 +103,7 @@ test('rule 7: a locked room, or a locked or gated door entry, warns that sd2 wai
     for (const [name, mut] of Object.entries(variants)) {
         const sc = pair(); mut(sc);
         const out = check(repo, sc);
-        assert.equal(out.length, 1, `${name}: ${out.join('|')}`);
-        assert.match(out[0], /locked or gated sd2 waits for the animated leaf \(S6b\)/, name);
+        assert.deepEqual(out, [], name);
     }
     assert.deepEqual(check(repo, pair()), [], 'an open pair stays clean');
 });
@@ -137,4 +136,61 @@ test('rule 4 counts the doors on both rooms of the column (b west doors too), as
     assert.ok(out.some(w => /door a–b .*another sloped door on the same wall is 40 px away/.test(w)), out.join('\n'));
     const far = prelude.replace("'c' => 120", "'c' => 240");
     assert.ok(!check(fakeRepo({ w11: mapJson(11), w10: mapJson(10) }), sc, far).some(w => /another sloped door/.test(w)), 'far apart is fine');
+});
+
+// ---- Eldritch Hacker lodge styles (slice E1): the validator reads the sloped ids from the catalogue ----
+test('sloped_door_style_ids is read from the catalogue: sd2 and eh_lodge_sd2, not eh_lodge or default', { skip }, () => {
+    const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+      puts JSON.generate(sloped_door_style_ids)`;
+    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    assert.equal(r.status, 0, r.stderr);
+    assert.deepEqual(JSON.parse(r.stdout.trim().split('\n').pop()).sort(), ['eh_lodge_sd2', 'sd2']);
+});
+
+const lodge = (style, extra = {}) => pair({ doorStyle: style, ...extra });
+
+test('eh_lodge_sd2 on an eligible door (both rooms unlocked, west room 11 wide) gives no warning', { skip }, () => {
+    assert.deepEqual(check(fakeRepo({ w11: mapJson(11), w10: mapJson(10) }), lodge('eh_lodge_sd2')), []);
+});
+
+test('eh_lodge_sd2 set on the owner room alone is checked like sd2', { skip }, () => {
+    const sc = lodge('eh_lodge_sd2'); delete sc.doorStyle;
+    sc.rooms.b.doorStyle = { style: 'eh_lodge_sd2', tint: '#445566' };
+    assert.deepEqual(check(fakeRepo({ w11: mapJson(11), w10: mapJson(10) }), sc), []);
+    sc.rooms.b.locked = true;
+    assert.deepEqual(check(fakeRepo({ w11: mapJson(11), w10: mapJson(10) }), sc), []);
+});
+
+test('eh_lodge_sd2 on a locked door is clean (S6b)', { skip }, () => {
+    const sc = lodge('eh_lodge_sd2'); sc.rooms.b.locked = true;
+    const out = check(fakeRepo({ w11: mapJson(11), w10: mapJson(10) }), sc);
+    assert.deepEqual(out, []);
+});
+
+test('eh_lodge (flat side) never warns, locked or not, shared column or not', { skip }, () => {
+    const repo = fakeRepo({ w11: mapJson(11), w10: mapJson(10) });
+    assert.deepEqual(check(repo, lodge('eh_lodge')), []);
+    const locked = lodge('eh_lodge'); locked.rooms.b.locked = true;
+    assert.deepEqual(check(repo, locked), []);
+    const gated = lodge('eh_lodge'); gated.rooms.b.doors = [{ connectedRoom: 'a', direction: 'west', gate: { type: 'pin' } }];
+    assert.deepEqual(check(repo, gated), []);
+    const narrow = lodge('eh_lodge', { rooms: { a: { type: 'w10', connections: { east: 'b' } }, b: { type: 'w11', connections: { west: 'a' } } } });
+    assert.deepEqual(check(repo, narrow), []);
+    const unknown = lodge('no_such_style');
+    assert.deepEqual(check(repo, unknown), []);
+});
+
+test('eh_lodge_sd2 with a 10-wide west neighbour gives the rule 1 warning', { skip }, () => {
+    const sc = lodge('eh_lodge_sd2', { rooms: { a: { type: 'w10', connections: { east: 'b' } }, b: { type: 'w11', connections: { west: 'a' } } } });
+    const out = check(fakeRepo({ w11: mapJson(11), w10: mapJson(10) }), sc);
+    assert.equal(out.length, 1, out.join('|'));
+    assert.match(out[0], /uses eh_lodge_sd2 but it is not on a shared wall column/);
+    assert.doesNotMatch(out[0], /uses sd2/);
+});
+
+test('plain sd2 is clean on a locked door and on an open one', { skip }, () => {
+    const repo = fakeRepo({ w11: mapJson(11), w10: mapJson(10) });
+    assert.deepEqual(check(repo, pair()), []);
+    const sc = pair(); sc.rooms.b.locked = true;
+    assert.deepEqual(check(repo, sc), []);
 });

@@ -36,7 +36,7 @@ Lerato Dlamini: Evening. I'm on the phones and the rota tonight.
     ~ hub_quiet = true
     -> hub
 + [I'll let you get on.]
-    Lerato Dlamini: Mind the coffee machine. It bites.
+    Lerato Dlamini: Mind the coffee machine. It leaks.
     ~ hub_quiet = true
     #exit_conversation
     -> hub
@@ -56,9 +56,16 @@ Lerato Dlamini: Same. The floor won't run itself.
 
 // Gate: assets_seized. The floor's reaction in plain words; no wallets, funds or amounts.
 === ex_floor_after_seizure ===
-Lerato Dlamini: My phone hasn't stopped all night.
+Lerato Dlamini: Ten minutes and this phone won't stop.
 Tomasz Wisniewski: The queue climbs. Callers everywhere.
 Lerato Dlamini: And I've no idea what to tell them.
 Tomasz Wisniewski: Then we answer, and we say very little.
 Lerato Dlamini: Politely. That part I can do.
+-> DONE
+
+// Gate: monitoring_enabled (watch route) and floor_staff_ko false. The freeze route keeps ex_floor_after_seizure alone.
+=== ex_floor_after_satoshi ===
+Lerato Dlamini: More police. Satoshi's wing this time.
+Tomasz Wisniewski: I saw. They did not stop at the desks.
+Lerato Dlamini: Nobody's told us a thing. Again.
 -> DONE

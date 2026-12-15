@@ -5,7 +5,7 @@
 {"talk": "irina", "picks": ["Thanks for making the time", "That's all for now"]},
 {"set": {"found_architects_fund": true, "irina_exec_badge_given": true}},
 {"talk": "irina", "picks": ["I'm not from the FCA", "You're in this to your neck", "Think about it"]},
-{"said": ["I won't turn on Satoshi because a stranger put a badge on my desk.", "You're giving me time."]},
+{"said": ["I've seen it. That doesn't make it easy to hand you the man who pays my staff.", "You're giving me time."]},
 {"expect": {"given_time": true, "irina_recruited": false}},
 {"talk": "irina", "picks": ["I need an answer", "Then I'll leave you to it"]},
 { "said": ["I said I'd think. I'm thinking.", "Don't take too long. He notices when I'm quiet."], "notSaid": ["a stranger put a badge on my desk"] },

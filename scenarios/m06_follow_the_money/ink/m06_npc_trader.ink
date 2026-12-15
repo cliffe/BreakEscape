@@ -110,7 +110,7 @@ Dani Okonkwo: Fast, cheap, loads of volume. It's a tough market, to be fair.
     ~ hub_quiet = false
 - irina_ko and irina_news < 3:
     ~ irina_news = 3
-    Dani Okonkwo: Irina's on the floor and nobody's-- did you-- Don't answer that. #delivery: rushed, then stopping herself short
+    Dani Okonkwo: Irina's on the floor and nobody's-- did you-- Don't answer that. #delivery: rushed, then stopping himself short
 - irina_taken and not irina_ko and irina_news < 2:
     ~ irina_news = 2
     Dani Okonkwo: They walked Irina out past my desk. Am I next? Honestly, you can tell me.
@@ -168,7 +168,7 @@ Dani Okonkwo: Fast, cheap, loads of volume. It's a tough market, to be fair.
 
 Dani Okonkwo: Eight, nine hundred million a day, dollar equivalent. Irina's kit holds up.
 
-Dani Okonkwo: Mostly Bitcoin and Ethereum. Monero's gone mad lately though.
+Dani Okonkwo: Monero's most of it, and it's gone mad lately.
 
 + [Mad how?]
     -> monero_surge
@@ -273,7 +273,7 @@ Dani Okonkwo: Bitcoin, you can follow a wallet. Monero, you can't. Great for pri
 
 Dani Okonkwo: I mean... I don't ask. I just place trades.
 
-Dani Okonkwo: Irina and Satoshi do compliance. I just watch the charts.
+Dani Okonkwo: Irina and Satoshi do compliance.
 
 + [You've noticed something, though.]
     -> trader_suspicions
@@ -287,9 +287,9 @@ Dani Okonkwo: Irina and Satoshi do compliance. I just watch the charts.
 // Review M1: this is the "flagged the wallets" conversation the task names.
 #complete_task:question_the_trader
 
-Dani Okonkwo: Between us? Some of it's weird. Big round sums going in late at night. Same wallets, like clockwork. #delivery: lowering her voice
+Dani Okonkwo: Between us? Some of it's weird. Big round sums going in late at night. Same wallets, like clockwork. #delivery: lowering his voice
 
-Dani Okonkwo: I put the wallet names in the daily report. It's on the desk. One's got "ENTROPY" right there in the address.
+Dani Okonkwo: I put the wallet names in the daily report. It's on the desk. A few have got "ENTROPY" right there in the address.
 
 Dani Okonkwo: Flagged it to Irina. She said she's on it.
 

@@ -45,7 +45,7 @@ test('the trigger opens the rite and the handler texts the plan line', () => {
     assert.deepEqual(trig.actions, [{ type: 'open_rite', trigger: 'auto' }]);
     const handler = Object.values(sc.rooms).flatMap((rm) => rm.npcs || []).find((n) => n.id === 'ded_l_handler');
     const m = handler.eventMappings.find((x) => x.eventPattern === 'global_variable_changed:pq_last_bell');
-    assert.equal(m.sendTimedMessage.message, "The bell's gone. They're starting without you. Go below when you're ready.");
+    assert.equal(m.sendTimedMessage.message, "The last bell's gone. They're starting without you. Go below when you're ready.");
     const ink = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_handler.ink'), 'utf8');
     assert.match(ink, /pq_seal or pq_last_bell or pq_wrong_ko_finale \} \[Go below\]/);
 });

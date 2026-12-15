@@ -1,0 +1,13 @@
+{
+  "key": "c46604e76dbe6c767ca043437629d7ca",
+  "npc": "narrator",
+  "text": "He prints the log and hands it over. It goes into your notes as the After-Hours Badge Log (all doors).",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T11:49:44Z"
+}

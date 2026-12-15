@@ -1109,6 +1109,8 @@ export default class NPCManager {
       }
     };
     pending.set(check.eventKey, setTimeout(fire, config.delayMs));
+    // A pending resume is lost on a reload: do not leave the NPC saved as held meanwhile (releaseSavedHold)
+    if (config.needs === 'resume') window.npcNeedsSystem?.releaseSavedHold?.(npcId);
     const unseen = config.whenPerceivable && window.askCue && !window.askCue.perceivable(npcId);
     if (reactionCandidate && window.MinigameFramework?.currentMinigame && !(Number(config.delayMs) > NPCManager.REACTION_MARK_MAX_DELAY_MS) && !unseen) {
       this._addDueMark(npcId, check.eventKey);
@@ -1739,7 +1741,12 @@ export default class NPCManager {
     const result = (fire, reason) => ({ fire, reason, eventKey, triggered, now });
 
     // Check if this is a once-only event that's already triggered
-    if (config.once && triggered.count > 0) {
+    // An ask-cue restore mapping (askCueQuiet on game_loaded) is meant to fire once per load. It is no longer
+    // saved (noPersist, see _handleEventMapping), but a count an older save carries must not stop it either
+    // (item 14: the marker was lost on the second reload). Other askCueQuiet mappings (a verdict on
+    // global_variable_changed) keep their saved count: once only across reloads.
+    const firedHere = (config.askCueQuiet && eventPattern === 'game_loaded') ? triggered.count - (triggered.restoredCount || 0) : triggered.count;
+    if (config.once && firedHere > 0) {
       return result(false, 'once-only handler already fired');
     }
 
@@ -1973,7 +1980,14 @@ export default class NPCManager {
     const heldAsCall = ringerOffers && !config.ring && config.voiced === true && !ownKOEvent &&
       this._combatHold();
     const isRing = (!!config.ring && ringerOffers) || heldAsCall;
-    if ((config.once || config.maxTriggers) && ((!opensConversation && !opensMinigame) || isRing)) triggered.persist = true;
+    // A walk-in or walk-out mapping that leads to a once-only chat (room_entered -> walkIn, npc_arrived
+    // -> walkOut, npc_left -> person-chat) is not saved when it fires: a reload mid-walk, between arrival
+    // and chat, or during the chat replays the walk once, instead of losing the chat. It is saved
+    // when the chat closes (_persistTriggerOnClose -> _flushWalkChain).
+    const deferWalk = !isRing && !opensConversation && !opensMinigame && this._deferWalkChain(npcId, npc, config, eventKey);
+    if ((config.once || config.maxTriggers) && ((!opensConversation && !opensMinigame) || isRing) && !deferWalk) triggered.persist = true;
+    // The ask-cue restore mapping is never saved (it runs again at every load, so its count would only grow)
+    if (config.askCueQuiet && eventPattern === 'game_loaded') { triggered.persist = false; triggered.noPersist = true; }
     this.triggeredEvents.set(eventKey, triggered);
     const persistOnClose = (config.once || config.maxTriggers) && opensConversation && !isRing
       ? () => this._persistTriggerOnClose(npcId, eventKey)
@@ -2156,7 +2170,10 @@ export default class NPCManager {
     // Needs control (npc-needs.js): "resume" | "suspend" | { set: { need: level } }.
     // After patrolOverride, so a mapping can move the NPC and then hand it back.
     if (config.needs && window.npcNeedsSystem) {
-      window.npcNeedsSystem.control(npcId, config.needs);
+      // A mapping that also starts a walk is not saved as a hold (see NPCNeedsSystem.control, opts.walks)
+      const walks = !!(config.patrolOverride || (config.walkIn !== undefined && config.walkIn !== false) ||
+        (config.walkOut !== undefined && config.walkOut !== false));
+      window.npcNeedsSystem.control(npcId, config.needs, { walks });
     }
 
     // Record a capture into se_captures (NPC_NEEDS_SYSTEM.md §13). The static template
@@ -2184,19 +2201,46 @@ export default class NPCManager {
     // (node harnesses, an import still in flight) both fall back to setVisible.
     let walkInPending = null;
     const bm = window.npcBehaviorManager;
-    if (config.walkIn !== undefined && config.walkIn !== false && bm) {
-      const opts = (config.walkIn && typeof config.walkIn === 'object') ? config.walkIn : {};
-      if (typeof bm.walkNPCIn === 'function') {
-        const p = bm.walkNPCIn(npcId, opts);
-        if (p && typeof p.then === 'function' && !p.immediate) walkInPending = p;
-      } else {
-        bm.setNPCVisible(npcId, true);
+    const wantsWalk = (config.walkIn !== undefined && config.walkIn !== false) ||
+      (config.walkOut !== undefined && config.walkOut !== false);
+    // The walk module installs a moment after the scene starts. A trigger that fires first (the player
+    // starts in the vault, so room_entered comes during bootstrap) used to find no manager, or no
+    // walkNPCIn, and either did nothing or just showed the NPC with no npc_arrived: the chain never
+    // started. Wait for the install (window.npcWalkReady) and then run it for real. Without that promise
+    // (node harnesses) the old fallbacks below apply.
+    const walkReady = wantsWalk && (!bm || typeof bm.walkNPCIn !== 'function') &&
+      typeof window.npcWalkReady?.then === 'function' ? window.npcWalkReady : null;
+    if (walkReady) {
+      console.log(`⏳ walk mapping for ${npcId} waits for the walk module`);
+      walkInPending = walkReady.then(() => {
+        const bm2 = window.npcBehaviorManager;
+        let how;
+        if (config.walkIn !== undefined && config.walkIn !== false && bm2) {
+          const o = (config.walkIn && typeof config.walkIn === 'object') ? config.walkIn : {};
+          how = typeof bm2.walkNPCIn === 'function' ? bm2.walkNPCIn(npcId, o) : (bm2.setNPCVisible(npcId, true), 'instant');
+        }
+        if (config.walkOut !== undefined && config.walkOut !== false && bm2) {
+          const o = (config.walkOut && typeof config.walkOut === 'object') ? config.walkOut : {};
+          if (typeof bm2.walkNPCOut === 'function') bm2.walkNPCOut(npcId, o);
+          else bm2.setNPCVisible(npcId, false);
+        }
+        return how;
+      });
+    } else {
+      if (config.walkIn !== undefined && config.walkIn !== false && bm) {
+        const opts = (config.walkIn && typeof config.walkIn === 'object') ? config.walkIn : {};
+        if (typeof bm.walkNPCIn === 'function') {
+          const p = bm.walkNPCIn(npcId, opts);
+          if (p && typeof p.then === 'function' && !p.immediate) walkInPending = p;
+        } else {
+          bm.setNPCVisible(npcId, true);
+        }
       }
-    }
-    if (config.walkOut !== undefined && config.walkOut !== false && bm) {
-      const opts = (config.walkOut && typeof config.walkOut === 'object') ? config.walkOut : {};
-      if (typeof bm.walkNPCOut === 'function') bm.walkNPCOut(npcId, opts);
-      else bm.setNPCVisible(npcId, false);
+      if (config.walkOut !== undefined && config.walkOut !== false && bm) {
+        const opts = (config.walkOut && typeof config.walkOut === 'object') ? config.walkOut : {};
+        if (typeof bm.walkNPCOut === 'function') bm.walkNPCOut(npcId, opts);
+        else bm.setNPCVisible(npcId, false);
+      }
     }
 
     // Scenario actions (apply-actions.js): hint, take_off, remove_item, remove_world_item,
@@ -2811,6 +2855,47 @@ export default class NPCManager {
   }
 
   /**
+   * True when this once-only walkIn/walkOut mapping is a step of a walk chain that ends in a
+   * once-only person-chat (a mapping on npc_arrived:<id> or npc_left:<id>) not yet saved. The step
+   * is then held back from the save (and the NPC's saved visibility is kept at its value from
+   * before the chain) until that chat closes, so a reload replays the walk once.
+   */
+  _deferWalkChain(npcId, npc, config, eventKey) {
+    if (!(config.once || config.maxTriggers) || !(config.walkIn || config.walkOut)) return false;
+    const chat = this._normalizeEventMappings(npc?.eventMappings).find((m, i) =>
+      (m.onceOnly || m.once) && m.conversationMode === 'person-chat' &&
+      (m.eventPattern === `npc_left:${npcId}` || m.eventPattern === `npc_arrived:${npcId}`) &&
+      !(this.triggeredEvents.get(`${npcId}:${m.eventPattern}:${i}`)?.persist));
+    if (!chat) return false;
+    if (!this._walkChains) this._walkChains = new Map();
+    let chain = this._walkChains.get(npcId);
+    if (!chain) {
+      chain = { keys: new Set(), visBefore: this._npcVisibility.has(npcId) ? this._npcVisibility.get(npcId) : undefined };
+      this._walkChains.set(npcId, chain);
+    }
+    chain.keys.add(eventKey);
+    return true;
+  }
+
+  /** The chat that ends a walk chain has closed: save the held steps. */
+  _flushWalkChain(npcId) {
+    const chain = this._walkChains?.get(npcId);
+    if (!chain) return;
+    this._walkChains.delete(npcId);
+    for (const key of chain.keys) {
+      const t = this.triggeredEvents.get(key);
+      if (t) t.persist = true;
+    }
+    // setNPCVisible skipped the per-room server state while the chain was held: send it now
+    window.npcBehaviorManager?.syncNpcVisibility?.(npcId);
+  }
+
+  /** True while a walk chain for this NPC is held until its chat closes (see _deferWalkChain). */
+  isWalkChainHeld(npcId) {
+    return !!this._walkChains?.has(npcId);
+  }
+
+  /**
    * Mark a conversation-opening handler for saving once its conversation closes.
    * Registered after the scene has started, so a conversation_closed emitted for
    * an earlier conversation (or the one this event came from) doesn't count.
@@ -2822,6 +2907,7 @@ export default class NPCManager {
       this.eventDispatcher.off(eventName, onClosed);
       const triggered = this.triggeredEvents.get(eventKey);
       if (triggered) triggered.persist = true;
+      this._flushWalkChain(npcId);
     };
     this.eventDispatcher.on(eventName, onClosed);
   }
@@ -2834,7 +2920,7 @@ export default class NPCManager {
   exportTriggeredEvents() {
     const out = {};
     for (const [key, triggered] of this.triggeredEvents) {
-      if (triggered.persist && triggered.count > 0) out[key] = triggered.count;
+      if (triggered.persist && !triggered.noPersist && triggered.count > 0) out[key] = triggered.count;
     }
     return out;
   }
@@ -2851,6 +2937,7 @@ export default class NPCManager {
       if (!Number.isInteger(count) || count <= 0) continue;
       const existing = this.triggeredEvents.get(key) || { count: 0, lastTime: 0 };
       existing.count = Math.max(existing.count, count);
+      existing.restoredCount = Math.max(existing.restoredCount || 0, count);
       existing.persist = true;
       this.triggeredEvents.set(key, existing);
     }
@@ -2882,7 +2969,12 @@ export default class NPCManager {
 
   /** { npcId: bool } for the server (state-sync.js). */
   exportNpcVisibility() {
-    return Object.fromEntries(this._npcVisibility);
+    const out = Object.fromEntries(this._npcVisibility);
+    // An NPC mid walk chain (see _deferWalkChain) is saved as it was before the chain began
+    for (const [npcId, chain] of this._walkChains || []) {
+      if (chain.visBefore === undefined) delete out[npcId]; else out[npcId] = chain.visBefore;
+    }
+    return out;
   }
 
   /**

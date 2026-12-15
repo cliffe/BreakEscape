@@ -6,7 +6,8 @@
   {
    "set": {
     "outer_lock_open": true,
-    "casualty_sheet_read": true
+    "casualty_sheet_read": true,
+    "whodunit_live": false
    }
   },
   {
@@ -18,7 +19,7 @@
   {
    "said": [
     "Zero Day has it. You didn't stop that one",
-    "Still HaX."
+    "Get on his box."
    ]
   },
   {
@@ -37,7 +38,6 @@
     "Go on, then",
     "You'd kill",
     "You've had all night",
-    "I'm not pressing",
     "I know what they cost",
     "Your schedule puts the hospitals",
     "Go on.",
@@ -52,6 +52,13 @@
    ]
   },
   {
+   "expect": {
+    "console_stop_pending": true,
+    "release_stopped": true,
+    "release_armed": true
+   }
+  },
+  {
    "talk": "tesseract",
    "picks": [
     "Secure it",
@@ -63,19 +70,23 @@
    "said": [
     "None of your answers landed. He turned every one",
     "Arrest me, then.",
-    "One key, and the first city's list goes out anyway",
-    "His hand is on the key. You fire.",
-    "I'll sign under you."
+    "I'll sign under you.",
+    "His hand goes under the console to a second key. One turn, and this room seals and purges, with you in it.",
+    "You have ten seconds.",
+    "His hand is on the purge key. You fire. He falls against the console before it turns.",
+    "He doesn't try to stop you."
    ],
    "notSaid": [
     "You got through to him",
     "He holds out his wrists",
-    "Ask me, then."
+    "Ask me, then.",
+    "first city's list"
    ]
   },
   {
    "expect": {
-    "ending": "lethal"
+    "ending": "lethal",
+    "tess_reaching": true
    }
   }
  ]

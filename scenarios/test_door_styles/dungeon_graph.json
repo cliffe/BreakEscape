@@ -9,6 +9,12 @@
       "optional": false
     },
     {
+      "id": "oak",
+      "label": "Oak (the hall's north door uses the eh_lodge oak N/S door)",
+      "kind": "room",
+      "optional": false
+    },
+    {
       "id": "plum",
       "label": "Plum (tints its west door)",
       "kind": "room",
@@ -28,6 +34,11 @@
     }
   ],
   "edges": [
+    {
+      "from": "hall",
+      "to": "oak",
+      "soft": false
+    },
     {
       "from": "hall",
       "to": "plum",

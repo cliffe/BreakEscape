@@ -1,0 +1,33 @@
+// Every static prop image that a PROP_ANIMATIONS entry or an A2a lodge key names must have a load.image line in game.js
+// pointing at an existing PNG. The flame sheets (<key>__anim) are queued by queuePropAnimationLoads, not by game.js.
+// Run with: node test/js/prop-static-load-lines.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const pub = join(root, 'public/break_escape');
+const game = readFileSync(join(pub, 'js/core/game.js'), 'utf8');
+const { PROP_ANIMATIONS } = await import(pathToFileURL(join(pub, 'js/systems/prop-animations.js')).href);
+
+// A2a keys that are static images without a flame sheet
+const STATIC_ONLY = ['eh_lodge_iron_pole_lantern', 'eh_lodge_caged_lantern', 'eh_lodge_net_stack', 'eh_lodge_cask', 'eh_lodge_stool', 'eh_lodge_stick_stand', 'eh_lodge_pew', 'eh_lodge_kneeler_stack', 'eh_lodge_chair_stack', 'eh_lodge_reading_table_lamp', 'eh_lodge_tall_lantern', 'eh_lodge_periodicals_rack', 'eh_lodge_globe', 'eh_lodge_exec_desk', 'eh_lodge_catalogue_desk', 'eh_lodge_writing_desk', 'eh_lodge_stone_pillar'];
+const keys = [...new Set([...Object.keys(PROP_ANIMATIONS), ...STATIC_ONLY])];
+
+test('every animated or A2a prop key has a game.js load.image line for its static PNG', () => {
+    assert.ok(keys.length >= 6);
+    for (const key of keys) {
+        const re = new RegExp(`this\\.load\\.image\\('${key}',\\s*'objects/${key}\\.png'\\)`);
+        assert.match(game, re, `load line for ${key}`);
+        assert.ok(existsSync(join(pub, 'assets/objects', `${key}.png`)), `${key}.png exists`);
+    }
+});
+
+test('every PROP_ANIMATIONS flame sheet exists and is loaded by prop-animations.js, not game.js', () => {
+    for (const [key, entry] of Object.entries(PROP_ANIMATIONS)) {
+        assert.ok(existsSync(join(pub, 'assets', entry.sheet)), `${entry.sheet} exists`);
+        assert.ok(!game.includes(entry.sheet), `game.js does not load ${entry.sheet} itself (${key})`);
+    }
+});

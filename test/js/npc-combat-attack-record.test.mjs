@@ -87,7 +87,7 @@ function stubTelegraphVisuals() {
 
 test('the outcome counters have one fixed shape', () => {
     assert.deepEqual(OUTCOME_KEYS, ['started', 'landed', 'blocked', 'parried', 'cancelledByHit', 'cancelledByPoise',
-        'cancelledByGuardBreak', 'cancelledByPhase', 'missedRange', 'missedWall', 'pausedByUI', 'timeout']);
+        'cancelledByGuardBreak', 'cancelledByPhase', 'missedRange', 'missedWall', 'pausedByUI', 'heldByGrace', 'timeout']);
     setup();
     assert.deepEqual(Object.keys(combat.outcomesFor('n')), OUTCOME_KEYS);
     assert.deepEqual(combat.outcomesFor('n'), emptyOutcomes());
@@ -267,6 +267,23 @@ test('"the player cannot be attacked" is one key, pausedByUI, at the wind-up and
     c = combat.outcomesFor('n');
     assert.equal(c.pausedByUI, 1); assert.equal(c.cancelledByPhase, 0);
     assert.deepEqual(dmg, []);
+});
+
+test('the wake grace is counted as heldByGrace, not pausedByUI (build review m6)', () => {
+    for (const phase of ['windup', 'landing']) {
+        setup();
+        combat.performAttack('n', sprite, state);
+        if (phase === 'landing') scene.tick(600);
+        window.koWakeGrace = { pending: true, startedAt: null, held: 0 };
+        try {
+            if (phase === 'windup') scene.tick(600);
+            else sprite.complete('npc-n-attack-down');
+        } finally { window.koWakeGrace = null; }
+        const c = combat.outcomesFor('n');
+        assert.equal(c.heldByGrace, 1, phase);
+        assert.equal(c.pausedByUI, 0, phase);
+        assert.deepEqual(dmg, [], phase);
+    }
 });
 
 test('a leftover record is closed and counted as cancelledByPhase (R1 m1)', () => {

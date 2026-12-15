@@ -541,7 +541,11 @@ html .game-display-dialog {
     top: 20px;
     left: 50%;
     transform: translateX(-50%);
-    z-index: 1040;
+    /* Above the person-chat and phone-chat container (.minigame-container, 1500) so the countdown
+       stays visible during a conversation; below the tutorial (1700 now), the VM/lab overlays
+       (2000), the game menu and modals (2500), the confirm dialogs (3000) and the ending check
+       (10001). */
+    z-index: 1600;
     pointer-events: none;
 
     display: flex;

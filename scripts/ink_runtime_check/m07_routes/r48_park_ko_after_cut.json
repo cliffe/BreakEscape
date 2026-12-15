@@ -1,0 +1,66 @@
+{
+ "globals": {
+  "briefing_played": true,
+  "team_assigned": true,
+  "team_assignment": "fracture",
+  "hurt_line_said": true
+ },
+ "steps": [
+  {
+   "note": "R48 (S5): the cut lands, then Park is knocked out. down_and_out says the switch is already open; HaX gets the 'got it done first' text (and not the 'hadn't finished' one); credits carry the KO-after-cut row only."
+  },
+  {
+   "enter": "generator_room"
+  },
+  {
+   "enter": "cable_vault"
+  },
+  {
+   "set": {
+    "architect_t10_played": true
+   }
+  },
+  {
+   "advance": 9
+  },
+  {
+   "expect": {
+    "backup_cut": true
+   }
+  },
+  {
+   "ko": "thomas_park"
+  },
+  {
+   "said": [
+    "he got it done first. The transfer switch is open."
+   ],
+   "notSaid": [
+    "he hadn't finished"
+   ]
+  },
+  {
+   "talk": "park"
+  },
+  {
+   "said": [
+    "The switch upstairs is already open."
+   ],
+   "notSaid": [
+    "The backup power stays up."
+   ]
+  },
+  {
+   "creditsSaid": [
+    "Knocked out after the cut. Too late for the switch."
+   ],
+   "creditsNotSaid": [
+    "Neutralised in the vault",
+    "Finished the cut."
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

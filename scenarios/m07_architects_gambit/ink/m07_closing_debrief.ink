@@ -59,6 +59,8 @@ VAR hollis_ko = false
 VAR elena_ko = false
 VAR mercer_ko = false
 VAR park_ko = false
+// S5: Park finished the cut (synced scenario global).
+VAR backup_cut = false
 VAR vault_entered = false
 
 // Lore
@@ -105,7 +107,7 @@ Director Magnus Netherton: Agent. Sit down. You have earned that much.
 }
 
 {countdown_expired:
-    Director Magnus Netherton: The first step ran before the abort went through. Seattle lost power until it did.
+    Director Magnus Netherton: The first step ran before the abort went through. Seattle went dark.
     Director Magnus Netherton: Steps two to four never ran. Crews are bringing Seattle back one substation at a time.
 }
 
@@ -113,24 +115,17 @@ Director Magnus Netherton: Agent. Sit down. You have earned that much.
 // only opens with all four flags in, so this is never conditional on them.
 Director Magnus Netherton: Their backup server shared its coordination file with anyone who asked. Its listener read the operator's password to anyone who connected. And that account could make itself root.
 {countdown_expired:
-    Director Magnus Netherton: Three doors they left open. You went through all of them.
+    Director Magnus Netherton: Three mistakes they made, and you used all three.
 - else:
-    Director Magnus Netherton: Three doors they left open, and you went through all of them before the clock did.
+    Director Magnus Netherton: Three mistakes they made, and you used all three before the clock ran out.
 }
 // Phase 4 dialogue C1 (D7-1, beat 1): the player speaks after the win. The
 // door-order line then answers "How close was it?" on every route.
 + [How close was it?]
+    Director Magnus Netherton: Close. Count it anyway.
 + [It doesn't feel done, sir.]
     Director Magnus Netherton: It will not, tonight. Count it anyway.
-- {logged_in_before_door:
-    Director Magnus Netherton: You logged in on their host before the control room door was open. The clock ran while you were on the wrong side of it.
-- else:
-    {countdown_expired:
-        Director Magnus Netherton: You opened the door before you touched their host. That is the order that kept it to one step.
-    - else:
-        Director Magnus Netherton: You opened the door before you touched their host. That is the order that kept it clean.
-    }
-}
+-
 
 // Blind A m8: the team stopped (or cut short) one of the three, so they didn't all "go ahead".
 {team_assignment == "":
@@ -175,7 +170,7 @@ Director Magnus Netherton: Twenty-four hundred vendors are having a miserable fo
 Narrator: He scrolls. He reads the next part more slowly than the rest.
 // Phase 4 dialogue C1 (D7-6): manifest and dormancy merged into one line.
 Director Magnus Netherton: The manifest was not what the brief said. A third of those keys sign health record and dispatch systems, and the payload wakes in nine days, not ninety.
-Narrator: He puts the tablet face down on the console.
+Narrator: He puts the tablet face down on the desk.
 // PASS 5 alignment r2 (m1): a player who made the deduction (or heard Elena)
 // before committing knew exactly what they were choosing.
 // PASS 5 puzzle chains r1 (C2): the decode was in the player's kit at the
@@ -282,12 +277,12 @@ Director Magnus Netherton: I will need an explanation for that in writing. Not t
     // the deduction came after it shut.
     - decode_read_open:
         Director Magnus Netherton: Their schedule was in your hands with the window open. You put it against the brief after it shut.
-        Agent HaX: Late is still found. It goes in the report as late.
+        Agent HaX: You found it late. The report will say both.
     // PASS 5 puzzle chains r1 (C2): read before the commit, the window shut by
     // a login while the team was still uncommitted. The timing was the player's.
     - decode_before_commit:
         Director Magnus Netherton: Their schedule was in your hands before you sent the team anywhere. You put it against the brief afterwards.
-        Agent HaX: Late is still found. It goes in the report as late.
+        Agent HaX: You found it late. The report will say both.
     - else:
         Director Magnus Netherton: You found it after the window had closed. That is in the report as found, not as ignored.
         Agent HaX: You found the thing that was built not to be found. The timing was his, not yours.
@@ -360,9 +355,9 @@ Director Magnus Netherton: Every figure you were briefed with came from material
 // Phase 4 dialogue C1 (D7-1, beat 6): the line is the reply to either choice,
 // so it can't add to the last read-out's run. The closing narrator line is cut.
 + [Is there more, sir?]
-    Director Magnus Netherton: Two of ours. Names withheld until the families are told.
+    Director Magnus Netherton: Two of our people died in those operations. Names withheld until the families are told.
 + [(Wait.)]
-    Director Magnus Netherton: And two of ours. Names withheld until the families are told.
+    Director Magnus Netherton: And two of our people died in them. Names withheld until the families are told.
 - -> the_people
 
 = between
@@ -388,14 +383,14 @@ Narrator: He pauses on the number. It is the only word he emphasises all night.
 Director Magnus Netherton: Nine. The brief said ninety. The brief also said no projected fatalities.
 Director Magnus Netherton: On day nine, emergency dispatch in eleven counties starts dropping calls. Nobody will call it an attack for two more days.
 Director Magnus Netherton: Ninety to a hundred and sixty dead over the following month, spread thin enough that no single coroner sees a cluster.
-Director Magnus Netherton: Then the health record systems. Eighteen thousand hospitals rebuild from bare metal.
+Director Magnus Netherton: Then the health record systems. Hospitals rebuild them from bare metal.
 // PASS 5 alignment r1 (M3): "You knew" only when the team could still have moved.
 {
 // PASS 5 puzzle chains r1 (C1)
 - revision_found_open and revision_before_commit and not redirect_declined:
     Agent HaX: You knew before you sent them, and you sent them somewhere else. That's the sentence I'm writing.
 - revision_found_open:
-    Agent HaX: You knew. You found it and it did not move.
+    Agent HaX: You knew, and the team stayed where it was.
     Agent HaX: I'm not saying it to punish you. Somebody has to write it down, and it's going to be me.
 - projection_revised and team_assignment == "":
     Agent HaX: You found it, and the team still went nowhere.
@@ -469,7 +464,7 @@ Director Magnus Netherton: The site, then. Shorter list.
 
 {
     - elena_ko:
-    Director Magnus Netherton: Elena Rodriguez came round in the server room, the only one on their side who tried to stop it. Her statement will be an awkward document.
+    Director Magnus Netherton: Elena Rodriguez came round in the server hall, the only one on their side who tried to stop it. Her statement will be an awkward document.
 - elena_outcome == "turned":
     Director Magnus Netherton: Elena Rodriguez gave a statement without being asked twice. Analysis wants her. I have not decided.
 - elena_outcome == "fled":
@@ -502,9 +497,13 @@ Director Magnus Netherton: The site, then. Shorter list.
 }
 
 {
-    - park_ko:
+    - backup_cut and park_ko:
+    Director Magnus Netherton: Park was knocked out after he opened the transfer switch. The backup was already gone.
+- backup_cut and not park_ko:
+    Director Magnus Netherton: Park finished the cut. The plant lost its backup power.
+- park_ko:
     Director Magnus Netherton: Thomas Park was found unconscious in the cable vault, four minutes from cutting the backup power that control centre needed to restart.
-- park_resolved == "talked":
+- park_resolved == "talked" and not backup_cut:
     // PASS 2: he walks out saying "I'm not going to help you", so he is not
     // "cooperating" and has given nothing up.
     Director Magnus Netherton: Thomas Park walked out of the vault into the police cordon. He has given his name and nothing else. He left the switch alone.
@@ -552,8 +551,8 @@ Narrator: The Director does not move.
 - Agent HaX: I've checked the time against our tasking order three times. I didn't believe the first two.
 Agent HaX: It predates the deployment order by fifty-one minutes.
 Agent HaX: He had the assignment before we gave it.
-Director Magnus Netherton: Then the leak was not the timing.
-Agent HaX: No, sir. The leak was the agent.
+Director Magnus Netherton: Then somebody inside gave it to him.
+Agent HaX: Yes, sir. Somebody with a safetynet.gov address.
 // Phase 4 dialogue C1 (D7-1): merged; the list line cut.
 Agent HaX: He built a problem with no right answer, pointed one agent at it, and watched what we protect when we can only protect one thing.
 Agent HaX: He was measuring you tonight. You gave him a clean reading.
@@ -667,20 +666,20 @@ Director Magnus Netherton: One question, then, and it goes in your file in your 
         Director Magnus Netherton: Good. That answer will stand up in any review room you ever sit in.
     }
     Director Magnus Netherton: It is also the predictable answer. Predictable is what he was shopping for tonight.
-    Director Magnus Netherton: Keep the discipline. Change the numbers you trust.
+    Director Magnus Netherton: Keep the discipline. Check where your numbers come from.
     -> handoff
 
 * {team_assignment != ""} [Two operations went dark because of a choice I made. That is mine to carry.]
     #set_global:debrief_stance:owned
     Director Magnus Netherton: Partly. I have watched agents hand that weight to someone else, and I did not like what they became.
-    Director Magnus Netherton: So carry it accurately, which is harder than carrying it heavily. The choice was yours. The menu was his.
+    Director Magnus Netherton: So carry it accurately. The choice was yours. The menu was his.
     Director Magnus Netherton: And he is still out there.
     -> handoff
 
 * {team_assignment == ""} [I didn't make the call. Three went dark. That's mine.]
     #set_global:debrief_stance:owned
     Director Magnus Netherton: It is. Leaving the team in the air was the most expensive answer on the board.
-    Director Magnus Netherton: Carry it accurately. The menu was his. Leaving it unordered was yours.
+    Director Magnus Netherton: Carry it accurately. The menu was his. Not choosing was yours.
     -> handoff
 
 // Phase 4 dialogue C1 (D7-4, fixer's addition): the uncommitted player never

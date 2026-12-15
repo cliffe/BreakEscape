@@ -1,0 +1,13 @@
+{
+  "key": "8ba657acc8f3d8f658d9ad6826222977",
+  "npc": "niamh_doherty",
+  "text": "You caught that check, which is what keeps a morning ordinary. The pages that got past you are worth another look.",
+  "voice": "Leda",
+  "style": "Quayholt's internal communications officer and IT trainer, in her mid 20s, bright, quick and a little wry. Speak with a consistent Northern Irish accent from Belfast throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca10_downloads_and_fake_checks",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T05:10:06Z"
+}

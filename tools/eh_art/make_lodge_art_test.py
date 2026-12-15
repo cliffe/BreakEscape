@@ -1,0 +1,245 @@
+"""Build scenarios/test_eh_lodge_art from the lodge's layout, with none of its story.
+
+The test scenario keeps only what the art needs: room ids, types, connections, lighting (with the agreed light
+moves), objects (id, type, name, position, sprite) and NPCs (id, name, position, sprite) of the lodge. Every id is
+prefixed `t_`. It has no observations, contents, locks, globals or secrets; its NPCs are static, except the net-mender (a quay patrol
+and a one-line test conversation, ink/netmender.ink).
+The layout is read by tools/eh_art/lodge_fields.rb, which renders the lodge in memory and prints those fields only,
+so the lodge scenario is never written to disk by this tool.
+
+    python3 tools/eh_art/make_lodge_art_test.py            # writes scenarios/test_eh_lodge_art/*
+    python3 tools/eh_art/make_lodge_art_test.py --types art  # room_eh_lodge_* types instead of the old sheets
+
+The old room_lodge_* types are the baseline: the validator and the walkability test run on them today and run again
+on the art types as each room's art lands.
+"""
+import argparse
+import copy
+import json
+import os
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+sys.path.insert(0, os.path.join(ROOT, "scripts", "room_gen"))
+
+PREFIX = "t_"
+TEXTURE_EMITTER_KEYS = ("spooky-candles", "torch-")   # texture prefixes, not object ids: never prefixed
+
+
+def lodge_fields(sea_hold=True):
+    cmd = ["/usr/bin/ruby", "-rerb", os.path.join(HERE, "lodge_fields.rb"),
+           os.path.join(ROOT, "scenarios", "eh_lodge", "scenario.json.erb")]
+    if not sea_hold:
+        cmd.append("--sea-hold=false")
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("BUNDLE", "RUBY", "GEM"))}
+    out = subprocess.run(cmd, capture_output=True, text=True, check=True, env=env, cwd=ROOT).stdout
+    return json.loads(out)
+
+
+# A4: the quay is open on every side (water south, boathouse east later, kerb walk west, porch north) and the porch is
+# open to the south, so the two rooms form an open join (no door, no wall cut) at x 0-352 of the quay's top rows.
+# Applied only when the room is on its art type: the old room_lodge_* sheets have no wall-free sides.
+OUTDOOR = {"lodge_quay": ["north", "south", "east", "west"], "lodge_porch": ["south"],
+           "lodge_terrace": ["south"], "lodge_culvert": ["east"]}   # A5: the sea wall (south) and the outlet (east)
+
+# A5: the bar - terrace E/W door is owned by the terrace (the east room) and uses the sloped oak style. The sloped rule
+# needs both rooms on 11-wide maps (the bar's new type), so it is set only when both are on their art types. A lighter
+# oak than plain wood, because oak reads very dark under a tint (owner note, A3 picks).
+OAK_TINT = "#b8946a"
+DOOR_STYLES = {"lodge_terrace": ({"style": "eh_lodge_sd2", "tint": OAK_TINT}, "lodge_bar")}
+
+
+# A4: the net-mender walks the quay past the storm lantern (x 240): room-local px, y 4.8 tiles; a one-line test story
+# (scenarios/test_eh_lodge_art/ink) so tapping him opens a conversation.
+PATROLS = {("lodge_quay", "ded_l_netmender"): {"enabled": True, "speed": 55, "waypointMode": "sequential",
+                                              "waypoints": [{"x": 5, "y": 4.8, "dwellTime": 3000},
+                                                            {"x": 13, "y": 4.8, "dwellTime": 3000}]}}   # 160 to 416 px
+STORIES = {"ded_l_netmender": "scenarios/test_eh_lodge_art/ink/netmender.json"}
+
+
+# B1c: fog, shimmer and glow (lighting.js "Atmosphere", rects in tiles from the room's top-left, 32 px a tile). Applied
+# only to a room on its art type. The rects come from each art map's painted water and the collision that keeps the player
+# off it (scripts/room_gen/lodge_rooms.py, the shells in assets/tiles/rooms): see work/B1c/DESIGN_REPORT.md. Fog over a
+# lane, door or object point never exceeds 0.12. Each room also gets one variant that switches all three off with the
+# global t_atmosphere_off, so a proof can shoot every room fog on and off from one scenario.
+ATMOSPHERE_OFF_FLAG = "t_atmosphere_off"
+ATMOSPHERE = {
+    # the sea: the water box x 166-320, y 128-248 beside the stair, then x 208-320 down to y 295 beyond the landing
+    "lodge_sea_steps": {
+        "fog": {"color": "#9ab8d8", "alpha": 0.25, "speed": 5, "direction": 190,
+                "rects": [[5.2, 4.0, 4.8, 3.75], [6.5, 7.75, 3.5, 1.45]]},
+        "shimmer": {"color": "#c8d8f0", "alpha": 0.35, "rects": [[5.2, 4.0, 4.8, 3.75], [6.5, 7.75, 3.5, 1.45]]},
+    },
+    # the water below the kerb: collision from y 244 down, x 32-640 (the wide quay's whole floor width)
+    "lodge_quay": {
+        "fog": {"color": "#9ab8d8", "alpha": 0.18, "speed": 5, "direction": 0, "rects": [[1.0, 7.7, 19.0, 1.95]]},
+        "shimmer": {"color": "#c8d8f0", "alpha": 0.35, "rects": [[1.0, 7.7, 19.0, 1.95]]},
+    },
+    # the porch's south half, off the entry lane (x 32-96) so that lane stays clear; rows y 256-320 lie under the quay's
+    # open join and stay clear. The floor here is lighter than the quay water, and one wisp is only alpha/3 (lighting.js
+    # fogSpriteAlpha), and under the light map the dark ambient multiplies it down (0.24 still peaked near 0.03 on
+    # screen, proof2). `above: true` adds it over the light map instead, so it reads on the flags as on the water.
+    "lodge_porch": {
+        "fog": {"color": "#9ab8d8", "alpha": 0.42, "speed": 4, "direction": 0, "above": True,
+                "rects": [[3.5, 5.4, 6.5, 2.2]]},
+    },
+    # the south sea-wall strip and the flags above it (y 256-307); no door or lane is south of the bench
+    "lodge_terrace": {
+        "fog": {"color": "#9ab8d8", "alpha": 0.2, "speed": 4, "direction": 180, "above": True,
+                "rects": [[0.5, 8.0, 10.0, 1.6]]},
+    },
+    # the channel (x 24-336, y 150-195), fog from x 96 so the S door's west lane (x 32-92) stays clear
+    "lodge_culvert": {
+        "fog": {"color": "#9ab8d8", "alpha": 0.15, "speed": 4, "direction": 0, "rects": [[3.0, 4.7, 7.4, 1.5]]},
+        "shimmer": {"color": "#c8d8f0", "alpha": 0.3, "rects": [[0.8, 4.8, 9.7, 1.3]]},
+        "glow": [{"x": 6.4, "y": 1.7, "color": "#5cff9a", "radius": 36, "intensity": 0.35, "effect": "breathe"}],
+    },
+}
+
+# The quay's two lanterns (y 90) throw light up into the porch's south rows, and the porch's own lamps are at the north
+# wall, so the porch side of the join read about 6 levels darker than the quay. One soft lamp at the porch's south end.
+JOIN_LIGHTS = {
+    "lodge_porch": [{"x": 7.5, "y": 6.0, "color": "#ffd9a0", "radius": 90, "intensity": 0.3}],
+}
+
+
+def pre(s):
+    return PREFIX + s
+
+
+def lighting_for(room_id, lighting, moved, lodge_rooms):
+    if not lighting:
+        return None
+    lg = lodge_rooms.moved_lights(room_id, lighting) if moved else copy.deepcopy(lighting)
+    lg = lodge_rooms.anchor_emitters(room_id, lg)
+    if lg.get("emitters"):
+        lg["emitters"] = {(k if k.startswith(TEXTURE_EMITTER_KEYS) else pre(k)): v for k, v in lg["emitters"].items()}
+    for i, v in enumerate(lg.get("variants", [])):
+        # the lodge's own conditions are code and are not copied: each variant gets a plain test flag instead
+        v["condition"] = f"globalVars.t_variant_{room_id}_{i}"
+        if v.get("emitters"):
+            v["emitters"] = {(k if k.startswith(TEXTURE_EMITTER_KEYS) else pre(k)): e for k, e in v["emitters"].items()}
+    return lg
+
+
+def room_type(spec, rid, types):
+    """`old`: every room on its old type. `art`: every art type. `built`: the art type only where its map exists
+    (rooms not yet built stay on the old type, so the scenario always loads)."""
+    if types == "old":
+        return spec["old"]
+    if types == "built" and not os.path.exists(os.path.join(ROOT, "public", "break_escape", "assets", "rooms", spec["type"] + ".json")):
+        return spec["old"]
+    return spec["type"]
+
+
+def build(types="old", moved=True):
+    import lodge_rooms
+    f = lodge_fields()
+    rooms, flags = {}, {}
+    for rid, r in f["rooms"].items():
+        spec = lodge_rooms.ART[rid]
+        room = {
+            "type": room_type(spec, rid, types),
+            "door_sign": rid.replace("lodge_", "").replace("_", " ").title(),
+            "connections": {d: pre(t) for d, t in r["connections"].items()},
+        }
+        if rid in OUTDOOR and room["type"] == spec["type"]:
+            room["outdoor"] = {"openSides": list(OUTDOOR[rid])}
+        if rid in DOOR_STYLES and room["type"] == spec["type"]:
+            style, partner = DOOR_STYLES[rid]
+            if room_type(lodge_rooms.ART[partner], partner, types) == lodge_rooms.ART[partner]["type"]:
+                room["doorStyle"] = dict(style)
+        art_type = room["type"] == spec["type"]
+        lg = lighting_for(rid, lodge_rooms.test_lighting(rid, r.get("lighting")) if art_type else r.get("lighting"), moved, lodge_rooms)
+        if lg:
+            room["lighting"] = lg
+            for i, _ in enumerate(lg.get("variants", [])):
+                flags[f"t_variant_{rid}_{i}"] = False
+            if art_type and rid in ATMOSPHERE:
+                lg.update(copy.deepcopy(ATMOSPHERE[rid]))
+                lg.setdefault("variants", []).append({"condition": f"globalVars.{ATMOSPHERE_OFF_FLAG} === true",
+                                                      "fog": None, "shimmer": None, "glow": []})
+                flags[ATMOSPHERE_OFF_FLAG] = False
+            if art_type and rid in JOIN_LIGHTS:
+                have = {(l.get("x"), l.get("y")) for l in lg.get("lights", [])}
+                lg.setdefault("lights", []).extend(copy.deepcopy(l) for l in JOIN_LIGHTS[rid] if (l["x"], l["y"]) not in have)
+        room["npcs"] = [{"id": pre(n["id"]), "displayName": n["name"], "npcType": "person", "spriteSheet": n["sprite"],
+                         "position": n["position"]} for n in r.get("npcs", [])]
+        room["objects"] = [{k: v for k, v in {"type": o["type"], "name": o["name"], "id": pre(o["id"]),
+                                               "position": o["position"], "sprite": o["sprite"], "takeable": False,
+                                               "observations": "Test object."}.items() if v is not None}
+                           for o in r.get("objects", [])]
+        rooms[pre(rid)] = room
+    # A4: the porch's south 64 px sit under the quay's open join, and the engine gives that overlap to the quay's ambient
+    # fill (lighting.js fillAreas). A different porch ambient shows as a darker rectangle across the join, so the two
+    # rooms of the one quayside share the quay's ambient.
+    q, p = rooms.get(pre("lodge_quay"), {}), rooms.get(pre("lodge_porch"), {})
+    if q.get("lighting") and p.get("lighting"):
+        p["lighting"]["ambient"] = q["lighting"]["ambient"]
+        # No join lights needed: lighting.js draws both fills of an open join before either room's lights, so the
+        # porch's last panel rows keep their light across the overlap.
+    for rid, patrol in PATROLS.items():
+        for n in rooms.get(pre(rid[0]), {}).get("npcs", []):
+            if n["id"] == pre(rid[1]):
+                n["behavior"] = {"patrol": copy.deepcopy(patrol)}
+                n["storyPath"] = STORIES[rid[1]]
+                n["currentKnot"] = "start"
+    sc = {
+        "scenario_id": "test_eh_lodge_art",
+        "scenario_name": "Test: Eldritch Hacker lodge art",
+        "scenario_brief": "TEST: the lodge's rooms with its layout and no story, to check the art rollout: walkability, fixtures, light points and the shell sheets. One test patrol and one-line talk for the net-mender, otherwise static NPCs, test objects, no puzzles.",
+        "endGoal": "Engine test. No win condition.",
+        "version": "1.0",
+        "show_scenario_brief": "never",
+        "startRoom": pre(f["startRoom"]),
+        "startPosition": f["startPosition"],
+        "disableAttacks": True,
+        "player": {"id": "player", "displayName": "Tester", "spriteSheet": "female_hacker_hood_v2"},
+        "lighting": f["lighting"],
+        # the lodge flame sheets are opt-in: the torches, candle stands and clusters animate in this test
+        "propAnimations": {"spooky-candles-eh_lodge_stand": {}, "spooky-candles-eh_lodge_cluster": {}, "spooky-candles-eh_lodge_candelabra": {},
+                           "spooky-candles-eh_lodge_candelabra": {},
+                           "torch-eh_lodge_wall": {}, "torch-eh_lodge_wall_short": {}, "eh_lodge_storm_lantern": {}},
+        "globalVariables": flags,
+        "objectives": [{
+            "aimId": "test", "title": "Look at the rooms", "description": "Walk the lodge.", "status": "active", "order": 0,
+            "tasks": [{"taskId": "reach_vestry", "title": "Reach the vestry", "type": "enter_room",
+                       "targetRoom": pre("lodge_vestry"), "status": "active"}],
+        }],
+        "rooms": rooms,
+    }
+    if f.get("colorGrade"):   # the live lodge's grade, copied so twin shots match it
+        sc["colorGrade"] = copy.deepcopy(f["colorGrade"])
+    return sc
+
+
+MISSION = {
+    "display_name": "Eldritch Hacker Lodge Art Test",
+    "description": "Technical test: the Eldritch Hacker lodge layout with no story, for the lodge art rollout.",
+    "difficulty_level": 1,
+    "secgen_scenario": None,
+    "collection": "testing",
+}
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--types", choices=("old", "art", "built"), default="old")
+    ap.add_argument("--unmoved", action="store_true", help="keep the lodge's own light positions")
+    ap.add_argument("--out", default=os.path.join(ROOT, "scenarios", "test_eh_lodge_art"))
+    a = ap.parse_args(argv)
+    sc = build(a.types, moved=not a.unmoved)
+    os.makedirs(a.out, exist_ok=True)
+    with open(os.path.join(a.out, "scenario.json.erb"), "w") as fh:
+        json.dump(sc, fh, indent=2)
+        fh.write("\n")
+    with open(os.path.join(a.out, "mission.json"), "w") as fh:
+        json.dump(MISSION, fh, indent=2)
+        fh.write("\n")
+    print(f"wrote {a.out}: {len(sc['rooms'])} rooms, types={a.types}")
+
+
+if __name__ == "__main__":
+    main()

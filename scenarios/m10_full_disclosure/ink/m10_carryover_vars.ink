@@ -292,7 +292,7 @@ VAR victoria_line_done = false
 VAR vos_secret_used = false
 VAR victoria_gallery = ""
 VAR victoria_sold = false
-VAR vos_outcome = ""
+VAR vos_outcome = ""   // "stood_aside" / "bought" / "refused" / "ko" / "avoided" / "arrested_here" (S6)
 VAR head_start_killed = ""
 VAR share_zero_day = "live"
 VAR share_resale = "none"
@@ -326,6 +326,19 @@ VAR join_step = 0
 VAR cold_lowered = false
 VAR fire_held = false
 VAR hax_asked_database = false   // SCRIPT_EDIT_R2 A2-12: A tesseract database ("[HaX. What would you do?]"); read by A hearing
+// m10-local, dialogue rework (PLAN 00_shared section 8); none is exported
+VAR release_armed = false
+VAR release_fired = false
+VAR release_stopped = false
+VAR tess_fired_said = false
+VAR console_stop_pending = false
+VAR wren_fight_live = false
+VAR wren_down = false
+VAR wren_fight_lost = false
+VAR tess_reaching = false
+VAR reach_late = false
+VAR ghost_second_done = false
+VAR ghost_second = ""
 
 // ===================== THE CLOSE'S FIVE STRINGS (S6 §3.1) =====================
 // Written only by close_compute(), first line of six_oclock / hearing / citadel.

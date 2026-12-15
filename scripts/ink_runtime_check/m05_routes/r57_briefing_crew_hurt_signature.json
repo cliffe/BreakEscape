@@ -1,0 +1,28 @@
+{
+ "imports": {
+  "m04_disclosure_choice": "",
+  "m04_crew_hurt": true,
+  "m04_mercer_signature_found": true
+ },
+ "steps": [
+  {
+   "note": "S4 (m04 hand-off): Netherton's briefing reacts to m04's disclosure choice ('')."
+  },
+  {
+   "talk": "briefing",
+   "picks": [
+    "Bought with what",
+    "I'm ready"
+   ]
+  },
+  {
+   "said": [
+    "One of the night crew was tied up",
+    "The signature you found on Voltage"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
