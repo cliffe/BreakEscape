@@ -685,6 +685,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
   "officePresets": true,
   "ttsPregenerateChatter": true,
   "startRoom": "reception_lobby",
+  "combat": { "respawnCheckpoint": { "room": "trading_floor", "x": 4, "y": 3, "whenGlobal": "ko_floor_passed" } },
 
   "acknowledgedClues": [
     {
@@ -831,6 +832,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
     "minder_vouched": false,
     "minder_walked": false,
     "minder_hostile": false,
+    "ko_floor_passed": false,
     "minder_fighting": false,
     "minder_ko": false,
     "minder_challenged": false,
@@ -1916,6 +1918,12 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "condition": "value === true && globalVars.tracer_matched_ransom === true && globalVars.tracer_matched_zeroday === true",
               "onceOnly": true,
               "completeTask": "trace_mixer_deposits"
+            },
+            {
+              "_comment": "KO checkpoint: every fight sits on or past the trading floor, so a KO after the first entry wakes the player there (combat.respawnCheckpoint) instead of at reception. Appended last (the server keys mappings by index). HaX is always loaded, so the entry is seen from any room.",
+              "eventPattern": "room_entered:trading_floor",
+              "onceOnly": true,
+              "setGlobal": { "ko_floor_passed": true }
             }
           ]
         },
