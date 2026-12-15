@@ -3162,7 +3162,7 @@
             "tea": {
               "decayPerMin": 6,
               "urgentAt": 40,
-              "initial": 70
+              "initial": 50
             },
             "hunger": {
               "decayPerMin": 2,
@@ -3245,6 +3245,13 @@
               "eventPattern": "npc_shrugged_off:ded_l_secretary",
               "onceOnly": true,
               "bark": "I'm staff, not a member. Wrong person."
+            },
+            {
+              "_comment": "S8 tea: her tea trip is the player's window at her PC and desk. Plain line, said as she leaves. Appended last so mapping indices stay stable.",
+              "eventPattern": "npc_left_post:ded_l_secretary",
+              "condition": "data.need === \"tea\"",
+              "cooldown": 60000,
+              "bark": "I'm parched. Back in a minute."
             }
           ]
         }
@@ -3455,6 +3462,31 @@
           "observations": "Siobhan's booking sheet for Members' Night.",
           "readable": true,
           "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band, Brinesong (R. Menon's, so no fee). Hall set up by 19:00."
+        },
+        {
+          "_comment": "S8 tea: Siobhan's only tea source used to be lodge_bar_kettle, three rooms away, so her tea parked no_source and she never left her PC. A kettle in her own room loads with her. On the side table, 1 tile below the booking sheet.",
+          "type": "kettle",
+          "id": "lodge_office_kettle",
+          "name": "Kettle",
+          "takeable": false,
+          "position": {
+            "x": 6.3,
+            "y": 5.25
+          },
+          "observations": "A kettle for tea and coffee.",
+          "sprite": "kettle1",
+          "affordance": {
+            "satisfies": [
+              "tea",
+              "caffeine"
+            ],
+            "restores": 60,
+            "useSeconds": 8,
+            "useFrom": {
+              "dx": 0,
+              "dy": 1.5
+            }
+          }
         },
         {
           "type": "notes",
