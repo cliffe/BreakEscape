@@ -101,6 +101,15 @@ class ScenarioTimerUI {
    * @param {Object} timer
    * @returns {number|null} start time in ms, or null if the timer is dormant
    */
+  _nowMs() {
+    // While the dispatcher holds a load-overlay pause (the RESUME SESSION? dialog, the Continue? card) nothing
+    // counts there, and the overlay's length is pushed off every start time when it closes. Read the clock at
+    // the moment the pause began, so the HUD holds still and agrees with the time the timer will fire at.
+    // _overlayFrom stays set until the dispatcher's next update after the close, so there is no one-frame jump.
+    const from = window.scenarioTimerDispatcher?._overlayFrom;
+    return (typeof from === 'number' && Number.isFinite(from)) ? Math.min(Date.now(), from) : Date.now();
+  }
+
   _getTimerStartTime(timer) {
     // The dispatcher owns the real timing (it resumes after a reload); follow it so the
     // countdown shown is the one that fires. The widget's own times are a fallback.
@@ -265,7 +274,7 @@ class ScenarioTimerUI {
       if (limit < 2) return pending;
     }
 
-    const now = Date.now();
+    const now = this._nowMs();
     const remaining = (t) => t.delayMs - (now - (this._getTimerStartTime(t) ?? this.startTime));
     pending.sort((a, b) => remaining(a) - remaining(b));  // stable: list order breaks ties
     const out = [];
@@ -286,7 +295,7 @@ class ScenarioTimerUI {
   runningClockLines() {
     try {
       return this._getPendingTimers(2).map((timer) => {
-        const left = timer.delayMs - (Date.now() - (this._getTimerStartTime(timer) ?? this.startTime));
+        const left = timer.delayMs - (this._nowMs() - (this._getTimerStartTime(timer) ?? this.startTime));
         return `${displayDashes(timer.label || 'Incoming Event')} ${formatTimerCountdown(timer, left)}`;
       });
     } catch (e) {
@@ -394,7 +403,7 @@ class ScenarioTimerUI {
     // Time remaining runs from each timer's own start (scene start, or the moment its
     // startOnGlobal trigger fired). _getPendingTimers already excluded dormant timers.
     const remainingOf = (timer) =>
-      timer.delayMs - (Date.now() - (this._getTimerStartTime(timer) ?? this.startTime));
+      timer.delayMs - (this._nowMs() - (this._getTimerStartTime(timer) ?? this.startTime));
     // A waitUntilIdle timer that is due but held (the player is in a chat, notes or the VM)
     // reads WAITING and takes no urgency colour, instead of sitting at a flashing 00:00.
     // It only reads WAITING once held for HELD_DISPLAY_MS, so a timer firing on the next
