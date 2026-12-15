@@ -29,6 +29,14 @@ import { hostileMayChase, shouldRefreshChaseAnchor, nearestPatrolPost, resolveCh
 import { resolveFightStyle, pickFleeHeading } from './fight-styles.js';
 import { isGone } from '../utils/phaser-alive.js';
 
+// A route walker plans his leg this long after swinging a shut door open: openDoor rebuilds the world grid 250 ms later.
+const ROUTE_LEAF_SETTLE_MS = 300;
+// A shut side door opens for a walker once he is this near its centre (he walks to the floor beside it first), so a
+// door never swings open across the room on its own
+const ROUTE_DOOR_REACH_PX = TILE_SIZE * 2;
+// The spot he walks to is this far inside his own room from the door's centre
+const ROUTE_DOOR_SPOT_PX = TILE_SIZE * 1.5;
+
 // How long an NPC's "can I see the player to turn to them" answer is reused (canSeePlayerToFace)
 const FACE_SIGHT_MS = 150;
 
@@ -2758,8 +2766,14 @@ export class NPCBehavior {
                     // out of its reach, he walks back to it first (it opens as he
                     // nears), or he would retry from where he stands for ever.
                     if (this._approachRouteGate(pathfindingManager, [currentSegment.room])) return;
-                    console.warn(`⚠️ [${this.npcId}] Waypoint (${nextWaypoint.x}, ${nextWaypoint.y}) in ${currentSegment.room} unreachable, retrying in 2s`);
-                    this._pathRetryAfter = this.clockNow() + 2000;
+                    // A shut, unlocked side door (flat or sloped) of his room into a route room (the first leg, rooms that
+                    // are not adjacent in the route, a second doorway): swing it open, then retry once
+                    // openDoor's 250 ms grid rebuild has run, not after the full back-off.
+                    // Only the door toward the room of the segment he is heading for, opened as he reaches it.
+                    const openedDoor = this._openSideDoorToward(currentSegment.room, { near: true });
+                    if (openedDoor === 'walking') return;
+                    console.warn(`⚠️ [${this.npcId}] Waypoint (${nextWaypoint.x}, ${nextWaypoint.y}) in ${currentSegment.room} unreachable, retrying in ${openedDoor ? 300 : 2000} ms`);
+                    this._pathRetryAfter = this.clockNow() + (openedDoor ? ROUTE_LEAF_SETTLE_MS : 2000);
                     this._haltNoPath();   // no path: stand, never glide
                     this.currentPath = [];
                     this.patrolTarget = null;
@@ -2984,11 +2998,120 @@ export class NPCBehavior {
         }
 
         console.log(`🚪 [${this.npcId}] Route: ${currentSegment.room} → ${nextSegment.room} (walking)`);
+        const openedDoor = this._openSideDoorToward(nextSegment.room, { near: true });
+        // He is walking to the floor beside the shut door first. The segment is not taken yet: on arrival the next
+        // choice finds his waypoints done and comes back here, near enough to open it.
+        if (openedDoor === 'walking') return;
         this.config.patrol.currentSegmentIndex = nextSegmentIndex;
         this.config.patrol.waypointIndex = 0;
 
+        if (openedDoor) {
+            // The grid only becomes passable after openDoor's 250 ms rebuild: plan the leg after it
+            // (the update loop chooses a target once the back-off ends), not into a null path and a 2 s pause.
+            this._pathRetryAfter = this.clockNow() + ROUTE_LEAF_SETTLE_MS;
+            this.patrolTarget = null;
+            this.currentPath = [];
+            this.pathFollowingActive = false;
+            this._haltForRoute();
+            return;
+        }
+
         // Choose waypoint in new room
         this.chooseNewPatrolTarget(time);
+    }
+
+    /** Ids of the rooms of this walker's route, other than the one he stands in. */
+    _routeRoomIds() {
+        const route = this.config?.patrol?.route || [];
+        return [...new Set(route.map(seg => seg.room))].filter(r => r && r !== this.roomId);
+    }
+
+    /**
+     * Every shut, unlocked east/west side door (flat or sloped sd2) between the room he stands in and `roomId`
+     * (one id or a list): swing it open for him (doors.js openDoorForNpc) before the leg is planned. A shut side
+     * door keeps its body, so the world grid blocks it and the leg is unreachable (after a reload every door is
+     * shut again: live game 23675, the guard stood for 90 s). Opening it carves the corridor and marks both
+     * rooms walkable. North/south doors need nothing: their opening is carved into the grid when the door is
+     * built and an NPC has no collider with a door. A locked door (openDoorForNpc refuses), a gate (opens
+     * by proximity) and a doorway into a room that is not loaded are left alone. All matching doors open, so a
+     * pair of rooms joined by two doorways is covered. A guard leaving through a plain second doorway leaves it
+     * open, as an npc-walk walker does (npc-walk.js 535).
+     * @returns {boolean} true if a door started opening
+     */
+    _openSideDoorToward(roomId, opts = {}) {
+        const here = this.roomId;
+        const wanted = Array.isArray(roomId) ? roomId : [roomId];
+        if (!here || typeof window.openDoorForNpc !== 'function') return false;
+        const sprites = window.rooms?.[here]?.doorSprites || [];
+        let doorsToOpen = sprites.filter(s => {
+            const p = s?.doorProperties;
+            return p && p.isSideDoor && wanted.includes(p.connectedRoom) && p.connectedRoom !== here && !p.open && s.active !== false;
+        });
+        // opts.near: open a door only once he is within reach of it. Farther off he walks to the floor beside the nearest
+        // door he could open (_walkToSideDoor) and 'walking' is returned; the caller asks again on arrival. Without a
+        // body position or a door position (a stub), or when that walk cannot be planned, every door opens at once.
+        if (opts?.near && doorsToOpen.length && typeof this.npcBodyPos === 'function' && typeof this._walkToSideDoor === 'function'
+            && doorsToOpen.every(d => Number.isFinite(d.doorProperties.worldX) && Number.isFinite(d.doorProperties.worldY))) {
+            const { x, y } = this.npcBodyPos();
+            const dist = d => Math.hypot(d.doorProperties.worldX - x, d.doorProperties.worldY - y);
+            const near = doorsToOpen.filter(d => dist(d) <= ROUTE_DOOR_REACH_PX);
+            if (near.length) {
+                doorsToOpen = near;
+            } else {
+                const p = d => d.doorProperties;
+                const openable = doorsToOpen.filter(d => !p(d).locked && window.rooms?.[p(d).connectedRoom] && !window.doorGates?.isGate?.(d));
+                openable.sort((a, b) => dist(a) - dist(b));
+                if (openable.length && this._walkToSideDoor(openable[0])) return 'walking';
+            }
+        }
+        let opened = false;
+        for (const door of doorsToOpen) if (window.openDoorForNpc(door, this.npcId) === true) opened = true;
+        return opened;
+    }
+
+    /**
+     * Walk to the floor tile inside his own room beside a shut side door (the way _approachRouteGate walks back to a gate),
+     * so it is opened as he reaches it. If no path to that spot can be planned the door opens at once, so he never stands.
+     * @returns {boolean} true when he is now planning or walking the leg; false when he already stands at the spot
+     */
+    _walkToSideDoor(door) {
+        const pfm = this.pathfindingManager || window.pathfindingManager;
+        const props = door?.doorProperties;
+        if (typeof pfm?.findWorldPath !== 'function' || !props) return false;
+        const { x, y } = this.npcBodyPos();
+        // east door: the floor is to its west; west door: to its east
+        const inward = props.direction === 'west' ? 1 : -1;
+        const sx = props.worldX + inward * ROUTE_DOOR_SPOT_PX, sy = props.worldY;
+        const dest = pfm.findNearestWalkableWorldCell?.(sx, sy) || { x: sx, y: sy };
+        if ((dest.x - x) ** 2 + (dest.y - y) ** 2 < 8 * 8) return false;
+        const from = pfm.findNearestWalkableStartCell?.(x, y) || { x, y };
+        const target = { x: dest.x, y: dest.y, dwellTime: 0, routeAction: null, gateApproach: true, doorApproach: true };
+        this.patrolTarget = target;
+        this.currentPath = [];
+        this.pathIndex = 0;
+        this.patrolReachedTime = 0;
+        this.pathFollowingActive = false;
+        this._pathfindingInProgress = true;
+        console.log(`🚪 [${this.npcId}] Shut side door to ${props.connectedRoom} out of reach: walking to it at (${dest.x.toFixed(0)}, ${dest.y.toFixed(0)})`);
+        this._planMovePath(pfm, from.x, from.y, dest.x, dest.y, (path) => {
+            this._pathfindingInProgress = false;
+            if (this.patrolTarget !== target) return;   // re-targeted meanwhile
+            if (path && path.length > 0) {
+                this._pathRetryAfter = 0;
+                this.currentPath = path;
+                this.pathIndex = 0;
+                this.pathFollowingActive = true;
+            } else {
+                // No way to the spot: open it from here, as before, and replan once the grid has rebuilt
+                window.openDoorForNpc?.(door, this.npcId);
+                this._haltNoPath();
+                this._pathRetryAfter = this.clockNow() + ROUTE_LEAF_SETTLE_MS;
+                this.currentPath = [];
+                this.patrolTarget = null;
+                this.pathFollowingActive = false;
+            }
+        });
+        return true;
     }
 
     /**

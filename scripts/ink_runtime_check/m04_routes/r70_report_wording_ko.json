@@ -1,0 +1,35 @@
+{
+ "steps": [
+  {
+   "note": "R70 (F10): KO route says down and secured."
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "guard_admitted": true,
+    "checkpoint_passed": true,
+    "vance_met": true,
+    "vance_is_ally": true,
+    "vance_provided_keycard": true,
+    "plant_room_entered": true,
+    "vance_spoken": true,
+    "all_flags_in": true,
+    "attack_mechanism_known": true,
+    "esd_authorized": true,
+    "attack_prevented": true,
+    "voltage_neutralised": true,
+    "voltage_captured": true,
+    "voltage_ko": true
+   }
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    "Voltage is down and secured"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

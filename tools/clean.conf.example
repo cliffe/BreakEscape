@@ -30,7 +30,7 @@
 # Worktree names never removed (basename of the worktree or of a link to it).
 #CLEAN_KEEP="p-9-2-h p-train36-live"
 # A worktree's HEAD must not have moved for this many hours.
-#CLEAN_WT_MIN_AGE_HOURS=3
+#CLEAN_WT_MIN_AGE_HOURS=1
 # Folders holding symlinks to worktrees; a link left dangling by a removal goes too.
 #CLEAN_SYMLINK_DIRS=
 
