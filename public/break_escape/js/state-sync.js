@@ -96,7 +96,10 @@ export const SERVER_OWNED_GLOBALS = new Set(['se_captures']);
 // The synced fields of a note and a biometric sample, as one place both the seed
 // (seedFromSaved) and the export (buildPlayerSections) read, so they cannot drift.
 export function pickNote(n) {
-  return { id: n.id, title: n.title, text: n.text, timestamp: n.timestamp, read: n.read, important: n.important };
+  const out = { id: n.id, title: n.title, text: n.text, timestamp: n.timestamp, read: n.read, important: n.important };
+  // A readOnOpen note's deferred onRead is saved with it; the key is absent otherwise, so ordinary notes diff as before
+  if (n.pendingRead) out.pendingRead = n.pendingRead;
+  return out;
 }
 export function pickSample(s) {
   return {

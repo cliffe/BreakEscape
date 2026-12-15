@@ -9,6 +9,7 @@ import { CSRF_TOKEN } from '../config.js';
 import { setHudLabel, clearHudLabel } from '../ui/info-label.js';
 import { inventoryBlockedByForcedMinigame } from './forced-minigame-guard.js';
 import { markObjectConsumed } from './consumables.js';
+import { deferredReadAction, markPendingRead } from '../utils/note-read-on-open.js';
 
 // The img is only as big as its sprite (the phone is 22x44 px), but the slot is 64px: a click
 // on the slot beside the img is forwarded to the img's own click handler, with the pointer
@@ -654,15 +655,19 @@ export function announceNoteAdded(name) {
  */
 function receiveRewardNote(item) {
     const text = item.text || item.observations || '';
+    // readOnOpen: the onRead waits until the player first opens the note in the notes minigame
+    let deferred = false;
     if (text && window.addNote) {
         const body = item.observations && item.text ? `${item.text}\n\nObservation: ${item.observations}` : text;
         const added = window.addNote(item.name || 'Note', body, !!item.important);
+        const deferredVars = deferredReadAction(item);
+        if (deferredVars) deferred = markPendingRead(added, deferredVars) || added?.read === true;
         // addNote returns the existing note (marked read) for a duplicate: toast only a new one
         if (added && added.read !== true) announceNoteAdded(item.name);
     }
 
     const readAction = item.onRead || item.onPickup;
-    if (readAction?.setVariable && window.gameState?.globalVariables) {
+    if (!deferred && readAction?.setVariable && window.gameState?.globalVariables) {
         Object.entries(readAction.setVariable).forEach(([varName, value]) => {
             const oldValue = window.gameState.globalVariables[varName];
             window.gameState.globalVariables[varName] = value;

@@ -2,6 +2,7 @@
 // earned and sends it on the answer that earns it. The client merges it into social.intelFacts before
 // granting, so the REAL grantFact (social-intel.js, run through the real applyActions) finds it.
 // Run with: bin/test-js test/js/earned-fact-entries.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';

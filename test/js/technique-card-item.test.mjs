@@ -4,6 +4,7 @@
 // (a room object, a container take, an NPC gift) all go through addToInventory then announcePickup
 // (interactions.js, container take, npc-game-bridge.js:283-305); the card loads from game.js.
 // Run with: node test/js/technique-card-item.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync, existsSync } from 'node:fs';
