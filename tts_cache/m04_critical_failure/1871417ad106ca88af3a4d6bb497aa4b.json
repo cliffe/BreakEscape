@@ -1,0 +1,13 @@
+{
+  "key": "1871417ad106ca88af3a4d6bb497aa4b",
+  "npc": "joanne_pell",
+  "text": "Out we go, love. Mind yourself.",
+  "voice": "Zephyr",
+  "style": "Albion Energy Storage's training and inductions coordinator, in her late 40s, brisk and friendly. Speak with a consistent East Midlands accent from Leicester throughout, with no shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m04_critical_failure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T02:23:36Z"
+}
