@@ -99,6 +99,7 @@ scada_password = "CascadeWindow19"
 
   "npcThoughts": false,
   "startRoom": "security_checkpoint",
+  "combat": { "respawnCheckpoint": { "room": "server_room", "x": 2, "y": 5, "whenGlobal": "ko_servers_passed" } },
 
   "flags": {
     "scada_attack_host": <%= vm_flags_json('scada_attack_host', ['flag{nfs_coordination_traffic}', 'flag{netcat_c2_intercepted}', 'flag{operator_account_login}', 'flag{root_on_attack_host}']) %>
@@ -1650,6 +1651,12 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:grid_saved",
               "condition": "value === true && globalVars.mercer_fate !== '' && !globalVars.endgame_clear",
               "setGlobal": { "endgame_clear": true }
+            },
+            {
+              "_comment": "KO checkpoint: the fights that matter (Mercer, Park) sit on or past the server room, so a KO after the first entry wakes the player there (combat.respawnCheckpoint) instead of at the checkpoint. Appended last (the server keys mappings by index). HaX is always loaded, so the entry is seen from any room.",
+              "eventPattern": "room_entered:server_room",
+              "onceOnly": true,
+              "setGlobal": { "ko_servers_passed": true }
             }
           ],
           "itemsHeld": [
@@ -2942,6 +2949,7 @@ scada_password = "CascadeWindow19"
 
 <%# --- Act structure ------------------------------------------------------ %>
     "briefing_played": false,
+    "ko_servers_passed": false,
     "mission_complete": false,
     "abort_at_console": false,
     "start_debrief_cutscene": false,
