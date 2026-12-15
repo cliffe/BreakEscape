@@ -176,12 +176,7 @@
    }
   },
   {
-   "note": "The TalentStack text is now a ringing call (callLabel TalentStack Executive Recruiting, targetKnot first_call); the ring mapping sets recruiter_texted."
-  },
-  {
-   "expect": {
-    "recruiter_texted": true
-   }
+   "note": "S1 retired the four naming rings (never-true condition); the Recruiter now rings from the print lift, so recruiter_texted is not set here."
   },
   {
    "read": "talentstack_envelope"

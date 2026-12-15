@@ -15,7 +15,7 @@ Infiltrate Quantum Dynamics Corporation to identify and stop an insider threat. 
 | AND-gate convergences | 1 |
 | Rooms | 10 |
 | Puzzle graph nodes / edges | 43 / 47 |
-| Story graph nodes / edges | 20 / 19 |
+| Story graph nodes / edges | 22 / 21 |
 
 ## Critical Path
 
@@ -214,6 +214,8 @@ flowchart TD
   story_enter_research_lab>"Enter Research Lab"]
   story_enter_patricia_office>"Enter Patricia Office"]
   story_enter_key_vault_fingerprint_access_heisenberg_leads_only>"Enter Key Vault: Fingerprint Access. Heisenberg Leads Only."]
+  story_knock_out_david_torres>"Knock out David Torres"]
+  story_npc_left_david_torres>"npc left david torres"]
   story_talk_to_patricia_morgan>"Talk to Patricia Morgan"]
   story_lockpick_used_in_view>"lockpick used in view"]
 
@@ -234,12 +236,14 @@ flowchart TD
   story_enter_research_lab -.->|torres_suspected| aim_gather_evidence
   story_enter_patricia_office -.->|torres_suspected| aim_gather_evidence
   story_enter_key_vault_fingerprint_access_heisenberg_leads_only -.->|torres_suspected| aim_gather_evidence
+  story_knock_out_david_torres -.->|torres_suspected| aim_gather_evidence
+  story_npc_left_david_torres -.->|torres_suspected| aim_gather_evidence
   story_talk_to_patricia_morgan -.->|torres_suspected| aim_gather_evidence
   story_lockpick_used_in_view -.->|torres_suspected| aim_gather_evidence
 
   class aim_establish_access,aim_investigate_employees,aim_exploit_infrastructure,aim_confront_insider,aim_andgate_confront_insider critical
   class aim_gather_evidence aim
-  class story_knock_out_patricia_morgan,story_knock_out_owen_gallagher,story_enter_reception_lobby,story_enter_main_corridor,story_enter_break_room,story_enter_open_office_area,story_enter_server_hallway,story_enter_server_room_password_access_contact_it,story_enter_torres_office,story_enter_research_lab,story_enter_patricia_office,story_enter_key_vault_fingerprint_access_heisenberg_leads_only,story_talk_to_patricia_morgan,story_lockpick_used_in_view action
+  class story_knock_out_patricia_morgan,story_knock_out_owen_gallagher,story_enter_reception_lobby,story_enter_main_corridor,story_enter_break_room,story_enter_open_office_area,story_enter_server_hallway,story_enter_server_room_password_access_contact_it,story_enter_torres_office,story_enter_research_lab,story_enter_patricia_office,story_enter_key_vault_fingerprint_access_heisenberg_leads_only,story_knock_out_david_torres,story_npc_left_david_torres,story_talk_to_patricia_morgan,story_lockpick_used_in_view action
 ```
 
 ## Story + Puzzle (Integrated)
@@ -328,6 +332,8 @@ flowchart TD
   story_enter_research_lab>"Enter Research Lab"]
   story_enter_patricia_office>"Enter Patricia Office"]
   story_enter_key_vault_fingerprint_access_heisenberg_leads_only>"Enter Key Vault: Fingerprint Access. Heisenberg Leads Only."]
+  story_knock_out_david_torres>"Knock out David Torres"]
+  story_npc_left_david_torres>"npc left david torres"]
   story_talk_to_patricia_morgan>"Talk to Patricia Morgan"]
   story_lockpick_used_in_view>"lockpick used in view"]
 
@@ -395,6 +401,8 @@ flowchart TD
   story_enter_research_lab -.->|torres_suspected| aim_gather_evidence
   story_enter_patricia_office -.->|torres_suspected| aim_gather_evidence
   story_enter_key_vault_fingerprint_access_heisenberg_leads_only -.->|torres_suspected| aim_gather_evidence
+  story_knock_out_david_torres -.->|torres_suspected| aim_gather_evidence
+  story_npc_left_david_torres -.->|torres_suspected| aim_gather_evidence
   story_talk_to_patricia_morgan -.->|torres_suspected| aim_gather_evidence
   story_lockpick_used_in_view -.->|torres_suspected| aim_gather_evidence
   door_server_hallway -.-> aim_investigate_employees
@@ -411,7 +419,7 @@ flowchart TD
   class lock_pick_kit,rfid_cloner,fingerprint_kit,after_hours_badge_log_all_doors,server_password_sticky_note,mug,talentstack_envelope,upload_schedule,data_package_manifest,grant_incident_log_clone item
   class npc_owen_gallagher,it_spare_office_card,research_portal_login_card,visitor_spare_4471,npc_david_torres key
   class bludit_cms_server_terminal,vmch_submit_flag1,vmch_submit_flag2,vmch_submit_flag3,vmch_submit_flag4 vm
-  class action_confront_torres,story_knock_out_patricia_morgan,story_knock_out_owen_gallagher,story_enter_reception_lobby,story_enter_main_corridor,story_enter_break_room,story_enter_open_office_area,story_enter_server_hallway,story_enter_server_room_password_access_contact_it,story_enter_torres_office,story_enter_research_lab,story_enter_patricia_office,story_enter_key_vault_fingerprint_access_heisenberg_leads_only,story_talk_to_patricia_morgan,story_lockpick_used_in_view action
+  class action_confront_torres,story_knock_out_patricia_morgan,story_knock_out_owen_gallagher,story_enter_reception_lobby,story_enter_main_corridor,story_enter_break_room,story_enter_open_office_area,story_enter_server_hallway,story_enter_server_room_password_access_contact_it,story_enter_torres_office,story_enter_research_lab,story_enter_patricia_office,story_enter_key_vault_fingerprint_access_heisenberg_leads_only,story_knock_out_david_torres,story_npc_left_david_torres,story_talk_to_patricia_morgan,story_lockpick_used_in_view action
   class vmfl_submit_flag1,vmfl_submit_flag2,vmfl_submit_flag3,vmfl_submit_flag4 flag
   class aim_establish_access,aim_investigate_employees,aim_exploit_infrastructure,aim_confront_insider,aim_andgate_confront_insider critical
   class aim_gather_evidence aim
