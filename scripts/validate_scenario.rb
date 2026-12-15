@@ -10065,6 +10065,26 @@ def check_credentials(json_data)
     end
   end
 
+  # A hash record is listed on a capture log whose holds.captures is true, and nowhere else: a log
+  # that holds only items shows "Nothing recorded yet" however many hashes the player carries.
+  hash_ids = creds.select { |_id, e| e.is_a?(Hash) && e['kind'] == 'hash' }.keys
+  if hash_ids.any?
+    log_with_captures = false
+    walk = lambda do |node|
+      case node
+      when Hash
+        log_with_captures = true if node['type'] == 'capture_log' && node['holds'].is_a?(Hash) && node['holds']['captures'] == true
+        node.each_value { |v| walk.call(v) }
+      when Array
+        node.each { |v| walk.call(v) }
+      end
+    end
+    walk.call(json_data)
+    unless log_with_captures
+      warn.call("hash records (#{hash_ids.join(', ')}) are declared but no capture_log item has holds.captures true, so no hash row is ever listed and the cracker cannot be opened from the log.")
+    end
+  end
+
   issues
 end
 
