@@ -1,0 +1,14 @@
+{
+  "key": "a6346378ee4d16cfa5e2a467b0f45334",
+  "npc": "vos",
+  "text": "Fonoti. This one wants to arrest me.",
+  "delivery": "calling across to the lock",
+  "voice": "Schedar",
+  "style": "Zero Day's broker, fifties, from Rotterdam. Consistent Dutch-accented English throughout -- do not shift to any other accent. Flat, courteous, unhurried; everything is a delivery date.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T09:19:35Z"
+}
