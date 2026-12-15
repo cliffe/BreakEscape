@@ -1,0 +1,13 @@
+{
+  "key": "6e2026c7d0b1872d0a9303ad57cb9161",
+  "npc": "narrator",
+  "text": "On the terminal behind you the transfer bar reads 88 per cent.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T11:52:27Z"
+}

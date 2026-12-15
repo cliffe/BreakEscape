@@ -1,0 +1,13 @@
+{
+  "key": "ac5f093c987a4201c89252a6deaca883",
+  "npc": "narrator",
+  "text": "The TalentStack envelope is still in your pocket.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T11:53:56Z"
+}

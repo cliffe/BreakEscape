@@ -1,0 +1,67 @@
+{
+ "steps": [
+  {
+   "note": "FU: arrival chat closed before the count starts (flags 1-3 in, box not done): the reopen says the count hasn't started and what starts it."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "casualty_sheet_read": true,
+    "whodunit_live": false
+   }
+  },
+  {
+   "talk": "tesseract",
+   "picks": [
+    "Go to his terminal"
+   ]
+  },
+  {
+   "set": {
+    "flag1_submitted": true,
+    "flag2_submitted": true,
+    "flag3_submitted": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "picks": []
+  },
+  {
+   "said": [
+    "Seattle's count hasn't started. It does when you're done."
+   ]
+  },
+  {
+   "expect": {
+    "flag4_heard": false,
+    "release_armed": true
+   }
+  },
+  {
+   "set": {
+    "flag4_submitted": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "knot": "start",
+   "picks": [
+    "Understood"
+   ]
+  },
+  {
+   "said": [
+    "The count in the corner of your screen starts."
+   ]
+  },
+  {
+   "expect": {
+    "flag4_heard": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

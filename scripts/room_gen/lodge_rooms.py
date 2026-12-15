@@ -654,7 +654,7 @@ PORCH_PROPS = [
 # the mid-floor light (5.0, 4.6), which stays a sourceless glow.
 TERRACE_PROPS = [
     {"key": "eh_lodge_caged_lantern", "x": 199, "y_top": 24, "layer": "items", "base": 0},
-    {"key": "eh_lodge_caged_lantern", "x": 90, "y_top": 24, "layer": "items", "base": 0},
+    # A5 (549ebc081c) dropped the unlit second lantern at x 90; the one lit lantern above stays.
     {"key": "eh_lodge_iron_bollard", "x": 268, "y_top": 238, "layer": "items", "base": 6, "replaces": 8},
     {"key": "eh_lodge_crate", "x": 40, "y_top": 244, "layer": "items", "base": 8, "replaces": 10},
     {"key": "eh_lodge_crate", "x": 78, "y_top": 246, "layer": "items", "base": 8, "replaces": 12},
