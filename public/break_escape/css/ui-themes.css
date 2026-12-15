@@ -770,9 +770,12 @@
   filter: brightness(1.2) var(--ui-glow-filter, brightness(1));
 }
 
-/* Room at the strip's end for the cue, so the last slot scrolls clear of it */
+/* Room for the cue: a gutter at the strip's right (a transparent border, so the bar's
+   backing still runs under it) outside the scrolling area. A slot can never sit under
+   the cue and every slot is reachable by scrolling. */
 #inventory-container.tray-overflows {
-  padding-right: 52px;
+  border-right: calc(48px * var(--hud-zoom, 1)) solid transparent;
+  background-origin: border-box;
 }
 
 /* A classic scrollbar (desktop) takes height from the strip: add it back

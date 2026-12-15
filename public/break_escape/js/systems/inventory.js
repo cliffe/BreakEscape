@@ -211,12 +211,36 @@ function refreshHoveredLabel(items) {
 export const TRAY_OVERFLOW_CLASS = 'tray-overflows';
 const TRAY_MORE_ID = 'inventory-more';
 
+/**
+ * Pure layout maths for the strip. The "more" cue sits in a gutter (a right border on the
+ * strip, see ui-themes.css) that is outside the scrolling area, so no slot can sit under
+ * it. The strip needs the cue only when its slots do not fit the FULL width, so the
+ * decision always compares against clientWidth plus the gutter once the gutter is on
+ * (no flip-flop for content that fits the full width but not the narrowed one).
+ * Returns 'right', 'left' (scrolled to the end) or null.
+ */
+export function trayOverflowFromMetrics({ scrollWidth, clientWidth, scrollLeft, gutter = 0 }) {
+    const fullWidth = clientWidth + Math.max(0, gutter);
+    if (!(scrollWidth - fullWidth > 1)) return null;
+    const hidden = scrollWidth - clientWidth;
+    return scrollLeft < hidden - 1 ? 'right' : 'left';
+}
+
+/** Width of the gutter the strip reserves for the cue (0 while the cue is off). */
+function trayGutter(container) {
+    if (!container?.classList?.contains(TRAY_OVERFLOW_CLASS)) return 0;
+    return Math.max(0, (container.offsetWidth || 0) - (container.clientWidth || 0));
+}
+
 /** Whether the strip has slots out of view: 'right', 'left' (scrolled to the end) or null. */
 export function trayOverflowSide(container) {
     if (!container) return null;
-    const hidden = container.scrollWidth - container.clientWidth;
-    if (!(hidden > 1)) return null;
-    return container.scrollLeft < hidden - 1 ? 'right' : 'left';
+    return trayOverflowFromMetrics({
+        scrollWidth: container.scrollWidth,
+        clientWidth: container.clientWidth,
+        scrollLeft: container.scrollLeft,
+        gutter: trayGutter(container),
+    });
 }
 
 /** Screen width of what is pinned at the strip's left (the portrait group), up to its right edge. */
@@ -254,7 +278,7 @@ export function updateTrayOverflow() {
     if (!container) return null;
     let side = trayOverflowSide(container);
     container.classList.toggle(TRAY_OVERFLOW_CLASS, !!side);
-    // The class adds end padding, which can change the scroll width: read it again
+    // The class adds the gutter, which changes the strip's width: read it again
     side = trayOverflowSide(container);
     // A classic scrollbar takes height from the strip; the CSS adds it back
     const bar = Math.max(0, container.offsetHeight - container.clientHeight);
@@ -294,8 +318,9 @@ export function revealTraySlot(slot) {
     const c = container.getBoundingClientRect();
     const s = slot.getBoundingClientRect();
     const btn = document.getElementById(TRAY_MORE_ID);
-    const cue = btn && !btn.hidden ? btn.getBoundingClientRect().width : 0;
     const zoom = c.width && container.offsetWidth ? c.width / container.offsetWidth : 1;
+    // The cue lives in the gutter, outside the scrolling area; keep the old cue width as a floor
+    const cue = Math.max(trayGutter(container) * zoom, btn && !btn.hidden ? btn.getBoundingClientRect().width : 0);
     if (s.right > c.right - cue) container.scrollLeft += (s.right - (c.right - cue) + 4) / zoom;
     else if (s.left < c.left + trayPinnedWidth(container)) container.scrollLeft -= (c.left + trayPinnedWidth(container) - s.left + 4) / zoom;
     updateTrayOverflow();
