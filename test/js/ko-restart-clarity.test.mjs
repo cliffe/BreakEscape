@@ -89,6 +89,19 @@ test('KO note says "nearby" when a respawnCheckpoint applies, "at the start" oth
     window.gameScenario = undefined;
 });
 
+test('KO note ignores any nearby argument: the wake is the start room unless a checkpoint applies', () => {
+    const rooms = { start: {}, hall: {} };
+    assert.equal(respawnNote({ rooms }, {}), RESPAWN_NOTE);
+    assert.equal(respawnNote({ rooms }, {}, true), RESPAWN_NOTE, 'no nearby wake any more');
+    window.gameScenario = { rooms };
+    window.koRespawn = { preview: () => true };
+    const screen = new GameOverScreen();
+    screen.show();
+    assert.match(screen.overlay.querySelector('#game-over-respawn-note').textContent, /at the start/);
+    screen.hide();
+    window.koRespawn = undefined; window.gameScenario = undefined;
+});
+
 test('KO screen names the running scenario clocks, and hides the line when none run', () => {
     const screen = new GameOverScreen();
     const note = () => screen.overlay.querySelector('#game-over-clock-note');

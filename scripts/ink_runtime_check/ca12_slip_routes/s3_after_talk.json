@@ -3,6 +3,6 @@
     { "note": "Talked already: the short follow-up, not the visit again" },
     { "talk": "julian", "knot": "start" },
     { "said": ["Facilities have her", "Thanks for coming over"] },
-    { "notSaid": ["with our network in reach", "Asking her for a pass"] },
+    { "notSaid": ["with our network in reach", "Asking to see a pass"] },
     { "maxRun": 9 }
   ] }

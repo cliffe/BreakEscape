@@ -979,24 +979,22 @@
                 "type": "ops_log_terminal",
                 "id": "lodge_proxy_log",
                 "name": "Mail link log",
-                "sprite": "lodge_log_terminal1",
                 "takeable": false,
                 "observations": "The front desk's log of clicks on links in the Society's mail. It logs what each member did with the link, and when.",
                 "minigameData": {
                   "logSource": "members_proxy",
-                  "instructionText": "Every row is one person and the \"Rite moved to 21:40\" link. OK: followed it. IGNORED: never opened it. DELETED: deleted the mail unread."
-                }
-              },
-              {
-                "type": "mail_terminal",
-                "id": "lodge_front_desk_mail",
-                "minigameId": "mail_terminal",
-                "name": "Mail",
-                "takeable": false,
-                "observations": "Gwen's mail.",
-                "minigameData": {
-                  "accountIds": [
-                    "lodge_gwen_mail"
+                  "anomaly": {
+                    "rowId": "s1"
+                  },
+                  "flagActionLabel": "Flag it",
+                  "instructionText": "One click came before the notice was sent. Select that row, press Flag it, then press CONFIRM.",
+                  "flagCue": true,
+                  "flagActions": [
+                    {
+                      "type": "set_global",
+                      "key": "lodge_proxy_log_done",
+                      "value": true
+                    }
                   ]
                 }
               }
@@ -3506,8 +3504,8 @@
             "sprite": "bag5",
             "takeable": false,
             "position": {
-              "x": 3.4,
-              "y": 2.3
+              "x": 1.2,
+              "y": 2.1
             },
             "observations": "A small cupboard under the lectern, with a brass lock. A laptop is shut in it, still awake.",
             "routeFacts": [
@@ -3564,7 +3562,7 @@
             "readable": true,
             "addToNotes": false,
             "position": {
-              "x": 4.5,
+              "x": 5.0,
               "y": 3.3
             },
             "text": "FORUM, latest posts, printed at the catalogue PC.\n\nPosted by: the Chair of the Tidemark chapter.",
@@ -3581,7 +3579,7 @@
             "readable": true,
             "addToNotes": false,
             "position": {
-              "x": 5.9,
+              "x": 6.3,
               "y": 3.3
             },
             "text": "FORUM DIRECTORY, moderator lookup, printed at the catalogue PC.\n\nSign-in record, T. Wrona: see the record.",
@@ -4792,7 +4790,7 @@
         ]
       },
       "lodge_undercroft": {
-        "type": "room_lodge_undercroft",
+        "type": "room_eh_lodge_undercroft",
         "lighting": {
           "mode": "on",
           "panels": false,
@@ -4845,10 +4843,11 @@
             "spooky-candles": [
               {
                 "color": "#ffb066",
-                "radius": 42,
+                "radius": 36,
                 "intensity": 0.7,
                 "effect": "fire",
-                "flames": 5
+                "flames": 5,
+                "offsetY": -3
               }
             ],
             "torch-": [
@@ -4875,6 +4874,50 @@
                 "intensity": 0.5,
                 "effect": "pulse"
               }
+            ]
+          },
+          "fog": {
+            "color": "#8fb0a8",
+            "alpha": 0.1,
+            "speed": 3,
+            "direction": 0,
+            "rects": [
+              [
+                1.4,
+                3.9,
+                14.2,
+                4.6
+              ]
+            ]
+          },
+          "shimmer": {
+            "color": "#a8e8d0",
+            "alpha": 0.25,
+            "rects": [
+              [
+                8.2,
+                5.8,
+                3.6,
+                1.1
+              ],
+              [
+                12.1,
+                6.45,
+                4.9,
+                0.4
+              ],
+              [
+                16.75,
+                3.1,
+                0.5,
+                3.6
+              ],
+              [
+                17.0,
+                2.8,
+                4.0,
+                0.45
+              ]
             ]
           },
           "variants": [
@@ -6019,7 +6062,7 @@
         ]
       },
       "members_proxy": {
-        "title": "Link log: \"Rite moved to 21:40\"",
+        "title": "Mail link log",
         "events": [
           "link_followed"
         ],
@@ -6057,7 +6100,6 @@
       }
     },
     "social": {
-      "trackLogReads": true,
       "osint": {
         "title": "The Society's forum and Tidings",
         "pinHints": true,
@@ -9120,15 +9162,6 @@
             "spoofsFrom": false
           },
           {
-            "id": "lodge_gwen_mail",
-            "address": "gwen@rlyeh-society.example",
-            "displayName": "Gwen Pryce",
-            "kind": "given",
-            "person": "ded_l_steward",
-            "mailbox": "lodge_gwen",
-            "spoofsFrom": false
-          },
-          {
             "id": "lodge_menon_mail",
             "address": "webmaster@rlyeh-society.example",
             "displayName": "Ravi Menon",
@@ -9163,10 +9196,6 @@
         "mailboxes": [
           {
             "id": "lodge_guest"
-          },
-          {
-            "id": "lodge_gwen",
-            "owner": "ded_l_steward"
           },
           {
             "id": "lodge_menon",
@@ -9295,34 +9324,6 @@
               "address": "news@rlyeh-society.example"
             },
             "to": "guest@rlyeh-society.example",
-            "subject": "Tonight: rite moved to 21:40",
-            "body": "Members,\n\nTonight's late item has moved to 21:40. Details are on the members' page: rlyeh-society.example/rite-time\n\nThe Committee",
-            "time": "20:15",
-            "unread": true,
-            "folder": "inbox"
-          },
-          {
-            "id": "lodge_gw_verify",
-            "mailbox": "lodge_gwen",
-            "from": {
-              "name": "Lodge office",
-              "address": "office@rlyeh-society.example"
-            },
-            "to": "gwen@rlyeh-society.example",
-            "subject": "Please verify the cloakroom card system",
-            "body": "Gwen,\n\nThe cloakroom hatch moves to the new card system tonight. Please check that tonight's notice, below, opens for you. Tell the office if it does not.\n\nLodge office",
-            "time": "20:12",
-            "unread": true,
-            "folder": "inbox"
-          },
-          {
-            "id": "lodge_gw_rite_time",
-            "mailbox": "lodge_gwen",
-            "from": {
-              "name": "Rlyeh Society",
-              "address": "news@rlyeh-society.example"
-            },
-            "to": "gwen@rlyeh-society.example",
             "subject": "Tonight: rite moved to 21:40",
             "body": "Members,\n\nTonight's late item has moved to 21:40. Details are on the members' page: rlyeh-society.example/rite-time\n\nThe Committee",
             "time": "20:15",
@@ -10163,39 +10164,39 @@
       "ded_l_secretary_caught_at": 0,
       "ded_l_secretary_menon_refused": false,
       "ded_l_secretary_oduya_refused": false,
-      "lodge_ask_quayle_menon": 2172,
-      "lodge_ask_quayle_oduya": 3945,
-      "lodge_ask_quayle_wrona": 5314,
-      "lodge_ask_quayle_hargreaves": 3290,
-      "lodge_ask_menon_quayle": 5978,
-      "lodge_ask_menon_oduya": 2847,
-      "lodge_ask_menon_wrona": 5085,
-      "lodge_ask_menon_hargreaves": 1476,
-      "lodge_ask_oduya_quayle": 1970,
-      "lodge_ask_oduya_menon": 62,
-      "lodge_ask_oduya_wrona": 1247,
-      "lodge_ask_oduya_hargreaves": 2394,
-      "lodge_ask_wrona_quayle": 4003,
-      "lodge_ask_wrona_menon": 1109,
-      "lodge_ask_wrona_oduya": 3223,
-      "lodge_ask_wrona_hargreaves": 4298,
-      "lodge_ask_hargreaves_quayle": 4551,
-      "lodge_ask_hargreaves_menon": 1324,
-      "lodge_ask_hargreaves_oduya": 3343,
-      "lodge_ask_hargreaves_wrona": 646,
-      "lodge_push_quayle_show": 8,
+      "lodge_ask_quayle_menon": 195,
+      "lodge_ask_quayle_oduya": 5535,
+      "lodge_ask_quayle_wrona": 2296,
+      "lodge_ask_quayle_hargreaves": 3716,
+      "lodge_ask_menon_quayle": 2462,
+      "lodge_ask_menon_oduya": 3255,
+      "lodge_ask_menon_wrona": 5396,
+      "lodge_ask_menon_hargreaves": 1431,
+      "lodge_ask_oduya_quayle": 4490,
+      "lodge_ask_oduya_menon": 1637,
+      "lodge_ask_oduya_wrona": 4031,
+      "lodge_ask_oduya_hargreaves": 5269,
+      "lodge_ask_wrona_quayle": 3730,
+      "lodge_ask_wrona_menon": 3828,
+      "lodge_ask_wrona_oduya": 5249,
+      "lodge_ask_wrona_hargreaves": 4670,
+      "lodge_ask_hargreaves_quayle": 3411,
+      "lodge_ask_hargreaves_menon": 984,
+      "lodge_ask_hargreaves_oduya": 1415,
+      "lodge_ask_hargreaves_wrona": 5317,
+      "lodge_push_quayle_show": 12,
       "lodge_push_quayle_gossip": 98,
-      "lodge_push_hargreaves_show": 77,
-      "lodge_push_hargreaves_gossip": 42,
-      "lodge_push_menon_show": 30,
+      "lodge_push_hargreaves_show": 66,
+      "lodge_push_hargreaves_gossip": 85,
+      "lodge_push_menon_show": 55,
       "lodge_push_menon_gossip": 57,
-      "lodge_push_oduya_show": 41,
-      "lodge_push_oduya_gossip": 78,
-      "lodge_push_wrona_show": 58,
-      "lodge_push_wrona_gossip": 70,
-      "lodge_push_steward_witness": 55,
-      "lodge_push_secretary_menon": 85,
-      "lodge_push_secretary_oduya": 85,
+      "lodge_push_oduya_show": 20,
+      "lodge_push_oduya_gossip": 80,
+      "lodge_push_wrona_show": 79,
+      "lodge_push_wrona_gossip": 60,
+      "lodge_push_steward_witness": 53,
+      "lodge_push_secretary_menon": 77,
+      "lodge_push_secretary_oduya": 14,
       "lodge_nar_cool": false,
       "lodge_nar_cold": false,
       "lodge_nar_burned": false,
@@ -15588,7 +15589,7 @@
               "hasPresentNpc": false
             },
             "lodge_undercroft": {
-              "type": "room_lodge_undercroft",
+              "type": "room_eh_lodge_undercroft",
               "connections": {
                 "east": "lodge_culvert",
                 "west": "lodge_vestry"
@@ -15599,6 +15600,20 @@
               "door_sign": "Undercroft",
               "lockedHint": "Members of the inner circle only.",
               "lighting": {
+                "fog": {
+                  "alpha": 0.1,
+                  "color": "#8fb0a8",
+                  "rects": [
+                    [
+                      1.4,
+                      3.9,
+                      14.2,
+                      4.6
+                    ]
+                  ],
+                  "speed": 3,
+                  "direction": 0
+                },
                 "mode": "on",
                 "lights": [
                   {
@@ -15646,6 +15661,36 @@
                 ],
                 "panels": false,
                 "ambient": "#4a526e",
+                "shimmer": {
+                  "alpha": 0.25,
+                  "color": "#a8e8d0",
+                  "rects": [
+                    [
+                      8.2,
+                      5.8,
+                      3.6,
+                      1.1
+                    ],
+                    [
+                      12.1,
+                      6.45,
+                      4.9,
+                      0.4
+                    ],
+                    [
+                      16.75,
+                      3.1,
+                      0.5,
+                      3.6
+                    ],
+                    [
+                      17.0,
+                      2.8,
+                      4.0,
+                      0.45
+                    ]
+                  ]
+                },
                 "emitters": {
                   "torch-": [
                     {
@@ -15669,7 +15714,8 @@
                       "color": "#ffb066",
                       "effect": "fire",
                       "flames": 5,
-                      "radius": 42,
+                      "radius": 36,
+                      "offsetY": -3,
                       "intensity": 0.7
                     }
                   ],
@@ -17063,15 +17109,6 @@
                   "displayName": "Guest account"
                 },
                 {
-                  "id": "lodge_gwen_mail",
-                  "kind": "given",
-                  "person": "ded_l_steward",
-                  "address": "gwen@rlyeh-society.example",
-                  "mailbox": "lodge_gwen",
-                  "spoofsFrom": false,
-                  "displayName": "Gwen Pryce"
-                },
-                {
                   "id": "lodge_menon_mail",
                   "kind": "found",
                   "person": "ded_l_menon",
@@ -17128,10 +17165,6 @@
               "mailboxes": [
                 {
                   "id": "lodge_guest"
-                },
-                {
-                  "id": "lodge_gwen",
-                  "owner": "ded_l_steward"
                 },
                 {
                   "id": "lodge_menon",
@@ -17202,34 +17235,6 @@
                   "folder": "inbox",
                   "unread": true,
                   "mailbox": "lodge_guest",
-                  "subject": "Tonight: rite moved to 21:40"
-                },
-                {
-                  "id": "lodge_gw_verify",
-                  "to": "gwen@rlyeh-society.example",
-                  "body": "Gwen,\n\nThe cloakroom hatch moves to the new card system tonight. Please check that tonight's notice, below, opens for you. Tell the office if it does not.\n\nLodge office",
-                  "from": {
-                    "name": "Lodge office",
-                    "address": "office@rlyeh-society.example"
-                  },
-                  "time": "20:12",
-                  "folder": "inbox",
-                  "unread": true,
-                  "mailbox": "lodge_gwen",
-                  "subject": "Please verify the cloakroom card system"
-                },
-                {
-                  "id": "lodge_gw_rite_time",
-                  "to": "gwen@rlyeh-society.example",
-                  "body": "Members,\n\nTonight's late item has moved to 21:40. Details are on the members' page: rlyeh-society.example/rite-time\n\nThe Committee",
-                  "from": {
-                    "name": "Rlyeh Society",
-                    "address": "news@rlyeh-society.example"
-                  },
-                  "time": "20:15",
-                  "folder": "inbox",
-                  "unread": true,
-                  "mailbox": "lodge_gwen",
                   "subject": "Tonight: rite moved to 21:40"
                 }
               ],
@@ -17401,8 +17406,7 @@
                   "oduya_address"
                 ]
               }
-            ],
-            "trackLogReads": true
+            ]
           },
           "timers": [
             {
@@ -21486,16 +21490,16 @@
             "ded_l_wrona_recovered": false,
             "deduction_wrong_calls": 0,
             "lodge_alarm_firm_seen": false,
-            "lodge_ask_menon_oduya": 2847,
-            "lodge_ask_menon_wrona": 5085,
-            "lodge_ask_oduya_menon": 62,
-            "lodge_ask_oduya_wrona": 1247,
-            "lodge_ask_wrona_menon": 1109,
-            "lodge_ask_wrona_oduya": 3223,
+            "lodge_ask_menon_oduya": 3255,
+            "lodge_ask_menon_wrona": 5396,
+            "lodge_ask_oduya_menon": 1637,
+            "lodge_ask_oduya_wrona": 4031,
+            "lodge_ask_wrona_menon": 3828,
+            "lodge_ask_wrona_oduya": 5249,
             "lodge_desk_code_given": false,
-            "lodge_push_menon_show": 30,
-            "lodge_push_oduya_show": 41,
-            "lodge_push_wrona_show": 58,
+            "lodge_push_menon_show": 55,
+            "lodge_push_oduya_show": 20,
+            "lodge_push_wrona_show": 79,
             "lodge_vestry_log_done": false,
             "pq_ded_l_barman_ready": false,
             "pq_ded_l_barman_taken": false,
@@ -21520,18 +21524,18 @@
             "ded_l_quayle_recovered": false,
             "ded_l_secretary_burned": false,
             "ded_l_steward_caught_n": 0,
-            "lodge_ask_menon_quayle": 5978,
-            "lodge_ask_oduya_quayle": 1970,
-            "lodge_ask_quayle_menon": 2172,
-            "lodge_ask_quayle_oduya": 3945,
-            "lodge_ask_quayle_wrona": 5314,
-            "lodge_ask_wrona_quayle": 4003,
+            "lodge_ask_menon_quayle": 2462,
+            "lodge_ask_oduya_quayle": 4490,
+            "lodge_ask_quayle_menon": 195,
+            "lodge_ask_quayle_oduya": 5535,
+            "lodge_ask_quayle_wrona": 2296,
+            "lodge_ask_wrona_quayle": 3730,
             "lodge_away_ded_l_menon": false,
             "lodge_away_ded_l_oduya": false,
             "lodge_away_ded_l_wrona": false,
             "lodge_lure_aside_shown": false,
             "lodge_pair_office_said": false,
-            "lodge_push_quayle_show": 8,
+            "lodge_push_quayle_show": 12,
             "lodge_siobhan_dock_set": false,
             "pq_ded_l_barman_handed": false,
             "pq_ded_l_menon_refused": "",
@@ -21569,8 +21573,8 @@
             "lodge_pair_library_said": false,
             "lodge_portal_hargreaves": false,
             "lodge_push_menon_gossip": 57,
-            "lodge_push_oduya_gossip": 78,
-            "lodge_push_wrona_gossip": 70,
+            "lodge_push_oduya_gossip": 80,
+            "lodge_push_wrona_gossip": 60,
             "pq_ded_l_barman_refused": "",
             "pq_ded_l_menon_revealed": false,
             "pq_ded_l_oduya_revealed": false,
@@ -21620,25 +21624,25 @@
             "ded_l_quayle_cascade_heard": false,
             "ded_l_wrona_gossip_refused": false,
             "helpdesk_lodge_desk_result": "",
-            "lodge_ask_hargreaves_menon": 1324,
-            "lodge_ask_hargreaves_oduya": 3343,
-            "lodge_ask_hargreaves_wrona": 646,
-            "lodge_ask_menon_hargreaves": 1476,
-            "lodge_ask_oduya_hargreaves": 2394,
-            "lodge_ask_wrona_hargreaves": 4298,
+            "lodge_ask_hargreaves_menon": 984,
+            "lodge_ask_hargreaves_oduya": 1415,
+            "lodge_ask_hargreaves_wrona": 5317,
+            "lodge_ask_menon_hargreaves": 1431,
+            "lodge_ask_oduya_hargreaves": 5269,
+            "lodge_ask_wrona_hargreaves": 4670,
             "lodge_away_ded_l_secretary": false,
-            "lodge_push_hargreaves_show": 77,
-            "lodge_push_secretary_menon": 85,
-            "lodge_push_secretary_oduya": 85,
-            "lodge_push_steward_witness": 55,
+            "lodge_push_hargreaves_show": 66,
+            "lodge_push_secretary_menon": 77,
+            "lodge_push_secretary_oduya": 14,
+            "lodge_push_steward_witness": 53,
             "pq_ded_l_hargreaves_beaten": false,
             "pq_ded_l_hargreaves_handed": false,
             "pq_ded_l_secretary_refused": "",
             "se_intel_lodge_oduya_trade": false,
             "ded_l_quayle_gossip_refused": false,
             "ded_l_steward_cascade_heard": false,
-            "lodge_ask_hargreaves_quayle": 4551,
-            "lodge_ask_quayle_hargreaves": 3290,
+            "lodge_ask_hargreaves_quayle": 3411,
+            "lodge_ask_quayle_hargreaves": 3716,
             "lodge_away_ded_l_hargreaves": false,
             "lodge_lure_collector_landed": false,
             "pq_ded_l_hargreaves_refused": "",
@@ -21648,7 +21652,7 @@
             "se_intel_lodge_hargreaves_m": false,
             "se_intel_lodge_hargreaves_o": false,
             "se_intel_lodge_hargreaves_w": false,
-            "lodge_push_hargreaves_gossip": 42,
+            "lodge_push_hargreaves_gossip": 85,
             "pq_ded_l_hargreaves_revealed": false,
             "se_intel_lodge_quayle_have_3": false,
             "ded_l_hargreaves_show_refused": false,
@@ -24760,8 +24764,8 @@
                 ],
                 "lockType": "key",
                 "position": {
-                  "x": 3.4,
-                  "y": 2.3
+                  "x": 1.2,
+                  "y": 2.1
                 },
                 "takeable": false,
                 "difficulty": "easy",
@@ -24776,7 +24780,7 @@
                 "text": "FORUM, latest posts, printed at the catalogue PC.\n\nPosted by: the Chair of the Tidemark chapter.",
                 "type": "notes",
                 "position": {
-                  "x": 4.5,
+                  "x": 5.0,
                   "y": 3.3
                 },
                 "readable": true,
@@ -24792,7 +24796,7 @@
                 "text": "FORUM DIRECTORY, moderator lookup, printed at the catalogue PC.\n\nSign-in record, T. Wrona: see the record.",
                 "type": "notes",
                 "position": {
-                  "x": 5.9,
+                  "x": 6.3,
                   "y": 3.3
                 },
                 "readable": true,
@@ -26397,7 +26401,7 @@
                 "unlockableAvatar": false
               }
             ],
-            "type": "room_lodge_undercroft",
+            "type": "room_eh_lodge_undercroft",
             "locked": true,
             "objects": [
               {
@@ -26497,6 +26501,20 @@
               }
             ],
             "lighting": {
+              "fog": {
+                "alpha": 0.1,
+                "color": "#8fb0a8",
+                "rects": [
+                  [
+                    1.4,
+                    3.9,
+                    14.2,
+                    4.6
+                  ]
+                ],
+                "speed": 3,
+                "direction": 0
+              },
               "mode": "on",
               "lights": [
                 {
@@ -26544,6 +26562,36 @@
               ],
               "panels": false,
               "ambient": "#4a526e",
+              "shimmer": {
+                "alpha": 0.25,
+                "color": "#a8e8d0",
+                "rects": [
+                  [
+                    8.2,
+                    5.8,
+                    3.6,
+                    1.1
+                  ],
+                  [
+                    12.1,
+                    6.45,
+                    4.9,
+                    0.4
+                  ],
+                  [
+                    16.75,
+                    3.1,
+                    0.5,
+                    3.6
+                  ],
+                  [
+                    17.0,
+                    2.8,
+                    4.0,
+                    0.45
+                  ]
+                ]
+              },
               "emitters": {
                 "torch-": [
                   {
@@ -26567,7 +26615,8 @@
                     "color": "#ffb066",
                     "effect": "fire",
                     "flames": 5,
-                    "radius": 42,
+                    "radius": 36,
+                    "offsetY": -3,
                     "intensity": 0.7
                   }
                 ],
@@ -27875,7 +27924,7 @@
               "hasPresentNpc": false
             },
             "lodge_undercroft": {
-              "type": "room_lodge_undercroft",
+              "type": "room_eh_lodge_undercroft",
               "connections": {
                 "east": "lodge_culvert",
                 "west": "lodge_vestry"
@@ -27886,6 +27935,20 @@
               "door_sign": "Undercroft",
               "lockedHint": "Members of the inner circle only.",
               "lighting": {
+                "fog": {
+                  "alpha": 0.1,
+                  "color": "#8fb0a8",
+                  "rects": [
+                    [
+                      1.4,
+                      3.9,
+                      14.2,
+                      4.6
+                    ]
+                  ],
+                  "speed": 3,
+                  "direction": 0
+                },
                 "mode": "on",
                 "lights": [
                   {
@@ -27933,6 +27996,36 @@
                 ],
                 "panels": false,
                 "ambient": "#4a526e",
+                "shimmer": {
+                  "alpha": 0.25,
+                  "color": "#a8e8d0",
+                  "rects": [
+                    [
+                      8.2,
+                      5.8,
+                      3.6,
+                      1.1
+                    ],
+                    [
+                      12.1,
+                      6.45,
+                      4.9,
+                      0.4
+                    ],
+                    [
+                      16.75,
+                      3.1,
+                      0.5,
+                      3.6
+                    ],
+                    [
+                      17.0,
+                      2.8,
+                      4.0,
+                      0.45
+                    ]
+                  ]
+                },
                 "emitters": {
                   "torch-": [
                     {
@@ -27956,7 +28049,8 @@
                       "color": "#ffb066",
                       "effect": "fire",
                       "flames": 5,
-                      "radius": 42,
+                      "radius": 36,
+                      "offsetY": -3,
                       "intensity": 0.7
                     }
                   ],
@@ -29350,15 +29444,6 @@
                   "displayName": "Guest account"
                 },
                 {
-                  "id": "lodge_gwen_mail",
-                  "kind": "given",
-                  "person": "ded_l_steward",
-                  "address": "gwen@rlyeh-society.example",
-                  "mailbox": "lodge_gwen",
-                  "spoofsFrom": false,
-                  "displayName": "Gwen Pryce"
-                },
-                {
                   "id": "lodge_menon_mail",
                   "kind": "found",
                   "person": "ded_l_menon",
@@ -29415,10 +29500,6 @@
               "mailboxes": [
                 {
                   "id": "lodge_guest"
-                },
-                {
-                  "id": "lodge_gwen",
-                  "owner": "ded_l_steward"
                 },
                 {
                   "id": "lodge_menon",
@@ -29489,34 +29570,6 @@
                   "folder": "inbox",
                   "unread": true,
                   "mailbox": "lodge_guest",
-                  "subject": "Tonight: rite moved to 21:40"
-                },
-                {
-                  "id": "lodge_gw_verify",
-                  "to": "gwen@rlyeh-society.example",
-                  "body": "Gwen,\n\nThe cloakroom hatch moves to the new card system tonight. Please check that tonight's notice, below, opens for you. Tell the office if it does not.\n\nLodge office",
-                  "from": {
-                    "name": "Lodge office",
-                    "address": "office@rlyeh-society.example"
-                  },
-                  "time": "20:12",
-                  "folder": "inbox",
-                  "unread": true,
-                  "mailbox": "lodge_gwen",
-                  "subject": "Please verify the cloakroom card system"
-                },
-                {
-                  "id": "lodge_gw_rite_time",
-                  "to": "gwen@rlyeh-society.example",
-                  "body": "Members,\n\nTonight's late item has moved to 21:40. Details are on the members' page: rlyeh-society.example/rite-time\n\nThe Committee",
-                  "from": {
-                    "name": "Rlyeh Society",
-                    "address": "news@rlyeh-society.example"
-                  },
-                  "time": "20:15",
-                  "folder": "inbox",
-                  "unread": true,
-                  "mailbox": "lodge_gwen",
                   "subject": "Tonight: rite moved to 21:40"
                 }
               ],
@@ -29688,8 +29741,7 @@
                   "oduya_address"
                 ]
               }
-            ],
-            "trackLogReads": true
+            ]
           },
           "timers": [
             {
@@ -33773,16 +33825,16 @@
             "ded_l_wrona_recovered": false,
             "deduction_wrong_calls": 0,
             "lodge_alarm_firm_seen": false,
-            "lodge_ask_menon_oduya": 2847,
-            "lodge_ask_menon_wrona": 5085,
-            "lodge_ask_oduya_menon": 62,
-            "lodge_ask_oduya_wrona": 1247,
-            "lodge_ask_wrona_menon": 1109,
-            "lodge_ask_wrona_oduya": 3223,
+            "lodge_ask_menon_oduya": 3255,
+            "lodge_ask_menon_wrona": 5396,
+            "lodge_ask_oduya_menon": 1637,
+            "lodge_ask_oduya_wrona": 4031,
+            "lodge_ask_wrona_menon": 3828,
+            "lodge_ask_wrona_oduya": 5249,
             "lodge_desk_code_given": false,
-            "lodge_push_menon_show": 30,
-            "lodge_push_oduya_show": 41,
-            "lodge_push_wrona_show": 58,
+            "lodge_push_menon_show": 55,
+            "lodge_push_oduya_show": 20,
+            "lodge_push_wrona_show": 79,
             "lodge_vestry_log_done": false,
             "pq_ded_l_barman_ready": false,
             "pq_ded_l_barman_taken": false,
@@ -33807,18 +33859,18 @@
             "ded_l_quayle_recovered": false,
             "ded_l_secretary_burned": false,
             "ded_l_steward_caught_n": 0,
-            "lodge_ask_menon_quayle": 5978,
-            "lodge_ask_oduya_quayle": 1970,
-            "lodge_ask_quayle_menon": 2172,
-            "lodge_ask_quayle_oduya": 3945,
-            "lodge_ask_quayle_wrona": 5314,
-            "lodge_ask_wrona_quayle": 4003,
+            "lodge_ask_menon_quayle": 2462,
+            "lodge_ask_oduya_quayle": 4490,
+            "lodge_ask_quayle_menon": 195,
+            "lodge_ask_quayle_oduya": 5535,
+            "lodge_ask_quayle_wrona": 2296,
+            "lodge_ask_wrona_quayle": 3730,
             "lodge_away_ded_l_menon": false,
             "lodge_away_ded_l_oduya": false,
             "lodge_away_ded_l_wrona": false,
             "lodge_lure_aside_shown": false,
             "lodge_pair_office_said": false,
-            "lodge_push_quayle_show": 8,
+            "lodge_push_quayle_show": 12,
             "lodge_siobhan_dock_set": false,
             "pq_ded_l_barman_handed": false,
             "pq_ded_l_menon_refused": "",
@@ -33856,8 +33908,8 @@
             "lodge_pair_library_said": false,
             "lodge_portal_hargreaves": false,
             "lodge_push_menon_gossip": 57,
-            "lodge_push_oduya_gossip": 78,
-            "lodge_push_wrona_gossip": 70,
+            "lodge_push_oduya_gossip": 80,
+            "lodge_push_wrona_gossip": 60,
             "pq_ded_l_barman_refused": "",
             "pq_ded_l_menon_revealed": false,
             "pq_ded_l_oduya_revealed": false,
@@ -33907,25 +33959,25 @@
             "ded_l_quayle_cascade_heard": false,
             "ded_l_wrona_gossip_refused": false,
             "helpdesk_lodge_desk_result": "",
-            "lodge_ask_hargreaves_menon": 1324,
-            "lodge_ask_hargreaves_oduya": 3343,
-            "lodge_ask_hargreaves_wrona": 646,
-            "lodge_ask_menon_hargreaves": 1476,
-            "lodge_ask_oduya_hargreaves": 2394,
-            "lodge_ask_wrona_hargreaves": 4298,
+            "lodge_ask_hargreaves_menon": 984,
+            "lodge_ask_hargreaves_oduya": 1415,
+            "lodge_ask_hargreaves_wrona": 5317,
+            "lodge_ask_menon_hargreaves": 1431,
+            "lodge_ask_oduya_hargreaves": 5269,
+            "lodge_ask_wrona_hargreaves": 4670,
             "lodge_away_ded_l_secretary": false,
-            "lodge_push_hargreaves_show": 77,
-            "lodge_push_secretary_menon": 85,
-            "lodge_push_secretary_oduya": 85,
-            "lodge_push_steward_witness": 55,
+            "lodge_push_hargreaves_show": 66,
+            "lodge_push_secretary_menon": 77,
+            "lodge_push_secretary_oduya": 14,
+            "lodge_push_steward_witness": 53,
             "pq_ded_l_hargreaves_beaten": false,
             "pq_ded_l_hargreaves_handed": false,
             "pq_ded_l_secretary_refused": "",
             "se_intel_lodge_oduya_trade": false,
             "ded_l_quayle_gossip_refused": false,
             "ded_l_steward_cascade_heard": false,
-            "lodge_ask_hargreaves_quayle": 4551,
-            "lodge_ask_quayle_hargreaves": 3290,
+            "lodge_ask_hargreaves_quayle": 3411,
+            "lodge_ask_quayle_hargreaves": 3716,
             "lodge_away_ded_l_hargreaves": false,
             "lodge_lure_collector_landed": false,
             "pq_ded_l_hargreaves_refused": "",
@@ -33935,7 +33987,7 @@
             "se_intel_lodge_hargreaves_m": false,
             "se_intel_lodge_hargreaves_o": false,
             "se_intel_lodge_hargreaves_w": false,
-            "lodge_push_hargreaves_gossip": 42,
+            "lodge_push_hargreaves_gossip": 85,
             "pq_ded_l_hargreaves_revealed": false,
             "se_intel_lodge_quayle_have_3": false,
             "ded_l_hargreaves_show_refused": false,

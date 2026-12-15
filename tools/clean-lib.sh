@@ -53,7 +53,7 @@ unset _f _clean_vars _clean_env _clean_used _clean_own_env
 : "${CLEAN_MAIN_BRANCH=main}"
 : "${CLEAN_WORKTREE_GLOBS=$CHECKOUT/.claude/worktrees/*}"
 : "${CLEAN_KEEP=p-9-2-h p-train36-live}"
-: "${CLEAN_WT_MIN_AGE_HOURS=3}"
+: "${CLEAN_WT_MIN_AGE_HOURS=1}"
 : "${CLEAN_SYMLINK_DIRS=}"
 : "${CLEAN_CATEGORIES=worktrees logs}"
 : "${CLEAN_LOG_MAX_MB=200}"

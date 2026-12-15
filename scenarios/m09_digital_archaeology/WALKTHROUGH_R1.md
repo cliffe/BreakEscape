@@ -44,7 +44,7 @@ Cold start means every import is at its default: no m01-m08 played, so no Victor
 6. **Hatch**: talk to Sorensen → `hatch_talked`, `talk_at_the_hatch` done. "[What's in tonight's run?]" → `#clone_keycard:stacks_card` → RFID clone of a MIFARE custom-keys card (the attack step). A bin button → `#give_item` of that file, `cage_bin`, `bin_chosen`. ✅
 7. **Rubber stamp** on the shelf, dust it → Sorensen's print in the kit. ✅
 8. **Cage gate** (east), cloned card → `door_unlocked` → `cage_opened`; `talk_at_the_hatch` and `open_the_cage` done; `stop_the_shredding` unlocked; hatch Sorensen hidden; legacy-box texts. ✅
-9. **Cage**: `in_cage`; "That cabinet takes a print" at 2 s. Use the print on the **plan cabinet** → `open_plan_cabinet` done. Take **Candidate Assessment** → `nightshade_file_held` → `legacy_clock_run`, `match_the_hand` unlocked, HaX's "Hold his file next to the notebook scan" text. ✅
+9. **Cage**: `in_cage`; "That cabinet takes a print" at 2 s. Use the print on the **plan cabinet** (HaX texts "That's Nightshade's file in there"). Take **Nightshade's Candidate File (0x47, 2011)** → `open_plan_cabinet` done (now a take task), `nightshade_file_held` → `legacy_clock_run`, `match_the_hand` unlocked, HaX's "Hold his file next to the notebook scan" text. ✅
 10. **Reading room**: read the **notebook scan** → `notebook_read`. HaX hub "[The hand on his file.]" → "[Same hand.]" → `match_the_hand` done, `hand_matched`; the aim completes. If skipped, the identity scene's first lines complete it. ✅
 
 ### Aim: Read The Initiative's Ledger

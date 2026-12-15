@@ -333,8 +333,8 @@ export class GameOverScreen {
     // Hostile NPCs that aren't knocked out calm down and go back to their posts
     // (7.1d): the reset is saved before the reload, so the player doesn't wake
     // up beside an NPC still swinging at them
+    try { window.npcHostileSystem?.resetHostilesForRespawn?.(); } catch (err) { console.warn('Respawn hostility reset failed:', err); }
     try {
-      window.npcHostileSystem?.resetHostilesForRespawn?.();
       if (window.stateSync?.sync) {
         await Promise.race([
           window.stateSync.sync(),
@@ -342,7 +342,7 @@ export class GameOverScreen {
         ]);
       }
     } catch (err) {
-      console.warn('Respawn hostility reset failed:', err);
+      console.warn('Respawn sync failed:', err);
     }
 
     // Re-enable player movement

@@ -6388,6 +6388,7 @@
                     },
                     "bossBar": {"description": "true, or a title string: a boss bar under the top bar while this NPC is engaged or hurt, in its room, awake and not KO'd. The overhead bar is not drawn for it.", "oneOf": [{"type": "boolean"}, {"type": "string", "minLength": 1, "maxLength": 60}]},
                     "keepDamageOnRespawn": {"type": "boolean", "description": "Restart after a KO leaves this NPC at its current HP (and phase) instead of resetting it. Without it a Restart resets HP and puts the NPC back in phase 1, so crossings can happen again: events re-emit but onceOnly barks stay silent and a once trigger does not re-fire."},
+                    "keepHostileOnRespawn": {"type": "boolean", "description": "After the player's KO Respawn this NPC stays hostile at its post (default: it goes calm). Pair it with leash: true so it does not follow the player into the room they wake in. HP follows keepDamageOnRespawn."},
                     "keptDamageLine": {"type": "string", "maxLength": 120, "description": "Shown on the KO card when a keepDamageOnRespawn NPC is hostile and below its starting HP. Scenario text, not voiced."},
                     "areaAttack": {
                       "type": "object",

@@ -603,7 +603,11 @@ Not from here. The site's evacuation alarm is on Vance's desk.
 // lint: call-knot
 + [Bring me in.]
     Loading dock. The van with no livery.
-    #complete_task:call_in_after_sweep
+    // Post-rework playtest F9: the sweep ticks only when the bench log and the go-bag
+    // are both done. Leaving without them leaves it open (the offer text above names them).
+    {lore_architect_directive_found and lore_safehouse_address_found:
+        #complete_task:call_in_after_sweep
+    }
     -> extract_confirm
 + [Not yet. I'm still looking.]
     Fine. The banks will keep.

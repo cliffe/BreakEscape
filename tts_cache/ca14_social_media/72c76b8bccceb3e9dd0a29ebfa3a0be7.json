@@ -1,0 +1,13 @@
+{
+  "key": "72c76b8bccceb3e9dd0a29ebfa3a0be7",
+  "npc": "kit_lorna_easton",
+  "text": "Hang on, check this photo with me before I post it.",
+  "voice": "Erinome",
+  "style": "Merrin & Sallow's reception and facilities lead, in her 40s, warm and reassuring. Speak with a consistent north-west England accent from Lancashire throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca14_social_media",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T14:30:49Z"
+}

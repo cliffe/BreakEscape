@@ -2831,8 +2831,8 @@
           "sprite": "bag5",
           "takeable": false,
           "position": {
-            "x": 3.4,
-            "y": 2.3
+            "x": 1.2,
+            "y": 2.1
           },
           "observations": "A small cupboard under the lectern, with a brass lock. A laptop is shut in it, still awake.",
           "routeFacts": [
@@ -2881,7 +2881,7 @@
           "takeable": true,
           "readable": true,
           "addToNotes": false,
-          "position": { "x": 4.5, "y": 3.3 },
+          "position": { "x": 5.0, "y": 3.3 },
           "text": "FORUM, latest posts, printed at the catalogue PC.\n\nPosted by: the Chair of the Tidemark chapter.",
           "observations": "A printout in the catalogue PC's tray."
         },
@@ -2893,7 +2893,7 @@
           "takeable": true,
           "readable": true,
           "addToNotes": false,
-          "position": { "x": 5.9, "y": 3.3 },
+          "position": { "x": 6.3, "y": 3.3 },
           "text": "FORUM DIRECTORY, moderator lookup, printed at the catalogue PC.\n\nSign-in record, T. Wrona: see the record.",
           "observations": "A second printout in the catalogue PC's tray."
         },
@@ -3838,7 +3838,7 @@
     "lodge_undercroft": {
       <%# LODGE_REDRESS_PLAN T0: 20x10 (room_lodge_undercroft, two 320 px sheet halves), Dagon in the middle (section 5). Lights re-laid on the new posts: the font
           (under Dagon), the robe hooks, the tide gate, and three pools along the floor. %>
-      "type": "room_lodge_undercroft",
+      "type": "room_eh_lodge_undercroft",
       "lighting": {
         "mode": "on",
         "panels": false,
@@ -3852,11 +3852,13 @@
           { "x": 15.0, "y": 6.5, "color": "#4fbf9a", "radius": 110, "intensity": 0.35 }
         ],
         "emitters": {
-          "spooky-candles": [ { "color": "#ffb066", "radius": 42, "intensity": 0.7, "effect": "fire", "flames": 5 } ],
+          "spooky-candles": [ { "color": "#ffb066", "radius": 36, "intensity": 0.7, "effect": "fire", "flames": 5, "offsetY": -3 } ],
           "torch-": [ { "color": "#ffb066", "radius": 56, "intensity": 0.6, "effect": "fire", "flames": 4 } ],
           "lodge_font": [ { "color": "#4fbf9a", "radius": 54, "intensity": 0.55, "effect": "breathe" } ],
           "lodge_tide_gate": [ { "color": "#ff6a4a", "radius": 28, "intensity": 0.5, "effect": "pulse" } ]
         },
+        "fog": {"color": "#8fb0a8", "alpha": 0.1, "speed": 3, "direction": 0, "rects": [[1.4, 3.9, 14.2, 4.6]]},
+        "shimmer": {"color": "#a8e8d0", "alpha": 0.25, "rects": [[8.2, 5.8, 3.6, 1.1], [12.1, 6.45, 4.9, 0.4], [16.75, 3.1, 0.5, 3.6], [17.0, 2.8, 4.0, 0.45]]},
         "variants": [
           {
             "condition": "globalVars.eh_lodge_tide >= 3 && globalVars.eh_lodge_solved !== true",

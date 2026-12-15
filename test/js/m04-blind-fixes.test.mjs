@@ -94,9 +94,12 @@ test('Static: the three hostile options say they start a fight; the quiet way do
     drain(s);
     const l = labels(s);
     assert.equal(l.length, 4);
-    const hostile = l.filter((x) => !/not here for you/.test(x));
-    assert.equal(hostile.length, 3);
-    for (const h of hostile) assert.match(h, /^\((Press|Needle|Shove)/, h);
+    // F2 (post-rework playtest): one of the three non-quiet options is a stall, not a fight.
+    const stall = l.find((x) => /^\(Stall him\.\)/.test(x));
+    assert.ok(stall && !/fight/i.test(stall), 'stall option ' + stall);
+    const hostile = l.filter((x) => !/not here for you/.test(x) && x !== stall);
+    assert.equal(hostile.length, 2);
+    for (const h of hostile) assert.match(h, /^\((Press|Shove)/, h);
     const calm = l.find((x) => /not here for you/.test(x));
     assert.match(calm, /^\(Talk past him\.\)/);
     // Blind m04 leg 2 (F2): the choice text says plainly that three of them start a fight (m07 "(Fight him.)")
@@ -109,10 +112,12 @@ test('Static: only the calm option stands him aside; the others turn him hostile
         const s = story('m04_npc_operative_static', {}, 'static_standoff');
         drain(s);
         const calm = labels(s).findIndex((x) => /not here for you/.test(x));
+        const stall = labels(s).findIndex((x) => /^\(Stall him\.\)/.test(x));
         s.ChooseChoiceIndex(i);
         let tags = [];
         while (s.canContinue) { s.Continue(); tags.push(...(s.currentTags || [])); }
         if (i === calm) assert.ok(tags.includes('set_global:static_stood_aside:true'), 'calm tags ' + tags);
+        else if (i === stall) assert.ok(!tags.includes('hostile') && labels(s).length === 3, 'stall returns to the choices ' + tags);
         else assert.ok(tags.includes('hostile'), `option ${i} tags ` + tags);
     }
 });
