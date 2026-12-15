@@ -915,7 +915,8 @@ const PICKUP_TOAST_TEXT = {
 export function pickupToast(data) {
     if (!data || typeof data !== 'object') return null;
     const type = data.type || '';
-    if (/^notes\d*$/.test(type) || OWN_PICKUP_TOAST_TYPES.has(type)) return null;
+    // A note that goes to the Notepad has its own toast; a kept one (addToNotes:false) is a tray item
+    if ((/^notes\d*$/.test(type) && data.addToNotes !== false) || OWN_PICKUP_TOAST_TYPES.has(type)) return null;
     const name = String(data.name || type || 'item');
     const special = PICKUP_TOAST_TEXT[type];
     if (special) return { message: special(name), type: 'success', title: 'Item Acquired', duration: 5000 };
@@ -1251,7 +1252,9 @@ export async function addToInventory(sprite) {
         // them to the notepad and fire onRead/item_picked_up as reading one in the world does.
         // World pickups, container takes and NPC gifts (which npc-game-bridge handles itself)
         // don't use that objectId, so they are never added twice.
-        if (/^notes\d*$/.test(sprite.scenarioData?.type)) {
+        // A takeable note marked addToNotes:false is not a Notepad page, so it keeps a tray slot
+        // and can be read again; without one it would be in neither place.
+        if (/^notes\d*$/.test(sprite.scenarioData?.type) && sprite.scenarioData?.addToNotes !== false) {
             if (/^action_item_/.test(sprite.objectId || '')) {
                 receiveRewardNote(sprite.scenarioData);
             }
@@ -1357,10 +1360,13 @@ export async function addToInventory(sprite) {
 
         // An item the server put back or made itself (slice 9.3a: the link item, a device
         // returned by an unplug) was not picked up: no onPickup, no item_picked_up.
-        if (!sprite._serverAdded) applyPickupAction(sprite);
+        // A kept note (addToNotes:false) was read, and its onRead/onPickup and item_picked_up were
+        // already run by the note reader and takeNoteAndAnnounce, so the slot adds neither again.
+        const keptNote = /^notes\d*$/.test(sprite.scenarioData?.type || '');
+        if (!sprite._serverAdded && !keptNote) applyPickupAction(sprite);
 
         // Emit NPC event for item pickup
-        if (window.eventDispatcher && !sprite._serverAdded) {
+        if (window.eventDispatcher && !sprite._serverAdded && !keptNote) {
             window.eventDispatcher.emit(`item_picked_up:${sprite.scenarioData.type}`, {
                 itemType: sprite.scenarioData.type,
                 itemName: sprite.scenarioData.name,
