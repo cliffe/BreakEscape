@@ -16,12 +16,9 @@ export const STORY_ON_TEXT = 'Story mode is on. It applies when you respawn.';
 export const CLOCK_NOTE_PREFIX = 'The clock keeps running:';
 export const RESPAWN_NOTE_CHECKPOINT = 'Your progress is kept. You wake nearby.';
 
-/**
- * The note for the Respawn button: "nearby" when combat.respawnCheckpoint will apply to the reload or the KO wake
- * will put the player in a room next to the fight (`nearby`, from window.koRespawn.preview()), else "at the start".
- */
-export function respawnNote(scenario, globals, nearby = false) {
-  return nearby || respawnCheckpointFor(scenario, globals, true) ? RESPAWN_NOTE_CHECKPOINT : RESPAWN_NOTE;
+/** The note for the Respawn button: "nearby" when combat.respawnCheckpoint will apply to the reload, else "at the start". */
+export function respawnNote(scenario, globals) {
+  return respawnCheckpointFor(scenario, globals, true) ? RESPAWN_NOTE_CHECKPOINT : RESPAWN_NOTE;
 }
 
 /**
@@ -284,12 +281,7 @@ export class GameOverScreen {
   show() {
     if (!this.isShowing) {
       const note = this.overlay.querySelector('#game-over-respawn-note');
-      if (note) {
-        // A preview that throws must never keep the card (and its Respawn button) from showing: say "at the start"
-        let nearby = false;
-        try { nearby = window.koRespawn?.preview?.() === true; } catch (err) { console.warn('KO wake preview failed:', err); }
-        note.textContent = respawnNote(window.gameScenario, window.gameState?.globalVariables, nearby);
-      }
+      if (note) note.textContent = respawnNote(window.gameScenario, window.gameState?.globalVariables);
       if (this.keptLine) {
         const line = keptDamageLineFor(window.npcBehaviorManager?.behaviors, window.npcHostileSystem);
         this.keptLine.textContent = line;
@@ -342,9 +334,6 @@ export class GameOverScreen {
     // (7.1d): the reset is saved before the reload, so the player doesn't wake
     // up beside an NPC still swinging at them
     try { window.npcHostileSystem?.resetHostilesForRespawn?.(); } catch (err) { console.warn('Respawn hostility reset failed:', err); }
-    // Where the player wakes: a room beside the fight, saved for the reload (core/ko-respawn.js). After the reset,
-    // so it sees who stays hostile. A throw here never skips the sync.
-    try { window.koRespawn?.capture?.(); } catch (err) { console.warn('KO wake capture failed:', err); }
     try {
       if (window.stateSync?.sync) {
         await Promise.race([

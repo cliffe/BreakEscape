@@ -159,37 +159,3 @@ test('the KO screen marks the respawn before it syncs and reloads', () => {
     assert.ok(restart.indexOf('markRespawn()') < restart.indexOf('stateSync.sync()'));
     assert.match(src, /import \{ markRespawn \} from '\.\.\/systems\/player-health\.js';/);
 });
-
-test('damagePlayer calls window.koRespawn.snapshot() only on the lethal hit, and a throwing snapshot still emits PLAYER_KO', () => {
-    const emitted = [];
-    let snaps = 0;
-    window.eventDispatcher = { emit: (name) => emitted.push(name) };
-    try {
-        window.koRespawn = { snapshot: () => { snaps++; } };
-        const h = quiet(() => initPlayerHealth());
-        quiet(() => h.damage(30));
-        quiet(() => h.damage(30));
-        assert.equal(snaps, 0, 'no snapshot on non-lethal hits');
-        quiet(() => h.damage(40));
-        assert.equal(snaps, 1, 'one snapshot at the KO');
-        assert.ok(emitted.includes('player_ko') || emitted.some((n) => /ko/i.test(n)), 'PLAYER_KO emitted');
-        quiet(() => h.damage(10));
-        assert.equal(snaps, 1, 'not re-taken once KO');
-
-        emitted.length = 0;
-        window.koRespawn = { snapshot: () => { throw new Error('boom'); } };
-        const h2 = quiet(() => initPlayerHealth());
-        quiet(() => h2.damage(999));
-        assert.ok(h2.isKO());
-        assert.ok(emitted.some((n) => /ko/i.test(n) && !/hp/i.test(n)), 'PLAYER_KO still emitted when snapshot throws');
-
-        emitted.length = 0;
-        window.koRespawn = undefined;
-        const h3 = quiet(() => initPlayerHealth());
-        quiet(() => h3.damage(999));
-        assert.ok(h3.isKO());
-        assert.ok(emitted.some((n) => /ko/i.test(n) && !/hp/i.test(n)), 'PLAYER_KO emitted with no koRespawn');
-    } finally {
-        window.koRespawn = undefined; delete window.eventDispatcher;
-    }
-});
