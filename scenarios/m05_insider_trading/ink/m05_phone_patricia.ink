@@ -456,7 +456,7 @@ The spare's just gone through the hallway, and the vault's logged his print. He'
 // m6: the "finish the research server" sign-off is HaX's job and her texts say it, so it is cut here.
 {
 - torres_print_collected:
-    You've got his print, then. Go.
+    That settles it. You've already got his print for the vault door, so go.
 - not vault_reader_seen:
     The data centre door reads his fingerprint. Something from his office will carry it.
 - else:

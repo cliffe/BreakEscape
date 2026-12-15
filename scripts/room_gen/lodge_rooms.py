@@ -700,6 +700,17 @@ LIBRARY_PROPS = [
     {"key": "eh_lodge_tall_lantern", "x": 292, "y_top": 195, "layer": "items", "base": 8, "inset": 5},
 ]
 
+# Undercroft props (A7). Three scripted stone pillars (20x52: a pair west, one east centred in the free gap x 564-608) stand on the back wall in rows 0-1 (y 12-64, wall layer, base 0,
+# no collision), two either side of the altar run, clear of the plaque, the altars (x 192-564), the tide gate and the
+# doors. The candle cluster (34x30, flame (17, 12)) stands on the free floor light (5.0, 6.5) = (160, 208), base 0:
+# the combat floor takes no solids. Nothing on the hooks (x 16-41), the doormen's frames or the rite figures.
+UNDERCROFT_PROPS = [
+    {"key": "eh_lodge_stone_pillar", "x": 100, "y_top": 12, "layer": "items", "base": 0},
+    {"key": "eh_lodge_stone_pillar", "x": 150, "y_top": 12, "layer": "items", "base": 0},
+    {"key": "eh_lodge_stone_pillar", "x": 586, "y_top": 12, "layer": "items", "base": 0},
+    {"key": "spooky-candles-eh_lodge_cluster", "x": 143, "y_top": 196, "layer": "items", "base": 0},
+]
+
 ART = {
     "lodge_quay":      {"old": "room_lodge_quay",      "type": "room_eh_lodge_quay",      "old_w": 20, "w": 21, "h": 10, "shell": "room_eh_lodge_quay", "props": QUAY_PROPS},
     "lodge_porch":     {"old": "room_lodge_porch",     "type": "room_eh_lodge_porch",     "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_porch", "props": PORCH_PROPS},
@@ -708,7 +719,7 @@ ART = {
     "lodge_culvert":   {"old": "room_lodge_culvert",   "type": "room_eh_lodge_culvert",   "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_culvert", "props": CULVERT_PROPS},
     "lodge_vestry":    {"old": "room_lodge_vestry",    "type": "room_eh_lodge_vestry",    "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_vestry", "props": VESTRY_PROPS, "drop_tables": ("lodge_writing_desk1",)},
     "lodge_library":   {"old": "room_lodge_library",   "type": "room_eh_lodge_library",   "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_library", "props": LIBRARY_PROPS, "drop_tables": ("smalldesk1", "lw_oval_table1", "exec_desk_mahogany1")},
-    "lodge_undercroft": {"old": "room_lodge_undercroft", "type": "room_eh_lodge_undercroft", "old_w": 20, "w": 21, "h": 10, "shell": None, "props": []},
+    "lodge_undercroft": {"old": "room_lodge_undercroft", "type": "room_eh_lodge_undercroft", "old_w": 20, "w": 21, "h": 10, "shell": "room_eh_lodge_undercroft", "props": UNDERCROFT_PROPS},
     # the bar: 11 wide in phase 1 with NO new art (A5); its type is built from the old sheet, column 9 copies column 8
     "lodge_bar":       {"old": "room_lodge_bar",       "type": "room_eh_lodge_bar",       "old_w": 10, "w": 11, "h": 10, "shell": None, "props": [], "keep_decor": True},
     # phase 3 (approved, held until A8/A9)
@@ -757,6 +768,9 @@ EMITTER_OFFSETS = {
     # 18 px clear of the stand in the proof2 lit shot. 26 keeps them inside the 23 px sprite, as in the library.
     "lodge_vestry": {"spooky-candles": {"offsetY": -14, "radius": 26}},   # stand 23x39, flame (11, 5): 5 - 19.5 = -14.5
     "lodge_library": {"spooky-candles": {"offsetY": -25}},     # candelabra 25x60, flame (13, 5): 5 - 30
+    # A7: cluster 34x30, flame (17, 12): 12 - 15 = -3. Radius 36 keeps the flame tongues (+-0.45 * radius = 16 px) inside
+    # the 34 px sprite (the real block says 42, which would put them 19 px out).
+    "lodge_undercroft": {"spooky-candles": {"offsetY": -3, "radius": 36}},
 }
 
 
@@ -819,6 +833,10 @@ FIXTURES = {
         {"id": "candelabra", "key": "spooky-candles-eh_lodge_candelabra", "size": (25, 60), "flame": (13, 5), "kind": "floor", "light": 0, "place": "flame", "base": 6, "expect": None},
         {"id": "tall_lantern", "key": "eh_lodge_tall_lantern", "size": (26, 51), "flame": (11, 33), "kind": "floor", "light": 1, "place": "flame", "base": 8, "expect": None},
     ],
+    "lodge_undercroft": [
+        # A7: the cluster (34x30, flame (17, 12)) on the free floor light L3 (5.0, 6.5); base 0, no floor solid
+        {"id": "candle_cluster", "key": "spooky-candles-eh_lodge_cluster", "size": (34, 30), "flame": (17, 12), "kind": "floor", "light": 3, "place": "flame", "base": 0, "expect": None},
+    ],
     "lodge_sea_steps": [
         # A3 torch (owner pick, 15 Dec): the full A2a torch (16x35, flame centre (10, 9)) on the back wall, flame on the
         # light point at y 1.1 tiles (35 px), box y 26-61.
@@ -842,6 +860,7 @@ PROP_LOOKS = {
     "spooky-candles-eh_lodge_cluster": "cluster of lit candles, wax run down",
     "torch-eh_lodge_wall": "torch on an iron bracket",
     "torch-eh_lodge_wall_short": "short torch on an iron bracket",
+    "eh_lodge_stone_pillar": "plain round stone pillar",
     "eh_lodge_iron_bollard": "short iron bollard, plain and unmarked",
     "eh_lodge_crate": "plain wooden crate, weathered",
     "eh_lodge_pot_stack": "stack of netted lobster creels",
