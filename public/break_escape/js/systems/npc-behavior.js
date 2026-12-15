@@ -1260,6 +1260,10 @@ export class NPCBehavior {
                 this.chasePath = [];
                 this.chasePathIndex = 0;
                 console.log(`🪢 [${this.npcId}] Gave up the chase (past its leash), returning to its post`);
+                // A stationary (or deferred-patrol) NPC walks home now: checkAndHandleHomePush only
+                // sends it once it is over homeReturnThreshold (32 px) away, so one that gave up
+                // 16 px from its spawn stood there for good (test_leash_patrol 6b)
+                if (!this.config.patrol.enabled) this._beginReturnHome();
             }
         } else {
             this._releaseChaseAnchor(isHostile);

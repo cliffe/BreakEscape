@@ -239,3 +239,20 @@ test('a deferred-patrol hostile woken and led off posts on its spawn, and is sen
     assert.notEqual(silently(() => b.determineState({ x: 200, y: 0 })), 'chase');
     assert.equal(b._chaseAnchor.x, 0, 'the post did not move to where it stopped');
 });
+
+// Live failure (test_leash_patrol 6b): it gave up 16 px from its spawn, inside the 32 px
+// home-push threshold, so nothing sent it home and it stood where it stopped.
+test('a stationary hostile that gives up within the home-push threshold still walks home', () => {
+    window.currentPlayerRoom = 'office';
+    const b = guard({ hostile: { leash: true, chaseRange: 100, aggroDistance: 400 }, patrol: { enabled: true, startDeferred: true } }, { x: 0, y: 0 });
+    let at = { x: 16, y: 0 };
+    b.npcBodyPos = () => ({ ...at });
+    assert.equal(silently(() => b.determineState({ x: 60, y: 0 })), 'chase');
+    assert.notEqual(silently(() => b.determineState({ x: 400, y: 0 })), 'chase');
+    assert.equal(b._gaveUpChase, true);
+    silently(() => b.checkAndHandleHomePush());
+    assert.equal(b.returningHome, true, 'sent home');
+    assert.equal(b.config.patrol.enabled, true, 'home walk is a one-waypoint patrol');
+    assert.equal(b.config.patrol.waypoints[0].worldX, 0, 'its waypoint is the spawn');
+    assert.equal(silently(() => b.determineState({ x: 400, y: 0 })), 'patrol');
+});
