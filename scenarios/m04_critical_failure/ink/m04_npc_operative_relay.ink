@@ -23,6 +23,7 @@ VAR cell_alerted = false
 VAR relay_card_cloned = false
 // Pass 5 decision 1: Vance's evacuation alarm. Read only.
 VAR crew_warned = false
+VAR crew_hurt = false                    // global; Dee taken, so eight in Hall 2 not nine
 // Round 2: ink-local; true when the clone was a rush from relay_last_chance.
 VAR clone_rushed = false
 
@@ -38,7 +39,7 @@ VAR clone_rushed = false
 // she has been waiting for whoever caused it.
 === relay_waiting_alarm ===
 Narrator: The strobes are still going. She's standing in the middle of the aisle, watching the door, as if she's been waiting for it to open.
-ENTROPY Operative 'Relay': Nine of them went past me in their hi-vis. Somebody told them to. That'll be you.
+ENTROPY Operative 'Relay': {crew_hurt:Eight|Nine} of them went past me in their hi-vis. Somebody told them to. That'll be you.
 -> relay_standoff
 
 === relay_waiting ===
