@@ -208,6 +208,8 @@ Guard: One more step and we put you on the floor.
 + {hall_a_warnings < 2} [(Back off.)]
     ~ hall_a_warnings = hall_a_warnings + 1
     ~ hall_a_quiet = true
+    // F7 m2: say the rule: backing off buys one warning, and the next sighting is the fight.
+    Guard: Stay back there. Come at me again and I won't ask.
     #exit_conversation
     -> hall_a
 + [(Go through him anyway.) (Fight him.)]
@@ -270,6 +272,7 @@ Guard: Last chance. Step away from the row.
 + {hall_b_warnings == 0} [(Back off.)]
     ~ hall_b_warnings = hall_b_warnings + 1
     ~ hall_b_quiet = true
+    Guard: Stay off the row. Come back and I won't ask.
     #exit_conversation
     -> hall_b
 + [(Go through her anyway.) (Fight her.)]

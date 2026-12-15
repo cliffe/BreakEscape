@@ -170,6 +170,11 @@ Narrator: Your phone buzzes on the bonnet. A number with no name.
     Agent 0x2D 'Anchor': Somebody put me on the floor down there. I know who. I'd like to know why, one day.
 - officer_out == "quintero":
     Agent 0x2D 'Anchor': I watched the whole thing on a screen in the van. Read the sign-out next time.
+// F4 (playtest 16 Dec): a knock-out at the core settled by her takes her line, not the backing lines.
+- wren_fight_lost and quintero_stance == "quintero":
+    Agent 0x2D 'Anchor': You backed me, and then Kowalczyk put you on the floor and I finished it. My shoulder says we're square.
+- wren_fight_lost:
+    Agent 0x2D 'Anchor': Kowalczyk put you on the floor and I finished it. My shoulder will remember. Next time, let me take her first.
 - quintero_stance == "quintero" and m09_raid_team_answer == "quintero":
     Agent 0x2D 'Anchor': You backed me in Helena, and again tonight. I'll remember who did.
 - quintero_stance == "quintero":
