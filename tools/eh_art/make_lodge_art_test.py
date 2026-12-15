@@ -37,6 +37,12 @@ def lodge_fields(sea_hold=True):
     return json.loads(out)
 
 
+# A4: the quay is open on every side (water south, boathouse east later, kerb walk west, porch north) and the porch is
+# open to the south, so the two rooms form an open join (no door, no wall cut) at x 0-352 of the quay's top rows.
+# Applied only when the room is on its art type: the old room_lodge_* sheets have no wall-free sides.
+OUTDOOR = {"lodge_quay": ["north", "south", "east", "west"], "lodge_porch": ["south"]}
+
+
 def pre(s):
     return PREFIX + s
 
@@ -76,6 +82,8 @@ def build(types="old", moved=True):
             "door_sign": rid.replace("lodge_", "").replace("_", " ").title(),
             "connections": {d: pre(t) for d, t in r["connections"].items()},
         }
+        if rid in OUTDOOR and room["type"] == spec["type"]:
+            room["outdoor"] = {"openSides": list(OUTDOOR[rid])}
         lg = lighting_for(rid, r.get("lighting"), moved, lodge_rooms)
         if lg:
             room["lighting"] = lg
@@ -102,7 +110,7 @@ def build(types="old", moved=True):
         "lighting": f["lighting"],
         # the lodge flame sheets are opt-in: the torches, candle stands and clusters animate in this test
         "propAnimations": {"spooky-candles-eh_lodge_stand": {}, "spooky-candles-eh_lodge_cluster": {},
-                           "torch-eh_lodge_wall": {}, "torch-eh_lodge_wall_short": {}},
+                           "torch-eh_lodge_wall": {}, "torch-eh_lodge_wall_short": {}, "eh_lodge_storm_lantern": {}},
         "globalVariables": flags,
         "objectives": [{
             "aimId": "test", "title": "Look at the rooms", "description": "Walk the lodge.", "status": "active", "order": 0,

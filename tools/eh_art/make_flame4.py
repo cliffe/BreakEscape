@@ -26,6 +26,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, '..', '..')
 OUT = os.path.join(ROOT, 'public', 'break_escape', 'assets', 'objects')
 SRC = os.path.join(HERE, 'a2_sources')
+SRC4 = os.path.join(HERE, 'a4_sources')
 
 # texture key -> (source candidate, animated)
 PROPS = {
@@ -36,7 +37,17 @@ PROPS = {
     # A3: the same torch with the handle cut off below the bracket arm, by whole rows (a crop, never a resize):
     # 23 opaque rows + the 1 px top margin = 24 px, so a wall box can end on the back wall base at y 64.
     'torch-eh_lodge_wall_short':       ('gen2_c2.png', True, 23),
+    # A4 (quay and porch props, a4_sources/cand, create_image_pro_from_style 0ee6e206). Names starting 'a4/' are read
+    # from a4_sources. The storm lantern is the only animated one: its flame sits inside the glass, so it flickers
+    # by whole-pixel swaps (see frame_glass). No key contains lamp or post.
+    'eh_lodge_storm_lantern':        ('a4/cand/c3.png', True),      # lit hurricane lantern on the quay floor, 22x40
+    'eh_lodge_caged_lantern':          ('a4/cand/c2.png', False),     # caged iron lantern for the porch wall, 18x36
+    'eh_lodge_net_stack':              ('a4/cand/c6.png', False),     # heap of netting, 47x40
+    'eh_lodge_cask':                   ('a4/cand/c11.png', False),    # hooped cask, 29x40
+    'eh_lodge_stool':                  ('a4/cand/c15.png', False),    # three-legged seat, 25x35
+    'eh_lodge_stick_stand':             ('a4/cand/c17.png', False),    # stand of walking sticks and boathooks, 39x47
 }
+GLASS = {'eh_lodge_storm_lantern'}     # flame inside glass: animate with frame_glass, not frame
 
 
 CUT_OUTLINE = (10, 6, 4, 255)      # the sprite's own darkest outline tone (0a0604, near the 050100 edge pixels)
@@ -54,7 +65,7 @@ def close_cut(im):
 
 
 def base_sprite(name, animated, rows=None):
-    im = Image.open(os.path.join(SRC, name)).convert('RGBA')
+    im = Image.open(os.path.join(SRC4, name[3:]) if name.startswith('a4/') else os.path.join(SRC, name)).convert('RGBA')
     box = im.getbbox()
     crop = im.crop(box)
     if rows:
@@ -127,6 +138,43 @@ def frame(a, groups, k):
     return out
 
 
+def core_mask(a):
+    """The brightest yellow pixels (the flame core) of a lantern sprite."""
+    return (a[..., 3] > 0) & (a[..., 0] >= 240) & (a[..., 1] >= 190)
+
+
+def frame_glass(a, k):
+    """Frame k of a lantern whose flame sits inside glass (there is no free air above it for `frame`). The flame core
+    (the connected bright group with the lowest centre of the two or three groups, else all core pixels) moves by
+    whole pixels: 0 as drawn, 1 one px left, 2 one px up, 3 one px right. Each pixel it lands on is swapped into the
+    cell it left, so the frame holds exactly the same pixels (same mean luma) and no outline or empty cell is touched."""
+    if k == 0:
+        return a.copy()
+    dy, dx = {1: (0, -1), 2: (-1, 0), 3: (0, 1)}[k]
+    core = core_mask(a)
+    groups = components(core, np.zeros_like(core))
+    if not groups:
+        return a.copy()
+    g = min(groups, key=lambda grp: sum(y for y, _ in grp) / len(grp))   # the upper group is the flame, the lower the glow block
+    def lands(y, x):
+        return 0 <= y < a.shape[0] and 0 <= x < a.shape[1] and a[y, x, 3] > 0 and a[y, x, :3].astype(int).sum() > 300
+    cells = set(g)
+    for _ in range(len(g)):       # drop flame pixels whose target is empty or outline, until every move is clean
+        keep = {(y, x) for y, x in cells if (y + dy, x + dx) in cells or lands(y + dy, x + dx)}
+        if keep == cells:
+            break
+        cells = keep
+    if len(cells) < 3:
+        return a.copy()
+    targets = {(y + dy, x + dx) for y, x in cells}
+    gone = sorted(cells - targets)          # cells the flame leaves
+    came = sorted(targets - cells)          # cells the flame enters
+    out = a.copy()
+    for (ty, tx), (sy, sx) in zip(came, gone):
+        out[sy, sx], out[ty, tx] = a[ty, tx].copy(), a[sy, sx].copy()
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--out', default=OUT)
@@ -142,7 +190,7 @@ def main():
         groups = components(flame_mask(a), a[..., 3] > 0)
         sheet = np.zeros((a.shape[0], a.shape[1] * 4, 4), dtype=np.uint8)
         for k in range(4):
-            sheet[:, k * a.shape[1]:(k + 1) * a.shape[1]] = frame(a, groups, k)
+            sheet[:, k * a.shape[1]:(k + 1) * a.shape[1]] = frame_glass(a, k) if key in GLASS else frame(a, groups, k)
         Image.fromarray(sheet, 'RGBA').save(os.path.join(args.out, key + '_flame4.png'))
         print('  flames:', len(groups), 'sheet', sheet.shape[1], 'x', sheet.shape[0])
 

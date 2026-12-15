@@ -272,6 +272,8 @@ export function preload() {
     this.load.tilemapTiledJSON('room_eh_skel_library_chunky', 'rooms/room_eh_skel_library_chunky.json'); // test_eh_art_skeleton: library_chunky sheet on the existing wall skeleton
     this.load.tilemapTiledJSON('room_eh_skel_office', 'rooms/room_eh_skel_office.json'); // test_eh_art_skeleton: office sheet on the existing wall skeleton
     this.load.tilemapTiledJSON('room_eh_lodge_sea_steps', 'rooms/room_eh_lodge_sea_steps.json'); // A3 sea steps (art type, 11 wide)
+    this.load.tilemapTiledJSON('room_eh_lodge_quay', 'rooms/room_eh_lodge_quay.json'); // A4 quay (art type, 21 wide, two-half shell in one 672x320 sheet)
+    this.load.tilemapTiledJSON('room_eh_lodge_porch', 'rooms/room_eh_lodge_porch.json'); // A4 porch (art type, 11 wide)
     this.load.tilemapTiledJSON('room_eh_layer_shell', 'rooms/room_eh_layer_shell.json'); // test_eh_art_skeleton: layered-dressing test room (shell)
     this.load.tilemapTiledJSON('room_hstack_w10', 'rooms/room_hstack_w10.json'); // test_hstack_rooms: plain 10x10 sheet (R4 horizontal stacking test)
     this.load.tilemapTiledJSON('room_hstack_w11', 'rooms/room_hstack_w11.json'); // test_hstack_rooms: plain 11x10 sheet, shares its last wall column with the room to its east
@@ -1636,6 +1638,15 @@ export function preload() {
     this.load.image('eh_lodge_pot_stack', 'objects/eh_lodge_pot_stack.png'); // A3 sea steps
     this.load.image('eh_lodge_rope_coil', 'objects/eh_lodge_rope_coil.png'); // A3 sea steps
     this.load.image('room_eh_lodge_sea_steps', 'tiles/rooms/room_eh_lodge_sea_steps.png'); // A3 sea steps shell sheet (352x320)
+    // A4 quay and porch: two shell sheets (quay 672x320, porch 352x320), two tilemaps, six new props
+    this.load.image('room_eh_lodge_quay', 'tiles/rooms/room_eh_lodge_quay.png');
+    this.load.image('room_eh_lodge_porch', 'tiles/rooms/room_eh_lodge_porch.png');
+    this.load.image('eh_lodge_storm_lantern', 'objects/eh_lodge_storm_lantern.png'); // animated, flame sheet in PROP_ANIMATIONS
+    this.load.image('eh_lodge_caged_lantern', 'objects/eh_lodge_caged_lantern.png');
+    this.load.image('eh_lodge_net_stack', 'objects/eh_lodge_net_stack.png');
+    this.load.image('eh_lodge_cask', 'objects/eh_lodge_cask.png');
+    this.load.image('eh_lodge_stool', 'objects/eh_lodge_stool.png');
+    this.load.image('eh_lodge_stick_stand', 'objects/eh_lodge_stick_stand.png');
 
     // Load legacy character sprite sheets (64x64, frame-based)
     this.load.spritesheet('hacker', 'characters/hacker.png', {
