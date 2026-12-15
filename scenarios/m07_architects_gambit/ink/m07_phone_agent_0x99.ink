@@ -350,8 +350,9 @@ Meltdown. Passed up and confirmed.
 // capture). Text only, then the hub; owns no choices, so a reopen can't land here.
 // ===========================================
 === report_progress ===
-// S7-I2: after the grid is held, the answer is given once. A second ask gets the short line.
-{grid_saved and report_progress_done:
+// S7-I2: after the grid is held, the answer is given once. A second ask gets the short line,
+// until the debrief is requested (then the ladder's "Netherton's waiting" row is new).
+{grid_saved and report_progress_done and not debrief_requested:
     Nothing new. Close out whatever is left at the plant, then ask me for the debrief.
     -> hub
 }

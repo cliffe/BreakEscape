@@ -11,12 +11,16 @@
   },
   {
    "set": {
-    "grid_saved": true,
-    "mercer_sabotage_started": true,
     "flag1_submitted": true,
     "flag2_submitted": true,
     "flag3_submitted": true,
-    "flag4_submitted": true
+    "flag4_submitted": true,
+    "mercer_sabotage_started": true
+   }
+  },
+  {
+   "set": {
+    "grid_saved": true
    }
   },
   {

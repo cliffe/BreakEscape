@@ -42,7 +42,10 @@ test('sabotage timers: start 3 s after cascade_armed; 90 s clock has no grid_sav
 });
 
 test('HaX sabotage mappings are appended last, after the S5 Park mapping, all with globalVars. prefixes', { skip }, () => {
-  const m = hax().eventMappings;
+  const all = hax().eventMappings;
+  // S7 appends its own mappings after these five, so anchor on the S5 Park mapping, not the end of the list.
+  const parkIdx = all.map((x) => x.eventPattern).lastIndexOf('npc_ko:thomas_park');
+  const m = all.slice(0, parkIdx + 6);
   const tail = m.slice(-5).map((x) => x.eventPattern);
   assert.deepEqual(tail, [
     'room_entered:scada_control',

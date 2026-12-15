@@ -1431,14 +1431,14 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "PASS 4 (design review fix 1): after the Architect hangs up, HaX says the debrief waits on the player and the plant is still open. Only when all four flags are in; otherwise the nag above has already told them what's missing.",
               "eventPattern": "global_variable_changed:architect_signoff_done",
-              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && !globalVars.found_mole_evidence && !(globalVars.mercer_sabotage_started && !globalVars.mercer_sabotage_reversed && !globalVars.breakers_lost)",
+              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && !globalVars.found_mole_evidence && globalVars.endgame_clear === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "Grid's held. Netherton wants you. The plant's south of the server hall if you want anything bagged. In nine minutes he comes on the link either way." }
             },
             {
               "_comment": "PASS 4 round 2 (re-review F6): the same for a player who already has the intercept; disjoint on found_mole_evidence.",
               "eventPattern": "global_variable_changed:architect_signoff_done",
-              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && globalVars.found_mole_evidence === true && !(globalVars.mercer_sabotage_started && !globalVars.mercer_sabotage_reversed && !globalVars.breakers_lost)",
+              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && globalVars.found_mole_evidence === true && globalVars.endgame_clear === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "Grid's held. Netherton wants you on the link. In nine minutes he comes on the link either way." }
             },
@@ -1590,7 +1590,7 @@ scada_password = "CascadeWindow19"
               "sendTimedMessage": { "delay": 2000, "message": "The feeders are closed again. The blocks Mercer dropped are coming back faster now." }
             },
             {
-              "_comment": "S7-W3: the abort landed while Mercer's feeders are still open. Points at the panel instead of the plant; endgame_clear opens the debrief once they are closed or lost.",
+              "_comment": "S7-W3: the abort landed while Mercer's feeders are still open. Points at the panel instead of the plant; endgame_clear opens the debrief once they are closed or lost. The two texts above need endgame_clear (no parentheses in conditions), so they and this one are disjoint.",
               "eventPattern": "global_variable_changed:architect_signoff_done",
               "condition": "value === true && globalVars.mercer_sabotage_started && !globalVars.mercer_sabotage_reversed && !globalVars.breakers_lost",
               "onceOnly": true,
