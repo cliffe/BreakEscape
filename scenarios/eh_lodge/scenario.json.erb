@@ -888,7 +888,7 @@
                 "logSource": "members_proxy",
                 "anomaly": { "rowId": "s1" },
                 "flagActionLabel": "Flag it",
-                "instructionText": "One click came from the guest PC, before the notice went out. Flag that row to save it as a lead, then press CONFIRM.",
+                "instructionText": "One click came before the notice went out. Flag that row to save it as a lead, then press CONFIRM.",
                 "flagCue": true,
                 "flagActions": [ { "type": "set_global", "key": "lodge_proxy_log_done", "value": true } ]
               }
@@ -4380,7 +4380,7 @@ CREDITS
       ]
     },
     "members_proxy": {
-      "title": "Link log: \"Rite moved to 21:40\"",
+      "title": "Mail link log: \"Rite moved to 21:40\"",
       "events": [
         "link_followed"
       ],
@@ -7041,7 +7041,7 @@ CREDITS
           "from": { "name": "Lodge office", "address": "office@rlyeh-society.example" },
           "to": "gwen@rlyeh-society.example",
           "subject": "Please verify the cloakroom card system",
-          "body": "Gwen,\n\nThe cloakroom hatch moves to the new card system tonight. Please check that tonight's notice, below, opens for you. Tell the office if it does not.\n\nLodge office",
+          "body": "Gwen,\n\nThe cloakroom hatch moves to the new card system tonight. The Mail link log on this PC shows who has followed the link in tonight's notice to members. Please check it, and tell the office if anything looks wrong.\n\nLodge office",
           "time": "20:12",
           "unread": true,
           "folder": "inbox"

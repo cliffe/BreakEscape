@@ -1,23 +1,37 @@
 {
  "steps": [
   {
-   "note": "Gwen: before the desk machine has been read, the hand-in is not offered and the lost-property topic is plainly worded"
+   "note": "Gwen: before the desk machine has been read, the hand-in is not offered; the lost-property topic is plainly worded. (said and notSaid share one step below: route.js clears what was heard after each check, so a separate notSaid would test an empty buffer.)"
   },
   {
    "talk": "steward",
    "picks": [
-    "lost property"
+    "lost property",
+    "Never mind"
    ]
   },
   {
    "said": [
-    "Has anyone left something in your lost property"
+    "Anything in lost property"
+   ],
+   "notSaid": [
+    "I read that cloakroom card mail for you"
    ]
   },
   {
-   "notSaid": [
-    "I read that cloakroom card mail for you",
-    "Has anything been handed in"
+   "note": "Once the server marks both steps done, the same hub offers the hand-in"
+  },
+  {
+   "set": {
+    "pq_ded_l_steward_ready": true
+   }
+  },
+  {
+   "talk": "steward"
+  },
+  {
+   "said": [
+    "I read that cloakroom card mail for you"
    ]
   },
   {
