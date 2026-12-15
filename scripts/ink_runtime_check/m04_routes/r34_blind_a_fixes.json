@@ -4,7 +4,7 @@
 {"set": {"briefing_played": true, "guard_admitted": true, "vance_met": true, "vance_spoken": true, "vance_provided_keycard": true, "vance_card_cloned": true, "vance_is_ally": true, "anomaly_detected": true, "rfid_guide_offered": true}},
 {"ko": "operative_relay"},
 {"talk": "phone", "knot": "on_relay_ko_card", "picks": ["Send me a field guide", "RFID cloning guide"]},
-{"said": ["pushed you a copy. That's the workshop.", "Which one?", "Sent. Old prox cards"], "notSaid": ["On it."]},
+{"said": ["Your cloner caught her card as she went down.", "Which one?", "Sent. Old prox cards"], "notSaid": ["On it."]},
 {"expect": {"rfid_guide_hint_given": true}},
 {"set": {"server_room_reached": true, "flag_network_scan_submitted": true, "flag_ftp_intel_submitted": true, "flag_distcc_exploit_submitted": true, "flag_privesc_submitted": true, "all_flags_in": true, "attack_mechanism_known": true, "plant_room_entered": true, "operative_static_defeated": true}},
 {"talk": "voltage", "knot": "confrontation_choice", "picks": ["Step away from the bench", "Hands where I can see them"]},

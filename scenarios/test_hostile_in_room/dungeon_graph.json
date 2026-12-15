@@ -1,0 +1,36 @@
+{
+  "scenario": "test_hostile_in_room",
+  "start_room": "mid_room",
+  "nodes": [
+    {
+      "id": "west_room",
+      "label": "West",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "mid_room",
+      "label": "Middle",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "east_room",
+      "label": "East",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "west_room",
+      "to": "mid_room",
+      "soft": false
+    },
+    {
+      "from": "mid_room",
+      "to": "east_room",
+      "soft": false
+    }
+  ]
+}

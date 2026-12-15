@@ -79,3 +79,9 @@ test('hostile-config.js (the parseConfig parser) keeps maxHP, attackCooldown and
         assert.match(block, new RegExp(`${key}: config\\.hostile\\?\\.${key}`));
     }
 });
+
+test('attackDamage 0 on behavior.hostile reaches the combat state as 0', () => {
+    behaviors.set('zero_dmg', { config: { hostile: { attackDamage: 0, maxHP: 60 } } });
+    sys.setNPCHostile('zero_dmg', true, behaviors.get('zero_dmg').config.hostile);
+    assert.equal(sys.getState('zero_dmg').attackDamage, 0);
+});
