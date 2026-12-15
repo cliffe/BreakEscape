@@ -2,7 +2,7 @@
 
 # test_hostile_in_room — Scenario Graph Reference
 
-TEST (E1, m04 engine slice): the ink external hostile_in_player_room(who). Three rooms in a row: west_room, mid_room, east_room. guard_a (hostile, east_room) chases you through the doors; guard_b (hostile) patrols west_room and mid_room across the middle door. Open your phone and ring the Room Check contact from the header. 'Hostile in your room.' with a hostile in your room (then 'That one is.' if guard_a is the one, else 'Not the chaser.'), 'Clear.' with none. Knock a guard out (F or E punch) or stay a room away and ring again.
+TEST (E1, m04 engine slice): the ink external hostile_in_player_room(who). Three rooms in a row: west_room, mid_room, east_room. guard_a (hostile, far end of east_room, wakes within about 120 px) chases you through the doors; guard_b (hostile) patrols west_room and mid_room across the middle door. Open your phone and ring the Room Check contact from the header (it is in the start room, so it is there from the first second). 'Hostile in your room.' with a hostile in your room (then 'That one is.' if guard_a is the one, else 'Not the chaser.'), 'Clear.' with none. Knock a guard out (F or E punch) or stay a room away and ring again.
 
 ## Scenario Statistics
 
@@ -207,16 +207,16 @@ flowchart TD
   mid_room("Middle")
   east_room("East")
   rc_npc_guard_b_1("Guard B")
-  rc_npc_guard_a_2("Guard A")
-  rc_npc_room_check_3("Room Check")
+  rc_npc_room_check_2("Room Check")
+  rc_npc_guard_a_3("Guard A")
 
   west_room --> mid_room
   mid_room --> east_room
   west_room --> rc_npc_guard_b_1
-  east_room --> rc_npc_guard_a_2
-  east_room --> rc_npc_room_check_3
+  mid_room --> rc_npc_room_check_2
+  east_room --> rc_npc_guard_a_3
 
   class west_room,mid_room,east_room room
-  class rc_npc_guard_b_1,rc_npc_guard_a_2,rc_npc_room_check_3 npc
+  class rc_npc_guard_b_1,rc_npc_room_check_2,rc_npc_guard_a_3 npc
   class node_start start
 ```

@@ -5654,7 +5654,7 @@
     "guard_a": {
      "chaseSpeed": 50,
      "fleeSpeed": 180,
-     "aggroDistance": 300,
+     "aggroDistance": 120,
      "chaseRange": 400,
      "pauseToAttack": true,
      "leash": false,

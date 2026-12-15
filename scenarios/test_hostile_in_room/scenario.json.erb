@@ -1,7 +1,7 @@
 {
   "scenario_id": "test_hostile_in_room",
   "scenario_name": "Test: hostile in the player's room",
-  "scenario_brief": "TEST (E1, m04 engine slice): the ink external hostile_in_player_room(who). Three rooms in a row: west_room, mid_room, east_room. guard_a (hostile, east_room) chases you through the doors; guard_b (hostile) patrols west_room and mid_room across the middle door. Open your phone and ring the Room Check contact from the header. 'Hostile in your room.' with a hostile in your room (then 'That one is.' if guard_a is the one, else 'Not the chaser.'), 'Clear.' with none. Knock a guard out (F or E punch) or stay a room away and ring again.",
+  "scenario_brief": "TEST (E1, m04 engine slice): the ink external hostile_in_player_room(who). Three rooms in a row: west_room, mid_room, east_room. guard_a (hostile, far end of east_room, wakes within about 120 px) chases you through the doors; guard_b (hostile) patrols west_room and mid_room across the middle door. Open your phone and ring the Room Check contact from the header (it is in the start room, so it is there from the first second). 'Hostile in your room.' with a hostile in your room (then 'That one is.' if guard_a is the one, else 'Not the chaser.'), 'Clear.' with none. Knock a guard out (F or E punch) or stay a room away and ring again.",
   "endGoal": "Engine test. No win condition.",
   "version": "1.0",
   "show_scenario_brief": "never",
@@ -57,26 +57,7 @@
       "type": "room_hstack_w11",
       "door_sign": "Middle",
       "connections": { "west": "west_room", "east": "east_room" },
-      "objects": []
-    },
-    "east_room": {
-      "type": "room_hstack_w10",
-      "door_sign": "East",
-      "connections": { "west": "mid_room" },
       "npcs": [
-        {
-          "id": "guard_a",
-          "displayName": "Guard A",
-          "npcType": "person",
-          "position": { "x": 6, "y": 4 },
-          "spriteSheet": "female_security_guard_v2",
-          "spriteTalk": "assets/characters/female_security_guard_talk.png",
-          "storyPath": "scenarios/ink/generic-npc.json",
-          "currentKnot": "start",
-          "behavior": {
-            "hostile": { "startHostile": true, "chaseSpeed": 50, "attackDamage": 0, "aggroDistance": 300, "chaseRange": 400 }
-          }
-        },
         {
           "id": "caller",
           "displayName": "Room Check",
@@ -93,6 +74,27 @@
           "callLabel": "Room Check",
           "call": { "knot": "refuse_if_hostile" },
           "eventMappings": []
+        }
+      ],
+      "objects": []
+    },
+    "east_room": {
+      "type": "room_hstack_w10",
+      "door_sign": "East",
+      "connections": { "west": "mid_room" },
+      "npcs": [
+        {
+          "id": "guard_a",
+          "displayName": "Guard A",
+          "npcType": "person",
+          "position": { "x": 8, "y": 4 },
+          "spriteSheet": "female_security_guard_v2",
+          "spriteTalk": "assets/characters/female_security_guard_talk.png",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": {
+            "hostile": { "startHostile": true, "chaseSpeed": 50, "attackDamage": 0, "aggroDistance": 120, "chaseRange": 400 }
+          }
         }
       ],
       "objects": []
