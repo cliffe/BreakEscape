@@ -437,8 +437,10 @@ for (const sh of SHELLS) {
         s.variablesState.kit_ca13_out = true; s.variablesState.kit_ca13_asked = true; s.variablesState.kit_key_caught = false;
         s.ChoosePathString('ca13_visit');
         s.Continue();
-        const g = { kit_ca13_send_choice: s.variablesState.kit_ca13_send_choice, kit_key_caught: false };
-        assert.equal(g.kit_ca13_send_choice, 'asked');
+        assert.equal(s.variablesState.kit_ca13_send_choice, '', 'the visit head no longer writes asked');
+        assert.equal(s.variablesState.kit_ca13_send_heard, true);
+        assert.notEqual(s.variablesState.kit_ca13_send_talked, true, 'the visit head never sets talked');
+        const g = { kit_ca13_send_choice: 'asked', kit_key_caught: false };
         for (const id of ['kit_ca13_t_tail', 'kit_ca13_t_tail_slip']) {
             const t = allTimers().find((x) => x.id === id);
             assert.equal(new Function('globalVars', `return ${t.condition}`)({ ...g }), false, `${id} cannot fire mid-scene`);

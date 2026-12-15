@@ -341,12 +341,15 @@ for (const sh of SHELLS) {
         s.variablesState.kit_key_caught = false;
         s.ChoosePathString(`ca${sh.n}_visit`);
         s.Continue();   // first consequence line is on screen
-        assert.equal(s.variablesState[sh.choice], 'asked', 'the scene marks the question as put before any line is spoken');
-        const globals = { [sh.choice]: s.variablesState[sh.choice] };
-        assert.equal(new Function('globalVars', `return ${tail.condition}`)(globals), false, 'the tail timer finds the choice already "asked"');
+        assert.equal(s.variablesState[sh.choice], '', 'the visit head does not mark the question as put');
+        assert.equal(s.variablesState[sh.choice.replace(/_choice$/, '_heard')], true, 'the visit head marks heard');
+        assert.notEqual(s.variablesState[sh.choice.replace(/_choice$/, '_talked')], true, 'heard is not talked');
         // even if "silent" lands mid-scene, the scene plays out and the practice choice is not skipped by the knot itself
         let text = '';
         while (s.canContinue) text += s.Continue();
+        assert.equal(s.variablesState[sh.choice], 'asked', 'the question knot writes asked');
+        const globals = { [sh.choice]: s.variablesState[sh.choice] };
+        assert.equal(new Function('globalVars', `return ${tail.condition}`)(globals), false, 'the tail timer finds the choice already "asked"');
         assert.ok(s.currentChoices.length >= 3, 'the practice choices still follow');
     });
 

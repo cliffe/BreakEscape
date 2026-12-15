@@ -335,9 +335,10 @@ for (const sh of SHELLS) {
         for (const [k, v] of Object.entries({ ...base, kit_key_caught: false })) s.variablesState[k] = v;
         s.ChoosePathString('ca16_visit');
         s.Continue();
-        assert.equal(s.variablesState.kit_ca16_signin_choice, 'asked', 'set before the first spoken line is shown');
-        // The tail timer's condition is now false, so it does not write "silent".
-        assert.equal(s.variablesState.kit_ca16_signin_choice === '', false);
+        assert.equal(s.variablesState.kit_ca16_signin_choice, '', 'the visit head does not write asked');
+        assert.equal(s.variablesState.kit_ca16_signin_heard, true, 'the visit head marks heard');
+        assert.notEqual(s.variablesState.kit_ca16_signin_talked, true, 'heard is not talked');
+        // The tail timer is held by the heard guard / idle wait, not by an early asked.
         // Even if "silent" lands mid-scene (a late close mapping), ca16_signin skips its own set and the engine
         // plays the after-line, not a second question.
         s.variablesState.kit_ca16_signin_choice = 'silent';
