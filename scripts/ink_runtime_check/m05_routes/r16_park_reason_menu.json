@@ -41,7 +41,7 @@
 "What can you tell me",
 "That's useful",
 "Lean over",
-"Sorry. Habit",
+"Someone in this building is selling",
 "23:47. Whose",
 "That's everything"
 ]
@@ -164,7 +164,7 @@
 },
 {
 "notSaid": [
-"David. Why?",
+"David. What have you got?",
 "[choice] His badge comes in the front door six minutes before her spare. Every night.",
 "That's a pattern"
 ]
@@ -189,10 +189,10 @@
 "staying here until the police",
 "Someone who stopped this",
 "Tell me everything",
-"Cancel it, David"
+"Pull the drive"
 ]
 },
-{ "said": ["Eight-oh-two", "88 per cent", "Twenty-eight minutes", "half an hour", "89 per cent", "91 per cent", "Finish that research server before I pull you out"], "notSaid": ["94 per cent", "99 per cent", "Sixteen minutes"] },
+{ "said": ["88 per cent", "89 per cent", "91 per cent", "Finish that research server before I pull you out"], "notSaid": ["94 per cent", "99 per cent", "Sixteen minutes"] },
 {
 "expect": {
 "final_choice": "arrest",

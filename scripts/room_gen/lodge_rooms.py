@@ -395,6 +395,9 @@ def room_lodge_quay():
     _deco(r, "lodge_gb_rope1", 436, 214)
     # pipe dottle under the terrace wall, east end
     _slot(r, "lodge_gb_dottle1", 16.5, 4.5)                        # Pipe dottle (sprite lodge_gb_dottle1)
+    if _ART_MODE:
+        # art path: the widened map's new floor column (x 608-640) has water below the kerb like the rest
+        r.collision(608.0, 244.0, 32.0, 64.0)
     return _build(r, "room_lodge_quay", "20x10_wide")
 
 
@@ -613,17 +616,64 @@ SEA_STEPS_PROPS = [
     {"key": "eh_lodge_pot_stack", "x": 124, "y_top": 88, "layer": "items", "base": 6, "replaces": 13},
 ]
 
+# Quay and porch props (A4; props_sheet.png). Bases replace old decor collisions of the same id (same rule as A3), so
+# no old collision is lost. Lantern boxes: the quay lanterns stand with their flame on the (moved) light point, box top
+# y 66, clear of the open join rows (y 0-64). The porch lanterns hang on the back wall (box y 21-57). Bollards stand on
+# the kerb at the two iron rings (x 170 and x 470); the rope coils lie beside them.
+QUAY_PROPS = [
+    {"key": "eh_lodge_storm_lantern", "x": 228, "y_top": 66, "layer": "items", "base": 8, "inset": 6},
+    {"key": "eh_lodge_storm_lantern", "x": 446, "y_top": 66, "layer": "items", "base": 8, "inset": 6},
+    {"key": "eh_lodge_net_stack", "x": 34, "y_top": 124, "layer": "items", "base": 8, "replaces": 12},
+    {"key": "eh_lodge_cask", "x": 88, "y_top": 118, "layer": "items", "base": 8, "replaces": 15},
+    {"key": "eh_lodge_crate", "x": 301, "y_top": 166, "layer": "items", "base": 8, "replaces": 17},
+    {"key": "eh_lodge_crate", "x": 335, "y_top": 172, "layer": "items", "base": 8, "replaces": 19},
+    {"key": "eh_lodge_cask", "x": 366, "y_top": 152, "layer": "items", "base": 8, "replaces": 21},
+    {"key": "eh_lodge_crate", "x": 397, "y_top": 184, "layer": "items", "base": 8, "replaces": 23},
+    {"key": "eh_lodge_iron_bollard", "x": 160, "y_top": 216, "layer": "items", "base": 6, "replaces": 4},
+    {"key": "eh_lodge_iron_bollard", "x": 460, "y_top": 216, "layer": "items", "base": 6, "replaces": 8},
+    {"key": "eh_lodge_rope_coil", "x": 128, "y_top": 216, "layer": "items", "base": 0},
+    {"key": "eh_lodge_rope_coil", "x": 432, "y_top": 216, "layer": "items", "base": 0},
+]
+PORCH_PROPS = [
+    {"key": "eh_lodge_caged_lantern", "x": 93, "y_top": 21, "layer": "items", "base": 0},
+    {"key": "eh_lodge_caged_lantern", "x": 241, "y_top": 21, "layer": "items", "base": 0},
+    {"key": "eh_lodge_stool", "x": 152, "y_top": 192, "layer": "items", "base": 10, "replaces": 6},
+    {"key": "eh_lodge_stool", "x": 184, "y_top": 192, "layer": "items", "base": 10},
+    {"key": "eh_lodge_stick_stand", "x": 226, "y_top": 92, "layer": "items", "base": 6},
+    {"key": "eh_lodge_cask", "x": 266, "y_top": 124, "layer": "items", "base": 8, "replaces": 8},
+]
+
+# Terrace props (A5). Two caged wall lanterns (the first has its flame on the light point (6.5, 1.5) = (208, 48)), a
+# bollard and two crates by the sea wall (bases replace the old decor collisions of the same id). Nothing stands on the
+# smoker's seat, the flask, the seat's stand point (128, 208) with 48 px in front of it, or the W lane; no sprite at
+# the mid-floor light (5.0, 4.6), which stays a sourceless glow.
+TERRACE_PROPS = [
+    {"key": "eh_lodge_caged_lantern", "x": 199, "y_top": 24, "layer": "items", "base": 0},
+    {"key": "eh_lodge_caged_lantern", "x": 90, "y_top": 24, "layer": "items", "base": 0},
+    {"key": "eh_lodge_iron_bollard", "x": 268, "y_top": 238, "layer": "items", "base": 6, "replaces": 8},
+    {"key": "eh_lodge_crate", "x": 40, "y_top": 244, "layer": "items", "base": 8, "replaces": 10},
+    {"key": "eh_lodge_crate", "x": 78, "y_top": 246, "layer": "items", "base": 8, "replaces": 12},
+]
+# Culvert props (A5). The cask stands south of the channel by the E wall (base replaces the old cask collision); the
+# pipe run and the ladder stub hang on the rock back wall (no collision). The grille slot (6.4, 2.0) and the S and W
+# lanes stay bare. No new light sprite.
+CULVERT_PROPS = [
+    {"key": "eh_lodge_cask", "x": 248, "y_top": 194, "layer": "items", "base": 8, "inset": 6, "replaces": 4},
+    {"key": "eh_lodge_wall_conduit", "x": 112, "y_top": 30, "layer": "items", "base": 0},
+    {"key": "eh_lodge_ladder_stub", "x": 240, "y_top": 26, "layer": "items", "base": 0},
+]
+
 ART = {
-    "lodge_quay":      {"old": "room_lodge_quay",      "type": "room_eh_lodge_quay",      "old_w": 20, "w": 21, "h": 10, "shell": None, "props": []},
-    "lodge_porch":     {"old": "room_lodge_porch",     "type": "room_eh_lodge_porch",     "old_w": 10, "w": 11, "h": 10, "shell": None, "props": []},
-    "lodge_terrace":   {"old": "room_lodge_terrace",   "type": "room_eh_lodge_terrace",   "old_w": 10, "w": 11, "h": 10, "shell": None, "props": []},
+    "lodge_quay":      {"old": "room_lodge_quay",      "type": "room_eh_lodge_quay",      "old_w": 20, "w": 21, "h": 10, "shell": "room_eh_lodge_quay", "props": QUAY_PROPS},
+    "lodge_porch":     {"old": "room_lodge_porch",     "type": "room_eh_lodge_porch",     "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_porch", "props": PORCH_PROPS},
+    "lodge_terrace":   {"old": "room_lodge_terrace",   "type": "room_eh_lodge_terrace",   "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_terrace", "props": TERRACE_PROPS},
     "lodge_sea_steps": {"old": "room_lodge_sea_steps", "type": "room_eh_lodge_sea_steps", "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_sea_steps", "props": SEA_STEPS_PROPS},
-    "lodge_culvert":   {"old": "room_lodge_culvert",   "type": "room_eh_lodge_culvert",   "old_w": 10, "w": 11, "h": 10, "shell": None, "props": []},
+    "lodge_culvert":   {"old": "room_lodge_culvert",   "type": "room_eh_lodge_culvert",   "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_culvert", "props": CULVERT_PROPS},
     "lodge_vestry":    {"old": "room_lodge_vestry",    "type": "room_eh_lodge_vestry",    "old_w": 10, "w": 11, "h": 10, "shell": None, "props": []},
     "lodge_library":   {"old": "room_lodge_library",   "type": "room_eh_lodge_library",   "old_w": 10, "w": 11, "h": 10, "shell": None, "props": []},
     "lodge_undercroft": {"old": "room_lodge_undercroft", "type": "room_eh_lodge_undercroft", "old_w": 20, "w": 21, "h": 10, "shell": None, "props": []},
     # the bar: 11 wide in phase 1 with NO new art (A5); its type is built from the old sheet, column 9 copies column 8
-    "lodge_bar":       {"old": "room_lodge_bar",       "type": "room_eh_lodge_bar",       "old_w": 10, "w": 11, "h": 10, "shell": None, "props": []},
+    "lodge_bar":       {"old": "room_lodge_bar",       "type": "room_eh_lodge_bar",       "old_w": 10, "w": 11, "h": 10, "shell": None, "props": [], "keep_decor": True},
     # phase 3 (approved, held until A8/A9)
     "lodge_foyer":     {"old": "room_lodge_foyer",     "type": "room_eh_lodge_foyer",     "old_w": 10, "w": 11, "h": 10, "shell": None, "props": []},
     "lodge_hall":      {"old": "room_lodge_hall",      "type": "room_eh_lodge_hall",      "old_w": 10, "w": 11, "h": 10, "shell": None, "props": []},
@@ -634,8 +684,8 @@ ART_BY_TYPE = {v["type"]: k for k, v in ART.items()}
 
 # The light moves agreed with 58 (plan section 2 step 4): (room, light index) -> new (x, y) in tiles.
 LIGHT_MOVES = {
-    ("lodge_quay", 0): (7.5, 2.5),
-    ("lodge_quay", 1): (14.3, 2.5),
+    ("lodge_quay", 0): (7.5, 2.8),
+    ("lodge_quay", 1): (14.3, 2.8),
     ("lodge_sea_steps", 0): (3.6, 1.1),
     ("lodge_sea_steps", 1): (7.1, 1.1),
 }
@@ -655,8 +705,10 @@ OPEN_JOIN_BANDS = {"lodge_quay": [(0, 0, 352, OVERLAP_PX)]}
 # (x, y) gives a box top-left in px. `expect` is None, or a short reason when the check is known to fail today.
 FIXTURES = {
     "lodge_quay": [
-        {"id": "pole_lantern_1", "key": "eh_lodge_iron_pole_lantern", "size": (11, 40), "flame": (5, 12), "kind": "floor", "light": 0, "place": "flame", "base": 8, "expect": None},
-        {"id": "pole_lantern_2", "key": "eh_lodge_iron_pole_lantern", "size": (11, 40), "flame": (5, 12), "kind": "floor", "light": 1, "place": "flame", "base": 8, "expect": None},
+        # A4: the storm lantern (24x41, flame centre (12, 24)) replaces the pole lantern; the lights moved 0.3 tile
+        # down (y 2.8 = 89.6 px) so the box clears the open join rows (box top y 65.6)
+        {"id": "harbour_lantern_1", "key": "eh_lodge_storm_lantern", "size": (24, 41), "flame": (12, 24), "kind": "floor", "light": 0, "place": "flame", "base": 8, "expect": None},
+        {"id": "harbour_lantern_2", "key": "eh_lodge_storm_lantern", "size": (24, 41), "flame": (12, 24), "kind": "floor", "light": 1, "place": "flame", "base": 8, "expect": None},
     ],
     "lodge_vestry": [
         {"id": "candle_stand", "key": "spooky-candles-eh_lodge_stand", "size": (23, 39), "flame": (11, 5), "kind": "floor", "light": 0, "place": "flame", "base": 8, "expect": None},
@@ -669,11 +721,12 @@ FIXTURES = {
     ],
     # Planned boxes from the plan (no sprite yet): box top-left and flame inside it.
     "lodge_porch": [
-        {"id": "caged_lantern_1", "key": None, "size": (20, 32), "flame": (10, 16), "kind": "wall", "light": 0, "place": "flame", "base": 0, "expect": None},
-        {"id": "caged_lantern_2", "key": None, "size": (20, 32), "flame": (10, 16), "kind": "wall", "light": 1, "place": "flame", "base": 0, "expect": None},
+        {"id": "caged_lantern_1", "key": "eh_lodge_caged_lantern", "size": (18, 36), "flame": (9, 24), "kind": "wall", "light": 0, "place": "flame", "base": 0, "expect": None},
+        {"id": "caged_lantern_2", "key": "eh_lodge_caged_lantern", "size": (18, 36), "flame": (9, 24), "kind": "wall", "light": 1, "place": "flame", "base": 0, "expect": None},
     ],
     "lodge_terrace": [
-        {"id": "wall_lantern", "key": None, "size": (20, 32), "flame": (10, 16), "kind": "wall", "light": 0, "place": "flame", "base": 0, "expect": None},
+        # A5: the caged lantern (18x36, flame (9, 24)) on the back wall, flame on the light point (208, 48): box y 24-60
+        {"id": "wall_lantern", "key": "eh_lodge_caged_lantern", "size": (18, 36), "flame": (9, 24), "kind": "wall", "light": 0, "place": "flame", "base": 0, "expect": None},
     ],
 }
 
@@ -688,6 +741,14 @@ PROP_LOOKS = {
     "eh_lodge_pot_stack": "stack of netted lobster creels",
     "eh_lodge_rope_coil": "coil of old rope",
     "eh_lodge_iron_pole_lantern": "iron pole lantern on a short standard",
+    "eh_lodge_storm_lantern": "lit iron storm lantern on the ground",
+    "eh_lodge_caged_lantern": "small caged iron lantern, lit",
+    "eh_lodge_net_stack": "heap of old fishing net",
+    "eh_lodge_cask": "hooped wooden cask",
+    "eh_lodge_stool": "three-legged wooden stool",
+    "eh_lodge_stick_stand": "stand of walking sticks and boathooks",
+    "eh_lodge_wall_conduit": "run of rusty iron conduit on two brackets",
+    "eh_lodge_ladder_stub": "short rusty iron ladder bolted to the rock",
 }
 # Generic furniture words that really occur in object names, with the reason each is allowed. Never `bench`
 # (a terrace puzzle object: a prop must not echo it) and never `post` (the tide post).
@@ -839,7 +900,7 @@ def build_art(old_type, art=True, tiles_dir=None, objects_dir=None):
     spec = ART[room_id]
     if not art:
         return BUILDERS[old_type]()
-    _ART_MODE = True
+    _ART_MODE = not spec.get("keep_decor")    # the bar keeps its old decor sprites: it is widened with no new art
     try:
         room = BUILDERS[old_type]()
     finally:

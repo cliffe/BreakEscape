@@ -16,6 +16,10 @@ VAR player_name = "Agent 0x00"
 // the player never finished m04. Never assign these here.
 VAR m04_voltage_captured = false // Imported (read-only) from m04 voltage_captured: Voltage arrested or KO'd
 VAR m04_voltage_escaped = false  // Imported (read-only) from m04 voltage_escaped: the player took the button and he reached the dock
+VAR m04_disclosure_choice = ""   // Imported (read-only) from m04 disclosure_choice: full, quiet, partial, or empty when m04 was never played
+VAR m04_crew_hurt = false        // Imported (read-only) from m04 crew_hurt: a night-crew member was tied up in the SCADA room
+VAR m04_mercer_signature_found = false // Imported (read-only) from m04 mercer_signature_found: the player found Mercer's signature on Voltage
+VAR third_told = false           // local: "Three. Stop the final upload" has been said once (D003)
 // No m04_completed: m04's debrief opens only after the shutdown, which needs
 // Voltage captured or escaped, so a finished m04 run always sets one of the two.
 
@@ -31,7 +35,7 @@ VAR m04_voltage_escaped = false  // Imported (read-only) from m04 voltage_escape
 #complete_task:receive_mission_briefing
 Narrator: A SAFETYNET briefing room. Director Netherton stands at the head of the table. Beside him, Nightshade has three monitors of access logs open.
 
-Director Magnus Netherton: Agent 0x00. This one is close to home in a way I dislike. Someone inside a Home Office contractor is handing ENTROPY the crown jewels.
+Director Magnus Netherton: Agent 0x00. This one is on home soil, and I dislike it. Someone inside a Home Office contractor is handing ENTROPY the crown jewels.
 
 Director Magnus Netherton: I have brought Nightshade in because catching a mole is precisely his trade. Learn from him. HaX will run you on the ground.
 
@@ -47,6 +51,22 @@ Director Magnus Netherton: I have brought Nightshade in because catching a mole 
     Director Magnus Netherton: Task Force Null is three people and a whiteboard. Voltage is at large. You chose the button over him. Every cell we've hit bought something. This time, a person.
 - else:
     Director Magnus Netherton: Task Force Null is three people and a whiteboard so far. Every cell we've hit bought something. This time it's bought a person. I want to know how.
+}
+
+// S4 (m04 hand-off): one line per disclosure value; the empty default says nothing.
+{
+- m04_disclosure_choice == "full":
+    Director Magnus Netherton: After Voltage the whole sector is reading the full story. ENTROPY will be careful tonight.
+- m04_disclosure_choice == "quiet":
+    Director Magnus Netherton: Voltage stayed quiet, so ENTROPY still thinks nobody is watching. Use that.
+- m04_disclosure_choice == "partial":
+    Director Magnus Netherton: Voltage is half public, so expect ENTROPY to be nervous tonight.
+}
+{m04_crew_hurt:
+    Director Magnus Netherton: One of the night crew was tied up in the SCADA room. Let's not add to it tonight.
+}
+{m04_mercer_signature_found:
+    Director Magnus Netherton: The signature you found on Voltage is why this one is yours.
 }
 
 // Phase 4 dialogue C1 (D5-28): the player speaks before the run reaches ten.
@@ -69,7 +89,7 @@ Director Magnus Netherton: Sound advice. HaX, the detail.
 
 Agent HaX: Quantum Dynamics Corporation, on a science park outside Cambridge. Quantum-safe cryptography, under contract to the Home Office.
 
-Agent HaX: Someone on the inside is stealing it.
+Agent HaX: Someone on the inside is stealing the keys.
 
 + [What's the damage so far?]
     ~ handler_trust += 5
@@ -187,13 +207,16 @@ Agent HaX: Two. Build the case. Enough for the police to act on when we pass it 
 
 Agent HaX: ENTROPY's Insider Threat Initiative runs on a recruiter, working behind a headhunting firm.
 
-Agent HaX: Twenty-three active placements. Forty-seven more targets under evaluation.
+Agent HaX: At least twenty-three placements we know of, and no names.
 
-Agent HaX: Turn this insider into a double agent, and we map the lot.
+Agent HaX: Turn this insider and we start on the names.
 
 ~ knows_insider_profile = true
 
-Agent HaX: Three. Stop the final upload. The rotation windows are in that last part, and they stay in the building.
+{not third_told:
+    ~ third_told = true
+    Agent HaX: Three. Stop the final upload. The rotation windows are in that last part, and they stay in the building.
+}
 
 + [How do I get inside?]
     -> cover_story
@@ -203,6 +226,7 @@ Agent HaX: Three. Stop the final upload. The rotation windows are in that last p
 
 === third_objective ===
 #speaker:agent_0x99
+~ third_told = true
 
 Agent HaX: Three. Stop the final upload. The rotation windows are in that last part, and they stay in the building.
 
@@ -244,7 +268,7 @@ Agent HaX: Whoever it is, ENTROPY found them before we did. Keep that in mind wh
 
 Agent HaX: You're going in as an external security consultant.
 
-Agent HaX: Your kit goes in with you. Picks, the cloner, and the print kit you brought back from Albion. Auditors carry odd bags. Nobody looks.
+Agent HaX: Your kit goes in with you. Picks, the cloner, and the print kit you brought back from Albion. Consultants carry odd bags. Nobody looks.
 
 Agent HaX: Still no PIN cracker. The lab isn't finished with it.
 
@@ -321,7 +345,11 @@ Agent HaX: Last thing. How are you going to play it?
 === final_instructions ===
 #speaker:agent_0x99
 
-// Playtest round: every route hears the toll once, here.
+// Playtest round: every route hears the toll once, here. D004: a route that skipped
+// the damage briefing hears what the toll is the toll of.
+{not knows_full_stakes:
+    Agent HaX: It's the keys to the 999 dispatch network.
+}
 ~ knows_full_stakes = true
 Agent HaX: Thirty to forty-five lives ride on that upload. Keep the number with you.
 
@@ -335,7 +363,9 @@ Agent HaX: Thirty to forty-five lives ride on that upload. Keep the number with 
     Agent HaX: The insider might surprise you. Be ready for that.
 }
 
-Agent HaX: I'm on the phone throughout. Call with what you find. Flags go in the drop-site.
+Agent HaX: I'm on the phone throughout. Call with what you find.
+
+Agent HaX: Anything you pull off their research server goes in the drop-site terminal in the server room.
 
 + [Any last advice?]
     -> last_advice

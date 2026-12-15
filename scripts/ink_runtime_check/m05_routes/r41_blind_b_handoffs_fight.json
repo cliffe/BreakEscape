@@ -37,14 +37,14 @@
 "I'll find my own way"
 ]
 },
-{ "said": ["Read it before you go. The who starts in there."] },
+{ "said": ["Start with Owen. He keeps the reader logs."] },
 {
 "talk": "owen",
 "picks": [
 "What can you tell me",
 "That's useful",
 "Lean over",
-"Better me than them",
+"Someone in this building is selling",
 "That's everything"
 ]
 },
@@ -147,7 +147,7 @@
 "vetting files"
 ]
 },
-{ "said": ["She hands you three folders from the cabinet", "That's as far as vetting lets me go.", "Then come back with a name and a reason."] },
+{ "said": ["She hands you three folders from the cabinet", "That's as far as vetting lets me go."] },
 {"note":"Patricia gave her mobile (conversation_closed:patricia_morgan sets patricia_phone_available); set here so the Call button rings."},
 {"set":{"patricia_phone_available":true}},
 {

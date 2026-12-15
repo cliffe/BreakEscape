@@ -37,7 +37,7 @@ VAR hub_quiet = false
             { kit_caught:
                 Niamh Doherty: You closed that page instead of following its steps, so nothing it wanted ever ran on the machine.
             - else:
-                Niamh Doherty: You treated that check as the trap it was, which is all it takes to keep the morning ordinary.
+                Niamh Doherty: You caught that check, which is what keeps a morning ordinary. The pages that got past you are worth another look.
             }
             Niamh Doherty: To whoever built that page, a single followed step is a way onto the machine behind it, and you gave them no step to follow.
         - else:

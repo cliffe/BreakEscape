@@ -7011,7 +7011,8 @@
                   "additionalProperties": false
                 },
                 "speed": { "type": "number", "exclusiveMinimum": 0 },
-                "timeoutMs": { "type": "number", "exclusiveMinimum": 0 }
+                "timeoutMs": { "type": "number", "exclusiveMinimum": 0 },
+                "arriveIfPresent": { "type": "boolean", "description": "When the NPC is already visible (a reload cut the walk short), still emit npc_arrived (how \"already\") so a chain that waits for it starts. Default false: a visible NPC is a silent no-op." }
               },
               "additionalProperties": false
             }
