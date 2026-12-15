@@ -194,7 +194,17 @@ Agent HaX: Greed I could bargain with. These people believe it.
     {operation_disrupted:
         Agent HaX: They don't know we're watching. Whatever the money buys goes ahead unless we get there first.
     - else:
-        Agent HaX: Every cell that took a payout is on our map, and they don't know it.
+        // Fix (15 Dec): the watch route names the sweep loss too (operation_disrupted,
+        // the only place it was said, is skipped when the player starts with the fund).
+        {
+        - sweep_3_lost:
+            Agent HaX: $9.6 million went out before you reached Satoshi, into wallets we'll never tag. That's gone, watch or no watch.
+        - sweep_2_lost:
+            Agent HaX: $6.4 million went out before you reached Satoshi, into wallets we'll never tag. That's gone, watch or no watch.
+        - sweep_1_lost:
+            Agent HaX: $3.2 million went out before you reached Satoshi, into wallets we'll never tag. That's gone, watch or no watch.
+        }
+        Agent HaX: Every cell that took a tagged payout is on our map, and they don't know it.
         Agent HaX: They'll have the money tonight. Whatever it buys goes ahead unless we get there first.
     }
 }

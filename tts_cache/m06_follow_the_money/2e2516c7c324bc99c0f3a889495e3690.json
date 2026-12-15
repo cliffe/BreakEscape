@@ -1,0 +1,13 @@
+{
+  "key": "2e2516c7c324bc99c0f3a889495e3690",
+  "npc": "lerato_dlamini",
+  "text": "Nobody's told us a thing. Again.",
+  "voice": "Gacrux",
+  "style": "Night floor coordinator at a cryptocurrency exchange, in her 30s, confident and direct. Speak with a consistent South African accent from Durban throughout, and do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T10:49:21Z"
+}

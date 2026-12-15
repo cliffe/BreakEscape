@@ -1,0 +1,13 @@
+{
+  "key": "bc503a0bfe67eca77ca1ce8df00ed4e6",
+  "npc": "satoshi_minder",
+  "text": "Mr Nakamoto isn't taking visitors tonight. Your badge is on the door log.",
+  "voice": "Iapetus",
+  "style": "Turkish-German former bank vault security chief in his late fifties, now a true believer in the Crypto Anarchists' cause and Satoshi's minder. Speak with a consistent German accent (Hamburg) in fluent, careful English throughout — do not shift to any other accent. Low, gravelly pitch; slow, deliberate pace. Courteous and immovable; thirty years of guarding other people's money.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T10:49:26Z"
+}
