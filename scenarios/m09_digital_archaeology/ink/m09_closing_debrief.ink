@@ -50,6 +50,7 @@ VAR asked_archive = false
 VAR asked_wren = false
 VAR asked_recruiter = false
 VAR asked_notice = false
+VAR asked_walkthrough = false
 VAR notice_answered = false
 
 VAR said_floor_line = false   // R3 I-7 guard (ink-local)
@@ -98,8 +99,15 @@ VAR said_floor_line = false   // R3 I-7 guard (ink-local)
 
 === the_hour ===
 // Beat 3 (fixed), then the name, once.
-Director Magnus Netherton: Oh-six-hundred, day thirteen. Twenty hours. He has given us every one of them.
+Director Magnus Netherton: Oh-six-hundred, day thirteen. That leaves us twenty hours.
 Director Magnus Netherton: Dr Adrian Tesseract. It is easier to say in a hangar than it was on the plane.
+// S4-16: the wipe race outcome, one line (cut or miss; neither if the call ended early).
+{
+- beta_uplink_cut:
+    Director Magnus Netherton: You kept his list. Gamma's defences are ours to read.
+- beta_wiped:
+    Director Magnus Netherton: He took the full list back. At Gamma we'll be guessing which door is which.
+}
 -> stance
 
 === stance ===
@@ -140,10 +148,11 @@ Director Magnus Netherton: Dr Adrian Tesseract. It is easier to say in a hangar 
     Director Magnus Netherton: The notice waits behind Montana. You said so.
     -> hub
 - m04_disclosure_choice == "full" or m04_crew_lost:
-    Director Magnus Netherton: His notice is still on that box. Send it, and the vendor starts on a fix for four hundred sites and the Critical Mass watch comes down tonight.
+    // S4-14: HaX copied the notice off the box when the player found it (before the wipe), so it is with us whatever the wipe did.
+    Director Magnus Netherton: His notice is with us, unsent. Send it, and the vendor starts on a fix for four hundred sites and the Critical Mass watch comes down tonight.
     Director Magnus Netherton: The inquiry will ask when we knew. Hold it, and he can call us hoarders, and be right.
 - else:
-    Director Magnus Netherton: His notice is still on that box. Send it, and the vendor starts on a fix for four hundred sites and the Critical Mass watch comes down tonight.
+    Director Magnus Netherton: His notice is with us, unsent. Send it, and the vendor starts on a fix for four hundred sites and the Critical Mass watch comes down tonight.
     Director Magnus Netherton: Hold it, and he can call us hoarders, and be right.
 }
 // Stage 8 SR minor 4 (ruling 19): full forms on Netherton's weighted lines.
@@ -189,11 +198,11 @@ Director Magnus Netherton: It is your find. You decide. I will sign whichever.
     - recruiter_offer == "named":
         // C-4: the police make the arrests, never SAFETYNET; WREN still mustn't hear.
         Director Magnus Netherton: Her handler list is with Analysis. Ours are on it by codename only. She kept the key to the names.
-        Director Magnus Netherton: The police make the arrests at oh-six-hundred, day thirteen. Nobody moves before then. WREN would hear.
+        Director Magnus Netherton: The police make the arrests at oh-three-hundred, an hour before Tesseract's cells get the Publication. Nobody moves before then. WREN would hear.
     - recruiter_offer == "double_crossed":
         Director Magnus Netherton: We have about half of her network. She warned the rest, and she warned Kowalczyk.
     - recruiter_offer == "taken":
-        Director Magnus Netherton: You bought a name, and it was the right name. She will sell the invoice.
+        Director Magnus Netherton: You bought a name, and it was the right name. She booked the sale. She will sell the record of it too.
     - else:
         Director Magnus Netherton: She is at large, and you did not let her set the price.
     }
@@ -287,6 +296,7 @@ Director Magnus Netherton: Then I sign, and that is the night closed. Anything e
 // Beat 7, every player. The two names (fixed), read before he signs.
 Narrator: He takes a card from his breast pocket, reads the first name off it, and does not look down for the second.
 Director Magnus Netherton: Agent 0x19, Callum Fraser. Agent 0x6B, Ana Lúcia Ferreira.
+Director Magnus Netherton: I sent them.
 // The order, and his reply to the stance at the pen (N-07).
 // Scenario design R1 m3: the briefing's open question ("Not the bunker. Not
 // yet."), answered for every player before he signs.
@@ -300,7 +310,7 @@ Director Magnus Netherton: Agent 0x19, Callum Fraser. Agent 0x6B, Ana Lúcia Fer
     Director Magnus Netherton: Sun River. Analysis found the lease an hour ago. It was in Mrs Sorensen's office all night. That is where the order sends us.
 }
 // Teaching R2-n5: the account lesson, brought back as a consequence (voiced).
-Director Magnus Netherton: A staff credential, seven years live. Every leaver's account is being checked before Monday.
+Director Magnus Netherton: We never revoked Tesseract's credential when he left. Every leaver's account is being checked before Monday.
 // R3 I-7: the ruthless save, remembered once (pays off the briefing's
 // "Nobody mentions why.").
 // Ink-local guard: ink variables survive a reload (visit counts don't), so a
@@ -323,19 +333,25 @@ Narrator: He lays the Montana order on a crate and uncaps a pen.
 - m08_debrief_stance == "defended":
     Director Magnus Netherton: Before I forget. Thank you.
 }
+// Seam choice (S3 dialog review): breaks the long spine; the VM recap below is opt-in.
++ [Let HaX walk us through how we got in, sir.]
+    ~ asked_walkthrough = true
++ [Just sign it, sir.]
+    ~ asked_walkthrough = false
 // HaX, last on the line, by her confession answer; "the rest" still owed on every answer.
-Narrator: HaX is on the line from the Citadel, already packing.
+- Narrator: HaX is on the line from the Citadel, already packing.
 {
 - hax_confession_answer == "should_have_told":
     agent_0x99: Everything I have on the bunker is on your phone. As promised.
 - hax_confession_answer == "same_in_your_place":
-    agent_0x99: I said thank you once. I'm not saying it twice. I haven't forgotten. #delivery: a beat's pause before the last sentence, softer
+    agent_0x99: I said thank you. That's enough of that. I haven't forgotten. #delivery: a beat's pause before the last sentence, softer
 - hax_confession_answer == "afterwards":
     agent_0x99: You said afterwards. I'm holding you to it.
 }
 // R36 (VM weave): HaX names the player's own technical arc once, concept level.
-agent_0x99: And think how we did it. Onto their catalogue on a night-run login someone left on a slip, then up to the box's keeper to reach the ledger.
-agent_0x99: Onto the Architect's own server through a hole in his enrolment site, then the same climb to lift his name and his notice. Access, escalate, recover. Twice over.
+{asked_walkthrough:
+    agent_0x99: Two boxes, same climb. In through a login on a slip, then a hole in his enrolment site. The keeper's account both times. Access, escalate, recover.
+}
 agent_0x99: I still owe you the rest. When this is over.
 // Why the team goes in together, the last spoken line. double_crossed first.
 {
@@ -347,7 +363,7 @@ agent_0x99: I still owe you the rest. When this is over.
     }
     Director Magnus Netherton: We take her at the briefing, in front of the others, where there is nowhere to go. Until then she sees nothing in my face. Nor in yours.
 - else:
-    Director Magnus Netherton: If I bench anyone tonight, WREN knows we know. They come. You watch them.
+    Director Magnus Netherton: If I bench anyone tonight, WREN knows we know. They all come to Sun River, and you watch them.
 }
 // Beat 8: the last image. report_done directly above it. Stage 9 (lesson 46,
 // m10 walkthrough): the task completes and the credits roll when this

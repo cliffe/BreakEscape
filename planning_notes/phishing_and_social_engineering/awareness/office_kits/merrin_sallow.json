@@ -400,6 +400,7 @@
         "kit_ca12_slip_there": false,
         "kit_ca12_slip_talked": false,
         "kit_ca12_slip_gone": false,
+        "kit_ca12_after_said": false,
         "kit_ca12_scene_go": false
       },
       "objects": [
@@ -1116,6 +1117,22 @@
                   "y": 7.8
                 },
                 "speed": 90
+              }
+            },
+            {
+              "_kitKey": "chg_ca12_slip_gone_julian_clear_of_sofa",
+              "_comment": "Live a5 (15 Dec): Thandiwe takes the sofa at about (7.3,8.6) after the visitor leaves, and Julian, still at the spare desk (7.4,7.8), shared a tap target with her, so tapping him opened an Interact-with menu. Walk him back up to (7.0,5.5), his clean-run post; a walk stops up to 1 tile short, so the worst case is still about 2 tiles from the sofa. Appended last: the server keys eventMappings by index.",
+              "eventPattern": "global_variable_changed:kit_ca12_slip_gone",
+              "condition": "value === true && globalVars.kit_key_caught !== true",
+              "onceOnly": true,
+              "delayMs": 500,
+              "patrolOverride": {
+                "targetTile": {
+                  "x": 7.0,
+                  "y": 5.5
+                },
+                "speed": 90,
+                "detourPlayer": true
               }
             }
           ]

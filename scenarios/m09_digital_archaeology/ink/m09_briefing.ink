@@ -73,7 +73,7 @@ Director Magnus Netherton: We believe ENTROPY keeps its people on paper in that 
 - m08_hax_ko:
     hax_voice: You put me on the floor at the Citadel. I'm still running you.
 - m08_completed and not m08_nightshade_ko_before_fate:
-    hax_voice: Keep not asking. By morning you won't need to.
+    hax_voice: Sorry about the leave. This is why.
 - else:
     hax_voice: Sorry about the leave. This is why.
 }
@@ -309,9 +309,9 @@ hax_voice: Analysis says hundreds dead in the first month if the cells get it. T
 // Beat 9: the raid team, lines fixed from SE §3. One beat each, never a wink.
 Director Magnus Netherton: Quintero leads on the ground. Kowalczyk breaches. Malhotra runs comms. Arakawa talks to the Americans.
 Agent 0x2D 'Anchor': One agent, no cover, in a building that's burning paper. If it goes wrong, I go into Montana a day late and one short.
-Agent 0x2D 'Anchor': Orders don't fall off couriers, Director.
+Agent 0x2D 'Anchor': Orders like that don't get read by accident, Director. Someone wanted us to see it.
 // Stage 8 ruling 11 (VT 2): no "again"; m10's "Twice now" counts this as the first.
-Director Magnus Netherton: This one didn't, Quintero. Noted.
+Director Magnus Netherton: Then we go in knowing that. Noted.
 // C-7: Malhotra's hidden re-vetting (m10) shows nothing here. He asks, is
 // refused, and drops it at once, keen to be seen to be useful.
 Officer Dev Malhotra: If something goes wrong in there, I'd like to hear it go wrong.
@@ -321,8 +321,8 @@ Officer Kenji Arakawa: I've asked Helena PD to keep their cars off that side of 
 // Beat 10: the cracker. Her one double-edged line is this one.
 Narrator: Kowalczyk crosses the room and puts a PIN cracker in your hand.
 Agent 0x5E 'Lantern': Stores froze everything Nightshade ever signed for. This one's mine. Never been through stores, never been near him.
-hax_voice: The long way is over.
-Agent 0x5E 'Lantern': The long way's for people who get paid by the hour.
+hax_voice: That saves an hour on every keypad tonight.
+Agent 0x5E 'Lantern': That's the idea. Bring it back.
 -> the_answer
 
 === the_answer ===

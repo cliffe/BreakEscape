@@ -29,10 +29,12 @@ VAR salvage_opened = false   // Synced scenario global (puzzle chains R1 P5)
     It's Gary. Whitlock, from St. Catherine's. HaX says you're through that keypad already. Didn't need me, then.
 - else:
     It's Gary. Whitlock, from St. Catherine's. HaX says you're stood at a keypad in a tape library.
-    Seen codes like that. Archives key them to the shelf scheme.
-    Read it like a shelf mark, not a number. Vigenère. Every letter's shifted by the next letter of the bay's word.
-    There'll be a chart near the keypad.
+    Archive codes. Ours at St. Catherine's were worse. The chart by the keypad's what you want.
 }
++ { not salvage_opened } [How does it work?]
+    Read it like a shelf mark, not a number. Vigenère. Every letter's shifted by the next letter of the bay's word.
+    #exit_conversation
+    -> DONE
 + [How's the new job?]
     Director of Cyber Security, me. They gave me a lanyard with my name spelt right.
     #exit_conversation

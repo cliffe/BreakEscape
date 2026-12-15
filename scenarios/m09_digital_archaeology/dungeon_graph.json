@@ -333,6 +333,18 @@
       "optional": true
     },
     {
+      "id": "grant_beta_defences_list",
+      "label": "Tomb Beta: full defences list<br/>(granted)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "server_closet",
+      "label": "IT -- Authorised Contractors Only",
+      "kind": "room",
+      "optional": false
+    },
+    {
       "id": "andgate1",
       "label": "+",
       "kind": "gate",
@@ -384,12 +396,6 @@
       "id": "vmfl_submit_control_flag",
       "label": "Control Flag",
       "kind": "flag",
-      "optional": false
-    },
-    {
-      "id": "server_closet",
-      "label": "IT -- Authorised Contractors Only",
-      "kind": "room",
       "optional": false
     }
   ],
@@ -677,6 +683,11 @@
     {
       "from": "salvage_cage",
       "to": "crate_stencilled_beta",
+      "soft": true
+    },
+    {
+      "from": "server_closet",
+      "to": "grant_beta_defences_list",
       "soft": true
     },
     {

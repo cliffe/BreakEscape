@@ -4134,6 +4134,10 @@ export class NPCBehavior {
         if (opts?.owner !== 'needs' || !sameDest) { this._playerPass = null; this._playerDetour = null; }
         else if (this._playerPass) { this._playerPass.reissued = true; this._playerPass.reissuedAt = null; }
         this._moveOwner = opts?.owner;
+        // detourPlayer (patrolOverride "detourPlayer": true): this move replaces a walk home after a
+        // push or a settle. Left on, checkAndHandleHomePush counts the new walk as "arrived home"
+        // a frame later and switches the patrol off, so the NPC stalls where it stood (live, ca12 Julian).
+        if (opts?.detourPlayer) this.returningHome = false;
         if (opts?.owner !== 'needs' && opts?.owner !== 'walk') this._patrolOverridden = true;
         // Arrival extras (npc-walk.js): a callback, data spread into npc_arrived, and a
         // silent arrival (a walk-out ends with npc_left, never npc_arrived)

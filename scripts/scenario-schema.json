@@ -6992,7 +6992,8 @@
               "additionalProperties": false
             },
             "speed": { "type": "number", "minimum": 1 },
-            "stopOnArrival": { "type": "boolean" }
+            "stopOnArrival": { "type": "boolean" },
+            "detourPlayer": { "type": "boolean", "description": "Opt in: if the player's body is in the way the NPC plans round them, then squeezes past after a short hold (the owner 'walk' rules). Default false: the move is only held by the player." }
           },
           "additionalProperties": false
         },

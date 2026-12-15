@@ -43,7 +43,7 @@ VAR hub_quiet = false
 + {coyote_cover == ""} [Shredder contractor. It's been jamming.]
     ~ coyote_cover = "contractor"
     #set_global:old_coyote_cover_given:true
-    Cody Old Coyote: It hasn't jammed once all week. Fine, it's not my machine. Touch nothing on the way.
+    Cody Old Coyote: It never ran at night before last night. Fine, it's not my machine. Touch nothing on the way.
     #exit_conversation
     -> back
 // Puzzle chains R6 m3: keyed on the cover, not the count, so an Esc on the first
@@ -98,7 +98,7 @@ Cody Old Coyote: Figured. I'll be in the truck.
     -> back
 + {not coyote_asked_cage} [Have you seen what's going on in the cage?]
     ~ coyote_asked_cage = true
-    Cody Old Coyote: I'm paid to walk the fence. Nobody pays me to look in the cage.
+    Cody Old Coyote: I'm paid to walk my round. Nobody pays me to look in the cage.
     -> back
 + {not coyote_asked_log} [Do you write any of this down?]
     ~ coyote_asked_log = true

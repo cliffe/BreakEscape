@@ -7,6 +7,6 @@
 { "tasks": { "stop_the_shredding": "completed" } },
 { "talk": "cage", "picks": ["I'm done here"] },
 { "said": ["Pull the gate shut on your way out", "[choice] I'm done here"],
-  "notSaid": ["She feeds another sheaf into the shredder", "[choice] Who's WREN", "[choice] Your Architect kept", "[choice] It's over. Step away"] }
+  "notSaid": ["She feeds another sheaf into the shredder", "[choice] Who's WREN", "[choice] Whose papers", "[choice] It's over. Step away"] }
 ]
 }

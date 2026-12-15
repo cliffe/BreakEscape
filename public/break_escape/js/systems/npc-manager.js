@@ -2157,7 +2157,12 @@ export default class NPCManager {
           const TILE_SIZE = 32;  // Match constants.js
           const worldX = room.position.x + (targetTile.x * TILE_SIZE);
           const worldY = room.position.y + (targetTile.y * TILE_SIZE);
-          window.npcBehaviorManager.goToAndStay(npcId, worldX, worldY, speed);
+          // Opt-in "detourPlayer": true: the move is planned round the player and squeezes past after
+          // a short hold (the owner 'walk' rules). Without it a scripted move is only held by the
+          // player's body, so an NPC walking out of a chat spot can stall 30 s with the player in the way.
+          // Off by default, so rushing nurses, guards and other moves meant to be blockable are unchanged.
+          if (override.detourPlayer === true) window.npcBehaviorManager.goToAndStay(npcId, worldX, worldY, speed, { owner: 'walk', detourPlayer: true });
+          else window.npcBehaviorManager.goToAndStay(npcId, worldX, worldY, speed);
           console.log(`🚶 patrolOverride: ${npcId} → tile(${targetTile.x},${targetTile.y}) = world(${worldX},${worldY}) @ ${speed}px/s`);
         } else {
           console.warn(`⚠️ patrolOverride: Could not resolve room ${npc.roomId} for ${npcId}`);

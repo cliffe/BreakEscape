@@ -281,7 +281,8 @@ test('sim reload b: after she sits, before the bark: Salma is put back and Julia
     const r = w.reload();
     finish(r, 'b');
     assert.equal(count(r, 'julian', 'bark'), 1);
-    assert.equal(count(r, 'julian', 'patrol'), 1, 'Julian is sent back to the spare desk after the reload');
+    // Two walks: back to the spare desk after the reload, then up and clear of the sofa once the visitor is gone.
+    assert.equal(count(r, 'julian', 'patrol'), 2, 'Julian is sent back to the spare desk after the reload, then clear of the sofa');
     r.until(() => r.acts.some((a) => a.who === 'julian' && a.kind === 'bark'));
     const r2 = r.reload();
     finish(r2, 'b again');
@@ -294,7 +295,7 @@ test('sim reload b2: after the bark: no second bark, still reaches done', () => 
     const r = w.reload();
     finish(r, 'b2');
     assert.equal(count(r, 'julian', 'bark'), 0);
-    assert.equal(count(r, 'julian', 'patrol'), 1, 'Julian still walks to the spare desk after the reload');
+    assert.equal(count(r, 'julian', 'patrol'), 2, 'Julian still walks to the spare desk after the reload, then clear of the sofa');
     const r2 = r.reload();
     finish(r2, 'b2 again');
     assert.equal(count(r2, 'julian', 'bark'), 0, 'called is set, so a second reload never barks');
