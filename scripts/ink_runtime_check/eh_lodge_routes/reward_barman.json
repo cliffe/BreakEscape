@@ -1,0 +1,72 @@
+{
+ "steps": [
+  {
+   "note": "Kwame: before the till reward the lost property and terrace topics are not offered at all, and the quest ask says why"
+  },
+  {
+   "talk": "barman",
+   "picks": [
+    "Busy night?"
+   ]
+  },
+  {
+   "said": [
+    "go through lost property with you",
+    "who went out at the bell"
+   ],
+   "notSaid": [
+    "[choice] Has anything been handed in",
+    "[choice] Who stepped out when the tide bell went",
+    "won't open",
+    "that's locked"
+   ]
+  },
+  {
+   "note": "the hand-in lands; in the same chat, straight after it, both topics are offered and work"
+  },
+  {
+   "set": {
+    "pq_ded_l_barman_ready": true
+   }
+  },
+  {
+   "answer": {
+    "quest": {
+     "pq_ded_l_barman_handed": true
+    }
+   }
+  },
+  {
+   "talk": "barman",
+   "picks": [
+    "I've got you back into the till",
+    "Has anything been handed in"
+   ]
+  },
+  {
+   "said": [
+    "Lost property's yours to go through",
+    "[choice] Who stepped out when the tide bell went",
+    "Lost property lives under the bar. Whose?"
+   ],
+   "notSaid": [
+    "won't open"
+   ]
+  },
+  {
+   "talk": "barman",
+   "picks": [
+    "Never mind",
+    "Who stepped out when the tide bell went"
+   ]
+  },
+  {
+   "said": [
+    "smoke from here"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
