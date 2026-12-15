@@ -134,7 +134,7 @@ function applyGlanceColumns(state, stats) {
  * hurt one keeps its HP, capped at the new maximum.
  */
 function applyHostileStats(state, stats) {
-  if (stats.attackDamage) state.attackDamage = stats.attackDamage;
+  if (typeof stats.attackDamage === 'number') state.attackDamage = stats.attackDamage;
   if (typeof stats.bystander === 'boolean') state.bystander = stats.bystander;
   if (typeof stats.poiseScale === 'number') state.poiseScale = stats.poiseScale;
   if (typeof stats.reactivityScale === 'number') state.reactivityScale = stats.reactivityScale;
@@ -176,7 +176,7 @@ export function installWorkingHostile(npcId, { phase, freshDial = false, behavio
   cfg.hostile = working;
   state.phase = working.phase;
   const stats = configuredHostileStats(npcId, working, dial);
-  if (stats.attackDamage) state.attackDamage = stats.attackDamage;
+  if (typeof stats.attackDamage === 'number') state.attackDamage = stats.attackDamage;
   if (stats.attackCooldown) state.attackCooldown = stats.attackCooldown;
   if (typeof stats.poiseScale === 'number') state.poiseScale = stats.poiseScale;
   if (typeof stats.reactivityScale === 'number') state.reactivityScale = stats.reactivityScale;
@@ -241,7 +241,7 @@ export function refreshHostileStats() {
     // A boss re-reads its phase, its difficulty patch and its melee cooldown with everything else
     if (installWorkingHostile(npcId, { freshDial: true, behavior })) { n++; continue; }
     const stats = configuredHostileStats(npcId);
-    if (stats.attackDamage) { state.attackDamage = stats.attackDamage; n++; }
+    if (typeof stats.attackDamage === 'number') { state.attackDamage = stats.attackDamage; n++; }
     // The poise scale follows the dial at the same moments as the damage (room entry, respawn), never mid-fight
     if (typeof stats.poiseScale === 'number') state.poiseScale = stats.poiseScale;
     if (typeof stats.reactivityScale === 'number') state.reactivityScale = stats.reactivityScale;

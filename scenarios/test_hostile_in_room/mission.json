@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: hostile in the player's room",
+  "description": "Engine trial (E1): the ink external hostile_in_player_room(who) reads where a hostile is now, not where it was authored. Call the phone contact while a guard chases you through the middle door.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 5,
+  "test_type": "hostile_in_room",
+  "test_objective": "Call the contact: Hostile in your room. while a hostile is with you, Clear. once it is knocked out or a room away"
+}
