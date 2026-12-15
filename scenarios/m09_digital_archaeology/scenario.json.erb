@@ -24,7 +24,7 @@
 #
 # ROOM LAYOUT (grid units, S5 §2; all ten connections single, no arrays):
 #
-#                       [SALVAGE CAGE 2x1]  password LEWISANDCLARK
+#                       [SALVAGE CAGE 2x1]  password (see the lock field)
 #                       [TAPE ROOM]         rfid tape_room_reader (card in the safe)
 #   [SORENSEN'S OFFICE]=[RESTRICTED STACKS]=[RESTRICTED CAGE]
 #    password (HaX)      rfid stacks_release   rfid stacks_card (her card)
@@ -1604,7 +1604,7 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
           "observations": "HARWICK & LOWE, EXEC SEARCH (CLOSED). RETENTION 25 YRS."
         },
         {
-          "_comment": "S6 §1.3. The lid takes the file number from flag 2 (password HL2015-0477; P10). Torres rings on the turned branch: on the first click while the lid is shut (object_interacted on this name), else as it opens (item_unlocked on hl_box; puzzle chains R1 P2).",
+          "_comment": "S6 §1.3. The lid takes the file number from flag 2 (password: see the lid lock field; P10). Torres rings on the turned branch: on the first click while the lid is shut (object_interacted on this name), else as it opens (item_unlocked on hl_box; puzzle chains R1 P2).",
           "type": "safe",
           "sprite": "supply_boxes1",
           "id": "hl_box",
