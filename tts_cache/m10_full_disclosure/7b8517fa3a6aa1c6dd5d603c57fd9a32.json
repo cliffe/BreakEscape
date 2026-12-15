@@ -1,0 +1,13 @@
+{
+  "key": "7b8517fa3a6aa1c6dd5d603c57fd9a32",
+  "npc": "narrator",
+  "text": "The readout flips to RELEASED. Somewhere in Seattle, a list goes out.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, grave. A Cold War bunker under Montana, and a man at a console who has been expecting you.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T04:58:19Z"
+}
