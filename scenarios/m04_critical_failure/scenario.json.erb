@@ -261,7 +261,8 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           { "text": "SOCIAL FABRIC SAFEHOUSE: card taken, still encoded", "style": "entry", "condition": "globalVars.lore_safehouse_address_found && !globalVars.safehouse_card_decoded" },
           <%# Struggling run A (F3 sweep): the credits match the debrief's crew-lost lines. %>
           { "text": "DISCLOSED IN FULL: the attack, the vulnerabilities, and how close it came", "style": "entry", "condition": "globalVars.disclosure_choice === 'full' && !globalVars.crew_lost" },
-          { "text": "DISCLOSED IN FULL: the attack, the vulnerabilities, and the nine it cost", "style": "entry", "condition": "globalVars.disclosure_choice === 'full' && globalVars.crew_lost" },
+          { "text": "DISCLOSED IN FULL: the attack, the vulnerabilities, and the nine it cost", "style": "entry", "condition": "globalVars.disclosure_choice === 'full' && globalVars.crew_lost && !globalVars.crew_hurt" },
+          { "text": "DISCLOSED IN FULL: the attack, the vulnerabilities, and the eight it cost", "style": "entry", "condition": "globalVars.disclosure_choice === 'full' && globalVars.crew_lost && globalVars.crew_hurt" },
           { "text": "CLASSIFIED: filed as a maintenance fault, patched quietly", "style": "entry", "condition": "globalVars.disclosure_choice === 'quiet' && !globalVars.crew_lost" },
           { "text": "CLASSIFIED: filed as an industrial accident, cause under investigation", "style": "entry", "condition": "globalVars.disclosure_choice === 'quiet' && globalVars.crew_lost" },
           { "text": "PARTIALLY DISCLOSED: an incident acknowledged, the details withheld", "style": "entry", "condition": "globalVars.disclosure_choice === 'partial'" },
@@ -552,7 +553,8 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
   "exportGlobals": ["voltage_captured", "voltage_escaped", "casualties_occurred",
                     "disclosure_choice", "crew_lost",
                     "voltage_print_on_bypass", "static_left", "static_left_alone", "vance_is_ally",
-                    "robert_vance_ko", "lore_safehouse_address_found", "security_guard_ko"],
+                    "robert_vance_ko", "lore_safehouse_address_found", "security_guard_ko",
+                    "crew_hurt", "mercer_signature_found"],
 
   "npcThoughts": false,
   "startRoom": "main_entrance",

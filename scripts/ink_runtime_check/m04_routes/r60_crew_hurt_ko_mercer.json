@@ -1,0 +1,114 @@
+{
+ "steps": [
+  {
+   "note": "R60 (S9): Dee taken, Bank B vents with eight behind the wall; Voltage KO'd. Eight in every count, Dee still tied up, stretcher line, Mercer line, the crew block once."
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "guard_admitted": true,
+    "vance_met": true,
+    "vance_spoken": true,
+    "anomaly_detected": true,
+    "vance_provided_keycard": true,
+    "vance_card_cloned": true,
+    "vance_trust_level": 30,
+    "crew_hurt": true,
+    "mercer_signature_found": true
+   }
+  },
+  {
+   "set": {
+    "server_room_reached": true,
+    "plant_reader_seen": true,
+    "fingerprint_kit_found": true,
+    "flag_network_scan_submitted": true,
+    "flag_ftp_intel_submitted": true,
+    "flag_distcc_exploit_submitted": true,
+    "flag_privesc_submitted": true,
+    "all_flags_in": true,
+    "attack_mechanism_known": true
+   }
+  },
+  {
+   "advance": 15
+  },
+  {
+   "expect": {
+    "crew_lost": true
+   }
+  },
+  {
+   "set": {
+    "plant_room_entered": true,
+    "operative_static_defeated": true
+   }
+  },
+  {
+   "ko": "voltage"
+  },
+  {
+   "set": {
+    "voltage_ko": true
+   }
+  },
+  {
+   "set": {
+    "esd_authorized": true,
+    "attack_prevented": true
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "Bring me in",
+    "Bring me in",
+    "On my way"
+   ]
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    "Voltage is down and secured",
+    "Tell me we came out",
+    "how did they get in",
+    "And the network",
+    "goes in the report",
+    "How far",
+    "I'm in",
+    "Full public",
+    "all going in the report"
+   ]
+  },
+  {
+   "said": [
+    "Eight of them.",
+    "Eight in Hall 2, and two more on the feed in the six minutes before the grid caught up.",
+    "Dee Okafor was still tied up when the team came in.",
+    "He went out of the plant room on a stretcher, under guard.",
+    "Mercer's initials are on the module sheet.",
+    "Eight of mine paid for that."
+   ],
+   "notSaid": [
+    "Nine",
+    "He walked out in cuffs",
+    "rope burns",
+    "rehearsal"
+   ]
+  },
+  {
+   "maxRun": 9
+  },
+  {
+   "credits": true
+  },
+  {
+   "said": [
+    "the eight it cost"
+   ],
+   "notSaid": [
+    "the nine it cost"
+   ]
+  }
+ ]
+}
