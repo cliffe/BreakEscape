@@ -1,0 +1,55 @@
+{
+ "imports": {
+  "m02_ghost_deal_refused": true
+ },
+ "steps": [
+  {
+   "note": "Ghost's second call (S5 G4t), option A: Open it. The player refused Ghost in m02 and finished his first call. The costs and gifts are spoken before the pick; the pick writes the done flag, the string and the guard tip."
+  },
+  {
+   "set": {
+    "ghost_call_done": true
+   }
+  },
+  {
+   "talk": "ghost",
+   "knot": "ghost_hold",
+   "picks": [
+    "Open it.",
+    "Got it."
+   ]
+  },
+  {
+   "said": [
+    "You turned me down once. I'm holding the stair lock from the duty desk.",
+    "Vos buys for Zero Day. Zero Day wants the hospitals.",
+    "tell you who carries the card for the outer lock",
+    "No name from me.",
+    "Fonoti carries the code card."
+   ],
+   "notSaid": [
+    "Your call. Then it's hers to open."
+   ]
+  },
+  {
+   "expect": {
+    "ghost_second": "opened",
+    "ghost_second_done": true,
+    "lock_guard_known": true
+   }
+  },
+  {
+   "maxRun": 9
+  },
+  {
+   "talk": "ghost",
+   "knot": "ghost_hold",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "You turned me down once."
+   ]
+  }
+ ]
+}

@@ -1,0 +1,53 @@
+{
+ "imports": {
+  "m02_ghost_deal_refused": true
+ },
+ "steps": [
+  {
+   "note": "Ghost's second call (S5 G4t), option B: Keep your lock, HaX will open it. Done flag and string are written, no guard tip, and the call does not repeat."
+  },
+  {
+   "set": {
+    "ghost_call_done": true
+   }
+  },
+  {
+   "talk": "ghost",
+   "knot": "ghost_hold",
+   "picks": [
+    "Keep your lock",
+    "Understood"
+   ]
+  },
+  {
+   "said": [
+    "I'm holding the stair lock from the duty desk.",
+    "HaX opens it her way. No name from me.",
+    "Your call. Then it's hers to open."
+   ],
+   "notSaid": [
+    "Fonoti carries the code card."
+   ]
+  },
+  {
+   "expect": {
+    "ghost_second": "declined",
+    "ghost_second_done": true,
+    "lock_guard_known": false
+   }
+  },
+  {
+   "maxRun": 9
+  },
+  {
+   "talk": "ghost",
+   "knot": "ghost_hold",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "You turned me down once."
+   ]
+  }
+ ]
+}

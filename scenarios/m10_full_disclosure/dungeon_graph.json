@@ -393,14 +393,14 @@
       "optional": false
     },
     {
-      "id": "lock_maintenance_slip",
-      "label": "Lock Maintenance Slip",
+      "id": "keypad_face_plate",
+      "label": "Keypad Face Plate",
       "kind": "item",
       "optional": true
     },
     {
-      "id": "keypad_face_plate",
-      "label": "Keypad Face Plate",
+      "id": "keypad_job_sheet",
+      "label": "Keypad Job Sheet",
       "kind": "item",
       "optional": true
     },
@@ -930,22 +930,22 @@
       "soft": false
     },
     {
-      "from": "server_hall",
-      "to": "lock_maintenance_slip",
-      "soft": true
-    },
-    {
-      "from": "lock_maintenance_slip",
-      "to": "door_core",
-      "soft": true
-    },
-    {
       "from": "gallery",
       "to": "keypad_face_plate",
       "soft": true
     },
     {
       "from": "keypad_face_plate",
+      "to": "door_core",
+      "soft": true
+    },
+    {
+      "from": "gallery",
+      "to": "keypad_job_sheet",
+      "soft": true
+    },
+    {
+      "from": "keypad_job_sheet",
       "to": "door_core",
       "soft": true
     },
