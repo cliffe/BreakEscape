@@ -1,0 +1,13 @@
+{
+  "key": "fe242dedfc8e0a5f71b59d798f16f0fd",
+  "npc": "narrator",
+  "text": "Footsteps in the server room. He has stopped just out of sight.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T11:52:15Z"
+}

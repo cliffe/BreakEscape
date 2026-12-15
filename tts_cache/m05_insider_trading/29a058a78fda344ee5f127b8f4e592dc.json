@@ -1,0 +1,13 @@
+{
+  "key": "29a058a78fda344ee5f127b8f4e592dc",
+  "npc": "thandiwe_moyo",
+  "text": "Spares? Owen has the office ones. Dr Halloran signs out the lab's.",
+  "voice": "Pulcherrima",
+  "style": "Quantum Dynamics' office manager, in her 30s, calm and capable. Speak with a consistent southern English accent with a light Zimbabwean inflection throughout, with no shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T11:48:46Z"
+}

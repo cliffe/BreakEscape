@@ -1,0 +1,13 @@
+{
+  "key": "2700b91601f2e7d78e958aa4b3dfea9d",
+  "npc": "owen_gallagher",
+  "text": "David Torres. Crypto lead. He's been in late all week, and he looks like he hasn't slept since August.",
+  "voice": "Puck",
+  "style": "Systems administrator in his late twenties. Speak with a consistent Manchester accent throughout — do not shift to any other accent. Mid-range pitch; quick, energetic pace. Friendly and a bit frazzled, sardonic about the state of the network, relieved someone competent has turned up.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T11:49:14Z"
+}
