@@ -1739,7 +1739,10 @@ export default class NPCManager {
     const result = (fire, reason) => ({ fire, reason, eventKey, triggered, now });
 
     // Check if this is a once-only event that's already triggered
-    if (config.once && triggered.count > 0) {
+    // An ask-cue restore mapping (askCueQuiet) is meant to fire once per load: a count it carries
+    // from a save does not stop it (item 14: the marker was lost on the second reload).
+    const firedHere = config.askCueQuiet ? triggered.count - (triggered.restoredCount || 0) : triggered.count;
+    if (config.once && firedHere > 0) {
       return result(false, 'once-only handler already fired');
     }
 
@@ -2925,6 +2928,7 @@ export default class NPCManager {
       if (!Number.isInteger(count) || count <= 0) continue;
       const existing = this.triggeredEvents.get(key) || { count: 0, lastTime: 0 };
       existing.count = Math.max(existing.count, count);
+      existing.restoredCount = Math.max(existing.restoredCount || 0, count);
       existing.persist = true;
       this.triggeredEvents.set(key, existing);
     }
