@@ -1,0 +1,54 @@
+{
+ "steps": [
+  {
+   "note": "06:00 after a too-late arrest (reach_late): Netherton puts the key turn first. The arrest route without it must not say it (r17)."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "database_outcome": "secured",
+    "console_choice": "stopped",
+    "ending": "arrest",
+    "reach_late": true
+   }
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "Go to Quintero",
+    "Go to Imran",
+    "Go to Wendell",
+    "That's everyone",
+    "Put the phone",
+    "What did it cost",
+    "And the database",
+    "Go to the van window",
+    "Stand with her",
+    "Leave it"
+   ]
+  },
+  {
+   "said": [
+    "He turned the key. I will put that first."
+   ],
+   "notSaid": [
+    "He reached. I will put that first."
+   ]
+  },
+  {
+   "expect": {
+    "six_done": true,
+    "closing_done": true,
+    "night_closed": true
+   }
+  },
+  {
+   "tasks": {
+    "close_the_night": "completed"
+   }
+  },
+  {
+   "credits": true
+  }
+ ]
+}

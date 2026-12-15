@@ -1,0 +1,13 @@
+{
+  "key": "62ddafc5bff4caed0c2ad849318030d2",
+  "npc": "arakawa_post",
+  "text": "Sheriff opens the road at seven, our clock. I'll still make Billings by Saturday.",
+  "voice": "Achird",
+  "style": "US liaison, forty-one, Japanese-American, Sacramento then Billings. Consistent Northern California American accent throughout -- do not shift to any other accent. Soft, slow, kind; a father with his mind half on a phone call home.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T07:11:47Z"
+}

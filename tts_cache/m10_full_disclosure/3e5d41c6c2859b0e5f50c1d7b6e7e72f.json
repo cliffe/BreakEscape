@@ -1,0 +1,13 @@
+{
+  "key": "3e5d41c6c2859b0e5f50c1d7b6e7e72f",
+  "npc": "farah_guard",
+  "text": "You're the face on the wall.",
+  "voice": "Zephyr",
+  "style": "Night-shift floor guard near the end of a long shift. Consistent General American accent throughout -- do not shift to any other accent. Tired and sharp.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T07:12:28Z"
+}

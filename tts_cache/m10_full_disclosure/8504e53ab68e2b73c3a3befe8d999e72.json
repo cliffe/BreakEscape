@@ -1,0 +1,13 @@
+{
+  "key": "8504e53ab68e2b73c3a3befe8d999e72",
+  "npc": "phantom_post",
+  "text": "The cloner's own log has it reading one of our badges at one fifty-eight. Two names signed for the case.",
+  "voice": "Fenrir",
+  "style": "A charismatic field coordinator in his early forties. British-Ghanaian, raised in Accra and educated in London: a consistent light, educated Ghanaian English accent throughout -- do not shift to any other accent. Warm, mid-low pitch; quick, easy pace. Tonight he is at the raid table with his own list, auditing everyone.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T07:11:14Z"
+}
