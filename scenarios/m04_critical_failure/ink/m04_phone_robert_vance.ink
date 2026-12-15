@@ -49,6 +49,10 @@ VAR attack_prevented = false
 VAR voltage_neutralised = false
 VAR relay_card_cloned = false
 VAR operative_relay_defeated = false
+// m04 S6: read only, plus the two globals the incoming call sets.
+VAR crew_hurt = false              // global; Dee taken
+VAR vance_lied_escort = false      // global; set by the call
+VAR vance_told_on_phone = false    // global; set by the call
 
 EXTERNAL player_name()
 
@@ -92,6 +96,42 @@ EXTERNAL player_name()
 }
 
 -> support_hub
+
+// ===========================================
+// THE CALL OPTIGRID TRIGGERS (cover route)
+// Vance rings the player on first entering Hall 1, after the player gave him a number.
+// Reached only by the `battery_hall_1` mapping's ring, never by the Call button. A text
+// knot, then a choices-only knot (phone reopen rule), then one reply and the end.
+// ===========================================
+
+=== vance_call ===
+// lint: call-knot
+OptiGrid's site lead just rang. Says the regulator's walking my halls alone. I said escorted. Where are you?
+-> vance_call_choices
+
+=== vance_call_choices ===
+// lint: call-knot
++ [Escorted. I'm with the foreman.]
+    -> vance_call_lie
++ [No. I'm alone.]
+    -> vance_call_truth
+
+=== vance_call_lie ===
+// lint: call-knot
+#set_global:vance_lied_escort:true
+~ vance_lied_escort = true
+~ vance_trust_level -= 20
+Then stay there. I'll tell OptiGrid where you are.
+#exit_conversation
+-> DONE
+
+=== vance_call_truth ===
+// lint: call-knot
+#set_global:vance_told_on_phone:true
+~ vance_told_on_phone = true
+Then I'll tell them you've gone home. Come to the desk and say that to my face.
+#exit_conversation
+-> DONE
 
 // ===========================================
 // HUB
@@ -229,7 +269,6 @@ I can sound the evacuation from here. Klaxon and strobes in every hall.
     Whoever's in my plant room hears it too. Your clock's running anyway. All it costs you now is surprise.
 - else:
     And whoever's in my plant room hears it too. He'll not wait for morning.
-    Half an hour, maybe, and you've not finished in the workshop.
 }
 -> crew_offer_choices
 
@@ -245,7 +284,7 @@ I can sound the evacuation from here. Klaxon and strobes in every hall.
 // lint: call-knot
 #set_global:crew_warned:true
 ~ crew_warned = true
-Sounding it now. They're moving. Nine of them, out through the Hall 2 fire doors.
+Sounding it now. Gareth's on the radio. {crew_hurt:Eight|Nine} of them, out through Hall 1.
 -> support_hub
 
 === urgency_assessment ===
@@ -264,7 +303,6 @@ Sounding it now. They're moving. Nine of them, out through the Hall 2 fire doors
     They've set it for 0800, but cells that hot don't wait for a clock.
 - else:
     My screens say twenty-eight and I don't believe them. Read the dial in Hall 1. It isn't on their network.
-    They've set it for 0800.
 }
 
 -> support_hub

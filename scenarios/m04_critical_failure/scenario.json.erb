@@ -1613,7 +1613,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "condition": "globalVars.vance_is_ally === true && globalVars.vance_met === true",
               "onceOnly": true,
               "setGlobal": { "vance_phone_available": true },
-              "sendTimedMessage": { "delay": 2500, "message": "It's Vance. I'm on the ops desk, and on comms if you're moving. Call me for the engineering side: the BMS and the shutdown." }
+              "sendTimedMessage": { "delay": 2500, "message": "It's Vance. I'm on the ops desk. Call me for the engineering side: the BMS and the shutdown." }
             }<% %w[main_entrance operations_office security_office scada_control_room battery_hall_1 engineering_workshop battery_hall_2 plant_room loading_dock].each do |r| %>,
             {
               "_comment": "Pass 5 hear-the-debrief backstop (m03 hear_debrief pattern): report_to_0x99 completes on the debrief's last line. If the page reloads mid-debrief, debrief_started is set and the debrief won't replay, so the next room entry completes the task and the mission concludes. Kept on this always-loaded NPC so it doesn't share a pattern with the debrief NPC's re-emit backstop.",
@@ -1621,7 +1621,26 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "condition": "globalVars.debrief_started === true",
               "onceOnly": true,
               "completeTask": "report_to_0x99"
-            }<% end %>
+            }<% end %>,
+<%# m04 S6 (appended last, index rule): OptiGrid rang Vance about the regulator. Cover route
+    with the number given: the call rings once, on first entry to Hall 1. Ally route: a text. %>
+            {
+              "_comment": "m04 S6-20: Vance rings once, on the first entry to Hall 1, if the player gave him a number and he is still on his feet and not an ally.",
+              "eventPattern": "room_entered:battery_hall_1",
+              "condition": "globalVars.vance_number_given === true && globalVars.vance_spoken === true && globalVars.robert_vance_ko !== true && globalVars.vance_is_ally !== true",
+              "onceOnly": true,
+              "delayMs": 3000,
+              "conversationMode": "phone-chat",
+              "targetKnot": "vance_call",
+              "ring": { "onMissed": "callback", "callbackWhen": "globalVars.vance_lied_escort !== true && globalVars.vance_told_on_phone !== true && globalVars.attack_prevented !== true", "ringWhile": "globalVars.vance_lied_escort !== true && globalVars.vance_told_on_phone !== true && globalVars.attack_prevented !== true" }
+            },
+            {
+              "_comment": "m04 S6-23: ally route, same first entry to Hall 1: a text, no call.",
+              "eventPattern": "room_entered:battery_hall_1",
+              "condition": "globalVars.vance_is_ally === true && globalVars.robert_vance_ko !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 3000, "message": "OptiGrid rang the desk asking where the regulator is. I told them you'd gone home. They're watching the cameras." }
+            }
           ]
         },
         {
