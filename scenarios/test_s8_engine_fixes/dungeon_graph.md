@@ -443,19 +443,19 @@ flowchart TD
   store("Store room")
   rc_sign_lobby_1{"Sign: Start here"}
   rc_till_printout_2{"Till admin printout"}
-  rc_lobby_kettle_3{"Kettle"}
-  rc_mail_log_pc_4[["Desk PC"]]
-  rc_mail_link_log_5{"Mail link log"}
-  rc_cash_slip_6{"Cash-up slip"}
-  rc_kit_dropbox_7{"Network drop box"}
-  rc_office_port_8{"Office wall port"}
-  rc_audit_log_pc_9{"Audit log terminal"}
-  rc_lobby_cabinet_10[["Cabinet by the front door"]]
-  rc_card_factory_11{"Field note: shipped accounts"}
-  rc_desk_notes_12{"Reception notes"}
-  rc_it_poster_13{"IT poster"}
-  rc_friendface_terminal_14{"Friendface terminal"}
-  rc_records_station_15{"Flag Submission Terminal"}
+  rc_mail_log_pc_3[["Desk PC"]]
+  rc_mail_link_log_4{"Mail link log"}
+  rc_cash_slip_5{"Cash-up slip"}
+  rc_kit_dropbox_6{"Network drop box"}
+  rc_office_port_7{"Office wall port"}
+  rc_audit_log_pc_8{"Audit log terminal"}
+  rc_lobby_cabinet_9[["Cabinet by the front door"]]
+  rc_card_factory_10{"Field note: shipped accounts"}
+  rc_desk_notes_11{"Reception notes"}
+  rc_it_poster_12{"IT poster"}
+  rc_friendface_terminal_13{"Friendface terminal"}
+  rc_records_station_14{"Flag Submission Terminal"}
+  rc_lobby_kettle_15{"Kettle"}
   rc_dana_pc_16{"Finance desk PC"}
   rc_npc_dana_reyes_17("Dana Reyes")
   rc_dana_phone_18{"Dana's phone"}
@@ -471,19 +471,19 @@ flowchart TD
   lobby --> closet
   lobby --> rc_sign_lobby_1
   lobby --> rc_till_printout_2
-  lobby --> rc_lobby_kettle_3
-  lobby --> rc_mail_log_pc_4
-  rc_mail_log_pc_4 --> rc_mail_link_log_5
-  lobby --> rc_cash_slip_6
-  lobby --> rc_kit_dropbox_7
-  lobby --> rc_office_port_8
-  lobby --> rc_audit_log_pc_9
-  lobby --> rc_lobby_cabinet_10
-  rc_lobby_cabinet_10 --> rc_card_factory_11
-  lobby --> rc_desk_notes_12
-  lobby --> rc_it_poster_13
-  lobby --> rc_friendface_terminal_14
-  lobby --> rc_records_station_15
+  lobby --> rc_mail_log_pc_3
+  rc_mail_log_pc_3 --> rc_mail_link_log_4
+  lobby --> rc_cash_slip_5
+  lobby --> rc_kit_dropbox_6
+  lobby --> rc_office_port_7
+  lobby --> rc_audit_log_pc_8
+  lobby --> rc_lobby_cabinet_9
+  rc_lobby_cabinet_9 --> rc_card_factory_10
+  lobby --> rc_desk_notes_11
+  lobby --> rc_it_poster_12
+  lobby --> rc_friendface_terminal_13
+  lobby --> rc_records_station_14
+  bay --> rc_lobby_kettle_15
   bay --> rc_dana_pc_16
   bay --> rc_npc_dana_reyes_17
   rc_npc_dana_reyes_17 --> rc_dana_phone_18
@@ -496,8 +496,8 @@ flowchart TD
 
   class lobby,bay,store room
   class closet lock
-  class rc_sign_lobby_1,rc_till_printout_2,rc_lobby_kettle_3,rc_mail_link_log_5,rc_cash_slip_6,rc_kit_dropbox_7,rc_office_port_8,rc_audit_log_pc_9,rc_card_factory_11,rc_desk_notes_12,rc_it_poster_13,rc_friendface_terminal_14,rc_records_station_15,rc_dana_pc_16,rc_dana_phone_18,rc_closet_key_20,rc_eli_pc_21 item
-  class rc_mail_log_pc_4,rc_lobby_cabinet_10 container
+  class rc_sign_lobby_1,rc_till_printout_2,rc_mail_link_log_4,rc_cash_slip_5,rc_kit_dropbox_6,rc_office_port_7,rc_audit_log_pc_8,rc_card_factory_10,rc_desk_notes_11,rc_it_poster_12,rc_friendface_terminal_13,rc_records_station_14,rc_lobby_kettle_15,rc_dana_pc_16,rc_dana_phone_18,rc_closet_key_20,rc_eli_pc_21 item
+  class rc_mail_log_pc_3,rc_lobby_cabinet_9 container
   class rc_npc_dana_reyes_17,rc_npc_farah_nkemelu_19,rc_npc_eli_brandt_22,rc_npc_front_desk_administrator_23,rc_npc_spare_desk_login_24 npc
   class node_start start
 ```
