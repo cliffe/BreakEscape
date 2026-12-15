@@ -8,6 +8,7 @@
 // (fixtures/social_deduction/inventory-noncase-calls.json; re-record only at a base hash with
 // RECORD_INVENTORY_SPY=1).
 // Run with: bin/test-js test/js/social-deduction-runtime-hunks.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs';

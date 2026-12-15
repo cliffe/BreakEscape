@@ -2,6 +2,7 @@ import { MinigameScene } from '../framework/base-minigame.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { renderNoteMarkdown, noteMatches } from '../../utils/note-markdown.js';
 import { cappedText, NOTE_LIMIT } from '../../utils/test-state-text.js';
+import { fireNoteReadOnOpen } from '../../utils/note-read-on-open.js';
 
 // Observations are plain text: scenario data, the player's own typing, or a line another
 // minigame wrote ("Postit note found in <container name>"). They go in as text, never markup.
@@ -454,6 +455,9 @@ export class NotesMinigame extends MinigameScene {
     updateDisplayedNote() {
         const currentNote = this.collectedNotes[this.currentNoteIndex];
         if (!currentNote) return;
+        // readOnOpen notes fire their deferred onRead the first time they are displayed (every
+        // display path funnels here; fireNoteReadOnOpen clears the mark first, so later displays do nothing)
+        fireNoteReadOnOpen(currentNote);
         // The notepad remembers what it showed, so it reopens on a note added since (UX R1)
         // Recorded against the full list: a search narrows collectedNotes (R1 m2)
         if (this.item?.scenarioData?.type === 'notepad') {

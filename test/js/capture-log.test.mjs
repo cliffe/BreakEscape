@@ -2,6 +2,7 @@
 // storeIn (a tray rule over the real inventory.js), lists Captures, Sessions and Findings, marks
 // new rows, and returns to itself after a row's screen closes (one return listener at a time).
 // Run with: node test/js/capture-log.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs';
