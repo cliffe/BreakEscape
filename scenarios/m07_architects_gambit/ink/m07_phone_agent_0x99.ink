@@ -139,6 +139,12 @@ The team's logged for {team_assignment == "fracture": Fracture, Washington|{team
 
 // PASS 3 (E13): choices-only, so a re-navigation replays nothing.
 === first_call_committed_choices ===
+// S67 diag 2: a first call left unanswered pins the thread here, and a reopen re-runs this knot
+// to the same three choices for the rest of the night, hiding "Where do I stand?" and "Bring me
+// in." The hub's own "Remind me" choice goes at the server hall, so this menu goes with it.
+{server_hall_reached:
+    -> hub
+}
 + [Walk me through the layout.]
     Checkpoint, ops floor, then the server hall behind a badge reader.
     North of the server hall, the control room, on a password. The engineer in the server hall knows it, and ENTROPY's own traffic leaks it.
