@@ -34,7 +34,9 @@ export const PROP_ANIMATIONS = {
     'spooky-candles-eh_lodge_cluster': { sheet: 'objects/spooky-candles-eh_lodge_cluster_flame4.png', frameWidth: 34, frameHeight: 30, frames: 4, fps: DEFAULT_FPS },
     'torch-eh_lodge_wall':             { sheet: 'objects/torch-eh_lodge_wall_flame4.png',             frameWidth: 16, frameHeight: 35, frames: 4, fps: DEFAULT_FPS },
     // A3: the same torch cut to its top 24 rows so it fits under the back wall at the moved sea steps light
-    'torch-eh_lodge_wall_short':       { sheet: 'objects/torch-eh_lodge_wall_short_flame4.png',       frameWidth: 16, frameHeight: 24, frames: 4, fps: DEFAULT_FPS }
+    'torch-eh_lodge_wall_short':       { sheet: 'objects/torch-eh_lodge_wall_short_flame4.png',       frameWidth: 16, frameHeight: 24, frames: 4, fps: DEFAULT_FPS },
+    // A4: the quay's storm lantern; its flame sits inside the glass, so frames swap whole pixels (make_flame4.py frame_glass)
+    'eh_lodge_storm_lantern':        { sheet: 'objects/eh_lodge_storm_lantern_flame4.png',        frameWidth: 24, frameHeight: 41, frames: 4, fps: DEFAULT_FPS }
 };
 
 /** The texture/animation key a base key's frames live under. */

@@ -1,7 +1,7 @@
 {
   "scenario_id": "test_eh_lodge_art",
   "scenario_name": "Test: Eldritch Hacker lodge art",
-  "scenario_brief": "TEST: the lodge's rooms with its layout and no story, to check the art rollout: walkability, fixtures, light points and the shell sheets. Static NPCs, test objects, no puzzles.",
+  "scenario_brief": "TEST: the lodge's rooms with its layout and no story, to check the art rollout: walkability, fixtures, light points and the shell sheets. One test patrol and one-line talk for the net-mender, otherwise static NPCs, test objects, no puzzles.",
   "endGoal": "Engine test. No win condition.",
   "version": "1.0",
   "show_scenario_brief": "never",
@@ -26,7 +26,8 @@
     "spooky-candles-eh_lodge_stand": {},
     "spooky-candles-eh_lodge_cluster": {},
     "torch-eh_lodge_wall": {},
-    "torch-eh_lodge_wall_short": {}
+    "torch-eh_lodge_wall_short": {},
+    "eh_lodge_storm_lantern": {}
   },
   "globalVariables": {
     "t_variant_lodge_cloakroom_0": false,
@@ -54,10 +55,18 @@
   ],
   "rooms": {
     "t_lodge_quay": {
-      "type": "room_lodge_quay",
+      "type": "room_eh_lodge_quay",
       "door_sign": "Quay",
       "connections": {
         "north": "t_lodge_porch"
+      },
+      "outdoor": {
+        "openSides": [
+          "north",
+          "south",
+          "east",
+          "west"
+        ]
       },
       "lighting": {
         "mode": "on",
@@ -65,14 +74,14 @@
         "lights": [
           {
             "x": 7.5,
-            "y": 2.5,
+            "y": 2.8,
             "color": "#ffd9a0",
             "radius": 150,
             "intensity": 0.7
           },
           {
             "x": 14.3,
-            "y": 2.5,
+            "y": 2.8,
             "color": "#ffd9a0",
             "radius": 150,
             "intensity": 0.7
@@ -102,7 +111,29 @@
           "position": {
             "x": 9.0,
             "y": 4.8
-          }
+          },
+          "behavior": {
+            "patrol": {
+              "enabled": true,
+              "speed": 55,
+              "waypointMode": "sequential",
+              "pauseForPlayer": false,
+              "waypoints": [
+                {
+                  "x": 5,
+                  "y": 4.8,
+                  "dwellTime": 3000
+                },
+                {
+                  "x": 13,
+                  "y": 4.8,
+                  "dwellTime": 3000
+                }
+              ]
+            }
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/netmender.json",
+          "currentKnot": "start"
         }
       ],
       "objects": [
@@ -127,15 +158,20 @@
       ]
     },
     "t_lodge_porch": {
-      "type": "room_lodge_porch",
+      "type": "room_eh_lodge_porch",
       "door_sign": "Porch",
       "connections": {
         "south": "t_lodge_quay",
         "north": "t_lodge_foyer"
       },
+      "outdoor": {
+        "openSides": [
+          "south"
+        ]
+      },
       "lighting": {
         "mode": "on",
-        "ambient": "#6a748e",
+        "ambient": "#5c6c92",
         "lights": [
           {
             "x": 3.2,
