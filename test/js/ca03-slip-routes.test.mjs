@@ -220,6 +220,6 @@ test('the new done mapping is the last mapping on Darren (the server keys by ind
     const host = npcsOf(scenario).find((n) => (n.eventMappings || []).some((m) => m.eventPattern === 'global_variable_changed:kit_ca03_done' && m.setGlobal?.kit_ca03_choice === 'silent'));
     const last = host.eventMappings[host.eventMappings.length - 1];
     assert.equal(last.eventPattern, 'global_variable_changed:kit_ca03_done');
-    assert.match(last.condition, /kit_ca03_talked === true/);
+    assert.match(last.condition, /kit_ca03_heard === true/, 'item 13: only a heard visit records silence');
     assert.match(last.condition, /kit_key_caught !== true/);
 });

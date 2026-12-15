@@ -202,7 +202,8 @@ const DONE = 'kit_ca04_done';
 const CHOICE = 'kit_ca04_wire_choice';
 const epOf = () => ({ ...scenario.social.awarenessEpisode, defend: { setId: 'fixture_inbox', stage: null, reportAlwaysVisible: true } });
 const jul = () => npcsOf(scenario).find((x) => x.id === 'kit_julian_sallow');
-const list = () => jul().eventMappings;
+// The generator appends a "done while only heard" clone last (item 13); these older tests predate it.
+const list = () => jul().eventMappings.filter((m) => !/_heard === true/.test(m.condition || '') || !/=== ''/.test(m.condition || ''));
 const host = () => npcsOf(scenario).find((x) => x.id === 'kit_host' || (x.eventMappings || []).some((m) => m.eventPattern === 'episode_step_away'));
 const setGlobal = (name, value) => {
     window.gameState.globalVariables[name] = value;

@@ -277,7 +277,8 @@ for (const sh of SHELLS) {
     });
 
     test(`${sh.dir}: Darren's walk-over and slip bark are the last mappings, once each, and fire on a slip only`, { skip }, () => {
-        const list = darren().eventMappings;
+        // item 13 appends a "done while only heard" clone after these; set it aside
+        const list = darren().eventMappings.filter((x) => !(/_heard === true/.test(x.condition || '') && /=== ''/.test(x.condition || '')));
         const m = list[list.length - 3];
         assert.equal(m.eventPattern, `global_variable_changed:kit_ca${sh.n}_out`);
         assert.equal(m.onceOnly, true);

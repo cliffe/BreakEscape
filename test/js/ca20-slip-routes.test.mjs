@@ -202,7 +202,8 @@ const DONE = 'kit_ca20_done';
 const CHOICE = 'kit_ca20_login_choice';
 const epOf = () => ({ ...scenario.social.awarenessEpisode, defend: { setId: 'fixture_inbox', stage: null, reportAlwaysVisible: true } });
 const chidi = () => npcsOf(scenario).find((x) => x.id === 'kit_chidi_okeke');
-const list = () => chidi().eventMappings;
+// The generator appends a "done while only heard" clone last (item 13); these older tests predate it.
+const list = () => chidi().eventMappings.filter((m) => !/_heard === true/.test(m.condition || '') || !/=== ''/.test(m.condition || ''));
 const host = () => npcsOf(scenario).find((x) => x.id === 'kit_host' || (x.eventMappings || []).some((m) => m.eventPattern === 'episode_step_away'));
 const setGlobal = (name, value) => {
     window.gameState.globalVariables[name] = value;

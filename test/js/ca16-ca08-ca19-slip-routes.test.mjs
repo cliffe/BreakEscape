@@ -366,7 +366,8 @@ for (const sh of SHELLS) {
                 assert.ok(/kit_key_caught !== true/.test(m.condition) && !/kit_key_caught === true/.test(m.condition), m.eventPattern);
                 assert.equal(m.delayMs, 2000); assert.equal(m.whenPerceivable, true);
             }
-            const ms = n.eventMappings;
+            // item 13 appends a "done while only heard" clone after the slip twins; set it aside
+            const ms = n.eventMappings.filter((m) => !(/_heard === true/.test(m.condition || '') && /=== ''/.test(m.condition || '')));
             const lastTwo = ms.slice(-2);
             assert.deepEqual(lastTwo.map((m) => m.bark), [slipB[0].bark, slipB[1].bark], 'slip twins are appended last');
             assert.equal(evalC(clean[0].condition, { kit_ca16_out: true, kit_ca16_signin_choice: '', kit_key_caught: true }), true);

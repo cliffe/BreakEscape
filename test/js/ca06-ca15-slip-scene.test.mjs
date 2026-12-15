@@ -72,7 +72,7 @@ for (const [name, w] of Object.entries(SHELLS)) {
         const last = maps.find((m) => m.bark === w.phone);
         assert.ok(last, 'the phone bark is there');
         // appended last: it and the slip bark's reload copy are the only mappings after the practice chain
-        assert.ok(maps.slice(maps.indexOf(last)).every((m) => /kit_key_caught !== true/.test(m.condition)), 'only slip mappings follow the phone bark');
+        assert.ok(maps.slice(maps.indexOf(last)).every((m) => /kit_key_caught !== true/.test(m.condition) || /_heard === true/.test(m.condition)), 'only slip mappings follow the phone bark');
         assert.ok(maps.indexOf(last) >= maps.length - 3, 'at the tail, so no landed index moves');
         assert.equal(last.bark, w.phone);
         assert.equal(last.eventPattern, `global_variable_changed:${w.out}`);
