@@ -14,6 +14,7 @@
  * A promise that settled at the call carries `.immediate = true` (npc-manager.js speaks at once).
  *
  * Events: a walk-in ends with npc_arrived:<id> { npcId, x, y, owner: 'walk', walk: 'in', how };
+ * a walk-in on an NPC already visible emits nothing, unless the mapping sets walkIn.arriveIfPresent (then how 'already');
  * a walk-out ends with npc_left:<id> { npcId, to, how } after the NPC is hidden, never npc_arrived.
  *
  * The only import is constants.js (no imports of its own), so node tests load this file
@@ -759,7 +760,17 @@ export function installNpcWalk(manager, env = {}) {
             });
             return w.promise;
         }
-        if (sprite.visible && !nm?.isHiddenByMapping?.(id) && getNpc(id)?.isVisible !== false) return settled('already');
+        if (sprite.visible && !nm?.isHiddenByMapping?.(id) && getNpc(id)?.isVisible !== false) {
+            // Already on screen, usually from a walk-in the page reload cut short (the visible record is
+            // saved at the trigger, so the NPC is restored standing at its position). A chain that waits
+            // for npc_arrived (m05 vault: arrival sets vault_walkin_done, then the forced chat) would
+            // never start, so a walk-in that asks for it (arriveIfPresent) reports the arrival at once.
+            if (opts.arriveIfPresent === true && !cur) {
+                const p = bodyPos(behavior);
+                emit(`npc_arrived:${id}`, { npcId: id, x: p.x, y: p.y, owner: 'walk', walk: 'in', how: 'already' });
+            }
+            return settled('already');
+        }
         const w = startWalk(id, 'in', opts, behavior);
         w.target = target;
         // Recorded at the trigger (a reload mid-walk shows the NPC at its position); the

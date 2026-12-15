@@ -24,6 +24,9 @@ VAR hub_quiet = false
 + [Just looking around.]
     Thandiwe Moyo: Help yourself to tea if you're staying.
     -> goodbye
++ [Who looks after the spares?]
+    Thandiwe Moyo: Spares? Owen has the office ones. Dr Halloran signs out the lab's.
+    -> goodbye
 + [I'll leave you to it.]
     -> goodbye
 

@@ -60,7 +60,7 @@ export const CHANNEL_TELLS = Object.freeze({
     borrowed_authority: 'Someone senior is invoked to skip a check',
     reply_to_differs: 'The reply-to address differs from the From address',
     reply_stop_trick: '\'Reply STOP\' to opt out, which confirms your number is live',
-    padlock_myth: 'A padlock shows the connection is private to the address owner, not that the site is safe',
+    padlock_myth: 'Is the padlock being leaned on as proof? It only shows a private connection, not a safe site',
     enable_content_prompt: 'A document asks you to enable editing or content before it will show anything'
 });
 

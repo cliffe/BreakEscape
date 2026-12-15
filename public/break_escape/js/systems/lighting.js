@@ -1986,6 +1986,13 @@ export class LightingSystem {
     const posY = (s) => window.rooms[s.roomId].position.y;
     visible.sort((a, b) => (b.level - a.level)
       || (a.level >= 1 ? posY(a) - posY(b) : (b === here) - (a === here)));
+    // An open-join pair draws one after the other: a room that sorts between them would otherwise stamp its
+    // lights after the mate's fill (drawn early, below) and bleed onto the mate, where before the join logic the
+    // mate's own later fill wiped them. The first of the pair moves to sit just before its mate.
+    for (let i = 0; i < visible.length; i++) {
+      const j = visible.indexOf(this.openJoinMate(visible[i].roomId, visible));
+      if (j > i + 1) visible.splice(j - 1, 0, ...visible.splice(i, 1));
+    }
     const centre = this.tmpCentre || (this.tmpCentre = new Phaser.Math.Vector2());
     const filledJoin = new Set();
     const joinMate = (st) => this.openJoinMate(st.roomId, visible);
@@ -2007,7 +2014,7 @@ export class LightingSystem {
         const amb = st === state ? ambient : lerpColor(st.darkAmbient, st.litAmbient, st.level * dip);
         if (st !== state) st.drawAmbient = amb;
         const tgt = drawTarget;
-        if (st !== state) drawTarget = rt;
+        if (st !== state) drawTarget = this.stripNorth.has(st.roomId) ? this.teeFor(st.roomId) : rt;
         for (const r of this.fillAreas(st.roomId)) {
           fillRect(Math.round(r.x - ox), Math.round(r.y - oy), r.w, r.h, amb);
         }
@@ -2359,12 +2366,18 @@ export class LightingSystem {
 
   /**
    * The visible room this one shares an open north/south join with (systems/outdoor-rooms.js), or null.
-   * Reads window.outdoorRooms, so a scenario with no outdoor room answers null at once.
+   * Asks window.outdoorRooms.openJoinPair about this room's south side, then its north side, and returns the
+   * first answer that is in `visible`. Without window.outdoorRooms or window.gameScenario it returns null;
+   * in a scenario with no openSides every openJoinPair call answers null, so it finds no mate.
    */
   openJoinMate(roomId, visible) {
     const oj = window.outdoorRooms?.openJoinPair;
     const sc = window.gameScenario?.rooms;
     if (!oj || !sc) return null;
+    // Most scenarios have no openSides: answer null without a per-frame openJoinPair call (cached per rooms object).
+    const seen = LightingSystem.openSidesSeen || (LightingSystem.openSidesSeen = new WeakMap());
+    if (!seen.has(sc)) seen.set(sc, Object.values(sc).some(r => Array.isArray(r?.outdoor?.openSides) && r.outdoor.openSides.length));
+    if (!seen.get(sc)) return null;
     for (const side of ['south', 'north']) {
       const to = oj(sc, roomId, side);
       if (to) { const st = visible.find(v => v.roomId === to); if (st) return st; }

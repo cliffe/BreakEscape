@@ -23,6 +23,10 @@ VAR found_pipeline_list = false
 // Blind run A (2026-10-16, m2): after her last word the ring-back is gone, so
 // choosing it again doesn't replay a call the phone already shows.
 VAR recruiter_line_dead = false
+// S5 (story rework): synced scenario globals. The early call (early_threat) is rung on the print lift,
+// before the fate; first_call is the post-fate call that buys the envelope.
+VAR recruiter_threat_made = false
+VAR envelope_posted = false // set by the scenario when Torres posts the envelope (turn route); read only
 
 // Phone-calls M5: engine-written call VARs (2.11) and the cross-caller de-dup (M1).
 VAR call_answer_seconds = 0
@@ -57,14 +61,56 @@ VAR player_rang = false
 // FIRST CALL (incoming ring, targetKnot: first_call)
 // ===========================================
 
+// ===========================================
+// EARLY CALL (rung on the print lift, before any fate)
+// ===========================================
+
+=== early_threat ===
+// lint: call-knot
+// She knows about the print and says so. Each answer sets recruiter_threat_made, so a missed ring is
+// re-rung once and an answered one is never repeated. recruiter_contacted_player lets HaX and Torres
+// know she rang.
+#speaker:recruiter
+~ recruiter_contacted_player = true
+
+That print you just lifted. Off David's mug, in a locked office, with no warrant.
+
+QDC's chief executive would love to hear about a consultant who fakes staff prints.
+
+-> early_threat_choices
+
+=== early_threat_choices ===
+// lint: call-knot
+// A reopened chat after the fate belongs to the post-fate call.
+{final_choice != "": -> first_call}
+* [Who is this?]
+    ~ recruiter_threat_made = true
+    TalentStack. We'll speak again tonight.
+    #exit_conversation
+    -> DONE
+
+* [Go ahead. Tell him.]
+    ~ recruiter_threat_made = true
+    I might. Let's both see how the evening goes.
+    #exit_conversation
+    -> DONE
+
+* [Hang up.]
+    ~ recruiter_threat_made = true
+    #exit_conversation
+    -> DONE
+
+// ===========================================
+// POST-FATE CALL (rung on final_choice, targetKnot: first_call)
+// ===========================================
+
 === first_call ===
 // lint: call-knot
-// The call screen shows the caller, so the "Caller ID" narration is dropped. Playtest history
-// (preserved): never play the pre-confrontation pitch once the fate is decided, and never replay the
-// intro once the deal has been offered -- a callback after either skips straight to the right knot.
-{final_choice != "":
-    ~ recruiter_contacted_player = true
-    -> post_confrontation_contact
+// She rings once Torres's fate is set. Before it, any way into this knot (an old ring, a ring-back)
+// gets the short "tonight" line. After the offer has been made, a callback skips straight to the right
+// knot, so the intro never replays.
+{final_choice == "":
+    -> speak_again
 }
 {recruiter_deal_offered:
     -> return_contact
@@ -77,25 +123,55 @@ VAR player_rang = false
 {call_answer_seconds > 10:
     Take your time. Patience is most of my job.
 }
-Agent. Or whatever they're calling you this week.
-
-I run TalentStack. You've spent tonight putting a name to one of my placements. David Torres.
-
 ~ recruiter_contacted_player = true
+
+// The turn trade: he posts her envelope tonight, so there is nothing left to buy. The ink reads
+// final_choice as well as envelope_posted, because the ring can land before he reaches the envelope.
+{envelope_posted or final_choice == "turn_double_agent":
+    -> envelope_in_post
+}
+
+{final_choice == "public_exposure":
+    Brave. Stupid, but brave.
+
+    Shall we talk about what's left on his desk?
+- else:
+    Me again. You've settled David, I hear. Shall we talk about what's left on his desk?
+}
 
 -> start_choices
 
+=== envelope_in_post ===
+// lint: call-knot
+#speaker:recruiter
+
+David's posting me something tonight. Thank you for that. We won't need to talk again.
+
+~ recruiter_line_dead = true
+#exit_conversation
+-> DONE
+
+=== speak_again ===
+// lint: call-knot
+// Before the fate: she has said what she wanted. Her real call comes after Torres's fate is set.
+#speaker:recruiter
+
+We'll speak again tonight.
+
+#exit_conversation
+-> DONE
+
 === start_choices ===
 // lint: call-knot
-// Playtest 3b: a reopened chat re-navigates here (E10); never resume a pre-confrontation menu once the fate is set.
-{final_choice != "": -> post_confrontation_contact}
+// Playtest 3b: a reopened chat re-navigates here (E10); never resume a menu once her answer is given.
+{recruiter_deal_decided: -> post_confrontation_contact}
 * [You radicalised a man whose wife is dying.]
     I identified a man whose wife was dying, and offered him a way to keep paying for her treatment.
     You're describing the outcome as though I invented the cancer.
     -> recruiter_introduction
 
 * [How many more "placements" do you have?]
-    Forty-seven under evaluation, last I checked. Give or take. Torres was never the only iron in the fire.
+    More than you'll find before morning.
     -> recruiter_introduction
 
 * [Say nothing. Let her fill the silence.]
@@ -113,8 +189,8 @@ Torres took debt relief and a standing consultancy retainer. Cheaper than most, 
 
 === recruiter_introduction_choices ===
 // lint: call-knot
-// Playtest 3b: a reopened chat re-navigates here (E10); never resume a pre-confrontation menu once the fate is set.
-{final_choice != "": -> post_confrontation_contact}
+// Playtest 3b: a reopened chat re-navigates here (E10); never resume a menu once her answer is given.
+{recruiter_deal_decided: -> post_confrontation_contact}
 * [You're talking about him like a receipt.]
     -> recruiter_line_item
 
@@ -143,8 +219,8 @@ We keep it. We integrate it. Operation Schrödinger, if your file needs a name.
 
 === recruiter_reveals_target_choices ===
 // lint: call-knot
-// Playtest 3b: a reopened chat re-navigates here (E10); never resume a pre-confrontation menu once the fate is set.
-{final_choice != "": -> post_confrontation_contact}
+// Playtest 3b: a reopened chat re-navigates here (E10); never resume a menu once her answer is given.
+{recruiter_deal_decided: -> post_confrontation_contact}
 * [You're talking about ambulances. Fire crews. Police response times.]
     -> recruiter_confirms_casualties
 
@@ -162,7 +238,7 @@ We keep it. We integrate it. Operation Schrödinger, if your file needs a name.
 {architect_discussed:
     You've read the projection, then. I didn't file it. I just recruited the man who could get us the schedule.
 - else:
-    A forty-to-seventy-minute failover window at the cutover, across twelve regions: thirty to forty-five excess deaths, where minutes decide things.
+    A failover window at the cutover, across twelve regions, where minutes decide things.
     The Architect's office signed it off as an acceptable cost. I didn't file it. I recruited the man who could get us the schedule.
 }
 
@@ -170,8 +246,8 @@ We keep it. We integrate it. Operation Schrödinger, if your file needs a name.
 
 === recruiter_confirms_casualties_choices ===
 // lint: call-knot
-// Playtest 3b: a reopened chat re-navigates here (E10); never resume a pre-confrontation menu once the fate is set.
-{final_choice != "": -> post_confrontation_contact}
+// Playtest 3b: a reopened chat re-navigates here (E10); never resume a menu once her answer is given.
+{recruiter_deal_decided: -> post_confrontation_contact}
 * [That number was known before Torres ever touched the data.]
     Known and signed. Yes.
     -> recruiter_deal
@@ -190,17 +266,17 @@ We keep it. We integrate it. Operation Schrödinger, if your file needs a name.
 
 // m3: "Since you've rung..." when the player rang her back; else "Here's why I actually called."
 {player_rang:
-    Since you've rung, here's what I wanted. What you do with Torres doesn't much interest me. He's already spent.
+    Since you've rung, here's what I wanted. What you did with Torres doesn't much interest me. He's already spent.
 - else:
-    Here's why I actually called. What you do with Torres doesn't much interest me. He's already spent.
+    Here's why I actually called. What you did with Torres doesn't much interest me. He's already spent.
 }
 
-Under Torres' keyboard there's an envelope addressed to a PO box in Reading. Forty-seven names.
+That envelope is mine. Leave it where it is, and my courier collects it tonight.
 
 // m5: the found_pipeline_list alternative is a whole-line branch now (3.6, no inline alternatives in
 // voiced lines); the old "In return, nothing points at you" line is folded in.
 {found_pipeline_list:
-    You've already opened it, I expect. Leave it out of your report, let my courier have it, and nothing points at you.
+    You've opened it. Pity. Hand it over, and the print goes no further.
 - else:
     Leave it out of your report, let my courier have it, and nothing in this operation points at you.
 }
@@ -213,9 +289,9 @@ Everyone has a price, agent. I'm asking what yours is.
 
 === recruiter_deal_choices ===
 // lint: call-knot
-// Playtest 3b: a reopened chat re-navigates here (E10); never resume a pre-confrontation menu once the fate is set.
-{final_choice != "": -> post_confrontation_contact}
-* [Not interested. That list is going to SAFETYNET.]
+// Playtest 3b: a reopened chat re-navigates here (E10); never resume a menu once her answer is given.
+{recruiter_deal_decided: -> post_confrontation_contact}
+* [Not interested. That envelope is going to SAFETYNET.]
     -> recruiter_deal_refused
 
 * [What exactly would "nothing points at me" cost me?]
@@ -232,21 +308,21 @@ Everyone has a price, agent. I'm asking what yours is.
 
 Nothing dramatic. You forget the envelope. It goes to Reading, not to your handler.
 
-You get a clean report, a grateful handler, and one less thing keeping you up at night.
+You keep your job. QDC's chief executive never hears about the print. That's the price, and it's a fair one.
 
 -> recruiter_deal_terms_choices
 
 === recruiter_deal_terms_choices ===
 // lint: call-knot
-// Playtest 3b: a reopened chat re-navigates here (E10); never resume a pre-confrontation menu once the fate is set.
-{final_choice != "": -> post_confrontation_contact}
+// Playtest 3b: a reopened chat re-navigates here (E10); never resume a menu once her answer is given.
+{recruiter_deal_decided: -> post_confrontation_contact}
 * [Fine. The envelope goes to Reading. I never saw it.]
     -> recruiter_deal_taken
 
-* [Not interested. That list is going to SAFETYNET.]
+* [Not interested. That envelope is going to SAFETYNET.]
     -> recruiter_deal_refused
 
-* [No deal. Every one of those forty-seven is a name I'm going to find.]
+* [No deal. Whoever is on that list, I'm going to find them.]
     -> recruiter_deal_refused
 
 === recruiter_deal_taken ===
@@ -255,9 +331,9 @@ You get a clean report, a grateful handler, and one less thing keeping you up at
 ~ recruiter_deal_accepted = true
 ~ recruiter_deal_decided = true
 
-Sensible. You get your clean report, and I get my quiet. That's the whole arrangement.
+You keep your job, and I get my quiet. That's the whole arrangement.
 
-Do what you like with Torres. The other forty-seven were never your problem.
+Sensible. Leave it on the desk. I'll know when it's gone.
 
 #exit_conversation
 -> DONE
@@ -286,11 +362,18 @@ You won't reach all of them before I've closed on a few more.
 ~ player_rang = true
 #speaker:recruiter
 
-{final_choice != "":
-    -> post_confrontation_contact
-- else:
+// Before the fate: nothing more to say yet. After it: the deal call if it has not happened (a missed
+// ring), the "still deciding" knot if she was left hanging, otherwise her closing words.
+{final_choice == "":
+    -> speak_again
+}
+{not recruiter_deal_offered:
+    -> first_call
+}
+{not recruiter_deal_decided:
     -> mid_mission_contact
 }
+-> post_confrontation_contact
 
 === mid_mission_contact ===
 // lint: call-knot
@@ -310,14 +393,18 @@ You won't reach all of them before I've closed on a few more.
 
 Still deciding? The offer doesn't improve with age, agent.
 
-Forty-seven names. One call from you protects them, or leaves them where they are, in my pipeline.
+{found_pipeline_list:
+    Forty-seven names. One call from you protects them, or leaves them where they are, in my pipeline.
+- else:
+    The names in that envelope. One call from you protects them, or leaves them where they are, in my pipeline.
+}
 
 -> mid_mission_contact_choices
 
 === mid_mission_contact_choices ===
 // lint: call-knot
-// Playtest 3b: a reopened chat re-navigates here (E10); never resume a pre-confrontation menu once the fate is set.
-{final_choice != "": -> post_confrontation_contact}
+// Playtest 3b: a reopened chat re-navigates here (E10); never resume a menu once her answer is given.
+{recruiter_deal_decided: -> post_confrontation_contact}
 // Phase 4 dialogue C1 (D5-5): a player who hung up on the offer has given no
 // answer. A refusal here is recorded, so the debrief agrees with it, and the
 // deal can still be taken by hearing the terms again.
@@ -336,7 +423,7 @@ Forty-seven names. One call from you protects them, or leaves them where they ar
 // lint: call-knot
 #speaker:recruiter
 {not recruiter_deal_offered:
-    -> never_talked_terms
+    -> first_call
 }
 
 {recruiter_deal_accepted:
@@ -387,20 +474,12 @@ I didn't lie to him once. I told him exactly what he was trading, and what it wo
 
 The price was real, and he still took it. That's the uncomfortable part.
 
-Forty-seven names, agent. The clock on those didn't stop because you found one of mine.
+{found_pipeline_list:
+    Forty-seven names, agent. The clock on those didn't stop because you found one of mine.
+- else:
+    The clock on those names didn't stop, agent, because you found one of mine.
+}
 
-~ recruiter_line_dead = true
-#exit_conversation
--> DONE
-
-// PASS 3 (implementation review M1): reachable from start when the player
-// rings back only after the confrontation. No offer is made: the envelope's
-// moment has passed.
-=== never_talked_terms ===
-// lint: call-knot
-#speaker:recruiter
-Agent. Torres is dealt with, and we never did talk terms. Pity.
-There was an envelope under his keyboard I'd have liked back. Whatever you did with it, the next one will cost me more.
 ~ recruiter_line_dead = true
 #exit_conversation
 -> DONE

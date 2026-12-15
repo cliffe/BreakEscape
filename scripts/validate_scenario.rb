@@ -3988,11 +3988,11 @@ end
 # NPC walk-in / walk-out (docs/agents/NPC_WALK_IN_OUT_PLAN.md sections 2 and 8)
 #
 # An eventMapping may carry `walkIn` or `walkOut` in place of `setVisible`:
-#   walkIn:  true | { from: <roomId>|"offscreen"|{room,x,y}, to: {x,y}, speed, timeoutMs }
+#   walkIn:  true | { from: <roomId>|"offscreen"|{room,x,y}, to: {x,y}, speed, timeoutMs, arriveIfPresent }
 #   walkOut: true | { to: <roomId>|"offscreen"|{room,x,y}, speed, timeoutMs }
 # This check validates their shape, the rooms they name and the tiles they use. The "pop" check
 # (a visible NPC shown or hidden in place by setVisible) lives in check_npc_pop below.
-WALK_IN_KEYS = %w[from to speed timeoutMs].freeze
+WALK_IN_KEYS = %w[from to speed timeoutMs arriveIfPresent].freeze
 WALK_OUT_KEYS = %w[to speed timeoutMs].freeze
 
 def walk_event_mappings(npc)

@@ -1,0 +1,30 @@
+{
+ "steps": [
+  {
+   "note": "S4: Patricia's cabinet-pick reaction, played from its own knot once."
+  },
+  {
+   "set": {
+    "briefing_played": true
+   }
+  },
+  {
+   "talk": "patricia",
+   "knot": "cabinet_caught"
+  },
+  {
+   "said": [
+    "You could have asked. I'd have said yes.",
+    "put it back the way you found it"
+   ]
+  },
+  {
+   "expect": {
+    "patricia_cabinet_picked": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

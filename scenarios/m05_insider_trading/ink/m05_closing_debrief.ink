@@ -56,6 +56,8 @@ VAR debrief_played = false
 VAR recruiter_deal_confessed = false
 VAR recruiter_discussed = false // Synced scenario global: the player told HaX about the Recruiter's call (set by m05_phone_agent_0x99 topic_recruiter)
 VAR found_stand_down_email = false
+VAR envelope_posted = false // Synced scenario global (S6): Torres posted the TalentStack envelope on the turn route; set by the scenario
+VAR patricia_cabinet_picked = false // Synced scenario global (S6): the player picked Patricia's filing cabinet; set by m05_npc_patricia_morgan
 
 VAR player_name = "Agent 0x00"
 
@@ -342,6 +344,9 @@ Agent HaX: Let's go through it.
 {patricia_ko:
     Agent HaX: Patricia Morgan spent the night in hospital. She's the one who got you into that building. She wants to know why, and so do I.
 }
+{patricia_cabinet_picked and not patricia_ko:
+    Agent HaX: Patricia says you went through her cabinet. She also says she'd have opened it for you.
+}
 {owen_ko:
     Agent HaX: Owen Gallagher has a concussion. He'd have given you anything you asked for.
 }
@@ -471,6 +476,11 @@ Agent HaX: You turned him. The riskiest thing you could have done, and the most 
 
 Agent HaX: Elena starts the trial on Monday. We're paying, quietly, and if it ever gets dangerous we can move the family.
 
+// S6: the turn trade. Torres posts her envelope tonight, so the names go to the Recruiter.
+{envelope_posted:
+    Agent HaX: He posted it. We'll watch who she rings next. Some of them will say yes.
+}
+
 // Run-length cap (R12): the turned ending follows the longest "training file"
 // run, so a player beat sits here. The reply is the existing next line.
 + [What do we get out of it?]
@@ -490,10 +500,12 @@ Agent HaX: Twenty-three active placements. He's giving us the companies, and som
 
 // PASS 4 fix 2: never claim the list if the player sold it.
 {
-- found_pipeline_list and not recruiter_deal_accepted:
+- found_pipeline_list and not recruiter_deal_accepted and not envelope_posted:
     Agent HaX: And the forty-seven on that TalentStack list. We're getting to them before the Recruiter does.
 - recruiter_deal_accepted:
     Agent HaX: He's met some of the Recruiter's other candidates. Not the list. We'll come back to that.
+- envelope_posted:
+    Agent HaX: He's met some of the Recruiter's other candidates. The envelope's with her now, so that's where we watch.
 - else:
     // C2 (D5C2-10): the number only where the player has heard it.
     Agent HaX: {recruiter_deal_offered: He's met some of the Recruiter's other candidates. Not all forty-seven, but it's a start.|He's met some of the Recruiter's other candidates. It's a start.}
@@ -582,13 +594,13 @@ Agent HaX: And everything he knew about the Initiative died with him. We're mapp
     {torres_fight_offered:
         Agent HaX: Detained after a fight. You stayed with him, kept his airway clear, and the ambulance came with the police. Textbook, once it came to that.
     - else:
-        Agent HaX: Detained at the terminal. You stayed with him, kept his airway clear, and the ambulance came with the police.
+        Agent HaX: Detained at the vault door. You stayed with him, kept his airway clear, and the ambulance came with the police.
     }
 - else:
     {torres_fight_offered:
         Agent HaX: Detained after a fight. You stayed with him, kept his airway clear, and Patricia brought the police and an ambulance. Textbook, once it came to that.
     - else:
-        Agent HaX: Detained at the terminal. You stayed with him, kept his airway clear, and Patricia brought the police and an ambulance.
+        Agent HaX: Detained at the vault door. You stayed with him, kept his airway clear, and Patricia brought the police and an ambulance.
     }
 }
 
@@ -764,21 +776,26 @@ Agent HaX: And you did it as one of ours. When this goes right, nobody hears abo
 {recruiter_discussed:
     // Plain-bugs fix (PATTERN A2-M4): they spoke about the call; the report still leaves out what was said.
     Agent HaX: One more thing. You told me she rang. You never told me what you said.
-
-    Agent HaX: Four minutes, from a TalentStack number, right after you named him. Long enough to say yes.
 - else:
     Agent HaX: One more thing. Your report doesn't mention the Recruiter's call.
-
-    Agent HaX: The phone logs do. Four minutes, from a TalentStack number, right after you named him.
 }
+
+// S6: the call is post-fate now, and the envelope is what the player left.
+{found_pipeline_list:
+    Agent HaX: You left the envelope. Forty-seven people will get her call.
+- else:
+    Agent HaX: You left the envelope. Others will get her call.
+}
+
+Agent HaX: The phone logs show four minutes from a TalentStack number, once Torres was dealt with. Long enough to say yes.
 
 + [She offered to keep me out of it for the list. I said yes.]
     ~ recruiter_deal_confessed = true
     Agent HaX: ...Thank you for telling me. That's the only reason this stays between us.
     {found_pipeline_list:
-        Agent HaX: The list goes in today. It's late, and some of those forty-seven will already have signed. That's on the record now, and on you.
+        Agent HaX: We'll warn the forty-seven we can reach. It's late, and some will already have signed. That's on the record now, and on you.
     - else:
-        Agent HaX: Whatever that list was, it's with her courier now. That's on the record, and on you.
+        Agent HaX: Whatever was in that envelope, it's with her courier now. That's on the record, and on you.
     }
     ~ handler_trust = handler_trust - 10
     -> entropy_revelation
@@ -809,9 +826,12 @@ Agent HaX: The Architect's authorisation is the part I keep coming back to. A ca
     -> cells
 
 = cells
-Agent HaX: Ransomware Incorporated. Zero Day Syndicate. Critical Mass. Now the Insider Threat Initiative.
+Agent HaX: Social Fabric. Ransomware Incorporated. Zero Day Syndicate. Critical Mass. Now the Insider Threat Initiative.
 
 Agent HaX: The cells share suppliers, targets and a signature. The Architect runs them like a business.
+
+// S6: new fact, said once here.
+Agent HaX: The Recruiter takes her orders from the Architect. That's the first time we've had them in the same sentence.
 
 Agent HaX: And pays them like one. The Initiative got eight hundred and forty-seven thousand dollars for this job alone.
 
@@ -869,7 +889,7 @@ Agent HaX: Somebody pays the Architect, too. Next, we follow the money.
     Agent HaX: The job got done. I'm still deciding about the rest.
 - else:
     {confront_stance == "sympathetic":
-        Agent HaX: You went looking for the man underneath. That mattered, whatever you decided in the end.
+        Agent HaX: You went looking for the man underneath.
     }
     // Blind playtest m05 F5: "Cold" described the whole confrontation, but the stance is only the
     // opening question. A player who then turned him (helped him) was not cold, so that ending skips it.

@@ -1,0 +1,57 @@
+{
+ "steps": [
+  {
+   "note": "S4: Halloran no longer hands over the spare: it is missing from its hook. With the spare found in David's briefcase she asks where it came from."
+  },
+  {
+   "set": {
+    "briefing_played": true
+   }
+  },
+  {
+   "talk": "halloran",
+   "picks": [
+    "Walk me through what was taken",
+    "Tell me about your team",
+    "I need into the server hallway",
+    "That's all for now"
+   ]
+  },
+  {
+   "said": [
+    "It isn't. Nobody's signed it out"
+   ]
+  },
+  {
+   "expect": {
+    "spare_missing_known": true,
+    "server_badge_obtained": false
+   }
+  },
+  {
+   "set": {
+    "found_door_log": true,
+    "spare_badge_taken": true,
+    "server_badge_obtained": true
+   }
+  },
+  {
+   "talk": "halloran",
+   "picks": [
+    "Your spare badge has been through",
+    "In David's briefcase",
+    "That's all for now"
+   ]
+  },
+  {
+   "said": [
+    "Where did you find it?",
+    "He knew where the hook was",
+    "conference lanyard's still on my monitor"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
