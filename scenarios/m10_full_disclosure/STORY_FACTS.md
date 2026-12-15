@@ -27,7 +27,7 @@ Premise: SAFETYNET raids Tomb Gamma, a converted Cold War bunker in Montana (`si
 | three weeks ago | Gary (unprotected route) took the bench job | `gary:tech_3` "Three weeks I've been here." |
 | Tuesday | A crate signed for at the service door on a raid-issue badge | `imran:imran_taken` "on Tuesday. Raid-issue badge." |
 | last night | The Helena archive (m09) gave a name, an hour and WREN; Tesseract rang HaX | `neth:briefing_name` "An archive in Helena, last night, gave us three things"; `neth:briefing_invite` "He rang me last night" |
-| Day 13 | The release night ("RELEASE ... UTC, DAY 13") | `sc` sealed_hatch observationVariants; `neth:briefing_team` "Day thirteen. Eleven counties." |
+| Day 13 | The release night ("RELEASE ... UTC, DAY 13") | `sc` sealed_hatch observationVariants; `neth:briefing_team` "Eleven counties are still dropping emergency calls" (with "have been ... since Austin" when m07 assigned a non-Trojan team; no day count, S2 A07) |
 
 ### Clock (one clock, UTC)
 
@@ -204,7 +204,7 @@ Quintero is 'Anchor'. Her secret (refused second team, Fraser, Ferreira) comes o
 | Arakawa | "I'll open the road at seven. Go and sit down." | end_rest default | `arak:end_rest` |
 | Malhotra | "It's my badge. It isn't my hand. I was talking to HaX at ten past." | clue_door_log, not mal_log_asked | `mal:post` |
 | Malhotra | re-vetted a week after the mole: "I'd like to be trusted with something." | not mal_line_asked, not officer_out malhotra | `mal:post` |
-| All three | Wrong-accusation replies: "I took the drain. I didn't pack the case." / "You were standing right next to me. Think." / "Eleven years. Check the log again." | accuse_check "I'm sure" | `quin:accuse_check`, `arak:accuse_check`, `mal:accuse_check` |
+| All three | Wrong-accusation replies: "I took the drain. I didn't pack the case." / "You were standing right next to me. Think." / "Fourteen years. Check the log again." | accuse_check "I'm sure" | `quin:accuse_check`, `arak:accuse_check`, `mal:accuse_check` |
 
 ### Phantom (`pha`), Vector (`vec`)
 | Who | Gives away | Gate | Pointer |
@@ -329,7 +329,7 @@ Organisations: SAFETYNET, the Council, ENTROPY, Zero Day, Critical Mass, Social 
 | Dead agents | two (Callum Fraser, Ana Lúcia Ferreira) | `tess:rec_cold`, `quin:lock` |
 | Albion night crew | nine | `tess:albion_sting` |
 | Counties | eleven ("since Austin") | `neth:briefing_team`, `six:season` |
-| Wrong-suspect years | Malhotra eleven years' service | `mal:accuse_check` |
+| Wrong-suspect years | Malhotra fourteen years' service (S3 B11; WREN's placement stays eleven years) | `mal:accuse_check` |
 | Keypad | four digits, each once (code: see scenario) | `sc` keypad face plate |
 
 ### Not real (said in the game, untrue in the story)
@@ -402,3 +402,12 @@ Exports: ending, database_outcome, sleeper_caught, wrong_accusation, head_start_
 
 24. Keypad face plate dusting is not blind-verified. In the recorder run (game 23197, part 8) a minigame state dump showed the hidden print pattern and centre, and the recorder used the centre, so that dusting step was solved with debug data. Do not count the face-plate puzzle as player-solvable from that run. It needs a blind check: one short Sonnet run from the step before, visible fields only (BE0, 15 Dec).
     Update 15 Dec: blind check done (probe game 23264, Sonnet, screen only). Solvable blind, first try. It yields four digits but not their order. Friction: the comparison cards "1. the gallery shift" and "2. Gallery Shift" look like a typo, and the loop-or-whorl call is made from a blurry lift.
+
+## S2/S3 changes (m10-s2)
+
+- Denver is not named for the Council meeting (m07 never places it there).
+- Ghost's last text after a call never taken: "You never picked up. Fine. Clean exit." (`six:phone_beat`).
+- Asante is absent from the van scene when Mercer stands in (m07_mercer_ko not set, not arrested).
+- The ten-second retelling of the release: "at four" replaces "at the lock"; the shares report "Both shares went at four." / "Nothing went out at four." (`hax:what_went_out`, must match S4 `tess:arrival`).
+- Kowalczyk: "walked into his room to press the key herself"; Zero Day's tap line at five is retired (A15a).
+- Hearing and Citadel say "the database is gone" and "the forty-seven names".
