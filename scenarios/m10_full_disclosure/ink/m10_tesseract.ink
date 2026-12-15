@@ -252,7 +252,10 @@ agent_0x99: Seattle's counting. Work quickly and don't wander.
     ~ tess_menu = true
     -> case_why
 }
-Dr Adrian Tesseract: All four. Good. Now it's my turn.
+{
+- not tess_warned:
+    Dr Adrian Tesseract: All four. Good. Now it's my turn.
+}
 // Scenario design R1 M1: the ending rule. Once, before the case commits: what this
 // starts, at most one loose end from HaX, and a way out that sets nothing.
 {

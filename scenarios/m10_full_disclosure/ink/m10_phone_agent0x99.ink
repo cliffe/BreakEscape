@@ -509,7 +509,7 @@ Agent 0x88 'Phantom': Noted. It's going on the list.
 - release_fired:
     Seattle's out. The rest is still ours.
 - release_armed and not release_stopped:
-    He's armed Seattle. Stop him or join him, but decide.
+    He's armed Seattle. Stop him or take his side.
 - share_zero_day == "traced":
     {
     - share_resale == "live":
