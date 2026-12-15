@@ -3,6 +3,7 @@
 // Run with: node test/js/m09-s0-wiring.test.mjs
 
 import { readFileSync } from 'node:fs';
+import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -12,8 +13,8 @@ import assert from 'node:assert/strict';
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const mission = join(root, 'scenarios/m09_digital_archaeology');
 const RUBY = 'print BreakEscape::ScenarioBinding.render(File.read(ARGV[0]))';
-const scenario = JSON.parse(execFileSync('ruby', ['-r', join(root, 'lib/break_escape/scenario_binding.rb'), '-e', RUBY,
-  join(mission, 'scenario.json.erb')], { encoding: 'utf8' }));
+const scenario = JSON.parse(execFileSync('/usr/bin/ruby', ['-r', join(root, 'lib/break_escape/scenario_binding.rb'), '-e', RUBY,
+  join(mission, 'scenario.json.erb')], { encoding: 'utf8', env: plainRubyEnv() }));
 const G = scenario.globalVariables;
 const BETA = ['beta_wipe_started', 'beta_uplink_cut', 'beta_wiped'];
 

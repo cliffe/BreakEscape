@@ -249,6 +249,18 @@
       "optional": false
     },
     {
+      "id": "lock_lodge_door_log",
+      "label": "Door controller<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "card_lodge_secretary_card",
+      "label": "Staff card<br/>(Siobhan Doyle)",
+      "kind": "key",
+      "optional": false
+    },
+    {
       "id": "signin_ded_l_steward",
       "label": "Gwen Pryce sign-in<br/>(g.pryce)",
       "kind": "key",
@@ -738,6 +750,21 @@
       "soft": false
     },
     {
+      "from": "lodge_office",
+      "to": "lock_lodge_door_log",
+      "soft": false
+    },
+    {
+      "from": "lodge_office",
+      "to": "card_lodge_secretary_card",
+      "soft": false
+    },
+    {
+      "from": "card_lodge_secretary_card",
+      "to": "lock_lodge_door_log",
+      "soft": false
+    },
+    {
       "from": "lodge_foyer",
       "to": "signin_ded_l_steward",
       "soft": false
@@ -1007,7 +1034,7 @@
       "undirected": true
     },
     {
-      "from": "lodge_office",
+      "from": "lock_lodge_door_log",
       "to": "reader_lodge_door_log",
       "soft": false
     },

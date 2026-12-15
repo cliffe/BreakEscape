@@ -465,7 +465,7 @@
         {
           "id": "kit_ca12_t_return",
           "startOnGlobal": "kit_ca12_scene_go",
-          "delayMs": 45000,
+          "delayMs": 50000,
           "condition": "!globalVars.kit_ca12_sat",
           "setGlobal": {
             "kit_ca12_sat": true

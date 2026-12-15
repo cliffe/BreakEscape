@@ -305,7 +305,7 @@ Narrator: You tell Siobhan where the shared login is being signed in. #quest:ded
     -> siobhan_quest_refused
 }
 Siobhan Doyle: I knew it. One login, and look where it's walked. Thank you.
-Siobhan Doyle: You can read the forum's sign-in records yourself now.
+Siobhan Doyle: I've set you up on the door controller. The door log in my office will open for you now.
 -> hub.topics
 
 === siobhan_quest_refused ===

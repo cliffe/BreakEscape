@@ -218,7 +218,7 @@ def room_lodge_bar():
     its west end, drinks cabinet, the fridge at the east end clear of the E lane) is along the back
     wall. The four counter items (Quayle's notes, the sherry glass, Menon's clicker, Siobhan's sheet)
     are 32 px apart at y >= 110, below Kwame's frame. Oduya (3.4, 5.6; frame x 69-149, y 108-188) and
-    Wrona (6.4, 5.6; frame x 165-245, y 108-188) each have a round table and chairs south of the
+    Wrona (5.9, 5.6, moved west in S8c so his tablet case and duffel clear his frame; the table stays where it was) each have a round table and chairs south of the
     frames (y >= 190) with their bag and phone beside them, outside the frames. The snack dish (its
     stand point +1.5 tiles south) is on a small snug table between them at y >= 190. Kettle stand point
     (96,118) is clear (the counter starts at x 112). Hidden rows y >= 256: nothing lower. Door lanes
