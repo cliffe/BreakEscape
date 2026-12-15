@@ -683,9 +683,9 @@ test('NPC route: openDoorForNpc opens a shut sd2 leaf as it does a flat door, an
 });
 
 // ---- the reloaded guard: a shut sd2 leaf blocks the world grid; the route walker swings it open (real code throughout) ----
-// Real doors.js leaf, real NPCPathfindingManager on the vendored EasyStar, real NPCBehavior._openSlopedLeafToward.
+// Real doors.js leaf, real NPCPathfindingManager on the vendored EasyStar, real NPCBehavior._openSideDoorToward.
 // Before the fix nothing opened the leaf for a patrol (only npc-walk walkers call openDoorForNpc), so the leg was
-// unreachable for ever (live game 23675); these fail on the engine without _openSlopedLeafToward.
+// unreachable for ever (live game 23675); these fail on the engine without _openSideDoorToward.
 import vm from 'node:vm';
 vm.runInThisContext(readFileSync(join(js, '../../../test/js/vendor/easystar-0.4.4.js'), 'utf8'));
 globalThis.EasyStar = globalThis.EasyStar || vm.runInThisContext('EasyStar');
@@ -715,7 +715,7 @@ function reloadedWorld(mutate, style = 'sd2') {
     const leg = () => { let got = 'unset'; pm.findWorldPath(dx - 96, dy, dx + 96, dy, (p) => { got = p; }); return got; };
     return { leafA, pm, leg, later };
 }
-const guardOpens = (npcId = 'south_guard') => NPCBehavior.prototype._openSlopedLeafToward.call({ roomId: 'a', npcId }, 'b');
+const guardOpens = (npcId = 'south_guard') => NPCBehavior.prototype._openSideDoorToward.call({ roomId: 'a', npcId }, 'b');
 
 test('reloaded guard: a shut sd2 leaf (frame 0, body on, room_b loaded) leaves his leg unreachable until the walker opens it', () => {
     const { leafA, pm, leg, later } = reloadedWorld();
@@ -781,4 +781,57 @@ test('reloaded guard, first leg: a locked leaf is not opened by the retry branch
     assert.equal(w.leafA.body.enable, true);
     assert.equal(g._pathRetryAfter, 3000);
     assert.equal(g.currentPath.length, 0);
+});
+
+// ---- flat east/west doors: the same reload stall, the same opener (commit B) ----
+// A flat side door is built shut with its body on, exactly like the sd2 leaf, so after a reload the patrol's leg across
+// it is null for ever. These fail on the engine of commit A (the opener only took sloped leaves).
+test('reloaded guard, FLAT east/west door (shut, unlocked, body on, next room loaded): the walker opens it and he crosses', () => {
+    const { leafA, pm, leg, later } = reloadedWorld(null, null);
+    assert.equal(leafA.doorProperties.sloped === true, false, 'a flat door');
+    assert.equal(leafA.doorProperties.isSideDoor, true);
+    assert.equal(leafA.body.enable, true); assert.ok(window.rooms.b);
+    assert.equal(leg(), null, 'no path across the shut flat door: this is the stall');
+    assert.equal(guardOpens(), true);
+    assert.equal(leafA.body.enable, false);
+    later.splice(0).forEach(f => f()); pm.worldPathfinder.enableSync();
+    const path = leg();
+    assert.ok(path && path.length > 0, 'the leg now crosses the doorway');
+    assert.ok(path.some(p => p.x > leafA.x) && path[0].x < leafA.x);
+});
+
+test('reloaded guard, FLAT east/west door: a LOCKED door and a gate still stop him', () => {
+    const lockedW = reloadedWorld((sc) => { sc.rooms.b.locked = true; sc.rooms.b.lockType = 'key'; sc.rooms.b.requires = 'k1'; }, null);
+    assert.equal(guardOpens(), false);
+    assert.equal(lockedW.leafA.body.enable, true);
+    assert.equal(lockedW.leafA.doorProperties.open, false);
+    assert.equal(lockedW.leg(), null);
+    window.doorGates = { isGate: () => true, register: () => false };
+    try {
+        const gated = reloadedWorld(null, null);
+        assert.equal(guardOpens(), false);
+        assert.equal(gated.leg(), null);
+    } finally { window.doorGates = undefined; }
+});
+
+test('reloaded guard, FLAT door: first leg into a room he is not in opens it in the retry branch and crosses 300 ms on', () => {
+    const w = reloadedWorld(null, null); const now = { t: 1000 }; const g = firstLegGuard(w, now);
+    g.chooseWaypointTargetMultiRoom(now.t);
+    assert.equal(w.leafA.body.enable, false);
+    assert.equal(g._pathRetryAfter, 1300);
+    w.later.splice(0).forEach(f => f()); w.pm.worldPathfinder.enableSync();
+    now.t = 1300; g.chooseWaypointTargetMultiRoom(now.t);
+    assert.ok(g.currentPath.length > 0 && g.currentPath.some(p => p.x > w.leafA.x));
+});
+
+test('north/south doors are untouched: the walker never asks to open one (their opening is carved when built)', () => {
+    let asked = 0; const prevOpen = window.openDoorForNpc;
+    const ns = { active: true, doorProperties: { isSideDoor: false, sloped: false, connectedRoom: 'b', open: false, locked: false } };
+    window.rooms = { a: { doorSprites: [ns] }, b: {} };
+    window.openDoorForNpc = () => { asked++; return true; };
+    try {
+        assert.equal(NPCBehavior.prototype._openSideDoorToward.call({ roomId: 'a', npcId: 'g' }, 'b'), false);
+        assert.equal(NPCBehavior.prototype._openSideDoorToward.call({ roomId: 'a', npcId: 'g' }, ['b']), false);
+    } finally { window.openDoorForNpc = prevOpen; }
+    assert.equal(asked, 0);
 });
