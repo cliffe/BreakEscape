@@ -97,7 +97,7 @@ test('Static: the three hostile options say they start a fight; the quiet way do
     assert.equal(hostile.length, 3);
     for (const h of hostile) assert.match(h, /^\((Press|Needle|Shove)/, h);
     const calm = l.find((x) => /not here for you/.test(x));
-    assert.match(calm, /^\(Stand down\.\)/);
+    assert.match(calm, /^\(Talk past him\.\)/);
     // Blind m04 leg 2 (F2): the choice text says plainly that three of them start a fight (m07 "(Fight him.)")
     for (const h of hostile) assert.match(h, /\(Fight him\.\)$/, h);
     assert.ok(!/fight/i.test(calm), calm);

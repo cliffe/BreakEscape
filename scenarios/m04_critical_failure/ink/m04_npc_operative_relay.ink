@@ -53,7 +53,7 @@ ENTROPY Operative 'Relay': Cipher said we had a live one. That'll be you.
 === relay_patrol_alert ===
 Narrator: She comes round the end of the inverter cabinets mid-stride and stops dead.
 
-ENTROPY Operative 'Relay': Inverter room's closed. Has been all week.
+ENTROPY Operative 'Relay': Inverter room's closed tonight.
 
 * [Then why are you walking it?]
     Narrator: Her hand is already moving for the radio.
@@ -75,6 +75,7 @@ ENTROPY Operative 'Relay': Inverter room's closed. Has been all week.
 
 === relay_alerts_team ===
 ~ relay_alerted_team = true
+#set_global:relay_alerted_team:true
 
 ENTROPY Operative 'Relay': All units, inverter room. We have company.
 
@@ -118,7 +119,7 @@ Narrator: There is no flinch in it.
     -> relay_refuses
 
 * {not crew_warned} [Then you know the night crew is still in Hall 2.]
-    ENTROPY Operative 'Relay': They were told to clear at midnight. If they didn't, that's on them.
+    ENTROPY Operative 'Relay': They're behind that wall. They were told to clear at midnight. That's on them.
     -> relay_refuses
 
 * {crew_warned} [You watched nine people walk past you and let them go.]

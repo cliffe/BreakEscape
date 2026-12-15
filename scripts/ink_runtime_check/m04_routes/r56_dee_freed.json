@@ -1,0 +1,50 @@
+{
+"steps": [
+{
+"note": "R56 (S7-22): Dee is cut free: dee_freed is set, and a re-talk (after a reload) parks on the resting knot."
+},
+{
+"set": {
+"briefing_played": true,
+"guard_admitted": true,
+"checkpoint_passed": true,
+"crew_hurt": true
+}
+},
+{
+"talk": "dee",
+"picks": [
+"Cut the ties"
+]
+},
+{
+"said": [
+"Get these off me",
+"going out the front"
+]
+},
+{
+"expect": {
+"dee_freed": true
+}
+},
+{
+"talk": "dee",
+"reload": "page",
+"picks": []
+},
+{
+"notSaid": [
+"Get these off me"
+]
+},
+{
+"expect": {
+"dee_freed": true
+}
+},
+{
+"maxRun": 9
+}
+]
+}
