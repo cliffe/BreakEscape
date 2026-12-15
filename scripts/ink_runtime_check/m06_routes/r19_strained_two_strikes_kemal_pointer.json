@@ -26,10 +26,10 @@
 {"room": "server_room"},
 {"room": "data_center"},
 {"room": "executive_wing"},
-{"note": "S4b: the fund is found, so the stand-off is immediate; the player backs off."},
+{"note": "S4b/S1-11: the fund is found, so Kemal is parked at his door for good; the FCA slip is closed and HaX gives the fund-found pointer, not the trophy-cabinet one (hax_minder_door.json checks the trophy line never fires post-fund)."},
 {"talk": "minder", "knot": "on_sighted", "picks": ["Back off down the corridor"]},
-{"said": ["He won't take the FCA now. Wait by the trophy cabinet, unseen. When he's at the data-centre end"]},
+{"said": ["The FCA line is dead now. He's at his door and he isn't leaving it."]},
 {"talk": "minder", "knot": "on_sighted", "picks": ["Back off down the corridor"]},
-{"notSaid": ["He won't take the FCA now"]},
+{"notSaid": ["The FCA line is dead now", "trophy cabinet"]},
 {"maxRun": 9}
 ]}
