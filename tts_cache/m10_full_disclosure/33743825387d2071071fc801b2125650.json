@@ -9,13 +9,13 @@
   "scenario": "m10_full_disclosure",
   "source": "generate",
   "generated": "2026-12-15",
-  "recorded_at": "2026-12-15T14:19:56Z",
+  "recorded_at": "2026-12-15T14:25:46Z",
   "voice_fx": {
     "preset": "entropy-comms",
     "recipe": "entropy-comms-b-2026-11-24",
     "clean": "clean/33743825387d2071071fc801b2125650.mp3",
-    "clean_md5": "e2759a2600c101e3270f470099ce95e3",
-    "baked_md5": "4943d5a4f9490ba345bc37dc062cdbce",
+    "clean_md5": "726fd9a44a23b1c17b716ec7774f8ae2",
+    "baked_md5": "0260003426aacd95f80c5f68e56113fb",
     "baked": "2026-12-15"
   }
 }
