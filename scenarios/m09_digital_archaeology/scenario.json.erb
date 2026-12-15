@@ -1733,9 +1733,10 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
           "readable": true,
           "readDisplay": "gameDisplay",
           "addToNotes": false,
-          "observations": "A console running a degausser through a rack of legacy interview reels. Tran's job.",
+          "observations": "A console feeding a rack of legacy interview reels through a degausser.",
           "observationVariants": [
-            { "condition": "globalVars.beta_wipe_started", "value": "Tran's degausser, not Tesseract's wipe. His uplink is the lead by the rack." }
+            { "condition": "globalVars.beta_wipe_started", "value": "Tran's degausser, not Tesseract's wipe. His uplink is the lead by the rack." },
+            { "condition": "globalVars.tran_outcome !== 'left'", "value": "The degausser console, stopped. Tran's job, now halted." }
           ],
           "text": "LEGACY INTERVIEWS WIPE IN PROGRESS. Series LI, legacy recruitment interviews: 212 reels. Operator: J. Tran (IT contractor). The console is locked to the operator's session; it takes the operator to stop it.",
           "textVariants": [
