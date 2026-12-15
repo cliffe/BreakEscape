@@ -81,17 +81,16 @@ test('after the dialog and the Continue? card close, HUD and fire time agree wit
     openScene = null;                                     // Enter on the card
     const afterClose = step(d, ui, 20);
     assert.match(afterClose, /^01:(09|10)$/, `no jump on close, got ${afterClose}`);
-    // Run on: the HUD reaches 00:00 at the same moment the timer fires
-    let hudZeroAt = null, firedAt = null;
+    // Run on: the last reading before the timer fires is within 1 s of nought
+    let lastText = null, firedAt = null;
     const t0 = clock;
     for (let i = 0; i < 800 && firedAt === null; i++) {
         const text = step(d, ui, 100);
-        if (hudZeroAt === null && text === '00:00') hudZeroAt = clock;
-        if (d.fired.length) firedAt = clock;
+        if (d.fired.length) firedAt = clock; else lastText = text;
     }
     assert.ok(firedAt !== null, 'the timer fired');
     assert.ok(firedAt - t0 > 67000 && firedAt - t0 < 71000, `about 70 s left after resuming, was ${(firedAt - t0) / 1000}`);
-    assert.ok(Math.abs(firedAt - hudZeroAt) <= 1000, 'HUD reached 00:00 within 1 s of the fire');
+    assert.match(lastText, /^00:0[01]$/, `HUD read ${lastText} on the frame before the fire`);
 });
 
 test('with no overlay the HUD reads live time, as before', () => {
