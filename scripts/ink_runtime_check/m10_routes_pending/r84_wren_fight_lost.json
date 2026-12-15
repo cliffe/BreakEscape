@@ -1,0 +1,47 @@
+{
+ "steps": [
+  {
+   "note": "PENDING S1i: player knocked out in the fight: lost text and the Quintero line."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "casualty_sheet_read": true,
+    "whodunit_live": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "picks": [
+    "Go to his terminal"
+   ]
+  },
+  {
+   "set": {
+    "flag1_submitted": true,
+    "flag2_submitted": true,
+    "flag3_submitted": true,
+    "flag4_submitted": true
+   }
+  },
+  {
+   "set": {
+    "release_armed": true,
+    "console_stop_pending": true,
+    "wren_entering": true,
+    "wren_fight_live": true,
+    "wren_fight_lost": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "knot": "start",
+   "picks": []
+  },
+  {
+   "said": [
+    "PLACEHOLDER lost text from S1i"
+   ]
+  }
+ ]
+}

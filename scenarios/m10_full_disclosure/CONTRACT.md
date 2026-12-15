@@ -424,7 +424,7 @@ OT §16 and MC §12 are the full inventories; this table adds which **ink file**
 | `vos_secret_known`, `victoria_line_done` | bool | C Victoria's line; `victoria_line_done` also by map on entering the gallery | C Vos; B `gallery_open_call` |
 | `vos_secret_used` | bool | C Vos | map (share display) |
 | `victoria_gallery` | string, `""` (`confronted` / `trusted` / `refused` / `talked_down` / `walked` / `arrested_here` / `ko` / `avoided`) | C Victoria; map | A 06:00, `close_compute`, `numbers`; map |
-| `vos_outcome` | string, `""` (`stood_aside` / `bought` / `refused` / `ko` / `avoided`) | C Vos; map | `close_compute`; C Fonoti |
+| `vos_outcome` | string, `""` (`stood_aside` / `bought` / `refused` / `ko` / `avoided`; `arrested_here` planned, S6) | C Vos; map | `close_compute`; C Fonoti |
 | `head_start_killed` | string, `""` (`zero_day` / `ghost` / `trace`) | B `console` | A `close_compute`; map |
 | `share_zero_day` | string, `"live"` (`stopped` / `traced` / `released`) | map only | A `arrival`, `close_compute`, 06:00; B `whats_live` |
 | `share_resale` | string, `"none"` (`live` / `stopped` / `released`) | map only | B `whats_live` |
@@ -1334,3 +1334,20 @@ Applied 2026-10-21 by the m10 fixer from `finale/STAGE_8_RULINGS.md` and the rev
 Voiced delta: the `console_stop` Narrator line (R2-m3) changed text, so its clip needs regenerating (1 line re-gen, line count unchanged). The flag-1 and flag-3 HaX texts, the `where_are_we` and credential-word edits are unvoiced.
 
 **F30: the mission clock (2026-10-23).** The scenario now sets `gameClock`, so phone bubbles show story time (commit 585e191e hides the time without one). Start `01:45`, rate `0.5`, UTC. Twelve anchors: one per `raid_clock` step (`globalVars.raid_clock >= 't0200'` to `'t0600'`, jumping to 02:00, 02:10, 02:20, 02:30, 02:45, 03:00, 03:15, 03:30, 03:45, 04:00, 06:00), so a text is stamped with the time the nearest field screen shows (§11 clock). `>=` rather than `===`, so a skipped step is caught by the next. One extra anchor, `ending !== ''` to 05:55, puts the core's end a few minutes before six. `raid_clock` is still the authority for screens; the gameClock only follows it and never writes it. The rate is 0.5 because anchors only move forward: at 1.0 a slow player in the 15-minute 03:45 to 04:00 stretch could be stamped past four before the outer lock opens. Spoken times checked against the anchors: "a quarter to two" (start), "ten past two" (door log, Malhotra's alibi), half two (Nightshade's tunnel-post shift), "It's set for four", "Fifteen minutes", the four/five/half-five lines in the 06:00 scene (all past tense), and 06:00. None conflict. No ink or text line was edited.
+
+**m10-local dialogue-rework globals (PLAN 00_shared section 8; declared in `globalVariables` and as `VAR`s in the carryover include; none exported; defaults false unless noted; no slice sets them yet).**
+
+| Global | Meaning | Set by | Read by |
+|---|---|---|---|
+| `release_armed` | Tesseract has armed Seattle's release | I2 | W1, W3, W4, I18 |
+| `release_fired` | the count reached zero | W1 | I1, I5, I9, W3, W7c, W8, I18, T3 |
+| `release_stopped` | the count ended without firing (Stop it, Join, Wipe both) | I8, I13 | W1, W3 |
+| `tess_fired_said` | the fired beat has played | I5 | I1, W7c |
+| `console_stop_pending` | "Stop it" chosen, stop not yet landed | I8 | I1 |
+| `wren_fight_live` | the WREN fight began | I11 | I1, W6, W7c |
+| `wren_down` | WREN knocked out | W5 | I1, I9, I17, W6c, W7a |
+| `wren_fight_lost` | the player was knocked out in the fight | W6a | I1, I9, I17, W6c, W7b |
+| `tess_reaching` | the purge reach is live | I14 | W2, I14 |
+| `reach_late` | the ten seconds ran out | W2 | I14, T3, T6 |
+| `ghost_second_done` | Ghost's second call answered | `ghost_hold` | G5 |
+| `ghost_second` | string, `""` (`opened` / `declined`) | `ghost_hold` | G5, credits |

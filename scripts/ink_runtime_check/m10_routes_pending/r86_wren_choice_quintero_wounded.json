@@ -1,0 +1,48 @@
+{
+ "steps": [
+  {
+   "note": "PENDING S1i: Quintero hurt (quintero_ko) with WREN free: Stop it gives the wren_stop text."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "casualty_sheet_read": true,
+    "whodunit_live": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "picks": [
+    "Go to his terminal"
+   ]
+  },
+  {
+   "set": {
+    "flag1_submitted": true,
+    "flag2_submitted": true,
+    "flag3_submitted": true,
+    "flag4_submitted": true
+   }
+  },
+  {
+   "set": {
+    "release_armed": true,
+    "quintero_ko": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "knot": "start",
+   "picks": [
+    "Understood",
+    "Go on, then",
+    "Stop it"
+   ]
+  },
+  {
+   "said": [
+    "PLACEHOLDER wren_stop text from S1i"
+   ]
+  }
+ ]
+}
