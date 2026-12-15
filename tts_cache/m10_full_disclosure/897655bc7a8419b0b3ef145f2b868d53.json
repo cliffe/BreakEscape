@@ -1,0 +1,13 @@
+{
+  "key": "897655bc7a8419b0b3ef145f2b868d53",
+  "npc": "tunnel_guard",
+  "text": "You're the face on the wall.",
+  "voice": "Sadachbia",
+  "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Bored, wary, paid not to ask questions.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T07:11:50Z"
+}

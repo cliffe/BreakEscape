@@ -146,7 +146,7 @@ agent_0x99: A man on their bench who ships nothing is worth something to us.
 -> tech_menu
 
 === tech_menu ===
-+ {gary_t_stage >= 3 and not gary_t_dismissed} [Walk out with us. Tell them what you didn't ship.]
++ {gary_t_stage >= 3 and not gary_t_dismissed} [Walk out with us. Tell the inquiry what you saw here.]
     ~ gary_outcome = "talked_round"
     #unlock_door:power_room
     // Alignment R8-m2: a knocked-out Imran keeps his "ko".
@@ -166,7 +166,7 @@ agent_0x99: A man on their bench who ships nothing is worth something to us.
         ~ imran_outcome = "card_cloned"
     }
     #clone_keycard:tg_power_room_card
-    Gary Whitlock: Go on, then. I'll carry on not shipping.
+    Gary Whitlock: Go on, then. I'll be here.
     ~ gary_quiet = true
     #exit_conversation
     -> tech_rest
@@ -194,13 +194,13 @@ agent_0x99: A man on their bench who ships nothing is worth something to us.
     - gary_outcome == "talked_round":
         Gary Whitlock: Coat's on. Lead the way.
     - gary_outcome == "left_in_place":
-        Gary Whitlock: Still not shipping. Tell your Director.
+        Gary Whitlock: Still at the bench. Tell your Director.
     - else:
         Gary Whitlock: I'll wait for your escort. I'm not going to run.
     }
 }
 + [See you on the other side.]
-    Gary Whitlock: That's what they said at St. Catherine's.
+    Gary Whitlock: I'll hold you to that.
     ~ gary_quiet = true
     #exit_conversation
     -> tech_rest
