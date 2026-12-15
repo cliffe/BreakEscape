@@ -1,0 +1,63 @@
+{
+ "steps": [
+  {
+   "note": "S1i: first_city_gone fires once across a reload."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "casualty_sheet_read": true,
+    "whodunit_live": false
+   }
+  },
+  {
+   "talk": "tesseract",
+   "picks": [
+    "Go to his terminal"
+   ]
+  },
+  {
+   "set": {
+    "flag1_submitted": true,
+    "flag2_submitted": true,
+    "flag3_submitted": true,
+    "flag4_submitted": true
+   }
+  },
+  {
+   "set": {
+    "release_armed": true,
+    "release_fired": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "knot": "start",
+   "picks": [
+    "Understood"
+   ]
+  },
+  {
+   "said": [
+    "Seattle's gone. The other cities wait for six, or for you."
+   ]
+  },
+  {
+   "expect": {
+    "tess_fired_said": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "knot": "start",
+   "picks": [],
+   "reload": "page"
+  },
+  {
+   "notSaid": [
+    "Seattle's gone. The other cities wait for six, or for you.",
+    "The readout flips to RELEASED."
+   ]
+  }
+ ]
+}

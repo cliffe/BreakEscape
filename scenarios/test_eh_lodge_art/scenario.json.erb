@@ -25,6 +25,7 @@
   "propAnimations": {
     "spooky-candles-eh_lodge_stand": {},
     "spooky-candles-eh_lodge_cluster": {},
+    "spooky-candles-eh_lodge_candelabra": {},
     "torch-eh_lodge_wall": {},
     "torch-eh_lodge_wall_short": {},
     "eh_lodge_storm_lantern": {}
@@ -117,7 +118,6 @@
               "enabled": true,
               "speed": 55,
               "waypointMode": "sequential",
-              "pauseForPlayer": false,
               "waypoints": [
                 {
                   "x": 5,
@@ -966,10 +966,52 @@
       ]
     },
     "t_lodge_library": {
-      "type": "room_lodge_library",
+      "type": "room_eh_lodge_library",
       "door_sign": "Library",
       "connections": {
         "east": "t_lodge_hall"
+      },
+      "lighting": {
+        "mode": "on",
+        "panels": false,
+        "ambient": "#6e625c",
+        "lights": [
+          {
+            "x": 8.6,
+            "y": 6.09,
+            "color": "#ffb066",
+            "radius": 90,
+            "intensity": 0.5
+          },
+          {
+            "x": 9.47,
+            "y": 7.13,
+            "color": "#ffb066",
+            "radius": 70,
+            "intensity": 0.4
+          },
+          {
+            "x": 6.75,
+            "y": 7.0,
+            "color": "#ffc27a",
+            "radius": 70,
+            "intensity": 0.4
+          }
+        ],
+        "emitters": {
+          "spooky-candles": [
+            {
+              "color": "#ffb066",
+              "radius": 26,
+              "intensity": 0.6,
+              "effect": "fire",
+              "flames": 3,
+              "above": true,
+              "floorTint": 0.1,
+              "offsetY": -25
+            }
+          ]
+        }
       },
       "npcs": [
         {
@@ -1284,7 +1326,7 @@
       ]
     },
     "t_lodge_vestry": {
-      "type": "room_lodge_vestry",
+      "type": "room_eh_lodge_vestry",
       "door_sign": "Vestry",
       "connections": {
         "south": "t_lodge_hall",
@@ -1297,7 +1339,7 @@
         "lights": [
           {
             "x": 7.4,
-            "y": 2.4,
+            "y": 1.4,
             "color": "#ffb066",
             "radius": 120,
             "intensity": 0.6
@@ -1314,12 +1356,13 @@
           "spooky-candles": [
             {
               "color": "#ffb066",
-              "radius": 46,
+              "radius": 26,
               "intensity": 0.7,
               "effect": "fire",
               "flames": 4,
               "above": true,
-              "floorTint": 0.15
+              "floorTint": 0.15,
+              "offsetY": -14
             }
           ],
           "torch-": [
@@ -1338,7 +1381,7 @@
             "lights": [
               {
                 "x": 7.4,
-                "y": 2.4,
+                "y": 1.4,
                 "color": "#ff9a50",
                 "radius": 90,
                 "intensity": 0.4
@@ -1355,12 +1398,13 @@
               "spooky-candles": [
                 {
                   "color": "#ff9a50",
-                  "radius": 34,
+                  "radius": 26,
                   "intensity": 0.45,
                   "effect": "fire",
                   "flames": 2,
                   "above": true,
-                  "floorTint": 0.08
+                  "floorTint": 0.08,
+                  "offsetY": -14
                 }
               ]
             },

@@ -1,0 +1,9 @@
+{ "mission": "scenarios/ca12_visitor_tailgater", "globals": { "kit_ep": "ca12", "kit_defend_done": true, "kit_ca12_out": true, "kit_key_caught": false, "kit_ca12_hivis_caught": true, "kit_ca12_slip_there": true },
+  "steps": [
+    { "note": "Hi-vis already caught: that line is dropped" },
+    { "talk": "julian", "knot": "start" },
+    { "said": ["Salma", "with our network in reach"] },
+    { "notSaid": ["hi-vis"] },
+    { "expect": { "kit_ca12_slip_talked": true } },
+    { "maxRun": 9 }
+  ] }

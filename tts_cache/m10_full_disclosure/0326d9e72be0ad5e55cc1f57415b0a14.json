@@ -1,0 +1,13 @@
+{
+  "key": "0326d9e72be0ad5e55cc1f57415b0a14",
+  "npc": "narrator",
+  "text": "He turns a small key beside the cover. The readout above it changes to ARMED.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, grave. A Cold War bunker under Montana, and a man at a console who has been expecting you.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T04:58:00Z"
+}

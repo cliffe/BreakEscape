@@ -1,0 +1,13 @@
+{
+  "key": "ddeb429b9ce4dc18632cc6df76bb60f0",
+  "npc": "narrator",
+  "text": "His hand is on the purge key. You fire. He falls against the console before it turns.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, grave. A Cold War bunker under Montana, and a man at a console who has been expecting you.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T05:00:24Z"
+}

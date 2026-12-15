@@ -15,6 +15,9 @@ VAR kit_ca04_out = false  // Synced scenario global
 VAR kit_ca04_asked = false  // Synced scenario global
 VAR kit_ca04_wire_choice = ""  // Synced scenario global
 VAR kit_ca04_done = false  // Synced scenario global
+VAR kit_ca12_slip_there = false  // Synced scenario global
+VAR kit_ca12_slip_talked = false  // Synced scenario global
+VAR kit_ca12_slip_gone = false  // Synced scenario global
 
 === start ===
 // A click before the visit bark lands (or the ask flag is set) still opens the visit, so an early click never strands it.
@@ -23,6 +26,13 @@ VAR kit_ca04_done = false  // Synced scenario global
 }
 { not kit_defend_done && ca12d_v1_verdict == "trust":
     -> ca12_let_in
+}
+// ca12 slip scene: a stranger (the tailgater) is at the spare desk. A click before the call bark lands still opens the visit.
+{ kit_ca12_slip_there && not kit_ca12_slip_talked && not kit_ca12_slip_gone:
+    -> ca12_visit
+}
+{ kit_ca12_slip_talked:
+    -> ca12_after
 }
 { kit_defend_done:
     { kit_ep == "ca12": -> ca12 }
@@ -36,7 +46,7 @@ Julian Sallow: Mind the model on the table.
 === ca12_let_in ===
 Julian Sallow: Someone followed a colleague in through the badge door without badging. Did anyone get the visitor's name?
 + [No, I waved her through.]
-    Julian Sallow: Next time ask to see a pass, or ring facilities before she's past the desk.
+    Julian Sallow: Next time ring facilities before she's past the desk.
     -> bye
 + [See you later.]
     Julian Sallow: Right. I'll ask around.
@@ -50,9 +60,9 @@ Julian Sallow: Someone followed a colleague in through the badge door without ba
 // Priority: tailgater in (with a line for both-in and tailgater-only), then hi-vis only, then the clean/pre-save fallback.
 { kit_defend_done && not kit_key_caught:
     { not kit_ca12_hivis_caught:
-        Julian Sallow: Two strangers reached the floor. One followed a colleague through the badge door, one wore hi-vis. Facilities are walking them out. A pass check would have stopped it.
+        Julian Sallow: Two strangers reached the floor. One followed a colleague through the badge door, one wore hi-vis. Facilities have walked them out. Asking to see a pass at the door would have stopped it.
     - else:
-        Julian Sallow: The visitor who followed a colleague through the badge door ended up at a spare desk. Facilities are walking them out. A pass check would have stopped it.
+        Julian Sallow: The visitor who followed a colleague through the badge door ended up at a spare desk. Facilities have walked them out. Asking to see a pass at the door would have stopped it.
     }
 - else:
     { kit_defend_done && not kit_ca12_hivis_caught:
@@ -140,4 +150,21 @@ Julian Sallow: What would you do before that one goes out?
     - else:
         Julian Sallow: Finance are ringing Catherine on the number we hold.
 }
+-> bye
+
+// ca12 slip scene. Reached only from the slip bark or a click while the tailgater sits at the spare desk, so it never
+// fires in another shell. The first line marks the scene heard, so closing the chat early cannot leave it half done.
+=== ca12_visit ===
+~ kit_ca12_slip_talked = true
+Julian Sallow: That's Salma. She followed someone through the badge door and said she was with them.
+Julian Sallow: She sat down with our network in reach, and nobody asked why she was here.
+{ not kit_ca12_hivis_caught:
+    Julian Sallow: The man in the hi-vis vest got in as well. He was no fire inspector.
+}
+Julian Sallow: Facilities are walking her out. Asking her for a pass at the door would have stopped it.
+#exit_conversation
+-> DONE
+
+=== ca12_after ===
+Julian Sallow: Facilities have her. Thanks for coming over.
 -> bye

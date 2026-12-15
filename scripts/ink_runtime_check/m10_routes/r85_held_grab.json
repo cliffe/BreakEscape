@@ -1,0 +1,74 @@
+{
+ "steps": [
+  {
+   "note": "S1i: WREN held: Stop it narrates the grab, then stop_lands (I12)."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "casualty_sheet_read": true,
+    "whodunit_live": false
+   }
+  },
+  {
+   "talk": "tesseract",
+   "picks": [
+    "Go to his terminal"
+   ]
+  },
+  {
+   "set": {
+    "flag1_submitted": true,
+    "flag2_submitted": true,
+    "flag3_submitted": true,
+    "flag4_submitted": true
+   }
+  },
+  {
+   "set": {
+    "wren_held": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "knot": "start",
+   "picks": [
+    "Understood",
+    "Go on, then",
+    "You'd kill",
+    "You've had all night",
+    "I'm not pressing",
+    "I know what they cost",
+    "Someone corrected your sheet",
+    "Go on.",
+    "Only a shock",
+    "And the last one",
+    "Better you",
+    "Stop it",
+    "Put him through",
+    "And if we keep them",
+    "And if ours go",
+    "There's a third way"
+   ]
+  },
+  {
+   "said": [
+    "You found her. Then I'll do it myself.",
+    "He lunges for the key. You catch his wrist, with the disarm already under your other hand."
+   ],
+   "notSaid": [
+    "Quintero comes in from the lock"
+   ]
+  },
+  {
+   "expect": {
+    "console_choice": "stopped",
+    "release_stopped": true,
+    "console_stop_pending": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

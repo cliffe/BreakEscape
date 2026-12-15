@@ -506,6 +506,10 @@ Agent 0x88 'Phantom': Noted. It's going on the list.
 // stop each. head_start_killed tells a spent console from an unused one.
 === whats_live ===
 {
+- release_fired:
+    Seattle's out. Nothing else has gone.
+- release_armed and not release_stopped:
+    He's armed Seattle. Stop it at his console, or it goes.
 - share_zero_day == "traced":
     {
     - share_resale == "live":

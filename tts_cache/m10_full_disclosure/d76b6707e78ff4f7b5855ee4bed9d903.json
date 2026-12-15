@@ -1,0 +1,13 @@
+{
+  "key": "d76b6707e78ff4f7b5855ee4bed9d903",
+  "npc": "narrator",
+  "text": "When you come round, Quintero has Kowalczyk face down by the service door, and she's holding her own shoulder. The readout has stopped.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, grave. A Cold War bunker under Montana, and a man at a console who has been expecting you.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T04:59:09Z"
+}

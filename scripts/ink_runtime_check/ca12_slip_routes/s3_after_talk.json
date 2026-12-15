@@ -1,0 +1,8 @@
+{ "mission": "scenarios/ca12_visitor_tailgater", "globals": { "kit_ep": "ca12", "kit_defend_done": true, "kit_ca12_out": true, "kit_key_caught": false, "kit_ca12_slip_there": true, "kit_ca12_slip_talked": true },
+  "steps": [
+    { "note": "Talked already: the short follow-up, not the visit again" },
+    { "talk": "julian", "knot": "start" },
+    { "said": ["Facilities have her", "Thanks for coming over"] },
+    { "notSaid": ["with our network in reach", "Asking her for a pass"] },
+    { "maxRun": 9 }
+  ] }
