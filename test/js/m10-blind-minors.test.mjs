@@ -34,10 +34,13 @@ function choicesAt(json, knot, setup = () => {}) {
 
 test('m1: HaX says the blast door is unlocked, as a late appended mapping on her list (append-only)', () => {
     const maps = npcMappings('agent_0x99');
-    // Leg-2 minors appended the decode-task mapping after it (item_unlocked model_terminal).
-    assert.match(maps[maps.length - 1], /item_unlocked/);
-    const last = maps[maps.length - 2];
-    assert.match(last, /global_variable_changed:breach_open/);
+    // The blast-door mapping and the decode-task mapping (item_unlocked model_terminal) are late appends;
+    // later appends (W8 release batch, the V2b vos_outcome withdrawal) sit after them, so match by content.
+    const decodeIdx = maps.findIndex((l) => /item_unlocked/.test(l) && /decode_the_margin/.test(l));
+    assert.ok(decodeIdx >= 0, 'decode-task mapping present');
+    const breachIdx = maps.findIndex((l) => /global_variable_changed:breach_open/.test(l) && /The blast door's unlocked/.test(l));
+    assert.ok(breachIdx >= 0 && breachIdx < decodeIdx, 'blast-door mapping sits just before the decode mapping');
+    const last = maps[breachIdx];
     assert.match(last, /"onceOnly": true/);
     assert.match(last, /The blast door's unlocked\. Go on through\./);
     assert.match(last, /!globalVars\.hax_jammed/);
