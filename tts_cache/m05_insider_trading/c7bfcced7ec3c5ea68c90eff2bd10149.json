@@ -1,0 +1,13 @@
+{
+  "key": "c7bfcced7ec3c5ea68c90eff2bd10149",
+  "npc": "david_torres",
+  "text": "If anyone traces tonight back to me, I'm dead.",
+  "voice": "Schedar",
+  "style": "Senior engineer in his late forties, born in Madrid and twenty years in England. Speak with a consistent light Castilian Spanish accent in fluent British English throughout — do not shift to any other accent. Low, soft pitch; slow, worn pace. Exhausted and grieving, past the point of lying; quietly desperate rather than angry.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T11:53:17Z"
+}
