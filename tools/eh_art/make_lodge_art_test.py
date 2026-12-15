@@ -53,7 +53,7 @@ DOOR_STYLES = {"lodge_terrace": ({"style": "eh_lodge_sd2", "tint": OAK_TINT}, "l
 
 # A4: the net-mender walks the quay past the storm lantern (x 240): room-local px, y 4.8 tiles; a one-line test story
 # (scenarios/test_eh_lodge_art/ink) so tapping him opens a conversation.
-PATROLS = {("lodge_quay", "ded_l_netmender"): {"enabled": True, "speed": 55, "waypointMode": "sequential", "pauseForPlayer": False,
+PATROLS = {("lodge_quay", "ded_l_netmender"): {"enabled": True, "speed": 55, "waypointMode": "sequential",
                                               "waypoints": [{"x": 5, "y": 4.8, "dwellTime": 3000},
                                                             {"x": 13, "y": 4.8, "dwellTime": 3000}]}}   # 160 to 416 px
 STORIES = {"ded_l_netmender": "scenarios/test_eh_lodge_art/ink/netmender.json"}
