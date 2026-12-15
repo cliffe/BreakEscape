@@ -38,6 +38,12 @@ export const DOOR_STYLES = {
     eh_lodge: {
         ns: { closed: 'door_eh_lodge_ns', sheet: 'door_eh_lodge_ns', openAnim: 'door_eh_lodge_open', topAnim: 'door_eh_lodge_top', staticOpenFrame: 5, staticTopFrame: 4 }
     },
+    // Light paintable base (owner pick (b), doors): the same door on pale wood, so a tint reads as paint or weathering and
+    // not as mud. Iron straps and outlines keep their oak colours, so they stay dark under any tint (tools/eh_art/
+    // make_lodge_door_light.py). N/S only; E/W doors stay the flat default. Use it as { style: 'eh_lodge_light', tint }.
+    eh_lodge_light: {
+        ns: { closed: 'door_eh_lodge_light_ns', sheet: 'door_eh_lodge_light_ns', openAnim: 'door_eh_lodge_light_open', topAnim: 'door_eh_lodge_light_top', staticOpenFrame: 5, staticTopFrame: 4 }
+    },
     // The same oak N/S door with the sloped side. doors.js reads DOOR_STYLES.sd2.side for the wall cut and the square
     // (single-source sloped sheet), so this `side` must stay equal to sd2's; a test asserts it. It is written out as a
     // literal one-line object, not a reference, because scripts/validate_scenario.rb reads this file by text.

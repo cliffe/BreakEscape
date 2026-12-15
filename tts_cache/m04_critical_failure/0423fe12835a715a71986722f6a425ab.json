@@ -1,0 +1,13 @@
+{
+  "key": "0423fe12835a715a71986722f6a425ab",
+  "npc": "ibrahim_diallo",
+  "text": "I'm off out. Don't stay in here.",
+  "voice": "Sadaltager",
+  "style": "Albion Energy Storage's office IT support lead, in his 40s, patient and unhurried; fifteen years in Leeds. Speak with a consistent English accent with a light French-West African inflection, now settled in Leeds, throughout, with no shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m04_critical_failure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T02:23:29Z"
+}

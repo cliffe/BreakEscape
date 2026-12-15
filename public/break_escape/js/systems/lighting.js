@@ -1987,6 +1987,8 @@ export class LightingSystem {
     visible.sort((a, b) => (b.level - a.level)
       || (a.level >= 1 ? posY(a) - posY(b) : (b === here) - (a === here)));
     const centre = this.tmpCentre || (this.tmpCentre = new Phaser.Math.Vector2());
+    const filledJoin = new Set();
+    const joinMate = (st) => this.openJoinMate(st.roomId, visible);
     for (const state of visible) {
       // Ceiling light, ambient and extra lights run off the mains (and sag in a dip);
       // screens and racks are on UPS and hold.
@@ -1995,8 +1997,21 @@ export class LightingSystem {
       drawTarget = this.stripNorth.has(state.roomId) ? this.teeFor(state.roomId) : rt;
       const ambient = lerpColor(state.darkAmbient, state.litAmbient, lv);
       state.drawAmbient = ambient;
-      for (const r of this.fillAreas(state.roomId)) {
-        fillRect(Math.round(r.x - ox), Math.round(r.y - oy), r.w, r.h, ambient);
+      // Two rooms with an open join (an outdoor quayside and its porch) are one lit space: both fills go down
+      // before either room's lights, or the later fill wipes the earlier room's light across the join and
+      // leaves a hard step at the later room's edge.
+      const mate = joinMate(state);
+      const pair = [state, mate].filter(st => st && !filledJoin.has(st.roomId));
+      for (const st of pair) {
+        filledJoin.add(st.roomId);
+        const amb = st === state ? ambient : lerpColor(st.darkAmbient, st.litAmbient, st.level * dip);
+        if (st !== state) st.drawAmbient = amb;
+        const tgt = drawTarget;
+        if (st !== state) drawTarget = rt;
+        for (const r of this.fillAreas(st.roomId)) {
+          fillRect(Math.round(r.x - ox), Math.round(r.y - oy), r.w, r.h, amb);
+        }
+        drawTarget = tgt;
       }
       for (const p of state.panels) stamp(p.x, p.y, p.radius, state.panelColor, state.panelAdd * p.level * dip);
       for (const l of state.extraLights) stamp(l.x, l.y, l.radius, l.color, l.intensity * (state.on ? 1 : 0.6) * dip);
@@ -2340,6 +2355,21 @@ export class LightingSystem {
       rt.stamp(CONE_TEX, null, (px - ox) * RES, (py - oy) * RES, opts);
       left -= 1;
     }
+  }
+
+  /**
+   * The visible room this one shares an open north/south join with (systems/outdoor-rooms.js), or null.
+   * Reads window.outdoorRooms, so a scenario with no outdoor room answers null at once.
+   */
+  openJoinMate(roomId, visible) {
+    const oj = window.outdoorRooms?.openJoinPair;
+    const sc = window.gameScenario?.rooms;
+    if (!oj || !sc) return null;
+    for (const side of ['south', 'north']) {
+      const to = oj(sc, roomId, side);
+      if (to) { const st = visible.find(v => v.roomId === to); if (st) return st; }
+    }
+    return null;
   }
 
   /**

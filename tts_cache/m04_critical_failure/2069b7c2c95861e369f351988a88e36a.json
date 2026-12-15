@@ -1,0 +1,13 @@
+{
+  "key": "2069b7c2c95861e369f351988a88e36a",
+  "npc": "dee_bay",
+  "text": "Mind the cables.",
+  "voice": "Sulafat",
+  "style": "Night-shift module-swap technician, in her 30s, quick and practical. Speak with a consistent British accent with a light Nigerian inflection, born and raised in Croydon, throughout, with no shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m04_critical_failure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T02:31:22Z"
+}
