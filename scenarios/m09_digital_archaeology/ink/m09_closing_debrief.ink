@@ -101,6 +101,13 @@ VAR said_floor_line = false   // R3 I-7 guard (ink-local)
 // Beat 3 (fixed), then the name, once.
 Director Magnus Netherton: Oh-six-hundred, day thirteen. Twenty hours. He has given us every one of them.
 Director Magnus Netherton: Dr Adrian Tesseract. It is easier to say in a hangar than it was on the plane.
+// S4-16: the wipe race outcome, one line (cut or miss; neither if the call ended early).
+{
+- beta_uplink_cut:
+    Director Magnus Netherton: You kept his list. Gamma's defences are ours to read.
+- beta_wiped:
+    Director Magnus Netherton: He took the full list back. We go to Gamma blind.
+}
 -> stance
 
 === stance ===
@@ -141,10 +148,11 @@ Director Magnus Netherton: Dr Adrian Tesseract. It is easier to say in a hangar 
     Director Magnus Netherton: The notice waits behind Montana. You said so.
     -> hub
 - m04_disclosure_choice == "full" or m04_crew_lost:
-    Director Magnus Netherton: His notice is still on that box. Send it, and the vendor starts on a fix for four hundred sites and the Critical Mass watch comes down tonight.
+    // S4-14: HaX copied the notice off the box at flag four, so it is with us whatever the wipe did.
+    Director Magnus Netherton: His notice is with us, unsent. Send it, and the vendor starts on a fix for four hundred sites and the Critical Mass watch comes down tonight.
     Director Magnus Netherton: The inquiry will ask when we knew. Hold it, and he can call us hoarders, and be right.
 - else:
-    Director Magnus Netherton: His notice is still on that box. Send it, and the vendor starts on a fix for four hundred sites and the Critical Mass watch comes down tonight.
+    Director Magnus Netherton: His notice is with us, unsent. Send it, and the vendor starts on a fix for four hundred sites and the Critical Mass watch comes down tonight.
     Director Magnus Netherton: Hold it, and he can call us hoarders, and be right.
 }
 // Stage 8 SR minor 4 (ruling 19): full forms on Netherton's weighted lines.
