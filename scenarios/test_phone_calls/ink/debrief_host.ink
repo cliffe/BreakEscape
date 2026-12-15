@@ -18,4 +18,5 @@ Now the debrief. You came straight from the call.
 Hello. I am the person to talk to.
 + [Hi.]
     Good to see you.
+    Director Rootman: Speaker-prefix check. I appear in no room, so this line should show under my name and voice.
     -> DONE
