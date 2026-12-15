@@ -6,6 +6,7 @@
 // had not met yet. Restored items now skip the server round trip: the server is
 // where they came from. Live adds and NPC gives still validate.
 // Run with: node --test test/js/inventory-restore-no-revalidate.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
