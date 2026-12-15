@@ -121,6 +121,7 @@
     "ambient": "#c2bcbc",
     "darkAmbient": "#151b2e"
   },
+  "colorGrade": { "saturation": -0.25, "contrast": 0.06 },
   "startRoom": "lodge_quay",
   "startPosition": {
     "x": 3,
@@ -245,7 +246,9 @@
           { "x": 14.3, "y": 2.8, "color": "#ffd9a0", "radius": 150, "intensity": 0.7 },
           { "x": 4.5, "y": 4.5, "color": "#8aa8d8", "radius": 200, "intensity": 0.3 },
           { "x": 12.0, "y": 5.0, "color": "#8aa8d8", "radius": 200, "intensity": 0.25 }
-        ]
+        ],
+        "fog": {"color": "#9ab8d8", "alpha": 0.18, "speed": 5, "direction": 0, "rects": [[1.0, 7.7, 19.0, 1.95]]},
+        "shimmer": {"color": "#c8d8f0", "alpha": 0.35, "rects": [[1.0, 7.7, 19.0, 1.95]]}
       },
       "door_sign": "Quay",
       "connections": {
@@ -527,8 +530,10 @@
         "ambient": "#5c6c92",
         "lights": [
           { "x": 4.03, "y": 1.4, "color": "#ffd9a0", "radius": 110, "intensity": 0.6 },
-          { "x": 7.8, "y": 1.4, "color": "#ffd9a0", "radius": 110, "intensity": 0.6 }
-        ]
+          { "x": 7.8, "y": 1.4, "color": "#ffd9a0", "radius": 110, "intensity": 0.6 },
+          {"x": 7.5, "y": 6.0, "color": "#ffd9a0", "radius": 90, "intensity": 0.3}
+        ],
+        "fog": {"color": "#9ab8d8", "alpha": 0.42, "speed": 4, "direction": 0, "above": true, "rects": [[3.5, 5.4, 6.5, 2.2]]}
       },
       "door_sign": "Porch",
       "connections": {
@@ -2458,7 +2463,8 @@
             "radius": 90,
             "intensity": 0.55
           }
-        ]
+        ],
+        "fog": {"color": "#9ab8d8", "alpha": 0.2, "speed": 4, "direction": 180, "above": true, "rects": [[0.5, 8.0, 10.0, 1.6]]}
       },
       "door_sign": "Terrace",
       "connections": {
@@ -3698,7 +3704,9 @@
         ],
         "emitters": {
           "torch-": [ { "color": "#ffb066", "radius": 40, "intensity": 0.55, "effect": "fire", "flames": 1 } ]
-        }
+        },
+        "fog": {"color": "#9ab8d8", "alpha": 0.25, "speed": 5, "direction": 190, "rects": [[5.2, 4.0, 4.8, 3.75], [6.5, 7.75, 3.5, 1.45]]},
+        "shimmer": {"color": "#c8d8f0", "alpha": 0.35, "rects": [[5.2, 4.0, 4.8, 3.75], [6.5, 7.75, 3.5, 1.45]]}
       },
       "door_sign": "Sea steps",
       "locked": true,
@@ -3725,7 +3733,10 @@
         "darkAmbient": "#0c1624",
         "lights": [
           { "x": 5.0, "y": 5.0, "color": "#6fa8c8", "radius": 100, "intensity": 0.45 }
-        ]
+        ],
+        "fog": {"color": "#9ab8d8", "alpha": 0.15, "speed": 4, "direction": 0, "rects": [[3.0, 4.7, 7.4, 1.5]]},
+        "shimmer": {"color": "#c8d8f0", "alpha": 0.3, "rects": [[0.8, 4.8, 9.7, 1.3]]},
+        "glow": [{"x": 6.4, "y": 1.7, "color": "#5cff9a", "radius": 36, "intensity": 0.35, "effect": "breathe"}]
       },
       "door_sign": "Culvert",
       "connections": {
