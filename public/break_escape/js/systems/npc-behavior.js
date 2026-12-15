@@ -25,7 +25,7 @@ import { TILE_SIZE } from '../utils/constants.js';
 import { NPCPathfindingManager } from './npc-pathfinding.js';
 import { COMBAT_CONFIG } from '../config/combat-config.js';
 import { parseHostileConfig } from './hostile-config.js';
-import { hostileMayChase, resolveChaseRange, shouldCloseInDirectly, CLOSE_IN_MARGIN } from './npc-chase-leash.js';
+import { hostileMayChase, shouldRefreshChaseAnchor, resolveChaseRange, shouldCloseInDirectly, CLOSE_IN_MARGIN } from './npc-chase-leash.js';
 import { resolveFightStyle, pickFleeHeading } from './fight-styles.js';
 import { isGone } from '../utils/phaser-alive.js';
 
@@ -1233,6 +1233,15 @@ export class NPCBehavior {
         // A static NPC (a patient in a bed) never enters chase, so it neither walks nor swings
         // at the player; a punch still damages it, plays its hit reaction and can knock it out.
         if (isHostile && !this._isStaticSprite() && !this._wakeHeld() && distanceSq < this.config.hostile.aggroDistanceSq) {
+            if (this.config.hostile.leash && shouldRefreshChaseAnchor({
+                patrolling: !!this.config.patrol.enabled && !this.returningHome,
+                hasAnchor: !!this._chaseAnchor,
+                lastChaseAt: this._lastChaseAt,
+                now: Date.now()
+            })) {
+                // A patroller's post from an earlier pass is stale (another room, far behind it)
+                this._chaseAnchor = null;
+            }
             if (!this._chaseAnchor) this._chaseAnchor = this._chasePost();
             if (!this.config.hostile.leash || hostileMayChase({
                 playerPos,

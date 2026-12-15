@@ -140,3 +140,42 @@ test('unleashed (the default), a hostile follows through doors and past chaseRan
     const b = guard({ hostile: { chaseRange: 64, aggroDistance: 200 } }, { x: 40, y: 0 });
     assert.equal(b.determineState({ x: 120, y: 0 }), 'chase');
 });
+
+// Stale post on a patroller (m04 E1 proof, 15 Dec): the post was taken where the guard stood when
+// the player first came inside aggro distance, then never moved while the guard patrolled on.
+test('shouldRefreshChaseAnchor: only a patroller with a post that has been idle past the grace', async () => {
+    const { shouldRefreshChaseAnchor } = await import(pathToFileURL(join(dir, 'npc-chase-leash.mjs')).href);
+    const base = { patrolling: true, hasAnchor: true, lastChaseAt: 0, now: 5000 };
+    assert.equal(shouldRefreshChaseAnchor(base), true);
+    assert.equal(shouldRefreshChaseAnchor({ ...base, now: 1000 }), false, 'mid-fight: keep the post');
+    assert.equal(shouldRefreshChaseAnchor({ ...base, patrolling: false }), false, 'stationary or walking home: home is the post');
+    assert.equal(shouldRefreshChaseAnchor({ ...base, hasAnchor: false }), false);
+});
+
+test('a patroller that gave up in one room chases from where it now stands', () => {
+    window.currentPlayerRoom = 'lobby';
+    let at = { x: 0, y: 0 };
+    const b = guard({ hostile: { leash: true, chaseRange: 160, aggroDistance: 400 }, patrol: { enabled: true } }, at);
+    b.npcBodyPos = () => ({ ...at });
+    // Player in the next room: it gives up, post = (0,0) in 'office'
+    assert.equal(silently(() => b.determineState({ x: 100, y: 0 })), 'patrol');
+    assert.equal(b._chaseAnchor.roomId, 'office');
+    // The guard patrols through the door into the lobby; 2 s later the player is beside it
+    b.roomId = 'lobby';
+    at = { x: 300, y: 0 };
+    b._lastChaseAt = Date.now() - 2000;
+    assert.equal(silently(() => b.determineState({ x: 330, y: 0 })), 'chase', 'fresh post in the player room');
+    assert.deepEqual({ x: b._chaseAnchor.x, roomId: b._chaseAnchor.roomId }, { x: 300, roomId: 'lobby' });
+});
+
+test('a chase under way keeps its post (no refresh while chasing each frame)', () => {
+    window.currentPlayerRoom = 'office';
+    let at = { x: 0, y: 0 };
+    const b = guard({ hostile: { leash: true, chaseRange: 160, aggroDistance: 400 }, patrol: { enabled: true } }, at);
+    b.npcBodyPos = () => ({ ...at });
+    assert.equal(b.determineState({ x: 50, y: 0 }), 'chase');
+    at = { x: 100, y: 0 };
+    assert.equal(b.determineState({ x: 150, y: 0 }), 'chase');
+    assert.equal(b._chaseAnchor.x, 0, 'post is where the chase began');
+    assert.equal(silently(() => b.determineState({ x: 260, y: 0 })), 'patrol', 'past 160 px of the post it still gives up');
+});
