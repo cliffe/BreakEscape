@@ -18,6 +18,7 @@ require_relative 'validate_area_attack'
 #   HP5 error    an NPC has statsWhen rows naming attackDamage or attackCooldown and a phase or byDifficulty entry
 #                naming the same key (a matched statsWhen row would win and hide it).
 #   HP6 warning  startHP / maxHP is below the first atHPFraction: the NPC would open in phase 2.
+#   HP8 error    keepHostileOnRespawn is not a boolean; warning: true without leash: true, or on a koImmune NPC.
 #   HP7 error    bossBar is not true, false or a non-empty string; keepDamageOnRespawn is not a boolean;
 #                keptDamageLine is not a string of at most 120 characters.
 module ValidateHostilePhases
@@ -50,14 +51,15 @@ module ValidateHostilePhases
         next unless npc.is_a?(Hash) && npc['behavior'].is_a?(Hash) && npc['behavior']['hostile'].is_a?(Hash)
 
         at = "rooms/#{room_id}/npcs[#{i}](#{npc['id']})/behavior/hostile"
-        check_hostile(npc['behavior']['hostile'], at, issues)
+        check_hostile(npc['behavior']['hostile'], at, issues, npc)
       end
     end
     issues
   end
 
-  def self.check_hostile(hostile, at, issues)
+  def self.check_hostile(hostile, at, issues, npc = nil)
     check_plain_keys(hostile, at, issues)
+    check_keep_hostile(hostile, at, issues, npc)
     phases = hostile['phases']
     diff = hostile['byDifficulty']
     return if phases.nil? && diff.nil?
@@ -67,6 +69,27 @@ module ValidateHostilePhases
     check_merged_rings(hostile, entries, patches, at, issues)
     check_stats_when(hostile, entries, patches, at, issues)
     check_start_hp(hostile, entries, at, issues)
+  end
+
+  # keepHostileOnRespawn (KO respawn beside the fight): the NPC stays hostile after the player's Respawn.
+  def self.check_keep_hostile(hostile, at, issues, npc)
+    return unless hostile.key?('keepHostileOnRespawn')
+
+    v = hostile['keepHostileOnRespawn']
+    unless [true, false].include?(v)
+      issues << "❌ ERROR: '#{at}/keepHostileOnRespawn' must be true or false (got #{v.inspect}). [HP8]"
+      return
+    end
+    return unless v
+
+    if hostile['leash'] != true
+      issues << "⚠️ WARNING: '#{at}/keepHostileOnRespawn' is true without leash: true; an unleashed hostile follows the player " \
+                "into the room they wake in. [HP8]"
+    end
+    return unless npc.is_a?(Hash) && npc['koImmune'] == true
+
+    issues << "⚠️ WARNING: '#{at}/keepHostileOnRespawn' is true on a koImmune NPC; it can never be beaten, so it may block " \
+              "the way for good. [HP8]"
   end
 
   def self.check_plain_keys(hostile, at, issues)
