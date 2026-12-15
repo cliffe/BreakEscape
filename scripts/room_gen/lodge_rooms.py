@@ -417,10 +417,10 @@ def room_lodge_porch():
     Slots: notes5 (the notice case), lodge_gb_bellpull1 (the bell-pull).
     """
     r = G._Uni()
-    _deco(r, "m10_caged_lamp1", 92, 30)
+    _deco(r, "m10_caged_lamp1", 119, 30)
     _deco(r, "m10_caged_lamp1", 250, 30)
     _slot(r, "notes5", 4.4, 0.85)                                  # Notice case (sprite notice_board1)
-    _slot(r, "lodge_gb_bellpull1", 2.35, 0.55)                     # the bell-pull (sprite lodge_gb_bellpull1)
+    _slot(r, "lodge_gb_bellpull1", 3.35, 0.55)                     # the bell-pull (3.35 tiles = 107 px: 43 px clear of the door, so a click on the door opens no chooser) (sprite lodge_gb_bellpull1)
     _solid(r, "lodge_gb_bench1", 150, 196, inset=2, depth=12)      # a waiting bench
     _solid(r, "lodge_gb_cask1", 258, 136, inset=2, depth=8)        # a rain cask
     _deco(r, "lodge_gb_stand1", 236, 100)                          # a stick and umbrella stand by the cask
@@ -640,7 +640,7 @@ QUAY_PROPS = [
     {"key": "eh_lodge_rope_coil", "x": 432, "y_top": 216, "layer": "items", "base": 0},
 ]
 PORCH_PROPS = [
-    {"key": "eh_lodge_caged_lantern", "x": 93, "y_top": 21, "layer": "items", "base": 0},
+    {"key": "eh_lodge_caged_lantern", "x": 120, "y_top": 21, "layer": "items", "base": 0},
     {"key": "eh_lodge_caged_lantern", "x": 241, "y_top": 21, "layer": "items", "base": 0},
     {"key": "eh_lodge_stool", "x": 152, "y_top": 192, "layer": "items", "base": 10, "replaces": 6},
     {"key": "eh_lodge_stool", "x": 184, "y_top": 192, "layer": "items", "base": 10},
