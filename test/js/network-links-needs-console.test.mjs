@@ -1,6 +1,7 @@
 // Ops S5a unit 12: network-links.js answers needs_console (a remote-only session at the PC)
 // with a toast and a refusal event, never the quiet not_ready path and never a retry.
 // Run with: node test/js/network-links-needs-console.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync, mkdirSync } from 'node:fs';

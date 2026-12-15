@@ -1,0 +1,339 @@
+require 'minitest/autorun'
+require 'stringio'
+require 'tmpdir'
+require 'fileutils'
+require_relative '../../tools/scenario_grep'
+
+# Run with: ruby -Itest test/tools/scenario_grep_test.rb
+# Fixtures hold fake values only. Every test asserts the fake secret never reaches the output.
+class ScenarioGrepTest < Minitest::Test
+  def setup
+    @dir = Dir.mktmpdir('scenario_grep')
+    write('plain.json', <<~J)
+      {
+        "id": "door_a",
+        "lockCode": "swordfish99",
+        "pinned": 'hunter2xyz',
+        "note": "see 4821 at 07:45"
+      }
+    J
+    write('s.json.erb', <<~E)
+      <%
+        secret_pin = 'zebra7788'
+        other = rand(10)
+      %>
+      secret_pin = 'quokka5599'
+      {
+        "id": "erb_door",
+        "pw": "<%= secret_pin %>",
+        "code": <%= 'plumb4321' %>,
+        "time": 9:30
+      }
+    E
+    write('t.ink', <<~I)
+      VAR vault_code = "kiwi2468"
+      VAR door_open = false
+      ~ guard_pw = "mango1357"
+      ~ count += 1
+      Just talking about door_open here.
+      "The password is opensesame," said Mira. Code word: bluefalcon.
+      * [Ask about the vault] Fine, it is bluefalcon. -> vault_knot
+      === vault_knot ===
+      Blob QUJDREVGR0hJSktMTU5PUA== done
+    I
+  end
+
+  def teardown
+    FileUtils.remove_entry(@dir)
+  end
+
+  def write(name, body)
+    File.write(File.join(@dir, name), body)
+  end
+
+  def run_grep(*args)
+    out = StringIO.new
+    err = StringIO.new
+    code = ScenarioGrep.run(args, out: out, err: err)
+    [code, out.string, err.string]
+  end
+
+  SECRETS = %w[commentpw1 hdrcmtpw erbcmtpw rubycmtpw laterblockpw inkcmtpw blockcmtpw midblockpw jsoncmtpw jsonnotepw opensesame bluefalcon swordfish99 hunter2xyz 4821 07:45 zebra7788 quokka5599 plumb4321 9:30
+               kiwi2468 mango1357 QUJDREVGR0hJSktMTU5PUA].freeze
+
+  def refute_secrets(text)
+    SECRETS.each { |s| refute_includes text, s }
+  end
+
+  def test_json_key_kept_and_value_masked
+    code, out, err = run_grep('lockCode', @dir)
+    assert_equal 0, code
+    assert_match(/"lockCode": "…"/, out)
+    assert_match(/1 hit/, err)
+    refute_secrets out
+  end
+
+  def test_single_quote_number_and_time
+    _, out, = run_grep('pinned|note', @dir)
+    assert_includes out, '"pinned": "…"'
+    refute_secrets out
+    code, out, = run_grep('4821', @dir)
+    assert_equal 0, code
+    refute_secrets out
+  end
+
+  def test_number_and_time_masked_outside_strings
+    write('n.md', "The code was 4821 at 07:45 and 9:30.\n")
+    _, out, = run_grep('code was', File.join(@dir, 'n.md'), '--md', '--prose')
+    assert_includes out, '[N]'
+    assert_includes out, '[T]'
+    refute_secrets out
+  end
+
+  def test_erb_header_assignment_hidden
+    _, out, = run_grep('secret_pin', File.join(@dir, 's.json.erb'))
+    assert_includes out, '[header line hidden]'
+    refute_secrets out
+  end
+
+  def test_first_erb_block_hidden
+    _, out, = run_grep('other|zebra', File.join(@dir, 's.json.erb'))
+    assert_equal 2, out.lines.size
+    assert(out.lines.all? { |l| l.include?('[header line hidden]') })
+    refute_secrets out
+  end
+
+  def test_inline_erb_tag
+    _, out, = run_grep('"pw"|"code"', File.join(@dir, 's.json.erb'))
+    assert_includes out, '"pw": "…"'
+    assert_includes out, '[V]'
+    refute_secrets out
+  end
+
+  def test_base64
+    _, out, = run_grep('Blob', @dir, '--prose')
+    assert_includes out, '[B]'
+    refute_secrets out
+  end
+
+  def test_ink_var_and_assign
+    _, out, = run_grep('vault_code|guard_pw|door_open|count', File.join(@dir, 't.ink'))
+    assert_includes out, 'VAR vault_code = [V]'
+    assert_includes out, '~ guard_pw = [V]'
+    assert_includes out, '~ count = [V]'
+    assert_includes out, '[prose, 5 words]'
+    refute_secrets out
+  end
+
+  def test_ink_prose_never_printed_by_default
+    code, out, = run_grep('opensesame|bluefalcon', @dir)
+    assert_equal 0, code
+    assert_includes out, '[prose, '
+    assert_includes out, '* ["…"] "…" -> vault_knot'
+    refute_secrets out
+  end
+
+  def test_ink_prose_printed_with_prose_flag
+    _, out, = run_grep('opensesame', File.join(@dir, 't.ink'), '--prose')
+    assert_includes out, 'said Mira'
+    assert_includes out, '"…"'
+  end
+
+  def test_ink_structure_kept
+    _, out, = run_grep('vault_knot', File.join(@dir, 't.ink'))
+    assert_includes out, '=== vault_knot ==='
+  end
+
+  def test_md_skipped_without_flag
+    write('n.md', "The mdonly password is opensesame and the code word is bluefalcon.\n")
+    code, out, = run_grep('mdonly', @dir)
+    assert_equal 1, code
+    assert_empty out
+    code, out, = run_grep('mdonly', File.join(@dir, 'n.md'))
+    assert_equal 1, code
+    assert_empty out
+  end
+
+  def test_md_prose_masked_with_md_flag
+    write('n.md', "The password is opensesame and the code word is bluefalcon.\n")
+    code, out, = run_grep('opensesame', @dir, '--md')
+    assert_equal 0, code
+    assert_includes out, '[prose, 10 words]'
+    refute_secrets out
+  end
+
+  def test_erb_comment_tag_masked_anywhere
+    write('c.json.erb', "<%# hdrcmtpw %>\n{\n  \"id\": \"cx\",\n  <%# erbcmtpw here %>\n  \"k\": 1\n}\n")
+    _, out, = run_grep('cx|k', File.join(@dir, 'c.json.erb'), '-C', '5')
+    assert_includes out, '<%# … %>'
+    refute_secrets out
+  end
+
+  def test_later_multiline_ruby_block_hidden
+    write('r.json.erb', "<% a = 1 %>\n{\n  \"id\": \"rx\",\n<%\n  # rubycmtpw\n  laterblockpw = 'x'\n%>\n  \"k\": 1\n}\n")
+    _, out, = run_grep('rubycmtpw|laterblockpw|rx', File.join(@dir, 'r.json.erb'), '-C', '9')
+    assert_includes out, '[ruby hidden]'
+    refute_secrets out
+  end
+
+  def test_ink_line_and_block_comments_masked
+    write('k.ink', "// inkcmtpw line\n-> done // inkcmtpw trailing\n/* blockcmtpw start\nmidblockpw\nend */\n=== done ===\n")
+    %w[inkcmtpw midblockpw].each do |pat|
+      _, out, = run_grep("#{pat}|done|blockcmtpw", File.join(@dir, 'k.ink'), '-C', '6')
+      assert_includes out, '// …'
+      assert_includes out, '/* … */'
+      refute_secrets out
+    end
+    _, out, = run_grep('done', File.join(@dir, 'k.ink'), '-C', '6', '--prose')
+    refute_secrets out
+  end
+
+  def test_json_comment_fields_masked
+    write('j.json', "{\n  \"_comment\": \"jsoncmtpw\",\n  \"note\": \"jsonnotepw\",\n  \"notes\": \"jsoncmtpw\",\n  \"comment\": \"jsonnotepw\"\n}\n")
+    _, out, = run_grep('comment|note', File.join(@dir, 'j.json'))
+    assert_includes out, '"_comment": "…"'
+    assert_includes out, '"note": "…"'
+    refute_secrets out
+  end
+
+  def test_context_lines_masked
+    _, out, = run_grep('door_a', File.join(@dir, 'plain.json'), '-C', '2')
+    assert_includes out, 'plain.json-3-'
+    assert_includes out, 'plain.json:2:'
+    refute_secrets out
+  end
+
+  def test_context_over_erb_header_is_hidden
+    _, out, = run_grep('erb_door', File.join(@dir, 's.json.erb'), '-C', '9')
+    refute_secrets out
+  end
+
+  def test_no_hits_exit_one_and_pattern_not_echoed
+    code, out, err = run_grep('nomatchpattern999', @dir)
+    assert_equal 1, code
+    assert_empty out
+    refute_includes err, 'nomatchpattern999'
+  end
+
+  def test_ignore_case_and_bad_pattern
+    code, = run_grep('LOCKCODE', @dir, '-i')
+    assert_equal 0, code
+    code, _, err = run_grep('(unclosed', @dir)
+    assert_equal 2, code
+    refute_includes err, 'unclosed'
+  end
+
+  def write_ids_fixtures
+    write('ids.json', <<~J)
+      {
+        "taskId": "match_the_hand",
+        "mixed": "Match_The_Hand",
+        "digits": "door_20481",
+        "short": "door_12"
+      }
+    J
+    write('hdr.json.erb', <<~E)
+      owner_flag = 'ledger_alpha'
+      <%
+        ctrl = "ledger_beta"
+        other = %w[ledger_gamma]
+      %>
+      {
+        "a": "ledger_alpha",
+        "b": "LEDGER_BETA",
+        "c": "ledger_gamma",
+        "d": "open_door"
+      }
+    E
+    write('one.json.erb', <<~E)
+      <% pw = 'vault_word' %>
+      { "a": "vault_word", "b": "vault_room" }
+    E
+    write('gate.ink', <<~I)
+      VAR nightshade_file_held = false
+      VAR Mixed_Name = "kiwi2468"
+      ~ nightshade_file_held = true
+      ~ count += 1
+      { nightshade_file_held:
+      Mira says something quiet here.
+      }
+      * {not tesseract_call_done} [Ask] Fine, whatever. -> tesseract_call
+      * {score > 3 and has_pass == "Odd_Word"} [Go] -> identity_scene
+      * {mode == "spy_mode"} [Spy] -> identity_scene
+    I
+  end
+
+  def test_ids_shows_snake_case_id_and_masks_others
+    write_ids_fixtures
+    _, out, = run_grep('taskId|mixed|digits|short', File.join(@dir, 'ids.json'), '--ids')
+    assert_includes out, '"taskId": "match_the_hand"'
+    assert_includes out, '"mixed": "…"'
+    refute_includes out, 'Match_The_Hand'
+    assert_includes out, '"digits": "…"'
+    refute_includes out, '20481'
+    assert_includes out, '"short": "door_12"'
+  end
+
+  def test_ids_default_mode_masks_everything
+    write_ids_fixtures
+    _, out, = run_grep('taskId', File.join(@dir, 'ids.json'))
+    assert_includes out, '"taskId": "…"'
+    refute_includes out, 'match_the_hand'
+  end
+
+  def test_ids_blocklist_from_erb_header_and_first_block
+    write_ids_fixtures
+    _, out, = run_grep('"[abcd]":', File.join(@dir, 'hdr.json.erb'), '--ids')
+    assert_includes out, '"a": "…"'
+    assert_includes out, '"b": "…"'
+    assert_includes out, '"c": "…"'
+    assert_includes out, '"d": "open_door"'
+    %w[ledger_alpha ledger_beta ledger_gamma LEDGER_BETA].each { |v| refute_includes out, v }
+  end
+
+  def test_ids_blocklist_single_line_first_block
+    write_ids_fixtures
+    code, out, = run_grep('"a"', File.join(@dir, 'one.json.erb'), '--ids')
+    assert_equal 0, code
+    assert_includes out, '"a": "…"'
+    refute_includes out, 'vault_word'
+    _, out, = run_grep('vault_room', File.join(@dir, 'one.json.erb'), '--ids')
+    assert_includes out, '"vault_room"'
+  end
+
+  def test_ids_blocklist_not_printed_in_header_lines
+    write_ids_fixtures
+    _, out, = run_grep('ledger', File.join(@dir, 'hdr.json.erb'), '--ids')
+    assert_includes out, '[header line hidden]'
+    refute_includes out, 'ledger_gamma'
+  end
+
+  def test_ids_ink_condition_identifiers_shown_literals_masked
+    write_ids_fixtures
+    _, out, = run_grep('nightshade_file_held:|tesseract_call_done|score|spy_mode', File.join(@dir, 'gate.ink'), '--ids')
+    assert_includes out, '{nightshade_file_held:}'
+    assert_includes out, '{not tesseract_call_done}'
+    assert_includes out, '{score > [N] and has_pass == "…"}'
+    assert_includes out, '{mode == "spy_mode"}'
+    assert_includes out, '-> tesseract_call'
+    refute_includes out, 'Odd_Word'
+    refute_includes out, 'whatever'
+    refute_includes out, 'quiet'
+  end
+
+  def test_ids_ink_conditions_hidden_without_flag
+    write_ids_fixtures
+    _, out, = run_grep('tesseract_call_done|nightshade_file_held:', File.join(@dir, 'gate.ink'))
+    refute_includes out, 'tesseract_call_done'
+    refute_includes out, '{nightshade_file_held:}'
+  end
+
+  def test_ids_var_value_masked
+    write_ids_fixtures
+    _, out, = run_grep('VAR|~', File.join(@dir, 'gate.ink'), '--ids')
+    assert_includes out, 'VAR nightshade_file_held = [V]'
+    assert_includes out, '~ nightshade_file_held = [V]'
+    refute_includes out, 'kiwi2468'
+    refute_match(/= (true|false)/, out)
+  end
+end

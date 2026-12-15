@@ -8,6 +8,7 @@
 //   watches, as plain text, and drops it when nobody does.
 // (The forced take-off after a 422 is in wearables.test.mjs.)
 // Run with: node test/js/wearable-hooks.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
