@@ -20,11 +20,11 @@ function run(path, vars = {}) {
     for (const [k, v] of Object.entries(vars)) s.variablesState[k] = v;
     s.ChoosePathString(path);
     const lines = [];
+    while (s.canContinue) lines.push(s.Continue().trim());
     // The spine has a seam choice (S3 dialog review): take the first option and read on.
-    for (let guard = 0; guard < 20; guard++) {
-        while (s.canContinue) lines.push(s.Continue().trim());
-        if (!s.currentChoices.length) break;
+    if (path === 'spine' && s.currentChoices.length) {
         s.ChooseChoiceIndex(0);
+        while (s.canContinue) lines.push(s.Continue().trim());
     }
     return lines;
 }
