@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { world, flush } from './helpers/npc-walk-world.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
@@ -309,4 +310,29 @@ test('no S2 mapping reads a global nothing declares', { skip }, () => {
     for (const m of [...torres(), ...hax(), ...recruiter()]) {
         for (const k of globalsIn(m.condition)) assert.ok(k in scenario.globalVariables, `${k} (${m.eventPattern})`);
     }
+});
+
+test('reload mid-walk: a visible Torres still fires the arrival, so the forced chat chain starts (arriveIfPresent on mappings 3 and 4 only)', { skip }, async () => {
+    const entry = torres().find(x => x.eventPattern === 'room_entered:data_center' && x.walkIn);
+    const named = torres().find(x => x.eventPattern === 'global_variable_changed:torres_identified' && x.walkIn);
+    assert.equal(entry.walkIn.arriveIfPresent, true);
+    assert.equal(named.walkIn.arriveIfPresent, true);
+    const others = torres().filter(x => x.walkIn && x !== entry && x !== named);
+    assert.ok(others.length >= 4);
+    for (const m of others) assert.notEqual(m.walkIn.arriveIfPresent, true, m.eventPattern + ' keeps the plain no-op on a visible NPC');
+    // The engine call with the mapping's own options, on Torres left standing by the reload.
+    const w = world();
+    w.addNpc('david_torres', { visible: true });
+    const how = await w.manager.walkNPCIn('david_torres', entry.walkIn);
+    await flush();
+    assert.equal(how, 'already');
+    const arrived = w.emits.filter(e => e.name === 'npc_arrived:david_torres');
+    assert.equal(arrived.length, 1);
+    // Feed that event to the mappings: arrival sets vault_walkin_done and walks him out, then the chat opens.
+    const s = makeSim({ in_vault: true });
+    s.emit('npc_arrived:david_torres', arrived[0].data);
+    assert.equal(s.g.vault_walkin_done, true);
+    assert.deepEqual(s.log.filter(l => l[0] === 'walkOut'), [['walkOut', 'david_torres', 'server_room']]);
+    s.emit('npc_left:david_torres', {});
+    assert.equal(count(s.log, 'chat', 'david_torres', 'start', true), 1);
 });
