@@ -1,0 +1,13 @@
+{
+  "key": "ecc94236f3967c60f2f4e71f4b2c3c88",
+  "npc": "director_netherton",
+  "text": "Agent 0x00. This one is on home soil, and I dislike it. Someone inside a Home Office contractor is handing ENTROPY the crown jewels.",
+  "voice": "Charon",
+  "style": "SAFETYNET's director. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried; sets the stakes then lets his people run the detail.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T11:44:25Z"
+}
