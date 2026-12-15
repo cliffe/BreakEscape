@@ -1,0 +1,41 @@
+{
+ "globals": {
+  "briefing_played": true,
+  "team_assigned": true,
+  "team_assignment": "fracture",
+  "hurt_line_said": true
+ },
+ "steps": [
+  {
+   "note": "R70 (S7): grid held while the feeders are open: endgame_clear stays false until mercer_sabotage_reversed is set, then opens."
+  },
+  {
+   "set": {
+    "mercer_sabotage_started": true
+   }
+  },
+  {
+   "set": {
+    "grid_saved": true
+   }
+  },
+  {
+   "expect": {
+    "endgame_clear": false
+   }
+  },
+  {
+   "set": {
+    "mercer_sabotage_reversed": true
+   }
+  },
+  {
+   "expect": {
+    "endgame_clear": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

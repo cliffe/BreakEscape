@@ -135,15 +135,15 @@
       puzzle-lock chains). The critical path above shows the minimum mandatory sequence to reach mission completion.
     </div>
     <table>
-      <tr><th>Aims (story objectives)</th><td class="val">6</td></tr>
-      <tr><th>Total tasks</th><td class="val">18</td></tr>
-      <tr><th>Optional tasks</th><td class="val">8 / 18</td></tr>
+      <tr><th>Aims (story objectives)</th><td class="val">7</td></tr>
+      <tr><th>Total tasks</th><td class="val">19</td></tr>
+      <tr><th>Optional tasks</th><td class="val">9 / 19</td></tr>
       <tr><th>VM flag challenges</th><td class="val">4</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">1</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">8</td></tr>
       <tr><th>Rooms</th><td class="val">6</td></tr>
       <tr><th>Puzzle nodes / edges</th><td class="val">42 / 49</td></tr>
-      <tr><th>Story nodes / edges</th><td class="val">7 / 5</td></tr>
+      <tr><th>Story nodes / edges</th><td class="val">9 / 6</td></tr>
     </table>
   </div>
 
@@ -299,16 +299,20 @@
   aim_reach_the_control_room{{"Get Into The Control Room"}}
   aim_take_the_attack_host{{"Take The Attack Host Off The Board"}}
   aim_end_the_sequence{{"Stop The Sequence And Report"}}
+  aim_reclose_the_feeders{{"Reclose The Feeders"}}
   story_enter_server_hall_restricted>"Enter Server Hall -- Restricted"]
+  story_enter_scada_control_authorised_personnel>"Enter SCADA Control -- Authorised Personnel"]
 
   aim_commit_the_team -.-> aim_reach_the_control_network
   aim_reach_the_control_room -.-> aim_take_the_attack_host
   aim_take_the_attack_host -.-> aim_end_the_sequence
   story_enter_server_hall_restricted -.->|server_hall_reached| aim_trace_the_intrusion
   story_enter_server_hall_restricted -.->|server_hall_reached| aim_reach_the_control_room
+  story_enter_scada_control_authorised_personnel -.->|mercer_sabotage_started| aim_reclose_the_feeders
 
-  class aim_commit_the_team,aim_reach_the_control_network,aim_trace_the_intrusion aim
-  class aim_reach_the_control_room,aim_take_the_attack_host,aim_end_the_sequence,story_enter_server_hall_restricted critical`,
+  class aim_commit_the_team,aim_reach_the_control_network,aim_trace_the_intrusion,aim_reclose_the_feeders aim
+  class aim_reach_the_control_room,aim_take_the_attack_host,aim_end_the_sequence,story_enter_server_hall_restricted critical
+  class story_enter_scada_control_authorised_personnel action`,
       integrated: `flowchart TD
 
   classDef room      fill:#0f2d2d,stroke:#22ddcc,color:#a0ffee
@@ -377,7 +381,9 @@
   aim_reach_the_control_room{{"Get Into The Control Room"}}
   aim_take_the_attack_host{{"Take The Attack Host Off The Board"}}
   aim_end_the_sequence{{"Stop The Sequence And Report"}}
+  aim_reclose_the_feeders{{"Reclose The Feeders"}}
   story_enter_server_hall_restricted>"Enter Server Hall -- Restricted"]
+  story_enter_scada_control_authorised_personnel>"Enter SCADA Control -- Authorised Personnel"]
 
   door_server_room --> server_room
   door_scada_control --> scada_control
@@ -433,6 +439,7 @@
   aim_take_the_attack_host -.-> aim_end_the_sequence
   story_enter_server_hall_restricted -.->|server_hall_reached| aim_trace_the_intrusion
   story_enter_server_hall_restricted -.->|server_hall_reached| aim_reach_the_control_room
+  story_enter_scada_control_authorised_personnel -.->|mercer_sabotage_started| aim_reclose_the_feeders
   operations_floor -.-> aim_commit_the_team
   door_server_room -.-> aim_reach_the_control_network
   vmfl_recover_coordination_traffic -.-> aim_reach_the_control_network
@@ -450,10 +457,10 @@
   class lock_pick_kit,rfid_cloner,fingerprint_kit,threat_desk_summary_tasking_02_41_pt,audited_visitor_log,shift_handover_sheet,safetynet_relay_terminal,signed_casualty_projection,plant_maintenance_log,recovered_site_reference_tomb_gamma,intercepted_mail_deployment_confirmed item
   class printed_contractor_badge,npc_ray_hollis,server_zone_badge_r_hollis,plant_maintenance_key,npc_elena_rodriguez,backup_power_transfer_switch key
   class field_console_kali,vmch_recover_coordination_traffic,vmch_intercept_c2_channel,vmch_escalate_on_attack_host,vmch_terminate_cascade_scripts vm
-  class action_question_elena action
+  class action_question_elena,story_enter_scada_control_authorised_personnel action
   class andgate1 gate
   class vmfl_recover_coordination_traffic,vmfl_intercept_c2_channel,vmfl_escalate_on_attack_host,vmfl_terminate_cascade_scripts flag
-  class aim_commit_the_team,aim_reach_the_control_network,aim_trace_the_intrusion aim
+  class aim_commit_the_team,aim_reach_the_control_network,aim_trace_the_intrusion,aim_reclose_the_feeders aim
   class aim_reach_the_control_room,aim_take_the_attack_host,aim_end_the_sequence,story_enter_server_hall_restricted critical
 
   classDef optional stroke-dasharray:5 2
@@ -554,15 +561,16 @@
   rc_obj31_31{"Sequence Abort Confirmation"}
   rc_cascade_countdown_display_32{"Cascade Countdown Display"}
   rc_casualty_projection_33{"Signed Casualty Projection"}
-  rc_npc_dr_james_mercer_34("Dr. James Mercer")
-  rc_genhall_first_aid_kit_35{"First Aid Kit"}
-  rc_maintenance_log_36{"Plant Maintenance Log"}
-  rc_backup_transfer_switch_37{"Backup Power Transfer Switch"}
-  rc_genset_control_panel_38{"Genset Control Panel"}
-  rc_vault_trunk_runs_39{"Trunk Cable Runs"}
-  rc_tomb_gamma_dossier_40{"Recovered Site Reference -- 'Tomb Gamma'"}
-  rc_mole_intercept_evidence_41{"Intercepted Mail -- Deployment Confirmed"}
-  rc_npc_thomas_park_42("Thomas Park")
+  rc_feeder_reclose_panel_34{"Feeder Reclose Panel"}
+  rc_npc_dr_james_mercer_35("Dr. James Mercer")
+  rc_genhall_first_aid_kit_36{"First Aid Kit"}
+  rc_maintenance_log_37{"Plant Maintenance Log"}
+  rc_backup_transfer_switch_38{"Backup Power Transfer Switch"}
+  rc_genset_control_panel_39{"Genset Control Panel"}
+  rc_vault_trunk_runs_40{"Trunk Cable Runs"}
+  rc_tomb_gamma_dossier_41{"Recovered Site Reference -- 'Tomb Gamma'"}
+  rc_mole_intercept_evidence_42{"Intercepted Mail -- Deployment Confirmed"}
+  rc_npc_thomas_park_43("Thomas Park")
 
   security_checkpoint --> operations_floor
   operations_floor --> server_room
@@ -602,21 +610,22 @@
   rc_crisis_control_system_30 --> rc_obj31_31
   scada_control --> rc_cascade_countdown_display_32
   scada_control --> rc_casualty_projection_33
-  scada_control --> rc_npc_dr_james_mercer_34
-  generator_room --> rc_genhall_first_aid_kit_35
-  generator_room --> rc_maintenance_log_36
-  generator_room --> rc_backup_transfer_switch_37
-  generator_room --> rc_genset_control_panel_38
-  cable_vault --> rc_vault_trunk_runs_39
-  cable_vault --> rc_tomb_gamma_dossier_40
-  cable_vault --> rc_mole_intercept_evidence_41
-  cable_vault --> rc_npc_thomas_park_42
+  scada_control --> rc_feeder_reclose_panel_34
+  scada_control --> rc_npc_dr_james_mercer_35
+  generator_room --> rc_genhall_first_aid_kit_36
+  generator_room --> rc_maintenance_log_37
+  generator_room --> rc_backup_transfer_switch_38
+  generator_room --> rc_genset_control_panel_39
+  cable_vault --> rc_vault_trunk_runs_40
+  cable_vault --> rc_tomb_gamma_dossier_41
+  cable_vault --> rc_mole_intercept_evidence_42
+  cable_vault --> rc_npc_thomas_park_43
 
   class security_checkpoint,operations_floor room
   class server_room,scada_control,generator_room,cable_vault lock
   class rc_badge_printer_1,rc_crisis_control_system_30 container
-  class rc_printed_contractor_badge_2,rc_visitor_log_3,rc_checkpoint_evacuation_board_4,rc_m07_rfid_field_guide_7,rc_m07_lockpicking_field_guide_8,rc_m07_recon_field_guide_9,rc_m07_nfs_field_guide_10,rc_m07_ssh_field_guide_11,rc_m07_privesc_field_guide_12,rc_hollis_server_badge_14,rc_generator_maintenance_key_17,rc_situation_board_18,rc_substation_map_19,rc_shift_handover_sheet_20,rc_ops_floor_workstation_21,rc_ops_cooler_22,rc_vm_launcher_attack_terminal_25,rc_flag_station_safetynet_relay_26,rc_scada_backup_server_27,rc_rack_cabling_note_28,rc_obj31_31,rc_cascade_countdown_display_32,rc_casualty_projection_33,rc_genhall_first_aid_kit_35,rc_maintenance_log_36,rc_backup_transfer_switch_37,rc_genset_control_panel_38,rc_vault_trunk_runs_39,rc_tomb_gamma_dossier_40,rc_mole_intercept_evidence_41 item
-  class rc_npc_director_magnus_netherton_5,rc_npc_agent_hax_6,rc_npc_ray_hollis_13,rc_npc_the_architect_15,rc_npc_director_magnus_netherton_16,rc_npc_adaeze_okafor_23,rc_npc_gwen_pritchard_24,rc_npc_elena_rodriguez_29,rc_npc_dr_james_mercer_34,rc_npc_thomas_park_42 npc
+  class rc_printed_contractor_badge_2,rc_visitor_log_3,rc_checkpoint_evacuation_board_4,rc_m07_rfid_field_guide_7,rc_m07_lockpicking_field_guide_8,rc_m07_recon_field_guide_9,rc_m07_nfs_field_guide_10,rc_m07_ssh_field_guide_11,rc_m07_privesc_field_guide_12,rc_hollis_server_badge_14,rc_generator_maintenance_key_17,rc_situation_board_18,rc_substation_map_19,rc_shift_handover_sheet_20,rc_ops_floor_workstation_21,rc_ops_cooler_22,rc_vm_launcher_attack_terminal_25,rc_flag_station_safetynet_relay_26,rc_scada_backup_server_27,rc_rack_cabling_note_28,rc_obj31_31,rc_cascade_countdown_display_32,rc_casualty_projection_33,rc_feeder_reclose_panel_34,rc_genhall_first_aid_kit_36,rc_maintenance_log_37,rc_backup_transfer_switch_38,rc_genset_control_panel_39,rc_vault_trunk_runs_40,rc_tomb_gamma_dossier_41,rc_mole_intercept_evidence_42 item
+  class rc_npc_director_magnus_netherton_5,rc_npc_agent_hax_6,rc_npc_ray_hollis_13,rc_npc_the_architect_15,rc_npc_director_magnus_netherton_16,rc_npc_adaeze_okafor_23,rc_npc_gwen_pritchard_24,rc_npc_elena_rodriguez_29,rc_npc_dr_james_mercer_35,rc_npc_thomas_park_43 npc
   class node_start start`
     };
     const rendered = {};

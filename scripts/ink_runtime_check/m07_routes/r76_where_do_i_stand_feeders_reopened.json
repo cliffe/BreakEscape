@@ -1,0 +1,69 @@
+{
+ "globals": {
+  "briefing_played": true,
+  "team_assigned": true,
+  "team_assignment": "fracture",
+  "hurt_line_said": true
+ },
+ "steps": [
+  {
+   "note": "R76 (S7 fold): grid held, answer given, then Mercer's feeders open (endgame_clear false). A second ask must not say 'Nothing new'; it names the feeders."
+  },
+  {
+   "set": {
+    "grid_saved": true,
+    "endgame_clear": true,
+    "flag1_submitted": true,
+    "flag2_submitted": true,
+    "flag3_submitted": true,
+    "flag4_submitted": true
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "report_progress",
+   "picks": []
+  },
+  {
+   "said": [
+    "Sweep what you want"
+   ]
+  },
+  {
+   "set": {
+    "endgame_clear": false
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "report_progress",
+   "picks": []
+  },
+  {
+   "said": [
+    "Mercer's feeders are still open"
+   ],
+   "notSaid": [
+    "Nothing new."
+   ]
+  },
+  {
+   "set": {
+    "endgame_clear": true
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "report_progress",
+   "picks": []
+  },
+  {
+   "said": [
+    "Nothing new. Finish what's left at the plant"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

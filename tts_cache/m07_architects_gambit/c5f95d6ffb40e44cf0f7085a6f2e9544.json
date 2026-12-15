@@ -1,0 +1,13 @@
+{
+  "key": "c5f95d6ffb40e44cf0f7085a6f2e9544",
+  "npc": "narrator",
+  "text": "He steps round you and takes the service stair.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, grave. A building full of machinery that is about to be used against people.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T18:09:43Z"
+}

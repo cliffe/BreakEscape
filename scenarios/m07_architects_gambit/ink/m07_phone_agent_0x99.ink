@@ -19,6 +19,8 @@ VAR elena_ko = false
 VAR hollis_ko = false
 VAR mercer_ko = false
 VAR grid_saved = false
+VAR endgame_clear = false // Synced scenario global (S7): grid held and any Mercer sabotage resolved; opens "Bring me in"
+VAR report_progress_done = false // S7: the once-only "Where do I stand?" answer after grid_saved has been given
 VAR countdown_expired = false
 VAR redirect_declined = false
 VAR redirect_call_done = false // Synced scenario global: the Architect's redirect call, or the hub fallback, was answered
@@ -137,6 +139,12 @@ The team's logged for {team_assignment == "fracture": Fracture, Washington|{team
 
 // PASS 3 (E13): choices-only, so a re-navigation replays nothing.
 === first_call_committed_choices ===
+// S67 diag 2: a first call left unanswered pins the thread here, and a reopen re-runs this knot
+// to the same three choices for the rest of the night, hiding "Where do I stand?" and "Bring me
+// in." The hub's own "Remind me" choice goes at the server hall, so this menu goes with it.
+{server_hall_reached:
+    -> hub
+}
 + [Walk me through the layout.]
     Checkpoint, ops floor, then the server hall behind a badge reader.
     North of the server hall, the control room, on a password. The engineer in the server hall knows it, and ENTROPY's own traffic leaks it.
@@ -261,7 +269,7 @@ Meltdown. Passed up and confirmed.
 // --- PASS 4 (design review fix 1): the debrief waits for the player, so the
 // plant and the vault stay open after the abort. The fallback timer sets
 // debrief_requested too, which hides this.
-+ {grid_saved and not debrief_requested} [Bring me in.]
++ {endgame_clear and not debrief_requested} [Bring me in.]
     #place_call:bring_me_in
     -> DONE
 
@@ -348,6 +356,16 @@ Meltdown. Passed up and confirmed.
 // capture). Text only, then the hub; owns no choices, so a reopen can't land here.
 // ===========================================
 === report_progress ===
+// S7-I2: after the grid is held, the answer is given once. A second ask gets the short line,
+// until the debrief is requested (then the ladder's "Netherton's waiting" row is new).
+{grid_saved and report_progress_done and endgame_clear and not debrief_requested:
+    Nothing new. Finish what's left at the plant, then ask me to bring you in.
+    -> hub
+}
+{grid_saved:
+    ~ report_progress_done = true
+    #set_global:report_progress_done:true
+}
 // PASS 5 design r2 (N4): the commit is a prefix, not a stop; the first
 // unfinished progress step still follows (the commit isn't in concludeRequires).
 {not team_assigned and not grid_saved:
@@ -371,6 +389,9 @@ Meltdown. Passed up and confirmed.
     }
 }
 {
+// S7 fold: the short line above is skipped while Mercer's feeders are open, so name the panel.
+- grid_saved and not endgame_clear and not debrief_requested:
+    Grid's held, but Mercer's feeders are still open. Get them closed, then tell me to bring you in.
 - grid_saved and debrief_requested and flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted:
     It's done. Netherton's waiting. Next door you go through, he's on the link.
 - grid_saved and flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted:
@@ -765,9 +786,7 @@ Whichever way you turned it, two went unanswered. One team, three fires. ENTROPY
 
 === moral_soundingboard_choices ===
 + [How do you carry that?]
-    ~ hurt_line_said = true
     Badly, if you're any good. Nobody comes out of triage clean.
-    Let it hurt afterwards, not during. During is when you make it worse.
     You're in the one place a person on the ground could reach. Hold onto that.
     -> hub
 

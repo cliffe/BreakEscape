@@ -28,6 +28,9 @@ VAR team_redirected = false
 VAR countdown_expired = false
 VAR flag4_submitted = false
 VAR grid_saved = false
+VAR mercer_sabotage_started = false // S6: synced scenario global (the feeder sabotage)
+VAR mercer_sabotage_reversed = false
+VAR breakers_lost = false
 VAR abort_at_console = false // Blind playtest M1: the player opened the console after the abort (set by an object_interacted mapping on agent_0x99)
 
 // Written back with #set_global
@@ -50,6 +53,9 @@ VAR hub_quiet = false
 // ================================================
 
 === start ===
+{mercer_sabotage_started and not mercer_sabotage_reversed and not breakers_lost:
+    -> sabotage_running
+}
 {mercer_fate != "":
     -> already_resolved
 }
@@ -82,6 +88,19 @@ Dr. James Mercer: James Mercer. I'd offer a hand, but you'd refuse it and we'd b
 Dr. James Mercer: Sit if you like. You've walked a long way through my building.
 
 -> stance_gate
+
+// ================================================
+// S6: THE FEEDERS ARE OPENING (the clock runs; he will not talk)
+// ================================================
+
+=== sabotage_running ===
+{mercer_fate == "ko":
+    Narrator: He is out cold. The feeders he opened stay open until someone recloses them.
+- else:
+    Dr. James Mercer: Not now. The feeders are opening, and I am not going to stop them for you.
+}
+#exit_conversation
+-> END
 
 // ================================================
 // THE STANCE -- what the player records about themselves
@@ -420,6 +439,13 @@ Dr. James Mercer: I'm sorry? #delivery: after a long pause
 
 Narrator: He takes his jacket from the chair, careful with the sleeves. At the door he stops.
 
+{
+- breakers_lost:
+    Dr. James Mercer: Twelve substations are dark and crews are walking out to reclose them. That part was mine.
+- mercer_sabotage_reversed:
+    Dr. James Mercer: You closed them. Fine. That doesn't change why they were opened.
+}
+
 {flag4_submitted or grid_saved:
     Dr. James Mercer: It didn't happen tonight. When the fourth submission is declined, agent, somebody does this. It never had to be me.
 - else:
@@ -440,7 +466,14 @@ Narrator: He takes his jacket from the chair, careful with the sleeves. At the d
 // ================================================
 
 === already_resolved ===
-Narrator: The console position is empty. The chair is still turned towards the door.
+{
+- breakers_lost and not mercer_sabotage_reversed:
+    Narrator: The feeder board behind the console is still red. Nobody has recorded who opened it.
+- mercer_sabotage_reversed:
+    Narrator: The feeder board behind the console is green.
+- else:
+    Narrator: The console position is empty. The chair is still turned towards the door.
+}
 
 + [Get to work.]
     Narrator: Nobody answers. The console hums on without him.
