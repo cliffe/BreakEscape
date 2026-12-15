@@ -161,6 +161,7 @@ test('E0-2: an ink #set_global:name:true tag writes the boolean true, so revealO
         .split("'../../utils/portrait-variants.js'").join(stub('export const parsePortraitTag = () => null;'))
         .split("'../../systems/combat-input.js'").join(stub('export const hostileTurnMessage = () => "";'));
     const { processGameActionTags } = await import(dataUrl(chat));
+    window.NPCGameBridge = {};
     window.gameState.globalVariables = { probe_ink: false };
     const seen = [];
     window.eventDispatcher.on('global_variable_changed:probe_ink', (p) => seen.push(p));
