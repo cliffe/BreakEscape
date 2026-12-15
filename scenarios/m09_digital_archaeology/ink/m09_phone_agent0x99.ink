@@ -1062,7 +1062,7 @@ Sent. He'll read it tonight.
 - identity_scene_done:
     Flag four. Take the whole box, and we'll see what it still does.
 - flag3_submitted and not nightshade_file_held:
-    Flag three's in. Bring me Nightshade's file from the plan cabinet in the cage. Then we say the name.
+    Flag three's in. Bring me Nightshade's file from the plan cabinet in the restricted cage, east of the restricted stacks. Then we say the name.
 // N1: file taken after flag 3, hand not matched yet; the scene waits for it.
 - hand_before_name:
     Flag three's in. Put his file beside the notebook scan in my case file, in the reading room. Then tell me what you see.
@@ -1074,7 +1074,7 @@ Sent. He'll read it tonight.
 - salvage_opened and nightshade_file_held:
     Flag three. Find out whose box that is.
 - salvage_opened:
-    Flag three. Find out whose box that is. And bring Nightshade's file from the plan cabinet in the cage.
+    Flag three. Find out whose box that is. And bring Nightshade's file from the plan cabinet in the restricted cage.
 - tape_room_entered:
     The keypad on the salvage cage. The catalogue line I sent you is in their cipher. The key's on the wall by it.
 // Scenario design R1 n2: once the card is in hand, the safe row is stale.
