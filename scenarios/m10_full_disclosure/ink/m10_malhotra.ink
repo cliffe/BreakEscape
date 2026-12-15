@@ -67,7 +67,7 @@ agent_0x99: If that's wrong, I lose Malhotra's relay till you can clear him. Sur
 + [I'm sure.]
     ~ officer_out = "malhotra"
     ~ wrong_accusation = true
-    Officer Dev Malhotra: Eleven years. Check the log again.
+    Officer Dev Malhotra: Fourteen years. Check the log again.
     Director Magnus Netherton: Officer Malhotra. Headset off, and sit in the van, please.
     ~ mal_quiet = true
     #exit_conversation

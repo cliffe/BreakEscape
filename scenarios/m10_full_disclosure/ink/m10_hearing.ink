@@ -20,9 +20,9 @@ VAR hear_quiet = false
 === opening ===
 ~ hearing_open = true
 Narrator: A hearing room at the Citadel, two days later. Three people behind a table, and an empty chair beside yours until HaX sits in it.
-Agent HaX: The map's gone. He's one man with a memory now.
+Agent HaX: The database is gone. All he has left is what's in his head.
 + [They'll want to know why I did it.]
-    Agent HaX: Tell them. Short, and true. They can count.
+    Agent HaX: Tell them. Short, and true.
 + [(Say nothing.)]
 -
 -> fortyseven
@@ -31,12 +31,12 @@ Agent HaX: The map's gone. He's one man with a memory now.
 === fortyseven ===
 {
 - m09_recruiter_secret == "kept":
-    Agent HaX: Before they call you. The forty-seven. Tell me properly, and then it's done.
+    Agent HaX: Before they call you. The forty-seven names. Tell me properly, and then it's done.
     + [(Tell her properly.)]
         Narrator: You tell her all of it, quietly. She doesn't interrupt.
         -> the_rest
 - m09_recruiter_secret == "denied":
-    Agent HaX: Before they call you. The forty-seven. You told me she was fishing. Tell me what she actually said.
+    Agent HaX: Before they call you. The forty-seven names. You told me she was fishing. Tell me what she actually said.
     + [(Tell her the truth.)]
         Narrator: You tell her. She doesn't look at you until you've finished.
         Agent HaX: Don't do that to me again.
