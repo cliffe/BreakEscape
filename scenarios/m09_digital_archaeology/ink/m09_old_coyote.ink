@@ -98,7 +98,7 @@ Cody Old Coyote: Figured. I'll be in the truck.
     -> back
 + {not coyote_asked_cage} [Have you seen what's going on in the cage?]
     ~ coyote_asked_cage = true
-    Cody Old Coyote: I'm paid to walk the fence. Nobody pays me to look in the cage.
+    Cody Old Coyote: I'm paid to walk my round. Nobody pays me to look in the cage.
     -> back
 + {not coyote_asked_log} [Do you write any of this down?]
     ~ coyote_asked_log = true

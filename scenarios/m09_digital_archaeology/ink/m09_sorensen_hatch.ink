@@ -122,13 +122,12 @@ Narrator: She stamps a box DESTROYED and slides it back toward the noise.
     -> after_placed
 
 === after_placed ===
-agent_0x99: ...She's got a file on you.
 #set_global:hatch_talked:true
-agent_0x99: Bin by the hatch is Derek Lawson's file, and it isn't Derek's handwriting on it. It's the only place anyone wrote down why he did what he did.
+agent_0x99: Bin by the hatch is Derek Lawson's file, written up by whoever ran him. It's the only place anyone wrote down why he did what he did.
 {m08_nightshade_tidied:
     agent_0x99: The other's what Nightshade cleared from his locker. His own words on what he took. One of them's ash in a minute.
 - else:
-    agent_0x99: The other's the Social Fabric letters. Last one's about a union rep in Butte they're about to bury. One of them's ash in a minute.
+    agent_0x99: The other's the Social Fabric letters. Last one's about Teresa Villanueva, a union rep in Butte. They're about to ruin her. One of them's ash in a minute.
 }
 ~ hatch_met = true
 -> back
@@ -163,9 +162,6 @@ agent_0x99: Bin by the hatch is Derek Lawson's file, and it isn't Derek's handwr
     Margaret Sorensen: The letters. You'd rather save someone who's still walking around.
     Narrator: She passes them through the hatch and tips Derek Lawson's file into the feed.
     agent_0x99: Arakawa's ringing Butte. She'll hear it from us first.
-    {m01_maya_ko:
-        agent_0x99: That's the warning we didn't have.
-    }
     -> back
 + {not bin_chosen and not bin_pulled and m08_nightshade_tidied} [Pull Nightshade's copy through.]
     ~ bin_pulled = true
@@ -184,7 +180,6 @@ agent_0x99: Bin by the hatch is Derek Lawson's file, and it isn't Derek's handwr
         Margaret Sorensen: Less than when you last asked. Careful of the ink. It doesn't come out of a cuff.
     - else:
         Margaret Sorensen: Series R, to the last box.
-        Margaret Sorensen: Take the print if you like. By the time it matters, the shredder will have caught up.
     }
     Narrator: You lean on the counter, nearer than you need to be. Her card reel is within easy reach of the cloner in your jacket.
     #clone_keycard:stacks_card
@@ -193,11 +188,11 @@ agent_0x99: Bin by the hatch is Derek Lawson's file, and it isn't Derek's handwr
     -> back
 + {bin_chosen and not hatch_asked_run} [How long have you run this counter?]
     ~ hatch_asked_run = true
-    Margaret Sorensen: Eleven years of other people's paper. Nobody asks the clerk what she kept.
+    Margaret Sorensen: Long enough. Nobody ever asks me what I kept.
     -> back
 + {bin_chosen and hatch_asked_run and not hatch_asked_kept} [What did you keep?]
     ~ hatch_asked_kept = true
-    Margaret Sorensen: A stamp, and a list in my head of what went in the feed. The list is the heavier one.
+    Margaret Sorensen: A stamp. And every box that went in the feed, in my head, by number.
     -> back
 + {ledger_read_heard and not hatch_asked_wren} [Who's WREN?]
     ~ hatch_asked_wren = true

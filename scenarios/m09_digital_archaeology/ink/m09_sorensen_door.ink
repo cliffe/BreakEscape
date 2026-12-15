@@ -53,12 +53,11 @@ Margaret Sorensen: You came in by the maintenance code, not my hatch. You're the
     -> after_placed
 
 === after_placed ===
-agent_0x99: ...She's got a file on you.
-agent_0x99: One bin is Derek Lawson's file, and it isn't Derek's handwriting on it. It's the only place anyone wrote down why he did what he did.
+agent_0x99: Bin by the hatch is Derek Lawson's file, written up by whoever ran him. It's the only place anyone wrote down why he did what he did.
 {m08_nightshade_tidied:
     agent_0x99: The other's what Nightshade cleared from his locker. His own words on what he took. One of them's ash in a minute.
 - else:
-    agent_0x99: The other's the Social Fabric letters. Last one's about a union rep in Butte they're about to bury. One of them's ash in a minute.
+    agent_0x99: The other's the Social Fabric letters. Last one's about Teresa Villanueva, a union rep in Butte. They're about to ruin her. One of them's ash in a minute.
 }
 + [Take Derek's file.]
     #give_item:notes:derek_file
@@ -75,9 +74,6 @@ agent_0x99: One bin is Derek Lawson's file, and it isn't Derek's handwriting on 
     Margaret Sorensen: The letters. You'd rather save someone who's still walking around.
     Narrator: She tips Derek Lawson's file into the feed.
     agent_0x99: Arakawa's ringing Butte. She'll hear it from us first.
-    {m01_maya_ko:
-        agent_0x99: That's the warning we didn't have.
-    }
     #exit_conversation
     -> DONE
 + {m08_nightshade_tidied} [Take Nightshade's copy.]

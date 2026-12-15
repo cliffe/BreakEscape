@@ -470,7 +470,7 @@ hax_maps << text_map("global_variable_changed:sleeper_shortlist", "value === tru
                      "After Quantum Dynamics we checked everyone TalentStack ever touched. Harwick & Lowe shut before TalentStack opened.")
 # Blind playtest F3: two names is the design (m10 settles it); say so.
 hax_maps << text_map("global_variable_changed:sleeper_shortlist", "value === true",
-                     "That sheet leaves two, and nothing in this building splits them. That one's for Montana.", msg_delay: 10000)
+                     "That sheet leaves two, and nothing in this building splits them. That one's for Sun River.", msg_delay: 10000)
 hax_maps << text_map("global_variable_changed:sleeper_shortlist", "value === true && globalVars.raid_team_answer === 'quintero'",
                      "You took her side at the briefing. Keep it. Don't take her word.", msg_delay: 5000)
 hax_maps << text_map("global_variable_changed:reeves_sheet_read", "value === true",
@@ -660,7 +660,7 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
             { "text": "WREN: Halina Kowalczyk. She doesn't know you know.", "condition": "globalVars.recruiter_offer === 'taken'" },
             { "text": "WREN: Halina Kowalczyk. She walked off the apron at Helena.", "condition": "globalVars.recruiter_offer === 'double_crossed'" },
             { "text": "WREN: one of two names on a dead firm's placement record.", "condition": "!globalVars.sleeper_named && globalVars.sleeper_shortlist" },
-            { "text": "WREN: one of four. Going into Montana with you.", "condition": "!globalVars.sleeper_named && !globalVars.sleeper_shortlist" },
+            { "text": "WREN: one of four. Going to Sun River with you.", "condition": "!globalVars.sleeper_named && !globalVars.sleeper_shortlist" },
             { "text": "His vendor notice: sent tonight.", "condition": "globalVars.albion_notified" },
             { "text": "His vendor notice: still on his box.", "condition": "!globalVars.albion_notified" },
             { "text": "The Montana order: signed. Sun River." }
@@ -702,7 +702,7 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
             { "name": "CODY OLD COYOTE", "clauses": [
               { "text": "Knocked down on his round.", "condition": "globalVars.old_coyote_ko" },
               { "text": "Sat out the night in his truck.", "condition": "globalVars.old_coyote_told" },
-              { "text": "Walked the fence. Saw nothing." }
+              { "text": "Walked his round. Saw nothing." }
             ] },
             { "name": "JESSE TRAN", "clauses": [
               { "text": "Walked out and made a phone call.", "condition": "globalVars.tran_outcome === 'talked'" },
