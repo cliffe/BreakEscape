@@ -6,7 +6,7 @@
 {"talk":"phone","knot":"relay_cto_badge","picks":[]},
 {"said":["Rebuilt from the reader logs. Sent. Her office","[0] Thanks."],"notSaid":["[1] "]},
 {"talk":"phone","knot":"relay_exec_badge","picks":[]},
-{"said":["The wing's east of the data centre","[0] Thanks."],"notSaid":["[1] "]},
+{"said":["Back stairs, east door of the data centre","[0] Thanks."],"notSaid":["[1] "]},
 {"talk":"phone","picks":["Thanks"]},
 {"maxRun":9}
 ]}
