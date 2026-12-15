@@ -2,11 +2,12 @@
  "imports": {
   "m08_nightshade_triple_agent": true,
   "m09_nightshade_shown_file": true,
-  "m09_completed": true
+  "m09_completed": true,
+  "m09_beta_wiped": true
  },
  "steps": [
   {
-   "note": "Nightshade at the table, shown his file in m09: full payment, the wrong entry three, the override key, then he stays at the post. Re-talk gives the rest line."
+   "note": "Nightshade at the table, shown his file in m09: full payment, the wrong entry three, the override key, then he stays at the post. Re-talk gives the rest line. The m09 Tomb Beta race was missed, so the plain entries line."
   },
   {
    "talk": "nightshade",

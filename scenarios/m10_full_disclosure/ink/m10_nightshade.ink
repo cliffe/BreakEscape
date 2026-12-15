@@ -147,7 +147,11 @@ Director Magnus Netherton: Take him down there and every guard in the place sees
 Agent 0x47 'Nightshade': The defences, written out as he briefed them to me. Read it before you go down.
 // Ruling 6: on an m09 save the pointer also sets m09's flag 4 list apart.
 {m09_completed:
-    agent_0x99: Helena gave us the entries he built from. Not which door each one's on. Check his against the plans.
+    {m09_beta_wiped:
+        agent_0x99: Helena gave us the entries he built from. Not which door each one's on. Check his against the plans.
+    - else:
+        agent_0x99: Helena gave us the entries he built from, and you kept his own list off Tomb Beta. Check both against the plans.
+    }
 - else:
     agent_0x99: He's brought his payment. You've got Helena's plans.
 }

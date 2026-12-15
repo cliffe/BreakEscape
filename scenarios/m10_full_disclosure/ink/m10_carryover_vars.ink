@@ -131,6 +131,7 @@ VAR m09_noor_ko = false
 VAR m09_old_coyote_ko = false
 VAR m09_debrief_notice_before = false   // heard "build your own way out first" on the Alpha tape
 VAR m09_alpha_annotations_read = false   // twelfth m09 export (stage 8 ruling 5); Tier 2: gates the Tomb Alpha notes answer
+VAR m09_beta_wiped = false   // m09's Tomb Beta race missed (only the miss is exported); with m09_completed, false means the full defences list was kept
 
 // completed
 VAR m01_completed = false
