@@ -1,0 +1,7 @@
+{"steps":[
+ {"note":"a second refusal after the desk answers again arms the second timer global"},
+ {"talk":"secretary_line","knot":"desk_call","picks":["your alarm company"]},
+ {"talk":"secretary_line","knot":"desk_call","picks":["your alarm company"]},
+ {"expect":{"lodge_desk_wary_1":true,"lodge_desk_wary_2":true}},
+ {"maxRun":9}
+]}

@@ -1,0 +1,35 @@
+{
+"steps": [
+{
+"note": "R65 (fold): Relay's hi-vis line counts the night crew by crew_hurt (Dee taken: eight, else nine), matching Voltage's klaxon line and the debrief."
+},
+{
+"set": {
+"briefing_played": true,
+"guard_admitted": true,
+"vance_met": true,
+"vance_provided_keycard": true,
+"vance_card_cloned": true,
+"vance_is_ally": true,
+"plant_room_entered": true,
+"vance_spoken": true,
+"crew_warned": true,
+"crew_hurt": true
+}
+},
+{
+"talk": "relay"
+},
+{
+"said": [
+"Eight of them went past me in their hi-vis"
+],
+"notSaid": [
+"Nine of them went past me in their hi-vis"
+]
+},
+{
+"maxRun": 9
+}
+]
+}

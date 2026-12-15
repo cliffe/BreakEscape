@@ -21,7 +21,7 @@
 {"talk":"relay","picks":["Keep her talking"]},
 {"expect":{"relay_card_cloned":true}},
 {"set":{"plant_reader_seen":true,"server_room_reached":true,"recon_guide_offered":true,"vuln_guide_offered":true}},
-{"talk":"phone","picks":["field guide","network mapping","field guide","Not now","OT network","Where do I start on it","On it"]},
+{"talk":"phone","picks":["field guide","network mapping","field guide","Not now","in the workshop","Where do I start on it","On it"]},
 {"advance":3},
 {"set":{"fingerprint_kit_found":true,"flag_network_scan_submitted":true,"flag_ftp_intel_submitted":true,"flag_distcc_exploit_submitted":true,"flag_privesc_submitted":true,"all_flags_in":true,"attack_mechanism_known":true}},
 {"note":"Plant room: Static challenges on entry (room_entered); the player talks past him."},

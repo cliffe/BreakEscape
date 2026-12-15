@@ -1,0 +1,61 @@
+{
+"steps": [
+{
+"note": "R51 (S6-13/15): ally route, Dee taken (crew_hurt): the crew offer says Eight and the warning says Eight out through Hall 1; the vent opener after a warning says the crew are out."
+},
+{
+"set": {
+"briefing_played": true,
+"guard_admitted": true,
+"checkpoint_passed": true,
+"vance_spoken": true,
+"crew_hurt": true,
+"anomaly_detected": true
+}
+},
+{
+"talk": "vance",
+"picks": [
+"Just doing the job",
+"staff records",
+"Thank you. I'll start"
+]
+},
+{
+"talk": "vance",
+"picks": [
+"I'm not the regulator. Your Hall 1 dial",
+"Deadly serious",
+"need your help",
+"I'm going"
+]
+},
+{
+"expect": {
+"vance_is_ally": true
+}
+},
+{
+"talk": "vance",
+"picks": [
+"Is anyone working in the halls",
+"Sound it"
+]
+},
+{
+"said": [
+"Eight. The module-swap crew",
+"OptiGrid wanted the halls clear",
+"Gareth's on the radio. Eight of them, out through Hall 1."
+]
+},
+{
+"expect": {
+"crew_warned": true
+}
+},
+{
+"maxRun": 9
+}
+]
+}

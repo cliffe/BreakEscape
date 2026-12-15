@@ -102,7 +102,7 @@ test('LOST task and gate keys (E-A1): hidden, server-gated on lodge_fed, skips t
     assert.deepEqual(t.where, { value: true });
     assert.deepEqual(t.actions, [{ type: 'complete_task', taskId: 'lodge_rite_lost' }]);
     // lodge_fed is written only by onClose (server-owned); the client writes the scene's own globals
-    const clientWrites = [...sc.triggers.flatMap((x) => x.actions), ...sc.timers.flatMap((x) => Object.keys(x.setGlobal).map((key) => ({ key })))].map((a) => a.key);
+    const clientWrites = [...sc.triggers.flatMap((x) => x.actions), ...sc.timers.flatMap((x) => [...Object.keys(x.setGlobal || {}), ...(x.actions || []).map((a) => a.key)].map((key) => ({ key })))].map((a) => a.key);
     assert.ok(!clientWrites.includes('lodge_fed'));
     for (const k of ['lodge_fed', 'lodge_fed_below', 'lodge_fed_speaks', 'lodge_fed_chat_open', 'lodge_lost']) assert.equal(sc.globalVariables[k], false, k);
 });

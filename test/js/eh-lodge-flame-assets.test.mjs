@@ -11,7 +11,7 @@ import { PROP_ANIMATIONS, DEFAULT_FPS, FPS_RANGE } from '../../public/break_esca
 
 const here = dirname(fileURLToPath(import.meta.url));
 const assets = join(here, '../../public/break_escape/assets');
-const LODGE = ['spooky-candles-eh_lodge_stand', 'spooky-candles-eh_lodge_cluster', 'torch-eh_lodge_wall'];
+const LODGE = ['spooky-candles-eh_lodge_stand', 'spooky-candles-eh_lodge_cluster', 'torch-eh_lodge_wall', 'torch-eh_lodge_wall_short'];
 
 function readPng(path) {
     const buf = readFileSync(path);

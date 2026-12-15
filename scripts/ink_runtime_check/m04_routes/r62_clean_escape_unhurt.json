@@ -1,0 +1,55 @@
+{
+ "steps": [
+  {
+   "note": "R62 (S9): clean stop, nobody hurt, Voltage escaped, no Mercer. Thirteen text once, nine not eight, the man who paid him, Relay line, no Dee line."
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "guard_admitted": true,
+    "vance_met": true,
+    "vance_spoken": true,
+    "anomaly_detected": true,
+    "server_room_reached": true,
+    "all_flags_in": true,
+    "attack_mechanism_known": true,
+    "voltage_escaped": true,
+    "voltage_neutralised": true,
+    "attack_prevented": true,
+    "esd_authorized": true,
+    "plant_room_entered": true
+   }
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    "Shutdown engaged",
+    "What did we get",
+    "how did they get in",
+    "And the network",
+    "goes in the report",
+    "The Architect",
+    "I'm in",
+    "Say there was an incident",
+    "Just doing my job"
+   ]
+  },
+  {
+   "said": [
+    "Thirteen people walked out of there tonight",
+    "The nine on the night crew were behind the inverter wall",
+    "Voltage is out there, and the man who paid him.",
+    "Relay was gone when the police reached Hall 2."
+   ],
+   "notSaid": [
+    "Eight",
+    "Dee Okafor",
+    "Mercer",
+    "rehearsal"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

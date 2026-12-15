@@ -458,7 +458,7 @@ export function menuPlacement(rect, view, avoid, margin = 8) {
  *   (labelled with the heading) takes the focus so Tab and screen readers still land inside it
  */
 export function showInteractionMenu(candidates, clientX, clientY, titleText,
-    { numberKeys = false, keyboard = false, touch = false, holdKeys = false, avoid = null, focusFirst = true } = {}) {
+    { numberKeys = false, keyboard = false, touch = false, holdKeys = false, avoid = null, focusFirst = true, onOutsideTap = null } = {}) {
     if (!candidates || candidates.length === 0) return;
     injectStyles();
     closeInteractionMenu(); // never stack two menus
@@ -620,7 +620,10 @@ export function showInteractionMenu(candidates, clientX, clientY, titleText,
         if (!menuEl.contains(e.target)) {
             e.preventDefault();
             e.stopPropagation();
+            const x = e.clientX, y = e.clientY;
             closeInteractionMenu();
+            // A caller may answer the tap that dismissed the menu (the tray menu says something when it landed on a person)
+            if (typeof onOutsideTap === 'function') { try { onOutsideTap(x, y); } catch (err) { /* a hint never breaks the dismiss */ } }
         }
     });
 

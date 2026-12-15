@@ -1,0 +1,45 @@
+{
+"steps": [
+{
+"note": "R57 (S7-22): Dee is left tied: dee_freed stays false and she can be asked again."
+},
+{
+"set": {
+"briefing_played": true,
+"guard_admitted": true,
+"checkpoint_passed": true,
+"crew_hurt": true
+}
+},
+{
+"talk": "dee",
+"picks": [
+"Leave her tied"
+]
+},
+{
+"said": [
+"Don't be long"
+]
+},
+{
+"expect": {
+"dee_freed": false
+}
+},
+{
+"talk": "dee",
+"picks": [
+"Cut the ties"
+]
+},
+{
+"expect": {
+"dee_freed": true
+}
+},
+{
+"maxRun": 9
+}
+]
+}
