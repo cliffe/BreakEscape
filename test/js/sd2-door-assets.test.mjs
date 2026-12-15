@@ -1,6 +1,7 @@
 // SD2 sloped side-door assets (R4 slice S5): sheet sizes, the measured cut profile (lowest opaque row per
 // column over all leaf frames and the square, in frame rows: 63 - x on the leaf, 43 on the square) and the
-// square staying 12 wide by 32 high. tools/eh_art/make_sd2_door.py builds the PNGs.
+// square staying 8 wide by 32 high. The (b) top redraw (tools/eh_art/make_sd2_redraws.py --register) leaves the
+// grey seam lines X+20, X+21, X+30 and X+31 empty and keeps the level block at X+22..29. tools/eh_art/make_sd2_door.py builds the PNGs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -57,18 +58,19 @@ test('the leaf sheet is five 32x64 frames and the square is one 32x64 frame', ()
     assert.equal(square.width, FW); assert.equal(square.height, FH);
 });
 
-test('cut profile: lowest opaque row is 63 - x on the leaf side and 43 on the square', () => {
+test('cut profile: lowest opaque row is 63 - x on the leaf side, 43 on the square block (x 22-29) and empty on the seam columns', () => {
     for (let x = 0; x < 32; x++) {
         let low = colRange(square, 0, x).hi;
         for (let f = 0; f < 5; f++) low = Math.max(low, colRange(leaf, f, x).hi);
-        assert.equal(low, x < 20 ? 63 - x : 43, `column ${x}`);
+        const expected = x < 20 ? 63 - x : (x >= 22 && x <= 29 ? 43 : -1);
+        assert.equal(low, expected, `column ${x}`);
     }
 });
 
-test('square is 12 wide (x 20-31) and 32 rows high including its frame, level at rows 12-43', () => {
+test('square is 8 wide (x 22-29) and 32 rows high including its frame, level at rows 12-43; the seam columns stay empty', () => {
     for (let x = 0; x < 32; x++) {
         const r = colRange(square, 0, x);
-        if (x < 20) assert.equal(r.hi, -1, `no square pixels at x ${x}`);
+        if (x < 22 || x > 29) assert.equal(r.hi, -1, `no square pixels at x ${x}`);
         else assert.deepEqual(r, { lo: 12, hi: 43 }, `column ${x}`);
     }
 });
@@ -81,7 +83,8 @@ test('leaf top edge is 32 - x and every frame keeps the same leaf outline for x 
 
 test('the shut frame holds the whole door; swing and open frames hold the leaf side only', () => {
     for (let x = 20; x < 32; x++) {
-        assert.deepEqual(colRange(leaf, 0, x), { lo: 12, hi: 43 });
+        const door = x >= 22 && x <= 29;
+        if (door) assert.deepEqual(colRange(leaf, 0, x), { lo: 12, hi: 43 }); else assert.equal(colRange(leaf, 0, x).hi, -1, `seam column ${x}`);
         for (let f = 1; f < 5; f++) assert.equal(colRange(leaf, f, x).hi, -1, `frame ${f} column ${x}`);
     }
 });
@@ -92,4 +95,11 @@ test('the open frame is a dark hole plus a 3 px leaf edge against the square', (
     assert.ok(px(10, mid).every((v) => v < 12), 'hole is near black');
     const edge = px(18, 28); // x 17-19 is the lit edge (rows 14-45 at x = 18)
     assert.ok(edge.some((v) => v > 40), 'edge is lit oak');
+});
+
+test('the light variants carry the same (b) top clip as the oak sheets, frame by frame', () => {
+    const lleaf = readPng(join(tiles, 'door_sd2_leaf_light.png'));
+    const lsq = readPng(join(tiles, 'door_sd2_square_light.png'));
+    for (let f = 0; f < 5; f++) for (let x = 0; x < 32; x++) assert.deepEqual(colRange(lleaf, f, x), colRange(leaf, f, x), `leaf frame ${f} column ${x}`);
+    for (let x = 0; x < 32; x++) assert.deepEqual(colRange(lsq, 0, x), colRange(square, 0, x), `square column ${x}`);
 });
