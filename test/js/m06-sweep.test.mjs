@@ -100,7 +100,7 @@ test('exports and credits', () => {
   for (const k of ['transfer_stopped', 'sweep_1_lost', 'sweep_2_lost', 'sweep_3_lost', 'assets_seized', 'monitoring_enabled', 'architect_identity_found']) assert.ok(sc.exportGlobals.includes(k), k);
   const credits = JSON.stringify(sc);
   for (const s of ['FROZEN: $12.8M', 'FROZEN: $9.6M', 'FROZEN: $6.4M', 'FROZEN: $3.2M', 'SWEPT BEFORE YOU REACHED HIM: $3.2M', 'SWEPT BEFORE YOU REACHED HIM: $6.4M', 'SWEPT BEFORE YOU REACHED HIM: $9.6M',
-    'ONE TRANCHE LANDED UNDER TAGS. We can follow it.', 'TWO TRANCHES LANDED UNDER TAGS. We can follow every one.', 'THREE TRANCHES LANDED UNDER TAGS. We can follow every one.', 'Every wallet it reached is tagged.']) assert.ok(credits.includes(s), s);
+    'ONE TRANCHE LANDED UNDER TAGS. We can follow it.', 'TWO TRANCHES LANDED UNDER TAGS. We can follow every one.', 'THREE TRANCHES LANDED UNDER TAGS. We can follow every one.', 'Every wallet it reached is tagged.', 'Every wallet it reached since is tagged.']) assert.ok(credits.includes(s), s);
   assert.ok(!credits.includes('Every recipient wallet now tagged'));
 });
 
