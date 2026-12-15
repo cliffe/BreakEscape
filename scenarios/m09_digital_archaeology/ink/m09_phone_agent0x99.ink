@@ -256,7 +256,10 @@ The catalogue keeps something else live. Their ledger.
     The ledger keeps. Her shredder doesn't. Stacks first.
 // Playtest round 2 m-1: a way out of the call's two questions, so a player who
 // heads straight for the gate reaches the hub (Victoria's topic) at once.
-+ [Something else.]
++ {not stacks_entered} [Something else.]
+    ~ flag1_to_hub = true
+// NP1 review m8: once the stacks are entered the questions are gone, so the lone button reads as the way on.
++ {stacks_entered} [Go on.]
     ~ flag1_to_hub = true
 -
 Her card's on a reel at her hip. You've done this before.
@@ -659,8 +662,8 @@ It isn't. Full disclosure is one researcher publishing one flaw, in full, to eve
 His notice was the coordinated kind: vendor first, time to fix it, then the public. This is every weapon we hold, handed out at once.
 The cells get it first. Oh-four-hundred, UTC. Two hours ahead of everyone else.
 And his defences at Tomb Gamma are on here. Every one of them built from an entry in the stolen database.
-Analysis guessed at the number of dead. They guessed low.
-One thousand one hundred to two thousand six hundred. The first month. He's signed it.
+Analysis guessed hundreds dead. They guessed low.
+His own estimate: one thousand one hundred to two thousand six hundred in the first month. He's signed it.
 {m06_minder_walked:
     Kemal Aydin walked out on a smaller number than this.
 }
@@ -1096,9 +1099,9 @@ Sent. He'll read it tonight.
 - flag2_submitted and cage_opened:
     // Scenario design R5 m1: with ring (b) gone, a stacks-first player may not be in the cage.
     {in_cage:
-        Leave the cage. Out in the stacks, the Recruiter rings you.
+        Leave the cage. The Recruiter will ring once you're out in the stacks.
     - else:
-        Walk the building. The Recruiter rings you soon, and her offer opens the director's office.
+        Stay close. The Recruiter's about to ring. Answer her, and I'll open Sorensen's office.
     }
 // Scenario design R1 m1 (R2 n4, R3 n1: above the hatch and flag-2 rows): Victoria's m03 payoff,
 // until the code is asked for.

@@ -223,7 +223,7 @@ Director Magnus Netherton: It is your find. You decide. I will sign whichever.
 // NP1 m16: a way out before the signing. Sets nothing: report_done and the
 // credits only come from the spine, and the room_entered backstop reopens
 // this debrief (restart at start, ink VARs kept) until report_done is set.
-+ [That's all for now.]
++ [Give me a minute, sir.]
     Director Magnus Netherton: The pen will keep. Come back when you are ready.
     #exit_conversation
     -> DONE
