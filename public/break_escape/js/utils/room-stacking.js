@@ -105,3 +105,86 @@ export function roomLayerDepths(widthTiles, position) {
     for (const [k, off] of Object.entries(ROOM_LAYER_OFFSETS)) out[k] = base + off;
     return out;
 }
+
+// Painting the shared column. The depth bias above only orders the two rooms when they sit at the same y: rooms
+// placed by positionEastMultiple / positionWestMultiple are centred, so two neighbours can differ in y, and the
+// lower room's layers then outrank the higher room's whatever the bias. So the east room's copy of the column is
+// not painted at all where the west room's last column covers the same world rows. Paint only: the tiles stay
+// in their layers (collision, doors, lighting and ownsPoint never look at tile.visible).
+
+/**
+ * The east room's tile rows (0-based, in its own map) whose first-column tile lies wholly inside the rows the
+ * west room's last column covers. Empty unless the west room is stacked and the east room starts exactly at its
+ * stacking width. All in world pixels, so equal-y and different-y seams use the same rule.
+ * @param {{x:number,y:number,h:number,stacked:boolean,stackW:number}} west
+ * @param {{x:number,y:number,h:number}} east
+ * @returns {number[]}
+ */
+export function seamHideRows(west, east) {
+    if (!west || !east || !west.stacked || east.x !== west.x + west.stackW) return [];
+    const rows = [];
+    const eastRows = Math.round(east.h / STACK_TILE_PX);
+    for (let r = 0; r < eastRows; r++) {
+        const top = east.y + r * STACK_TILE_PX;
+        if (top >= west.y && top + STACK_TILE_PX <= west.y + west.h) rows.push(r);
+    }
+    return rows;
+}
+
+/**
+ * Every seam the room takes part in, among the loaded rooms: as the west room (east neighbour) and as the east
+ * room (west neighbour). Run it when either room of a pair loads, so load order does not matter.
+ * @param {string} roomId
+ * @param {Object} rooms window.rooms-like
+ * @param {Object} [dims] window.roomDimensions-like
+ * @returns {{westId:string, eastId:string, rows:number[]}[]} pairs with at least one shared row
+ */
+export function seamPairsFor(roomId, rooms, dims) {
+    const me = rectOf(roomId, rooms, dims);
+    if (!me) return [];
+    const pairs = [];
+    for (const id of Object.keys(rooms || {})) {
+        if (id === roomId) continue;
+        const o = rectOf(id, rooms, dims);
+        if (!o) continue;
+        const [westId, eastId, w, e] = (me.stacked && o.x === me.x + me.stackW) ? [roomId, id, me, o]
+            : (o.stacked && me.x === o.x + o.stackW) ? [id, roomId, o, me] : [];
+        if (!westId) continue;
+        const rows = seamHideRows(w, e);
+        if (rows.length) pairs.push({ westId, eastId, rows });
+    }
+    return pairs;
+}
+
+/**
+ * Hide the first-column tile of the given rows in every tile layer of the east room (floor, collision, walls,
+ * props, other). Uses tile.visible and alpha 0; nothing is removed and no collision body is touched.
+ * @param {Object} layers id -> tilemap layer (anything without getTileAt, such as a backdrop image, is skipped)
+ * @param {number[]} rows
+ * @returns {{tile:Object, alpha:number}[]} what was hidden, to hand to restoreSeamTiles
+ */
+export function hideSeamTiles(layers, rows) {
+    const hidden = [];
+    for (const layer of Object.values(layers || {})) {
+        if (typeof layer?.getTileAt !== 'function') continue;
+        for (const r of rows) {
+            const tile = layer.getTileAt(0, r);
+            if (!tile || tile.index === -1 || tile.visible === false) continue;
+            hidden.push({ tile, alpha: tile.alpha });
+            tile.visible = false;
+            tile.alpha = 0;
+        }
+    }
+    return hidden;
+}
+
+/** Undo hideSeamTiles. Returns the number of tiles shown again. */
+export function restoreSeamTiles(hidden) {
+    let n = 0;
+    for (const h of hidden || []) {
+        h.tile.visible = true;
+        h.tile.alpha = h.alpha;
+        n++;
+    }
+    return n;
+}

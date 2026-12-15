@@ -137,9 +137,19 @@ test('the same sprite is on the same side of both rooms\' walls at a seam, off a
     assert.ok(100 + SPRITE_OFFSET > Math.max(dW, dE));
 });
 
-test('side-door wall depth (doors.js roomWallDepth) uses the same bias as the wall layer, so their tie is kept', () => {
+test('side-door wall depth: the real doors.js expressions (both) use roomSeamBias and tie with the wall layer', async () => {
+    const { readFileSync } = await import('node:fs');
+    const src = readFileSync(join(js, 'systems/doors.js'), 'utf8');
+    const exprs = [...src.matchAll(/const roomWallDepth = (.+);/g)].map(m => m[1]);
+    assert.equal(exprs.length, 2, 'doors.js has two roomWallDepth lines (door sprite, animated door)');
     const [W] = row([16, 15]);
     const wallLayer = roomLayerDepths(W.w, W.pos).walls;
-    const viaDoors = 0 + 32 * 2 + seamDepthBias(16, W.pos.x) + 0.2;
-    assert.ok(Math.abs(wallLayer - viaDoors) < 1e-9);
+    for (const e of exprs) {
+        assert.match(e, /window\.roomSeamBias\?\.\(roomId\)/, 'doors.js reads window.roomSeamBias');
+        const f = new Function('position', 'roomPosition', 'TILE_SIZE', 'roomId', 'window', `return ${e};`);
+        const win = { roomSeamBias: () => seamDepthBias(16, W.pos.x) };
+        assert.ok(Math.abs(f(W.pos, W.pos, 32, 'a', win) - wallLayer) < 1e-9, e);
+        // without the hook it falls back to the old, unbiased depth
+        assert.equal(f(W.pos, W.pos, 32, 'a', {}), 64.2);
+    }
 });

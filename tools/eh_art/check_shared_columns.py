@@ -2,20 +2,27 @@
 """List the shared wall columns of a scenario and flag a door whose two sides disagree (R4 slice S4).
 
 A room on a sheet 11, 16 or 21 tiles wide shares its last wall column with the room to its east. The east
-room OWNS the column (logic: the doorway sprite, who is in the room), but the WEST room PAINTS on top of it
-(seamDepthBias in utils/room-stacking.js), so the west room's last column is what the player sees at the seam
-and the east room's first column should be drawn the same. This draws both columns from the two room
-maps (every tile layer except doors, PIL) and compares them pixel by pixel over the rows the two rooms share
-in the world. The rows come from the engine's own placement (tools/eh_art/room_layout.mjs runs rooms.js), so
-rooms of different heights line up by world y, not by their top rows.
+room OWNS the column (logic: the doorway sprite, who is in the room, light), but the WEST room PAINTS it: the
+engine hides the east room's first column (every tile layer: floor, collision, walls, props, other) in every
+row the west room's last column covers in the world, whatever the two rooms' y (core/rooms.js applySeamHiding,
+utils/room-stacking.js seamHideRows). So at a shared column the player sees the west room's last column in
+every shared row. This draws both columns from the two room maps (every tile layer except doors, PIL) and
+compares them pixel by pixel over the rows the two rooms share in the world. The rows come from the engine's
+own placement (tools/eh_art/room_layout.mjs runs rooms.js), so rooms of different heights line up by world y,
+not by their top rows.
 
   python3 tools/eh_art/check_shared_columns.py scenarios/test_hstack_rooms/scenario.json.erb [--strict]
 
-A disagreement is a WARNING: it says which column the engine draws (the west room's) and where the other
-differs, so the author can redraw the east sheet or accept it. Exit 0 unless --strict, which exits 1 when any
-column differs. Exit 2 when the scenario cannot be read (unknown room type, unreadable map).
-Room types are matched case-insensitively. A tile from a collection tileset is drawn when its tile entry
-carries an image, and skipped (with a count) otherwise; flip bits on a gid are ignored. Run from the repo root.
+Two kinds of WARNING:
+ - the two columns differ: the engine draws the west room's, so redraw the east room's first column to match
+   it (it is hidden in game, but the sheet then reads the same), or accept the difference.
+ - the east room's first column holds a prop or other tile (any layer that is not floor, walls, collision or
+   doors) in a shared row: it is now HIDDEN in game. The author may have expected it to show; move it one
+   column in, or put it in the west room.
+Exit 0 unless --strict, which exits 1 when any column differs or hides a tile. Exit 2 when the scenario cannot
+be read (unknown room type, unreadable map). Room types are matched case-insensitively. A tile from a
+collection tileset is drawn when its tile entry carries an image, and skipped (with a count) otherwise; flip
+bits on a gid are ignored. Run from the repo root.
 
 The generated plain sheets of scenarios/test_hstack_rooms differ at the seam on purpose (their left and right
 wall tiles are different art), so that fixture warns. Use --strict on real mission sheets."""
@@ -49,6 +56,33 @@ def tile_image(path):
     if path not in _img:
         _img[path] = Image.open(path).convert('RGBA')
     return _img[path]
+
+BASE_LAYERS = ('floor', 'walls', 'collision')
+
+def shared_rows(y1, h1, y2, h2):
+    """World-space row range two rooms share, as (first row in room 1, first row in room 2, count), or None.
+    Same rule as seamHideRows in utils/room-stacking.js: whole tiles inside both rooms' world rows."""
+    top, bottom = max(y1, y2), min(y1 + h1 * TILE, y2 + h2 * TILE)
+    if bottom <= top:
+        return None
+    return (top - y1) // TILE, (top - y2) // TILE, (bottom - top) // TILE
+
+def hidden_extras(room_map, row0, n):
+    """(layer name, row) of every prop/other tile in column 0 of rows row0..row0+n-1 of the east map: the tiles the
+    engine now hides at a shared column. Floor, walls, collision and doors layers are expected to be covered, and so is a layer whose column 0 is full from top to bottom (a one-layer sheet)."""
+    w = room_map['width']
+    out = []
+    for layer in room_map['layers']:
+        name = layer['name'].lower()
+        if layer['type'] != 'tilelayer' or name == 'doors' or any(k in name for k in BASE_LAYERS):
+            continue
+        h = len(layer['data']) // w
+        if all(layer['data'][r * w] & GID_MASK for r in range(h)):
+            continue    # a layer that fills the whole column is the sheet's wall art (e.g. a single "room" layer), not a prop
+        for r in range(row0, row0 + n):
+            if layer['data'][r * w] & GID_MASK:
+                out.append((layer['name'], r))
+    return out
 
 def column(room_map, map_file, col, row0, row1):
     """The 32 x ((row1-row0)*32) strip of tile column `col`, rows row0..row1-1 of this map, layers in file order."""
@@ -121,12 +155,11 @@ def main(argv):
             m2, f2 = maps[to]
             found += 1
             y1, y2 = pos[rid]['y'], pos[to]['y']
-            top, bottom = max(y1, y2), min(y1 + m['height'] * TILE, y2 + m2['height'] * TILE)
-            if bottom <= top:
+            rows = shared_rows(y1, m['height'], y2, m2['height'])
+            if rows is None:
                 print(f"{rid} | {to}: shared column, but the rooms share no rows in the world; nothing to compare")
                 continue
-            r1, r2 = (top - y1) // TILE, (top - y2) // TILE
-            n = (bottom - top) // TILE
+            r1, r2, n = rows
             a, b = column(m, f, m['width'] - 1, r1, r1 + n), column(m2, f2, 0, r2, r2 + n)
             doors = [d for d in room.get('doors', []) if d.get('direction') == 'east' and d.get('connectedRoom') == to]
             doors += [d for d in sc['rooms'][to].get('doors', []) if d.get('direction') == 'west' and d.get('connectedRoom') == rid]
@@ -138,7 +171,13 @@ def main(argv):
             else:
                 differ += 1
                 print(head + f"WARNING sides differ in {diff} (x, y within the column, from its first shared row). "
-                      f"The engine draws {rid}'s column (the west room paints on top; {to} owns the doorway); redraw {to}'s first column to match it, or accept the difference.")
+                      f"The engine shows {rid}'s last column in every shared row ({to}'s first column is hidden there; {to} still owns the doorway); redraw {to}'s first column to match it, or accept the difference.")
+            extras = hidden_extras(m2, r2, n)
+            if extras:
+                differ += 1
+                print(f"{rid} | {to}: WARNING {to}'s first column holds {len(extras)} prop/other tile(s) that are hidden in game "
+                      f"because {rid}'s last column covers them: " + ', '.join(f"{l} row {r}" for l, r in extras[:6]) +
+                      (' ...' if len(extras) > 6 else '') + f". Move them one column in or into {rid}.")
     if skipped_tiles:
         print(f"note: {skipped_tiles} tile(s) from tilesets with no image for that tile were skipped")
     if not found:

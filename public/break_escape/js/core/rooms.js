@@ -89,7 +89,35 @@ import { createRefusalMemo, isKnownLocked } from '../systems/room-load-refusals.
 import { decorDisplayName, decorTypeKey } from '../utils/decor-names.js';
 import { dropHandCursorIfInert, isInertScenarioObject } from '../utils/inert-object.js';
 import { isGone } from '../utils/phaser-alive.js';
-import { ownsPoint, stackingWidthTiles, isStackedWidthTiles, seamDepthBias, roomLayerDepths } from '../utils/room-stacking.js';
+import { ownsPoint, stackingWidthTiles, isStackedWidthTiles, seamDepthBias, roomLayerDepths, seamPairsFor, hideSeamTiles, restoreSeamTiles } from '../utils/room-stacking.js';
+
+// Shared wall column paint: the east room's col-0 tiles are hidden (visible=false, alpha 0, never removed) in the
+// rows the west room's last column covers, whichever room loaded last and whatever the two rooms' y. Keyed by
+// "west>east" so the west room's unload can give them back. Rooms are not unloaded today, so nothing calls
+// restoreSeamHiding yet: it is also on window for tests and live proof (window.restoreSeamHiding(westId)).
+const seamHides = new Map();
+
+export function restoreSeamHiding(westId) {
+    let n = 0;
+    for (const [key, hidden] of [...seamHides]) {
+        if (!key.startsWith(`${westId}>`)) continue;
+        n += restoreSeamTiles(hidden);
+        seamHides.delete(key);
+    }
+    return n;
+}
+
+export function applySeamHiding(roomId) {
+    let n = 0;
+    for (const { westId, eastId, rows } of seamPairsFor(roomId, window.rooms, window.roomDimensions)) {
+        const key = `${westId}>${eastId}`;
+        restoreSeamTiles(seamHides.get(key));
+        const hidden = hideSeamTiles(window.rooms[eastId].layers, rows);
+        seamHides.set(key, hidden);
+        n += hidden.length;
+    }
+    return n;
+}
 
 // True when the saved inventory (restored on reload) holds this room-map item
 function heldInSavedInventory(id) {
@@ -1150,6 +1178,8 @@ export function initializeRooms(gameInstance) {
     // Who owns a point, for systems that must not import this module (the east room owns a shared column)
     window.roomOwnsPoint = (id, x, y) => ownsPoint(id, x, y, window.rooms, window.roomDimensions);
     // Paint-order bias for a room's wall-depth parts (side doors), the same one its tile layers get
+    window.applySeamHiding = applySeamHiding;
+    window.restoreSeamHiding = restoreSeamHiding;
     window.roomSeamBias = (id) => {
         const pos = window.rooms?.[id]?.position ?? window.roomPositions?.[id];
         return seamDepthBias(window.roomDimensions?.[id]?.widthTiles, pos?.x);
@@ -2479,6 +2509,9 @@ export function createRoom(roomId, roomData, position) {
                 layer.setAlpha(0);
             }
         });
+
+        // Seams this room is part of (as west or east room): the east copy of the shared column is not painted
+        try { applySeamHiding(roomId); } catch (error) { console.warn('Seam column hiding failed:', error); }
 
         if (outdoorOpen.size) buildOutdoorGuards(roomId, position);
 
