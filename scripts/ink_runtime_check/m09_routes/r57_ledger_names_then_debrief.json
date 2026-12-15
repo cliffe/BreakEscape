@@ -1,0 +1,13 @@
+{
+"globals": { "hax_confession_answer": "same_in_your_place" },
+"steps": [
+{ "note": "R57 (S3c-1, S3c-3): after flag 2 the printed ledger carries the Fraser and Ferreira entry and reading it sets printed_ledger_read; the cipher copy before flag 2 does not; the debrief then reads the names and adds 'I sent them.' straight after." },
+{ "look": "printed_ledger", "field": "text", "lacks": "Ferreira" },
+{ "flag": 2 },
+{ "look": "printed_ledger", "field": "text", "has": "For the record, SAFETYNET: 0x19, Callum Fraser. 0x6B, Ana Lúcia Ferreira. Lost in the field." },
+{ "read": "printed_ledger" },
+{ "expect": { "printed_ledger_read": true } },
+{ "talk": "debrief", "picks": ["It was in my pocket", "No. Not about any of it", "Hold it", "WREN", "The Recruiter", "Montana", "One more thing", "Montana", "Sign it"] },
+{ "said": ["Agent 0x19, Callum Fraser. Agent 0x6B, Ana Lúcia Ferreira.", "I sent them.", "Sun River"] }
+]
+}

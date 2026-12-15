@@ -287,6 +287,7 @@ Director Magnus Netherton: Then I sign, and that is the night closed. Anything e
 // Beat 7, every player. The two names (fixed), read before he signs.
 Narrator: He takes a card from his breast pocket, reads the first name off it, and does not look down for the second.
 Director Magnus Netherton: Agent 0x19, Callum Fraser. Agent 0x6B, Ana Lúcia Ferreira.
+Director Magnus Netherton: I sent them.
 // The order, and his reply to the stance at the pen (N-07).
 // Scenario design R1 m3: the briefing's open question ("Not the bunker. Not
 // yet."), answered for every player before he signs.
