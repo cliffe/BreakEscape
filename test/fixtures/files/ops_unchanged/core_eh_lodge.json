@@ -22,6 +22,10 @@
       "ambient": "#c2bcbc",
       "darkAmbient": "#151b2e"
     },
+    "colorGrade": {
+      "saturation": -0.25,
+      "contrast": 0.06
+    },
     "startRoom": "lodge_quay",
     "startPosition": {
       "x": 3,
@@ -200,7 +204,33 @@
               "radius": 200,
               "intensity": 0.25
             }
-          ]
+          ],
+          "fog": {
+            "color": "#9ab8d8",
+            "alpha": 0.18,
+            "speed": 5,
+            "direction": 0,
+            "rects": [
+              [
+                1.0,
+                7.7,
+                19.0,
+                1.95
+              ]
+            ]
+          },
+          "shimmer": {
+            "color": "#c8d8f0",
+            "alpha": 0.35,
+            "rects": [
+              [
+                1.0,
+                7.7,
+                19.0,
+                1.95
+              ]
+            ]
+          }
         },
         "door_sign": "Quay",
         "connections": {
@@ -529,8 +559,30 @@
               "color": "#ffd9a0",
               "radius": 110,
               "intensity": 0.6
+            },
+            {
+              "x": 7.5,
+              "y": 6.0,
+              "color": "#ffd9a0",
+              "radius": 90,
+              "intensity": 0.3
             }
-          ]
+          ],
+          "fog": {
+            "color": "#9ab8d8",
+            "alpha": 0.42,
+            "speed": 4,
+            "direction": 0,
+            "above": true,
+            "rects": [
+              [
+                3.5,
+                5.4,
+                6.5,
+                2.2
+              ]
+            ]
+          }
         },
         "door_sign": "Porch",
         "connections": {
@@ -3035,7 +3087,22 @@
               "radius": 90,
               "intensity": 0.55
             }
-          ]
+          ],
+          "fog": {
+            "color": "#9ab8d8",
+            "alpha": 0.2,
+            "speed": 4,
+            "direction": 180,
+            "above": true,
+            "rects": [
+              [
+                0.5,
+                8.0,
+                10.0,
+                1.6
+              ]
+            ]
+          }
         },
         "door_sign": "Terrace",
         "connections": {
@@ -4587,6 +4654,44 @@
                 "flames": 1
               }
             ]
+          },
+          "fog": {
+            "color": "#9ab8d8",
+            "alpha": 0.25,
+            "speed": 5,
+            "direction": 190,
+            "rects": [
+              [
+                5.2,
+                4.0,
+                4.8,
+                3.75
+              ],
+              [
+                6.5,
+                7.75,
+                3.5,
+                1.45
+              ]
+            ]
+          },
+          "shimmer": {
+            "color": "#c8d8f0",
+            "alpha": 0.35,
+            "rects": [
+              [
+                5.2,
+                4.0,
+                4.8,
+                3.75
+              ],
+              [
+                6.5,
+                7.75,
+                3.5,
+                1.45
+              ]
+            ]
           }
         },
         "door_sign": "Sea steps",
@@ -4624,6 +4729,42 @@
               "color": "#6fa8c8",
               "radius": 100,
               "intensity": 0.45
+            }
+          ],
+          "fog": {
+            "color": "#9ab8d8",
+            "alpha": 0.15,
+            "speed": 4,
+            "direction": 0,
+            "rects": [
+              [
+                3.0,
+                4.7,
+                7.4,
+                1.5
+              ]
+            ]
+          },
+          "shimmer": {
+            "color": "#c8d8f0",
+            "alpha": 0.3,
+            "rects": [
+              [
+                0.8,
+                4.8,
+                9.7,
+                1.3
+              ]
+            ]
+          },
+          "glow": [
+            {
+              "x": 6.4,
+              "y": 1.7,
+              "color": "#5cff9a",
+              "radius": 36,
+              "intensity": 0.35,
+              "effect": "breathe"
             }
           ]
         },
@@ -9978,39 +10119,39 @@
       "ded_l_secretary_caught_at": 0,
       "ded_l_secretary_menon_refused": false,
       "ded_l_secretary_oduya_refused": false,
-      "lodge_ask_quayle_menon": 2786,
-      "lodge_ask_quayle_oduya": 1410,
-      "lodge_ask_quayle_wrona": 1520,
-      "lodge_ask_quayle_hargreaves": 523,
-      "lodge_ask_menon_quayle": 4866,
-      "lodge_ask_menon_oduya": 766,
-      "lodge_ask_menon_wrona": 4309,
-      "lodge_ask_menon_hargreaves": 2997,
-      "lodge_ask_oduya_quayle": 1733,
-      "lodge_ask_oduya_menon": 4765,
-      "lodge_ask_oduya_wrona": 3808,
-      "lodge_ask_oduya_hargreaves": 933,
-      "lodge_ask_wrona_quayle": 5650,
-      "lodge_ask_wrona_menon": 4170,
-      "lodge_ask_wrona_oduya": 4005,
-      "lodge_ask_wrona_hargreaves": 1349,
-      "lodge_ask_hargreaves_quayle": 2632,
-      "lodge_ask_hargreaves_menon": 4500,
-      "lodge_ask_hargreaves_oduya": 140,
-      "lodge_ask_hargreaves_wrona": 3854,
-      "lodge_push_quayle_show": 14,
-      "lodge_push_quayle_gossip": 16,
-      "lodge_push_hargreaves_show": 65,
-      "lodge_push_hargreaves_gossip": 54,
-      "lodge_push_menon_show": 73,
-      "lodge_push_menon_gossip": 5,
-      "lodge_push_oduya_show": 49,
-      "lodge_push_oduya_gossip": 88,
-      "lodge_push_wrona_show": 48,
-      "lodge_push_wrona_gossip": 26,
-      "lodge_push_steward_witness": 37,
-      "lodge_push_secretary_menon": 35,
-      "lodge_push_secretary_oduya": 33,
+      "lodge_ask_quayle_menon": 634,
+      "lodge_ask_quayle_oduya": 180,
+      "lodge_ask_quayle_wrona": 3894,
+      "lodge_ask_quayle_hargreaves": 3772,
+      "lodge_ask_menon_quayle": 1743,
+      "lodge_ask_menon_oduya": 3733,
+      "lodge_ask_menon_wrona": 4037,
+      "lodge_ask_menon_hargreaves": 2013,
+      "lodge_ask_oduya_quayle": 5091,
+      "lodge_ask_oduya_menon": 3265,
+      "lodge_ask_oduya_wrona": 4883,
+      "lodge_ask_oduya_hargreaves": 1297,
+      "lodge_ask_wrona_quayle": 4972,
+      "lodge_ask_wrona_menon": 645,
+      "lodge_ask_wrona_oduya": 1814,
+      "lodge_ask_wrona_hargreaves": 5085,
+      "lodge_ask_hargreaves_quayle": 260,
+      "lodge_ask_hargreaves_menon": 210,
+      "lodge_ask_hargreaves_oduya": 2237,
+      "lodge_ask_hargreaves_wrona": 2453,
+      "lodge_push_quayle_show": 3,
+      "lodge_push_quayle_gossip": 39,
+      "lodge_push_hargreaves_show": 79,
+      "lodge_push_hargreaves_gossip": 97,
+      "lodge_push_menon_show": 86,
+      "lodge_push_menon_gossip": 41,
+      "lodge_push_oduya_show": 97,
+      "lodge_push_oduya_gossip": 67,
+      "lodge_push_wrona_show": 7,
+      "lodge_push_wrona_gossip": 14,
+      "lodge_push_steward_witness": 71,
+      "lodge_push_secretary_menon": 97,
+      "lodge_push_secretary_oduya": 24,
       "lodge_nar_cool": false,
       "lodge_nar_cold": false,
       "lodge_nar_burned": false,
@@ -14827,6 +14968,20 @@
               },
               "door_sign": "Quay",
               "lighting": {
+                "fog": {
+                  "alpha": 0.18,
+                  "color": "#9ab8d8",
+                  "rects": [
+                    [
+                      1.0,
+                      7.7,
+                      19.0,
+                      1.95
+                    ]
+                  ],
+                  "speed": 5,
+                  "direction": 0
+                },
                 "mode": "on",
                 "lights": [
                   {
@@ -14858,7 +15013,19 @@
                     "intensity": 0.25
                   }
                 ],
-                "ambient": "#5c6c92"
+                "ambient": "#5c6c92",
+                "shimmer": {
+                  "alpha": 0.35,
+                  "color": "#c8d8f0",
+                  "rects": [
+                    [
+                      1.0,
+                      7.7,
+                      19.0,
+                      1.95
+                    ]
+                  ]
+                }
               },
               "outdoor": {
                 "openSides": [
@@ -14891,6 +15058,21 @@
               },
               "door_sign": "Porch",
               "lighting": {
+                "fog": {
+                  "above": true,
+                  "alpha": 0.42,
+                  "color": "#9ab8d8",
+                  "rects": [
+                    [
+                      3.5,
+                      5.4,
+                      6.5,
+                      2.2
+                    ]
+                  ],
+                  "speed": 4,
+                  "direction": 0
+                },
                 "mode": "on",
                 "lights": [
                   {
@@ -14906,6 +15088,13 @@
                     "color": "#ffd9a0",
                     "radius": 110,
                     "intensity": 0.6
+                  },
+                  {
+                    "x": 7.5,
+                    "y": 6.0,
+                    "color": "#ffd9a0",
+                    "radius": 90,
+                    "intensity": 0.3
                   }
                 ],
                 "ambient": "#5c6c92"
@@ -15050,6 +15239,30 @@
               },
               "door_sign": "Culvert",
               "lighting": {
+                "fog": {
+                  "alpha": 0.15,
+                  "color": "#9ab8d8",
+                  "rects": [
+                    [
+                      3.0,
+                      4.7,
+                      7.4,
+                      1.5
+                    ]
+                  ],
+                  "speed": 4,
+                  "direction": 0
+                },
+                "glow": [
+                  {
+                    "x": 6.4,
+                    "y": 1.7,
+                    "color": "#5cff9a",
+                    "effect": "breathe",
+                    "radius": 36,
+                    "intensity": 0.35
+                  }
+                ],
                 "mode": "motion",
                 "lights": [
                   {
@@ -15062,6 +15275,18 @@
                 ],
                 "panels": false,
                 "ambient": "#5a7c8a",
+                "shimmer": {
+                  "alpha": 0.3,
+                  "color": "#c8d8f0",
+                  "rects": [
+                    [
+                      0.8,
+                      4.8,
+                      9.7,
+                      1.3
+                    ]
+                  ]
+                },
                 "darkAmbient": "#0c1624"
               },
               "doorStyle": {
@@ -15135,6 +15360,21 @@
               },
               "door_sign": "Terrace",
               "lighting": {
+                "fog": {
+                  "above": true,
+                  "alpha": 0.2,
+                  "color": "#9ab8d8",
+                  "rects": [
+                    [
+                      0.5,
+                      8.0,
+                      10.0,
+                      1.6
+                    ]
+                  ],
+                  "speed": 4,
+                  "direction": 180
+                },
                 "mode": "motion",
                 "lights": [
                   {
@@ -15214,6 +15454,26 @@
               "door_sign": "Sea steps",
               "lockedHint": "Barred from the far side. Tomasz's lamp would open it, when the way down is open.",
               "lighting": {
+                "fog": {
+                  "alpha": 0.25,
+                  "color": "#9ab8d8",
+                  "rects": [
+                    [
+                      5.2,
+                      4.0,
+                      4.8,
+                      3.75
+                    ],
+                    [
+                      6.5,
+                      7.75,
+                      3.5,
+                      1.45
+                    ]
+                  ],
+                  "speed": 5,
+                  "direction": 190
+                },
                 "mode": "on",
                 "lights": [
                   {
@@ -15247,6 +15507,24 @@
                 ],
                 "panels": false,
                 "ambient": "#626e8c",
+                "shimmer": {
+                  "alpha": 0.35,
+                  "color": "#c8d8f0",
+                  "rects": [
+                    [
+                      5.2,
+                      4.0,
+                      4.8,
+                      3.75
+                    ],
+                    [
+                      6.5,
+                      7.75,
+                      3.5,
+                      1.45
+                    ]
+                  ]
+                },
                 "emitters": {
                   "torch-": [
                     {
@@ -20822,6 +21100,10 @@
             "start": "Fri 21:30"
           },
           "startRoom": "lodge_quay",
+          "colorGrade": {
+            "contrast": 0.06,
+            "saturation": -0.25
+          },
           "objectives": [
             {
               "aimId": "lodge_members_night",
@@ -21118,16 +21400,16 @@
             "ded_l_wrona_recovered": false,
             "deduction_wrong_calls": 0,
             "lodge_alarm_firm_seen": false,
-            "lodge_ask_menon_oduya": 766,
-            "lodge_ask_menon_wrona": 4309,
-            "lodge_ask_oduya_menon": 4765,
-            "lodge_ask_oduya_wrona": 3808,
-            "lodge_ask_wrona_menon": 4170,
-            "lodge_ask_wrona_oduya": 4005,
+            "lodge_ask_menon_oduya": 3733,
+            "lodge_ask_menon_wrona": 4037,
+            "lodge_ask_oduya_menon": 3265,
+            "lodge_ask_oduya_wrona": 4883,
+            "lodge_ask_wrona_menon": 645,
+            "lodge_ask_wrona_oduya": 1814,
             "lodge_desk_code_given": false,
-            "lodge_push_menon_show": 73,
-            "lodge_push_oduya_show": 49,
-            "lodge_push_wrona_show": 48,
+            "lodge_push_menon_show": 86,
+            "lodge_push_oduya_show": 97,
+            "lodge_push_wrona_show": 7,
             "lodge_vestry_log_done": false,
             "pq_ded_l_barman_ready": false,
             "pq_ded_l_barman_taken": false,
@@ -21152,18 +21434,18 @@
             "ded_l_quayle_recovered": false,
             "ded_l_secretary_burned": false,
             "ded_l_steward_caught_n": 0,
-            "lodge_ask_menon_quayle": 4866,
-            "lodge_ask_oduya_quayle": 1733,
-            "lodge_ask_quayle_menon": 2786,
-            "lodge_ask_quayle_oduya": 1410,
-            "lodge_ask_quayle_wrona": 1520,
-            "lodge_ask_wrona_quayle": 5650,
+            "lodge_ask_menon_quayle": 1743,
+            "lodge_ask_oduya_quayle": 5091,
+            "lodge_ask_quayle_menon": 634,
+            "lodge_ask_quayle_oduya": 180,
+            "lodge_ask_quayle_wrona": 3894,
+            "lodge_ask_wrona_quayle": 4972,
             "lodge_away_ded_l_menon": false,
             "lodge_away_ded_l_oduya": false,
             "lodge_away_ded_l_wrona": false,
             "lodge_lure_aside_shown": false,
             "lodge_pair_office_said": false,
-            "lodge_push_quayle_show": 14,
+            "lodge_push_quayle_show": 3,
             "lodge_siobhan_dock_set": false,
             "pq_ded_l_barman_handed": false,
             "pq_ded_l_menon_refused": "",
@@ -21200,9 +21482,9 @@
             "lodge_lure_gossip_heard": false,
             "lodge_pair_library_said": false,
             "lodge_portal_hargreaves": false,
-            "lodge_push_menon_gossip": 5,
-            "lodge_push_oduya_gossip": 88,
-            "lodge_push_wrona_gossip": 26,
+            "lodge_push_menon_gossip": 41,
+            "lodge_push_oduya_gossip": 67,
+            "lodge_push_wrona_gossip": 14,
             "pq_ded_l_barman_refused": "",
             "pq_ded_l_menon_revealed": false,
             "pq_ded_l_oduya_revealed": false,
@@ -21221,7 +21503,7 @@
             "ded_l_oduya_show_refused": false,
             "ded_l_secretary_caught_n": 0,
             "ded_l_wrona_show_refused": false,
-            "lodge_push_quayle_gossip": 16,
+            "lodge_push_quayle_gossip": 39,
             "pq_ded_l_barman_revealed": false,
             "pq_ded_l_hargreaves_seen": false,
             "pq_ded_l_quayle_revealed": false,
@@ -21252,25 +21534,25 @@
             "ded_l_quayle_cascade_heard": false,
             "ded_l_wrona_gossip_refused": false,
             "helpdesk_lodge_desk_result": "",
-            "lodge_ask_hargreaves_menon": 4500,
-            "lodge_ask_hargreaves_oduya": 140,
-            "lodge_ask_hargreaves_wrona": 3854,
-            "lodge_ask_menon_hargreaves": 2997,
-            "lodge_ask_oduya_hargreaves": 933,
-            "lodge_ask_wrona_hargreaves": 1349,
+            "lodge_ask_hargreaves_menon": 210,
+            "lodge_ask_hargreaves_oduya": 2237,
+            "lodge_ask_hargreaves_wrona": 2453,
+            "lodge_ask_menon_hargreaves": 2013,
+            "lodge_ask_oduya_hargreaves": 1297,
+            "lodge_ask_wrona_hargreaves": 5085,
             "lodge_away_ded_l_secretary": false,
-            "lodge_push_hargreaves_show": 65,
-            "lodge_push_secretary_menon": 35,
-            "lodge_push_secretary_oduya": 33,
-            "lodge_push_steward_witness": 37,
+            "lodge_push_hargreaves_show": 79,
+            "lodge_push_secretary_menon": 97,
+            "lodge_push_secretary_oduya": 24,
+            "lodge_push_steward_witness": 71,
             "pq_ded_l_hargreaves_beaten": false,
             "pq_ded_l_hargreaves_handed": false,
             "pq_ded_l_secretary_refused": "",
             "se_intel_lodge_oduya_trade": false,
             "ded_l_quayle_gossip_refused": false,
             "ded_l_steward_cascade_heard": false,
-            "lodge_ask_hargreaves_quayle": 2632,
-            "lodge_ask_quayle_hargreaves": 523,
+            "lodge_ask_hargreaves_quayle": 260,
+            "lodge_ask_quayle_hargreaves": 3772,
             "lodge_away_ded_l_hargreaves": false,
             "lodge_lure_collector_landed": false,
             "pq_ded_l_hargreaves_refused": "",
@@ -21280,7 +21562,7 @@
             "se_intel_lodge_hargreaves_m": false,
             "se_intel_lodge_hargreaves_o": false,
             "se_intel_lodge_hargreaves_w": false,
-            "lodge_push_hargreaves_gossip": 54,
+            "lodge_push_hargreaves_gossip": 97,
             "pq_ded_l_hargreaves_revealed": false,
             "se_intel_lodge_quayle_have_3": false,
             "ded_l_hargreaves_show_refused": false,
@@ -21704,6 +21986,20 @@
               ]
             },
             "lighting": {
+              "fog": {
+                "alpha": 0.18,
+                "color": "#9ab8d8",
+                "rects": [
+                  [
+                    1.0,
+                    7.7,
+                    19.0,
+                    1.95
+                  ]
+                ],
+                "speed": 5,
+                "direction": 0
+              },
               "mode": "on",
               "lights": [
                 {
@@ -21735,7 +22031,19 @@
                   "intensity": 0.25
                 }
               ],
-              "ambient": "#5c6c92"
+              "ambient": "#5c6c92",
+              "shimmer": {
+                "alpha": 0.35,
+                "color": "#c8d8f0",
+                "rects": [
+                  [
+                    1.0,
+                    7.7,
+                    19.0,
+                    1.95
+                  ]
+                ]
+              }
             },
             "door_sign": "Quay",
             "connections": {
@@ -21784,6 +22092,21 @@
               ]
             },
             "lighting": {
+              "fog": {
+                "above": true,
+                "alpha": 0.42,
+                "color": "#9ab8d8",
+                "rects": [
+                  [
+                    3.5,
+                    5.4,
+                    6.5,
+                    2.2
+                  ]
+                ],
+                "speed": 4,
+                "direction": 0
+              },
               "mode": "on",
               "lights": [
                 {
@@ -21799,6 +22122,13 @@
                   "color": "#ffd9a0",
                   "radius": 110,
                   "intensity": 0.6
+                },
+                {
+                  "x": 7.5,
+                  "y": 6.0,
+                  "color": "#ffd9a0",
+                  "radius": 90,
+                  "intensity": 0.3
                 }
               ],
               "ambient": "#5c6c92"
@@ -24009,6 +24339,21 @@
               ]
             },
             "lighting": {
+              "fog": {
+                "above": true,
+                "alpha": 0.2,
+                "color": "#9ab8d8",
+                "rects": [
+                  [
+                    0.5,
+                    8.0,
+                    10.0,
+                    1.6
+                  ]
+                ],
+                "speed": 4,
+                "direction": 180
+              },
               "mode": "motion",
               "lights": [
                 {
@@ -25246,6 +25591,26 @@
             "locked": true,
             "objects": [],
             "lighting": {
+              "fog": {
+                "alpha": 0.25,
+                "color": "#9ab8d8",
+                "rects": [
+                  [
+                    5.2,
+                    4.0,
+                    4.8,
+                    3.75
+                  ],
+                  [
+                    6.5,
+                    7.75,
+                    3.5,
+                    1.45
+                  ]
+                ],
+                "speed": 5,
+                "direction": 190
+              },
               "mode": "on",
               "lights": [
                 {
@@ -25279,6 +25644,24 @@
               ],
               "panels": false,
               "ambient": "#626e8c",
+              "shimmer": {
+                "alpha": 0.35,
+                "color": "#c8d8f0",
+                "rects": [
+                  [
+                    5.2,
+                    4.0,
+                    4.8,
+                    3.75
+                  ],
+                  [
+                    6.5,
+                    7.75,
+                    3.5,
+                    1.45
+                  ]
+                ]
+              },
               "emitters": {
                 "torch-": [
                   {
@@ -25334,6 +25717,30 @@
               ]
             },
             "lighting": {
+              "fog": {
+                "alpha": 0.15,
+                "color": "#9ab8d8",
+                "rects": [
+                  [
+                    3.0,
+                    4.7,
+                    7.4,
+                    1.5
+                  ]
+                ],
+                "speed": 4,
+                "direction": 0
+              },
+              "glow": [
+                {
+                  "x": 6.4,
+                  "y": 1.7,
+                  "color": "#5cff9a",
+                  "effect": "breathe",
+                  "radius": 36,
+                  "intensity": 0.35
+                }
+              ],
               "mode": "motion",
               "lights": [
                 {
@@ -25346,6 +25753,18 @@
               ],
               "panels": false,
               "ambient": "#5a7c8a",
+              "shimmer": {
+                "alpha": 0.3,
+                "color": "#c8d8f0",
+                "rects": [
+                  [
+                    0.8,
+                    4.8,
+                    9.7,
+                    1.3
+                  ]
+                ]
+              },
               "darkAmbient": "#0c1624"
             },
             "doorStyle": {
@@ -26794,6 +27213,20 @@
               },
               "door_sign": "Quay",
               "lighting": {
+                "fog": {
+                  "alpha": 0.18,
+                  "color": "#9ab8d8",
+                  "rects": [
+                    [
+                      1.0,
+                      7.7,
+                      19.0,
+                      1.95
+                    ]
+                  ],
+                  "speed": 5,
+                  "direction": 0
+                },
                 "mode": "on",
                 "lights": [
                   {
@@ -26825,7 +27258,19 @@
                     "intensity": 0.25
                   }
                 ],
-                "ambient": "#5c6c92"
+                "ambient": "#5c6c92",
+                "shimmer": {
+                  "alpha": 0.35,
+                  "color": "#c8d8f0",
+                  "rects": [
+                    [
+                      1.0,
+                      7.7,
+                      19.0,
+                      1.95
+                    ]
+                  ]
+                }
               },
               "outdoor": {
                 "openSides": [
@@ -26858,6 +27303,21 @@
               },
               "door_sign": "Porch",
               "lighting": {
+                "fog": {
+                  "above": true,
+                  "alpha": 0.42,
+                  "color": "#9ab8d8",
+                  "rects": [
+                    [
+                      3.5,
+                      5.4,
+                      6.5,
+                      2.2
+                    ]
+                  ],
+                  "speed": 4,
+                  "direction": 0
+                },
                 "mode": "on",
                 "lights": [
                   {
@@ -26873,6 +27333,13 @@
                     "color": "#ffd9a0",
                     "radius": 110,
                     "intensity": 0.6
+                  },
+                  {
+                    "x": 7.5,
+                    "y": 6.0,
+                    "color": "#ffd9a0",
+                    "radius": 90,
+                    "intensity": 0.3
                   }
                 ],
                 "ambient": "#5c6c92"
@@ -27017,6 +27484,30 @@
               },
               "door_sign": "Culvert",
               "lighting": {
+                "fog": {
+                  "alpha": 0.15,
+                  "color": "#9ab8d8",
+                  "rects": [
+                    [
+                      3.0,
+                      4.7,
+                      7.4,
+                      1.5
+                    ]
+                  ],
+                  "speed": 4,
+                  "direction": 0
+                },
+                "glow": [
+                  {
+                    "x": 6.4,
+                    "y": 1.7,
+                    "color": "#5cff9a",
+                    "effect": "breathe",
+                    "radius": 36,
+                    "intensity": 0.35
+                  }
+                ],
                 "mode": "motion",
                 "lights": [
                   {
@@ -27029,6 +27520,18 @@
                 ],
                 "panels": false,
                 "ambient": "#5a7c8a",
+                "shimmer": {
+                  "alpha": 0.3,
+                  "color": "#c8d8f0",
+                  "rects": [
+                    [
+                      0.8,
+                      4.8,
+                      9.7,
+                      1.3
+                    ]
+                  ]
+                },
                 "darkAmbient": "#0c1624"
               },
               "doorStyle": {
@@ -27102,6 +27605,21 @@
               },
               "door_sign": "Terrace",
               "lighting": {
+                "fog": {
+                  "above": true,
+                  "alpha": 0.2,
+                  "color": "#9ab8d8",
+                  "rects": [
+                    [
+                      0.5,
+                      8.0,
+                      10.0,
+                      1.6
+                    ]
+                  ],
+                  "speed": 4,
+                  "direction": 180
+                },
                 "mode": "motion",
                 "lights": [
                   {
@@ -27181,6 +27699,26 @@
               "door_sign": "Sea steps",
               "lockedHint": "Barred from the far side. Tomasz's lamp would open it, when the way down is open.",
               "lighting": {
+                "fog": {
+                  "alpha": 0.25,
+                  "color": "#9ab8d8",
+                  "rects": [
+                    [
+                      5.2,
+                      4.0,
+                      4.8,
+                      3.75
+                    ],
+                    [
+                      6.5,
+                      7.75,
+                      3.5,
+                      1.45
+                    ]
+                  ],
+                  "speed": 5,
+                  "direction": 190
+                },
                 "mode": "on",
                 "lights": [
                   {
@@ -27214,6 +27752,24 @@
                 ],
                 "panels": false,
                 "ambient": "#626e8c",
+                "shimmer": {
+                  "alpha": 0.35,
+                  "color": "#c8d8f0",
+                  "rects": [
+                    [
+                      5.2,
+                      4.0,
+                      4.8,
+                      3.75
+                    ],
+                    [
+                      6.5,
+                      7.75,
+                      3.5,
+                      1.45
+                    ]
+                  ]
+                },
                 "emitters": {
                   "torch-": [
                     {
@@ -32789,6 +33345,10 @@
             "start": "Fri 21:30"
           },
           "startRoom": "lodge_quay",
+          "colorGrade": {
+            "contrast": 0.06,
+            "saturation": -0.25
+          },
           "objectives": [
             {
               "aimId": "lodge_members_night",
@@ -33085,16 +33645,16 @@
             "ded_l_wrona_recovered": false,
             "deduction_wrong_calls": 0,
             "lodge_alarm_firm_seen": false,
-            "lodge_ask_menon_oduya": 766,
-            "lodge_ask_menon_wrona": 4309,
-            "lodge_ask_oduya_menon": 4765,
-            "lodge_ask_oduya_wrona": 3808,
-            "lodge_ask_wrona_menon": 4170,
-            "lodge_ask_wrona_oduya": 4005,
+            "lodge_ask_menon_oduya": 3733,
+            "lodge_ask_menon_wrona": 4037,
+            "lodge_ask_oduya_menon": 3265,
+            "lodge_ask_oduya_wrona": 4883,
+            "lodge_ask_wrona_menon": 645,
+            "lodge_ask_wrona_oduya": 1814,
             "lodge_desk_code_given": false,
-            "lodge_push_menon_show": 73,
-            "lodge_push_oduya_show": 49,
-            "lodge_push_wrona_show": 48,
+            "lodge_push_menon_show": 86,
+            "lodge_push_oduya_show": 97,
+            "lodge_push_wrona_show": 7,
             "lodge_vestry_log_done": false,
             "pq_ded_l_barman_ready": false,
             "pq_ded_l_barman_taken": false,
@@ -33119,18 +33679,18 @@
             "ded_l_quayle_recovered": false,
             "ded_l_secretary_burned": false,
             "ded_l_steward_caught_n": 0,
-            "lodge_ask_menon_quayle": 4866,
-            "lodge_ask_oduya_quayle": 1733,
-            "lodge_ask_quayle_menon": 2786,
-            "lodge_ask_quayle_oduya": 1410,
-            "lodge_ask_quayle_wrona": 1520,
-            "lodge_ask_wrona_quayle": 5650,
+            "lodge_ask_menon_quayle": 1743,
+            "lodge_ask_oduya_quayle": 5091,
+            "lodge_ask_quayle_menon": 634,
+            "lodge_ask_quayle_oduya": 180,
+            "lodge_ask_quayle_wrona": 3894,
+            "lodge_ask_wrona_quayle": 4972,
             "lodge_away_ded_l_menon": false,
             "lodge_away_ded_l_oduya": false,
             "lodge_away_ded_l_wrona": false,
             "lodge_lure_aside_shown": false,
             "lodge_pair_office_said": false,
-            "lodge_push_quayle_show": 14,
+            "lodge_push_quayle_show": 3,
             "lodge_siobhan_dock_set": false,
             "pq_ded_l_barman_handed": false,
             "pq_ded_l_menon_refused": "",
@@ -33167,9 +33727,9 @@
             "lodge_lure_gossip_heard": false,
             "lodge_pair_library_said": false,
             "lodge_portal_hargreaves": false,
-            "lodge_push_menon_gossip": 5,
-            "lodge_push_oduya_gossip": 88,
-            "lodge_push_wrona_gossip": 26,
+            "lodge_push_menon_gossip": 41,
+            "lodge_push_oduya_gossip": 67,
+            "lodge_push_wrona_gossip": 14,
             "pq_ded_l_barman_refused": "",
             "pq_ded_l_menon_revealed": false,
             "pq_ded_l_oduya_revealed": false,
@@ -33188,7 +33748,7 @@
             "ded_l_oduya_show_refused": false,
             "ded_l_secretary_caught_n": 0,
             "ded_l_wrona_show_refused": false,
-            "lodge_push_quayle_gossip": 16,
+            "lodge_push_quayle_gossip": 39,
             "pq_ded_l_barman_revealed": false,
             "pq_ded_l_hargreaves_seen": false,
             "pq_ded_l_quayle_revealed": false,
@@ -33219,25 +33779,25 @@
             "ded_l_quayle_cascade_heard": false,
             "ded_l_wrona_gossip_refused": false,
             "helpdesk_lodge_desk_result": "",
-            "lodge_ask_hargreaves_menon": 4500,
-            "lodge_ask_hargreaves_oduya": 140,
-            "lodge_ask_hargreaves_wrona": 3854,
-            "lodge_ask_menon_hargreaves": 2997,
-            "lodge_ask_oduya_hargreaves": 933,
-            "lodge_ask_wrona_hargreaves": 1349,
+            "lodge_ask_hargreaves_menon": 210,
+            "lodge_ask_hargreaves_oduya": 2237,
+            "lodge_ask_hargreaves_wrona": 2453,
+            "lodge_ask_menon_hargreaves": 2013,
+            "lodge_ask_oduya_hargreaves": 1297,
+            "lodge_ask_wrona_hargreaves": 5085,
             "lodge_away_ded_l_secretary": false,
-            "lodge_push_hargreaves_show": 65,
-            "lodge_push_secretary_menon": 35,
-            "lodge_push_secretary_oduya": 33,
-            "lodge_push_steward_witness": 37,
+            "lodge_push_hargreaves_show": 79,
+            "lodge_push_secretary_menon": 97,
+            "lodge_push_secretary_oduya": 24,
+            "lodge_push_steward_witness": 71,
             "pq_ded_l_hargreaves_beaten": false,
             "pq_ded_l_hargreaves_handed": false,
             "pq_ded_l_secretary_refused": "",
             "se_intel_lodge_oduya_trade": false,
             "ded_l_quayle_gossip_refused": false,
             "ded_l_steward_cascade_heard": false,
-            "lodge_ask_hargreaves_quayle": 2632,
-            "lodge_ask_quayle_hargreaves": 523,
+            "lodge_ask_hargreaves_quayle": 260,
+            "lodge_ask_quayle_hargreaves": 3772,
             "lodge_away_ded_l_hargreaves": false,
             "lodge_lure_collector_landed": false,
             "pq_ded_l_hargreaves_refused": "",
@@ -33247,7 +33807,7 @@
             "se_intel_lodge_hargreaves_m": false,
             "se_intel_lodge_hargreaves_o": false,
             "se_intel_lodge_hargreaves_w": false,
-            "lodge_push_hargreaves_gossip": 54,
+            "lodge_push_hargreaves_gossip": 97,
             "pq_ded_l_hargreaves_revealed": false,
             "se_intel_lodge_quayle_have_3": false,
             "ded_l_hargreaves_show_refused": false,
