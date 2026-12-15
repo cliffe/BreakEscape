@@ -388,3 +388,12 @@ test('Salma\'s mapping list: the slip rows are the tail, and the lost-scene relo
     assert.match(last.condition, /kit_ca12_slip_gone === true && globalVars\.kit_ca12_slip_talked !== true && globalVars\.kit_key_caught !== true$/);
     assert.ok(last.walkOut && !last.onceOnly);
 });
+
+test('Thandiwe stays away about 35 to 40 s: sofa dwell long enough, return fallback 10 s above it, done well after', () => {
+    const sofa = Object.values(full.rooms).flatMap((r) => r.objects || []).find((o) => o.id === 'kit_sofa');
+    assert.equal(sofa.affordance.useSeconds, 28);
+    const ret = full.timers.find((t) => t.id === 'kit_ca12_t_return');
+    const done = full.timers.find((t) => t.id === 'kit_ca12_t_done');
+    assert.equal(ret.delayMs, 50000);
+    assert.ok(done.delayMs >= ret.delayMs + 60000, 'done comes well after she sits');
+});
