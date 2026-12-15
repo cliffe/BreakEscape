@@ -2,7 +2,7 @@
 
 # test_door_styles — Scenario Graph Reference
 
-TEST: door tints. The hall east door (purple, from the east room), the hall south door (rust, from the south room), the east room to far door (green, its own doors[] entry) and the south room to far door (gold, from far, and a gate) must show their tint closed and open. Every door is tinted, so compare with the default grey-white door in any other scenario.
+TEST: door tints. The hall north door (to the oak room) uses the eh_lodge style, the oak N/S door with no tint. The hall east door (purple, from the east room), the hall south door (rust, from the south room), the east room to far door (green, its own doors[] entry) and the south room to far door (gold, from far, and a gate) must show their tint closed and open. Every other door is tinted, so compare them with the default grey-white door in any other scenario.
 
 ## Scenario Statistics
 
@@ -13,8 +13,8 @@ TEST: door tints. The hall east door (purple, from the east room), the hall sout
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
-| Rooms | 4 |
-| Puzzle graph nodes / edges | 4 / 4 |
+| Rooms | 5 |
+| Puzzle graph nodes / edges | 5 / 5 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -70,16 +70,18 @@ flowchart TD
   node_start --> hall
 
   hall("Hall")
+  oak("Oak (the hall's north door uses the eh_lodge oak N/S door)")
   plum("Plum (tints its west door)")
   rust("Rust (tints its north door)")
   far("Far (tints its west door, a gate)")
 
+  hall --> oak
   hall --> plum
   hall --> rust
   plum --> far
   rust --> far
 
-  class hall,plum,rust,far room
+  class hall,oak,plum,rust,far room
   class node_start start
 ```
 
@@ -137,18 +139,20 @@ flowchart TD
   node_start --> hall
 
   hall("Hall")
+  oak("Oak (the hall's north door uses the eh_lodge oak N/S door)")
   plum("Plum (tints its west door)")
   rust("Rust (tints its north door)")
   far("Far (tints its west door, a gate)")
   aim_test{{"Look at the doors"}}
 
+  hall --> oak
   hall --> plum
   hall --> rust
   plum --> far
   rust --> far
   far -.-> aim_test
 
-  class hall,plum,rust,far room
+  class hall,oak,plum,rust,far room
   class aim_test aim
   class node_start start
 ```
@@ -179,16 +183,18 @@ flowchart TD
   node_start --> hall
 
   hall("Hall")
+  oak("Oak (the hall's north door uses the eh_lodge oak N/S door)")
   plum("Plum (tints its west door)")
   rust("Rust (tints its north door)")
   far("Far (tints its west door, a gate)")
 
+  hall --> oak
   hall --> plum
   hall --> rust
   plum --> far
   rust --> far
 
-  class hall,plum,rust,far room
+  class hall,oak,plum,rust,far room
   class node_start start
 ```
 
@@ -218,15 +224,17 @@ flowchart TD
   node_start --> hall
 
   hall("Hall")
+  oak("Oak (the hall's north door uses the eh_lodge oak N/S door)")
   plum("Plum (tints its west door)")
   rust("Rust (tints its north door)")
   far("Far (tints its west door, a gate)")
 
+  hall --> oak
   hall --> plum
   hall --> rust
   plum --> far
   rust --> far
 
-  class hall,plum,rust,far room
+  class hall,oak,plum,rust,far room
   class node_start start
 ```

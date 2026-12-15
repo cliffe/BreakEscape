@@ -4830,6 +4830,8 @@ def main():
     # eh_lodge's room_lodge_* rooms live in room_gen/lodge_rooms.py.
     import lodge_rooms
     builders.update(lodge_rooms.register(sys.modules[__name__]))
+    # eh_lodge's art maps (room_eh_lodge_*) build only when named: they are not part of the default run.
+    art_builders = lodge_rooms.register_art(sys.modules[__name__])
     # Optionally restrict to specific rooms (argv) so already-updated rooms are
     # not clobbered, e.g.  python3 scripts/generate_rooms.py room_hospital_hall
     requested = sys.argv[1:]
@@ -4840,10 +4842,11 @@ def main():
             validate_room(load_json(ROOMS_DIR / f"{stem}.json"), stem)
         return
     if requested:
-        unknown = [r for r in requested if r not in builders]
+        named = {**builders, **art_builders}
+        unknown = [r for r in requested if r not in named]
         if unknown:
-            raise SystemExit(f"Unknown room(s): {unknown}. Known: {list(builders)}")
-        rooms = {k: builders[k] for k in requested}
+            raise SystemExit(f"Unknown room(s): {unknown}. Known: {list(named)}")
+        rooms = {k: named[k] for k in requested}
     else:
         rooms = builders
 

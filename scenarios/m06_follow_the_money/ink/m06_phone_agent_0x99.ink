@@ -75,6 +75,7 @@ VAR irina_confirmed_slot = false
 VAR read_settlement_log = false
 VAR entered_data_center = false   // set on first entering the data centre (dialogue pass)
 VAR architect_identity_found = false
+VAR executive_safe_opened = false
 VAR reacted_password_lists = false
 VAR reacted_first_server = false
 VAR reacted_blockchain = false
@@ -659,12 +660,16 @@ For the file, that's Satoshi's Ghost, the Crypto Anarchists' leader. Not Ghost P
 // lint: call-knot
 #speaker:agent_0x99
 { extract_choices > 0:
-    Police are close now. Ready?
+    Police are close now.
 - else:
     Police are twenty minutes out. Whatever you leave in there is their evidence.
 }
 {not architect_identity_found:
-    His safe's still shut, for one.
+    {executive_safe_opened:
+        You opened his safe and left the file in it, for one.
+    - else:
+        His safe's still shut, for one.
+    }
 }
 -> extract_choices
 

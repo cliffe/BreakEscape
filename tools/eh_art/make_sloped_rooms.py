@@ -16,9 +16,11 @@ wide = Image.new('RGBA', (352, 320))
 wide.paste(shell.crop((0, 0, 64, 320)), (0, 0))      # col 0, col 1
 wide.paste(shell.crop((32, 0, 64, 320)), (64, 0))    # col 1 again: the one extra floor column
 wide.paste(shell.crop((64, 0, 320, 320)), (96, 0))   # cols 2-9
-col = wide.crop((310, 0, 342, 320))                  # the shared wall column: just inside the sheet's white margin
-wide.paste(col, (0, 0))
-wide.paste(col, (320, 0))
+# Col 0 is the shell's own west wall (frame on its outer edge) and col 10 its east wall (frame on the outer
+# edge), exactly as the hstack sheets do. The room to the east draws its col 0 over this col 10, so the shared
+# wall shows the east room's frame: grey outline, white cap, grey outline, then the wall face. An earlier
+# version pasted a frameless crop of the shell (x 310-342, inside the white margin) over both columns, which
+# left the shared wall and the outer side walls with no cap and no outline (STACKFRAME diagnosis).
 wide.save(TILES + 'room_eh_sloped_shell.png')
 
 # ---- the map ----------------------------------------------------------------------------------------------
