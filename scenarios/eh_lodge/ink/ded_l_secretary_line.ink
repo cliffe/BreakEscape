@@ -21,8 +21,8 @@
 //
 // Defence, modelled without a how-to: a weak or pushy approach earns a believable refusal -- place the
 // caller, and check the firm back through the contact on the contract. Every refusal (the generic claim,
-// the pushy ask, the cold ask) ends the call and sets `lodge_desk_wary` (declared by D1): D2's `call.when`
-// then rings the line out ("engaged; try later") until the player changes room (a trigger clears the flag).
+// the pushy ask, the cold ask) ends the call and sets `lodge_desk_wary` (declared by D1): the `call` list in the scenario
+// then answers the line with the no_answer knot ("engaged; try later") until the player changes room (a trigger clears the flag).
 // A refusal never locks the route -- the print-dust route on the key safe stays.
 // After the close (R1 m6) every claim is hidden: the desk is shutting, so only "wrong number" or the
 // hang-up is left, and the code is never read after "We're closing the lodge up".
@@ -39,6 +39,12 @@ VAR lodge_desk_wary = false
 // persists across dials so the cold ask stays hidden once she has read the code.
 VAR eh_called_alarm = false
 VAR code_given = false
+// PQ S8 L1 / R1 m3: refusals so far, counted from the globals themselves (no separate ink counter to drift). Refusals 1 to 3 each set one of
+// lodge_desk_wary_1 to _3, which arms that refusal's 45 s clearing timer; the fourth sets lodge_desk_wary_4, which has no timer (a room change clears it).
+VAR lodge_desk_wary_1 = false
+VAR lodge_desk_wary_2 = false
+VAR lodge_desk_wary_3 = false
+VAR lodge_desk_wary_4 = false
 
 === start ===
 // The desk line is dialled, not messaged. Opening the thread by hand just rests here; the pretext is in
@@ -92,8 +98,7 @@ What is it you need, this hour, on a Members' Night?
 // lint: call-knot
 Our alarm company? Which firm is that, and who is your account manager?
 I don't pass anything to a company I can't name. I'll ring ours and check. #set_global:lodge_desk_wary:true
-#exit_conversation
--> DONE
+-> wary_end
 
 === give_code ===
 // lint: call-knot
@@ -114,24 +119,45 @@ Once more, then. The key-safe code is 3-9-1-7. Write it down this time.
 // lint: call-knot
 If head office wants it, they can reach me through the contact on our contract.
 I'm not reading codes back to a voice I can't place. #set_global:lodge_desk_wary:true
-#exit_conversation
--> DONE
+-> wary_end
 
 === refuse_cold ===
 // lint: call-knot
 I don't give that out over the phone, whoever you are.
 If you're our engineer you'll be on our account, and I'll call the firm to check. #set_global:lodge_desk_wary:true
-#exit_conversation
+-> wary_end
+
+=== wary_end ===
+// lint: call-knot
+// The cause, said once and plainly: she is on the phone to the firm. The desk answers again about 45 s later (timers in the scenario), or on a room change.
+{
+- not lodge_desk_wary_1:
+    Narrator: She hangs up to ring the firm. Give her a minute. #set_global:lodge_desk_wary_1:true #exit_conversation
+- not lodge_desk_wary_2:
+    Narrator: She hangs up to ring the firm again. Give her a minute. #set_global:lodge_desk_wary_2:true #exit_conversation
+- not lodge_desk_wary_3:
+    Narrator: She hangs up to ring the firm again. Give her a minute. #set_global:lodge_desk_wary_3:true #exit_conversation
+- else:
+    Narrator: She hangs up to ring the firm. Try again after a walk. #set_global:lodge_desk_wary_4:true #exit_conversation
+}
 -> DONE
 
 === wrong_number ===
 // lint: call-knot
-No bother. Night, now.
+{ code_given:
+    Right. Night, now.
+- else:
+    No bother. Night, now.
+}
 #exit_conversation
 -> DONE
 
 === no_answer ===
 // lint: call-knot
-// Narration, so TTS leaves it unspoken (dialog R1 F1). The line rings out while the desk is wary (lodge_desk_wary: call.when false; a trigger clears the flag when the player changes room). The call entry's `unavailable` names this knot (LODGE_REDRESS_PLAN T0, S0d).
-Narrator: The line rang on and on into the fog. Nobody picked up. #exit_conversation
+// A Narrator line, voiced like the others (plan :882; R1 m7). The desk answers with this knot while it is wary (lodge_desk_wary; a timer clears the flag after about 45 s, or a trigger when the player changes room). It is its own `call` entry, with `when` the wary flag, so it connects at once; `unavailable` is only a ring-out mode and never names a knot (PQ S8 R3).
+{ lodge_desk_wary_4:
+    Narrator: Engaged. Siobhan is still on the phone to the firm. Try again after a walk. #exit_conversation
+- else:
+    Narrator: Engaged. Siobhan is still on the phone to the firm. Try again in a minute. #exit_conversation
+}
 -> DONE

@@ -1,0 +1,39 @@
+{
+ "globals": {
+  "briefing_played": true,
+  "team_assigned": true,
+  "team_assignment": "fracture",
+  "hurt_line_said": true
+ },
+ "steps": [
+  {
+   "note": "R52 (S5): debrief line for Park KO'd after the cut."
+  },
+  {
+   "set": {
+    "grid_saved": true,
+    "team_assigned": true,
+    "team_assignment": "fracture",
+    "backup_cut": true,
+    "park_ko": true,
+    "vault_entered": true
+   }
+  },
+  {
+   "talk": "debrief",
+   "picks": [],
+   "knot": "the_people"
+  },
+  {
+   "said": [
+    "Park was knocked out after he opened the transfer switch. The backup was already gone."
+   ],
+   "notSaid": [
+    "four minutes from cutting"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

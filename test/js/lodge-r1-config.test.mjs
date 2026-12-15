@@ -34,7 +34,7 @@ test('M1: the sea steps open on go-below only with Wrona\'s tool, and the lamp e
     assert.ok(wrona, 'the lamp exists in the scenario');
     const quest = sc.social.deduction.quests.ded_l_wrona;
     assert.ok(quest.reward.some((a) => a.type === 'set_global' && a.key === 'pq_ded_l_wrona_tool' && a.value === true));
-    assert.match(ink('wrona'), /sea door by the terrace opens to this lamp/);
+    assert.match(ink('wrona'), /sea door by the terrace opens when you carry this lamp/);
     assert.match(ink('wrona'), /#give_item:lamp:lodge_harbour_lamp/);
 });
 

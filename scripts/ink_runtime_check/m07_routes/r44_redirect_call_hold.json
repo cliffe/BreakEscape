@@ -1,0 +1,107 @@
+{
+ "steps": [
+  {
+   "note": "R44 (S4): holding the team on the live call sets redirect_declined and redirect_call_done; HaX confirms the hold; the hub redirect option is then open and the fallback timer never fires."
+  },
+  {
+   "talk": "briefing",
+   "picks": [
+    "Understood. Talk to me",
+    "I've made the call",
+    "Fracture",
+    "Yes. Send them"
+   ]
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "Understood. Let"
+   ]
+  },
+  {
+   "enter": "operations_floor"
+  },
+  {
+   "read": "shift_handover_sheet"
+  },
+  {
+   "pickup": "printed_contractor_badge"
+  },
+  {
+   "enter": "server_room"
+  },
+  {
+   "event": "object_interacted",
+   "data": {
+    "objectType": "vm-launcher"
+   }
+  },
+  {
+   "flag": 1
+  },
+  {
+   "read": "coordination_extract"
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "Their schedule doesn't match",
+    "Trojan",
+    "The dormancy"
+   ]
+  },
+  {
+   "said": [
+    "Your phone. That's him. Take it."
+   ]
+  },
+  {
+   "talk": "architect",
+   "knot": "redirect_live",
+   "picks": [
+    "hold them where they are"
+   ]
+  },
+  {
+   "said": [
+    "Staying put. Loyal. Noted.",
+    "Holding position. The team stays where it is."
+   ]
+  },
+  {
+   "expect": {
+    "team_redirected": false,
+    "team_assignment": "fracture",
+    "redirect_call_done": true,
+    "redirect_declined": true
+   }
+  },
+  {
+   "notSaid": [
+    "Redirecting. Austin confirmed",
+    "You missed his call"
+   ]
+  },
+  {
+   "advance": 4
+  },
+  {
+   "expect": {
+    "redirect_call_missed": false
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "said": [
+    "[choice] Those numbers were understated. I want the team moved to Trojan Horse."
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

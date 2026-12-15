@@ -1,0 +1,33 @@
+{
+ "globals": {
+  "briefing_played": true,
+  "hurt_line_said": true
+ },
+ "steps": [
+  {
+   "note": "R54 (S5, S4 open item 1): the redirect call is the first Architect contact (no ops floor visit, no T-20 yet). The ringing mapping sets architect_contact and redirect_call_rung."
+  },
+  {
+   "set": {
+    "team_assigned": true,
+    "team_assignment": "fracture"
+   }
+  },
+  {
+   "expect": {
+    "architect_contact": false
+   }
+  },
+  {
+   "set": {
+    "projection_revised": true
+   }
+  },
+  {
+   "expect": {
+    "architect_contact": true,
+    "redirect_call_rung": true
+   }
+  }
+ ]
+}

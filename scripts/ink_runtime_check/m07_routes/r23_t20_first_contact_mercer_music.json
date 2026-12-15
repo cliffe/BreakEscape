@@ -11,7 +11,7 @@
   { "expect": { "architect_echo_heard": true } },
   { "enter": "operations_floor" },
   { "notSaid": ["Agent 0x00."] },
-  { "expect": { "architect_contact": false } },
+  { "expect": { "architect_contact": true } },
   { "talk": "architect", "knot": "start", "picks": [] },
   { "notSaid": ["Don't look for the trace"] },
   { "talk": "phone", "knot": "hub", "picks": [] },

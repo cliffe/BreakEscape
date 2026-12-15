@@ -2545,6 +2545,16 @@ export async function create() {
     if (window.MinigameFramework && !window.MinigameFramework.mainGameScene) {
         window.MinigameFramework.init(this);
     }
+    // The person under a screen point, for the tray menu's "talk to them" hint (inventory-menu.js, PQ S8 U1)
+    window.npcAtClientPoint = (clientX, clientY) => {
+        try {
+            const sx = this.scale?.transformX ? this.scale.transformX(clientX) : clientX;
+            const sy = this.scale?.transformY ? this.scale.transformY(clientY) : clientY;
+            const wx = this.cameras.main.scrollX + sx, wy = this.cameras.main.scrollY + sy;
+            // her figure under the tap (opaque pixels, the 2 px slop of a real tap), not just her frame box
+            return findNPCsAtPosition(wx, wy).find((s) => opaqueNear(s, wx, wy, tapAlphaAt(this))) || null;
+        } catch (e) { return null; }
+    };
     this.input.on('pointerdown', (pointer) => {
         pendingGateWalk.clear(); // any new click replaces a far click on a gate
         pendingTapUse.clear();   // ...and a far tap on an object
