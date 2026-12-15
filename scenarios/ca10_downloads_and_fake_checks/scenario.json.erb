@@ -1710,6 +1710,10 @@
               "value": "Darren's workstation. The 'Verify you are human' box has gone and nothing on screen looks wrong. Whatever that line did, it did quietly."
             },
             {
+              "condition": "(globalVars.kit_ca10_check_choice === 'paste' || globalVars.kit_ca10_check_choice === 'silent') && globalVars.kit_ca10_moved !== true",
+              "value": "Darren's workstation. He's pasting the line into the Run box now."
+            },
+            {
               "condition": "globalVars.kit_ca10_check_choice === 'close'",
               "value": "Darren's workstation. The Fernside tab is closed, nothing was pasted, and his phone is still on the line to security."
             },
@@ -1730,6 +1734,10 @@
             },
             {
               "condition": "globalVars.kit_ca10_moved === true",
+              "value": "pc1"
+            },
+            {
+              "condition": "(globalVars.kit_ca10_check_choice === 'paste' || globalVars.kit_ca10_check_choice === 'silent') && globalVars.kit_ca10_moved !== true",
               "value": "pc1"
             },
             {
