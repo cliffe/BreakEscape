@@ -1,0 +1,13 @@
+{
+  "key": "3451f2d0ed7daf822b61076f32b1fbcb",
+  "npc": "closing_debrief_person",
+  "text": "Before you reached him, $6.4 million had gone into wallets we never saw.",
+  "voice": "Aoede",
+  "style": "Professional intelligence handler in debrief. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a steady, mid-range pitch. A seasoned professional who has done this a hundred times. Quick, clipped and businesslike because time is short, yet completely unflustered; the urgency is in the pace, never in the voice.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T10:09:26Z"
+}

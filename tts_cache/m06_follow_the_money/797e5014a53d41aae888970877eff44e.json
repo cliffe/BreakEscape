@@ -1,0 +1,13 @@
+{
+  "key": "797e5014a53d41aae888970877eff44e",
+  "npc": "narrator",
+  "text": "Kemal has his jacket off before you reach him. The console alarm got here first.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T10:49:35Z"
+}

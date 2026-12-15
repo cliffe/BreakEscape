@@ -163,9 +163,17 @@ Everything after that is joining up the cells' money.
 
 // Pass 5 A1: the call-in (m04 extract_offer). Offered once both decisions and
 // all four flags are in, so the debrief can never open with the backend unfinished.
-+ {ready_to_extract and not start_debrief_cutscene} [I'm done here. Bring me in.]
+// Fix (15 Dec): the ring-back call (extract_call) only earns its tap when it has an
+// open item to name, i.e. the safe. With the safe resolved the only thing it still
+// carried was extract_call's police clock, so this choice keeps a one-line clock in
+// its reply and carries the ending check straight through, skipping the extra tap.
++ {ready_to_extract and not start_debrief_cutscene and not architect_identity_found} [I'm done here. Bring me in.]
     #place_call:extract_call
     -> DONE
++ {ready_to_extract and not start_debrief_cutscene and architect_identity_found} [I'm done here. Bring me in. #ending_check]
+    The rest of the police are twenty minutes out, so whatever you leave is their evidence. Round the back; they'll flash the headlights twice.
+    #complete_task:call_in_after_sweep
+    -> extract_go
 
 // Urgent: the decision Satoshi's KO left open (review B2/M4 safety net).
 + {satoshi_ko and not assets_decided} [About the fund. I'm ready to decide.]

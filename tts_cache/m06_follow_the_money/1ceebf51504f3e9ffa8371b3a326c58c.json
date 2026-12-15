@@ -1,0 +1,13 @@
+{
+  "key": "1ceebf51504f3e9ffa8371b3a326c58c",
+  "npc": "lerato_dlamini",
+  "text": "Ten minutes and this phone won't stop.",
+  "voice": "Gacrux",
+  "style": "Night floor coordinator at a cryptocurrency exchange, in her 30s, confident and direct. Speak with a consistent South African accent from Durban throughout, and do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T10:49:11Z"
+}

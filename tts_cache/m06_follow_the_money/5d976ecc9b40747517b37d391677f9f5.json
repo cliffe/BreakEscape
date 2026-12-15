@@ -1,0 +1,13 @@
+{
+  "key": "5d976ecc9b40747517b37d391677f9f5",
+  "npc": "irina_volkova",
+  "text": "Being pleasant isn't proof of what my mixer moved. Show me where the money went, and who sent it.",
+  "voice": "Kore",
+  "style": "Brilliant academic cryptographer, mid-thirties, Moscow-educated and ten years in British academia, guarded and precise. Speak with a consistent light Russian accent in fluent English throughout — do not shift to any other accent. Low-to-mid pitch; measured pace. Dry and tightly controlled.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T10:48:10Z"
+}
