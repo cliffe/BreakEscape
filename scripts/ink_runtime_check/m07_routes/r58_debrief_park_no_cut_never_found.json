@@ -1,0 +1,40 @@
+{
+ "globals": {
+  "briefing_played": true,
+  "team_assigned": true,
+  "team_assignment": "fracture",
+  "hurt_line_said": true
+ },
+ "steps": [
+  {
+   "note": "R58 (S6): grid held before the cut; vault never reached."
+  },
+  {
+   "set": {
+    "grid_saved": true,
+    "team_assigned": true,
+    "team_assignment": "fracture",
+    "backup_cut": false
+   }
+  },
+  {
+   "talk": "debrief",
+   "picks": [],
+   "knot": "the_people"
+  },
+  {
+   "said": [
+    "a cut he never finished"
+   ],
+   "notSaid": [
+    "Park finished the cut",
+    "A later abort",
+    "runs on nothing",
+    "lost its backup power"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

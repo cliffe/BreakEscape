@@ -274,6 +274,8 @@ scada_password = "CascadeWindow19"
           { "text": "THOMAS PARK: Never found. The grid was held before he finished", "style": "warning", "condition": "!globalVars.vault_entered && !globalVars.park_ko && !globalVars.backup_cut && globalVars.park_resolved !== 'talked'" },
           { "text": "THOMAS PARK: Finished the cut. The plant lost its backup power.", "style": "warning", "condition": "globalVars.backup_cut && !globalVars.park_ko" },
           { "text": "THOMAS PARK: Knocked out after the cut. Too late for the switch.", "style": "warning", "condition": "globalVars.backup_cut && globalVars.park_ko" },
+          { "text": "FEEDERS: A dozen substations south of the city were dark for two hours before crews reclosed them.", "style": "warning", "condition": "globalVars.breakers_lost" },
+          { "text": "FEEDERS: You reclosed the breakers Mercer opened.", "style": "entry", "condition": "globalVars.mercer_sabotage_reversed && !globalVars.breakers_lost" },
           { "text": "OPERATIONS STAFF: Hurt on your way through", "style": "warning", "condition": "globalVars.adaeze_ko || globalVars.gwen_ko" },
           { "text": "OPERATIONS STAFF: Struck, left the building", "style": "warning", "condition": "globalVars.ops_staff_upset && !globalVars.adaeze_ko && !globalVars.gwen_ko" },
           { "text": "" },
@@ -651,6 +653,24 @@ scada_password = "CascadeWindow19"
           "status": "active"
         }
       ]
+    },
+    {
+      "_comment": "S6-W5: appears when Mercer starts opening breakers. Optional: it never gates the ending. Reveals on mercer_sabotage_started.",
+      "aimId": "reclose_the_feeders",
+      "title": "Reclose The Feeders",
+      "description": "Mercer is opening breakers from the SCADA room. The reclose panel is on the wall by the mimic board.",
+      "status": "locked",
+      "order": 6,
+      "unlockCondition": { "globalVariable": "mercer_sabotage_started" },
+      "tasks": [
+        {
+          "taskId": "reverse_breakers",
+          "title": "Reclose the feeders Mercer opened",
+          "type": "custom",
+          "status": "active",
+          "optional": true
+        }
+      ]
     }
   ],
 
@@ -781,6 +801,29 @@ scada_password = "CascadeWindow19"
       "cancelOnGlobal": "grid_saved",
       "setGlobal": { "redirect_call_missed": true },
       "showCountdown": false,
+      "waitUntilIdle": true
+    },
+    {
+      "_comment": "S6-W1: Mercer starts opening breakers three seconds after the flag 3 login (cascade_armed). Never starts if the grid is held or Mercer is already down. waitUntilIdle: never over an open chat or VM.",
+      "id": "mercer_sabotage_start",
+      "condition": "!globalVars.grid_saved && !globalVars.mercer_sabotage_started && !globalVars.mercer_ko",
+      "label": "Feeders",
+      "delayMs": 3000,
+      "startOnGlobal": "cascade_armed",
+      "setGlobal": { "mercer_sabotage_started": true },
+      "showCountdown": false,
+      "waitUntilIdle": true
+    },
+    {
+      "_comment": "S6-W3: the 90 s clock. No grid_saved term on purpose: once started it always resolves, so a late reclose cannot undo the loss. Reclosing in time cancels it.",
+      "id": "mercer_breakers",
+      "condition": "!globalVars.mercer_sabotage_reversed",
+      "label": "Breakers opening",
+      "delayMs": 90000,
+      "startOnGlobal": "mercer_sabotage_started",
+      "cancelOnGlobal": "mercer_sabotage_reversed",
+      "setGlobal": { "breakers_lost": true },
+      "showCountdown": true,
       "waitUntilIdle": true
     },
     {
@@ -1509,6 +1552,40 @@ scada_password = "CascadeWindow19"
               "condition": "globalVars.backup_cut",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2000, "message": "Park's down, but he got it done first. The transfer switch is open." }
+            },
+            {
+              "_comment": "S6-W2: catch-up. If the player walks into the SCADA room after the flag 3 login and the timer has not started the sabotage yet (held by an open chat), start it now. Sets the global the start timer also sets.",
+              "eventPattern": "room_entered:scada_control",
+              "condition": "globalVars.cascade_armed && !globalVars.grid_saved && !globalVars.mercer_sabotage_started && !globalVars.mercer_ko",
+              "setGlobal": { "mercer_sabotage_started": true }
+            },
+            {
+              "_comment": "S6-W8 A: Mercer starts opening breakers.",
+              "eventPattern": "global_variable_changed:mercer_sabotage_started",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Mercer is opening breakers. Get to the panel in the SCADA room and close them. If the panel is already open, close it and open it again." }
+            },
+            {
+              "_comment": "S6-W8 B: the clock ran out.",
+              "eventPattern": "global_variable_changed:breakers_lost",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Twelve substations south of the city are dark. About two hours, until crews reclose them by hand. It could have been worse." }
+            },
+            {
+              "_comment": "S6-W8 C: reclosed in time.",
+              "eventPattern": "global_variable_changed:mercer_sabotage_reversed",
+              "condition": "value === true && !globalVars.breakers_lost",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Feeders closed. Good work." }
+            },
+            {
+              "_comment": "S6-W8 D: reclosed late.",
+              "eventPattern": "global_variable_changed:mercer_sabotage_reversed",
+              "condition": "value === true && globalVars.breakers_lost",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "The feeders are closed again. The blocks Mercer dropped are coming back faster now." }
             }
           ],
           "itemsHeld": [
@@ -2384,6 +2461,7 @@ scada_password = "CascadeWindow19"
             { "color": "#ff3b30", "radius": 44, "intensity": 0.45, "effect": null, "offsetY": 12, "above": true }
           ],
           "pnw_mimic": [
+            { "condition": "globalVars.mercer_sabotage_started && !globalVars.mercer_sabotage_reversed && !globalVars.grid_saved", "color": "#ff3b30", "radius": 30, "intensity": 0.8, "effect": "breathe", "offsetY": 6, "above": true },
             { "condition": "globalVars.countdown_expired && !globalVars.grid_saved", "color": "#c8ccd4", "radius": 24, "intensity": 0.12, "offsetY": 6, "above": true },
             { "color": "#6dff9a", "radius": 24, "intensity": 0.2, "offsetY": 6, "above": true }
           ],
@@ -2488,6 +2566,8 @@ scada_password = "CascadeWindow19"
           "observations": "The countdown display, four feet wide. The sequence is loaded and waiting for its start signal.",
           "text": "AUTOMATED SEQUENCE -- LOADED\nAWAITING START SIGNAL FROM HOST\n\nThe sequence is local. Once the host starts it, it does not phone home, it cannot be paused from outside this building, and it does not care whether anyone is watching it.",
           "textVariants": [
+            { "condition": "globalVars.breakers_lost", "value": "FEEDERS OPEN. 12 SUBSTATIONS SOUTH OF THE CITY DARK. CREWS RECLOSING BY HAND. ABOUT 2 HOURS." },
+            { "condition": "globalVars.mercer_sabotage_started && !globalVars.mercer_sabotage_reversed", "value": "FEEDERS OPENING. CLOSE THEM AT THE PANEL." },
             { "condition": "globalVars.grid_saved", "value": "AUTOMATED SEQUENCE -- ABORTED\n\nThe display has stopped. Nobody has thought to switch it off." },
             { "condition": "globalVars.countdown_expired", "value": "AUTOMATED SEQUENCE -- RUNNING\nSTEP 01  SEATTLE METRO -- EXECUTED\nSTEPS 02-04 -- PENDING\n\nOne region of the map has gone grey. The rest is waiting on the next step." },
             { "condition": "globalVars.cascade_armed", "value": "AUTOMATED SEQUENCE -- ARMED\nEXECUTION PENDING\n\nThe sequence is local. It does not phone home, it cannot be paused from outside this building, and it does not care whether anyone is watching it." }
@@ -2506,6 +2586,32 @@ scada_password = "CascadeWindow19"
           "onRead": { "setVariable": { "casualty_projection_found": true } },
           "puzzle_graph_role": "clue",
           "puzzle_graph_reveals": "mercer_read_and_signed_the_casualty_projection"
+        },
+        {
+          "_comment": "S6-W4: the feeder reclose panel. Armed (authVar) only once Mercer has started opening breakers; the minigame reads authVar once when it opens, so a panel opened while inert has to be closed and reopened (HaX says so).",
+          "type": "emergency-button",
+          "id": "feeder_reclose_panel",
+          "name": "Feeder Reclose Panel",
+          "position": { "x": 265, "y": 99 },
+          "takeable": false,
+          "locked": false,
+          "observations": "A grey panel on the wall by the mimic board, a hinged flap over one button. Feeder reclose, all blocks.",
+          "minigameData": {
+            "interactionType": "esd_button",
+            "label": "Feeder reclose panel",
+            "authVar": "mercer_sabotage_started",
+            "activatedVar": "mercer_sabotage_reversed",
+            "confirmTitle": "Reclose all feeders?",
+            "confirmDesc": "Closes the breakers Mercer opened. The substations come back one by one.",
+            "confirmButtonText": "Reclose",
+            "confirmedText": "Feeders closing. The board is going green, one block at a time.",
+            "alreadyActiveText": "All feeders closed. Nothing left to reset.",
+            "unauthorizedText": "All feeders closed. Nothing to reset.",
+            "completionActions": [
+              { "type": "set_global", "key": "mercer_sabotage_reversed", "value": true },
+              { "type": "complete_task", "taskId": "reverse_breakers" }
+            ]
+          }
         }
       ]
     },

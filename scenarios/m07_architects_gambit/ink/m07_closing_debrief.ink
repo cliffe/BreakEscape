@@ -507,15 +507,15 @@ Director Magnus Netherton: The site, then. Shorter list.
     // PASS 2: he walks out saying "I'm not going to help you", so he is not
     // "cooperating" and has given nothing up.
     Director Magnus Netherton: Thomas Park walked out of the vault into the police cordon. He has given his name and nothing else. He left the switch alone.
-// PASS 3: every live-Park state ends with the cut finished (he was four minutes out).
+// Only reached when the cut did not happen (the grid was held before he finished).
 - park_resolved == "evaded":
-    Director Magnus Netherton: Thomas Park cut the control run to the transfer switch and walked out through our cordon. A later abort, and that control centre runs on nothing.
+    Director Magnus Netherton: Thomas Park slipped out through our cordon. The abort came before he finished the cut.
 - park_resolved == "ko":
-    Director Magnus Netherton: Thomas Park came at you in the vault, finished the cut and was gone before the police got down. A later abort, and that control centre runs on nothing.
+    Director Magnus Netherton: Thomas Park came at you in the vault and was gone before the police got down. The abort beat him to the cut.
 - vault_entered:
-    Director Magnus Netherton: You were in the vault with Thomas Park. He kept working, and he finished. A later abort, and that control centre runs on nothing.
+    Director Magnus Netherton: You found Thomas Park in the vault and left him to it. The abort came before he finished.
 - else:
-    Director Magnus Netherton: Nobody reached the cable vault before the police. Tools on a mat, the control run cut. A later abort, and that control centre runs on nothing.
+    Director Magnus Netherton: Nobody reached the cable vault before the police. Tools on a mat, and a cut he never finished.
 }
 
 -> the_coda

@@ -1,0 +1,31 @@
+{
+ "globals": {
+  "briefing_played": true,
+  "team_assigned": true,
+  "team_assignment": "fracture",
+  "hurt_line_said": true
+ },
+ "steps": [
+  {
+   "note": "R62 (S6): no sabotage if the grid is held or Mercer is already down when the flag 3 login lands; Mercer talks while it runs and the walk-away line reads the loss."
+  },
+  {
+   "set": {
+    "mercer_ko": true
+   }
+  },
+  {
+   "set": {
+    "cascade_armed": true
+   }
+  },
+  {
+   "advance": 1
+  },
+  {
+   "expect": {
+    "mercer_sabotage_started": false
+   }
+  }
+ ]
+}
