@@ -1,0 +1,236 @@
+// KO respawn beside the fight: the pure module (core/ko-respawn.js, no imports).
+// Run with: node --test test/js/ko-respawn.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const M = await import(pathToFileURL(join(here, '../../public/break_escape/js/core/ko-respawn.js')).href);
+
+// lobby -n-> hall -n-> arena -e-> annex ; hall -e-> office ; far is a chain beyond annex
+const rooms = {
+    lobby: { connections: { north: 'hall' } },
+    hall: { connections: { south: 'lobby', north: 'arena', east: 'office' } },
+    arena: { connections: { south: 'hall', east: 'annex' } },
+    office: { connections: { west: 'hall' } },
+    annex: { connections: { west: 'arena', east: ['far', 'other'] } },
+    far: { connections: { west: 'annex' } },
+    other: { connections: { west: 'annex' } },
+    orphan: {}
+};
+const scenario = { rooms };
+const all = Object.keys(rooms);
+
+test('neighboursOf: both ways and list connections', () => {
+    assert.deepEqual(M.neighboursOf(rooms, 'hall'), ['lobby', 'arena', 'office']);
+    assert.deepEqual(M.neighboursOf(rooms, 'annex'), ['arena', 'far', 'other']);
+    // one-way link: only arena names x
+    const oneWay = { a: { connections: { north: 'b' } }, b: {} };
+    assert.deepEqual(M.neighboursOf(oneWay, 'b'), ['a']);
+    assert.deepEqual(M.neighboursOf(oneWay, 'a'), ['b']);
+    assert.deepEqual(M.neighboursOf(rooms, 'nope'), []);
+    assert.deepEqual(M.neighboursOf(rooms, 'orphan'), []);
+});
+
+test('fightRoomsAt: in a room, in a doorway, no sprite fallback', () => {
+    assert.deepEqual(M.fightRoomsAt({ currentRoom: 'hall', lastRoom: 'lobby' }), ['hall']);
+    assert.deepEqual(M.fightRoomsAt({ currentRoom: '', lastRoom: 'hall', doorwayRooms: ['hall', 'arena'] }), ['hall', 'arena']);
+    // return trip: lastRoom holds no sprite for the doorway, the pair came from another room's sprite
+    assert.deepEqual(M.fightRoomsAt({ currentRoom: '', lastRoom: 'arena', doorwayRooms: ['hall', 'arena'] }), ['arena', 'hall']);
+    assert.deepEqual(M.fightRoomsAt({ currentRoom: '', lastRoom: 'hall', doorwayRooms: [] }), ['hall']);
+    assert.deepEqual(M.fightRoomsAt({ currentRoom: '', lastRoom: 'hall' }), ['hall']);
+    // the wake room is never either room of the pair
+    const fights = M.fightRoomsAt({ currentRoom: '', lastRoom: 'arena', doorwayRooms: ['hall', 'arena'] });
+    const got = M.wakeCandidates({ scenario, fightRooms: fights, trail: ['lobby', 'hall', 'arena'], npcs: [], servedRooms: all, knownRooms: all });
+    for (const f of fights) assert.ok(!got.includes(f));
+});
+
+test('unsafeRooms: post, current room and route; calm or KO adds none', () => {
+    assert.deepEqual(M.unsafeRooms([{ id: 'a', postRoom: 'office', currentRoom: 'hall', routeRooms: ['arena', 'office'], willBeHostile: true }]),
+        ['office', 'hall', 'arena']);
+    assert.deepEqual(M.unsafeRooms([{ id: 'b', postRoom: 'office', currentRoom: 'hall', routeRooms: ['arena'], willBeHostile: false }]), []);
+    assert.deepEqual(M.unsafeRooms([]), []);
+    assert.deepEqual(M.unsafeRooms(null), []);
+});
+
+const base = { scenario, fightRooms: ['hall'], npcs: [], servedRooms: all, knownRooms: all };
+
+test('candidate order step 1: the newest trail neighbour leads', () => {
+    assert.deepEqual(M.wakeCandidates({ ...base, trail: ['office', 'lobby', 'hall'] }), ['lobby', 'office', 'arena'].filter((x) => x !== 'arena').concat(['arena']));
+});
+
+test('step 2: other trail neighbours newest first, then step 4 non-trail neighbours in scenario order', () => {
+    assert.deepEqual(M.wakeCandidates({ ...base, trail: ['arena', 'lobby', 'hall'] }), ['lobby', 'arena', 'office']);
+    assert.deepEqual(M.wakeCandidates({ ...base, trail: ['lobby', 'hall'] }), ['lobby', 'arena', 'office']);
+});
+
+test('step 3: wider search over trail rooms only, nearest first, ties newest', () => {
+    const s = { ...base, fightRooms: ['annex'], trail: ['lobby', 'far', 'other', 'hall', 'annex'], servedRooms: all, knownRooms: all };
+    // annex neighbours: arena (not on trail), far, other (on trail); hall is 2 steps, lobby 3
+    assert.deepEqual(M.wakeCandidates(s), ['other', 'far', 'hall', 'lobby']);
+    // beyond three steps is out
+    const chain = { rooms: { a: { connections: { e: 'b' } }, b: { connections: { e: 'c' } }, c: { connections: { e: 'd' } }, d: { connections: { e: 'e' } }, e: {} } };
+    const got = M.wakeCandidates({ scenario: chain, fightRooms: ['e'], trail: ['a', 'e'], npcs: [], servedRooms: ['a', 'e'], knownRooms: Object.keys(chain.rooms) });
+    assert.deepEqual(got, [], 'a is four steps away');
+});
+
+test('fight rooms never returned, dedupe, cap at 4', () => {
+    const got = M.wakeCandidates({ ...base, fightRooms: ['hall', 'arena'], trail: ['arena', 'hall', 'lobby', 'office', 'lobby'] });
+    assert.ok(!got.includes('hall') && !got.includes('arena'));
+    assert.equal(new Set(got).size, got.length);
+    const wide = { rooms: { f: { connections: { a: 'n1', b: 'n2', c: 'n3', d: 'n4', e: 'n5', g: 'n6' } }, n1: {}, n2: {}, n3: {}, n4: {}, n5: {}, n6: {} } };
+    const ids = Object.keys(wide.rooms);
+    assert.equal(M.wakeCandidates({ scenario: wide, fightRooms: ['f'], trail: [], npcs: [], servedRooms: ids, knownRooms: ids }).length, 4);
+});
+
+test('unserved, unknown-NPC and unsafe neighbours are skipped; served room with hasPresentNpc false counts', () => {
+    const t = ['lobby', 'hall'];
+    assert.deepEqual(M.wakeCandidates({ ...base, trail: t, servedRooms: ['hall', 'lobby'], knownRooms: all }), ['lobby']);
+    assert.deepEqual(M.wakeCandidates({ ...base, trail: t, servedRooms: all, knownRooms: ['hall', 'office', 'arena'] }), ['arena', 'office']);
+    const npcs = [{ id: 'k', postRoom: 'office', currentRoom: 'hall', routeRooms: [], willBeHostile: true }];
+    assert.deepEqual(M.wakeCandidates({ ...base, trail: ['lobby', 'office', 'hall'], npcs }), ['lobby', 'arena']);
+    // the knownRooms set may be a Set
+    assert.deepEqual(M.wakeCandidates({ ...base, trail: t, servedRooms: new Set(['lobby']), knownRooms: new Set(['lobby']) }), ['lobby']);
+});
+
+test('combat.koRespawn start gives { start: true }; no fight room gives []', () => {
+    assert.deepEqual(M.wakeCandidates({ ...base, scenario: { ...scenario, combat: { koRespawn: 'start' } }, trail: ['lobby'] }), { start: true });
+    assert.deepEqual(M.wakeCandidates({ ...base, scenario: { ...scenario, combat: { koRespawn: 'nearby' } }, trail: ['lobby', 'hall'] }), ['lobby', 'arena', 'office']);
+    assert.deepEqual(M.wakeCandidates({ ...base, fightRooms: [], trail: ['lobby'] }), []);
+});
+
+test('willBeHostileAfterReset matches the reset rule row by row', () => {
+    const w = M.willBeHostileAfterReset;
+    assert.equal(w({ hasState: false, startHostile: true }), true);
+    assert.equal(w({ hasState: false, startHostile: false }), false);
+    assert.equal(w({ hasState: true, isHostile: false, startHostile: true }), false, 'calm stays calm');
+    assert.equal(w({ hasState: true, isHostile: true, isKO: true, keepHostile: true }), false, 'KO stays down');
+    assert.equal(w({ hasState: true, isHostile: true, keepHostile: false }), false);
+    assert.equal(w({ hasState: true, isHostile: true, keepHostile: true }), true);
+    assert.equal(w({ hasState: true, isHostile: true, startHostile: true }), true);
+    assert.equal(w({ hasState: true, isHostile: true, hasBehavior: false, onKeepList: true }), true);
+    assert.equal(w({ hasState: true, isHostile: true, hasBehavior: false, onKeepList: false, startHostile: true }), false);
+});
+
+test('usableWakeRooms drops junk, duplicates and prototype names', () => {
+    const roomPositions = { hall: {}, lobby: {}, annex: {} };
+    const scenarioRooms = { hall: {}, lobby: {}, annex: {}, office: {} };
+    const ids = ['hall', 5, null, 'hall', 'office', 'no_such', 'constructor', 'toString', '__proto__', 'lobby', 'annex'];
+    assert.deepEqual(M.usableWakeRooms(ids, { scenarioRooms, roomPositions }), ['hall', 'lobby', 'annex']);
+    assert.deepEqual(M.usableWakeRooms('hall', { scenarioRooms, roomPositions }), []);
+    const many = Object.fromEntries(['a', 'b', 'c', 'd', 'e', 'f'].map((k) => [k, {}]));
+    assert.equal(M.usableWakeRooms(Object.keys(many), { scenarioRooms: many, roomPositions: many }).length, 4);
+});
+
+// chooseBootRoom
+const positions = { lobby: 1, hall: 1, arena: 1, annex: 1, vault: 1 };
+const ok = (id) => ({ ok: true, status: 200, id });
+const refuse = { ok: false, status: 403 };
+function fetcher(plan, calls = []) {
+    return async (id) => {
+        calls.push(id);
+        const v = plan[id];
+        if (v === 'throw') throw new Error('network');
+        return v || refuse;
+    };
+}
+const args = (over = {}) => ({ checkpoint: null, koRooms: [], resumeAt: null, startRoom: 'lobby', roomPositions: positions, ...over });
+
+test('chooseBootRoom: a room missing from roomPositions is skipped with no fetch', async () => {
+    const calls = [];
+    const r = await M.chooseBootRoom(args({ koRooms: ['ghost'], checkpoint: { room: 'ghost2', x: 1, y: 1 }, resumeAt: { room: 'ghost3', x: 1, y: 1 }, fetchRoom: fetcher({ lobby: ok('lobby') }, calls) }));
+    assert.equal(r.mode, 'start');
+    assert.deepEqual(calls, ['lobby']);
+});
+
+test('chooseBootRoom: a rejecting fetch on a KO room moves to the next; on the checkpoint, to the KO rooms', async () => {
+    let r = await M.chooseBootRoom(args({ koRooms: ['hall', 'arena'], fetchRoom: fetcher({ hall: 'throw', arena: ok('arena') }) }));
+    assert.equal(r.roomId, 'arena'); assert.equal(r.mode, 'ko');
+    r = await M.chooseBootRoom(args({ checkpoint: { room: 'vault', x: 1, y: 1 }, koRooms: ['hall'], fetchRoom: fetcher({ vault: 'throw', hall: ok('hall') }) }));
+    assert.equal(r.roomId, 'hall'); assert.equal(r.mode, 'ko');
+});
+
+test('chooseBootRoom: a rejecting start-room fetch rethrows', async () => {
+    await assert.rejects(M.chooseBootRoom(args({ koRooms: ['hall'], fetchRoom: fetcher({ hall: refuse, lobby: 'throw' }) })), /network/);
+});
+
+test('chooseBootRoom: checkpoint wins, then KO rooms in order, then resumeAt room, then start', async () => {
+    const cp = { room: 'vault', x: 2, y: 3 };
+    let r = await M.chooseBootRoom(args({ checkpoint: cp, koRooms: ['hall'], fetchRoom: fetcher({ vault: ok('v'), hall: ok('h') }) }));
+    assert.equal(r.mode, 'checkpoint'); assert.equal(r.roomId, 'vault'); assert.equal(r.loadFollowsRespawn, true); assert.equal(r.resumeAt, null);
+
+    r = await M.chooseBootRoom(args({ checkpoint: cp, koRooms: ['hall'], fetchRoom: fetcher({ hall: ok('h') }) }));
+    assert.equal(r.mode, 'ko'); assert.equal(r.roomId, 'hall');
+
+    r = await M.chooseBootRoom(args({ koRooms: ['hall', 'arena'], fetchRoom: fetcher({ arena: ok('a') }) }));
+    assert.equal(r.roomId, 'arena', 'first KO room 403 then the second');
+
+    const resumeAt = { room: 'annex', x: 4, y: 4 };
+    r = await M.chooseBootRoom(args({ koRooms: ['hall', 'arena'], resumeAt, fetchRoom: fetcher({ annex: ok('x') }) }));
+    assert.equal(r.mode, 'resume'); assert.equal(r.roomId, 'annex'); assert.equal(r.resumeAt, resumeAt); assert.equal(r.loadFollowsRespawn, false);
+
+    r = await M.chooseBootRoom(args({ koRooms: ['hall', 'arena'], resumeAt, fetchRoom: fetcher({ lobby: ok('l') }) }));
+    assert.equal(r.mode, 'start'); assert.equal(r.roomId, 'lobby'); assert.equal(r.resumeAt, null, 'a refused resume room is dropped'); assert.equal(r.loadFollowsRespawn, false);
+});
+
+test('chooseBootRoom: KO win nulls resumeAt; a room-less resumeAt stays when no KO room is served', async () => {
+    const roomless = { x: 5, y: 6 };
+    let r = await M.chooseBootRoom(args({ koRooms: ['hall'], resumeAt: roomless, fetchRoom: fetcher({ hall: ok('h') }) }));
+    assert.equal(r.mode, 'ko'); assert.equal(r.resumeAt, null);
+    r = await M.chooseBootRoom(args({ koRooms: ['hall'], resumeAt: roomless, fetchRoom: fetcher({ lobby: ok('l') }) }));
+    assert.equal(r.mode, 'start'); assert.equal(r.resumeAt, roomless);
+});
+
+test('chooseBootRoom: a failed start fetch returns the failing response', async () => {
+    const r = await M.chooseBootRoom(args({ fetchRoom: fetcher({}) }));
+    assert.equal(r.mode, 'start'); assert.equal(r.response.ok, false);
+});
+
+test('spawnBesideDoor: four directions and clamping', () => {
+    const floor = { left: 0, right: 320, top: 0, bottom: 288 };
+    const at = (direction, x, y) => M.spawnBesideDoor({ door: { x, y, direction }, floor, insetPx: 48 });
+    assert.deepEqual(at('north', 160, 0), { x: 160, y: 48 });
+    assert.deepEqual(at('south', 160, 288), { x: 160, y: 240 });
+    assert.deepEqual(at('east', 320, 144), { x: 272, y: 144 });
+    assert.deepEqual(at('west', 0, 144), { x: 48, y: 144 });
+    assert.deepEqual(at('north', -40, -20).x, 0, 'clamped left');
+    assert.deepEqual(M.spawnBesideDoor({ door: { x: 500, y: 500, direction: 'north' }, floor, insetPx: 10 }), { x: 320, y: 288 });
+    assert.deepEqual(M.floorCentre(floor), { x: 160, y: 144 });
+});
+
+function memStore() {
+    const m = new Map();
+    return { m, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k) };
+}
+
+test('KO spot storage: round trip, other gameId ignored, take removes, bad JSON ignored', () => {
+    const s = memStore();
+    assert.equal(M.saveKoSpot({ fightRooms: ['arena'], rooms: ['hall'] }, s, 7), true);
+    assert.deepEqual(M.takeKoSpot(s, 7), { fightRooms: ['arena'], rooms: ['hall'] });
+    assert.equal(s.m.size, 0, 'take removes');
+    assert.equal(M.takeKoSpot(s, 7), null);
+
+    M.saveKoSpot({ fightRooms: ['arena'], rooms: ['hall'] }, s, 7);
+    assert.equal(M.takeKoSpot(s, 8), null, 'another game');
+    assert.equal(s.m.size, 0, 'removed anyway');
+
+    s.setItem('break_escape_ko_respawn', '{not json');
+    assert.equal(M.takeKoSpot(s, 7), null);
+    assert.equal(s.m.size, 0);
+    s.setItem('break_escape_ko_respawn', JSON.stringify({ gameId: '7', fightRooms: 'x', rooms: 5 }));
+    assert.deepEqual(M.takeKoSpot(s, 7), { fightRooms: [], rooms: [] });
+});
+
+test('createKoTrail: order and dedupe from room_entered', () => {
+    const handlers = {};
+    const dispatcher = { on: (name, fn) => { handlers[name] = fn; } };
+    const t = M.createKoTrail(dispatcher);
+    t.push('lobby');
+    handlers.room_entered({ roomId: 'hall' });
+    handlers.room_entered({ roomId: 'office' });
+    handlers.room_entered({ roomId: 'hall' });
+    handlers.room_entered({});
+    assert.deepEqual(t.trail(), ['lobby', 'office', 'hall']);
+    assert.doesNotThrow(() => M.createKoTrail(null));
+});
