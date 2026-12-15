@@ -1,0 +1,13 @@
+{
+  "key": "827fb6f461ff61e5a709c78d3d30d889",
+  "npc": "narrator",
+  "text": "Boots on the tile behind you. Relay, and she isn't slowing down.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m04_critical_failure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T13:50:55Z"
+}
