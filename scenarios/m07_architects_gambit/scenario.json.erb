@@ -777,7 +777,9 @@ scada_password = "CascadeWindow19"
         (debrief_requested); this is the backstop so nobody waits forever. It
         sets a separate latch, and HaX's mappings turn it into debrief_requested
         with a text (flags in, or still missing). Round 2 (re-review F2): starts
-        on grid_saved, so a reload mid sign-off can't strand it; 9 min covers
+        on grid_saved, so a reload mid sign-off can't strand it. S7: it now starts
+        on endgame_clear (grid saved and any Mercer sabotage resolved), so it
+        cannot run out over a feeder clock still ticking; 9 min covers
         the roughly 1-minute sign-off plus the "eight minutes" HaX promises. %>
     {
       "_comment": "S3-W7: Park's cut. Starts when the Architect releases him (park_cut_started, set by the T-10 mapping), eight minutes later opens the transfer switch unless Park is down, talked round, or the grid is already held. waitUntilIdle: never fires over an open VM, chat or notes.",
@@ -831,7 +833,7 @@ scada_password = "CascadeWindow19"
       "condition": "!globalVars.debrief_requested",
       "label": "Debrief",
       "delayMs": 540000,
-      "startOnGlobal": "grid_saved",
+      "startOnGlobal": "endgame_clear",
       "cancelOnGlobal": "debrief_requested",
       "setGlobal": { "debrief_timer_fired": true },
       "showCountdown": false
@@ -1429,14 +1431,14 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "PASS 4 (design review fix 1): after the Architect hangs up, HaX says the debrief waits on the player and the plant is still open. Only when all four flags are in; otherwise the nag above has already told them what's missing.",
               "eventPattern": "global_variable_changed:architect_signoff_done",
-              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && !globalVars.found_mole_evidence",
+              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && !globalVars.found_mole_evidence && !(globalVars.mercer_sabotage_started && !globalVars.mercer_sabotage_reversed && !globalVars.breakers_lost)",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "Grid's held. Netherton wants you. The plant's south of the server hall if you want anything bagged. In nine minutes he comes on the link either way." }
             },
             {
               "_comment": "PASS 4 round 2 (re-review F6): the same for a player who already has the intercept; disjoint on found_mole_evidence.",
               "eventPattern": "global_variable_changed:architect_signoff_done",
-              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && globalVars.found_mole_evidence === true",
+              "condition": "value === true && globalVars.flag1_submitted === true && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.flag4_submitted === true && !globalVars.debrief_requested && globalVars.found_mole_evidence === true && !(globalVars.mercer_sabotage_started && !globalVars.mercer_sabotage_reversed && !globalVars.breakers_lost)",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "Grid's held. Netherton wants you on the link. In nine minutes he comes on the link either way." }
             },
@@ -1586,6 +1588,67 @@ scada_password = "CascadeWindow19"
               "condition": "value === true && globalVars.breakers_lost",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2000, "message": "The feeders are closed again. The blocks Mercer dropped are coming back faster now." }
+            },
+            {
+              "_comment": "S7-W3: the abort landed while Mercer's feeders are still open. Points at the panel instead of the plant; endgame_clear opens the debrief once they are closed or lost.",
+              "eventPattern": "global_variable_changed:architect_signoff_done",
+              "condition": "value === true && globalVars.mercer_sabotage_started && !globalVars.mercer_sabotage_reversed && !globalVars.breakers_lost",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "Grid's held. The feeder panel in the SCADA room still needs closing." }
+            },
+            {
+              "_comment": "S7-W1: endgame_clear (grid held with no sabotage started).",
+              "eventPattern": "global_variable_changed:grid_saved",
+              "condition": "value === true && !globalVars.mercer_sabotage_started && !globalVars.endgame_clear",
+              "setGlobal": { "endgame_clear": true }
+            },
+            {
+              "_comment": "S7-W1: endgame_clear (mercer_sabotage_reversed changes after the grid is held).",
+              "eventPattern": "global_variable_changed:mercer_sabotage_reversed",
+              "condition": "value === true && globalVars.grid_saved && !globalVars.endgame_clear",
+              "setGlobal": { "endgame_clear": true }
+            },
+            {
+              "_comment": "S7-W1: endgame_clear (grid held after mercer_sabotage_reversed).",
+              "eventPattern": "global_variable_changed:grid_saved",
+              "condition": "value === true && globalVars.mercer_sabotage_reversed && !globalVars.endgame_clear",
+              "setGlobal": { "endgame_clear": true }
+            },
+            {
+              "_comment": "S7-W1: endgame_clear (breakers_lost changes after the grid is held).",
+              "eventPattern": "global_variable_changed:breakers_lost",
+              "condition": "value === true && globalVars.grid_saved && !globalVars.endgame_clear",
+              "setGlobal": { "endgame_clear": true }
+            },
+            {
+              "_comment": "S7-W1: endgame_clear (grid held after breakers_lost).",
+              "eventPattern": "global_variable_changed:grid_saved",
+              "condition": "value === true && globalVars.breakers_lost && !globalVars.endgame_clear",
+              "setGlobal": { "endgame_clear": true }
+            },
+            {
+              "_comment": "S7-W1: endgame_clear (mercer_ko changes after the grid is held).",
+              "eventPattern": "global_variable_changed:mercer_ko",
+              "condition": "value === true && globalVars.grid_saved && !globalVars.endgame_clear",
+              "setGlobal": { "endgame_clear": true }
+            },
+            {
+              "_comment": "S7-W1: endgame_clear (grid held after mercer_ko).",
+              "eventPattern": "global_variable_changed:grid_saved",
+              "condition": "value === true && globalVars.mercer_ko && !globalVars.endgame_clear",
+              "setGlobal": { "endgame_clear": true }
+            },
+            {
+              "_comment": "S7-W1: endgame_clear (mercer_fate set after the grid is held).",
+              "eventPattern": "global_variable_changed:mercer_fate",
+              "condition": "value !== '' && globalVars.grid_saved && !globalVars.endgame_clear",
+              "setGlobal": { "endgame_clear": true }
+            },
+            {
+              "_comment": "S7-W1: endgame_clear (grid held after mercer_fate).",
+              "eventPattern": "global_variable_changed:grid_saved",
+              "condition": "value === true && globalVars.mercer_fate !== '' && !globalVars.endgame_clear",
+              "setGlobal": { "endgame_clear": true }
             }
           ],
           "itemsHeld": [

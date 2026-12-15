@@ -19,6 +19,8 @@ VAR elena_ko = false
 VAR hollis_ko = false
 VAR mercer_ko = false
 VAR grid_saved = false
+VAR endgame_clear = false // Synced scenario global (S7): grid held and any Mercer sabotage resolved; opens "Bring me in"
+VAR report_progress_done = false // S7: the once-only "Where do I stand?" answer after grid_saved has been given
 VAR countdown_expired = false
 VAR redirect_declined = false
 VAR redirect_call_done = false // Synced scenario global: the Architect's redirect call, or the hub fallback, was answered
@@ -261,7 +263,7 @@ Meltdown. Passed up and confirmed.
 // --- PASS 4 (design review fix 1): the debrief waits for the player, so the
 // plant and the vault stay open after the abort. The fallback timer sets
 // debrief_requested too, which hides this.
-+ {grid_saved and not debrief_requested} [Bring me in.]
++ {endgame_clear and not debrief_requested} [Bring me in.]
     #place_call:bring_me_in
     -> DONE
 
@@ -348,6 +350,15 @@ Meltdown. Passed up and confirmed.
 // capture). Text only, then the hub; owns no choices, so a reopen can't land here.
 // ===========================================
 === report_progress ===
+// S7-I2: after the grid is held, the answer is given once. A second ask gets the short line.
+{grid_saved and report_progress_done:
+    Nothing new. Close out whatever is left at the plant, then ask me for the debrief.
+    -> hub
+}
+{grid_saved:
+    ~ report_progress_done = true
+    #set_global:report_progress_done:true
+}
 // PASS 5 design r2 (N4): the commit is a prefix, not a stop; the first
 // unfinished progress step still follows (the commit isn't in concludeRequires).
 {not team_assigned and not grid_saved:
@@ -765,9 +776,7 @@ Whichever way you turned it, two went unanswered. One team, three fires. ENTROPY
 
 === moral_soundingboard_choices ===
 + [How do you carry that?]
-    ~ hurt_line_said = true
     Badly, if you're any good. Nobody comes out of triage clean.
-    Let it hurt afterwards, not during. During is when you make it worse.
     You're in the one place a person on the ground could reach. Hold onto that.
     -> hub
 

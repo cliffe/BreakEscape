@@ -1,0 +1,52 @@
+{
+ "globals": {
+  "briefing_played": true,
+  "team_assigned": true,
+  "team_assignment": "fracture",
+  "hurt_line_said": true
+ },
+ "steps": [
+  {
+   "note": "R66 (S7): after grid_saved the progress answer is given once. A second ask gets the short line."
+  },
+  {
+   "set": {
+    "grid_saved": true,
+    "endgame_clear": true,
+    "flag1_submitted": true,
+    "flag2_submitted": true,
+    "flag3_submitted": true,
+    "flag4_submitted": true
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "report_progress",
+   "picks": []
+  },
+  {
+   "said": [
+    "Sweep what you want, then tell me to bring you in."
+   ],
+   "notSaid": [
+    "Nothing new."
+   ]
+  },
+  {
+   "talk": "phone",
+   "knot": "report_progress",
+   "picks": []
+  },
+  {
+   "said": [
+    "Nothing new. Close out whatever is left at the plant, then ask me for the debrief."
+   ],
+   "notSaid": [
+    "Sweep what you want"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

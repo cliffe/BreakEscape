@@ -61,6 +61,7 @@ VAR mercer_ko = false
 VAR park_ko = false
 // S5: Park finished the cut (synced scenario global).
 VAR backup_cut = false
+VAR breakers_lost = false // S7: the feeder clock ran out (set by the scenario timer)
 VAR vault_entered = false
 
 // Lore
@@ -122,7 +123,7 @@ Director Magnus Netherton: Their backup server shared its coordination file with
 // Phase 4 dialogue C1 (D7-1, beat 1): the player speaks after the win. The
 // door-order line then answers "How close was it?" on every route.
 + [How close was it?]
-    Director Magnus Netherton: Close. Count it anyway.
+    Director Magnus Netherton: Closer than I would like. It still counts.
 + [It doesn't feel done, sir.]
     Director Magnus Netherton: It will not, tonight. Count it anyway.
 -
@@ -516,6 +517,11 @@ Director Magnus Netherton: The site, then. Shorter list.
     Director Magnus Netherton: You found Thomas Park in the vault and left him to it. The abort came before he finished.
 - else:
     Director Magnus Netherton: Nobody reached the cable vault before the police. Tools on a mat, and a cut he never finished.
+}
+
+// S7-I8: the feeders Mercer opened were not reclosed in time.
+{breakers_lost:
+    Director Magnus Netherton: Twelve substations south of the city lost power for two hours. Crews reclosed them by hand.
 }
 
 -> the_coda
