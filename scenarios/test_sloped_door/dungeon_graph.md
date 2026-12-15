@@ -2,7 +2,7 @@
 
 # test_sloped_door — Scenario Graph Reference
 
-TEST: five 11 wide rooms in a row (room_a to room_e) joined by sloped (sd2) doorways on shared wall columns; the doorway into room_e is locked and the doorway from room_c back west to room_b is gated (one-way, deniedText); both stay sloped, drawn shut, and the animated leaf opens them (S6b). A patrol guard walks room_a to room_b along the south bar; his route starts once the player has opened room_b (the server serves only rooms the player has reached, so that 403 is by design). room_c is a dark motion-sensor room. Walk east, then west, past the square.
+TEST (two checks): (1) a patrol over a shut, unlocked SLOPED leaf: south_guard, room_a to room_b. (2) a patrol over a shut, unlocked FLAT east/west side door: west_guard, room_a to room_f, through the plain door on room_a's west wall (doorStyle default, not sloped, not locked, not a gate). Both routes start once the player has opened the next room (reload, then walk to each door). Layout: five 11 wide rooms in a row (room_a to room_e) joined by sloped (sd2) doorways on shared wall columns; the doorway into room_e is locked and the doorway from room_c back west to room_b is gated (one-way, deniedText); both stay sloped, drawn shut, and the animated leaf opens them (S6b). A patrol guard walks room_a to room_b along the south bar; his route starts once the player has opened room_b (the server serves only rooms the player has reached, so that 403 is by design). room_c is a dark motion-sensor room. Walk east, then west, past the square.
 
 ## Scenario Statistics
 
@@ -13,8 +13,8 @@ TEST: five 11 wide rooms in a row (room_a to room_e) joined by sloped (sd2) door
 | VM flag challenges | 0 |
 | Physical locks | 1 |
 | AND-gate convergences | 0 |
-| Rooms | 5 |
-| Puzzle graph nodes / edges | 6 / 4 |
+| Rooms | 6 |
+| Puzzle graph nodes / edges | 7 / 5 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -72,17 +72,19 @@ flowchart TD
   door_room_e["Room E (locked)<br/>Key lock"]
   room_e("Room E (locked)")
   room_a("Room A")
+  room_f("Room F (flat door)")
   room_b("Room B")
   room_c("Room C (dark, motion sensor)")
   room_d("Room D")
 
   door_room_e --> room_e
+  room_a --> room_f
   room_a --> room_b
   room_b --> room_c
   room_c --> room_d
 
   class door_room_e lock
-  class room_e,room_a,room_b,room_c,room_d room
+  class room_e,room_a,room_f,room_b,room_c,room_d room
   class node_start start
 ```
 
@@ -142,19 +144,21 @@ flowchart TD
   door_room_e["Room E (locked)<br/>Key lock"]
   room_e("Room E (locked)")
   room_a("Room A")
+  room_f("Room F (flat door)")
   room_b("Room B")
   room_c("Room C (dark, motion sensor)")
   room_d("Room D")
   aim_test{{"Pass the sloped doors"}}
 
   door_room_e --> room_e
+  room_a --> room_f
   room_a --> room_b
   room_b --> room_c
   room_c --> room_d
   room_d -.-> aim_test
 
   class door_room_e lock
-  class room_e,room_a,room_b,room_c,room_d room
+  class room_e,room_a,room_f,room_b,room_c,room_d room
   class aim_test aim
   class node_start start
 ```
@@ -185,17 +189,19 @@ flowchart TD
   node_start --> room_a
 
   room_a("Room A")
+  room_f("Room F (flat door)")
   room_b("Room B")
   room_c("Room C (dark, motion sensor)")
   room_d("Room D")
   room_e["Room E (locked)<br/>(locked)"]
 
+  room_a --> room_f
   room_a --> room_b
   room_b --> room_c
   room_c --> room_d
   room_d --> room_e
 
-  class room_a,room_b,room_c,room_d room
+  class room_a,room_f,room_b,room_c,room_d room
   class room_e lock
   class node_start start
 ```
@@ -226,23 +232,27 @@ flowchart TD
   node_start --> room_a
 
   room_a("Room A")
+  room_f("Room F (flat door)")
   room_b("Room B")
   room_c("Room C (dark, motion sensor)")
   room_d("Room D")
   room_e["Room E (locked)<br/>(locked)"]
   rc_npc_guard_1("Guard")
-  rc_obj2_2{"Room E Key"}
+  rc_npc_west_guard_2("West guard")
+  rc_obj3_3{"Room E Key"}
 
+  room_a --> room_f
   room_a --> room_b
   room_b --> room_c
   room_c --> room_d
   room_d --> room_e
   room_a --> rc_npc_guard_1
-  room_d --> rc_obj2_2
+  room_a --> rc_npc_west_guard_2
+  room_d --> rc_obj3_3
 
-  class room_a,room_b,room_c,room_d room
+  class room_a,room_f,room_b,room_c,room_d room
   class room_e lock
-  class rc_npc_guard_1 npc
-  class rc_obj2_2 item
+  class rc_npc_guard_1,rc_npc_west_guard_2 npc
+  class rc_obj3_3 item
   class node_start start
 ```

@@ -1,7 +1,7 @@
 {
   "scenario_id": "test_sloped_door",
   "scenario_name": "Test: sloped lodge doorway",
-  "scenario_brief": "TEST: five 11 wide rooms in a row (room_a to room_e) joined by sloped (sd2) doorways on shared wall columns; the doorway into room_e is locked and the doorway from room_c back west to room_b is gated (one-way, deniedText); both stay sloped, drawn shut, and the animated leaf opens them (S6b). A patrol guard walks room_a to room_b along the south bar; his route starts once the player has opened room_b (the server serves only rooms the player has reached, so that 403 is by design). room_c is a dark motion-sensor room. Walk east, then west, past the square.",
+  "scenario_brief": "TEST (two checks): (1) a patrol over a shut, unlocked SLOPED leaf: south_guard, room_a to room_b. (2) a patrol over a shut, unlocked FLAT east/west side door: west_guard, room_a to room_f, through the plain door on room_a's west wall (doorStyle default, not sloped, not locked, not a gate). Both routes start once the player has opened the next room (reload, then walk to each door). Layout: five 11 wide rooms in a row (room_a to room_e) joined by sloped (sd2) doorways on shared wall columns; the doorway into room_e is locked and the doorway from room_c back west to room_b is gated (one-way, deniedText); both stay sloped, drawn shut, and the animated leaf opens them (S6b). A patrol guard walks room_a to room_b along the south bar; his route starts once the player has opened room_b (the server serves only rooms the player has reached, so that 403 is by design). room_c is a dark motion-sensor room. Walk east, then west, past the square.",
   "endGoal": "Engine test. No win condition.",
   "version": "1.0",
   "show_scenario_brief": "never",
@@ -35,7 +35,10 @@
   "rooms": {
     "room_a": {
       "type": "room_eh_sloped_c", "door_sign": "Room A", "lighting": { "mode": "on", "panels": false },
-      "connections": { "east": "room_b" },
+      "connections": { "west": "room_f", "east": "room_b" },
+      "doors": [
+        { "connectedRoom": "room_f", "direction": "west", "doorStyle": "default" }
+      ],
       "npcs": [
         { "id": "south_guard", "displayName": "Guard", "npcType": "person", "position": { "x": 8, "y": 3 },
           "spriteSheet": "male_security_guard_v2", "spriteTalk": "assets/characters/len_talk.png",
@@ -43,9 +46,20 @@
             "route": [
               { "room": "room_a", "waypoints": [ { "x": 8, "y": 3, "dwellTime": 4000 } ] },
               { "room": "room_b", "waypoints": [ { "x": 2, "y": 3, "dwellTime": 4000 } ] }
+            ] } } },
+        { "id": "west_guard", "displayName": "West guard", "npcType": "person", "position": { "x": 2, "y": 6 },
+          "spriteSheet": "male_security_guard_v2", "spriteTalk": "assets/characters/len_talk.png",
+          "behavior": { "patrol": { "enabled": true, "multiRoom": true, "waypointMode": "sequential", "pauseForPlayer": false, "speed": 90,
+            "route": [
+              { "room": "room_a", "waypoints": [ { "x": 2, "y": 6, "dwellTime": 4000 } ] },
+              { "room": "room_f", "waypoints": [ { "x": 8, "y": 6, "dwellTime": 4000 } ] }
             ] } } }
       ],
       "objects": []
+    },
+    "room_f": {
+      "type": "room_eh_sloped_c", "door_sign": "Room F (flat door)", "lighting": { "mode": "on", "panels": false },
+      "connections": { "east": "room_a" }, "objects": []
     },
     "room_b": {
       "type": "room_eh_sloped_c", "door_sign": "Room B", "lighting": { "mode": "on", "panels": false },
