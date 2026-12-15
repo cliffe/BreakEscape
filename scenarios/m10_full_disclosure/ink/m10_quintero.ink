@@ -142,7 +142,7 @@ agent_0x99: If that's wrong, Quintero's off the raid till you can clear her. Sur
 - quin_quiet:
     ~ quin_quiet = false
 - else:
-    Agent 0x2D 'Anchor': I'm going. Read the sheet.
+    Agent 0x2D 'Anchor': I'm going. Read the sign-out.
 }
 + [Go on.]
     Agent 0x2D 'Anchor': Going.
