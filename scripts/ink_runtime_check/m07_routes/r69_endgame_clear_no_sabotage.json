@@ -1,0 +1,26 @@
+{
+ "globals": {
+  "briefing_played": true,
+  "team_assigned": true,
+  "team_assignment": "fracture",
+  "hurt_line_said": true
+ },
+ "steps": [
+  {
+   "note": "R69 (S7): grid held with no sabotage started (flags 3 and 4 in one session): endgame_clear opens at once and the debrief backstop timer starts."
+  },
+  {
+   "set": {
+    "grid_saved": true
+   }
+  },
+  {
+   "expect": {
+    "endgame_clear": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

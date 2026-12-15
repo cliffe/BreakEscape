@@ -1,0 +1,13 @@
+{
+  "key": "69b45f7d172d01b5862e257dfd874fc4",
+  "npc": "opening_briefing_cutscene",
+  "text": "Twenty-three major transformers burn out. The spares are three states away. Restoration takes four to seven days.",
+  "voice": "Charon",
+  "style": "SAFETYNET director reading a night that has already happened. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried even under a countdown. He does not raise his voice and he does not soften anything.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T18:02:43Z"
+}

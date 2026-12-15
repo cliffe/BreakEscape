@@ -1,0 +1,13 @@
+{
+  "key": "46bf8854f3ed037ec0dc86fb3d5a4b80",
+  "npc": "gwen_pritchard",
+  "text": "That isn't ours. Nobody touch anything.",
+  "voice": "Sulafat",
+  "style": "The facility's operations floor systems support lead, in her late 30s, friendly and practical. Speak with a consistent General American accent, Pacific Northwest, throughout, do not shift to any other accent.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T18:09:55Z"
+}
