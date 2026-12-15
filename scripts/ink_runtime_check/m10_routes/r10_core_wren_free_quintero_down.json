@@ -33,7 +33,6 @@
     "Go on, then",
     "You'd kill",
     "You've had all night",
-    "I'm not pressing",
     "I know what they cost",
     "Someone corrected your sheet",
     "Go on.",
@@ -60,7 +59,8 @@
   {
    "talk": "tesseract",
    "picks": [
-    "I've got her"
+    "I've got her",
+    "Square up."
    ]
   },
   {

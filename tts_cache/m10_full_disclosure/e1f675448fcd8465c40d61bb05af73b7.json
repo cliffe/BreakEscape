@@ -1,0 +1,21 @@
+{
+  "key": "e1f675448fcd8465c40d61bb05af73b7",
+  "npc": "ghost_phone",
+  "text": "Or you keep my desk out of it, and HaX opens it her way. No name from me.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T14:20:15Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/e1f675448fcd8465c40d61bb05af73b7.mp3",
+    "clean_md5": "b3e520b66bf2f99e08ee377806c6695b",
+    "baked_md5": "b1581c2ca0c33bb5ceb231a3125c5889",
+    "baked": "2026-12-15"
+  }
+}

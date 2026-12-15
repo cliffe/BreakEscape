@@ -91,27 +91,41 @@ Narrator: Fonoti is watching you from the lock.
     ~ vos_l_quiet = true
     #exit_conversation
     -> vos_rest
-+ [You're under arrest, Mr Vos.]
-    ~ vos_outcome = "arrested_here"
-    ~ lock_guard_known = true
-    #give_item:notes:vos_code_card
-    Pieter Vos: Arrest. On whose warrant?
-    {fonoti_ko or lock_guard_stood_down or nightshade_taken_in:
-        Narrator: He looks to the lock. Nobody comes.
-        Pieter Vos: No one, then. Fine. Take me. You still won't get my buyers.
-        Narrator: He sets the briefcase down and holds out his wrists.
-    - else:
-        Pieter Vos: Fonoti. This one wants to arrest me. #delivery: calling across to the lock
-        #hostile:lock_guard
-    }
-    ~ vos_l_quiet = true
-    #exit_conversation
-    -> vos_rest
+// F1 (playtest 16 Dec): the arrest says what it costs before the pick. With
+// Fonoti still at his post it is a fight, and the choice text says so.
++ {fonoti_ko or lock_guard_stood_down or nightshade_taken_in} [You're under arrest, Mr Vos.]
+    -> vos_arrest
++ {not fonoti_ko and not lock_guard_stood_down and not nightshade_taken_in} [You're under arrest, Mr Vos. (Fonoti will fight you.)]
+    -> vos_arrest
 + [Give me a minute.]
     Pieter Vos: A minute. Not more. The order is timed, and so am I.
     ~ vos_l_quiet = true
     #exit_conversation
     -> gallery
+
+// The arrest. Fonoti on his feet: a beat where they square up, then the fight
+// (the beat ends on one reply so the player reads it before the first hit).
+=== vos_arrest ===
+~ vos_outcome = "arrested_here"
+~ lock_guard_known = true
+#give_item:notes:vos_code_card
+Pieter Vos: Arrest. On whose warrant?
+{fonoti_ko or lock_guard_stood_down or nightshade_taken_in:
+    Narrator: He looks to the lock. Nobody comes.
+    Pieter Vos: No one, then. Fine. Take me. You still won't get my buyers.
+    Narrator: He sets the briefcase down and holds out his wrists.
+    ~ vos_l_quiet = true
+    #exit_conversation
+    -> vos_rest
+- else:
+    Pieter Vos: Fonoti. This one wants to arrest me. #delivery: calling across to the lock
+    Narrator: Fonoti comes off the wall with his hand on his baton. Vos steps in behind him.
+    + [Square up.]
+        #hostile:lock_guard
+        ~ vos_l_quiet = true
+        #exit_conversation
+        -> vos_rest
+}
 
 === vos_rest ===
 {vos_l_quiet:
@@ -137,7 +151,12 @@ Narrator: Fonoti is watching you from the lock.
     }
 }
 + [Goodbye, Mr Vos.]
-    Pieter Vos: Goodbye.
+    {vos_outcome == "arrested_here":
+        // F1: the closed route said in one plain line.
+        Narrator: He won't deal with someone who tried to arrest him. His offer is closed.
+    - else:
+        Pieter Vos: Goodbye.
+    }
     ~ vos_l_quiet = true
     #exit_conversation
     -> vos_rest
