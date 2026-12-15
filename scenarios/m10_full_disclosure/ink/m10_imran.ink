@@ -84,8 +84,7 @@ agent_0x99: Let him go and the phone goes with him. Keep him, and we get his sup
 + [Go home. Keep your phone.]
     ~ imran_outcome = "talked_round"
     #unlock_door:power_room
-    Imran Siddiqui: Power room's open. Some of the bench goes to a supplier. Some goes to people.
-    Imran Siddiqui: Names, not stores. Look at the log.
+    Imran Siddiqui: Power room's open. Not everything off this bench goes to their supplier. Some goes to named people, and the bench log has the names.
     Imran Siddiqui: A friend of mine's on the gallery shift. I'm sending her home. Don't stop me.
     {m02_completed and m02_gary_protected:
         Gary Whitlock: Good. That's how I'd want it done.

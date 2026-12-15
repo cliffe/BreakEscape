@@ -252,7 +252,7 @@ Agent 0x5E 'Lantern': I liked you. I'd still have pressed it.
 - officer_out == "malhotra":
     Officer Dev Malhotra: I sat in the second van all night with my headset off. The log was right there.
 - officer_out == "arakawa":
-    Officer Kenji Arakawa: Sheriff opened the road at four. I'll still make Billings by Saturday.
+    Officer Kenji Arakawa: Sheriff opened the road at seven, our clock. I'll still make Billings by Saturday.
 - officer_out == "vector":
     { m08_accused_vector:
         Agent 0x23 'Vector': Twice now. I'll wait for the apology this time.

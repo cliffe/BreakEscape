@@ -141,7 +141,8 @@ Starts: trained Tesseract's student; "the rest" is held for six (haxp sets hax_r
 | Alibis: Arakawa "at the gate with you"; Malhotra with her; Vector and Phantom at the table | whodunit_live; per officer present or KO | `hax:alibi` |
 | Accusation: "Go on. Who?" then the cost per name; "I'll put it to Netherton." | both clues, whodunit_live, accused empty, not wren_at_core | `hax:accuse`, `hax:accuse_confirm` |
 | Shares: Zero Day's traced, stopped or live; "Sterling goes with whoever's winning." | share_zero_day, share_resale, head_start_killed; m03_victoria_fate recruited | `hax:whats_live` |
-| Return lines: "Confirmed. Both shares went at the lock." (also zero_day, ghost, nothing) | head_start_out | `hax:what_went_out`, `tess:arrival` |
+| Return lines: "Confirmed. Both shares went at four." (also zero_day, ghost, nothing) | head_start_out | `hax:what_went_out` |
+| Arrival (S4): Tesseract "Nothing went out at four." on none; HaX repeats the recap only on a trace ("Both shares went at four. I'm on Zero Day's."), same wording as `hax:what_went_out`; one HaX line carries "...back" and "Get on his box. His clock starts when you do" | head_start_out; share_zero_day | `tess:arrival` |
 | Backdoor: fourteen or forty-seven million | m07_team_redirected | `hax:backdoor_topic` |
 | Hatch, monitoring, box: where the kill config and the access code sit (no values) | flag states, outer_lock_open | `hax:hatch_topic`, `hax:monitor_topic`, `hax:box_topic` |
 | "Fifteen minutes to their head start." (03:45) | gallery_open, no head_start_out | `hax:gallery_open_call` |
@@ -165,18 +166,18 @@ Starts: the Helena three things (name, hour, WREN); his own copy of the database
 | "Noted, Agent Quintero. Twice now." | m09_completed | `neth:briefing_objection` |
 | Team: "Quintero leads on the ground. Arakawa breaches tonight."; road closed "for Arakawa" | neth_kow_gone() | `neth:briefing_team` |
 | Third thing: WREN, placed eleven years ago | not m09_completed | `neth:aside` |
-| Nightshade: tether question, "Door."; split call "Quintero, take a minder" | not neth_tether_seen; split_started | `neth:tether`, `neth:split_line` |
+| Nightshade: tether question; Netherton reports his one word, "Door."; in the van he says "At the door. Not here."; split call "Quintero, take a minder" | not neth_tether_seen; split_started | `neth:tether`, `neth:split_line` |
 | Wrong accusation: each officer sent back (Arakawa and Quintero to the post, Malhotra to the van, Vector and Phantom "a pair of hands short") | accuse_check "I'm sure" | `quin:accuse_check` and the other officer files |
 | Right accusation: Kowalczyk "stays cuffed"; Quintero detains her | kowalczyk_ko; hax_quintero_free() | `hax:accuse_right` |
 | Database: costs of patching; "Send ours to the vendors, and two operations go dark." (op names by m03, m05, m06, m08, m04 state) | database_costs, database_ops | `tess:database_costs`, `tess:database_ops` |
 | After: "Not now, Agent." / "We both answer for it." | executed / scorched | `neth:neth_after` |
 
 ### Kowalczyk, WREN (`kow`, `kowc`)
-Starts: she is WREN; every line before the accusation is true; no WREN pronoun before it (`kow` header). Lies twice: card_1 "Malhotra's badge, Malhotra's door. Ask him." and card_4 "I packed that case with Kenji." Never names herself.
+Starts: she is WREN; every line before the accusation is true; no WREN pronoun before it (`kow` header). Lies twice: card_1 "Malhotra's badge, Malhotra's door. Ask him." and card_4 "I packed that case with Arakawa." Never names herself.
 
 | Gives away | Gate | Pointer |
 |---|---|---|
-| "Kenji packed half of it"; service door "real"; the cracker "Same one as Helena." | pair_back; m09_completed | `kow:post` |
+| "Arakawa packed half of it"; service door "real"; the cracker "Same one as Helena." | pair_back; m09_completed | `kow:post` |
 | "When did you know?" and the three answers (bench, briefing, worked_out) | kowalczyk_answer empty | `kow:van`, `kow:crack` |
 | "They knew we were coming. Saves us knocking." | wren_warned | `kow:ws` |
 | Peel-off: "I'll take the service side and meet you at the lock." | nightshade_tethered, wren_warned or default | `kow:peel` |
@@ -200,8 +201,8 @@ Quintero is 'Anchor'. Her secret (refused second team, Fraser, Ferreira) comes o
 | Quintero | "One arm's plenty for a door." | quintero_wounded | `quin:core` |
 | Arakawa | 02:10 call to his daughter: "Our clock runs on UTC."; "She turns nine on Saturday." | gate while arakawa_call_done unset; not arak_daughter_asked | `arak:gate`, `arak:gate_rest` |
 | Arakawa | "I've got him. He's not said a word to me all night." | nightshade_tethered and breach_open | `arak:blast` |
-| Arakawa | "The sheriff closed it. Nobody asked who for."; "Nobody did in Helena either." | arak_road; m09_completed | `arak:arak_road` |
-| Arakawa | "I'll open the road at seven. Go and sit down." | end_rest default | `arak:end_rest` |
+| Arakawa | "The sheriff closed it. He didn't ask why."; "Nobody did in Helena either." | arak_road; m09_completed | `arak:arak_road` |
+| Arakawa | "I'll open the road at seven, our clock. Go and sit down." | end_rest default | `arak:end_rest` |
 | Malhotra | "It's my badge. It isn't my hand. I was talking to HaX at ten past." | clue_door_log, not mal_log_asked | `mal:post` |
 | Malhotra | re-vetted a week after the mole: "I'd like to be trusted with something." | not mal_line_asked, not officer_out malhotra | `mal:post` |
 | All three | Wrong-accusation replies: "I took the drain. I didn't pack the case." / "You were standing right next to me. Think." / "Fourteen years. Check the log again." | accuse_check "I'm sure" | `quin:accuse_check`, `arak:accuse_check`, `mal:accuse_check` |
@@ -396,7 +397,7 @@ Exports: ending, database_outcome, sleeper_caught, wrong_accusation, head_start_
 18. HaX cut_call exists (`hax:cut_call`; `sc` HaX mappings on phone_voice_is_hax, set on game_loaded when neither Vance nor Elena applies). Digest B wrong; no fix.
 19. Carryover comment counts: header "four functions" (five: ko_pattern, door_branch, landed_count, close_compute, season_line); "the four exports m09 added" lists five; ko_pattern "0 to 8" has nine mission blocks (0 to 9). Real, comments only.
 20. Cross-mission values: share_zero_day and head_start_killed are m10-only (no hits in m01-m09). m03 victoria_fate values (recruited, arrested, escaped, ko) match m10's reads. m09 recruiter_offer (taken, double_crossed, named, refused) and recruiter_secret (kept, confessed, told, denied) are all set in m09 (`m09_phone_recruiter.ink`, `m09_phone_agent0x99.ink`). Tesseract's other carry-over reads (m01, m04, m06, m07 values) not checked †.
-21. Arakawa's "I'll open the road at seven" (`arak:end_rest`) vs "Sheriff opened the road at four" (`six:walk_officer`, Arakawa wrongly sent back). Different routes, so no contradiction, but "seven" has no stated clock. On the UTC raid clock seven is an hour after release, which fits. Recommended fix: "I'll open the road at seven, our clock." 
+21. Arakawa's "I'll open the road at seven" (`arak:end_rest`) vs `six:walk_officer` (Arakawa wrongly sent back), now "Sheriff opened the road at seven, our clock." (S4). Settled: both say seven, our clock. On the UTC raid clock seven is an hour after release, which fits. Recommended fix: "I'll open the road at seven, our clock." 
 22. UTC clock against the Montana setting (owner direction: take the recommendation). Recommendation: keep one UTC clock and say so (Arakawa already does). Local Montana time is UTC minus seven, so 01:45 to 06:00 UTC is early to late evening locally; Arakawa's "At home it's her bedtime" fits that. Cut any dawn cue from `six:opening` and the close; keep night (floodlights, "Go and get warm"). No new line needed beyond item 21.
 23. Phantom's wrong-accusation line differs between files. `pha:accuse_check` (`m10_phantom.ink:71`) says "Ask me for my list next time. It has two names on it. Neither is mine." `hax:accuse_wrong` (`m10_phone_agent0x99.ink:454`) says "It has a name on it, and it isn't mine." Fix: align the phone copy to "two names". Also "Sterling goes with whoever's winning" appears twice in the phone file (lines 540 and 759, the second in `gallery_open_call`), not once as digest F2 says. Minor.
 

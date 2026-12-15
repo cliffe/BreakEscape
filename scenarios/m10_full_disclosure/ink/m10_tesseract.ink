@@ -118,7 +118,7 @@ Narrator: She goes out through the lock without looking back at him.
 - head_start_out == "ghost":
     Dr Adrian Tesseract: Someone's buyers have it. Not Zero Day's.
 - else:
-    Dr Adrian Tesseract: Nothing went at four. You were thorough.
+    Dr Adrian Tesseract: Nothing went out at four. You were thorough.
 }
 Narrator: He turns a small key beside the cover. The readout above it changes to ARMED.
 Dr Adrian Tesseract: That's Seattle, my first city. The moment you start on my terminal, its count begins.
@@ -128,33 +128,33 @@ Dr Adrian Tesseract: The rest go at six, whatever we say. Or all of it now, if s
 { m06_assets_seized:
     Dr Adrian Tesseract: You froze my bank. I had to economise on guards. I expect you noticed.
 }
-{ m09_recruiter_offer == "double_crossed":
-    agent_0x99: 0x00. I've got you clean now.
-- else:
-    agent_0x99: ...back. 0x00.
-}
+// S4 trim: HaX's return, the head-start recap (traced runs only; Tesseract's own line has
+// said the rest) and the clock instruction share one tap. A44: wording matches hax:what_went_out.
 {
-// Playtest R1 m-9: a trace gets its acknowledgement here, not only at 06:00.
 - head_start_out == "both" and share_zero_day == "traced":
-    agent_0x99: Confirmed. Both shares went at the lock. I'm on Zero Day's.
-- head_start_out == "both":
-    agent_0x99: Confirmed. Both shares went at the lock.
+    agent_0x99: ...back. 0x00. Both shares went at four. I'm on Zero Day's.
+    { m09_recruiter_offer == "double_crossed":
+        agent_0x99: I've got you clean now. Get on his box. His clock starts when you do, so keep moving.
+    - else:
+        agent_0x99: Get on his box. His clock starts when you do, so keep moving.
+    }
 - head_start_out == "zero_day" and share_zero_day == "traced":
-    agent_0x99: Confirmed. Zero Day's share went, and I'm on it.
-- head_start_out == "zero_day":
-    agent_0x99: Confirmed. Zero Day's share went.
-- head_start_out == "ghost":
-    agent_0x99: Confirmed. The resale went.
+    agent_0x99: ...back. 0x00. Zero Day's share went, and I'm on it.
+    { m09_recruiter_offer == "double_crossed":
+        agent_0x99: I've got you clean now. Get on his box. His clock starts when you do, so keep moving.
+    - else:
+        agent_0x99: Get on his box. His clock starts when you do, so keep moving.
+    }
+- m09_recruiter_offer == "double_crossed":
+    agent_0x99: 0x00. I've got you clean now. Get on his box. His clock starts when you do, so keep moving.
 - else:
-    agent_0x99: Confirmed. Nothing left the lock.
+    agent_0x99: ...back. 0x00. Get on his box. His clock starts when you do, so keep moving.
 }
 { m04_voltage_captured:
     agent_0x99: Voltage said above Blackout it stops being a person you can arrest. There's the person.
 }
-Dr Adrian Tesseract: Ninety-nine. You've done well with them.
-agent_0x99: Still HaX.
-// R38: the reason first. I3: the clock is the reason, said before the player walks to his terminal.
-agent_0x99: Get on his box. His clock starts when you do, so keep moving.
+Dr Adrian Tesseract: Agent 0x99. You've done well with this one.
+// R38: the reason first. I3: the clock is the reason, said before the player walks to his terminal (HaX line above).
 ~ core_greeted = true
 ~ tess_menu = true
 -> arrival_menu
@@ -224,12 +224,12 @@ Dr Adrian Tesseract: Finish on my box first. I'll keep.
     agent_0x99: He argued for the vendor nine years ago and lost.
     agent_0x99: The notice he wrote to the vendor is on his box. He never sent it.
 }
-agent_0x99: I've got his box. I can try to kill the feed. Try.
+agent_0x99: I'm on his box. I can try to kill the release feed from here.
 + [Only try?]
     agent_0x99: His console. I can't see what he's wired behind it.
 + [Understood.]
 -
-agent_0x99: And the line into our vault is open from here. We left it open.
+agent_0x99: And our vault's line is open from this box. I've kept it open, so whatever you decide reaches our copy too.
 ~ flag4_heard = true
 Narrator: The count in the corner of your screen starts.
 agent_0x99: Seattle's counting. Work quickly and don't wander.
@@ -503,7 +503,11 @@ Dr Adrian Tesseract: Either you press it, or I get a courtroom. I've costed both
 - else:
     -> core_router
 }
-Dr Adrian Tesseract: Two of yours died at the sites nobody covered. I've read their names.
+{ m07_completed or m09_completed:
+    Dr Adrian Tesseract: Two of yours died at the sites nobody covered. I've read their names.
+- else:
+    Dr Adrian Tesseract: Your service has buried agents for less.
+}
 + { m07_completed or m09_completed } [Callum Fraser. Ana Lúcia Ferreira.]
     Dr Adrian Tesseract: Yes. You say them better than I do.
 + { not m07_completed and not m09_completed } [I know what they cost.]
@@ -546,7 +550,7 @@ agent_0x99: Ghost wasn't wrong about the problem. I said so then. Wrong about th
     agent_0x99: They told me. Next.
 - m09_recruiter_secret == "denied":
     Dr Adrian Tesseract: You heard the receipt in Helena, Ninety-nine. Forty-seven names, and your agent kept every one of them from you.
-    agent_0x99: You told me she was fishing.
+    agent_0x99: Agent, you told me the Recruiter was fishing.
 }
 {
 - m09_recruiter_offer == "double_crossed":
@@ -790,7 +794,7 @@ Dr Adrian Tesseract: Nobody fixes anything until it hurts everyone at once.
     { m09_recruiter_offer == "named":
         Dr Adrian Tesseract: No. You'd rather the slow way. It worked.
     - else:
-        Dr Adrian Tesseract: No. You let her keep her people sooner than pay her. I didn't think your service still did that.
+        Dr Adrian Tesseract: No. You'd sooner leave her people in place than pay her for one. I didn't think your service still did that.
     }
     -> bridge_in
 + { slot3 and not slot4 } [Eleven hundred people at the low end. You can't spend them.]
@@ -817,7 +821,7 @@ Dr Adrian Tesseract: That's the price again. I've moved on to why.
 - exchange_2 == "record":
     Dr Adrian Tesseract: Then it can be done without bodies. Someone still has to make them do it.
 - else:
-    Dr Adrian Tesseract: You can't tell me who hoards. Then let me tell you who pays.
+    Dr Adrian Tesseract: You can't tell me what else works. Then let me tell you who pays.
 }
 Dr Adrian Tesseract: I taught rooms of twenty, once. Let it hurt afterwards, not during.
 { m07_architect_echo_heard:
@@ -825,7 +829,7 @@ Dr Adrian Tesseract: I taught rooms of twenty, once. Let it hurt afterwards, not
 }
 Dr Adrian Tesseract: Somebody has to be the during. Better me.
 { m09_hax_confession_answer == "should_have_told":
-    agent_0x99: My agent told me I sat on it. They were right. You never told me anything.
+    agent_0x99: My agent told me I should have told them. They were right.
 }
 ~ tess_menu = true
 -> exch_3_menu
@@ -1104,7 +1108,7 @@ Dr Adrian Tesseract: It's a key. You press it. Everything I've told you happens.
 { m09_completed and m09_memo_stance == "yes_albion":
     Dr Adrian Tesseract: You said I was right about Albion. This is Albion, for everyone.
 }
-Narrator: Pressing it publishes the database to everyone, everywhere, in the same minute. Eleven hundred to twenty-six hundred people, the first month, by his own figure. You can still step back.
+Narrator: Pressing it publishes everything, everywhere, at once. You can still step back.
 ~ tess_menu = true
 -> join_1_menu
 
