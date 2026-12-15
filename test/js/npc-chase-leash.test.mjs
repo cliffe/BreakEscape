@@ -179,3 +179,43 @@ test('a chase under way keeps its post (no refresh while chasing each frame)', (
     assert.equal(b._chaseAnchor.x, 0, 'post is where the chase began');
     assert.equal(silently(() => b.determineState({ x: 260, y: 0 })), 'patrol', 'past 160 px of the post it still gives up');
 });
+
+// eh_lodge doormen: one deferred waypoint, leashed. The post is the waypoint, not where it stopped.
+const wp = (x, y) => ({ worldX: x, worldY: y, dwellTime: 500 });
+
+test('nearestPatrolPost: the nearest usable waypoint, or null', async () => {
+    const { nearestPatrolPost } = await import(pathToFileURL(join(dir, 'npc-chase-leash.mjs')).href);
+    assert.deepEqual(nearestPatrolPost([wp(300, 0), wp(0, 0)], { x: 250, y: 10 }), { x: 300, y: 0 });
+    assert.equal(nearestPatrolPost(null, { x: 0, y: 0 }), null);
+    assert.equal(nearestPatrolPost([{ dwellTime: 0 }], { x: 0, y: 0 }), null);
+});
+
+test('a leashed patroller posts on its waypoint, not where it stood when the player came near', () => {
+    window.currentPlayerRoom = 'office';
+    const at = { x: 380, y: 0 };
+    const b = guard({ hostile: { leash: true, chaseRange: 160, aggroDistance: 400 }, patrol: { enabled: true } }, at);
+    b.config.patrol.waypoints = [wp(300, 0)];
+    b.npcBodyPos = () => ({ ...at });
+    assert.equal(silently(() => b.determineState({ x: 400, y: 0 })), 'chase');
+    assert.equal(b._chaseAnchor.x, 300);
+});
+
+test('a lured leashed patroller gives up near its waypoint and re-posts there, so it cannot be led away in steps', () => {
+    window.currentPlayerRoom = 'office';
+    let at = { x: 300, y: 0 };
+    const b = guard({ hostile: { leash: true, chaseRange: 160, aggroDistance: 400 }, patrol: { enabled: true } }, at);
+    b.config.patrol.waypoints = [wp(300, 0)];
+    b.npcBodyPos = () => ({ ...at });
+    assert.equal(b.determineState({ x: 340, y: 0 }), 'chase');
+    // Player backs off 200 px past the post: the guard stops where the leash ends (about 460)
+    at = { x: 455, y: 0 };
+    assert.equal(silently(() => b.determineState({ x: 520, y: 0 })), 'patrol', 'past 160 px of the waypoint: gives up');
+    // 2 s later, standing 155 px out, it re-posts on the waypoint, not on its own spot
+    b._lastChaseAt = Date.now() - 2000;
+    assert.equal(silently(() => b.determineState({ x: 520, y: 0 })), 'patrol', 'still refused: 220 px from the waypoint');
+    assert.equal(b._chaseAnchor.x, 300);
+    // On its walk back to the waypoint the player is no longer within reach of the post
+    at = { x: 310, y: 0 };
+    assert.equal(b.determineState({ x: 330, y: 0 }), 'chase', 'back at the waypoint it takes the fight again');
+    assert.ok(Math.abs(at.x - 300) < 30, 'ends near its waypoint');
+});

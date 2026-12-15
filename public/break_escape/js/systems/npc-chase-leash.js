@@ -59,6 +59,27 @@ export function shouldRefreshChaseAnchor({ patrolling, hasAnchor, lastChaseAt, n
 }
 
 /**
+ * The chase post for a single-room patroller: the patrol waypoint nearest to where it stands, so
+ * the leash is measured from the route and a player cannot lure it step by step away from it
+ * (each give-up plus re-anchor on its own spot would let the post walk). Null when there is no
+ * usable waypoint (random or bounds patrol, multi-room route): the caller uses the NPC's spot.
+ * @param {Array<{worldX:number,worldY:number}>|null} waypoints
+ * @param {{x:number,y:number}} pos - the NPC's body position
+ * @returns {{x:number,y:number}|null}
+ */
+export function nearestPatrolPost(waypoints, pos) {
+  if (!Array.isArray(waypoints) || !pos) return null;
+  let best = null;
+  let bestD = Infinity;
+  for (const w of waypoints) {
+    if (!Number.isFinite(w?.worldX) || !Number.isFinite(w?.worldY)) continue;
+    const d = Math.hypot(w.worldX - pos.x, w.worldY - pos.y);
+    if (d < bestD) { bestD = d; best = { x: w.worldX, y: w.worldY }; }
+  }
+  return best;
+}
+
+/**
  * The scenario's chase range for an NPC: behavior.hostile.chaseRange when it is
  * a positive number, otherwise the combat-config.js default.
  */

@@ -25,7 +25,7 @@ import { TILE_SIZE } from '../utils/constants.js';
 import { NPCPathfindingManager } from './npc-pathfinding.js';
 import { COMBAT_CONFIG } from '../config/combat-config.js';
 import { parseHostileConfig } from './hostile-config.js';
-import { hostileMayChase, shouldRefreshChaseAnchor, resolveChaseRange, shouldCloseInDirectly, CLOSE_IN_MARGIN } from './npc-chase-leash.js';
+import { hostileMayChase, shouldRefreshChaseAnchor, nearestPatrolPost, resolveChaseRange, shouldCloseInDirectly, CLOSE_IN_MARGIN } from './npc-chase-leash.js';
 import { resolveFightStyle, pickFleeHeading } from './fight-styles.js';
 import { isGone } from '../utils/phaser-alive.js';
 
@@ -1307,6 +1307,12 @@ export class NPCBehavior {
             return { x: this.homePosition.x, y: this.homePosition.y, roomId: this.homeRoomId };
         }
         const { x, y } = this.npcBodyPos();
+        // A single-room patroller is leashed to its route (nearest waypoint), not to wherever it
+        // happened to be when the player came into aggro range
+        if (!this.config.patrol.multiRoom) {
+            const wp = nearestPatrolPost(this.config.patrol.waypoints, { x, y });
+            if (wp) return { x: wp.x, y: wp.y, roomId: this.roomId };
+        }
         return { x, y, roomId: this.roomId };
     }
 
