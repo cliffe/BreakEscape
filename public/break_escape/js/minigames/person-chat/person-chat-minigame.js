@@ -143,6 +143,10 @@ export class PersonChatMinigame extends MinigameScene {
             // npcManager already holds) resolve too, after the room NPCs.
             const rootNpcs = this.scenario?.npcs || window.gameScenario?.npcs;
             if (Array.isArray(rootNpcs)) rootNpcs.forEach(addDef);
+            // Last of all, the bootstrap's speakerRoster (names and header art keys of NPCs whose rooms
+            // have not loaded; the server strips their definitions). Only where the id is free.
+            const roster = this.scenario?.speakerRoster || window.gameScenario?.speakerRoster;
+            if (Array.isArray(roster)) roster.forEach(addDef);
             const managed = window.npcManager?.npcs;
             if (managed && typeof managed.values === 'function') Array.from(managed.values()).forEach(addDef);
             console.log(`👥 Using global character registry with ${Object.keys(allCharacters).length} characters:`, Object.keys(allCharacters));

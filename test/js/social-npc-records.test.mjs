@@ -309,3 +309,49 @@ test('person-chat index: a registered NPC still wins a display-name tie over a r
         assert.equal(normalizeSpeakerId.call(chat, 'Dana Dup'), 'dup_reg');
     });
 });
+
+// ---- person-chat buildCharacterIndex: the bootstrap speakerRoster -------------------
+// Room NPCs are stripped from the bootstrap, so a prefix naming an NPC in a room not yet
+// loaded resolves from the roster (names and header art keys), last and only where free.
+
+test('person-chat index: the speakerRoster resolves an unmet NPC with its header art keys', () => {
+    const scenario = {
+        rooms: { core: {} },
+        speakerRoster: [{ id: 'director_netherton', displayName: 'Director Magnus Netherton', spriteSheet: 'netherton', spriteTalk: 'assets/characters/netherton_talk.png' }]
+    };
+    const win = { characterRegistry: { getAllCharacters: () => ({ gary: { id: 'gary', displayName: 'Gary Finch' } }) }, gameScenario: scenario };
+    withIndexGlobals(win, () => {
+        const chat = { scenario, npcManager: null, npc: { id: 'gary' } };
+        chat.characters = buildCharacterIndex.call(chat);
+        assert.equal(normalizeSpeakerId.call(chat, 'Director Magnus Netherton'), 'director_netherton');
+        assert.equal(chat.characters.director_netherton.spriteSheet, 'netherton');
+        assert.equal(chat.characters.director_netherton.spriteTalk, 'assets/characters/netherton_talk.png');
+    });
+});
+
+test('person-chat index: a registered, room, root or npcManager NPC wins over the speakerRoster', () => {
+    const roster = [
+        { id: 'reg', displayName: 'Reg Ister' }, { id: 'room_npc', displayName: 'Room Person' },
+        { id: 'root_npc', displayName: 'Root Contact' }, { id: 'managed', displayName: 'Man Aged' },
+        { id: 'tie_roster', displayName: 'Dana Dup' }
+    ];
+    const npcManager = new NPCManager(null, null);
+    npcManager.npcs.set('managed', { id: 'managed', displayName: 'Man Aged', npcType: 'phone' });
+    const scenario = {
+        rooms: { office: { npcs: [{ id: 'room_npc', displayName: 'Room Person', spriteSheet: 'room_sheet' }] } },
+        npcs: [{ id: 'root_npc', displayName: 'Root Contact', spriteSheet: 'root_sheet' }],
+        speakerRoster: roster
+    };
+    const registered = { reg: { id: 'reg', displayName: 'Reg Ister', spriteSheet: 'reg_sheet' }, dup_reg: { id: 'dup_reg', displayName: 'Dana Dup' } };
+    const win = { characterRegistry: { getAllCharacters: () => ({ ...registered }) }, npcManager, gameScenario: scenario };
+    withIndexGlobals(win, () => {
+        const chat = { scenario, npcManager, npc: { id: 'reg' } };
+        chat.characters = buildCharacterIndex.call(chat);
+        assert.equal(chat.characters.reg.spriteSheet, 'reg_sheet');
+        assert.equal(chat.characters.room_npc.spriteSheet, 'room_sheet');
+        assert.equal(chat.characters.root_npc.spriteSheet, 'root_sheet');
+        assert.equal(chat.characters.managed.npcType, 'phone');
+        assert.equal(normalizeSpeakerId.call(chat, 'Dana Dup'), 'dup_reg');
+        assert.equal(normalizeSpeakerId.call(chat, 'tie_roster'), 'tie_roster');
+    });
+});

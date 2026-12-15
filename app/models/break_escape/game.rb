@@ -2890,6 +2890,21 @@ module BreakEscape
         .uniq
     end
 
+    SPEAKER_ROSTER_FIELDS = %w[id displayName spriteSheet spriteTalk spriteVisemes].freeze
+
+    # One { id, displayName, and the header art keys person-chat draws } entry per NPC the player
+    # could hear named, so a prefixed line resolves before that NPC's room loads. Nothing else of
+    # the NPC leaves the server (no ink, room, items, flags). An account-only NPC is left out.
+    def speaker_roster
+      seen = Set.new
+      scenario_npc_records.filter_map do |npc|
+        next unless npc.is_a?(Hash) && npc['id'].is_a?(String) && npc['displayName'].is_a?(String)
+        next if AccessIdentities.account_only?(npc) || !seen.add?(npc['id'])
+
+        npc.slice(*SPEAKER_ROSTER_FIELDS).select { |_key, value| value.is_a?(String) && value.present? }
+      end
+    end
+
     # find_npc_in_scenario is defined once, in the public section below, on top of
     # scenario_npc_records (this file used to define it twice; Ruby kept the later one).
 
@@ -3119,6 +3134,11 @@ module BreakEscape
       # Character atlases the client should preload. NPCs are stripped below, so
       # send only their sprite keys (see public/break_escape/js/systems/character-textures.js).
       filtered['characterSprites'] = character_sprite_keys
+
+      # Who can be named in a person-chat "Name: text" line, for NPCs whose room has not loaded
+      # (their definitions are stripped below). Names and header art keys only. Static per scenario.
+      roster = speaker_roster
+      filtered['speakerRoster'] = roster unless roster.empty?
 
       # Remove all room contents - they'll be lazy-loaded via /room/:room_id endpoint
       unlocked_rooms = player_state['unlockedRooms'] || []

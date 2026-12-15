@@ -234,6 +234,9 @@ app/models/break_escape/game.rb#session_identity:
   why: looks one NPC up by an id the server holds (session, owner, authored workaround)
     or one the client named, which answers as an invented id for an account-only NPC
     (R1 probe P8)
+app/models/break_escape/game.rb#speaker_roster:
+  action: skip
+  why: the bootstrap speaker roster (names and header art keys) leaves an account-only NPC out
 app/models/break_escape/game.rb#stamp_scenario_object_ids!:
   action: keep
   why: walks objects or items held, not people; an account holds none that a player
