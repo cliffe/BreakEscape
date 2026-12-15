@@ -25,7 +25,7 @@ Agent 0x5E 'Lantern': He's the one you came down for. Go on.
 
 === through ===
 { wren_down or wren_fight_lost:
-    Agent 0x5E 'Lantern': You'd have done the same.
+    Agent 0x5E 'Lantern': Don't. You don't know what I was offered.
 - else:
     Agent 0x5E 'Lantern': Not here. Not in front of him.
 }
