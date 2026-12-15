@@ -99,7 +99,7 @@ VAR said_floor_line = false   // R3 I-7 guard (ink-local)
 
 === the_hour ===
 // Beat 3 (fixed), then the name, once.
-Director Magnus Netherton: Oh-six-hundred, day thirteen. Twenty hours. He has given us every one of them.
+Director Magnus Netherton: Oh-six-hundred, day thirteen. Twenty hours, and he chose the hour.
 Director Magnus Netherton: Dr Adrian Tesseract. It is easier to say in a hangar than it was on the plane.
 // S4-16: the wipe race outcome, one line (cut or miss; neither if the call ended early).
 {
@@ -198,11 +198,11 @@ Director Magnus Netherton: It is your find. You decide. I will sign whichever.
     - recruiter_offer == "named":
         // C-4: the police make the arrests, never SAFETYNET; WREN still mustn't hear.
         Director Magnus Netherton: Her handler list is with Analysis. Ours are on it by codename only. She kept the key to the names.
-        Director Magnus Netherton: The police make the arrests at oh-six-hundred, day thirteen. Nobody moves before then. WREN would hear.
+        Director Magnus Netherton: The police make the arrests at oh-three-hundred, an hour before his cells get it. Nobody moves before then. WREN would hear.
     - recruiter_offer == "double_crossed":
         Director Magnus Netherton: We have about half of her network. She warned the rest, and she warned Kowalczyk.
     - recruiter_offer == "taken":
-        Director Magnus Netherton: You bought a name, and it was the right name. She will sell the invoice.
+        Director Magnus Netherton: You bought a name, and it was the right name. She booked the sale. She will sell the record of it too.
     - else:
         Director Magnus Netherton: She is at large, and you did not let her set the price.
     }
@@ -310,7 +310,7 @@ Director Magnus Netherton: I sent them.
     Director Magnus Netherton: Sun River. Analysis found the lease an hour ago. It was in Mrs Sorensen's office all night. That is where the order sends us.
 }
 // Teaching R2-n5: the account lesson, brought back as a consequence (voiced).
-Director Magnus Netherton: A staff credential, seven years live. Every leaver's account is being checked before Monday.
+Director Magnus Netherton: His staff login stayed live seven years after he left. Every leaver's account is being checked before Monday.
 // R3 I-7: the ruthless save, remembered once (pays off the briefing's
 // "Nobody mentions why.").
 // Ink-local guard: ink variables survive a reload (visit counts don't), so a
@@ -344,14 +344,13 @@ Narrator: He lays the Montana order on a crate and uncaps a pen.
 - hax_confession_answer == "should_have_told":
     agent_0x99: Everything I have on the bunker is on your phone. As promised.
 - hax_confession_answer == "same_in_your_place":
-    agent_0x99: I said thank you once. I'm not saying it twice. I haven't forgotten. #delivery: a beat's pause before the last sentence, softer
+    agent_0x99: I said thank you. That's enough of that. I haven't forgotten. #delivery: a beat's pause before the last sentence, softer
 - hax_confession_answer == "afterwards":
     agent_0x99: You said afterwards. I'm holding you to it.
 }
 // R36 (VM weave): HaX names the player's own technical arc once, concept level.
 {asked_walkthrough:
-    agent_0x99: And think how we did it. Onto their catalogue on a night-run login someone left on a slip, then up to the box's keeper to reach the ledger.
-    agent_0x99: Onto the Architect's own server through a hole in his enrolment site, then the same climb to lift his name and his notice. Access, escalate, recover. Twice over.
+    agent_0x99: Same climb twice tonight. In through a login someone left on a slip, up to the keeper's account, out with what we came for.
 }
 agent_0x99: I still owe you the rest. When this is over.
 // Why the team goes in together, the last spoken line. double_crossed first.
@@ -364,7 +363,7 @@ agent_0x99: I still owe you the rest. When this is over.
     }
     Director Magnus Netherton: We take her at the briefing, in front of the others, where there is nowhere to go. Until then she sees nothing in my face. Nor in yours.
 - else:
-    Director Magnus Netherton: If I bench anyone tonight, WREN knows we know. They come. You watch them.
+    Director Magnus Netherton: If I bench anyone tonight, WREN knows we know. They all come to Sun River, and you watch them.
 }
 // Beat 8: the last image. report_done directly above it. Stage 9 (lesson 46,
 // m10 walkthrough): the task completes and the credits roll when this

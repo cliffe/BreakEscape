@@ -1,0 +1,15 @@
+{
+"globals": { "recruiter_offer": "named", "sleeper_named": false, "hax_confession_answer": "same_in_your_place", "beta_wipe_started": true, "beta_uplink_cut": true },
+"steps": [
+{ "note": "R61 (S5): debrief after a named Recruiter and a cut race. The hour line, the race line, the arrests at 03:00, the spine and HaX's one-line recap read as the plan has them." },
+{ "talk": "debrief", "picks": ["It was in my pocket", "No. Not about any of it", "Hold it", "The Recruiter", "Montana", "Sign it", "walk us through"] },
+{ "said": ["Twenty hours, and he chose the hour", "You kept his list. Gamma's defences are ours to read", "The police make the arrests at oh-three-hundred, an hour before his cells get it", "WREN would hear",
+          "Agent 0x19, Callum Fraser. Agent 0x6B, Ana Lúcia Ferreira.", "I sent them.", "His staff login stayed live seven years after he left", "I said thank you. That's enough of that",
+          "Same climb twice tonight. In through a login someone left on a slip", "If I bench anyone tonight, WREN knows we know. They all come to Sun River, and you watch them.", "He caps the pen."],
+  "notSaid": ["He took the full list back", "arrests at oh-six-hundred", "Access, escalate", "I'm not saying it twice", "They come. You watch them"] },
+{ "credits": true },
+{ "said": ["Tomb Beta: you pulled his uplink. His full list stayed with us", "Rang HaX. Lost his box", "Wiped her own file. You kept a copy"],
+  "notSaid": ["Tomb Beta: wiped. His full list went with it", "Rang HaX. Took his box back", "Kept her name"] },
+{ "maxRun": 9 }
+]
+}

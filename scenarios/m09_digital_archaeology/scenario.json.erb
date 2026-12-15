@@ -740,7 +740,8 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
               { "text": "Sold you a name and booked the sale.", "condition": "globalVars.recruiter_offer === 'taken'" },
               { "text": "Sold you a name, then warned it.", "condition": "globalVars.recruiter_offer === 'double_crossed'" },
               { "text": "Wiped her own file. You kept a copy.", "condition": "globalVars.recruiter_offer === 'named'" },
-              { "text": "Kept her name. You kept his tapes." }
+              { "text": "Kept her name. You kept his tapes.", "condition": "globalVars.deck_pulled === 'alpha_tapes'" },
+              { "text": "Kept her name, and her price." }
             ] }
           ] },
 <%# Alignment R1 m6 and R2 n7/n8: what the purge took beside what was saved,
