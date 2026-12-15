@@ -100,6 +100,8 @@ export function parseHostileConfig(config, deps) {
     glanceFloor: config.hostile?.glanceFloor,
     bossBar: config.hostile?.bossBar,
     keepDamageOnRespawn: config.hostile?.keepDamageOnRespawn,
+    // Stay hostile after the player's Respawn (default: calm, back at the post)
+    keepHostileOnRespawn: config.hostile?.keepHostileOnRespawn,
     // Boss phases (hostile-phases.js): kept as authored. The resolver reads them; this parsed block stays the
     // untouched base (behavior.config.hostileBase) and the engine installs a working copy as config.hostile.
     phases: Array.isArray(config.hostile?.phases) ? config.hostile.phases : undefined,

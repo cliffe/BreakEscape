@@ -5,10 +5,12 @@ import { createPlayer, updatePlayerMovement, movePlayerToPoint, facePlayerToward
 import { resumeSpawnFor } from './resume-spawn.js';
 import { swallowWorldPressAfterClose } from './world-click-guard.js';
 import { respawnCheckpointFor } from './respawn-checkpoint.js';
+import { chooseBootRoom, usableWakeRooms, takeKoSpot, saveKoSpot, createKoTrail, fightRoomsAt, neighboursOf, wakeCandidates, npcWakeEntry, koWakeSpot, createKoWake } from './ko-respawn.js';
+import { minigameBlocksAttacks, startWakeGrace } from '../systems/npc-attack-guard.js';
 import { setHeldFormatVersion, showBootstrapRefusal } from '../format-guard.js';
 import { initializeInventory, processInitialInventoryItems, registerTrayRule, refreshInventoryTray } from '../systems/inventory.js';
 import { checkObjectInteractions, setGameInstance, isObjectInInteractionRange } from '../systems/interactions.js';
-import { wallClearFrom, findClearStandPoint, sameRoomFrom, playerFeet } from '../systems/interaction-walls.js';
+import { wallClearFrom, findClearStandPoint, sameRoomFrom, playerFeet, roomFloorRect } from '../systems/interaction-walls.js';
 import { openDoorwayWalkThrough } from '../systems/path-doorways.js';
 import { sharedTwinYieldsToCurrentRoom, aimX, reachX, reachY, withoutChairsIfOthers, takeablesBeforeChairs, npcGivesWay, objectIdOf, withoutLeavingNpcsIfObjects, walkAwayTracker, occupantUnderTap, npcStandPoint, npcStandPointAllSides } from '../systems/interaction-reach.js';
 import '../systems/door-gaps.js'; // registers open-doorway lookup for combat reach
@@ -1895,6 +1897,146 @@ export function preload() {
 
 
 // Create function - sets up the game world and initializes all systems
+// ---- KO respawn beside the fight (core/ko-respawn.js; plan tmp/handover/missions/ko_respawn/PLAN.md) ----
+
+// How far into the wake room the player stands from the door that leads back to the fight
+const KO_WAKE_INSET_TILES = 1.5;
+
+/** Where the player (sprite centre) wakes in the KO wake room, and what they face. */
+function koWakePoint(room, fightRooms) {
+    const floor = roomFloorRect(room);
+    let door = null;
+    for (const f of fightRooms) {
+        door = (room.doorSprites || []).find((d) => d?.doorProperties?.connectedRoom === f) || null;
+        if (door) break;
+    }
+    const props = door?.doorProperties;
+    const pf = playerFeet(player);
+    return koWakeSpot({
+        origin: room.position,
+        floor,
+        door: props ? { x: props.worldX ?? door.x, y: props.worldY ?? door.y, direction: props.direction } : null,
+        insetPx: KO_WAKE_INSET_TILES * TILE_SIZE,
+        // feet minus sprite centre: player.setPosition takes the centre, the plan works in feet (body centre)
+        feetOffset: pf ? { x: pf.x - player.x, y: pf.y - player.y } : null,
+        snap: (feet) => window.pathfindingManager?.findNearestWalkableWorldCell?.(feet.x, feet.y, 3)
+    });
+}
+
+/** The two rooms of the doorway the player stands in (nearest door sprite across every built room), or null. */
+function koDoorwayRooms(feet) {
+    let best = null;
+    let bestD = KO_WAKE_INSET_TILES * TILE_SIZE;
+    for (const [id, room] of Object.entries(rooms)) {
+        for (const d of room?.doorSprites || []) {
+            const p = d?.doorProperties;
+            if (!p || typeof p.connectedRoom !== 'string') continue;
+            const dist = Math.hypot((p.worldX ?? d.x) - feet.x, (p.worldY ?? d.y) - feet.y);
+            if (dist <= bestD) { bestD = dist; best = [id, p.connectedRoom]; }
+        }
+    }
+    if (best) return best;
+    // No sprite near (sprites gone or not built): the last room plus any connected room whose floor, widened
+    // by 1.5 tiles on every side, holds the player's feet. roomIdAtFeet's half only moves y, so test rects.
+    const last = window.lastPlayerRoom;
+    if (!last || !window.gameScenario?.rooms) return null;
+    const m = KO_WAKE_INSET_TILES * TILE_SIZE;
+    const near = neighboursOf(window.gameScenario.rooms, last).filter((id) => {
+        const f = roomFloorRect(rooms[id]);
+        return f && feet.x >= f.left - m && feet.x <= f.right + m && feet.y >= f.top - m && feet.y <= f.bottom + m;
+    });
+    return [last, ...near];
+}
+
+/** Everything the wake choice reads, gathered from the live game. `afterReset` false reads the preview rule. */
+function koWakeInputs(afterReset) {
+    const sys = window.npcHostileSystem;
+    const scenarioRooms = window.gameScenario?.rooms || {};
+    const feet = playerFeet(player);
+    const fightRooms = fightRoomsAt({
+        currentRoom: window.currentPlayerRoom,
+        lastRoom: window.lastPlayerRoom,
+        doorwayRooms: window.currentPlayerRoom || !feet ? null : koDoorwayRooms(feet)
+    });
+    const npcs = [];
+    for (const npc of window.npcManager?.getAllNPCs?.() || []) {
+        const id = npc?.id;
+        if (!id) continue;
+        const behavior = window.npcBehaviorManager?.getBehavior?.(id);
+        const hostileCfg = behavior?.config?.hostile;
+        const hasState = !!sys?.hasHostileState?.(id);
+        const route = behavior?.config?.patrol?.route;
+        // One builder for the card's preview and for capture (ko-respawn.js npcWakeEntry): the same inputs, so the
+        // same answer. It reads no sprite position; the reload puts every NPC back at its post.
+        npcs.push(npcWakeEntry({
+            id, afterReset,
+            hasState,
+            isHostile: hasState && sys.isNPCHostile(id) === true,
+            isKO: hasState && sys.isNPCKO(id) === true,
+            startHostile: hostileCfg?.startHostile === true,
+            hasBehavior: !!behavior,
+            onKeepList: sys?.onKeepHostileList?.(id) === true,
+            keepHostile: behavior?.config?.hostileBase?.keepHostileOnRespawn === true || hostileCfg?.keepHostileOnRespawn === true,
+            postRoom: npc.roomId,
+            routeRooms: Array.isArray(route) ? route.map((seg) => seg?.room).filter(Boolean) : []
+        }));
+    }
+    const loaded = window.npcLazyLoader?.loadedRooms;
+    const knownRooms = Object.keys(scenarioRooms).filter((id) => loaded?.has?.(id) || scenarioRooms[id]?.hasPresentNpc !== true);
+    return {
+        scenario: window.gameScenario, fightRooms, trail: window.koTrail?.trail() || [], npcs,
+        servedRooms: Object.keys(rooms), knownRooms
+    };
+}
+
+/** One line of what the wake choice read, so a card/boot mismatch can be read off the console (preview vs capture). */
+function koWakeInputsSummary(inputs) {
+    return JSON.stringify({
+        fight: inputs.fightRooms, trail: inputs.trail, served: inputs.servedRooms,
+        hostile: inputs.npcs.filter((n) => n.willBeHostile).map((n) => [n.id, n.postRoom, n.routeRooms]),
+        skipped: koSkipReasons(inputs)
+    });
+}
+
+function koSkipReasons(inputs) {
+    const reasons = {};
+    const hostileRooms = new Set(inputs.npcs.filter((n) => n.willBeHostile).flatMap((n) => [n.postRoom, ...n.routeRooms]));
+    for (const f of inputs.fightRooms) {
+        for (const id of neighboursOf(inputs.scenario?.rooms, f)) {
+            if (inputs.fightRooms.includes(id)) continue;
+            if (!inputs.servedRooms.includes(id)) reasons[id] = 'not loaded';
+            else if (!inputs.knownRooms.includes(id)) reasons[id] = 'unknown NPCs';
+            else if (hostileRooms.has(id)) reasons[id] = 'unsafe';
+        }
+    }
+    return reasons;
+}
+
+/**
+ * window.koRespawn (createKoWake in core/ko-respawn.js): snapshot() runs at the KO moment (player-health.js); preview()
+ * when the KO card shows and capture() when Respawn is pressed both use that one snapshot.
+ */
+function installKoRespawn() {
+    window.koRespawn = createKoWake({
+        read: koWakeInputs,
+        startOnly: () => window.gameScenario?.combat?.koRespawn === 'start',
+        hasCheckpoint: () => !!respawnCheckpointFor(window.gameScenario, window.gameState?.globalVariables, true),
+        saveSpot: (spot) => saveKoSpot(spot),
+        onResult: (kind, inputs, got, usedSnapshot) => {
+            const list = Array.isArray(got) ? got : [];
+            const src = usedSnapshot ? '(KO snapshot)' : '(live read)';
+            if (kind === 'capture') {
+                console.log('🛏️ KO wake candidates:', JSON.stringify(list), 'fight:', JSON.stringify(inputs.fightRooms), Array.isArray(got) ? '' : '(koRespawn start)');
+                console.log('🛏️ KO wake inputs (capture):', koWakeInputsSummary(inputs), src);
+                for (const [id, why] of Object.entries(koSkipReasons(inputs))) console.log(`🛏️ KO wake skipped: ${id} (${why})`);
+            } else {
+                console.log('🛏️ KO wake preview:', JSON.stringify(list), 'fight:', JSON.stringify(inputs.fightRooms));
+                console.log('🛏️ KO wake inputs (preview):', koWakeInputsSummary(inputs), src);
+            }
+        }
+    });
+}
+
 export async function create() {
     // Hide loading text
     document.getElementById('loading').style.display = 'none';
@@ -2386,6 +2528,12 @@ export async function create() {
     // Only a respawn that boots into combat.respawnCheckpoint counts: others behave as a plain load.
     // (Also read by the title card to skip its Continue? click.)
     window.loadFollowsRespawn = !!respawnCheckpointFor(gameScenario, window.gameState?.globalVariables, afterRespawn);
+    // KO wake grace: hostile NPCs hold their attacks for a few seconds after every Respawn (npc-attack-guard.js).
+    // The clock starts in the update loop once no minigame blocks attacks.
+    window.koWakeGrace = afterRespawn ? { pending: true, startedAt: null, held: 0 } : null;
+    // Rooms stood in on this page, for the KO wake (core/ko-respawn.js); created once
+    if (!window.koTrail) window.koTrail = createKoTrail(window.eventDispatcher);
+    installKoRespawn();
     window.playerHealth = initPlayerHealth();
     // HP saved before a reload (m05 E6); a save at 0 HP comes back as full. Always called, even
     // with no saved HP (the server withholds a 0 HP save): restore also uses up the Respawn mark,
@@ -2433,8 +2581,14 @@ export async function create() {
     let checkpoint = respawnCheckpointFor(gameScenario, window.gameState?.globalVariables, afterRespawn);
     // resumeSpawn (opt-in): a reload may start in the room it names, once its whenGlobal holds
     let resumeAt = checkpoint ? null : resumeSpawnFor(gameScenario, window.gameState?.globalVariables);
-    let startRoomId = checkpoint ? checkpoint.room : (resumeAt?.room || gameScenario.startRoom);
+    // The KO spot saved by the Respawn button (ko-respawn.js): always taken so a stale one never lingers, used only
+    // after a Respawn. Forged or stale ids are dropped here, before any room lookup.
+    const koSpot = takeKoSpot();
+    const koRooms = afterRespawn && koSpot
+        ? usableWakeRooms(koSpot.rooms, { scenarioRooms: gameScenario.rooms, roomPositions }) : [];
+    let startRoomId = gameScenario.startRoom;
     let startingRoomPosition = roomPositions[startRoomId];
+    let bootMode = 'start';
     
     if (!startingRoomPosition) {
         console.error('Failed to get starting room position');
@@ -2449,21 +2603,22 @@ export async function create() {
             return;
         }
         
-        console.log(`Loading starting room ${startRoomId} from API...`);
-        let response = await fetch(`/break_escape/games/${gameId}/room/${startRoomId}`);
-
-        // respawnCheckpoint room refused (the server serves only start, unlocked, world and route
-        // rooms, so a room the save never unlocked is a 403): fall back to the usual spawn, never a blank game
-        // (resumeSpawn.room likewise: its x,y are in that room's tiles, so they go with it)
-        if (!response.ok && (checkpoint || resumeAt?.room)) {
-            console.warn(`${checkpoint ? 'respawnCheckpoint' : 'resumeSpawn'} room ${startRoomId} refused (${response.status}); using startRoom`);
-            checkpoint = null;
-            window.loadFollowsRespawn = false;
-            resumeAt = null;
-            startRoomId = gameScenario.startRoom;
-            startingRoomPosition = roomPositions[startRoomId];
-            response = await fetch(`/break_escape/games/${gameId}/room/${startRoomId}`);
-        }
+        // checkpoint, then the KO wake rooms, then a resumeSpawn room, then startRoom. A room the server refuses
+        // (it serves only start, unlocked, world and route rooms: 403) or that fails to load falls to the next,
+        // never a blank game.
+        const boot = await chooseBootRoom({
+            checkpoint, koRooms, resumeAt, startRoom: gameScenario.startRoom, roomPositions,
+            fetchRoom: (id) => fetch(`/break_escape/games/${gameId}/room/${id}`)
+        });
+        const response = boot.response;
+        startRoomId = boot.roomId;
+        bootMode = boot.mode;
+        resumeAt = boot.resumeAt;
+        if (boot.mode !== 'checkpoint') checkpoint = null;
+        window.loadFollowsRespawn = boot.loadFollowsRespawn;
+        startingRoomPosition = roomPositions[startRoomId];
+        console.log(`Loaded starting room ${startRoomId} from API (${boot.mode})`);
+        if (afterRespawn) console.log(`🛏️ Respawn boot: ${boot.mode} ${startRoomId}`);
 
         if (!response.ok) {
             console.error(`Failed to load starting room: ${response.status} ${response.statusText}`);
@@ -2543,6 +2698,7 @@ export async function create() {
     
     // Position player in the starting room
     const startingRoom = rooms[startRoomId];
+    let wakeFaceTo = null;
     if (startingRoom) {
         let playerX, playerY;
         // batch 13: a scenario may name where a reloaded player respawns (resumeSpawn, opt-in,
@@ -2550,6 +2706,12 @@ export async function create() {
         if (checkpoint) {
             playerX = startingRoom.position.x + checkpoint.x * TILE_SIZE;
             playerY = startingRoom.position.y + checkpoint.y * TILE_SIZE;
+        } else if (bootMode === 'ko') {
+            // KO wake: beside the door that leads to the fight, facing it (core/ko-respawn.js)
+            const wake = koWakePoint(startingRoom, koSpot?.fightRooms || []);
+            playerX = wake.x;
+            playerY = wake.y;
+            wakeFaceTo = wake.face;
         } else if (resumeAt) {
             playerX = startingRoom.position.x + resumeAt.x * TILE_SIZE;
             playerY = startingRoom.position.y + resumeAt.y * TILE_SIZE;
@@ -2561,8 +2723,11 @@ export async function create() {
             playerY = startingRoom.position.y + 144; // Room height / 2 (288/2)
         }
         player.setPosition(playerX, playerY);
+        if (wakeFaceTo) facePlayerToward(wakeFaceTo.x, wakeFaceTo.y);
         console.log(`Player positioned at (${playerX}, ${playerY}) in starting room ${startRoomId}`);
     }
+    // The trail starts with the boot room
+    window.koTrail?.push(startRoomId);
     
     // Set up camera to follow player
     this.cameras.main.startFollow(player);
@@ -3015,6 +3180,9 @@ export function update(time, delta) {
     
     // Update player room (check for room transitions)
     updatePlayerRoom();
+
+    // KO wake grace: the clock starts on the first frame no minigame (title card, chat) blocks attacks
+    if (window.koWakeGrace?.pending && !minigameBlocksAttacks()) startWakeGrace(window, Date.now());
 
     // Update NPC behaviors
     if (window.npcBehaviorManager) {
