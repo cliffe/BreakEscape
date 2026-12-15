@@ -198,9 +198,8 @@ function buildWallCut(decision) {
             ctx.drawImage(gameRef.textures.get(t.key).getSourceImage(), t.sx, t.sy, t.sw, t.sh, t.dx, t.dy, t.sw, t.sh);
         }
         const profile = cutProfile();
-        for (let px = 0; px < 32; px++) {
-            if (profile[px] >= 0) ctx.clearRect(px, 0, 1, profile[px] + 1);
-        }
+        // Door columns are cut down to the profile; columns the art does not cover are cleared whole (no wood patch)
+        for (const r of ds.wallCutClearRects(profile, 96)) ctx.clearRect(...r);
         tex.refresh?.();
     } catch (e) {
         gameRef.textures.remove?.(key);

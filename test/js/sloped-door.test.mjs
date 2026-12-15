@@ -30,7 +30,8 @@ const warnings = [];
 console.log = () => {}; console.error = () => {}; console.warn = (...a) => warnings.push(a.join(' '));
 
 // ---- a synthetic slope-1.0 doorway shape: frame row of the lowest opaque pixel per column ----
-const SLOPE_BOTTOM = (x) => (x < 20 ? 63 - x : 43);
+// the (b) shape: leaf x 0-19, seam columns 20, 21, 30, 31 empty, level block x 22-29
+const SLOPE_BOTTOM = (x) => (x < 20 ? 63 - x : (x >= 22 && x <= 29 ? 43 : -1));
 function frameAlpha() {
     const a = new Array(32 * 64).fill(0);
     for (let x = 0; x < 32; x++) for (let y = 0; y <= SLOPE_BOTTOM(x); y++) a[y * 32 + x] = 255;
@@ -40,7 +41,8 @@ function frameAlpha() {
 test('cutProfileFromAlpha: lowest opaque row per column of a slope-1.0 shape; empty column is -1', () => {
     const p = ds.cutProfileFromAlpha(frameAlpha(), 32, 64);
     assert.equal(p[0], 63); assert.equal(p[10], 53); assert.equal(p[19], 44);
-    for (let x = 20; x < 32; x++) assert.equal(p[x], 43);
+    for (let x = 22; x < 30; x++) assert.equal(p[x], 43);
+    for (const x of [20, 21, 30, 31]) assert.equal(p[x], -1, `seam column ${x} is empty`);
     const hole = frameAlpha(); for (let y = 0; y < 64; y++) hole[y * 32 + 5] = 0;
     assert.equal(ds.cutProfileFromAlpha(hole, 32, 64)[5], -1);
 });
@@ -291,6 +293,24 @@ test('wall cut: tiles drawn from the owner map column, then rows at or above the
     assert.deepEqual(clears[0].slice(1), [0, 0, 1, 64], 'x=0: rows 0..63');
     assert.deepEqual(clears[10].slice(1), [10, 0, 1, 54]);
     assert.deepEqual(clears[25].slice(1), [25, 0, 1, 44]);
+});
+
+test('wall cut stays inside the door columns: a seam column outside the art is cleared whole, so no wood patch covers the grey line', () => {
+    const { scene } = buildWorld(PAIR, ['a', 'b']);
+    doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b');
+    const clears = scene.cleared.filter(c => String(c[0]).startsWith('sd2cut_'));
+    for (const x of [20, 21, 30, 31]) assert.deepEqual(clears[x].slice(1), [x, 0, 1, 96], `column ${x}: all 96 rows cleared, the room layer shows`);
+    for (const x of [0, 19, 22, 29]) assert.ok(clears[x][4] < 96, `column ${x} keeps wall pixels below the door`);
+});
+
+test('wallCutClearRects: covered columns clear down to the profile, uncovered columns clear whole; the profile comes from alpha', () => {
+    assert.deepEqual(ds.wallCutClearRects([63, -1, 43], 96), [[0, 0, 1, 64], [1, 0, 1, 96], [2, 0, 1, 44]]);
+    assert.deepEqual(ds.wallCutClearRects([200], 96), [[0, 0, 1, 96]], 'never past the canvas');
+    const a = frameAlpha();
+    for (let y = 0; y < 64; y++) a[y * 32 + 26] = 0; // punch a hole through column 26
+    const rects = ds.wallCutClearRects(ds.cutProfileFromAlpha(a, 32, 64), 96);
+    assert.deepEqual(rects[26], [26, 0, 1, 96], 'a column the alpha leaves empty is not cut');
+    assert.deepEqual(rects[25], [25, 0, 1, 44]);
 });
 
 test('a bad owner map (flip bits) draws the door flat with the rule 6 warning', () => {

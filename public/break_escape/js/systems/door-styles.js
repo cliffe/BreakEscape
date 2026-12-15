@@ -152,6 +152,16 @@ export function unionProfiles(profiles) {
     return out;
 }
 
+/**
+ * The rects (x, y, w, h) to clear from the 32 x h wall-cut canvas once the wall tiles are drawn on it. A column the
+ * door art covers (profile >= 0) is cleared down to its lowest opaque row, so the wall below it redraws in front of
+ * figures in the gap. A column the art does not cover (profile -1: the seam lines beside the door) is cleared whole,
+ * so the cut and its wood patch stay inside the door's own columns and the room layer shows through there.
+ */
+export function wallCutClearRects(profile, h) {
+    return profile.map((low, x) => [x, 0, 1, low >= 0 ? Math.min(h, low + 1) : h]);
+}
+
 /** A profile for a flipX sprite: the columns run the other way. */
 export function mirrorProfile(profile) {
     return profile.slice().reverse();
@@ -319,7 +329,7 @@ export function wallCutDrawList(json, col, y0, h) {
 if (typeof window !== 'undefined') {
     window.DoorStyles = {
         DOOR_STYLES, resolveDoorStyle, normaliseDoorStyle, doorParts, doorOwner, createAnimations,
-        cutProfileFromAlpha, unionProfiles, mirrorProfile, slopedDoorDepths, slopedEligible, tilesToRemoveForDoor,
+        cutProfileFromAlpha, unionProfiles, mirrorProfile, wallCutClearRects, slopedDoorDepths, slopedEligible, tilesToRemoveForDoor,
         checkTiledFormat, hasVisibleTileAt, wallCutDrawList, layerKindOf, tilesetUsable, doorwayLockedOrGated
     };
 }
