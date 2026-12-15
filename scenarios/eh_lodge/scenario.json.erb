@@ -78,6 +78,7 @@
 <% fb_dreamer_aggro = 96 %>     <%# px (3 tiles, one tile outside the ring's radius) at which every Dreamer tier wakes, so the ring can be seen coming from outside it (was the engine's 160) %>
 <% fb_ring_radius = 2 %>        <%# tiles: every Dreamer tier's ring (was 3, which met both corner walls of the Dreamer's corner); 2 tiles is about 0.43 s of walking to leave, inside the wind-up %>
 <% fb_sea_hold = true %>        <%# true (L7 follow-ups S2): the doormen stand at the stair foot, in the south-west corner, 4 or more tiles from the tide gate and the Dreamer's fight, so a player who comes in by the sea door never wakes them (the stair foot is the only place their 3.5-tile wake reaches). false: the old posts, mid-floor, which the gate and the circle fight were within 3 tiles of %>
+<% siobhan_pc_pw = "harbourlight" %>
 <% fb_regen = { 'delayMs' => 6000, 'tickMs' => 1000, 'hpPerTick' => 1, 'capFraction' => 0.6 } %> <%# out-of-combat regen (engine default: 10 s delay, 1 HP per 2 s, to 50 %); was delayMs 5000, hpPerTick 2, capFraction 0.8 until combat slice 6, which trims it so chip damage counts (still kinder than the engine default); nil keeps the engine default %>
 <%# The cult penalty (CULT_PENALTY_PLAN final; owner answers 3 Dec). The rite is complete when the player goes below if the server's fed rule says so:
     accusation.finaleGlobals writes lodge_fed from the finale stamp, no crowd and no tier is revealed, and t_lodge_fed_scene raises the non-hostile fifth
@@ -3317,7 +3318,7 @@
           "routeKeepsText": true,
           "locked": true,
           "lockType": "password",
-          "requires": "harbourlight",
+          "requires": "<%= siobhan_pc_pw %>",
           "contents": [
             {
               "type": "keycard",
@@ -3454,6 +3455,21 @@
           "observations": "Siobhan's booking sheet for Members' Night.",
           "readable": true,
           "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band, Brinesong (R. Menon's, so no fee). Hall set up by 19:00."
+        },
+        {
+          "type": "notes",
+          "id": "lodge_siobhan_postit",
+          "name": "Sticky note",
+          "takeable": true,
+          "addToNotes": false,
+          "position": {
+            "x": 3.2,
+            "y": 3.1
+          },
+          "sprite": "notes",
+          "observations": "A yellow sticky note by Siobhan's desk.",
+          "readable": true,
+          "text": "S. Doyle. PC: <%= siobhan_pc_pw %>"
         },
         {
           "type": "ops_log_terminal",
