@@ -112,6 +112,46 @@
   "zds_desk3": {
    "foot": 16,
    "source": "measured"
+  },
+  "cafe_table_round1": {
+   "foot": 17,
+   "source": "measured"
+  },
+  "eh_layer_d_table": {
+   "foot": 25,
+   "source": "measured"
+  },
+  "eh_lodge_catalogue_desk": {
+   "foot": 27,
+   "source": "measured"
+  },
+  "eh_lodge_writing_desk": {
+   "foot": 9,
+   "source": "measured"
+  },
+  "lodge_gb_bar_counter1": {
+   "foot": 16,
+   "source": "measured"
+  },
+  "lodge_gb_cloth_table1": {
+   "foot": 16,
+   "source": "measured"
+  },
+  "lodge_gb_long_table1": {
+   "foot": 29,
+   "source": "measured"
+  },
+  "lodge_gb_raffle_table1": {
+   "foot": 57,
+   "source": "measured"
+  },
+  "lodge_gb_wide_table1": {
+   "foot": 29,
+   "source": "measured"
+  },
+  "lodge_writing_desk1": {
+   "foot": 9,
+   "source": "measured"
   }
  },
  "legacyBox": [
@@ -140,7 +180,8 @@
   "server_rack1",
   "servers",
   "servers3",
-  "undercounter_fridge1"
+  "undercounter_fridge1",
+  "lodge_gb_bench1"
  ],
  "pending": [
   "aes_console1",
@@ -184,6 +225,11 @@
   "qdc_optical_bench1",
   "reception_counter1",
   "sideboard1",
-  "study_carrels1"
+  "study_carrels1",
+  "cafe_counter1",
+  "eh_layer_a_desk",
+  "eh_lodge_exec_desk",
+  "eh_lodge_reading_table_lamp",
+  "lodge_gb_porter_desk1"
  ]
 }
