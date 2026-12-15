@@ -1220,35 +1220,6 @@
               "droppable": true,
               "connect": true
             }
-          ],
-          "speakerRoster": [
-            {
-              "id": "pat",
-              "displayName": "Pat Doyle",
-              "spriteSheet": "female_office_worker_v2",
-              "spriteTalk": "assets/characters/female_office_worker_talk.png"
-            },
-            {
-              "id": "lena",
-              "displayName": "Lena Fox",
-              "spriteSheet": "female_blowse_v2",
-              "spriteTalk": "assets/characters/female_blowse_talk.png",
-              "spriteVisemes": "assets/characters/female_blowse_visemes.png"
-            },
-            {
-              "id": "ian",
-              "displayName": "Ian Shaw",
-              "spriteSheet": "male_nerd_v2",
-              "spriteTalk": "assets/characters/male_nerd_talk.png",
-              "spriteVisemes": "assets/characters/male_nerd_visemes.png"
-            },
-            {
-              "id": "jake",
-              "displayName": "Jake Brooks",
-              "spriteSheet": "male_office_worker_v2",
-              "spriteTalk": "assets/characters/male_office_worker_talk.png",
-              "spriteVisemes": "assets/characters/male_office_worker_visemes.png"
-            }
           ]
         }
       },
@@ -1876,35 +1847,6 @@
               "takeable": true,
               "rogueDevice": true,
               "observations": "A small grey box with a network port and a status light. It plugs into a wall port."
-            }
-          ],
-          "speakerRoster": [
-            {
-              "id": "pat",
-              "displayName": "Pat Doyle",
-              "spriteSheet": "female_office_worker_v2",
-              "spriteTalk": "assets/characters/female_office_worker_talk.png"
-            },
-            {
-              "id": "lena",
-              "displayName": "Lena Fox",
-              "spriteSheet": "female_blowse_v2",
-              "spriteTalk": "assets/characters/female_blowse_talk.png",
-              "spriteVisemes": "assets/characters/female_blowse_visemes.png"
-            },
-            {
-              "id": "ian",
-              "displayName": "Ian Shaw",
-              "spriteSheet": "male_nerd_v2",
-              "spriteTalk": "assets/characters/male_nerd_talk.png",
-              "spriteVisemes": "assets/characters/male_nerd_visemes.png"
-            },
-            {
-              "id": "jake",
-              "displayName": "Jake Brooks",
-              "spriteSheet": "male_office_worker_v2",
-              "spriteTalk": "assets/characters/male_office_worker_talk.png",
-              "spriteVisemes": "assets/characters/male_office_worker_visemes.png"
             }
           ]
         }

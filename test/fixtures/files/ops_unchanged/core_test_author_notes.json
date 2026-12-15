@@ -453,16 +453,6 @@
               "site": "friendface",
               "type": "phone_friendface"
             }
-          ],
-          "speakerRoster": [
-            {
-              "id": "guard",
-              "displayName": "Guard"
-            },
-            {
-              "id": "jake",
-              "displayName": "Jake"
-            }
           ]
         }
       },
@@ -745,16 +735,6 @@
               "name": "My phone",
               "site": "friendface",
               "type": "phone_friendface"
-            }
-          ],
-          "speakerRoster": [
-            {
-              "id": "guard",
-              "displayName": "Guard"
-            },
-            {
-              "id": "jake",
-              "displayName": "Jake"
             }
           ]
         }

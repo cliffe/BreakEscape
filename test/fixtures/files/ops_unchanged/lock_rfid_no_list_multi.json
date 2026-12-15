@@ -494,28 +494,6 @@
               "takeable": true,
               "rfid_protocol": "EM4100"
             }
-          ],
-          "speakerRoster": [
-            {
-              "id": "guard_low",
-              "displayName": "Guard (EM4100)",
-              "spriteSheet": "hacker-red"
-            },
-            {
-              "id": "guard_weak",
-              "displayName": "Guard (MIFARE Weak)",
-              "spriteSheet": "hacker-red"
-            },
-            {
-              "id": "guard_high",
-              "displayName": "Guard (DESFire)",
-              "spriteSheet": "hacker-red"
-            },
-            {
-              "id": "guard_custom",
-              "displayName": "Guard (Custom Keys)",
-              "spriteSheet": "hacker"
-            }
           ]
         }
       },
@@ -720,28 +698,6 @@
               "card_id": "employee_badge",
               "takeable": true,
               "rfid_protocol": "EM4100"
-            }
-          ],
-          "speakerRoster": [
-            {
-              "id": "guard_low",
-              "displayName": "Guard (EM4100)",
-              "spriteSheet": "hacker-red"
-            },
-            {
-              "id": "guard_weak",
-              "displayName": "Guard (MIFARE Weak)",
-              "spriteSheet": "hacker-red"
-            },
-            {
-              "id": "guard_high",
-              "displayName": "Guard (DESFire)",
-              "spriteSheet": "hacker-red"
-            },
-            {
-              "id": "guard_custom",
-              "displayName": "Guard (Custom Keys)",
-              "spriteSheet": "hacker"
             }
           ]
         }

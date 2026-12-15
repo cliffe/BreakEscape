@@ -719,20 +719,6 @@
               "takeable": true,
               "observations": "A professional lock picking kit with various picks and tension wrenches"
             }
-          ],
-          "speakerRoster": [
-            {
-              "id": "neye_eve",
-              "displayName": "Neye Eve"
-            },
-            {
-              "id": "gossip_girl",
-              "displayName": "Gossip Girl"
-            },
-            {
-              "id": "helper_npc",
-              "displayName": "Helpful Contact"
-            }
           ]
         }
       },
@@ -1288,20 +1274,6 @@
               "type": "lockpick",
               "takeable": true,
               "observations": "A professional lock picking kit with various picks and tension wrenches"
-            }
-          ],
-          "speakerRoster": [
-            {
-              "id": "neye_eve",
-              "displayName": "Neye Eve"
-            },
-            {
-              "id": "gossip_girl",
-              "displayName": "Gossip Girl"
-            },
-            {
-              "id": "helper_npc",
-              "displayName": "Helpful Contact"
             }
           ]
         }

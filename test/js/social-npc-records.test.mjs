@@ -310,48 +310,72 @@ test('person-chat index: a registered NPC still wins a display-name tie over a r
     });
 });
 
-// ---- person-chat buildCharacterIndex: the bootstrap speakerRoster -------------------
+// ---- person-chat addStorySpeakerRoster: the ink response's speakerRoster ---------------
 // Room NPCs are stripped from the bootstrap, so a prefix naming an NPC in a room not yet
-// loaded resolves from the roster (names and header art keys), last and only where free.
+// loaded resolves from the roster that came with the host's ink (names, header art, voiced).
+// A loaded NPC always wins; entries are copied as plain strings (the header uses textContent).
 
-test('person-chat index: the speakerRoster resolves an unmet NPC with its header art keys', () => {
-    const scenario = {
-        rooms: { core: {} },
-        speakerRoster: [{ id: 'director_netherton', displayName: 'Director Magnus Netherton', spriteSheet: 'netherton', spriteTalk: 'assets/characters/netherton_talk.png' }]
-    };
-    const win = { characterRegistry: { getAllCharacters: () => ({ gary: { id: 'gary', displayName: 'Gary Finch' } }) }, gameScenario: scenario };
-    withIndexGlobals(win, () => {
-        const chat = { scenario, npcManager: null, npc: { id: 'gary' } };
-        chat.characters = buildCharacterIndex.call(chat);
-        assert.equal(normalizeSpeakerId.call(chat, 'Director Magnus Netherton'), 'director_netherton');
-        assert.equal(chat.characters.director_netherton.spriteSheet, 'netherton');
-        assert.equal(chat.characters.director_netherton.spriteTalk, 'assets/characters/netherton_talk.png');
-    });
+const addStorySpeakerRoster = liftMethod(personChatSrc, 'addStorySpeakerRoster(roster) {');
+
+test('speakerRoster: an unmet NPC resolves with its header art keys and voiced flag', () => {
+    const chat = { characters: { gary: { id: 'gary', displayName: 'Gary Finch' } }, npc: { id: 'gary' } };
+    addStorySpeakerRoster.call(chat, [{ id: 'director_netherton', displayName: 'Director Magnus Netherton', spriteSheet: 'netherton',
+        spriteTalk: 'assets/characters/netherton_talk.png', voiced: true, storyPath: 'ignored.json', voice: { name: 'x' } }]);
+    assert.equal(normalizeSpeakerId.call(chat, 'Director Magnus Netherton'), 'director_netherton');
+    assert.equal(chat.characters.director_netherton.spriteSheet, 'netherton');
+    assert.equal(chat.characters.director_netherton.spriteTalk, 'assets/characters/netherton_talk.png');
+    assert.equal(chat.characters.director_netherton.voiced, true);
+    assert.equal(chat.characters.director_netherton.storyPath, undefined, 'only the known fields are copied');
+    assert.equal(chat.characters.director_netherton.voice, undefined, 'voice data is never taken from the roster');
 });
 
-test('person-chat index: a registered, room, root or npcManager NPC wins over the speakerRoster', () => {
-    const roster = [
-        { id: 'reg', displayName: 'Reg Ister' }, { id: 'room_npc', displayName: 'Room Person' },
-        { id: 'root_npc', displayName: 'Root Contact' }, { id: 'managed', displayName: 'Man Aged' },
-        { id: 'tie_roster', displayName: 'Dana Dup' }
-    ];
-    const npcManager = new NPCManager(null, null);
-    npcManager.npcs.set('managed', { id: 'managed', displayName: 'Man Aged', npcType: 'phone' });
-    const scenario = {
-        rooms: { office: { npcs: [{ id: 'room_npc', displayName: 'Room Person', spriteSheet: 'room_sheet' }] } },
-        npcs: [{ id: 'root_npc', displayName: 'Root Contact', spriteSheet: 'root_sheet' }],
-        speakerRoster: roster
-    };
-    const registered = { reg: { id: 'reg', displayName: 'Reg Ister', spriteSheet: 'reg_sheet' }, dup_reg: { id: 'dup_reg', displayName: 'Dana Dup' } };
-    const win = { characterRegistry: { getAllCharacters: () => ({ ...registered }) }, npcManager, gameScenario: scenario };
-    withIndexGlobals(win, () => {
-        const chat = { scenario, npcManager, npc: { id: 'reg' } };
-        chat.characters = buildCharacterIndex.call(chat);
-        assert.equal(chat.characters.reg.spriteSheet, 'reg_sheet');
-        assert.equal(chat.characters.room_npc.spriteSheet, 'room_sheet');
-        assert.equal(chat.characters.root_npc.spriteSheet, 'root_sheet');
-        assert.equal(chat.characters.managed.npcType, 'phone');
-        assert.equal(normalizeSpeakerId.call(chat, 'Dana Dup'), 'dup_reg');
-        assert.equal(normalizeSpeakerId.call(chat, 'tie_roster'), 'tie_roster');
-    });
+test('speakerRoster: a loaded NPC always wins over a roster entry with the same id', () => {
+    const chat = { characters: {
+        gary: { id: 'gary', displayName: 'Gary Finch' },
+        loaded: { id: 'loaded', displayName: 'Loaded Person', spriteSheet: 'real_sheet', voice: { name: 'Kore' } },
+        dup_reg: { id: 'dup_reg', displayName: 'Dana Dup' }
+    }, npc: { id: 'gary' } };
+    addStorySpeakerRoster.call(chat, [
+        { id: 'loaded', displayName: 'Roster Imposter', spriteSheet: 'fake_sheet', voiced: true },
+        { id: 'tie_roster', displayName: 'Dana Dup' },
+        { id: 'hasOwnProperty', displayName: 'Proto' },
+        { id: 'constructor', displayName: 'Proto Two' }
+    ]);
+    assert.equal(chat.characters.loaded.displayName, 'Loaded Person');
+    assert.equal(chat.characters.loaded.spriteSheet, 'real_sheet');
+    assert.equal(chat.characters.loaded.voiced, undefined);
+    assert.equal(normalizeSpeakerId.call(chat, 'Dana Dup'), 'dup_reg', 'a loaded NPC wins a display-name tie too');
+    assert.equal(normalizeSpeakerId.call(chat, 'tie_roster'), 'tie_roster');
+});
+
+test('speakerRoster: hostile display names stay plain strings, bad entries are ignored', () => {
+    const chat = { characters: { gary: { id: 'gary', displayName: 'Gary Finch' } }, npc: { id: 'gary' } };
+    const hostile = '<img src=x onerror=alert(1)>';
+    addStorySpeakerRoster.call(chat, [
+        { id: 'evil', displayName: hostile, spriteSheet: { toString: () => 'obj' }, voiced: 'yes' },
+        null, 'str', { displayName: 'No Id' }, { id: 7 }, { id: '' }
+    ]);
+    assert.equal(chat.characters.evil.displayName, hostile, 'kept as text; person-chat-ui writes it with textContent');
+    assert.equal(chat.characters.evil.spriteSheet, undefined, 'a non-string art key is dropped');
+    assert.equal(chat.characters.evil.voiced, undefined, 'voiced must be exactly true');
+    assert.deepEqual(Object.keys(chat.characters).sort(), ['evil', 'gary']);
+    addStorySpeakerRoster.call(chat, undefined);
+    addStorySpeakerRoster.call(chat, 'nope');
+    assert.equal(Object.keys(chat.characters).length, 2);
+});
+
+test('speakerRoster: person-chat sets header and speaker names with textContent, never innerHTML', () => {
+    const ui = readFileSync(join(here, '../../public/break_escape/js/minigames/person-chat/person-chat-ui.js'), 'utf8');
+    const lines = ui.split('\n').filter(l => /displayName/.test(l) && /innerHTML/.test(l));
+    assert.deepEqual(lines, [], 'no displayName is ever written through innerHTML');
+    assert.match(ui, /\.textContent\s*=\s*[^;]*(displayName|speakerName|name)/);
+});
+
+test('speakerRoster: the bootstrap roster is no longer read by buildCharacterIndex', () => {
+    assert.ok(!/speakerRoster/.test(personChatSrc.slice(personChatSrc.indexOf('buildCharacterIndex() {'), personChatSrc.indexOf('buildCharacterIndex() {') + 3000)));
+});
+
+test('speakerRoster: a voiced roster speaker is asked for under its own id, not the host id', () => {
+    assert.match(personChatSrc, /parsedSpeaker\?\.voice \|\| parsedSpeaker\?\.voiced/);
+    assert.match(personChatSrc, /\.voice \|\| this\.characters\[nextParsed\.speaker\]\?\.voiced/);
 });

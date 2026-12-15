@@ -1341,30 +1341,7 @@
           "gainedFootholds": [],
           "npcFrustration": {},
           "feedPosts": {},
-          "lockoutPcs": [],
-          "speakerRoster": [
-            {
-              "id": "zainab_hussain",
-              "displayName": "Zainab Hussain",
-              "spriteSheet": "zainab_hussain",
-              "spriteTalk": "assets/characters/zainab_hussain_talk.png",
-              "spriteVisemes": "assets/characters/zainab_hussain_visemes.png"
-            },
-            {
-              "id": "kit_fatima_begum",
-              "displayName": "Fatima Begum",
-              "spriteSheet": "fatima_begum",
-              "spriteTalk": "assets/characters/fatima_begum_talk.png",
-              "spriteVisemes": "assets/characters/fatima_begum_visemes.png"
-            },
-            {
-              "id": "kit_chidi_okeke",
-              "displayName": "Chidi Okeke",
-              "spriteSheet": "chidi_okeke",
-              "spriteTalk": "assets/characters/chidi_okeke_talk.png",
-              "spriteVisemes": "assets/characters/chidi_okeke_visemes.png"
-            }
-          ]
+          "lockoutPcs": []
         }
       },
       {
@@ -2188,30 +2165,7 @@
           "gainedFootholds": [],
           "npcFrustration": {},
           "feedPosts": {},
-          "lockoutPcs": [],
-          "speakerRoster": [
-            {
-              "id": "zainab_hussain",
-              "displayName": "Zainab Hussain",
-              "spriteSheet": "zainab_hussain",
-              "spriteTalk": "assets/characters/zainab_hussain_talk.png",
-              "spriteVisemes": "assets/characters/zainab_hussain_visemes.png"
-            },
-            {
-              "id": "kit_fatima_begum",
-              "displayName": "Fatima Begum",
-              "spriteSheet": "fatima_begum",
-              "spriteTalk": "assets/characters/fatima_begum_talk.png",
-              "spriteVisemes": "assets/characters/fatima_begum_visemes.png"
-            },
-            {
-              "id": "kit_chidi_okeke",
-              "displayName": "Chidi Okeke",
-              "spriteSheet": "chidi_okeke",
-              "spriteTalk": "assets/characters/chidi_okeke_talk.png",
-              "spriteVisemes": "assets/characters/chidi_okeke_visemes.png"
-            }
-          ]
+          "lockoutPcs": []
         }
       }
     ],

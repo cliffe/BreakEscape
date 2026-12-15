@@ -1466,50 +1466,6 @@
               "rogueDevice": true,
               "observations": "A small grey box with a network port and a status light. It plugs into a wall port."
             }
-          ],
-          "speakerRoster": [
-            {
-              "id": "quayle",
-              "displayName": "Sec. Quayle",
-              "spriteSheet": "male_office_worker_v2",
-              "spriteTalk": "assets/characters/male_office_worker_talk.png",
-              "spriteVisemes": "assets/characters/male_office_worker_visemes.png"
-            },
-            {
-              "id": "member",
-              "displayName": "Mr Oduya",
-              "spriteSheet": "male_security_guard_v2",
-              "spriteTalk": "assets/characters/len_talk.png",
-              "spriteVisemes": "assets/characters/male_security_guard_visemes.png"
-            },
-            {
-              "id": "facilities",
-              "displayName": "Dev Rao",
-              "spriteSheet": "male_office_worker_v2",
-              "spriteTalk": "assets/characters/male_office_worker_talk.png",
-              "spriteVisemes": "assets/characters/male_office_worker_visemes.png"
-            },
-            {
-              "id": "ria",
-              "displayName": "Ria Vance",
-              "spriteSheet": "female_telecom_v2",
-              "spriteTalk": "assets/characters/female_telecom_talk.png",
-              "spriteVisemes": "assets/characters/female_telecom_visemes.png"
-            },
-            {
-              "id": "siobhan",
-              "displayName": "Siobhan Hart",
-              "spriteSheet": "female_blowse_v2",
-              "spriteTalk": "assets/characters/female_blowse_talk.png",
-              "spriteVisemes": "assets/characters/female_blowse_visemes.png"
-            },
-            {
-              "id": "portaladmin",
-              "displayName": "Portal admin",
-              "spriteSheet": "male_office_worker_v2",
-              "spriteTalk": "assets/characters/male_office_worker_talk.png",
-              "spriteVisemes": "assets/characters/male_office_worker_visemes.png"
-            }
           ]
         }
       },
@@ -2696,50 +2652,6 @@
               "takeable": false,
               "footholdId": "wifi_guest_wifi",
               "observations": "Your Wi-Fi link to Guest Wi-Fi. Open it to see what it reaches."
-            }
-          ],
-          "speakerRoster": [
-            {
-              "id": "quayle",
-              "displayName": "Sec. Quayle",
-              "spriteSheet": "male_office_worker_v2",
-              "spriteTalk": "assets/characters/male_office_worker_talk.png",
-              "spriteVisemes": "assets/characters/male_office_worker_visemes.png"
-            },
-            {
-              "id": "member",
-              "displayName": "Mr Oduya",
-              "spriteSheet": "male_security_guard_v2",
-              "spriteTalk": "assets/characters/len_talk.png",
-              "spriteVisemes": "assets/characters/male_security_guard_visemes.png"
-            },
-            {
-              "id": "facilities",
-              "displayName": "Dev Rao",
-              "spriteSheet": "male_office_worker_v2",
-              "spriteTalk": "assets/characters/male_office_worker_talk.png",
-              "spriteVisemes": "assets/characters/male_office_worker_visemes.png"
-            },
-            {
-              "id": "ria",
-              "displayName": "Ria Vance",
-              "spriteSheet": "female_telecom_v2",
-              "spriteTalk": "assets/characters/female_telecom_talk.png",
-              "spriteVisemes": "assets/characters/female_telecom_visemes.png"
-            },
-            {
-              "id": "siobhan",
-              "displayName": "Siobhan Hart",
-              "spriteSheet": "female_blowse_v2",
-              "spriteTalk": "assets/characters/female_blowse_talk.png",
-              "spriteVisemes": "assets/characters/female_blowse_visemes.png"
-            },
-            {
-              "id": "portaladmin",
-              "displayName": "Portal admin",
-              "spriteSheet": "male_office_worker_v2",
-              "spriteTalk": "assets/characters/male_office_worker_talk.png",
-              "spriteVisemes": "assets/characters/male_office_worker_visemes.png"
             }
           ]
         }

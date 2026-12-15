@@ -1466,27 +1466,7 @@
           "gainedFootholds": [],
           "npcFrustration": {},
           "feedPosts": {},
-          "lockoutPcs": [],
-          "speakerRoster": [
-            {
-              "id": "pat_desk",
-              "displayName": "Pat",
-              "spriteSheet": "male_office_worker_v2",
-              "spriteTalk": "assets/characters/male_office_worker_talk.png",
-              "spriteVisemes": "assets/characters/male_office_worker_visemes.png"
-            },
-            {
-              "id": "sam_desk",
-              "displayName": "Sam",
-              "spriteSheet": "female_office_worker_v2",
-              "spriteTalk": "assets/characters/female_office_worker_talk.png",
-              "spriteVisemes": "assets/characters/female_office_worker_visemes.png"
-            },
-            {
-              "id": "gwen_mail",
-              "displayName": "Gwen Harlow"
-            }
-          ]
+          "lockoutPcs": []
         }
       },
       {
@@ -2308,26 +2288,6 @@
                 ]
               },
               "observations": "A laptop with a PIN on its lock screen."
-            }
-          ],
-          "speakerRoster": [
-            {
-              "id": "pat_desk",
-              "displayName": "Pat",
-              "spriteSheet": "male_office_worker_v2",
-              "spriteTalk": "assets/characters/male_office_worker_talk.png",
-              "spriteVisemes": "assets/characters/male_office_worker_visemes.png"
-            },
-            {
-              "id": "sam_desk",
-              "displayName": "Sam",
-              "spriteSheet": "female_office_worker_v2",
-              "spriteTalk": "assets/characters/female_office_worker_talk.png",
-              "spriteVisemes": "assets/characters/female_office_worker_visemes.png"
-            },
-            {
-              "id": "gwen_mail",
-              "displayName": "Gwen Harlow"
             }
           ]
         }

@@ -923,30 +923,7 @@
           "gainedFootholds": [],
           "npcFrustration": {},
           "feedPosts": {},
-          "lockoutPcs": [],
-          "speakerRoster": [
-            {
-              "id": "sam",
-              "displayName": "Sam Okafor",
-              "spriteSheet": "male_office_worker_v2",
-              "spriteTalk": "assets/characters/male_office_worker_talk.png",
-              "spriteVisemes": "assets/characters/male_office_worker_visemes.png"
-            },
-            {
-              "id": "ian",
-              "displayName": "Ian Shaw",
-              "spriteSheet": "male_nerd_v2",
-              "spriteTalk": "assets/characters/male_nerd_talk.png",
-              "spriteVisemes": "assets/characters/male_nerd_visemes.png"
-            },
-            {
-              "id": "lena",
-              "displayName": "Lena Fox",
-              "spriteSheet": "female_blowse_v2",
-              "spriteTalk": "assets/characters/female_blowse_talk.png",
-              "spriteVisemes": "assets/characters/female_blowse_visemes.png"
-            }
-          ]
+          "lockoutPcs": []
         }
       },
       {
@@ -1920,30 +1897,7 @@
           "gainedFootholds": [],
           "npcFrustration": {},
           "feedPosts": {},
-          "lockoutPcs": [],
-          "speakerRoster": [
-            {
-              "id": "sam",
-              "displayName": "Sam Okafor",
-              "spriteSheet": "male_office_worker_v2",
-              "spriteTalk": "assets/characters/male_office_worker_talk.png",
-              "spriteVisemes": "assets/characters/male_office_worker_visemes.png"
-            },
-            {
-              "id": "ian",
-              "displayName": "Ian Shaw",
-              "spriteSheet": "male_nerd_v2",
-              "spriteTalk": "assets/characters/male_nerd_talk.png",
-              "spriteVisemes": "assets/characters/male_nerd_visemes.png"
-            },
-            {
-              "id": "lena",
-              "displayName": "Lena Fox",
-              "spriteSheet": "female_blowse_v2",
-              "spriteTalk": "assets/characters/female_blowse_talk.png",
-              "spriteVisemes": "assets/characters/female_blowse_visemes.png"
-            }
-          ]
+          "lockoutPcs": []
         }
       }
     ],

@@ -887,51 +887,7 @@
           "gainedFootholds": [],
           "npcFrustration": {},
           "feedPosts": {},
-          "lockoutPcs": [],
-          "speakerRoster": [
-            {
-              "id": "hana",
-              "displayName": "Hana Quill",
-              "spriteSheet": "female_office_worker_v2",
-              "spriteTalk": "assets/characters/female_office_worker_talk.png",
-              "spriteVisemes": "assets/characters/female_office_worker_visemes.png"
-            },
-            {
-              "id": "ines",
-              "displayName": "Ines Brandt",
-              "spriteSheet": "female_blowse_v2",
-              "spriteTalk": "assets/characters/female_blowse_talk.png",
-              "spriteVisemes": "assets/characters/female_blowse_visemes.png"
-            },
-            {
-              "id": "svc_sync",
-              "displayName": "Sync service",
-              "spriteSheet": "male_telecom_v2",
-              "spriteTalk": "assets/characters/male_telecom_talk.png",
-              "spriteVisemes": "assets/characters/male_telecom_visemes.png"
-            },
-            {
-              "id": "cal",
-              "displayName": "Cal Moss",
-              "spriteSheet": "male_office_worker_v2",
-              "spriteTalk": "assets/characters/male_office_worker_talk.png",
-              "spriteVisemes": "assets/characters/male_office_worker_visemes.png"
-            },
-            {
-              "id": "dev",
-              "displayName": "Dev Kapoor",
-              "spriteSheet": "male_nerd_v2",
-              "spriteTalk": "assets/characters/male_nerd_talk.png",
-              "spriteVisemes": "assets/characters/male_nerd_visemes.png"
-            },
-            {
-              "id": "nia",
-              "displayName": "Nia Faraday",
-              "spriteSheet": "female_scientist_v2",
-              "spriteTalk": "assets/characters/female_scientist_talk.png",
-              "spriteVisemes": "assets/characters/female_scientist_visemes.png"
-            }
-          ]
+          "lockoutPcs": []
         }
       },
       {
@@ -1758,51 +1714,7 @@
           "gainedFootholds": [],
           "npcFrustration": {},
           "feedPosts": {},
-          "lockoutPcs": [],
-          "speakerRoster": [
-            {
-              "id": "hana",
-              "displayName": "Hana Quill",
-              "spriteSheet": "female_office_worker_v2",
-              "spriteTalk": "assets/characters/female_office_worker_talk.png",
-              "spriteVisemes": "assets/characters/female_office_worker_visemes.png"
-            },
-            {
-              "id": "ines",
-              "displayName": "Ines Brandt",
-              "spriteSheet": "female_blowse_v2",
-              "spriteTalk": "assets/characters/female_blowse_talk.png",
-              "spriteVisemes": "assets/characters/female_blowse_visemes.png"
-            },
-            {
-              "id": "svc_sync",
-              "displayName": "Sync service",
-              "spriteSheet": "male_telecom_v2",
-              "spriteTalk": "assets/characters/male_telecom_talk.png",
-              "spriteVisemes": "assets/characters/male_telecom_visemes.png"
-            },
-            {
-              "id": "cal",
-              "displayName": "Cal Moss",
-              "spriteSheet": "male_office_worker_v2",
-              "spriteTalk": "assets/characters/male_office_worker_talk.png",
-              "spriteVisemes": "assets/characters/male_office_worker_visemes.png"
-            },
-            {
-              "id": "dev",
-              "displayName": "Dev Kapoor",
-              "spriteSheet": "male_nerd_v2",
-              "spriteTalk": "assets/characters/male_nerd_talk.png",
-              "spriteVisemes": "assets/characters/male_nerd_visemes.png"
-            },
-            {
-              "id": "nia",
-              "displayName": "Nia Faraday",
-              "spriteSheet": "female_scientist_v2",
-              "spriteTalk": "assets/characters/female_scientist_talk.png",
-              "spriteVisemes": "assets/characters/female_scientist_visemes.png"
-            }
-          ]
+          "lockoutPcs": []
         }
       }
     ],
