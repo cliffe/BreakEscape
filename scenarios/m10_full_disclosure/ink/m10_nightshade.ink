@@ -58,7 +58,11 @@ VAR ns_arr_seen = false     // arrested branch: the opening has played
 Agent 0x47 'Nightshade': He wrote fifteen years of me in his own hand. I'd know it anywhere. I learned to write like it.
 Agent 0x47 'Nightshade': So you'll have all of it. Every door down there, and the catalogue entry he built it from.
 {m09_completed:
-    agent_0x99: Helena gave us the entries he built from. Not which door each one's on, or who stands where.
+    {m09_beta_wiped:
+        agent_0x99: Helena gave us the entries he built from. Not which door each one's on, or who stands where.
+    - else:
+        agent_0x99: Helena gave us the entries he built from, and you kept his own list off Tomb Beta. Check both against the plans.
+    }
 }
 + [Go on. All of it.]
     -> shown_doors
@@ -147,7 +151,11 @@ Director Magnus Netherton: Take him down there and every guard in the place sees
 Agent 0x47 'Nightshade': The defences, written out as he briefed them to me. Read it before you go down.
 // Ruling 6: on an m09 save the pointer also sets m09's flag 4 list apart.
 {m09_completed:
-    agent_0x99: Helena gave us the entries he built from. Not which door each one's on. Check his against the plans.
+    {m09_beta_wiped:
+        agent_0x99: Helena gave us the entries he built from. Not which door each one's on. Check his against the plans.
+    - else:
+        agent_0x99: Helena gave us the entries he built from, and you kept his own list off Tomb Beta. Check both against the plans.
+    }
 - else:
     agent_0x99: He's brought his payment. You've got Helena's plans.
 }
