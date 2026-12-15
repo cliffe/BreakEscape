@@ -35,6 +35,10 @@ VAR minder_walked = false // Struggling run A (S1): synced; Kemal read the casua
 VAR minder_vouched = false // Dialogue C2 (D6-63): synced; Kemal let the player in on Volkova's word
 VAR satoshi_confronted = false // Synced scenario global (scenario design R1, m3): the opening has played
 VAR assets_decided = false  // synced global: the re-entry guard survives a reload (review M3)
+VAR transfer_started = false // S4a: synced global; set at wing entry with fund and keys held (S3)
+VAR sweep_1_lost = false     // S4a: synced global; first tranche swept (S3 timer)
+VAR sweep_2_lost = false     // S4a: synced global; second tranche swept (S3 timer)
+VAR sweep_3_lost = false     // S4a: synced global; third tranche swept (S3 timer)
 // Final round (m03 pattern): set by every exit, so the resting knot's re-entry
 // line shows on a reopen and never in the same batch as a goodbye.
 VAR hub_quiet = false
@@ -61,6 +65,9 @@ VAR pitch_heard = false  // Dialogue C1 (D6-21): the full freeze-or-watch pitch 
 
     #speaker:narrator
     Narrator: A man in his early forties leans on the front of an executive desk. The Bitcoin whitepaper hangs framed behind him, level with his own head.
+    {transfer_started:
+        Narrator: A laptop on the desk is open to a transfer window, a bar crawling across it.
+    }
 
     // Pass 5 A3: the cover pays off either way, and differently.
     {
@@ -85,7 +92,12 @@ VAR pitch_heard = false  // Dialogue C1 (D6-21): the full freeze-or-watch pitch 
         Satoshi Nakamoto II: Kemal turned you away, I hear. And yet here you are.
     }
 
-    Satoshi Nakamoto II: SAFETYNET, right? So you've worked out what this place is for.
+    {
+    - cover_strained:
+        Satoshi Nakamoto II: SAFETYNET, right? So you've worked out what this place is for.
+    - else:
+        Satoshi Nakamoto II: It came back clean. It doesn't matter. You came for the money.
+    }
 
     + [You're funding ENTROPY. Every cell we've hit runs its money through this exchange.]
         ~ confrontation_started = true
@@ -230,10 +242,11 @@ Satoshi Nakamoto II: Maybe. You wouldn't be the first to tell me. #delivery: amu
     Satoshi Nakamoto II: Irina understood that too. That's why she betrayed us, isn't it?
     -> irina_betrayal_reaction
 - irina_arrested or irina_ko:
+    Satoshi Nakamoto II: Kemal's on the radio. He tells me things.
     Satoshi Nakamoto II: Irina thought so too. Look where it got her.
     -> choice_presentation
 - else:
-    Satoshi Nakamoto II: At least, Irina thinks so. She's been having... moral difficulties.
+    Satoshi Nakamoto II: Irina has been having... moral difficulties.
     -> irina_conflict
 }
 
@@ -309,7 +322,18 @@ Satoshi Nakamoto II: Most people want the freedom and none of the bookkeeping.
     Satoshi Nakamoto II: Let's talk about my money.
 
     {found_architects_fund:
-        Satoshi Nakamoto II: Twelve point eight million, signed and waiting.
+        {
+        - transfer_started and sweep_3_lost:
+            Satoshi Nakamoto II: Three point two million left, locked to my release.
+        - transfer_started and sweep_2_lost:
+            Satoshi Nakamoto II: Six point four million left, and falling.
+        - transfer_started and sweep_1_lost:
+            Satoshi Nakamoto II: Nine point six million left, and falling.
+        - transfer_started:
+            Satoshi Nakamoto II: Twelve point eight million left, and falling.
+        - else:
+            Satoshi Nakamoto II: Twelve point eight million, signed and waiting.
+        }
     - else:
         Satoshi Nakamoto II: Though you don't know which wallet is mine. Do you?
     }
@@ -319,7 +343,7 @@ Satoshi Nakamoto II: Most people want the freedom and none of the bookkeeping.
     Satoshi Nakamoto II: Or you let it run and watch who comes to collect. Patient of you, and the money keeps moving.
 }
 
-+ {found_architects_fund and found_wallet_keys} [I'm freezing it. The $12.8 million goes into a wallet we hold, tonight.]
++ {found_architects_fund and found_wallet_keys} [I'm freezing it. What's left goes into a wallet we hold, tonight.]
     -> seize_assets
 
 + {found_architects_fund} [I'm leaving it running. Every cell that touches it goes on a list.]
@@ -327,14 +351,14 @@ Satoshi Nakamoto II: Most people want the freedom and none of the bookkeeping.
 
 + {not found_architects_fund} [Not yet. I'll find your wallet first.]
     #set_variable:asset_decision_deferred=true
-    Satoshi Nakamoto II: Take your time. The money doesn't wait, but I can.
+    Satoshi Nakamoto II: Take your time. The release won't wait, but I can.
     ~ hub_quiet = true
     #exit_conversation
     -> start
 
 + {found_architects_fund and not found_wallet_keys} [Not yet. I'll be back with the recovery keys.]
     #set_variable:asset_decision_deferred=true
-    Satoshi Nakamoto II: The vault account. Of course. Go on. I'm not going anywhere. The money is, in three days.
+    Satoshi Nakamoto II: The vault account. Of course. Go on. I'm not going anywhere. The money is. Tomorrow night.
     ~ hub_quiet = true
     #exit_conversation
     -> start
@@ -349,7 +373,7 @@ Satoshi Nakamoto II: Because either choice serves our purpose.
 
 Satoshi Nakamoto II: Freeze it, and I'm a martyr. Recruitment doubles.
 
-Satoshi Nakamoto II: Watch it, and you spend a year on surveillance while we move house.
+Satoshi Nakamoto II: Watch it, and you spend a month on paperwork while we move house.
 
 + {found_architects_fund and found_wallet_keys} [I'll take the martyr. I'm freezing it.]
     -> seize_assets
@@ -380,11 +404,24 @@ Satoshi Nakamoto II: Watch it, and you spend a year on surveillance while we mov
 #complete_task:decide_asset_strategy
 
 {found_architects_fund:
-    Narrator: On your phone, the transfer clears. The balances will never reach the cells.
+    {sweep_1_lost:
+        Narrator: On your phone, the transfer clears. What's left of the balances will never reach the cells.
+    - else:
+        Narrator: On your phone, the transfer clears. The balances will never reach the cells.
+    }
 }
 
 Narrator: He watches it land, and smiles as if he'd sent it himself.
-Satoshi Nakamoto II: Twelve point eight million, gone on one agent's say-so. No court, no hearing.
+{
+- sweep_3_lost:
+    Satoshi Nakamoto II: Three point two million, gone on one agent's say-so. No court, no hearing.
+- sweep_2_lost:
+    Satoshi Nakamoto II: Six point four million, gone on one agent's say-so. No court, no hearing.
+- sweep_1_lost:
+    Satoshi Nakamoto II: Nine point six million, gone on one agent's say-so. No court, no hearing.
+- else:
+    Satoshi Nakamoto II: Twelve point eight million, gone on one agent's say-so. No court, no hearing.
+}
 
 Satoshi Nakamoto II: That's the state I've been warning people about. You just proved it for me.
 

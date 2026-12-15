@@ -7676,8 +7676,9 @@ def check_room_widths(json_data, repo_root)
   issues
 end
 
-# Sloped doors (R4 plan section 6, door style sd2): the seven rules of slopedEligible in door-styles.js, in Ruby, so a
-# scenario that asks for a sloped door that the engine will draw flat is told why. Only east/west connections can be
+# Sloped doors (R4 plan section 6, door style sd2): the six rules of slopedEligible in door-styles.js, in Ruby, so a
+# scenario that asks for a sloped door that the engine will draw flat is told why. A locked or gated doorway is not a
+# reason: the animated leaf (S6b) draws it shut and opens it. Only east/west connections can be
 # sloped; the owner room is the east room (the door stands in its west wall).
 SD2_GID_MASK = 0x1FFFFFFF
 
@@ -7738,16 +7739,6 @@ def sloped_tileset_usable?(ts)
   n = ts['name'].to_s
   !n.include?('Interiors_48x48') && !%w[objects tables].include?(n) && !n.include?('../objects/') &&
     !n.include?('../tables/') && ts['columns'].to_i.positive?
-end
-
-# Rule 7: the doorway between a and b is locked, or a gate sits on it (a room's `locked`, or a door entry of either room
-# with `locked` or `gate`). The engine draws such a door flat until the animated leaf of S6b.
-def sloped_doorway_locked_or_gated?(rooms, a, b)
-  return true if rooms[a]['locked'] || rooms[b]['locked']
-
-  [[a, b], [b, a]].any? do |from, to|
-    Array(rooms[from]['doors']).any? { |d| d.is_a?(Hash) && d['connectedRoom'] == to && (d['locked'] == true || d['gate']) }
-  end
 end
 
 # [ok, reason] for the owner map: rule 5 (a visible non-walls tile at the door cell) and rule 6 (the wall-cut builder's format).
@@ -7839,7 +7830,6 @@ def check_sloped_doors(json_data, repo_root)
       ok, why = sloped_owner_map_check(path, 0, ((ya - positions[b][1]) / GEOM_TILE_SIZE).floor)
       reason = why unless ok
     end
-    reason ||= "the doorway is locked or gated and waits for the animated leaf (S6b)" if sloped_doorway_locked_or_gated?(rooms, a, b)
     style_id = sloped_door_style_id(json_data, a, b)
     issues << "⚠️ WARNING: door #{a}–#{b} uses #{style_id} but #{reason}; it will draw flat" if reason
   end

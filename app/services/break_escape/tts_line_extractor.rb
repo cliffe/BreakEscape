@@ -646,6 +646,26 @@ module BreakEscape
       Digest::MD5.hexdigest(Marshal.dump([people, stories, hosts_ids, outcomes, @variables.to_a.sort_by { |k, _| k.to_s }]))
     end
 
+    # Ids of the other characters a story's lines name, by "Name:" prefix or speaker tag, resolved the
+    # way the voice lookup resolves them (speaker_id_for, speaker_from_tags). The host, the player and
+    # the narrator are left out. Feeds the speaker roster sent with the host's ink response, so only
+    # speakers the player is about to hear named are ever sent. Memoised per host on this extractor.
+    def named_speaker_ids(story_path, host_id)
+      @named_speakers ||= {}
+      @named_speakers[[story_path, host_id]] ||= begin
+        ink_path = resolve_ink_path(story_path)
+        ids = Set.new
+        if ink_path
+          walker = InkLineWalker.from_file(ink_path, variables: @variables, dynamic: dynamic_variables)
+          walker.lines.each { |line| ids.merge(speakers_named_by(line, host_id)) }
+        end
+        ids.delete(host_id)
+        ids.delete('player')
+        ids.delete('narrator')
+        ids.select { |id| characters.key?(id) }.sort
+      end
+    end
+
     private
 
     # spoken_lines and delivered_lines in one walk of the stories.
@@ -826,6 +846,20 @@ module BreakEscape
       seen[key] = true
       @entries << Entry.new(npc_id: npc_id, text: text, voice: voice, source: source, path: path, key: key,
                             delivery: delivery)
+    end
+
+    # Character ids one story line names (a Narrator[id] bracket, a name prefix, a speaker tag).
+    def speakers_named_by(line, host_id)
+      prefix = line.prefix
+      if prefix&.match?(/\ANarrator(\[|\z)/i)
+        character = prefix[/\[(.*)\]/, 1]&.strip
+        return characters.key?(character) ? [character] : []
+      end
+
+      found = prefix && speaker_id_for(prefix, host_id)&.first
+      return [found] if found
+
+      [speaker_from_tags(line.tags, host_id)]
     end
 
     # [id, matched_by_id] for a line's prefix, or nil. The first character in scenario order that

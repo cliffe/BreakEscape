@@ -121,6 +121,26 @@ export class PersonChatMinigame extends MinigameScene {
     }
     
     /**
+     * Add the speakers an NPC's ink response names (its `speakerRoster`: id, displayName, header art
+     * keys, voiced) to this.characters, so a prefix naming an NPC whose room has not loaded shows that
+     * NPC's header and is voiced as them. Only ids not already known: a loaded NPC always wins. Only
+     * string fields are copied, and the name reaches the page through textContent.
+     * @param {Array|undefined} roster - the story JSON's speakerRoster
+     */
+    addStorySpeakerRoster(roster) {
+        if (!Array.isArray(roster) || !this.characters) return;
+        const keys = ['displayName', 'spriteSheet', 'spriteTalk', 'spriteVisemes'];
+        roster.forEach(def => {
+            if (!def || typeof def !== 'object' || typeof def.id !== 'string' || !def.id) return;
+            if (Object.prototype.hasOwnProperty.call(this.characters, def.id)) return;
+            const entry = { id: def.id };
+            keys.forEach(key => { if (typeof def[key] === 'string' && def[key]) entry[key] = def[key]; });
+            if (def.voiced === true) entry.voiced = true;
+            this.characters[def.id] = entry;
+        });
+    }
+
+    /**
      * Build index of all available characters (player + NPCs)
      * Uses global character registry populated as NPCs are registered
      * @returns {Object} Map of character ID to character data
@@ -533,7 +553,6 @@ export class PersonChatMinigame extends MinigameScene {
                 try { await syncQuestReady(this.npcId); } catch (e) { /* the refusal branch still answers */ }
             }
             const loaded = await this.conversation.loadStory(storySource);
-
             // Closed while the story was loading, or ended by another minigame opening
             // over it (cleanup() without complete(), F25): the UI is torn down and the
             // social run already ended, so there is nothing to start or show
@@ -544,6 +563,9 @@ export class PersonChatMinigame extends MinigameScene {
                 this.showError('Failed to load conversation');
                 return;
             }
+
+            // Speakers the reply names (after the teardown check: cleanup clears the conversation)
+            this.addStorySpeakerRoster(this.conversation?.storyJson?.speakerRoster);
 
             // Begin the per-run influence ledger before any choice is made or the
             // story is restored, so pretext_say / pretext_ask / se_influence are
@@ -1913,7 +1935,7 @@ export class PersonChatMinigame extends MinigameScene {
                 parsedSpeaker.displayName === this.npc.displayName;
             const ttsSpeakerId = block.isNarrator
                 ? 'narrator'
-                : (block.speaker && block.speaker !== 'player' && !isOwnNpcByName && parsedSpeaker?.voice
+                : (block.speaker && block.speaker !== 'player' && !isOwnNpcByName && (parsedSpeaker?.voice || parsedSpeaker?.voiced)
                     ? block.speaker
                     : this.npcId);
             // The line's #delivery: note goes to the voice, never on screen. One ink line
@@ -1936,7 +1958,7 @@ export class PersonChatMinigame extends MinigameScene {
                 const nextParsed = this.parseDialogueLine(lines[nextLineIndex]);
                 const nextSpeakerId = nextParsed && !nextParsed.isNarrator
                     && nextParsed.speaker && nextParsed.speaker !== 'player'
-                    && this.characters[nextParsed.speaker]?.voice
+                    && (this.characters[nextParsed.speaker]?.voice || this.characters[nextParsed.speaker]?.voiced)
                     && this.characters[nextParsed.speaker].displayName !== this.npc?.displayName
                     ? nextParsed.speaker
                     : this.npcId;

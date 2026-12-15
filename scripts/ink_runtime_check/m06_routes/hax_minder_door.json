@@ -1,0 +1,38 @@
+{
+"steps": [
+{
+"note": "HaX S5: fund found, badge given, minder at the door: the three lines show."
+},
+{
+"set": {
+"briefing_played": true,
+"guard_resolved": true,
+"found_architects_fund": true,
+"irina_exec_badge_given": true,
+"irina_recruited": true,"found_blockchain_evidence": true,"flag1_submitted": true,"flag2_submitted": true,"flag3_submitted": true,"flag4_submitted": true,"found_wallet_keys": true
+}
+},
+{
+"talk": "phone",
+"picks": [
+"Remind me where we are",
+"I'm good for now"
+]
+},
+{
+"said": [
+"Tonight he's standing at it",
+"Volkova's word will get you past him",
+"casualty line on the fund, or fight him"
+]
+},
+{
+"notSaid": [
+"trophy cabinet"
+]
+},
+{
+"maxRun": 9
+}
+]
+}
