@@ -12,7 +12,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const src = join(here, '../../public/break_escape/js/systems/npc-attack-guard.js');
 const dir = mkdtempSync(join(tmpdir(), 'npc-attack-guard-'));
 writeFileSync(join(dir, 'guard.mjs'), readFileSync(src, 'utf8'));
-const { playerCanBeAttacked, attacksPausedByUI, minigameBlocksAttacks, confirmHoldsAttacks } = await import(pathToFileURL(join(dir, 'guard.mjs')).href);
+const { WAKE_GRACE_MS, startWakeGrace, wakeGraceActive, playerCanBeAttacked, attacksPausedByUI, minigameBlocksAttacks, confirmHoldsAttacks } = await import(pathToFileURL(join(dir, 'guard.mjs')).href);
 
 test('a standing player can be attacked', () => {
     assert.equal(playerCanBeAttacked({ playerHealth: { isKO: () => false } }), true);
@@ -55,4 +55,52 @@ test('combat.holdWhileConfirm: hostiles hold while a game confirm is open, only 
         g.gameConfirmOpen = () => true;
         assert.equal(confirmHoldsAttacks({ framework: null }), false, 'only literal true opts in');
     } finally { g.gameScenario = saved.s; g.gameConfirmOpen = saved.c; if (saved.w === undefined) delete g.window; else g.window = saved.w; }
+});
+
+test('no koWakeGrace: no grace', () => {
+    assert.equal(wakeGraceActive({ koWakeGrace: null }), false);
+    assert.equal(playerCanBeAttacked({ playerHealth: { isKO: () => false }, koWakeGrace: null }), true);
+});
+
+test('a pending grace (clock not started) blocks attacks', () => {
+    const grace = { pending: true, startedAt: null, held: 0 };
+    assert.equal(playerCanBeAttacked({ playerHealth: { isKO: () => false }, koWakeGrace: grace }), false);
+});
+
+test('startWakeGrace sets startedAt once', () => {
+    const win = { koWakeGrace: { pending: true, startedAt: null, held: 0 } };
+    assert.equal(startWakeGrace(win, 1000), true);
+    assert.equal(win.koWakeGrace.startedAt, 1000);
+    assert.equal(win.koWakeGrace.pending, false);
+    assert.equal(startWakeGrace(win, 5000), false);
+    assert.equal(win.koWakeGrace.startedAt, 1000);
+    assert.equal(startWakeGrace({}, 1), false);
+});
+
+test('the grace holds to startedAt + 2999 and is over at + 3000', () => {
+    const grace = { pending: false, startedAt: 10_000, held: 0 };
+    const base = { playerHealth: { isKO: () => false }, koWakeGrace: grace };
+    assert.equal(WAKE_GRACE_MS, 3000);
+    assert.equal(playerCanBeAttacked({ ...base, now: 10_000 + 2999 }), false);
+    assert.equal(playerCanBeAttacked({ ...base, now: 10_000 + 3000 }), true);
+});
+
+test('each refused call adds one to held and only the first logs', () => {
+    const grace = { pending: false, startedAt: 0, held: 0 };
+    const lines = [];
+    const log = console.log;
+    console.log = (...a) => lines.push(a.join(' '));
+    try {
+        for (let i = 0; i < 3; i++) playerCanBeAttacked({ playerHealth: { isKO: () => false }, koWakeGrace: grace, now: 100 });
+    } finally { console.log = log; }
+    assert.equal(grace.held, 3);
+    assert.equal(lines.filter((l) => l.includes('Wake grace: attack held')).length, 1);
+});
+
+test('KO and ending rules still apply during the grace, and a KO refusal is not counted as held', () => {
+    const grace = { pending: true, startedAt: null, held: 0 };
+    assert.equal(playerCanBeAttacked({ playerHealth: { isKO: () => true }, koWakeGrace: grace }), false);
+    assert.equal(grace.held, 0);
+    assert.equal(playerCanBeAttacked({ playerHealth: { isKO: () => false }, koWakeGrace: grace, endingCommitted: true }), false);
+    assert.equal(grace.held, 0);
 });

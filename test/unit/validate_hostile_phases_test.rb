@@ -105,11 +105,29 @@ class ValidateHostilePhasesTest < ActiveSupport::TestCase
     assert_issue(boss('keptDamageLine' => 5), /keptDamageLine' must be a string/)
   end
 
+  def issues_for_npc(hostile, extra = {})
+    json = { 'rooms' => { 'r' => { 'npcs' => [{ 'id' => 'keeper', 'behavior' => { 'hostile' => hostile } }.merge(extra)] } } }
+    ValidateHostilePhases.check(json)
+  end
+
+  test 'keepHostileOnRespawn: boolean, and warnings without leash or on a koImmune NPC' do
+    assert_empty issues_for_npc('keepHostileOnRespawn' => true, 'leash' => true)
+    assert_empty issues_for_npc('keepHostileOnRespawn' => false)
+    assert_match(/keepHostileOnRespawn' must be true or false/, issues_for_npc('keepHostileOnRespawn' => 'yes').join)
+    assert_match(/ERROR.*keepHostileOnRespawn/, issues_for_npc('keepHostileOnRespawn' => 1, 'leash' => true).join)
+    unleashed = issues_for_npc('keepHostileOnRespawn' => true)
+    assert_equal 1, unleashed.length
+    assert_match(/WARNING.*without leash: true/, unleashed.first)
+    immune = issues_for_npc({ 'keepHostileOnRespawn' => true, 'leash' => true }, 'koImmune' => true)
+    assert_equal 1, immune.length
+    assert_match(/WARNING.*koImmune/, immune.first)
+  end
+
   test 'the validator runs the checks and the schema declares the keys' do
     schema = JSON.parse(File.read(File.join(ROOT, 'scripts/scenario-schema.json')))
     props = schema.dig('definitions', 'npc', 'properties', 'behavior', 'properties', 'hostile', 'oneOf', 1, 'properties')
     assert props, 'hostile schema block found'
-    %w[phases byDifficulty bossBar keepDamageOnRespawn keptDamageLine].each { |k| assert props.key?(k), k }
+    %w[phases byDifficulty bossBar keepDamageOnRespawn keepHostileOnRespawn keptDamageLine].each { |k| assert props.key?(k), k }
     base = File.read(File.join(ROOT, 'scenarios/test_combat_arena/scenario.json.erb'))
     Dir.mktmpdir do |dir|
       path = File.join(dir, 'scenario.json.erb')
