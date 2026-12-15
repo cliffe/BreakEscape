@@ -6931,6 +6931,17 @@
     "s7_npc"
    ]
   },
+  "test_s8_engine_fixes": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "dana",
+    "deskadmin",
+    "eli",
+    "farah",
+    "sparedesk"
+   ]
+  },
   "test_seating": {
    "fightDifficulty": "story",
    "hostile": {},
