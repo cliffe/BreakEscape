@@ -158,7 +158,14 @@ export function tapPickList(candidates, farObjects, farOthers = []) {
     // An in-reach object under the tap on its own pixels is what the player points at: an
     // NPC only near the tap, or covered by it there, leaves the list (code review R2 m1)
     const pointedAt = list.some(c => c && c.isObject && !c.isChair && c.onObjectPixels);
-    const kept = pointedAt ? list.filter(c => !(c && c.isNpc && !c.underTap)) : list;
+    let kept = pointedAt ? list.filter(c => !(c && c.isNpc && !c.underTap)) : list;
+    // The mirror rule: a tap on an NPC's figure is for her, and a small prop that is only near the
+    // tap (inside its slop, or its empty box) leaves the list. A prop on its own pixels stays, so a
+    // tap on both still asks (slice 8: the barman and the kettle in front of him).
+    const onFigure = kept.some(c => c && c.isNpc && c.underTap);
+    if (onFigure && kept.some(c => c && c.isObject && !c.isChair && c.onObjectPixels === false)) {
+        kept = kept.filter(c => !(c && c.isObject && !c.isChair && c.onObjectPixels === false));
+    }
     if (!far.length && !others.length) return kept;
     if (seatsGiveWay(kept, far.concat(others))) return [];
     return kept.filter(c => c && c.underTap);

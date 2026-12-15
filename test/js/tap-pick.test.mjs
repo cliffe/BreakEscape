@@ -16,6 +16,30 @@ const RANGE = 32;      // INTERACTION_RANGE
 // tested through game.js's own handler code in tap-pick-handler.test.mjs.
 
 // ── tapPickList on its own ──
+test('tapPickList: a tap on an NPC figure drops a prop that is only near the tap (barman and kettle)', () => {
+    const barman = { label: 'Kwame Mensah', isNpc: true, underTap: true };
+    const kettleNear = { label: 'Kettle', isObject: true, underTap: false, onObjectPixels: false };
+    const kettleBox = { label: 'Kettle', isObject: true, underTap: true, onObjectPixels: false };
+    assert.deepEqual(tapPickList([barman, kettleNear], []).map(c => c.label), ['Kwame Mensah']);
+    assert.deepEqual(tapPickList([barman, kettleBox], []).map(c => c.label), ['Kwame Mensah'], 'the empty part of its box is not the kettle');
+});
+
+test('tapPickList: a tap on both the figure and the prop pixels still asks', () => {
+    const barman = { label: 'Kwame Mensah', isNpc: true, underTap: true };
+    const kettle = { label: 'Kettle', isObject: true, underTap: true, onObjectPixels: true };
+    const list = [barman, kettle];
+    assert.deepEqual(tapPickList(list, []).map(c => c.label), ["Kwame Mensah", "Kettle"]);
+});
+
+test('tapPickList: a tap off the NPC keeps the near prop, and a chair is left to the seat rules', () => {
+    const barman = { label: 'Kwame Mensah', isNpc: true, underTap: false };
+    const kettleNear = { label: 'Kettle', isObject: true, underTap: false, onObjectPixels: false };
+    assert.deepEqual(tapPickList([barman, kettleNear], []).map(c => c.label), ['Kwame Mensah', 'Kettle']);
+    const figure = { label: 'Kwame Mensah', isNpc: true, underTap: true };
+    const chair = { label: 'Stool', isObject: true, isChair: true, underTap: false, onObjectPixels: false };
+    assert.deepEqual(tapPickList([figure, chair], []).map(c => c.label), ['Kwame Mensah', 'Stool']);
+});
+
 test('tapPickList: nothing far under the tap leaves the list as it was', () => {
     const list = [{ label: 'a' }, { label: 'b', underTap: true }];
     assert.equal(tapPickList(list, []), list);

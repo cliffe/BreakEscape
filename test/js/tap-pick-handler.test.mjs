@@ -437,8 +437,8 @@ test('handler R2 m1: both in reach, a tap on the log drawn over her opens the me
     w.tap(150, 65);
     assert.deepEqual(w.log, ['menu:signin_log|sarah']);
     const w2 = world({ player, objects: [log_], npcs: [sarah] });
-    w2.tap(150, 58);                             // her uncovered figure, within the log's slop
-    assert.deepEqual(w2.log, ['menu:signin_log|sarah']);
+    w2.tap(150, 58);                             // her uncovered figure, within the log's slop only
+    assert.deepEqual(w2.log, ['talk:sarah']);   // slice 8: the tap is for her, the log is merely near it
 });
 
 test('handler R2 m1: a tap on a memo\'s pixels beside an in-reach NPC opens the memo', () => {
