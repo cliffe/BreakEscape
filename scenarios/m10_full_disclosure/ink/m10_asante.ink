@@ -53,7 +53,7 @@ Dr Abena Asante: You're the one off the office wall. Don't touch my console and 
 + {casualty_sheet_read and not asante_confirmed_sheet} [A.A. in the margin of his casualty sheet. That's you.]
     ~ asante_confirmed_sheet = true
     ~ asante_outcome = "talked"
-    Dr Abena Asante: I corrected his sums. He thanked me. That's between him and the sums. #delivery: a pause before the last sentence
+    Dr Abena Asante: I corrected his sums. He thanked me. He signed the old number anyway. #delivery: a pause before the last sentence
     -> hall_menu
 + [That's all.]
     Dr Abena Asante: Good. Mind the cables on your way out.
@@ -66,7 +66,7 @@ Dr Abena Asante: You're the one off the office wall. Don't touch my console and 
 {asan_quiet:
     ~ asan_quiet = false
 - else:
-    Dr Abena Asante: Somebody rang out through the switchboard and told the next shift to stay home. I've nothing to say to you.
+    Dr Abena Asante: Your lot had the generator man ring round. My shift's gone home. I've nothing to say to you.
 }
 // Blind playtest m10 part 2: the corrected model she left on the bench terminal earns one answer, even after Wendell's call.
 + {margin_note_read and not asante_confirmed_sheet} [You left your corrected figures on the bench terminal.]

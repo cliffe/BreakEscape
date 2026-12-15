@@ -156,7 +156,7 @@ Priya Raghavan: Big money through our mixer. Big round sums, always late in the 
 + {not topic_concerns} [Does any of this worry you?]
     -> personal_concerns
 
-+ [How would you follow money through a mixer?]
+* [How would you follow money through a mixer?]
     -> mixer_matching
 
 + {satoshi_confronted and not analyst_told} [It's over upstairs. You should know what you've been drawing.]
@@ -248,6 +248,9 @@ Priya Raghavan: Anything odd goes to Irina. She decides what gets reported.
 
 === suspicious_patterns ===
 #speaker:analyst
+#complete_task:question_the_analyst
+#set_variable:analyst_walked_through=true
+~ topic_patterns = true
 
 Priya Raghavan: Same habit every time. In, mixed, and gone by midnight.
 
@@ -274,6 +277,7 @@ Priya Raghavan: Either someone's pooling it, or...
 
 === coordinated_funding ===
 #speaker:analyst
+~ seen_pattern_meaning = true
 
 Priya Raghavan: Or lots of little groups are paying into one big one.
 

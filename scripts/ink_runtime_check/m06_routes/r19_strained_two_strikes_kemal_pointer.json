@@ -26,9 +26,8 @@
 {"room": "server_room"},
 {"room": "data_center"},
 {"room": "executive_wing"},
-{"talk": "minder", "knot": "on_sighted", "picks": ["Routine supervisory visit", "Back off"]},
-{"said": ["He won't take the FCA now. Wait by the trophy cabinet, unseen. When he's at the data-centre end"]},
-{"talk": "minder", "knot": "on_sighted", "picks": ["Wrong floor"]},
-{"notSaid": ["He won't take the FCA now"]},
+{"note": "S4b: the two wrong strikes tripped the custody alarm (console_tripped), so Kemal is already hostile on arrival; there is no peaceful slip, and HaX gives the combat pointer, not the trophy-cabinet one (hax_minder_door.json checks the trophy line never fires post-fund)."},
+{"talk": "minder", "knot": "on_sighted", "picks": []},
+{"said": ["The console alarm got here first.", "You tripped the floor. We are past talking.", "He's coming, and he won't wait while you read this."], "notSaid": ["trophy cabinet", "The FCA line is dead now"]},
 {"maxRun": 9}
 ]}

@@ -74,7 +74,7 @@ VAR quin_secret_asked = false
 - not whodunit_live:
     Agent 0x2D 'Anchor': Good likeness. Somebody down here wants you alive, and I don't like that either.
 - kowalczyk_gone_ahead:
-    Agent 0x2D 'Anchor': Service side. She always takes the door nobody's watching.
+    Agent 0x2D 'Anchor': Service side. Of course she did.
 - else:
     Agent 0x2D 'Anchor': Quiet door. I like it better that way.
 }
@@ -177,7 +177,7 @@ agent_0x99: If that's wrong, Quintero's off the raid till you can clear her. Sur
 }
 + {quintero_stance == "" and not quin_secret_asked} [Why twice the people?]
     ~ quin_secret_asked = true
-    Agent 0x2D 'Anchor': When he ran his countdown, I asked the Council for a second team. They said no.
+    Agent 0x2D 'Anchor': At Portland, I asked the Council for a second team. They said no.
     Agent 0x2D 'Anchor': Two of ours died at the sites nobody covered. Fraser and Ferreira.
     Agent 0x2D 'Anchor': So. Twice the people.
     ~ quin_quiet = true
@@ -217,7 +217,7 @@ agent_0x99: If that's wrong, Quintero's off the raid till you can clear her. Sur
 - ending == "executed":
     Narrator: Quintero won't look at you.
 - ending == "scorched":
-    Agent 0x2D 'Anchor': Out. Follow the lights.
+    Agent 0x2D 'Anchor': Out. Follow the torches.
 - else:
     Agent 0x2D 'Anchor': It's done. Get some air.
 }

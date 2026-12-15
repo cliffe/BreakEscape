@@ -1,9 +1,11 @@
 {"steps":[
 {"note": "R28 (dialogue C2, D6-63/D6-65): edge (a) the FCA line gets past Kemal, then a staff KO strains the cover, with Irina turned: Satoshi, the debrief and the credits must credit the talk, not Volkova."},
-{"set": {"briefing_played": true, "guard_resolved": true, "exchange_infiltrated": true, "irina_recruited": true, "irina_fate_decided": true, "irina_trust": 40, "found_blockchain_evidence": true, "found_architects_fund": true, "found_wallet_keys": true, "irina_exec_badge_given": true, "flag1_submitted": true, "flag2_submitted": true, "flag3_submitted": true, "flag4_submitted": true}},
+{"set": {"briefing_played": true, "guard_resolved": true, "exchange_infiltrated": true, "irina_recruited": true, "irina_fate_decided": true, "irina_trust": 40, "found_blockchain_evidence": true, "found_wallet_keys": true, "irina_exec_badge_given": true, "flag1_submitted": true, "flag2_submitted": true, "flag3_submitted": true, "flag4_submitted": true}},
 {"room": "executive_wing"},
+{"note": "S4b: the player reaches Kemal before reading the fund off the console, so the FCA line still works; the fund is read after (edge b's pick path is fund-agnostic)."},
 {"talk": "minder", "knot": "on_sighted", "picks": ["compliance file"]},
 {"expect": {"minder_passed": true, "minder_vouched": false, "cover_strained": false}},
+{"set": {"found_architects_fund": true}},
 {"ko": "trader_npc"},
 {"expect": {"cover_strained": true}},
 {"room": "satoshi_office"},

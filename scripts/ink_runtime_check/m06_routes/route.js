@@ -52,7 +52,7 @@ const inkjs = require(path.join(REPO, 'public/break_escape/assets/vendor/ink.js'
 const DIR = path.join(REPO, 'scenarios/m06_follow_the_money/ink'); // compiled ink JSON
 const FILES = { briefing: 'm06_opening_briefing', guard: 'm06_npc_checkpoint_guard', irina: 'm06_npc_irina_volkova',
   trader: 'm06_npc_trader', analyst: 'm06_npc_analyst', phone: 'm06_phone_agent_0x99', minder: 'm06_npc_minder',
-  satoshi: 'm06_satoshi_confrontation', debrief: 'm06_closing_debrief' };
+  satoshi: 'm06_satoshi_confrontation', debrief: 'm06_closing_debrief', lerato: 'm06_npc_lerato' };
 const ENTRY = {};
 const erb = fs.readFileSync(path.join(REPO, 'scenarios/m06_follow_the_money/scenario.json.erb'), 'utf8');
 const stripErb = t => t.replace(/<%#[\s\S]*?%>/g, '');

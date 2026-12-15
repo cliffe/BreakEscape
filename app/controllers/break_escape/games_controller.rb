@@ -792,7 +792,12 @@ module BreakEscape
       text = InkStoryFile.read(ink_json_path)
       return render_error("Ink script not found for #{npc['storyPath']}", :not_found) unless text
 
-      render json: JSON.parse(text)
+      story = JSON.parse(text)
+      # The speakers this story names that the client may not have loaded yet (their rooms are
+      # still stripped): their names and header art keys only, and only for this host's story.
+      roster = ink_speaker_roster(npc)
+      story['speakerRoster'] = roster if story.is_a?(Hash) && roster.any?
+      render json: story
     rescue JSON::ParserError
       render_error('Invalid JSON in compiled ink', :internal_server_error)
     end
@@ -4965,6 +4970,17 @@ module BreakEscape
 
     # The game's scenario for the /tts line checks: rooms in the template's order,
     # which the jsonb column does not keep (TtsLineResolver.in_template_order).
+    # speakerRoster for GET /ink: entries for the other NPCs the host's story names. Never lets a
+    # failure here stop the story loading.
+    def ink_speaker_roster(host_npc)
+      extractor = TtsLineExtractor.cached(tts_scenario_name, tts_scenario_data)
+      ids = extractor.named_speaker_ids(host_npc['storyPath'], host_npc['id'])
+      @game.speaker_roster_entries(ids, host_npc['id'])
+    rescue StandardError => e
+      Rails.logger.warn "[BreakEscape] speaker roster skipped for #{host_npc['id']}: #{e.class}"
+      []
+    end
+
     def tts_scenario_data
       @tts_scenario_data ||= TtsLineResolver.in_template_order(@game.scenario_data, tts_swapped? ? nil : @game.mission&.template_room_order)
     end

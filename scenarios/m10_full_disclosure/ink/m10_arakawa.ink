@@ -64,7 +64,7 @@ VAR arak_peel_said = false
 
 === arak_road ===
 ~ arak_road_asked = true
-Officer Kenji Arakawa: The sheriff closed it. Nobody asked who for.
+Officer Kenji Arakawa: The sheriff closed it. He didn't ask why.
 {m09_completed:
     Officer Kenji Arakawa: Nobody did in Helena either.
 }
@@ -78,7 +78,7 @@ Officer Kenji Arakawa: The sheriff closed it. Nobody asked who for.
 {ending != "": -> end_rest}
 {arakawa_call_done: -> gate_rest}
 Narrator: Arakawa steps up beside you at the gate and dials.
-Officer Kenji Arakawa: Our clock runs on UTC. At home it's her bedtime. Thirty seconds, I promise.
+Officer Kenji Arakawa: Our clock runs on UTC. Out here it's gone seven, and that's her bedtime. Thirty seconds, I promise.
 Narrator: He turns half away and talks low into the phone. Something about Saturday.
 Officer Kenji Arakawa: She wants a telescope. I'm getting her a telescope.
 ~ arakawa_call_done = true
@@ -121,12 +121,7 @@ Officer Kenji Arakawa: I've got him. He's not said a word to me all night.
 // Security office: the photo line when Kowalczyk is off the team (RL §2.9).
 === so ===
 {ending != "": -> end_rest}
-{
-- not whodunit_live:
-    Officer Kenji Arakawa: They took that from a long way off. Somebody's been watching you a while.
-- else:
-    Officer Kenji Arakawa: This room was waiting for you. Stay low.
-}
+Officer Kenji Arakawa: This room was waiting for you. Stay low.
 ~ arak_quiet = true
 -> menu
 
@@ -230,7 +225,7 @@ agent_0x99: If that's wrong, Arakawa's off the raid till you can clear him. Sure
 - ending == "scorched":
     Officer Kenji Arakawa: Keep moving. The road's open.
 - else:
-    Officer Kenji Arakawa: I'll open the road at seven. Go and sit down.
+    Officer Kenji Arakawa: I'll open the road at seven, our clock. Go and sit down.
 }
 + [(Leave it.)]
     ~ end_quiet = true

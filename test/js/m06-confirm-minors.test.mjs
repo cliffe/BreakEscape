@@ -91,7 +91,7 @@ test('analyst: forensics and pattern siblings stay on the hub', () => {
     pick(s2, /logs can see/);
     assert.ok(has(s2, /What patterns indicate illegal activity/), 'untaken forensics sibling kept');
     assert.ok(!has(s2, /Can you trace privacy coins/), 'taken forensics sibling gone');
-    pick(s2, /Has anything in the flow/);
+    assert.ok(!has(s2, /Has anything in the flow/), 'S7: the pattern walk-through already happened, duplicate route hidden');
     pick(s2, /What do you think it means/);
     assert.ok(has(s2, /Can you identify the source wallets/), 'untaken pattern sibling kept');
 });

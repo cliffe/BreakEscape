@@ -101,5 +101,26 @@ class Redraws(unittest.TestCase):
         self.assertEqual(Image.open(os.path.join(self.rev, 'a.png')).size[0], 2 * 192 + 6)
 
 
+class Register(unittest.TestCase):
+    def test_register_clips_both_sheets_and_light_variants_in_step(self):
+        import shutil
+        tmp = tempfile.mkdtemp()
+        for n in ('door_sd2_leaf.png', 'door_sd2_square.png', 'door_eh_lodge_ns.png'):
+            shutil.copy(os.path.join(m.md.TILES, n), tmp)
+        m.register(tmp)
+        m.register(tmp)  # idempotent
+        for n in ('door_sd2_leaf.png', 'door_sd2_leaf_light.png'):
+            im = Image.open(os.path.join(tmp, n)).convert('RGBA')
+            self.assertEqual(im.size, (160, 64))
+            a = alpha(im)
+            for f in range(5):
+                for x in (20, 21, 30, 31):
+                    self.assertFalse(a[:, 32 * f + x].any(), (n, f, x))
+            self.assertTrue(a[:, 22:30].any(axis=0).all())
+        for n in ('door_sd2_square.png', 'door_sd2_square_light.png'):
+            a = alpha(Image.open(os.path.join(tmp, n)))
+            self.assertEqual(sorted(set(np.where(a.any(axis=0))[0])), list(range(22, 30)))
+
+
 if __name__ == '__main__':
     unittest.main()

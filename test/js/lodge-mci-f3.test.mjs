@@ -129,7 +129,7 @@ test('the lies are flat: no hedge on any hearsay line, no tell; the truths read 
 
 test('Kwame: topics H1 and H2 grant hearsay, not the old cells; the press grants H14 then H15, then nothing', () => {
     assert.ok(!/kwame_tattoo|kwame_quayle_tattoo/.test(src('barman')), 'the tattoo knot is gone');
-    const b = play('barman', 'kwame_terrace');
+    const b = play('barman', 'kwame_terrace', { pq_ded_l_barman_tool: true });
     assert.equal(b.v('se_intel_lodge_hs_kwame_wrona_terrace'), true);
     for (const id of ['lodge_quayle_have_1', 'lodge_wrona_where']) assert.ok(!new RegExp(`#grant_fact:${id}\\b`).test(src('barman')), `no ${id} grant`);
     const p1 = play('barman', 'kwame_press', { ded_l_barman_questions: 0 });

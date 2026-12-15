@@ -37,7 +37,7 @@ test('the lockpick catch opens duty_caught, not duty', () => {
 test('first catch: the photo choice warns, it does not turn him', () => {
     const s = open('duty_caught');
     let r = run(s);
-    assert.match(r.text, /off the wall/);
+    assert.match(r.text, /face on the wall/);
     assert.ok(!hostile(r));
     r = pick(s, 'Read what it says under the photo.');
     assert.match(r.text, /doesn't say let you past/);
