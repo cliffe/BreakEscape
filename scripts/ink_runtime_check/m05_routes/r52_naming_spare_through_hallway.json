@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "R52 (plain bugs R1, PA-M1): the in-person naming says the vault logged his print and he is at the upload terminal, not that his badge went through the hallway."
+   "note": "R52 (plain bugs R1, PA-M1): the in-person naming says the spare has gone through the hallway and the vault logged his print, so he is heading for the vault."
   },
   {
    "talk": "briefing",
@@ -53,7 +53,7 @@
     "That's Halloran's spare",
     "The front door's on there too",
     "It goes into your notes",
-    "not my call",
+    "the offices need Patricia",
     "Tell Patricia who you think it is"
    ],
    "notSaid": [
@@ -114,12 +114,11 @@
     "Now tell me why he'd do it",
     "That's both",
     "His kids drew on the tablecloth",
-    "The vault's just logged his print. He's at the upload terminal"
+    "The spare's just gone through the hallway, and the vault's logged his print. He's heading for the vault"
    ],
    "notSaid": [
     "I still don't know why",
-    "His badge just went through",
-    "gone through the hallway"
+    "His badge just went through"
    ]
   },
   {

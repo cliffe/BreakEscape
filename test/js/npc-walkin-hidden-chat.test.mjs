@@ -104,6 +104,33 @@ test('walkIn on room_entered, walkOut on npc_arrived, person-chat on npc_left wi
     assert.equal(c.chats[0].label, 'npc_left:torres');
 });
 
+// The walk module installs a moment after the scene starts. A player who starts in the vault fires
+// room_entered during bootstrap, before walkNPCIn exists: with no manager the walk was dropped (no
+// Torres, no chat), with a manager but no walkNPCIn he was only shown (no npc_arrived, no chat).
+for (const [label, manager] of [['no behaviour manager yet', false], ['manager without the walk module yet', true]]) {
+    test(`room_entered before the walk module is installed (${label}) waits, then the whole chain runs`, async () => {
+        const c = setup();
+        const real = { walkNPCIn: c.bm.walkNPCIn, walkOut: c.bm.walkNPCOut };
+        let ready;
+        window.npcWalkReady = new Promise((r) => { ready = r; });
+        if (manager) { delete c.bm.walkNPCIn; delete c.bm.walkNPCOut; } else { window.npcBehaviorManager = undefined; }
+        c.m._setupEventMappings('torres', walkChain);
+        window.eventDispatcher.emit('room_entered:vault', { roomId: 'vault' });
+        assert.equal(c.log.length, 0, 'nothing walks yet');
+        assert.equal(c.chats.length, 0);
+        // the module installs, then the promise settles
+        window.npcBehaviorManager = c.bm;
+        c.bm.walkNPCIn = real.walkNPCIn;
+        c.bm.walkNPCOut = real.walkOut;
+        ready();
+        await new Promise((r) => setTimeout(r, 10));
+        assert.deepEqual(c.log.map((l) => l[0] + ':' + l[1]), ['walkIn:torres', 'walkOut:torres']);
+        assert.equal(c.chats.length, 1, 'the forced chat opens');
+        assert.equal(c.chats[0].label, 'npc_left:torres');
+        delete window.npcWalkReady;
+    });
+}
+
 test('the chain runs once: a second room_entered does nothing', () => {
     const c = setup();
     c.m._setupEventMappings('torres', walkChain);

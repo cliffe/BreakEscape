@@ -32,6 +32,7 @@ VAR hub_quiet = false
 VAR asked_vault = false       // puzzle R1 (D-A): the gloves answer, once
 VAR reinstated_said = false   // scenario design R2 (R2-M1): the "access back" line, once
 VAR spare_handed = false      // puzzle browser F3: retires the ask in the same conversation (the synced server_badge_obtained only arrives with the pickup)
+VAR spare_found_told = false  // local (S4): the 'where did you find it' answer has been given, once
 VAR fate_noted = false        // Phase 4 dialogue C1 (D5-8): her reaction to Torres' fate, once
 
 // Synced from scenario globals
@@ -46,6 +47,8 @@ VAR final_choice = "" // Synced scenario global: Torres' fate; set by m05_torres
 VAR patricia_ko = false
 VAR vault_reader_seen = false
 VAR server_password_obtained = false
+VAR spare_missing_known = false // Synced scenario global (S4): Halloran has said the lab spare is missing from its hook; set by Halloran
+VAR torres_strain_heard = false // Synced scenario global (S4, new): the player has heard David is under strain at home (Halloran or Lisa); gates Patricia's torres_why option
 VAR spare_badge_taken = false // Synced scenario global (puzzle R2, R2-2): the player holds the visitor spare (set on pickup), so the variant survives a reload
 
 // ===========================================
@@ -71,7 +74,7 @@ Narrator: A woman in her mid-forties looks up from a whiteboard dense with latti
 #speaker:dr_halloran
 Dr Ruth Halloran: You're the consultant. Ruth Halloran. I run Heisenberg.
 
-Dr Ruth Halloran: Find whoever did this, and quickly. And I hope to God you're wrong about my team.
+Dr Ruth Halloran: Find whoever did this, and quickly. Patricia says it's one of mine. I hope to God she's wrong.
 
 + [Walk me through what was taken. It'll help me narrow it down.]
     ~ first_meeting = false
@@ -100,9 +103,10 @@ Dr Ruth Halloran: Find whoever did this, and quickly. And I hope to God you're w
 
 Dr Ruth Halloran: Heisenberg is quantum-safe key exchange for the new national emergency dispatch network. The system that routes nine-nine-nine calls.
 
-Dr Ruth Halloran: Lattice-based, built to survive a quantum computer. That's a problem for the 2030s. Tonight's problem is simpler.
+Dr Ruth Halloran: Lattice-based, built to survive a quantum computer. That's a problem for the 2030s.
 
 {halloran_influence >= 15:
+    Dr Ruth Halloran: Tonight's problem is simpler.
     ~ halloran_influence += 5
     #influence_increased
     Dr Ruth Halloran: The keys rotate region by region during the rollout. Hold the keys, know the windows, and you don't need to break anything. You wait.
@@ -176,7 +180,7 @@ Dr Ruth Halloran: If one of them did this, somebody gave them a reason. Pressure
 + {found_door_log and not halloran_questioned} [Your spare badge has been through the server hallway at night. Four times.]
     -> spare_badge
 
-+ {not server_badge_obtained and not spare_handed and topic_heisenberg and not halloran_accused} [I need into the server hallway. Your badge opens it.]
++ {not server_badge_obtained and not spare_handed and not spare_badge_taken and topic_heisenberg and not halloran_accused} [I need into the server hallway. Your badge opens it.]
     -> request_research_access
 
 // Puzzle R1 (D-A): the vault's second enrolled print, once the player has
@@ -211,6 +215,7 @@ Dr Ruth Halloran: Amara and Tomasz could rebuild the key exchange from memory. D
     ~ halloran_influence += 5
     #influence_increased
     Dr Ruth Halloran: Ben's frightened of falling behind. David's had a hard year at home. I've carried both of them.
+    ~ torres_strain_heard = true
 }
 
 -> hub
@@ -236,23 +241,26 @@ Dr Ruth Halloran: David made Heisenberg work. Two years of his life are in that 
 #speaker:dr_halloran
 ~ asked_vault = true
 Dr Ruth Halloran: Off me? Not in this lab. Gloves at the bench, always. It's the first rule I wrote.
-Dr Ruth Halloran: You'll not lift anything of mine in here. Try it if you like.
+Dr Ruth Halloran: You'll not lift anything of mine in here.
 -> hub
 
 === request_research_access ===
 #speaker:dr_halloran
 
 {halloran_influence >= 25:
-    ~ spare_handed = true
+    {spare_missing_known:
+        Dr Ruth Halloran: Still not on the hook.
+        -> hub
+    }
     ~ halloran_influence += 5
     #influence_increased
-    #give_item:keycard:research_lab_badge
-    Dr Ruth Halloran: You've been straight with me. Here, the visitor spare. It's signed out through me, and I'm signing it out to you.
-    Dr Ruth Halloran: It opens the server hallway. Bring it back when you're done.
+    ~ spare_missing_known = true
+    Dr Ruth Halloran: I'd give you the lab spare. It should be on the hook by the door.
+    Dr Ruth Halloran: It isn't. Nobody's signed it out, and I'm the only one who can.
     -> hub
 - else:
     Dr Ruth Halloran: I don't know you well enough to hand you my access.
-    Dr Ruth Halloran: Owen's staff badge opens it. He won't lend it, and neither will I.
+    Dr Ruth Halloran: Owen's own badge opens it. He won't lend it, but you're the security expert.
     -> hub
 }
 
@@ -286,12 +294,32 @@ Dr Ruth Halloran: Ask what you came to ask.
 {halloran_accused and not torres_identified:
     Dr Ruth Halloran: You could have asked me this before you rang Security.
 }
-{spare_badge_taken:
-    Dr Ruth Halloran: The one you're carrying. It's signed out through me, and I've never signed it out at night.
+{
+- spare_badge_taken and not spare_found_told:
+    Dr Ruth Halloran: The spare. Where did you find it?
+    -> spare_found
+- spare_missing_known:
+    Dr Ruth Halloran: The spare that went missing tonight. I've never signed it out at night.
 - else:
     Dr Ruth Halloran: My spare? It's the visitor spare, signed out through me. I haven't signed it out in months.
 }
-Dr Ruth Halloran: The twenty-third I was in Zurich, giving a paper to two hundred people. The lanyard's on my monitor.
+-> spare_alibi
+
+=== spare_found ===
+#speaker:dr_halloran
+{spare_found_told: -> hub}
++ [In David's briefcase.]
+    ~ spare_found_told = true
+    Dr Ruth Halloran: ...David. He knew where the hook was. Everyone does.
+    -> spare_alibi
++ [Somewhere it shouldn't have been.]
+    ~ spare_found_told = true
+    Dr Ruth Halloran: Then someone borrowed it. I never signed it out at night.
+    -> spare_alibi
+
+=== spare_alibi ===
+#speaker:dr_halloran
+Dr Ruth Halloran: The twenty-third I was in Zurich, giving a paper to two hundred people. The conference lanyard's still on my monitor.
 // PASS 5 (m3): three names, not one. The badge log's front-door times decide it.
 Dr Ruth Halloran: Who's in here after hours? Amara some evenings, gone by ten. Ben, for his test runs. David, some nights. He says it's quieter than his office.
 Dr Ruth Halloran: Any of them could have walked out with it. I never thought to count.
@@ -314,7 +342,7 @@ Dr Ruth Halloran: I should have seen it. He was pulling away, working late, alon
 
 Dr Ruth Halloran: I signed his overtime every week and never once asked what it was for.
 
-+ [ENTROPY picked him because he was drowning. That isn't on you.]
++ [Someone picked him because he was drowning. That isn't on you.]
     Dr Ruth Halloran: It doesn't help. Thank you anyway.
     -> torres_defense
 
@@ -335,7 +363,7 @@ Dr Ruth Halloran: What happens to him now?
     -> hub
 
 + {final_choice != ""} [It's out of my hands now.]
-    Dr Ruth Halloran: It was never in yours. Mine, maybe.
+    Dr Ruth Halloran: It was never in yours. I signed his overtime.
     ~ hub_quiet = true
     -> hub
 

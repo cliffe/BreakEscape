@@ -82,6 +82,7 @@ VAR has_notes = false
 VAR has_id_badge = false
 VAR relay_pass_received = false // Synced scenario global: set by the pickup of HaX's relayed contractor pass (S9)
 VAR owen_office_card_relayed = false // Synced scenario global: HaX has pushed Owen's office spare (set here only)
+VAR exposure_call_heard = false // Local (S6): the exposure call has been heard, so a ring-back does not replay it
 VAR recruiter_texted = false
 VAR it_notice_read = false
 VAR owen_refused_password = false // Synced scenario global (puzzle R1 P6): set by Owen; read here for the status line (R2-3)
@@ -160,6 +161,11 @@ VAR confrontation_advice_given = false
 // ===========================================
 
 === start ===
+// S6: a player who rings in after going public gets the exposure call first, once (the scenario also
+// rings this knot when the fate is set).
+{final_choice == "public_exposure" and not exposure_call_heard:
+    -> exposure_call
+}
 // PASS 5 (A6): the opening call only fits the early game, so it also checks
 // the night. (Ink locals such as first_contact survive a page reload, as the
 // engine saves them (browser-confirmed, 2026-10-13); the check is a backstop.)
@@ -171,10 +177,32 @@ VAR confrontation_advice_given = false
 }
 -> support_hub
 
+// ===========================================
+// EXPOSURE CALL (S6): HaX rings after the player goes public
+// ===========================================
+
+=== exposure_call ===
+// lint: call-knot
+#speaker:agent_0x99
+~ exposure_call_heard = true
+
+You've just burned your cover on national news. I hope he was worth it.
+
+-> exposure_call_choices
+
+=== exposure_call_choices ===
+// lint: call-knot
++ [The programme needed to be seen.]
+    It's seen. So are you. Patricia's phone hasn't stopped, and the Director will want a word.
+    #exit_conversation
+    -> DONE
++ [I know what it cost.]
+    Then keep your head down until we bring you in. The sweep is still yours to do.
+    #exit_conversation
+    -> DONE
+
 === first_call ===
 #speaker:agent_0x99
-
-Agent. Patricia Morgan runs security. She called us in, and she can open doors for you. Keep her in the picture.
 
 Someone in that building is feeding ENTROPY the keys to the 999 dispatch network. Find them before half past eight tonight.
 
@@ -188,7 +216,7 @@ Someone in that building is feeding ENTROPY the keys to the 999 dispatch network
     -> support_hub
 
 + [What should I know going in?]
-    Nobody in there is your enemy by default. It's an office, and one person in it has made a very bad trade.
+    Nobody in there is your enemy by default. One person in that office has sold the keys.
     Talk to people. The evidence will give you who and why. You need both before you confront anyone.
     -> support_hub
 
@@ -269,7 +297,7 @@ Someone in that building is feeding ENTROPY the keys to the 999 dispatch network
 
 + [Nothing right now.]
     #exit_conversation
-    Line's open. Message me when you have something.
+    Understood. I'm on the line if that changes.
     -> support_hub
 
 // Choices-only: the guides on offer and not yet sent (m04 field_guides).
@@ -299,7 +327,7 @@ TalentStack Executive Recruiting is the Insider Threat Initiative's front. "R." 
 
 She finds someone in trouble and makes an offer. By the time they read the small print, they've already spent the money.
 
-An answer scribbled on the back of that leaflet means somebody in there has already said yes.
+An answer scribbled on the back of that leaflet means somebody here said yes, a while ago.
 
 -> topic_recruitment_method_choices
 
@@ -336,7 +364,7 @@ ENTROPY rarely recruits believers. They recruit desperate people and sell them t
     -> support_hub
 
 + [Desperate people can still say no.]
-    They can. Hold onto that when you're in front of him. Hold onto the rest too.
+    They can. Remember that when you're in front of him.
     -> support_hub
 
 === topic_journal ===
@@ -356,7 +384,7 @@ That should worry you more than the pitch. He knows the cost, and decided he cou
     -> support_hub
 
 + [He also wrote that he doesn't recognise himself.]
-    He did. That line's the door, if you want one.
+    He did. That line's what you can work with.
     -> support_hub
 
 === topic_architect ===
@@ -394,9 +422,9 @@ No rogue cell improvised that. Someone priced human lives and approved the invoi
 // lint: call-knot
 + [This is bigger than one insider.]
     {torres_identified:
-        It always was. Torres is the delivery. The Architect is the decision. Keep both in the file.
+        It always was. Torres carried it out. The Architect approved it. Both go in the file.
     - else:
-        It always was. Your insider is the delivery. The Architect is the decision. Keep both in the file.
+        It always was. Your insider carried it out. The Architect approved it. Both go in the file.
     }
     ~ architect_discussed = true
     #exit_conversation
@@ -460,7 +488,7 @@ Whatever she offered, she's very good at making a bad trade sound reasonable. It
     ~ flag1_discussed = true
     ~ flag2_discussed = true
     ~ flag3_discussed = true
-    Whoever carries badge 4471 is your insider. For root, see what that account can run.
+    Whoever's been using that spare at night is your insider. For root, see what that account can run.
 - flag2_submitted and not flag2_discussed:
     ~ flag1_discussed = true
     ~ flag2_discussed = true
@@ -471,7 +499,7 @@ Whatever she offered, she's very good at making a bad trade sound reasonable. It
     {portal_login_found:
         You've got the login card. Use it. The upload flaw needs you logged in.
     - else:
-        The login's on a card in the IT on-call lockbox, on the server-room rack. The upload flaw needs you logged in.
+        The login card's in the IT on-call lockbox, on the server-room rack. The upload flaw needs you logged in.
     }
 }
 -> support_hub
@@ -615,7 +643,7 @@ That's enough for me. I'm flagging him now.
 #complete_task:identify_torres
 ~ torres_identified = true
 ~ patricia_authorised_office = true
-The vault's just logged his print. He's at the upload terminal.
+The spare's just gone through the hallway, and the vault's logged his print. He's heading for the vault.
 {not owen_ko and not office_card_obtained:
     Owen's been told you can have the spare for his office.
 }
@@ -882,6 +910,10 @@ What are you doing with him?
 - else:
     Calling Patricia. Two guards are on their way, and someone's on the data-centre breaker. Stay out of his reach.
 }
+// S6: with Torres still on his feet the guards arrive in the corridor before the breaker goes.
+{not torres_ko:
+    Building security are on their way up. He'll hear them on the stairs.
+}
 ...Power's off down there. The upload got to ninety-nine per cent first. They're walking him out.
 He won't talk to anyone tonight, least of all us. Whatever deal there was, it went with him.
 -> post_ko_safety_net_sweep
@@ -1008,7 +1040,7 @@ Go soft and, if he wants out, he gets the exit ENTROPY never offered: he works f
     I won't choose for you.
     Soft gets us his network, if he means it. If he doesn't, we've put a liar back inside.
     Hard is certain tonight, and we learn nothing from him.
-    If it turns into a fight: he's no fighter. F to punch, hold Q to block. Can't win? Get clear, then message me.
+    If it turns into a fight: he's no fighter. F to punch, hold Q to block. Can't win? Get clear and ask for Security.
     -> support_hub
 
 + [I'll decide when I'm standing in front of him.]
@@ -1043,7 +1075,7 @@ Ask me what you want to ask.
     -> support_hub
 
 + [I don't know what I think yet.]
-    You don't have to, until you're in front of him. Message me again if it helps.
+    You don't have to, until you're in front of him. Ask me again if it helps.
     -> support_hub
 
 // ===========================================
@@ -1075,10 +1107,6 @@ Ask me what you want to ask.
 }
 {not found_manifest:
     The package manifest's still there.
-}
-// R2 (m7): she has nothing left to offer once he's dealt with.
-{recruiter_texted and not recruiter_contacted_player:
-    TalentStack's caller is still on your phone. She's lost him. Ring her if you want to hear her lose.
 }
 -> extract_choices
 
@@ -1139,7 +1167,7 @@ Thursday, nine o'clock. My office.
     Torres is down and nobody's decided what happens to him. Get back to the vault.
 // Struggling run A (D1): mid-fight, or after a lost one.
 - torres_hostile:
-    Torres went for you at that terminal. He's past talking. If he swings: F to punch, hold Q to block. Face him squarely.
+    Torres went for you in that vault. He's past talking. If he swings: F to punch, hold Q to block. Face him squarely.
     Or get clear of him, then tell me to send Security. It'll cost us any chance of talking to him.
 - torres_identified and not torres_print_collected:
     He's in the key vault, past the server room. The reader takes one of two prints, and his is on something in his office.
@@ -1147,7 +1175,7 @@ Thursday, nine o'clock. My office.
         Owen's been told you can have the spare.
     }
 - torres_identified:
-    You've got his print. He's at the upload terminal in the vault. Go and face him.
+    You've got his print. He's in the key vault, past the server room. Go and face him.
 - not patricia_phone_available and not patricia_ko:
     Start with Patricia Morgan. Her office is off reception, on the east side.
 - not server_badge_obtained:
@@ -1174,8 +1202,8 @@ Thursday, nine o'clock. My office.
 // VM integration (2026-11-10): the handover note points to the server
 // room's on-call lockbox; the code is Owen's badge number (#4430).
 - not portal_login_found:
-    The note says the portal login's in the on-call lockbox in the server room.
-    The code's Owen's badge number. It's on his swipe log, or ask him.
+    The handover note says the portal login card's in the on-call lockbox in the server room.
+    The code's Owen's badge number. It's on his swipe log.
 - not flag1_submitted:
     You've got the login card. You still want the handover note off the portal: map the subnet and find it.
 - not flag2_submitted:
@@ -1251,10 +1279,6 @@ Thursday, nine o'clock. My office.
     - server_password_obtained and not torres_suspected:
         The vault takes one of two prints, Halloran's or Torres'. Don't go hunting until you know whose door you'll be knocking on.
     }
-}
-// R2 (m7): after the fate she has no pitch left (never_talked_terms).
-{recruiter_texted and not recruiter_contacted_player and final_choice == "":
-    That TalentStack caller's still on your phone. Don't give her anything.
 }
 -> report_progress_choices
 

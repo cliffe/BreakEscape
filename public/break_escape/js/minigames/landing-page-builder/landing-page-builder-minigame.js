@@ -909,7 +909,7 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
     _actionBar() {
         const bar = h('div', { class: 'lpb-actions' });
         const scoreBtn = h('button', { type: 'button', class: 'lpb-score-btn minigame-button', 'data-focus': 'score',
-            text: this.scored && !this._stale() ? 'Score again' : 'Score' });
+            text: this.scored ? 'Score again' : 'Score' });
         this.addEventListener(scoreBtn, 'click', (e) => { e.preventDefault?.(); this.score(); });
         bar.appendChild(scoreBtn);
 

@@ -555,7 +555,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     "rate": 1,
     "anchors": [
       { "condition": "globalVars.clone_call_done === true", "time": "23:00" },
-      { "condition": "globalVars.debrief_played === true", "time": "Fri 08:30" }
+      { "condition": "globalVars.debrief_played === true", "time": "Fri 08:30" },
+      { "condition": "globalVars.probe_clock_relative === true", "time": "+20m" }
     ]
   },
 
@@ -2380,6 +2381,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
 ],
 
   "globalVariables": {
+    "probe_clock_relative": false,
     "probe_p1_arm": false,
     "probe_terry_out_started": false,
     "probe_terry_left": false,

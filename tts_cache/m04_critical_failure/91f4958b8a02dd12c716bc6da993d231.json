@@ -1,0 +1,13 @@
+{
+  "key": "91f4958b8a02dd12c716bc6da993d231",
+  "npc": "dee_tied",
+  "text": "I'm not stopping. Go and finish it.",
+  "voice": "Sulafat",
+  "style": "Night-shift module-swap technician, in her 30s, quick and practical, shaken and angry. Speak with a consistent British accent with a light Nigerian inflection, born and raised in Croydon, throughout, with no shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m04_critical_failure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T02:25:28Z"
+}

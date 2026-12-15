@@ -1,0 +1,13 @@
+{
+  "key": "4ceb392c5382856d8961ee42a2880d82",
+  "npc": "gareth_price",
+  "text": "Mind how you go.",
+  "voice": "Schedar",
+  "style": "Night-shift foreman at an energy storage site, in his 50s, steady and dry. Speak with a consistent South Wales (Cardiff) accent throughout, with no shift to any other accent. Mid-low pitch; unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m04_critical_failure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T02:26:17Z"
+}

@@ -1,0 +1,29 @@
+{
+ "steps": [
+  {
+   "note": "S4: once the research share pushes early, Owen says so on the next hub opening, once."
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "escalation_fired": true
+   }
+  },
+  {
+   "talk": "owen",
+   "picks": [
+    "What can you tell me",
+    "Why didn't you report",
+    "That's everything"
+   ]
+  },
+  {
+   "said": [
+    "started pushing early"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

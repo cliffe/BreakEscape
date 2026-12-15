@@ -1,0 +1,13 @@
+{
+  "key": "2ee3a13608383a6850e8c1367045a129",
+  "npc": "narrator",
+  "text": "He clips the handset back on his belt and walks for the Hall 2 door.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m04_critical_failure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T02:25:36Z"
+}
