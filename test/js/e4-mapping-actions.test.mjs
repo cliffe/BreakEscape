@@ -716,7 +716,37 @@ test('patrolOverride detourPlayer: a move issued mid walk-home is not cancelled 
     assert.equal(on.config.patrol.enabled, true, 'the home check leaves the move running');
     assert.equal(on._stopOnArrival, true);
     const off = run(false);
-    assert.equal(off.config.patrol.enabled, false, 'without the flag the call is unchanged (the home check still ends it)');
+    // CA0 race: an unflagged goToAndStay wins over the walk home too
+    assert.equal(off.returningHome, false, 'an unflagged scripted move also replaces the walk home');
+    assert.equal(off.config.patrol.enabled, true, 'and the home check leaves it running');
+    assert.equal(off._stopOnArrival, true);
+});
+
+// The race: a goToAndStay issued mid walk-home reaches its target and stays, driven through the
+// real home check on every frame; a plain walk home with no goToAndStay still finishes.
+test('goToAndStay during returningHome: the NPC arrives at the target and stays; a plain walk home still finishes', () => {
+    const mk = () => {
+        const b = patroller({ waypoints: WAYPOINTS, enabled: true, speed: 40 });
+        b.sprite.body.center = { x: 100, y: 100 };
+        b.sprite.body.reset = () => {};
+        b.homePosition = { x: 104, y: 100 };
+        b.returningHome = true;
+        b.playAnimation = () => {};
+        return b;
+    };
+    const sent = mk();
+    quietSync(() => sent.goToAndStay(300, 300, 90));
+    for (let i = 0; i < 5; i++) quietSync(() => sent.checkAndHandleHomePush());   // frames pass
+    assert.equal(sent.config.patrol.enabled, true, 'never cancelled by the home check');
+    assert.equal(sent._goToStayDest.x, 300);
+    quietSync(() => sent._triggerGoToStayArrival());                              // reaches the target
+    assert.equal(sent.config.patrol.enabled, false, 'stays at the target');
+    assert.equal(sent.returningHome, false);
+
+    const plain = mk();
+    quietSync(() => plain.checkAndHandleHomePush());
+    assert.equal(plain.returningHome, false, 'a plain walk home ends on arrival');
+    assert.equal(plain.config.patrol.enabled, false);
 });
 
 test('a plain scripted move may not squeeze past the player; an owner "walk" move may', () => {
