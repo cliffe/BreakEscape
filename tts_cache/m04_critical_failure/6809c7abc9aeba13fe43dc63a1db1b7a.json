@@ -1,0 +1,13 @@
+{
+  "key": "6809c7abc9aeba13fe43dc63a1db1b7a",
+  "npc": "operative_static",
+  "text": "The last test. It goes at eight, whether you're here or not.",
+  "voice": "Umbriel",
+  "style": "ENTROPY operative and Voltage's last line of defence, early thirties. Speak with a consistent Polish-accented English throughout, ten years in Britain -- do not shift to any other accent. Deep, low pitch; slow pace, very few words. Terse, loyal and immovable.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m04_critical_failure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T13:51:03Z"
+}

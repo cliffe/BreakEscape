@@ -95,7 +95,7 @@ ENTROPY Operative 'Relay': You're not getting to those rack banks.
 === relay_standoff_choices ===
 // PASS 4 fix 6, the quiet route: her card is old prox, like Vance's. Sticky so
 // a failed read can be retried.
-+ {not relay_card_cloned} [(Keep her talking. Step in close enough for the cloner to find her card.)]
++ {not relay_card_cloned} [(Keep her talking. Step in close.)]
     -> relay_clone
 
 * [I don't need to. I need you to understand what they'll do.]
@@ -165,7 +165,7 @@ ENTROPY Operative 'Relay': Last chance to be somewhere else.
 // quiet route survives whatever the player said first. Choices-only knot, so a
 // resumed clone lands on choices. Sticky, so a missed read can be retried.
 === relay_last_chance ===
-+ {not relay_card_cloned} [(Close the gap before she moves. The cloner's already reading.)]
++ {not relay_card_cloned} [(Close the gap before she moves.)]
     -> relay_clone_close
 + [Then we do this the hard way.]
     #hostile
