@@ -652,6 +652,7 @@ const spriteIsLive = (s) => !!s && s.active !== false && s.scene !== null;
 
 function suppressDoorVisual(sprite) {
     if (!sprite) return;
+    sprite.sdBacking?.setVisible?.(false);
     sprite.visualSuppressed = true;
     sprite.setVisible?.(false);
     sprite.setAlpha?.(0);
@@ -684,6 +685,92 @@ export function claimDoorwayVisual(sprite) {
     suppressDoorVisual(sprite);
     return 'suppressed';
 }
+
+// ---------------------------------------------------------------------------------------------
+// Backing under an open side door (eh/side-door-backing). createRoom cuts every non-sloped layer at a side
+// doorway, the floor too (removeTilesUnderDoor), and the open frames of door_side_sheet_32 (2 to 4) are partly
+// transparent, so the doorway showed the black canvas. The backing is one 32x32 image of the room's own floor
+// tile next to the doorway, drawn just below the door sprite. A closed door is frame 0, fully opaque, so it
+// needs none; nothing is made for N/S doors.
+// ---------------------------------------------------------------------------------------------
+
+/** Depth of the backing below its door sprite: above the room's floor layer (+0.1), below its walls and the door (+0.2). */
+export const SIDE_DOOR_BACKING_DEPTH_GAP = 0.04;
+
+/**
+ * Pure. Where the backing for a side door at world (x, y) goes, in a room whose tile layers start at `origin`
+ * and which is `widthTiles` wide: the cut cell, and the floor cell next to it (inward, same row).
+ * Returns null when the point is outside the room's columns.
+ */
+export function sideDoorBackingPlan(x, y, origin, widthTiles) {
+    const col = Math.floor((x - origin.x) / TILE_SIZE);
+    const row = Math.floor((y - origin.y) / TILE_SIZE);
+    if (!(col >= 0 && col < widthTiles) || row < 0) return null;
+    const inward = col < widthTiles / 2 ? 1 : -1;
+    return { col, row, srcCol: col + inward, srcRow: row };
+}
+
+/** The room's own floor tile (not a wall layer) at a cell, or null. */
+function floorTileAt(room, col, row) {
+    const walls = new Set(room.wallsLayers || []);
+    const layers = Object.values(room.layers || {}).filter(l => l && l.getTileAt && !walls.has(l));
+    // Layers named floor first, then any other non-wall layer
+    layers.sort((a, b) => (/floor/i.test(b.name || '') ? 1 : 0) - (/floor/i.test(a.name || '') ? 1 : 0));
+    for (const layer of layers) {
+        if (/walls/i.test(layer.name || '')) continue;
+        const tile = layer.getTileAt(col, row);
+        if (tile && tile.index !== -1 && tile.index != null) return { tile, layer };
+    }
+    return null;
+}
+
+/**
+ * Make (once) the backing under an open side door sprite and tie it to the sprite's life. `roomIds` are the
+ * rooms whose floor the cut cell belongs to, most likely first. Returns the backing or null.
+ */
+export function ensureSideDoorBacking(sprite, roomIds = []) {
+    if (!sprite || sprite.sdBacking || sprite.visualSuppressed) return sprite?.sdBacking || null;
+    const props = sprite.doorProperties;
+    if (props && (props.sloped === true || !(props.direction === 'east' || props.direction === 'west'))) return null;
+    if (!gameRef?.add?.image) return null;
+    for (const id of roomIds) {
+        const room = window.rooms?.[id];
+        const pos = room?.position || window.roomPositions?.[id];
+        const widthTiles = room?.map?.width ?? (window.roomDimensions?.[id]?.width ? window.roomDimensions[id].width / TILE_SIZE : 0);
+        if (!room || !pos || !widthTiles) continue;
+        const sample = Object.values(room.layers || {}).find(l => l && typeof l.x === 'number');
+        const origin = sample ? { x: sample.x, y: sample.y } : { x: Math.round(pos.x), y: Math.round(pos.y) };
+        const plan = sideDoorBackingPlan(sprite.x, sprite.y, origin, widthTiles);
+        if (!plan) continue;
+        let found = floorTileAt(room, plan.srcCol, plan.srcRow) || floorTileAt(room, plan.srcCol, plan.srcRow + 1);
+        if (!found) continue;
+        const { tile } = found;
+        let img = null;
+        try {
+            const ts = tile.tileset || found.layer.gidMap?.[tile.index] || found.layer.tileset?.[0];
+            const c = ts?.getTileTextureCoordinates?.(tile.index);
+            const key = ts?.image?.key || ts?.name;
+            const tex = key ? gameRef.textures?.get?.(key) : null;
+            if (c && tex?.add) {
+                const frame = `sdback_${c.x}_${c.y}`;
+                if (!tex.has?.(frame)) tex.add(frame, 0, c.x, c.y, TILE_SIZE, TILE_SIZE);
+                img = gameRef.add.image(sprite.x, sprite.y, key, frame);
+            }
+        } catch (e) { img = null; }
+        if (!img) {
+            // No tile art to copy: a dark floor-tone block, so the doorway is still never the black canvas
+            img = gameRef.add.rectangle(sprite.x, sprite.y, TILE_SIZE, TILE_SIZE, 0x2a2a32, 1);
+        }
+        img.setOrigin?.(0.5, 0.5);
+        img.setDepth?.(sprite.depth - SIDE_DOOR_BACKING_DEPTH_GAP);
+        img.setVisible?.(sprite.visible !== false);
+        sprite.sdBacking = img;
+        sprite.once?.('destroy', () => { if (sprite.sdBacking) { sprite.sdBacking.destroy?.(); sprite.sdBacking = null; } });
+        return img;
+    }
+    return null;
+}
+window.ensureSideDoorBacking = ensureSideDoorBacking;
 
 /** A shared doorway opened: its registry entry goes (the animated door now stands there). */
 function releaseDoorwayVisual(props) {
@@ -1970,6 +2057,9 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
             // Play the side door opening animation
             animatedDoorSprite.play(parts.openAnim);
 
+            // The cut floor cell under it must not show the black canvas through the open frames
+            ensureSideDoorBacking(animatedDoorSprite, sharedDoorway ? [roomId, fromRoomId] : [fromRoomId, roomId]);
+
             // Store reference to the animated door in the room
             if (!room.animatedDoors) {
                 room.animatedDoors = [];
@@ -2002,6 +2092,7 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
                 room.animatedDoors = [];
             }
             room.animatedDoors.push(staticDoorSprite);
+            ensureSideDoorBacking(staticDoorSprite, [roomId, fromRoomId]);
 
             console.log(`Created static open door sprite at (${oppositeDoorX}, ${oppositeDoorY}) in room ${roomId}`);
         } else {
@@ -2251,6 +2342,7 @@ export function updateDoorSpritesVisibility() {
                 doorSprite.setVisible(false);
                 doorSprite.setAlpha(0);
             }
+            doorSprite.sdBacking?.setVisible?.(shouldBeVisible);
         });
     });
 }

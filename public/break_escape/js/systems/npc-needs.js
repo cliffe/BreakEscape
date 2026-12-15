@@ -395,6 +395,9 @@ export function usbRefusedBy(usb, usbClass) {
 }
 
 /** requireGlobal: a name (truthy) or { name: value } (all must match). Copied from npc-sight-challenge.js (review m10). */
+/** The engine-owned global that saves "a mapping holds this NPC" (needs: "suspend"), so a reload restores it. */
+export function needsHoldGlobal(npcId) { return `needs_hold_${npcId}`; }
+
 export function requiredGlobalsHold(requireGlobal, globals) {
     if (!requireGlobal) return true;
     if (typeof requireGlobal === 'string') return !!globals[requireGlobal];
@@ -691,6 +694,10 @@ export class NPCNeedsSystem {
         });
         this._log(npcId, 'registered');
         this._applyRestored(this.states.get(npcId));
+        // A reload while a mapping held this NPC (needs: "suspend"): hold it again, with no event. The saved
+        // state is the held flag itself (needsHoldGlobal), written when a mapping suspends or resumes, so it
+        // carries no assumption about the order a scenario lists its mappings in.
+        if (this.world.getGlobal?.(needsHoldGlobal(npcId)) === true) this.control(npcId, 'suspend', { restored: true });
         return true;
     }
 
@@ -1206,20 +1213,48 @@ export class NPCNeedsSystem {
         this._emit(`magnet_finished:${id}`, { magnetId: id, roomId: o?.roomId ?? null });
     }
 
-    /** eventMapping `needs` field: "resume" | "suspend" | { set: {need: level} }. */
-    control(npcId, cmd) {
+    /**
+     * Save (or clear) the held flag for an NPC: the engine-owned global needs_hold_<id>, which rides the keyed
+     * globals delta (one boolean per held NPC, sent only when it changes). Written only when it differs.
+     */
+    _saveHold(npcId, held) {
+        const key = needsHoldGlobal(npcId);
+        const had = this.world.getGlobal?.(key) === true;
+        if (had !== held) this.world.setGlobal?.(key, held);
+    }
+
+    /**
+     * A delayed resume is now pending for this NPC (a mapping with needs: "resume" and delayMs, called by
+     * NPCManager when it schedules it). The timer is lost on a reload, and a held flag saved meanwhile would
+     * hold the NPC for good when nothing else resumes it, so the saved flag is cleared now. The NPC stays held
+     * in this session until the resume runs.
+     */
+    releaseSavedHold(npcId) {
+        if (this.states.get(npcId)?.scriptSuspended) this._saveHold(npcId, false);
+    }
+
+    /**
+     * eventMapping `needs` field: "resume" | "suspend" | { set: {need: level} }.
+     * opts.walks: the mapping also starts a walk (patrolOverride, walkIn, walkOut). A reload does not replay
+     * the walk, so a resume that waits for its end (npc_arrived) could never come and the NPC would stay held
+     * for the rest of the mission: that suspend is not saved. opts.restored: the hold is put back at register
+     * after a reload (already saved, logged as "restored").
+     */
+    control(npcId, cmd, opts = {}) {
         const s = this.states.get(npcId);
         if (!s) return false;
         if (cmd === 'suspend') {
             if (s.job) this._abortJob(s, 'suspend', { cancel: true });
             s.mode = 'idle';
             s.scriptSuspended = true;
-            this._log(npcId, 'suspended', { reason: 'mapping' });
+            if (!opts.restored) this._saveHold(npcId, !opts.walks);
+            this._log(npcId, 'suspended', { reason: opts.restored ? 'restored' : 'mapping' });
             return true;
         }
         if (cmd === 'resume') {
-            if (!s.scriptSuspended) return false;
+            if (!s.scriptSuspended) { this._saveHold(npcId, false); return false; }
             s.scriptSuspended = false;
+            this._saveHold(npcId, false);
             this._goHome(s);
             this._log(npcId, 'resumed');
             return true;

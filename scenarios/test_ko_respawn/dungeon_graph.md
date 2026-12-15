@@ -2,9 +2,9 @@
 
 # test_ko_respawn — Scenario Graph Reference
 
-TEST: KO respawn. Rooms: lobby (start) north to hall; hall north to arena, east to office; arena east to annex (PIN door, never opened; the PIN is in the annex room lock only).
+TEST: KO respawn. Rooms: lobby (start) north to hall; hall north to arena, east to office; arena east to annex (PIN door, never opened; the PIN is in the annex room lock only). Checkpoint: once the player has entered arena, global past_hall is set and combat.respawnCheckpoint wakes them in hall (x 6, y 6).
 
-Proof beats: A KO in arena then Respawn wakes in hall beside the north door. B F5 starts at lobby. C KO by office_keeper wakes in hall beside the east door, keeper still hostile. D wake grace holds hall_clerk attacks for 3 s. E office is skipped as unsafe, wake in lobby. F kept-hostile keeper can be beaten or bypassed. G refused room falls back to the start. H unknown room dropped. I KO in the start room wakes at the start, then beside hall's south door once hall is built. J KO in an open chat closes it and wakes in lobby.
+Proof beats: A walk lobby, hall, then punch arena_guard until it KOs the player. Respawn wakes in hall (the checkpoint, set on entering arena). B F5 starts at lobby. C a fresh game: KO in hall or lobby before entering arena: Respawn wakes in lobby (the start room), never in the fight room's neighbour. D earlier rooms (lobby, hall) are still revealed after the respawn, with their door sprites. E office_keeper keeps keepHostileOnRespawn: still hostile after the wake, and the 3 s wake grace holds its attacks. F the keeper can be beaten or bypassed (arena is reachable without the office).
 
 ## Scenario Statistics
 

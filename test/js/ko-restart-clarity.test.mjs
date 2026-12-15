@@ -89,26 +89,15 @@ test('KO note says "nearby" when a respawnCheckpoint applies, "at the start" oth
     window.gameScenario = undefined;
 });
 
-test('KO note: the nearby argument (the KO wake) gives "nearby" with no checkpoint; show() asks window.koRespawn.preview()', () => {
+test('KO note ignores any nearby argument: the wake is the start room unless a checkpoint applies', () => {
     const rooms = { start: {}, hall: {} };
-    assert.equal(respawnNote({ rooms }, {}, false), RESPAWN_NOTE);
-    assert.equal(respawnNote({ rooms }, {}, true), RESPAWN_NOTE_CHECKPOINT);
-    assert.equal(respawnNote({ rooms }, {}), RESPAWN_NOTE, 'the default keeps the old meaning');
+    assert.equal(respawnNote({ rooms }, {}), RESPAWN_NOTE);
+    assert.equal(respawnNote({ rooms }, {}, true), RESPAWN_NOTE, 'no nearby wake any more');
     window.gameScenario = { rooms };
     window.koRespawn = { preview: () => true };
     const screen = new GameOverScreen();
     screen.show();
-    assert.match(screen.overlay.querySelector('#game-over-respawn-note').textContent, /nearby/);
-    screen.hide();
-    window.koRespawn = { preview: () => false };
-    screen.show();
     assert.match(screen.overlay.querySelector('#game-over-respawn-note').textContent, /at the start/);
-    screen.hide();
-    window.koRespawn = { preview: () => { throw new Error('boom'); } };
-    const w = console.warn; console.warn = () => {};
-    try { screen.show(); } finally { console.warn = w; }
-    assert.match(screen.overlay.querySelector('#game-over-respawn-note').textContent, /at the start/, 'a throwing preview still shows the card, saying "at the start"');
-    assert.equal(screen.isShowing, true);
     screen.hide();
     window.koRespawn = undefined; window.gameScenario = undefined;
 });

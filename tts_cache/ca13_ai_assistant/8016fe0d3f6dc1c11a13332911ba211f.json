@@ -1,0 +1,13 @@
+{
+  "key": "8016fe0d3f6dc1c11a13332911ba211f",
+  "npc": "kit_agnieszka_duda",
+  "text": "What would you do with the form?",
+  "voice": "Callirrhoe",
+  "style": "Brightwell's part-time payroll officer, in her 30s, calm and matter-of-fact. Speak with a consistent, lightly Polish-accented English throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca13_ai_assistant",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T14:33:51Z"
+}
