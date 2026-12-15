@@ -2198,7 +2198,9 @@ test('wave 5: PC: three mirrored literal variant entries (moved, right answer, o
     assert.deepEqual(pc.affordance, { useFrom: { dx: 0, dy: -1 } }, `${name}: affordance is exactly useFrom (no satisfies)`);
     assert.ok(!pc.observationVariants, `${name}: no observationVariants`);
     assert.deepEqual(pc.position, w.pcPos, `${name}: PC position`);
-    assert.equal(pc.requiresItemHint, `${w.pcName}. It's ${w.pron} to sign in to.`, `${name}: base hint`);
+    // ca10 (R1215 m3) opens its base hint with what is on Darren's screen; every other shell keeps the plain line
+    if (w.ep === 'ca10') assert.equal(pc.requiresItemHint, `${w.pcName}. The Fernside supplier portal is open in a tab, a bookmark he uses every week. It's ${w.pron} to sign in to.`, `${name}: base hint`);
+    else assert.equal(pc.requiresItemHint, `${w.pcName}. It's ${w.pron} to sign in to.`, `${name}: base hint`);
     const conds = [`globalVars.kit_${w.ep}_moved === true`, `globalVars.${w.choice} === '${w.right}'`, `globalVars.kit_${w.ep}_out === true`];
     // ca14: a fourth variant ("Lorna is waiting to hear" only while the choice is still 'asked') sits before the plain out one
     if (w.ep === 'ca14') conds.splice(2, 0, `globalVars.kit_ca14_out === true && globalVars.${w.choice} === 'asked' && !globalVars.kit_ca14_done`);
