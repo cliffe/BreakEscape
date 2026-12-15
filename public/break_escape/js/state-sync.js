@@ -10,6 +10,10 @@ const bodyBytes = s => (typeof TextEncoder !== 'undefined' ? new TextEncoder().e
 // When only elapsed time has moved, the clock is still sent this often, so a
 // crash loses at most this much of it. Any other change carries the clock too.
 const CLOCK_ONLY_INTERVAL_MS = 5 * 60 * 1000;
+// While a started timer is running the saved run time is what a reload resumes from, and a
+// closed browser may never fire pagehide: refresh it every sync tick (the block is the same
+// small size each time; it replaces the last one, it does not add to it).
+const RUNNING_TIMER_CLOCK_INTERVAL_MS = 25 * 1000;
 
 // Fired on a successful sync so the phish re-post queues (systems/se-landing-page-client.js) can
 // re-post a build or send held while the server was unreachable. A plain window event, so this file
@@ -755,9 +759,10 @@ export class StateSync {
 
     const clockStateChanged = clockKey !== null && clockKey !== base.clockKey;
     const somethingElse = Object.keys(body).length > 0 || ack.timedMessagesKey !== undefined;
+    const timerRunning = Object.keys(full.scenarioClock?.timers?.started || {}).length > 0;
     const clockDue = full.scenarioClock &&
       full.scenarioClock.elapsedMs !== base.clockElapsedMs &&
-      now - clockConfirmedAt >= CLOCK_ONLY_INTERVAL_MS;
+      now - clockConfirmedAt >= (timerRunning ? RUNNING_TIMER_CLOCK_INTERVAL_MS : CLOCK_ONLY_INTERVAL_MS);
 
     if (!somethingElse && !clockStateChanged && !clockDue && !forceClock && !hasParts) return null;
 
