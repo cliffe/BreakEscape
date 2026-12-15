@@ -356,7 +356,7 @@ for (const sh of SHELLS) {
             const req = n.eventMappings.find((m) => m.targetKnot === 'ca16_visit' && m.eventPattern.endsWith('kit_ca16_there'));
             assert.ok(req && /kit_key_caught === true/.test(req.condition), 'the clean request bark is gated to a clean run');
             const reqs = n.eventMappings.filter((m) => m.targetKnot === 'ca16_visit' && /kit_ca16_there/.test(m.eventPattern + m.condition));
-            const clean = reqs.filter((m) => m.bark === 'It won\'t take my password at all. Could I borrow your login for an hour?');
+            const clean = reqs.filter((m) => m.bark === "Got a minute? I can't sign in.");
             const slipB = reqs.filter((m) => m.bark === "Got a minute? Something's happened with a borrowed login.");
             assert.equal(clean.length, 2, 'there+2 s and the game_loaded re-arm');
             assert.equal(slipB.length, 2, 'slip twin and its game_loaded re-arm');
