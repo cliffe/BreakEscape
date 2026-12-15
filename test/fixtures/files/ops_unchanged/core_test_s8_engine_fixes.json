@@ -1,0 +1,2099 @@
+{
+  "name": "core_test_s8_engine_fixes",
+  "clock": "2026-01-15T12:00:00Z",
+  "description": "Ops core plan section 10 part 1: test_s8_engine_fixes through the network routes, captured before any ops-core edit.",
+  "scenario": {
+    "scenario_brief": "TEST: S8 engine fixes\n\nA test floor for hash records and the offline cracker (S7, feature A21). A lobby with a drop box, a wall port, a cabinet, a notes pad, a public terminal and a flag station; a bay with two staff desks; a store room with a front desk panel and three more accounts. Collect stored records for the accounts, earn what you know about their owners, and crack them one by one. Nothing to solve.",
+    "endGoal": "Test only: collect stored records and crack the ones that can be cracked.",
+    "startRoom": "lobby",
+    "startPosition": {
+      "x": 7,
+      "y": 7
+    },
+    "npcNeedsSeed": "test_s8_engine_fixes",
+    "npcWindupMs": 0,
+    "needsDebugOverlay": true,
+    "startItemsInInventory": [
+      {
+        "type": "lockpick",
+        "puzzle_graph_unlocks": "closet",
+        "id": "s8_lockpick",
+        "name": "Lock Pick Set",
+        "takeable": true,
+        "observations": "A lockpick set."
+      },
+      {
+        "type": "capture_log",
+        "id": "capture_log",
+        "name": "Capture log",
+        "sprite": "laptop1",
+        "takeable": true,
+        "holds": {
+          "captures": true
+        },
+        "observations": "Your engagement device: it lists every hash and sign-in you collect, and opens the cracker."
+      }
+    ],
+    "networks": {
+      "office_lan": {
+        "name": "Office network",
+        "discovery": "scan"
+      }
+    },
+    "hosts": {
+      "desk_panel": {
+        "name": "Front desk panel",
+        "network": "office_lan",
+        "sprite": "network_rack1",
+        "services": [
+          {
+            "name": "admin_page",
+            "label": "Admin page",
+            "port": 80,
+            "product": "Tallowmere DeskPanel",
+            "version": "1.3",
+            "weaknesses": [
+              {
+                "id": "factory_login",
+                "class": "default_creds",
+                "severity": "high",
+                "summary": "The admin page still takes the account it shipped with.",
+                "grants": {
+                  "credential": "deskadmin_hash"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "resources": {
+      "shared_drive": {
+        "kind": "file_share",
+        "name": "Office-Shared",
+        "host": "OFC-FS01",
+        "network": "office_lan",
+        "contents": [
+          {
+            "type": "text_file",
+            "id": "dana_file",
+            "name": "dana_record.dat",
+            "takeable": true,
+            "readable": false,
+            "credential": "dana_hash",
+            "observations": "A stored account record. It is not readable as it stands."
+          },
+          {
+            "type": "text_file",
+            "id": "farah_file",
+            "name": "farah_record.dat",
+            "takeable": true,
+            "readable": false,
+            "observations": "A stored account record. It is not readable as it stands."
+          },
+          {
+            "type": "text_file",
+            "id": "sparedesk_file",
+            "name": "sparedesk_record.dat",
+            "takeable": true,
+            "readable": false,
+            "credential": "sparedesk_hash",
+            "observations": "A stored account record. It is not readable as it stands."
+          }
+        ]
+      }
+    },
+    "policies": {
+      "lax": {
+        "autoLockMin": null,
+        "maxAttempts": null,
+        "usb": "allowed",
+        "social": "allowed"
+      }
+    },
+    "techniques": {
+      "factory_accounts": {
+        "name": "Factory accounts",
+        "summary": "Devices often ship with a published account that nobody changes.",
+        "worksOn": {
+          "class": "default_creds"
+        }
+      }
+    },
+    "credentials": {
+      "dana_hash": {
+        "kind": "hash",
+        "account": "dana",
+        "label": "Stored record: Dana",
+        "crackSeconds": 10,
+        "proof": {
+          "held": "dana_file"
+        },
+        "crack": {
+          "difficulty": "hard",
+          "facts": [
+            "dana_pet",
+            "dana_town",
+            "dana_year"
+          ]
+        }
+      },
+      "farah_hash": {
+        "kind": "hash",
+        "account": "farah",
+        "label": "Stored record: Farah",
+        "proof": {
+          "held": "till_printout"
+        },
+        "crack": {
+          "difficulty": "medium"
+        }
+      },
+      "deskadmin_hash": {
+        "kind": "hash",
+        "account": "deskadmin",
+        "label": "Stored record: desk admin",
+        "proof": {
+          "technique_card": "desk_panel.admin_page.factory_login"
+        },
+        "crack": {
+          "password": "common",
+          "difficulty": "easy"
+        }
+      },
+      "sparedesk_hash": {
+        "kind": "hash",
+        "account": "sparedesk",
+        "label": "Stored record: spare desk",
+        "proof": {
+          "held": "sparedesk_file"
+        },
+        "crack": {
+          "password": "common"
+        }
+      },
+      "eli_hash": {
+        "kind": "hash",
+        "account": "eli",
+        "label": "Stored record: Eli",
+        "proof": {
+          "held": "eli_hash_file"
+        }
+      }
+    },
+    "accountProfiles": {
+      "eli_files": {
+        "for": {
+          "people": [
+            "eli"
+          ]
+        },
+        "contents": [
+          {
+            "type": "text_file",
+            "id": "eli_notes",
+            "name": "Eli notes.txt",
+            "takeable": false,
+            "readable": true,
+            "text": "Eli's list: renew the van insurance, ask facilities about the lift.",
+            "observations": "Eli's own list."
+          },
+          {
+            "type": "folder",
+            "id": "eli_folder",
+            "name": "Eli archive",
+            "takeable": false,
+            "locked": false,
+            "observations": "A folder of Eli's older files.",
+            "contents": [
+              {
+                "type": "text_file",
+                "id": "eli_hash_file",
+                "name": "eli_record.dat",
+                "takeable": true,
+                "readable": false,
+                "credential": "eli_hash",
+                "observations": "A stored account record. It is not readable as it stands."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "social": {
+      "intelFacts": {
+        "dana_pet": {
+          "label": "Dana's cat",
+          "subject": "dana",
+          "source": "desk_notes",
+          "text": "Dana has a cat called Juniper."
+        },
+        "dana_town": {
+          "label": "Dana's home town",
+          "subject": "dana",
+          "source": "dana_post_1",
+          "text": "Dana grew up in Ashby."
+        },
+        "dana_year": {
+          "label": "Dana's start year",
+          "subject": "dana",
+          "source": "records_station",
+          "text": "Dana joined the firm in 2003."
+        }
+      },
+      "people": [
+        {
+          "id": "dana",
+          "forms": {
+            "first": "Dana",
+            "full": "Dana Reyes"
+          }
+        }
+      ],
+      "osint": {
+        "sites": [
+          {
+            "id": "friendface",
+            "type": "social",
+            "name": "Friendface",
+            "url": "friendface.example",
+            "profiles": [
+              {
+                "person": "dana",
+                "name": "Dana Reyes",
+                "bio": "Finance. Tea.",
+                "posts": [
+                  {
+                    "id": "dana_authored",
+                    "text": "Quarter end again. Send tea."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "logSources": {
+      "crack_audit": {
+        "title": "Office audit",
+        "events": [
+          "network_swept",
+          "host_scanned",
+          "service_checked",
+          "finding_confirmed",
+          "technique_used",
+          "share_folder_opened",
+          "admin_profile_read",
+          "signin_ok",
+          "signin_fail"
+        ]
+      }
+    },
+    "globalVariables": {
+      "se_osint_state": {},
+      "se_intel_dana_pet": false,
+      "se_intel_dana_town": false,
+      "se_intel_dana_year": false,
+      "audit_seen": false
+    },
+    "gameClock": {
+      "start": "Tue 08:30",
+      "rate": 1
+    },
+    "objectives": [
+      {
+        "aimId": "crack_beats",
+        "title": "Collect and crack the stored records",
+        "description": "Test only. Nothing here ticks by itself.",
+        "status": "active",
+        "order": 0,
+        "tasks": [
+          {
+            "taskId": "c1_started",
+            "title": "Open the shared drive",
+            "type": "custom",
+            "status": "active"
+          }
+        ]
+      }
+    ],
+    "rooms": {
+      "lobby": {
+        "type": "room_reception",
+        "door_sign": "Lobby",
+        "connections": {
+          "north": "bay",
+          "east": "store",
+          "west": "closet"
+        },
+        "objects": [
+          {
+            "type": "notes1",
+            "id": "sign_lobby",
+            "name": "Sign: Start here",
+            "position": {
+              "x": 4,
+              "y": 3
+            },
+            "takeable": false,
+            "readable": true,
+            "readDisplay": "gameDisplay",
+            "addToNotes": false,
+            "text": "Ops crack test. Take the drop box and plug it into the wall port to reach the office network and its shared drive. The bay is north, the store room east. The notes pad here, the public terminal and the flag station each tell you something about a person; the reader terminal shows what the office systems recorded. Your capture log lists every hash you collect. The records flag to submit at the station: flag{crack_floor_year}",
+            "observations": "A sign on a stand by the front desk."
+          },
+          {
+            "type": "text_file",
+            "id": "till_printout",
+            "name": "Till admin printout",
+            "position": {
+              "x": 3,
+              "y": 8
+            },
+            "takeable": true,
+            "readable": true,
+            "credential": "farah_hash",
+            "text": "Stored hash only; the password is not printed.",
+            "observations": "A printout from the till."
+          },
+          {
+            "type": "pc",
+            "id": "mail_log_pc",
+            "name": "Desk PC",
+            "position": {
+              "x": 7,
+              "y": 8
+            },
+            "locked": false,
+            "contents": [
+              {
+                "type": "mail_link_log",
+                "id": "mail_link_log",
+                "name": "Mail link log",
+                "sprite": "text_file",
+                "takeable": false,
+                "readable": true,
+                "text": "No links followed yet.",
+                "observations": "A log of links followed."
+              }
+            ],
+            "observations": "A desk PC with one file on its desktop."
+          },
+          {
+            "type": "notes",
+            "id": "cash_slip",
+            "name": "Cash-up slip",
+            "position": {
+              "x": 4,
+              "y": 8
+            },
+            "takeable": true,
+            "readable": true,
+            "addToNotes": false,
+            "readDisplay": "gameDisplay",
+            "text": "Cash-up slip. Float: 50.",
+            "observations": "A slip of paper on the desk."
+          },
+          {
+            "type": "pc",
+            "id": "kit_dropbox",
+            "name": "Network drop box",
+            "sprite": "drop_box1",
+            "position": {
+              "x": 8,
+              "y": 4
+            },
+            "takeable": true,
+            "rogueDevice": true,
+            "observations": "A small grey box with a network port and a status light. It plugs into a wall port."
+          },
+          {
+            "type": "pc",
+            "id": "office_port",
+            "name": "Office wall port",
+            "sprite": "network_rack1",
+            "network": "office_lan",
+            "position": {
+              "x": 5,
+              "y": 3
+            },
+            "takeable": false,
+            "networkJack": true,
+            "jackConfirm": "Plug the drop box into the office port?",
+            "plantedSprite": "pi_cluster1",
+            "requiresItemHint": "A wall port marked Office. Something small could be plugged in here.",
+            "observations": "A wall port marked Office."
+          },
+          {
+            "type": "ops_log_terminal",
+            "id": "audit_log_pc",
+            "name": "Audit log terminal",
+            "position": {
+              "x": 3,
+              "y": 4
+            },
+            "takeable": false,
+            "observations": "A terminal showing the office audit log.",
+            "minigameData": {
+              "logSource": "crack_audit"
+            }
+          },
+          {
+            "type": "filing_cabinet_locked1",
+            "id": "lobby_cabinet",
+            "name": "Cabinet by the front door",
+            "position": {
+              "x": 8,
+              "y": 6
+            },
+            "takeable": false,
+            "locked": false,
+            "observations": "A cabinet of notes the front desk keeps.",
+            "contents": [
+              {
+                "type": "technique_card",
+                "id": "card_factory",
+                "name": "Field note: shipped accounts",
+                "technique_card": "factory_accounts",
+                "takeable": true,
+                "observations": "A folded note about accounts that come with a device."
+              }
+            ]
+          },
+          {
+            "type": "notes1",
+            "id": "desk_notes",
+            "name": "Reception notes",
+            "position": {
+              "x": 3,
+              "y": 6
+            },
+            "takeable": true,
+            "readable": true,
+            "revealsFacts": [
+              "dana_pet"
+            ],
+            "text": "Reception notes: Dana from finance has put photos of her cat Juniper on every screensaver in the bay again. Please ask her to stop.",
+            "observations": "A pad of notes the reception desk keeps."
+          },
+          {
+            "type": "notes1",
+            "id": "it_poster",
+            "name": "IT poster",
+            "position": {
+              "x": 2,
+              "y": 3
+            },
+            "takeable": false,
+            "readable": true,
+            "readDisplay": "gameDisplay",
+            "addToNotes": false,
+            "text": "IT reminder: a pet, a home town and a year, put together, is not a password. Several of you are using exactly that.",
+            "observations": "An IT poster pinned to the wall."
+          },
+          {
+            "type": "osint-workstation",
+            "id": "friendface_terminal",
+            "name": "Friendface terminal",
+            "position": {
+              "x": 7,
+              "y": 3
+            },
+            "takeable": false,
+            "interactable": true,
+            "active": true,
+            "locked": false,
+            "observations": "A public terminal open on Friendface.",
+            "minigameData": {
+              "siteIds": [
+                "friendface"
+              ]
+            }
+          },
+          {
+            "type": "flag-station",
+            "id": "records_station",
+            "name": "Flag Submission Terminal",
+            "position": {
+              "x": 6,
+              "y": 6
+            },
+            "takeable": false,
+            "observations": "Submit a flag here.",
+            "acceptsVms": [
+              "records_vm"
+            ],
+            "flags": [
+              "flag{crack_floor_year}"
+            ],
+            "flagRewards": [
+              {
+                "type": "grant_fact",
+                "fact": "dana_year",
+                "label": "Dana's start year"
+              }
+            ]
+          }
+        ]
+      },
+      "closet": {
+        "type": "room_office",
+        "door_sign": "Cloakroom",
+        "locked": true,
+        "lockType": "key",
+        "requires": "closet_key",
+        "keyPins": [
+          30,
+          50,
+          40,
+          60
+        ],
+        "connections": {
+          "east": "lobby"
+        },
+        "objects": []
+      },
+      "bay": {
+        "type": "room_office",
+        "door_sign": "Bay",
+        "connections": {
+          "south": "lobby"
+        },
+        "network": "office_lan",
+        "objects": [
+          {
+            "type": "kettle",
+            "id": "lobby_kettle",
+            "name": "Kettle",
+            "sprite": "kettle1",
+            "position": {
+              "x": 5,
+              "y": 6
+            },
+            "takeable": false,
+            "observations": "A kettle on a stand. Its sprite overlaps the person standing behind it."
+          },
+          {
+            "type": "pc",
+            "id": "dana_pc",
+            "name": "Finance desk PC",
+            "host": "FIN01",
+            "sprite": "pc_desktop",
+            "owner": "dana",
+            "position": {
+              "x": 5,
+              "y": 4
+            },
+            "takeable": false,
+            "locked": true,
+            "lockType": "login",
+            "loginPicker": "accounts",
+            "policy": "lax",
+            "affordance": {
+              "satisfies": "work",
+              "useSeconds": 5
+            },
+            "observations": "A desk PC in the bay."
+          }
+        ],
+        "npcs": [
+          {
+            "id": "dana",
+            "displayName": "Dana Reyes",
+            "npcType": "person",
+            "position": {
+              "x": 5,
+              "y": 6
+            },
+            "spriteSheet": "female_blowse_v2",
+            "spriteTalk": "assets/characters/female_blowse_talk.png",
+            "spriteVisemes": "assets/characters/female_blowse_visemes.png",
+            "storyPath": "scenarios/test_s8_engine_fixes/ink/dana.json",
+            "currentKnot": "start",
+            "behavior": {
+              "facePlayer": true,
+              "facePlayerDistance": 96
+            },
+            "role": "finance",
+            "creds": {
+              "username": "dreyes",
+              "password": "JuniperAshby2003"
+            },
+            "habits": {
+              "password": "guessable",
+              "passwordPattern": "it_poster"
+            },
+            "needsHome": "dana_pc",
+            "needsDeferMin": 0.5,
+            "needs": {
+              "social_media": {
+                "decayPerMin": 60,
+                "urgentAt": 40,
+                "initial": 50
+              }
+            },
+            "feed": {
+              "site": "friendface",
+              "person": "dana",
+              "posts": [
+                {
+                  "id": "dana_post_1",
+                  "text": "Back in Ashby for the weekend, nothing has changed, not even the chip shop.",
+                  "fact": "dana_town",
+                  "date": "Monday"
+                }
+              ]
+            },
+            "itemsHeld": [
+              {
+                "type": "phone_friendface",
+                "id": "dana_phone",
+                "name": "Dana's phone",
+                "takeable": true,
+                "owner": "dana",
+                "observations": "Dana's mobile, open on Friendface."
+              }
+            ]
+          },
+          {
+            "id": "farah",
+            "displayName": "Farah Nkemelu",
+            "npcType": "person",
+            "position": {
+              "x": 8,
+              "y": 6
+            },
+            "spriteSheet": "female_office_worker_v2",
+            "spriteTalk": "assets/characters/female_office_worker_talk.png",
+            "spriteVisemes": "assets/characters/female_office_worker_visemes.png",
+            "storyPath": "scenarios/test_s8_engine_fixes/ink/farah.json",
+            "currentKnot": "start",
+            "behavior": {
+              "facePlayer": true,
+              "facePlayerDistance": 96
+            },
+            "role": "staff",
+            "creds": {
+              "username": "fnkemelu",
+              "password": "JuniperAshby2003"
+            },
+            "habits": {
+              "password": "reused"
+            }
+          }
+        ]
+      },
+      "store": {
+        "type": "room_servers",
+        "door_sign": "Store room",
+        "connections": {
+          "west": "lobby"
+        },
+        "network": "office_lan",
+        "objects": [
+          {
+            "type": "key",
+            "id": "closet_key",
+            "name": "Cloakroom key",
+            "opens_lock": "closet_key",
+            "puzzle_graph_unlocks": "closet",
+            "keyPins": [
+              30,
+              50,
+              40,
+              60
+            ],
+            "takeable": true,
+            "position": {
+              "x": 2,
+              "y": 8
+            },
+            "observations": "A small brass key."
+          },
+          {
+            "type": "pc",
+            "id": "eli_pc",
+            "name": "Store desk PC",
+            "host": "STO01",
+            "sprite": "pc_desktop",
+            "owner": "eli",
+            "position": {
+              "x": 5,
+              "y": 4
+            },
+            "takeable": false,
+            "locked": true,
+            "lockType": "login",
+            "loginPicker": "accounts",
+            "access": {
+              "roles": [
+                "staff"
+              ]
+            },
+            "observations": "A desk PC in the store room."
+          }
+        ],
+        "npcs": [
+          {
+            "id": "eli",
+            "displayName": "Eli Brandt",
+            "npcType": "person",
+            "position": {
+              "x": 3,
+              "y": 5
+            },
+            "spriteSheet": "male_office_worker_v2",
+            "spriteTalk": "assets/characters/male_office_worker_talk.png",
+            "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+            "storyPath": "scenarios/test_s8_engine_fixes/ink/eli.json",
+            "currentKnot": "start",
+            "behavior": {
+              "facePlayer": true,
+              "facePlayerDistance": 96
+            },
+            "role": "staff",
+            "creds": {
+              "username": "ebrandt",
+              "password": "Tq7-orchid-kelp-N2vX"
+            },
+            "habits": {
+              "password": "strong"
+            },
+            "needsHome": "eli_pc",
+            "needsDeferMin": 0.5,
+            "needs": {
+              "social_media": {
+                "decayPerMin": 30,
+                "urgentAt": 40,
+                "initial": 80
+              }
+            }
+          },
+          {
+            "id": "deskadmin",
+            "displayName": "Front desk administrator",
+            "npcType": "person",
+            "position": {
+              "x": 8,
+              "y": 4
+            },
+            "spriteSheet": "male_nerd_v2",
+            "spriteTalk": "assets/characters/male_nerd_talk.png",
+            "spriteVisemes": "assets/characters/male_nerd_visemes.png",
+            "storyPath": "scenarios/test_s8_engine_fixes/ink/deskadmin.json",
+            "currentKnot": "start",
+            "behavior": {
+              "facePlayer": true,
+              "facePlayerDistance": 96
+            },
+            "role": "it",
+            "creds": {
+              "username": "fdadmin",
+              "password": "Welcome-Desk-1",
+              "admin": true
+            }
+          },
+          {
+            "id": "sparedesk",
+            "displayName": "Spare desk login",
+            "npcType": "person",
+            "position": {
+              "x": 8,
+              "y": 6
+            },
+            "spriteSheet": "male_office_worker_v2",
+            "spriteTalk": "assets/characters/male_office_worker_talk.png",
+            "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+            "storyPath": "scenarios/test_s8_engine_fixes/ink/sparedesk.json",
+            "currentKnot": "start",
+            "behavior": {
+              "facePlayer": true,
+              "facePlayerDistance": 96
+            },
+            "role": "staff",
+            "creds": {
+              "username": "spare",
+              "password": "Welcome-Desk-1"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "playerState": {
+    "currentRoom": "lobby",
+    "unlockedRooms": [
+      "lobby",
+      "closet",
+      "bay",
+      "store"
+    ],
+    "encounteredNPCs": [
+      "dana",
+      "farah",
+      "eli",
+      "deskadmin",
+      "sparedesk"
+    ],
+    "inventory": [
+      {
+        "type": "pc",
+        "id": "kit_dropbox",
+        "name": "Network drop box",
+        "sprite": "drop_box1",
+        "position": {
+          "x": 8,
+          "y": 4
+        },
+        "takeable": true,
+        "rogueDevice": true,
+        "observations": "A small grey box with a network port and a status light. It plugs into a wall port."
+      }
+    ],
+    "droppedItems": []
+  },
+  "steps": [
+    {
+      "id": "bootstrap",
+      "method": "GET",
+      "path": "scenario"
+    },
+    {
+      "id": "room_lobby",
+      "method": "GET",
+      "path": "room/lobby"
+    },
+    {
+      "id": "room_closet",
+      "method": "GET",
+      "path": "room/closet"
+    },
+    {
+      "id": "room_bay",
+      "method": "GET",
+      "path": "room/bay"
+    },
+    {
+      "id": "room_store",
+      "method": "GET",
+      "path": "room/store"
+    },
+    {
+      "id": "network_plain",
+      "method": "GET",
+      "path": "network"
+    },
+    {
+      "id": "keyring_plain",
+      "method": "GET",
+      "path": "keyring"
+    },
+    {
+      "id": "plant_office_port",
+      "method": "POST",
+      "path": "network/plant",
+      "params": {
+        "jack_id": "office_port"
+      }
+    },
+    {
+      "id": "network_jack_office_port",
+      "method": "GET",
+      "path": "network",
+      "params": {
+        "foothold": "jack_office_port"
+      }
+    },
+    {
+      "id": "keyring_jack_office_port",
+      "method": "GET",
+      "path": "keyring",
+      "params": {
+        "foothold": "jack_office_port"
+      }
+    },
+    {
+      "id": "signin_jack_office_port_eli_pc",
+      "method": "POST",
+      "path": "login",
+      "params": {
+        "pc_id": "eli_pc",
+        "username": "fnkemelu",
+        "password": "JuniperAshby2003",
+        "foothold": "jack_office_port"
+      }
+    },
+    {
+      "id": "desktop_jack_office_port_eli_pc",
+      "method": "GET",
+      "path": "container/eli_pc",
+      "params": {
+        "foothold": "jack_office_port"
+      }
+    },
+    {
+      "id": "unplug_office_port",
+      "method": "POST",
+      "path": "network/unplug",
+      "params": {
+        "jack_id": "office_port"
+      }
+    },
+    {
+      "id": "bootstrap_after",
+      "method": "GET",
+      "path": "scenario"
+    }
+  ],
+  "expected": {
+    "answers": [
+      {
+        "id": "bootstrap",
+        "status": 200,
+        "body": {
+          "rooms": {
+            "bay": {
+              "type": "room_office",
+              "connections": {
+                "south": "lobby"
+              },
+              "door_sign": "Bay",
+              "hasPresentNpc": true,
+              "locked": false
+            },
+            "lobby": {
+              "type": "room_reception",
+              "connections": {
+                "east": "store",
+                "west": "closet",
+                "north": "bay"
+              },
+              "door_sign": "Lobby",
+              "locked": false
+            },
+            "store": {
+              "type": "room_servers",
+              "connections": {
+                "west": "lobby"
+              },
+              "door_sign": "Store room",
+              "hasPresentNpc": true,
+              "locked": false
+            },
+            "closet": {
+              "type": "room_office",
+              "connections": {
+                "east": "lobby"
+              },
+              "locked": false,
+              "lockType": "key",
+              "door_sign": "Cloakroom",
+              "keyPins": [
+                30,
+                50,
+                40,
+                60
+              ]
+            }
+          },
+          "social": {
+            "osint": {
+              "sites": [
+                {
+                  "id": "friendface",
+                  "url": "friendface.example",
+                  "name": "Friendface",
+                  "type": "social",
+                  "profiles": [
+                    {
+                      "bio": "Finance. Tea.",
+                      "name": "Dana Reyes",
+                      "posts": [
+                        {
+                          "id": "dana_authored",
+                          "text": "Quarter end again. Send tea."
+                        }
+                      ],
+                      "person": "dana"
+                    }
+                  ]
+                }
+              ]
+            },
+            "people": [
+              {
+                "id": "dana",
+                "forms": {
+                  "full": "Dana Reyes",
+                  "first": "Dana"
+                }
+              }
+            ],
+            "intelFacts": {}
+          },
+          "endGoal": "Test only: collect stored records and crack the ones that can be cracked.",
+          "policies": {
+            "lax": {
+              "usb": "allowed",
+              "social": "allowed",
+              "autoLockMin": null,
+              "maxAttempts": null
+            }
+          },
+          "gameClock": {
+            "rate": 1,
+            "start": "Tue 08:30"
+          },
+          "startRoom": "lobby",
+          "objectives": [
+            {
+              "aimId": "crack_beats",
+              "order": 0,
+              "tasks": [
+                {
+                  "type": "custom",
+                  "title": "Open the shared drive",
+                  "status": "active",
+                  "taskId": "c1_started"
+                }
+              ],
+              "title": "Collect and crack the stored records",
+              "status": "active",
+              "description": "Test only. Nothing here ticks by itself."
+            }
+          ],
+          "npcWindupMs": 0,
+          "npcNeedsSeed": "test_s8_engine_fixes",
+          "formatVersion": 3,
+          "startPosition": {
+            "x": 7,
+            "y": 7
+          },
+          "scenario_brief": "TEST: S8 engine fixes\n\nA test floor for hash records and the offline cracker (S7, feature A21). A lobby with a drop box, a wall port, a cabinet, a notes pad, a public terminal and a flag station; a bay with two staff desks; a store room with a front desk panel and three more accounts. Collect stored records for the accounts, earn what you know about their owners, and crack them one by one. Nothing to solve.",
+          "globalVariables": {
+            "audit_seen": false,
+            "se_osint_state": {},
+            "se_intel_dana_pet": false,
+            "se_intel_dana_town": false,
+            "se_intel_dana_year": false
+          },
+          "needsDebugOverlay": true,
+          "characterSprites": [
+            "female_blowse_v2",
+            "female_office_worker_v2",
+            "male_office_worker_v2",
+            "male_nerd_v2"
+          ],
+          "savedCurrentRoom": "lobby",
+          "sessions": {},
+          "signedInPcs": [],
+          "sessionLockingSupported": true,
+          "credentialsDeclared": true,
+          "footholds": [],
+          "gainedFootholds": [],
+          "npcFrustration": {},
+          "feedPosts": {},
+          "lockoutPcs": [],
+          "playerInventory": [
+            {
+              "id": "kit_dropbox",
+              "name": "Network drop box",
+              "type": "pc",
+              "sprite": "drop_box1",
+              "position": {
+                "x": 8,
+                "y": 4
+              },
+              "takeable": true,
+              "rogueDevice": true,
+              "observations": "A small grey box with a network port and a status light. It plugs into a wall port."
+            }
+          ]
+        }
+      },
+      {
+        "id": "room_lobby",
+        "status": 200,
+        "body": {
+          "room_id": "lobby",
+          "room": {
+            "type": "room_reception",
+            "objects": [
+              {
+                "id": "sign_lobby",
+                "name": "Sign: Start here",
+                "text": "Ops crack test. Take the drop box and plug it into the wall port to reach the office network and its shared drive. The bay is north, the store room east. The notes pad here, the public terminal and the flag station each tell you something about a person; the reader terminal shows what the office systems recorded. Your capture log lists every hash you collect. The records flag to submit at the station: flag{crack_floor_year}",
+                "type": "notes1",
+                "position": {
+                  "x": 4,
+                  "y": 3
+                },
+                "readable": true,
+                "takeable": false,
+                "addToNotes": false,
+                "readDisplay": "gameDisplay",
+                "observations": "A sign on a stand by the front desk."
+              },
+              {
+                "id": "till_printout",
+                "name": "Till admin printout",
+                "text": "Stored hash only; the password is not printed.",
+                "type": "text_file",
+                "position": {
+                  "x": 3,
+                  "y": 8
+                },
+                "readable": true,
+                "takeable": true,
+                "observations": "A printout from the till.",
+                "referenced": true
+              },
+              {
+                "id": "mail_log_pc",
+                "name": "Desk PC",
+                "type": "pc",
+                "locked": false,
+                "contents": [
+                  {
+                    "id": "mail_link_log",
+                    "name": "Mail link log",
+                    "text": "No links followed yet.",
+                    "type": "mail_link_log",
+                    "sprite": "text_file",
+                    "readable": true,
+                    "takeable": false,
+                    "observations": "A log of links followed.",
+                    "referenced": true
+                  }
+                ],
+                "position": {
+                  "x": 7,
+                  "y": 8
+                },
+                "observations": "A desk PC with one file on its desktop."
+              },
+              {
+                "id": "cash_slip",
+                "name": "Cash-up slip",
+                "text": "Cash-up slip. Float: 50.",
+                "type": "notes",
+                "position": {
+                  "x": 4,
+                  "y": 8
+                },
+                "readable": true,
+                "takeable": true,
+                "addToNotes": false,
+                "readDisplay": "gameDisplay",
+                "observations": "A slip of paper on the desk."
+              },
+              {
+                "id": "office_port",
+                "name": "Office wall port",
+                "type": "pc",
+                "sprite": "network_rack1",
+                "position": {
+                  "x": 5,
+                  "y": 3
+                },
+                "takeable": false,
+                "jackConfirm": "Plug the drop box into the office port?",
+                "networkJack": true,
+                "observations": "A wall port marked Office.",
+                "plantedSprite": "pi_cluster1",
+                "requiresItemHint": "A wall port marked Office. Something small could be plugged in here.",
+                "jackPlanted": false
+              },
+              {
+                "id": "audit_log_pc",
+                "name": "Audit log terminal",
+                "type": "ops_log_terminal",
+                "position": {
+                  "x": 3,
+                  "y": 4
+                },
+                "takeable": false,
+                "minigameData": {
+                  "logSource": "crack_audit"
+                },
+                "observations": "A terminal showing the office audit log."
+              },
+              {
+                "id": "lobby_cabinet",
+                "name": "Cabinet by the front door",
+                "type": "filing_cabinet_locked1",
+                "locked": false,
+                "contents": [
+                  {
+                    "id": "card_factory",
+                    "name": "Field note: shipped accounts",
+                    "type": "technique_card",
+                    "takeable": true,
+                    "observations": "A folded note about accounts that come with a device.",
+                    "technique_card": "factory_accounts"
+                  }
+                ],
+                "position": {
+                  "x": 8,
+                  "y": 6
+                },
+                "takeable": false,
+                "observations": "A cabinet of notes the front desk keeps."
+              },
+              {
+                "id": "desk_notes",
+                "name": "Reception notes",
+                "text": "Reception notes: Dana from finance has put photos of her cat Juniper on every screensaver in the bay again. Please ask her to stop.",
+                "type": "notes1",
+                "position": {
+                  "x": 3,
+                  "y": 6
+                },
+                "readable": true,
+                "takeable": true,
+                "observations": "A pad of notes the reception desk keeps.",
+                "revealsFacts": [
+                  "dana_pet"
+                ],
+                "referenced": true
+              },
+              {
+                "id": "it_poster",
+                "name": "IT poster",
+                "text": "IT reminder: a pet, a home town and a year, put together, is not a password. Several of you are using exactly that.",
+                "type": "notes1",
+                "position": {
+                  "x": 2,
+                  "y": 3
+                },
+                "readable": true,
+                "takeable": false,
+                "addToNotes": false,
+                "readDisplay": "gameDisplay",
+                "observations": "An IT poster pinned to the wall.",
+                "referenced": true
+              },
+              {
+                "id": "friendface_terminal",
+                "name": "Friendface terminal",
+                "type": "osint-workstation",
+                "active": true,
+                "locked": false,
+                "position": {
+                  "x": 7,
+                  "y": 3
+                },
+                "takeable": false,
+                "interactable": true,
+                "minigameData": {
+                  "siteIds": [
+                    "friendface"
+                  ]
+                },
+                "observations": "A public terminal open on Friendface."
+              },
+              {
+                "id": "records_station",
+                "name": "Flag Submission Terminal",
+                "type": "flag-station",
+                "position": {
+                  "x": 6,
+                  "y": 6
+                },
+                "takeable": false,
+                "acceptsVms": [
+                  "records_vm"
+                ],
+                "flagRewards": [
+                  {
+                    "fact": "dana_year",
+                    "type": "grant_fact",
+                    "label": "Dana's start year"
+                  }
+                ],
+                "observations": "Submit a flag here.",
+                "flagCount": 1,
+                "referenced": true,
+                "flagsAllSubmitted": false,
+                "submittedFlags": []
+              }
+            ],
+            "door_sign": "Lobby",
+            "connections": {
+              "east": "store",
+              "west": "closet",
+              "north": "bay"
+            }
+          }
+        }
+      },
+      {
+        "id": "room_closet",
+        "status": 200,
+        "body": {
+          "room_id": "closet",
+          "room": {
+            "type": "room_office",
+            "locked": true,
+            "keyPins": [
+              30,
+              50,
+              40,
+              60
+            ],
+            "objects": [],
+            "lockType": "key",
+            "door_sign": "Cloakroom",
+            "connections": {
+              "east": "lobby"
+            }
+          }
+        }
+      },
+      {
+        "id": "room_bay",
+        "status": 200,
+        "body": {
+          "room_id": "bay",
+          "room": {
+            "npcs": [
+              {
+                "id": "dana",
+                "needs": {
+                  "social_media": {
+                    "initial": 50,
+                    "urgentAt": 40,
+                    "decayPerMin": 60
+                  }
+                },
+                "npcType": "person",
+                "behavior": {
+                  "facePlayer": true,
+                  "facePlayerDistance": 96
+                },
+                "position": {
+                  "x": 5,
+                  "y": 6
+                },
+                "itemsHeld": [
+                  {
+                    "id": "dana_phone",
+                    "name": "Dana's phone",
+                    "type": "phone_friendface",
+                    "owner": "dana",
+                    "takeable": true,
+                    "observations": "Dana's mobile, open on Friendface."
+                  }
+                ],
+                "needsHome": "dana_pc",
+                "storyPath": "scenarios/test_s8_engine_fixes/ink/dana.json",
+                "spriteTalk": "assets/characters/female_blowse_talk.png",
+                "currentKnot": "start",
+                "displayName": "Dana Reyes",
+                "spriteSheet": "female_blowse_v2",
+                "needsDeferMin": 0.5,
+                "spriteVisemes": "assets/characters/female_blowse_visemes.png",
+                "hasFeed": true
+              },
+              {
+                "id": "farah",
+                "npcType": "person",
+                "behavior": {
+                  "facePlayer": true,
+                  "facePlayerDistance": 96
+                },
+                "position": {
+                  "x": 8,
+                  "y": 6
+                },
+                "storyPath": "scenarios/test_s8_engine_fixes/ink/farah.json",
+                "spriteTalk": "assets/characters/female_office_worker_talk.png",
+                "currentKnot": "start",
+                "displayName": "Farah Nkemelu",
+                "spriteSheet": "female_office_worker_v2",
+                "spriteVisemes": "assets/characters/female_office_worker_visemes.png"
+              }
+            ],
+            "type": "room_office",
+            "objects": [
+              {
+                "id": "lobby_kettle",
+                "name": "Kettle",
+                "type": "kettle",
+                "sprite": "kettle1",
+                "position": {
+                  "x": 5,
+                  "y": 6
+                },
+                "takeable": false,
+                "observations": "A kettle on a stand. Its sprite overlaps the person standing behind it."
+              },
+              {
+                "id": "dana_pc",
+                "host": "FIN01",
+                "name": "Finance desk PC",
+                "type": "pc",
+                "owner": "dana",
+                "locked": true,
+                "policy": "lax",
+                "sprite": "pc_desktop",
+                "lockType": "login",
+                "position": {
+                  "x": 5,
+                  "y": 4
+                },
+                "takeable": false,
+                "affordance": {
+                  "satisfies": "work",
+                  "useSeconds": 5
+                },
+                "loginPicker": "accounts",
+                "observations": "A desk PC in the bay.",
+                "hasContents": true,
+                "loginAccounts": [
+                  {
+                    "username": "dreyes",
+                    "displayName": "Dana Reyes",
+                    "portrait": "assets/characters/female_blowse_talk.png",
+                    "avatar": null
+                  },
+                  {
+                    "username": "fnkemelu",
+                    "displayName": "Farah Nkemelu",
+                    "portrait": "assets/characters/female_office_worker_talk.png",
+                    "avatar": null
+                  },
+                  {
+                    "username": "ebrandt",
+                    "displayName": "Eli Brandt",
+                    "portrait": "assets/characters/male_office_worker_talk.png",
+                    "avatar": null
+                  },
+                  {
+                    "username": "fdadmin",
+                    "displayName": "Front desk administrator",
+                    "portrait": "assets/characters/male_nerd_talk.png",
+                    "avatar": null
+                  },
+                  {
+                    "username": "spare",
+                    "displayName": "Spare desk login",
+                    "portrait": "assets/characters/male_office_worker_talk.png",
+                    "avatar": null
+                  }
+                ],
+                "referenced": true
+              }
+            ],
+            "door_sign": "Bay",
+            "connections": {
+              "south": "lobby"
+            }
+          }
+        }
+      },
+      {
+        "id": "room_store",
+        "status": 200,
+        "body": {
+          "room_id": "store",
+          "room": {
+            "npcs": [
+              {
+                "id": "eli",
+                "needs": {
+                  "social_media": {
+                    "initial": 80,
+                    "urgentAt": 40,
+                    "decayPerMin": 30
+                  }
+                },
+                "npcType": "person",
+                "behavior": {
+                  "facePlayer": true,
+                  "facePlayerDistance": 96
+                },
+                "position": {
+                  "x": 3,
+                  "y": 5
+                },
+                "needsHome": "eli_pc",
+                "storyPath": "scenarios/test_s8_engine_fixes/ink/eli.json",
+                "spriteTalk": "assets/characters/male_office_worker_talk.png",
+                "currentKnot": "start",
+                "displayName": "Eli Brandt",
+                "spriteSheet": "male_office_worker_v2",
+                "needsDeferMin": 0.5,
+                "spriteVisemes": "assets/characters/male_office_worker_visemes.png"
+              },
+              {
+                "id": "deskadmin",
+                "npcType": "person",
+                "behavior": {
+                  "facePlayer": true,
+                  "facePlayerDistance": 96
+                },
+                "position": {
+                  "x": 8,
+                  "y": 4
+                },
+                "storyPath": "scenarios/test_s8_engine_fixes/ink/deskadmin.json",
+                "spriteTalk": "assets/characters/male_nerd_talk.png",
+                "currentKnot": "start",
+                "displayName": "Front desk administrator",
+                "spriteSheet": "male_nerd_v2",
+                "spriteVisemes": "assets/characters/male_nerd_visemes.png"
+              },
+              {
+                "id": "sparedesk",
+                "npcType": "person",
+                "behavior": {
+                  "facePlayer": true,
+                  "facePlayerDistance": 96
+                },
+                "position": {
+                  "x": 8,
+                  "y": 6
+                },
+                "storyPath": "scenarios/test_s8_engine_fixes/ink/sparedesk.json",
+                "spriteTalk": "assets/characters/male_office_worker_talk.png",
+                "currentKnot": "start",
+                "displayName": "Spare desk login",
+                "spriteSheet": "male_office_worker_v2",
+                "spriteVisemes": "assets/characters/male_office_worker_visemes.png"
+              }
+            ],
+            "type": "room_servers",
+            "objects": [
+              {
+                "id": "closet_key",
+                "name": "Cloakroom key",
+                "type": "key",
+                "keyPins": [
+                  30,
+                  50,
+                  40,
+                  60
+                ],
+                "position": {
+                  "x": 2,
+                  "y": 8
+                },
+                "takeable": true,
+                "opens_lock": "closet_key",
+                "observations": "A small brass key.",
+                "puzzle_graph_unlocks": "closet",
+                "referenced": true
+              },
+              {
+                "id": "eli_pc",
+                "host": "STO01",
+                "name": "Store desk PC",
+                "type": "pc",
+                "owner": "eli",
+                "access": {
+                  "roles": [
+                    "staff"
+                  ]
+                },
+                "locked": true,
+                "sprite": "pc_desktop",
+                "lockType": "login",
+                "position": {
+                  "x": 5,
+                  "y": 4
+                },
+                "takeable": false,
+                "loginPicker": "accounts",
+                "observations": "A desk PC in the store room.",
+                "hasContents": true,
+                "loginAccounts": [
+                  {
+                    "username": "dreyes",
+                    "displayName": "Dana Reyes",
+                    "portrait": "assets/characters/female_blowse_talk.png",
+                    "avatar": null
+                  },
+                  {
+                    "username": "fnkemelu",
+                    "displayName": "Farah Nkemelu",
+                    "portrait": "assets/characters/female_office_worker_talk.png",
+                    "avatar": null
+                  },
+                  {
+                    "username": "ebrandt",
+                    "displayName": "Eli Brandt",
+                    "portrait": "assets/characters/male_office_worker_talk.png",
+                    "avatar": null
+                  },
+                  {
+                    "username": "fdadmin",
+                    "displayName": "Front desk administrator",
+                    "portrait": "assets/characters/male_nerd_talk.png",
+                    "avatar": null
+                  },
+                  {
+                    "username": "spare",
+                    "displayName": "Spare desk login",
+                    "portrait": "assets/characters/male_office_worker_talk.png",
+                    "avatar": null
+                  }
+                ],
+                "referenced": true
+              }
+            ],
+            "door_sign": "Store room",
+            "connections": {
+              "west": "lobby"
+            }
+          }
+        }
+      },
+      {
+        "id": "network_plain",
+        "status": 200,
+        "body": {
+          "footholds": []
+        }
+      },
+      {
+        "id": "keyring_plain",
+        "status": 200,
+        "body": {
+          "rev": "06f67e",
+          "entries": [],
+          "captures": {}
+        }
+      },
+      {
+        "id": "plant_office_port",
+        "status": 200,
+        "body": {
+          "success": true,
+          "foothold": {
+            "id": "jack_office_port",
+            "via": "jack",
+            "name": "Drop box: Lobby",
+            "itemId": "netlink_jack_office_port",
+            "sourceId": "office_port",
+            "network": {
+              "id": "office_lan",
+              "name": "Office network"
+            }
+          },
+          "first": true,
+          "inventory": [
+            {
+              "id": "netlink_jack_office_port",
+              "type": "network_link",
+              "name": "Drop box: Lobby",
+              "sprite": "drop_box1",
+              "takeable": false,
+              "footholdId": "jack_office_port",
+              "sourceId": "office_port",
+              "observations": "Your Network drop box on Office wall port. Open it to see what it reaches."
+            }
+          ]
+        }
+      },
+      {
+        "id": "network_jack_office_port",
+        "status": 200,
+        "body": {
+          "footholds": [
+            {
+              "id": "jack_office_port",
+              "via": "jack",
+              "name": "Drop box: Lobby",
+              "itemId": "netlink_jack_office_port",
+              "sourceId": "office_port",
+              "network": {
+                "id": "office_lan",
+                "name": "Office network"
+              },
+              "source": {
+                "name": "Office wall port",
+                "room": "Lobby"
+              },
+              "hosts": [],
+              "networks": [
+                {
+                  "id": "office_lan",
+                  "name": "Office network",
+                  "via": null,
+                  "hosts": [],
+                  "route": "up",
+                  "swept": false
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "id": "keyring_jack_office_port",
+        "status": 200,
+        "body": {
+          "rev": "06f67e",
+          "entries": [],
+          "captures": {}
+        }
+      },
+      {
+        "id": "signin_jack_office_port_eli_pc",
+        "status": 200,
+        "body": {
+          "success": true,
+          "npcId": "farah",
+          "username": "fnkemelu",
+          "displayName": "Farah Nkemelu",
+          "via": "password",
+          "portrait": "assets/characters/female_office_worker_talk.png",
+          "remote": true,
+          "footholdId": "jack_office_port",
+          "host": "STO01"
+        }
+      },
+      {
+        "id": "desktop_jack_office_port_eli_pc",
+        "status": 200,
+        "body": {
+          "container_id": "eli_pc",
+          "contents": [
+            {
+              "id": "shared_drive",
+              "type": "network_share",
+              "name": "Office-Shared (\\\\OFC-FS01\\Office-Shared)",
+              "takeable": false,
+              "locked": false,
+              "hasContents": true
+            }
+          ],
+          "session": {
+            "npcId": "farah",
+            "username": "fnkemelu",
+            "displayName": "Farah Nkemelu",
+            "via": "password",
+            "portrait": "assets/characters/female_office_worker_talk.png",
+            "remote": true,
+            "footholdId": "jack_office_port",
+            "host": "STO01"
+          }
+        }
+      },
+      {
+        "id": "unplug_office_port",
+        "status": 200,
+        "body": {
+          "success": true,
+          "endedPcIds": [
+            "eli_pc"
+          ],
+          "inventory": [
+            {
+              "id": "kit_dropbox",
+              "name": "Network drop box",
+              "type": "pc",
+              "sprite": "drop_box1",
+              "position": {
+                "x": 8,
+                "y": 4
+              },
+              "takeable": true,
+              "rogueDevice": true,
+              "observations": "A small grey box with a network port and a status light. It plugs into a wall port."
+            }
+          ]
+        }
+      },
+      {
+        "id": "bootstrap_after",
+        "status": 200,
+        "body": {
+          "rooms": {
+            "bay": {
+              "type": "room_office",
+              "connections": {
+                "south": "lobby"
+              },
+              "door_sign": "Bay",
+              "hasPresentNpc": true,
+              "locked": false
+            },
+            "lobby": {
+              "type": "room_reception",
+              "connections": {
+                "east": "store",
+                "west": "closet",
+                "north": "bay"
+              },
+              "door_sign": "Lobby",
+              "locked": false
+            },
+            "store": {
+              "type": "room_servers",
+              "connections": {
+                "west": "lobby"
+              },
+              "door_sign": "Store room",
+              "hasPresentNpc": true,
+              "locked": false
+            },
+            "closet": {
+              "type": "room_office",
+              "connections": {
+                "east": "lobby"
+              },
+              "locked": false,
+              "lockType": "key",
+              "door_sign": "Cloakroom",
+              "keyPins": [
+                30,
+                50,
+                40,
+                60
+              ]
+            }
+          },
+          "social": {
+            "osint": {
+              "sites": [
+                {
+                  "id": "friendface",
+                  "url": "friendface.example",
+                  "name": "Friendface",
+                  "type": "social",
+                  "profiles": [
+                    {
+                      "bio": "Finance. Tea.",
+                      "name": "Dana Reyes",
+                      "posts": [
+                        {
+                          "id": "dana_authored",
+                          "text": "Quarter end again. Send tea."
+                        }
+                      ],
+                      "person": "dana"
+                    }
+                  ]
+                }
+              ]
+            },
+            "people": [
+              {
+                "id": "dana",
+                "forms": {
+                  "full": "Dana Reyes",
+                  "first": "Dana"
+                }
+              }
+            ],
+            "intelFacts": {}
+          },
+          "endGoal": "Test only: collect stored records and crack the ones that can be cracked.",
+          "policies": {
+            "lax": {
+              "usb": "allowed",
+              "social": "allowed",
+              "autoLockMin": null,
+              "maxAttempts": null
+            }
+          },
+          "gameClock": {
+            "rate": 1,
+            "start": "Tue 08:30"
+          },
+          "startRoom": "lobby",
+          "objectives": [
+            {
+              "aimId": "crack_beats",
+              "order": 0,
+              "tasks": [
+                {
+                  "type": "custom",
+                  "title": "Open the shared drive",
+                  "status": "active",
+                  "taskId": "c1_started"
+                }
+              ],
+              "title": "Collect and crack the stored records",
+              "status": "active",
+              "description": "Test only. Nothing here ticks by itself."
+            }
+          ],
+          "npcWindupMs": 0,
+          "npcNeedsSeed": "test_s8_engine_fixes",
+          "formatVersion": 3,
+          "startPosition": {
+            "x": 7,
+            "y": 7
+          },
+          "scenario_brief": "TEST: S8 engine fixes\n\nA test floor for hash records and the offline cracker (S7, feature A21). A lobby with a drop box, a wall port, a cabinet, a notes pad, a public terminal and a flag station; a bay with two staff desks; a store room with a front desk panel and three more accounts. Collect stored records for the accounts, earn what you know about their owners, and crack them one by one. Nothing to solve.",
+          "globalVariables": {
+            "audit_seen": false,
+            "se_osint_state": {},
+            "se_intel_dana_pet": false,
+            "se_intel_dana_town": false,
+            "se_intel_dana_year": false
+          },
+          "needsDebugOverlay": true,
+          "characterSprites": [
+            "female_blowse_v2",
+            "female_office_worker_v2",
+            "male_office_worker_v2",
+            "male_nerd_v2"
+          ],
+          "savedCurrentRoom": "lobby",
+          "sessions": {},
+          "signedInPcs": [
+            "eli_pc"
+          ],
+          "sessionLockingSupported": true,
+          "credentialsDeclared": true,
+          "footholds": [],
+          "gainedFootholds": [
+            "office_port"
+          ],
+          "npcFrustration": {},
+          "feedPosts": {},
+          "lockoutPcs": [],
+          "playerInventory": [
+            {
+              "id": "kit_dropbox",
+              "name": "Network drop box",
+              "type": "pc",
+              "sprite": "drop_box1",
+              "position": {
+                "x": 8,
+                "y": 4
+              },
+              "takeable": true,
+              "rogueDevice": true,
+              "observations": "A small grey box with a network port and a status light. It plugs into a wall port."
+            }
+          ]
+        }
+      }
+    ],
+    "state": {
+      "notes": [],
+      "health": 100,
+      "opsLog": {
+        "crack_audit": [
+          {
+            "as": {
+              "account": "fnkemelu"
+            },
+            "seq": 1,
+            "event": "signin_ok",
+            "where": {
+              "id": "eli_pc",
+              "kind": "pc"
+            },
+            "detail": {
+              "route": "foothold",
+              "method": "password"
+            },
+            "result": "ok",
+            "serverMs": 1768478400000,
+            "elapsedMs": 0
+          }
+        ]
+      },
+      "opsUsed": [],
+      "cachedAt": [],
+      "sessions": {},
+      "crackRuns": {},
+      "footholds": {},
+      "inventory": [
+        {
+          "id": "kit_dropbox",
+          "name": "Network drop box",
+          "type": "pc",
+          "sprite": "drop_box1",
+          "position": {
+            "x": 8,
+            "y": 4
+          },
+          "takeable": true,
+          "rogueDevice": true,
+          "observations": "A small grey box with a network port and a status light. It plugs into a wall port."
+        }
+      ],
+      "lockSteps": {},
+      "opsLogSeq": 1,
+      "pinDusted": {},
+      "mfaPending": {},
+      "mfaPrompts": {},
+      "copiedItems": [],
+      "currentRoom": "lobby",
+      "earnedFacts": [],
+      "mfaAccounts": {},
+      "opsFindings": {},
+      "room_states": {
+        "lobby": {
+          "npc_states": {},
+          "object_states": {},
+          "objects_added": [],
+          "objects_removed": [
+            "kit_dropbox"
+          ]
+        }
+      },
+      "signedInPcs": [
+        "eli_pc"
+      ],
+      "crackStarted": {},
+      "droppedItems": [],
+      "feedRevealed": {},
+      "plantedItems": [],
+      "sePhishSends": {},
+      "serverClones": {},
+      "sharedLogins": [],
+      "guestSessions": {},
+      "keyringGained": {},
+      "loginFailures": {},
+      "loginLockouts": [],
+      "npcStepGrants": {},
+      "opsDiscovered": {},
+      "opsLogClockAt": 1768478400000,
+      "unlockedRooms": [
+        "lobby",
+        "closet",
+        "bay",
+        "store"
+      ],
+      "npcFrustration": {},
+      "pending_events": [],
+      "seLandingPages": {},
+      "crackedAccounts": [],
+      "credentialClock": {},
+      "encounteredNPCs": [
+        "dana",
+        "farah",
+        "eli",
+        "deskadmin",
+        "sparedesk"
+      ],
+      "gainedFootholds": [
+        "office_port"
+      ],
+      "globalVariables": {},
+      "guestSessionsAt": {},
+      "npc_given_items": {},
+      "submitted_flags": [],
+      "unlockedObjects": [],
+      "wearableGlobals": [],
+      "biometricSamples": [],
+      "biometricUnlocks": [],
+      "bluetoothDevices": [],
+      "endedCredentials": [],
+      "harvestedAccounts": [],
+      "serverCompletedOnly": [],
+      "serverCreditGlobals": [],
+      "credentialEndGlobals": {},
+      "flag_rewards_claimed": []
+    }
+  }
+}
