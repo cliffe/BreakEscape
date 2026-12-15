@@ -1,0 +1,44 @@
+{
+ "globals": {
+  "briefing_played": true,
+  "team_assigned": true,
+  "team_assignment": "fracture",
+  "hurt_line_said": true
+ },
+ "steps": [
+  {
+   "note": "R50 (S5): Park talked down before the cut: credits keep the talked row, the cut rows stay out. Debrief keeps 'He left the switch alone'. A second debrief state (cut, Park finished) reads the new Netherton line instead."
+  },
+  {
+   "set": {
+    "grid_saved": true,
+    "team_assigned": true,
+    "team_assignment": "fracture",
+    "park_resolved": "talked",
+    "vault_entered": true
+   }
+  },
+  {
+   "creditsSaid": [
+    "Talked, the transfer switch was left intact"
+   ],
+   "creditsNotSaid": [
+    "Finished the cut",
+    "Knocked out after the cut"
+   ]
+  },
+  {
+   "talk": "debrief",
+   "picks": [],
+   "knot": "the_people"
+  },
+  {
+   "said": [
+    "He left the switch alone."
+   ],
+   "notSaid": [
+    "The plant lost its backup power"
+   ]
+  }
+ ]
+}

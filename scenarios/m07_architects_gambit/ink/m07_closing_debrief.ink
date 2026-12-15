@@ -59,6 +59,8 @@ VAR hollis_ko = false
 VAR elena_ko = false
 VAR mercer_ko = false
 VAR park_ko = false
+// S5: Park finished the cut (synced scenario global).
+VAR backup_cut = false
 VAR vault_entered = false
 
 // Lore
@@ -495,9 +497,13 @@ Director Magnus Netherton: The site, then. Shorter list.
 }
 
 {
-    - park_ko:
+    - backup_cut and park_ko:
+    Director Magnus Netherton: Park was knocked out after he opened the transfer switch. The backup was already gone.
+- backup_cut and not park_ko:
+    Director Magnus Netherton: Park finished the cut. The plant lost its backup power.
+- park_ko:
     Director Magnus Netherton: Thomas Park was found unconscious in the cable vault, four minutes from cutting the backup power that control centre needed to restart.
-- park_resolved == "talked":
+- park_resolved == "talked" and not backup_cut:
     // PASS 2: he walks out saying "I'm not going to help you", so he is not
     // "cooperating" and has given nothing up.
     Director Magnus Netherton: Thomas Park walked out of the vault into the police cordon. He has given his name and nothing else. He left the switch alone.

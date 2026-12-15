@@ -266,12 +266,14 @@ scada_password = "CascadeWindow19"
           { "text": "RAY HOLLIS: Identified, not stopped, still on the checkpoint desk, still on their payroll", "style": "warning", "condition": "globalVars.hollis_resolved === 'evaded' && !globalVars.hollis_cloned && !globalVars.hollis_ko && globalVars.renewal_signoff_read" },
           { "text": "RAY HOLLIS: Went for you, left standing, still on their payroll", "style": "warning", "condition": "globalVars.hollis_resolved === 'ko' && !globalVars.hollis_ko" },
           { "text": "RAY HOLLIS: Left at his post, still on their payroll", "style": "warning", "condition": "!globalVars.hollis_ko && globalVars.hollis_resolved !== 'talked' && globalVars.hollis_resolved !== 'evaded' && globalVars.hollis_resolved !== 'ko'" },
-          { "text": "THOMAS PARK: Talked, the transfer switch was left intact", "style": "entry", "condition": "globalVars.park_resolved === 'talked'" },
-          { "text": "THOMAS PARK: Neutralised in the vault", "style": "warning", "condition": "globalVars.park_ko" },
-          { "text": "THOMAS PARK: Evaded, finished the cut and walked out", "style": "warning", "condition": "globalVars.park_resolved === 'evaded' && !globalVars.park_ko" },
-          { "text": "THOMAS PARK: Fought off, not stopped, finished the cut and walked out", "style": "warning", "condition": "globalVars.park_resolved === 'ko' && !globalVars.park_ko" },
-          { "text": "THOMAS PARK: Seen, left to work, finished the cut and walked out", "style": "warning", "condition": "globalVars.vault_entered === true && !globalVars.park_ko && globalVars.park_resolved !== 'talked' && globalVars.park_resolved !== 'evaded' && globalVars.park_resolved !== 'ko'" },
-          { "text": "THOMAS PARK: Never found, the backup was cut before anyone went down", "style": "warning", "condition": "!globalVars.vault_entered && !globalVars.park_ko" },
+          { "text": "THOMAS PARK: Talked, the transfer switch was left intact", "style": "entry", "condition": "globalVars.park_resolved === 'talked' && !globalVars.backup_cut" },
+          { "text": "THOMAS PARK: Neutralised in the vault", "style": "warning", "condition": "globalVars.park_ko && !globalVars.backup_cut" },
+          { "text": "THOMAS PARK: Evaded and left the vault before the grid was held", "style": "warning", "condition": "globalVars.park_resolved === 'evaded' && !globalVars.park_ko && !globalVars.backup_cut" },
+          { "text": "THOMAS PARK: Fought off, not stopped, and left the vault before the grid was held", "style": "warning", "condition": "globalVars.park_resolved === 'ko' && !globalVars.park_ko && !globalVars.backup_cut" },
+          { "text": "THOMAS PARK: Seen, left to work, and gone before the grid was held", "style": "warning", "condition": "globalVars.vault_entered === true && !globalVars.park_ko && !globalVars.backup_cut && globalVars.park_resolved !== 'talked' && globalVars.park_resolved !== 'evaded' && globalVars.park_resolved !== 'ko'" },
+          { "text": "THOMAS PARK: Never found. The grid was held before he finished", "style": "warning", "condition": "!globalVars.vault_entered && !globalVars.park_ko && !globalVars.backup_cut && globalVars.park_resolved !== 'talked'" },
+          { "text": "THOMAS PARK: Finished the cut. The plant lost its backup power.", "style": "warning", "condition": "globalVars.backup_cut && !globalVars.park_ko" },
+          { "text": "THOMAS PARK: Knocked out after the cut. Too late for the switch.", "style": "warning", "condition": "globalVars.backup_cut && globalVars.park_ko" },
           { "text": "OPERATIONS STAFF: Hurt on your way through", "style": "warning", "condition": "globalVars.adaeze_ko || globalVars.gwen_ko" },
           { "text": "OPERATIONS STAFF: Struck, left the building", "style": "warning", "condition": "globalVars.ops_staff_upset && !globalVars.adaeze_ko && !globalVars.gwen_ko" },
           { "text": "" },
@@ -1201,6 +1203,7 @@ scada_password = "CascadeWindow19"
             },
             {
               "eventPattern": "npc_ko:thomas_park",
+              "condition": "!globalVars.backup_cut",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2000, "message": "Park's out of it. Whatever he came down to cut, he hadn't finished. The vault's yours to search." }
             },
@@ -1499,6 +1502,13 @@ scada_password = "CascadeWindow19"
               "condition": "value === true && !globalVars.redirect_call_done && !globalVars.redirect_window_closed && !globalVars.team_redirected && !globalVars.grid_saved",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "You missed his call. If the window's still open, you can still move the team through me." }
+            },
+            {
+              "_comment": "S5-W3: Park is knocked out after the cut. The earlier npc_ko:thomas_park mapping now needs !backup_cut; this one is appended last so the mapping index order holds.",
+              "eventPattern": "npc_ko:thomas_park",
+              "condition": "globalVars.backup_cut",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Park's down, but he got it done first. The transfer switch is open." }
             }
           ],
           "itemsHeld": [
@@ -2519,8 +2529,9 @@ scada_password = "CascadeWindow19"
         ],
         "emitters": {
           "backup_transfer_switch": [
-            { "condition": "globalVars.vault_entered === true && !globalVars.park_ko && globalVars.park_resolved !== 'talked'", "color": "#ffa020", "radius": 10, "intensity": 1.0, "effect": "blink", "offsetX": 1, "offsetY": -20, "above": true },
-            { "color": "#5cff8a", "radius": 8, "intensity": 0.7, "offsetX": -4, "offsetY": -20, "above": true }
+            { "condition": "globalVars.vault_entered === true && !globalVars.park_ko && globalVars.park_resolved !== 'talked' && !globalVars.backup_cut", "color": "#ffa020", "radius": 10, "intensity": 1.0, "effect": "blink", "offsetX": 1, "offsetY": -20, "above": true },
+            { "condition": "globalVars.backup_cut", "color": "#ff3a2a", "radius": 8, "intensity": 0.9, "offsetX": 1, "offsetY": -20, "above": true },
+            { "condition": "!globalVars.backup_cut", "color": "#5cff8a", "radius": 8, "intensity": 0.7, "offsetX": -4, "offsetY": -20, "above": true }
           ],
           "genset_control_panel": [ { "color": "#5cff8a", "radius": 16, "intensity": 0.5, "offsetY": -6, "above": true } ],
           "fire_alarm_point": [ { "intensity": 0 } ]

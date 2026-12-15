@@ -14,6 +14,9 @@
 
 VAR park_resolved = "" // Synced scenario global (a Restart clears "ko": scenario.json.erb)
 VAR park_ko = false
+// S5: the park_cut timer fired (synced scenario global). Park has opened the transfer switch and is leaving.
+VAR backup_cut = false
+VAR after_cut_seen = false
 VAR casualty_projection_found = false
 
 VAR park_greeted = false
@@ -35,6 +38,9 @@ VAR paid_count = 0
 {park_ko:
     -> down_and_out
 }
+{backup_cut and not park_ko:
+    -> after_cut
+}
 {park_resolved == "talked":
     -> gone
 }
@@ -48,7 +54,9 @@ VAR paid_count = 0
 // vault, cutting the control run that feeds it (the jumper upstairs is his too).
 Narrator: He is kneeling at an open junction box on the control run to the transfer switch. He doesn't stop working.
 
-Thomas Park: Four minutes and I'd have been out. Four.
+{not backup_cut:
+    Thomas Park: Four minutes and I'd have been out. Four.
+}
 
 ~ park_greeted = true
 -> hub
@@ -221,8 +229,35 @@ Narrator: The junction box cover is back on, finger-tight. His flashlight lies o
     #exit_conversation
     -> gone
 
+// S5: Park finished the cut and is leaving. Its own knot pair: the once-only
+// opening lines are in after_cut, the choices in after_cut_hub, so the lines
+// never replay on a loop. A return visit gets one short line.
+=== after_cut ===
+{after_cut_seen:
+    Narrator: He is nearly at the service stair. He doesn't turn round.
+    -> after_cut_hub
+}
+~ after_cut_seen = true
+Narrator: Park is already shouldering his bag. The control run behind him is cut clean.
+Thomas Park: It's done. You're late.
+Thomas Park: I opened the transfer switch. Shout at me, or find someone who can close it.
+-> after_cut_hub
+
+=== after_cut_hub ===
+* [Who sent you?]
+    Thomas Park: A man I never met. The money came first, the instructions after.
+    -> after_cut_hub
++ [Let him go.]
+    Narrator: He steps round you and takes the service stair.
+    #exit_conversation
+    -> after_cut_hub
+
 === down_and_out ===
-Narrator: He is out cold against the cable rack. The backup power stays up.
+{backup_cut:
+    Narrator: He is out cold against the cable rack. The switch upstairs is already open.
+- else:
+    Narrator: He is out cold against the cable rack. The backup power stays up.
+}
 
 + [Move on.]
     #exit_conversation
