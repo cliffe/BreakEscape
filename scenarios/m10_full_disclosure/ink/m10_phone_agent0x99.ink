@@ -649,7 +649,7 @@ The line into our vault is open from there. We left it open.
     }
     {
     - share_zero_day == "live" and (ghost_sale == "bait" or ghost_sale == "selling") and share_resale == "live":
-        Two shares live, and this console touches one. Kill one, or trace Zero Day's.
+        Two shares are live and the console only handles one. Kill either, or trace Zero Day's.
     - share_zero_day == "live":
         One share. Kill it or trace it.
     - (ghost_sale == "bait" or ghost_sale == "selling") and share_resale == "live":
@@ -726,7 +726,7 @@ Director Magnus Netherton: Breach. Go.
     It's read your badge. They know you're in.
 }
 {m09_deck_pulled == "alpha_tapes" and not nightshade_tethered:
-    He said it on his second tape: the best lock opens for the right name. Tonight it was yours.
+    Tesseract said it on tape two. The best lock opens for the right name, and tonight the name was yours.
 }
 -> hax_close_way
 
@@ -742,7 +742,7 @@ Inner door's on their monitoring. I've got it.
 - else:
     That door's wired.
 }
-The door's locked from their side, and they know we're coming.
+It's locked from their side, and they know we're coming.
 There's a ladder at the guard post. Up and round.
 -> hax_close_way
 

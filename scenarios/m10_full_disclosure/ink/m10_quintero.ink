@@ -126,7 +126,7 @@ agent_0x99: If that's wrong, Quintero's off the raid till you can clear her. Sur
 + [I'm sure.]
     ~ officer_out = "quintero"
     ~ wrong_accusation = true
-    Agent 0x2D 'Anchor': I took the drain. I didn't pack the case. Read the sheet.
+    Agent 0x2D 'Anchor': I took the drain. I didn't pack the case. Read the sign-out.
     Director Magnus Netherton: Agent Quintero, come back up to the post. Now, please.
     ~ quin_quiet = true
     #exit_conversation

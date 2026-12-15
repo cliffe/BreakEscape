@@ -201,7 +201,7 @@ Agent 0x2D 'Anchor': For the record, I'd go in at noon tomorrow with twice the p
 }
 {
 - m07_completed and m07_team_assignment != "trojan_horse" and m07_team_assignment != "":
-    agent_0x99: Eleven counties are still dropping emergency calls since Austin.
+    agent_0x99: Eleven counties have been dropping emergency calls since Austin.
 - m07_completed and m07_team_assignment != "trojan_horse":
     agent_0x99: Eleven counties are still dropping emergency calls.
 }

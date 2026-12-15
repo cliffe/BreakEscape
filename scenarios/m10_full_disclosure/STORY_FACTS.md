@@ -27,7 +27,7 @@ Premise: SAFETYNET raids Tomb Gamma, a converted Cold War bunker in Montana (`si
 | three weeks ago | Gary (unprotected route) took the bench job | `gary:tech_3` "Three weeks I've been here." |
 | Tuesday | A crate signed for at the service door on a raid-issue badge | `imran:imran_taken` "on Tuesday. Raid-issue badge." |
 | last night | The Helena archive (m09) gave a name, an hour and WREN; Tesseract rang HaX | `neth:briefing_name` "An archive in Helena, last night, gave us three things"; `neth:briefing_invite` "He rang me last night" |
-| Day 13 | The release night ("RELEASE ... UTC, DAY 13") | `sc` sealed_hatch observationVariants; `neth:briefing_team` "Eleven counties are still dropping emergency calls" (with "since Austin" when m07 assigned a non-Trojan team; no day count, S2 A07) |
+| Day 13 | The release night ("RELEASE ... UTC, DAY 13") | `sc` sealed_hatch observationVariants; `neth:briefing_team` "Eleven counties are still dropping emergency calls" (with "have been ... since Austin" when m07 assigned a non-Trojan team; no day count, S2 A07) |
 
 ### Clock (one clock, UTC)
 

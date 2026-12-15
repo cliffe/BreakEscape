@@ -230,7 +230,7 @@ Agent 0x5E 'Lantern': I liked you. I'd still have pressed it.
 - kowalczyk_answer == "bench":
     Agent 0x5E 'Lantern': The paperwork. It's always the paperwork.
     // Educational R1 E-m8: the supply-chain lesson, named once.
-    agent_0x99: Everything we carry comes through stores for a reason. Hers came off their rack.
+    agent_0x99: Everything we carry comes through stores for a reason. Hers came off the workshop rack.
 - kowalczyk_answer == "briefing":
     Agent 0x5E 'Lantern': No, you didn't. But thank you. #delivery: almost laughing, then sincere on the thanks
 - kowalczyk_answer == "worked_out":
@@ -562,7 +562,7 @@ Director Magnus Netherton: I know. I kept it to one page.
     Narrator: The van pulls out through the gate.
     { m09_hax_confession_answer == "afterwards":
         agent_0x99: It's afterwards.
-    - else:
+    - m09_completed or hax_rest_promised:
         agent_0x99: It's six. I owe you the rest.
     }
 }
