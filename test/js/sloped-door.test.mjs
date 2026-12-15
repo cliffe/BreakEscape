@@ -752,11 +752,11 @@ test('reloaded guard: a gated sd2 doorway is left to door-gates (the walker does
 // The real route-leg planner (chooseWaypointTargetMultiRoom) on the same world: his first leg is into a room he does not
 // stand in (route[0] = room b, he is in a), so transitionToNextRoom never runs. The unreachable-retry branch opens the
 // leaf, and plans again after openDoor's 250 ms rebuild (R1 minors 1 and 2), not after the 2 s back-off.
-function firstLegGuard(w, now = { t: 1000 }) {
+function firstLegGuard(w, now = { t: 1000 }, off = 40, route = [{ room: 'b', waypoints: [{ x: 3, y: 3 }] }]) {
     const g = Object.create(NPCBehavior.prototype);
     Object.assign(g, {
-        npcId: 'south_guard', roomId: 'a', sprite: { x: w.leafA.x - 96, y: w.leafA.y, body: null }, pathfindingManager: w.pm,
-        config: { patrol: { multiRoom: true, waypointMode: 'sequential', route: [{ room: 'b', waypoints: [{ x: 3, y: 3 }] }], currentSegmentIndex: 0, waypointIndex: 0, changeDirectionInterval: 3000 } },
+        npcId: 'south_guard', roomId: 'a', sprite: { x: w.leafA.x - off, y: w.leafA.y, body: null }, pathfindingManager: w.pm,
+        config: { patrol: { multiRoom: true, waypointMode: 'sequential', route, currentSegmentIndex: 0, waypointIndex: 0, changeDirectionInterval: 3000 } },
         patrolTarget: null, currentPath: [], pathIndex: 0, _pathRetryAfter: 0, _pathfindingInProgress: false, pathFollowingActive: false,
         clockNow: () => now.t, _haltForRoute() {}, _haltNoPath() {}, _approachRouteGate: () => false
     });
@@ -834,4 +834,75 @@ test('north/south doors are untouched: the walker never asks to open one (their 
         assert.equal(NPCBehavior.prototype._openSideDoorToward.call({ roomId: 'a', npcId: 'g' }, ['b']), false);
     } finally { window.openDoorForNpc = prevOpen; }
     assert.equal(asked, 0);
+});
+
+// ---- fix5: the retry branch opens only the leg's door, and a door opens when he is near it, not when the leg is chosen ----
+const spyOpen = () => { const calls = []; const prev = window.openDoorForNpc; window.openDoorForNpc = (d, id) => { calls.push(d); return prev(d, id); }; return { calls, restore: () => { window.openDoorForNpc = prev; } }; };
+const stubDoor = (room, x, over = {}) => ({ active: true, doorProperties: { isSideDoor: true, connectedRoom: room, open: false, locked: false, worldX: x, worldY: 100, direction: 'east', ...over } });
+
+test('two shut doors in one room: the retry branch opens only the door of the segment he is heading for', () => {
+    const w = reloadedWorld(null, null); const now = { t: 1000 };
+    const g = firstLegGuard(w, now, 40, [{ room: 'b', waypoints: [{ x: 3, y: 3 }] }, { room: 'c', waypoints: [{ x: 3, y: 3 }] }]);
+    const other = stubDoor('c', w.leafA.x, { worldY: w.leafA.y + 64 });
+    window.rooms.c = {}; window.rooms.a.doorSprites.push(other);
+    const spy = spyOpen();
+    try {
+        g.chooseWaypointTargetMultiRoom(now.t);
+        assert.equal(w.leafA.body.enable, false, 'the door to room b (his leg) opened');
+        assert.equal(other.doorProperties.open, false);
+        assert.ok(!spy.calls.includes(other), 'the door to room c (a route room, not his leg) was never asked');
+    } finally { spy.restore(); delete window.rooms.c; window.rooms.a.doorSprites.pop(); }
+});
+
+test('near: of two doors in range of the walkers route only the one within reach opens', () => {
+    const near = stubDoor('b', 100), far = stubDoor('c', 700);
+    window.rooms = { a: { doorSprites: [near, far] }, b: {}, c: {} };
+    const opened = []; const prev = window.openDoorForNpc; window.openDoorForNpc = (d) => { opened.push(d); return true; };
+    try {
+        const self = { roomId: 'a', npcId: 'g', npcBodyPos: () => ({ x: 70, y: 100 }), _walkToSideDoor: () => assert.fail('already near one door') };
+        assert.equal(NPCBehavior.prototype._openSideDoorToward.call(self, ['b', 'c'], { near: true }), true);
+        assert.deepEqual(opened, [near]);
+    } finally { window.openDoorForNpc = prev; }
+});
+
+test('a flat door to a room that is not loaded is left shut (the walk must load the room first)', () => {
+    const w = reloadedWorld(null, null);
+    delete window.rooms.b;
+    assert.equal(guardOpens(), false);
+    assert.equal(w.leafA.body.enable, true);
+    assert.equal(w.leafA.doorProperties.open, false);
+});
+
+test('a flat door that is already open is not asked again', () => {
+    const w = reloadedWorld(null, null);
+    w.leafA.doorProperties.open = true;
+    const spy = spyOpen();
+    try { assert.equal(guardOpens(), false); assert.equal(spy.calls.length, 0); } finally { spy.restore(); }
+});
+
+test('near: a guard across the room walks to the floor beside the shut door first, and it opens as he arrives', () => {
+    const w = reloadedWorld(null, null); const now = { t: 1000 }; const g = firstLegGuard(w, now, 160);
+    g.chooseWaypointTargetMultiRoom(now.t);
+    assert.equal(w.leafA.body.enable, true, 'the door stays shut while he is 5 tiles off');
+    assert.equal(g.patrolTarget?.doorApproach, true, 'he is heading for the spot beside the door');
+    assert.ok(g.patrolTarget.x < w.leafA.x && w.leafA.x - g.patrolTarget.x <= 64, 'on his own side, close to it');
+    assert.ok(g.currentPath.length > 0 && g.currentPath.every(p => p.x < w.leafA.x), 'the walk stays in his room');
+    // he arrives: the next choice opens it and waits for the grid
+    g.sprite.x = g.patrolTarget.x; g.patrolTarget = null; g.currentPath = []; g.pathFollowingActive = false;
+    now.t = 2000; g.chooseWaypointTargetMultiRoom(now.t);
+    assert.equal(w.leafA.body.enable, false, 'opened once he is near');
+    assert.equal(g._pathRetryAfter, 2300);
+    w.later.splice(0).forEach(f => f()); w.pm.worldPathfinder.enableSync();
+    now.t = 2300; g.chooseWaypointTargetMultiRoom(now.t);
+    assert.ok(g.currentPath.some(p => p.x > w.leafA.x), 'then he crosses');
+});
+
+test('near: when no path to the spot can be planned the door opens at once (he never stands)', () => {
+    const w = reloadedWorld(null, null); const now = { t: 1000 }; const g = firstLegGuard(w, now, 160);
+    const realPlan = g._planMovePath; let first = true;
+    g._planMovePath = function (pfm, sx, sy, ex, ey, cb) { if (first && this.patrolTarget?.doorApproach) { first = false; return cb(null); } return realPlan.call(this, pfm, sx, sy, ex, ey, cb); };
+    g.chooseWaypointTargetMultiRoom(now.t);
+    assert.equal(w.leafA.body.enable, false);
+    assert.equal(g._pathRetryAfter, 1300);
+    assert.equal(g.patrolTarget, null);
 });
