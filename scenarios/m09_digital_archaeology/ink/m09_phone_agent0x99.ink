@@ -185,7 +185,7 @@ VAR hand_said_different_here = false
 === dock ===
 ~ dock_heard = true
 That noise is a cross-cut shredder. It's been running since before you landed.
-North door puts you in the stacks, on the guard's round. The front desk door's quieter, but you'll pick it.
+North door puts you in the stacks, on the guard's round. The front desk door's quieter, but it's locked.
 Night guard. Twenty-four. Not ours, not theirs. Don't hurt him.
 {raid_team_answer == "quintero":
     Quintero's going to hate that she was right if this goes badly. Let's not.
@@ -193,7 +193,7 @@ Night guard. Twenty-four. Not ours, not theirs. Don't hurt him.
 // Playtest R1 A-M4: both replies say where the way in is.
 + [The front desk. I'll pick it.]
     Good. It's the west door. That's the front desk, and nowhere near his torch.
-+ [The north door. I'll take the guard.]
++ [The north door. I'll time his round.]
     It's up on the north side, in the corner. His torch crosses the far end of the floor. Go when it's gone.
 -
 + [Who else is inside?]
@@ -286,8 +286,8 @@ The catalogue calls what's in there Tomb Beta. It's still drawing power, and nob
 The ledger's live. Twenty-three placements, forty-seven candidates.
 And a legacy section, older than any list we've ever had off them.
 One legacy entry, codename WREN. Updated on day ten, in Sorensen's hand. "Assigned TF Null, Montana operation."
-Day ten. Before we'd read the order. He knew we'd come.
-The entry's source is a search firm, Harwick & Lowe. H&L on the entry, file number HL2015-0477. Write that down; the screen won't keep it.
+Day ten. Before we'd read the order. Someone knew we'd come.
+The entry's source is a search firm, Harwick and Lowe. File number HL2015-0477. Write that down; the screen won't keep it.
 -> ask
 
 = ask
@@ -403,7 +403,7 @@ She's watching the deck. Pull her file and we get half her people. She warns the
     -> office
 
 = no_block
-She can see a tape come off, not which one. I can pull one before it wipes. Which?
+The Recruiter can see a tape come off, not which one. I can pull one before it wipes. Which?
 + [Her file.]
     #set_global:recruiter_offer:named
     #set_global:deck_pulled:her_file
@@ -412,7 +412,7 @@ She can see a tape come off, not which one. I can pull one before it wipes. Whic
     {sleeper_shortlist:
         Her file doesn't change it. WREN's still one of two.
     - else:
-        WREN's one of the four. Harwick & Lowe's boxes could make it two.
+        WREN's one of the four. Harwick and Lowe's boxes could make it two.
     }
     -> office
 + [The Alpha tapes.]
@@ -423,7 +423,7 @@ She can see a tape come off, not which one. I can pull one before it wipes. Whic
 = office
 #set_global:deck_choice_made:true
 #complete_task:answer_the_offer
-She started the wipe from Sorensen's office. I'm opening that door for you.
+The Recruiter started the wipe from Sorensen's office. I'm opening that door for you.
 Sorensen's card for the tape room will be in there.
 // Final playtest: the thread closed ~3 ms after the last line, so the call
 // ends on a one-word reply (m01/m05 pattern) and the line can be read.
@@ -451,17 +451,17 @@ Sorensen's card for the tape room will be in there.
 {not hand_matched:
     #complete_task:match_the_hand
     #set_global:hand_matched:true
-    {hand_said_different_here:
-        You said different. Look at the g again: it's his.
-    }
     The writing on Nightshade's file. I put it beside the margins in my old course notebook. Same hand.
+    {hand_said_different_here:
+        You said different. Look at the g again.
+    }
 }
 Tomb Beta's owner. It's one of ours. A SAFETYNET staff credential.
 Issued before he left us. Never revoked. The name on it is...
 #set_global:identity_name_said:true
 Director Magnus Netherton: I said we would not name him until we could prove it. We can. Dr Adrian Tesseract.
 Director Magnus Netherton: He was our chief strategist until seven years ago. He trained half my field officers.
-Director Magnus Netherton: HaX. Tell them what you know.
+Director Magnus Netherton: HaX. Tell the agent what you know.
 -> confession
 
 // Beat 3.3 step 3. At most one recognition line, then one of four openings
@@ -594,11 +594,11 @@ Don't be kind about it. But thank you. #delivery: a beat's pause before the than
 - else:
     Albion fixed its own plant. That controller also runs water works and substations. Four hundred sites, still open.
 }
-We've been watching through that hole for nine years. Send his notice, the vendor starts a fix, and we lose the view.
+We've been watching through that hole ever since. Send his notice, the vendor starts a fix, and we lose the view.
 {m04_disclosure_choice == "full" or m04_crew_lost:
     And Albion's inquiry gets to ask when we knew.
 }
-Officially it's Netherton's call. If you send it, don't tell me first.
+Officially it's Netherton's call. If you send it, don't clear it with me first.
 {deck_pulled == "alpha_tapes":
     // Puzzle chains R1 P3: the scene can play in the cage (file fetched late).
     His tapes are on the bench in the tape room. When you want them.
@@ -881,7 +881,7 @@ Netherton's on the ground at Helena. Tell me when you're ready to come in.
 // 9. WREN and the cross-reference nudge. Stage 8 M-01: retires on the deck
 // choice; topic 1 and the debrief carry the unread boxes after that.
 + {ledger_read_heard and not sleeper_named and not sleeper_shortlist and not deck_choice_made} [WREN.]
-    Harwick & Lowe's boxes are in the open stacks. You've got the number.
+    Harwick and Lowe's boxes are in the open stacks. You've got the number.
     {m05_torres_turned:
         Torres is still on their books. He may know how that firm filed its people.
     }
@@ -1150,9 +1150,9 @@ That's Helena done. Once you're on the plane, the archive's closed to us.
 {open_told < 2 and not sleeper_named and not sleeper_shortlist:
     ~ open_told = open_told + 1
     {hl_box_opened:
-        Harwick & Lowe's placing sheet is still in their box. You haven't read it.
+        Harwick and Lowe's placing sheet is still in their box. You haven't read it.
     - else:
-        Harwick & Lowe's boxes are still shut. WREN's name could be in them.
+        Harwick and Lowe's boxes are still shut. WREN's name could be in them.
     }
 }
 {open_told < 2 and not deed_found:

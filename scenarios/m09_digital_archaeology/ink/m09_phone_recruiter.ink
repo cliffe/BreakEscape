@@ -183,7 +183,7 @@ Agent HaX: She's watching the deck. Pull her file and we get half her people. Sh
     #set_global:deck_pulled:none
     #set_global:deck_choice_made:true
     #complete_task:answer_the_offer
-    Agent HaX: She started the wipe from Sorensen's office. I'm opening that door for you.
+    Agent HaX: The Recruiter started the wipe from Sorensen's office. I'm opening that door for you.
     Agent HaX: Sorensen's card for the tape room will be in there.
     // Final playtest: a one-word reply so the last line can be read.
     ++ [On my way.]
@@ -195,7 +195,7 @@ Agent HaX: She's watching the deck. Pull her file and we get half her people. Sh
     Agent HaX: First name on it is a handler in Baltimore.
     #set_global:deck_choice_made:true
     #complete_task:answer_the_offer
-    Agent HaX: She started the wipe from Sorensen's office. I'm opening that door for you.
+    Agent HaX: The Recruiter started the wipe from Sorensen's office. I'm opening that door for you.
     Agent HaX: Sorensen's card for the tape room will be in there.
     // Final playtest: a one-word reply so the last line can be read.
     ++ [On my way.]
@@ -203,7 +203,7 @@ Agent HaX: She's watching the deck. Pull her file and we get half her people. Sh
         -> DONE
 
 = no_block
-Agent HaX: She can see a tape come off, not which one. I can pull one before it wipes. Which?
+Agent HaX: The Recruiter can see a tape come off, not which one. I can pull one before it wipes. Which?
 -> tape_choice
 
 // After a hang-up: no Recruiter line. HaX's asides stand in for narration.
@@ -224,11 +224,11 @@ Agent HaX: One of them. Now.
     {sleeper_shortlist:
         Agent HaX: Her file doesn't change it. WREN's still one of two.
     - else:
-        Agent HaX: WREN's one of the four. Harwick & Lowe's boxes could make it two.
+        Agent HaX: WREN's one of the four. Harwick and Lowe's boxes could make it two.
     }
     #set_global:deck_choice_made:true
     #complete_task:answer_the_offer
-    Agent HaX: She started the wipe from Sorensen's office. I'm opening that door for you.
+    Agent HaX: The Recruiter started the wipe from Sorensen's office. I'm opening that door for you.
     Agent HaX: Sorensen's card for the tape room will be in there.
     // Final playtest: a one-word reply so the last line can be read.
     ++ [On my way.]
@@ -239,7 +239,7 @@ Agent HaX: One of them. Now.
     #set_global:deck_pulled:alpha_tapes
     #set_global:deck_choice_made:true
     #complete_task:answer_the_offer
-    Agent HaX: She started the wipe from Sorensen's office. I'm opening that door for you.
+    Agent HaX: The Recruiter started the wipe from Sorensen's office. I'm opening that door for you.
     Agent HaX: Sorensen's card for the tape room will be in there.
     // Final playtest: a one-word reply so the last line can be read.
     ++ [On my way.]
