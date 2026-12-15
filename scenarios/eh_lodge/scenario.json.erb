@@ -236,6 +236,7 @@
           (their eventMappings keep their indices). The foyer's lodge phone still dials ded_l_secretary_line by npcIds. The net-mender is a walking start-room NPC; after
           a reload into the foyer he does not exist (the quay is never built again), which is fine. %>
       "type": "room_eh_lodge_quay",
+      "outdoor": { "openSides": ["north", "south", "east", "west"] },
       "lighting": {
         "mode": "on",
         "ambient": "#5c6c92",
@@ -519,10 +520,11 @@
     "lodge_porch": {
       <%# LODGE_REDRESS_PLAN T0: the chapel's west front. Its N door is the one-way entry into the foyer (the gate is on the foyer's door, section 4). %>
       "type": "room_eh_lodge_porch",
+      "outdoor": { "openSides": ["south"] },
       "doorStyle": { "style": "eh_lodge_light", "tint": "#82aaa2" },
       "lighting": {
         "mode": "on",
-        "ambient": "#6a748e",
+        "ambient": "#5c6c92",
         "lights": [
           { "x": 3.2, "y": 1.4, "color": "#ffd9a0", "radius": 110, "intensity": 0.6 },
           { "x": 7.8, "y": 1.4, "color": "#ffd9a0", "radius": 110, "intensity": 0.6 }
@@ -2434,6 +2436,7 @@
     },
     "lodge_terrace": {
       "type": "room_eh_lodge_terrace",
+      "outdoor": { "openSides": ["south"] },
       "doorStyle": { "style": "eh_lodge_sd2", "tint": "#b8946a" },
       "lighting": {
         "mode": "motion",
@@ -3683,6 +3686,7 @@
       <%# LODGE_REDRESS_PLAN T0 grey box, lore only (owner culvert_tip b: no score change, the gate tip stays the cane favour's reward). The sea route runs
           terrace - sea steps - culvert - undercroft. The room is unlocked, so the server serves it at any time; it holds lore only, which is harmless. %>
       "type": "room_eh_lodge_culvert",
+      "outdoor": { "openSides": ["east"] },
       "doorStyle": { "style": "default", "tint": "#8a8f98" },
       "lighting": {
         "mode": "motion",
