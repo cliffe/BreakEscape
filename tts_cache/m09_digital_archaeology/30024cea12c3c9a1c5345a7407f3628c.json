@@ -1,0 +1,13 @@
+{
+  "key": "30024cea12c3c9a1c5345a7407f3628c",
+  "npc": "narrator",
+  "text": "One bin by the feed is already empty. Derek Lawson's file is still in the other. You pull it clear before she reaches it.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, grave. A records archive burning its own past at night, and the people who were filed in it.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m09_digital_archaeology",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T22:37:33Z"
+}
