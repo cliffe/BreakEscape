@@ -1,0 +1,13 @@
+{
+"steps": [
+{ "note": "R55 (S3b-1): with no letters in hand, [Stop the wipe. Now.] makes Tran act: he comes round the desk, #hostile:jesse_tran fires once, the chat closes, nothing is set to talked. A knock-out then records ko." },
+{ "talk": "tran", "picks": ["Stop the wipe"] },
+{ "said": ["The console's locked to my session", "He shoves the chair back and comes round the desk", "hostile"],
+  "notSaid": ["Only force will", "Living the dream"] },
+{ "hostileCount": { "jesse_tran": 1 } },
+{ "expect": { "tran_outcome": "left" } },
+{ "ko": "jesse_tran" },
+{ "expect": { "tran_outcome": "ko" } },
+{ "maxRun": 9 }
+]
+}

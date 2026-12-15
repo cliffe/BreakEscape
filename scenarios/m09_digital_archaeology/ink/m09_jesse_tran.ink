@@ -5,7 +5,8 @@
 // 29, Vietnamese-American, Seattle. Social Fabric's man on the staff (courier
 // "J.T." in the letters). Fast, ironic, very online; treats the player as a
 // tourist until the letters. US English.
-// No fight button. His handler, if named, is D. Varga, "the Bozeman number"
+// S3b: refusing him (Stop the wipe, or No deal) makes him hostile (#hostile:jesse_tran);
+// the fight is the player's way through. His handler, if named, is D. Varga, "the Bozeman number"
 // (S6 §6.3); Netherton's "His handler is being watched, and knows it." must
 // stay true, so Tran's walk-out phone call goes to that number.
 // ===========================================
@@ -63,8 +64,10 @@ Jesse Tran: Paper. You people break into buildings at night for paper.
 + {not tran_asked_stop and not (cage_bin == "letters" and tran_outcome == "left")} [Stop the wipe. Now.]
     ~ tran_asked_stop = true
     Jesse Tran: The console's locked to my session. Nobody stops it but me, and I'm not stopping.
-    Narrator: Nothing you can say will move him. Only force will, and he's already squaring up.
-    -> back
+    Narrator: He shoves the chair back and comes round the desk.
+    #hostile:jesse_tran
+    #exit_conversation
+    -> DONE
 + [Enjoy your night.]
     Jesse Tran: Living the dream.
     #exit_conversation
@@ -78,5 +81,8 @@ Jesse Tran: Paper. You people break into buildings at night for paper.
     #exit_conversation
     -> back
 + [No deal.]
-    Jesse Tran: Your call. The wipe keeps running.
-    -> back
+    Jesse Tran: Then we do it the other way.
+    Narrator: He pulls his hands off the keyboard and stands.
+    #hostile:jesse_tran
+    #exit_conversation
+    -> DONE
