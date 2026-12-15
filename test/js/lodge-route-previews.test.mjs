@@ -83,6 +83,7 @@ test('the non-cell facts the audit knows about (the PIN dates, the address, the 
         lodge_quayle_handbag: ['lodge_quayle_have_3'],
         lodge_siobhan_pc: ['lodge_quayle_have_3', 'oduya_address'],
         lodge_guest_pc: ['lodge_forum_host', 'lodge_oduya_trade'],
+        lodge_oduya_phone: ['lodge_oduya_trade'],
     });
 });
 
