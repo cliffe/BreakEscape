@@ -25,7 +25,9 @@ const { default: NPCManager } = await import(pathToFileURL(join(dir, 'npc-manage
 
 const MAPPINGS = [
     { eventPattern: 'game_loaded', onceOnly: true, delayMs: 5500, askCue: true, askCueQuiet: true },
-    { eventPattern: 'game_loaded', onceOnly: true, delayMs: 5500, bark: 'x' }
+    { eventPattern: 'game_loaded', onceOnly: true, delayMs: 5500, bark: 'x' },
+    // ca12 / ca12_defend: a once-only askCueQuiet verdict mapping on a global change keeps its once-only
+    { eventPattern: 'global_variable_changed:ca12d_v1_verdict', onceOnly: true, askCue: true, askCueQuiet: true, bark: 'I still need your entry for the log' }
 ];
 function makeManager() {
     const m = new NPCManager({ on() {}, off() {}, emit() {} }, null);
@@ -34,10 +36,11 @@ function makeManager() {
 }
 const cfg = (m, i) => m._buildMappingConfig(MAPPINGS[i], i);
 const would = (m, i) => m._mappingWouldFire('ana', 'game_loaded', cfg(m, i), {}).fire;
-function fireOnce(m, i) {
+function fireOnce(m, i, pattern = 'game_loaded') {
     window.askCue = { fire() {}, perceivable: () => true, inView: () => true };
-    m._handleEventMapping('ana', 'game_loaded', cfg(m, i), {});
+    m._handleEventMapping('ana', pattern, cfg(m, i), {});
 }
+const VERDICT = 'global_variable_changed:ca12d_v1_verdict';
 
 test('the quiet restore mapping fires on every load, not once per save', () => {
     let saved = {};
@@ -57,4 +60,30 @@ test('an ordinary onceOnly game_loaded mapping still stays fired after a reload'
     const b = makeManager();
     b.restoreTriggeredEvents(JSON.parse(JSON.stringify(a.exportTriggeredEvents())));
     assert.equal(would(b, 1), false);
+});
+
+test('the quiet game_loaded mapping is never saved (no count rises on every load)', () => {
+    const m = makeManager();
+    fireOnce(m, 0);
+    assert.deepEqual(m.exportTriggeredEvents(), {}, 'nothing saved for it');
+    fireOnce(m, 1);
+    assert.deepEqual(Object.keys(m.exportTriggeredEvents()), ['ana:game_loaded:1'], 'the ordinary one still is');
+});
+
+test('a count an older save carries for the quiet game_loaded mapping does not stop it', () => {
+    const m = makeManager();
+    m.restoreTriggeredEvents({ 'ana:game_loaded:0': 3 });
+    assert.equal(would(m, 0), true);
+});
+
+test('a once-only askCueQuiet verdict mapping stays fired across reloads (review m2)', () => {
+    const a = makeManager();
+    fireOnce(a, 2, VERDICT);
+    const saved = a.exportTriggeredEvents();
+    assert.equal(saved['ana:' + VERDICT + ':2'], 1, 'its count is saved');
+    for (let load = 0; load < 3; load++) {
+        const b = makeManager();
+        b.restoreTriggeredEvents(JSON.parse(JSON.stringify(saved)));
+        assert.equal(b._mappingWouldFire('ana', VERDICT, cfg(b, 2), {}).fire, false, `load ${load}: no replay of the bark`);
+    }
 });

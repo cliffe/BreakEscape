@@ -99,3 +99,53 @@ test('the page sets the flag the dispatcher reads (games/show.html.erb)', () => 
     const erb = readFileSync(join(js, '../../../app/views/break_escape/games/show.html.erb'), 'utf8');
     assert.match(erb, /window\.breakEscapeSessionOverlayShowing = true/);
 });
+
+// Review R1 m1: a save made under the overlay (state-sync interval, pagehide) must not save the overlay's length.
+test('exportState under the overlay measures at the moment it came up (started timers and elapsed)', () => {
+    reset();
+    const d = make([timer({ id: 's', startOnGlobal: 'go', idleForMs: undefined, delayMs: 100000, setGlobal: { s: true } })]);
+    const t0 = d.startTime;
+    d._timerStartTimes.set('s', t0 + 1000);
+    at(d, t0 + 3000);                                      // running, no overlay
+    window.breakEscapeSessionOverlayShowing = true;        // the dialog comes up (second reload pattern)
+    at(d, t0 + 4000);                                      // first frame under it: _overlayFrom = t0 + 4000
+    assert.equal(d._overlayFrom, t0 + 4000);
+    const under = d.exportState(t0 + 44000);               // a save 40 s into the dialog
+    assert.equal(under.started.s, 3000, 'measured at the overlay start, not 40 s later');
+    assert.equal(under.elapsedMs, 4000);
+    assert.deepEqual(d.exportState(t0 + 4000), d.exportState(d._overlayFrom), 'same as measuring at the overlay start');
+    window.breakEscapeSessionOverlayShowing = false;
+    at(d, t0 + 44000);                                     // Resume
+    assert.equal(d.exportState(t0 + 45000).started.s, 4000, 'after Resume it counts again from where it stopped');
+});
+
+test('exportState with no overlay measures at now, as before', () => {
+    reset();
+    const d = make([timer()]);
+    assert.equal(d.exportState(d.startTime + 7000).elapsedMs, 7000);
+});
+
+// Review R1 m3: only the scenario timers wait; the world kept running, so the game clock is not moved.
+test('closing the overlay does not shift window.gameClock', () => {
+    reset();
+    window.gameClock = { startTime: 5000, _exportedMs: 900 };
+    window.breakEscapeSessionOverlayShowing = true;
+    const d = make([timer({ id: 'p', idleForMs: undefined, delayMs: 10000, setGlobal: { p: true } })]);
+    const t0 = d.startTime;
+    at(d, t0 + 100);
+    at(d, t0 + 30000);
+    window.breakEscapeSessionOverlayShowing = false;
+    at(d, t0 + 30000);
+    assert.equal(window.gameClock.startTime, 5000, 'game clock start unchanged');
+    assert.equal(window.gameClock._exportedMs, 900);
+    assert.ok(d.startTime > t0, 'the dispatcher own start did move');
+});
+
+test('a modal pause still shifts the game clock with the timers (shiftTimers default)', () => {
+    reset();
+    window.gameClock = { startTime: 5000, _exportedMs: 900 };
+    const d = make([timer()]);
+    d.shiftTimers(1000);
+    assert.equal(window.gameClock.startTime, 6000);
+    assert.equal(window.gameClock._exportedMs, 0);
+});
