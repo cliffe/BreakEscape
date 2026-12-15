@@ -1937,7 +1937,7 @@
           "displayName": "Tomasz Wrona",
           "npcType": "person",
           "position": {
-            "x": 6.4,
+            "x": 5.9,
             "y": 5.6
           },
           "spriteSheet": "male_security_guard_v2",
@@ -2162,10 +2162,10 @@
           "sprite": "bag5",
           "takeable": false,
           "position": {
-            "x": 7.8,
-            "y": 4.7
+            "x": 8.5,
+            "y": 4.3
           },
-          "observations": "A padded case with a small brass lock, under the bar's end stool.",
+          "observations": "A padded case with a small brass lock, past the end of the bar.",
           "routeFacts": [
             "lodge_wrona_b"
           ],
@@ -2318,7 +2318,8 @@
             "y": 6.63
           },
           "observations": "A phone on charge on the shelf beside her stool.",
-          "routeFacts": ["lodge_oduya_b"],
+          "routeFacts": ["lodge_oduya_b", "lodge_oduya_trade"],
+          "routeKeepsText": true,
           "sprite": "phone2",
           "locked": true,
           "lockType": "pin",
@@ -2339,7 +2340,7 @@
               "name": "Note",
               "takeable": true,
               "readable": true,
-              "text": "Insurer: cover for tonight's stock is confirmed. Do not leave the stock in the van."
+              "text": "Insurer: Oduya Books, cover for tonight's stock is confirmed. Do not leave the stock in the van."
             }
           ]
         },
@@ -3143,6 +3144,7 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_secretary.json",
           "currentKnot": "start",
           "koImmune": true,
+          "rfidCard": { "name": "Staff card", "card_id": "lodge_secretary_card", "rfid_protocol": "EM4100" },
           "needsHome": "lodge_siobhan_pc",
           "needs": {
             "tea": {
@@ -3307,6 +3309,14 @@
           "requires": "harbourlight",
           "contents": [
             {
+              "type": "keycard",
+              "id": "lodge_secretary_badge",
+              "name": "Siobhan's admin badge",
+              "takeable": true,
+              "card_id": "lodge_secretary_card",
+              "observations": "Siobhan's own badge, the one the door controller's log panel reads."
+            },
+            {
               "type": "notes",
               "id": "lodge_item_28",
               "name": "Membership roll",
@@ -3416,7 +3426,7 @@
             },
           {
             "type": "notes", "id": "lodge_doorctl_manual", "name": "Door controller manual", "takeable": true, "readable": true,
-            "text": "Latchwell Controller 1.4. Admin sign-in is the office login. Cards are enrolled at the hall reader. Nobody is enrolled for the sea steps.",
+            "text": "Latchwell Controller 1.4. Admin access is Siobhan's staff badge. Cards are enrolled at the hall reader. Nobody is enrolled for the sea steps.",
             "observations": "A folded quick guide."
             }
           ]
@@ -3441,7 +3451,11 @@
           "sprite": "m09_door_controller1",
           "takeable": false,
           "position": "as-type:m09_door_controller",
-          "observations": "The door controller's log panel. Readers: hall, terrace and vestry take members' cards; the sea steps have no cards enrolled. It logs which cards opened which doors, and when.",
+          "observations": "The door controller's log panel. It reads Siobhan's staff badge before it will show anything.",
+          "locked": true,
+          "lockType": "rfid",
+          "requires": "lodge_secretary_card",
+          "access": { "people": [ "ded_l_secretary" ] },
           "routeFacts": ["lodge_menon_w", "lodge_oduya_w"],
           "minigameData": {
             "logSource": "door_controller",
@@ -3497,17 +3511,18 @@
       "npcs": [],
       "objects": [
         {
-          "type": "notes",
+          "type": "suitcase",
           "id": "lodge_coat_rail",
           "name": "Coat tree",
           "takeable": false,
           "position": "as-type:coat_stand",
-          "readable": true,
-          "readDisplay": "gameDisplay",
-          "addToNotes": false,
-          "text": "A coat tree by the bench. The members' coats hang on the numbered hooks along the back wall.",
-          "observations": "Members' coats on numbered hooks.",
-          "observationVariants": [
+          "locked": false,
+          "observations": "Members' coats on numbered hooks. Some of them have something in the pockets.",
+          "routeFacts": ["lodge_quayle_b", "lodge_oduya_b", "lodge_hargreaves_b"],
+          "contents": [
+            { "type": "notes", "id": "lodge_coat_quayle", "name": "Quayle's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Prof. Quayle's long coat, hook 1. You go through the pockets." },
+            { "type": "notes", "id": "lodge_coat_oduya", "name": "Oduya's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Delphine Oduya's wax jacket, hook 4. You go through the pockets." },
+            { "type": "notes", "id": "lodge_coat_hargreaves", "name": "Hargreaves's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Mei Lin Hargreaves's mac, hook 6. You go through the pockets." }
           ],
           "sprite": "coat_stand1"
         },
@@ -4694,6 +4709,12 @@ CREDITS
                 "ded_l_quayle_cold",
                 "ded_l_quayle_show_refused"
               ]
+            },
+            {
+              "via": "trigger",
+              "id": "t_lodge_coat_quayle",
+              "place": "the coats in the cloakroom",
+              "room": "lodge_cloakroom"
             }
           ]
         }
@@ -4856,6 +4877,12 @@ CREDITS
               "id": "t_lodge_14",
               "place": "Oduya's phone, charging by her stool",
               "room": "lodge_bar"
+            },
+            {
+              "via": "trigger",
+              "id": "t_lodge_coat_oduya",
+              "place": "the coats in the cloakroom",
+              "room": "lodge_cloakroom"
             }
           ]
         }
@@ -5003,6 +5030,12 @@ CREDITS
                 "ded_l_hargreaves_cold",
                 "ded_l_hargreaves_show_refused"
               ]
+            },
+            {
+              "via": "trigger",
+              "id": "t_lodge_coat_hargreaves",
+              "place": "the coats in the cloakroom",
+              "room": "lodge_cloakroom"
             }
           ]
         }
@@ -6354,6 +6387,10 @@ CREDITS
               "value": true
             },
             {
+              "type": "unlock_object",
+              "objectId": "lodge_door_log"
+            },
+            {
               "type": "doom_add",
               "source": "helped_ded_l_secretary"
             }
@@ -6381,6 +6418,10 @@ CREDITS
               "type": "set_global",
               "key": "pq_ded_l_steward_tool",
               "value": true
+            },
+            {
+              "type": "unlock_door",
+              "room_id": "lodge_cloakroom"
             },
             {
               "type": "doom_add",
@@ -7503,6 +7544,9 @@ CREDITS
     "pq_ded_l_secretary_ready": false,
     "pq_ded_l_steward_ready": false,
     "pq_ded_l_barman_ready": false,
+    "pq_ded_l_barman_tool": false,
+    "pq_ded_l_steward_tool": false,
+    "pq_ded_l_secretary_tool": false,
     "pq_ded_l_wrona_beaten": false,
     "pq_ded_l_wrona_wronged": false,
     "pq_ded_l_hargreaves_handed": false,
@@ -9028,6 +9072,7 @@ CREDITS
     },
     {
       "id": "t_lodge_14",
+      "_why": "The PIN-locked phone route costs more than the free coat (t_lodge_coat_oduya), so it pays more: the insurer note on the stock also gives her trade fact, which the coat does not.",
       "on": "item_picked_up:notes",
       "where": {
         "itemId": "lodge_item_14"
@@ -9037,6 +9082,10 @@ CREDITS
         {
           "type": "grant_fact",
           "fact": "lodge_oduya_b"
+        },
+        {
+          "type": "grant_fact",
+          "fact": "lodge_oduya_trade"
         }
       ]
     },
@@ -9686,7 +9735,10 @@ CREDITS
       "where": { "value": true },
       "once": true,
       "actions": [ { "type": "hint", "title": "Your handler", "message": "It's down. Shut that gate before it remembers how to get up." } ]
-    }<% if cp_fed %>,
+    },
+    { "id": "t_lodge_coat_quayle", "on": "item_picked_up:notes", "where": { "itemId": "lodge_coat_quayle" }, "once": true, "actions": [ { "type": "grant_fact", "fact": "lodge_quayle_b" } ] },
+    { "id": "t_lodge_coat_oduya", "on": "item_picked_up:notes", "where": { "itemId": "lodge_coat_oduya" }, "once": true, "actions": [ { "type": "grant_fact", "fact": "lodge_oduya_b" } ] },
+    { "id": "t_lodge_coat_hargreaves", "on": "item_picked_up:notes", "where": { "itemId": "lodge_coat_hargreaves" }, "once": true, "actions": [ { "type": "grant_fact", "fact": "lodge_hargreaves_b" } ] }<% if cp_fed %>,
     <%# CULT_PENALTY §3, the fed cutscene (route a, owner: "With a cut scene involving Dagon's sprite"). Arrival: the lights drop and the fifth
         stage rises at dagon_post (reveal_hostiles also shows a non-hostile NPC, and asks a sync); lodge_fed_below (syncSoon) starts the timers.
         Once only by its condition, so a reload before lodge_fed_below reached the server replays the scene on the next descent.

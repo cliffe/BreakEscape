@@ -34,8 +34,8 @@ for (const c of ix.cells) for (const r of c.routes) {
 const nodeOf = (id) => ix.containers.get(id).node;
 const heldGlobals = (facts) => Object.fromEntries(facts.map((f) => [`se_intel_${f}`, true]));
 
-test('the audit finds the route objects this slice covers (17 cell routes in the dealt case)', () => {
-    assert.equal(offers.size, 17);
+test('the audit finds the route objects this slice covers (18 cell routes in the dealt case)', () => {
+    assert.equal(offers.size, 18);
 });
 
 // Non-cell, non-hearsay intel facts a route object grants, found by what the object holds: a mail line's `grants`, a
@@ -83,6 +83,7 @@ test('the non-cell facts the audit knows about (the PIN dates, the address, the 
         lodge_quayle_handbag: ['lodge_quayle_have_3'],
         lodge_siobhan_pc: ['lodge_quayle_have_3', 'oduya_address'],
         lodge_guest_pc: ['lodge_forum_host', 'lodge_oduya_trade'],
+        lodge_oduya_phone: ['lodge_oduya_trade'],
     });
 });
 

@@ -15,8 +15,8 @@ HaX calls two seconds in; her lines carry #delivery: notes. Set the global alarm
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
-| Rooms | 0 |
-| Puzzle graph nodes / edges | 0 / 0 |
+| Rooms | 1 |
+| Puzzle graph nodes / edges | 2 / 1 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -71,9 +71,12 @@ flowchart TD
   node_start(("▶"))
   node_start --> test_room
 
+  grant_probe_cutting{"Probe cutting<br/>(granted)"}
   test_room("Test Room")
 
+  test_room -.-> grant_probe_cutting
 
+  class grant_probe_cutting item
   class test_room room
   class node_start start
 ```
@@ -131,12 +134,15 @@ flowchart TD
   node_start(("▶"))
   node_start --> test_room
 
-  aim_finish_call{{"Take the Call"}}
+  grant_probe_cutting{"Probe cutting<br/>(granted)"}
   test_room("Test Room")
+  aim_finish_call{{"Take the Call"}}
 
+  test_room -.-> grant_probe_cutting
 
-  class aim_finish_call aim
+  class grant_probe_cutting item
   class test_room room
+  class aim_finish_call aim
   class node_start start
 ```
 
@@ -199,13 +205,23 @@ flowchart TD
 
   test_room("Test Room")
   rc_obj1_1{"Instructions"}
-  rc_npc_agent_hax_2("Agent HaX")
+  rc_probe_reveal_2{"Probe reveal"}
+  rc_probe_lead_3{"Probe lead"}
+  rc_probe_variants_4{"Probe variants"}
+  rc_npc_agent_hax_5("Agent HaX")
+  rc_npc_agent_dee_6("Agent Dee")
+  rc_grant_probe_cutting_7{"Probe cutting<br/>(granted)"}
 
   test_room --> rc_obj1_1
-  test_room --> rc_npc_agent_hax_2
+  test_room --> rc_probe_reveal_2
+  test_room --> rc_probe_lead_3
+  test_room --> rc_probe_variants_4
+  test_room --> rc_npc_agent_hax_5
+  test_room --> rc_npc_agent_dee_6
+  test_room -.-> rc_grant_probe_cutting_7
 
   class test_room room
-  class rc_obj1_1 item
-  class rc_npc_agent_hax_2 npc
+  class rc_obj1_1,rc_probe_reveal_2,rc_probe_lead_3,rc_probe_variants_4,rc_grant_probe_cutting_7 item
+  class rc_npc_agent_hax_5,rc_npc_agent_dee_6 npc
   class node_start start
 ```
