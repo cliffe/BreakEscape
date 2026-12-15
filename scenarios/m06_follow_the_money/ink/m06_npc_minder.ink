@@ -30,16 +30,22 @@ VAR minder_challenged = false   // Synced scenario global (round 2, R2-m7)
 VAR minder_vouched = false      // Synced scenario global (dialogue C2, D6-63): let in on Volkova's word
 VAR minder_walked = false       // Synced scenario global (struggling run A, S1): shown the casualty line, he walked out
 VAR found_architects_fund = false // Synced scenario global: the casualty line needs the fund document
+VAR console_tripped = false     // S4b: synced scenario global; the custody console alarm. He is hostile on sight.
 
 // Ink-local
 VAR minder_met = false
 VAR sighted_open = false   // R2-m4: the scene opened on his "The FCA does not come up here."
 VAR saw_picks = false      // R2-M3: he caught the picks; the FCA line no longer works (survives a page reload with the other variables; only visit counts reset)
+VAR fund_greeting_said = false // S4b: the "visitors tonight, badge on the door log" opener plays once with the fund found
 
 -> start
 
 === start ===
 #speaker:satoshi_minder
+// S4b: the custody console alarm reaches him before the player does.
+{ console_tripped and not minder_passed and not minder_hostile:
+    -> alarm_hostile
+}
 { minder_passed:
     { not satoshi_confronted:
         #unlock_door:satoshi_office
@@ -55,17 +61,34 @@ VAR saw_picks = false      // R2-M3: he caught the picks; the FCA line no longer
     #speaker:narrator
     Narrator: A broad man in his late fifties, grey at the temples, stands between you and the corner office as if he were part of the wall.
     #speaker:satoshi_minder
-    Kemal Aydin: Moin. This floor is closed. Who let you up?
+    // S4b: once the fund is found he is already at the door and names the badge.
+    { found_architects_fund:
+        Kemal Aydin: Mr Nakamoto isn't taking visitors tonight. Your badge is on the door log.
+    - else:
+        Kemal Aydin: Moin. This floor is closed. Who let you up?
+    }
 - else:
-    // Struggling run A (S7): repeat visits vary.
-    Kemal Aydin: {&You again. The answer has not changed.|Still here. Still closed.|Again? My answer is the same.}
+    // S4b: the badge opener plays once even if they met him before the fund.
+    { found_architects_fund and not fund_greeting_said:
+        Kemal Aydin: Mr Nakamoto isn't taking visitors tonight. Your badge is on the door log.
+    - else:
+        // Struggling run A (S7): repeat visits vary.
+        Kemal Aydin: {&You again. The answer has not changed.|Still here. Still closed.|Again? My answer is the same.}
+    }
 }
 ~ minder_met = true
 ~ minder_challenged = true
--> start.challenge
+// S4b: with the fund found the FCA line is dead, so the real routes (the
+// casualty figures, Irina's word, a fight) are the standoff set.
+{ found_architects_fund:
+    ~ fund_greeting_said = true
+    -> start.standoff_choices
+- else:
+    -> start.challenge
+}
 
 = challenge
-+ {not cover_strained and not saw_picks} [The FCA. Mr Nakamoto's compliance file has my name on it.]
++ {not found_architects_fund and not cover_strained and not saw_picks} [The FCA. Mr Nakamoto's compliance file has my name on it.]
     -> talked_past
 + {(cover_strained or saw_picks) and irina_recruited and not irina_ko} [Dr Volkova sent me up. Ring her if you like.]
     -> irina_vouches
@@ -83,6 +106,9 @@ VAR saw_picks = false      // R2-M3: he caught the picks; the FCA line no longer
     -> start.passed_choices
 
 = standoff_choices
+// S4b: with the fund found the FCA line still tempts, and still fails.
++ {found_architects_fund} [The FCA. Mr Nakamoto's compliance file has my name on it.]
+    -> fca_too_late
 + {irina_recruited and not irina_ko} [Dr Volkova sent me up. Ring her if you like.]
     -> irina_vouches
 // Struggling run A (S1): a non-combat way past him on every route with the fund
@@ -103,6 +129,10 @@ VAR saw_picks = false      // R2-M3: he caught the picks; the FCA line no longer
 { minder_passed:
     -> start
 }
+// S4b: the custody console alarm reaches him before the player does.
+{ console_tripped and not minder_hostile:
+    -> alarm_hostile
+}
 ~ sighted_open = true
 // Round 3 (R3-m1): the narration plays on the first meeting only, so a repeat
 // sighting is one line and a choice. Scenario design R1 (m12): and not after a
@@ -112,13 +142,27 @@ VAR saw_picks = false      // R2-M3: he caught the picks; the FCA line no longer
     #speaker:narrator
     Narrator: The man by the corner office turns, sees you, and steps squarely into your path.
     #speaker:satoshi_minder
-    Kemal Aydin: The FCA does not come up here.
+    // S4b: once the fund is found he names the badge instead of the FCA line.
+    { found_architects_fund:
+        Kemal Aydin: Mr Nakamoto isn't taking visitors tonight. Your badge is on the door log.
+    - else:
+        Kemal Aydin: The FCA does not come up here.
+    }
 - else:
-    Kemal Aydin: {&I told you once. This floor is closed.|Back again. No.|You are persistent. I am more so.}
+    { found_architects_fund and not fund_greeting_said:
+        Kemal Aydin: Mr Nakamoto isn't taking visitors tonight. Your badge is on the door log.
+    - else:
+        Kemal Aydin: {&I told you once. This floor is closed.|Back again. No.|You are persistent. I am more so.}
+    }
 }
 ~ minder_met = true
 ~ minder_challenged = true
--> start.challenge
+{ found_architects_fund:
+    ~ fund_greeting_said = true
+    -> start.standoff_choices
+- else:
+    -> start.challenge
+}
 
 === talked_past ===
 #speaker:satoshi_minder
@@ -201,4 +245,20 @@ Narrator: A hand the size of a shovel closes over yours before the second pin se
 #speaker:satoshi_minder
 Kemal Aydin: No.
 -> cover_blown
+
+// S4b: the FCA cover is worthless once the player is holding the fund.
+=== fca_too_late ===
+#speaker:satoshi_minder
+Kemal Aydin: The FCA line won't do tonight.
+-> start.standoff_choices
+
+// S4b: console_tripped. The custody alarm turned him before the player arrived.
+=== alarm_hostile ===
+#speaker:narrator
+Narrator: Kemal has his jacket off before you reach him. The console alarm got here first.
+#speaker:satoshi_minder
+Kemal Aydin: You tripped the floor. We are past talking.
+#hostile:satoshi_minder
+#exit_conversation
+-> start.challenge
 

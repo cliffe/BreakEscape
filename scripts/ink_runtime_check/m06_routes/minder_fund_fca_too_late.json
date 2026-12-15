@@ -1,0 +1,13 @@
+{"steps":[
+{"note": "S4b (P-KEMAL-FIRST): with the fund found, Kemal opens on the badge, the FCA line is still offered but fails, and the real routes (casualty, vouch, fight) remain."},
+{"set": {"briefing_played": true, "guard_resolved": true, "exchange_infiltrated": true, "found_architects_fund": true}},
+{"room": "executive_wing"},
+{"talk": "minder", "picks": ["The FCA. Mr Nakamoto's compliance file"]},
+{"said": ["Mr Nakamoto isn't taking visitors tonight. Your badge is on the door log.", "The FCA line won't do tonight."], "notSaid": ["There. It is open. I will be outside the door."]},
+{"expect": {"minder_passed": false}},
+{"note": "The casualty line still walks him out once the FCA cover has failed."},
+{"talk": "minder", "picks": ["casualty line on the fund"]},
+{"said": ["Never between them and a grave.", "The door is open. I am going home."], "notSaid": []},
+{"expect": {"minder_walked": true}},
+{"maxRun": 9}
+]}
