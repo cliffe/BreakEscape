@@ -491,6 +491,12 @@
   background: linear-gradient(to bottom, transparent 0 18px, #0a0d16 18px);
 }
 
+/* Slots scrolled under the group are hidden outright (inventory.js sets the class), so no
+   icon overflow shows above or through it. */
+[data-ui-theme] #inventory-container > .inventory-slot.tray-under-hud {
+  visibility: hidden;
+}
+
 /* Avatar ring */
 [data-ui-theme] #player-hud-buttons::before {
   content: '';

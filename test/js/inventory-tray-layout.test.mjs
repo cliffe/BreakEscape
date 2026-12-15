@@ -29,7 +29,7 @@ for (const [a, b] of [
 writeFileSync(join(dir, 'inventory.mjs'), code);
 globalThis.window = { addEventListener() {} };
 globalThis.document = { getElementById: () => null };
-const { trayOverflowFromMetrics, trayLayoutSnap, traySnapScroll, traySnapWindow, trayRevealWindow } = await import(pathToFileURL(join(dir, 'inventory.mjs')).href);
+const { trayOverflowFromMetrics, trayLayoutSnap, traySnapScroll, traySnapWindow, trayRevealWindow, trayHiddenUnderGroup } = await import(pathToFileURL(join(dir, 'inventory.mjs')).href);
 
 const SLOT = 64;          // 60px slot + 2 x 2px margin
 const GUTTER = 48;        // the cue's gutter at zoom 1
@@ -130,4 +130,60 @@ test('snapped layout: a slot cut by the old strip edge (1146px strip as in the 1
     const L = trayLayoutSnap({ fullWidth: 1146, pinnedRight: 252, slotStart: 376, pitch: 64, slotBox: 60, count: 14, minGutter: MIN_GUTTER });
     assert.equal(L.overflow, true);
     assert.equal((1146 - L.gutter - L.start) % 64, 0);
+});
+
+// Pinned-group cases measured in the live proof: slots 68px in a 72px pitch (2px margins). The
+// group sits at the strip's left (252px wide at 1366 and 1280, 80px at 400); the first slot's
+// margin box starts 36px right of it at 1366-style widths and 12px right of it at 400.
+const PITCH = 72, BOX = 68;
+const PIN = [
+    { vw: 1366, pinned: 252, start: 288 },
+    { vw: 1280, pinned: 252, start: 288 },
+    { vw: 400, pinned: 80, start: 92 },
+];
+for (const { vw, pinned, start } of PIN) {
+    for (const n of [11, 13, 20]) {
+        test(`pinned group ${vw}px, ${n} items: shown slots sit inside [groupRight, gutterLeft] at every stop, last item reachable`, () => {
+            const L = trayLayoutSnap({ fullWidth: vw, pinnedRight: pinned, slotStart: start, pitch: PITCH, slotBox: BOX, count: n, minGutter: MIN_GUTTER });
+            if (!L.overflow) return;
+            const gutterLeft = vw - L.gutter;
+            const margin = (PITCH - BOX) / 2;
+            const stops = new Set([0, L.jMax]);
+            for (let j = 0; j <= L.jMax; j++) stops.add(j);
+            // Every cue click from the start, and every reveal, lands on one of these windows
+            let j = 0;
+            while (j < L.jMax) { j = traySnapWindow(L, traySnapScroll(L, j + Math.max(1, L.k - 1))); stops.add(j); }
+            for (let i = 0; i < n; i++) for (let w = 0; w <= L.jMax; w++) stops.add(trayRevealWindow(L, w, i));
+            const seen = new Set();
+            for (const w of stops) {
+                const scroll = traySnapScroll(L, w);
+                assert.ok(scroll >= 0);
+                const lefts = Array.from({ length: n }, (_, i) => start + i * PITCH + margin - scroll);
+                const hidden = new Set(trayHiddenUnderGroup(lefts, pinned));
+                let shown = 0;
+                lefts.forEach((l, i) => {
+                    const r = l + BOX;
+                    if (hidden.has(i)) { assert.ok(l < pinned, `slot ${i + 1} hidden only when under the group`); return; }
+                    shown++; seen.add(i);
+                    // Visible slots are inside the usable window, none under the group or the cue
+                    if (r > pinned + 0.001 && l < gutterLeft - 0.001) {
+                        assert.ok(l >= pinned - 0.001, `window ${w}: slot ${i + 1} starts right of the group (${l} vs ${pinned})`);
+                        assert.ok(r <= gutterLeft + 0.001, `window ${w}: slot ${i + 1} ends before the gutter (${r} vs ${gutterLeft})`);
+                    } else assert.ok(l >= gutterLeft - 0.001, `window ${w}: slot ${i + 1} is past the gutter, not part visible`);
+                });
+                const inWindow = lefts.filter((l, i) => !hidden.has(i) && l + BOX <= gutterLeft + 0.001).length;
+                assert.equal(inWindow, L.k, `window ${w}: whole pitches in the usable window`);
+                assert.ok(shown >= L.k);
+            }
+            // Slots at the end window: the last item is in the usable window
+            const endLefts = Array.from({ length: n }, (_, i) => start + i * PITCH + margin - traySnapScroll(L, L.jMax));
+            assert.ok(endLefts[n - 1] >= pinned && endLefts[n - 1] + BOX <= gutterLeft + 0.001, 'last item reachable at the end');
+            for (let i = 0; i < n; i++) assert.ok(seen.has(i), `slot ${i + 1} is shown at some stop`);
+        });
+    }
+}
+
+test('trayHiddenUnderGroup hides exactly the slots starting left of the group edge', () => {
+    assert.deepEqual(trayHiddenUnderGroup([-60, 12, 84, 156], 80), [0, 1]);
+    assert.deepEqual(trayHiddenUnderGroup([80, 152], 80), []);
 });

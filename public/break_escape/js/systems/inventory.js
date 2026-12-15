@@ -273,6 +273,51 @@ export function trayRevealWindow(layout, currentJ, i) {
     return currentJ;
 }
 
+/**
+ * Which slots sit (even partly) under the pinned portrait group (pure). `lefts` are the
+ * slots' left edges in the strip's own px (scroll already applied) and `pinnedRight` is
+ * the group's stuck right edge. A slot that starts left of it is hidden outright, so no
+ * item or icon overflow shows through or above the group. Returns the indexes to hide.
+ */
+export function trayHiddenUnderGroup(lefts, pinnedRight) {
+    const hidden = [];
+    lefts.forEach((l, i) => { if (l < pinnedRight - 0.5) hidden.push(i); });
+    return hidden;
+}
+
+export const TRAY_UNDER_CLASS = 'tray-under-hud';
+
+/** Hide the slots scrolled under the portrait group; show the rest (all, while the tray fits). */
+function trayApplyClip(container, layout) {
+    const slots = trayVisibleSlots(container);
+    let hidden = [];
+    if (layout?.overflow && typeof container.getBoundingClientRect === 'function') {
+        const rect = container.getBoundingClientRect();
+        const z = rect.width && container.offsetWidth ? rect.width / container.offsetWidth : 1;
+        const pinned = trayPinnedRight(container);
+        const lefts = slots.map(el => (el.getBoundingClientRect().left - rect.left) / z);
+        hidden = trayHiddenUnderGroup(lefts, pinned);
+    }
+    const set = new Set(hidden);
+    slots.forEach((el, i) => el.classList?.toggle(TRAY_UNDER_CLASS, set.has(i)));
+}
+
+/**
+ * The group's stuck right edge in the strip's own px, measured live (its width follows the
+ * health style and --hud-zoom). Sticky with a left offset of -padding sits flush at 0.
+ */
+function trayPinnedRight(container) {
+    const group = container.querySelector(':scope > #player-hud-buttons');
+    if (!group) return 0;
+    const rect = container.getBoundingClientRect();
+    const z = rect.width && container.offsetWidth ? rect.width / container.offsetWidth : 1;
+    const gr = group.getBoundingClientRect();
+    const w = gr.width ? gr.width / z : group.offsetWidth;
+    const cs = (el) => getComputedStyle(el);
+    const edge = Math.max(0, (parseFloat(cs(container).paddingLeft) || 0) + (parseFloat(cs(group).left) || 0));
+    return edge + w;
+}
+
 function trayVisibleSlots(container) {
     return [...container.querySelectorAll(':scope > .inventory-slot')].filter(el => el.offsetWidth > 0);
 }
@@ -296,7 +341,7 @@ function trayMeasure(container) {
     const cue = (btn && parseFloat(cs(btn).width)) || 44;
     return trayLayoutSnap({
         fullWidth: container.offsetWidth,
-        pinnedRight: group.offsetWidth,
+        pinnedRight: trayPinnedRight(container),
         slotStart: first.offsetLeft - mL,
         pitch,
         slotBox: first.offsetWidth,
@@ -384,6 +429,7 @@ export function updateTrayOverflow() {
         if (!wasOn && Math.abs(container.scrollLeft - want) > 0.5) container.scrollLeft = want;
         else scheduleTraySnap(container);
     }
+    trayApplyClip(container, layout);
     // A classic scrollbar takes height from the strip; the CSS adds it back
     const bar = Math.max(0, container.offsetHeight - container.clientHeight);
     const barPx = `${bar}px`;
