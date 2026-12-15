@@ -1,7 +1,7 @@
 {
-  "key": "44fc55a1e6efce4a1d53e257e9911a6c",
+  "key": "fd4bc34ba73522689f34421c0745a583",
   "npc": "kit_darren_price",
-  "text": "Nothing ran on this machine, so IT have nothing to carry off.",
+  "text": "Nothing ran on this machine, so there's nothing for IT to take away.",
   "delivery": "dry, relieved",
   "voice": "Orus",
   "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
@@ -10,5 +10,5 @@
   "scenario": "ca10_downloads_and_fake_checks",
   "source": "generate",
   "generated": "2026-12-15",
-  "recorded_at": "2026-12-15T09:48:58Z"
+  "recorded_at": "2026-12-15T09:55:52Z"
 }
