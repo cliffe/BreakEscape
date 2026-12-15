@@ -1,0 +1,13 @@
+{
+  "key": "10d9470b07f8a76ac1e2b91bac510c8e",
+  "npc": "satoshi_nakamoto",
+  "text": "Three point two million left, locked to my release.",
+  "voice": "Umbriel",
+  "style": "Charismatic ideologue and exchange founder in his early forties, entirely unrepentant. Speak with a consistent American West Coast (San Francisco) accent throughout — do not shift to any other accent. Warm, mid-low pitch; calm, unhurried pace. Faintly amused, as if the conversation is going exactly the way he expected.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T10:49:58Z"
+}

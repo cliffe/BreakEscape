@@ -1,0 +1,13 @@
+{
+  "key": "fc54b0185fa4785db0c6167dc2b92ce4",
+  "npc": "irina_volkova",
+  "text": "The fund page proves he signed it. Show me it came through my mixer.",
+  "voice": "Kore",
+  "style": "Brilliant academic cryptographer, mid-thirties, Moscow-educated and ten years in British academia, guarded and precise. Speak with a consistent light Russian accent in fluent English throughout — do not shift to any other accent. Low-to-mid pitch; measured pace. Dry and tightly controlled.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T10:48:15Z"
+}
