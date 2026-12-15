@@ -49,9 +49,9 @@ test('a list may mix a room entry and a startRoom entry', () => {
 test('game.js boots the resume room, falls back when refused, and still registers the start room NPCs', () => {
   const g = readFileSync(join(js, 'game.js'), 'utf8');
   assert.match(g, /let resumeAt = checkpoint \? null : resumeSpawnFor\(/);
-  assert.match(g, /resumeAt\?\.room \|\| gameScenario\.startRoom/);
-  assert.match(g, /!response\.ok && \(checkpoint \|\| resumeAt\?\.room\)/);
-  assert.match(g, /resumeAt = null;/);
+  // the chooser boots the resume room (after the checkpoint and KO wake rooms) and falls back to startRoom
+  assert.match(g, /chooseBootRoom\(\{\s*checkpoint, koRooms, resumeAt, startRoom: gameScenario\.startRoom/);
+  assert.match(g, /resumeAt = boot\.resumeAt;/);
   assert.match(g, /gameScenario\.startRoom && gameScenario\.startRoom !== startRoomId && window\.npcLazyLoader/);
 });
 
