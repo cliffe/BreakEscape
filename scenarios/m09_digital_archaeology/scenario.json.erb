@@ -1707,7 +1707,7 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
           "triggerOnInteract": [
             { "type": "hint", "condition": "globalVars.beta_uplink_cut", "message": "Pulled. The lead hangs loose." },
             { "type": "hint", "condition": "globalVars.beta_wiped", "message": "Dead. Nothing left on the other end." },
-            { "type": "hint", "condition": "!globalVars.beta_uplink_cut && !globalVars.beta_wiped", "message": "You pull the lead. The lights on it go out." },
+            { "type": "hint", "condition": "!globalVars.beta_uplink_cut && !globalVars.beta_wiped", "message": "You pull the lead. The wipe stops, and Tomb Beta's full defences list is saved." },
             {
               "type": "give_item",
               "condition": "!globalVars.beta_uplink_cut && !globalVars.beta_wiped",
@@ -1727,16 +1727,16 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
         {
           "type": "notes",
           "id": "tape_side_console",
-          "name": "Wipe Console",
+          "name": "Legacy Interviews Wipe Console",
           "position": "as-type:m09_degausser",
           "takeable": false,
           "readable": true,
           "readDisplay": "gameDisplay",
           "addToNotes": false,
-          "observations": "A console running a degausser through a rack of reels.",
-          "text": "WIPE IN PROGRESS. Series LI, legacy recruitment interviews: 212 reels. Operator: J. Tran (IT contractor). The console is locked to the operator's session; it takes the operator to stop it.",
+          "observations": "A console running a degausser through a rack of legacy interview reels. It has nothing to do with the Tomb Beta uplink.",
+          "text": "LEGACY INTERVIEWS WIPE IN PROGRESS. Series LI, legacy recruitment interviews: 212 reels. Operator: J. Tran (IT contractor). The console is locked to the operator's session; it takes the operator to stop it.",
           "textVariants": [
-            { "condition": "globalVars.tran_outcome !== 'left'", "value": "WIPE HALTED. Series LI, legacy recruitment interviews: 97 of 212 reels intact." }
+            { "condition": "globalVars.tran_outcome !== 'left'", "value": "LEGACY INTERVIEWS WIPE HALTED. Series LI, legacy recruitment interviews: 97 of 212 reels intact." }
           ]
         }
       ]
@@ -2455,18 +2455,18 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
         {
           "type": "notes",
           "id": "deck_controller",
-          "name": "Tape Deck Controller",
+          "name": "Alpha Tape Deck Controller",
           "position": "as-type:m09_deck_controller",
           "takeable": false,
           "readable": true,
           "readDisplay": "gameDisplay",
           "addToNotes": false,
-          "observations": "The deck's remote controller, still lit.",
+          "observations": "The tape room deck's remote controller, still lit. The Alpha tapes are on this deck.",
           "text": "STANDBY. Reels loaded: 2.",
           "textVariants": [
-            { "condition": "globalVars.deck_pulled === 'none'", "value": "WIPE COMPLETE. Deck empty. Last operator: remote." },
-            { "condition": "globalVars.deck_pulled === 'her_file'", "value": "WIPE COMPLETE. 1 reel copied out before erase. Deck empty. Last operator: remote." },
-            { "condition": "globalVars.deck_pulled === 'alpha_tapes'", "value": "WIPE COMPLETE. 1 reel copied out before erase, series ALPHA. Deck empty. Last operator: remote." }
+            { "condition": "globalVars.deck_pulled === 'none'", "value": "ALPHA DECK WIPE COMPLETE. Deck empty. Last operator: remote." },
+            { "condition": "globalVars.deck_pulled === 'her_file'", "value": "ALPHA DECK WIPE COMPLETE. 1 reel copied out before erase. Deck empty. Last operator: remote." },
+            { "condition": "globalVars.deck_pulled === 'alpha_tapes'", "value": "ALPHA DECK WIPE COMPLETE. 1 reel copied out before erase, series ALPHA. Deck empty. Last operator: remote." }
           ]
         },
         {
@@ -2544,7 +2544,7 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
           <%# Full-route playtest #11: a readable shown in place, so the viewer shows the chart, not 'Observations:' run into it. %>
           "readable": true,
           "readDisplay": "gameDisplay",
-          "observations": "A framed chart of the archive's shelf marks, beside the salvage keypad.",
+          "observations": "A framed chart of the archive's shelf marks, beside the salvage keypad. The coded line for the keypad is the salvage entry off the catalogue ledger, in your Notepad.",
           "text": "MOUNTAIN STATES RECORDS & RETENTION -- SHELF MARKS\nBay 1 ....... Reading room ..... COTTONWOOD\nBays 2 to 9 . Open stacks ...... MERIDIAN\nBay 10 ...... Restricted ....... WATCHTOWER\nBay 11 ...... Tape store ....... STANDBY\nBay 12 ...... Salvage .......... BONEYARD\nHouse rule: each keypad's code is a Vigenere cipher keyed to its own bay's word, never the word itself. Never write a code down. M.S.",
           "puzzle_graph_role": "clue",
           "puzzle_graph_unlocks": ["salvage_cage"],
@@ -2602,7 +2602,7 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
       "door_sign": "Salvage -- Bay 12",
       "locked": true,
       "lockType": "password",
-      "passwordHint": "The coded line is the one HaX quoted when flag one went through; ask HaX about the keypad to hear it again. It is a Vigenere cipher keyed to this bay's word. The shelf marks chart by the keypad has the word.",
+      "passwordHint": "The coded line came off the catalogue ledger when flag one went through: it is in your Notepad under \"Catalogue: salvage cage\", and HaX quoted it too (ask HaX about the keypad to hear it again). It is a Vigenere cipher keyed to this bay's word. The shelf marks chart by the keypad has the word.",
       "showHint": true,
       "requires": "<%= salvage_code %>",
       "ambientSound": "server_room_ventilation",

@@ -220,6 +220,13 @@ Director Magnus Netherton: It is your find. You decide. I will sign whichever.
         -> montana_confirm
     }
     -> spine
+// NP1 m16: a way out before the signing. Sets nothing: report_done and the
+// credits only come from the spine, and the room_entered backstop reopens
+// this debrief (restart at start, ink VARs kept) until report_done is set.
++ [That's all for now.]
+    Director Magnus Netherton: The pen will keep. Come back when you are ready.
+    #exit_conversation
+    -> DONE
 
 === montana_confirm ===
 Director Magnus Netherton: Then I sign, and that is the night closed. Anything else first?
