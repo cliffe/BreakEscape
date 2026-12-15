@@ -1,0 +1,13 @@
+{
+  "key": "39de62b32b446b9bfd3f6cd3d0ee776b",
+  "npc": "sam_whitlock",
+  "text": "Not my job to ask.",
+  "voice": "Achird",
+  "style": "Night-shift module-swap technician, in his 20s, friendly and a little wary. Speak with a consistent Midlands accent from Nottingham throughout, with no shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m04_critical_failure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T02:27:29Z"
+}

@@ -2,9 +2,9 @@
 {"note":"R51 (plain bugs R1, PA-M3): at low influence Halloran points at Owen's staff badge (the clone), not at Owen handing a spare; then Owen's clone choice is open and works."},
 {"set":{"briefing_played":true}},
 {"talk":"halloran","picks":["Could you have missed","A reason doesn","What exactly is Heisenberg","Your badge opens it"]},
-{"said":["Owen's staff badge opens it. He won't lend it, and neither will I."],"notSaid":["Owen in IT can sort you out","security expert"]},
-{"talk":"owen","picks":["What can you tell me","That's useful","Lean over","Sorry. Habit","That's everything"]},
-{"said":["You read my badge"]},
+{"said":["Owen's own badge opens it. He won't lend it, but you're the security expert."],"notSaid":["Owen in IT can sort you out"]},
+{"talk":"owen","picks":["What can you tell me","That's useful","Lean over","Someone in this building is selling","That's everything"]},
+{"said":["You read my badge","I have to log that"]},
 {"expect":{"server_badge_obtained":true}},
 {"maxRun":9}
 ]}

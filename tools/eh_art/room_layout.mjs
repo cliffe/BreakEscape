@@ -1,3 +1,4 @@
+// Shared column rule: the east room OWNS the column (logic), the west room PAINTS on top of it (its last column shows).
 // Prints the engine's own room positions and dimensions for a scenario, as JSON (used by check_shared_columns.py).
 // Input on stdin: { startRoom, rooms: { id: { type, connections } }, sizes: { type: [widthTiles, heightTiles] } }
 import { readFileSync } from 'node:fs';

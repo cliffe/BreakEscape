@@ -1,0 +1,13 @@
+{
+  "key": "d1a934133bd49a9d1099bc2164f907b9",
+  "npc": "security_guard",
+  "text": "Nothing new. If something turns up, Mr Vance will know before I do.",
+  "voice": "Schedar",
+  "style": "Site security guard on the early shift, mid-fifties. Speak with a consistent West Country (Bristol) accent throughout -- do not shift to any other accent. Low, even pitch; unhurried pace. Polite and a little grumpy about the hour, then firmly by-the-book once pushed.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m04_critical_failure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T02:21:14Z"
+}

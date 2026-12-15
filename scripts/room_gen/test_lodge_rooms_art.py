@@ -154,7 +154,31 @@ class ShellAndProps(unittest.TestCase):
     def test_a_room_without_a_shell_still_builds_on_the_old_sheet(self):
         import tempfile
         with tempfile.TemporaryDirectory() as d:
-            self.assertEqual(L.build_art("room_lodge_porch", tiles_dir=d)["width"], 11)
+            self.assertEqual(L.build_art("room_lodge_bar", tiles_dir=d)["width"], 11)
+
+    def test_the_bar_keeps_its_decor_sprites_and_only_widens(self):
+        old, new = L.BUILDERS["room_lodge_bar"](), L.build_art("room_lodge_bar")
+        self.assertTrue(L.ART["lodge_bar"].get("keep_decor"))
+        self.assertIsNone(L.ART["lodge_bar"]["shell"])
+        self.assertEqual(L.ART["lodge_bar"]["props"], [])
+        n_items = lambda r: sum(len(l.get("objects", [])) for l in r["layers"] if l["type"] == "objectgroup")
+        self.assertEqual(n_items(old), n_items(new))
+        self.assertEqual(new["width"], 11)
+
+    def test_terrace_and_culvert_props_keep_their_slots_clear(self):
+        # the terrace seat stand point (128, 208) with 48 px in front, the flask slot and the W lane stay bare
+        flask_seat = (104, 150, 176, 256)    # x0, y0, x1, y1: the seat, its stand point and 48 px in front, the flask
+        import os
+        root = os.path.join(os.path.dirname(__file__), "..", "..", "public", "break_escape", "assets", "objects")
+        from PIL import Image
+        for rooms in (L.TERRACE_PROPS, L.CULVERT_PROPS):
+            for p in rooms:
+                with Image.open(os.path.join(root, p["key"] + ".png")) as im:
+                    w, h = im.size
+                self.assertTrue(p["x"] >= 0 and p["x"] + w <= 352 - 32, p)
+                if rooms is L.TERRACE_PROPS:
+                    boxed = p["x"] < flask_seat[2] and p["x"] + w > flask_seat[0] and p["y_top"] + h > flask_seat[1] and p["y_top"] < flask_seat[3]
+                    self.assertFalse(boxed and p["y_top"] > 64, p)
 
     def test_gid_base_uses_the_highest_tile_id_not_the_tilecount(self):
         room = {"tilesets": [{"firstgid": 1, "tilecount": 100},
@@ -240,7 +264,7 @@ class Fixtures(unittest.TestCase):
 
     def test_light_moves_are_applied_and_the_vestry_has_none(self):
         f = fields()
-        self.assertEqual([(l["x"], l["y"]) for l in self._lights("lodge_quay", f)][:2], [(7.5, 2.5), (14.3, 2.5)])
+        self.assertEqual([(l["x"], l["y"]) for l in self._lights("lodge_quay", f)][:2], [(7.5, 2.8), (14.3, 2.8)])
         self.assertEqual([l["y"] for l in self._lights("lodge_sea_steps", f)][:2], [1.1, 1.1])
         self.assertFalse([k for k in L.LIGHT_MOVES if k[0] == "lodge_vestry"])
         self.assertEqual(round(1.1 * 32), 35)

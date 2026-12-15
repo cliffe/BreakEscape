@@ -3988,11 +3988,11 @@ end
 # NPC walk-in / walk-out (docs/agents/NPC_WALK_IN_OUT_PLAN.md sections 2 and 8)
 #
 # An eventMapping may carry `walkIn` or `walkOut` in place of `setVisible`:
-#   walkIn:  true | { from: <roomId>|"offscreen"|{room,x,y}, to: {x,y}, speed, timeoutMs }
+#   walkIn:  true | { from: <roomId>|"offscreen"|{room,x,y}, to: {x,y}, speed, timeoutMs, arriveIfPresent }
 #   walkOut: true | { to: <roomId>|"offscreen"|{room,x,y}, speed, timeoutMs }
 # This check validates their shape, the rooms they name and the tiles they use. The "pop" check
 # (a visible NPC shown or hidden in place by setVisible) lives in check_npc_pop below.
-WALK_IN_KEYS = %w[from to speed timeoutMs].freeze
+WALK_IN_KEYS = %w[from to speed timeoutMs arriveIfPresent].freeze
 WALK_OUT_KEYS = %w[to speed timeoutMs].freeze
 
 def walk_event_mappings(npc)
@@ -7669,7 +7669,7 @@ def check_room_widths(json_data, repo_root)
     Array(east).each do |to|
       next unless to.is_a?(String) && rooms.key?(to)
 
-      issues << "ℹ️ INFO: rooms #{id} and #{to} share #{id}'s last wall column; the east room's art wins; draw it " \
+      issues << "ℹ️ INFO: rooms #{id} and #{to} share #{id}'s last wall column; #{to} owns it, #{id} paints on top (its art shows); draw it " \
                 'the same in both sheets (tools/eh_art/check_shared_columns.py)'
     end
   end

@@ -105,8 +105,8 @@
       "optional": false
     },
     {
-      "id": "server_hallway_badge_log",
-      "label": "Server Hallway Badge Log",
+      "id": "after_hours_badge_log_all_doors",
+      "label": "After-Hours Badge Log (all doors)",
       "kind": "item",
       "optional": false
     },
@@ -147,26 +147,14 @@
       "optional": false
     },
     {
-      "id": "npc_dr_ruth_halloran",
-      "label": "Dr Ruth Halloran",
-      "kind": "key",
-      "optional": false
-    },
-    {
-      "id": "research_lab",
-      "label": "Research Lab",
-      "kind": "room",
-      "optional": false
-    },
-    {
       "id": "visitor_spare_4471",
       "label": "Visitor Spare (#4471)",
       "kind": "key",
       "optional": true
     },
     {
-      "id": "sealed_talentstack_envelope",
-      "label": "Sealed TalentStack Envelope",
+      "id": "talentstack_envelope",
+      "label": "TalentStack Envelope",
       "kind": "item",
       "optional": false
     },
@@ -192,6 +180,12 @@
       "id": "action_confront_torres",
       "label": "Confront Torres and decide his fate",
       "kind": "action",
+      "optional": false
+    },
+    {
+      "id": "grant_incident_log_clone",
+      "label": "Incident Log: Cloned Badge Entry<br/>(granted)",
+      "kind": "item",
       "optional": false
     },
     {
@@ -257,6 +251,12 @@
     {
       "id": "break_room",
       "label": "Break Room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "research_lab",
+      "label": "Research Lab",
       "kind": "room",
       "optional": false
     }
@@ -329,11 +329,11 @@
     },
     {
       "from": "npc_owen_gallagher",
-      "to": "server_hallway_badge_log",
+      "to": "after_hours_badge_log_all_doors",
       "soft": false
     },
     {
-      "from": "server_hallway_badge_log",
+      "from": "after_hours_badge_log_all_doors",
       "to": "lock_it_oncall_lockbox",
       "soft": false
     },
@@ -383,12 +383,7 @@
       "soft": false
     },
     {
-      "from": "research_lab",
-      "to": "npc_dr_ruth_halloran",
-      "soft": false
-    },
-    {
-      "from": "npc_dr_ruth_halloran",
+      "from": "lock_torres_briefcase",
       "to": "visitor_spare_4471",
       "soft": true
     },
@@ -404,7 +399,7 @@
     },
     {
       "from": "data_center",
-      "to": "sealed_talentstack_envelope",
+      "to": "talentstack_envelope",
       "soft": false
     },
     {
@@ -426,6 +421,12 @@
       "from": "npc_david_torres",
       "to": "action_confront_torres",
       "soft": false
+    },
+    {
+      "from": "reception_lobby",
+      "to": "grant_incident_log_clone",
+      "soft": true,
+      "label": "owen_logged_clone"
     },
     {
       "from": "vmch_submit_flag1",

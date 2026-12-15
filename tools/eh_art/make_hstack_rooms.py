@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Widen room_reception into test sheets for test_hstack_rooms (R4 slice S3a): 10, 11 and 21 tiles wide,
-10 tall, plain floor and wall, no props. Run from the repo root."""
+10 tall, plain floor and wall, no props. Run from the repo root.
+
+Shared column rule: the east room OWNS the shared column (logic), the west room PAINTS on top of it, so the
+west sheet's last column is what shows at the seam (seamDepthBias, utils/room-stacking.js)."""
 import json, copy
 ROOMS = 'public/break_escape/assets/rooms/'
 src = json.load(open(ROOMS + 'room_reception.json'))

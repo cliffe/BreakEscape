@@ -96,7 +96,7 @@ password_hint_sticky = "Server room temp password (expires Friday): #{server_roo
 # Round 2: Ben Ashworth and Amara Okafor make it a narrowing-down. Round 3:
 # only Amara is explained on the sheet; Ben is cleared by checking his times
 # against the incident log (23:47, transfers 02:00-04:00).
-door_log_text = "QDC BADGE READERS - AFTER-HOURS SWIPES (19:00-07:00)\nWed 16 Sep to Tue 6 Oct. Pulled by O. Gallagher for Security.\n\nWed 23 Sep  23:41  Main entrance    #4408 D. TORRES\nWed 23 Sep  23:47  Server hallway   #4471 R. HALLORAN (spare)\nThu 24 Sep  20:05  Main entrance    #4419 B. ASHWORTH\nThu 24 Sep  20:11  Server hallway   #4419 B. ASHWORTH\nTue 29 Sep  19:20  Main entrance    #4412 A. OKAFOR\nTue 29 Sep  22:05  Main entrance    #4412 A. OKAFOR (exit)\nWed 30 Sep  01:52  Main entrance    #4408 D. TORRES\nWed 30 Sep  01:58  Server hallway   #4471 R. HALLORAN (spare)\nFri 02 Oct  01:59  Main entrance    #4408 D. TORRES\nFri 02 Oct  02:05  Server hallway   #4471 R. HALLORAN (spare)\nSun 04 Oct  22:10  Main entrance    #4430 O. GALLAGHER\nSun 04 Oct  23:55  Main entrance    #4430 O. GALLAGHER (exit)\nMon 05 Oct  01:46  Main entrance    #4408 D. TORRES\nMon 05 Oct  01:52  Server hallway   #4471 R. HALLORAN (spare)\n\n#4462 R. HALLORAN (primary): no after-hours swipes in this period.\n\n[Pencilled at the bottom: \"4471 is a visitor spare. Spares are meant to be signed out. Amara stayed in the lab. Sunday was me, patching the core switch. - O\"]"
+door_log_text = "QDC BADGE READERS - AFTER-HOURS SWIPES (19:00-07:00)\nWed 16 Sep to Tue 6 Oct. Pulled by O. Gallagher for Security.\n\nWed 23 Sep  23:41  Main entrance    #4408 D. TORRES\nWed 23 Sep  23:47  Server hallway   #4471 R. HALLORAN (spare)\nThu 24 Sep  20:05  Main entrance    #4419 B. ASHWORTH\nThu 24 Sep  20:11  Server hallway   #4419 B. ASHWORTH\nTue 29 Sep  19:20  Main entrance    #4412 A. OKAFOR\nTue 29 Sep  22:05  Main entrance    #4412 A. OKAFOR (exit)\nWed 30 Sep  01:52  Main entrance    #4408 D. TORRES\nWed 30 Sep  01:58  Server hallway   #4471 R. HALLORAN (spare)\nFri 02 Oct  01:59  Main entrance    #4408 D. TORRES\nFri 02 Oct  02:05  Server hallway   #4471 R. HALLORAN (spare)\nSun 04 Oct  22:10  Main entrance    #4430 O. GALLAGHER\nSun 04 Oct  23:55  Main entrance    #4430 O. GALLAGHER (exit)\nMon 05 Oct  01:46  Main entrance    #4408 D. TORRES\nMon 05 Oct  01:52  Server hallway   #4471 R. HALLORAN (spare)\n\n#4462 R. HALLORAN (primary): no after-hours swipes in this period.\n\n[Pencilled at the bottom: \"4471 is a visitor spare. Spares are meant to be signed out. Sunday was me, patching the core switch. - O\"]"
 torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing retainer if I finish the upload tonight. Elena's first trial dose is Monday.\n\nI know what this costs. Thirty to forty-five people, by their own projections. Ambulances that don't arrive in time.\n\nI've talked myself round with their philosophy. The system is rotten. Collateral damage for the greater good.\n\nI read that back and I don't recognise the man who wrote it. Elena wouldn't either."
 %>
 {
@@ -259,7 +259,9 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           { "text": "No update on her treatment", "style": "entry", "_comment": "Release audit: fallback so this section never prints a bare heading; true only when no line above holds.", "condition": "!(globalVars.elena_treatment_funded) && !(!globalVars.elena_treatment_funded && globalVars.final_choice !== 'combat_lethal') && !(globalVars.final_choice === 'combat_lethal')" },
           { "text": "" },
           { "text": "── SOFIA (11) AND MIGUEL (8) TORRES ──",                "style": "section-header" },
-          { "text": "Father home, family intact",                          "style": "entry", "condition": "globalVars.final_choice === 'turn_double_agent'" },
+          { "text": "Father home, family intact; forty-seven names gone to R.", "style": "entry", "_comment": "S6: the turn trade posts the envelope to the Recruiter.", "condition": "globalVars.final_choice === 'turn_double_agent' && globalVars.envelope_posted && globalVars.found_pipeline_list" },
+          { "text": "Father home, family intact; the names gone to R.",     "style": "entry", "condition": "globalVars.final_choice === 'turn_double_agent' && globalVars.envelope_posted && !globalVars.found_pipeline_list" },
+          { "text": "Father home, family intact",                          "style": "entry", "condition": "globalVars.final_choice === 'turn_double_agent' && !globalVars.envelope_posted" },
           { "text": "Father facing trial, mother in treatment",            "style": "entry", "condition": "globalVars.final_choice === 'arrest' && globalVars.elena_treatment_funded" },
           { "text": "Father facing trial, mother untreated",               "style": "entry", "condition": "(globalVars.final_choice === 'arrest' && !globalVars.elena_treatment_funded) || globalVars.final_choice === 'combat_nonlethal'" },
           { "text": "Father dead, and without treatment they may lose their mother too", "style": "warning", "condition": "globalVars.final_choice === 'combat_lethal'" },
@@ -272,7 +274,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           { "text": "OFFER LEFT UNANSWERED: she rang off without a yes", "style": "entry", "condition": "globalVars.recruiter_deal_offered && !globalVars.recruiter_deal_decided" },
           { "text": "OFFER TAKEN: forty-seven names left in her pipeline", "style": "warning", "condition": "globalVars.recruiter_deal_accepted && !globalVars.recruiter_deal_confessed" },
           { "text": "OFFER TAKEN, THEN CONFESSED: the list went in late",  "style": "warning", "condition": "globalVars.recruiter_deal_accepted && globalVars.recruiter_deal_confessed" },
-          { "text": "SHE NEVER MADE HER PITCH: the TalentStack list went to SAFETYNET", "style": "entry", "_comment": "Pass 5 A2: no longer worded as the player's miss. With the sweep the envelope can always be read before the call-in.", "condition": "!globalVars.recruiter_deal_offered && globalVars.found_pipeline_list" },
+          { "text": "SHE NEVER MADE HER PITCH: the TalentStack list went to SAFETYNET", "style": "entry", "_comment": "Pass 5 A2: no longer worded as the player's miss. With the sweep the envelope can always be read before the call-in.", "condition": "!globalVars.recruiter_deal_offered && globalVars.found_pipeline_list && !globalVars.recruiter_threat_made" },
+          { "text": "SHE WARNED YOU OFF, THEN WENT QUIET: the TalentStack list went to SAFETYNET", "style": "entry", "_comment": "S6: the early threat was made but the post-fate call never came. The NO RECORD fallback already excludes this case.", "condition": "!globalVars.recruiter_deal_offered && globalVars.found_pipeline_list && globalVars.recruiter_threat_made" },
           { "text": "TALENTSTACK LIST: left unread under the terminal keyboard", "style": "warning", "_comment": "Pass 5 A2: shows only when the player called in without reading the envelope that HaX's call-in named.", "condition": "!globalVars.recruiter_deal_offered && !globalVars.found_pipeline_list" },
           { "text": "NO RECORD of the recruiter's offer", "style": "entry", "_comment": "Release audit: fallback so this section never prints a bare heading; true only when no line above holds.", "condition": "!(globalVars.recruiter_deal_decided && !globalVars.recruiter_deal_accepted && globalVars.found_pipeline_list) && !(globalVars.recruiter_deal_decided && !globalVars.recruiter_deal_accepted && !globalVars.found_pipeline_list) && !(globalVars.recruiter_deal_offered && !globalVars.recruiter_deal_decided) && !(globalVars.recruiter_deal_accepted && !globalVars.recruiter_deal_confessed) && !(globalVars.recruiter_deal_accepted && globalVars.recruiter_deal_confessed) && !(!globalVars.recruiter_deal_offered && globalVars.found_pipeline_list) && !(!globalVars.recruiter_deal_offered && !globalVars.found_pipeline_list)" },
           { "text": "" },
@@ -334,7 +337,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
         },
         {
           "taskId": "obtain_security_badge",
-          "title": "Obtain visitor access badge",
+          "title": "Wear the visitor badge.",
           "type": "collect_items",
           "targetCount": 1,
           "showProgress": true,
@@ -404,7 +407,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "taskId": "find_vetting_file",
           "_comment": "Struggling run A (D2): was 'Find out who on the team is under pressure', which ticked on the hand-over of Torres' file (both files arrive together) and read as an answer. Now it says what ticks it.",
           "title": "Ask Patricia for the vetting files on the cryptography team",
-          "description": "Patricia Morgan keeps the personnel security files on the team in her office. Ask her for them. The key vault is a separate sweep, and HaX will ask for that once the upload is dead.",
+          "description": "Patricia Morgan keeps the personnel security files on the team in her office. Ask her for them.",
           "type": "collect_items",
           "targetCount": 1,
           "showProgress": true,
@@ -415,10 +418,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
         {
           "taskId": "find_entropy_pamphlet",
           "title": "Work out who has been recruiting in the building",
-          "type": "collect_items",
-          "targetCount": 1,
-          "showProgress": true,
-          "targetItemIds": ["entropy_pamphlet"],
+          "_comment": "Story rework S3: was collect_items on the leaflet alone, which ticked on pickup. Custom, ticked by two appended HaX mappings when both the leaflet (found_pamphlet) and the journal (found_torres_journal) have been read: the handwriting is the match.",
+          "type": "custom",
           "status": "active",
           "optional": true
         },
@@ -645,11 +646,12 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
     "start": "Wed 16:30",
     "rate": 2.5,
     "anchors": [
-      { "condition": "globalVars.torres_identified === true", "time": "19:50" },
-      { "condition": "globalVars.torres_identified === true && globalVars.data_center_entered === true && globalVars.named_before_portal === true && globalVars.halloran_accused !== true", "time": "20:02" },
-      { "condition": "globalVars.torres_identified === true && globalVars.data_center_entered === true && globalVars.halloran_accused === true", "time": "20:14" },
-      { "condition": "globalVars.torres_identified === true && globalVars.data_center_entered === true && globalVars.named_before_portal !== true", "time": "20:14" },
-      { "condition": "globalVars.debrief_played === true", "time": "Thu 09:00" }
+      { "condition": "globalVars.torres_identified === true", "time": "+15m" },
+      { "condition": "globalVars.torres_identified === true && globalVars.data_center_entered === true && globalVars.named_before_portal === true && globalVars.halloran_accused !== true", "time": "+10m" },
+      { "condition": "globalVars.torres_identified === true && globalVars.data_center_entered === true && globalVars.halloran_accused === true", "time": "+10m" },
+      { "condition": "globalVars.torres_identified === true && globalVars.data_center_entered === true && globalVars.named_before_portal !== true", "time": "+10m" },
+      { "condition": "globalVars.debrief_played === true", "time": "Thu 09:00" },
+      { "condition": "globalVars.escalation_fired === true", "time": "+20m" }
     ]
   },
 
@@ -665,7 +667,10 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
       the validator says which. %>
   "importGlobals": [
     { "from": "m04_critical_failure", "var": "voltage_captured", "default": false },
-    { "from": "m04_critical_failure", "var": "voltage_escaped",  "default": false }
+    { "from": "m04_critical_failure", "var": "voltage_escaped",  "default": false },
+    { "from": "m04_critical_failure", "var": "disclosure_choice", "default": "" },
+    { "from": "m04_critical_failure", "var": "crew_hurt", "default": false },
+    { "from": "m04_critical_failure", "var": "mercer_signature_found", "default": false }
   ],
   "exportGlobals": ["final_choice", "torres_turned", "torres_arrested", "elena_treatment_funded",
                     "entropy_program_exposed", "recruiter_deal_accepted",
@@ -844,7 +849,28 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
     "niamh_ko": false,
     "bernadette_ko": false,
     "heard_ex_late_again": false,
-    "lisa_met": false
+    "lisa_met": false,
+    "_comment_story_rework": "Story rework globals (plan 00_shared section 8). Each is mirrored as a VAR in every ink file that reads it.",
+    "torres_sighted": false,
+    "owen_named_torres": false,
+    "owen_knows_cover": false,
+    "owen_logged_clone": false,
+    "owen_clone_decided": false,
+    "spare_missing_known": false,
+    "patricia_cabinet_picked": false,
+    "patricia_heard_clone": false,
+    "escalation_fired": false,
+    "pamphlet_journal_matched": false,
+    "torres_strain_heard": false,
+    "in_vault": false,
+    "vault_walkin_done": false,
+    "vault_chat_started": false,
+    "vault_held": false,
+    "recruiter_sold_him": false,
+    "recruiter_threat_made": false,
+    "envelope_taken": false,
+    "envelope_posted": false,
+    "upload_drive_pulled": false
   },
 
   "endGoal": "Identify the insider with both halves of the case (motive and proof of exfiltration), stop the final upload, and decide David Torres' fate: turn him, hand him to the police, expose the programme, or fight.",
@@ -859,6 +885,31 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
   "lighting": { "enabled": true, "defaultMode": "on", "ambient": "#c6c4c8" },
 <%# Office life (office_life/PLAN.md): break room and corridor only. %>
   "officePresets": true,
+  "timers": [
+    {
+      "_comment": "Story rework S3 (clone entry): readable text cannot branch, so the incident log's clone entry arrives as its own note, copied over by Patricia, once the player has chosen to log the clone. Only a timer, trigger or confirm action can run give_item (the validator checks), so a hidden timer (no showCountdown) starts on owen_logged_clone and waits for the player to be idle, so it never lands mid-chat.",
+      "id": "m05_clone_log_entry",
+      "startOnGlobal": "owen_logged_clone",
+      "delayMs": 15000,
+      "waitUntilIdle": true,
+      "idleForMs": 3000,
+      "condition": "globalVars.owen_logged_clone === true",
+      "actions": [
+        {
+          "type": "give_item",
+          "item": {
+            "type": "notes",
+            "id": "incident_log_clone",
+            "name": "Incident Log: Cloned Badge Entry",
+            "takeable": true,
+            "readable": true,
+            "text": "Cloned badge read at the server hallway reader. Logged by O. Gallagher. Forwarded to P. Morgan.",
+            "observations": "The new entry in the security incident log, copied over by Patricia."
+          }
+        }
+      ]
+    }
+  ],
   "rooms": {
     "reception_lobby": {
       "type": "room_qdc_lobby",
@@ -1044,7 +1095,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "type": "notes",
               "id": "relayed_door_log",
               "giveRequires": { "npcKo": "owen_gallagher" },
-              "name": "Badge-Reader Log (from IT's archive)",
+              "name": "After-Hours Badge Log (all doors, from IT's archive)",
               "takeable": true,
               "readable": true,
               "text": <%= door_log_text.to_json %>,
@@ -1166,7 +1217,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "onceOnly": true,
               "setGlobal": { "privesc_guide_offered": true },
               "completeTask": "access_bludit_vm",
-              "sendTimedMessage": { "delay": 1500, "message": "Manifest flag verified. Staged by badge 4471, no name on it. Find who carries that spare. The authorisation sits where only root can read. Sudo guide's yours." }
+              "sendTimedMessage": { "delay": 1500, "message": "Manifest flag verified. Staged by badge 4471, no name on it. Find who's been using that spare at night. The authorisation sits where only root can read. Sudo guide's yours." }
             },
             {
               "_comment": "M5: root flag in. HaX rings (untilAnswered: this one can't wait) to read the Architect's authorisation out loud in topic_architect. With the fate already set the debrief follows at once, so this is gated on final_choice === ''. Side effects fire at ring time (architect_approval_confirmed). Declined -> a callback row plus the text below.",
@@ -1270,7 +1321,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
 <%# Engine regression 2026-10-16 (E9): the data-centre printout now reads
     "Staged by: badge #4471" as the VM's does, so found_manifest pairs with the
     reasoned door log as flag 3 does (below). The upload schedule still names
-    him outright ("Operator on site: D. Torres"), in the same room. %>
+    him outright ("Operator on site: crypto lead"), in the same room. %>
 <% %w[found_upload_schedule].each do |g| %>
             {
               "eventPattern": "global_variable_changed:<%= g %>",
@@ -1607,7 +1658,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "eventPattern": "global_variable_changed:ashworth_lead_texted",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 9000, "message": "Ben Ashworth is short of money and works nights. That's a lead, not a name: test his times against the badge log before you use one.", "skipIfGlobal": "torres_identified" }
+              "sendTimedMessage": { "delay": 9000, "message": "Ben Ashworth is short of money and works nights. That's a lead, not a name: test his times against the badge log before you name him.", "skipIfGlobal": "torres_identified" }
             },
             {
               "_comment": "Blind run (finding 1): the upload terminal's transfer_queue.log states the 20:30 window, so reading it ticks the Find-the-upload-time task (the printed Upload Schedule does the same through found_upload_schedule). found_upload_schedule is left alone: that global also gates the 'he is the operator' evidence lines, and the log names only dtorres.",
@@ -1622,7 +1673,50 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "onceOnly": true,
               "completeTask": "find_upload_schedule"
             },
-            { "_comment": "Server trust S9 (review m1): a pickup-set latch for the relayed item, so the re-offer does not rest on the has_* sync alone. Appended last (index rule).", "eventPattern": "item_picked_up:id_badge", "condition": "data.itemId === 'relayed_contractor_pass'", "onceOnly": true, "setGlobal": { "relay_pass_received": true } }
+            { "_comment": "Server trust S9 (review m1): a pickup-set latch for the relayed item, so the re-offer does not rest on the has_* sync alone. Appended last (index rule).", "eventPattern": "item_picked_up:id_badge", "condition": "data.itemId === 'relayed_contractor_pass'", "onceOnly": true, "setGlobal": { "relay_pass_received": true } },
+            {
+              "_comment": "Story rework S1 (escalation): the first entry to the server room shows Torres has started the upload early. escalation_fired drives the +20m clock anchor and the Owen ink. Appended last (index rule); the text tests no flag it sets.",
+              "eventPattern": "room_entered:server_room",
+              "onceOnly": true,
+              "setGlobal": { "escalation_fired": true },
+              "sendTimedMessage": { "delay": 4000, "message": "Owen's traffic says the upload's started early. Assume the last piece goes before half eight." }
+            },
+            {
+              "_comment": "Story rework S1 (envelope): the envelope is a note-type item, so its pickup arrives as item_picked_up:notes with data.itemId (inventory.js, npc-game-bridge.js). Nothing else sets envelope_taken; the torres and recruiter ink read it.",
+              "eventPattern": "item_picked_up:notes",
+              "condition": "data.itemId === 'talentstack_envelope'",
+              "onceOnly": true,
+              "setGlobal": { "envelope_taken": true }
+            },
+            {
+              "_comment": "Story rework S3 (leaflet and journal): the leaflet and the journal are in the same hand. One mapping per global (an && condition cannot say either); whichever is read second passes the both-read test and ticks the task. pamphlet_journal_matched keeps the text to once. Appended last (index rule).",
+              "eventPattern": "global_variable_changed:found_pamphlet",
+              "condition": "value === true && globalVars.found_torres_journal === true && globalVars.pamphlet_journal_matched !== true",
+              "onceOnly": true,
+              "setGlobal": { "pamphlet_journal_matched": true },
+              "completeTask": "find_entropy_pamphlet",
+              "sendTimedMessage": { "delay": 2000, "message": "Same hand as his journal. He said yes months ago." }
+            },
+            {
+              "_comment": "Story rework S3: the other half of the pair above (journal read second).",
+              "eventPattern": "global_variable_changed:found_torres_journal",
+              "condition": "value === true && globalVars.found_pamphlet === true && globalVars.pamphlet_journal_matched !== true",
+              "onceOnly": true,
+              "setGlobal": { "pamphlet_journal_matched": true },
+              "completeTask": "find_entropy_pamphlet",
+              "sendTimedMessage": { "delay": 2000, "message": "Same hand as his journal. He said yes months ago." }
+            },
+            {
+              "_comment": "Story rework S6 (closed in the batch): HaX rings once the player has gone public. Appended last on HaX so no saved once-index moves. The start knot also guards exposure_call, so a player-initiated ring gets it too.",
+              "eventPattern": "global_variable_changed:final_choice",
+              "condition": "value === 'public_exposure'",
+              "onceOnly": true,
+              "delayMs": 4000,
+              "conversationMode": "phone-chat",
+              "targetKnot": "exposure_call",
+              "ring": { "onMissed": "callback" },
+              "cooldown": 0
+            }
           ]
         },
         {
@@ -1653,7 +1747,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
 <% %w[patricia_morgan patricia_phone agent_0x99_handler].each_with_index do |src, i| %>
             <%= i > 0 ? ',' : '' %>{
               "eventPattern": "conversation_closed:<%= src %>",
-              "condition": "globalVars.torres_identified === true && globalVars.recruiter_contacted_player !== true && globalVars.recruiter_texted !== true && globalVars.mission_complete !== true",
+              "condition": "globalVars.torres_identified === true && globalVars.torres_identified !== true",
               "onceOnly": true,
               "delayMs": 7500,
               "conversationMode": "phone-chat",
@@ -1666,7 +1760,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
             ,{
               "_comment": "M5 R1 M1: game_loaded twin of the three conversation_closed rings. A reload in the 7.5 s window re-arms her at once instead of waiting for the next thread close. torres_identified is false on a fresh start, so it can't fire early; mission_complete !== true keeps her out of the debrief; recruiter_texted (set at the offer) stops this twin and the three closes from ringing her twice.",
               "eventPattern": "game_loaded",
-              "condition": "globalVars.torres_identified === true && globalVars.recruiter_contacted_player !== true && globalVars.recruiter_texted !== true && globalVars.mission_complete !== true",
+              "condition": "globalVars.torres_identified === true && globalVars.torres_identified !== true",
               "onceOnly": true,
               "delayMs": 7500,
               "conversationMode": "phone-chat",
@@ -1678,15 +1772,91 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
             ,{
               "_comment": "M5: her first call declined -> her old text lands as a follow-up (the callback row is already there from onMissed: callback).",
               "eventPattern": "phone_call_declined:recruiter",
+              "condition": "globalVars.final_choice === ''",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 7500, "message": "TalentStack Executive Recruiting. We should talk before you do anything you can't take back. - R." }
+              "sendTimedMessage": { "delay": 7500, "message": "TalentStack. Nice print. QDC's chief executive would love to see it. We'll speak again tonight. - R." }
             },
             {
               "_comment": "M5: rung out -> same follow-up. !data.reload so a reload-induced miss (which still leaves the callback) doesn't re-send it.",
               "eventPattern": "phone_call_missed:recruiter",
-              "condition": "!data.reload",
+              "condition": "!data.reload && globalVars.final_choice === ''",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 7500, "message": "TalentStack. Nice print. QDC's chief executive would love to see it. We'll speak again tonight. - R." }
+            }
+,
+            {
+              "_comment": "Story rework S1 (recruiter contact 1): rings on the lift of Torres' print (appended; the naming rings above are retired). She threatens the print. recruiter_threat_made is set by the early_threat ink when answered, never here. The HaX print text arrives at 1.5 s, so this ring waits 6 s.",
+              "eventPattern": "global_variable_changed:torres_print_collected",
+              "condition": "value === true && globalVars.final_choice === '' && globalVars.mission_complete !== true",
+              "onceOnly": true,
+              "delayMs": 6000,
+              "conversationMode": "phone-chat",
+              "targetKnot": "early_threat",
+              "ring": { "onMissed": "callback" },
+              "callLabel": "TalentStack Executive Recruiting"
+            },
+            {
+              "_comment": "Story rework S1: game_loaded twin of the print ring. A reload inside the 6 s delay re-arms her at once. Once only, and it stops as soon as the threat has been heard.",
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.torres_print_collected === true && globalVars.recruiter_threat_made !== true && globalVars.final_choice === '' && globalVars.mission_complete !== true",
+              "onceOnly": true,
+              "delayMs": 6000,
+              "conversationMode": "phone-chat",
+              "targetKnot": "early_threat",
+              "ring": { "onMissed": "callback" },
+              "callLabel": "TalentStack Executive Recruiting"
+            },
+            {
+              "_comment": "Story rework S1 (recruiter contact 2): after Torres's fate she rings for the envelope (first_call). Replaces the retired naming rings.",
+              "eventPattern": "global_variable_changed:final_choice",
+              "condition": "value !== '' && globalVars.mission_complete !== true",
+              "onceOnly": true,
+              "delayMs": 8000,
+              "conversationMode": "phone-chat",
+              "targetKnot": "first_call",
+              "ring": { "onMissed": "callback" },
+              "callLabel": "TalentStack Executive Recruiting"
+            },
+            {
+              "_comment": "Story rework S1: game_loaded twin of the post-fate ring; stops once the deal is decided or her line is dead.",
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.final_choice !== '' && globalVars.recruiter_deal_decided !== true && globalVars.recruiter_line_dead !== true && globalVars.mission_complete !== true",
+              "onceOnly": true,
+              "delayMs": 8000,
+              "conversationMode": "phone-chat",
+              "targetKnot": "first_call",
+              "ring": { "onMissed": "callback" },
+              "callLabel": "TalentStack Executive Recruiting"
+            },
+            {
+              "_comment": "Story rework S1: post-fate copy of the declined follow-up keeps the old wording (the early copy above carries the early text).",
+              "eventPattern": "phone_call_declined:recruiter",
+              "condition": "globalVars.final_choice !== ''",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 7500, "message": "TalentStack Executive Recruiting. We should talk before you do anything you can't take back. - R." }
+            },
+            {
+              "_comment": "Story rework S1: post-fate copy of the missed follow-up keeps the old wording.",
+              "eventPattern": "phone_call_missed:recruiter",
+              "condition": "!data.reload && globalVars.final_choice !== ''",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 7500, "message": "TalentStack Executive Recruiting. We should talk before you do anything you can't take back. - R." }
+            },
+            {
+              "_comment": "Story rework S2 (16): the deal. She takes the envelope: it leaves the room and the bag (remove_world_item first). The bag copy must go because its onRead sets found_pipeline_list. There is no untakeable action.",
+              "eventPattern": "global_variable_changed:recruiter_deal_accepted",
+              "condition": "value === true",
+              "cooldown": 0,
+              "onceOnly": true,
+              "actions": [{"type": "remove_world_item", "item": "talentstack_envelope", "roomId": "data_center"}, {"type": "remove_item", "item": "talentstack_envelope"}]
+            },
+            {
+              "_comment": "Story rework S2 (16 text): after the next room change, she confirms the collection.",
+              "eventPattern": "room_entered",
+              "condition": "globalVars.recruiter_deal_accepted === true",
+              "cooldown": 0,
+              "onceOnly": true,
+              "sendTimedMessage": {"delay": 2000, "message": "Collected. A pleasure, agent. - R."}
             }
           ]
         },
@@ -1713,7 +1883,32 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "eventPattern": "conversation_closed:patricia_morgan",
               "onceOnly": true,
               "setGlobal": { "patricia_phone_available": true },
-              "sendTimedMessage": { "delay": 2500, "message": "Patricia. This is my mobile. Ring me if anything changes; don't walk it back through reception." }
+              "sendTimedMessage": { "delay": 2500, "message": "Patricia. This is my mobile. Ring me rather than coming back past reception." }
+            },
+            {
+              "_comment": "Story rework S1 (Patricia, one text per fate; no || in conditions, so one mapping per value). The arrest text and the called-in text exclude each other on torres_called_in.",
+              "eventPattern": "global_variable_changed:final_choice",
+              "condition": "value === 'arrest' && globalVars.torres_called_in !== true && globalVars.patricia_ko !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 6000, "message": "Security have him. He didn't say a word. Thank you." }
+            },
+            {
+              "eventPattern": "global_variable_changed:final_choice",
+              "condition": "value === 'turn_double_agent' && globalVars.patricia_ko !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 6000, "message": "He's walked out the front. I'm trusting you on this." }
+            },
+            {
+              "eventPattern": "global_variable_changed:final_choice",
+              "condition": "value === 'public_exposure' && globalVars.patricia_ko !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 6000, "message": "It's out. By morning every desk here will know." }
+            },
+            {
+              "eventPattern": "global_variable_changed:final_choice",
+              "condition": "value === 'arrest' && globalVars.torres_called_in === true && globalVars.patricia_ko !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 6000, "message": "Security have him. Go and see HaX." }
             }
           ]
         },
@@ -1785,7 +1980,50 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
         "east": "server_hallway",
         "north": "open_office_area"
       },
-      "npcs": [],
+      "npcs": [
+        {
+          "_comment": "Story rework S1 (act 1 sighting): a face only, no ink. First entry to the corridor: a tired man in glasses walks in from the open office, says 'Evening.' and goes through the hallway door (locked, so the walk fades, which reads as badging in). torres_sighted is set when he has left (npc_left), never by the mapping that tests it. The twin re-hides him after a reload.",
+          "id": "torres_seen",
+          "displayName": "Man in glasses",
+          "npcType": "person",
+          "gender": "male",
+          "voice": {
+            "name": "Schedar",
+            "style": "Senior engineer in his late forties, born in Madrid and twenty years in England. Speak with a consistent light Castilian Spanish accent in fluent British English throughout — do not shift to any other accent. Low, soft pitch; slow, worn pace. Tired, preoccupied, one word and gone.",
+            "language": "en-GB"
+          },
+          "position": { "x": 7, "y": 3 },
+          "spriteSheet": "david_torres",
+          "avatar": "assets/characters/david_torres_headshot.png",
+          "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 10 },
+          "behavior": { "initiallyHidden": true },
+          "eventMappings": [
+            {
+              "eventPattern": "room_entered:main_corridor",
+              "condition": "globalVars.torres_sighted !== true",
+              "onceOnly": true,
+              "walkIn": { "from": "open_office_area" }
+            },
+            {
+              "eventPattern": "npc_arrived:torres_seen",
+              "onceOnly": true,
+              "bark": "Evening.",
+              "walkOut": { "to": "server_hallway" }
+            },
+            {
+              "eventPattern": "npc_left:torres_seen",
+              "onceOnly": true,
+              "setGlobal": { "torres_sighted": true }
+            },
+            {
+              "eventPattern": "room_entered:main_corridor",
+              "condition": "globalVars.torres_sighted === true",
+              "onceOnly": false,
+              "setVisible": false
+            }
+          ]
+        }
+      ],
       "objects": [
         {
           "type": "water_cooler",
@@ -1878,7 +2116,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "chatterCooldownMin": 2,
           "chatter": {
             "coffee": ["Who keeps leaving the milk jug empty?", "I'll descale this tomorrow. Probably.", "Two sugars. It's been that sort of day.", "Not the good mugs, please."],
-            "cooler": ["My feet have given up.", "I've signed for four parcels today.", "Half five can't come soon enough.", "Facilities never fixed that blind."]
+            "cooler": ["My feet have given up.", "I've signed for four parcels today.", "Nearly home time.", "Facilities never fixed that blind."]
           },
           "needs": {
             "caffeine": { "initial": 55, "decayPerMin": 4, "urgentAt": 30, "jitterPct": 10 },
@@ -1999,7 +2237,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "takeable": false,
           "officeType": "coffee",
           "offWhen": "qdc_staff_upset",
-          "observations": "A free-standing espresso machine, a pamphlet lying at its foot.",
+          "observations": "A free-standing espresso machine, a crumpled leaflet half under it.",
           "affordance": { "capacity": 2, "chatter": "coffee", "overhearRadius": 360, "useSeconds": 22, "useFrom": { "dx": 0, "dy": 1 }, "queue": false }
         },
 <%# Lisa's tea trip goes to the fridge (milk for the tea), 90 px from her post, so the walk there and back is
@@ -2022,7 +2260,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "takeable": true,
           "readable": true,
           "text": "TALENTSTACK EXECUTIVE RECRUITING\n\"Every career has a turning point.\"\n\nFeeling undervalued? Carrying more than anyone knows?\nWe place exceptional people with partners who reward loyalty - and who look after their families.\n\nDiscreet. Confidential. Life-changing.\n\n[On the back, in small neat capitals and blue ink: \"R. CALLED AGAIN. RETAINER + THE DEBT, ALL OF IT. SAY YES BY THURS.\" Someone has scribbled over a pair of initials until the paper tore.]",
-          "observations": "A glossy recruitment leaflet, screwed up and dropped behind the coffee machine. Someone has written on the back.",
+          "observations": "A glossy recruitment leaflet, screwed up and kicked under the coffee machine. Someone has written on the back. Small neat capitals in blue ink. Not a fresh note: the fold's gone soft.",
           "onRead": { "setVariable": { "found_pamphlet": true } }
         }
       ]
@@ -2088,7 +2326,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "_comment": "PASS 4 (whodunnit): the red herring and its answer in one document. Given from his hub once Patricia's incident log has been read.",
               "type": "notes",
               "id": "server_door_log",
-              "name": "Server Hallway Badge Log",
+              "name": "After-Hours Badge Log (all doors)",
               "takeable": true,
               "readable": true,
               "text": <%= door_log_text.to_json %>,
@@ -2118,9 +2356,29 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "takeable": true,
           "position": { "x": 3.6, "y": 6.0 },
           "readable": true,
-          "text": "FINAL REMINDER\nMr B. Ashworth\n\nYour account is 61 days overdue. Pay GBP 1,860 by Friday 9 October or the debt passes to collections.\n\n[Stuck to it in biro, underlined twice: \"Overnight runs pay double. Ask Ruth for more nights. Always behind, always skint.\"]",
+          "text": "FINAL REMINDER\nMr B. Ashworth\n\nYour account is 61 days overdue. Pay £1,860 by Friday 9 October or the debt passes to collections.\n\n[Stuck to it in biro, underlined twice: \"Ask Ruth for more evenings. Pay this first.\"]",
           "observations": "A final-demand letter left at the end of a desk in the junior engineers' row, with a note stuck to it",
           "onRead": { "setVariable": { "found_ashworth_notice": true } }
+        },
+        {
+          "_comment": "Story rework S2 row 12 (built 2026-12-15): the open-plan news screen. A live display (textVariants, addToNotes false, stays on the wall): ordinary headlines until the player chooses public exposure, then Torres is the story. Display only, no globals set, no codes. Position is a back-wall spot right of the schedule board; check with a render.",
+          "type": "notes",
+          "sprite": "uni_tv1",
+          "id": "open_office_news_screen",
+          "name": "Wall News Screen",
+          "position": { "x": 8.1, "y": 0.9 },
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "takeable": false,
+          "readable": true,
+          "text": "NEWS 24, rolling\n\nENERGY PRICES: regulator to review standing charges\nRAIL: weekend closures confirmed for the northern line\nTECH: chipmaker shares steady ahead of results\nWEATHER: rain clearing by evening",
+          "textVariants": [
+            { "condition": "globalVars.final_choice === 'public_exposure'", "value": "NEWS 24, BREAKING\n\nQUANTUM DYNAMICS ENGINEER NAMED IN SECURITY LEAK\nDavid Torres, 41, accused of passing defence research to a foreign-linked buyer\nCompany: 'we are cooperating fully'\nFamily home surrounded by reporters\n\nEvery cubicle in the room has stopped to watch." }
+          ],
+          "observations": "A wall-mounted screen on a rolling news channel, sound off",
+          "observationVariants": [
+            { "condition": "globalVars.final_choice === 'public_exposure'", "value": "The news screen is all Torres now. Nobody in the office is pretending to work." }
+          ]
         }
       ]
     },
@@ -2194,7 +2452,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "takeable": false,
           "puzzle_graph_role": "vm",
           "puzzle_graph_note": "PASS 4 fix 16: hangs the VM flag chain off the server room in the dungeon graph",
-          "observations": "An admin workstation wired into the research network. SAFETYNET has loaded it with your audit toolkit. QDC's Bludit research portal is somewhere on this subnet.",
+          "observations": "An admin workstation wired into the research network. You plug in your audit toolkit. QDC's Bludit research portal is somewhere on this subnet.",
           "hacktivityMode": <%= vm_context && vm_context['hacktivity_mode'] ? 'true' : 'false' %>,
           "vm": <%= vm_object('attack_vm', {"id":5,"title":"kali","ip":"172.16.0.3","enable_console":true}) %>,
           "showPostit": true,
@@ -2334,6 +2592,17 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "text": "MOUNTAIN VIEW ONCOLOGY CENTER (California)\nInternational Patient Services\n\nPatient: Elena Torres (referred from the UK)\nDiagnosis: Stage 3 breast cancer\nProgramme: Phase II trial, first dose scheduled Monday\n\nTreatment plan: $380,000\nInsurer: QDC group medical policy\nClaim status: DECLINED (experimental-treatment exclusion)\nBalance due before first dose: $380,000\n\n[Clipped to the front, a loan statement: second charge on the family home, and a payday-loan reminder in red.]",
               "observations": "Elena Torres' treatment invoice and the debts piling up behind it",
               "onRead": { "setVariable": { "found_medical_bills": true } }
+            },
+            {
+              "_comment": "Story rework S1: the lab's night spare (#4471) used to come from Halloran; it now sits in Torres's briefcase, where the player finds it as evidence. It still opens the server hallway.",
+              "type": "keycard",
+              "name": "Visitor Spare (#4471)",
+              "id": "research_lab_badge",
+              "opens_lock": "employee_badge",
+              "takeable": true,
+              "observations": "The lab's night spare. Signed out to nobody.",
+              "puzzle_graph_unlocks": "server_hallway",
+              "puzzle_graph_optional": true
             }
           ]
         }
@@ -2373,20 +2642,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "storyPath": "scenarios/m05_insider_trading/ink/m05_npc_dr_halloran.json",
           "currentKnot": "start",
           "globalVarOnKO": "halloran_ko",
-          "taskOnKO": "talk_to_dr_halloran",
-          "itemsHeld": [
-            {
-              "_comment": "PASS 2: the lab is unlocked, so the badge opens the server hallway (a second route beside Owen's clone, lesson 8). Puzzle R1 (P8): it is the lab's visitor spare, the #4471 on the badge log. R2 (R2-2): signed out through Halloran; the description stays true in the kit or dropped after a KO. Room dressing (m12) may add an empty hook by the lab door as a prop only, never a source of the badge (a third free hallway route would undercut Halloran's rapport route and D11).",
-              "type": "keycard",
-              "name": "Visitor Spare (#4471)",
-              "id": "research_lab_badge",
-              "opens_lock": "employee_badge",
-              "takeable": true,
-              "observations": "The research lab's visitor spare, badge #4471, registered to Dr Halloran. It opens the server hallway.",
-              "puzzle_graph_unlocks": "server_hallway",
-              "puzzle_graph_optional": true
-            }
-          ]
+          "taskOnKO": "talk_to_dr_halloran"
         }
       ],
       "objects": [
@@ -2453,6 +2709,16 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "currentKnot": "start",
           "globalVarOnKO": "patricia_ko",
           "taskOnKO": "meet_handler",
+          "eventMappings": [
+            {
+              "_comment": "Story rework S1: picking her filing cabinet in her sight pulls her into a chat (npc-manager.js lockpick_used_in_view, person-chat only). The knot is written in S4.",
+              "eventPattern": "lockpick_used_in_view",
+              "targetKnot": "cabinet_caught",
+              "conversationMode": "person-chat",
+              "condition": "data.lockable.scenarioData.id === 'patricia_filing_cabinet'",
+              "onceOnly": true
+            }
+          ],
           "itemsHeld": [
             {
               "type": "id_badge",
@@ -2469,6 +2735,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "readable": true,
               "text": "QDC PERSONNEL SECURITY - VETTING AFTERCARE (RESTRICTED)\n\nSubject: David Torres, Cryptography Lead\nClearance: Developed Vetting\n\nChange of circumstances: NOT DECLARED\n\nQuarterly credit check: three new loans in six weeks. Second charge on the family home. One account in arrears.\nKnown context: spouse in treatment abroad, invoiced in US dollars. Company insurer declined cover.\n\nAction: aftercare interview requested three weeks ago.\nCancelled by the CEO's office: \"Classified project. Do not disturb the team.\"\n\n- P. Morgan",
               "observations": "Patricia's vetting file on David Torres",
+              "readOnOpen": true,
               "onRead": { "setVariable": { "found_vetting_file": true } }
             },
             {
@@ -2514,7 +2781,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "name": "Security Incident Log",
           "takeable": true,
           "readable": true,
-          "text": "QUANTUM DYNAMICS - SECURITY INCIDENT LOG\n\nRECENT FLAGGED ACTIVITY:\n\n[2 weeks ago] Cryptography badge: after-hours server hallway access (23:47)\n[1 week ago] Research share: unusual transfer volumes, 02:00-04:00\n[5 days ago] Cryptography badge: failed logins on the restricted portal\n[3 days ago] Research share: large downloads, key-material directory\n\nNOTE: Escalated to management. Awaiting response.\nManagement response: 'Cryptography team is on a classified project. Activity authorised.'\n\nThe badge is always one of eight. The hours are always the same. Something is wrong. -PM\n\n[Added in pencil: \"Owen keeps the reader logs. Ask him whose badge.\"]",
+          "text": "QUANTUM DYNAMICS - SECURITY INCIDENT LOG\n\nRECENT FLAGGED ACTIVITY:\n\n[2 weeks ago] Cryptography badge: after-hours server hallway access (23:47)\n[1 week ago] Research share: unusual transfer volumes, 02:00-04:00\n[5 days ago] Cryptography account: failed logins on the restricted portal\n[3 days ago] Research share: large downloads, key-material directory\n\nNOTE: Escalated to management.\nManagement response: 'Cryptography team is on a classified project. Activity authorised.'\n\nThe badge is always one of eight. The hours are always the same. Something is wrong. -PM\n\n[Added in pencil: \"Owen keeps the reader logs. Ask him whose badge.\"]",
           "observations": "Patricia's log of flagged activity from the cryptography team",
           "onRead": { "setVariable": { "found_incident_log": true } }
         },
@@ -2536,7 +2803,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "name": "Printed Email from the CEO's Office",
               "takeable": true,
               "readable": true,
-              "text": "From: Office of the CEO (J. Zhao)\nTo: Patricia Morgan\nSubject: RE: Aftercare interview - cryptography team\n\nPatricia,\n\nStand this down. The Home Office readiness review is in three weeks and we cannot have a personnel security incident on file for the Heisenberg team.\n\nIf there's a problem, we'll deal with it quietly afterwards.\n\nJ.\n\n[Patricia has written across the top in red: \"Kept a copy. If this goes wrong, it went wrong here.\"]",
+              "text": "From: Office of the CEO (J. Zhao)\nTo: Patricia Morgan\nSubject: RE: Aftercare interview - cryptography team\n\nPatricia,\n\nStand this down. The Home Office readiness review is in three weeks and we cannot have a personnel security incident on file for the Heisenberg team.\n\nIf there's a problem, we'll deal with it quietly afterwards.\n\nJ.",
               "observations": "The email that stopped Patricia's investigation",
               "onRead": { "setVariable": { "found_stand_down_email": true } }
             }
@@ -2644,14 +2911,16 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           },
           "eventMappings": [
             {
+              "_comment": "Story rework S2: retired (never-true condition, index kept). Torres is no longer shown on the naming; the vault walk-in brings him in.",
               "eventPattern": "global_variable_changed:torres_identified",
-              "condition": "value === true",
+              "condition": "globalVars.torres_identified === true && globalVars.torres_identified !== true",
               "onceOnly": true,
               "setVisible": true
             },
             {
+              "_comment": "Story rework S2: retired (never-true condition, index kept). He would be visible in the vault before the walk-in.",
               "eventPattern": "room_entered:data_center",
-              "condition": "globalVars.torres_identified === true && globalVars.torres_called_in !== true",
+              "condition": "globalVars.torres_identified === true && globalVars.torres_identified !== true",
               "onceOnly": false,
               "setVisible": true
             },
@@ -2678,6 +2947,185 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "conversationMode": "person-chat",
               "targetKnot": "post_ko_choice",
               "disableClose": true
+            },
+            {
+              "_comment": "Story rework S2 (vault, mapping 1): presence flag. data_center has one exit, south to server_room, so in_vault is true from entry until the next server_room entry.",
+              "eventPattern": "room_entered:data_center",
+              "condition": "globalVars.in_vault !== true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setGlobal": {"in_vault": true}
+            },
+            {
+              "_comment": "Story rework S2 (vault, mapping 2): leaving the vault. server_room is the only exit, and no suffixed room_exited event exists.",
+              "eventPattern": "room_entered:server_room",
+              "condition": "globalVars.in_vault === true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setGlobal": {"in_vault": false}
+            },
+            {
+              "_comment": "Story rework S2 (3): the vault walk-in. Gate is the full naming (torres_identified), so anchors, music and lighting have already fired. Not onceOnly: a reload mid-walk re-runs it because vault_walkin_done is set only at arrival (mapping 5).",
+              "eventPattern": "room_entered:data_center",
+              "condition": "globalVars.torres_identified === true && globalVars.vault_walkin_done !== true && globalVars.final_choice === '' && globalVars.torres_called_in !== true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setGlobal": {"recruiter_sold_him": true},
+              "walkIn": {"from": "server_room", "arriveIfPresent": true}
+            },
+            {
+              "_comment": "Story rework S2 (4): the player named him while standing in the vault. Same chain as 3.",
+              "eventPattern": "global_variable_changed:torres_identified",
+              "condition": "globalVars.in_vault === true && globalVars.vault_walkin_done !== true && globalVars.final_choice === '' && globalVars.torres_called_in !== true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setGlobal": {"recruiter_sold_him": true},
+              "walkIn": {"from": "server_room", "arriveIfPresent": true}
+            },
+            {
+              "_comment": "Story rework S2 (5): he sees the player and steps back out of sight into the server room. Hostile entry (10d) and fate walk-ins do not match: vault_walkin_done is already true or final_choice is set.",
+              "eventPattern": "npc_arrived:david_torres",
+              "condition": "globalVars.vault_walkin_done !== true && globalVars.final_choice === ''",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setGlobal": {"vault_walkin_done": true},
+              "walkOut": {"to": "server_room"}
+            },
+            {
+              "_comment": "Story rework S2 (6): the forced chat opens with him hidden just outside. The ink start knot sets vault_chat_started on its first line. disableClose until the fate is chosen.",
+              "eventPattern": "npc_left:david_torres",
+              "condition": "globalVars.vault_walkin_done === true && globalVars.final_choice === '' && globalVars.vault_chat_started !== true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setGlobal": {"vault_held": true},
+              "conversationMode": "person-chat",
+              "targetKnot": "start",
+              "disableClose": true
+            },
+            {
+              "_comment": "Story rework S2 (7a): reload mid-scene resumes the forced chat.",
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.vault_held === true && globalVars.final_choice === ''",
+              "cooldown": 0,
+              "onceOnly": false,
+              "conversationMode": "person-chat",
+              "targetKnot": "scene_resume",
+              "disableClose": true
+            },
+            {
+              "_comment": "Story rework S2 (7a twin): re-entering the vault mid-scene resumes the forced chat.",
+              "eventPattern": "room_entered:data_center",
+              "condition": "globalVars.vault_held === true && globalVars.final_choice === ''",
+              "cooldown": 0,
+              "onceOnly": false,
+              "conversationMode": "person-chat",
+              "targetKnot": "scene_resume",
+              "disableClose": true
+            },
+            {
+              "_comment": "Story rework S2 (7b): reload between his arrival and the chat opens the chat.",
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.vault_walkin_done === true && globalVars.vault_chat_started !== true && globalVars.final_choice === ''",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setGlobal": {"vault_held": true},
+              "conversationMode": "person-chat",
+              "targetKnot": "start",
+              "disableClose": true
+            },
+            {
+              "_comment": "Story rework S2 (7b twin): same on re-entry to the vault.",
+              "eventPattern": "room_entered:data_center",
+              "condition": "globalVars.vault_walkin_done === true && globalVars.vault_chat_started !== true && globalVars.final_choice === ''",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setGlobal": {"vault_held": true},
+              "conversationMode": "person-chat",
+              "targetKnot": "start",
+              "disableClose": true
+            },
+            {
+              "_comment": "Story rework S2 (9): the scene is over.",
+              "eventPattern": "global_variable_changed:final_choice",
+              "condition": "globalVars.final_choice !== ''",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setGlobal": {"vault_held": false}
+            },
+            {
+              "_comment": "Story rework S2 (10a): turn. He walks in for the trade. One mapping per value (no || in conditions). HaX call_in_security sets arrest together with torres_called_in, so that route never walks.",
+              "eventPattern": "global_variable_changed:final_choice",
+              "condition": "globalVars.final_choice === 'turn_double_agent' && globalVars.torres_called_in !== true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "walkIn": {"from": "server_room"}
+            },
+            {
+              "_comment": "Story rework S2 (10b): arrest. He walks in and sits.",
+              "eventPattern": "global_variable_changed:final_choice",
+              "condition": "globalVars.final_choice === 'arrest' && globalVars.torres_called_in !== true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "walkIn": {"from": "server_room"}
+            },
+            {
+              "_comment": "Story rework S2 (10c): public exposure. He walks in and out.",
+              "eventPattern": "global_variable_changed:final_choice",
+              "condition": "globalVars.final_choice === 'public_exposure' && globalVars.torres_called_in !== true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "walkIn": {"from": "server_room"}
+            },
+            {
+              "_comment": "Story rework S2 (10d): the chat's fight choice turns a hidden Torres hostile (E1: npc_hostile_while_hidden, because setNPCHostile on a hidden NPC emits no npc_hostile_state_changed). He comes through the door and chases. final_choice becomes combat_* only after the KO.",
+              "eventPattern": "npc_hostile_while_hidden",
+              "condition": "data.npcId === 'david_torres' && data.isHostile === true && globalVars.final_choice === '' && globalVars.vault_walkin_done === true && globalVars.torres_called_in !== true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setGlobal": {"vault_held": false},
+              "walkIn": {"from": "server_room"}
+            },
+            {
+              "_comment": "Story rework S2 (11): the trade. He takes the envelope out of the vault and posts it, then walks out. The only setter of envelope_posted. If the player holds the envelope, the bag copy goes too (remove_world_item first, as in the deal).",
+              "eventPattern": "npc_arrived:david_torres",
+              "condition": "globalVars.final_choice === 'turn_double_agent' && globalVars.torres_called_in !== true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "actions": [{"type": "remove_world_item", "item": "talentstack_envelope", "roomId": "data_center"}, {"type": "remove_item", "item": "talentstack_envelope"}],
+              "setGlobal": {"envelope_posted": true},
+              "walkOut": {"to": "server_room"}
+            },
+            {
+              "_comment": "Story rework S2 (12): public exposure. He walks out again. The exposure shows elsewhere (Patricia's text, HaX's ring).",
+              "eventPattern": "npc_arrived:david_torres",
+              "condition": "globalVars.final_choice === 'public_exposure' && globalVars.torres_called_in !== true",
+              "cooldown": 0,
+              "onceOnly": false,
+              "walkOut": {"to": "server_room"}
+            },
+            {
+              "_comment": "Story rework S2 (14): after any walk-out he is hidden. walkOut and setVisible cannot share one mapping.",
+              "eventPattern": "npc_left:david_torres",
+              "condition": "globalVars.final_choice !== ''",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setVisible": false
+            },
+            {
+              "_comment": "Story rework S2 (15): hide twin for the seated arrest route, the called-in route and reloads: any room entered after a non-combat fate hides him.",
+              "eventPattern": "room_entered",
+              "condition": "globalVars.final_choice !== '' && globalVars.final_choice !== 'combat_nonlethal' && globalVars.final_choice !== 'combat_lethal'",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setVisible": false
+            },
+            {
+              "_comment": "Story rework S2 (15 twin): the same on entering the vault.",
+              "eventPattern": "room_entered:data_center",
+              "condition": "globalVars.final_choice !== '' && globalVars.final_choice !== 'combat_nonlethal' && globalVars.final_choice !== 'combat_lethal'",
+              "cooldown": 0,
+              "onceOnly": false,
+              "setVisible": false
             }
           ]
         }
@@ -2696,7 +3144,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "name": "transfer_queue.log",
               "takeable": false,
               "readable": true,
-              "text": "QUEUE: heisenberg_final.tar.gpg -> drop.talentstack-careers[.]net\nSTAGED: most of the package (previous sessions)\nTHIS SESSION: resuming, final segment...\nOPERATOR: dtorres\nWINDOW: 20:30 tonight\n\nThe last line has been typed and deleted several times: \"cancel?\"",
+              "text": "QUEUE: heisenberg_final.tar.gpg -> drop.talentstack-careers[.]net\nSTAGED: most of the package (previous sessions)\nTHIS SESSION: resuming, final segment...\nOPERATOR: svc-crypto (service account)\nUPLOAD TIME: 20:30 tonight\n\nThe last line has been typed and deleted several times: \"cancel?\"",
               "onRead": { "setVariable": { "found_transfer_log": true } }
             }
           ]
@@ -2704,11 +3152,12 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
         {
           "type": "notes",
           "id": "talentstack_envelope",
-          "name": "Sealed TalentStack Envelope",
+          "name": "TalentStack Envelope",
           "puzzle_graph_role": "item",
           "takeable": true,
+          "droppable": true,
           "readable": true,
-          "text": "Inside a padded envelope addressed to a PO box in Reading, a printed spreadsheet:\n\nTALENTSTACK - CANDIDATE EVALUATION, NEXT COHORT\n\n47 rows. Initials, employer, role, clearance, and a column headed PRESSURE: 'mortgage arrears', 'custody case', 'gambling', 'carer, no respite', 'passed over x3'.\n\nEmployers include two water companies, a hospital trust, a council payroll office and a rail signalling contractor.\n\nA compliments slip is clipped to the top: \"D. - drop this at the usual place after tonight's upload. Last job, then you're clear. - R.\"",
+          "text": "Inside a padded envelope addressed to a PO box in Reading, a printed spreadsheet:\n\nTALENTSTACK - CANDIDATE EVALUATION, NEXT COHORT\n\n47 rows. Initials, employer, role, clearance, and a column headed PRESSURE: 'mortgage arrears', 'custody case', 'gambling', 'carer, no respite', 'passed over x3'.\n\nEmployers include two water companies, a hospital trust, a council payroll office and a rail signalling contractor.\n\nA compliments slip is clipped to the top: \"D. - post this as usual after tonight's upload. Last job, then you're clear. - R.\"",
           "observations": "A padded envelope tucked under the terminal keyboard. Torres was carrying more than the key material.",
           "onRead": { "setVariable": { "found_pipeline_list": true } }
         },
@@ -2719,7 +3168,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "puzzle_graph_role": "item",
           "takeable": true,
           "readable": true,
-          "text": "OPERATION SCHRÖDINGER - UPLOAD SCHEDULE\n\nSTATUS: FINAL APPROVAL GRANTED\n\nData package: Project Heisenberg key material + 999 dispatch rollout schedule\nDestination: ENTROPY drop-site (retained, not resold)\nUpload window: TONIGHT, 20:30\nOperator on site: D. Torres\n\nAcquisition budget released to the Initiative: $847,000 in cryptocurrency, via the TalentStack wallet.\nOperator compensation (from that budget): debt relief + standing consultancy retainer.\n\nApproved by: The Architect",
+          "text": "OPERATION SCHRÖDINGER - UPLOAD SCHEDULE\n\nSTATUS: FINAL APPROVAL GRANTED\n\nData package: Project Heisenberg key material + 999 dispatch rollout schedule\nDestination: ENTROPY drop-site (retained, not resold)\nUpload window: TONIGHT, 20:30\nOperator on site: crypto lead\n\nAcquisition budget released to the Initiative: $847,000 in cryptocurrency, via the TalentStack wallet.\nOperator compensation (from that budget): debt relief + standing consultancy retainer.\n\nApproved by: The Architect",
           "observations": "Torres' upload schedule: the final window is tonight",
           "onRead": { "setVariable": { "found_upload_schedule": true } }
         },

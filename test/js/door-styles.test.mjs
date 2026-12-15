@@ -147,14 +147,16 @@ test('createAnimations builds the three default animations with unchanged names 
         create: (cfg) => made.push(cfg)
     } };
     createAnimations(scene);
-    // sd2 (S6a) adds its own after the three defaults; the lodge oak N/S door (E1) adds a pair. eh_lodge_sd2 shares both, so each is made once.
-    assert.deepEqual(made.map(m => m.key), ['door_open', 'door_top', 'door_side_open', 'door_sd2_open', 'door_eh_lodge_open', 'door_eh_lodge_top']);
+    // sd2 (S6a) adds its own after the three defaults; the lodge oak N/S door (E1) adds a pair. eh_lodge_sd2 shares both, so each is made once; eh_lodge_light (doors b) adds its own pair.
+    assert.deepEqual(made.map(m => m.key), ['door_open', 'door_top', 'door_side_open', 'door_sd2_open', 'door_eh_lodge_open', 'door_eh_lodge_top', 'door_eh_lodge_light_open', 'door_eh_lodge_light_top']);
     assert.deepEqual(made[0], { key: 'door_open', frames: { gen: 'door_sheet', start: 0, end: 4 }, frameRate: 8, repeat: 0 });
     assert.deepEqual(made[1], { key: 'door_top', frames: [{ key: 'door_sheet', frame: 5 }], frameRate: 1, repeat: 0 });
     assert.deepEqual(made[2], { key: 'door_side_open', frames: { gen: 'door_side_sheet_32', start: 1, end: 4 }, frameRate: 8, repeat: 0 });
     assert.deepEqual(made[3], { key: 'door_sd2_open', frames: { gen: 'door_sd2_leaf', start: 1, end: 4 }, frameRate: 8, repeat: 0 });
     assert.deepEqual(made[4], { key: 'door_eh_lodge_open', frames: { gen: 'door_eh_lodge_ns', start: 0, end: 4 }, frameRate: 8, repeat: 0 });
     assert.deepEqual(made[5], { key: 'door_eh_lodge_top', frames: [{ key: 'door_eh_lodge_ns', frame: 5 }], frameRate: 1, repeat: 0 });
+    assert.deepEqual(made[6], { key: 'door_eh_lodge_light_open', frames: { gen: 'door_eh_lodge_light_ns', start: 0, end: 4 }, frameRate: 8, repeat: 0 });
+    assert.deepEqual(made[7], { key: 'door_eh_lodge_light_top', frames: [{ key: 'door_eh_lodge_light_ns', frame: 5 }], frameRate: 1, repeat: 0 });
 });
 
 // ---- validator: a bad tint warns (scripts/validate_scenario.rb check_door_styles) ----
@@ -257,4 +259,14 @@ test('doors.js reads DOOR_STYLES.sd2 in exactly the two known places (single-sou
     const hits = doors.split('\n').filter(l => /DOOR_STYLES\.sd2/.test(l) && !/^\s*(\/\/|\*)/.test(l));
     assert.equal(hits.length, 2, hits.join('\n'));
     assert.ok(hits.some(l => /cutProfile|const side = ds\.DOOR_STYLES\.sd2\.side/.test(l)));
+});
+
+// ---- light-base lodge door (doors b) ----
+test('eh_lodge_light is an N/S-only style on its own light sheet; eh_lodge stays the oak default for the lodge', () => {
+    const ns = doorParts({ style: 'eh_lodge_light', tint: '#82aaa2' }, 'ns');
+    assert.deepEqual(ns, { closed: 'door_eh_lodge_light_ns', sheet: 'door_eh_lodge_light_ns', openAnim: 'door_eh_lodge_light_open', topAnim: 'door_eh_lodge_light_top', staticOpenFrame: 5, staticTopFrame: 4, style: 'eh_lodge_light', tint: '#82aaa2' });
+    assert.equal(doorParts('eh_lodge_light', 'side').kind, 'flat');
+    assert.equal(doorParts('eh_lodge_light', 'side').style, 'eh_lodge_light');
+    assert.equal(doorParts('eh_lodge', 'ns').closed, 'door_eh_lodge_ns');
+    assert.equal(DOOR_STYLES.eh_lodge_light.side, undefined);
 });

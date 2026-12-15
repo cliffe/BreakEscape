@@ -29,6 +29,7 @@ VAR topic_elena = false
 VAR told_about_torres = false
 VAR first_meeting = true
 VAR heard_tin_story = false         // Synced scenario global: she has told the tin story (no name); read by HaX's who-nudge
+VAR torres_strain_heard = false      // Synced scenario global (S4, new): the player has heard David is under strain at home
 VAR david_confirmed = false         // ink-local: she has said the tin is for David
 VAR hub_quiet = false               // set by every exit, so a goodbye doesn't end on a greeting
 VAR fate_noted = false              // Phase 4 dialogue C1 (D5-8): her reaction to Torres' fate, once
@@ -73,7 +74,7 @@ Lisa Park: Lisa Park, marketing. I don't go near the crypto stuff, but I sit by 
     #influence_increased
     -> torres_sympathy
 
-+ [Sorry, I'm short on time. Cleared staff first.]
++ [Sorry, I need the cryptography team first.]
     ~ first_meeting = false
     Lisa Park: No, totally. Good luck with it.
     ~ hub_quiet = true
@@ -83,6 +84,7 @@ Lisa Park: Lisa Park, marketing. I don't go near the crypto stuff, but I sit by 
 === torres_sympathy ===
 #speaker:lisa_park
 ~ heard_tin_story = true
+~ torres_strain_heard = true
 
 Lisa Park: Someone on the crypto team. I promised I wouldn't say who, so don't ask.
 
@@ -179,6 +181,7 @@ Lisa Park: He's been borrowing to cover it, I think. He's lost weight. Looks lik
     Lisa Park: Yes. It's David. His wife's called Elena.
     Lisa Park: I didn't tell you that. You didn't get it from me.
 - else:
+    ~ torres_strain_heard = true
     Lisa Park: David? Keep this to yourself, yeah? The collection tin's for him.
     Lisa Park: His wife Elena's got cancer. A trial in the States, and the insurer won't touch it.
 }
@@ -218,7 +221,7 @@ Lisa Park: Now he barely talks at all.
     ~ lisa_influence += 10
     #influence_increased
     Lisa Park: I saw him crying in the car park last month. I pretended I hadn't. Still feel awful.
-    Lisa Park: And someone keeps ringing his desk phone. He takes it in the stairwell.
+    Lisa Park: And someone keeps ringing his mobile, and he takes it in the stairwell.
 }
 
 -> hub
@@ -236,7 +239,7 @@ Lisa Park: Now he barely talks at all.
         Lisa Park: The tin's on about two grand. I can't even think about the rest.
     }
 - else:
-    Lisa Park: David's wife? She's ill. Cancer. That's all I really know.
+    Lisa Park: Elena. She's very ill. I've told you what I know.
 }
 -> hub
 

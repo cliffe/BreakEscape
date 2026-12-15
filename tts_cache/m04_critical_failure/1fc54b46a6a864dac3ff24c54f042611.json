@@ -1,0 +1,13 @@
+{
+  "key": "1fc54b46a6a864dac3ff24c54f042611",
+  "npc": "gareth_price",
+  "text": "Bay's closed unless you've a permit.",
+  "voice": "Schedar",
+  "style": "Night-shift foreman at an energy storage site, in his 50s, steady and dry. Speak with a consistent South Wales (Cardiff) accent throughout, with no shift to any other accent. Mid-low pitch; unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m04_critical_failure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T02:26:05Z"
+}
