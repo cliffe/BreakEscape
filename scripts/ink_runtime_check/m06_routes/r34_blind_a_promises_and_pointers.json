@@ -22,7 +22,7 @@
 {"event":"door_unlock_failed:executive_wing","data":{"reason":"wrong_card","connectedRoom":"executive_wing"}},
 {"notSaid":["That reader wants Satoshi's spare badge"]},
 {"room":"executive_wing"},
-{"talk":"minder","knot":"on_sighted","picks":["compliance file"]},
+{"talk":"minder","knot":"on_sighted","picks": ["casualty line"]},
 {"room":"satoshi_office"},
 {"talk":"satoshi","picks":["Satoshi's Ghost","Nothing justifies this","Privacy has honest uses","I'm freezing it","Better that than","I'm not debating"]},
 { "said": ["At least you're honest about the trade-off"] },

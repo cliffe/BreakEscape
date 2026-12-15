@@ -26,7 +26,7 @@
 {"room": "executive_wing"},
 {"talk": "minder", "knot": "on_sighted", "picks": ["Back off down the corridor"]},
 {"said": []},
-{"talk": "minder", "reload": "page", "knot": "on_sighted", "picks": ["compliance file"]},
+{"talk": "minder", "reload": "page", "knot": "on_sighted", "picks": ["casualty line"]},
 {"said": ["I told you once. This floor is closed."], "notSaid": ["steps squarely into your path"]},
 {"room": "satoshi_office"},
 {"talk": "satoshi", "picks": ["Satoshi's Ghost", "You worked out how many", "You're a criminal", "I'll be back with the recovery keys"]},

@@ -20,7 +20,7 @@
 {"talk": "irina", "picks": ["Satoshi's wing", "I'm not from the FCA", "I'm detaining you"]},
 { "said": ["I really did think I was building something good."] },
 {"room": "executive_wing"},
-{"talk": "minder", "knot": "on_sighted", "picks": ["compliance file"]},
+{"talk": "minder", "knot": "on_sighted", "picks": ["casualty line"]},
 {"room": "satoshi_office"},
 {"talk": "satoshi", "picks": ["Satoshi's Ghost", "You worked out how many", "You're a criminal", "I'm freezing it", "Whatever hadn't gone out", "No. Your ideology"]},
 {"talk": "phone", "picks": ["Bring me in", "Bring me in", "On my way"]},
