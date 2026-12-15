@@ -104,7 +104,8 @@ def build(types="old", moved=True):
             style, partner = DOOR_STYLES[rid]
             if room_type(lodge_rooms.ART[partner], partner, types) == lodge_rooms.ART[partner]["type"]:
                 room["doorStyle"] = dict(style)
-        lg = lighting_for(rid, r.get("lighting"), moved, lodge_rooms)
+        art_type = room["type"] == spec["type"]
+        lg = lighting_for(rid, lodge_rooms.test_lighting(rid, r.get("lighting")) if art_type else r.get("lighting"), moved, lodge_rooms)
         if lg:
             room["lighting"] = lg
             for i, _ in enumerate(lg.get("variants", [])):
@@ -143,7 +144,8 @@ def build(types="old", moved=True):
         "player": {"id": "player", "displayName": "Tester", "spriteSheet": "female_hacker_hood_v2"},
         "lighting": f["lighting"],
         # the lodge flame sheets are opt-in: the torches, candle stands and clusters animate in this test
-        "propAnimations": {"spooky-candles-eh_lodge_stand": {}, "spooky-candles-eh_lodge_cluster": {},
+        "propAnimations": {"spooky-candles-eh_lodge_stand": {}, "spooky-candles-eh_lodge_cluster": {}, "spooky-candles-eh_lodge_candelabra": {},
+                           "spooky-candles-eh_lodge_candelabra": {},
                            "torch-eh_lodge_wall": {}, "torch-eh_lodge_wall_short": {}, "eh_lodge_storm_lantern": {}},
         "globalVariables": flags,
         "objectives": [{

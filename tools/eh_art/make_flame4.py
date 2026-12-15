@@ -27,6 +27,7 @@ ROOT = os.path.join(HERE, '..', '..')
 OUT = os.path.join(ROOT, 'public', 'break_escape', 'assets', 'objects')
 SRC = os.path.join(HERE, 'a2_sources')
 SRC4 = os.path.join(HERE, 'a4_sources')
+SRC6 = os.path.join(HERE, 'a6_sources')
 
 # texture key -> (source candidate, animated)
 PROPS = {
@@ -47,6 +48,21 @@ PROPS = {
     'eh_lodge_stool':                  ('a4/cand/c15.png', False),    # three-legged seat, 25x35
     'eh_lodge_stick_stand':             ('a4/cand/c17.png', False),    # stand of walking sticks and boathooks, 39x47
 }
+# A6 (vestry and library props; a6_sources/cand_v = create_image_pro_from_style 4bbbdb98, cand_l = 1dd8ccf4, both
+# native 64x64 candidates cropped to their opaque box). Names starting 'a6/' are read from a6_sources. The candelabra is
+# the work/L library candelabra (a6_sources/candelabra_src.png), animated like the A2 stands. The reading table's key keeps
+# the word lamp on purpose: lighting.js adds its own warm emitter for it (no `lights` entry).
+PROPS.update({
+    'eh_lodge_pew':                 ('a6/cand_v/c1.png', False),   # tarred-wood pew, 45x45
+    'eh_lodge_kneeler_stack':       ('a6/cand_v/c4.png', False),   # stack of padded kneelers
+    'eh_lodge_chair_stack':         ('a6/cand_v/c6.png', False),   # folding chairs leaning together
+    'eh_lodge_reading_table_lamp':  ('a6/cand_l/c0.png', False),   # reading table, open book, green shaded lamp
+    'eh_lodge_tall_lantern':        ('a6/cand_l/c2.png', False),   # tall iron lantern with a candle inside
+    'eh_lodge_periodicals_rack':    ('a6/cand_l/c3.png', False),   # magazine and newspaper rack
+    'eh_lodge_globe':               ('a6/cand_l/c8.png', False),   # floor globe
+    'eh_lodge_exec_desk':           ('a6/cand_l/c9.png', False),   # writing desk with papers and a quill
+    'spooky-candles-eh_lodge_candelabra': ('a6/candelabra_src.png', True),   # three-candle iron candelabra
+})
 GLASS = {'eh_lodge_storm_lantern'}     # flame inside glass: animate with frame_glass, not frame
 
 
@@ -65,7 +81,7 @@ def close_cut(im):
 
 
 def base_sprite(name, animated, rows=None):
-    im = Image.open(os.path.join(SRC4, name[3:]) if name.startswith('a4/') else os.path.join(SRC, name)).convert('RGBA')
+    im = Image.open(os.path.join(SRC4, name[3:]) if name.startswith('a4/') else os.path.join(SRC6, name[3:]) if name.startswith('a6/') else os.path.join(SRC, name)).convert('RGBA')
     box = im.getbbox()
     crop = im.crop(box)
     if rows:
@@ -77,7 +93,12 @@ def base_sprite(name, animated, rows=None):
     return out
 
 
-def flame_mask(a):
+ORANGE_FLAME = {'spooky-candles-eh_lodge_candelabra': (219, 146, 66)}   # flame edge colour of a sprite whose flames are not >= 225 red
+
+
+def flame_mask(a, rgb=None):
+    if rgb:
+        return (a[..., 3] > 0) & (a[..., 0] == rgb[0]) & (a[..., 1] == rgb[1]) & (a[..., 2] == rgb[2])
     return (a[..., 3] > 0) & (a[..., 0] >= 225) & (a[..., 0].astype(int) - a[..., 2].astype(int) >= 60)
 
 
@@ -187,7 +208,7 @@ def main():
         if not animated:
             continue
         a = np.array(im)
-        groups = components(flame_mask(a), a[..., 3] > 0)
+        groups = components(flame_mask(a, ORANGE_FLAME.get(key)), a[..., 3] > 0)
         sheet = np.zeros((a.shape[0], a.shape[1] * 4, 4), dtype=np.uint8)
         for k in range(4):
             sheet[:, k * a.shape[1]:(k + 1) * a.shape[1]] = frame_glass(a, k) if key in GLASS else frame(a, groups, k)
