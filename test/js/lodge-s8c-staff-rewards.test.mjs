@@ -71,11 +71,11 @@ test('Gwen: the cloakroom is locked until her reward; the coats hold the B route
     const rail = find('lodge_cloakroom', 'lodge_coat_rail');
     assert.equal(rail.type, 'suitcase');
     assert.notEqual(rail.locked, true, 'the room is the gate, not the coats');
-    assert.deepEqual(rail.contents.map((c) => c.id).sort(), ['lodge_coat_hargreaves', 'lodge_coat_oduya', 'lodge_coat_quayle']);
+    assert.deepEqual(rail.contents.map((c) => c.id).filter((i) => i !== 'lodge_coat_empty_hooks').sort(), ['lodge_coat_hargreaves', 'lodge_coat_oduya', 'lodge_coat_quayle']);
     assert.deepEqual([...rail.routeFacts].sort(), ['lodge_hargreaves_b', 'lodge_oduya_b', 'lodge_quayle_b']);
     // M1: a coat never hints at its owner's mark. Every pocket line is the same bar the name, hook and garment.
-    for (const c of rail.contents) assert.match(c.text, /hook \d\. You go through the pockets\.$/, `${c.id} reads the same neutral way`);
-    for (const c of rail.contents) assert.ok(!/folded|flat|stiff|lining|gone through|page|leaf/i.test(c.text), `${c.id} text`);
+    for (const c of rail.contents.filter((x) => x.id !== 'lodge_coat_empty_hooks')) assert.match(c.text, /hook \d\. You go through the pockets\.$/, `${c.id} reads the same neutral way`);
+    for (const c of rail.contents.filter((x) => x.id !== 'lodge_coat_empty_hooks')) assert.ok(!/folded|flat|stiff|lining|gone through|page|leaf/i.test(c.text), `${c.id} text`);
     for (const who of ['quayle', 'oduya', 'hargreaves']) {
         const t = sc.triggers.find((x) => x.id === `t_lodge_coat_${who}`);
         assert.ok(t, `trigger for ${who}`);
@@ -111,9 +111,13 @@ test('R11 for containers: every member a shared container lists is a member the 
             assert.ok(general(who, m[2]), `${t.id}: ${a.fact} is general`);
         }
     }
-    // the coat texts never name a member they do not belong to
+    // the coat texts never name a quest-only member; the empty-hooks note names exactly the two and is no route
     const rail = find('lodge_cloakroom', 'lodge_coat_rail');
-    for (const c of rail.contents) assert.ok(!/Menon|Wrona/.test(c.text), `${c.id} names a quest-only member`);
+    for (const c of rail.contents.filter((x) => x.id !== 'lodge_coat_empty_hooks')) assert.ok(!/Menon|Wrona/.test(c.text), `${c.id} names a quest-only member`);
+    const empty = rail.contents.find((c) => c.id === 'lodge_coat_empty_hooks');
+    assert.match(empty.text, /^Ravi Menon's and Tomasz Wrona's hooks are empty\./);
+    assert.ok(!empty.takeable && !empty.routeFacts, 'a plain reason in the world, not a route or an item');
+    assert.ok(!sc.triggers.some((x) => x.where?.itemId === 'lodge_coat_empty_hooks'), 'no trigger grants anything from it');
 });
 
 test('Kwame: lost property and the terrace are not offered before the reward, are offered straight after the hand-in, and the reason is given once at the ask', () => {
