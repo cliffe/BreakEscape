@@ -48,7 +48,7 @@ test('game.js reads the mark before initPlayerHealth uses it up, and spawns in t
   assert.ok(g.indexOf('peekRespawnMark()') < g.indexOf('window.playerHealth = initPlayerHealth()'));
   assert.match(g, /respawnCheckpointFor\(gameScenario, window\.gameState\?\.globalVariables, afterRespawn\)/);
   // the chooser takes the checkpoint first (core/ko-respawn.js), and the player is placed by the checkpoint first
-  assert.match(g, /chooseBootRoom\(\{\s*checkpoint, koRooms, resumeAt, startRoom: gameScenario\.startRoom/);
+  assert.match(g, /chooseBootRoom\(\{\s*checkpoint, resumeAt, startRoom: gameScenario\.startRoom/);
   assert.match(g, /startRoomId = boot\.roomId;/);
   assert.match(g, /if \(checkpoint\) \{\s+playerX = startingRoom\.position\.x \+ checkpoint\.x \* TILE_SIZE;/);
   assert.match(g, /const startingRoom = rooms\[startRoomId\];/);
