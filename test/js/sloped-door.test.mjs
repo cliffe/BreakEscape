@@ -21,11 +21,12 @@ const rooms = await import(join(js, 'core/rooms.js'));
 let src = readFileSync(join(js, 'systems/doors.js'), 'utf8');
 const stub = (spec, body) => { src = src.replace(`from '${spec}'`, `from '${dataUrl(body)}'`); };
 stub('../utils/constants.js', 'export const TILE_SIZE = 32, GRID_UNIT_WIDTH_PX = 160, GRID_UNIT_HEIGHT_PX = 128, DOOR_INTERACTION_RANGE = 64;');
-stub('./unlock-system.js', 'export const handleUnlock = () => {}, notifyServerUnlock = async () => ({ success: true }), playerHoldsRfidCredentialFor = () => false;');
+stub('./unlock-system.js', 'export const handleUnlock = (...a) => { (globalThis.__unlockCalls ||= []).push(a); }, notifyServerUnlock = async () => ({ success: true }), playerHoldsRfidCredentialFor = () => false;');
 stub('../utils/locked-hint.js', 'export const appendLockedHint = (b) => b, lockedHintDuration = (l, ms) => ms, doorRefusalTitle = (l, t) => t;');
 stub('./interaction-repeat.js', 'export const isRepeatInteraction = () => false;');
 stub('./room-ready.js', 'export const waitForRoomReady = (get, p) => Promise.resolve(p).then(() => ({ ready: true, room: get() }));');
 const doors = await import(dataUrl(src));
+const { DoorGates } = await import(dataUrl(readFileSync(join(js, 'systems/door-gates.js'), 'utf8')));
 const warnings = [];
 console.log = () => {}; console.error = () => {}; console.warn = (...a) => warnings.push(a.join(' '));
 
@@ -506,4 +507,135 @@ test('S6b: with no registered animation the leaf rests on the open frame (never 
     openSides('a');
     const leaf = animatedLeaves()[0];
     assert.equal(leaf.frame, ds.DOOR_STYLES.sd2.side.openFrame);
+});
+
+// ---- S6b (R1 m4): the gate and unlock paths on real sloped sprites made by createDoorSpritesForRoom ----
+const SD2_SHEET = ds.doorParts({ style: 'sd2', tint: null }, 'side').closed;
+// The fake sprites get what _applySprite and the gate need of a Phaser sprite: the scene's anim table, an
+// anims.currentAnim, a texture key, and a play/playReverse that end where the real animation ends
+function dressSprite(s, scene) {
+    const log = [];
+    s.log = log;
+    s.scene = scene;
+    s.texture = { key: SD2_SHEET };
+    s.anims = { currentAnim: null };
+    s.play = (k) => { log.push('play:' + k); s.played = k; s.anims.currentAnim = { key: k }; s.frame = 4; return s; };
+    s.playReverse = (k) => { log.push('rev:' + k); s.frame = 1; return s; };
+    s.once = (ev, fn) => { s._done = fn; };
+    return s;
+}
+function gateWorld(gate, { locked = false } = {}) {
+    const alerts = [], events = [];
+    const gates = new DoorGates();
+    window.doorGates = gates;
+    window.playUISound = () => {};
+    window.cancelClickToMove = () => {};
+    window.gameAlert = (msg, type, title, ms) => alerts.push({ msg, type, title, ms });
+    window.pathfindingManager = { markDoorWalkable() {}, unmarkDoor() {}, markSideDoorCorridor() {}, rebuildWorldGrid() {}, scene: null };
+    window.removeWallTilesForDoorInRoom = () => {};
+    window.roomDataCache = new Map();
+    const w = buildWorld(PAIR, ['a', 'b'], 'sd2', { mutate: (sc) => {
+        sc.rooms.b.doors = [{ connectedRoom: 'a', direction: 'west', gate }];
+        if (locked) { sc.rooms.b.locked = true; sc.rooms.b.lockType = 'key'; sc.rooms.b.requires = 'k1'; }
+    } });
+    window.doorGates = gates;   // buildWorld does not touch it; keep the real one
+    window.eventDispatcher = { emit: (e, d) => events.push([e, d]) };
+    const spriteA = sides('a')[0], spriteB = sides('b')[0];
+    for (const sp of [spriteA, spriteB]) dressSprite(sp, w.scene);
+    const g = [...gates.groups.values()][0];
+    return { ...w, gates, g, alerts, events, spriteA, spriteB };
+}
+const GATE = { openFor: ['guard'], openRadius: 56, holdMs: 2500, playerMayPassIf: 'never', deniedText: 'The side door is bolted for the night.' };
+
+test('S6b gate on real sloped sprites: both leaves join one gate, shut (frame 0), bodies on', () => {
+    const { g, spriteA, spriteB } = gateWorld(GATE);
+    assert.ok(g, 'a gate group exists');
+    assert.equal(g.sprites.size, 2);
+    for (const s of [spriteA, spriteB]) {
+        assert.equal(s.doorProperties.sloped, true);
+        assert.equal(s.frame, 0);
+        assert.equal(s.body.enable, true);
+    }
+});
+
+test('S6b gate on real sloped sprites: a refused crossing leaves the leaf shut and the body on, and shows deniedText', async () => {
+    const w = gateWorld(GATE);
+    const outside = w.g.securedRoom === 'a' ? 'b' : 'a';
+    window.currentPlayerRoom = outside; window.lastPlayerRoom = outside;
+    window.gameState = { globalVariables: { never: false } };
+    const clicked = outside === 'a' ? w.spriteA : w.spriteB;
+    window.player = { x: clicked.x, y: clicked.y, body: null };
+    await doors.handleDoorInteraction(clicked);
+    assert.equal(w.alerts.length, 1, 'one refusal');
+    assert.equal(w.alerts[0].msg, GATE.deniedText);
+    assert.equal(w.alerts[0].type, 'error');
+    assert.ok(w.events.some(([e]) => e === 'door_gate_denied'));
+    for (const s of [w.spriteA, w.spriteB]) {
+        assert.equal(s.frame, 0, 'the leaf stays shut');
+        assert.equal(s.body.enable, true, 'the body stays on');
+        assert.equal(s.active, true, 'the sprite is not destroyed');
+        assert.deepEqual(s.log, [], 'no animation played');
+    }
+    assert.equal(w.g.open, false);
+});
+
+test('S6b gate on real sloped sprites: an exit crossing opens the leaf (open anim, frame 4, body off); closing reverses to frame 0 and the body returns', async () => {
+    const w = gateWorld(GATE);
+    const inside = w.g.securedRoom;
+    window.currentPlayerRoom = inside; window.lastPlayerRoom = inside;
+    window.gameState = { globalVariables: { never: false } };
+    const clicked = inside === 'a' ? w.spriteA : w.spriteB;
+    window.player = { x: clicked.x, y: clicked.y, body: null };
+    await doors.handleDoorInteraction(clicked);
+    assert.equal(w.g.open, true, 'leaving opens the gate');
+    assert.equal(w.alerts.length, 0, 'no refusal on the way out');
+    for (const s of [w.spriteA, w.spriteB]) {
+        assert.deepEqual(s.log, ['play:door_sd2_open']);
+        assert.equal(s.frame, ds.DOOR_STYLES.sd2.side.openFrame, 'ends on the open frame');
+        assert.equal(s.body.enable, false, 'the body is off for the player leaving');
+        assert.equal(s.doorProperties.open, true);
+        assert.equal(s.doorProperties.sloped, true);
+    }
+    // he has gone through: step away from the doorway, then the gate shuts
+    window.player = { x: clicked.x + 400, y: clicked.y + 400, body: null };
+    assert.equal(w.gates.close(w.g), true);
+    for (const s of [w.spriteA, w.spriteB]) {
+        assert.deepEqual(s.log.slice(1), ['rev:door_sd2_open'], 'the leaf swings shut again');
+        s._done();
+        assert.equal(s.frame, 0, 'ends on the shut frame');
+        assert.equal(s.body.enable, true, 'the body is back on');
+        assert.equal(s.doorProperties.open, false);
+    }
+});
+
+test('S6b locked sloped door: a player click asks the server and the door blocks until the unlock lands, then the leaf opens and the body goes', async () => {
+    window.doorGates = new DoorGates();   // a fresh registry: no gate left over from the tests above
+    const w = buildWorld(PAIR, ['a', 'b'], 'sd2', { mutate: (sc) => { sc.rooms.b.locked = true; sc.rooms.b.lockType = 'key'; sc.rooms.b.requires = 'k1'; } });
+    window.pathfindingManager = { markDoorWalkable() {}, markSideDoorCorridor() {}, rebuildWorldGrid() {}, scene: null };
+    window.removeWallTilesForDoorInRoom = () => {};
+    window.roomDataCache = new Map();
+    window.playUISound = () => {};
+    window.gameAlert = () => {};
+    const s = sides('a')[0];
+    assert.equal(s.doorProperties.locked, true);
+    globalThis.__unlockCalls = [];
+    window.player = { x: s.x, y: s.y, body: null };
+    await doors.handleDoorInteraction(s);
+    assert.equal(globalThis.__unlockCalls.length, 1, 'the click went to the server unlock path (stubbed handleUnlock)');
+    assert.equal(globalThis.__unlockCalls[0][0], s);
+    assert.equal(s.body.enable, true, 'blocks before the unlock');
+    assert.equal(s.frame, 0);
+    assert.equal(s.active, true);
+    assert.equal(animatedLeaves().length, 0, 'no leaf yet');
+    // the server confirmed: unlock-system.js calls window.unlockDoor
+    window.unlockDoor(s, null);
+    assert.equal(s.doorProperties.locked, false);
+    assert.equal(s.body.enable, false, 'the solid sprite no longer blocks');
+    assert.equal(s.active, false, 'the solid sprite is gone');
+    const leaves = animatedLeaves();
+    assert.equal(leaves.length, 1, 'one animated leaf');
+    assert.equal(leaves[0].played, 'door_sd2_open');
+    assert.deepEqual(leaves[0].origin, [0.5, 0.75]);
+    assert.equal(leaves[0].x, s.x); assert.equal(leaves[0].y, s.y);
+    assert.ok(w.scene);
 });
