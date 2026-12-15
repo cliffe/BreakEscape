@@ -266,3 +266,46 @@ test('person-chat: without NPCManager.resolveSpeakerId the old first-match scan 
     assert.equal(normalizeSpeakerId.call(chat, 'Robert Vance'), 'robert_vance_phone');
     assert.equal(normalizeSpeakerId.call(chat, 'gary'), 'gary');
 });
+
+// ---- person-chat buildCharacterIndex: speakers in no room -------------------------
+// A prefix naming a phone-only contact or a legacy root-level NPC (m10's director)
+// used to miss the index and show under the conversation NPC's header.
+
+const buildCharacterIndex = liftMethod(personChatSrc, 'buildCharacterIndex() {');
+
+function withIndexGlobals(win, fn) {
+    const had = Object.prototype.hasOwnProperty.call(globalThis, 'window');
+    const prev = globalThis.window;
+    globalThis.window = win;
+    try { return fn(); } finally { if (had) globalThis.window = prev; else delete globalThis.window; }
+}
+
+test('person-chat index: root-level, npcManager and phone-only speakers resolve to id and displayName', () => {
+    const registered = { gary: { id: 'gary', displayName: 'Gary Finch' } };
+    const npcManager = new NPCManager(null, null);
+    npcManager.npcs.set('phone_dir', { id: 'phone_dir', displayName: 'Director Magnus Netherton', npcType: 'phone', phoneId: 'player_phone' });
+    const scenario = {
+        rooms: { office: { npcs: [{ id: 'room_npc', displayName: 'Room Person' }] } },
+        npcs: [{ id: 'root_npc', displayName: 'Root Contact' }]
+    };
+    const win = { characterRegistry: { getAllCharacters: () => ({ ...registered }) }, npcManager, gameScenario: scenario };
+    withIndexGlobals(win, () => {
+        const chat = { scenario, npcManager, npc: { id: 'gary' } };
+        chat.characters = buildCharacterIndex.call(chat);
+        assert.equal(chat.characters.phone_dir.displayName, 'Director Magnus Netherton');
+        assert.equal(normalizeSpeakerId.call(chat, 'Director Magnus Netherton'), 'phone_dir');
+        assert.equal(normalizeSpeakerId.call(chat, 'Root Contact'), 'root_npc');
+        assert.equal(normalizeSpeakerId.call(chat, 'Room Person'), 'room_npc');
+        assert.equal(normalizeSpeakerId.call(chat, 'Nobody At All'), null);
+    });
+});
+
+test('person-chat index: a registered NPC still wins a display-name tie over a root-level definition', () => {
+    const scenario = { rooms: {}, npcs: [{ id: 'dup_root', displayName: 'Dana Dup' }] };
+    const win = { characterRegistry: { getAllCharacters: () => ({ dup_reg: { id: 'dup_reg', displayName: 'Dana Dup' } }) }, gameScenario: scenario };
+    withIndexGlobals(win, () => {
+        const chat = { scenario, npcManager: null, npc: { id: 'other' } };
+        chat.characters = buildCharacterIndex.call(chat);
+        assert.equal(normalizeSpeakerId.call(chat, 'Dana Dup'), 'dup_reg');
+    });
+});
