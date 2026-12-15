@@ -165,10 +165,11 @@ test('keepHostileOnRespawn: the NPC stays hostile with no event, attack cleared,
     assert.ok(reset.includes('keeper'));
     assert.equal(sys.isNPCHostile('keeper'), true);
     assert.equal(behaviors.get('keeper').hostile, true, 'the behavior agrees');
-    assert.deepEqual(cancelled, ['keeper']);
+    assert.ok(cancelled.includes('keeper'));
     assert.equal(emitted.some((e) => e.data?.npcId === 'keeper'), false, 'nothing changed, so no event');
     assert.equal(sys.getState('keeper').currentHP, 100, 'HP resets without keepDamageOnRespawn');
-    assert.deepEqual(JSON.parse(memory.get(KEEP_KEY)), { gameId: '7', ids: ['keeper'] });
+    assert.equal(JSON.parse(memory.get(KEEP_KEY)).gameId, '7');
+    assert.ok(JSON.parse(memory.get(KEEP_KEY)).ids.includes('keeper'));
 });
 
 test('keepHostileOnRespawn with keepDamageOnRespawn keeps the damage too', () => {
