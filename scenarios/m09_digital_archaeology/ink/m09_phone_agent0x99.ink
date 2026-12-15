@@ -128,6 +128,7 @@ VAR confession_heard = false
 VAR notice_sent_here = false
 VAR nightshade_sent_here = false
 VAR hand_answered_here = false
+VAR hand_said_different_here = false
 
 // ================================================
 // START (home knot; unvoiced; prints nothing on the normal path)
@@ -184,15 +185,15 @@ VAR hand_answered_here = false
 === dock ===
 ~ dock_heard = true
 That noise is a cross-cut shredder. It's been running since before you landed.
-Shutter's his round. The office door's quieter.
+North door puts you in the stacks, on the guard's round. The front desk door's quieter, but you'll pick it.
 Night guard. Twenty-four. Not ours, not theirs. Don't hurt him.
 {raid_team_answer == "quintero":
     Quintero's going to hate that she was right if this goes badly. Let's not.
 }
 // Playtest R1 A-M4: both replies say where the way in is.
-+ [The office door. I'll pick it.]
++ [The front desk. I'll pick it.]
     Good. It's the west door. That's the front desk, and nowhere near his torch.
-+ [The shutter. I'll time his round.]
++ [The north door. I'll take the guard.]
     It's up on the north side, in the corner. His torch crosses the far end of the floor. Go when it's gone.
 -
 + [Who else is inside?]
@@ -257,7 +258,7 @@ The catalogue keeps something else live. Their ledger.
     ~ flag1_to_hub = true
 -
 Her card's on a reel at her hip. You've done this before.
-I've sent you the odd one. Salvage cage, their own code.
+I've sent you one catalogue line that doesn't fit: the salvage cage, in the archive's own code.
 // Scenario design R3 m2: name Act 3's target where the line is handed over.
 The catalogue calls what's in there Tomb Beta. It's still drawing power, and nobody's scheduled it for anything.
 ~ flag1_read_done = true
@@ -285,7 +286,8 @@ The catalogue calls what's in there Tomb Beta. It's still drawing power, and nob
 The ledger's live. Twenty-three placements, forty-seven candidates.
 And a legacy section, older than any list we've ever had off them.
 One legacy entry, codename WREN. Updated on day ten, in Sorensen's hand. "Assigned TF Null, Montana operation."
-The entry's source is a search firm, H&L, file number HL2015-0477. Write that down; the screen won't keep it.
+Day ten. Before we'd read the order. He knew we'd come.
+The entry's source is a search firm, Harwick & Lowe. H&L on the entry, file number HL2015-0477. Write that down; the screen won't keep it.
 -> ask
 
 = ask
@@ -309,8 +311,6 @@ I've told the Director. He'll say nothing to them. Neither will you.
 {m07_found_tomb_gamma:
     You bagged the dossier. "Including the people." This is the people.
 }
-+ [What else is on the entry?]
-    A source code, H&L, and a file number. HL2015-0477.
 -
 // Alignment R1 m9, moved after the file number (R2 n9): m08's mole hunt,
 // echoed in this one, as the next thing on screen.
@@ -338,35 +338,34 @@ I've told the Director. He'll say nothing to them. Neither will you.
 // with the tape that went, by deck_pulled.
 {
 - (cage_bin == "letters" or cage_bin == "nightshade_copy") and deck_pulled == "none":
-    Derek's file is gone. So are her list and his tapes.
+    Derek's file is gone. So are the Recruiter's list and the Alpha tapes.
 - (cage_bin == "letters" or cage_bin == "nightshade_copy") and deck_pulled == "her_file":
-    Derek's file is gone. So are his tapes.
+    Derek's file is gone. So are the Alpha tapes.
 - cage_bin == "letters" or cage_bin == "nightshade_copy":
-    Derek's file is gone. So is her list.
+    Derek's file is gone. So is the Recruiter's list.
 - m08_nightshade_tidied and deck_pulled == "none":
-    Nightshade's copy is gone. So are her list and his tapes.
+    Nightshade's copy is gone. So are the Recruiter's list and the Alpha tapes.
 - m08_nightshade_tidied and deck_pulled == "her_file":
-    Nightshade's copy is gone. So are his tapes.
+    Nightshade's copy is gone. So are the Alpha tapes.
 - m08_nightshade_tidied:
-    Nightshade's copy is gone. So is her list.
+    Nightshade's copy is gone. So is the Recruiter's list.
 - deck_pulled == "none":
-    The Social Fabric letters are gone. So are her list and his tapes.
+    The Social Fabric letters are gone. So are the Recruiter's list and the Alpha tapes.
 - deck_pulled == "her_file":
-    The Social Fabric letters are gone. So are his tapes.
+    The Social Fabric letters are gone. So are the Alpha tapes.
 - else:
-    The Social Fabric letters are gone. So is her list.
+    The Social Fabric letters are gone. So is the Recruiter's list.
 }
 {cage_bin == "letters":
-    Arakawa got Villanueva. She wanted to know who'd bother.
+    Arakawa reached Teresa Villanueva in Butte before they did. She's safe.
 }
 {recruiter_secret == "told":
     Back in October I'd have kept that between us. Not tonight.
 }
-Afterwards. Not during.
-It's yours to carry. Nobody else signed for it.
+We count what we lost after the job. Not now.
 // On the last line, so a player who closes early still gets hub topic 7.
 #set_global:afterwards_heard:true
-The rest when this is over. Her office is the west door off the restricted stacks.
+Sorensen's office is the west door off the restricted stacks.
 // Final playtest: the thread closed ~3 ms after the last line, so the call
 // ends on a one-word reply (m01/m05 pattern) and the line can be read.
 + [Understood.]
@@ -404,7 +403,7 @@ She's watching the deck. Pull her file and we get half her people. She warns the
     -> office
 
 = no_block
-She only watched the counter. I can pull one before it wipes. Which?
+She can see a tape come off, not which one. I can pull one before it wipes. Which?
 + [Her file.]
     #set_global:recruiter_offer:named
     #set_global:deck_pulled:her_file
@@ -413,7 +412,7 @@ She only watched the counter. I can pull one before it wipes. Which?
     {sleeper_shortlist:
         Her file doesn't change it. WREN's still one of two.
     - else:
-        One of four. Two, if that firm's boxes say so.
+        WREN's one of the four. Harwick & Lowe's boxes could make it two.
     }
     -> office
 + [The Alpha tapes.]
@@ -424,8 +423,8 @@ She only watched the counter. I can pull one before it wipes. Which?
 = office
 #set_global:deck_choice_made:true
 #complete_task:answer_the_offer
-She fired it from Sorensen's office. I'm on the door.
-Her card for the tape room will be in that office.
+She started the wipe from Sorensen's office. I'm opening that door for you.
+Sorensen's card for the tape room will be in there.
 // Final playtest: the thread closed ~3 ms after the last line, so the call
 // ends on a one-word reply (m01/m05 pattern) and the line can be read.
 + [On my way.]
@@ -452,6 +451,9 @@ Her card for the tape room will be in that office.
 {not hand_matched:
     #complete_task:match_the_hand
     #set_global:hand_matched:true
+    {hand_said_different_here:
+        You said different. Look at the g again: it's his.
+    }
     The writing on Nightshade's file. I put it beside the margins in my old course notebook. Same hand.
 }
 Tomb Beta's owner. It's one of ours. A SAFETYNET staff credential.
@@ -459,7 +461,7 @@ Issued before he left us. Never revoked. The name on it is...
 #set_global:identity_name_said:true
 Director Magnus Netherton: I said we would not name him until we could prove it. We can. Dr Adrian Tesseract.
 Director Magnus Netherton: He was our chief strategist until seven years ago. He trained half my field officers.
-Director Magnus Netherton: HaX.
+Director Magnus Netherton: HaX. Tell them what you know.
 -> confession
 
 // Beat 3.3 step 3. At most one recognition line, then one of four openings
@@ -485,12 +487,12 @@ Director Magnus Netherton: HaX.
     He was mine, and I wanted to be wrong.
 - m07_teacher_discussed:
     I told you somebody taught me that line. I didn't say who.
-    "Keep it out of your notes" was me keeping it out of mine.
+    When I told you to keep it out of your notes, I was keeping him out of mine.
     He was mine, and I wanted to be wrong.
 - else:
     There was a file on a crypto fund, with his name in it at eighty-seven per cent. I put it in a drawer.
     He taught me. The margins in that notebook are his.
-    He was mine. I wanted the other thirteen.
+    He was mine, and I wanted to be wrong.
 }
 // Fixed (CONTRACT §2.1), split at a sentence break for the 25-word phone cap.
 The last two cards on our wall. I had his name the night they died.
@@ -511,7 +513,7 @@ I don't know if saying it would have saved them. I didn't say it.
     -> said_same
 // R2 A-R2-08: only quoted once the player has heard it. The other two
 // answers always show, so the knot can't starve.
-+ {afterwards_heard or m07_architect_echo_heard or (m08_completed and not m08_nightshade_ko_before_fate)} [Afterwards. Not during.]
++ {afterwards_heard or m07_architect_echo_heard or (m08_completed and not m08_nightshade_ko_before_fate)} [You said we count it after.]
     -> said_afterwards
 
 // Script edit R1 A-b: the Reading forms are one line said before the
@@ -541,7 +543,7 @@ You get all of it from now on.
     He wrote that I'd cover for you.
     Tonight you covered for me.
 }
-Don't be kind about it. Thank you. Once. #delivery: a beat's pause before the thanks
+Don't be kind about it. But thank you. #delivery: a beat's pause before the thanks
 -> back_to_work
 
 = said_afterwards
@@ -562,7 +564,7 @@ Don't be kind about it. Thank you. Once. #delivery: a beat's pause before the th
 {memo_read:
     Seven years, and nobody turned it off. You've read his memo and the draft.
 - else:
-    Seven years, and nobody turned it off. There's more on his box. A memo, and a vendor notice he never sent. Read them.
+    There's more on his box. A memo, and a vendor notice he never sent. Read them.
 }
 -> albion
 
@@ -592,11 +594,11 @@ Don't be kind about it. Thank you. Once. #delivery: a beat's pause before the th
 - else:
     Albion fixed its own plant. That controller also runs water works and substations. Four hundred sites, still open.
 }
-Our watch sits on that kit. Send his notice, the vendor starts a fix, and the watch comes down.
+We've been watching through that hole for nine years. Send his notice, the vendor starts a fix, and we lose the view.
 {m04_disclosure_choice == "full" or m04_crew_lost:
     And Albion's inquiry gets to ask when we knew.
 }
-It isn't my call. It isn't yours either. If you're going to, don't ask me first.
+Officially it's Netherton's call. If you send it, don't tell me first.
 {deck_pulled == "alpha_tapes":
     // Puzzle chains R1 P3: the scene can play in the cage (file fetched late).
     His tapes are on the bench in the tape room. When you want them.
@@ -645,7 +647,7 @@ It isn't my call. It isn't yours either. If you're going to, don't ask me first.
 That job on his box still copies to Tomb Gamma. It's the Publication.
 He's giving it away. At oh-six-hundred it starts going out, city by city.
 // Playtest R1 C-m-5: the question is hers, in the same bubble.
-There's a key on here that sends it everywhere in the same minute. Then why build the key?
+There's a release key on here that sends it everywhere in the same minute. He means to use it.
 He'll call it full disclosure.
 // The D-02 line, once, split at its sentence breaks for the 25-word cap.
 + [Isn't it?]
@@ -681,7 +683,7 @@ He'll call it full disclosure.
     -> realisation_choice
 - else:
     #set_global:hour_read_done:true
-    Nobody's wiping this box. Not her, not him.
+    Nobody's wiping this box. Not Sorensen, not Tesseract.
     -> read_close
 }
 
@@ -689,7 +691,7 @@ He'll call it full disclosure.
 ~ hr_choice_offered = true
 // Puzzle chains R1 P3: the schedule ticks the cage; it's his cage it skips.
 // Blind leg 2 f3: whichever is taken, the other stays on offer until it is taken too.
-+ [Her schedule. His cage has no tick.]
++ [Sorensen's schedule ticks every cage but his.]
     ~ hr_schedule_taken = true
     #set_global:hour_read_done:true
     No. It hasn't. He shredded everyone but himself.
@@ -703,7 +705,7 @@ He'll call it full disclosure.
 // Final playtest: the thread closed ~3 ms after the last line, so the call
 // ends on a one-word reply (m01/m05 pattern) and the line can be read.
 = read_close
-+ {hr_choice_offered and not hr_schedule_taken} [Her schedule. His cage has no tick.]
++ {hr_choice_offered and not hr_schedule_taken} [Sorensen's schedule ticks every cage but his.]
     ~ hr_schedule_taken = true
     No. It hasn't. He shredded everyone but himself.
     -> read_close
@@ -798,7 +800,7 @@ Netherton's on the ground at Helena. Tell me when you're ready to come in.
     - m04_disclosure_choice != "":
         Albion's report was about what happened. This is about the hole itself, and who else has it.
     }
-    Still on his box. Say the word.
+    Still with us, unsent. Say the word.
     -> notice_ask
 // 3. The name (SE §4.4), once.
 + {identity_scene_done and not name_topic_given} [About the name.]
@@ -806,7 +808,7 @@ Netherton's on the ground at Helena. Tell me when you're ready to come in.
     He told us to call him Adrian on the course. None of us ever managed it.
     // Educational R1 E-M4 (wording checked against the VM plan by the VM agent).
     When someone leaves, we take back their kit and shut their accounts the same day. Not his.
-    That's all you get tonight. The rest is afterwards.
+    That's all I can give you tonight.
     -> support_hub
 // 3b. The Alpha decode. Script edit R1 A-05: gated on a read of the annotation
 // sheets (alpha_annotations_read, a new stage 9 onRead latch on
@@ -814,7 +816,7 @@ Netherton's on the ground at Helena. Tell me when you're ready to come in.
 // the player didn't do.
 + {alpha_annotations_read and not alpha_topic_given} [His annotation sheets, with the tapes.]
     ~ alpha_topic_given = true
-    That's the version he taught us.
+    That's the cipher he taught us on the course. He never stopped using it.
     -> support_hub
 // 4. VM help, flags 3-4: one story-level steer before flag 3, one between 3 and 4.
 + {salvage_opened and not flag4_submitted} [I'm on his box. Where do I look?]
@@ -862,9 +864,9 @@ Netherton's on the ground at Helena. Tell me when you're ready to come in.
 + {deck_choice_made and not tape_room_entered} [The tape room.]
     // Dialogue R4 m1: the card already taken.
     {tape_card_held:
-        Her card's in your hand. The tape room's north of the restricted stacks.
+        Sorensen's card is in your hand. The tape room's north of the restricted stacks.
     - else:
-        Her card for the tape room will be in the safe.
+        Sorensen's card for the tape room will be in the safe.
         It's a floor safe, in her office.
     }
     -> support_hub
@@ -879,7 +881,7 @@ Netherton's on the ground at Helena. Tell me when you're ready to come in.
 // 9. WREN and the cross-reference nudge. Stage 8 M-01: retires on the deck
 // choice; topic 1 and the debrief carry the unread boxes after that.
 + {ledger_read_heard and not sleeper_named and not sleeper_shortlist and not deck_choice_made} [WREN.]
-    H&L's boxes are in the open stacks. You've got the number.
+    Harwick & Lowe's boxes are in the open stacks. You've got the number.
     {m05_torres_turned:
         Torres is still on their books. He may know how that firm filed its people.
     }
@@ -990,7 +992,7 @@ Netherton's on the ground at Helena. Tell me when you're ready to come in.
 + [Not yet.]
     // Review R1 m5: answered, so the optional task closes; "His notice." still sends it later.
     #complete_task:send_the_notice
-    It keeps. So does the hole.
+    Then the hole stays open while we wait.
     // Educational R1 E-m2: the equities call, named as a real practice.
     Every service that finds a hole makes this call: keep it to use, or tell the vendor. We kept this one nine years.
     -> support_hub
@@ -1039,10 +1041,11 @@ Sent. He'll read it tonight.
     }
     -> support_hub
 + [Different hands.]
+    ~ hand_said_different_here = true
     Look at the loop on the g. Then look again.
     -> support_hub
 + [I can't tell.]
-    Put the scan beside it. Same pen pressure, same crossed sevens.
+    Start with the sevens.
     -> support_hub
 
 // The status ladder, most advanced first; each row names the next step.
@@ -1079,15 +1082,15 @@ Sent. He'll read it tonight.
     The keypad on the salvage cage. The catalogue line I sent you is in their cipher. The key's on the wall by it.
 // Scenario design R1 n2: once the card is in hand, the safe row is stale.
 - deck_choice_made and tape_card_held:
-    Her card's in your hand. The tape room's north of the restricted stacks.
+    Sorensen's card is in your hand. The tape room's north of the restricted stacks.
 - deck_choice_made:
-    Her office. Get the safe open. Her card opens the tape room, and Tomb Beta's server is past it.
+    Sorensen's office. Get the safe open. Sorensen's card opens the tape room, and Tomb Beta's server is past it.
 - flag2_submitted and cage_opened:
     // Scenario design R5 m1: with ring (b) gone, a stacks-first player may not be in the cage.
     {in_cage:
-        Step out of the cage. Someone's been waiting for you to come up for air.
+        Step out of the cage. You've a call coming.
     - else:
-        Keep moving. Someone's been waiting for you to come up for air.
+        Keep moving. You've a call coming.
     }
 // Scenario design R1 m1 (R2 n4, R3 n1: above the hatch and flag-2 rows): Victoria's m03 payoff,
 // until the code is asked for.
@@ -1095,7 +1098,7 @@ Sent. He'll read it tonight.
     Victoria's people can open that gate. Ask me.
 // Dialogue R1 m5: a player who has already talked at the hatch.
 - flag2_submitted and hatch_talked and not cage_opened:
-    The gate beside her hatch takes her card. If you haven't cloned it, lean on her counter again.
+    The gate beside her hatch takes her card. If you haven't cloned it, talk to her again and clone it while she's close.
 - flag2_submitted:
     The hatch, then the gate. Her card's on that reel.
 - cage_opened and nightshade_file_held:
@@ -1147,9 +1150,9 @@ That's Helena done. Once you're on the plane, the archive's closed to us.
 {open_told < 2 and not sleeper_named and not sleeper_shortlist:
     ~ open_told = open_told + 1
     {hl_box_opened:
-        H&L's placing sheet is still in their box. You haven't read it.
+        Harwick & Lowe's placing sheet is still in their box. You haven't read it.
     - else:
-        H&L's boxes are still shut. That's yours to leave, if you leave it.
+        Harwick & Lowe's boxes are still shut. WREN's name could be in them.
     }
 }
 {open_told < 2 and not deed_found:
@@ -1163,7 +1166,7 @@ That's Helena done. Once you're on the plane, the archive's closed to us.
 // The notice isn't lost here (the debrief asks), so it is a heads-up outside the cap.
 // Playtest phase 5 m-1: notice_sent_here covers a send earlier in this same call.
 {not albion_notified and not notice_sent_here:
-    The notice is still on his box. Netherton will ask.
+    The notice is with us, unsent. Netherton will ask.
 }
 + [Bring me in. #ending_check]
     // Copied once, never again, so a replayed debrief reads a stable value.
