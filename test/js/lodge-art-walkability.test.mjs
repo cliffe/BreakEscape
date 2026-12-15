@@ -272,7 +272,7 @@ test('the checker sees a sealed room: a wall of NPCs across the floor cuts the d
 // Last on purpose (tests run in definition order): the art half of the checks above really ran on built maps.
 test('the art half ran: every built room_eh_lodge_* map on disk was checked, and at least the sea steps exists', () => {
     const dir = join(root, 'public/break_escape/assets/rooms');
-    const built = readdirSync(dir).filter((f) => /^room_eh_lodge_[a-z_]+\.json$/.test(f) && !f.endsWith('_torcha.json')).map((f) => f.replace('.json', ''));
+    const built = readdirSync(dir).filter((f) => /^room_eh_lodge_[a-z_]+\.json$/.test(f)).map((f) => f.replace('.json', ''));
     assert.ok(built.includes('room_eh_lodge_sea_steps'), built.join(','));
     for (const t of built) assert.ok(artRan.has(t), `${t} exists on disk but no check ran on it`);
 });

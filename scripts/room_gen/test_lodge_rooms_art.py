@@ -80,7 +80,7 @@ class ArtBuilders(unittest.TestCase):
         self.assertEqual(set(regs), set(L.BUILDERS))
         self.assertFalse([k for k in regs if k.startswith("room_eh_lodge")])
         art = L.register_art(G)
-        self.assertEqual(set(art), {s["type"] for s in L.ART.values()} | set(L.PICKS_TYPES))
+        self.assertEqual(set(art), {s["type"] for s in L.ART.values()})
         main_src = (ROOT / "scripts" / "generate_rooms.py").read_text()
         self.assertIn("art_builders = lodge_rooms.register_art", main_src)
         self.assertNotIn("builders.update(art_builders)", main_src)
@@ -241,9 +241,9 @@ class Fixtures(unittest.TestCase):
     def test_light_moves_are_applied_and_the_vestry_has_none(self):
         f = fields()
         self.assertEqual([(l["x"], l["y"]) for l in self._lights("lodge_quay", f)][:2], [(7.5, 2.5), (14.3, 2.5)])
-        self.assertEqual([l["y"] for l in self._lights("lodge_sea_steps", f)][:2], [1.7, 1.7])
+        self.assertEqual([l["y"] for l in self._lights("lodge_sea_steps", f)][:2], [1.1, 1.1])
         self.assertFalse([k for k in L.LIGHT_MOVES if k[0] == "lodge_vestry"])
-        self.assertEqual(round(1.7 * 32), 54)
+        self.assertEqual(round(1.1 * 32), 35)
 
     def test_fixtures_against_slots_npcs_bands_lanes_and_overlap_rows(self):
         problems, unexpected_pass = [], []
@@ -266,24 +266,28 @@ class Fixtures(unittest.TestCase):
         self.assertEqual(problems, [])
         self.assertEqual(unexpected_pass, [])
 
-    def test_sea_steps_torch_options(self):
-        """The full A2a torch (flame centre (10, 9)) cannot hang under the back wall at the agreed light (y 54):
-        its box ends at y 90. Option (b), the short torch, passes at the same light; option (a), the full torch
-        with the light 0.6 tile higher, passes too."""
+    def test_sea_steps_torch_is_the_full_torch_at_the_high_light(self):
+        """Owner pick (15 Dec): the full A2a torch (flame centre (10, 9)) hangs at box y 26-61 with the light at
+        y 1.1 tiles (35 px). At the old light (y 54) its box would end at y 90, below the back wall."""
         full = {"size": (16, 35), "flame": (10, 9), "kind": "wall", "base": 0}
         self.assertEqual(L.check_fixture(full, (3.6 * 32, 1.7 * 32), []), ["wall box bottom below y 64"])
-        short = L.FIXTURES["lodge_sea_steps"][0]
-        box = L.fixture_box(short, (3.6 * 32, 1.7 * 32))
-        self.assertLessEqual(box[1] + box[3], L.BACK_WALL_PX)
-        self.assertEqual(L.check_fixture(short, (3.6 * 32, 1.7 * 32), []), [])
-        for fx in L.TORCH_OPTION_A["fixtures"]:
-            lt = L.TORCH_OPTION_A["moves"][("lodge_sea_steps", fx["light"])]
+        for fx in L.FIXTURES["lodge_sea_steps"]:
+            self.assertEqual(fx["key"], "torch-eh_lodge_wall")
+            self.assertEqual(fx["size"], (16, 35))
+            lt = L.LIGHT_MOVES[("lodge_sea_steps", fx["light"])]
+            self.assertEqual(lt[1], 1.1)
+            box = L.fixture_box(fx, (lt[0] * 32, lt[1] * 32))
+            self.assertAlmostEqual(box[1], 26, delta=0.5)
+            self.assertAlmostEqual(box[1] + box[3], 61, delta=0.5)
+            self.assertLessEqual(box[1] + box[3], L.BACK_WALL_PX)
             self.assertEqual(L.check_fixture(fx, (lt[0] * 32, lt[1] * 32), []), [], fx["id"])
 
     def test_placed_torch_boxes_match_the_fixture_rule(self):
         spec = L.ART["lodge_sea_steps"]
-        tops = {(p["x"], p["y_top"]) for p in spec["props"] if p["key"] == "torch-eh_lodge_wall_short"}
-        for fx, pt in zip(L.FIXTURES["lodge_sea_steps"], [(3.6, 1.7), (7.1, 1.7)]):
+        tops = {(p["x"], p["y_top"]) for p in spec["props"] if p["key"] == "torch-eh_lodge_wall"}
+        self.assertEqual(len(tops), 2)
+        self.assertFalse([p for p in spec["props"] if p["key"] == "torch-eh_lodge_wall_short"])
+        for fx, pt in zip(L.FIXTURES["lodge_sea_steps"], [(3.6, 1.1), (7.1, 1.1)]):
             box = L.fixture_box(fx, (pt[0] * 32, pt[1] * 32))
             self.assertTrue(any(abs(x - box[0]) <= 1 and abs(y - box[1]) <= 1 for x, y in tops), (box, tops))
 

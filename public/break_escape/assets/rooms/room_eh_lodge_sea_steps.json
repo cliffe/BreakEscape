@@ -83,7 +83,7 @@
          "objects":[
                 {
                  "gid":1567,
-                 "height":24,
+                 "height":35,
                  "id":16,
                  "name":"",
                  "rotation":0,
@@ -91,11 +91,11 @@
                  "visible":true,
                  "width":16,
                  "x":105,
-                 "y":63
+                 "y":61
                 }, 
                 {
                  "gid":1567,
-                 "height":24,
+                 "height":35,
                  "id":17,
                  "name":"",
                  "rotation":0,
@@ -103,7 +103,7 @@
                  "visible":true,
                  "width":16,
                  "x":217,
-                 "y":63
+                 "y":61
                 }, 
                 {
                  "gid":1564,
@@ -7274,7 +7274,7 @@
          "name":"objects\/eh_lodge_props",
          "spacing":0,
          "tilecount":5,
-         "tileheight":28,
+         "tileheight":35,
          "tiles":[
                 {
                  "id":0,
@@ -7302,8 +7302,8 @@
                 }, 
                 {
                  "id":4,
-                 "image":"..\/objects\/torch-eh_lodge_wall_short.png",
-                 "imageheight":24,
+                 "image":"..\/objects\/torch-eh_lodge_wall.png",
+                 "imageheight":35,
                  "imagewidth":16
                 }],
          "tilewidth":28

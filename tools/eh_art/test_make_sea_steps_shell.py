@@ -116,21 +116,5 @@ class SeaStepsShell(unittest.TestCase):
                 M.build(os.path.join(d, "nope.png"))
 
 
-class TorchCut(unittest.TestCase):
-    def test_the_short_torch_bottom_row_is_closed_in_every_frame(self):
-        import make_flame4 as F
-        im = F.base_sprite("gen2_c2.png", True, 23)
-        y = im.height - 1
-        for x in range(im.width):
-            p = im.getpixel((x, y))
-            if p[3]:
-                self.assertEqual(p, F.CUT_OUTLINE)
-        sheet = Image.open(os.path.join(F.OUT, "torch-eh_lodge_wall_short_flame4.png")).convert("RGBA")
-        for k in range(4):
-            for x in range(im.width):
-                if im.getpixel((x, y))[3]:
-                    self.assertEqual(sheet.getpixel((k * im.width + x, y)), F.CUT_OUTLINE, (k, x))
-
-
 if __name__ == "__main__":
     unittest.main()

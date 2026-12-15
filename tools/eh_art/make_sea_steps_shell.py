@@ -246,15 +246,15 @@ def edit_wall(a, rng):
         for k in range(ln):
             _blend(a, y + k, x, (205, 212, 205), 0.32 * (1 - k / (ln + 2)))
     for cx in TORCH_FLAME_X:                                 # soot above each flame, fading upward
-        for y in range(20, 52):
+        for y in range(20, 39):
             for x in range(cx - 8, cx + 9):
-                k = 0.55 * max(0.0, 1 - (((x - cx) / 8.0) ** 2 + ((y - 50) / 30.0) ** 2) ** 0.5)
+                k = 0.55 * max(0.0, 1 - (((x - cx) / 8.0) ** 2 + ((y - 37) / 30.0) ** 2) ** 0.5)
                 if k > 0 and BAYER[y % 4, x % 4] < k * 1.6:
                     _blend(a, y, x, (20, 20, 22), min(k * 1.3, 0.6))
     for bx, ln in ((105, 9), (118, 8), (119, 5)):            # rust runs by each bracket (left and right of the cup)
         for dx in (0, 112):
             for k in range(ln):
-                _blend(a, 63 - k, bx + dx, (112, 62, 38), 0.5 * (1 - k / (ln + 1)))
+                _blend(a, 61 - k, bx + dx, (112, 62, 38), 0.5 * (1 - k / (ln + 1)))
 
 
 def edit_vignette(a, m):
