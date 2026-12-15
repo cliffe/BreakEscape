@@ -530,6 +530,10 @@
     line-height: 1.4;
 }
 
+.choice-button[hidden] {
+    display: none;
+}
+
 .choice-button:hover {
     background: rgba(0, 0, 0, 0.2);
     transform: translateX(2px);

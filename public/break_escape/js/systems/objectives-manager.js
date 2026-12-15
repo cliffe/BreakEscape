@@ -42,6 +42,9 @@ function aimToastIsClosedWithGap(aim) {
   return !!(aimClosedBySkip(aim) || (window.gameScenario?.closedToastOnSkip === true && skippedGap));
 }
 
+// How long a task-complete toast holds the line before the next one shows (its 5 s plus a beat).
+const TASK_DONE_TOAST_GAP_MS = 5400;
+
 export class ObjectivesManager {
   constructor(eventDispatcher) {
     this.eventDispatcher = eventDispatcher;
@@ -2704,7 +2707,28 @@ export class ObjectivesManager {
     }
   }
 
+  /**
+   * Task-complete toasts show one at a time: the first at once, the next after the current one
+   * has had its 5 s on screen. Several tasks closing in quick succession (m09: one per event) used
+   * to stack on top of each other. Works with a bare `this` (callers invoke it that way).
+   */
   showTaskCompleteNotification(task) {
+    if (!this._doneToasts) this._doneToasts = { waiting: [], busy: false };
+    const q = this._doneToasts;
+    q.waiting.push(task);
+    if (q.busy) return;
+    const next = () => {
+      const t = q.waiting.shift();
+      if (!t) { q.busy = false; return; }
+      q.busy = true;
+      ObjectivesManager.prototype.showTaskCompleteNow.call(this, t);
+      const timer = setTimeout(next, TASK_DONE_TOAST_GAP_MS);
+      timer?.unref?.();
+    };
+    next();
+  }
+
+  showTaskCompleteNow(task) {
     this.flushUnlockToasts?.();   // optional: callers may invoke these with a bare `this`
     if (window.playUISound) {
       window.playUISound('objective_complete');

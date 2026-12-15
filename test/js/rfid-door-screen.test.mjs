@@ -593,7 +593,7 @@ test('the protocol screen puts its action, then Back and Abandon, in the footer 
         const weak = { card_id: 'w', rfid_protocol: 'MIFARE_Classic_Weak_Defaults', name: 'Staff badge' };
         const desfire = { card_id: 'd', rfid_protocol: 'MIFARE_DESFire', name: 'Exec badge' };
         const cases = [
-            [mifare(), ['> Darkside Attack (~30 sec)', '  Dictionary Attack (unlikely)']],
+            [mifare(), ['> Dictionary Attack (instant)', '  Darkside Attack (~30 sec)']],
             [weak, ['> Dictionary Attack (instant)', '  Darkside Attack (~10 sec)']],
             [desfire, ['> Save UID Only']],
             [em(), ['> Read & Clone']],
@@ -1091,4 +1091,15 @@ test('the close X is placed inside the copier frame, clear of the corner and the
         p = place([390, 412], [16, -40, 358, 600], [36, -20, 318, 34]);
         assert.ok(p.y0 >= COPIER_CLOSE_INSET, 'on screen');
     } finally { window.getComputedStyle = prevStyle; }
+});
+
+test('a custom-keys card offers the same two attacks in the same order and wording style as a default-keys card, with no "unlikely" tag (m09)', () => {
+    const { g, footer, restore } = withFooter({ mode: 'clone', cardToClone: mifare() });
+    try {
+        g.ui.showProtocolInfo(mifare());
+        const labels = footer.children[0].children.map(b => b.textContent);
+        assert.ok(!labels.some(t => /unlikely|likely|recommended|best/i.test(t)), labels.join('|'));
+        assert.match(labels[0], /^> Dictionary Attack/);
+        assert.match(labels[1], /^ {2}Darkside Attack/);
+    } finally { restore(); }
 });
