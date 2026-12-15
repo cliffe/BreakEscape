@@ -579,7 +579,11 @@ Narrator: You put your SAFETYNET credentials on the desk.
     // Scenario design R2 (n2): once she's had time, the player can still back
     // out, so "I need an answer" never leaves detention as the only choice.
     + {given_time} [Then I'll leave you to it. For now.]
-        Dr. Irina Volkova: Don't take too long. He notices when I'm quiet.
+        {assets_decided:
+            Dr. Irina Volkova: Don't take too long. They'll want a statement from me soon.
+        - else:
+            Dr. Irina Volkova: Don't take too long. He notices when I'm quiet.
+        }
         ~ hub_quiet = true
         #exit_conversation
         -> hub
@@ -630,7 +634,7 @@ Narrator: You give her your word.
     {executive_safe_opened:
         Dr. Irina Volkova: You have his safe open already. Whatever he keeps on The Architect is in there, in a file.
     - else:
-        Dr. Irina Volkova: His safe is 2140. The year the last bitcoin is mined. He told me once, as if it were clever.
+        Dr. Irina Volkova: His safe is a year that matters to him. He told me once, as if it were clever.
         Dr. Irina Volkova: Whatever he keeps on The Architect is in there.
     }
 }

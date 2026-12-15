@@ -15,7 +15,7 @@
 {"set": {"read_irina_notes": true, "found_blockchain_evidence": true, "flag1_submitted": true, "flag2_submitted": true, "flag3_submitted": true, "flag4_submitted": true, "found_wallet_keys": true, "found_architects_fund": true}},
 {"talk": "irina", "picks": ["I'm not from the FCA", "You built it believing", "What have I become"]},
 {"expect": {"irina_recruited": true}},
-{"said": ["His safe is 2140"]},
+{"said": ["His safe is a year that matters to him", "as if it were clever"]},
 {"talk": "irina", "picks": ["Satoshi's wing", "Nothing. Carry on"]},
 {"expect": {"irina_exec_badge_given": true}},
 {"room": "executive_wing"},
