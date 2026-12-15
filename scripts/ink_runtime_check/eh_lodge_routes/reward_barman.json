@@ -1,0 +1,57 @@
+{
+ "steps": [
+  {
+   "note": "Kwame: lost property and the terrace talk are closed until the till reward, then open"
+  },
+  {
+   "talk": "barman",
+   "picks": [
+    "Has anything been handed in?"
+   ]
+  },
+  {
+   "said": [
+    "that's locked"
+   ],
+   "notSaid": [
+    "Take it through"
+   ]
+  },
+  {
+   "talk": "barman",
+   "picks": [
+    "Who stepped out when the tide bell went?"
+   ]
+  },
+  {
+   "said": [
+    "it won't open"
+   ],
+   "notSaid": [
+    "smoke from here"
+   ]
+  },
+  {
+   "set": {
+    "pq_ded_l_barman_tool": true
+   }
+  },
+  {
+   "talk": "barman",
+   "picks": [
+    "Who stepped out when the tide bell went?"
+   ]
+  },
+  {
+   "said": [
+    "smoke from here"
+   ],
+   "notSaid": [
+    "it won't open"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

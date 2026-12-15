@@ -49,6 +49,7 @@ VAR doom_threshold_stirs = false // Synced scenario global (c3r1 J1)
 VAR lodge_desk_code_given = false // Synced scenario global: set on the desk line when the key-safe code is given (m7)
 VAR helpdesk_lodge_desk_result = "" // Synced scenario global (the browser writes it when the desk form closes: granted, refused, blocked)
 VAR pq_ded_l_secretary_handed = false // server-written (hand-in landed)
+VAR pq_ded_l_secretary_tool = false // Synced scenario global: set by the quest reward (the door log is unlocked)
 VAR pq_ded_l_secretary_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
 VAR pq_ded_l_secretary_taken = false // ink-set at the quest ask (the casebook Quests row)
 VAR pq_ded_l_secretary_refused = "" // client-written: "" when the hand-in landed, else the refusal code
@@ -305,7 +306,7 @@ Narrator: You tell Siobhan where the shared login is being signed in. #quest:ded
     -> siobhan_quest_refused
 }
 Siobhan Doyle: I knew it. One login, and look where it's walked. Thank you.
-Siobhan Doyle: You can read the forum's sign-in records yourself now.
+Siobhan Doyle: I've set you up on the door controller. The door log in my office will open for you now.
 -> hub.topics
 
 === siobhan_quest_refused ===

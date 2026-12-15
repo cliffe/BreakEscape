@@ -1,0 +1,33 @@
+{
+ "steps": [
+  {
+   "note": "Gwen: the hand-in line names the cloakroom the reward opens"
+  },
+  {
+   "set": {
+    "pq_ded_l_steward_ready": true
+   }
+  },
+  {
+   "answer": {
+    "quest": {
+     "pq_ded_l_steward_handed": true
+    }
+   }
+  },
+  {
+   "talk": "steward",
+   "picks": [
+    "I read that cloakroom card mail for you"
+   ]
+  },
+  {
+   "said": [
+    "unlocked the cloakroom"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

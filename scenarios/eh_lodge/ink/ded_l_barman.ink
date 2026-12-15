@@ -39,6 +39,7 @@ VAR kwame_met = false
 VAR kwame_till_asked = false
 VAR kwame_printout_asked = false
 VAR pq_ded_l_barman_handed = false // server-written (hand-in landed)
+VAR pq_ded_l_barman_tool = false // Synced scenario global: set by the quest reward; opens the lost property and the terrace talk
 VAR pq_ded_l_barman_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
 VAR pq_ded_l_barman_taken = false // ink-set at the quest ask (the casebook Quests row)
 VAR pq_ded_l_barman_refused = "" // client-written: "" when the hand-in landed, else the refusal code
@@ -104,6 +105,10 @@ Kwame Mensah: The fridge is full, too. Gwen's orders.
 -> hub.topics
 
 === kwame_terrace ===
+{ not pq_ded_l_barman_tool:
+    Kwame Mensah: I keep my notes in the till drawer, and it won't open. Get me back into it and ask again.
+    -> hub.topics
+}
 Kwame Mensah: Tomasz was out on the terrace with his pipe when the bell rang, just after ten past.
 ~ se_intel_lodge_hs_kwame_wrona_terrace = true
 Kwame Mensah: I could see his smoke from here. He came back in smelling like a bonfire, same as always.
@@ -169,6 +174,10 @@ Kwame Mensah: Forgotten already.
 -> hub.topics
 
 === kwame_lost_property ===
+{ not pq_ded_l_barman_tool:
+    Kwame Mensah: Lost property lives in the drawer under the till, and that's locked. Open the till for me first.
+    -> hub.topics
+}
 // Re-askable: the topic stays on the menu; each item goes once, and once all six are out he says so.
 { kwame_lp_quayle and kwame_lp_menon and kwame_lp_oduya and kwame_lp_wrona and kwame_lp_hargreaves and kwame_lp_siobhan:
     Kwame Mensah: That's everything from under the bar. You've cleaned me out.
@@ -239,7 +248,7 @@ Narrator: You show Kwame the till is open. #quest:ded_l_barman
     -> kwame_quest_refused
 }
 Kwame Mensah: Drawer, float, the lot. You're a wonder.
-Kwame Mensah: The lost property under the bar is yours to go through whenever you like. Just ask.
+Kwame Mensah: The lost property drawer is open now. Ask me about it any time, and ask about the terrace too.
 -> hub.topics
 
 === kwame_quest_refused ===

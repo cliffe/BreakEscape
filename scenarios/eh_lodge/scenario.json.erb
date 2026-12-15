@@ -168,6 +168,7 @@
         "lodge_library_drawer",
         "wrona_tablet_case",
         "lodge_relay_cabinet",
+        "lodge_door_log",
         "lectern_laptop"
       ],
       "observations": "A slim set of picks, tucked into your cuff."
@@ -1933,7 +1934,7 @@
           "displayName": "Tomasz Wrona",
           "npcType": "person",
           "position": {
-            "x": 6.4,
+            "x": 5.9,
             "y": 5.6
           },
           "spriteSheet": "male_security_guard_v2",
@@ -2158,8 +2159,8 @@
           "sprite": "bag5",
           "takeable": false,
           "position": {
-            "x": 7.8,
-            "y": 4.7
+            "x": 8.5,
+            "y": 4.3
           },
           "observations": "A padded case with a small brass lock, under the bar's end stool.",
           "routeFacts": [
@@ -3422,7 +3423,13 @@
           "sprite": "m09_door_controller1",
           "takeable": false,
           "position": "as-type:m09_door_controller",
-          "observations": "The door controller's log panel. Readers: hall, terrace and vestry take members' cards; the sea steps have no cards enrolled. It logs which cards opened which doors, and when.",
+          "observations": "The door controller's log panel. It wants an admin sign-in before it will show anything. Siobhan has one.",
+          "locked": true,
+          "lockType": "key",
+          "requires": "lodge_door_log_lock",
+          "puzzle_graph_pick_only": true,
+          "keyPins": [40, 25, 55, 30],
+          "difficulty": "easy",
           "routeFacts": ["lodge_menon_w", "lodge_oduya_w"],
           "minigameData": {
             "logSource": "door_controller",
@@ -3478,17 +3485,18 @@
       "npcs": [],
       "objects": [
         {
-          "type": "notes",
+          "type": "suitcase",
           "id": "lodge_coat_rail",
           "name": "Coat tree",
           "takeable": false,
           "position": "as-type:coat_stand",
-          "readable": true,
-          "readDisplay": "gameDisplay",
-          "addToNotes": false,
-          "text": "A coat tree by the bench. The members' coats hang on the numbered hooks along the back wall.",
-          "observations": "Members' coats on numbered hooks.",
-          "observationVariants": [
+          "locked": false,
+          "observations": "Members' coats on numbered hooks. Three of them have something in the pockets.",
+          "routeFacts": ["lodge_quayle_b", "lodge_oduya_b", "lodge_hargreaves_b"],
+          "contents": [
+            { "type": "notes", "id": "lodge_coat_quayle", "name": "Quayle's coat", "takeable": true, "readable": true, "addToNotes": false, "text": "Prof. Quayle's long coat, hook 1. The inside pocket has been gone through, and put back." },
+            { "type": "notes", "id": "lodge_coat_oduya", "name": "Oduya's coat", "takeable": true, "readable": true, "addToNotes": false, "text": "Delphine Oduya's wax jacket, hook 4. Something flat and stiff sits in the lining." },
+            { "type": "notes", "id": "lodge_coat_hargreaves", "name": "Hargreaves's coat", "takeable": true, "readable": true, "addToNotes": false, "text": "Mei Lin Hargreaves's mac, hook 6. A folded page pokes out of one pocket." }
           ],
           "sprite": "coat_stand1"
         },
@@ -4660,6 +4668,12 @@ CREDITS
           "routes": [
             {
               "via": "trigger",
+              "id": "t_lodge_coat_quayle",
+              "place": "the coats in the cloakroom",
+              "room": "lodge_cloakroom"
+            },
+            {
+              "via": "trigger",
               "id": "t_lodge_31",
               "place": "the zipped pocket in Prof. Quayle's handbag",
               "room": "lodge_library"
@@ -4825,6 +4839,12 @@ CREDITS
           "routes": [
             {
               "via": "trigger",
+              "id": "t_lodge_coat_oduya",
+              "place": "the coats in the cloakroom",
+              "room": "lodge_cloakroom"
+            },
+            {
+              "via": "trigger",
               "id": "t_lodge_13",
               "place": "Oduya's briefcase on a bar stool",
               "room": "lodge_bar"
@@ -4961,6 +4981,12 @@ CREDITS
           "suspect": "ded_l_hargreaves",
           "clue": "b_glasses",
           "routes": [
+            {
+              "via": "trigger",
+              "id": "t_lodge_coat_hargreaves",
+              "place": "the coats in the cloakroom",
+              "room": "lodge_cloakroom"
+            },
             {
               "via": "trigger",
               "id": "t_lodge_15",
@@ -6332,6 +6358,15 @@ CREDITS
               "value": true
             },
             {
+              "type": "unlock_object",
+              "objectId": "lodge_door_log"
+            },
+            {
+              "type": "hint",
+              "title": "Door controller",
+              "message": "Siobhan has set you up on the door controller. The door log in her office will open for you now."
+            },
+            {
               "type": "doom_add",
               "source": "helped_ded_l_secretary"
             }
@@ -6359,6 +6394,15 @@ CREDITS
               "type": "set_global",
               "key": "pq_ded_l_steward_tool",
               "value": true
+            },
+            {
+              "type": "unlock_door",
+              "room_id": "lodge_cloakroom"
+            },
+            {
+              "type": "hint",
+              "title": "Cloakroom",
+              "message": "Gwen has unlocked the cloakroom for you."
             },
             {
               "type": "doom_add",
@@ -7473,6 +7517,9 @@ CREDITS
     "pq_ded_l_secretary_ready": false,
     "pq_ded_l_steward_ready": false,
     "pq_ded_l_barman_ready": false,
+    "pq_ded_l_barman_tool": false,
+    "pq_ded_l_steward_tool": false,
+    "pq_ded_l_secretary_tool": false,
     "pq_ded_l_wrona_beaten": false,
     "pq_ded_l_wrona_wronged": false,
     "pq_ded_l_hargreaves_handed": false,
@@ -9656,7 +9703,10 @@ CREDITS
       "where": { "value": true },
       "once": true,
       "actions": [ { "type": "hint", "title": "Your handler", "message": "It's down. Shut that gate before it remembers how to get up." } ]
-    }<% if cp_fed %>,
+    },
+    { "id": "t_lodge_coat_quayle", "on": "item_picked_up:notes", "where": { "itemId": "lodge_coat_quayle" }, "once": true, "actions": [ { "type": "grant_fact", "fact": "lodge_quayle_b" } ] },
+    { "id": "t_lodge_coat_oduya", "on": "item_picked_up:notes", "where": { "itemId": "lodge_coat_oduya" }, "once": true, "actions": [ { "type": "grant_fact", "fact": "lodge_oduya_b" } ] },
+    { "id": "t_lodge_coat_hargreaves", "on": "item_picked_up:notes", "where": { "itemId": "lodge_coat_hargreaves" }, "once": true, "actions": [ { "type": "grant_fact", "fact": "lodge_hargreaves_b" } ] }<% if cp_fed %>,
     <%# CULT_PENALTY §3, the fed cutscene (route a, owner: "With a cut scene involving Dagon's sprite"). Arrival: the lights drop and the fifth
         stage rises at dagon_post (reveal_hostiles also shows a non-hostile NPC, and asks a sync); lodge_fed_below (syncSoon) starts the timers.
         Once only by its condition, so a reload before lodge_fed_below reached the server replays the scene on the next descent.

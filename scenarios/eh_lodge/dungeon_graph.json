@@ -129,6 +129,12 @@
       "optional": false
     },
     {
+      "id": "lock_lodge_door_log",
+      "label": "Lodge Door Log",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "lock_lectern_laptop",
       "label": "Lectern Laptop",
       "kind": "lock",
@@ -584,6 +590,11 @@
     },
     {
       "from": "lockpick",
+      "to": "lock_lodge_door_log",
+      "soft": false
+    },
+    {
+      "from": "lockpick",
       "to": "lock_lectern_laptop",
       "soft": false
     },
@@ -735,6 +746,11 @@
     {
       "from": "lodge_office",
       "to": "lock_lodge_siobhan_pc",
+      "soft": false
+    },
+    {
+      "from": "lodge_office",
+      "to": "lock_lodge_door_log",
       "soft": false
     },
     {
@@ -1007,7 +1023,7 @@
       "undirected": true
     },
     {
-      "from": "lodge_office",
+      "from": "lock_lodge_door_log",
       "to": "reader_lodge_door_log",
       "soft": false
     },

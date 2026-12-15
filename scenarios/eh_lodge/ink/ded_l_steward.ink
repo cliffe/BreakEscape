@@ -61,6 +61,7 @@ VAR gwen_robes_noted = false
 VAR doom_threshold_stirs = false // Synced scenario global (c3r1 J1)
 VAR doom_threshold_robes = false // Synced scenario global (c3r1 J1)
 VAR pq_ded_l_steward_handed = false // server-written (hand-in landed)
+VAR pq_ded_l_steward_tool = false // Synced scenario global: set by the quest reward (the cloakroom is unlocked)
 VAR pq_ded_l_steward_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
 VAR pq_ded_l_steward_taken = false // ink-set at the quest ask (the casebook Quests row)
 VAR pq_ded_l_steward_refused = "" // client-written: "" when the hand-in landed, else the refusal code
@@ -376,7 +377,7 @@ Narrator: You tell Gwen what the cloakroom card mail said. #quest:ded_l_steward
 { pq_ded_l_steward_refused != "":
     -> gwen_quest_refused
 }
-Gwen Pryce: Ta, love. That's one worry off my list.
+Gwen Pryce: Ta, love. I've unlocked the cloakroom for you. Look through the coats if you like.
 -> hub.topics
 
 === gwen_quest_refused ===
