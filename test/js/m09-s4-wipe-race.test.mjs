@@ -47,19 +47,23 @@ test('timers: one beta_wipe entry, 90 s, no condition, no waitUntilIdle, named g
 test('HaX mapping tail: the two S4-10 texts are last, in order; a swapped pair changes the fingerprint', () => {
   const maps = scenario.rooms.loading_dock.npcs.find(n => n.id === 'agent_0x99').eventMappings;
   const fp = list => list.map(m => `${m.eventPattern}|${m.condition}`).join('\n');
-  // After the pair: the review's mid-race reload pointer, then four post-race reload texts (7 rows in all).
-  const tail = maps.slice(-7, -5);
+  // After the pair: the mid-race reload pointer, four post-race reload texts, then the live 15 s pointer (8 rows in all).
+  const tail = maps.slice(-8, -6);
   assert.equal(tail[0].eventPattern, 'global_variable_changed:beta_uplink_cut');
   assert.equal(tail[0].condition, 'value === true && !globalVars.beta_wiped');
   assert.equal(tail[1].eventPattern, 'global_variable_changed:beta_wiped');
   assert.equal(tail[1].condition, 'value === true && !globalVars.beta_uplink_cut');
   assert.ok(tail.every(m => m.onceOnly === true));
-  const mutated = [...maps.slice(0, -7), tail[1], tail[0], ...maps.slice(-5)];
+  const mutated = [...maps.slice(0, -8), tail[1], tail[0], ...maps.slice(-6)];
   assert.notEqual(fp(mutated), fp(maps), 'mutation check: swapping the pair must change the fingerprint');
   const signposts = maps.filter(m => m.delayMs === 15000 && m.sendTimedMessage);
-  assert.equal(signposts.length, 1);
-  const sp = signposts[0];
-  assert.ok(maps.indexOf(sp) < maps.length - 7, 'S4-13 text stays in place, before the S4-10 pair');
+  assert.equal(signposts.length, 2, 'the retired entry and the live one');
+  const retired = signposts[0];
+  const sp = signposts[1];
+  assert.equal(maps.indexOf(sp), maps.length - 1, 'the live pointer is appended last');
+  assert.ok(maps.indexOf(retired) < maps.length - 8, 'the retired entry keeps its old index');
+  assert.equal(retired.eventPattern, 'global_variable_changed:tesseract_call_done');
+  for (const v of [true, false]) for (const w of [true, false]) assert.equal(evalCond(retired.condition.replace('value === true', String(v)), { beta_wipe_started: w }), false, 'retired entry is never true');
   // R2 B1: it must hang on the race start. On tesseract_call_done its first check ran before beta_wipe_started existed.
   assert.equal(sp.eventPattern, 'global_variable_changed:beta_wipe_started');
   assert.equal(sp.condition, 'globalVars.beta_wipe_started === true && !globalVars.beta_uplink_cut && !globalVars.beta_wiped');

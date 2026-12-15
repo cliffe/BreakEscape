@@ -404,9 +404,9 @@ hax_maps.concat(hax_rerings("globalVars.tesseract_call_started && !globalVars.te
 hax_maps << { "eventPattern" => "global_variable_changed:tesseract_call_done", "condition" => "value === true", "onceOnly" => true, "completeTask" => "hear_the_mirror_job" }
 hax_maps << { "eventPattern" => "global_variable_changed:albion_notified", "condition" => "value === true", "onceOnly" => true, "completeTask" => "send_the_notice" }
 # Blind m09 B1: a signpost once the call is over. Text, not voiced. Both choices live in her thread.
-# S4 review R2 B1: the pointer hangs on the race start (the Understood tap), not on the call ending, so the delay's first check can pass; a cut inside 15 s cancels it at delivery.
-hax_maps << text_map("global_variable_changed:beta_wipe_started", "globalVars.beta_wipe_started === true && !globalVars.beta_uplink_cut && !globalVars.beta_wiped",
-                     "Server closet. Find his uplink.", delay: 15000)
+# S4 review R2 B1: retired. Its first check ran at tesseract_call_done, before beta_wipe_started exists, so it could never fire. Kept (never true) so every later mapping keeps its index; the live pointer is appended last.
+hax_maps << text_map("global_variable_changed:tesseract_call_done", "value === true && globalVars.beta_wipe_started && !globalVars.beta_wipe_started",
+                     "Server closet, east of the open stacks. Pull his uplink.", delay: 15000)
 
 # Re-ring 3 of the Recruiter's call: HaX's deck_resume, once she has gone
 # (S4 §6.1). Voiced.
@@ -541,6 +541,9 @@ hax_maps << text_map("game_loaded", "globalVars.beta_wipe_started && !globalVars
   hax_maps << text_map("game_loaded", "globalVars.tesseract_call_done && !globalVars.start_debrief && !globalVars.albion_notified && globalVars.#{ended} && #{other}",
                        "His notice is in our thread too, to send or to hold.", msg_delay: 26000)
 end
+# S4 review R2 B1: the live 15 s pointer. It hangs on the race start (the Understood tap), so the delay's first check passes; a cut inside 15 s cancels it when the delay is up.
+hax_maps << text_map("global_variable_changed:beta_wipe_started", "globalVars.beta_wipe_started === true && !globalVars.beta_uplink_cut && !globalVars.beta_wiped",
+                     "Server closet. Find his uplink.", delay: 15000)
 
 rec_maps = []
 rec_maps << { "eventPattern" => "room_entered:restricted_cage", "setGlobal" => { "in_cage" => true }, "cooldown" => 0 }
