@@ -21,6 +21,8 @@ VAR static_stood_aside = false
 VAR static_quiet = false
 // Synced: the cell knows an agent is on site.
 VAR cell_alert_1 = false
+// F1: read only (synced), so the opening can warn that Relay is behind the player.
+VAR operative_relay_defeated = false
 
 === start ===
 {static_stood_aside: -> static_watching}
@@ -41,7 +43,11 @@ Narrator: He steps out from behind the plant-room door frame, putting himself sq
     ENTROPY Operative 'Static': Voltage. Company.
 }
 
-Narrator: Behind him, Voltage does not look up from the screen.
+{cell_alert_1 and not operative_relay_defeated:
+    Narrator: Boots on the tile behind you. Relay, and she isn't slowing down.
+}
+
+Narrator: Voltage does not look up from the screen.
 
 ENTROPY Operative 'Static': He doesn't need long. I just need you to be slow.
 
@@ -55,10 +61,13 @@ ENTROPY Operative 'Static': He doesn't need long. I just need you to be slow.
     ENTROPY Operative 'Static': Then we'd better be quick.
     -> static_refuses
 
-* [(Needle him.) He's not going to wait for you. Look at him. (Fight him.)]
-    Narrator: For a fraction of a second, Static's eyes flick to the laptop, and to the man who has still not looked up.
-    ENTROPY Operative 'Static': He doesn't have to wait for me. That's the job.
-    -> static_refuses
+// F2: a real alternative. Stalling costs nothing and learns something, then the
+// choices come back without it. He is not talking you out of anything.
+* [(Stall him.) What's he running on that laptop?]
+    ENTROPY Operative 'Static': The last test. It goes at eight, whether you're here or not.
+    Narrator: He says it flatly. Not a boast, a timetable.
+    ENTROPY Operative 'Static': Now. Are you leaving, or am I moving you?
+    -> static_standoff
 
 + [(Shove past.) Out of my way. (Fight him.)]
     -> static_refuses
@@ -93,6 +102,9 @@ ENTROPY Operative 'Static': Talk, then. From there.
 
 === static_refuses ===
 ENTROPY Operative 'Static': Not past me.
+
+// F1: a beat before the first blow, so the turn is seen coming.
+Narrator: He drops his weight onto his back foot and raises his guard. {cell_alert_1 and not operative_relay_defeated:Behind you, Relay's footsteps stop. Two of them, then.|One of him, and the door behind you.}
 
 #hostile
 #exit_conversation

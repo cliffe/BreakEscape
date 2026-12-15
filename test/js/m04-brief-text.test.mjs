@@ -15,7 +15,7 @@ const raw = readFileSync(join(root, 'scenarios/m04_critical_failure/ink/m04_open
 
 const NEW_LINES = [
     "Someone inside has already let them in, and I can't say who. Keep your cover tight until you know.",
-    "Whoever cut the interlocks only wins at eight o'clock if the trigger holder is still there. Stop him, then the shutdown works.",
+    "Voltage has his hand on the trigger. The shutdown only holds once he's dealt with.",
     'Grid control will release the load once Nightshade has his reading and the site is secure.',
 ];
 const GONE = [

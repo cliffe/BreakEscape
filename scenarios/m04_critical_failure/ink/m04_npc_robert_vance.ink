@@ -98,6 +98,11 @@ A grid-safety audit at four in the morning. You regulator lot keep strange hours
     # influence_increased
     -> vance_defensive_response
 
+// F6 (post-rework playtest): the honest route was four screens deep. It is on
+// the first screen now, still opt-in, still the same two-step reveal.
++ [This isn't an audit, Mr Vance. We need to talk in private.]
+    -> early_reveal_opportunity
+
 === vance_professional_response ===
 #speaker:robert_vance
 
