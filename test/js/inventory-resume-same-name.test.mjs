@@ -4,6 +4,7 @@
 // games: sis02 and m08 games lost cups). Same id, or no id on either side, still counts
 // as the one item.
 // Run with: node --test test/js/inventory-resume-same-name.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
