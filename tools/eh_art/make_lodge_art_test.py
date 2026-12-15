@@ -163,7 +163,8 @@ def build(types="old", moved=True):
                                                       "fog": None, "shimmer": None, "glow": []})
                 flags[ATMOSPHERE_OFF_FLAG] = False
             if art_type and rid in JOIN_LIGHTS:
-                lg.setdefault("lights", []).extend(copy.deepcopy(JOIN_LIGHTS[rid]))
+                have = {(l.get("x"), l.get("y")) for l in lg.get("lights", [])}
+                lg.setdefault("lights", []).extend(copy.deepcopy(l) for l in JOIN_LIGHTS[rid] if (l["x"], l["y"]) not in have)
         room["npcs"] = [{"id": pre(n["id"]), "displayName": n["name"], "npcType": "person", "spriteSheet": n["sprite"],
                          "position": n["position"]} for n in r.get("npcs", [])]
         room["objects"] = [{k: v for k, v in {"type": o["type"], "name": o["name"], "id": pre(o["id"]),
@@ -185,7 +186,7 @@ def build(types="old", moved=True):
                 n["behavior"] = {"patrol": copy.deepcopy(patrol)}
                 n["storyPath"] = STORIES[rid[1]]
                 n["currentKnot"] = "start"
-    return {
+    sc = {
         "scenario_id": "test_eh_lodge_art",
         "scenario_name": "Test: Eldritch Hacker lodge art",
         "scenario_brief": "TEST: the lodge's rooms with its layout and no story, to check the art rollout: walkability, fixtures, light points and the shell sheets. One test patrol and one-line talk for the net-mender, otherwise static NPCs, test objects, no puzzles.",
@@ -209,6 +210,9 @@ def build(types="old", moved=True):
         }],
         "rooms": rooms,
     }
+    if f.get("colorGrade"):   # the live lodge's grade, copied so twin shots match it
+        sc["colorGrade"] = copy.deepcopy(f["colorGrade"])
+    return sc
 
 
 MISSION = {

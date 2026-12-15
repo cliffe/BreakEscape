@@ -29,4 +29,4 @@ sc['rooms'].each do |rid, r|
     'npcs' => (r['npcs'] || []).select { |n| n['position'] }.map { |n| { 'id' => n['id'], 'name' => n['displayName'], 'npcType' => n['npcType'], 'position' => n['position'], 'sprite' => n['spriteSheet'] } }
   }.compact
 end
-puts JSON.generate('startRoom' => sc['startRoom'], 'startPosition' => sc['startPosition'], 'lighting' => sc['lighting'], 'rooms' => rooms)
+puts JSON.generate('startRoom' => sc['startRoom'], 'startPosition' => sc['startPosition'], 'lighting' => sc['lighting'], 'colorGrade' => sc['colorGrade'], 'rooms' => rooms)
