@@ -1,0 +1,27 @@
+{
+ "steps": [
+  {
+   "note": "Gwen: before the desk machine has been read, the hand-in is not offered and the lost-property topic is plainly worded"
+  },
+  {
+   "talk": "steward",
+   "picks": [
+    "lost property"
+   ]
+  },
+  {
+   "said": [
+    "Has anyone left something in your lost property"
+   ]
+  },
+  {
+   "notSaid": [
+    "I read that cloakroom card mail for you",
+    "Has anything been handed in"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
