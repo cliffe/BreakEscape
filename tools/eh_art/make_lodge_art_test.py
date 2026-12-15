@@ -79,13 +79,16 @@ ATMOSPHERE = {
     },
     # the porch's south half, off the entry lane (x 32-96) so that lane stays clear; rows y 256-320 lie under the quay's
     # open join and stay clear. The floor here is lighter than the quay water, and one wisp is only alpha/3 (lighting.js
-    # fogSpriteAlpha), so 0.12 was invisible; a pale tint and 0.24 give the quay's strength.
+    # fogSpriteAlpha), and under the light map the dark ambient multiplies it down (0.24 still peaked near 0.03 on
+    # screen, proof2). `above: true` adds it over the light map instead, so it reads on the flags as on the water.
     "lodge_porch": {
-        "fog": {"color": "#c8dcf4", "alpha": 0.24, "speed": 4, "direction": 0, "rects": [[3.0, 4.8, 8.0, 3.2]]},
+        "fog": {"color": "#9ab8d8", "alpha": 0.15, "speed": 4, "direction": 0, "above": True,
+                "rects": [[3.0, 4.8, 8.0, 3.2]]},
     },
     # the south sea-wall strip and the flags above it (y 256-307); no door or lane is south of the bench
     "lodge_terrace": {
-        "fog": {"color": "#dcecff", "alpha": 0.28, "speed": 4, "direction": 180, "rects": [[0.5, 8.0, 10.0, 1.6]]},
+        "fog": {"color": "#9ab8d8", "alpha": 0.2, "speed": 4, "direction": 180, "above": True,
+                "rects": [[0.5, 8.0, 10.0, 1.6]]},
     },
     # the channel (x 24-336, y 150-195), fog from x 96 so the S door's west lane (x 32-92) stays clear
     "lodge_culvert": {
