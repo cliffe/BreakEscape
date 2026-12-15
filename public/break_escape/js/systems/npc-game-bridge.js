@@ -59,7 +59,8 @@ export class NPCGameBridge {
     const text = item.text || item.observations || '';
     // readOnOpen: the onRead waits until the player first opens the note in the notes minigame
     let deferred = false;
-    if (text && window.addNote) {
+    // addToNotes:false: a tray item, not a Notepad page (the pickup toast says it was received)
+    if (text && window.addNote && item.addToNotes !== false) {
       const body = item.observations && item.text ? `${item.text}\n\nObservation: ${item.observations}` : text;
       const added = window.addNote(item.name || 'Note', body, !!item.important);
       const deferredVars = deferredReadAction(item);
@@ -389,6 +390,8 @@ export class NPCGameBridge {
       // This prevents the race condition where validate_unlock is called before the
       // inventory POST /inventory request completes, causing a spurious 422.
       tempSprite._quietRefusal = true;
+      // A notes gift runs its own onRead and item_picked_up below (_receiveNote); the tray slot of a kept one adds neither
+      if (/^notes\d*$/.test(item.type)) tempSprite._noteHandled = true;
       let addResult = await window.addToInventory(tempSprite);
       delete tempSprite._quietRefusal;
       // Server trust S8: a give gated on a KO (giveRequires) can reach the server before the KO
