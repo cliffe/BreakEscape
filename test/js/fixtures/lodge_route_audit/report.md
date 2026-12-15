@@ -46,9 +46,9 @@ Key format: tier:kind:call[:part]. Tiers: light (no tamper, one NPC Cold or one 
 
 ## Payoff gaps (rule 1d)
 
-- route t_lodge_31 on quayle_b (cost 3): no payoff of its own; the cell is reachable at the same or lower cost through ded_l_quayle(1)
-- route t_lodge_15 on hargreaves_b (cost 3): no payoff of its own; the cell is reachable at the same or lower cost through t_lodge_33(3), ded_l_hargreaves(1)
-- route t_lodge_33 on hargreaves_b (cost 3): no payoff of its own; the cell is reachable at the same or lower cost through t_lodge_15(3), ded_l_hargreaves(1)
+- route t_lodge_31 on quayle_b (cost 3): no payoff of its own; the cell is reachable at the same or lower cost through ded_l_quayle(1), t_lodge_coat_quayle(0)
+- route t_lodge_15 on hargreaves_b (cost 3): no payoff of its own; the cell is reachable at the same or lower cost through t_lodge_33(3), ded_l_hargreaves(1), t_lodge_coat_hargreaves(0)
+- route t_lodge_33 on hargreaves_b (cost 3): no payoff of its own; the cell is reachable at the same or lower cost through t_lodge_15(3), ded_l_hargreaves(1), t_lodge_coat_hargreaves(0)
 
 ## Hands that leave a call with no settling set (informational)
 
