@@ -143,9 +143,11 @@ test('S3-28 meet_robert_vance is no longer optional; S3-31/32 keep their titles'
     assert.strictEqual(tasks().find(x => x.taskId === 'neutralize_operative_cipher').title, 'Deal with the intruder in Battery Hall 1');
 });
 
-test('S3-46 the klaxon clause is its own HaX mapping, last in the list, within the word cap', () => {
+test('S3-46 the klaxon clause is its own HaX mapping, within the word cap', () => {
     const hax = Object.values(SC.rooms).flatMap(r => r.npcs || []).find(n => n.id === 'agent_0x99');
-    const last = hax.eventMappings[hax.eventMappings.length - 1];
+    // S7-24 appended a later mapping, so the klaxon clause is the last one that mentions the klaxon.
+    const last = hax.eventMappings.filter(m => /ops-desk klaxon/.test(m.sendTimedMessage?.message || '')).pop();
+    assert.ok(last, 'klaxon mapping');
     assert.match(last.sendTimedMessage.message, /ops-desk klaxon/);
     assert.ok(last.sendTimedMessage.message.split(/\s+/).length <= 25);
     assert.ok(last.sendTimedMessage.delay > 30000, 'lands after the crew hint text');

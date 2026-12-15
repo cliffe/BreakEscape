@@ -1,0 +1,53 @@
+{
+"steps": [
+{
+"note": "R55 (S7-21): Gareth after the blackout asks who killed the lights; once Dee's window is over he says she went for the breaker."
+},
+{
+"set": {
+"briefing_played": true,
+"guard_admitted": true,
+"checkpoint_passed": true,
+"blackout_on": true
+}
+},
+{
+"talk": "gareth",
+"picks": [
+"Nothing. Carry on"
+]
+},
+{
+"said": [
+"Who killed the lights"
+]
+},
+{
+"notSaid": [
+"Dee went for the breaker",
+"Bay's closed"
+]
+},
+{
+"set": {
+"dee_window_over": true,
+"crew_hurt": true
+}
+},
+{
+"talk": "gareth",
+"reload": "page",
+"picks": [
+"Nothing. Carry on"
+]
+},
+{
+"said": [
+"Dee went for the breaker"
+]
+},
+{
+"maxRun": 9
+}
+]
+}

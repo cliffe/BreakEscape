@@ -72,6 +72,11 @@ VAR m03_danny_fate = ""    // Imported (read-only) from m03 danny_fate: protecte
 VAR m03_danny_ko = false   // Imported (read-only) from m03 danny_ko: knocked out, before or after his decision
 VAR voltage_six_cities = false
 VAR crew_lost = false
+// S9: Dee taken (eight behind the Hall 2 wall), Dee freed, Voltage knocked out (not cuffed), Mercer's initials found. Synced, read only.
+VAR crew_hurt = false
+VAR dee_freed = false
+VAR voltage_ko = false
+VAR mercer_signature_found = false
 // Round 2 (review M1, m1): the alarm came before the attack was mapped (it
 // started its own clock), and that clock is what vented the bank. Read only.
 VAR crew_warned_early = false
@@ -108,7 +113,7 @@ Agent, report.
 * {racks_vented and not vented_by_trigger} [Bank B went before I reached the button. Shutdown held A and C.]
     -> debrief_attack_stopped
 
-* {vented_by_trigger} [He reached the laptop before I put him down. Shutdown held A and C.]
+* {vented_by_trigger} [He reached the laptop before I stopped him. Shutdown held A and C.]
     -> debrief_attack_stopped
 
 * [Voltage is {voltage_captured:down and secured.|out through the dock.}]
@@ -134,7 +139,7 @@ Agent, report.
 // PLAYTEST ROUND: a player beat, so the outcome and the intelligence aren't one
 // fifteen-bubble run before the first choice.
 // C3 (D7-8): on crew-lost routes the player answers the nine.
-+ [{crew_lost:Nine. Tell me we came out with something.|What did we get out of there?}]
++ [{crew_lost:{crew_hurt:Eight|Nine}. Tell me we came out with something.|What did we get out of there?}]
     -> debrief_intelligence_gathered
 
 // Round 4 (review m5): the Vance and KO lines, shared by both openers (a tunnel).
@@ -142,7 +147,7 @@ Agent, report.
 {vance_trust_level >= 70 and not robert_vance_ko:
     {
     - crew_lost:
-        Vance lost nine of his crew tonight. He hasn't said a word about you yet.
+        Vance lost {crew_hurt:eight|nine} of his crew tonight. He hasn't said a word about you yet.
     - racks_vented:
         Vance says you kept it to one bank. He still wants that in writing.
     - else:
@@ -152,13 +157,82 @@ Agent, report.
 // Phase 4 dialogue C2 (D6-1): the deaths land at the top on every crew-lost
 // route, not 25 lines later; the >=70 line above already says it there.
 {crew_lost and not (vance_trust_level >= 70 and not robert_vance_ko):
-    The night crew were still in Hall 2 when Bank B went. Nine of them.
+    The night crew were still in Hall 2 when Bank B went. {crew_hurt:Eight|Nine} of them.
 }
 {robert_vance_ko:
     The facility manager's being treated by medics. He'll live. He won't be filing a commendation.
 }
 {security_guard_ko:
     And the gate guard's in hospital with a sore head. He was the one person on site doing his job by the book.
+}
+// S9-08: the crew and thirteen text lives in this tunnel, so it plays once
+// whichever opener ran.
+{racks_vented:
+    // C3 (D7-2): only on the Voltage-first opener, where it's news; the first
+    // opener has already named Bank B.
+    {not debrief_attack_stopped:
+        {vented_by_trigger:
+            // Struggling run A (F3): he reached the laptop, then was put down and
+            // taken (vented_by_trigger implies a fight, so no escape): say both in order.
+            Agent HaX: The banks are isolated, but he reached the laptop before you stopped him, and Bank B went with it.
+        - else:
+            Agent HaX: The banks are isolated, but Bank B went before you got to the button.
+        }
+    }
+    // Pass 5 decision 1: the casualties depend on whether the crew was warned.
+    {
+    - crew_lost:
+        // C2 (D6-1): a recap now; the nine were named at the top.
+        Agent HaX: {crew_hurt:Eight|Nine} in Hall 2, and two more on the feed in the six minutes before the grid caught up.
+        // Phase 4 dialogue C1 (D5-3, user decision): the alarm that wasn't sounded,
+        // stated once and left. crew_lost means it never went.
+        {
+        - robert_vance_ko:
+            Agent HaX: The evacuation alarm was on Vance's desk. He was on the floor beside it.
+        - vance_is_ally:
+            Agent HaX: Vance had the evacuation alarm on his desk all night.
+        - else:
+            Agent HaX: The evacuation alarm was on Vance's desk. He never knew he had a reason to use it.
+        }
+        // C3 (D7-3): she has just given the number.
+        Agent HaX: You stopped the rest of it. Hold on to that when the names come out tomorrow.
+    - vented_by_alarm_clock:
+        // Round 2 (review M1d): the alarm's own clock vented the bank.
+        Agent HaX: Your alarm started his clock. Bank B and two on the feed are what it cost.
+        Agent HaX: {crew_hurt:Eight|Nine} people in Hall 2 are what it bought. Hall 2 was empty when it went.
+    - else:
+        Agent HaX: Hall 2 was empty when it went. Vance's alarm had the night crew out through the fire doors.
+        Agent HaX: Two on the feed in the six minutes before the grid caught up. It could have been forty.
+    }
+- else:
+    // Thirteen on site: the nine night crew, Vance, the gate guard and the two office staff off the rota.
+    {security_guard_ko or robert_vance_ko or ibrahim_ko or joanne_ko:
+        Agent HaX: Everyone on site got out alive tonight, not all of them on their own feet. Two hundred and forty thousand people kept their lights on and never knew why.
+    - else:
+        Agent HaX: Thirteen people walked out of there tonight, two of them not on anyone's list. Two hundred and forty thousand people kept their lights on and never knew why.
+    }
+    // Round 2 (review m1): "started your clock early" only when it did.
+    {
+    - crew_warned_early:
+        Agent HaX: And Vance's alarm had the night crew out before the button went in. It started your clock early.
+    - crew_warned:
+        Agent HaX: And Vance's alarm had the night crew out before the button went in.
+    - else:
+        Agent HaX: The {crew_hurt:eight|nine} on the night crew were behind the inverter wall the whole time. They went home at six not knowing how close it came.
+        // Blind m04: telling Vance the truth now shows at the end. Same recorded line
+        // as the crew-lost route, so it needs no new audio.
+        {vance_is_ally and not robert_vance_ko:
+            Agent HaX: Vance had the evacuation alarm on his desk all night.
+        }
+    }
+}
+// S9-17: Dee.
+{dee_freed:
+    Dee Okafor's got rope burns and a statement for the police. She'll be all right.
+- else:
+    {crew_hurt:
+        Dee Okafor was still tied up when the team came in. She'll be all right.
+    }
 }
 ->->
 
@@ -170,7 +244,14 @@ Agent, report.
     // C3 (D7-9): no "Good." before the nine.
     {crew_lost:Secured.|Good.} Nobody else in that building knows the chain above Blackout.
 
-    He'll talk. He wants someone to check his sums.
+    {voltage_ko:
+        He went out of the plant room on a stretcher, under guard.
+    - else:
+        He walked out in cuffs.
+    }
+    {not voltage_ko:
+        He'll talk. He wants someone to check his sums.
+    }
 - else:
     // Phase 4 dialogue C2 (D6-1): no "A shame" straight before nine dead.
     {crew_lost:
@@ -187,7 +268,7 @@ Agent, report.
 
 // Phase 4 dialogue C3 (D7-1): the same player beat as the first opener, so a
 // thorough run isn't fourteen bubbles before a choice.
-+ [{crew_lost:Nine. Tell me we came out with something.|What did we get out of there?}]
++ [{crew_lost:{crew_hurt:Eight|Nine}. Tell me we came out with something.|What did we get out of there?}]
     -> debrief_intelligence_gathered
 
 === debrief_intelligence_gathered ===
@@ -220,17 +301,23 @@ The directive said it: Zero Day supplies, Critical Mass executes, grid storage t
 }
 {voltage_print_on_bypass:
     {voltage_captured:
-        And his print on that bypass module puts his own hand in the cabinet. That'll stand up in court.
+        And his print on that bypass module puts his own hand in the cabinet. That'll hold when the police charge him.
     - else:
         His print's on that bypass module. When someone does find him, it'll be waiting.
     }
 }
+{mercer_signature_found:
+    Mercer's initials are on the module sheet. That's a lead, not a case.
+}
 {cipher_walked:
-    Cipher went to look at the night crew and kept walking. Police picked him up on the access road. He's talking.
+    Cipher went to look at the night crew and kept walking.
+}
+{not operative_relay_defeated:
+    Relay was gone when the police reached Hall 2.
 }
 
 {lore_cross_cell_coordination_found or lore_architect_directive_found:
-    The documents show Critical Mass and Social Fabric coordinating the one attack, in their own handwriting. That's the proof we've chased since Zero Day.
+    The documents show Critical Mass and Social Fabric coordinating the one attack, with the panic already written.
 - else:
     // Scenario design M1: the required FTP flag already showed the cross-cell link.
     Their FTP drop already put Critical Mass and Social Fabric on the same job. The paper in the plant room would have signed it.
@@ -301,8 +388,6 @@ Agent HaX: You ran their own way in back at them tonight. Onto that jump server 
 
 // C2 (D6-18): "None of this was random." cut.
 // C3 (D7-4): true on routes where nothing burned.
-Social Fabric had disinformation queued for the morning, ready to turn a fire into a panic.
-
 * [The Architect. He's running all of it.]
     -> debrief_architect_revelation
 
@@ -314,8 +399,6 @@ Social Fabric had disinformation queued for the morning, ready to turn a fire in
 
 We've just watched one of his strikes from the inside. Now we know how the cells fit together.
 
-This site was a rehearsal.
-
 -> debrief_task_force_announcement
 
 === debrief_scale_explanation ===
@@ -326,8 +409,6 @@ This site was a rehearsal.
 {voltage_six_cities:
     OptiGrid, their cover firm, has contracts at forty sites nationwide. We're auditing every one.
 - else:
-    The documents name several cities.
-
     OptiGrid's contracts turn up at dozens of infrastructure sites.
 }
 
@@ -376,71 +457,12 @@ Four missions now, and you're still standing. Tonight nearly went the other way.
 === task_force_accepted ===
 #speaker:agent_0x99
 
-He'll call when he's ready. Not tonight.
+He'll call when he's ready. Not today.
 
 // Phase 4 dialogue C1: "First, one more decision." cut; the run before the
 // disclosure choice was 9 lines with the crew-lost alarm line, and "How do we
 // handle this publicly?" already asks it.
 
-{racks_vented:
-    // C3 (D7-2): only on the Voltage-first opener, where it's news; the first
-    // opener has already named Bank B.
-    {not debrief_attack_stopped:
-        {vented_by_trigger:
-            // Struggling run A (F3): he reached the laptop, then was put down and
-            // taken (vented_by_trigger implies a fight, so no escape): say both in order.
-            Agent HaX: The banks are isolated, but he reached the laptop before you put him down, and Bank B went with it.
-        - else:
-            Agent HaX: The banks are isolated, but Bank B went before you got to the button.
-        }
-    }
-    // Pass 5 decision 1: the casualties depend on whether the crew was warned.
-    {
-    - crew_lost:
-        // C2 (D6-1): a recap now; the nine were named at the top.
-        Agent HaX: Nine in Hall 2, and two more on the feed before the grid caught up.
-        // Phase 4 dialogue C1 (D5-3, user decision): the alarm that wasn't sounded,
-        // stated once and left. crew_lost means it never went.
-        {
-        - robert_vance_ko:
-            Agent HaX: The evacuation alarm was on Vance's desk. He was on the floor beside it.
-        - vance_is_ally:
-            Agent HaX: Vance had the evacuation alarm on his desk all night.
-        - else:
-            Agent HaX: The evacuation alarm was on Vance's desk. He never knew he had a reason to use it.
-        }
-        // C3 (D7-3): she has just given the number.
-        Agent HaX: You stopped the rest of it. Hold on to that when the names come out tomorrow.
-    - vented_by_alarm_clock:
-        // Round 2 (review M1d): the alarm's own clock vented the bank.
-        Agent HaX: Your alarm started his clock. Bank B and two on the feed are what it cost.
-        Agent HaX: Nine people in Hall 2 are what it bought. Hall 2 was empty when it went.
-    - else:
-        Agent HaX: Hall 2 was empty when it went. Vance's alarm had the night crew out through the fire doors.
-        Agent HaX: Two on the feed before the grid caught up. It could have been fifty.
-    }
-- else:
-    // Thirteen on site: the nine night crew, Vance, the gate guard and the two office staff off the rota.
-    {security_guard_ko or robert_vance_ko or ibrahim_ko or joanne_ko:
-        Agent HaX: Everyone on site got out alive tonight, not all of them on their own feet. Two hundred and forty thousand people kept their lights on and never knew why.
-    - else:
-        Agent HaX: Thirteen people walked out of there tonight, two of them not on anyone's list. Two hundred and forty thousand people kept their lights on and never knew why.
-    }
-    // Round 2 (review m1): "started your clock early" only when it did.
-    {
-    - crew_warned_early:
-        Agent HaX: And Vance's alarm had the night crew out before the button went in. It started your clock early.
-    - crew_warned:
-        Agent HaX: And Vance's alarm had the night crew out before the button went in.
-    - else:
-        Agent HaX: The nine on the night crew were behind the inverter wall the whole time. They went home at six not knowing how close it came.
-        // Blind m04: telling Vance the truth now shows at the end. Same recorded line
-        // as the crew-lost route, so it needs no new audio.
-        {vance_is_ally and not robert_vance_ko:
-            Agent HaX: Vance had the evacuation alarm on his desk all night.
-        }
-    }
-}
 
 
 -> disclosure_decision
@@ -504,7 +526,7 @@ Netherton will back that.
 
 // Phase 4 dialogue C1 (D5-2): nine deaths don't classify as a fault.
 {crew_lost:
-    We classify what we can. Nine deaths don't go in a drawer, so it's an industrial accident, cause under investigation.
+    We classify what we can. {crew_hurt:Eight|Nine} deaths don't go in a drawer, so it's an industrial accident, cause under investigation.
 - else:
     We classify it. A maintenance fault, resolved. Albion patches the holes quietly.
 }
@@ -528,7 +550,7 @@ Netherton will back that.
 // D5-38: "Stability, bought with silence." cut.
 {crew_lost:
     // C2 (D6-5): not a third "accident" in a row.
-    Nine families get a report with no cause in it. Albion's name survives, the upgrades happen, and nothing makes the rest of the sector move.
+    {crew_hurt:Eight|Nine} families get a report with no cause in it. Albion's name survives, the upgrades happen, and nothing makes the rest of the sector move.
 - else:
     Nobody hears how close this came. Albion's name survives, the upgrades happen, and nothing makes the rest of the sector move.
 }
@@ -543,7 +565,7 @@ Netherton won't argue.
 ~ disclosure_choice = "partial"
 
 {crew_lost:
-    An incident, nine dead, cause withheld. The coroner will want more than that, and get it.
+    An incident, {crew_hurt:eight|nine} dead, cause withheld. The coroner will want more than that, and get it.
 - else:
     An incident, acknowledged. No detail.
 }
@@ -603,7 +625,7 @@ Done.
         // Round 2 (review m7): nine of his crew dead is not "one bank".
         {
         - crew_lost:
-            Robert Vance: Nine of mine. I'll be telling their families myself.
+            Robert Vance: {crew_hurt:Eight|Nine} of mine. I'll be telling their families myself.
         - casualties_occurred:
             Robert Vance: You kept it to one bank. Without you it was the whole hall.
         - else:
@@ -612,7 +634,7 @@ Done.
     }
     {vance_trust_level >= 50 and vance_trust_level < 80:
         {crew_lost:
-            Robert Vance: The hall's standing. Nine of mine aren't.
+            Robert Vance: The hall's standing. {crew_hurt:Eight|Nine} of mine aren't.
 
             Robert Vance: I'll not forget either.
         - else:
@@ -623,7 +645,7 @@ Done.
     }
     {vance_trust_level < 50:
         {crew_lost:
-            Robert Vance: Nobody told me what was in my own plant. Nine of mine paid for that.
+            Robert Vance: Nobody told me what was in my own plant. {crew_hurt:Eight|Nine} of mine paid for that.
         - else:
             Robert Vance: I don't follow all of it. I know the hall's still standing.
         }
@@ -655,7 +677,7 @@ Done.
 === debrief_end_respectful ===
 #speaker:robert_vance
 
-Robert Vance: We've run this place on hope and gaffer tape for years.
+Robert Vance: Aye. So am I.
 
 Robert Vance: That stops on my shift.
 
@@ -699,7 +721,7 @@ The methods are a separate conversation. You put a facility manager on the floor
 {voltage_captured:
     Voltage will keep.
 - else:
-    Voltage is out there. So is The Architect.
+    Voltage is out there, and the man who paid him.
 }
 
 // C2 (D6-4): not after nine of Vance's crew died, and "operatives", so "crew"

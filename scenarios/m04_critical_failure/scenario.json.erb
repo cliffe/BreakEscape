@@ -261,7 +261,8 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           { "text": "SOCIAL FABRIC SAFEHOUSE: card taken, still encoded", "style": "entry", "condition": "globalVars.lore_safehouse_address_found && !globalVars.safehouse_card_decoded" },
           <%# Struggling run A (F3 sweep): the credits match the debrief's crew-lost lines. %>
           { "text": "DISCLOSED IN FULL: the attack, the vulnerabilities, and how close it came", "style": "entry", "condition": "globalVars.disclosure_choice === 'full' && !globalVars.crew_lost" },
-          { "text": "DISCLOSED IN FULL: the attack, the vulnerabilities, and the nine it cost", "style": "entry", "condition": "globalVars.disclosure_choice === 'full' && globalVars.crew_lost" },
+          { "text": "DISCLOSED IN FULL: the attack, the vulnerabilities, and the nine it cost", "style": "entry", "condition": "globalVars.disclosure_choice === 'full' && globalVars.crew_lost && !globalVars.crew_hurt" },
+          { "text": "DISCLOSED IN FULL: the attack, the vulnerabilities, and the eight it cost", "style": "entry", "condition": "globalVars.disclosure_choice === 'full' && globalVars.crew_lost && globalVars.crew_hurt" },
           { "text": "CLASSIFIED: filed as a maintenance fault, patched quietly", "style": "entry", "condition": "globalVars.disclosure_choice === 'quiet' && !globalVars.crew_lost" },
           { "text": "CLASSIFIED: filed as an industrial accident, cause under investigation", "style": "entry", "condition": "globalVars.disclosure_choice === 'quiet' && globalVars.crew_lost" },
           { "text": "PARTIALLY DISCLOSED: an incident acknowledged, the details withheld", "style": "entry", "condition": "globalVars.disclosure_choice === 'partial'" },
@@ -552,7 +553,8 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
   "exportGlobals": ["voltage_captured", "voltage_escaped", "casualties_occurred",
                     "disclosure_choice", "crew_lost",
                     "voltage_print_on_bypass", "static_left", "static_left_alone", "vance_is_ally",
-                    "robert_vance_ko", "lore_safehouse_address_found", "security_guard_ko"],
+                    "robert_vance_ko", "lore_safehouse_address_found", "security_guard_ko",
+                    "crew_hurt", "mercer_signature_found"],
 
   "npcThoughts": false,
   "startRoom": "main_entrance",
@@ -754,7 +756,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             "challengeOnSight": {
               "cooldown": 20000,
               "requireGlobal": "briefing_played",
-              "skipIfGlobal": ["guard_admitted", "guard_hostile", "security_guard_ko"]
+              "skipIfGlobal": ["guard_admitted", "guard_hostile", "security_guard_ko", "mission_complete"]
             }
           },
           "eventMappings": [
@@ -1559,7 +1561,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             { "_comment": "m04 S1-02 (a): an operative radioed out.", "eventPattern": "global_variable_changed:cell_alerted", "condition": "value === true", "onceOnly": true, "setGlobal": { "cell_alert_1": true } },
             { "_comment": "m04 S1-02 (b): Relay's ink says she warned the team.", "eventPattern": "global_variable_changed:relay_alerted_team", "condition": "value === true", "onceOnly": true, "setGlobal": { "cell_alert_1": true } },
             { "_comment": "m04 S1-02 (d): Vance passed the lie to OptiGrid.", "eventPattern": "global_variable_changed:vance_lied_escort", "condition": "value === true", "onceOnly": true, "setGlobal": { "cell_alert_1": true }, "sendTimedMessage": { "delay": 3000, "message": "Vance has passed you to OptiGrid. Their cameras have you in Hall 1." } },
-            { "_comment": "m04 S1-03: Voltage kills the hall lights when the attack is mapped. Alerted text.", "eventPattern": "global_variable_changed:attack_mechanism_known", "condition": "value === true && globalVars.voltage_neutralised !== true && globalVars.cell_alert_1 === true", "onceOnly": true, "setGlobal": { "blackout_on": true }, "sendTimedMessage": { "delay": 10000, "message": "Lights are gone in both halls. Voltage saw you on his server. Relay's out of Hall 2 and looking for you.", "skipIfGlobal": "attack_prevented" } },
+            { "_comment": "m04 S1-03: Voltage kills the hall lights when the attack is mapped. Alerted text.", "eventPattern": "global_variable_changed:attack_mechanism_known", "condition": "value === true && globalVars.voltage_neutralised !== true && globalVars.cell_alert_1 === true && globalVars.operative_relay_defeated !== true", "onceOnly": true, "setGlobal": { "blackout_on": true }, "sendTimedMessage": { "delay": 10000, "message": "Lights are gone in both halls. Voltage saw you on his server. Relay's out of Hall 2 and looking for you.", "skipIfGlobal": "attack_prevented" } },
             { "_comment": "m04 S1-03: not alerted text.", "eventPattern": "global_variable_changed:attack_mechanism_known", "condition": "value === true && globalVars.voltage_neutralised !== true && globalVars.cell_alert_1 !== true", "onceOnly": true, "setGlobal": { "blackout_on": true }, "sendTimedMessage": { "delay": 10000, "message": "Lights are gone in both halls. Voltage saw you on his server. Nobody's on your tail yet.", "skipIfGlobal": "attack_prevented" } },
             { "_comment": "m04 S1-04: the hunt flag (the bay Relay mapping hides her and reveals the hunter).", "eventPattern": "global_variable_changed:attack_mechanism_known", "condition": "value === true && globalVars.cell_alert_1 === true && globalVars.voltage_neutralised !== true && globalVars.operative_relay_defeated !== true", "onceOnly": true, "setGlobal": { "relay_hunting": true } },
             { "_comment": "m04 S1-13: the dock shutter opens through the server when Voltage is dealt with (F19 form, as m09).", "eventPattern": "global_variable_changed:voltage_neutralised", "condition": "value === true", "onceOnly": true, "unlockDoor": "loading_dock" },
@@ -1567,7 +1569,8 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             { "_comment": "m04 S1-15: crew lost, hurt (eight behind the wall).", "eventPattern": "global_variable_changed:crew_lost", "condition": "value === true && globalVars.crew_hurt === true", "onceOnly": true, "sendTimedMessage": { "delay": 4000, "message": "Bank B's gone. Eight of Vance's crew were behind that wall. The feed dropped for six minutes before the grid caught it." } },
             { "_comment": "m04 S1-15: crew lost, nobody hurt (nine).", "eventPattern": "global_variable_changed:crew_lost", "condition": "value === true && globalVars.crew_hurt !== true", "onceOnly": true, "sendTimedMessage": { "delay": 4000, "message": "Bank B's gone. Nine of Vance's crew were behind that wall. The feed dropped for six minutes before the grid caught it." } },
             { "_comment": "m04 S2-05c: Dee swap, HaX text (not voiced, 19 words).", "eventPattern": "global_variable_changed:crew_hurt", "condition": "value === true", "onceOnly": true, "sendTimedMessage": { "delay": 2000, "message": "Gareth's on the ops line. One of his crew, Dee, went to find the lights and didn't come back." } },
-            { "_comment": "m04 S3-46: how the player can sound the alarm (not voiced, 21 words); follows the crew hint text.", "eventPattern": "global_variable_changed:crew_hint_texted", "condition": "value === true && globalVars.crew_warned !== true && globalVars.robert_vance_ko !== true && globalVars.racks_vented !== true && globalVars.attack_prevented !== true", "onceOnly": true, "sendTimedMessage": { "delay": 40000, "skipIfGlobal": "crew_warned", "message": "The halls' alarm is the ops-desk klaxon. The call points run through the BMS panel they own, and they'd see it." } }
+            { "_comment": "m04 S3-46: how the player can sound the alarm (not voiced, 21 words); follows the crew hint text.", "eventPattern": "global_variable_changed:crew_hint_texted", "condition": "value === true && globalVars.crew_warned !== true && globalVars.robert_vance_ko !== true && globalVars.racks_vented !== true && globalVars.attack_prevented !== true", "onceOnly": true, "sendTimedMessage": { "delay": 40000, "skipIfGlobal": "crew_warned", "message": "The halls' alarm is the ops-desk klaxon. The call points run through the BMS panel they own, and they'd see it." } },
+            { "_comment": "m04 S7-24: alerted, but Relay is already down: the blackout text without the hunt (not voiced, 20 words).", "eventPattern": "global_variable_changed:attack_mechanism_known", "condition": "value === true && globalVars.voltage_neutralised !== true && globalVars.cell_alert_1 === true && globalVars.operative_relay_defeated === true", "onceOnly": true, "setGlobal": { "blackout_on": true }, "sendTimedMessage": { "delay": 10000, "message": "Lights are gone in both halls. Voltage saw you on his server. Relay is down, so nobody is hunting you.", "skipIfGlobal": "attack_prevented" } }
           ]
         },
         {
@@ -1613,7 +1616,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "condition": "globalVars.vance_is_ally === true && globalVars.vance_met === true",
               "onceOnly": true,
               "setGlobal": { "vance_phone_available": true },
-              "sendTimedMessage": { "delay": 2500, "message": "It's Vance. I'm on the ops desk, and on comms if you're moving. Call me for the engineering side: the BMS and the shutdown." }
+              "sendTimedMessage": { "delay": 2500, "message": "It's Vance. I'm on the ops desk. Call me for the engineering side: the BMS and the shutdown." }
             }<% %w[main_entrance operations_office security_office scada_control_room battery_hall_1 engineering_workshop battery_hall_2 plant_room loading_dock].each do |r| %>,
             {
               "_comment": "Pass 5 hear-the-debrief backstop (m03 hear_debrief pattern): report_to_0x99 completes on the debrief's last line. If the page reloads mid-debrief, debrief_started is set and the debrief won't replay, so the next room entry completes the task and the mission concludes. Kept on this always-loaded NPC so it doesn't share a pattern with the debrief NPC's re-emit backstop.",
@@ -1621,7 +1624,26 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "condition": "globalVars.debrief_started === true",
               "onceOnly": true,
               "completeTask": "report_to_0x99"
-            }<% end %>
+            }<% end %>,
+<%# m04 S6 (appended last, index rule): OptiGrid rang Vance about the regulator. Cover route
+    with the number given: the call rings once, on first entry to Hall 1. Ally route: a text. %>
+            {
+              "_comment": "m04 S6-20: Vance rings once, on the first entry to Hall 1, if the player gave him a number and he is still on his feet and not an ally.",
+              "eventPattern": "room_entered:battery_hall_1",
+              "condition": "globalVars.vance_number_given === true && globalVars.vance_spoken === true && globalVars.robert_vance_ko !== true && globalVars.vance_is_ally !== true",
+              "onceOnly": true,
+              "delayMs": 8000,
+              "conversationMode": "phone-chat",
+              "targetKnot": "vance_call",
+              "ring": { "onMissed": "callback", "callbackWhen": "globalVars.vance_lied_escort !== true && globalVars.vance_told_on_phone !== true && globalVars.attack_prevented !== true", "ringWhile": "globalVars.vance_lied_escort !== true && globalVars.vance_told_on_phone !== true && globalVars.attack_prevented !== true" }
+            },
+            {
+              "_comment": "m04 S6-23: ally route, same first entry to Hall 1: a text, no call.",
+              "eventPattern": "room_entered:battery_hall_1",
+              "condition": "globalVars.vance_is_ally === true && globalVars.robert_vance_ko !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 8000, "message": "OptiGrid rang the desk asking where the regulator is. I told them you'd gone home. They're watching the cameras." }
+            }
           ]
         },
         {

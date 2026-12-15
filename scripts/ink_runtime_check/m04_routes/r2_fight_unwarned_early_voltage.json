@@ -7,7 +7,7 @@
 {"expect":{"vance_is_ally":false,"vance_provided_keycard":true}},
 {"talk":"vance","picks":["A few more questions","That's all for now"]},
 {"set":{"anomaly_detected":true}},
-{"talk":"cipher","picks":["Albion contracted me"]},
+{"talk":"cipher","picks":["Albion's expecting me"]},
 {"expect":{"cipher_engaged":true,"cell_alerted":true}},
 {"set":{"operative_cipher_defeated":true,"operatives_defeated":1}},
 {"talk":"relay","picks":["Say nothing","Then we do this the hard way"]},

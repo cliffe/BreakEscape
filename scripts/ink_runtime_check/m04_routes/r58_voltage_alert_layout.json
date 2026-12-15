@@ -1,0 +1,13 @@
+{
+"steps": [
+{
+"note": "R58 (S8): alerted, layout read. Voltage's alert opener replaces the budget line; the layout choice appears and is answered once, without replaying the stance lines; then the fight."
+},
+{"set": {"briefing_played": true, "vance_met": true, "plant_room_entered": true, "cell_alert_1": true, "marked_layout_read": true, "attack_mechanism_known": true, "anomaly_detected": true}},
+{"talk": "voltage", "picks": ["It's over", "take that laptop"]},
+{"said": ["I heard you were coming. Hands off the bench.", "Your own layout counts everyone in Hall 2."], "notSaid": ["I'd budgeted for more"]},
+{"talk": "voltage", "knot": "confrontation_choice", "picks": ["Your own layout", "taking you down"]},
+{"said": ["It counts everyone. That's what a layout is for."]},
+{"maxRun": 9}
+]
+}

@@ -1,0 +1,121 @@
+// m04 story slice S7: side NPC ink (guard, Cipher, Relay, Static, Joanne, Ibrahim, Gareth, Dee) and the
+// blackout text for an alerted player whose Relay is already down.
+// Run with: node --test test/js/m04-side-npcs.test.mjs
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const ink = join(root, 'scenarios/m04_critical_failure/ink');
+const require = createRequire(import.meta.url);
+const { Story } = require(join(root, 'public/break_escape/assets/vendor/ink.js'));
+const src = n => readFileSync(join(ink, `m04_npc_${n}.ink`), 'utf8');
+const compiled = n => readFileSync(join(ink, `m04_npc_${n}.json`), 'utf8');
+
+const render = erb => {
+    const script = `$stdout = File.open(File::NULL, 'w'); $stderr = File.open(File::NULL, 'w')
+  require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+  json, = render_erb_to_json(${JSON.stringify(erb)})
+  STDOUT.puts JSON.generate(json)`;
+    const r = spawnSync('ruby', ['-e', script], { encoding: 'utf8', maxBuffer: 1 << 26 });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout.trim().split('\n').pop());
+};
+const findAll = (n, pred, out = []) => { if (Array.isArray(n)) n.forEach(x => findAll(x, pred, out)); else if (n && typeof n === 'object') { if (pred(n)) out.push(n); Object.values(n).forEach(x => findAll(x, pred, out)); } return out; };
+
+// Play the first line the story prints with the given variables set; returns { lines, choices, story }.
+const open = (n, vars = {}, knot = 'start') => {
+    const s = new Story(compiled(n));
+    for (const [k, v] of Object.entries(vars)) s.variablesState[k] = v;
+    if (knot) s.ChoosePathString(knot);
+    const lines = [];
+    while (s.canContinue) { lines.push(s.Continue().trim()); if (lines.length > 12) break; }
+    return { lines, choices: s.currentChoices.map(c => c.text), story: s };
+};
+
+const OLD = {
+    security_guard: ['or in the control room', 'Or the control room', 'you\'ll hear the radio before I do', 'Sign in anyway'],
+    operative_cipher: ['thermal survey', 'wrong door for one', "I'm coming back for you", 'without looking at you again'],
+    joanne_pell: ['use the sofa'],
+    ibrahim_diallo: ['Nobody knows I\'m in'],
+    operative_relay: ['that\'s on them.', 'Has been all week'],
+    operative_static: ['(Stand down.)', 'a room that\'s about to catch fire'],
+};
+test('old anchors are gone from the side-NPC ink', () => {
+    for (const [n, list] of Object.entries(OLD)) for (const t of list) {
+        if (n === 'operative_relay' && t === "that's on them.") continue; // the new line keeps the phrase
+        assert.ok(!src(n).includes(t), `${n} still has "${t}"`);
+    }
+    assert.ok(src('operative_relay').includes("They're behind that wall."));
+});
+
+test('S7-05 the guard line has a speaker prefix', () => {
+    assert.match(src('security_guard'), /Security Guard: A visit\? I've an audit/);
+});
+
+for (const [n, ev, old] of [['joanne_pell', 'Out we go', 'kept your distance'], ['ibrahim_diallo', "I'm off out", 'keep to my work']]) {
+    test(`S7-06/07 ${n} declares aes_staff_evacuated and gives the alarm line only when evacuated`, () => {
+        assert.match(src(n), /^VAR aes_staff_evacuated = false/m);
+        assert.match(open(n, { aes_staff_off: true, aes_staff_evacuated: true }).lines.join(' '), new RegExp(ev));
+        const trouble = open(n, { aes_staff_off: true }).lines.join(' ');
+        assert.match(trouble, new RegExp(old));
+        assert.ok(!trouble.includes(ev));
+        assert.ok(!open(n, { aes_staff_evacuated: true }).lines.join(' ').includes(ev));
+    });
+}
+
+test('S7-20 Static opens with Relay\'s call only when alerted, and the talk-past choice is gated', () => {
+    const a = open('operative_static', { cell_alert_1: true });
+    assert.ok(a.lines.join(' ').includes('Relay called you in. You took your time.'));
+    assert.ok(!a.lines.join(' ').includes('Voltage. Company.'));
+    assert.ok(!a.choices.some(c => /Talk past him/.test(c)));
+    const q = open('operative_static', {});
+    assert.ok(q.lines.join(' ').includes('Voltage. Company.'));
+    assert.ok(q.choices.some(c => /Talk past him/.test(c)));
+});
+
+test('S7-21 Gareth: permit line, then the lights line, then the Dee line, only when each is true', () => {
+    assert.ok(open('gareth_price').lines.join(' ').includes("Bay's closed unless you've a permit."));
+    assert.ok(open('gareth_price', { blackout_on: true }).lines.join(' ').includes('Who killed the lights?'));
+    const d = open('gareth_price', { blackout_on: true, dee_window_over: true }).lines.join(' ');
+    assert.ok(d.includes("Dee went for the breaker. She's not back."));
+    assert.ok(!d.includes('Who killed the lights'));
+});
+
+test('S7-22 Dee: freeing her sets dee_freed, leaving her tied does not', () => {
+    const f = open('dee_okafor');
+    assert.equal(f.lines[0], "Dee Okafor: Get these off me. She said she'd be back.");
+    f.story.ChooseChoiceIndex(f.choices.findIndex(c => /Cut the ties/.test(c)));
+    const out = [];
+    const tags = [];
+    while (f.story.canContinue) { out.push(f.story.Continue()); tags.push(...(f.story.currentTags || [])); }
+    assert.ok(tags.includes('set_global:dee_freed:true'));
+    const l = open('dee_okafor');
+    l.story.ChooseChoiceIndex(l.choices.findIndex(c => /Leave her tied/.test(c)));
+    const tags2 = [];
+    while (l.story.canContinue) { l.story.Continue(); tags2.push(...(l.story.currentTags || [])); }
+    assert.ok(!tags2.some(t => t.startsWith('set_global:dee_freed')));
+});
+
+test('S7-23 Relay sets the relay_alerted_team global with a tag', () => {
+    assert.match(src('operative_relay'), /~ relay_alerted_team = true\n#set_global:relay_alerted_team:true/);
+});
+
+const SC = render(join(root, 'scenarios/m04_critical_failure/scenario.json.erb'));
+const hax = findAll(SC.rooms, n => n.id === 'agent_0x99' && n.eventMappings)[0];
+const blackout = hax.eventMappings.filter(m => m.eventPattern === 'global_variable_changed:attack_mechanism_known' && m.sendTimedMessage && /Lights are gone/.test(m.sendTimedMessage.message));
+test('blackout text: the hunt line needs Relay not defeated; a defeated Relay gets a no-hunt line, last in the list', () => {
+    assert.equal(blackout.length, 3);
+    const hunt = blackout.find(m => /looking for you/.test(m.sendTimedMessage.message));
+    assert.match(hunt.condition, /operative_relay_defeated !== true/);
+    const down = blackout.find(m => /Relay is down/.test(m.sendTimedMessage.message));
+    assert.match(down.condition, /cell_alert_1 === true/);
+    assert.match(down.condition, /operative_relay_defeated === true/);
+    assert.equal(hax.eventMappings[hax.eventMappings.length - 1], down);
+    assert.ok(down.sendTimedMessage.message.split(/\s+/).length <= 25);
+    assert.equal(down.setGlobal.blackout_on, true);
+});

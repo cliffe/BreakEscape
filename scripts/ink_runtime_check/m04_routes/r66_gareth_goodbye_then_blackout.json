@@ -1,0 +1,45 @@
+{
+"steps": [
+{
+"note": "R66 (fold 2): after a goodbye to Gareth, the blackout comes and the next talk reaches the blackout opener ('Who killed the lights?'). Driver limit: it does not stop at the exit tag, so the replay of the goodbye line in the second talk is not checked here; the live re-talk proof covers that."
+},
+{
+"set": {
+"briefing_played": true,
+"guard_admitted": true,
+"checkpoint_passed": true
+}
+},
+{
+"talk": "gareth",
+"picks": [
+"Nothing. Carry on"
+]
+},
+{
+"said": [
+"Bay's closed unless",
+"Mind how you go"
+]
+},
+{
+"set": {
+"blackout_on": true
+}
+},
+{
+"talk": "gareth",
+"picks": [
+"Nothing. Carry on"
+]
+},
+{
+"said": [
+"Who killed the lights"
+]
+},
+{
+"maxRun": 9
+}
+]
+}
