@@ -8,6 +8,7 @@
  */
 
 import { isGone } from '../utils/phaser-alive.js';
+import { deferredReadAction, markPendingRead } from '../utils/note-read-on-open.js';
 
 /**
  * Every door sprite, in any loaded room, that leads to a room (the bridge's own lookup, also
@@ -56,9 +57,13 @@ export class NPCGameBridge {
    */
   _receiveNote(item) {
     const text = item.text || item.observations || '';
+    // readOnOpen: the onRead waits until the player first opens the note in the notes minigame
+    let deferred = false;
     if (text && window.addNote) {
       const body = item.observations && item.text ? `${item.text}\n\nObservation: ${item.observations}` : text;
       const added = window.addNote(item.name || 'Note', body, !!item.important);
+      const deferredVars = deferredReadAction(item);
+      if (deferredVars) deferred = markPendingRead(added, deferredVars) || added?.read === true;
       // addNote returns the existing note (marked read) for a duplicate: toast only a new one
       if (added && added.read !== true && window.gameAlert) {
         window.gameAlert(`Added "${item.name}" to your notes.`, 'info', 'Note Added', 3000);
@@ -66,7 +71,7 @@ export class NPCGameBridge {
     }
 
     const readAction = item.onRead || item.onPickup;
-    if (readAction?.setVariable && window.gameState?.globalVariables) {
+    if (!deferred && readAction?.setVariable && window.gameState?.globalVariables) {
       Object.entries(readAction.setVariable).forEach(([varName, value]) => {
         const oldValue = window.gameState.globalVariables[varName];
         window.gameState.globalVariables[varName] = value;
