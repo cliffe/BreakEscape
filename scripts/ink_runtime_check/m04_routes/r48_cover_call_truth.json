@@ -1,0 +1,84 @@
+{
+"steps": [
+{
+"note": "R48 (S6-22): the truth on the call. vance_told_on_phone is set, vance_lied_escort is not (no alert); his hub opens on it once."
+},
+{
+"set": {
+"briefing_played": true,
+"guard_admitted": true,
+"checkpoint_passed": true
+}
+},
+{
+"talk": "vance",
+"picks": [
+"Just doing the job",
+"staff records",
+"Thank you. I'll start"
+]
+},
+{
+"talk": "vance",
+"picks": [
+"If anything turns up",
+"That's all for now"
+]
+},
+{
+"talk": "vance_phone",
+"knot": "vance_call",
+"picks": [
+"No. I'm alone"
+]
+},
+{
+"said": [
+"Then I'll tell them you've gone home. Come to the desk and say that to my face."
+],
+"notSaid": [
+"Then stay there"
+]
+},
+{
+"expect": {
+"vance_told_on_phone": true,
+"vance_lied_escort": false
+}
+},
+{
+"talk": "vance",
+"knot": "initial_meeting",
+"reload": "page",
+"picks": [
+"I'm alone, and I had my reasons",
+"That's all for now"
+]
+},
+{
+"said": [
+"You said it on the phone. Now tell me the rest.",
+"Then give me them."
+],
+"notSaid": [
+"Gareth's not with you"
+]
+},
+{
+"talk": "vance",
+"knot": "initial_meeting",
+"reload": "page",
+"picks": [
+"That's all for now"
+]
+},
+{
+"notSaid": [
+"You said it on the phone"
+]
+},
+{
+"maxRun": 9
+}
+]
+}

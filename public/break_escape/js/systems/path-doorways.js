@@ -137,6 +137,42 @@ export function insertDoorwayWaypoints(start, path, doorways) {
     return pts;
 }
 
+/** How far past an open doorway's centre line a tap on it walks (a gate's walkThroughTarget uses 64 N/S, 48 E/W). */
+export const THROUGH_PX = { x: 48, y: 64 };
+const TAP_ALONG = 32;
+const TAP_ACROSS = { x: 12, y: 16 };
+
+/**
+ * Tap on an open doorway (tap-to-walk). An open ordinary doorway has no sprite (opening destroys it), so
+ * a tap on it was a plain walk to that spot: the feet stopped at the doorway's centre line, still in the
+ * room the player came from (the room changes only once the feet pass its far wall edge, 32 px further).
+ * It read as a stall 15 to 35 px short of the door, and a second tap on the same spot went nowhere.
+ * Like a tap on an open gate (door-gates.js walkThroughTarget), a tap inside the opening now walks on
+ * through it: to a point THROUGH_PX past the centre line on the far side from the feet.
+ *
+ * @param {Array<{axis:'x'|'y',cx:number,cy:number,shut?:boolean}>} doorways - openDoorways
+ * @param {{x:number,y:number}} tap - world point tapped
+ * @param {{x:number,y:number}} feet - feet position
+ * @returns {{x:number,y:number}|null} the walk-through point, or null when the tap is not in an open doorway
+ *   (or the feet already stand on its centre line, where the way on is ambiguous)
+ */
+export function openDoorwayWalkThrough(doorways, tap, feet) {
+    if (!doorways?.length || !tap || !feet) return null;
+    for (const d of doorways) {
+        if (d.shut) continue;
+        const ew = d.axis === 'x';
+        const along = ew ? tap.x - d.cx : tap.y - d.cy;
+        const across = ew ? tap.y - d.cy : tap.x - d.cx;
+        if (Math.abs(along) > TAP_ALONG || Math.abs(across) > TAP_ACROSS[d.axis]) continue;
+        const from = ew ? feet.x - d.cx : feet.y - d.cy;
+        if (Math.abs(from) < 4) return null;
+        const sign = from < 0 ? 1 : -1;
+        const far = (ew ? THROUGH_PX.x : THROUGH_PX.y) * sign;
+        return ew ? { x: d.cx + far, y: d.cy } : { x: d.cx, y: d.cy + far };
+    }
+    return null;
+}
+
 /** Index of the last pinned waypoint at or after `from`, or -1. */
 export function lastPinnedIndex(path, from = 0) {
     for (let i = path.length - 1; i >= from; i--) if (path[i] && path[i].pinned) return i;

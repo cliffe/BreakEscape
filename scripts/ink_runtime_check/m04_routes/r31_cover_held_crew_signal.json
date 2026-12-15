@@ -11,7 +11,7 @@
 {"talk": "vance", "picks": ["They're inside your control network, and I can prove it", "Deadly serious", "need your help", "I'm going"]},
 {"expect": {"vance_is_ally": true}},
 {"talk": "vance", "picks": ["Is anyone working in the halls", "Sound it"]},
-{"said": ["Nine. The module-swap crew", "All it costs you now is surprise", "They're moving. Nine of them"]},
+{"said": ["Nine. The module-swap crew", "All it costs you now is surprise", "Gareth's on the radio. Nine of them"]},
 {"expect": {"crew_warned": true}},
 {"advance": 15},
 {"expect": {"racks_vented": true, "crew_lost": false}}

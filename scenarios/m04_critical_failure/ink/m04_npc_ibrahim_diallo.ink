@@ -12,6 +12,8 @@
 
 // Synced from the scenario: set once trouble starts or the site is evacuated.
 VAR aes_staff_off = false
+// Set with aes_staff_off when the site is evacuated (alarm or vented racks).
+VAR aes_staff_evacuated = false
 
 // Set by the engine once a line of each exchange was heard.
 VAR heard_ex_six_oclock = false
@@ -20,7 +22,7 @@ VAR heard_ex_stay_out_of_the_halls = false
 
 === start ===
 {aes_staff_off:
-    Ibrahim Diallo: I'll keep to my work, if it's all the same to you. #exit_conversation
+    Ibrahim Diallo: {aes_staff_evacuated:I'm off out. Don't stay in here.|I'll keep to my work, if it's all the same to you.} #exit_conversation
 - else:
     Ibrahim Diallo: {&Hello. I'm waiting on the office desktops to image. The swap was booked late, so I won't be on tonight's list.|Still imaging. Forty minutes a machine, and there are six.|If the reception PCs boot by six, I'll call it a win.|Nobody thanks IT until the screens go black.} #exit_conversation
 }
@@ -41,7 +43,7 @@ Ibrahim Diallo: Paper never needs me. That's its flaw.
 Ibrahim Diallo: Neither of us is on tonight's rota.
 Joanne Pell: Your swap was booked late, then?
 Ibrahim Diallo: After the rota went out. You're early.
-Joanne Pell: Inductions today. Nobody knows I'm in.
+Joanne Pell: Inductions today. I'm on nobody's list.
 -> DONE
 
 === ex_stay_out_of_the_halls ===

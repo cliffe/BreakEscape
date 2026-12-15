@@ -11,7 +11,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
 const dir = mkdtempSync(join(tmpdir(), 'path-doorways-'));
 writeFileSync(join(dir, 'pd.mjs'), readFileSync(join(js, 'systems/path-doorways.js'), 'utf8'));
-const { canonicalDoorway, addDoorway, crossingPoints, insertDoorwayWaypoints, lastPinnedIndex, directWalkStall, DIRECT_WALK_STALL_MS, DIRECT_WALK_SPEED }
+const { canonicalDoorway, addDoorway, crossingPoints, insertDoorwayWaypoints, lastPinnedIndex, directWalkStall, DIRECT_WALK_STALL_MS, DIRECT_WALK_SPEED, openDoorwayWalkThrough }
     = await import(pathToFileURL(join(dir, 'pd.mjs')).href);
 
 // lab_tesseract_trials: foyer (0,0) 320x320, common room (320,0) to its east,
@@ -252,4 +252,24 @@ test('movePlayerToPoint: a stall replan keeps the walk\'s arrival, a fresh walk 
     assert.ok(!/^\s*walkArrival = opts/m.test(src), 'no unconditional reset of walkArrival from opts');
     assert.match(src, /walkNoProgressArrived\(\{ arrival: walkArrival, threshold: ARRIVAL_THRESHOLD, closing,/);
     assert.match(src, /movePlayerToPoint\(goal\.x, goal\.y, \{ avoidNpcs: !!playerLosOpts\?\.avoidNpcs, replan: true \}\)/);
+});
+
+// Tap on an open doorway walks on through (tap stall, 15 Dec): walk_store's south door, centre (48,288)
+test('a tap in an open N/S doorway walks on to the far side', () => {
+    const doorways = [canonicalDoorway({ x: 48, y: 288, direction: 'south' })];
+    assert.deepEqual(openDoorwayWalkThrough(doorways, { x: 48, y: 285 }, { x: 48, y: 240 }), { x: 48, y: 352 });
+    assert.deepEqual(openDoorwayWalkThrough(doorways, { x: 50, y: 300 }, { x: 48, y: 330 }), { x: 48, y: 224 }, 'from the far side it walks back');
+});
+test('a tap in an open E/W doorway walks on through', () => {
+    const doorways = [canonicalDoorway({ x: 304, y: 80, direction: 'east' })];
+    const t = openDoorwayWalkThrough(doorways, { x: 316, y: 82 }, { x: 250, y: 80 });
+    assert.deepEqual(t, { x: 368, y: 80 });
+});
+test('no walk-through for a tap outside the opening, a shut doorway, or feet on the centre line', () => {
+    const open = [canonicalDoorway({ x: 48, y: 288, direction: 'south' })];
+    assert.equal(openDoorwayWalkThrough(open, { x: 90, y: 288 }, { x: 48, y: 240 }), null, 'beside it');
+    assert.equal(openDoorwayWalkThrough(open, { x: 48, y: 200 }, { x: 48, y: 240 }), null, 'well inside the room');
+    assert.equal(openDoorwayWalkThrough([{ ...open[0], shut: true }], { x: 48, y: 285 }, { x: 48, y: 240 }), null);
+    assert.equal(openDoorwayWalkThrough(open, { x: 48, y: 285 }, { x: 48, y: 289 }), null);
+    assert.equal(openDoorwayWalkThrough([], { x: 48, y: 285 }, { x: 48, y: 240 }), null);
 });

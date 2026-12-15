@@ -8,22 +8,27 @@ Six NPCs come and go in the ward. None of them should pop into view: each walks 
 
 (a) Cleaner: walks in from off-screen in the ward when you first enter it.
 (b) Stock clerk: walks in from the store (north) through the open doorway once call_clerk is set.
-(c) Courier: walks in from the annex (east, never visited) through its closed door once call_courier is set.
+(c) Courier: walks in from the annex (east, unlocked but not loaded: start the game with --unlock walk_annex) through its closed door once call_courier is set. The server refuses to serve a room the player never unlocked, so without that the courier fades in at the doorway.
 (d) Auditor: the vault (west) is locked, so he fades in at the doorway once call_auditor is set.
 (e) Porter: barks, then walks out to the store once porter_leave is set.
 (f) Inspector: picking up the inspection notice brings him in from the lobby; the conversation opens when he arrives.
+
+Then the chamber (store, north door, then north again):
+(g) Talker: on entering the chamber he walks in from the back room, steps out of sight again, and the chat opens with him hidden. The chat has no close button until you choose.
+(h) Talker, fight choice: he turns hostile while hidden and walks in through the back door and chases.
+(i) Fate walker: press FATE: LEAVE (steps in, walks out, hidden) or FATE: SIT (steps in and stays until the next room change, then hidden). Reload after either.
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
 | Story aims | 1 |
-| Total tasks | 6 (0 optional) |
+| Total tasks | 9 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 1 |
 | AND-gate convergences | 0 |
-| Rooms | 5 |
-| Puzzle graph nodes / edges | 6 / 4 |
+| Rooms | 7 |
+| Puzzle graph nodes / edges | 8 / 6 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -84,14 +89,18 @@ flowchart TD
   walk_ward("Ward")
   walk_store("Store")
   walk_annex("Annex")
+  walk_chamber("Chamber")
+  walk_back("Back room")
 
   door_walk_vault --> walk_vault
   walk_lobby --> walk_ward
   walk_ward --> walk_store
   walk_ward --> walk_annex
+  walk_store --> walk_chamber
+  walk_chamber --> walk_back
 
   class door_walk_vault lock
-  class walk_vault,walk_lobby,walk_ward,walk_store,walk_annex room
+  class walk_vault,walk_lobby,walk_ward,walk_store,walk_annex,walk_chamber,walk_back room
   class node_start start
 ```
 
@@ -154,15 +163,19 @@ flowchart TD
   walk_ward("Ward")
   walk_store("Store")
   walk_annex("Annex")
+  walk_chamber("Chamber")
+  walk_back("Back room")
   aim_obj_walk_cases{{"Watch the walkers"}}
 
   door_walk_vault --> walk_vault
   walk_lobby --> walk_ward
   walk_ward --> walk_store
   walk_ward --> walk_annex
+  walk_store --> walk_chamber
+  walk_chamber --> walk_back
 
   class door_walk_vault lock
-  class walk_vault,walk_lobby,walk_ward,walk_store,walk_annex room
+  class walk_vault,walk_lobby,walk_ward,walk_store,walk_annex,walk_chamber,walk_back room
   class aim_obj_walk_cases aim
   class node_start start
 ```
@@ -195,6 +208,8 @@ flowchart TD
   walk_lobby("Lobby")
   walk_ward("Ward")
   walk_store("Store")
+  walk_chamber("Chamber")
+  walk_back("Back room")
   walk_annex("Annex")
   walk_vault["Vault<br/>(locked)"]
 
@@ -202,8 +217,10 @@ flowchart TD
   walk_ward --> walk_store
   walk_ward --> walk_annex
   walk_ward --> walk_vault
+  walk_store --> walk_chamber
+  walk_chamber --> walk_back
 
-  class walk_lobby,walk_ward,walk_store,walk_annex room
+  class walk_lobby,walk_ward,walk_store,walk_chamber,walk_back,walk_annex room
   class walk_vault lock
   class node_start start
 ```
@@ -236,6 +253,8 @@ flowchart TD
   walk_lobby("Lobby")
   walk_ward("Ward")
   walk_store("Store")
+  walk_chamber("Chamber")
+  walk_back("Back room")
   walk_annex("Annex")
   walk_vault["Vault<br/>(locked)"]
   rc_walk_test_instructions_1{"Walk Test Instructions"}
@@ -250,11 +269,17 @@ flowchart TD
   rc_npc_auditor_10("Auditor")
   rc_npc_porter_11("Porter")
   rc_npc_inspector_12("Inspector")
+  rc_btn_fate_leave_13{"FATE: LEAVE"}
+  rc_btn_fate_sit_14{"FATE: SIT"}
+  rc_npc_talker_15("Talker")
+  rc_npc_fate_walker_16("Fate Walker")
 
   walk_lobby --> walk_ward
   walk_ward --> walk_store
   walk_ward --> walk_annex
   walk_ward --> walk_vault
+  walk_store --> walk_chamber
+  walk_chamber --> walk_back
   walk_lobby --> rc_walk_test_instructions_1
   walk_ward --> rc_btn_call_clerk_2
   walk_ward --> rc_btn_call_courier_3
@@ -267,10 +292,14 @@ flowchart TD
   walk_ward --> rc_npc_auditor_10
   walk_ward --> rc_npc_porter_11
   walk_ward --> rc_npc_inspector_12
+  walk_chamber --> rc_btn_fate_leave_13
+  walk_chamber --> rc_btn_fate_sit_14
+  walk_chamber --> rc_npc_talker_15
+  walk_chamber --> rc_npc_fate_walker_16
 
-  class walk_lobby,walk_ward,walk_store,walk_annex room
+  class walk_lobby,walk_ward,walk_store,walk_chamber,walk_back,walk_annex room
   class walk_vault lock
-  class rc_walk_test_instructions_1,rc_btn_call_clerk_2,rc_btn_call_courier_3,rc_btn_call_auditor_4,rc_btn_send_porter_5,rc_walk_notice_6 item
-  class rc_npc_cleaner_7,rc_npc_stock_clerk_8,rc_npc_courier_9,rc_npc_auditor_10,rc_npc_porter_11,rc_npc_inspector_12 npc
+  class rc_walk_test_instructions_1,rc_btn_call_clerk_2,rc_btn_call_courier_3,rc_btn_call_auditor_4,rc_btn_send_porter_5,rc_walk_notice_6,rc_btn_fate_leave_13,rc_btn_fate_sit_14 item
+  class rc_npc_cleaner_7,rc_npc_stock_clerk_8,rc_npc_courier_9,rc_npc_auditor_10,rc_npc_porter_11,rc_npc_inspector_12,rc_npc_talker_15,rc_npc_fate_walker_16 npc
   class node_start start
 ```
