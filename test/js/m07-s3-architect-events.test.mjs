@@ -36,8 +36,10 @@ test('appended Architect mappings sit last, in order: T-20 contact, then T-10 pa
   const p = patterns();
   const a = p.lastIndexOf('global_variable_changed:architect_t20_played');
   const b = p.lastIndexOf('global_variable_changed:architect_t10_played');
-  assert.equal(b, p.length - 1, 'T-10 world event is the last mapping');
-  assert.equal(a, p.length - 2, 'T-20 contact mapping is second last');
+  // S4 appended the redirect-call ring on projection_revised, S5 the same ring on team_assigned; both come after T-10.
+  assert.deepEqual(p.slice(-2), ['global_variable_changed:projection_revised', 'global_variable_changed:team_assigned'], 'redirect call rings are the last two');
+  assert.equal(b, p.length - 3, 'T-10 world event sits just before the redirect rings');
+  assert.equal(a, p.length - 4, 'T-20 contact mapping sits just before T-10');
   assert.equal(architect().eventMappings[b].setGlobal.park_cut_started, true);
   assert.equal(architect().eventMappings[a].setGlobal.architect_contact, true);
 });
