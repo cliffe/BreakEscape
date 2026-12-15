@@ -234,3 +234,57 @@ test('createKoTrail: order and dedupe from room_entered', () => {
     assert.deepEqual(t.trail(), ['lobby', 'office', 'hall']);
     assert.doesNotThrow(() => M.createKoTrail(null));
 });
+
+test('npcWakeEntry: where the sprite stands mid-fight no longer changes the wake rooms (card vs boot mismatch, beat C)', () => {
+    // fight in office; the keeper (post: office) chased the player to the door, so its sprite was in hall when the card showed
+    const keeper = { id: 'keeper', hasState: true, isHostile: true, isKO: false, startHostile: false, hasBehavior: true, keepHostile: true, postRoom: 'office', routeRooms: [] };
+    const base = { scenario, fightRooms: ['office'], trail: ['lobby', 'hall', 'office'], servedRooms: ['lobby', 'hall', 'office'], knownRooms: all };
+    const preview = M.wakeCandidates({ ...base, npcs: [M.npcWakeEntry({ ...keeper, afterReset: false, spriteRoom: 'hall' })] });
+    const capture = M.wakeCandidates({ ...base, npcs: [M.npcWakeEntry({ ...keeper, afterReset: true, spriteRoom: 'office' })] });
+    assert.deepEqual(preview, ['hall', 'lobby']);
+    assert.deepEqual(preview, capture);
+    // the old entry carried the sprite's room: hall was unsafe at preview time and dropped out of the list
+    const old = M.wakeCandidates({ ...base, npcs: [{ id: 'keeper', willBeHostile: true, postRoom: 'office', currentRoom: 'hall', routeRooms: [] }] });
+    assert.deepEqual(old, ['lobby']);
+    assert.equal(M.npcWakeEntry({ ...keeper, afterReset: false, spriteRoom: 'hall' }).currentRoom, null);
+});
+
+test('npcWakeEntry: the preview rule predicts what the reset leaves, for every combination of NPC state', () => {
+    const bools = [true, false];
+    let n = 0;
+    for (const hasState of bools) for (const isHostile of bools) for (const isKO of bools) for (const startHostile of bools)
+        for (const hasBehavior of bools) for (const keepHostile of bools) for (const onKeepList of bools) {
+            const st = { hasState, isHostile, isKO, startHostile, hasBehavior, keepHostile, onKeepList, postRoom: 'a' };
+            const prev = M.npcWakeEntry({ id: 'n', afterReset: false, ...st });
+            // the reset (npc-hostile.js resetHostilesForRespawn) rewrites a hostile, not-KO state: kept (config, or the keep list with no behaviour) or startHostile (config)
+            let after = { ...st };
+            if (hasState && isHostile && !isKO) after = { ...st, isHostile: (hasBehavior ? keepHostile : onKeepList) || (hasBehavior && startHostile) };
+            const cap = M.npcWakeEntry({ id: 'n', afterReset: true, ...after });
+            assert.equal(prev.willBeHostile, cap.willBeHostile, JSON.stringify(st));
+            n++;
+        }
+    assert.equal(n, 128);
+});
+
+test('koWakeSpot: with a floor, beside the door, and the face point is the door shifted by the feet offset', () => {
+    const floor = { left: 0, right: 320, top: 0, bottom: 288 };
+    const feetOffset = { x: 0, y: 31 }; // feet 31 px below the sprite centre
+    const r = M.koWakeSpot({ origin: { x: 0, y: 0 }, floor, door: { x: 320, y: 144, direction: 'east' }, insetPx: 48, feetOffset });
+    assert.deepEqual({ x: r.x, y: r.y }, { x: 272, y: 144 - 31 });
+    // feet (272,144) against the door (320,144): straight east. Sprite centre (272,113) against the shifted face point: east too
+    assert.deepEqual(r.face, { x: 320, y: 144 - 31 });
+    const dx = r.face.x - r.x, dy = r.face.y - r.y;
+    assert.ok(Math.abs(dx) > Math.abs(dy) * 2, 'facePlayerToward would pick right, not down-right');
+    // the unshifted door point is what produced down-right in the live proof
+    assert.ok(!(320 - r.x > Math.abs(144 - r.y) * 2), 'the old call compared the door with the sprite centre');
+});
+
+test('koWakeSpot: no floor uses the default spawn once, with no second feet offset (build review m4)', () => {
+    const feetOffset = { x: 0, y: 31 };
+    const r = M.koWakeSpot({ origin: { x: 100, y: 200 }, floor: null, door: null, insetPx: 48, feetOffset });
+    assert.deepEqual({ x: r.x, y: r.y }, { x: 260, y: 344 }, 'the sprite centre is origin + (160, 144)');
+    assert.equal(r.face, null);
+    const snapped = M.koWakeSpot({ origin: { x: 100, y: 200 }, floor: null, door: null, insetPx: 48, feetOffset, snap: (f) => ({ x: f.x + 8, y: f.y }) });
+    assert.deepEqual({ x: snapped.x, y: snapped.y }, { x: 268, y: 344 }, 'a snap moves the feet point; the offset is removed once');
+    assert.deepEqual(M.koWakeSpot({ origin: { x: 0, y: 0 }, floor: null, feetOffset: null }), { x: 160, y: 144, face: null });
+});

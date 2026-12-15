@@ -7,6 +7,7 @@ import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { saveKoSpot, takeKoSpot } from '../../public/break_escape/js/core/ko-respawn.js';
 import { JSDOM } from 'jsdom';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -39,11 +40,6 @@ test('game.js sets the wake grace at boot after a Respawn and starts its clock f
     assert.ok(game.indexOf('startWakeGrace(window, Date.now())') > loop, 'the clock starts inside update()');
     assert.match(game, /window\.koTrail\?\.push\(startRoomId\)/);
     assert.match(game, /window\.koRespawn = \{\s+capture\(\)/);
-});
-
-test('game.js sends no new field through player_state', () => {
-    const sync = readFileSync(join(js, 'state-sync.js'), 'utf8');
-    assert.ok(!/koRespawn|koWakeGrace|ko_respawn/.test(sync));
 });
 
 test('game-over-screen never statically imports core/ko-respawn.js (five tests copy this file and its imports)', () => {
@@ -103,4 +99,38 @@ test('restart(): a reset that throws still captures, awaits the sync and reloads
     const { order, reloaded } = await runRestart({ resetThrows: true });
     assert.deepEqual(order, ['reset', 'capture', 'sync']);
     assert.equal(reloaded, true);
+});
+
+test('restart() and the KO spot write nothing into gameState, so player_state never carries a KO field (M1)', async () => {
+    const deepFreeze = (o) => { if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.freeze(o); Object.values(o).forEach(deepFreeze); } return o; };
+    const state = { globalVariables: { met_keeper: true, nested: { n: 1 } }, player_state: { currentRoom: 'office' }, unlockedRooms: ['lobby'] };
+    const before = JSON.parse(JSON.stringify(state));
+    const kv = new Map();
+    const store = { getItem: (k) => (kv.has(k) ? kv.get(k) : null), setItem: (k, v) => kv.set(k, String(v)), removeItem: (k) => kv.delete(k) };
+    const savedStorage = globalThis.sessionStorage;
+    globalThis.sessionStorage = store;
+    window.gameState = deepFreeze(state); // a write throws in these strict modules; the compare below catches anything else
+    window.breakEscapeConfig = { gameId: 7 };
+    window.location = { href: 'http://localhost/games/7' };
+    window.npcHostileSystem = { resetHostilesForRespawn: () => ['keeper'] };
+    // what koRespawn.capture() does with its answer (core/game.js): save the spot, nothing else
+    window.koRespawn = { capture: () => saveKoSpot({ fightRooms: ['office'], rooms: ['hall', 'lobby'] }) };
+    window.stateSync = { sync: async () => {} };
+    try {
+        await quiet(() => new GameOverScreen().restart());
+        assert.ok([...kv.keys()].some((k) => /ko_respawn/.test(k)), 'the spot went to sessionStorage');
+        assert.deepEqual(takeKoSpot(store, 7), { fightRooms: ['office'], rooms: ['hall', 'lobby'] });
+    } finally {
+        globalThis.sessionStorage = savedStorage;
+        window.gameState = undefined; window.breakEscapeConfig = undefined;
+    }
+    assert.deepEqual(state, before, 'gameState is exactly as it was');
+    assert.equal(JSON.stringify(state).includes('ko'), false, 'no KO key anywhere in the synced state');
+});
+
+test('a KO field written to gameState or globalVariables is caught by the same check', () => {
+    const state = { globalVariables: {} };
+    const before = JSON.parse(JSON.stringify(state));
+    state.globalVariables.koSpot = { rooms: ['hall'] }; // the regression the test exists for
+    assert.notDeepEqual(state, before);
 });

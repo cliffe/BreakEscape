@@ -277,7 +277,7 @@ export function resetHostilesForRespawn() {
     const keep = behavior
       ? behavior.config?.hostileBase?.keepHostileOnRespawn === true || behavior.config?.hostile?.keepHostileOnRespawn === true
       : onKeepHostileList(npcId);
-    if (keep && behavior) addToKeepHostileList(npcId);
+    if (behavior) { if (keep) addToKeepHostileList(npcId); else removeFromKeepHostileList(npcId); } // the current behaviour decides
     state.isHostile = keep || behavior?.config?.hostile?.startHostile === true;
     window.npcCombat?.cancelAttack?.(npcId, 'phase'); // closes any open record and gives the token back
     window.npcCombat?.clearHold?.(npcId);
@@ -328,6 +328,16 @@ function readKeepHostileList() {
 
 function onKeepHostileList(npcId) {
   return readKeepHostileList().includes(npcId);
+}
+
+/** Drops an id from the keep list (the NPC was calmed by the story, or its behaviour no longer keeps it hostile). */
+function removeFromKeepHostileList(npcId) {
+  const store = keepListStore();
+  const gameId = keepListGameId();
+  if (!store || !gameId) return;
+  const ids = readKeepHostileList();
+  if (!ids.includes(npcId)) return;
+  try { store.setItem(KEEP_HOSTILE_KEY, JSON.stringify({ gameId, ids: ids.filter((id) => id !== npcId) })); } catch (e) { /* storage full or blocked */ }
 }
 
 function addToKeepHostileList(npcId) {
@@ -485,6 +495,7 @@ function setNPCHostile(npcId, isHostile, config) {
 
   const wasHostile = state.isHostile;
   state.isHostile = isHostile;
+  if (!isHostile) removeFromKeepHostileList(npcId); // calmed through the story: no longer kept hostile across a Respawn
   if (isHostile) installWorkingHostile(npcId, { freshDial: true }); // a boss turning takes its phase, difficulty patch and dial now
   if (!isHostile) { // calm: an open wind-up is called off, which gives its attack token back (slice 5)
     window.npcCombat?.cancelAttack?.(npcId, 'phase');

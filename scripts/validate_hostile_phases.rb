@@ -18,9 +18,9 @@ require_relative 'validate_area_attack'
 #   HP5 error    an NPC has statsWhen rows naming attackDamage or attackCooldown and a phase or byDifficulty entry
 #                naming the same key (a matched statsWhen row would win and hide it).
 #   HP6 warning  startHP / maxHP is below the first atHPFraction: the NPC would open in phase 2.
-#   HP8 error    keepHostileOnRespawn is not a boolean; warning: true without leash: true, or on a koImmune NPC.
 #   HP7 error    bossBar is not true, false or a non-empty string; keepDamageOnRespawn is not a boolean;
 #                keptDamageLine is not a string of at most 120 characters.
+#   HP8 error    keepHostileOnRespawn is not a boolean; warning: true without leash: true, or on a koImmune NPC.
 module ValidateHostilePhases
   PHASE_KEYS = %w[fightStyle poise staggerMs guardReactivity guardBreakAt attackDamage attackCooldown windupScale
                   recoveryMs openAfterSwingMs tint areaAttack].freeze

@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { saveKoSpot, takeKoSpot, createKoTrail } from '../../public/break_escape/js/core/ko-respawn.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
@@ -218,4 +219,47 @@ test('hasHostileState reads without creating a state', () => {
     assert.equal(sys.hasHostileState('never_seen'), false, 'isNPCHostile creates none');
     quiet(() => sys.setNPCHostile('seen_now', false));
     assert.equal(sys.hasHostileState('seen_now'), true);
+});
+
+test('keep list is pruned: the story calms the NPC, or its behaviour no longer has keepHostileOnRespawn (build review m3)', () => {
+    const kept = phased({ keepHostileOnRespawn: true, phases: undefined });
+    behaviors.set('pruned', bossBehavior(kept));
+    memory.clear();
+    const mine = () => JSON.parse(memory.get(KEEP_KEY)).ids.filter((id) => id === 'pruned'); // other tests' kept NPCs share the list
+    quiet(() => { sys.setNPCHostile('pruned', true, kept); sys.resetHostilesForRespawn(); });
+    assert.deepEqual(mine(), ['pruned']);
+    // the story calms it (an ink or mapping call): off the list, even though the behaviour still says keep
+    quiet(() => sys.setNPCHostile('pruned', false));
+    assert.deepEqual(mine(), []);
+    // it goes hostile again with a phase-change that dropped the flag: the next reset takes it off the list too
+    quiet(() => { sys.setNPCHostile('pruned', true, kept); sys.resetHostilesForRespawn(); });
+    assert.deepEqual(mine(), ['pruned']);
+    behaviors.set('pruned', bossBehavior(phased({ phases: undefined })));
+    quiet(() => sys.resetHostilesForRespawn());
+    assert.equal(sys.isNPCHostile('pruned'), false, 'no longer kept');
+    assert.deepEqual(mine(), []);
+    // another game's list is left alone
+    memory.set(KEEP_KEY, JSON.stringify({ gameId: '8', ids: ['pruned'] }));
+    quiet(() => sys.setNPCHostile('pruned', false));
+    assert.deepEqual(JSON.parse(memory.get(KEEP_KEY)), { gameId: '8', ids: ['pruned'] });
+});
+
+test('the KO respawn path writes nothing into gameState (M1: player_state sync carries no KO field)', () => {
+    const deepFreeze = (o) => { if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.freeze(o); Object.values(o).forEach(deepFreeze); } return o; };
+    const state = { globalVariables: { met_keeper: true, nested: { n: 1 } }, player_state: { currentRoom: 'office' }, unlockedRooms: ['lobby'] };
+    const before = JSON.parse(JSON.stringify(state));
+    const savedState = window.gameState;
+    window.gameState = deepFreeze(state); // frozen: a write throws in these strict modules, and the compare below catches the rest
+    try {
+        const kept = phased({ keepHostileOnRespawn: true, phases: undefined });
+        behaviors.set('ko_keeper', bossBehavior(kept));
+        memory.clear();
+        quiet(() => { sys.setNPCHostile('ko_keeper', true, kept); sys.resetHostilesForRespawn(); }); // keep list write
+        assert.equal(saveKoSpot({ fightRooms: ['office'], rooms: ['hall', 'lobby'] }, globalThis.sessionStorage, 7), true);
+        createKoTrail({ on() {} }).push('hall');
+        assert.deepEqual(takeKoSpot(globalThis.sessionStorage, 7), { fightRooms: ['office'], rooms: ['hall', 'lobby'] });
+    } finally { window.gameState = savedState; }
+    assert.deepEqual(state, before, 'gameState is exactly as it was');
+    assert.equal(JSON.stringify(state).includes('ko'), false, 'no KO key anywhere in the synced state');
+    assert.ok(memory.has(KEEP_KEY), 'the keep list lives in sessionStorage instead');
 });

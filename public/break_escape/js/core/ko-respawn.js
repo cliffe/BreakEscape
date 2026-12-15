@@ -131,6 +131,21 @@ export function willBeHostileAfterReset({ hasState, isHostile, isKO, startHostil
 }
 
 /**
+ * One NPC's entry for wakeCandidates, built the same way for the KO card's preview (afterReset false, the reset has
+ * not run) and for capture (afterReset true, it has). Only things that survive Respawn go in: the post room and the
+ * patrol route rooms, because the reload puts every NPC back at its post. Where its sprite stands mid-fight is left
+ * out on purpose: a keeper that chased the player to the door made the card say "at the start" (its room was unsafe),
+ * and by the time Respawn was pressed it had gone home, so capture found a wake room. Same inputs, same answer.
+ * @returns {{id: string, willBeHostile: boolean, postRoom: string|undefined, currentRoom: null, routeRooms: string[]}}
+ */
+export function npcWakeEntry({ id, afterReset, hasState, isHostile, isKO, startHostile, hasBehavior, onKeepList, keepHostile, postRoom, routeRooms } = {}) {
+  const willBeHostile = afterReset
+    ? (hasState ? (isHostile === true && isKO !== true) : startHostile === true)
+    : willBeHostileAfterReset({ hasState, isHostile, isKO, startHostile, hasBehavior, onKeepList, keepHostile });
+  return { id, willBeHostile, postRoom, currentRoom: null, routeRooms: Array.isArray(routeRooms) ? routeRooms : [] };
+}
+
+/**
  * Stored wake rooms that are safe to use: strings that are own keys of both the scenario's rooms and roomPositions
  * (so `constructor`, `toString` and `__proto__` fall out), no duplicates, at most four.
  * @returns {string[]}
@@ -205,6 +220,27 @@ export function spawnBesideDoor({ door, floor, insetPx }) {
 /** The centre of a floor rectangle (feet point). */
 export function floorCentre(floor) {
   return { x: (floor.left + floor.right) / 2, y: (floor.top + floor.bottom) / 2 };
+}
+
+/**
+ * Where the player (sprite centre, which is what setPosition takes) wakes in a room, and the point to face.
+ * The plan works in feet (body centre); feetOffset is { x, y } = feet minus sprite centre, so the sprite
+ * sits that far above the feet. With no floor rectangle the room's default spawn (a sprite-centre point,
+ * origin + 160, 144) is used as it is, with no second offset. `face` is the door point shifted by the same
+ * offset, so facePlayerToward (which compares with the sprite centre) sees feet against door.
+ * door: { x, y, direction } in world px or null; snap(feet) may return a nearer walkable feet point or null.
+ * @returns {{x: number, y: number, face: {x: number, y: number}|null}}
+ */
+export function koWakeSpot({ origin, floor, door, insetPx, feetOffset, snap } = {}) {
+  const offX = Number.isFinite(feetOffset?.x) ? feetOffset.x : 0;
+  const offY = Number.isFinite(feetOffset?.y) ? feetOffset.y : 0;
+  let feet;
+  if (!floor) feet = { x: origin.x + 160 + offX, y: origin.y + 144 + offY }; // the default spawn is a sprite centre
+  else if (door) feet = spawnBesideDoor({ door, floor, insetPx });
+  else feet = floorCentre(floor);
+  const snapped = typeof snap === 'function' ? snap(feet) : null;
+  if (snapped && Number.isFinite(snapped.x) && Number.isFinite(snapped.y)) feet = { x: snapped.x, y: snapped.y };
+  return { x: feet.x - offX, y: feet.y - offY, face: door ? { x: door.x - offX, y: door.y - offY } : null };
 }
 
 function sessionStore(storage) {

@@ -54,6 +54,18 @@ export function playerCanBeAttacked(deps = {}) {
   return true;
 }
 
+/**
+ * True when the only thing stopping an attack is the wake grace (not a KO, the ending or a pause). npc-combat.js
+ * counts that as its own outcome, heldByGrace, so telemetry on pausedByUI keeps meaning "a conversation or a pause".
+ * @param {object} [deps] - same overrides as playerCanBeAttacked
+ */
+export function attackHeldByGrace(deps = {}) {
+  if (endingStoodDown(deps)) return false;
+  const health = deps.playerHealth ?? (typeof window !== 'undefined' ? window.playerHealth : null);
+  if (health && typeof health.isKO === 'function' && health.isKO()) return false;
+  return wakeGraceActive(deps);
+}
+
 // After a Respawn, hostile NPCs do not attack for this long (client-only; no damage or timing value changes).
 export const WAKE_GRACE_MS = 3000;
 

@@ -284,7 +284,12 @@ export class GameOverScreen {
   show() {
     if (!this.isShowing) {
       const note = this.overlay.querySelector('#game-over-respawn-note');
-      if (note) note.textContent = respawnNote(window.gameScenario, window.gameState?.globalVariables, window.koRespawn?.preview?.() === true);
+      if (note) {
+        // A preview that throws must never keep the card (and its Respawn button) from showing: say "at the start"
+        let nearby = false;
+        try { nearby = window.koRespawn?.preview?.() === true; } catch (err) { console.warn('KO wake preview failed:', err); }
+        note.textContent = respawnNote(window.gameScenario, window.gameState?.globalVariables, nearby);
+      }
       if (this.keptLine) {
         const line = keptDamageLineFor(window.npcBehaviorManager?.behaviors, window.npcHostileSystem);
         this.keptLine.textContent = line;

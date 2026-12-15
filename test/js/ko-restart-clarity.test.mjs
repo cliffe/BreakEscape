@@ -105,7 +105,11 @@ test('KO note: the nearby argument (the KO wake) gives "nearby" with no checkpoi
     assert.match(screen.overlay.querySelector('#game-over-respawn-note').textContent, /at the start/);
     screen.hide();
     window.koRespawn = { preview: () => { throw new Error('boom'); } };
-    assert.throws(() => screen.show(), /boom/, 'show() does not swallow it, so the preview itself must never throw');
+    const w = console.warn; console.warn = () => {};
+    try { screen.show(); } finally { console.warn = w; }
+    assert.match(screen.overlay.querySelector('#game-over-respawn-note').textContent, /at the start/, 'a throwing preview still shows the card, saying "at the start"');
+    assert.equal(screen.isShowing, true);
+    screen.hide();
     window.koRespawn = undefined; window.gameScenario = undefined;
 });
 
