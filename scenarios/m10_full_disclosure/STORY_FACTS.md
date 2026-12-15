@@ -345,7 +345,7 @@ Organisations: SAFETYNET, the Council, ENTROPY, Zero Day, Critical Mass, Social 
 
 | ending | Set at | What happens | Stated in |
 |---|---|---|---|
-| arrest | `tess:end_menu_standing` or "Hold fire" in `tess:reach` | Tesseract in the police van; HaX testifies | `six:van` "A trial. He will make speeches. Let him."; HaX "It's afterwards." |
+| arrest | `tess:end_menu_standing` or "Hold fire" in `tess:reach` | Tesseract in the police van; HaX testifies | `six:van` "A trial. He will make speeches. Let him."; HaX "It's afterwards."; on `reach_late` (too-late arrest) `six:numbers` also "He turned the key. I will put that first." |
 | surrender | `tess:end_menu_standing` "Then cooperate." | No trial; couriers went at half five | `six:van`; `tess:ending_surrender` "by Thursday" |
 | lethal | "Fire." in `tess:reach` | He reached; a martyr | `six:numbers_core` "He reached. I will put that first." |
 | executed | "Do it." after `tess:cold_warning` | Player shot an unarmed man; held | `six:executed` screen text; "Take 0x00 to the second van." |
