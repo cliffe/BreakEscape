@@ -239,6 +239,31 @@ test('walk-in on an NPC already visible: no-op, no event', async () => {
     assert.equal(w.emits.length, 0);
 });
 
+test('walk-in on an NPC already visible with arriveIfPresent: npc_arrived (how already) so a reload mid-walk still starts the chain', async () => {
+    const w = world();
+    w.addNpc('guard', { visible: true });
+    const p = w.manager.walkNPCIn('guard', { arriveIfPresent: true });
+    assert.equal(p.immediate, true);
+    assert.equal(await p, 'already');
+    const arr = names(w, 'npc_arrived:guard');
+    assert.equal(arr.length, 1);
+    assert.equal(arr[0].data.how, 'already');
+    assert.equal(arr[0].data.walk, 'in');
+});
+
+test('arriveIfPresent on a hidden NPC walks in as usual (one arrival, from the walk)', async () => {
+    const w = world();
+    const b = w.addNpc('guard');
+    const p = w.manager.walkNPCIn('guard', { from: 'dock', arriveIfPresent: true });
+    await flush();
+    assert.equal(names(w, 'npc_arrived:guard').length, 0, 'nothing before the walk ends');
+    b.arrive({ x: 160, y: 160 });
+    assert.equal(await p, 'walked');
+    const arr = names(w, 'npc_arrived:guard');
+    assert.equal(arr.length, 1);
+    assert.equal(arr[0].data.how, 'walked');
+});
+
 test('walk-in "offscreen": the nearest out-of-view floor of the own room', async () => {
     const w = world({ view: { x: 0, y: 0, width: 100, height: 320 } });
     const b = w.addNpc('guard');

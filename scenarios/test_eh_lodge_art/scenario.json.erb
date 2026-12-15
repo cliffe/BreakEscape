@@ -652,7 +652,7 @@
       ]
     },
     "t_lodge_bar": {
-      "type": "room_lodge_bar",
+      "type": "room_eh_lodge_bar",
       "door_sign": "Bar",
       "connections": {
         "west": "t_lodge_hall",
@@ -902,11 +902,20 @@
       ]
     },
     "t_lodge_terrace": {
-      "type": "room_lodge_terrace",
+      "type": "room_eh_lodge_terrace",
       "door_sign": "Terrace",
       "connections": {
         "west": "t_lodge_bar",
         "east": "t_lodge_sea_steps"
+      },
+      "outdoor": {
+        "openSides": [
+          "south"
+        ]
+      },
+      "doorStyle": {
+        "style": "eh_lodge_sd2",
+        "tint": "#b8946a"
       },
       "lighting": {
         "mode": "motion",
@@ -1459,11 +1468,16 @@
       "objects": []
     },
     "t_lodge_culvert": {
-      "type": "room_lodge_culvert",
+      "type": "room_eh_lodge_culvert",
       "door_sign": "Culvert",
       "connections": {
         "south": "t_lodge_sea_steps",
         "west": "t_lodge_undercroft"
+      },
+      "outdoor": {
+        "openSides": [
+          "east"
+        ]
       },
       "lighting": {
         "mode": "motion",

@@ -68,7 +68,7 @@ test('segments: a gap at x = 48 splits [0, 320) in two; a gap at the edge leaves
 
 // ---------- the redraw ----------
 // A log shared by the light map and the strip texture, in call order.
-function makeRig({ weights = [{ roomId: 'server', weight: 1, gaps: [] }], viewX = 0, rtW = 400, rtH = 340, twoNorth = false, exists = false } = {}) {
+function makeRig({ weights = [{ roomId: 'server', weight: 1, gaps: [] }], viewX = 0, rtW = 400, rtH = 340, twoNorth = false, exists = false, serverLevel = 0, extra = [] } = {}) {
   const log = [];
   const snap = (o) => (o ? { ...o } : o);
   const rt = {
@@ -116,8 +116,13 @@ function makeRig({ weights = [{ roomId: 'server', weight: 1, gaps: [] }], viewX 
     return st;
   };
   const rooms = { hall: room(0, 0, 320, 320), server: room(0, 256, 320, 256) };
-  const states = [['hall', mk('hall', 1, [100, 280])], ['server', mk('server', 0, null)]];
+  const states = [['hall', mk('hall', 1, [100, 280])], ['server', mk('server', serverLevel, null)]];
   if (twoNorth) { rooms.hall2 = room(320, 0, 320, 320); rooms.server.map.widthInPixels = 640; states.push(['hall2', mk('hall2', 1, [400, 280])]); }
+  for (const x of extra) {   // more rooms: { id, level, rect: [x, y, w, h], panel: [x, y] (radius 33, to tell it apart) }
+    rooms[x.id] = room(...x.rect);
+    const st = mk(x.id, x.level, x.panel); if (x.panel) st.panels[0].radius = 33;
+    states.push([x.id, st]);
+  }
   sys.rooms = new Map(states);
   for (const m of ['subscribe', 'checkNpcMotion', 'resolveRoomVariant', 'updatePanels', 'refreshEmitters', 'stampNpcTorches', 'stampNpcGlows']) sys[m] = () => {};
   sys.roomLevel = (st) => st.level;
@@ -287,13 +292,15 @@ const stampKinds = (r) => rtStamps(r.log, 0, r.log.findIndex(e => e.t === 'rt' &
   .slice(1, -1).map(e => (e.key === 'be_light_block' ? 'fill' : 'light'));   // slice(1, -1): the white base fill and the closing black ADD
 
 test('open join: both rooms\' fills are drawn before the first light, so no fill wipes the north panel', () => {
-  globalThis.window.outdoorRooms = { openJoinPair: outdoor.openJoinPair };
-  globalThis.window.gameScenario = { rooms: joinScenario(true) };
-  const r = makeRig({ weights: [] }); redraw(r);
-  const kinds = stampKinds(r);
-  const firstLight = kinds.indexOf('light'), lastFill = kinds.lastIndexOf('fill');
-  assert.ok(firstLight > 0 && lastFill < firstLight, `fills ${lastFill} before lights ${firstLight}: ${kinds.join(',')}`);
-  assert.equal(kinds.filter(k => k === 'fill').length, 2, 'one fill piece per room, none drawn twice');
+  try {
+    globalThis.window.outdoorRooms = { openJoinPair: outdoor.openJoinPair };
+    globalThis.window.gameScenario = { rooms: joinScenario(true) };
+    const r = makeRig({ weights: [] }); redraw(r);
+    const kinds = stampKinds(r);
+    const firstLight = kinds.indexOf('light'), lastFill = kinds.lastIndexOf('fill');
+    assert.ok(firstLight > 0 && lastFill < firstLight, `fills ${lastFill} before lights ${firstLight}: ${kinds.join(',')}`);
+    assert.equal(kinds.filter(k => k === 'fill').length, 2, 'one fill piece per room, none drawn twice');
+  } finally { globalThis.window.outdoorRooms = undefined; globalThis.window.gameScenario = undefined; }
 });
 
 test('no open join: the south fill still comes after the north room\'s panel (closed rooms unchanged)', () => {
@@ -305,4 +312,67 @@ test('no open join: the south fill still comes after the north room\'s panel (cl
   globalThis.window.outdoorRooms = undefined; globalThis.window.gameScenario = undefined;
   const r2 = makeRig({ weights: [] }); redraw(r2);
   assert.deepEqual(stampKinds(r2), kinds, 'no outdoorRooms at all gives the same stamps');
+});
+
+// ---------- open join with a third room, and a mate that is itself a strip north room ----------
+const withJoin = (rooms, fn) => {
+  try {
+    globalThis.window.outdoorRooms = { openJoinPair: outdoor.openJoinPair };
+    globalThis.window.gameScenario = { rooms };
+    fn();
+  } finally { globalThis.window.outdoorRooms = undefined; globalThis.window.gameScenario = undefined; }
+};
+const threeRooms = (open) => ({ ...joinScenario(open), annex: {} });
+const annexRig = () => makeRig({ weights: [], serverLevel: 1, extra: [{ id: 'annex', level: 1, rect: [200, 128, 320, 256], panel: [100, 300] }] });
+const kindsWithAnnex = (r) => rtStamps(r.log, 0, r.log.findIndex(e => e.t === 'rt' && e.op === 'end')).slice(1, -1)
+  .map(e => (e.key === 'be_light_block' ? 'fill' : e.opts.scale > 0.2 && e.opts.scale < 0.3 ? 'annexLight' : 'light'));
+
+test('open join, third room sorted between: its lights are drawn before the mate\'s fill, as before the join logic', () => {
+  withJoin(threeRooms(true), () => {
+    const r = annexRig(); redraw(r);
+    const order = [...r.sys.rooms.keys()];
+    assert.deepEqual(order, ['hall', 'server', 'annex']);   // insertion order; the sort is on the visible list
+    const kinds = kindsWithAnnex(r);
+    const a = kinds.indexOf('annexLight');
+    assert.ok(a >= 0, kinds.join(','));
+    const fillsBefore = kinds.slice(0, a).filter(k => k === 'fill').length;
+    const annexPieces = r.sys.fillAreas('annex').length;
+    assert.equal(fillsBefore, annexPieces, `only the annex fill precedes its lights: ${kinds.join(',')}`);
+    assert.ok(kinds.slice(a).filter(k => k === 'fill').length >= 2, 'the pair\'s fills come after the annex lights, wiping them');
+    assert.equal(kinds.lastIndexOf('fill') < kinds.indexOf('light', a), true, 'and still before the hall panel (no hard step)');
+  });
+});
+
+test('open join, third room between: same stamps as with no join except the pair is together', () => {
+  withJoin(threeRooms(false), () => {
+    const r = annexRig(); redraw(r);
+    const kinds = kindsWithAnnex(r);
+    // closed: hall fill, hall light, annex fill, annex light, server fill (the third room's light is then wiped by the server fill)
+    assert.ok(kinds.lastIndexOf('fill') > kinds.indexOf('annexLight'), kinds.join(','));
+  });
+});
+
+test('open join, mate is a strip north room: its early fill goes to its own tee, once', () => {
+  withJoin(joinScenario(true), () => {
+    // the server is brighter, so it draws first and the hall (the strip north room under the default weight) is its mate
+    const r = makeRig({ serverLevel: 1 }); r.sys.rooms.get('hall').level = 0.5; redraw(r);
+    assert.ok(r.sys.stripNorth.has('hall'), 'hall is a strip north room');
+    const cmds = r.sys.stripCmds.slice(0, r.sys.stripCmdCount).filter(c => c.roomId === 'hall');
+    const pieces = r.sys.fillAreas('hall').length;
+    assert.equal(cmds.filter(c => c.key === 'be_light_block').length, pieces, 'its fill is recorded once, on its tee');
+    assert.equal(cmds[0].key, 'be_light_block', 'and first');
+    const stamps = rtStamps(r.log, 0, r.log.findIndex(e => e.t === 'rt' && e.op === 'end')).slice(1, -1);
+    const firstLight = stamps.findIndex(e => e.key !== 'be_light_block');
+    assert.equal(firstLight, pieces + r.sys.fillAreas('server').length, 'both rooms\' fills precede the first light');
+  });
+});
+
+test('no openSides anywhere: a redraw never calls openJoinPair (no per-frame cost in missions)', () => {
+  let calls = 0;
+  try {
+    globalThis.window.outdoorRooms = { openJoinPair: (...a) => { calls++; return outdoor.openJoinPair(...a); } };
+    globalThis.window.gameScenario = { rooms: joinScenario(false) };
+    const r = makeRig({ weights: [] }); redraw(r); redraw(r);
+    assert.equal(calls, 0);
+  } finally { globalThis.window.outdoorRooms = undefined; globalThis.window.gameScenario = undefined; }
 });

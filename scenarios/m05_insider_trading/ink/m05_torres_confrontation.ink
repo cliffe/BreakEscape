@@ -44,6 +44,13 @@ VAR torres_fight_offered = false // Synced scenario global (scenario design R1, 
 VAR door_log_hinted = false // Synced scenario global (puzzle R1, P1/D-D): HaX spelled out the front-door method; bars the early-naming reward
 VAR door_log_reasoned_first = false // Synced scenario global (pass 5 R3-1): the front-door reason given in a reason menu, before the naming; set only in the *log_reason_right knots. The early-naming reward reads this, not door_log_reasoned
 VAR torres_reason_guessed = false
+// S5 (story rework): synced scenario globals added for the vault walk-in, the envelope and the drive.
+VAR torres_identified = false
+VAR owen_knows_cover = false // the player told Owen the real job; Torres heard it at the coffee machine
+VAR recruiter_sold_him = false // set by the vault walk-in mappings: the Recruiter texted him that he has been sold
+VAR envelope_taken = false // the player holds the TalentStack envelope (set on pickup); read only
+VAR vault_chat_started = false // set on the first line of `start`; the reload twins read it
+VAR upload_drive_pulled = false // set by the pull choice, or by the post-KO walk-through
 
 // PASS 5 (D1, D2): how far the upload has got depends on the night. Named
 // early, before the research server confirmed it: a lower bar and more time.
@@ -67,8 +74,15 @@ VAR torres_reason_guessed = false
 // ===========================================
 
 === start ===
+// S5: the forced chat opens here from the vault walk-in. The first narrator line also sets
+// vault_chat_started (as a tag), which the reload twins read.
+~ vault_chat_started = true
 {final_choice != "":
     -> after_choice
+}
+// Talked to again after the fight began: he is on the floor, the choice is still open.
+{torres_fight_offered:
+    -> post_ko_choice
 }
 // Reload resume: the story position is not saved, so these synced globals
 // are the checkpoints. Newest beat first. Both land on existing knots.
@@ -81,31 +95,41 @@ VAR torres_reason_guessed = false
 -> confrontation_scene
 
 === confrontation_scene ===
+// S5: Torres is just outside the vault, out of sight. Narration never puts him in the room and never
+// states a clock time; the bar line is the only number.
 #speaker:narrator
+Narrator: Footsteps in the server room. He has stopped just out of sight. #set_global:vault_chat_started:true
+
+Narrator: You can hear him breathing. The only way out is past him.
+
 {
 - halloran_accused:
-    Narrator: Eight-fourteen. The data centre. The racks roar.
-    Narrator: David Torres sits alone at the terminal, a USB drive in the front port. The transfer bar reads 99 per cent. He brought the window forward.
+    Narrator: On the terminal behind you the transfer bar reads 99 per cent.
 - named_before_portal:
-    Narrator: Eight-oh-two. The data centre. The racks roar.
-    Narrator: David Torres sits alone at the terminal, a USB drive in the front port. The transfer bar reads 88 per cent. Twenty-eight minutes to the window.
+    Narrator: On the terminal behind you the transfer bar reads 88 per cent.
 - else:
-    Narrator: Eight-fourteen. The data centre. The racks roar.
-    Narrator: David Torres sits alone at the terminal, a USB drive in the front port. The transfer bar reads 94 per cent. Sixteen minutes to the window.
+    Narrator: On the terminal behind you the transfer bar reads 94 per cent.
 }
-
-Narrator: He doesn't turn around.
 
 #speaker:david_torres
-{patricia_ko:
-    David Torres: I know you're there. Security's gone quiet tonight. That was you, wasn't it?
+{
+- patricia_ko:
+    David Torres: Security's gone quiet tonight. That was you.
+- torres_identified:
+    David Torres: My name's on the log, isn't it. And you're in my vault.
 - else:
-    David Torres: I know you're there. Patricia sent you.
+    David Torres: You've been in my office. My mug's been dusted. I'm not stupid.
 }
 
-David Torres: "Security consultant." You're not an auditor.
+{recruiter_sold_him:
+    David Torres: She texted me ten minutes ago. 'You've been sold.' I didn't know what she meant until I saw you.
+}
 
-David Torres: The vault logged me in twice tonight. One of them was you.
+{owen_knows_cover:
+    David Torres: Owen told half the floor what you are. I heard it at the coffee machine.
+- else:
+    David Torres: "Security consultant." You're not an auditor.
+}
 
 // PASS 5 R2 m8: the early-naming reward lands in the scene, when it is
 // earned the honest way (the same terms as the credit and the debrief line).
@@ -119,18 +143,32 @@ David Torres: The vault logged me in twice tonight. One of them was you.
     David Torres: You had Ruth suspended. I watched Security walk her back to the lab, and I brought the upload forward. One region's schedule went an hour ago.
 }
 
-+ [It's over, David. Step away from the terminal.]
++ [It's over, David. Come out where I can see you.]
     ~ torres_scene_opened = true
     #speaker:narrator
-    Narrator: He turns slowly. His hand stays near the keyboard.
+    Narrator: Nothing moves in the doorway. Then his voice, flat and tired.
     #speaker:david_torres
     David Torres: Is it?
     -> torres_confrontation
 
-+ [I've seen what you've been staging, David. All of it.]
++ [I've seen what you've been staging. All of it.]
     ~ torres_scene_opened = true
     David Torres: Then you know more than I did when I started.
     -> torres_confrontation
+
+// Reload resume (S2 mappings 7a): the forced chat reopens here. The story position is not saved, so
+// the checkpoint is torres_scene_opened: before the first choice the player gets the scene again;
+// after it, a short line and the fate menu. Never replays the exposition.
+=== scene_resume ===
+{final_choice != "":
+    -> after_choice
+}
+{not torres_scene_opened:
+    -> confrontation_scene
+}
+#speaker:david_torres
+David Torres: I'm still here. What do you want to do?
+-> final_choice_moment
 
 // ===========================================
 // MAIN CONFRONTATION
@@ -229,9 +267,23 @@ David Torres: Three months ago I was trying to save my wife.
 === final_choice_moment ===
 #speaker:narrator
 
-+ [You're not too far gone. Help us, and we'll help Elena.]
+// S5: what the turn costs depends on the envelope. A player who knows of it says so in the label;
+// a player holding it must hand it back to him to post, or keep it and lose the double agent.
++ {not envelope_taken and not found_pipeline_list} [You're not too far gone. Help us, and we'll help Elena.]
     #complete_task:confront_torres
     -> turn_double_agent_path
+
++ {not envelope_taken and found_pipeline_list} [Help us, and we'll help Elena. That envelope still goes in the post.]
+    #complete_task:confront_torres
+    -> turn_double_agent_path
+
++ {envelope_taken} [Help us, and we'll help Elena. Give him back R.'s envelope to post.]
+    #complete_task:confront_torres
+    -> turn_double_agent_path
+
++ {envelope_taken} [Keep the envelope. Then he can't go back to her.]
+    #complete_task:confront_torres
+    -> turn_envelope_kept
 
 + [It's over. You're staying here until the police arrive.]
     #complete_task:confront_torres
@@ -243,7 +295,7 @@ David Torres: Three months ago I was trying to save my wife.
     #complete_task:confront_torres
     -> combat_offer
 
-+ [I'm going public. The programme and the Recruiter, from a source nobody can trace.]
++ [I'm going public with the programme and the Recruiter. My cover goes with it.]
     #complete_task:confront_torres
     -> public_exposure_path
 
@@ -299,8 +351,33 @@ Narrator: You make the offer: the trial paid for, and somewhere quiet for the fa
 + [I need everything. How she contacts you, how you're paid, who else you've met.]
     -> torres_accepts_turn
 
+// The player holds the envelope and keeps it: he cannot post it, so he is no use to her and no use as a double agent.
+=== turn_envelope_kept ===
+#speaker:david_torres
+
+David Torres: Then I can't post it. She'll know by morning, and I'm no use to you.
+
+~ elena_treatment_funded = true
+-> arrest_cooperation
+
 === torres_accepts_turn ===
 #speaker:david_torres
+
+// S5: the cost of the turn. He still has to post her envelope tonight or she knows. The scenario takes
+// the envelope (room or bag) when he arrives; the ink only describes it.
+{found_pipeline_list:
+    David Torres: If I don't post that envelope tonight, she knows. If I do, forty-seven people get the call I got.
+- else:
+    David Torres: If I don't post that envelope tonight, she knows. If I do, others get the call I got.
+}
+
+David Torres: If anyone traces tonight back to me, I'm dead.
+
+{envelope_taken:
+    #speaker:narrator
+    Narrator: You slide the envelope across the floor towards the doorway.
+    #speaker:david_torres
+}
 
 David Torres: All right. All right. I'll do it.
 
@@ -321,6 +398,8 @@ David Torres: Thank you. I didn't think anyone would give me a way out.
 === arrest_path ===
 #speaker:david_torres
 
+David Torres: Then Elena's treatment stops on Monday. You know that.
+
 {patricia_ko:
     David Torres: You're not police. Police would have come through that door shouting.
 - else:
@@ -340,7 +419,7 @@ David Torres: So what are you?
 === arrest_family_question ===
 #speaker:david_torres
 
-David Torres: Elena's trial. If I'm in a cell, nobody pays for it.
+David Torres: If I'm in a cell, nobody pays for the trial.
 
 David Torres: She dies. Sofia and Miguel watch it happen.
 
@@ -393,7 +472,7 @@ David Torres: You're not taking me. Elena needs me.
 
 #hostile:david_torres
 #speaker:narrator
-Narrator: He shoves the chair back and comes at you with his fists up. This is going to be a fight.
+Narrator: He comes through the doorway at you with his fists up. This is going to be a fight.
 
 ~ fight_quiet = true
 #exit_conversation
@@ -441,12 +520,11 @@ Narrator: Torres went down hard against the rack. He isn't getting up.
     -> post_ko_arrest
 
 + [Kill the upload and walk out. Leave him bleeding on the floor.]
-    #complete_task:make_critical_choice
-    ~ final_choice = "combat_lethal"
     -> post_ko_handoff
 
 === post_ko_arrest ===
 #speaker:narrator
+~ upload_drive_pulled = true
 {
 - halloran_accused:
     Narrator: You pull the drive and kill the transfer at 99 per cent. The last of it stays in the building.
@@ -456,18 +534,25 @@ Narrator: Torres went down hard against the rack. He isn't getting up.
     Narrator: You pull the drive and kill the transfer at 97 per cent. The last of it stays in the building.
 }
 
+-> post_ko_call_it_in
+
+=== post_ko_call_it_in ===
+#speaker:narrator
 {patricia_ko:
-    Narrator: Then you roll him onto his side, press your jacket to the cut, and call HaX. An ambulance and the police arrive together, and nobody asks who rang. He comes round in hospital, under guard.
+    Narrator: Then you roll him onto his side, press your jacket to the cut, and call HaX. An ambulance and the police arrive together, and nobody asks who rang. He comes round in hospital, under guard. #set_global:vault_held:false
 - else:
-    Narrator: Then you roll him onto his side, press your jacket to the cut, and call Patricia. She brings the police and an ambulance. He comes round in hospital, under guard.
+    Narrator: Then you roll him onto his side, press your jacket to the cut, and call Patricia. She brings the police and an ambulance. He comes round in hospital, under guard. #set_global:vault_held:false
 }
 
 ~ after_quiet = true
 #exit_conversation
 -> after_choice
 
+// The late choice: the player has killed the upload and is at the door. Final_choice is not set until
+// they decide, so going back is still possible and the cost of walking on is theirs.
 === post_ko_handoff ===
 #speaker:narrator
+~ upload_drive_pulled = true
 {
 - halloran_accused:
     Narrator: You pull the drive and kill the transfer at 99 per cent. The last of it stays in the building.
@@ -479,9 +564,22 @@ Narrator: Torres went down hard against the rack. He isn't getting up.
 
 Narrator: You step over him. He doesn't move.
 
-~ after_quiet = true
-#exit_conversation
--> after_choice
++ [Go back. Recovery position, then call it in.]
+    ~ torres_arrested = true
+    #complete_task:make_critical_choice
+    ~ final_choice = "combat_nonlethal"
+    #speaker:narrator
+    Narrator: You turn round. He is still breathing, barely.
+    -> post_ko_call_it_in
+
++ [Keep walking.]
+    #complete_task:make_critical_choice
+    ~ final_choice = "combat_lethal"
+    #speaker:narrator
+    Narrator: You leave him where he fell. #set_global:vault_held:false
+    ~ after_quiet = true
+    #exit_conversation
+    -> after_choice
 
 // ===========================================
 // PATH 4: PUBLIC EXPOSURE
@@ -523,29 +621,30 @@ David Torres: I did this to save them. And you're going to wreck them anyway.
 // STOP THE UPLOAD (conversational paths)
 // ===========================================
 
-// PASS 4 fix 15: the player's hand or his. Same outcome either way.
+// PASS 4 fix 15 / S5: the player pulls the drive. Torres is outside the room, so there is no hand to
+// cancel it. If the drive is already out (the post-KO knots set it), go straight on.
 === stop_upload ===
 #speaker:narrator
+{upload_drive_pulled:
+    -> upload_stopped
+}
 {
 - halloran_accused:
-    Narrator: The transfer bar sits at 99 per cent. His hand is still beside the keyboard.
+    Narrator: The transfer bar sits at 99 per cent. The drive is still in the port.
 - named_before_portal:
-    Narrator: The transfer bar sits at 91 per cent. His hand is still beside the keyboard.
+    Narrator: The transfer bar sits at 91 per cent. The drive is still in the port.
 - else:
-    Narrator: The transfer bar sits at 97 per cent. His hand is still beside the keyboard.
+    Narrator: The transfer bar sits at 97 per cent. The drive is still in the port.
 }
-+ [Pull the drive myself.]
-    Narrator: You pull the USB drive out of the port. The transfer window stalls, then throws an error. The last of it stays in the building.
-    -> upload_stopped
-+ [Cancel it, David. Your hand, not mine.]
-    Narrator: He reaches past you and cancels the transfer. The last of it stays in the building.
++ [Pull the drive.]
+    Narrator: You pull the USB drive out of the port. The transfer window stalls, then throws an error. The last of it stays in the building. #set_global:upload_drive_pulled:true
     -> upload_stopped
 
 === upload_stopped ===
 #speaker:narrator
 
-{found_pipeline_list:
-    Narrator: The TalentStack envelope is still in your pocket. He looks at it, then away.
+{envelope_taken and final_choice != "turn_double_agent":
+    Narrator: The TalentStack envelope is still in your pocket.
 }
 
 {torres_turned:
@@ -576,7 +675,7 @@ David Torres: I did this to save them. And you're going to wreck them anyway.
     David Torres: And then my face is everywhere.
 }
 
-Narrator: Operation Schrödinger is stopped.
+Narrator: The upload is stopped. #set_global:vault_held:false
 
 ~ after_quiet = true
 #exit_conversation

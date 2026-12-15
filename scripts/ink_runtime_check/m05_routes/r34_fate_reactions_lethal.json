@@ -58,11 +58,11 @@
 "talk": "halloran",
 "picks": [
 "It was David. I'm sorry",
-"ENTROPY picked him",
+"Someone picked him",
 "It's out of my hands now"
 ]
 },
-{ "said": ["I signed his overtime every week", "It was never in yours. Mine, maybe."], "notSaid": ["[choice] That depends on whether he helps us", "[choice] He'll face justice", "I've rung David twice"] },
+{ "said": ["I signed his overtime every week", "It was never in yours. I signed his overtime."], "notSaid": ["[choice] That depends on whether he helps us", "[choice] He'll face justice", "I've rung David twice"] },
 {
 "talk": "lisa",
 "picks": [
