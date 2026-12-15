@@ -3891,7 +3891,8 @@ export class NPCBehavior {
         this.patrolTarget = null;
         this.currentPath = [];
         this.pathIndex = 0;
-        this.lastPatrolChange = 0;
+        this.lastPatrolChange = 0;        this.patrolReachedTime = 0;      // a finished walk home is judged afresh
+        this.pathFollowingActive = false;
     }
 
     /**
@@ -3915,7 +3916,11 @@ export class NPCBehavior {
 
         // If we're already returning home, check if we've arrived
         if (this.returningHome) {
-            if (distanceFromHome < 12) {
+            // The walk home follows a pathfinding grid whose last cell centre can sit up to a
+            // tile from the exact home spot (live: stopped 17 px short, patrol on, for good), so
+            // a finished walk within a tile and a half of home counts as arrived
+            const walkDone = this.patrolReachedTime > 0 && !this.pathFollowingActive && distanceFromHome < TILE_SIZE * 1.5;
+            if (distanceFromHome < 12 || walkDone) {
                 // Arrived home! Disable patrol and return to normal behavior
                 console.log(`🏠 [${this.npcId}] Arrived home, resuming normal behavior`);
                 this.returningHome = false;

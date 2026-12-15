@@ -256,3 +256,24 @@ test('a stationary hostile that gives up within the home-push threshold still wa
     assert.equal(b.config.patrol.waypoints[0].worldX, 0, 'its waypoint is the spawn');
     assert.equal(silently(() => b.determineState({ x: 400, y: 0 })), 'patrol');
 });
+
+// Live proof 4 (6b again): the walk home ends on a grid cell up to a tile from the spawn, so the
+// 12 px arrival test never passed and the guard stood 17 px short with patrol on for good.
+test('a finished walk home that ends 17 px short of the spawn counts as arrived', () => {
+    window.currentPlayerRoom = 'office';
+    let at = { x: 17, y: 0 };
+    const b = guard({ hostile: { leash: true, chaseRange: 100, aggroDistance: 400 }, patrol: { enabled: true, startDeferred: true } }, { x: 0, y: 0 });
+    b.npcBodyPos = () => ({ ...at });
+    silently(() => b.determineState({ x: 60, y: 0 }));
+    silently(() => b.determineState({ x: 400, y: 0 }));
+    silently(() => b.checkAndHandleHomePush());
+    assert.equal(b.returningHome, true);
+    assert.equal(b.patrolReachedTime, 0, 'walk not yet done');
+    silently(() => b.checkAndHandleHomePush());
+    assert.equal(b.returningHome, true, 'still walking: not arrived at once');
+    b.patrolReachedTime = 5000;       // updatePatrol: path complete
+    b.pathFollowingActive = false;
+    silently(() => b.checkAndHandleHomePush());
+    assert.equal(b.returningHome, false, 'arrived');
+    assert.equal(b.config.patrol.enabled, false, 'stands at home again');
+});
