@@ -672,3 +672,58 @@ test('R3 M1 arrival: a gate that stays shut gives no arrival and no plan every f
         assert.ok(w.plans.length < 20, `retries are backed off (${w.plans.length} plans in 100 frames)`);
     } finally { w.clean(); }
 });
+
+// ===================================================================== patrolOverride detourPlayer (ca12 Julian, 15 Dec)
+test('patrolOverride: detourPlayer true asks for an owner "walk" move; without it the call is unchanged', () => {
+    const m = makeManager();
+    const calls = [];
+    window.npcBehaviorManager = { goToAndStay: (...args) => calls.push(args) };
+    window.rooms = { hall: { position: { x: 0, y: 0 } } };
+    try {
+        quietSync(() => fire(m, { cooldown: 0, patrolOverride: { targetTile: { x: 2, y: 3 }, speed: 90 } }, 0));
+        quietSync(() => fire(m, { cooldown: 0, patrolOverride: { targetTile: { x: 2, y: 3 }, speed: 90, detourPlayer: false } }, 1));
+        quietSync(() => fire(m, { cooldown: 0, patrolOverride: { targetTile: { x: 2, y: 3 }, speed: 90, detourPlayer: 'yes' } }, 2));
+        quietSync(() => fire(m, { cooldown: 0, patrolOverride: { targetTile: { x: 2, y: 3 }, speed: 90, detourPlayer: true } }, 3));
+        assert.deepEqual(calls[0], ['guard', 64, 96, 90], 'default: exactly the old four arguments');
+        assert.deepEqual(calls[1], ['guard', 64, 96, 90]);
+        assert.deepEqual(calls[2], ['guard', 64, 96, 90], 'only a real true opts in');
+        assert.deepEqual(calls[3], ['guard', 64, 96, 90, { owner: 'walk', detourPlayer: true }]);
+    } finally { delete window.npcBehaviorManager; delete window.rooms; }
+});
+
+// Live (ca12 Julian, 15 Dec): a patrolOverride that landed while the NPC was walking home after a
+// push or settle stalled, because goToAndStay left returningHome on and checkAndHandleHomePush
+// counted the new walk as "arrived home" and switched the patrol off. This goes through the real
+// mapping path (npc-manager patrolOverride -> goToAndStay), not goToAndStay alone.
+test('patrolOverride detourPlayer: a move issued mid walk-home is not cancelled by the home check', () => {
+    const run = (detourPlayer) => {
+        const m = makeManager();
+        const b = patroller({ waypoints: WAYPOINTS, enabled: true, speed: 40 });
+        b.sprite.body.center = { x: 100, y: 100 };
+        b.sprite.body.reset = () => {};
+        b.homePosition = { x: 104, y: 100 };   // within 12 px of home: the check reads "arrived"
+        b.returningHome = true;     // pushed from home, walking back
+        window.npcBehaviorManager = { goToAndStay: (id, ...args) => b.goToAndStay(...args) };
+        window.rooms = { hall: { position: { x: 0, y: 0 } } };
+        try {
+            quietSync(() => fire(m, { cooldown: 0, patrolOverride: { targetTile: { x: 2, y: 3 }, speed: 90, ...(detourPlayer ? { detourPlayer: true } : {}) } }, 0));
+            quietSync(() => b.checkAndHandleHomePush());
+            return b;
+        } finally { delete window.npcBehaviorManager; delete window.rooms; }
+    };
+    const on = run(true);
+    assert.equal(on.returningHome, false, 'the scripted move replaces the walk home');
+    assert.equal(on.config.patrol.enabled, true, 'the home check leaves the move running');
+    assert.equal(on._stopOnArrival, true);
+    const off = run(false);
+    assert.equal(off.config.patrol.enabled, false, 'without the flag the call is unchanged (the home check still ends it)');
+});
+
+test('a plain scripted move may not squeeze past the player; an owner "walk" move may', () => {
+    const b = patroller({ waypoints: WAYPOINTS, enabled: true, speed: 40 });
+    b._stopOnArrival = true;
+    b._moveOwner = undefined;
+    assert.equal(b._mayPassPlayer(), false, 'script move: unchanged, held by the player');
+    b._moveOwner = 'walk';
+    assert.equal(b._mayPassPlayer(), true, 'detourPlayer move: passes after the hold');
+});

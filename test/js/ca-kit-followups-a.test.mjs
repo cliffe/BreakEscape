@@ -132,8 +132,57 @@ test('item 7: ca12_after says its line once, then only the bye stub', () => {
   assert.deepEqual(first, ['Julian Sallow: Facilities have her. Thanks for coming over.']);
   assert.equal(story.currentChoices.length, 1);
   const second = run(story, 'ca12_after');
-  assert.deepEqual(second, []);
+  assert.deepEqual(second, ['Julian Sallow: All sorted here. Thanks again.']);
   assert.equal(story.currentChoices.length, 1, 'the bye stub is still offered');
+});
+
+// Julian fix (15 Dec, live a5): friction 1 and 2.
+test('Julian fix 1: a repeat talk after ca12_after shows a short sign-off, never an empty bubble with a lone button', () => {
+  const story = julianStory();
+  run(story, 'ca12_after');
+  const repeat = run(story, 'ca12_after');
+  assert.equal(repeat.length, 1, 'one line of text on a repeat talk');
+  const text = repeat[0].replace(/^Julian Sallow:\s*/, '');
+  assert.ok(text.length > 0 && text.length < 70, `sign-off is non-empty and under 70 characters: "${text}"`);
+  // Via the real entry: start routes a click here once the visit has been heard.
+  const viaStart = julianStory();
+  const lines = run(viaStart, 'start', { kit_ca12_slip_there: true, kit_ca12_slip_talked: true, kit_ca12_after_said: true });
+  assert.deepEqual(lines, ['Julian Sallow: All sorted here. Thanks again.']);
+});
+
+test('Julian fix 2: the once-only thanks is marked heard when shown, so an X-close before the bye choice does not replay it', () => {
+  const story = julianStory();
+  story.ChoosePathString('ca12_after');
+  story.Continue(); // the thanks line is on screen; the player has not pressed See you later
+  assert.equal(story.variablesState.kit_ca12_after_said, true, 'flag is set as the line is shown');
+  // The flag is a synced scenario global, so it is saved at once. A fresh story that loads it says only the sign-off.
+  const reopened = run(julianStory(), 'ca12_after', { kit_ca12_after_said: true });
+  assert.deepEqual(reopened, ['Julian Sallow: All sorted here. Thanks again.']);
+  const { scenario, error } = renderScenario('ca12_visitor_tailgater');
+  assert.ok(scenario, error);
+  assert.equal(scenario.globalVariables.kit_ca12_after_said, false, 'the shell declares the synced global');
+});
+
+// Friction 3: after the visitor leaves, Thandiwe takes the sofa (seat about px 235,275, from the ca12 sofa proof,
+// a3e2). Julian's spare-desk spot (7.4,7.8) is under a tile from her, so a tap on him opened Interact with.
+test('Julian fix 3: once the visitor is gone Julian walks to a post at least 1.5 tiles from the sofa seat', () => {
+  const SOFA_SEAT = { x: 235 / 32, y: 275 / 32 };
+  const dist = (p) => Math.hypot(p.x - SOFA_SEAT.x, p.y - SOFA_SEAT.y);
+  const { scenario, error } = renderScenario('ca12_visitor_tailgater');
+  assert.ok(scenario, error);
+  const julian = npcsAndObjects(scenario).npcs.find((n) => n.id === 'kit_julian_sallow');
+  const maps = julian.eventMappings || [];
+  const spare = maps.find((m) => m.eventPattern === 'global_variable_changed:kit_ca12_slip_there' && m.patrolOverride);
+  assert.ok(spare && dist(spare.patrolOverride.targetTile) < 1.5, 'the spare-desk spot is the near one (the reason for the move)');
+  const away = maps.find((m) => m.eventPattern === 'global_variable_changed:kit_ca12_slip_gone' && m.patrolOverride);
+  assert.ok(away, 'the walk-away mapping exists');
+  const t = away.patrolOverride.targetTile;
+  // A walk stops up to 1 tile short of its target, so allow for that on the line from the spare desk.
+  assert.ok(dist(t) >= 1.5 + 1, `post (${t.x},${t.y}) is ${dist(t).toFixed(2)} tiles from the sofa seat`);
+  assert.ok(maps.indexOf(away) === maps.length - 1, 'appended last: the server keys eventMappings by index');
+  // And clear of Thandiwe's own desk cell.
+  const thandiwe = npcsAndObjects(scenario).npcs.find((n) => n.id === 'kit_thandiwe_moyo');
+  assert.ok(Math.hypot(t.x - thandiwe.position.x, t.y - thandiwe.position.y) >= 1.5);
 });
 
 test('item 9: the ca04 gate globals reach Thandiwe: both VARs exist in her story and in the shell', () => {
@@ -149,4 +198,26 @@ test('item 9: the ca04 gate globals reach Thandiwe: both VARs exist in her story
   assert.match(mid.join(' '), /Julian's waiting for you at his desk\./);
   const after = run(loadStory('scenarios/ca04_exec_whaling/ink/thandiwe_moyo.json'), 'start', { kit_defend_done: true, kit_ca04_out: true, kit_ca04_done: true });
   assert.match(after.join(' '), /Check the address it came from, not just whose name is on it\./);
+});
+
+// Julian fix (15 Dec, live a7 a4): closing with X at the choices re-enters the knot that owns them. That knot
+// used to be `bye`, which prints nothing, so the engine re-showed the thanks line as a recap and it read as a repeat.
+test('Julian fix 4: the first pass prints the thanks only; a reopen at the choices re-enters a knot that prints the sign-off', () => {
+  const story = julianStory();
+  const first = run(story, 'ca12_after');
+  assert.deepEqual(first, ['Julian Sallow: Facilities have her. Thanks for coming over.']);
+  assert.equal(story.currentChoices.length, 1);
+  assert.equal(story.currentChoices[0].text, 'See you later.');
+  // The engine's reopen: re-enter the knot that owns the choices (choiceOwnerKnot)
+  const first0 = story.currentChoices[0];
+  const owner = (first0.sourcePath || first0._sourcePath.toString()).split('.')[0];
+  assert.equal(owner, 'ca12_bye');
+  const reopened = run(story, owner, { kit_ca12_after_said: true });
+  assert.deepEqual(reopened, ['Julian Sallow: All sorted here. Thanks again.']);
+  assert.equal(story.currentChoices.length, 1);
+  // The bye choice still ends the chat
+  story.ChooseChoiceIndex(0);
+  const tags = [];
+  while (story.canContinue) { story.Continue(); tags.push(...story.currentTags); }
+  assert.ok(tags.includes('exit_conversation'), 'See you later still exits');
 });
