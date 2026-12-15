@@ -20,6 +20,7 @@
 //   {"ko": "owen_gallagher"}                 a KO: globalVarOnKO, taskOnKO, npc_ko:<id>
 //   {"event": "name", "data": {...}}         raise any other event
 //   {"expect": {"global": value, ...}}       assert globals
+//   {"hostileCount": {"jesse_tran": 1}}      assert how many #hostile tags fired for each NPC so far
 //   {"maxRun": 9}                            assert the longest run without a choice so far is <= 9
 //   {"tasks": {"task_id": "completed"|"unlocked"|"open"}}  assert task state as the mappings left it
 //   {"music": "trigger", "expect": "playlist"}  which playlist the music events pick now ("expect": null: none fires)
@@ -76,6 +77,7 @@ Object.assign(G, route.globals || {});
 const stories = {};
 const stats = { lines: 0, choices: 0, maxRun: 0, run: 0, runs: [], fails: 0 };
 let heard = [];
+const hostileCounts = {};  // S3b: #hostile tags fired per NPC id, asserted by {"hostileCount": {"jesse_tran": 1}}
 function out(t) { console.log(t); heard.push(t); }
 function fail() { stats.fails++; }
 
@@ -214,6 +216,10 @@ for (const step of route.steps) {
     for (const x of step.notSaid || []) { const ok = !text.includes(x.toLowerCase()); if (!ok) fail(); console.log(`   [${ok ? 'PASS' : 'FAIL'}] not said: "${x}"`); }
     heard = []; continue;
   }
+  if (step.hostileCount) {
+    for (const [k, v] of Object.entries(step.hostileCount)) { const n = hostileCounts[k] || 0; const ok = n === v; if (!ok) fail(); out(`   [${ok ? 'PASS' : 'FAIL'}] #hostile:${k} fired ${n} time(s) (expected ${v})`); }
+    continue;
+  }
   if (step.expect && !step.music) {
     for (const [k, v] of Object.entries(step.expect)) { const ok = G[k] === v; if (!ok) fail(); out(`   [${ok ? 'PASS' : 'FAIL'}] ${k} = ${JSON.stringify(G[k])} (expected ${JSON.stringify(v)})`); }
     continue;
@@ -290,7 +296,7 @@ for (const step of route.steps) {
         if (tg.startsWith('set_global:')) { const [, k, v] = tg.split(':'); const val = v === 'true' ? true : v === 'false' ? false : (/^-?\d+$/.test(v) ? +v : v); out(`      [set_global ${k}=${v}]`); setGlobal(k, val, true); syncIn(s); }
         if (tg === 'exit_conversation') exited = true;
         if (tg.startsWith('place_call:')) pendingCall = tg.split(':')[1];  // a hub choice rings a call knot (phone calls plan)
-        if (tg === 'hostile' || tg.startsWith('hostile:')) { out(`      [engine: ${tg.includes(':') ? tg.split(':')[1] : NPC_OF[name]} hostile]`); emit('npc_hostile_state_changed', { isHostile: true }); }
+        if (tg === 'hostile' || tg.startsWith('hostile:')) { const hid = tg.includes(':') ? tg.split(':')[1] : NPC_OF[name]; hostileCounts[hid] = (hostileCounts[hid] || 0) + 1; out(`      [engine: ${tg.includes(':') ? tg.split(':')[1] : NPC_OF[name]} hostile]`); emit('npc_hostile_state_changed', { isHostile: true }); }
         if (tg.startsWith('complete_task:')) { const id = tg.split(':')[1]; out(`      [task: ${id}]`); completeTask(id); }
         if (tg.startsWith('unlock_task:')) { const id = tg.split(':')[1]; if (TASKS[id] === 'locked') TASKS[id] = 'unlocked'; out(`      [task unlocked: ${id}]`); }
         if (tg.startsWith('give_item:')) { const id = tg.split(':')[2]; receive(id, true); syncIn(s); }

@@ -1,0 +1,9 @@
+{
+"globals": { "recruiter_offer": "refused", "deck_pulled": "alpha_tapes" },
+"steps": [
+{ "note": "R63 (S5-10): the credits Recruiter default. Refusing the offer and pulling the Alpha tapes keeps the tapes clause; an unset offer gets the price clause (R20)." },
+{ "credits": true },
+{ "said": ["Kept her name. You kept his tapes", "The deck: Tomb Alpha's tapes pulled, the rest wiped"],
+  "notSaid": ["Kept her name, and her price"] }
+]
+}

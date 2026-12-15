@@ -81,7 +81,7 @@ VAR recruiter_hung_up = false
 {
 - m05_recruiter_deal_accepted and not m05_recruiter_deal_confessed:
     #unlock_task:answer_the_offer
-    Forty-seven names, and nothing points at you. Does your handler know? I have one more name for you. Keep this one too.
+    Forty-seven candidates, and not one points at you. Does your handler know? I have one more name for you. Keep this one too.
     {recruiter_secret == "told" or recruiter_secret == "denied":
         -> spine
     }
@@ -89,7 +89,7 @@ VAR recruiter_hung_up = false
 - m05_recruiter_deal_accepted and m05_recruiter_deal_confessed:
     // R2 B-R2-01: her line first (the sold-and-lied clip), then HaX's.
     #unlock_task:answer_the_offer
-    Forty-seven names, and nothing points at you. Does your handler know? I have one more name for you. Keep this one too.
+    Forty-seven candidates, and not one points at you. Does your handler know? I have one more name for you. Keep this one too.
     Agent HaX: We've talked about that. She has nothing on you.
     -> spine
 - m05_completed:

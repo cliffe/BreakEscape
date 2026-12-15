@@ -1,0 +1,13 @@
+{
+"steps": [
+{ "note": "R56 (S3b-2): with the letters in hand, [No deal.] makes Tran act: 'Then we do it the other way.', he stands, #hostile:jesse_tran fires once, the chat closes, tran_outcome stays left (the wipe keeps running until he is stopped). The old 'Your call. The wipe keeps running.' is gone." },
+{ "flag": 1 },
+{ "set": { "cage_bin": "letters" } },
+{ "talk": "tran", "picks": ["You can explain these", "No deal"] },
+{ "said": ["He reads the courier line, J.T.", "Fine. I kill the wipe", "Then we do this the hard way", "He stands and rolls his shoulders", "hostile"],
+  "notSaid": ["Your call. The wipe keeps running", "The Bozeman number gets one call"] },
+{ "hostileCount": { "jesse_tran": 1 } },
+{ "expect": { "tran_outcome": "left" } },
+{ "maxRun": 9 }
+]
+}

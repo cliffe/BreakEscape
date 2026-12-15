@@ -21,6 +21,11 @@ function run(path, vars = {}) {
     s.ChoosePathString(path);
     const lines = [];
     while (s.canContinue) lines.push(s.Continue().trim());
+    // The spine has a seam choice (S3 dialog review): take the first option and read on.
+    if (path === 'spine' && s.currentChoices.length) {
+        s.ChooseChoiceIndex(0);
+        while (s.canContinue) lines.push(s.Continue().trim());
+    }
     return lines;
 }
 

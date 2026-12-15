@@ -1,0 +1,10 @@
+{
+"globals": { "dock_heard": true, "identity_scene_done": true, "hour_read_done": true, "tesseract_call_started": true, "tesseract_call_done": true, "beta_wipe_started": true },
+"steps": [
+{ "note": "R58 (S4-11/12): mid-race, Where do I stand? points at the closet and the hub hides Bring me in until the race resolves." },
+{ "talk": "phone", "knot": "support_hub", "picks": ["Where do I stand", "That's all for now"] },
+{ "said": ["Pull his uplink in the server closet, east of the open stacks"],
+  "notSaid": ["When you're ready, tell me to bring you in"] },
+{ "maxRun": 9 }
+]
+}

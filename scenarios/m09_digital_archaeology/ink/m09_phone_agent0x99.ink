@@ -736,24 +736,31 @@ He'll call it full disclosure.
 // TESSERACT CALL (Beat 3.6; voiced, forced, restarts from the top)
 // ================================================
 === tesseract_call ===
-// Voiced. He rings HaX; the player hears her side only. Her opening aside
-// stands where a narrator line would have been (narration isn't voiced).
+// Voiced. He rings HaX and she puts him through, so the player hears him (S4 plan,
+// rows S4-2 to S4-4b). His lines carry the tesseract_line: id prefix (a hidden
+// registered speaker, like director_netherton); the rest is HaX.
+// The phone-chat applies every tag of a batch of lines before any line is spoken, so
+// the race clock does not start on a Tesseract line: it starts on the [Understood.] tap
+// below, after HaX has named the place. tesseract_call_done stays on his last line.
 #set_global:tesseract_call_started:true
-That's my other line. Withheld. Stay on, and don't say a word.
-...Yes.
-I know it's you.
-Nobody's called me that since the course. It's HaX. It has been for seven years. #delivery: a beat's pause after the first sentence, then firmer
-...I'll bring them.
-He kept his voice down. He always did.
-He called me Ninety-nine. He says the door will open for you by name. He says take your time getting there.
-#set_global:tesseract_call_done:true
-And he asked if we'd liked his notes.
-Netherton's on the ground at Helena. Tell me when you're ready to come in.
+That's my other line. Withheld. I'm putting him through. Don't say a word.
+tesseract_line: Ninety-nine. Seven years, and you still answer on the second ring.
+Nobody's called me that since the course. It's HaX. #delivery: a beat's pause after the first sentence, then firmer
+tesseract_line: Your agent is in my building tonight. I know their name, and the doors here will open for it.
+tesseract_line: I saw to that.
+tesseract_line: I'm taking my box back, Ninety-nine.
+tesseract_line: When the count reaches nought, Tomb Beta is mine again. The full list of my defences goes with it, every address and every door.
+tesseract_line: You'll see the count. Try to be quick. #set_global:tesseract_call_done:true
+He's wiping it over the archive's uplink, not from the box. Root can't stop that, so pull the uplink.
+It's in the server closet, east of the open stacks. Go.
 // Final playtest: the thread closed ~3 ms after the last line, so the call
 // ends on a one-word reply (m01/m05 pattern) and the line can be read.
 // Alignment R3 r3-1: the music's spy-action cue keys on this, once.
+// S4-4b: the tap is the starting gun for the wipe race (timer beta_wipe). A call that
+// ends early (a knock-out) never sets it: no race, Bring me in shows, no softlock.
 + [Understood.]
     #set_global:tesseract_call_closed:true
+    #set_global:beta_wipe_started:true
     #exit_conversation
     -> DONE
 
@@ -786,7 +793,8 @@ Netherton's on the ground at Helena. Tell me when you're ready to come in.
 // Phone resting knot: choices only. Topics use + with not-guards, never *.
 // 1. Bring me in. Scenario design R1 M1: a confirm step first (the user's rule:
 // warn before the debrief and let the player finish up). Up to two open threads.
-+ {tesseract_call_done and not report_done} [Bring me in.]
+// S4-11: hidden while the wipe count runs (started, and neither cut nor wiped yet).
++ {tesseract_call_done and not report_done and not (beta_wipe_started and not beta_uplink_cut and not beta_wiped)} [Bring me in.]
     -> bring_in_confirm
 // 2. The notice, from any room (stage 4 P8). Stage 8 M-01: one hub row;
 // the send and the hold are its answers (notice_ask).
@@ -1054,6 +1062,13 @@ Sent. He'll read it tonight.
 // (m-02); a flag already in is never named as the next step.
 === status ===
 {
+// S4-12: the wipe race rows sit above the old tesseract_call_done row, which stays as the fallback.
+- beta_wipe_started and not beta_uplink_cut and not beta_wiped:
+    He's wiping his box. Pull his uplink in the server closet, east of the open stacks.
+- beta_uplink_cut:
+    We kept his box. Tell me when you're ready to come in.
+- beta_wiped:
+    He took his box back. Tell me when you're ready to come in.
 - tesseract_call_done:
     His box has given us all it's got. When you're ready, tell me to bring you in.
 - hour_read_done:

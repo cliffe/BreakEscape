@@ -24,7 +24,7 @@
 #
 # ROOM LAYOUT (grid units, S5 §2; all ten connections single, no arrays):
 #
-#                       [SALVAGE CAGE 2x1]  password LEWISANDCLARK
+#                       [SALVAGE CAGE 2x1]  password (see the lock field)
 #                       [TAPE ROOM]         rfid tape_room_reader (card in the safe)
 #   [SORENSEN'S OFFICE]=[RESTRICTED STACKS]=[RESTRICTED CAGE]
 #    password (HaX)      rfid stacks_release   rfid stacks_card (her card)
@@ -92,7 +92,7 @@ series_l = %q{SERIES L -- LEGACY PLACEMENTS, NOT SAFETYNET. M.S.\n\nName / place
 
 ledger_block = %q{LIVE CAPTURE -- INITIATIVE LEDGER\nPlacements 23. Candidates 47. Legacy 11.\nWREN -- H&L -- placed 11 yrs -- LIVE -- Day 10: assigned TF Null, Montana operation. M.S.\nSource file: see HaX.}
 
-printed_page = %q{INSIDER THREAT INITIATIVE -- LEDGER, PRINT COPY. M.S.\nPlacements 23. Candidates 47. Legacy 11.\nCodename / source / placed / status / cost to date / notes\nWREN -- H&L -- 11 yrs -- LIVE -- $611,400, care fees, next of kin -- Day 10: assigned TF Null, Montana. Expected yield: one raid. M.S.\nLINNET -- direct -- not placed -- CANDIDATE -- $500, filing bonus -- Father, dialysis, Dearborn. Ready when asked.}
+printed_page = %q{INSIDER THREAT INITIATIVE -- LEDGER, PRINT COPY. M.S.\nPlacements 23. Candidates 47. Legacy 11.\nCodename / source / placed / status / cost to date / notes\nWREN -- H&L -- 11 yrs -- LIVE -- $611,400, care fees, next of kin -- Day 10: assigned TF Null, Montana. Expected yield: one raid. M.S.\nLINNET -- direct -- not placed -- CANDIDATE -- $500, filing bonus -- Father, dialysis, Dearborn. Ready when asked.\nFor the record, SAFETYNET: 0x19, Callum Fraser. 0x6B, Ana Lúcia Ferreira. Lost in the field.}
 
 reeves_para = %q{\nClipped inside: HANDLER CONTACT SHEET -- G. Reeves, St. Catherine's. Handler line, drop, schedule. Status: asset in custody. Handler: stand down.}
 
@@ -404,8 +404,9 @@ hax_maps.concat(hax_rerings("globalVars.tesseract_call_started && !globalVars.te
 hax_maps << { "eventPattern" => "global_variable_changed:tesseract_call_done", "condition" => "value === true", "onceOnly" => true, "completeTask" => "hear_the_mirror_job" }
 hax_maps << { "eventPattern" => "global_variable_changed:albion_notified", "condition" => "value === true", "onceOnly" => true, "completeTask" => "send_the_notice" }
 # Blind m09 B1: a signpost once the call is over. Text, not voiced. Both choices live in her thread.
-hax_maps << text_map("global_variable_changed:tesseract_call_done", "value === true && !globalVars.start_debrief",
-                     "Open our thread when you've finished here. \"His notice\" is in it, to send or to hold. \"Bring me in\" ends the night.", delay: 15000)
+# S4 review R2 B1: retired. Its first check ran at tesseract_call_done, before beta_wipe_started exists, so it could never fire. Kept (never true) so every later mapping keeps its index; the live pointer is appended last.
+hax_maps << text_map("global_variable_changed:tesseract_call_done", "value === true && globalVars.beta_wipe_started && !globalVars.beta_wipe_started",
+                     "Server closet, east of the open stacks. Pull his uplink.", delay: 15000)
 
 # Re-ring 3 of the Recruiter's call: HaX's deck_resume, once she has gone
 # (S4 §6.1). Voiced.
@@ -459,7 +460,7 @@ hax_maps << text_map("global_variable_changed:noor_told", "value === true", "A b
 # Educational R1 E-M4: leavers' access is now a line in HaX's "[About the name.]" topic
 # (the VM-checked wording), so the A3-40 text is withdrawn rather than said twice.
 # Educational R1 E-n1: the guard's log (A3-41).
-hax_maps << text_map("global_variable_changed:incident_log_read", "value === true", "Five nights of warnings, and nobody read them. A log nobody reads is a diary.")
+hax_maps << text_map("global_variable_changed:incident_log_read", "value === true", "The log had it running at night twice, and nobody asked why.")
 hax_maps << text_map("global_variable_changed:noor_box_read", "value === true && globalVars.m05_found_pipeline_list && !globalVars.m05_recruiter_deal_accepted && !globalVars.legacy_remark_sent",
                      "Nobody of ours in here. Ours are on the Recruiter's books, by codename.", set: { "legacy_remark_sent" => true })
 [["surrender", "There's your why. He was told to."], ["expose", "He wanted your headlines."],
@@ -470,7 +471,7 @@ hax_maps << text_map("global_variable_changed:sleeper_shortlist", "value === tru
                      "After Quantum Dynamics we checked everyone TalentStack ever touched. Harwick & Lowe shut before TalentStack opened.")
 # Blind playtest F3: two names is the design (m10 settles it); say so.
 hax_maps << text_map("global_variable_changed:sleeper_shortlist", "value === true",
-                     "That sheet leaves two, and nothing in this building splits them. That one's for Montana.", msg_delay: 10000)
+                     "That sheet leaves two, and nothing in this building splits them. That one's for Sun River.", msg_delay: 10000)
 hax_maps << text_map("global_variable_changed:sleeper_shortlist", "value === true && globalVars.raid_team_answer === 'quintero'",
                      "You took her side at the briefing. Keep it. Don't take her word.", msg_delay: 5000)
 hax_maps << text_map("global_variable_changed:reeves_sheet_read", "value === true",
@@ -511,9 +512,9 @@ hax_maps << text_map("global_variable_changed:notebook_read", "value === true &&
                      "That's the scan. You've got both in front of you. Open our chat, pick \"The hand on Nightshade's file,\" and tell me what you see.", msg_delay: 2000)
 # Blind confirm m09 minor: report_to_netherton has no world trigger, so a reload after the call
 # re-points at the thread (text, not voiced; each once).
-hax_maps << text_map("game_loaded", "globalVars.tesseract_call_done && !globalVars.start_debrief",
+hax_maps << text_map("game_loaded", "globalVars.tesseract_call_done && !globalVars.start_debrief && !globalVars.beta_wipe_started",
                      "Task Force Null is on the ground. When you're done here, open our thread and say \"Bring me in.\"", msg_delay: 20000)
-hax_maps << text_map("game_loaded", "globalVars.tesseract_call_done && !globalVars.start_debrief && !globalVars.albion_notified",
+hax_maps << text_map("game_loaded", "globalVars.tesseract_call_done && !globalVars.start_debrief && !globalVars.albion_notified && !globalVars.beta_wipe_started",
                      "His notice is in our thread too, to send or to hold.", msg_delay: 26000)
 
 # Blind m09 m1: the laptop is the trigger, but a player who reads the drop terminal's screen first is doing the same job, so that read ticks the task too.
@@ -523,6 +524,26 @@ hax_maps << text_map("item_unlocked", "data.itemId === 'plan_cabinet' && !global
 # S1-4 follow-up: the task now completes when the file is taken, so the pointer above (kept for its index) can no longer fire; this one fires when the cabinet opens.
 hax_maps << text_map("item_unlocked", "data.itemId === 'plan_cabinet' && globalVars.sorensen_fate === 'left' && !globalVars.nightshade_file_held",
                      "She won't stop for asking. Find something in that cabinet she never put on her list, and show her.", delay: 11000)
+# S4-10: HaX's word once the wipe race ends. Appended last (the server keys eventMappings by index).
+hax_maps << text_map("global_variable_changed:beta_uplink_cut", "value === true && !globalVars.beta_wiped",
+                     "Got it. His full list stays with us. His notice is in our thread, to send or to hold. Netherton's landed. Tell me when you're ready to come in.", delay: 4000)
+hax_maps << text_map("global_variable_changed:beta_wiped", "value === true && !globalVars.beta_uplink_cut",
+                     "Too late. The notice is safe, I copied it off his box when you found it. It's in our thread, to send or to hold. Netherton's landed. Tell me when you're ready to come in.", delay: 4000)
+# S4 review M2: a reload mid-race has no pointer (the two game_loaded texts above are gated off). Appended last.
+hax_maps << text_map("game_loaded", "globalVars.beta_wipe_started && !globalVars.beta_uplink_cut && !globalVars.beta_wiped",
+                     "The count's still running. Server closet, east of the open stacks. Pull his uplink.", msg_delay: 3000)
+# S4 review M2, engine form: mapping conditions take && terms only (no || or parentheses), so the reviewer's
+# "(!started || cut || wiped)" gate is split. The two originals above now hold only before the race starts;
+# these four (appended after the mid-race pointer) repeat them for a reload after the race ended either way.
+[["beta_uplink_cut", "!globalVars.beta_wiped"], ["beta_wiped", "!globalVars.beta_uplink_cut"]].each do |ended, other|
+  hax_maps << text_map("game_loaded", "globalVars.tesseract_call_done && !globalVars.start_debrief && globalVars.#{ended} && #{other}",
+                       "Task Force Null is on the ground. When you're done here, open our thread and say \"Bring me in.\"", msg_delay: 20000)
+  hax_maps << text_map("game_loaded", "globalVars.tesseract_call_done && !globalVars.start_debrief && !globalVars.albion_notified && globalVars.#{ended} && #{other}",
+                       "His notice is in our thread too, to send or to hold.", msg_delay: 26000)
+end
+# S4 review R2 B1: the live 15 s pointer. It hangs on the race start (the Understood tap), so the delay's first check passes; a cut inside 15 s cancels it when the delay is up.
+hax_maps << text_map("global_variable_changed:beta_wipe_started", "globalVars.beta_wipe_started === true && !globalVars.beta_uplink_cut && !globalVars.beta_wiped",
+                     "Server closet. Find his uplink.", delay: 15000)
 
 rec_maps = []
 rec_maps << { "eventPattern" => "room_entered:restricted_cage", "setGlobal" => { "in_cage" => true }, "cooldown" => 0 }
@@ -660,9 +681,10 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
             { "text": "WREN: Halina Kowalczyk. She doesn't know you know.", "condition": "globalVars.recruiter_offer === 'taken'" },
             { "text": "WREN: Halina Kowalczyk. She walked off the apron at Helena.", "condition": "globalVars.recruiter_offer === 'double_crossed'" },
             { "text": "WREN: one of two names on a dead firm's placement record.", "condition": "!globalVars.sleeper_named && globalVars.sleeper_shortlist" },
-            { "text": "WREN: one of four. Going into Montana with you.", "condition": "!globalVars.sleeper_named && !globalVars.sleeper_shortlist" },
+            { "text": "WREN: one of four. Going to Sun River with you.", "condition": "!globalVars.sleeper_named && !globalVars.sleeper_shortlist" },
             { "text": "His vendor notice: sent tonight.", "condition": "globalVars.albion_notified" },
-            { "text": "His vendor notice: still on his box.", "condition": "!globalVars.albion_notified" },
+            { "text": "His vendor notice: held, unsent.", "condition": "!globalVars.albion_notified" },
+            { "text": "Tomb Beta: wiped on his word.", "condition": "globalVars.beta_wiped" },
             { "text": "The Montana order: signed. Sun River." }
           ]
         },
@@ -702,18 +724,24 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
             { "name": "CODY OLD COYOTE", "clauses": [
               { "text": "Knocked down on his round.", "condition": "globalVars.old_coyote_ko" },
               { "text": "Sat out the night in his truck.", "condition": "globalVars.old_coyote_told" },
-              { "text": "Walked the fence. Saw nothing." }
+              { "text": "Walked his round. Saw nothing." }
             ] },
             { "name": "JESSE TRAN", "clauses": [
               { "text": "Walked out and made a phone call.", "condition": "globalVars.tran_outcome === 'talked'" },
               { "text": "In custody. Asked for a phone charger.", "condition": "globalVars.tran_outcome === 'ko'" },
               { "text": "Wiped the tape side. Nobody stopped him." }
             ] },
+            { "name": "DR ADRIAN TESSERACT", "clauses": [
+              { "text": "Rang HaX. Took his box back.", "condition": "globalVars.beta_wiped" },
+              { "text": "Rang HaX. Lost his box.", "condition": "globalVars.beta_uplink_cut" },
+              { "text": "Rang HaX." }
+            ] },
             { "name": "THE RECRUITER", "clauses": [
               { "text": "Sold you a name and booked the sale.", "condition": "globalVars.recruiter_offer === 'taken'" },
               { "text": "Sold you a name, then warned it.", "condition": "globalVars.recruiter_offer === 'double_crossed'" },
               { "text": "Wiped her own file. You kept a copy.", "condition": "globalVars.recruiter_offer === 'named'" },
-              { "text": "Kept her name. You kept his tapes." }
+              { "text": "Kept her name. You kept his tapes.", "condition": "globalVars.deck_pulled === 'alpha_tapes'" },
+              { "text": "Kept her name, and her price." }
             ] }
           ] },
 <%# Alignment R1 m6 and R2 n7/n8: what the purge took beside what was saved,
@@ -733,7 +761,9 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
             { "text": "The tape side: wiped, 212 reels.", "condition": "globalVars.tran_outcome === 'left'" },
             { "text": "The deck: wiped, all of it.", "condition": "globalVars.deck_pulled === 'none'" },
             { "text": "The deck: her file pulled, the rest wiped.", "condition": "globalVars.deck_pulled === 'her_file'" },
-            { "text": "The deck: Tomb Alpha's tapes pulled, the rest wiped.", "condition": "globalVars.deck_pulled === 'alpha_tapes'" }
+            { "text": "The deck: Tomb Alpha's tapes pulled, the rest wiped.", "condition": "globalVars.deck_pulled === 'alpha_tapes'" },
+            { "text": "Tomb Beta: you pulled his uplink. His full list stayed with us.", "condition": "globalVars.beta_uplink_cut" },
+            { "text": "Tomb Beta: wiped. His full list went with it.", "condition": "globalVars.beta_wiped" }
           ] },
           { "section": "ELSEWHERE", "lines": [
             { "text": "Albion's controller: the vendor has ninety days for a fix, and four hundred sites to reach. The Critical Mass watch went dark.", "condition": "globalVars.albion_notified" },
@@ -1133,6 +1163,27 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
           "koImmune": true
         },
         {
+          "_comment": "S4-1 Dr Adrian Tesseract on the phone: hidden registered speaker for his live call to HaX (tesseract_line: prefix in HaX's voiced thread, ink tesseract_call). Art and voice name as alpha_recording, styled as a live line, not a tape. No storyPath (CONTRACT §1).",
+          "id": "tesseract_line",
+          "displayName": "Dr Adrian Tesseract",
+          "npcType": "person",
+          "gender": "male",
+          "position": { "x": 500, "y": 500 },
+          "spriteSheet": "adrian_tesseract",
+          "spriteTalk": "assets/characters/adrian_tesseract_talk.png",
+          "spriteVisemes": "assets/characters/adrian_tesseract_visemes.png",
+          "avatar": "assets/characters/adrian_tesseract_headshot.png",
+          "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 10 },
+          "voice": {
+            "name": "Sadaltager",
+            "style": "A live phone line; the same lecturer's voice, close to the handset, no tape hiss, unhurried and pleased with himself. Educated, unplaceable English, low and precise, consistent throughout.",
+            "language": "en-GB",
+            "fx": "radio"
+          },
+          "behavior": { "initiallyHidden": true },
+          "koImmune": true
+        },
+        {
           "_comment": "HaX in person: the Task Force Null briefing (m09_briefing.ink, prefix hax_voice:), in the m01 briefing style. Scenes where she is on the line (Sorensen door and hatch, Noor, the Alpha recording, the debrief) keep the Agent HaX: prefix, which resolves to the phone record agent_0x99 and its phone style; agent_0x99 carries the same talk and viseme art, so those scenes draw her portrait.",
           "id": "hax_voice",
           "displayName": "Agent HaX",
@@ -1274,8 +1325,8 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
           "takeable": false,
           "readable": true,
           "readDisplay": "gameDisplay",
-          "text": "MON. SHREDDER RUNNING, NIGHT. NOT ON THE SCHEDULE. MRS. S SAYS SCHEDULED. NOTED.\nTUE. SAME. NOTED.\nWED. SAME.\nTHU. SAME.\nFRI. SAME. NOBODY READS THIS.",
-          "observations": "A guard's log in block capitals. The same entry, five nights running.",
+          "text": "MON. SHREDDER, DAY SHIFT, SERIES M RETENTION RUN.\nTUE. SAME.\nWED. SAME.\nTHU. RUNNING AT NIGHT. MRS. S SAYS SCHEDULED. NOTED.\nFRI. SAME. NOBODY READS THIS.",
+          "observations": "A guard's log in block capitals. Three day-shift runs, then two at night.",
           "onRead": { "setVariable": { "incident_log_read": true } }
         }
       ]
@@ -1475,7 +1526,7 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
             "challengeOnSight": {
               "cooldown": 20000,
               "rooms": ["open_stacks"],
-              "skipIfGlobal": ["old_coyote_told", "old_coyote_quiet"]
+              "skipIfGlobal": ["old_coyote_told", "old_coyote_quiet", "beta_wipe_started"]
             }
           },
           "eventMappings": [
@@ -1554,7 +1605,7 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
           "observations": "HARWICK & LOWE, EXEC SEARCH (CLOSED). RETENTION 25 YRS."
         },
         {
-          "_comment": "S6 §1.3. The lid takes the file number from flag 2 (password HL2015-0477; P10). Torres rings on the turned branch: on the first click while the lid is shut (object_interacted on this name), else as it opens (item_unlocked on hl_box; puzzle chains R1 P2).",
+          "_comment": "S6 §1.3. The lid takes the file number from flag 2 (password: see the lid lock field; P10). Torres rings on the turned branch: on the first click while the lid is shut (object_interacted on this name), else as it opens (item_unlocked on hl_box; puzzle chains R1 P2).",
           "type": "safe",
           "sprite": "supply_boxes1",
           "id": "hl_box",
@@ -1644,6 +1695,35 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
         }
       ],
       "objects": [
+        {
+          "_comment": "S4-6/S4-9 the uplink lead. Hidden until the race starts. triggerOnInteract runs every action on each tap, so each carries its own condition. The give_item is an identified declared grant (no world-object twin needed). Position is a render guess: LP-3 proof checks reachability past a hostile Tran.",
+          "type": "cable",
+          "id": "beta_uplink_lead",
+          "name": "Tomb Beta Uplink",
+          "position": { "x": 1.9, "y": 3.7 },
+          "takeable": false,
+          "revealOnGlobal": "beta_wipe_started",
+          "observations": "His uplink. The lights on it are going mad.",
+          "triggerOnInteract": [
+            { "type": "hint", "condition": "globalVars.beta_uplink_cut", "message": "Pulled. The lead hangs loose." },
+            { "type": "hint", "condition": "globalVars.beta_wiped", "message": "Dead. Nothing left on the other end." },
+            { "type": "hint", "condition": "!globalVars.beta_uplink_cut && !globalVars.beta_wiped", "message": "You pull the lead. The lights on it go out." },
+            {
+              "type": "give_item",
+              "condition": "!globalVars.beta_uplink_cut && !globalVars.beta_wiped",
+              "item": {
+                "type": "notes",
+                "id": "beta_defences_list",
+                "name": "Tomb Beta: full defences list",
+                "takeable": true,
+                "readable": true,
+                "text": "Tesseract's full list of Gamma defences, copied off Tomb Beta before the wipe could reach it.",
+                "observations": "The list he meant to destroy."
+              }
+            },
+            { "type": "set_global", "condition": "!globalVars.beta_uplink_cut && !globalVars.beta_wiped", "key": "beta_uplink_cut", "value": true }
+          ]
+        },
         {
           "type": "notes",
           "id": "tape_side_console",
@@ -2537,7 +2617,11 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
           "name": "Rack Server",
           "position": "as-type:server_rack",
           "takeable": false,
-          "observations": "A rack server, still running, fans loud in the cold. Asset tag: TOMB BETA. Nobody has stamped anything in here."
+          "observations": "A rack server, still running, fans loud in the cold. Asset tag: TOMB BETA. Nobody has stamped anything in here.",
+          "observationVariants": [
+            { "condition": "globalVars.beta_wiped", "value": "The rack is dark. Every fan has stopped. He shut it down from outside." },
+            { "condition": "globalVars.beta_uplink_cut", "value": "The rack hums on, quieter. The uplink is out of it." }
+          ]
         },
         {
           "_comment": "S6 §1.10 (stage 8, the m-15 echo). asset_tag_read latches HaX's text A3-32 before flag 3.",
@@ -2614,10 +2698,12 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
           "addToNotes": false,
           "observations": "Printer tray, empty. It prints what the drop link takes: take full control of the mirror and submit the flag, then come back.",
           "observationVariants": [
+            { "condition": "globalVars.beta_wiped", "value": "Two pages in the printer tray. The first is signed. The printer's status light reads LINK LOST." },
             { "condition": "globalVars.flag4_submitted", "value": "Two pages in the printer tray. The first is signed." }
           ],
           "text": "PRINTER READY. TRAY EMPTY.",
           "textVariants": [
+            { "condition": "globalVars.beta_wiped && globalVars.flag4_submitted", "value": "PROJECTED DEATHS ATTRIBUTABLE TO THE PUBLICATION, FIRST THIRTY DAYS\nRelease by key, all cities: 1,100 to 2,600.\nFallback by city: fewer, later.\nPrincipal causes: hospital systems (dispatch, infusion, records); grid control; water treatment.\nAssumes the cells move first.\nAn acceptable price for the last arms race. -- A.\n\nRELEASE CONFIGURATION\nManual, at console. Single key. Requires an operator present.\nFallback: 06:00 UTC, staged by city.\n\nLINK LOST" },
             { "condition": "globalVars.flag4_submitted", "value": "PROJECTED DEATHS ATTRIBUTABLE TO THE PUBLICATION, FIRST THIRTY DAYS\nRelease by key, all cities: 1,100 to 2,600.\nFallback by city: fewer, later.\nPrincipal causes: hospital systems (dispatch, infusion, records); grid control; water treatment.\nAssumes the cells move first.\nAn acceptable price for the last arms race. -- A.\n\nRELEASE CONFIGURATION\nManual, at console. Single key. Requires an operator present.\nFallback: 06:00 UTC, staged by city." }
           ]
         },
@@ -2701,7 +2787,22 @@ rows = imports.map { |m, v, d| %Q(    { "from": "#{m}", "var": "#{v}", "default"
     never on Noor's base box); alpha_annotations_opened (the sheet's onRead
     fires on the blank-stock read too, so HaX's mapping promotes it to
     alpha_annotations_read only when the readable variant is showing). %>
-  "timers": [],
+  "timers": [
+    {
+      "_comment": "S4-5 Tomb Beta wipe race. Starts when the player taps Understood on Tesseract's call (beta_wipe_started); pulling the uplink cancels it. No condition and no waitUntilIdle, so the count runs through chats.",
+      "id": "beta_wipe",
+      "label": "TOMB BETA WIPING",
+      "delayMs": 90000,
+      "startOnGlobal": "beta_wipe_started",
+      "cancelOnGlobal": "beta_uplink_cut",
+      "setGlobal": { "beta_wiped": true },
+      "showCountdown": true,
+      "actions": [
+        { "type": "lighting_dip", "level": 0.3, "ms": 2400 },
+        { "type": "hint", "message": "Tomb Beta has gone dark. His full list went with it.", "tone": "error" }
+      ]
+    }
+  ],
   "globalVariables": {
     "recruiter_offer": "",
     "deck_pulled": "",

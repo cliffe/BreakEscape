@@ -1,0 +1,13 @@
+{
+  "key": "37729e6b77d694495cf5ca0eba48de7d",
+  "npc": "tesseract_line",
+  "text": "Your agent is in my building tonight. I know their name, and the doors here will open for it.",
+  "voice": "Sadaltager",
+  "style": "A live phone line; the same lecturer's voice, close to the handset, no tape hiss, unhurried and pleased with himself. Educated, unplaceable English, low and precise, consistent throughout.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m09_digital_archaeology",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T19:21:27Z"
+}

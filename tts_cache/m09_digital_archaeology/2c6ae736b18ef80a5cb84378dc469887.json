@@ -1,0 +1,13 @@
+{
+  "key": "2c6ae736b18ef80a5cb84378dc469887",
+  "npc": "nightshade_phone",
+  "text": "Goodnight, 0x00.",
+  "voice": "Enceladus",
+  "style": "SAFETYNET's cryptographic-hardware analyst, now a triple agent. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Calm, precise, collegial; serene and a little tired.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m09_digital_archaeology",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T17:54:20Z"
+}

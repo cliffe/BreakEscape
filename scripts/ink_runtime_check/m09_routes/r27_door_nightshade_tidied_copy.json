@@ -2,8 +2,8 @@
 "imports": { "m01_completed": true, "m08_nightshade_tidied": true },
 "steps": [
 { "note": "R27: the cage door after m08 tidied Nightshade's locker. The letters are no longer offered, the player takes his copy. m01 finished with no recorded choice reads the arrest line." },
-{ "talk": "door", "knot": "door", "picks": ["Then you know who I am", "Take Nightshade's copy"] },
-{ "said": ["You handed Mr. Lawson to the police", "Nightshade cleared from his locker", "His own words. He always did write a careful note", "So that's what he had time to clear"],
+{ "talk": "door", "knot": "door", "picks": ["Then you know who I am", "Pull Nightshade's copy"] },
+{ "said": ["You handed Mr. Lawson to the police", "Nightshade cleared from his locker", "Put that down", "You keep hold of it", "Then take it. His own words. He always did write a careful note", "So that's what he had time to clear"],
   "notSaid": ["Social Fabric letters", "Arakawa's ringing Butte"] },
 { "expect": { "cage_bin": "nightshade_copy", "bin_chosen": true } }
 ]
