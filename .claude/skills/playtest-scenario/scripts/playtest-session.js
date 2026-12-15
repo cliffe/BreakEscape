@@ -22,7 +22,10 @@
  *                                            settled:false; add "autoBrief":true to auto-drive it)
  *   {"cmd":"converse","id":"npc","choices":["^Yes"]}   (takes only named options; stops at an unnamed
  *                                            choice with ok:false stopped-at-choice; "explore":true takes
- *                                            unvisited options, "close":true closes at a stop)
+ *                                            unvisited options, "close":true closes at a stop; an "ending-check"
+ *                                            overlay is accepted ("End the mission now") and listed in
+ *                                            endingAcceptedItems, unless "acceptEnding":false, which leaves it up
+ *                                            and replies endingOverlayLeftUp:true)
  *   {"cmd":"openInventoryItem","item":"phone"}   (tray index | id | exact name | type | name substring;
  *                                            a droppable item opens its menu and replies menu:{title,items})
  *   {"cmd":"inventoryAct","item":"kit_usb","entry":"Drop here"}   (click the item, then the menu entry:
@@ -807,6 +810,8 @@ const vmSteps = createVmSteps({
       let exhaustedBranches = false;
       let turns = 0;
       let endingAccepted = false;
+      let endingAcceptedItems = null;
+      let endingOverlayLeftUp = false;
       let idleWaits = 0;
       const pickRepeats = new Map(); // "choice label|line shown" -> times taken
       let repeatedPick = null;
@@ -816,13 +821,26 @@ const vmSteps = createVmSteps({
         // are still open. It awaits a click inside the chat's tag processing, so a
         // scripted run that reaches the ending with tasks open would stall here.
         // Accept it ("End the mission now") so the debrief proceeds, and note it.
-        if (await page.evaluate(() => {
+        // "acceptEnding":false leaves the overlay up and stops the call, so a proof of the warning itself
+        // (or of "Keep going") answers it with {"cmd":"endingOverlay",...}. The default still accepts, but
+        // the reply lists what was open (endingAcceptedItems): a converse that ends a mission with tasks
+        // open has NOT shown that no warning appeared (m05 M1, 15 Dec: the playtest's final converse
+        // clicked "End the mission now" and the tester read the missing overlay as a missing warning).
+        if (c.acceptEnding === false) {
+          const up = await page.evaluate(() => !!document.getElementById('ending-check-overlay'));
+          if (up) { endingOverlayLeftUp = true; break; }
+        }
+        const acceptedItems = await page.evaluate(() => {
           const el = document.getElementById('ending-check-overlay');
           const btn = el && el.querySelector('#ending-check-end');
-          if (btn) { btn.click(); return true; }
-          return false;
-        })) {
+          if (!btn) return null;
+          const items = [...el.querySelectorAll('li')].map((li) => (li.textContent || '').trim());
+          btn.click();
+          return items;
+        });
+        if (acceptedItems) {
           endingAccepted = true;
+          endingAcceptedItems = acceptedItems;
           await pause(speed.dialogue);
           await page.evaluate(() => window.__test.waitForDialogue({ timeoutMs: 15000 })).catch(() => {});
         }
@@ -1000,6 +1018,8 @@ const vmSteps = createVmSteps({
         turns,
         exhaustedBranches,
         endingAccepted: endingAccepted || undefined,
+        endingAcceptedItems: endingAccepted ? endingAcceptedItems : undefined,
+        endingOverlayLeftUp: endingOverlayLeftUp || undefined,
         hitTurnLimit: turns >= maxTurns,
         chose: picked,
         transcript,
