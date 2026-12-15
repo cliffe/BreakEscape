@@ -1839,8 +1839,8 @@ end
             { "eventPattern": "global_variable_changed:stair_open", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "stair_call", "voiced": true, "delayMs": 1500 },
             { "eventPattern": "room_entered:security_office", "condition": "!globalVars.ghost_call_done && !globalVars.hax_jammed", "bark": "Duty line. The handset on the desk is ringing." },
             <%# T-16 (playtest FULL_1): on the first click on the duty handset, landing as Ghost's call opens; not on entering the office. %>
-            { "eventPattern": "object_interacted", "condition": "data.objectName === 'Duty Handset' && data.roomId === 'security_office' && !globalVars.ghost_call_done && !globalVars.m02_ghost_deal_accepted && !globalVars.m02_ghost_deal_refused && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 4000, "message": "That's Ghost on the handset. They want one last sale before they leave. Make it not worth it.", "skipIfGlobal": "hax_jammed" } },
-            { "eventPattern": "object_interacted", "condition": "data.objectName === 'Duty Handset' && data.roomId === 'security_office' && !globalVars.ghost_call_done && globalVars.m02_ghost_deal_accepted === true && !globalVars.m02_exposed_hospital && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 4000, "message": "That's Ghost on the handset. They want one last sale before they leave. Make it not worth it.", "skipIfGlobal": "hax_jammed" } },
+            { "eventPattern": "object_interacted", "condition": "data.objectName === 'Duty Handset' && data.roomId === 'security_office' && !globalVars.ghost_call_done && !globalVars.m02_ghost_deal_accepted && !globalVars.m02_ghost_deal_refused && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 4000, "message": "That's Ghost on the handset. They want one last sale before they leave. Don't give them anything worth selling.", "skipIfGlobal": "hax_jammed" } },
+            { "eventPattern": "object_interacted", "condition": "data.objectName === 'Duty Handset' && data.roomId === 'security_office' && !globalVars.ghost_call_done && globalVars.m02_ghost_deal_accepted === true && !globalVars.m02_exposed_hospital && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 4000, "message": "That's Ghost on the handset. They want one last sale before they leave. Don't give them anything worth selling.", "skipIfGlobal": "hax_jammed" } },
             <%# Ghost's sale feeds the share display (OT 6; stage 8 m-4: only a live resale can be stopped). %>
             { "eventPattern": "global_variable_changed:ghost_sale", "condition": "value === 'selling' && globalVars.share_resale === 'none'", "setGlobal": { "share_resale": "live" } },
             { "eventPattern": "global_variable_changed:ghost_sale", "condition": "value === 'stopped' && globalVars.share_resale === 'live'", "setGlobal": { "share_resale": "stopped" } },
@@ -1916,7 +1916,7 @@ end
             { "eventPattern": "global_variable_changed:flag2_submitted", "condition": "value === true && globalVars.backdoor_channel_live === true", "onceOnly": true, "unlockTask": "close_the_backdoor" },
             { "eventPattern": "game_loaded", "condition": "globalVars.flag2_submitted === true && globalVars.backdoor_channel_live === true && !globalVars.backdoor_closed", "unlockTask": "close_the_backdoor" },
             { "eventPattern": "global_variable_changed:backdoor_closed", "condition": "value === true", "onceOnly": true, "completeTask": "close_the_backdoor" },
-            { "eventPattern": "global_variable_changed:flag2_submitted", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "It's set for four. It goes when the outer lock opens." } },
+            { "eventPattern": "global_variable_changed:flag2_submitted", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "Their head start is set for four. It actually goes the moment you open the outer lock." } },
             { "eventPattern": "global_variable_changed:flag2_submitted", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 7500, "message": "Infusion pumps, a hospital group. Dispatch software, a whole county. A water utility's controllers.", "skipIfGlobal": "hax_jammed" } },
             { "eventPattern": "global_variable_changed:flag2_submitted", "condition": "value === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 12500, "message": "That's enough of that. You've got the rest on screen.", "skipIfGlobal": "hax_jammed" } },
             <%# Playtest B-03: hall_team_present is re-derived on every entry. HaX registers at boot, so this runs before the hall's raid copies set it true. %>
@@ -2032,9 +2032,9 @@ end
             { "eventPattern": "global_variable_changed:casualty_sheet_read", "condition": "value === true && !globalVars.margin_note_read && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "There's something written in the margin. Not plain English.", "skipIfGlobal": "margin_note_read" } },
             { "eventPattern": "global_variable_changed:casualty_sheet_read", "condition": "value === true && !globalVars.margin_note_read && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 7500, "message": "Copy just the code.", "skipIfGlobal": "margin_note_read" } },
             <%# Educational R1 E-m7: once the cracker's source is known, steer towards the keypad's own evidence (the outer lock stays a PIN lock). %>
-            { "eventPattern": "global_variable_changed:sleeper_caught", "condition": "value === true && globalVars.workshop_entered === true && !globalVars.cracker_text_sent && !globalVars.outer_lock_open && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "cracker_text_sent": true }, "sendTimedMessage": { "delay": 6000, "message": "Her cracker came off his bench. I wouldn't trust it at his door. The worn keys and the rota will get you in.", "skipIfGlobal": "outer_lock_open" } },
+            { "eventPattern": "global_variable_changed:sleeper_caught", "condition": "value === true && globalVars.workshop_entered === true && !globalVars.cracker_text_sent && !globalVars.outer_lock_open && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "cracker_text_sent": true }, "sendTimedMessage": { "delay": 6000, "message": "Her cracker matches the rack in the workshop. I wouldn't trust it at his door. The worn keys and the rota will get you in.", "skipIfGlobal": "outer_lock_open" } },
             <%# Scenario design R2 m1: T-59 needs the bench in the player's world, so never during the briefing on a taken save. The twin speaks on entering the workshop when the sleeper was caught earlier; cracker_text_sent keeps it to once. %>
-            { "eventPattern": "room_entered:workshop_floor", "condition": "globalVars.sleeper_caught === true && !globalVars.cracker_text_sent && !globalVars.outer_lock_open && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "cracker_text_sent": true }, "sendTimedMessage": { "delay": 10000, "message": "Her cracker came off his bench. I wouldn't trust it at his door. The worn keys and the rota will get you in.", "skipIfGlobal": "outer_lock_open" } },
+            { "eventPattern": "room_entered:workshop_floor", "condition": "globalVars.sleeper_caught === true && !globalVars.cracker_text_sent && !globalVars.outer_lock_open && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "cracker_text_sent": true }, "sendTimedMessage": { "delay": 10000, "message": "Her cracker matches the rack in the workshop. I wouldn't trust it at his door. The worn keys and the rota will get you in.", "skipIfGlobal": "outer_lock_open" } },
             <%# Educational R1 E-m5: a recognition rung for the Base64 strip (m02 taught the shape). %>
             { "eventPattern": "global_variable_changed:casualty_sheet_read", "condition": "value === true && globalVars.m02_completed === true && !globalVars.margin_note_read && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 30000, "message": "Upper and lower case, digits, no spaces. You've seen that shape before.", "skipIfGlobal": "margin_note_read" } },
             <%# Dialogue R2 m5: a cold start hasn't met the shape in m02. %>
@@ -2043,11 +2043,11 @@ end
             <%# Puzzle chains P5: the rack seen is the evidence Kowalczyk's fourth card needs; a pointer if the bench log is read first. %>
             { "eventPattern": "object_interacted", "condition": "data.objectName === 'Cracker Rack' && data.roomId === 'workshop_floor' && !globalVars.cracker_rack_seen", "cooldown": 0, "setGlobal": { "cracker_rack_seen": true } },
             { "eventPattern": "global_variable_changed:clue_bench_log", "condition": "value === true && !globalVars.cracker_rack_seen && globalVars.whodunit_live === true && globalVars.accused === '' && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 10000, "message": "Have a look at that rack in the corner bay.", "skipIfGlobal": "cracker_rack_seen" } },
-            { "eventPattern": "global_variable_changed:clue_bench_log", "condition": "value === true && globalVars.clue_door_log === true && globalVars.clue_alibi === true && globalVars.whodunit_live === true && globalVars.accused === '' && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 6000, "message": "That's three things that point somewhere. Your call, and you don't have to make it.", "skipIfGlobal": "hax_jammed" } },
+            { "eventPattern": "global_variable_changed:clue_bench_log", "condition": "value === true && globalVars.clue_door_log === true && globalVars.clue_alibi === true && globalVars.whodunit_live === true && globalVars.accused === '' && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 6000, "message": "All three point the same way. Your call, and you don't have to make it.", "skipIfGlobal": "hax_jammed" } },
             <%# Teaching R2-n6: the unattended badge is where the clone began. Spaced after T-35 (1.5 s), T-36a (6 s) and T-62 (10 s). %>
             { "eventPattern": "global_variable_changed:clue_bench_log", "condition": "value === true && globalVars.whodunit_live === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 14000, "message": "Malhotra's badge sat on the van step for ten minutes. That's all a cloner needs.", "skipIfGlobal": "hax_jammed" } },
-            { "eventPattern": "global_variable_changed:clue_alibi", "condition": "value === true && globalVars.clue_door_log === true && globalVars.clue_bench_log === true && globalVars.whodunit_live === true && globalVars.accused === '' && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 6000, "message": "That's three things that point somewhere. Your call, and you don't have to make it.", "skipIfGlobal": "hax_jammed" } },
-            { "eventPattern": "global_variable_changed:clue_door_log", "condition": "value === true && globalVars.clue_alibi === true && globalVars.clue_bench_log === true && globalVars.whodunit_live === true && globalVars.accused === '' && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 12000, "message": "That's three things that point somewhere. Your call, and you don't have to make it.", "skipIfGlobal": "hax_jammed" } },
+            { "eventPattern": "global_variable_changed:clue_alibi", "condition": "value === true && globalVars.clue_door_log === true && globalVars.clue_bench_log === true && globalVars.whodunit_live === true && globalVars.accused === '' && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 6000, "message": "All three point the same way. Your call, and you don't have to make it.", "skipIfGlobal": "hax_jammed" } },
+            { "eventPattern": "global_variable_changed:clue_door_log", "condition": "value === true && globalVars.clue_alibi === true && globalVars.clue_bench_log === true && globalVars.whodunit_live === true && globalVars.accused === '' && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 12000, "message": "All three point the same way. Your call, and you don't have to make it.", "skipIfGlobal": "hax_jammed" } },
             <%# The override keeps the board quiet (S6 1.10): onPickup sets override_held; this is the net if a #give_item skips onPickup. %>
             { "eventPattern": "item_picked_up:key", "condition": "data.itemId === 'alarm_override' && !globalVars.override_held", "setGlobal": { "override_held": true } },
 <%# Office life (office_life/PLAN.md 2.6): any attack on the support staff, or a team member knocked out, stops the tea. Appended last so no saved once index moves. %>
@@ -3652,7 +3652,7 @@ not_tethered = '!globalVars.nightshade_tethered'
             <%= after_end_json.('power_room') %>
             { "eventPattern": "room_entered:power_room", "condition": "globalVars.m04_voltage_captured === true && !globalVars.closing_done", "setVisible": true }
           ],
-          "observations": "Voltage, cuffed in front, looking at the switchgear the way other men look at old photographs."
+          "observations": "Voltage, cuffed in front, reading the switchgear like a letter from home."
         },
         {
           "id": "voltage_power",
@@ -3945,7 +3945,7 @@ not_tethered = '!globalVars.nightshade_tethered'
           "position": "as-type:m10_console_controls",
           "observations": "Locked to the staging copy.",
           "observationVariants": [
-            { "condition": "globalVars.flag2_submitted === true", "value": "The head-start feeds, and the backdoor's queue. HaX can work one feed from here: kill it, or follow it." }
+            { "condition": "globalVars.flag2_submitted === true", "value": "The early-access shares, and the backdoor's queue. HaX can work one share from here: kill it, or trace it." }
           ]
         },
         {
@@ -3989,7 +3989,7 @@ not_tethered = '!globalVars.nightshade_tethered'
           "observations": "The sealed section's maintenance hatch, painted shut in the sixties and opened again last year. The field kit's link is clipped to the frame.",
           "_comment_r39": "R39: after flag 3 the hatch reads back a short excerpt of the release host's kill config (concept level), so the console-stop callback at the core (ink/m10_tesseract.ink: 'the way his kill config said it would') pays off something the player saw. The VM m10 agent seeds the matching artefact on the release host.",
           "observationVariants": [
-            { "condition": "globalVars.flag3_submitted === true", "value": "The hatch stands open. On HaX's screen clipped to the frame, the release host's kill config, pulled off the box:\nRELEASE 06:00 UTC, DAY 13. EARLY-ACCESS SHARES 04:00 UTC.\nThe whole thing hangs on a single trigger -- and it isn't on this host.\nIt's on the core console. That's the only place it can be held or let go." }
+            { "condition": "globalVars.flag3_submitted === true", "value": "The hatch stands open. On HaX's screen clipped to the frame, the release host's kill config, pulled off the box:\nRELEASE 06:00 UTC, DAY 13. EARLY-ACCESS SHARES 04:00 UTC.\nThe whole release hangs on one trigger, and it isn't on this host.\nIt's on the core console. That's the only place it can be held or let go." }
           ],
           "puzzle_graph_unlocks": "gallery",
           "puzzle_graph_note": "The gallery stair waits on flags 2 and 3 and the shutter cut (OT 4.4).",
@@ -4375,7 +4375,8 @@ not_tethered = '!globalVars.nightshade_tethered'
           "position": "as-type:m10_keypad_plate",
           "hasFingerprint": true,
           "fingerprintOwner": "gallery_shift",
-          "fingerprintCandidates": ["the gallery shift"],
+          "fingerprintOwnerName": "Sione Fonoti, gallery lock",
+          "fingerprintCandidates": ["Farah Qureshi, monitor post"],
           "fingerprintDifficulty": "easy",
           "observations": "The keypad's face plate. Four of the keys look a shade duller than the rest.",
           "observationVariants": [
@@ -4450,7 +4451,7 @@ not_tethered = '!globalVars.nightshade_tethered'
           "eventMappings": [
             { "eventPattern": "room_entered:core", "condition": "!globalVars.core_greeted && globalVars.ending === ''", "conversationMode": "person-chat", "targetKnot": "core_router", "delayMs": 800 },
             { "eventPattern": "global_variable_changed:flag4_submitted", "condition": "value === true && globalVars.ending === ''", "conversationMode": "person-chat", "targetKnot": "core_router", "delayMs": 1500 },
-            { "eventPattern": "object_interacted", "condition": "data.objectType === 'vm-launcher' && data.roomId === 'core' && globalVars.core_greeted === true && !globalVars.flag4_submitted", "onceOnly": true, "bark": "The long way. It's also the right one." },
+            { "eventPattern": "object_interacted", "condition": "data.objectType === 'vm-launcher' && data.roomId === 'core' && globalVars.core_greeted === true && !globalVars.flag4_submitted", "onceOnly": true, "bark": "No shortcuts? Good. I'd have been disappointed." },
             { "eventPattern": "global_variable_changed:guide4_given", "condition": "value === true && !globalVars.flag4_submitted", "onceOnly": true, "bark": "Your reports say thorough. I didn't believe them." },
 <% %w[scorched joined arrest surrender lethal executed].each do |ending| %>
             { "eventPattern": "conversation_closed:tesseract", "condition": "globalVars.ending === '<%= ending %>'", "setVisible": false },
@@ -4541,7 +4542,7 @@ not_tethered = '!globalVars.nightshade_tethered'
           "observations": "His console. One key under a hinged cover, and his hand resting beside it.",
           "observationVariants": [
             <%# scorched_card folded in here (ASSET_LIST 4: objects have no visibility condition). %>
-            { "condition": "globalVars.ending === 'scorched'", "value": "His console, dark. A card on the edge, in his handwriting: Afterwards, then." },
+            { "condition": "globalVars.ending === 'scorched'", "value": "His console, dark. A card on the edge, in his handwriting: We'll talk afterwards." },
             { "condition": "globalVars.database_outcome === 'published'", "value": "His console. The cover is up, and the key is down." },
             { "condition": "globalVars.console_choice === 'stopped'", "value": "His console. The cover is down. The disarm's lamp is green." },
             { "condition": "globalVars.release_armed === true && !globalVars.release_stopped && globalVars.flag4_heard === true", "value": "His console. The key under the cover is turned, the readout above it says ARMED, and the count runs in the corner of your screen." },
