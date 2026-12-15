@@ -280,6 +280,7 @@ export function preload() {
     this.load.tilemapTiledJSON('room_eh_lodge_culvert', 'rooms/room_eh_lodge_culvert.json'); // A5 culvert (art type, 11 wide)
     this.load.tilemapTiledJSON('room_eh_lodge_vestry', 'rooms/room_eh_lodge_vestry.json'); // A6 vestry (art type, 11 wide)
     this.load.tilemapTiledJSON('room_eh_lodge_library', 'rooms/room_eh_lodge_library.json'); // A6 library (art type, 11 wide)
+    this.load.tilemapTiledJSON('room_eh_lodge_undercroft', 'rooms/room_eh_lodge_undercroft.json'); // A7 undercroft (art type, 21 wide, one 672x320 sheet)
     this.load.tilemapTiledJSON('room_eh_lodge_bar', 'rooms/room_eh_lodge_bar.json'); // A5 bar (art type, 11 wide, old decor kept)
     this.load.tilemapTiledJSON('room_eh_layer_shell', 'rooms/room_eh_layer_shell.json'); // test_eh_art_skeleton: layered-dressing test room (shell)
     this.load.tilemapTiledJSON('room_hstack_w10', 'rooms/room_hstack_w10.json'); // test_hstack_rooms: plain 10x10 sheet (R4 horizontal stacking test)
@@ -1637,6 +1638,7 @@ export function preload() {
     this.load.image('torch-1', 'objects/torch-1.png');
     this.load.image('spooky-candles-eh_lodge_stand', 'objects/spooky-candles-eh_lodge_stand.png');
     this.load.image('spooky-candles-eh_lodge_cluster', 'objects/spooky-candles-eh_lodge_cluster.png');
+    this.load.image('eh_lodge_stone_pillar', 'objects/eh_lodge_stone_pillar.png'); // A7
     this.load.image('torch-eh_lodge_wall', 'objects/torch-eh_lodge_wall.png');
     this.load.image('eh_lodge_iron_pole_lantern', 'objects/eh_lodge_iron_pole_lantern.png');
     this.load.image('torch-eh_lodge_wall_short', 'objects/torch-eh_lodge_wall_short.png'); // A3 sea steps: 16x24 torch, flame on the back wall
@@ -1652,6 +1654,7 @@ export function preload() {
     this.load.image('room_eh_lodge_culvert', 'tiles/rooms/room_eh_lodge_culvert.png'); // A5 culvert shell sheet (352x320)
     this.load.image('room_eh_lodge_vestry', 'tiles/rooms/room_eh_lodge_vestry.png'); // A6 vestry shell sheet (352x320)
     this.load.image('room_eh_lodge_library', 'tiles/rooms/room_eh_lodge_library.png'); // A6 library shell sheet (352x320)
+    this.load.image('room_eh_lodge_undercroft', 'tiles/rooms/room_eh_lodge_undercroft.png'); // A7 undercroft shell sheet (672x320)
     this.load.image('eh_lodge_pew', 'objects/eh_lodge_pew.png'); // A6
     this.load.image('eh_lodge_kneeler_stack', 'objects/eh_lodge_kneeler_stack.png'); // A6
     this.load.image('eh_lodge_chair_stack', 'objects/eh_lodge_chair_stack.png'); // A6
