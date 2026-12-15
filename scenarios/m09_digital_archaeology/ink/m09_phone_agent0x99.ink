@@ -749,7 +749,7 @@ Nobody's called me that since the course. It's HaX. #delivery: a beat's pause af
 tesseract_line: Your agent is in my building tonight. I know their name, and the doors here will open for it.
 tesseract_line: I saw to that.
 tesseract_line: I'm taking my box back, Ninety-nine.
-tesseract_line: When the count reaches nought, Tomb Beta is mine again. The full list behind the defences he read you goes with it.
+tesseract_line: When the count reaches nought, Tomb Beta is mine again. The full list of my defences goes with it, every address and every door.
 tesseract_line: You'll see the count. Try to be quick. #set_global:tesseract_call_done:true
 He's wiping it over the archive's uplink, not from the box. Root can't stop that, so pull the uplink.
 It's in the server closet, east of the open stacks. Go.
