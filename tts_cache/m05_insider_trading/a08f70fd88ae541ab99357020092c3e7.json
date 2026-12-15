@@ -1,0 +1,13 @@
+{
+  "key": "a08f70fd88ae541ab99357020092c3e7",
+  "npc": "narrator",
+  "text": "The transfer bar sits at 97 per cent. The drive is still in the port.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T11:53:52Z"
+}

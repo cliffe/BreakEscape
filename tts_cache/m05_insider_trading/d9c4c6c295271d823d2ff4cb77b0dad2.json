@@ -1,0 +1,13 @@
+{
+  "key": "d9c4c6c295271d823d2ff4cb77b0dad2",
+  "npc": "patricia_morgan",
+  "text": "Ruth. Her spare, on the server hallway in the small hours.",
+  "voice": "Kore",
+  "style": "Chief Security Officer, early fifties, ex-military. Speak with a consistent South Wales (Cardiff) accent throughout — do not shift to any other accent. Firm, low-to-mid pitch; brisk, economical pace. Direct, dry and steady under pressure; her warmth shows only in what she chooses to notice.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T11:51:48Z"
+}

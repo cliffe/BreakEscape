@@ -1,0 +1,13 @@
+{
+  "key": "af81da1c400c72c73ec4a1e9cc0c2447",
+  "npc": "owen_gallagher",
+  "text": "Right. It goes to Patricia tonight. She'll want a word.",
+  "voice": "Puck",
+  "style": "Systems administrator in his late twenties. Speak with a consistent Manchester accent throughout — do not shift to any other accent. Mid-range pitch; quick, energetic pace. Friendly and a bit frazzled, sardonic about the state of the network, relieved someone competent has turned up.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T11:49:25Z"
+}

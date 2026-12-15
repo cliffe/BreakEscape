@@ -1,0 +1,13 @@
+{
+  "key": "d1726a36805ea57c3ad69e8490d4758e",
+  "npc": "dr_halloran",
+  "text": "Owen's own badge opens it. He won't lend it, but you're the security expert.",
+  "voice": "Erinome",
+  "style": "Cryptography research lead in her mid-forties. Speak with a consistent educated Irish (Dublin) accent throughout — do not shift to any other accent. Clear, mid-range pitch; measured, precise pace. Sharp, protective of her team and impatient with sloppy reasoning.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T11:50:19Z"
+}

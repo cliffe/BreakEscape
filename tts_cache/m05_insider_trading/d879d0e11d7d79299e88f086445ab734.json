@@ -1,0 +1,13 @@
+{
+  "key": "d879d0e11d7d79299e88f086445ab734",
+  "npc": "niamh_doherty",
+  "text": "IT says the consultant isn't a consultant.",
+  "voice": "Leda",
+  "style": "Quantum Dynamics' internal communications officer, in her mid 20s, bright, quick and a little wry. Speak with a consistent Northern Irish accent from Belfast throughout, with no shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T11:48:50Z"
+}
