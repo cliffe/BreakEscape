@@ -319,7 +319,7 @@ what they read and write it back with `#set_global`. **Nothing may be added with
 | `endgame_clear` | the debrief may open (grid saved and any sabotage resolved) |
 | `report_progress_done` | HaX's once-only "where do I stand" answer after `grid_saved` has been given |
 
-All except `report_progress_done` are in `exportGlobals`. `redirect_call_done` (set by the Architect's redirect call or the hub fallback) and `redirect_call_missed` (set by timer `redirect_call_fallback`, 180 s idle) are declared and exported by the redirect slice (S4).
+All except `report_progress_done` are in `exportGlobals`. `redirect_call_done` (set by the Architect's redirect call or the hub fallback) and `redirect_call_missed` (set by timer `redirect_call_fallback`, 180 s idle) are declared and exported by the redirect slice (S4). `redirect_call_rung` (set by the mapping that rings the redirect call, on the correction or on team assignment, whichever comes second) starts that timer and is declared in `globalVariables` only; ink never reads it.
 
 ### NPC outcomes
 | Name | Type | Values |

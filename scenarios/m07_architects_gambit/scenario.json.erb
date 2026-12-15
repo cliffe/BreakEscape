@@ -770,12 +770,12 @@ scada_password = "CascadeWindow19"
       "waitUntilIdle": true
     },
     {
-      "_comment": "S4-W2: if the Architect's redirect call goes unanswered for three idle minutes, HaX's hub carries the choice instead (redirect_call_missed). Idle-gated so it never fires over an open chat.",
+      "_comment": "S4-W2: if the Architect's redirect call goes unanswered for three idle minutes after it rings (redirect_call_rung, set by the ringing mapping), HaX's hub carries the choice instead (redirect_call_missed). Idle-gated so it never fires over an open chat.",
       "id": "redirect_call_fallback",
       "condition": "!globalVars.redirect_call_done && !globalVars.redirect_window_closed && !globalVars.grid_saved && !globalVars.team_redirected && globalVars.team_assignment !== 'trojan_horse'",
       "label": "Redirect call",
       "delayMs": 180000,
-      "startOnGlobal": "projection_revised",
+      "startOnGlobal": "redirect_call_rung",
       "cancelOnGlobal": "grid_saved",
       "setGlobal": { "redirect_call_missed": true },
       "showCountdown": false,
@@ -1812,6 +1812,18 @@ scada_password = "CascadeWindow19"
               "condition": "value === true && globalVars.team_assigned && !globalVars.redirect_window_closed && !globalVars.team_redirected && globalVars.team_assignment !== 'trojan_horse' && !globalVars.grid_saved && !globalVars.cascade_armed",
               "onceOnly": true,
               "conversationMode": "phone-chat",
+              "setGlobal": { "architect_contact": true, "redirect_call_rung": true },
+              "targetKnot": "redirect_live",
+              "ring": { "withheld": true },
+              "disableClose": true
+            },
+            {
+              "_comment": "S5 (S4 open item 2): Elena's correction came before the team was assigned, so the call above could not ring. It rings when the team is assigned instead, so HaX never says 'you missed his call' about a call that never came. Same call, same knot; the two mappings cannot both fire (one needs team_assigned already true when the correction lands, this one needs the correction already in). Sets architect_contact (S4 open item 1) and redirect_call_rung, which starts the fallback timer.",
+              "eventPattern": "global_variable_changed:team_assigned",
+              "condition": "value === true && globalVars.projection_revised && !globalVars.redirect_window_closed && !globalVars.team_redirected && globalVars.team_assignment !== 'trojan_horse' && !globalVars.grid_saved && !globalVars.cascade_armed",
+              "onceOnly": true,
+              "setGlobal": { "architect_contact": true, "redirect_call_rung": true },
+              "conversationMode": "phone-chat",
               "targetKnot": "redirect_live",
               "ring": { "withheld": true },
               "disableClose": true
@@ -2773,6 +2785,7 @@ scada_password = "CascadeWindow19"
     "redirect_declined": false,
     "redirect_call_done": false,
     "redirect_call_missed": false,
+    "redirect_call_rung": false,
     "revision_found_open": false,
     "revision_before_commit": false,
     "decode_read_open": false,
