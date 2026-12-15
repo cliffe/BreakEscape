@@ -1,0 +1,63 @@
+{
+ "steps": [
+  {
+   "note": "R71 (S6): turn route with the envelope posted and Patricia's cabinet picked. HaX says he posted it, never claims the forty-seven are safe, names the cabinet once, and gives the Architect fact once."
+  },
+  {
+   "set": {
+    "found_medical_bills": true,
+    "found_vetting_file": true,
+    "found_door_log": true,
+    "found_incident_log": true,
+    "found_pamphlet": true,
+    "found_stand_down_email": true,
+    "found_halloran_vetting": true,
+    "found_torres_journal": true,
+    "found_upload_schedule": true,
+    "found_manifest": true,
+    "flag1_submitted": true,
+    "flag2_submitted": true,
+    "flag3_submitted": true,
+    "flag4_submitted": true,
+    "torres_identified": true,
+    "knows_full_stakes": true,
+    "final_choice": "turn_double_agent",
+    "torres_arrested": true,
+    "found_pipeline_list": true,
+    "player_approach": "cautious",
+    "torres_turned": true,
+    "envelope_posted": true,
+    "patricia_cabinet_picked": true,
+    "recruiter_threat_made": true
+   }
+  },
+  {
+   "talk": "debrief",
+   "picks": [
+    "How close was it",
+    "And the research portal",
+    "Whose job",
+    "What do we get",
+    "What have we got",
+    "Same hand",
+    "Did I get him right"
+   ]
+  },
+  {
+   "said": [
+    "He posted it. We'll watch who she rings next. Some of them will say yes.",
+    "Patricia says you went through her cabinet. She also says she'd have opened it for you.",
+    "The envelope's with her now, so that's where we watch.",
+    "Social Fabric. Ransomware Incorporated.",
+    "The Recruiter takes her orders from the Architect."
+   ],
+   "notSaid": [
+    "We're getting to them before the Recruiter does",
+    "You left the envelope"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

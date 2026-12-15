@@ -1,0 +1,39 @@
+{
+ "steps": [
+  {
+   "note": "R73 (S6): after going public, ringing HaX opens the exposure call once; the second ring lands on the hub."
+  },
+  {
+   "set": {
+    "final_choice": "public_exposure",
+    "torres_identified": true,
+    "flag1_submitted": true,
+    "first_contact": false
+   }
+  },
+  {
+   "talk": "phone",
+   "knot": "exposure_call",
+   "picks": [
+    "programme needed to be seen"
+   ]
+  },
+  {
+   "said": [
+    "You've just burned your cover on national news. I hope he was worth it.",
+    "It's seen. So are you."
+   ]
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "Where do I stand"
+   ]
+  },
+  {
+   "notSaid": [
+    "burned your cover on national news"
+   ]
+  }
+ ]
+}
