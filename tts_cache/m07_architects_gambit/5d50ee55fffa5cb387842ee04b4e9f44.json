@@ -10,5 +10,13 @@
   "scenario": "m07_architects_gambit",
   "source": "generate",
   "generated": "2026-12-15",
-  "recorded_at": "2026-12-15T18:04:29Z"
+  "recorded_at": "2026-12-15T18:04:29Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/5d50ee55fffa5cb387842ee04b4e9f44.mp3",
+    "clean_md5": "22e2c0881abef37f3cdf2496f6b83e03",
+    "baked_md5": "ed0c1446d3659c51cd560e19d99df218",
+    "baked": "2026-12-15"
+  }
 }
