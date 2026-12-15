@@ -95,13 +95,13 @@ Narrator: Fonoti is watching you from the lock.
     ~ vos_outcome = "arrested_here"
     ~ lock_guard_known = true
     #give_item:notes:vos_code_card
-    Pieter Vos: Arrest. With what, a torch and a bad suit.
+    Pieter Vos: Arrest. On whose warrant?
     {fonoti_ko or lock_guard_stood_down or nightshade_taken_in:
         Narrator: He looks to the lock. Nobody comes.
-        Pieter Vos: No one, then. Fine. The small fish goes with you. My buyers are not standing here to be cuffed.
+        Pieter Vos: No one, then. Fine. Take me. You still won't get my buyers.
         Narrator: He sets the briefcase down and holds out his wrists.
     - else:
-        Pieter Vos: Fonoti. The man wants to play policeman. #delivery: calling across to the lock
+        Pieter Vos: Fonoti. This one wants to arrest me. #delivery: calling across to the lock
         #hostile:lock_guard
     }
     ~ vos_l_quiet = true

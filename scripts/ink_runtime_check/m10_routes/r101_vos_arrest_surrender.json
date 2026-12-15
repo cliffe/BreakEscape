@@ -16,14 +16,14 @@
   },
   {
    "said": [
-    "Arrest. With what, a torch and a bad suit.",
+    "Arrest. On whose warrant?",
     "He looks to the lock. Nobody comes.",
-    "The small fish goes with you.",
+    "Take me. You still won't get my buyers.",
     "He sets the briefcase down and holds out his wrists.",
     "Visitor's Code Card"
    ],
    "notSaid": [
-    "Fonoti. The man wants to play policeman."
+    "Fonoti. This one wants to arrest me."
    ]
   },
   {
