@@ -106,13 +106,7 @@ VAR fund_greeting_said = false // S4b: the "visitors tonight, badge on the door 
     -> start.passed_choices
 
 = standoff_choices
-// S4b: with the fund found the FCA line still talks him round (narrowed from the
-// dead-option version): the badge on the door log is real, so he steps aside.
-// Same gate as the pre-fund challenge: a strained cover or a seen pick still
-// closes the FCA line, so the HaX "the FCA line is dead now" pointer stays true
-// and a strained cover is still only beaten by Irina's word.
-+ {found_architects_fund and not cover_strained and not saw_picks} [The FCA. Mr Nakamoto's compliance file has my name on it.]
-    -> talked_past
+// Fold B: no FCA option once the fund is found (HaX: the FCA line is dead now).
 + {irina_recruited and not irina_ko} [Dr Volkova sent me up. Ring her if you like.]
     -> irina_vouches
 // Struggling run A (S1): a non-combat way past him on every route with the fund

@@ -261,13 +261,25 @@ Dr. Irina Volkova: So what does the FCA want to see? Our customer checks are com
 
 + [That's all for now.]
     #speaker:irina_volkova
-    {irina_trust >= 30:
-        Dr. Irina Volkova: Find me if you need anything else.
-    - else:
-        {irina_trust >= 0:
-            Dr. Irina Volkova: Alright. I'll be here.
+    { not found_architects_fund:
+        { read_settlement_log:
+            Dr. Irina Volkova: You have the log. Check a slot against it at the custody console, and come back when you know.
         - else:
-            Dr. Irina Volkova: Fine.
+            { irina_trust >= 0:
+                Dr. Irina Volkova: The settlement log is in the data centre. Start there, then come back.
+            - else:
+                Dr. Irina Volkova: Fine. The settlement log is in the data centre. Start there.
+            }
+        }
+    - else:
+        {irina_trust >= 30:
+            Dr. Irina Volkova: Find me if you need anything else.
+        - else:
+            {irina_trust >= 0:
+                Dr. Irina Volkova: Alright. I'll be here.
+            - else:
+                Dr. Irina Volkova: Fine.
+            }
         }
     }
     ~ hub_quiet = true
