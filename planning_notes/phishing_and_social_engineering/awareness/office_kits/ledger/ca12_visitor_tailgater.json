@@ -124,7 +124,8 @@
    {"k": "chg_ca12_slip_skip", "h": "d00c1c4a"},
    {"k": "chg_ca12_slip_skip_lost", "h": "096acbda"},
    {"k": "chg_ca12_recover_c", "h": "ab0dafcd"},
-   {"k": "chg_ca12_slip_walk_copy", "h": "b0aec9f4"}
+   {"k": "chg_ca12_slip_walk_copy", "h": "b0aec9f4"},
+   {"k": "chg_ca12_slip_gone_julian_clear_of_sofa", "h": "0dcbeadc"}
   ],
   "npc:kit_thandiwe_moyo": [
    {"k": "chg_ca12_scene_go", "h": "a0bee222"},
