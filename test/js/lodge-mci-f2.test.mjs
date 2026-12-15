@@ -1,5 +1,6 @@
 // MCI slice F2 (Menon and Oduya): parity with the F1 pair, the push mechanic on the compiled inks, and the H7 to H10 grants.
 // Run with: bin/test-js test/js/lodge-mci-f2.test.mjs
+import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -259,7 +260,7 @@ test('thaw triggers exist for both suspects (lure and thaw, cool and cold) and t
 // PQ 7e: the dealt case keeps NPC routes on two bag cells only (Quayle and Hargreaves show-me). Menon's and Oduya's show-me and
 // gossip routes are gone from the data; the old online cells (lodge_<s>_online) are the dealt O cells, reached by objects.
 test('the show-me routes close when the NPC is Cold or has refused; Menon and Oduya have no NPC cell route left', () => {
-    const J = JSON.parse(spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: sc, encoding: 'utf8', maxBuffer: 1 << 28 }).stdout);
+    const J = JSON.parse(spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: sc, encoding: 'utf8', env: plainRubyEnv(), maxBuffer: 1 << 28 }).stdout);
     const facts = J.social.intelFacts;
     const npcRoutes = (who) => Object.entries(facts).flatMap(([id, f]) => ((f.deduction && f.deduction.routes) || []).filter((r) => r.via === 'npc' && r.id === `ded_l_${who}`).map((r) => ({ id, ...r })));
     for (const s of DONE) assert.deepEqual(npcRoutes(s), [], `${s}: no NPC route on any cell`);
@@ -272,7 +273,7 @@ test('the show-me routes close when the NPC is Cold or has refused; Menon and Od
 });
 
 test('F1 pair: Oduya has no show-me route on a cell now; her hearsay cards are dealt on her O and M cells', () => {
-    const J = JSON.parse(spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: sc, encoding: 'utf8', maxBuffer: 1 << 28 }).stdout);
+    const J = JSON.parse(spawnSync('/usr/bin/ruby', ['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(binding)'], { input: sc, encoding: 'utf8', env: plainRubyEnv(), maxBuffer: 1 << 28 }).stdout);
     const cards = J.social.deduction.roleSets.hearsay.filter((c) => c.dealFrom.subject === 'ded_l_oduya');
     assert.deepEqual(cards.map((c) => c.dealFrom.slot).sort(), ['M', 'O']);
     assert.ok(!J.social.intelFacts.lodge_oduya_o.deduction.routes.some((r) => r.via === 'npc'), 'the O cell is reached by an object, not by asking');

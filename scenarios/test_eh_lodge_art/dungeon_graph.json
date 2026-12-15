@@ -1,0 +1,151 @@
+{
+  "scenario": "test_eh_lodge_art",
+  "start_room": "t_lodge_quay",
+  "nodes": [
+    {
+      "id": "t_lodge_quay",
+      "label": "Quay",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "t_lodge_porch",
+      "label": "Porch",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "t_lodge_foyer",
+      "label": "Foyer",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "t_lodge_hall",
+      "label": "Hall",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "t_lodge_office",
+      "label": "Office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "t_lodge_cloakroom",
+      "label": "Cloakroom",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "t_lodge_vestry",
+      "label": "Vestry",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "t_lodge_library",
+      "label": "Library",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "t_lodge_bar",
+      "label": "Bar",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "t_lodge_terrace",
+      "label": "Terrace",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "t_lodge_sea_steps",
+      "label": "Sea Steps",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "t_lodge_undercroft",
+      "label": "Undercroft",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "t_lodge_culvert",
+      "label": "Culvert",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "t_lodge_quay",
+      "to": "t_lodge_porch",
+      "soft": false
+    },
+    {
+      "from": "t_lodge_porch",
+      "to": "t_lodge_foyer",
+      "soft": false
+    },
+    {
+      "from": "t_lodge_foyer",
+      "to": "t_lodge_hall",
+      "soft": false
+    },
+    {
+      "from": "t_lodge_foyer",
+      "to": "t_lodge_office",
+      "soft": false
+    },
+    {
+      "from": "t_lodge_foyer",
+      "to": "t_lodge_cloakroom",
+      "soft": false
+    },
+    {
+      "from": "t_lodge_hall",
+      "to": "t_lodge_vestry",
+      "soft": false
+    },
+    {
+      "from": "t_lodge_hall",
+      "to": "t_lodge_library",
+      "soft": false
+    },
+    {
+      "from": "t_lodge_hall",
+      "to": "t_lodge_bar",
+      "soft": false
+    },
+    {
+      "from": "t_lodge_bar",
+      "to": "t_lodge_terrace",
+      "soft": false
+    },
+    {
+      "from": "t_lodge_terrace",
+      "to": "t_lodge_sea_steps",
+      "soft": false
+    },
+    {
+      "from": "t_lodge_vestry",
+      "to": "t_lodge_undercroft",
+      "soft": false
+    },
+    {
+      "from": "t_lodge_sea_steps",
+      "to": "t_lodge_culvert",
+      "soft": false
+    },
+    {
+      "from": "t_lodge_culvert",
+      "to": "t_lodge_undercroft",
+      "soft": false
+    }
+  ]
+}

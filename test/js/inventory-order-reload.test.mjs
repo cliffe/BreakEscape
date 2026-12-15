@@ -4,6 +4,7 @@
 // after a reload. The add is now sent once, not awaited, and only when the server's
 // inventory lacks the notepad. The key ring slot keeps its place as keys are added.
 // Run with: node test/js/inventory-order-reload.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';

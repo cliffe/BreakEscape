@@ -4,6 +4,7 @@
 // events, the view opening on a first plant, the load (list, missing handle, globals before
 // any room), the jack's look, and the trip's landing table ("Getting back").
 // Run with: node test/js/network-links.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync, mkdirSync } from 'node:fs';

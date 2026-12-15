@@ -2,6 +2,7 @@
 // accepts the give or pickup it returns the released content fields in the add answer; addToInventory
 // merges them into the item the caller holds, so a note, a tray file and a pickpocket all read the text.
 // Run with: node test/js/npc-give-released-text.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';

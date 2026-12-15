@@ -1,0 +1,47 @@
+// readOnOpen notes: a handed-over note whose onRead setVariable waits until the player first
+// opens it in the notes minigame. The pending action lives on the note record itself
+// (note.pendingRead), so it is saved with the note: a reload between hand-over and open
+// leaves it pending, a reload after the open leaves nothing to fire.
+// Default (item.readOnOpen absent) behaviour is unchanged: callers apply onRead at once.
+
+/** The setVariable map a handed-over item defers, or null when it does not defer. */
+export function deferredReadAction(item) {
+    if (!item || item.readOnOpen !== true) return null;
+    const action = item.onRead || item.onPickup;
+    const setVariable = action?.setVariable;
+    if (!setVariable || typeof setVariable !== 'object') return null;
+    return setVariable;
+}
+
+/**
+ * Mark a note as holding a deferred read. Only a note that has not been opened yet takes the mark
+ * (addNote returns the existing note, read = true, for a duplicate hand-over), so a second
+ * hand-over of a note already opened never re-arms it.
+ * @returns {boolean} true when the note is now pending
+ */
+export function markPendingRead(note, setVariable) {
+    if (!note || !setVariable || note.read === true) return false;
+    if (note.pendingRead) return true;
+    note.pendingRead = { setVariable: { ...setVariable } };
+    return true;
+}
+
+/**
+ * Fire a note's pending read, once. The mark is cleared before anything runs, so a second
+ * display of the same note (or a re-entrant call from a listener) does nothing.
+ * @returns {boolean} true when it fired now
+ */
+export function fireNoteReadOnOpen(note, win = (typeof window !== 'undefined' ? window : null)) {
+    const pending = note?.pendingRead;
+    if (!pending) return false;
+    delete note.pendingRead;
+    const vars = win?.gameState?.globalVariables;
+    if (!vars || !pending.setVariable) return true;
+    Object.entries(pending.setVariable).forEach(([varName, value]) => {
+        const oldValue = vars[varName];
+        vars[varName] = value;
+        win.npcConversationStateManager?.broadcastGlobalVariableChange?.(varName, value, null);
+        win.eventDispatcher?.emit(`global_variable_changed:${varName}`, { name: varName, value, oldValue });
+    });
+    return true;
+}
