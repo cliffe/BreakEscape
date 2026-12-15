@@ -19,7 +19,7 @@ function npcMappings(npcId) {
 }
 
 test('combat.respawnCheckpoint names the power room, gated by ko_power_passed', () => {
-    assert.match(ERB, /"combat": \{ "respawnCheckpoint": \{ "room": "power_room", "x": 2, "y": 3, "whenGlobal": "ko_power_passed" \} \}/);
+    assert.match(ERB, /"combat": \{ "respawnCheckpoint": \{ "room": "power_room", "x": 3.5, "y": 3, "whenGlobal": "ko_power_passed" \} \}/);
     assert.match(ERB, /"ko_power_passed": false,/);
 });
 
