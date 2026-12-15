@@ -3,16 +3,19 @@ VAR kit_ep = ""
 VAR kit_key_caught = false
 VAR kit_ca09_asked = false
 VAR kit_ca09_note_choice = ""  // Synced scenario global
+VAR kit_ca09_note_heard = false  // Synced scenario global
 VAR kit_ca09_note_seen = false
 VAR kit_ca09_done = false
 VAR kit_ca02_out = false  // Synced scenario global
 VAR kit_ca02_asked = false
 VAR kit_ca02_cv_choice = ""  // Synced scenario global
+VAR kit_ca02_cv_heard = false  // Synced scenario global
 VAR kit_ca02_moved = false
 VAR kit_ca02_done = false
 VAR kit_ca20_out = false  // Synced scenario global
 VAR kit_ca20_asked = false  // Synced scenario global
 VAR kit_ca20_login_choice = ""  // Synced scenario global
+VAR kit_ca20_login_heard = false  // Synced scenario global
 VAR kit_ca20_done = false  // Synced scenario global
 
 === start ===
@@ -80,7 +83,7 @@ Chidi Okeke: The service desk can give you proper access to my inbox, so there's
 
 === ca09_visit ===
 { kit_ep == "ca09" && not kit_key_caught && kit_ca09_note_choice == "":
-    ~ kit_ca09_note_choice = "asked"
+    ~ kit_ca09_note_heard = true
     Chidi Okeke: IT rang round just now. That sign-in message was a fake, and someone's used your account this morning to get into the shared fleet login. #delivery: easy-going, serious
     Chidi Okeke: Half the drivers are locked out of the rota while it's reset.
     Chidi Okeke: They've had me change my password and all.
@@ -121,7 +124,7 @@ Chidi Okeke: Right, sorted. New one's on a sticky note on my screen so I don't f
 
 === ca02_visit ===
 { kit_ep == "ca02" && not kit_key_caught && kit_ca02_cv_choice == "":
-    ~ kit_ca02_cv_choice = "asked"
+    ~ kit_ca02_cv_heard = true
     Chidi Okeke: That was IT on the phone. That protected CV from the recruitment inbox was opened, and it's let someone onto Fatima's machine. #delivery: easy-going, serious
     Chidi Okeke: They're pulling Fatima's machine off the network now, and the candidate records on it have to be treated as exposed.
     Chidi Okeke: And there's another CV just landed on my screen for the driver job.
@@ -160,10 +163,10 @@ Chidi Okeke: Microsoft's blocked it. The email says how to get round it. Do I?
     -> DONE
 
 // Reached only through the ca20 branch of start or the ca20 slip bark, so it never fires in another shell.
-// The first line inside the block marks the question asked, so a tail timer cannot cut the scene short.
+// The first line inside the block marks the visit heard; `asked` is written only by the question knot. Lapse timers wait out an open chat through idleForMs, so do not put the `asked` setter back here.
 === ca20_visit ===
 { not kit_ca20_done && not kit_key_caught && kit_ca20_login_choice == "":
-    ~ kit_ca20_login_choice = "asked"
+    ~ kit_ca20_login_heard = true
     Chidi Okeke: The service desk flagged a sign-in to your work account from another town.
     Chidi Okeke: Someone got it from that Wi-Fi page that asked for your password.
     Chidi Okeke: They have your password and are reading your mail now.

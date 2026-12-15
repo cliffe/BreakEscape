@@ -5,6 +5,7 @@ VAR kit_ca15_out = false  // Synced scenario global
 VAR ca15_stick_episode = false  // Synced scenario global: true only in ca15 (the stick exists there), absent in ca15_defend
 VAR kit_ca15_asked = false
 VAR kit_ca15_stick_choice = ""  // Synced scenario global
+VAR kit_ca15_stick_heard = false  // Synced scenario global
 VAR kit_ca15_done = false
 
 === start ===
@@ -71,7 +72,7 @@ Fatima Begum: Morning. Grab a cold drink from the machine if you're parched.
 
 === ca15_visit ===
 { not kit_key_caught && (kit_ca15_stick_choice == "" || kit_ca15_stick_choice == "asked"):
-    ~ kit_ca15_stick_choice = "asked"
+    ~ kit_ca15_stick_heard = true
     Fatima Begum: Nobody flagged that stick posted in for you, so Reception passed it to the client files team, and one of the lads there plugged it in like the note asked. #delivery: friendly, serious
     Fatima Begum: IT are rebuilding his machine and chasing which client files on the share it reached.
     Fatima Begum: And now there's this one, lying on the floor here.

@@ -4,11 +4,13 @@ VAR kit_key_caught = false
 VAR kit_ca05_out = false  // Synced scenario global
 VAR kit_ca05_asked = false
 VAR kit_ca05_prompt_choice = ""  // Synced scenario global
+VAR kit_ca05_prompt_heard = false  // Synced scenario global
 VAR kit_ca05_moved = false
 VAR kit_ca05_done = false
 VAR kit_ca10_out = false  // Synced scenario global
 VAR kit_ca10_asked = false
 VAR kit_ca10_check_choice = ""  // Synced scenario global
+VAR kit_ca10_check_heard = false  // Synced scenario global
 VAR kit_ca10_moved = false
 VAR kit_ca10_done = false
 VAR kit_ca19_out = false  // Synced scenario global
@@ -112,7 +114,7 @@ Darren Price: Welcome aboard. Good to have you on the floor with us.
 // Reached only through the ca05 branch of start or the ca05 request bark, so it never fires in another shell.
 === ca05_visit ===
 { not kit_key_caught && kit_ca05_prompt_choice == "":
-    ~ kit_ca05_prompt_choice = "asked"
+    ~ kit_ca05_prompt_heard = true
     Darren Price: A colleague signed in on one of those copied sign-in pages earlier this week.
     Darren Price: By the afternoon the attacker was using her account to send the same link to half her contacts.
     Darren Price: Anyway. I've a voicemail waiting, and the email took me straight to our sign-in page.
@@ -155,7 +157,7 @@ Darren Price: Password's in, and now my phone wants me to approve it. Fine to sa
 // Reached only through the ca10 branch of start or the ca10 request bark, so it never fires in another shell.
 === ca10_visit ===
 { not kit_key_caught && kit_ca10_check_choice == "":
-    ~ kit_ca10_check_choice = "asked"
+    ~ kit_ca10_check_heard = true
     Darren Price: Someone on the floor got one of those verify boxes this morning. Pressed the keys and pasted the line it gave them.
     Darren Price: That line ran the attacker's program, with nothing on screen. IT have carried the machine off to rebuild it.
     Darren Price: Now one's come up on mine, on a supplier site I use every week.

@@ -14,6 +14,7 @@ VAR ca12d_v1_verdict = "open"
 VAR kit_ca04_out = false  // Synced scenario global
 VAR kit_ca04_asked = false  // Synced scenario global
 VAR kit_ca04_wire_choice = ""  // Synced scenario global
+VAR kit_ca04_wire_heard = false  // Synced scenario global
 VAR kit_ca04_done = false  // Synced scenario global
 VAR kit_ca12_slip_there = false  // Synced scenario global
 VAR kit_ca12_slip_talked = false  // Synced scenario global
@@ -106,10 +107,10 @@ Julian Sallow: Someone followed a colleague in through the badge door without ba
 -> bye
 
 // Reached only through the ca04 branch of start or the ca04 slip bark, so it never fires in another shell.
-// The first line inside the block marks the question asked, so a tail timer cannot cut the scene short.
+// The first line inside the block marks the visit heard; `asked` is written only by the question knot. Lapse timers wait out an open chat through idleForMs, so do not put the `asked` setter back here.
 === ca04_visit ===
 { not kit_ca04_done && not kit_key_caught && kit_ca04_wire_choice == "":
-    ~ kit_ca04_wire_choice = "asked"
+    ~ kit_ca04_wire_heard = true
     Julian Sallow: The retainer for Atelier Ribeira went out this morning.
     Julian Sallow: Catherine landed and says she never sent it.
     Julian Sallow: Another email in her name has come in, asking for the next one.

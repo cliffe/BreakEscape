@@ -4,6 +4,7 @@ VAR kit_key_caught = false
 VAR kit_ca05_moved = false
 VAR kit_ca10_moved = false
 VAR kit_ca03_choice = ""  // Synced scenario global
+VAR kit_ca03_heard = false  // Synced scenario global
 VAR kit_ca03_done = false  // Synced scenario global
 VAR kit_ca03_there = false  // Synced scenario global: she has reached the spare desk (ca03 only; false elsewhere)
 VAR kit_ca03_out = false  // Synced scenario global: the sign-out is under way (ca03 only; false elsewhere)
@@ -44,7 +45,7 @@ Anjali Rao: Hello. Grab a drink from the cooler whenever you like.
 // slip bark click after done replaying the scene. A clean run goes straight to the question.
 === ca03_visit ===
 { not kit_ca03_done && not kit_key_caught && kit_ca03_choice == "":
-    ~ kit_ca03_choice = "asked"
+    ~ kit_ca03_heard = true
     Anjali Rao: They signed in from a computer on the other side of the world, and read the claims files and the mail before any of us got in. #delivery: low and shaken
     Anjali Rao: A prompt nobody was expecting got approved, and that was all it took. #delivery: quiet
 }

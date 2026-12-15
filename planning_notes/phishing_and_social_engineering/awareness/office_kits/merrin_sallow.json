@@ -141,6 +141,7 @@
   },
   "setPieces": {
     "ca04_full": {
+      "visitSetsHeard": true,
       "_note": "The ca04 full shell's set piece: writes only kit_ca04_vm_caught (true when the copied-voice voicemail e4_vm_gate was reported, deleted or verified, false when trusted or left), so Lorna's and Julian's after-episode lines can name a missed voicemail only when one was.",
       "_slipNote": "ca04 slip scene (PLAN_ca01_ca04_ca20_v4). Slip-only: a clean run never fires episode_step_away, so none of this runs. A slipped run: Julian stops his needs, walks to his desk (6,8), says one line, and the visit knot asks what to do before the next payment goes out. ring is right, reply is wrong, silent is [Say nothing] or no answer. The choice sets done 4 s later; he resumes and speaks one closing line 1 s after done (right, wrong, or X-closed with the question open). A silent answer gets no closing line. The slip bark is a late key; so is the asked-to-silent write.",
       "globals": {
@@ -1236,6 +1237,7 @@
       }
     },
     "ca14_team_photo": {
+      "visitSetsHeard": true,
       "heldAskAware": true,
       "rearmBarkGuard": "globalVars.kit_key_caught === true",
       "lateKeys": ["chg_ca14_there_knot_ca14_visit_slip", "chg_ca14_there_knot_ca14_visit_slip_reload"],
@@ -1637,6 +1639,7 @@
       }
     },
     "ca18_reset_password": {
+      "visitSetsHeard": true,
       "heldAskAware": true,
       "rearmBarkGuard": "globalVars.kit_key_caught === true",
       "lateKeys": ["chg_ca18_there_knot_ca18_visit_slip", "chg_ca18_there_knot_ca18_visit_slip_reload", "chg_out_phone_ca18"],

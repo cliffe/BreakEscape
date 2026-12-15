@@ -4,6 +4,7 @@ VAR kit_key_caught = false
 VAR kit_ca16_out = false  // Synced scenario global
 VAR kit_ca16_asked = false
 VAR kit_ca16_signin_choice = ""  // Synced scenario global
+VAR kit_ca16_signin_heard = false  // Synced scenario global
 VAR kit_ca16_done = false
 
 === start ===
@@ -63,7 +64,7 @@ Niamh Doherty: Hiya, welcome in. Give us a shout if you need anything at all.
 // Reached only through the ca16 branch of start or the ca16 request bark, so it never fires in another shell.
 === ca16_visit ===
 { not kit_key_caught && kit_ca16_signin_choice == "":
-    ~ kit_ca16_signin_choice = "asked"
+    ~ kit_ca16_signin_heard = true
     Niamh Doherty: Reuben's email asking to borrow a login went round the floor. Nobody flagged it, and someone on claims said yes.
     Niamh Doherty: He opened a client file his team can't normally see, and it's logged under her name. She's spent the afternoon explaining that to IT.
     Niamh Doherty: Now I can't get into my own account, and I've a client call at four.

@@ -6,12 +6,14 @@ VAR kit_ca04_vm_caught = false
 VAR kit_ca14_out = false  // Synced scenario global
 VAR kit_ca14_asked = false
 VAR kit_ca14_photo_choice = ""  // Synced scenario global
+VAR kit_ca14_photo_heard = false  // Synced scenario global
 VAR kit_ca14_seen = false
 VAR kit_ca14_moved = false
 VAR kit_ca14_done = false
 VAR kit_ca18_out = false  // Synced scenario global
 VAR kit_ca18_asked = false
 VAR kit_ca18_reset_choice = ""  // Synced scenario global
+VAR kit_ca18_reset_heard = false  // Synced scenario global
 VAR kit_ca18_moved = false
 VAR kit_ca18_done = false
 
@@ -69,7 +71,7 @@ Lorna Easton: Hiya. Grab five on the sofa if you need it.
 // is declared only in ca14_social_media, so no other shell reaches this knot.
 === ca14_visit ===
 { kit_ca14_out && not kit_key_caught && kit_ca14_photo_choice == "":
-    ~ kit_ca14_photo_choice = "asked"
+    ~ kit_ca14_photo_heard = true
     Lorna Easton: That new Catherine Merrin account's been asking everyone to connect, and nobody flagged it.
     Lorna Easton: It messaged Dani as Catherine, and he gave it a security answer. IT are resetting that now.
     Lorna Easton: If someone had reported it the day it appeared, IT could have warned us all before Dani answered.
@@ -118,7 +120,7 @@ Lorna Easton: It's all of us at our desks. Fine to post?
 // ca18_credential_attacks_at_scale, so no other shell reaches this knot.
 === ca18_visit ===
 { kit_ca18_out && not kit_key_caught && kit_ca18_reset_choice == "":
-    ~ kit_ca18_reset_choice = "asked"
+    ~ kit_ca18_reset_heard = true
     Lorna Easton: That "account locked" email got someone's password and sign-in approval, and now it's going round from their account.
     Lorna Easton: My phone keeps buzzing with sign-in prompts I never started. I nearly tapped Approve.
     Lorna Easton: One report, and IT could have pulled it from every inbox before anyone signed in.
