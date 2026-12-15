@@ -305,7 +305,7 @@ hax_maps << { "eventPattern" => "global_variable_changed:nightshade_file_held", 
 hax_maps << { "eventPattern" => "global_variable_changed:nightshade_file_held", "condition" => "value === true && globalVars.flag3_submitted && !globalVars.hand_matched && !globalVars.identity_scene_started", "onceOnly" => true, "setGlobal" => { "hand_before_name" => true } }
 hax_maps << { "eventPattern" => "global_variable_changed:hand_matched", "condition" => "value === true", "onceOnly" => true, "setGlobal" => { "hand_before_name" => false } }
 hax_maps << text_map("global_variable_changed:nightshade_file_held", "value === true",
-                     "Hold his file next to the notebook scan in my case file. It's on the desk in the reading room. Then tell me what you see: open our chat and pick \"The hand on Nightshade's file.\"")
+                     "Hold his file next to the notebook scan on the reading room desk. Then tell me what you see.")
 
 # Tran (S4 §3.2 brief-gated pair; S5 §3.4).
 hax_maps << { "eventPattern" => "npc_ko:jesse_tran", "condition" => "globalVars.tran_outcome !== 'talked'", "onceOnly" => true, "setGlobal" => { "tran_outcome" => "ko" } }
@@ -374,7 +374,7 @@ hax_maps << text_map("room_entered:salvage_cage", nil, "Field guide for his box 
 
 # Flag 3 and the identity scene (S4 §4 row 9, §6.2). Voiced (F17/F20).
 hax_maps << call_map("global_variable_changed:flag3_submitted", "value === true && globalVars.nightshade_file_held && !globalVars.identity_scene_started", "identity_scene", delay: 2500, voiced: true)
-hax_maps << text_map("global_variable_changed:flag3_submitted", "value === true && !globalVars.nightshade_file_held", "Bring me Nightshade's file from the plan cabinet. Then we say the name.", delay: 2500)
+hax_maps << text_map("global_variable_changed:flag3_submitted", "value === true && !globalVars.nightshade_file_held", "Bring me Nightshade's file from the plan cabinet in the restricted cage, east of the restricted stacks. Then we say the name.", delay: 2500)
 # N1: on the file-after-flag-3 order the scene follows the comparison, not the pick-up.
 hax_maps << call_map("global_variable_changed:hand_matched", "value === true && globalVars.flag3_submitted && globalVars.nightshade_file_held && !globalVars.identity_scene_started", "identity_scene", delay: 1500, voiced: true)
 hax_maps << call_map("room_entered", "globalVars.flag3_submitted && globalVars.nightshade_file_held && !globalVars.hand_before_name && !globalVars.identity_scene_started", "identity_scene", voiced: true,
@@ -387,7 +387,7 @@ hax_maps << read_text("global_variable_changed:flag4_submitted", "value === true
 hax_maps << read_text("global_variable_changed:identity_scene_done", "value === true && globalVars.flag4_submitted && !globalVars.hour_read_started && !globalVars.hour_read_texted", "hour_read", "The job on his box has a clock on it.", "hour_read_texted", skip: "hour_read_started", delay: 3000)
 hax_maps << read_text("game_loaded", "globalVars.flag4_submitted && globalVars.identity_scene_done && !globalVars.hour_read_started && !globalVars.hour_read_texted", "hour_read", "The job on his box has a clock on it.", "hour_read_texted", skip: "hour_read_started", msg_delay: 20000)
 hax_maps << text_map("global_variable_changed:flag4_submitted", "value === true && !globalVars.identity_scene_started && !globalVars.nightshade_file_held",
-                     "Nightshade's file first. Then the rest of the box.", once: false, delay: 1500)
+                     "Nightshade's file first. It's in the plan cabinet in the restricted cage.", once: false, delay: 1500)
 hax_maps << text_map("global_variable_changed:flag4_submitted", "value === true && !globalVars.identity_scene_started && globalVars.nightshade_file_held && !globalVars.flag3_submitted",
                      "Owner first. Get me flag three, then we read the rest of his box.", once: false, delay: 1500)
 hax_maps << text_map("global_variable_changed:flag4_submitted", "value === true && !globalVars.identity_scene_started && globalVars.hand_before_name",
@@ -518,6 +518,11 @@ hax_maps << text_map("game_loaded", "globalVars.tesseract_call_done && !globalVa
 
 # Blind m09 m1: the laptop is the trigger, but a player who reads the drop terminal's screen first is doing the same job, so that read ticks the task too.
 hax_maps << { "eventPattern" => "object_interacted", "condition" => "data.objectName === 'Drop Terminal Screen'", "onceOnly" => true, "completeTask" => "set_up_drop_terminal" }
+# S1-7: the cabinet lists Nightshade's file once opened; opening the file takes it. Appended last.
+hax_maps << text_map("item_unlocked", "data.itemId === 'plan_cabinet' && !globalVars.nightshade_file_held", "That's Nightshade's file in there. Open it and it's yours.", delay: 6500)
+# S1-4 follow-up: the task now completes when the file is taken, so the pointer above (kept for its index) can no longer fire; this one fires when the cabinet opens.
+hax_maps << text_map("item_unlocked", "data.itemId === 'plan_cabinet' && globalVars.sorensen_fate === 'left' && !globalVars.nightshade_file_held",
+                     "She won't stop for asking. Find something in that cabinet she never put on her list, and show her.", delay: 11000)
 
 rec_maps = []
 rec_maps << { "eventPattern" => "room_entered:restricted_cage", "setGlobal" => { "in_cage" => true }, "cooldown" => 0 }
@@ -841,8 +846,8 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
         { "taskId": "enter_restricted_stacks", "title": "Get into the restricted stacks", "type": "enter_room", "targetRoom": "restricted_stacks", "status": "active" },
         { "taskId": "talk_at_the_hatch", "title": "Talk to Sorensen at the cage hatch", "type": "custom", "status": "active" },
         { "taskId": "open_the_cage", "title": "Get through the cage gate", "type": "custom", "status": "active" },
-        { "taskId": "open_plan_cabinet", "title": "Open the locked plan cabinet at the back of the cage", "type": "unlock_object", "targetObject": "plan_cabinet", "status": "active" },
-        { "taskId": "match_the_hand", "title": "Compare the hand on Nightshade's file (Candidate Assessment, Intake 2011) with the notebook scan in HaX's case file, then tell HaX what you see in the chat", "type": "custom", "status": "locked" },
+        { "taskId": "open_plan_cabinet", "title": "Take Nightshade's file from the plan cabinet in the restricted cage", "type": "collect_items", "targetItemIds": ["nightshade_file"], "targetCount": 1, "status": "active" },
+        { "taskId": "match_the_hand", "title": "Compare the hand on Nightshade's file (0x47, 2011) with the notebook scan in HaX's case file, then tell HaX what you see in the chat", "type": "custom", "status": "locked" },
         { "taskId": "stop_the_shredding", "title": "Stop Sorensen's shredding (asking won't work)", "type": "custom", "status": "locked", "optional": true },
         { "taskId": "stop_the_tape_wipe", "title": "Stop Jesse Tran's tape wipe in the server closet", "type": "custom", "status": "active", "optional": true }
       ]
@@ -2090,7 +2095,7 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
           "readable": true,
           "readDisplay": "gameDisplay",
           "addToNotes": false,
-          "observations": "An open box on the feed table. She is working through it sheet by sheet.",
+          "observations": "An open box on the feed table. She is working through it sheet by sheet, and she'll feed the rest the moment you turn your back.",
           "observationVariants": [
             { "condition": "globalVars.m05_found_pipeline_list && !globalVars.m05_recruiter_deal_accepted", "value": "The feed tray is empty. The last box never came up." },
             { "condition": "globalVars.legacy_files_saved", "value": "The last box, off the feed table." },
@@ -2124,13 +2129,13 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
             {
               "type": "notes",
               "id": "nightshade_file",
-              "name": "Candidate Assessment, Intake 2011",
+              "name": "Nightshade's Candidate File (0x47, 2011)",
               "takeable": true,
               "readable": true,
               "text": "SAFETYNET -- INTAKE 2011 -- CANDIDATE ASSESSMENT\nCandidate: 0x47, provisional. Age: 23.\nAssessor's notes: Seen 7 November. Again on the 17th. Idealistic, tired already. Will wait if asked properly.\nAsk properly.\nNo payment. Belief is the payment.\nAssessor: initialled, not signed.",
-              "observations": "A SAFETYNET training form, fifteen years old. The assessor's notes are in a sloping hand. The g in 'Again' loops back on itself. Both sevens are crossed.",
+              "observations": "Candidate 0x47 is Nightshade. A SAFETYNET training form, fifteen years old. The assessor's notes are in a sloping hand. The g in 'Again' loops back on itself. Both sevens are crossed.",
               "_comment": "Full-route playtest #8: 'a hand you have seen tonight' only once the notebook scan has been read.",
-              "observationVariants": [ { "condition": "globalVars.notebook_read", "value": "A SAFETYNET training form, fifteen years old. The assessor's notes are in a sloping hand you have seen tonight. The g in 'Again' loops back on itself. Both sevens are crossed." } ],
+              "observationVariants": [ { "condition": "globalVars.notebook_read", "value": "Candidate 0x47 is Nightshade. A SAFETYNET training form, fifteen years old. The assessor's notes are in a sloping hand you have seen tonight. The g in 'Again' loops back on itself. Both sevens are crossed." } ],
               "onPickup": { "setVariable": { "nightshade_file_held": true } },
               "puzzle_graph_role": "evidence"
             }
