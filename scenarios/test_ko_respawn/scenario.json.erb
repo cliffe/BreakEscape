@@ -1,0 +1,95 @@
+{
+  "scenario_id": "test_ko_respawn",
+  "scenario_name": "Test: KO respawn beside the fight",
+  "scenario_brief": "TEST: KO respawn. Rooms: lobby (start) north to hall; hall north to arena, east to office; arena east to annex (PIN door, never opened; the PIN is in the annex room lock only).\n\nProof beats: A KO in arena then Respawn wakes in hall beside the north door. B F5 starts at lobby. C KO by office_keeper wakes in hall beside the east door, keeper still hostile. D wake grace holds hall_clerk attacks for 3 s. E office is skipped as unsafe, wake in lobby. F kept-hostile keeper can be beaten or bypassed. G refused room falls back to the start. H unknown room dropped. I KO in the start room wakes at the start, then beside hall's south door once hall is built. J KO in an open chat closes it and wakes in lobby.",
+  "endGoal": "Demo only: get knocked out and respawn.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "creditsTheme": "cyber",
+  "startRoom": "lobby",
+  "startPosition": { "x": 4, "y": 6 },
+  "lighting": { "enabled": true, "defaultMode": "on" },
+  "player": {
+    "id": "player",
+    "displayName": "Tester",
+    "spriteSheet": "female_hacker_hood_v2",
+    "spriteTalk": "assets/characters/female_hacker_hood_talk.png",
+    "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 12 }
+  },
+  "globalVariables": {},
+  "objectives": [
+    { "aimId": "visit", "title": "Visit the hall", "description": "Walk to the hall.", "status": "active", "order": 0,
+      "tasks": [ { "taskId": "enter_hall", "title": "Enter the hall", "type": "enter_room", "targetRoom": "hall", "status": "active" } ] }
+  ],
+  "startItemsInInventory": [],
+  "rooms": {
+    "lobby": {
+      "type": "room_lw_records",
+      "door_sign": "Lobby",
+      "connections": { "north": "hall" },
+      "npcs": [],
+      "objects": []
+    },
+    "hall": {
+      "type": "room_lw_records",
+      "door_sign": "Hall",
+      "connections": { "south": "lobby", "north": "arena", "east": "office" },
+      "npcs": [
+        {
+          "id": "hall_clerk",
+          "displayName": "Hall clerk",
+          "npcType": "person",
+          "position": { "x": 7, "y": 4 },
+          "spriteSheet": "female_security_guard_v2", "spriteTalk": "assets/characters/female_security_guard_talk.png", "spriteVisemes": "assets/characters/female_security_guard_visemes.png",
+          "storyPath": "scenarios/test_ko_respawn/ink/test_ko_clerk.ink.json",
+          "currentKnot": "start"
+        }
+      ],
+      "objects": []
+    },
+    "arena": {
+      "type": "room_lw_records",
+      "door_sign": "Arena",
+      "connections": { "south": "hall", "east": "annex" },
+      "npcs": [
+        {
+          "id": "arena_guard",
+          "displayName": "Arena guard",
+          "npcType": "person",
+          "position": { "x": 4, "y": 4 },
+          "spriteSheet": "male_security_guard_v2", "spriteTalk": "assets/characters/male_security_guard_talk.png", "spriteVisemes": "assets/characters/male_security_guard_visemes.png",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": { "hostile": { "leash": true, "chaseRange": 110, "aggroDistance": 70, "attackDamage": 60, "attackCooldown": 1500 } }
+        }
+      ],
+      "objects": []
+    },
+    "office": {
+      "type": "room_lw_records",
+      "door_sign": "Office",
+      "connections": { "west": "hall" },
+      "npcs": [
+        {
+          "id": "office_keeper",
+          "displayName": "Office keeper",
+          "npcType": "person",
+          "position": { "x": 2, "y": 4 },
+          "spriteSheet": "derek_lawson", "spriteTalk": "assets/characters/derek_lawson_talk.png", "spriteVisemes": "assets/characters/derek_lawson_visemes.png",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": { "hostile": { "leash": true, "keepHostileOnRespawn": true, "chaseRange": 110, "aggroDistance": 70, "maxHP": 60, "attackDamage": 30, "attackCooldown": 2200 } }
+        }
+      ],
+      "objects": []
+    },
+    "annex": {
+      "type": "room_lw_records",
+      "door_sign": "Annex",
+      "locked": true, "lockType": "pin", "requires": "7315",
+      "connections": { "west": "arena" },
+      "npcs": [],
+      "objects": []
+    }
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "scenario": "test_ko_respawn",
+  "start_room": "lobby",
+  "nodes": [
+    {
+      "id": "door_annex",
+      "label": "Annex<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "annex",
+      "label": "Annex",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lobby",
+      "label": "Lobby",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "hall",
+      "label": "Hall",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "arena",
+      "label": "Arena",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "office",
+      "label": "Office",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_annex",
+      "to": "annex",
+      "soft": false
+    },
+    {
+      "from": "lobby",
+      "to": "hall",
+      "soft": false
+    },
+    {
+      "from": "hall",
+      "to": "arena",
+      "soft": false
+    },
+    {
+      "from": "hall",
+      "to": "office",
+      "soft": false
+    }
+  ]
+}
