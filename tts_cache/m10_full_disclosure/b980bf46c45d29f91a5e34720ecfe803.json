@@ -1,0 +1,13 @@
+{
+  "key": "b980bf46c45d29f91a5e34720ecfe803",
+  "npc": "quintero_post",
+  "text": "Kowalczyk put you on the floor and I finished it. My shoulder will remember. Next time, let me take her first.",
+  "voice": "Kore",
+  "style": "SAFETYNET raid leader in her fifties, from El Paso, Texas. Consistent West Texas American accent with a light Mexican-American lilt throughout -- do not shift to any other accent. Low, steady, dry; few words, unsentimental and fierce about her people.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T14:20:31Z"
+}

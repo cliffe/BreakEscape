@@ -1,0 +1,21 @@
+{
+  "key": "503f8444937d838583eb7fe192a60188",
+  "npc": "ghost_phone",
+  "text": "Done. Fonoti carries the code card.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T14:20:18Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/503f8444937d838583eb7fe192a60188.mp3",
+    "clean_md5": "c6abcce08cc7b32ee3b72ad6ff269a5f",
+    "baked_md5": "edc8b6bb51ba496047fa9e02ff2354a9",
+    "baked": "2026-12-15"
+  }
+}

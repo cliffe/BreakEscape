@@ -1,0 +1,13 @@
+{
+  "key": "0ee72489df3c1d5f26cbed97e8856eef",
+  "npc": "lock_guard",
+  "text": "Nothing you've told me gives me a reason to hand over the card. It stays with me.",
+  "voice": "Rasalgethi",
+  "style": "Night-shift guard, thirty-four, Samoan-American from West Valley City, Utah. Consistent Utah American accent throughout -- do not shift to any other accent. Deep, slow, polite; big enough that he never needs to raise his voice.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T14:21:06Z"
+}
