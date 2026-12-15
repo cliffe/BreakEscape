@@ -55,6 +55,16 @@ def lighting_for(room_id, lighting, moved, lodge_rooms):
     return lg
 
 
+def room_type(spec, rid, types):
+    """`old`: every room on its old type. `art`: every art type. `built`: the art type only where its map exists
+    (rooms not yet built stay on the old type, so the scenario always loads)."""
+    if types == "old":
+        return spec["old"]
+    if types == "built" and not os.path.exists(os.path.join(ROOT, "public", "break_escape", "assets", "rooms", spec["type"] + ".json")):
+        return spec["old"]
+    return spec["type"]
+
+
 def build(types="old", moved=True):
     import lodge_rooms
     f = lodge_fields()
@@ -62,7 +72,7 @@ def build(types="old", moved=True):
     for rid, r in f["rooms"].items():
         spec = lodge_rooms.ART[rid]
         room = {
-            "type": spec["old"] if types == "old" else spec["type"],
+            "type": room_type(spec, rid, types),
             "door_sign": rid.replace("lodge_", "").replace("_", " ").title(),
             "connections": {d: pre(t) for d, t in r["connections"].items()},
         }
@@ -90,6 +100,9 @@ def build(types="old", moved=True):
         "disableAttacks": True,
         "player": {"id": "player", "displayName": "Tester", "spriteSheet": "female_hacker_hood_v2"},
         "lighting": f["lighting"],
+        # the lodge flame sheets are opt-in: the torches, candle stands and clusters animate in this test
+        "propAnimations": {"spooky-candles-eh_lodge_stand": {}, "spooky-candles-eh_lodge_cluster": {},
+                           "torch-eh_lodge_wall": {}, "torch-eh_lodge_wall_short": {}},
         "globalVariables": flags,
         "objectives": [{
             "aimId": "test", "title": "Look at the rooms", "description": "Walk the lodge.", "status": "active", "order": 0,
@@ -111,7 +124,7 @@ MISSION = {
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--types", choices=("old", "art"), default="old")
+    ap.add_argument("--types", choices=("old", "art", "built"), default="old")
     ap.add_argument("--unmoved", action="store_true", help="keep the lodge's own light positions")
     ap.add_argument("--out", default=os.path.join(ROOT, "scenarios", "test_eh_lodge_art"))
     a = ap.parse_args(argv)

@@ -1,0 +1,38 @@
+{
+ "globals": {
+  "briefing_played": true,
+  "team_assigned": true,
+  "team_assignment": "fracture",
+  "hurt_line_said": true
+ },
+ "steps": [
+  {
+   "note": "R51 (S5): debrief lines when the cut happened: Park finished it, and Park KO'd after it."
+  },
+  {
+   "set": {
+    "grid_saved": true,
+    "team_assigned": true,
+    "team_assignment": "fracture",
+    "backup_cut": true,
+    "vault_entered": true
+   }
+  },
+  {
+   "talk": "debrief",
+   "picks": [],
+   "knot": "the_people"
+  },
+  {
+   "said": [
+    "Park finished the cut. The plant lost its backup power."
+   ],
+   "notSaid": [
+    "four minutes from cutting"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

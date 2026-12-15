@@ -1,0 +1,7 @@
+{"steps":[
+ {"note":"a wrong pretext ends the call, says why once, and arms the first clearing timer global"},
+ {"talk":"secretary_line","knot":"desk_call","picks":["your alarm company"]},
+ {"said":["ring ours and check","ring the firm"]},
+ {"expect":{"lodge_desk_wary":true,"lodge_desk_wary_1":true}},
+ {"maxRun":9}
+]}

@@ -308,6 +308,19 @@ what they read and write it back with `#set_global`. **Nothing may be added with
 | `architect_t1_played` | bool |
 | `countdown_expired` | bool |
 
+### Story rework globals (2026-12-14, all bool, default false)
+| Name | Meaning |
+|---|---|
+| `park_cut_started` | the Architect has released Park to cut the backup power (set on `architect_t10_played`) |
+| `backup_cut` | Park's cut went through (timer; not set if Park is KO'd or talked down) |
+| `mercer_sabotage_started` | Mercer has begun opening breakers in the SCADA room |
+| `mercer_sabotage_reversed` | the player reclosed the feeders at the ESD panel |
+| `breakers_lost` | the sabotage clock ran out; a block of substations is dark about two hours |
+| `endgame_clear` | the debrief may open (grid saved and any sabotage resolved) |
+| `report_progress_done` | HaX's once-only "where do I stand" answer after `grid_saved` has been given |
+
+All except `report_progress_done` are in `exportGlobals`. `redirect_call_done` (set by the Architect's redirect call or the hub fallback) and `redirect_call_missed` (set by timer `redirect_call_fallback`, 180 s idle) are declared and exported by the redirect slice (S4). `redirect_call_rung` (set by the mapping that rings the redirect call, on the correction or on team assignment, whichever comes second) starts that timer and is declared in `globalVariables` only; ink never reads it.
+
 ### NPC outcomes
 | Name | Type | Values |
 |---|---|---|

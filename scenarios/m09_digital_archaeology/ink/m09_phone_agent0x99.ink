@@ -73,6 +73,9 @@ VAR hour_read_done = false
 VAR hour_read_choice_reached = false
 VAR tesseract_call_started = false
 VAR tesseract_call_done = false
+VAR beta_wipe_started = false
+VAR beta_uplink_cut = false
+VAR beta_wiped = false
 // Synced scenario globals (alignment R3): the call's close for the music cue,
 // and whether the Albion memo has been read (set by HaX's mapping).
 VAR tesseract_call_closed = false

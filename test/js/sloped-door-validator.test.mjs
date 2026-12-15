@@ -104,7 +104,7 @@ test('rule 7: a locked room, or a locked or gated door entry, warns that sd2 wai
         const sc = pair(); mut(sc);
         const out = check(repo, sc);
         assert.equal(out.length, 1, `${name}: ${out.join('|')}`);
-        assert.match(out[0], /locked or gated sd2 waits for the animated leaf \(S6b\)/, name);
+        assert.match(out[0], /uses sd2 but the doorway is locked or gated and waits for the animated leaf \(S6b\)/, name);
     }
     assert.deepEqual(check(repo, pair()), [], 'an open pair stays clean');
 });
@@ -166,7 +166,7 @@ test('eh_lodge_sd2 on a locked door gives the rule 7 warning', { skip }, () => {
     const sc = lodge('eh_lodge_sd2'); sc.rooms.b.locked = true;
     const out = check(fakeRepo({ w11: mapJson(11), w10: mapJson(10) }), sc);
     assert.equal(out.length, 1, out.join('|'));
-    assert.match(out[0], /uses eh_lodge_sd2 but locked or gated eh_lodge_sd2 waits for the animated leaf \(S6b\)/);
+    assert.match(out[0], /uses eh_lodge_sd2 but the doorway is locked or gated and waits for the animated leaf \(S6b\)/);
 });
 
 test('eh_lodge (flat side) never warns, locked or not, shared column or not', { skip }, () => {

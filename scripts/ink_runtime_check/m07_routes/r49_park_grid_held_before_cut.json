@@ -1,0 +1,43 @@
+{
+ "globals": {
+  "briefing_played": true,
+  "team_assigned": true,
+  "team_assignment": "fracture",
+  "hurt_line_said": true
+ },
+ "steps": [
+  {
+   "note": "R49 (S5): Park is released but the grid is held early; grid_saved cancels the timer, so backup_cut stays false. Credits say 'Never found. The grid was held before he finished' (vault never entered) and not the cut row."
+  },
+  {
+   "enter": "generator_room"
+  },
+  {
+   "set": {
+    "architect_t10_played": true
+   }
+  },
+  {
+   "set": {
+    "grid_saved": true
+   }
+  },
+  {
+   "advance": 9
+  },
+  {
+   "expect": {
+    "backup_cut": false
+   }
+  },
+  {
+   "creditsSaid": [
+    "Never found. The grid was held before he finished"
+   ],
+   "creditsNotSaid": [
+    "Finished the cut",
+    "Seen, left to work"
+   ]
+  }
+ ]
+}
