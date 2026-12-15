@@ -424,7 +424,7 @@
     },
     {
       "id": "log_members_proxy",
-      "label": "Mail link log<br/>link_followed",
+      "label": "Link log: \"Rite moved to 21:40\"<br/>link_followed",
       "kind": "note",
       "optional": false
     },

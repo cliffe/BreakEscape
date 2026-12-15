@@ -157,7 +157,7 @@ Gwen Pryce: Oh, and, love. The office mailed me about a new card system for the 
 = topics
 + {not gwen_talk_night} [How's the night going?] -> gwen_talk_night
 + {not se_intel_lodge_hs_gwen_hargreaves_vestry and not ded_l_steward_cold and not gwen_went_cold and not ded_l_steward_witness_refused} [Did anyone slip out during the lecture?] -> gwen_witness
-+ [Has anything been handed in?] -> gwen_lost_property
++ [Has anyone left something in your lost property?] -> gwen_lost_property
 + {pq_ded_l_steward_ready and not pq_ded_l_steward_handed} [I read that cloakroom card mail for you.] -> gwen_hand_over
 + [Where can I get something to eat?] -> gwen_food
 + {not eh_circle_warned and not gwen_keys_given and not ded_l_steward_cold and not gwen_went_cold} [I'll mind the desk if you want a break.] -> gwen_keys

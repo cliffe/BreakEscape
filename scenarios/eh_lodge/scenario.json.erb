@@ -881,22 +881,23 @@
               "type": "ops_log_terminal",
               "id": "lodge_proxy_log",
               "name": "Mail link log",
+              "sprite": "lodge_log_terminal1",
               "takeable": false,
               "observations": "The front desk's log of clicks on links in the Society's mail. It logs what each member did with the link, and when.",
               "minigameData": {
                 "logSource": "members_proxy",
-                "anomaly": {
-                  "rowId": "s1"
-                },
-                "flagActionLabel": "Flag it",
-                "instructionText": "One click came before the notice was sent. Select that row, press Flag it, then press CONFIRM.",
-                "flagCue": true,
-                "flagActions": [
-                  {
-                    "type": "set_global",
-                    "key": "lodge_proxy_log_done",
-                    "value": true
-                  }
+                "instructionText": "Every row is one person and the \"Rite moved to 21:40\" link. OK: followed it. IGNORED: never opened it. DELETED: deleted the mail unread."
+              }
+            },
+            {
+              "type": "mail_terminal",
+              "id": "lodge_front_desk_mail",
+              "name": "Mail",
+              "takeable": false,
+              "observations": "Gwen's mail.",
+              "minigameData": {
+                "accountIds": [
+                  "lodge_gwen_mail"
                 ]
               }
             }
@@ -4375,7 +4376,7 @@ CREDITS
       ]
     },
     "members_proxy": {
-      "title": "Mail link log",
+      "title": "Link log: \"Rite moved to 21:40\"",
       "events": [
         "link_followed"
       ],
@@ -6854,6 +6855,15 @@ CREDITS
           "spoofsFrom": false
         },
         {
+          "id": "lodge_gwen_mail",
+          "address": "gwen@rlyeh-society.example",
+          "displayName": "Gwen Pryce",
+          "kind": "given",
+          "person": "ded_l_steward",
+          "mailbox": "lodge_gwen",
+          "spoofsFrom": false
+        },
+        {
           "id": "lodge_menon_mail",
           "address": "webmaster@rlyeh-society.example",
           "displayName": "Ravi Menon",
@@ -6888,6 +6898,10 @@ CREDITS
       "mailboxes": [
         {
           "id": "lodge_guest"
+        },
+        {
+          "id": "lodge_gwen",
+          "owner": "ded_l_steward"
         },
         {
           "id": "lodge_menon",
@@ -7010,6 +7024,28 @@ CREDITS
             "address": "news@rlyeh-society.example"
           },
           "to": "guest@rlyeh-society.example",
+          "subject": "Tonight: rite moved to 21:40",
+          "body": "Members,\n\nTonight's late item has moved to 21:40. Details are on the members' page: rlyeh-society.example/rite-time\n\nThe Committee",
+          "time": "20:15",
+          "unread": true,
+          "folder": "inbox"
+        },
+        {
+          "id": "lodge_gw_verify",
+          "mailbox": "lodge_gwen",
+          "from": { "name": "Lodge office", "address": "office@rlyeh-society.example" },
+          "to": "gwen@rlyeh-society.example",
+          "subject": "Please verify the cloakroom card system",
+          "body": "Gwen,\n\nThe cloakroom hatch moves to the new card system tonight. Please check that tonight's notice, below, opens for you. Tell the office if it does not.\n\nLodge office",
+          "time": "20:12",
+          "unread": true,
+          "folder": "inbox"
+        },
+        {
+          "id": "lodge_gw_rite_time",
+          "mailbox": "lodge_gwen",
+          "from": { "name": "Rlyeh Society", "address": "news@rlyeh-society.example" },
+          "to": "gwen@rlyeh-society.example",
           "subject": "Tonight: rite moved to 21:40",
           "body": "Members,\n\nTonight's late item has moved to 21:40. Details are on the members' page: rlyeh-society.example/rite-time\n\nThe Committee",
           "time": "20:15",
