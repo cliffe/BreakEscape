@@ -44,7 +44,7 @@ test('close: Darren shows what he shut, who he rang and what was avoided', () =>
   assert.equal(lines.length, 3);
   assert.match(lines[0], /Closing it\. I haven't touched a key\./);
   assert.match(lines[1], /Ringing security now.*warn Fernside and block that page for everyone/);
-  assert.match(lines[2], /Nothing ran on this machine, so IT have nothing to carry off\./);
+  assert.match(lines[2], /Nothing ran on this machine, so there's nothing for IT to take away\./);
 });
 
 test('go on: Darren pastes, the box goes and the screen flickers', () => {

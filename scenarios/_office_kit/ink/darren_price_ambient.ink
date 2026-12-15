@@ -180,7 +180,7 @@ Darren Price: It says press Windows and R, then paste and press Enter. It's off 
     ~ kit_ca10_check_choice = "close"
     Darren Price: Closing it. I haven't touched a key.
     Darren Price: Ringing security now. I'll give them the supplier's name, so they can warn Fernside and block that page for everyone.
-    Darren Price: Nothing ran on this machine, so IT have nothing to carry off. #delivery: dry, relieved
+    Darren Price: Nothing ran on this machine, so there's nothing for IT to take away. #delivery: dry, relieved
     #exit_conversation
     -> DONE
 + [Go on. Your phone prompt still guards the account.]
