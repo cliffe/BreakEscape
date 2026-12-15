@@ -14,7 +14,8 @@ import make_quay_porch_shells as M  # noqa: E402
 
 def build():
     ld = lambda n: Image.open(os.path.join(M.SRC, n)).convert("RGBA")
-    return M.build_quay(ld("quay_w_g1.png"), ld("quay_e_g1.png")), M.build_porch(ld("porch_g1.png"), ld("quay_w_g1.png"))
+    quay = M.build_quay(ld("quay_w_g1.png"), ld("quay_e_g1.png"))
+    return quay, M.build_porch(ld("porch_g1.png"), ld("quay_w_g1.png"), quay_img=quay)
 
 
 class QuayPorchShellTests(unittest.TestCase):
@@ -36,6 +37,13 @@ class QuayPorchShellTests(unittest.TestCase):
         self.assertTrue((a[0:64, 0:352, 3] == 0).all())
         self.assertTrue((a[0:64, 352:, 3] == 255).all())      # the quay's own wall east of the porch stays painted
         self.assertTrue((a[64:, :, 3] == 255).all())
+
+    def test_porch_east_rim_ends_at_the_quay_wall_base(self):
+        p = np.array(self.porch)[:, :, :3].astype(int)
+        q = np.array(self.quay)[:, :, :3].astype(int)
+        self.assertGreater(int((p[100:240, 342:350] > 240).all(-1).sum()), 500)      # the rim above is untouched
+        self.assertEqual(int((p[268:320, 340:352] > 200).all(-1).sum()), 0)          # no pale stripe beside the quay wall
+        self.assertTrue((p[268:320, 340:352] == q[12:64, 352:364]).all())
 
     def test_no_boat_ovals_in_the_water(self):
         a = np.array(self.quay)[250:306, 40:640, :3].astype(int)

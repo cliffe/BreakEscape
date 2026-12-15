@@ -1,7 +1,7 @@
 {
   "scenario_id": "test_eh_lodge_art",
   "scenario_name": "Test: Eldritch Hacker lodge art",
-  "scenario_brief": "TEST: the lodge's rooms with its layout and no story, to check the art rollout: walkability, fixtures, light points and the shell sheets. Static NPCs, test objects, no puzzles.",
+  "scenario_brief": "TEST: the lodge's rooms with its layout and no story, to check the art rollout: walkability, fixtures, light points and the shell sheets. One test patrol and one-line talk for the net-mender, otherwise static NPCs, test objects, no puzzles.",
   "endGoal": "Engine test. No win condition.",
   "version": "1.0",
   "show_scenario_brief": "never",
@@ -111,7 +111,29 @@
           "position": {
             "x": 9.0,
             "y": 4.8
-          }
+          },
+          "behavior": {
+            "patrol": {
+              "enabled": true,
+              "speed": 55,
+              "waypointMode": "sequential",
+              "pauseForPlayer": true,
+              "waypoints": [
+                {
+                  "x": 5,
+                  "y": 4.8,
+                  "dwellTime": 3000
+                },
+                {
+                  "x": 13,
+                  "y": 4.8,
+                  "dwellTime": 3000
+                }
+              ]
+            }
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/netmender.json",
+          "currentKnot": "start"
         }
       ],
       "objects": [
@@ -149,7 +171,7 @@
       },
       "lighting": {
         "mode": "on",
-        "ambient": "#6a748e",
+        "ambient": "#5c6c92",
         "lights": [
           {
             "x": 3.2,

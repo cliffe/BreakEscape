@@ -2,7 +2,7 @@
 
 # test_eh_lodge_art — Scenario Graph Reference
 
-TEST: the lodge's rooms with its layout and no story, to check the art rollout: walkability, fixtures, light points and the shell sheets. Static NPCs, test objects, no puzzles.
+TEST: the lodge's rooms with its layout and no story, to check the art rollout: walkability, fixtures, light points and the shell sheets. One test patrol and one-line talk for the net-mender, otherwise static NPCs, test objects, no puzzles.
 
 ## Scenario Statistics
 

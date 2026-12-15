@@ -26,6 +26,8 @@ Porch (320 -> 352 x 320):
   3. an oak wall-top cap row copied from the quay's, grime as above on the flags;
   4. the bottom wall is gone: rows y 288-319 repeat rows y 224-255 (same stagger), so the porch floor and its side
      walls run on down into the quay's overlap rows;
+  4b. join_corner: below the quay's top rim the east frame rim (x 340-352) becomes the quay's wall column, so the
+     porch's east wall ends at the quay's back-wall base line;
   5. widen_shell(sheet, 10).
 The 12 px outer frame is never edited, except where the join or the porch bottom opens it.
 """
@@ -452,7 +454,18 @@ def grade_to(src, ref, y0=110, y1=300, sx=(40, 300), rx=(70, 300), ref_y=(70, 23
     return out.astype(np.uint8)
 
 
-def build_porch(porch_img, quay_w_img, seed=20261216):
+def join_corner(porch, quay):
+    """The porch's east wall column (x 340-352, the pale frame rim) runs down beside the quay's back wall. Below the
+    quay's own top rim (porch y 268, quay y 12) the rim is replaced by the quay's wall column (oak cap, face, base
+    line), so the porch's east wall ends at the quay's back-wall base line, a building corner meeting the quay wall,
+    not a pale stripe running on into the floor."""
+    w, h = porch.shape[1], porch.shape[0]
+    qy0, py0 = 12, 256 + 12
+    porch[py0:h, w - 12:w] = quay[qy0:64, 352:364]
+    return porch
+
+
+def build_porch(porch_img, quay_w_img, seed=20261216, quay_img=None):
     rng = random.Random(seed)
     qw = np.array(quay_w_img.convert("RGBA"))
     a = grade_to(np.array(porch_img.convert("RGBA")), qw)
@@ -468,6 +481,8 @@ def build_porch(porch_img, quay_w_img, seed=20261216):
     out[64:320, 32:320, :3] = np.clip(sub, 0, 255).astype(np.uint8)
     add_puddles(out, rng, [(222, 150, 26, 7), (130, 262, 22, 6), (262, 232, 16, 5)])
     add_grime(out, rng, floor_y=(96, 288), x_range=(36, 316), wet_from=250, moss=False)
+    if quay_img is not None:
+        join_corner(out, np.array(quay_img.convert("RGBA")))
     assert out.shape == (320, 352, 4), out.shape
     return Image.fromarray(out, "RGBA")
 
@@ -479,7 +494,7 @@ def main(argv=None):
     a = ap.parse_args(argv)
     ld = lambda n: Image.open(os.path.join(a.src, n)).convert("RGBA")
     quay = build_quay(ld("quay_w_g1.png"), ld("quay_e_g1.png"))
-    porch = build_porch(ld("porch_g1.png"), ld("quay_w_g1.png"))
+    porch = build_porch(ld("porch_g1.png"), ld("quay_w_g1.png"), quay_img=quay)
     os.makedirs(a.out_dir, exist_ok=True)
     quay.save(os.path.join(a.out_dir, "room_eh_lodge_quay.png"))
     porch.save(os.path.join(a.out_dir, "room_eh_lodge_porch.png"))
