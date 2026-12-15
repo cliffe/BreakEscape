@@ -459,7 +459,7 @@ hax_maps << text_map("global_variable_changed:noor_told", "value === true", "A b
 # Educational R1 E-M4: leavers' access is now a line in HaX's "[About the name.]" topic
 # (the VM-checked wording), so the A3-40 text is withdrawn rather than said twice.
 # Educational R1 E-n1: the guard's log (A3-41).
-hax_maps << text_map("global_variable_changed:incident_log_read", "value === true", "Five nights of warnings, and nobody read them. A log nobody reads is a diary.")
+hax_maps << text_map("global_variable_changed:incident_log_read", "value === true", "The log had it running at night twice, and nobody asked why.")
 hax_maps << text_map("global_variable_changed:noor_box_read", "value === true && globalVars.m05_found_pipeline_list && !globalVars.m05_recruiter_deal_accepted && !globalVars.legacy_remark_sent",
                      "Nobody of ours in here. Ours are on the Recruiter's books, by codename.", set: { "legacy_remark_sent" => true })
 [["surrender", "There's your why. He was told to."], ["expose", "He wanted your headlines."],
@@ -1274,8 +1274,8 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
           "takeable": false,
           "readable": true,
           "readDisplay": "gameDisplay",
-          "text": "MON. SHREDDER RUNNING, NIGHT. NOT ON THE SCHEDULE. MRS. S SAYS SCHEDULED. NOTED.\nTUE. SAME. NOTED.\nWED. SAME.\nTHU. SAME.\nFRI. SAME. NOBODY READS THIS.",
-          "observations": "A guard's log in block capitals. The same entry, five nights running.",
+          "text": "MON. SHREDDER, DAY SHIFT, SERIES M RETENTION RUN.\nTUE. SAME.\nWED. SAME.\nTHU. RUNNING AT NIGHT. MRS. S SAYS SCHEDULED. NOTED.\nFRI. SAME. NOBODY READS THIS.",
+          "observations": "A guard's log in block capitals. Three day-shift runs, then two at night.",
           "onRead": { "setVariable": { "incident_log_read": true } }
         }
       ]

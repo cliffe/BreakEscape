@@ -10,12 +10,14 @@
 // after the recognition is her own. And the player never saw the hatch here,
 // so HaX's first bin line opens "One bin is…" (R2 follow-up).
 // Stage 8 ruling 1 (m09-R M-02, option a): the default bin reaches the
-// notepad on every route. "[Walk past her.]" hands over the file nearest her,
-// Derek's, and she tips the other. Knot `handover` is the hatch route's
+// notepad on every route. "[Walk past her.]" pulls the file nearest the gate,
+// Derek's, through in passing, and she tips the other (P40a: the player takes
+// every bin; she only reacts). Knot `handover` is the hatch route's
 // default: a second mapping on room_entered:restricted_cage with
 // cage_opened && hatch_talked && !bin_chosen, onceOnly, opens it on the first
-// cage entry when no hatch button was pressed. One line, no choice: the other
-// bin went into the feed while the player was at the gate.
+// cage entry when no hatch button was pressed. One beat, no choice: the player
+// pulls Derek's file clear; her reply says the other bin went in while the
+// player was at the gate.
 // ===========================================
 
 INCLUDE m09_carryover_vars.ink
@@ -59,28 +61,34 @@ agent_0x99: Bin by the hatch is Derek Lawson's file, written up by whoever ran h
 - else:
     agent_0x99: The other's the Social Fabric letters. Last one's about Teresa Villanueva, a union rep in Butte. They're about to ruin her. One of them's ash in a minute.
 }
-+ [Take Derek's file.]
++ [Pull Derek's file through.]
     #give_item:notes:derek_file
     #set_global:cage_bin:derek_file
     #set_global:bin_chosen:true
-    Margaret Sorensen: Of course. He'd want to be read.
+    Margaret Sorensen: Put that down.
+    Narrator: You keep hold of it.
+    Margaret Sorensen: Then take him. He'd want to be read.
     Narrator: She tips the other bin into the feed without looking at it.
     #exit_conversation
     -> DONE
-+ {not m08_nightshade_tidied} [Take the letters.]
++ {not m08_nightshade_tidied} [Pull the letters through.]
     #give_item:notes:letters
     #set_global:cage_bin:letters
     #set_global:bin_chosen:true
-    Margaret Sorensen: The letters. You'd rather save someone who's still walking around.
+    Margaret Sorensen: Put that down.
+    Narrator: You keep hold of them.
+    Margaret Sorensen: Then take them. You'd rather save someone who's still walking around.
     Narrator: She tips Derek Lawson's file into the feed.
     agent_0x99: Arakawa's ringing Butte. She'll hear it from us first.
     #exit_conversation
     -> DONE
-+ {m08_nightshade_tidied} [Take Nightshade's copy.]
++ {m08_nightshade_tidied} [Pull Nightshade's copy through.]
     #give_item:notes:nightshade_copy
     #set_global:cage_bin:nightshade_copy
     #set_global:bin_chosen:true
-    Margaret Sorensen: His own words. He always did write a careful note.
+    Margaret Sorensen: Put that down.
+    Narrator: You keep hold of it.
+    Margaret Sorensen: Then take it. His own words. He always did write a careful note.
     Narrator: She tips Derek Lawson's file into the feed.
     agent_0x99: So that's what he had time to clear.
     #exit_conversation
@@ -89,7 +97,10 @@ agent_0x99: Bin by the hatch is Derek Lawson's file, written up by whoever ran h
     #give_item:notes:derek_file
     #set_global:cage_bin:derek_file
     #set_global:bin_chosen:true
-    Margaret Sorensen: As you like. Take Mr. Lawson's file on your way. It's nearest. The other one's going in.
+    Narrator: Derek Lawson's file is on top of the nearer bin. You pull it through as you pass.
+    Margaret Sorensen: Put that down.
+    Narrator: You don't.
+    Margaret Sorensen: Then that one. The other's going in.
     Narrator: She tips the other bin into the feed without looking at it.
     #exit_conversation
     -> DONE
@@ -100,6 +111,9 @@ agent_0x99: Bin by the hatch is Derek Lawson's file, written up by whoever ran h
 #give_item:notes:derek_file
 #set_global:cage_bin:derek_file
 #set_global:bin_chosen:true
-Margaret Sorensen: You never chose, so take Mr. Lawson's file. It was nearest. The other one's already gone.
+Narrator: One bin by the feed is already empty. Derek Lawson's file is still in the other. You pull it clear before she reaches it.
+Margaret Sorensen: Put that down.
+Narrator: You keep hold of it.
+Margaret Sorensen: Then take it. The other bin went in while you were at the gate.
 #exit_conversation
 -> DONE

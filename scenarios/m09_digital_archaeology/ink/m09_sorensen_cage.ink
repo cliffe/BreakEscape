@@ -64,14 +64,16 @@ Margaret Sorensen: Paper was the only thing that could ever have hurt them. So t
     Margaret Sorensen: When I've finished, dear. You'll want the list to be complete.
     -> back
 // The lever (MC §4.3): her own pencilled query says the plan cabinet wasn't
-// on the schedule. Shown only with Nightshade's file in hand. "Your
-// Architect" so "he" can't be read as Nightshade (script edit B-12).
-+ {nightshade_file_held and sorensen_fate == "left" and not talked_down} [Your Architect kept his own papers off your list. Only yours burn.]
+// on the schedule. Shown only with Nightshade's file in hand. The player
+// asks; she names the cabinet and the Architect herself (S3-12), so "he"
+// can't be read as Nightshade.
++ {nightshade_file_held and sorensen_fate == "left" and not talked_down} [Whose papers aren't on your list tonight?]
     ~ talked_down = true
     // Puzzle chains R8 m1: the fate rides the first line of the reply, so an Esc or a
     // reload on the narrator line can't leave talked_down set and the fate unset.
     #set_global:sorensen_fate:talked
     Narrator: She reads the label on the file in your hand, and puts the sheaf back in the box.
+    Margaret Sorensen: The plan cabinet's. The Architect's own papers. I asked about them in the margin, and nobody answered. So only mine burn.
     Margaret Sorensen: Then I'll keep what's left. Give me a pencil. I'll write down what I've destroyed, accurately.
     // Stage 8 M-03 (ruling 2): the room's ambient shredder keeps sounding, so
     // the line stops the feeding, not the noise.
