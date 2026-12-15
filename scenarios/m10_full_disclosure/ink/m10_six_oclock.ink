@@ -119,7 +119,7 @@ Narrator: The forward post, a few minutes before six. Floodlights, engines runni
     -> walk_victoria
 + { not six_as and asante_here } [(Go to Dr Asante.)]
     -> walk_asante
-+ [That's everyone.]
++ [That's everyone. #ending_check]
     -> phone_beat
 
 // Alignment A2: Ghost's last word and the Recruiter's arrive here, inside the
@@ -375,6 +375,9 @@ Narrator: Netherton comes down the line of vans with a tablet under his arm.
 { ending == "lethal":
     Director Magnus Netherton: He reached. I will put that first.
     Director Magnus Netherton: The cells have gone quiet since. They have a martyr now. Quiet is worse.
+}
+{ ending == "arrest" and reach_late:
+    Director Magnus Netherton: He turned the key. I will put that first.
 }
 -> numbers_core ->
 -> more_menu ->

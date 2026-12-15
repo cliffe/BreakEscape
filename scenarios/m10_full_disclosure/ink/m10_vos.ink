@@ -49,8 +49,9 @@ VAR vos_l_seen = false    // the opener has played
 }
 Pieter Vos: Whatever speech you have ready, I don't do philosophy. I do delivery dates.
 {not vos_secret_known:
-    Pieter Vos: That guard has the code card. I have a copy, and you can have it. My name stays off whatever you write tonight.
+    Pieter Vos: That guard has the code card. I have a copy, and you can have it. My name stays off whatever you write tonight, and so do my buyers.
 }
+Narrator: Fonoti is watching you from the lock.
 -> vos_menu
 
 === vos_menu ===
