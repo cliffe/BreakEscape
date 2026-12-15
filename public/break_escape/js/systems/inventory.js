@@ -232,9 +232,100 @@ function trayGutter(container) {
     return Math.max(0, (container.offsetWidth || 0) - (container.clientWidth || 0));
 }
 
+/**
+ * Snapped layout (pure; every length in the strip's own CSS px). The strip shows a whole
+ * number k of slot pitches, so no slot is ever cut at the strip's end, and the leftover
+ * width goes to the cue's gutter. Scroll positions are whole pitches too, offset by e so
+ * the slot beside the pinned portrait group starts just clear of it:
+ *   fullWidth    the strip's whole width, gutter included
+ *   pinnedRight  where the portrait group ends (its stuck position)
+ *   slotStart    where the first slot's margin box begins (scroll 0)
+ *   pitch        slot width plus both margins; slotBox the slot's own width
+ *   count        slots in the tray; minGutter the least the cue needs
+ * Returns { overflow:false } when every slot fits, else { overflow, k, gutter, e, start,
+ * pitch, jMax }. Window j shows slots j..j+k-1 at scrollLeft = e + j*pitch.
+ */
+export function trayLayoutSnap({ fullWidth, pinnedRight, slotStart, pitch, slotBox, count, minGutter }) {
+    if (!(pitch > 0) || !(count > 0)) return { overflow: false };
+    const margin = Math.max(0, (pitch - slotBox) / 2);
+    const e = Math.max(0, slotStart - pinnedRight - margin);
+    const start = slotStart - e;
+    const k = Math.max(1, Math.floor((fullWidth - minGutter - start) / pitch + 1e-6));
+    if (k >= count) return { overflow: false, k, e, start, pitch, jMax: 0 };
+    return { overflow: true, k, gutter: fullWidth - (start + k * pitch), e, start, pitch, jMax: count - k };
+}
+
+/** scrollLeft for window j. */
+export function traySnapScroll(layout, j) {
+    return layout.e + Math.max(0, Math.min(layout.jMax, j)) * layout.pitch;
+}
+
+/** The window a scrollLeft is nearest to. */
+export function traySnapWindow(layout, scrollLeft) {
+    const j = Math.round((scrollLeft - layout.e) / layout.pitch);
+    return Math.max(0, Math.min(layout.jMax, j));
+}
+
+/** The window to move to so slot i (0-based) is fully in view, moving as little as possible. */
+export function trayRevealWindow(layout, currentJ, i) {
+    if (i < currentJ) return Math.max(0, i);
+    if (i > currentJ + layout.k - 1) return Math.min(layout.jMax, i - layout.k + 1);
+    return currentJ;
+}
+
+function trayVisibleSlots(container) {
+    return [...container.querySelectorAll(':scope > .inventory-slot')].filter(el => el.offsetWidth > 0);
+}
+
+/** Measure the strip and work out its snapped layout (null where there is no layout to read). */
+function trayMeasure(container) {
+    if (typeof container?.querySelector !== 'function') return null;
+    const group = container.querySelector(':scope > #player-hud-buttons');
+    const slots = container ? trayVisibleSlots(container) : [];
+    if (!group || !slots.length || !container.offsetWidth) return null;
+    const cs = (el) => getComputedStyle(el);
+    const first = slots[0];
+    const mL = parseFloat(cs(first).marginLeft) || 0;
+    const mR = parseFloat(cs(first).marginRight) || 0;
+    const pitch = slots.length > 1 && slots[1].offsetLeft > first.offsetLeft
+        ? slots[1].offsetLeft - first.offsetLeft
+        : first.offsetWidth + mL + mR;
+    const rect = container.getBoundingClientRect();
+    const z = rect.width && container.offsetWidth ? rect.width / container.offsetWidth : 1;
+    const btn = document.getElementById(TRAY_MORE_ID);
+    const cue = (btn && parseFloat(cs(btn).width)) || 44;
+    return trayLayoutSnap({
+        fullWidth: container.offsetWidth,
+        pinnedRight: group.offsetWidth,
+        slotStart: first.offsetLeft - mL,
+        pitch,
+        slotBox: first.offsetWidth,
+        count: slots.length,
+        minGutter: (cue + 4) / z,
+    });
+}
+
+let traySnapTimer = null;
+function scheduleTraySnap(container) {
+    if (traySnapTimer) clearTimeout(traySnapTimer);
+    traySnapTimer = setTimeout(() => {
+        traySnapTimer = null;
+        const layout = trayMeasure(container);
+        if (!layout?.overflow) return;
+        const want = traySnapScroll(layout, traySnapWindow(layout, container.scrollLeft));
+        if (Math.abs(container.scrollLeft - want) > 0.5) container.scrollLeft = want;
+    }, 120);
+    traySnapTimer?.unref?.();
+}
+
 /** Whether the strip has slots out of view: 'right', 'left' (scrolled to the end) or null. */
 export function trayOverflowSide(container) {
     if (!container) return null;
+    const layout = trayMeasure(container);
+    if (layout) {
+        if (!layout.overflow) return null;
+        return traySnapWindow(layout, container.scrollLeft) >= layout.jMax ? 'left' : 'right';
+    }
     return trayOverflowFromMetrics({
         scrollWidth: container.scrollWidth,
         clientWidth: container.clientWidth,
@@ -261,7 +352,11 @@ function trayMoreButton(container) {
     btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const side = trayOverflowSide(container);
-        if (side === 'right') container.scrollBy({ left: Math.max(68, container.clientWidth - trayPinnedWidth(container) - 140), behavior: 'auto' });
+        const layout = trayMeasure(container);
+        if (layout?.overflow) {
+            const j = traySnapWindow(layout, container.scrollLeft);
+            container.scrollLeft = traySnapScroll(layout, side === 'right' ? j + Math.max(1, layout.k - 1) : 0);
+        } else if (side === 'right') container.scrollBy({ left: Math.max(68, container.clientWidth - trayPinnedWidth(container) - 140), behavior: 'auto' });
         else if (side === 'left') container.scrollTo({ left: 0, behavior: 'auto' });
         updateTrayOverflow();
     });
@@ -277,9 +372,18 @@ export function updateTrayOverflow() {
     const container = document.getElementById('inventory-container');
     if (!container) return null;
     let side = trayOverflowSide(container);
+    const layout = trayMeasure(container);
+    if (layout?.overflow) container.style.setProperty('--tray-gutter-px', `${layout.gutter}px`);
+    const wasOn = container.classList.contains(TRAY_OVERFLOW_CLASS);
     container.classList.toggle(TRAY_OVERFLOW_CLASS, !!side);
     // The class adds the gutter, which changes the strip's width: read it again
     side = trayOverflowSide(container);
+    // Newly overflowing, or off the snapped windows: rest on a whole window (never mid-slot)
+    if (layout?.overflow) {
+        const want = traySnapScroll(layout, traySnapWindow(layout, container.scrollLeft));
+        if (!wasOn && Math.abs(container.scrollLeft - want) > 0.5) container.scrollLeft = want;
+        else scheduleTraySnap(container);
+    }
     // A classic scrollbar takes height from the strip; the CSS adds it back
     const bar = Math.max(0, container.offsetHeight - container.clientHeight);
     const barPx = `${bar}px`;
@@ -309,6 +413,16 @@ export function revealTraySlot(slot) {
     const container = slot?.parentElement;
     if (!container || container.id !== 'inventory-container') return;
     updateTrayOverflow();
+    const layout = trayMeasure(container);
+    if (layout?.overflow) {
+        const i = trayVisibleSlots(container).indexOf(slot);
+        if (i >= 0) {
+            const j = trayRevealWindow(layout, traySnapWindow(layout, container.scrollLeft), i);
+            container.scrollLeft = traySnapScroll(layout, j);
+            updateTrayOverflow();
+            return;
+        }
+    }
     // The last slot: scroll to the very end, so nothing is left to the right
     if (slot === container.lastElementChild) {
         container.scrollLeft = container.scrollWidth;

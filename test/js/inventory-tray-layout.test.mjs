@@ -29,7 +29,7 @@ for (const [a, b] of [
 writeFileSync(join(dir, 'inventory.mjs'), code);
 globalThis.window = { addEventListener() {} };
 globalThis.document = { getElementById: () => null };
-const { trayOverflowFromMetrics } = await import(pathToFileURL(join(dir, 'inventory.mjs')).href);
+const { trayOverflowFromMetrics, trayLayoutSnap, traySnapScroll, traySnapWindow, trayRevealWindow } = await import(pathToFileURL(join(dir, 'inventory.mjs')).href);
 
 const SLOT = 64;          // 60px slot + 2 x 2px margin
 const GUTTER = 48;        // the cue's gutter at zoom 1
@@ -69,4 +69,65 @@ for (const { vw, lead } of widths) {
 
 test('content that fits the full width but not the narrowed one shows no cue', () => {
     assert.equal(trayOverflowFromMetrics({ scrollWidth: 1350, clientWidth: 1366 - GUTTER, scrollLeft: 0, gutter: GUTTER }), null);
+});
+
+// Snapped layout: the strip shows a whole number of slot pitches, so no slot is ever part visible.
+const MIN_GUTTER = 48;
+const SCEN = [
+    { vw: 1920, pinned: 252, start: 20 + 252 + 2 },
+    { vw: 1366, pinned: 252, start: 20 + 252 + 2 },
+    { vw: 1280, pinned: 252, start: 20 + 252 + 2 },
+    { vw: 400, pinned: 80, start: 8 + 80 + 4 + 2 },
+];
+
+// Slot i's border box (60px, 2px margin) with the strip scrolled to `scroll`
+const box = (L, scroll, i) => {
+    const left = L.start + L.e + i * L.pitch + 2 - scroll;
+    return [left, left + 60];
+};
+
+for (const { vw, pinned, start } of SCEN) {
+    for (const n of [11, 12, 13, 20]) {
+        test(`snapped ${vw}px, ${n} items: whole pitches, no part-visible slot at start, end or after a reveal`, () => {
+            const L = trayLayoutSnap({ fullWidth: vw, pinnedRight: pinned, slotStart: start, pitch: SLOT, slotBox: 60, count: n, minGutter: MIN_GUTTER });
+            if (!L.overflow) {
+                assert.ok(start + n * SLOT <= vw + 0.001 || L.k >= n, 'no cue only when every slot fits the snapped width');
+                return;
+            }
+            const visibleEnd = vw - L.gutter;
+            assert.ok(L.gutter >= MIN_GUTTER, 'the cue gets at least its own width');
+            assert.equal((visibleEnd - L.start) % SLOT, 0, 'visible width is a whole number of pitches');
+            const check = (j, label) => {
+                const scroll = traySnapScroll(L, j);
+                let shown = 0;
+                for (let i = 0; i < n; i++) {
+                    const [l, r] = box(L, scroll, i);
+                    const fully = l >= pinned - 0.001 && r <= visibleEnd + 0.001;
+                    const hidden = r <= pinned + 0.001 || l >= visibleEnd - 0.001;
+                    assert.ok(fully || hidden, `${label}: slot ${i + 1} is part visible (${l}-${r}, window ${pinned}-${visibleEnd})`);
+                    if (fully) shown++;
+                }
+                assert.equal(shown, L.k, `${label}: ${L.k} whole slots shown`);
+            };
+            check(0, 'start');
+            check(L.jMax, 'end');
+            for (let j = 0; j <= L.jMax; j++) check(j, `window ${j}`);
+            // The scroll the browser rests on maps back to its window
+            for (let j = 0; j <= L.jMax; j++) assert.equal(traySnapWindow(L, traySnapScroll(L, j)), j);
+            // Reveal any slot from any window: it ends fully in view
+            for (let i = 0; i < n; i++) {
+                for (let j = 0; j <= L.jMax; j++) {
+                    const to = trayRevealWindow(L, j, i);
+                    check(to, `reveal ${i + 1} from ${j}`);
+                    assert.ok(i >= to && i <= to + L.k - 1, `slot ${i + 1} in the window after the reveal`);
+                }
+            }
+        });
+    }
+}
+
+test('snapped layout: a slot cut by the old strip edge (1146px strip as in the 1366 proof) no longer shows as a sliver', () => {
+    const L = trayLayoutSnap({ fullWidth: 1146, pinnedRight: 252, slotStart: 376, pitch: 64, slotBox: 60, count: 14, minGutter: MIN_GUTTER });
+    assert.equal(L.overflow, true);
+    assert.equal((1146 - L.gutter - L.start) % 64, 0);
 });

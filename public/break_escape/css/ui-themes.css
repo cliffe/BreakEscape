@@ -774,7 +774,7 @@
    backing still runs under it) outside the scrolling area. A slot can never sit under
    the cue and every slot is reachable by scrolling. */
 #inventory-container.tray-overflows {
-  border-right: calc(48px * var(--hud-zoom, 1)) solid transparent;
+  border-right: var(--tray-gutter-px, calc(48px * var(--hud-zoom, 1))) solid transparent;
   background-origin: border-box;
 }
 
