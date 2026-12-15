@@ -352,8 +352,8 @@ Meltdown. Passed up and confirmed.
 === report_progress ===
 // S7-I2: after the grid is held, the answer is given once. A second ask gets the short line,
 // until the debrief is requested (then the ladder's "Netherton's waiting" row is new).
-{grid_saved and report_progress_done and not debrief_requested:
-    Nothing new. Close out whatever is left at the plant, then ask me for the debrief.
+{grid_saved and report_progress_done and endgame_clear and not debrief_requested:
+    Nothing new. Finish what's left at the plant, then ask me to bring you in.
     -> hub
 }
 {grid_saved:
@@ -383,6 +383,9 @@ Meltdown. Passed up and confirmed.
     }
 }
 {
+// S7 fold: the short line above is skipped while Mercer's feeders are open, so name the panel.
+- grid_saved and not endgame_clear and not debrief_requested:
+    Grid's held, but Mercer's feeders are still open. Get them closed, then tell me to bring you in.
 - grid_saved and debrief_requested and flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted:
     It's done. Netherton's waiting. Next door you go through, he's on the link.
 - grid_saved and flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted:

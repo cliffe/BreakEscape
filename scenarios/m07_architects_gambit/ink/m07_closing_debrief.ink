@@ -512,7 +512,7 @@ Director Magnus Netherton: The site, then. Shorter list.
 - park_resolved == "evaded":
     Director Magnus Netherton: Thomas Park slipped out through our cordon. The abort came before he finished the cut.
 - park_resolved == "ko":
-    Director Magnus Netherton: Thomas Park came at you in the vault and was gone before the police got down. The abort beat him to the cut.
+    Director Magnus Netherton: Thomas Park came at you in the vault and was gone before the police got down. The abort came before he finished.
 - vault_entered:
     Director Magnus Netherton: You found Thomas Park in the vault and left him to it. The abort came before he finished.
 - else:

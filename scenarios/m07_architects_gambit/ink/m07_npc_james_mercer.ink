@@ -443,7 +443,7 @@ Narrator: He takes his jacket from the chair, careful with the sleeves. At the d
 - breakers_lost:
     Dr. James Mercer: Twelve substations are dark and crews are walking out to reclose them. That part was mine.
 - mercer_sabotage_reversed:
-    Dr. James Mercer: You closed them. Fine. It changes nothing about why somebody tried.
+    Dr. James Mercer: You closed them. Fine. That doesn't change why they were opened.
 }
 
 {flag4_submitted or grid_saved:
