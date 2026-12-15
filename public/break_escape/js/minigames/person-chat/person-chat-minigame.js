@@ -553,8 +553,6 @@ export class PersonChatMinigame extends MinigameScene {
                 try { await syncQuestReady(this.npcId); } catch (e) { /* the refusal branch still answers */ }
             }
             const loaded = await this.conversation.loadStory(storySource);
-            if (loaded) this.addStorySpeakerRoster(this.conversation.storyJson?.speakerRoster);
-
             // Closed while the story was loading, or ended by another minigame opening
             // over it (cleanup() without complete(), F25): the UI is torn down and the
             // social run already ended, so there is nothing to start or show
@@ -565,6 +563,9 @@ export class PersonChatMinigame extends MinigameScene {
                 this.showError('Failed to load conversation');
                 return;
             }
+
+            // Speakers the reply names (after the teardown check: cleanup clears the conversation)
+            this.addStorySpeakerRoster(this.conversation?.storyJson?.speakerRoster);
 
             // Begin the per-run influence ledger before any choice is made or the
             // story is restored, so pretext_say / pretext_ask / se_influence are
