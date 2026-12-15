@@ -2608,7 +2608,7 @@ module BreakEscape
       authorize @game if defined?(Pundit)
 
       response.headers['Cache-Control'] = 'no-store'
-      # A scenario that does not track log reads (the live lodge until slice 7) writes nothing, takes no lock work.
+      # A scenario that does not track log reads (one without social.trackLogReads) writes nothing, takes no lock work.
       return render json: { success: true } unless @game.quest_log_tracking?
 
       source_id, answer = log_reader_answer(params[:object_id])
