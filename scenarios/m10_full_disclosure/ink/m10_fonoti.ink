@@ -55,6 +55,10 @@ VAR fon_shift_used = false  // "Shift change" has been tried at the challenge
     #exit_conversation
     -> talk
 + {not fon_card_given and not outer_lock_open} [Never mind.]
+    // F1: nothing you hold gets him to give the card up, said plainly.
+    {not (gallery_rota_read or ghost_gift == "card" or victoria_gallery == "walked" or vos_outcome == "bought"):
+        Sione Fonoti: Nothing you've told me gives me a reason to hand over the card. It stays with me.
+    }
     Sione Fonoti: Sure. Mind the grating by the stair. It's loose.
     ~ fon_quiet = true
     #exit_conversation

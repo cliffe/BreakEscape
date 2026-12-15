@@ -5,7 +5,12 @@
       "Bash(*)",
       "Write(*)",
       "Edit(*)",
-      "Read(*)"
+      "Read(*)",
+      "Bash(tools/scenario_grep.rb:*)",
+      "Bash(ruby tools/scenario_grep.rb:*)",
+      "Bash(tools/playtest/cmd.sh:*)",
+      "Bash(tools/playtest/new-game.rb:*)",
+      "Bash(ruby tools/playtest/new-game.rb:*)"
     ]
   },
   "hooks": {

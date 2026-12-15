@@ -1,0 +1,130 @@
+{
+ "steps": [
+  {
+   "note": "F2: Quintero down, the choice marks the fight, a beat plays, the fight starts on Square up."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "casualty_sheet_read": true,
+    "whodunit_live": true,
+    "quintero_ko": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "picks": [
+    "Go to his terminal"
+   ]
+  },
+  {
+   "set": {
+    "flag1_submitted": true,
+    "flag2_submitted": true,
+    "flag3_submitted": true,
+    "flag4_submitted": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "knot": "start",
+   "picks": [
+    "Understood",
+    "Go on, then",
+    "You'd kill",
+    "You've had all night",
+    "I know what they cost",
+    "Someone corrected your sheet",
+    "Go on.",
+    "Only a shock",
+    "And the last one",
+    "Better you",
+    "Stop it"
+   ]
+  },
+  {
+   "said": [
+    "The service door opens. Kowalczyk comes through it fast and goes for the key."
+   ],
+   "notSaid": [
+    "Quintero comes in from the lock",
+    "Quintero is already through"
+   ]
+  },
+  {
+   "expect": {
+    "wren_entering": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "picks": []
+  },
+  {
+   "said": [
+    "[choice] I've got her. (You fight her.)"
+   ]
+  },
+  {
+   "talk": "tesseract",
+   "picks": [
+    "I've got her",
+    "Square up."
+   ]
+  },
+  {
+   "said": [
+    "She turns on you. She means it.",
+    "[engine: kowalczyk_core hostile]",
+    "She sets her feet and comes at you."
+   ],
+   "notSaid": [
+    "You get to her first. She doesn't fight you for it.",
+    "Your hand finds the disarm."
+   ]
+  },
+  {
+   "expect": {
+    "wren_fight_live": true,
+    "wren_stopped": false,
+    "console_choice": "",
+    "console_stop_pending": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "picks": []
+  },
+  {
+   "said": [
+    "She's still standing, Agent."
+   ],
+   "notSaid": [
+    "Your hand finds the disarm."
+   ]
+  },
+  {
+   "set": {
+    "wren_down": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "picks": []
+  },
+  {
+   "said": [
+    "Kowalczyk goes down hard by the service door and stays down. Your hand finds the disarm.",
+    "I sent her mum flowers.",
+    "Then we do it the slow way. In court."
+   ]
+  },
+  {
+   "expect": {
+    "console_choice": "stopped",
+    "wren_at_core": true,
+    "wren_stopped": false
+   }
+  }
+ ]
+}

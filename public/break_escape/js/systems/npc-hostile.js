@@ -502,7 +502,13 @@ function setNPCHostile(npcId, isHostile, config) {
     window.npcCombat?.clearHold?.(npcId);
     window.npcCombat?.clearBeat?.(npcId);
   }
-  if (wasHostile !== isHostile) recordHostility(npcId, state);
+  if (wasHostile !== isHostile) {
+    recordHostility(npcId, state);
+    // Save the turn soon rather than at the next 30 s sync, as a KO does, so a quit or
+    // reload just after it cannot undo the fight. Debounced in StateSync, so several NPCs
+    // turning together share one delta sync. Only a real change asks; a repeat set does not.
+    window.stateSync?.requestSoon?.();
+  }
 
   // A hostile turn while the NPC is still hidden (a mapping hid it, or its sprite is hidden)
   // is recorded but not announced: the threat cue would fire for nobody, and the reveal

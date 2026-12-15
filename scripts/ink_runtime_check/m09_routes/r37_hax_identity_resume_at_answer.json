@@ -6,7 +6,7 @@
   "notSaid": ["[choice] Afterwards. Not during"] },
 { "expect": { "identity_name_said": true, "identity_scene_done": false } },
 { "talk": "phone", "knot": "identity_resume", "reload": true, "picks": ["I'd have done the same", "Understood"] },
-{ "said": ["Still here. Netherton too", "[choice] You should have told me", "Don't be kind about it", "Seven years, and nobody turned it off"],
+{ "said": ["Still here. Netherton too", "[choice] You should have told me", "Don't be kind about it", "There's more on his box"],
   "notSaid": ["Tomb Beta's owner", "I said we would not name him", "I didn't say it", "Yes. I should have"] },
 { "expect": { "hax_confession_answer": "same_in_your_place", "identity_scene_done": true } },
 { "talk": "phone", "knot": "identity_resume", "reload": true },

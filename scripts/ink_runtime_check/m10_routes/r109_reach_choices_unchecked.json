@@ -1,0 +1,90 @@
+{
+ "steps": [
+  {
+   "note": "F3: the ending warning is on the arrest pick that starts the reach scene, not on Fire / Hold fire (tags are not run here; the choice texts are)."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "casualty_sheet_read": true,
+    "whodunit_live": false
+   }
+  },
+  {
+   "talk": "tesseract",
+   "picks": [
+    "Go to his terminal"
+   ]
+  },
+  {
+   "said": [
+    "Zero Day has it. You didn't stop that one",
+    "Get on his box."
+   ]
+  },
+  {
+   "set": {
+    "flag1_submitted": true,
+    "flag2_submitted": true,
+    "flag3_submitted": true,
+    "flag4_submitted": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "knot": "start",
+   "picks": [
+    "Understood",
+    "Go on, then",
+    "You'd kill",
+    "You've had all night",
+    "I know what they cost",
+    "Your schedule puts the hospitals",
+    "Go on.",
+    "The pump flaw",
+    "And the last one",
+    "Your schedule sends the pumps",
+    "Stop it",
+    "Put him through",
+    "And if we keep them",
+    "And if ours go",
+    "There's a third way"
+   ]
+  },
+  {
+   "expect": {
+    "console_stop_pending": true,
+    "release_stopped": true,
+    "release_armed": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "picks": [
+    "Secure it",
+    "You're under arrest",
+    "Hold fire"
+   ]
+  },
+  {
+   "said": [
+    "Purge is dead. Hold. He's done.",
+    "Then he holds out his wrists.",
+    "His hand goes under the console to a second key.",
+    "You have ten seconds."
+   ],
+   "notSaid": [
+    "You fire.",
+    "I'll sign under you.",
+    "Feed's dead"
+   ]
+  },
+  {
+   "expect": {
+    "ending": "arrest",
+    "fire_held": true,
+    "tess_reaching": true
+   }
+  }
+ ]
+}

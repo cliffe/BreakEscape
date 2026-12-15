@@ -708,17 +708,6 @@ def check_respawn_checkpoint(json_data, repo_root = nil)
   check_spawn_spec('combat.respawnCheckpoint', spec, json_data, repo_root, true)
 end
 
-# combat.koRespawn must be "nearby" or "start" (core/ko-respawn.js wakeCandidates).
-def check_ko_respawn(json_data)
-  combat = json_data.is_a?(Hash) ? json_data['combat'] : nil
-  return [] unless combat.is_a?(Hash) && combat.key?('koRespawn')
-
-  v = combat['koRespawn']
-  return [] if %w[nearby start].include?(v)
-
-  ["❌ ERROR: combat.koRespawn must be \"nearby\" or \"start\" (got #{v.inspect})"]
-end
-
 # combat.fightDifficulty must be "story", "standard" or "hard" (systems/hostile-config.js resolveFightDifficulty).
 def check_fight_difficulty(json_data)
   combat = json_data.is_a?(Hash) ? json_data['combat'] : nil
@@ -11454,7 +11443,6 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_recurring_bugs') { check_recurring_bugs(json_data, repo_root) }
   run.call('check_retired_keys') { check_retired_keys(json_data) }
   run.call('check_respawn_checkpoint') { check_respawn_checkpoint(json_data, repo_root) }
-  run.call('check_ko_respawn') { check_ko_respawn(json_data) }
   run.call('check_fight_difficulty') { check_fight_difficulty(json_data) }
   run.call('check_outdoor_rooms') { check_outdoor_rooms(json_data, repo_root) }
   run.call('check_max_attackers') { check_max_attackers(json_data) }

@@ -675,6 +675,8 @@ in_this_operation = lambda do |ending|
   ])
   people << person.('GHOST', [
     cl.('Kept the deal. Sold nothing. Clean exit.', 'globalVars.m02_ghost_deal_accepted === true && globalVars.m02_exposed_hospital === true'),
+    cl.('Opened the stair lock from the duty desk. His hand is in the log.', "globalVars.ghost_second === 'opened'"),
+    cl.('Offered the stair lock. Was told to keep it.', "globalVars.ghost_second === 'declined'"),
     cl.('Gave something, unasked. Left the network.', 'globalVars.m02_ghost_deal_refused === true'),
     cl.('Talked out of the sale. Left the network.', "globalVars.ghost_sale === 'stopped'"),
     cl.('Sold to five buyers in plain view. We have their names.', "globalVars.ghost_sale === 'bait' && globalVars.head_start_killed === 'ghost'"),
@@ -1344,6 +1346,8 @@ end
   "npcThoughts": false,
   "ttsPregenerateChatter": true,
   "startRoom": "forward_post",
+  <%# KO wake tile (3.5, 3): 1.8+ tiles from quintero_pr (2, 4) and voltage_power (5, 4), clear of the west switchgear and the back-wall fixtures, 3.5 tiles from the west door. %>
+  "combat": { "respawnCheckpoint": { "room": "power_room", "x": 3.5, "y": 3, "whenGlobal": "ko_power_passed" } },
   "officePresets": true,
   "lighting": { "enabled": true, "defaultMode": "on", "ambient": "#b8bfce" },
 
@@ -1586,7 +1590,7 @@ end
       "order": 4,
       "unlockCondition": { "aimCompleted": "find_the_release" },
       "tasks": [
-        { "taskId": "cross_the_gallery", "title": "Climb to the gallery", "type": "enter_room", "targetRoom": "gallery", "status": "active" },
+        { "taskId": "cross_the_gallery", "title": "Climb the gallery stair", "type": "enter_room", "targetRoom": "gallery", "status": "active" },
         { "taskId": "open_the_outer_lock", "title": "Get through the core's outer lock", "type": "custom", "status": "active" },
         { "taskId": "submit_flag_4", "title": "Get onto the core host and submit the flag at its terminal", "type": "submit_flags", "targetFlags": [<%= j.(target_flag.(4)) %>], "targetCount": 1, "currentCount": 0, "showProgress": true, "status": "active" },
         { "taskId": "hear_him_out", "title": "Hear him out", "type": "custom", "status": "active" }
@@ -1932,7 +1936,9 @@ end
             { "eventPattern": "object_interacted", "condition": "data.objectName === 'Uplink Printer' && data.roomId === 'server_hall' && globalVars.m05_entropy_program_exposed === true && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 7000, "message": "There's the reply Netherton was waiting for. They've named the unit, and you.", "skipIfGlobal": "hax_jammed" } },
             { "eventPattern": "object_interacted", "condition": "data.objectName === 'Uplink Printer' && data.roomId === 'server_hall' && globalVars.m07_completed === true && globalVars.m07_team_assignment !== 'fracture' && !globalVars.hax_jammed", "onceOnly": true, "sendTimedMessage": { "delay": 12500, "message": "It isn't going out from here. Nothing I can stop from this end.", "skipIfGlobal": "hax_jammed" } },
 <%# --- The gallery stair (OT 4.4): flags 2 and 3 and the cut ----------------- %>
-<% gallery = "globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.gallery_shutter_cut === true && !globalVars.gallery_open" %>
+<% gallery_base = "globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.gallery_shutter_cut === true && !globalVars.gallery_open" %>
+<%# S5 G5 (06_s5_gallery): after an m02 refusal Ghost holds the stair until his second call is resolved. The engine condition evaluator takes no || or brackets, so the two sides split: these three mappings carry the not-refused side; the ghost_second_done twins are appended last on this NPC. %>
+<% gallery = gallery_base + " && !globalVars.m02_ghost_deal_refused" %>
 <% %w[flag2_submitted flag3_submitted gallery_shutter_cut].each do |half| %>
             { "eventPattern": "global_variable_changed:<%= half %>", "condition": "value === true && <%= gallery %>", "unlockDoor": "gallery", "delayMs": 1500 },
 <% end %>
@@ -2069,7 +2075,21 @@ end
             { "eventPattern": "global_variable_changed:release_fired", "condition": "value === true && !globalVars.hax_jammed && !globalVars.hax_seattle_said", "onceOnly": true, "setGlobal": { "hax_seattle_said": true }, "sendTimedMessage": { "delay": 1500, "message": "Seattle's out. The rest is still ours." } },
             { "eventPattern": "game_loaded", "condition": "globalVars.release_fired === true && !globalVars.hax_jammed && !globalVars.hax_seattle_said", "setGlobal": { "hax_seattle_said": true }, "sendTimedMessage": { "delay": 1500, "message": "Seattle's out. The rest is still ours." } },
 <%# V2b (S6): arresting Vos at the lock withdraws Zero Day's order the same way his secret does, but only before the outer lock opens (head_start_out is written once, when it opens). Mirrors the vos_secret_used mapping above. Appended last so no saved once index moves. %>
-            { "eventPattern": "global_variable_changed:vos_outcome", "condition": "value === 'arrested_here' && globalVars.head_start_out === ''", "setGlobal": { "share_zero_day": "stopped" } }
+            { "eventPattern": "global_variable_changed:vos_outcome", "condition": "value === 'arrested_here' && globalVars.head_start_out === ''", "setGlobal": { "share_zero_day": "stopped" } },
+<%# S5 G5 (06_s5_gallery): the stair's ghost_second_done side, split from the || above. Once Ghost's second call is resolved after an m02 refusal, the stair opens whichever way the flags and the cut complete. The ghost_second_done trigger covers the call answered after everything else is already in. Appended last so no saved once index moves. %>
+<% ghost_gate = gallery_base + " && globalVars.ghost_second_done === true" %>
+<% %w[flag2_submitted flag3_submitted gallery_shutter_cut].each do |half| %>
+            { "eventPattern": "global_variable_changed:<%= half %>", "condition": "value === true && <%= ghost_gate %>", "unlockDoor": "gallery", "delayMs": 1500 },
+<% end %>
+            { "eventPattern": "global_variable_changed:ghost_second_done", "condition": "value === true && <%= gallery_base %>", "unlockDoor": "gallery", "delayMs": 1500 },
+            { "eventPattern": "game_loaded", "condition": "<%= ghost_gate %>", "unlockDoor": "gallery", "delayMs": 1500 },
+            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'gallery' && <%= ghost_gate %>", "unlockDoor": "gallery", "cooldown": 0 },
+<%# S5 G3 (06_s5_gallery): a state-neutral confirmation the stair has opened, shown however it opened and independent of HaX (jammed on the walkway). Appended last so no saved once index moves. %>
+            { "eventPattern": "global_variable_changed:gallery_open", "condition": "value === true", "onceOnly": true, "actions": [ { "type": "hint", "title": "Gallery stair", "message": "Stair's open." } ] },
+<%# S5 G4 (06_s5_gallery): once the flags are in and the shutter is cut, if Ghost was refused in m02 and his second call is unanswered the stair is his to release, so point the player at the ringing phone. The cut term keeps it clear of the shutter bark above. Appended last so no saved once index moves. %>
+            { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'gallery' && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.gallery_shutter_cut === true && globalVars.m02_ghost_deal_refused === true && !globalVars.ghost_second_done", "bark": "Ghost's on your phone. Answer it." },
+<%# KO checkpoint: the fights sit on or past the power room, so a KO after the first entry wakes the player there (combat.respawnCheckpoint) instead of at the forward post. Appended last (the server keys mappings by index). HaX is always loaded, so the entry is seen from any room. %>
+            { "eventPattern": "room_entered:power_room", "onceOnly": true, "setGlobal": { "ko_power_passed": true } }
           ]
         },
 <%# --- Nightshade (RL 2.1): the table on three branches, the van on the silent one. Each copy is its own NPC; all koImmune. door_branch(): shown = triple_agent && shown_file; unshown = triple_agent; arrested = arrested && !ko_before_fate; else silent. --- %>
@@ -2500,8 +2520,11 @@ end
           ],
           "eventMappings": [
             { "eventPattern": "object_interacted", "condition": "data.objectName === 'Duty Handset' && data.roomId === 'security_office' && !globalVars.ghost_call_done", "cooldown": 0, "conversationMode": "phone-chat", "targetKnot": "ghost_call", "resume": true, "disableClose": true, "voiced": true },
-            { "eventPattern": "global_variable_changed:ghost_watch_on_route", "condition": "value === true", "onceOnly": true, "sendTimedMessage": { "delay": 500, "message": "Left at the stairs. I can see you, and so can they." } }
+            { "eventPattern": "global_variable_changed:ghost_watch_on_route", "condition": "value === true", "onceOnly": true, "sendTimedMessage": { "delay": 500, "message": "Left at the stairs. I can see you, and so can they." } },
             <%# Alignment R3-m3: Ghost's last texts (T-47 to T-54) are cut; six_oclock's phone_beat carries them. %>
+<%# S5 G4 (06_s5_gallery): after an m02 refusal Ghost rings back to hold the stair lock when flag 3 goes in. A forced, resumable call; the ring may be ignored, and ghost_second_done stops it re-ringing. The game_loaded twin re-rings after a reload while it is unanswered. No onceOnly: an ignored ring must be able to ring again. Appended last so no saved once index moves. %>
+            { "eventPattern": "global_variable_changed:flag3_submitted", "condition": "value === true && globalVars.m02_ghost_deal_refused === true && globalVars.ghost_call_done === true && !globalVars.ghost_second_done && !globalVars.hax_jammed && !globalVars.mercer_fighting", "conversationMode": "phone-chat", "targetKnot": "ghost_hold", "ring": true, "resume": true, "delayMs": 1500 },
+            { "eventPattern": "game_loaded", "condition": "globalVars.flag3_submitted === true && globalVars.m02_ghost_deal_refused === true && globalVars.ghost_call_done === true && !globalVars.ghost_second_done && !globalVars.hax_jammed && !globalVars.mercer_fighting", "conversationMode": "phone-chat", "targetKnot": "ghost_hold", "ring": true, "resume": true, "delayMs": 6000 }
           ]
         },
         {
@@ -2937,6 +2960,10 @@ raid_copy = lambda do |p, id, room, knot, x, y, arms, look|
     maps << { 'eventPattern' => 'global_variable_changed:kowalczyk_gone_ahead', 'condition' => 'value === true', 'setVisible' => false, 'delayMs' => 500 }
     maps << { 'eventPattern' => 'global_variable_changed:wren_entering', 'condition' => 'value === true', 'setVisible' => false }
   end
+  # KO respawn: Kowalczyk alone stays hostile after a Respawn (she is the one the player must beat or route round);
+  # Quintero and Arakawa keep the default (calm, back at their post) so the raid stays survivable.
+  hostile = { 'chaseSpeed' => 120, 'attackDamage' => 8, 'pauseToAttack' => true }
+  hostile['keepHostileOnRespawn'] = true if p == 'kowalczyk'
   {
     'id' => id, 'displayName' => r[:name], 'npcType' => 'person',
     'position' => { 'x' => x, 'y' => y }, 'spriteSheet' => r[:sprite],
@@ -2944,7 +2971,7 @@ raid_copy = lambda do |p, id, room, knot, x, y, arms, look|
     'spriteConfig' => { 'idleFrameRate' => 6, 'walkFrameRate' => 10 },
     'storyPath' => "scenarios/m10_full_disclosure/ink/#{r[:ink]}", 'currentKnot' => knot,
     'voice' => voices.fetch(r[:voice]), 'globalVarOnKO' => "#{p}_ko",
-    'behavior' => { 'initiallyHidden' => true, 'hostile' => { 'chaseSpeed' => 120, 'attackDamage' => 8, 'pauseToAttack' => true } },
+    'behavior' => { 'initiallyHidden' => true, 'hostile' => hostile },
     'eventMappings' => maps, 'observations' => look
   }.to_json
 end
@@ -4032,20 +4059,6 @@ not_tethered = '!globalVars.nightshade_tethered'
           "puzzle_graph_unlocks": "sealed_hatch"
         },
         {
-          "_comment": "Blind playtest m10 part 3 (minor 2): a findable code for the outer lock, in the hall before the gallery. Same value as Ghost's, Vos's and Fonoti's cards. Position by the operator's sheet.",
-          "type": "notes",
-          "id": "lock_maintenance_slip",
-          "name": "Lock Maintenance Slip",
-          "takeable": true,
-          "readable": true,
-          "position": { "x": 13.5, "y": 3.5 },
-          "observations": "A maintenance slip left near the east racks. The gallery's outer lock.",
-          "text": "TOMB GAMMA. GALLERY OUTER LOCK, MAINTENANCE.\nCode: <%= outer_lock_pin %>.\nRetire the code after tonight's release.",
-          "puzzle_graph_role": "clue",
-          "puzzle_graph_unlocks": "core",
-          "puzzle_graph_optional": true
-        },
-        {
           "type": "pnw_portable_printer1",
           "id": "uplink_printer",
           "name": "Uplink Printer",
@@ -4078,6 +4091,7 @@ not_tethered = '!globalVars.nightshade_tethered'
       "door_sign": "Gallery Stair",
       "locked": true,
       "lockType": "rfid",
+      "lockedHint": "The gallery stair. It opens from the net, not from a badge.",
       "requires": "tg_story_lock_gallery",
       "npcUnlockRequires": [ { "task": "submit_flag_2" }, { "task": "submit_flag_3" } ],
       "connections": { "west": "server_hall", "east": "core" },
@@ -4393,6 +4407,20 @@ not_tethered = '!globalVars.nightshade_tethered'
           "puzzle_graph_unlocks": "core",
           "puzzle_graph_optional": true,
           "puzzle_graph_reveals": "the_outer_lock_digits"
+        },
+        {
+          "_comment": "B53 (owner, 15 Dec): the outer-lock code note moved here from the server hall (one note-found code per route, C05). Same id and PIN as before. Lies at the monitor post with a reason: the fitter left the job sheet after servicing the keypad.",
+          "type": "notes",
+          "id": "lock_maintenance_slip",
+          "name": "Keypad Job Sheet",
+          "takeable": true,
+          "readable": true,
+          "position": { "x": 2.5, "y": 3.5 },
+          "observations": "A fitter's job sheet, left on the floor by the monitor post after the keypad was serviced.",
+          "text": "TOMB GAMMA. GALLERY OUTER LOCK, SERVICE JOB SHEET.\nKeypad serviced. Sheet left at the monitor post.\nCode: <%= outer_lock_pin %>.\nRetire the code after tonight's release.",
+          "puzzle_graph_role": "clue",
+          "puzzle_graph_unlocks": "core",
+          "puzzle_graph_optional": true
         },
         {
           "type": "chair-grey-1",
@@ -4750,6 +4778,7 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
     "tess_loose2_said": false,
     "trace_loss_told": false,
     "hax_seattle_said": false,
+    "ko_power_passed": false,
     "tess_rec": 0,
     "tess_rec_albion": false,
     "tess_rec_derek": false,

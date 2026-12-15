@@ -179,14 +179,14 @@ test('m10: standing end menu tags cooperate and arrest, not the shoot warning', 
     assert.ok(!tagged(s, /Shoot him/));
 });
 
-test('m10: seated end menu leads to reach untagged; Fire and Hold fire are tagged', () => {
+test('m10: seated arrest pick asks before the reach; Fire and Hold fire do not interrupt it', () => {
     const s = menu('end_menu_seated');
-    assert.ok(!tagged(s, /under arrest/));
+    assert.ok(tagged(s, /under arrest/));
     assert.ok(!tagged(s, /Shoot him/));
     const r = at(M10, 'reach');
     drain(r);
-    assert.ok(tagged(r, /^Fire/));
-    assert.ok(tagged(r, /Hold fire/));
+    assert.ok(!tagged(r, /^Fire/));
+    assert.ok(!tagged(r, /Hold fire/));
 });
 
 test('m10: cold_warning tags Do it and leaves Lower the weapon alone', () => {
@@ -256,6 +256,9 @@ test('m10: every choice that sets `ending` carries ending_check (graph walk)', (
             while (t.canContinue && guard++ < 400) t.Continue();
             if (before === '' && t.variablesState.ending !== '') {
                 setters.add(`${t.variablesState.ending}: ${c.text.trim()}`);
+                // The reach choices are the second half of the seated arrest, which asks
+                // on the "You're under arrest." pick that opens the reach (checked above).
+                if (/^(Fire|Hold fire|Brace)/.test(c.text.trim())) continue;
                 assert.ok((c.tags || []).includes('ending_check'),
                     `choice "${c.text.trim()}" sets ending=${t.variablesState.ending} without ending_check`);
             }

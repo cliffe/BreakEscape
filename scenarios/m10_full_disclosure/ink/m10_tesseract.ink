@@ -230,7 +230,7 @@ agent_0x99: I'm on his box. I can try to kill the release feed from here.
 agent_0x99: And our vault's line is open from this box. I've kept it open, so whatever you decide reaches our copy too.
 ~ flag4_heard = true
 Narrator: The count in the corner of your screen starts.
-agent_0x99: Seattle's counting. Work quickly and don't wander.
+agent_0x99: Seattle's counting: eight minutes. Anything you do elsewhere comes out of that, so choose what's worth it.
 -> core_router
 
 // FA §4.1 step 1; SE §2.2; MC §6.2. The Publication, the offer every player
@@ -342,9 +342,7 @@ Dr Adrian Tesseract: Either you press it, or I get a courtroom. I've costed both
 { m01_player_launched_attack:
     Dr Adrian Tesseract: You pressed it once, on your first day. You know what it costs, and you know you could.
 }
-+ [I'm not pressing anything.]
-+ [Why would I?]
--
+// F7 (playtest 16 Dec): the click-through pair here is gone; his next lines follow at once.
 ~ tess_case_step = 1
 { m07_completed:
     Dr Adrian Tesseract: I told you once I prefer to watch. I've watched you since your first day.
@@ -1043,11 +1041,15 @@ Dr Adrian Tesseract: That's my argument. The key is yours to use or not.
     {
     - quintero_ko or officer_out == "quintero":
         Narrator: When you come round, two of the van team have Kowalczyk pinned by the service door. The readout has stopped.
+        // F5: what the knock-out cost, said plainly.
+        agent_0x99: You went down, 0x00. The van team had to finish it for you.
     - else:
         ~ quintero_enters_core = true
         ~ quintero_wounded = true
         Narrator: When you come round, Quintero has Kowalczyk face down by the service door, and she's holding her own shoulder. The readout has stopped.
         Agent 0x2D 'Anchor': Shoulder. Leave it.
+        // F5: what the knock-out cost, said plainly.
+        agent_0x99: You went down, 0x00. Quintero finished it for you, and it cost her that shoulder.
     }
     -> wren_react ->
 - wren_held or m09_recruiter_offer == "taken":
@@ -1202,9 +1204,10 @@ Agent 0x5E 'Lantern': Adrian.
 - else:
     -> core_router
 }
-+ [Stay back! I've got her.]
+// F2 (playtest 16 Dec): the choice says which one is the fight, and what the other costs.
++ [Stay back! I've got her. (You fight her.)]
     -> wren_fight
-+ [Quintero! Take her!]
++ [Quintero! Take her! (She'll be hurt.)]
     ~ quintero_enters_core = true
     ~ quintero_wounded = true
     ~ wren_at_core = true
@@ -1220,19 +1223,21 @@ Agent 0x5E 'Lantern': Adrian.
 - else:
     -> core_router
 }
-+ [I've got her.]
++ [I've got her. (You fight her.)]
     -> wren_fight
 
 // The fight is the engine's (#hostile + combat). The chat closes and stays closed
 // until Kowalczyk is down (wren_down) or the player is (wren_fight_lost); the
 // scenario mappings then reopen the chat through core_router.
 === wren_fight ===
-~ wren_fight_live = true
-Narrator: She turns on you. She means it.
-~ tess_quiet = true
-#hostile:kowalczyk_core
-#exit_conversation
--> parked
+// F2: a beat before the first hit; the fight starts on the reply.
+Narrator: She turns on you. She means it. She sets her feet and comes at you.
++ [Square up.]
+    ~ wren_fight_live = true
+    ~ tess_quiet = true
+    #hostile:kowalczyk_core
+    #exit_conversation
+    -> parked
 
 === wren_fight_wait ===
 Dr Adrian Tesseract: She's still standing, Agent.
@@ -1463,7 +1468,9 @@ Director Magnus Netherton: Send ours to the vendors, and two operations go dark.
 - else:
     -> core_router
 }
-+ [You're under arrest.]
+// F3 (playtest 16 Dec): the one ending warning for this path comes here, before the
+// reach scene starts. Fire, Hold fire and Brace inside it carry no check.
++ [You're under arrest. #ending_check]
     -> reach
 + { not cold_lowered } [Shoot him where he sits.]
     -> cold_warning
@@ -1483,14 +1490,14 @@ Director Magnus Netherton: Send ours to the vendors, and two operations go dark.
     Narrator: His hand goes under the console to a second key. One turn, and this room seals and purges, with you in it.
     Dr Adrian Tesseract: You have ten seconds.
 }
-+ [Fire. #ending_check]
++ [Fire.]
     { reach_late:
         -> reach_too_late
     }
     ~ media_story_ran = m07_completed and m07_team_assignment != "fracture"
     ~ ending = "lethal"
     -> ending_lethal
-+ [Hold fire. #ending_check]
++ [Hold fire.]
     { reach_late:
         -> reach_too_late
     }
@@ -1501,11 +1508,11 @@ Director Magnus Netherton: Send ours to the vendors, and two operations go dark.
 
 // The ten seconds ran out with no pick. The scenario's reach_late mapping jumps an
 // open chat here (core_router lands here too on a reopen), so the Fire / Hold fire
-// menu never outlives its ten seconds. The one choice carries the ending check the
-// two picks carry, so a late arrest still warns about open objectives first.
+// menu never outlives its ten seconds. No ending check here (F3): "You're under arrest."
+// asked it before the reach scene began.
 === reach_ran_out ===
 Narrator: Ten seconds. His hand tightens on the key.
-+ [Brace. #ending_check]
++ [Brace.]
     -> reach_too_late
 
 // The ten seconds ran out: the purge goes, HaX holds the doors, he is arrested.

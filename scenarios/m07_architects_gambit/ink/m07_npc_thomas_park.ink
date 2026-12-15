@@ -17,6 +17,7 @@ VAR park_ko = false
 // S5: the park_cut timer fired (synced scenario global). Park has opened the transfer switch and is leaving.
 VAR backup_cut = false
 VAR after_cut_seen = false
+VAR after_cut_quiet = false
 VAR casualty_projection_found = false
 
 VAR park_greeted = false
@@ -231,21 +232,30 @@ Narrator: The junction box cover is back on, finger-tight. His flashlight lies o
 
 // S5: Park finished the cut and is leaving. Its own knot pair: the once-only
 // opening lines are in after_cut, the choices in after_cut_hub, so the lines
-// never replay on a loop. A return visit gets one short line.
+// never replay on a loop. S6 fix: a reopen in the same page re-enters the knot that
+// owns the saved choices (person-chat-minigame.js re-navigates to it), so it never
+// passes after_cut. The return-visit line therefore lives in after_cut_hub, gated by
+// after_cut_quiet: set whenever the hub is entered straight after lines were said.
 === after_cut ===
 {after_cut_seen:
-    Narrator: He is nearly at the service stair. He doesn't turn round.
     -> after_cut_hub
 }
 ~ after_cut_seen = true
 Narrator: Park is already shouldering his bag. The control run behind him is cut clean.
 Thomas Park: It's done. You're late.
 Thomas Park: I opened the transfer switch. Shout at me, or find someone who can close it.
+~ after_cut_quiet = true
 -> after_cut_hub
 
 === after_cut_hub ===
+{after_cut_quiet:
+    ~ after_cut_quiet = false
+- else:
+    Narrator: He is nearly at the service stair. He doesn't turn round.
+}
 * [Who sent you?]
     Thomas Park: A man I never met. The money came first, the instructions after.
+    ~ after_cut_quiet = true
     -> after_cut_hub
 + [Let him go.]
     Narrator: He steps round you and takes the service stair.

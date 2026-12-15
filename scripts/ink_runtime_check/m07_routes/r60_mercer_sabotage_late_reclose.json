@@ -1,0 +1,58 @@
+{
+ "globals": {
+  "briefing_played": true,
+  "team_assigned": true,
+  "team_assignment": "fracture",
+  "hurt_line_said": true
+ },
+ "steps": [
+  {
+   "note": "R60 (S6): the clock runs out first; a late reclose is allowed but the loss stays in the credits and HaX text."
+  },
+  {
+   "set": {
+    "cascade_armed": true
+   }
+  },
+  {
+   "advance": 0.1
+  },
+  {
+   "advance": 2
+  },
+  {
+   "expect": {
+    "breakers_lost": true
+   }
+  },
+  {
+   "said": [
+    "Twelve substations south of the city are dark."
+   ]
+  },
+  {
+   "set": {
+    "mercer_sabotage_reversed": true
+   }
+  },
+  {
+   "advance": 1
+  },
+  {
+   "said": [
+    "The blocks Mercer dropped are coming back faster now."
+   ],
+   "notSaid": [
+    "Feeders closed. Good work."
+   ]
+  },
+  {
+   "creditsSaid": [
+    "dark for two hours"
+   ],
+   "creditsNotSaid": [
+    "You reclosed the breakers Mercer opened."
+   ]
+  }
+ ]
+}

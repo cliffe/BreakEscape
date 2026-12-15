@@ -1,0 +1,1288 @@
+{
+ "mission": "sis_conf",
+ "id": "sis_conf_v6_nomusic_trailer",
+ "theme": "cc",
+ "title": "Critical Cases: Conference Cut v6 (no music)",
+ "fps": 30,
+ "length": 94.0667,
+ "cc": {
+  "case1": "Northgate General",
+  "case2": "Albion Battery Hall",
+  "noOpen": true
+ },
+ "music": {
+  "none": true
+ },
+ "beat": {
+  "bpm": 120,
+  "period": 0.5,
+  "offset": 0,
+  "note": "beat snap skipped (live-narrated cut); snap false on every shot"
+ },
+ "duck": {
+  "db": -9,
+  "attack": 0.12,
+  "release": 0.3
+ },
+ "audio": {
+  "fade_ms": 8,
+  "target_lufs": -14,
+  "true_peak": -1.5
+ },
+ "shots": [
+  {
+   "preset": "cc-card",
+   "id": "card_sis",
+   "duration": 3.5,
+   "join": {
+    "type": "cut"
+   },
+   "text": [
+    "Security-Informed",
+    "Safety"
+   ],
+   "cc": {
+    "case": "sis01"
+   }
+  },
+  {
+   "id": "brief_narr",
+   "type": "gameplay",
+   "duration": 8.2667,
+   "snap": false,
+   "join": {
+    "type": "dissolve"
+   },
+   "source": {
+    "file": "sis01_t20_briefing_full.trimmed.mkv",
+    "in": 12.52,
+    "out": 20.837
+   },
+   "audio": {
+    "gain_db": -7,
+    "dialogue": true,
+    "duck_music": true
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "arrival cutscene narrator line 3 in full (new TTS model): ransomware at quarter past ten, charge nurse waiting; no codes"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 0.5625
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    }
+   },
+   "dialogue": true,
+   "lines": [
+    {
+     "start": 0.0,
+     "end": 8.2,
+     "text": "Ransomware went through the Trust's network at quarter past ten last night. Up on Ward 7, the charge nurse is waiting for you."
+    }
+   ],
+   "caption": {
+    "16:9": false,
+    "9:16": false,
+    "1:1": false
+   }
+  },
+  {
+   "id": "brief_sarah",
+   "type": "gameplay",
+   "duration": 8.0,
+   "snap": false,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "sis01_t20_briefing_full.trimmed.mkv",
+    "in": 30.05,
+    "out": 38.1
+   },
+   "audio": {
+    "gain_db": -7,
+    "dialogue": true,
+    "duck_music": true
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "Sarah Mitchell, the ransom-screen line in full; her intro line skipped"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 0.5625
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    }
+   },
+   "dialogue": true,
+   "lines": [
+    {
+     "start": 0.0,
+     "end": 7.9,
+     "text": "That screen behind me's been showing a ransom note since half ten last night. It should be showing six patients' hearts."
+    }
+   ],
+   "caption": {
+    "16:9": false,
+    "9:16": false,
+    "1:1": false
+   }
+  },
+  {
+   "id": "ward_walk1",
+   "type": "gameplay",
+   "duration": 1.5,
+   "snap": false,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "sis01_t33_ward_clicks.trimmed.mkv",
+    "in": 4.7,
+    "out": 6.25
+   },
+   "audio": {
+    "gain_db": -120
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "walk to nursing station PC; overworld"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.37,
+     "cy": 0.45,
+     "zoom": 2
+    },
+    "9:16": {
+     "cx": 0.37,
+     "cy": 0.45,
+     "zoom": 1.125
+    },
+    "1:1": {
+     "cx": 0.37,
+     "cy": 0.45,
+     "zoom": 2
+    }
+   },
+   "cc_tags": [
+    {
+     "kind": "place",
+     "text": "Northgate General",
+     "sub": "Ward 7",
+     "from": 0,
+     "to": 1.4,
+     "accent": "teal"
+    }
+   ]
+  },
+  {
+   "id": "ward_ransom",
+   "type": "gameplay",
+   "duration": 2.7,
+   "snap": false,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "sis01_t33_ward_clicks.trimmed.mkv",
+    "in": 7.0,
+    "out": 9.75
+   },
+   "audio": {
+    "gain_db": -120
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "ransom panel after the take mask (wallet and group lines removed in-recording); starts after the 6.69 s mask"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 0.5625
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    }
+   }
+  },
+  {
+   "id": "ward_centre",
+   "type": "gameplay",
+   "duration": 2.8667,
+   "snap": false,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "sis01_t33_ward_clicks.trimmed.mkv",
+    "in": 11.6,
+    "out": 14.517
+   },
+   "audio": {
+    "gain_db": -120
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "real click: walk to the centre of the ward"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.4,
+     "cy": 0.5,
+     "zoom": 2
+    },
+    "9:16": {
+     "cx": 0.4,
+     "cy": 0.5,
+     "zoom": 1.125
+    },
+    "1:1": {
+     "cx": 0.4,
+     "cy": 0.5,
+     "zoom": 2
+    }
+   }
+  },
+  {
+   "id": "ward_door",
+   "type": "gameplay",
+   "duration": 2.9,
+   "snap": false,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "sis01_t33_ward_clicks.trimmed.mkv",
+    "in": 14.45,
+    "out": 17.4
+   },
+   "audio": {
+    "gain_db": -120
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "real click on the IT Security office door: walk to it, the door opens on screen (about 16.7)"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.675,
+     "cy": 0.63,
+     "zoom": 2
+    },
+    "9:16": {
+     "cx": 0.675,
+     "cy": 0.63,
+     "zoom": 1.125
+    },
+    "1:1": {
+     "cx": 0.675,
+     "cy": 0.63,
+     "zoom": 2
+    }
+   }
+  },
+  {
+   "id": "it_room",
+   "type": "gameplay",
+   "duration": 2.1,
+   "snap": false,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "sis01_t33_ward_clicks.trimmed.mkv",
+    "in": 17.4,
+    "out": 19.55
+   },
+   "audio": {
+    "gain_db": -120
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "real click through the open door into the IT Security office"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.675,
+     "cy": 0.5,
+     "zoom": 2
+    },
+    "9:16": {
+     "cx": 0.675,
+     "cy": 0.5,
+     "zoom": 1.125
+    },
+    "1:1": {
+     "cx": 0.675,
+     "cy": 0.5,
+     "zoom": 2
+    }
+   },
+   "cc_tags": [
+    {
+     "kind": "place",
+     "text": "IT Security Office",
+     "from": 0.4,
+     "to": 2.0,
+     "accent": "teal"
+    }
+   ]
+  },
+  {
+   "id": "ravi_reply",
+   "type": "gameplay",
+   "duration": 6.3333,
+   "snap": false,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "sis01_t21_choice_decision.trimmed.mkv",
+    "in": 11.06,
+    "out": 17.443
+   },
+   "audio": {
+    "gain_db": -7,
+    "dialogue": true,
+    "duck_music": true
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "Ravi consequence line; player echo cut"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 0.5625
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    }
+   },
+   "dialogue": true,
+   "lines": [
+    {
+     "start": 0.0,
+     "end": 6.2,
+     "text": "I can't sign that alone. Cut the wrong link and we take down systems the wards are still using."
+    }
+   ],
+   "caption": {
+    "16:9": false,
+    "9:16": false,
+    "1:1": false
+   }
+  },
+  {
+   "preset": "cc-card",
+   "id": "card_energy",
+   "duration": 2.5,
+   "text": [
+    "Energy"
+   ],
+   "cc": {
+    "case": "sis02"
+   }
+  },
+  {
+   "id": "en_helen",
+   "type": "gameplay",
+   "duration": 8.7,
+   "snap": false,
+   "join": {
+    "type": "dissolve"
+   },
+   "source": {
+    "file": "sis02_t23_helen_gauge.trimmed.mkv",
+    "in": 5.7,
+    "out": 14.45
+   },
+   "audio": {
+    "gain_db": -7,
+    "dialogue": true,
+    "duck_music": true
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "Helen Marsh gauge_decision opening line in full (t23 v4, option C); no pick made; the owner chose to show the 51 and 28 figures"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 0.5625
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    }
+   },
+   "dialogue": true,
+   "lines": [
+    {
+     "start": 0.0,
+     "end": 8.65,
+     "text": "Fifty-one on the dial. Twenty-eight on my screen. One of them's lying to us. Which would you bet the hall on?"
+    }
+   ],
+   "caption": {
+    "16:9": false,
+    "9:16": false,
+    "1:1": false
+   },
+   "cc_tags": [
+    {
+     "kind": "plate",
+     "text": "Helen Marsh",
+     "sub": "SCADA engineer",
+     "from": 0,
+     "to": 1.8,
+     "accent": "amber"
+    }
+   ]
+  },
+  {
+   "id": "en_hall",
+   "type": "gameplay",
+   "duration": 6.0,
+   "snap": false,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "sis02_t07_hall_walk.trimmed.mkv",
+    "in": 2.8,
+    "out": 8.85
+   },
+   "audio": {
+    "gain_db": -120
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "walk into Battery Hall 1; overworld"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.68,
+     "cy": 0.5,
+     "zoom": 2
+    },
+    "9:16": {
+     "cx": 0.68,
+     "cy": 0.5,
+     "zoom": 1.125
+    },
+    "1:1": {
+     "cx": 0.68,
+     "cy": 0.5,
+     "zoom": 2
+    }
+   },
+   "cc_tags": [
+    {
+     "kind": "place",
+     "text": "Battery Hall 1",
+     "from": 0,
+     "to": 1.6,
+     "accent": "amber"
+    }
+   ]
+  },
+  {
+   "id": "en_rack",
+   "type": "gameplay",
+   "duration": 3.5,
+   "snap": false,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "sis02_t31_hall_panels.trimmed.mkv",
+    "in": 2.2,
+    "out": 5.75
+   },
+   "audio": {
+    "gain_db": -120
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "rack status panel, all NORMAL readings; scroll bar only"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 0.5625
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    }
+   },
+   "cc_tags": [
+    {
+     "kind": "label",
+     "text": "Battery rack panels",
+     "accent": "amber"
+    }
+   ]
+  },
+  {
+   "preset": "cc-card",
+   "id": "card_games",
+   "duration": 2.5,
+   "text": [
+    "Hands-On",
+    "Minigames"
+   ],
+   "cc": {
+    "case": "sis01"
+   }
+  },
+  {
+   "id": "g_siem",
+   "type": "gameplay",
+   "duration": 5.6,
+   "snap": false,
+   "join": {
+    "type": "dissolve"
+   },
+   "source": {
+    "file": "sis01_t27_siem_long.trimmed.mkv",
+    "in": 8.0,
+    "out": 13.65
+   },
+   "audio": {
+    "gain_db": -120
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "SIEM alert stream scrolling, a LOW row hovered and escalated; crop x<1207 keeps the severity-breakdown counts and queue pane out; CRIT/HIGH rows removed in the take"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.379,
+     "cy": 0.472,
+     "zoom": 2
+    },
+    "9:16": {
+     "cx": 0.379,
+     "cy": 0.472,
+     "zoom": 1.125
+    },
+    "1:1": {
+     "cx": 0.379,
+     "cy": 0.472,
+     "zoom": 2
+    }
+   },
+   "cc_tags": [
+    {
+     "kind": "label",
+     "text": "SIEM console",
+     "accent": "teal"
+    }
+   ]
+  },
+  {
+   "id": "g_iso",
+   "type": "gameplay",
+   "duration": 4.5,
+   "snap": false,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "sis01_t25_network_isolation.trimmed.mkv",
+    "in": 5.4,
+    "out": 9.95
+   },
+   "audio": {
+    "gain_db": -120
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "segmentation map, WARD 5 and FLEET paths inspected, SEVER never pressed"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 0.5625
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    }
+   },
+   "cc_tags": [
+    {
+     "kind": "label",
+     "text": "Network isolation",
+     "accent": "teal"
+    }
+   ]
+  },
+  {
+   "id": "g_log",
+   "type": "gameplay",
+   "duration": 3.6,
+   "snap": false,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "sis02_t08_workshop.trimmed.mkv",
+    "in": 1.6,
+    "out": 5.25
+   },
+   "audio": {
+    "gain_db": -120
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "filter builder typing; ends before the filter applies; no anomalous row"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 0.5625
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    }
+   },
+   "cc_tags": [
+    {
+     "kind": "label",
+     "text": "Access log",
+     "accent": "amber"
+    }
+   ]
+  },
+  {
+   "id": "g_phone",
+   "type": "gameplay",
+   "duration": 3.0,
+   "snap": false,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "sis01_t12c_phone_voicemail.trimmed.mkv",
+    "in": 4.2,
+    "out": 7.25
+   },
+   "audio": {
+    "gain_db": -120
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "phone voicemail panel"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 0.5625
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    }
+   },
+   "cc_tags": [
+    {
+     "kind": "label",
+     "text": "Phone",
+     "accent": "teal"
+    }
+   ]
+  },
+  {
+   "id": "g_backup",
+   "type": "gameplay",
+   "duration": 2.5,
+   "snap": false,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "sis01_t26_backup_console.trimmed.mkv",
+    "in": 4.8,
+    "out": 7.35
+   },
+   "audio": {
+    "gain_db": -120
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "backup console, never confirmed"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 0.5625
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    }
+   },
+   "cc_tags": [
+    {
+     "kind": "label",
+     "text": "Backup console",
+     "accent": "teal"
+    }
+   ]
+  },
+  {
+   "id": "g_board",
+   "type": "gameplay",
+   "duration": 2.1,
+   "snap": false,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "sis01_t09_incident_room.trimmed.mkv",
+    "in": 2.9,
+    "out": 5.05
+   },
+   "audio": {
+    "gain_db": -120
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "command board"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 0.5625
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    }
+   },
+   "cc_tags": [
+    {
+     "kind": "label",
+     "text": "Command board",
+     "accent": "teal"
+    }
+   ]
+  },
+  {
+   "id": "g_pump",
+   "type": "gameplay",
+   "duration": 1.5,
+   "snap": false,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "sis01_t04p_pump.trimmed.mkv",
+    "in": 7.0,
+    "out": 8.55
+   },
+   "audio": {
+    "gain_db": -120
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "keypad and entry row only"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.659,
+     "cy": 0.476,
+     "zoom": 2
+    },
+    "9:16": {
+     "cx": 0.659,
+     "cy": 0.476,
+     "zoom": 1.125
+    },
+    "1:1": {
+     "cx": 0.659,
+     "cy": 0.476,
+     "zoom": 2
+    }
+   },
+   "cc_tags": [
+    {
+     "kind": "label",
+     "text": "Infusion pump",
+     "accent": "teal"
+    }
+   ]
+  },
+  {
+   "id": "g_bed",
+   "type": "gameplay",
+   "duration": 1.1,
+   "snap": false,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "sis01_t03_bed4_monitor.trimmed.mkv",
+    "in": 8.6,
+    "out": 9.75
+   },
+   "audio": {
+    "gain_db": -120
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "Bed 4 monitor"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 0.5625
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    }
+   },
+   "cc_tags": [
+    {
+     "kind": "label",
+     "text": "Bedside monitor",
+     "accent": "teal"
+    }
+   ]
+  },
+  {
+   "id": "g_alarm",
+   "type": "gameplay",
+   "duration": 1.0,
+   "snap": false,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "sis02_t06_control_room.trimmed.mkv",
+    "in": 2.4,
+    "out": 3.45
+   },
+   "audio": {
+    "gain_db": -120
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "alarm panel at rest"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.4676,
+     "zoom": 2
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.4676,
+     "zoom": 1.125
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.4676,
+     "zoom": 2
+    }
+   },
+   "cc_tags": [
+    {
+     "kind": "label",
+     "text": "Alarm panel",
+     "accent": "amber"
+    }
+   ]
+  },
+  {
+   "id": "g_hmi",
+   "type": "gameplay",
+   "duration": 0.9,
+   "snap": false,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "sis02_t04_hmi_status.trimmed.mkv",
+    "in": 3.5,
+    "out": 4.45
+   },
+   "audio": {
+    "gain_db": -120
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "SCADA HMI, all green"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 0.5625
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    }
+   },
+   "cc_tags": [
+    {
+     "kind": "label",
+     "text": "SCADA HMI",
+     "accent": "amber"
+    }
+   ]
+  },
+  {
+   "id": "g_folder",
+   "type": "gameplay",
+   "duration": 0.8,
+   "snap": false,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "sis02_t06_control_room.trimmed.mkv",
+    "in": 5.8,
+    "out": 6.65
+   },
+   "audio": {
+    "gain_db": -120
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "incident response folder notes"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 0.5625
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    }
+   },
+   "cc_tags": [
+    {
+     "kind": "label",
+     "text": "Response folder",
+     "accent": "amber"
+    }
+   ]
+  },
+  {
+   "id": "g_map",
+   "type": "gameplay",
+   "duration": 0.7667,
+   "snap": false,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "sis02_t06_control_room.trimmed.mkv",
+    "in": 9.9,
+    "out": 10.717
+   },
+   "audio": {
+    "gain_db": -120
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "network architecture diagram"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 0.5625
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.5,
+     "zoom": 1
+    }
+   },
+   "cc_tags": [
+    {
+     "kind": "label",
+     "text": "Network architecture",
+     "accent": "amber"
+    }
+   ]
+  },
+  {
+   "id": "g_esd",
+   "type": "gameplay",
+   "duration": 0.6667,
+   "snap": false,
+   "join": {
+    "type": "cut"
+   },
+   "source": {
+    "file": "sis02_t09_esd_station.trimmed.mkv",
+    "in": 2.3,
+    "out": 3.017
+   },
+   "audio": {
+    "gain_db": -120
+   },
+   "spoiler": {
+    "reviewed": true,
+    "shows_code": false,
+    "shows_identity": false,
+    "shows_ending": false,
+    "keypad_partial": null,
+    "note": "ESD station, guard open, button not pressed"
+   },
+   "framing": {
+    "16:9": {
+     "cx": 0.5,
+     "cy": 0.497,
+     "zoom": 2
+    },
+    "9:16": {
+     "cx": 0.5,
+     "cy": 0.497,
+     "zoom": 1.125
+    },
+    "1:1": {
+     "cx": 0.5,
+     "cy": 0.497,
+     "zoom": 2
+    }
+   },
+   "cc_tags": [
+    {
+     "kind": "label",
+     "text": "Emergency shutdown",
+     "accent": "amber"
+    }
+   ]
+  },
+  {
+   "preset": "cc-close",
+   "id": "close",
+   "duration": 4.6667,
+   "join": {
+    "type": "dissolve"
+   },
+   "cc": {
+    "case1": "Northgate General",
+    "case2": "Albion Battery Hall"
+   }
+  }
+ ]
+}

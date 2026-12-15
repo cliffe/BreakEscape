@@ -96,7 +96,12 @@ agent_0x99: Let him go and the phone goes with him. Keep him, and we get his sup
     ~ imran_outcome = "taken_in"
     -> imran_taken
 + [Give me a minute.]
-    Imran Siddiqui: Don't take long. Somebody'll ask why I've stopped soldering.
+    // F7 m1: the sheet he pointed at is the better thing to spend the minute on.
+    {casualty_sheet_read:
+        Imran Siddiqui: Don't take long. Somebody'll ask why I've stopped soldering.
+    - else:
+        Imran Siddiqui: Read the sheet over my bench first. Then decide. Somebody'll ask why I've stopped soldering.
+    }
     ~ imran_quiet = true
     #exit_conversation
     -> imran_decide

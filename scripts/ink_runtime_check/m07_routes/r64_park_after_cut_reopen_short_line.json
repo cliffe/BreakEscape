@@ -1,0 +1,60 @@
+{
+ "globals": {
+  "briefing_played": true,
+  "team_assigned": true,
+  "team_assignment": "fracture",
+  "hurt_line_said": true
+ },
+ "steps": [
+  {
+   "note": "R64 (S6): Park's return-visit line after the cut. A same-page reopen re-navigates to the knot owning the saved choices (person-chat-minigame.js:602-607), here after_cut_hub, so the short line lives there. First visit says the opening once, no short line; the reopen shows the short line once."
+  },
+  {
+   "set": {
+    "backup_cut": true
+   }
+  },
+  {
+   "talk": "park",
+   "knot": "after_cut",
+   "picks": []
+  },
+  {
+   "said": [
+    "It's done. You're late."
+   ],
+   "notSaid": [
+    "nearly at the service stair"
+   ]
+  },
+  {
+   "talk": "park",
+   "knot": "after_cut_hub",
+   "picks": []
+  },
+  {
+   "said": [
+    "He is nearly at the service stair. He doesn't turn round."
+   ],
+   "notSaid": [
+    "It's done. You're late."
+   ]
+  },
+  {
+   "talk": "park",
+   "knot": "after_cut_hub",
+   "picks": [
+    "Who sent you?"
+   ]
+  },
+  {
+   "said": [
+    "He is nearly at the service stair",
+    "A man I never met"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

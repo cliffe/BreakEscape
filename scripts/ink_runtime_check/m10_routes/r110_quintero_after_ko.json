@@ -1,0 +1,34 @@
+{
+ "steps": [
+  {
+   "note": "F4: after a knock-out at the core settled by Quintero, her 06:00 line is the settled-for-you line, not 'You backed me'."
+  },
+  {
+   "set": {
+    "outer_lock_open": true,
+    "database_outcome": "secured",
+    "console_choice": "stopped",
+    "ending": "arrest",
+    "wren_fight_lost": true,
+    "quintero_stance": "quintero"
+   }
+  },
+  {
+   "talk": "six",
+   "picks": [
+    "Go to Quintero",
+    "That's everyone",
+    "Put the phone"
+   ]
+  },
+  {
+   "said": [
+    "Kowalczyk put you on the floor and I finished it. My shoulder says we're square."
+   ],
+   "notSaid": [
+    "You backed me. I'll remember who did.",
+    "Everybody walked out."
+   ]
+  }
+ ]
+}

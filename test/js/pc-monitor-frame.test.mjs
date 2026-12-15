@@ -1187,7 +1187,11 @@ test('Icon labels R3 m3: a touch pointer does not open the label; a mouse does',
 });
 
 test('Icon labels R3 M1: the deferred refit (next frame, fonts ready) keeps a label open while its icon is hovered, focus-visible or the returned focus; one the pointer left stays shut', async () => {
-    const { fitIconLabel } = await imp('minigames/container/container-minigame.js');
+    // Every import is awaited up front: build() queues a refit for the next animation frame, and
+    // an await between build() and the label's opening (a dynamic import yields, and under load
+    // a frame tick can land in that gap) let the refit run first, so the label opened after it
+    // and nothing closed it again
+    const { fitIconLabel, expandIconLabel } = await imp('minigames/container/container-minigame.js');
     const NAME = 'Client_Records_2009-2024_Archive_Final_Signed.docx';
     const build = () => {
         const mg = Object.create(ContainerMinigame.prototype);
@@ -1222,7 +1226,6 @@ test('Icon labels R3 M1: the deferred refit (next frame, fonts ready) keeps a la
     // opened, then nothing holds it: the refit does not reopen it
     t = build();
     t.icon.matches = () => false;
-    const { expandIconLabel } = await imp('minigames/container/container-minigame.js');
     expandIconLabel(t.label);
     await frame();
     assert.equal(t.label.classList.contains('desktop-icon-label-open'), false, 'a label nothing holds open is not reopened');

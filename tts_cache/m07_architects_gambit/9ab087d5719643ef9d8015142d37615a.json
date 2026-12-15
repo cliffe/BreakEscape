@@ -1,0 +1,13 @@
+{
+  "key": "9ab087d5719643ef9d8015142d37615a",
+  "npc": "opening_briefing_cutscene",
+  "text": "Read them how you like, Agent.",
+  "voice": "Charon",
+  "style": "SAFETYNET director reading a night that has already happened. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried even under a countdown. He does not raise his voice and he does not soften anything.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T18:03:16Z"
+}

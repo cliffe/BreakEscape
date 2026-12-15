@@ -1,0 +1,21 @@
+{
+  "key": "ea474267a9e92f1da55f81385db31d2c",
+  "npc": "ghost_phone",
+  "text": "I can open it now, and tell you who carries the card for the outer lock.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T14:20:06Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/ea474267a9e92f1da55f81385db31d2c.mp3",
+    "clean_md5": "e7e0970ff31b4857e68b4bf2e3351954",
+    "baked_md5": "5fea5dbe1994a19104b24b3eecc8749d",
+    "baked": "2026-12-15"
+  }
+}
