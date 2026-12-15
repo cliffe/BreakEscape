@@ -2956,6 +2956,10 @@ raid_copy = lambda do |p, id, room, knot, x, y, arms, look|
     maps << { 'eventPattern' => 'global_variable_changed:kowalczyk_gone_ahead', 'condition' => 'value === true', 'setVisible' => false, 'delayMs' => 500 }
     maps << { 'eventPattern' => 'global_variable_changed:wren_entering', 'condition' => 'value === true', 'setVisible' => false }
   end
+  # KO respawn: Kowalczyk alone stays hostile after a Respawn (she is the one the player must beat or route round);
+  # Quintero and Arakawa keep the default (calm, back at their post) so the raid stays survivable.
+  hostile = { 'chaseSpeed' => 120, 'attackDamage' => 8, 'pauseToAttack' => true }
+  hostile['keepHostileOnRespawn'] = true if p == 'kowalczyk'
   {
     'id' => id, 'displayName' => r[:name], 'npcType' => 'person',
     'position' => { 'x' => x, 'y' => y }, 'spriteSheet' => r[:sprite],
@@ -2963,7 +2967,7 @@ raid_copy = lambda do |p, id, room, knot, x, y, arms, look|
     'spriteConfig' => { 'idleFrameRate' => 6, 'walkFrameRate' => 10 },
     'storyPath' => "scenarios/m10_full_disclosure/ink/#{r[:ink]}", 'currentKnot' => knot,
     'voice' => voices.fetch(r[:voice]), 'globalVarOnKO' => "#{p}_ko",
-    'behavior' => { 'initiallyHidden' => true, 'hostile' => { 'chaseSpeed' => 120, 'attackDamage' => 8, 'pauseToAttack' => true } },
+    'behavior' => { 'initiallyHidden' => true, 'hostile' => hostile },
     'eventMappings' => maps, 'observations' => look
   }.to_json
 end
