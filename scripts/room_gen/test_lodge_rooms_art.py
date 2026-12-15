@@ -452,6 +452,58 @@ class A6VestryLibrary(unittest.TestCase):
                              and not (r[0] >= 320), ("collision in the east lane", o["id"], r))
 
 
+class A7Undercroft(unittest.TestCase):
+    def test_undercroft_slots_match_the_old_map_exactly(self):
+        spec = L.ART["lodge_undercroft"]
+        self.assertEqual(spec["shell"], spec["type"])
+        self.assertEqual((spec["old_w"], spec["w"]), (20, 21))
+        old, new = L.BUILDERS[spec["old"]](), L.build_art(spec["old"])
+        for name in ("conditional_items", "conditional_table_items"):
+            self.assertEqual(objs(old, name), objs(new, name), name)
+        self.assertEqual(len(objs(new, "conditional_items")), 4)
+
+    def test_undercroft_adds_no_floor_solid(self):
+        spec = L.ART["lodge_undercroft"]
+        old, new = L.BUILDERS[spec["old"]](), L.build_art(spec["old"])
+        self.assertEqual([o[:5] for o in objs(old, "collision")], [o[:5] for o in objs(new, "collision")])
+        self.assertTrue(all(p["base"] == 0 for p in spec["props"]))
+
+    def test_pillars_stand_on_the_back_wall_clear_of_slots_and_door_corners(self):
+        spec = L.ART["lodge_undercroft"]
+        room = L.build_art(spec["old"])
+        slots = [(o[1], o[2] - o[4], o[3], o[4]) for name in ("conditional_items", "conditional_table_items")
+                 for o in objs(room, name)]
+        pillars = [p for p in spec["props"] if p["key"] == "eh_lodge_stone_pillar"]
+        self.assertEqual(len(pillars), 3)
+        xs = sorted(p["x"] for p in pillars)
+        self.assertTrue(all(b - a >= 50 for a, b in zip(xs, xs[1:])), xs)    # 30 px or more between pillars, deliberate spacing
+        for p in pillars:
+            self.assertGreaterEqual(p["y_top"], 0)
+            self.assertLessEqual(p["y_top"] + 52, L.BACK_WALL_PX)
+            box = (p["x"], p["y_top"], 20, 52)
+            for sl in slots:
+                self.assertFalse(L._overlap(box, sl), (p, sl))
+            self.assertFalse(p["x"] < 64 or p["x"] + 20 > 672 - 64 + 12, p)    # not under either door corner
+
+    def test_cluster_flame_sits_on_light_three_and_the_emitter_offset_centres_the_glow(self):
+        f = fields()
+        lt = L.moved_lights("lodge_undercroft", f["rooms"]["lodge_undercroft"]["lighting"])["lights"][3]
+        fx = L.FIXTURES["lodge_undercroft"][0]
+        flame, glow = L.placed_fixture_points("lodge_undercroft", fx, L.anchor_emitters("lodge_undercroft", f["rooms"]["lodge_undercroft"]["lighting"]))
+        self.assertLessEqual(max(abs(flame[0] - lt["x"] * 32), abs(flame[1] - lt["y"] * 32)), 2)
+        self.assertLessEqual(max(abs(glow[0] - flame[0]), abs(glow[1] - flame[1])), 2)
+        self.assertEqual(L.LIGHT_MOVES.get(("lodge_undercroft", 3)), None)    # A7 moved no light
+
+    def test_cluster_clears_the_doormen_frames_and_the_hook_taps(self):
+        f = fields()
+        p = next(p for p in L.ART["lodge_undercroft"]["props"] if p["key"].startswith("spooky-candles"))
+        box = (p["x"], p["y_top"], 34, 30)
+        for npc in f["rooms"]["lodge_undercroft"].get("npcs", []):
+            cx, cy = npc["position"]["x"] * 32, npc["position"]["y"] * 32     # NPC frame: x +-40, y centre-71 .. centre+9 (A6 convention)
+            self.assertFalse(L._overlap(box, (cx - 40, cy - 71, 80, 80)), npc.get("id"))
+        self.assertFalse(L._overlap(box, (16, 160, 25, 64)))
+
+
 class Echo(unittest.TestCase):
     def _words(self):
         words = set()

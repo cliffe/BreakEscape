@@ -273,11 +273,11 @@ David Torres: Three months ago I was trying to save my wife.
     #complete_task:confront_torres
     -> turn_double_agent_path
 
-+ {not envelope_taken and found_pipeline_list} [Help us, and we'll help Elena. That envelope still goes in the post.]
++ {not envelope_taken and found_pipeline_list} [Help us, and we'll help Elena. You still post the Recruiter's envelope, so she suspects nothing.]
     #complete_task:confront_torres
     -> turn_double_agent_path
 
-+ {envelope_taken} [Help us, and we'll help Elena. Give him back R.'s envelope to post.]
++ {envelope_taken} [Help us, and we'll help Elena. Take the Recruiter's envelope back and post it, so she suspects nothing.]
     #complete_task:confront_torres
     -> turn_double_agent_path
 

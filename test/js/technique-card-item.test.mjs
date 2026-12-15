@@ -102,6 +102,18 @@ test('a notes1 item in the same flow gets no slot and no toast (why the card has
     assert.deepEqual(toasts, []);
 });
 
+test('a takeable note marked addToNotes false keeps a tray slot and a pickup toast (slice 8, cash-up slip)', async () => {
+    resetInventory();
+    const slip = { id: 'cash_slip', type: 'notes', name: 'Cash-up slip', takeable: true, addToNotes: false };
+    const s = sprite(slip);
+    const res = await inv.addToInventory(s);
+    assert.deepEqual(res, { ok: true, reason: 'added' });
+    assert.equal(slots(), 1, 'a kept note is held in the tray, so it can be read again');
+    assert.equal(window.inventory.items.length, 1);
+    assert.equal(inv.announcePickup(s, res), true);
+    assert.deepEqual(toasts, [['Picked up Cash-up slip', 'info', '', 2500, { immediate: true }]]);
+});
+
 test('the art is a byte copy of qr_card.png and game.js loads it', () => {
     const objects = join(here, '../../public/break_escape/assets/objects');
     assert.ok(existsSync(join(objects, 'technique_card.png')));
