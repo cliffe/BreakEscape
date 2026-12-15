@@ -154,7 +154,7 @@ Dr Adrian Tesseract: The rest go at six, whatever we say. Or all of it now, if s
 Dr Adrian Tesseract: Ninety-nine. You've done well with them.
 agent_0x99: Still HaX.
 // R38: the reason first. I3: the clock is the reason, said before the player walks to his terminal.
-agent_0x99: Get on his box. If he starts that clock, I want a hand on the feed first.
+agent_0x99: Get on his box. His clock starts when you do, so keep moving.
 ~ core_greeted = true
 ~ tess_menu = true
 -> arrival_menu
@@ -199,7 +199,7 @@ agent_0x99: Get on his box. If he starts that clock, I want a hand on the feed f
 ~ tess_fired_said = true
 ~ tess_menu = false
 Narrator: The readout flips to RELEASED. Somewhere in Seattle, a list goes out.
-Dr Adrian Tesseract: Seattle's gone. The rest are still yours.
+Dr Adrian Tesseract: Seattle's gone. The other cities wait for six, or for you.
 -> core_router
 
 // OT §4.6 step 3: walked up before flag 4.
@@ -304,7 +304,7 @@ agent_0x99: Seattle's counting. Work quickly and don't wander.
     Dr Adrian Tesseract: I'll be here.
     { not tess_count_said and not release_stopped and not release_fired:
         ~ tess_count_said = true
-        agent_0x99: Whatever you go for, Seattle's counting.
+        agent_0x99: Clock's still running. Be quick.
     }
     ~ tess_quiet = true
     #exit_conversation
@@ -973,7 +973,7 @@ Narrator: His hand is still beside the key.
 Dr Adrian Tesseract: That's my argument. The key is yours to use or not.
 // I7 (PA A48 a): the cost of "Stop it" is said before the menu, once.
 { backdoor_channel_live and not backdoor_closed and partial_release != "published":
-    agent_0x99: His backdoor's still open. Stop him now and its queue goes out with him.
+    agent_0x99: His backdoor's still open. If you stop him now, its queue goes out.
 }
 ~ tess_menu = true
 -> console_menu
@@ -1049,11 +1049,11 @@ Dr Adrian Tesseract: That's my argument. The key is yours to use or not.
     }
     -> wren_react ->
 - wren_held or m09_recruiter_offer == "taken":
-    // held_grab already told the disarm.
+    // console_stop already told the disarm; held_grab shows the grab.
 - wren_entering:
     // console_stop already told the disarm.
 - else:
-    Narrator: The release goes dead under your hands, the way his kill config said it would. He doesn't try to stop you.
+    Narrator: He watches you do it. He doesn't try to stop you.
 }
 {
 - m09_reading_finished:
@@ -1068,7 +1068,7 @@ Dr Adrian Tesseract: That's my argument. The key is yours to use or not.
     agent_0x99: That's the backdoor. What was left on it just went. Fourteen million systems.
 }
 { release_fired:
-    Dr Adrian Tesseract: Seattle first. As scheduled.
+    Dr Adrian Tesseract: Seattle went anyway. You were slow.
 }
 -> core_router
 
@@ -1077,8 +1077,7 @@ Dr Adrian Tesseract: That's my argument. The key is yours to use or not.
 === held_grab ===
 Narrator: He glances at the service door. Nobody comes through it.
 Dr Adrian Tesseract: You found her. Then I'll do it myself.
-Narrator: His hand goes for the key.
-Narrator: You pin his wrist and turn the disarm with the other.
+Narrator: He lunges for the key. You catch his wrist, with the disarm already under your other hand.
 -> stop_lands
 
 === join_1 ===
@@ -1201,7 +1200,7 @@ Agent 0x5E 'Lantern': Adrian.
 - else:
     -> core_router
 }
-+ [Get to her first.]
++ [Stay back! I've got her.]
     -> wren_fight
 + [Quintero! Take her!]
     ~ quintero_enters_core = true
@@ -1219,7 +1218,7 @@ Agent 0x5E 'Lantern': Adrian.
 - else:
     -> core_router
 }
-+ [Stop her.]
++ [I've got her.]
     -> wren_fight
 
 // The fight is the engine's (#hostile + combat). The chat closes and stays closed
@@ -1343,7 +1342,7 @@ Director Magnus Netherton: Then nobody has it, and nobody fixes anything either.
     Dr Adrian Tesseract: I'll be here.
     { not tess_count_said and not release_stopped and not release_fired:
         ~ tess_count_said = true
-        agent_0x99: Whatever you go for, Seattle's counting.
+        agent_0x99: Clock's still running. Be quick.
     }
     ~ tess_quiet = true
     #exit_conversation
@@ -1476,7 +1475,7 @@ Director Magnus Netherton: Send ours to the vendors, and two operations go dark.
 }
 {
 - tess_reaching:
-    Dr Adrian Tesseract: Still counting, Agent.
+    Dr Adrian Tesseract: Ten seconds, Agent. Decide.
 - else:
     ~ tess_reaching = true
     Narrator: His hand goes under the console to a second key. One turn, and this room seals and purges, with you in it.

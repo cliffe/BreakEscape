@@ -507,9 +507,9 @@ Agent 0x88 'Phantom': Noted. It's going on the list.
 === whats_live ===
 {
 - release_fired:
-    Seattle's out. The rest is still ours.
+    Seattle's out. Nothing else has gone.
 - release_armed and not release_stopped:
-    He's armed Seattle. Stop him or take his side.
+    He's armed Seattle. Stop it at his console, or it goes.
 - share_zero_day == "traced":
     {
     - share_resale == "live":

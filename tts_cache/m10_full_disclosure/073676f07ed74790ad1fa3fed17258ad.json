@@ -1,0 +1,13 @@
+{
+  "key": "073676f07ed74790ad1fa3fed17258ad",
+  "npc": "narrator",
+  "text": "Quintero comes in from the lock at the shout. They go down hard against the console, and Quintero gets up holding her shoulder, with Kowalczyk pinned.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, grave. A Cold War bunker under Montana, and a man at a console who has been expecting you.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T04:59:35Z"
+}

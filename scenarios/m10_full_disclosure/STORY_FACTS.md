@@ -125,8 +125,8 @@ Starts: the release is fixed for six; the head-start result; his case. Never say
 | Ex2 (reason). "No. I didn't send it." answers the player's accusation that he wrote the notice and kept it. Others: "Done properly. Yes." (m02_exposed_hospital); "Sooner than I managed." (m09_albion_notified); "No. You'd rather the slow way." (m09 named) | player pick, gated as listed | `tess:exch_2_menu` |
 | Ex3 (who does the hurting). "Yes. By example." (m09_hax_confession_answer should_have_told); "I was younger. I meant it then." (m09_deck_pulled alpha_tapes and m09_alpha_annotations_read); "I never said it. She worked it out." (m09_completed) | as listed | `tess:exch_3_menu` |
 | KO sting: "Once. I noticed." / "More than once" / "Most of the operations"; Citadel: "your own handler" | ko_pattern() 1 / 2-3 / 4+; m08_hax_ko | `tess:ko_sting` |
-| Stop-it reaction: "wrong about two things" / "one thing" / "the slow way. In court." | m09_reading_finished (and cage_bin not derek_file) / reading only / else | `tess:console_stop` |
-| "Seattle first. As scheduled."; "You found her." | partial_release not none and m07_countdown_expired; wren_held or recruiter taken | `tess:console_stop` |
+| Stop-it reaction: "Then I was wrong about you." / "the slow way. In court." (S1I: the two-things and one-thing variants are gone) | m09_reading_finished / else | `tess:console_stop` |
+| "Seattle went anyway. You were slow."; "You found her." | partial_release not none and m07_countdown_expired; wren_held or recruiter taken | `tess:console_stop` |
 | Join pitch echoes: Satoshi, "This is Albion, for everyone." | m06_satoshi_stance wondered; m09_completed and yes_albion | `tess:join_1` |
 | WREN: "Not you, Halina."; or "You found her. Too late to stop her walking in." | wren_beat; sleeper_caught and not wren_held | `tess:wren_beat` |
 | Ending lines (arrest, surrender, joined; none for lethal, executed, scorched) and re-talk | ending value | `tess:ending_*`, `tess:after_end` (scorched prints nothing) |
