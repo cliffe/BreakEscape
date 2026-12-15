@@ -39,6 +39,18 @@
       "optional": false
     },
     {
+      "id": "door_loading_dock",
+      "label": "Loading Dock<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "loading_dock",
+      "label": "Loading Dock",
+      "kind": "room",
+      "optional": false
+    },
+    {
       "id": "main_entrance",
       "label": "Albion Energy Storage — Reception",
       "kind": "room",
@@ -87,8 +99,8 @@
       "optional": false
     },
     {
-      "id": "maintenance_work_orders",
-      "label": "Maintenance Work Orders",
+      "id": "vance_s_email_unscheduled_crew",
+      "label": "Vance's Email: Unscheduled Crew",
       "kind": "item",
       "optional": false
     },
@@ -137,6 +149,12 @@
     {
       "id": "optigrid_job_card_4782_back_page",
       "label": "OptiGrid Job Card #4782 (back page)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "bypass_module_config_sheet",
+      "label": "Bypass Module Config Sheet",
       "kind": "item",
       "optional": false
     },
@@ -213,12 +231,6 @@
       "optional": false
     },
     {
-      "id": "loading_dock",
-      "label": "Loading Dock",
-      "kind": "room",
-      "optional": false
-    },
-    {
       "id": "social_fabric_safehouse_card_encoded",
       "label": "Social Fabric Safehouse Card (Encoded)",
       "kind": "item",
@@ -290,6 +302,11 @@
       "soft": false
     },
     {
+      "from": "door_loading_dock",
+      "to": "loading_dock",
+      "soft": false
+    },
+    {
       "from": "main_entrance",
       "to": "rfid_cloner",
       "soft": false
@@ -331,7 +348,7 @@
     },
     {
       "from": "operations_office",
-      "to": "maintenance_work_orders",
+      "to": "vance_s_email_unscheduled_crew",
       "soft": false
     },
     {
@@ -382,6 +399,11 @@
     {
       "from": "lock_optigrid_tool_case",
       "to": "optigrid_job_card_4782_back_page",
+      "soft": false
+    },
+    {
+      "from": "lock_optigrid_tool_case",
+      "to": "bypass_module_config_sheet",
       "soft": false
     },
     {

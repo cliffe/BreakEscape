@@ -1,0 +1,99 @@
+{
+"steps": [
+{
+"note": "R47 (S6-20/21): cover route, the player gives Vance a number, OptiGrid's call rings in Hall 1, the player lies. The lie sets vance_lied_escort (which S1 turns into the alert), not vance_told_on_phone; the hub opener shows once."
+},
+{
+"set": {
+"briefing_played": true,
+"guard_admitted": true,
+"checkpoint_passed": true
+}
+},
+{
+"talk": "vance",
+"picks": [
+"Just doing the job",
+"staff records",
+"Thank you. I'll start"
+]
+},
+{
+"talk": "vance",
+"picks": [
+"If anything turns up",
+"That's all for now"
+]
+},
+{
+"expect": {
+"vance_number_given": true,
+"vance_is_ally": false,
+"vance_spoken": true
+}
+},
+{
+"said": [
+"Give me your number"
+]
+},
+{
+"talk": "vance_phone",
+"knot": "vance_call",
+"picks": [
+"Escorted"
+]
+},
+{
+"said": [
+"OptiGrid's site lead just rang.",
+"Then stay there. I'll tell OptiGrid where you are."
+],
+"notSaid": [
+"say that to my face"
+]
+},
+{
+"expect": {
+"vance_lied_escort": true,
+"vance_told_on_phone": false
+}
+},
+{
+"talk": "vance",
+"knot": "initial_meeting",
+"reload": "page",
+"picks": [
+"Sorry. I couldn't say",
+"That's all for now"
+]
+},
+{
+"said": [
+"Gareth's not with you. Who are you?",
+"Say it here, then."
+]
+},
+{
+"expect": {
+"vance_lie_faced": true
+}
+},
+{
+"talk": "vance",
+"knot": "initial_meeting",
+"reload": "page",
+"picks": [
+"That's all for now"
+]
+},
+{
+"notSaid": [
+"Gareth's not with you"
+]
+},
+{
+"maxRun": 9
+}
+]
+}
