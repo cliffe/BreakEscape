@@ -40,7 +40,7 @@ VAR six_quiet = false
 === opening ===
 Narrator: The forward post, a few minutes before six. Floodlights, engines running, people sitting on bumpers with their jackets open.
 { m08_nightshade_triple_agent and m09_nightshade_shown_file and not nightshade_taken_in:
-    Agent 0x47 'Nightshade': You left me where they couldn't see me. I'm still useful. That's rarer than you'd think.
+    Agent 0x47 'Nightshade': You left me where they couldn't see me. So I'm still useful to you. Keep it that way.
 }
 { m09_recruiter_offer == "named":
     Director Magnus Netherton: The arrest teams are at the doors. They go on the hour.
@@ -58,7 +58,7 @@ Narrator: The forward post, a few minutes before six. Floodlights, engines runni
 ~ temp kow_here = sleeper_caught or wren_at_core
 ~ temp officer_here = officer_out != "" and officer_out != "quintero"
 // Release playtest 2026-11-20: Asante wrote the release; held at the gate at every stopped-release ending.
-~ temp asante_here = true
+~ temp asante_here = not (m07_completed and not m07_mercer_ko and m07_mercer_fate != "arrested")
 // Blind leg 3 L3-2: no cap. Everyone offered can be visited; Netherton calls the agent over once the
 // hub is empty, and says "one more" only when exactly one person is left. "That's everyone" still leaves early.
 ~ temp left = 0
@@ -99,7 +99,13 @@ Narrator: The forward post, a few minutes before six. Floodlights, engines runni
     -> walk_quintero
 + { not six_k and kow_here } [(Go to the van window. Kowalczyk.)]
     -> walk_kowalczyk
-+ { not six_o and officer_here } [(Go to the officer you sent back.)]
++ { not six_o and officer_out == "malhotra" } [(Go to Malhotra.)]
+    -> walk_officer
++ { not six_o and officer_out == "arakawa" } [(Go to Arakawa.)]
+    -> walk_officer
++ { not six_o and officer_out == "vector" } [(Go to Vector.)]
+    -> walk_officer
++ { not six_o and officer_out == "phantom" } [(Go to Phantom.)]
     -> walk_officer
 + { not six_v and (m04_voltage_captured or m04_voltage_escaped) } [(Go to Voltage.)]
     -> walk_voltage
@@ -122,8 +128,10 @@ Narrator: The forward post, a few minutes before six. Floodlights, engines runni
 === phone_beat ===
 Narrator: Your phone buzzes on the bonnet. A number with no name.
 {
+- not ghost_call_done:
+    Narrator: 'You never picked up. Fine. Clean exit.'
 - ghost_answer == "not_why":
-    Narrator: 'Neither was this. Clean exit.'
+    Narrator: 'Not for thanks, then. Same here. Clean exit.'
 - ghost_answer == "card_unsigned":
     Narrator: 'Mine will be too. Clean exit.'
 - ghost_answer == "ask_them":
@@ -136,6 +144,8 @@ Narrator: Your phone buzzes on the bonnet. A number with no name.
     Narrator: 'You let me sell it, then killed it. I kept the money. Clean exit.'
 - ghost_sale == "bait":
     Narrator: 'Sold. You watched who bought it. I hope the names were worth it. Clean exit.'
+- ghost_sale == "selling":
+    Narrator: 'Sold. You weren't watching. Clean exit.'
 - else:
     Narrator: 'Left on a quiet day, as you asked. First sale I ever turned down. Clean exit.'
 }
@@ -159,15 +169,15 @@ Narrator: Your phone buzzes on the bonnet. A number with no name.
 - quintero_ko:
     Agent 0x2D 'Anchor': Somebody put me on the floor down there. I know who. I'd like to know why, one day.
 - officer_out == "quintero":
-    Agent 0x2D 'Anchor': I watched the whole thing on a screen in the van. Read the sheet next time.
+    Agent 0x2D 'Anchor': I watched the whole thing on a screen in the van. Read the sign-out next time.
 - quintero_stance == "quintero" and m09_raid_team_answer == "quintero":
     Agent 0x2D 'Anchor': You backed me in Helena, and again tonight. I'll remember who did.
 - quintero_stance == "quintero":
     Agent 0x2D 'Anchor': You backed me. I'll remember who did.
 - quintero_stance == "netherton" and m09_raid_team_answer == "quintero":
-    Agent 0x2D 'Anchor': You backed me in Helena. Not tonight. Next time, back the slow way. Once.
+    Agent 0x2D 'Anchor': You backed me in Helena. Not tonight. Next time, back the slow way for once.
 - quintero_stance == "netherton":
-    Agent 0x2D 'Anchor': Next time, back the slow way. Once.
+    Agent 0x2D 'Anchor': Next time, back the slow way for once.
 - quintero_wounded:
     Agent 0x2D 'Anchor': Shoulder. I've had worse from a door.
 - else:
@@ -202,7 +212,7 @@ Agent 0x5E 'Lantern': When did you know?
     ~ kowalczyk_answer = "bench"
 + { sleeper_caught and m09_recruiter_offer != "taken" } [At the briefing. You laughed too easily.]
     ~ kowalczyk_answer = "briefing"
-+ { sleeper_caught and m09_recruiter_offer == "taken" } [In Helena. She sold me your name.]
++ { sleeper_caught and m09_recruiter_offer == "taken" } [In Helena. The Recruiter sold me your name.]
     ~ kowalczyk_answer = "bench"
 + { sleeper_caught and m09_recruiter_offer == "taken" } [Before Helena. I had a feeling about you.]
     ~ kowalczyk_answer = "briefing"
@@ -220,7 +230,7 @@ Agent 0x5E 'Lantern': I liked you. I'd still have pressed it.
 - kowalczyk_answer == "bench":
     Agent 0x5E 'Lantern': The paperwork. It's always the paperwork.
     // Educational R1 E-m8: the supply-chain lesson, named once.
-    agent_0x99: Everything we carry comes through stores for a reason. Hers came off his bench.
+    agent_0x99: Everything we carry comes through stores for a reason. Hers came off their rack.
 - kowalczyk_answer == "briefing":
     Agent 0x5E 'Lantern': No, you didn't. But thank you. #delivery: almost laughing, then sincere on the thanks
 - kowalczyk_answer == "worked_out":
@@ -353,7 +363,7 @@ Agent 0x5E 'Lantern': I liked you. I'd still have pressed it.
 // Asante (group C's voice): the release's author, honest to the last about her work.
 === walk_asante ===
 ~ six_as = true
-Dr Abena Asante: I wrote it to be read, not buried. Whatever you decided tonight, I'll stand behind every line of it.
+Dr Abena Asante: I wrote that release, and I'd stand behind every line of it. Whatever you decided down there.
 -> walk_back
 
 // MC §10 rule 2: tonight's cost only. Netherton signs for each line.
@@ -374,7 +384,7 @@ Narrator: Netherton comes down the line of vans with a tablet under his arm.
 -> database_beat
 
 === more_menu ===
-{ not ((media_story_ran and ending != "executed") or kowalczyk_ko or quintero_ko or arakawa_ko or vector_ko or phantom_ko or fp_darren_ko or fp_sofia_ko or victoria_gallery == "confronted" or (m06_assets_seized and ending != "executed")):
+{ not ((media_story_ran and ending != "executed") or kowalczyk_ko or quintero_ko or arakawa_ko or vector_ko or phantom_ko or fp_darren_ko or fp_sofia_ko or (m06_assets_seized and ending != "executed")):
     ->->
 }
 + [And the rest of it?]
@@ -403,8 +413,10 @@ Narrator: Netherton comes down the line of vans with a tablet under his arm.
     Director Magnus Netherton: We followed Zero Day's share. Four buyers, and one of them was careless.
 }
 // R36 (VM weave): HaX names the night's own technical arc once, for every ending that hears the numbers.
-agent_0x99: Our half, for the record. A hole in their own monitoring gave us their cameras, and the staging copy sat behind its own sign-in on that same box.
-agent_0x99: Then out of the release container onto its host, and out of his own wall onto his box. Three hosts. Foothold, climb, his notice in the clear.
+{ ending != "executed":
+    agent_0x99: Our half, for the record. A hole in their own monitoring gave us their cameras, and the staging copy sat behind its own sign-in on that same box.
+    agent_0x99: Then out of the release container onto its host, and past his firewall onto his own box. His notice was sitting there unencrypted.
+}
 ->->
 
 // The story, our own people, the tap, the $12.8M. (SCRIPT_EDIT_R2 A2-01: the
@@ -415,10 +427,7 @@ agent_0x99: Then out of the release container onto its host, and out of his own 
     Director Magnus Netherton: Social Fabric ran its story from outside as we breached. Your photograph is on it, and not a word of it is true.
 }
 { kowalczyk_ko or quintero_ko or arakawa_ko or vector_ko or phantom_ko or fp_darren_ko or fp_sofia_ko:
-    Director Magnus Netherton: Someone in the second van has bruises ENTROPY did not give them. I will want that explained.
-}
-{ victoria_gallery == "confronted":
-    Director Magnus Netherton: The Zero Day tap went dark at five. She will have sold that too.
+    Director Magnus Netherton: Some of our own have bruises ENTROPY did not give them. I will want that explained.
 }
 { m06_assets_seized and ending != "executed":
     { database_outcome == "secured":
@@ -440,7 +449,7 @@ agent_0x99: Then out of the release container onto its host, and out of his own 
     -> secured_cell ->
 - database_outcome == "disclosed":
     { ending != "executed":
-        agent_0x99: Forty vendors have acknowledged. Patch windows, ninety days. It'll be a year before most of them are fitted.
+        agent_0x99: Forty vendors have acknowledged. Patch windows, ninety days. It'll be a year before most of them are applied.
     }
     -> dark_ops ->
     { ending == "executed":
@@ -500,7 +509,7 @@ agent_0x99: Then out of the release container onto its host, and out of his own 
 }
 { n < 2:
     ~ n = n + 1
-    Director Magnus Netherton: The order-book watch went quiet with the first patches.
+    Director Magnus Netherton: The order-book watch went quiet when the vendor notices went out.
 }
 { n < 2:
     Director Magnus Netherton: Our tap on Zero Day's brokers dropped at ten past five.
@@ -531,10 +540,10 @@ Director Magnus Netherton: I know. I kept it to one page.
 }
 { ending == "arrest":
     Director Magnus Netherton: A trial. He will make speeches. Let him.
-    Director Magnus Netherton: He is in a cell. The cells are not.
+    Director Magnus Netherton: He is in a cell. His cells are still out there.
 - else:
     Director Magnus Netherton: There will be no trial.
-    Director Magnus Netherton: His protocol was good. The couriers went at half five, and their quartermaster with them.
+    Director Magnus Netherton: He gave us his couriers. We picked them up at half five, and their quartermaster with them.
 }
 -> the_rest
 
@@ -544,14 +553,18 @@ Director Magnus Netherton: I know. I kept it to one page.
 -> season ->
 {
 - wren_at_core and not sleeper_caught and not six_k:
-    agent_0x99: Kowalczyk came through his door for the key. Nobody named her before she did it herself.
+    agent_0x99: Kowalczyk walked into his room to press the key herself. None of us named her first.
 - kowalczyk_ko and not sleeper_caught:
     agent_0x99: Kowalczyk's awake in the second van. She hasn't asked who put her there.
 }
 -> fortyseven ->
 { ending == "arrest":
     Narrator: The van pulls out through the gate.
-    agent_0x99: It's afterwards.
+    { m09_hax_confession_answer == "afterwards":
+        agent_0x99: It's afterwards.
+    - else:
+        agent_0x99: It's six. I owe you the rest.
+    }
 }
 + { m09_completed or hax_rest_promised } [You said you'd tell me the rest.]
 + [(Stand with her.)]
@@ -593,13 +606,13 @@ Narrator: On the table, the screen turns over to six. Nothing happens.
 ->->
 
 === fortyseven_kept ===
-agent_0x99: Now. The forty-seven. Tell me properly, and then it's done.
+agent_0x99: Now. The forty-seven names. Tell me properly, and then it's done.
 + [(Tell her properly.)]
     Narrator: You tell her all of it. She doesn't interrupt.
     ->->
 
 === fortyseven_denied ===
-agent_0x99: The forty-seven. You told me she was fishing. Now tell me what she actually said.
+agent_0x99: The forty-seven names. You told me she was fishing. Now tell me what she actually said.
 + [(Tell her the truth.)]
     Narrator: You tell her. She doesn't look at you until you've finished.
     agent_0x99: Don't do that to me again.
@@ -714,7 +727,7 @@ Narrator: 'I'll be at the board. I don't know what I'll say.'
 - key == "denver":
     Director Magnus Netherton: In Denver you held the team in the air all night. Tonight you went in.
 - key == "mole":
-    Director Magnus Netherton: You caught one of ours at his own desk. Tonight you walked through his door and came back.
+    Director Magnus Netherton: You caught one of ours at his own desk. Tonight you walked through Tesseract's door and came back.
 - key == "first_week_button":
     Director Magnus Netherton: Your first week, you took your hand off a button. Tonight you did it again.
 - key == "first_week":
