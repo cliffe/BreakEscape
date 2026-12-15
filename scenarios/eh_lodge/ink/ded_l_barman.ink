@@ -84,7 +84,7 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
 + [Anything here worth a closer look?] -> kwame_glasses
 + {not kwame_till_asked} [What about the till?] -> kwame_till
 + {not kwame_printout_asked} [What do you print at shift change?] -> kwame_printout
-+ {pq_ded_l_barman_tool or pq_ded_l_barman_handed} [Has anything been handed in?] -> kwame_lost_property
++ {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not (kwame_lp_quayle and kwame_lp_menon and kwame_lp_oduya and kwame_lp_wrona and kwame_lp_hargreaves and kwame_lp_siobhan)} [Has anything been handed in?] -> kwame_lost_property
 + {pq_ded_l_barman_ready and not pq_ded_l_barman_handed} [I've got you back into the till.] -> kwame_hand_over
 + {not ded_l_barman_kind_given} [Thanks for keeping everyone's glass full.] -> kwame_kind
 + {not ded_l_barman_reported} [Come on, Kwame. Who's been acting strangely?] -> kwame_press_ask

@@ -44,12 +44,12 @@ function offered(s, knot, vars = {}) {
     return story.currentChoices.map((c) => c.text);
 }
 
-test('Siobhan: the door log is a sign-in lock for her alone; the Lockpick no longer opens it, her reward does', () => {
+test('Siobhan: the door log is a badge lock for her alone; the Lockpick no longer opens it, her reward does', () => {
     const log = find('lodge_office', 'lodge_door_log');
     assert.equal(log.locked, true);
     assert.notEqual(log.lockType, 'key', 'not a pin lock any more');
     assert.deepEqual(log.access, { people: ['ded_l_secretary'] });
-    assert.match(log.observations, /Siobhan's sign-in/);
+    assert.match(log.observations, /staff badge/);
     const pick = sc.startItemsInInventory.find((i) => i.type === 'lockpick');
     assert.ok(!pick.puzzle_graph_unlocks.includes('lodge_door_log'), 'the Lockpick no longer lists it');
     assert.notEqual(log.puzzle_graph_pick_only, true);
