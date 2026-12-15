@@ -1,0 +1,13 @@
+{
+  "key": "a50e444c59ef4ef289a3cc69e1cac5dc",
+  "npc": "kit_julian_sallow",
+  "text": "The man in the hi-vis vest got in as well. He was no fire inspector.",
+  "voice": "Rasalgethi",
+  "style": "Merrin & Sallow's co-founding partner, in his mid 60s, calm, measured and a little wry; sits on planning panels. Speak with a consistent southern English accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T05:08:26Z"
+}
