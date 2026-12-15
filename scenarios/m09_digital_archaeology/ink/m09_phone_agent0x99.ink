@@ -746,12 +746,12 @@ He'll call it full disclosure.
 That's my other line. Withheld. I'm putting him through. Don't say a word.
 tesseract_line: Ninety-nine. Seven years, and you still answer on the second ring.
 Nobody's called me that since the course. It's HaX. #delivery: a beat's pause after the first sentence, then firmer
-tesseract_line: Your agent is in my building tonight. Tell them the door opens for them by name.
-tesseract_line: I saw to that, and I have all night to enjoy it.
+tesseract_line: Your agent is in my building tonight. I know their name, and the doors here will open for it.
+tesseract_line: I saw to that.
 tesseract_line: I'm taking my box back, Ninety-nine.
-tesseract_line: When the count reaches nought, Tomb Beta is mine again and the full list of my defences is gone with it.
+tesseract_line: When the count reaches nought, Tomb Beta is mine again, and the full list behind that summary goes with it.
 tesseract_line: You'll see the count. Try to be quick. #set_global:tesseract_call_done:true
-He's wiping it through the building's line, not from the box. Root can't stop that, so pull his uplink.
+He's wiping it over the archive's uplink, not from the box. Root can't stop that, so pull the uplink.
 It's in the server closet, east of the open stacks. Go.
 // Final playtest: the thread closed ~3 ms after the last line, so the call
 // ends on a one-word reply (m01/m05 pattern) and the line can be read.

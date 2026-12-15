@@ -47,17 +47,40 @@ test('timers: one beta_wipe entry, 90 s, no condition, no waitUntilIdle, named g
 test('HaX mapping tail: the two S4-10 texts are last, in order; a swapped pair changes the fingerprint', () => {
   const maps = scenario.rooms.loading_dock.npcs.find(n => n.id === 'agent_0x99').eventMappings;
   const fp = list => list.map(m => `${m.eventPattern}|${m.condition}`).join('\n');
-  const tail = maps.slice(-2);
+  // After the pair: the review's mid-race reload pointer, then four post-race reload texts (7 rows in all).
+  const tail = maps.slice(-7, -5);
   assert.equal(tail[0].eventPattern, 'global_variable_changed:beta_uplink_cut');
   assert.equal(tail[0].condition, 'value === true && !globalVars.beta_wiped');
   assert.equal(tail[1].eventPattern, 'global_variable_changed:beta_wiped');
   assert.equal(tail[1].condition, 'value === true && !globalVars.beta_uplink_cut');
   assert.ok(tail.every(m => m.onceOnly === true));
-  const mutated = [...maps.slice(0, -2), tail[1], tail[0]];
+  const mutated = [...maps.slice(0, -7), tail[1], tail[0], ...maps.slice(-5)];
   assert.notEqual(fp(mutated), fp(maps), 'mutation check: swapping the pair must change the fingerprint');
   const signpost = maps.findIndex(m => m.eventPattern === 'global_variable_changed:tesseract_call_done'
     && JSON.stringify(m).includes('Pull his uplink'));
-  assert.ok(signpost >= 0 && signpost < maps.length - 2, 'S4-13 text stays in place, before the S4-10 pair');
+  assert.ok(signpost >= 0 && signpost < maps.length - 7, 'S4-13 text stays in place, before the S4-10 pair');
+  assert.ok(maps[signpost].condition.includes('globalVars.beta_wipe_started'), 'S4-13 text is not sent when the call ended without a race');
+});
+
+test('game_loaded texts: no pointer to "Bring me in" while the race runs; conditions use && terms only', () => {
+  const maps = scenario.rooms.loading_dock.npcs.find(n => n.id === 'agent_0x99').eventMappings;
+  const loaded = maps.filter(m => m.eventPattern === 'game_loaded' && m.sendTimedMessage && /beta_|tesseract_call_done/.test(m.condition));
+  assert.equal(loaded.length, 7, 'two originals, the mid-race pointer, four post-race copies');
+  for (const m of loaded) assert.ok(!/\|\||[()]/.test(m.condition), `engine conditions take && only: ${m.condition}`);
+  const bring = loaded.filter(m => m.sendTimedMessage.message.includes('Bring me in'));
+  const states = {
+    before: { tesseract_call_done: true, beta_wipe_started: false, beta_uplink_cut: false, beta_wiped: false },
+    running: { tesseract_call_done: true, beta_wipe_started: true, beta_uplink_cut: false, beta_wiped: false },
+    cut: { tesseract_call_done: true, beta_wipe_started: true, beta_uplink_cut: true, beta_wiped: false },
+    wiped: { tesseract_call_done: true, beta_wipe_started: true, beta_uplink_cut: false, beta_wiped: true },
+  };
+  const hits = s => bring.filter(m => evalCond(m.condition, { ...s, start_debrief: false, albion_notified: false })).length;
+  assert.equal(hits(states.before), 1);
+  assert.equal(hits(states.running), 0, 'mid-race reload: no "Bring me in" pointer');
+  assert.equal(hits(states.cut), 1);
+  assert.equal(hits(states.wiped), 1);
+  const mid = loaded.find(m => m.sendTimedMessage.message.includes('count'));
+  assert.ok(mid && evalCond(mid.condition, { ...states.running }) && !evalCond(mid.condition, { ...states.cut }));
 });
 
 test('uplink lead: hidden until the race starts, five actions in order, a second tap changes nothing', () => {
@@ -97,7 +120,7 @@ test('wipe-aware states: rack, printout and credits read the beta globals', () =
   assert.ok(pr.textVariants[iw].value.endsWith('LINK LOST'));
   assert.ok(pr.textVariants[iw].value.startsWith(pr.textVariants[i4].value), 'clue text copied verbatim');
   const text = JSON.stringify(scenario);
-  for (const s of ['Tomb Beta: wiped to Gamma at his word.', 'DR ADRIAN TESSERACT', 'His vendor notice: held, unsent.']) assert.ok(text.includes(s), s);
+  for (const s of ['Tomb Beta: wiped on his word.', 'DR ADRIAN TESSERACT', 'His vendor notice: held, unsent.']) assert.ok(text.includes(s), s);
 });
 
 test('ink: Understood body starts the race; the last Tesseract line carries tesseract_call_done', () => {

@@ -106,7 +106,7 @@ Director Magnus Netherton: Dr Adrian Tesseract. It is easier to say in a hangar 
 - beta_uplink_cut:
     Director Magnus Netherton: You kept his list. Gamma's defences are ours to read.
 - beta_wiped:
-    Director Magnus Netherton: He took the full list back. We go to Gamma blind.
+    Director Magnus Netherton: He took the full list back. At Gamma we'll be guessing which door is which.
 }
 -> stance
 
@@ -148,7 +148,7 @@ Director Magnus Netherton: Dr Adrian Tesseract. It is easier to say in a hangar 
     Director Magnus Netherton: The notice waits behind Montana. You said so.
     -> hub
 - m04_disclosure_choice == "full" or m04_crew_lost:
-    // S4-14: HaX copied the notice off the box at flag four, so it is with us whatever the wipe did.
+    // S4-14: HaX copied the notice off the box when the player found it (before the wipe), so it is with us whatever the wipe did.
     Director Magnus Netherton: His notice is with us, unsent. Send it, and the vendor starts on a fix for four hundred sites and the Critical Mass watch comes down tonight.
     Director Magnus Netherton: The inquiry will ask when we knew. Hold it, and he can call us hoarders, and be right.
 - else:
