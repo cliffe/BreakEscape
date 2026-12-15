@@ -886,13 +886,16 @@
               "observations": "The front desk's log of clicks on links in the Society's mail. It logs what each member did with the link, and when.",
               "minigameData": {
                 "logSource": "members_proxy",
-                "instructionText": "Every row is one person and the \"Rite moved to 21:40\" link. OK: followed it. IGNORED: never opened it. DELETED: deleted the mail unread."
+                "anomaly": { "rowId": "s1" },
+                "flagActionLabel": "Flag it",
+                "instructionText": "One click came from the guest PC, before the notice went out. Flag that row to save it as a lead, then press CONFIRM.",
+                "flagCue": true,
+                "flagActions": [ { "type": "set_global", "key": "lodge_proxy_log_done", "value": true } ]
               }
             },
             {
               "type": "mail_terminal",
               "id": "lodge_front_desk_mail",
-              "minigameId": "mail_terminal",
               "name": "Mail",
               "takeable": false,
               "observations": "Gwen's mail.",
