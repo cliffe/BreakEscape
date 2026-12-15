@@ -1,0 +1,116 @@
+{
+ "steps": [
+  {
+   "note": "R45 (S4): the call is never answered; after three idle minutes the fallback sets redirect_call_missed, HaX says so, and the hub option appears (hidden until then). Moving through the hub also sets redirect_call_done. A call opened after the window shuts is the one-liner."
+  },
+  {
+   "talk": "briefing",
+   "picks": [
+    "Understood. Talk to me",
+    "I've made the call",
+    "Fracture",
+    "Yes. Send them"
+   ]
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "Understood. Let"
+   ]
+  },
+  {
+   "enter": "operations_floor"
+  },
+  {
+   "read": "shift_handover_sheet"
+  },
+  {
+   "pickup": "printed_contractor_badge"
+  },
+  {
+   "enter": "server_room"
+  },
+  {
+   "event": "object_interacted",
+   "data": {
+    "objectType": "vm-launcher"
+   }
+  },
+  {
+   "flag": 1
+  },
+  {
+   "read": "coordination_extract"
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "Their schedule doesn't match",
+    "Trojan",
+    "The dormancy"
+   ]
+  },
+  {
+   "said": [
+    "Your phone. That's him. Take it."
+   ]
+  },
+  {
+   "talk": "phone",
+   "knot": "hub",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "[choice] Those numbers were understated"
+   ]
+  },
+  {
+   "advance": 4
+  },
+  {
+   "expect": {
+    "redirect_call_missed": true,
+    "redirect_call_done": false
+   }
+  },
+  {
+   "said": [
+    "You missed his call. If the window's still open, you can still move the team through me."
+   ]
+  },
+  {
+   "talk": "phone",
+   "knot": "hub",
+   "picks": [
+    "Those numbers were understated",
+    "Move them"
+   ]
+  },
+  {
+   "expect": {
+    "team_redirected": true,
+    "redirect_call_done": true,
+    "team_assignment": "trojan_horse"
+   }
+  },
+  {
+   "set": {
+    "redirect_window_closed": true
+   }
+  },
+  {
+   "talk": "architect",
+   "knot": "redirect_live",
+   "picks": []
+  },
+  {
+   "said": [
+    "You are late. The window is shut."
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

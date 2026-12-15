@@ -149,7 +149,7 @@ test('a koImmune witness never reaches the gate', () => {
     punch([['witness', 8]]);
     assert.equal(gated, 0);
     assert.deepEqual(damaged, []);
-    assert.equal(emitted.length, 0);
+    assert.deepEqual(emitted.map((e) => e.type), ['npc_shrugged_off:witness'], 'a shrug, never npc_attacked');
 });
 
 test('EP1-R1-3: "Fight" recorded but the suspect has moved out of reach: hostile and npc_attacked, no damage', async () => {

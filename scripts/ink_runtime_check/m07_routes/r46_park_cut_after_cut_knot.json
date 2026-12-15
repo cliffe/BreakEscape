@@ -1,0 +1,86 @@
+{
+ "globals": {
+  "briefing_played": true,
+  "team_assigned": true,
+  "team_assignment": "fracture",
+  "hurt_line_said": true
+ },
+ "steps": [
+  {
+   "note": "R46 (S5): Park is released at T-10 (park_cut_started) and nobody stops him; eight idle minutes later the park_cut timer sets backup_cut. The vault then opens on after_cut, not the 'Four minutes' line. 'Who sent you?' is once-only; a second talk gets the short line. Credits read the cut."
+  },
+  {
+   "enter": "generator_room"
+  },
+  {
+   "enter": "cable_vault"
+  },
+  {
+   "set": {
+    "architect_t10_played": true
+   }
+  },
+  {
+   "expect": {
+    "park_cut_started": true
+   }
+  },
+  {
+   "advance": 9
+  },
+  {
+   "expect": {
+    "backup_cut": true
+   }
+  },
+  {
+   "talk": "park",
+   "picks": [
+    "Who sent you?",
+    "Let him go."
+   ]
+  },
+  {
+   "said": [
+    "Park is already shouldering his bag",
+    "It's done. You're late.",
+    "I opened the transfer switch",
+    "A man I never met",
+    "He steps round you and takes the service stair."
+   ],
+   "notSaid": [
+    "Four minutes and I'd have been out"
+   ]
+  },
+  {
+   "talk": "park",
+   "picks": [
+    "Let him go."
+   ],
+   "knot": "start"
+  },
+  {
+   "said": [
+    "He is nearly at the service stair"
+   ],
+   "notSaid": [
+    "It's done. You're late.",
+    "Who sent you?"
+   ]
+  },
+  {
+   "creditsSaid": [
+    "Finished the cut. The plant lost its backup power."
+   ],
+   "creditsNotSaid": [
+    "Never found",
+    "Evaded and left",
+    "Knocked out after the cut",
+    "Neutralised in the vault"
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

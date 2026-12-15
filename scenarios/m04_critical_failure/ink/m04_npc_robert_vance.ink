@@ -41,6 +41,19 @@ VAR vance_more_asked = false
 VAR server_room_reached = false
 VAR relay_card_cloned = false
 VAR operative_relay_defeated = false
+// m04 S6: globals read here (S1), plus once-only hub openers and replies.
+VAR crew_hurt = false              // global; Dee taken, so eight behind the Hall 2 wall
+VAR vance_spoken = false           // global; set on the first meeting
+VAR robert_vance_ko = false        // global; read only
+VAR vance_number_given = false     // global; the player offered to ring (cover route)
+VAR vance_lied_escort = false      // global; read only (the call, m04_phone_robert_vance)
+VAR vance_told_on_phone = false    // global; read only (the call)
+VAR vance_lie_faced = false        // global; the hub opener after the lie ran once
+VAR vance_phone_faced = false
+VAR vance_vent_spoken = false
+VAR vance_lie_answered = false
+VAR vance_phone_answered = false
+VAR vance_vent_answered = false
 
 // External variables (set by game)
 // The engine binds exactly six externals (person-chat-conversation.js:96-129):
@@ -64,6 +77,7 @@ EXTERNAL player_name()
 #complete_task:meet_robert_vance
 // Scenario design n4: the player has spoken to him, even if they leave mid-meeting.
 #set_global:vance_spoken:true
+~ vance_spoken = true
 
 // Vance looks up from desk, visibly tired and annoyed
 
@@ -75,12 +89,13 @@ A grid-safety audit at four in the morning. You regulator lot keep strange hours
     -> vance_professional_response
 
 + [I apologise for the inconvenience. I know this is unexpected.]
-    ~ vance_trust_level += 10
+    ~ vance_trust_level += 5
     # influence_increased
     -> vance_apologetic_response
 
 + [There have been concerns about this facility. I need to conduct a thorough review.]
-    ~ vance_trust_level -= 5
+    ~ vance_trust_level += 5
+    # influence_increased
     -> vance_defensive_response
 
 === vance_professional_response ===
@@ -192,9 +207,9 @@ Which is why an audit at this hour is the last thing I need. We do what we can w
 === concerns_question ===
 #speaker:robert_vance
 
-Unusual? Not that I've seen. Why?
+Unusual? Only the OptiGrid records. I'd like you to look at them.
 
-+ [Standard question. Part of the inspection.]
++ [I will. Part of the inspection.]
     -> vance_provides_access
 
 + [There's something we should talk about in private.]
@@ -207,7 +222,7 @@ Unusual? Not that I've seen. Why?
 
 Alright. What do you need?
 
-Staff records, maintenance logs, anything off this desk.
+Staff records, OptiGrid's job logs, anything off this desk.
 
 -> vance_provides_access
 
@@ -217,10 +232,10 @@ Staff records, maintenance logs, anything off this desk.
 // PASS 3 P2: no card is handed over. A regulator is escorted, not carded, so
 // the player copies Vance's prox card with the m03 cloner (by design).
 {not vance_provided_keycard:
-    Auditors get escorted, not carded. When the shift settles I'll walk you round myself.
+    A regulator gets escorted, not carded. When the shift settles I'll walk you round myself.
 }
 
-The workshop's on the contractors' cards. The plant room's high-voltage, authorised persons only.
+The workshop's on the contractors' cards. I can't clear it for you. The plant room's high-voltage, authorised persons only.
 
 -> vance_provides_access_choices
 
@@ -289,7 +304,7 @@ Narrator: He keeps talking.
 
 === vance_clone_ally ===
 #speaker:robert_vance
-Robert Vance: I'm not handing my card over. If this goes wrong I need the halls. Copy it. You've got something for that.
+Robert Vance: I'm not handing it over. Copy it. It's a Level 1: halls and offices, nothing more.
 Narrator: You hold the cloner up to his lanyard.
 #clone_keycard:facility_keycard_level1
 Narrator: He watches the screen like it might bite.
@@ -370,6 +385,16 @@ This place is mine to answer for. I'd rather hear it from you than from the fire
 {
 - vance_quiet:
     ~ vance_quiet = false
+- vance_lied_escort and not vance_lie_faced:
+    ~ vance_lie_faced = true
+    #set_global:vance_lie_faced:true
+    Robert Vance: Gareth's not with you. Who are you?
+- vance_told_on_phone and not vance_phone_faced:
+    ~ vance_phone_faced = true
+    Robert Vance: You said it on the phone. Now tell me the rest.
+- racks_vented and not vance_vent_spoken:
+    ~ vance_vent_spoken = true
+    Robert Vance: {crew_warned: Bank B's gone. My lot are out.|{crew_hurt:Eight|Nine} of mine were in Hall 2.}
 - vance_is_ally:
     Robert Vance: {&What do you need?|Go on.|Aye?}
 - else:
@@ -395,7 +420,7 @@ This place is mine to answer for. I'd rather hear it from you than from the fire
     -> vance_plant_reader_ally
 
 + {plant_reader_seen and not vance_is_ally} [The plant room's on a fingerprint reader.]
-    Robert Vance: Aye, it reads prints. Authorised persons only. It's an HV room, and you're an auditor.
+    Robert Vance: Aye, it reads prints. Authorised persons only. It's an HV room, and you're the regulator.
     -> vance_hub
 
 + {vance_is_ally} [What should I be doing right now?]
@@ -422,22 +447,45 @@ This place is mine to answer for. I'd rather hear it from you than from the fire
     #exit_conversation
     -> vance_hub
 
+// m04 S6: one short answer to each once-only opener.
++ {vance_lie_faced and not vance_lie_answered} [Sorry. I couldn't say who I was.]
+    ~ vance_lie_answered = true
+    Robert Vance: Say it here, then. All of it.
+    -> vance_hub
+
++ {vance_phone_faced and not vance_phone_answered} [I'm alone, and I had my reasons.]
+    ~ vance_phone_answered = true
+    Robert Vance: Then give me them. OptiGrid think you've gone home.
+    -> vance_hub
+
++ {vance_vent_spoken and not vance_vent_answered} [I'm sorry.]
+    ~ vance_vent_answered = true
+    Robert Vance: Sorry won't cool the other two banks. Go.
+    -> vance_hub
+
 // PASS 4 fix 9: the reveal is no longer locked to the first meeting. With
 // hard evidence in hand, a cover-route player can drop the cover here.
-+ {not vance_is_ally and anomaly_detected} [I'm not an auditor. Your Hall 1 dial reads 61. Your screen says 28.]
++ {not vance_is_ally and anomaly_detected} [I'm not the regulator. Your Hall 1 dial reads 61. Your screen says 28.]
     -> vance_early_reveal
 
-+ {not vance_is_ally and not anomaly_detected and evidence_maintenance_logs_found} [I'm not an auditor. That OptiGrid crew you emailed about is still in your building.]
++ {not vance_is_ally and not anomaly_detected and evidence_maintenance_logs_found} [I'm not the regulator. That OptiGrid crew you emailed about is still in your building.]
     -> vance_early_reveal
 
 // Struggling run A (F4): a cover-route player with the attack mapped but no dial
 // and no logs could not drop the cover, so HaX's crew text had nowhere to go.
-+ {not vance_is_ally and not anomaly_detected and not evidence_maintenance_logs_found and attack_mechanism_known} [I'm not an auditor. They're inside your control network, and I can prove it.]
++ {not vance_is_ally and not anomaly_detected and not evidence_maintenance_logs_found and attack_mechanism_known} [I'm not the regulator. They're inside your control network, and I can prove it.]
     -> vance_early_reveal
 
 + {not vance_is_ally and not vance_more_asked} [A few more questions about the facility.]
     ~ vance_more_asked = true
-    Robert Vance: Quickly, then. Three banks, nine on the module swap in Hall 2, and one of me.
+    Robert Vance: Quickly, then. Three banks{not crew_warned:, {crew_hurt:eight|nine} on the module swap in Hall 2,} and one of me.
+    -> vance_hub
+
+// m04 S6 (cover route only): the number he will ring when OptiGrid calls him.
++ {not vance_is_ally and not vance_number_given and vance_spoken and not robert_vance_ko} [If anything turns up, ring me.]
+    ~ vance_number_given = true
+    #set_global:vance_number_given:true
+    Robert Vance: Good idea. Give me your number. In case I need you.
     -> vance_hub
 
 + {not vance_is_ally} [That's all for now.]
@@ -467,7 +515,7 @@ This place is mine to answer for. I'd rather hear it from you than from the fire
 
 === vance_crew_offer ===
 ~ crew_discussed = true
-Robert Vance: Nine. The module-swap crew, behind the inverter wall in Hall 2, till six. Your contractor wanted the halls clear from midnight. I said no.
+Robert Vance: {crew_hurt:Eight|Nine}. The module-swap crew, behind the inverter wall in Hall 2, till six. OptiGrid wanted the halls clear from midnight. I said no.
 Robert Vance: I can sound the evacuation from this desk. Klaxon and strobes in every hall.
 {
 - voltage_neutralised:
@@ -475,7 +523,7 @@ Robert Vance: I can sound the evacuation from this desk. Klaxon and strobes in e
 - attack_mechanism_known:
     Robert Vance: Whoever's in my plant room hears it too. Your clock's running anyway. All it costs you now is surprise.
 - else:
-    Robert Vance: Whoever's in my plant room hears it too. He'll not wait for morning. Half an hour, maybe, and you've not finished in the workshop.
+    Robert Vance: Whoever's in my plant room hears it too. He'll not wait for morning.
 }
 -> vance_crew_choices
 
@@ -491,7 +539,7 @@ Robert Vance: I can sound the evacuation from this desk. Klaxon and strobes in e
 ~ crew_warned = true
 Robert Vance: Sounding it now.
 Narrator: Somewhere past the walls a klaxon starts, and the strobes in the corridor go white.
-Robert Vance: They're moving. Nine of them, out through the Hall 2 fire doors.
+Robert Vance: Gareth's on the radio. {crew_hurt:Eight|Nine} of them, out through Hall 1.
 -> vance_hub
 
 === vance_plant_reader_ally ===
@@ -568,9 +616,7 @@ How long have we got?
 
 // Vance's expression shows horror and guilt
 
-I let them in. I signed them through myself.
-
-They had credentials, background checks, the lot. I never once rang the firm.
+My readers let them in, and I never once rang the firm.
 
 + [You couldn't have known. The credentials were forged. Stop them with me now.]
     ~ vance_trust_level += 15
@@ -619,7 +665,7 @@ You'll have the halls. And I know the SCADA side better than they do.
 
 I'll have the access logs and the monitoring up from here.
 
-Come back to the ops desk when you need me. I'm on comms while you move.
+Come back to the ops desk when you need me.
 
 // PASS 3 P2: the ally paths bypass vance_provides_access, so the card is copied
 // here (12 ally paths, M3). The exit is its own knot so the clone can't share
@@ -657,8 +703,6 @@ Robert Vance: Go. I'll be on the desk.
 
 === vance_maintains_cover ===
 #speaker:robert_vance
-
-~ vance_trust_level -= 3
 
 // Vance looks confused but lets it go
 

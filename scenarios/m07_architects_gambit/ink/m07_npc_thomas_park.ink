@@ -14,6 +14,9 @@
 
 VAR park_resolved = "" // Synced scenario global (a Restart clears "ko": scenario.json.erb)
 VAR park_ko = false
+// S5: the park_cut timer fired (synced scenario global). Park has opened the transfer switch and is leaving.
+VAR backup_cut = false
+VAR after_cut_seen = false
 VAR casualty_projection_found = false
 
 VAR park_greeted = false
@@ -35,6 +38,9 @@ VAR paid_count = 0
 {park_ko:
     -> down_and_out
 }
+{backup_cut and not park_ko:
+    -> after_cut
+}
 {park_resolved == "talked":
     -> gone
 }
@@ -48,7 +54,9 @@ VAR paid_count = 0
 // vault, cutting the control run that feeds it (the jumper upstairs is his too).
 Narrator: He is kneeling at an open junction box on the control run to the transfer switch. He doesn't stop working.
 
-Thomas Park: Four minutes and I'd have been out. Four.
+{not backup_cut:
+    Thomas Park: Four minutes and I'd have been out. Four.
+}
 
 ~ park_greeted = true
 -> hub
@@ -75,9 +83,9 @@ Thomas Park: Four minutes and I'd have been out. Four.
 === refuse ===
 ~ refuse_count = refuse_count + 1
 {refuse_count > 1:
-    Thomas Park: {&Still no.|You heard me the first time.|Words aren't going to move this wire.}
+    Thomas Park: {&Still no.|I said no.|Words aren't going to move this wire.}
     {not casualty_projection_found:
-        Narrator: A page with a number on it might move him. Somebody in this building signed one.
+        Narrator: Talk won't move him. A signed casualty figure might.
     }
     -> hub
 }
@@ -85,7 +93,7 @@ Thomas Park: No.
 
 Narrator: He doesn't look up. The stripped wire in his hand stays a finger's width from the terminal.
 
-Thomas Park: I lean four inches and this building goes to candles. Talk quieter.
+Thomas Park: I lean four inches and this building loses its backup. Talk quieter.
 -> hub
 
 === paid ===
@@ -93,7 +101,7 @@ Thomas Park: I lean four inches and this building goes to candles. Talk quieter.
 {paid_count > 1:
     Thomas Park: {&Same answer. A building.|I told you. I don't ask.}
     {not casualty_projection_found:
-        Narrator: He wants a reason he can't wave away. Look for a signed number.
+        Narrator: He won't argue. Show him something he can't argue with.
     }
     -> hub
 }
@@ -105,7 +113,7 @@ Thomas Park: Asking is how you end up in a room with someone like you.
 Narrator: For the first time his hands stop.
 
 Thomas Park: That's not mine. I cut wires. I don't listen in.
-Thomas Park: If somebody's had a tap on that run for months, they didn't need me for the building. They needed me for the dark.
+Thomas Park: If somebody's had a tap on that run for months, they already had what they wanted from this building. They just needed the backup gone.
 
 Narrator: He goes back to the junction box, slower than before.
 -> hub
@@ -149,12 +157,12 @@ Thomas Park: Right.
 
 // PASS 5 alignment r2 (m7): the third visit lands here too, without "Right."
 = swing
-Narrator: He comes up off his knees with the crimping tool swinging. This is going to be a fight.
+Narrator: He comes up off his knees with the cable cutters swinging.
 -> turned
 
 // PASS 5 puzzle chains r1 (F1): he is already standing in last_chance.
 = lunge
-Narrator: You give ground. He comes after you with the crimping tool. This is going to be a fight.
+Narrator: You give ground. He comes after you with the cable cutters.
 -> turned
 
 = turned
@@ -207,7 +215,7 @@ Thomas Park: I said there wasn't a third.
 -> goes_loud.swing
 
 === last_chance ===
-Narrator: He comes up off his knees with the crimping tool in his fist, and waits.
+Narrator: He comes up off his knees with the cable cutters in his fist, and waits.
 Thomas Park: I said there wasn't a third. You've got one sentence.
 + [(Hold up the projection.)]
     -> projection
@@ -215,14 +223,41 @@ Thomas Park: I said there wasn't a third. You've got one sentence.
     -> goes_loud.lunge
 
 === gone ===
-Narrator: The junction box cover is back on, finger-tight. His flashlight lies on the mat, burning down.
+Narrator: The junction box cover is back on, finger-tight. His flashlight lies on the mat, still on.
 
 + [Move on.]
     #exit_conversation
     -> gone
 
+// S5: Park finished the cut and is leaving. Its own knot pair: the once-only
+// opening lines are in after_cut, the choices in after_cut_hub, so the lines
+// never replay on a loop. A return visit gets one short line.
+=== after_cut ===
+{after_cut_seen:
+    Narrator: He is nearly at the service stair. He doesn't turn round.
+    -> after_cut_hub
+}
+~ after_cut_seen = true
+Narrator: Park is already shouldering his bag. The control run behind him is cut clean.
+Thomas Park: It's done. You're late.
+Thomas Park: I opened the transfer switch. Shout at me, or find someone who can close it.
+-> after_cut_hub
+
+=== after_cut_hub ===
+* [Who sent you?]
+    Thomas Park: A man I never met. The money came first, the instructions after.
+    -> after_cut_hub
++ [Let him go.]
+    Narrator: He steps round you and takes the service stair.
+    #exit_conversation
+    -> after_cut_hub
+
 === down_and_out ===
-Narrator: He is out cold against the cable rack. The backup power stays up.
+{backup_cut:
+    Narrator: He is out cold against the cable rack. The switch upstairs is already open.
+- else:
+    Narrator: He is out cold against the cable rack. The backup power stays up.
+}
 
 + [Move on.]
     #exit_conversation

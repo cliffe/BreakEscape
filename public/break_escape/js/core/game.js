@@ -8,6 +8,7 @@ import { setHeldFormatVersion, showBootstrapRefusal } from '../format-guard.js';
 import { initializeInventory, processInitialInventoryItems, registerTrayRule, refreshInventoryTray } from '../systems/inventory.js';
 import { checkObjectInteractions, setGameInstance, isObjectInInteractionRange } from '../systems/interactions.js';
 import { wallClearFrom, findClearStandPoint, sameRoomFrom, playerFeet } from '../systems/interaction-walls.js';
+import { openDoorwayWalkThrough } from '../systems/path-doorways.js';
 import { sharedTwinYieldsToCurrentRoom, aimX, reachX, reachY, withoutChairsIfOthers, takeablesBeforeChairs, npcGivesWay, objectIdOf, withoutLeavingNpcsIfObjects, walkAwayTracker, occupantUnderTap, npcStandPoint, npcStandPointAllSides } from '../systems/interaction-reach.js';
 import '../systems/door-gaps.js'; // registers open-doorway lookup for combat reach
 import { createInfoLabel, updateInfoLabel } from '../ui/info-label.js';
@@ -271,6 +272,7 @@ export function preload() {
     this.load.tilemapTiledJSON('room_eh_skel_vestry', 'rooms/room_eh_skel_vestry.json'); // test_eh_art_skeleton: vestry sheet on the existing wall skeleton
     this.load.tilemapTiledJSON('room_eh_skel_library_chunky', 'rooms/room_eh_skel_library_chunky.json'); // test_eh_art_skeleton: library_chunky sheet on the existing wall skeleton
     this.load.tilemapTiledJSON('room_eh_skel_office', 'rooms/room_eh_skel_office.json'); // test_eh_art_skeleton: office sheet on the existing wall skeleton
+    this.load.tilemapTiledJSON('room_eh_lodge_sea_steps', 'rooms/room_eh_lodge_sea_steps.json'); // A3 sea steps (art type, 11 wide)
     this.load.tilemapTiledJSON('room_eh_layer_shell', 'rooms/room_eh_layer_shell.json'); // test_eh_art_skeleton: layered-dressing test room (shell)
     this.load.tilemapTiledJSON('room_hstack_w10', 'rooms/room_hstack_w10.json'); // test_hstack_rooms: plain 10x10 sheet (R4 horizontal stacking test)
     this.load.tilemapTiledJSON('room_hstack_w11', 'rooms/room_hstack_w11.json'); // test_hstack_rooms: plain 11x10 sheet, shares its last wall column with the room to its east
@@ -1627,6 +1629,12 @@ export function preload() {
     this.load.image('spooky-candles-eh_lodge_cluster', 'objects/spooky-candles-eh_lodge_cluster.png');
     this.load.image('torch-eh_lodge_wall', 'objects/torch-eh_lodge_wall.png');
     this.load.image('eh_lodge_iron_pole_lantern', 'objects/eh_lodge_iron_pole_lantern.png');
+    this.load.image('torch-eh_lodge_wall_short', 'objects/torch-eh_lodge_wall_short.png'); // A3 sea steps: 16x24 torch, flame on the back wall
+    this.load.image('eh_lodge_iron_bollard', 'objects/eh_lodge_iron_bollard.png'); // A3 sea steps
+    this.load.image('eh_lodge_crate', 'objects/eh_lodge_crate.png'); // A3 sea steps
+    this.load.image('eh_lodge_pot_stack', 'objects/eh_lodge_pot_stack.png'); // A3 sea steps
+    this.load.image('eh_lodge_rope_coil', 'objects/eh_lodge_rope_coil.png'); // A3 sea steps
+    this.load.image('room_eh_lodge_sea_steps', 'tiles/rooms/room_eh_lodge_sea_steps.png'); // A3 sea steps shell sheet (352x320)
 
     // Load legacy character sprite sheets (64x64, frame-based)
     this.load.spritesheet('hacker', 'characters/hacker.png', {
@@ -2525,6 +2533,16 @@ export async function create() {
     if (window.MinigameFramework && !window.MinigameFramework.mainGameScene) {
         window.MinigameFramework.init(this);
     }
+    // The person under a screen point, for the tray menu's "talk to them" hint (inventory-menu.js, PQ S8 U1)
+    window.npcAtClientPoint = (clientX, clientY) => {
+        try {
+            const sx = this.scale?.transformX ? this.scale.transformX(clientX) : clientX;
+            const sy = this.scale?.transformY ? this.scale.transformY(clientY) : clientY;
+            const wx = this.cameras.main.scrollX + sx, wy = this.cameras.main.scrollY + sy;
+            // her figure under the tap (opaque pixels, the 2 px slop of a real tap), not just her frame box
+            return findNPCsAtPosition(wx, wy).find((s) => opaqueNear(s, wx, wy, tapAlphaAt(this))) || null;
+        } catch (e) { return null; }
+    };
     this.input.on('pointerdown', (pointer) => {
         pendingGateWalk.clear(); // any new click replaces a far click on a gate
         pendingTapUse.clear();   // ...and a far tap on an object
@@ -2809,6 +2827,14 @@ export async function create() {
         // No interactable objects found or player out of range - allow movement.
         // Begin hold-to-walk tracking: if the button stays held, the player will
         // continuously walk toward the live cursor position (see updateHoldWalk).
+        // A tap inside an open doorway walks on through it (an open door has no sprite to tap)
+        const doorwayThrough = window.player
+            ? openDoorwayWalkThrough(window.pathfindingManager?.openDoorways, { x: worldX, y: worldY }, playerFeet(window.player))
+            : null;
+        if (doorwayThrough) {
+            movePlayerToPoint(doorwayThrough.x, doorwayThrough.y);
+            return;
+        }
         movePlayerToPoint(worldX, worldY);
         startHoldWalk();
     });

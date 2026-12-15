@@ -738,6 +738,7 @@ export class PlayerCombat {
     // Get all NPCs from rooms
     let hitCount = 0;
     const hits = [];
+    const shrugs = []; // koImmune NPCs the punch reached: no damage, but they get npc_shrugged_off
     
     if (window.rooms) {
       for (const roomId in window.rooms) {
@@ -760,11 +761,10 @@ export class PlayerCombat {
             return;
           }
 
-          // "koImmune": true NPCs can't be fought: the punch passes over them
-          // without turning them hostile or emitting npc_attacked
-          if (window.npcHostileSystem.isNPCKOImmune?.(npcId)) {
-            return;
-          }
+          // "koImmune": true NPCs can't be fought: the punch passes over them without damage,
+          // hostility or npc_attacked. One in reach (cone, clear of walls) is collected as a shrug
+          // and gets npc_shrugged_off:<id> after the swing resolves (below), so staff can bark.
+          const kimmune = window.npcHostileSystem.isNPCKOImmune?.(npcId);
 
           // A boss held asleep (hostile.wakeHoldGlobal) is the same: nothing to hit until the hold ends
           if (window.npcHostileSystem.isNPCWakeHeld?.(npcId)) {
@@ -777,6 +777,11 @@ export class PlayerCombat {
 
           // Nobody punches through a wall, or from behind a back wall into the room below
           if (!wallClearFrom(feet, npcSprite, { combat: true })) {
+            return;
+          }
+
+          if (kimmune) {
+            shrugs.push(npcId);
             return;
           }
 
@@ -816,7 +821,14 @@ export class PlayerCombat {
             else landPunch(this, nearest.npcId, 0, undefined, nearest.npcSprite);
           }).catch((e) => console.warn('Fight confirm failed', e));
         }
-        return;
+        return; // the whole swing is held: no shrug events either
+      }
+    }
+
+    // koImmune NPCs in reach shrug the punch off: once per NPC per swing, same route as npc_attacked
+    if (window.eventDispatcher) {
+      for (const npcId of new Set(shrugs)) {
+        window.eventDispatcher.emit(`npc_shrugged_off:${npcId}`, { npcId });
       }
     }
 

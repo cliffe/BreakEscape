@@ -54,7 +54,8 @@ const DIR = path.join(REPO, 'scenarios/m04_critical_failure/ink'); // compiled i
 const FILES = { briefing: 'm04_opening_briefing', guard: 'm04_npc_security_guard', vance: 'm04_npc_robert_vance',
   vance_phone: 'm04_phone_robert_vance', phone: 'm04_phone_agent0x99', cipher: 'm04_npc_operative_cipher',
   relay: 'm04_npc_operative_relay', static: 'm04_npc_operative_static', voltage: 'm04_npc_voltage',
-  debrief: 'm04_closing_debrief' };
+  debrief: 'm04_closing_debrief', gareth: 'm04_npc_gareth_price', dee: 'm04_npc_dee_okafor',
+  joanne: 'm04_npc_joanne_pell', ibrahim: 'm04_npc_ibrahim_diallo' };
 // The NPC id each conversation belongs to (for a bare #hostile tag).
 const NPC_OF = { guard: 'security_guard', cipher: 'operative_cipher', relay: 'operative_relay',
   static: 'operative_static', voltage: 'voltage', vance: 'robert_vance' };

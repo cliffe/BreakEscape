@@ -137,12 +137,12 @@
     <table>
       <tr><th>Aims (story objectives)</th><td class="val">6</td></tr>
       <tr><th>Total tasks</th><td class="val">19</td></tr>
-      <tr><th>Optional tasks</th><td class="val">7 / 19</td></tr>
+      <tr><th>Optional tasks</th><td class="val">6 / 19</td></tr>
       <tr><th>VM flag challenges</th><td class="val">4</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
-      <tr><th>Physical locks (puzzle)</th><td class="val">7</td></tr>
+      <tr><th>Physical locks (puzzle)</th><td class="val">8</td></tr>
       <tr><th>Rooms</th><td class="val">9</td></tr>
-      <tr><th>Puzzle nodes / edges</th><td class="val">45 / 56</td></tr>
+      <tr><th>Puzzle nodes / edges</th><td class="val">47 / 58</td></tr>
       <tr><th>Story nodes / edges</th><td class="val">6 / 5</td></tr>
     </table>
   </div>
@@ -177,6 +177,8 @@
   battery_hall_2("BATTERY HALL 2 / INVERTER ROOM — PPE REQUIRED")
   door_plant_room["Inverter / Plant Room — HV. Authorised Persons Only. Fingerprint Access<br/>Biometric lock"]
   plant_room("Inverter / Plant Room — HV. Authorised Persons Only. Fingerprint Access")
+  door_loading_dock["Loading Dock<br/>PIN lock"]
+  loading_dock("Loading Dock")
   main_entrance("Albion Energy Storage — Reception")
   rfid_cloner{"RFID Cloner"}
   lock_pick_kit{"Lock Pick Kit"}
@@ -185,7 +187,7 @@
   lock_extraction_gobag["Extraction Gobag"]
   cyberchef_workstation{"CyberChef Workstation"}
   operations_office("Operations Office")
-  maintenance_work_orders{"Maintenance Work Orders"}
+  vance_s_email_unscheduled_crew{"Vance's Email: Unscheduled Crew"}
   npc_robert_vance{"Robert Vance"}
   facility_access_keycard_level_1{"Facility Access Keycard (Level 1)"}
   action_meet_robert_vance>"Win Vance's trust and gain facility access"]
@@ -194,6 +196,7 @@
   bms_jump_server_terminal["BMS Jump Server Terminal"]
   fingerprint_kit{"Fingerprint Kit"}
   optigrid_job_card_4782_back_page{"OptiGrid Job Card #4782 (back page)"}
+  bypass_module_config_sheet{"Bypass Module Config Sheet"}
   security_office("Security Office")
   access_control_export_hv_plant_room{"Access Control Export: HV Plant Room"}
   spare_keycard_level_1{"Spare Keycard (Level 1)"}
@@ -206,7 +209,6 @@
   lock_esd_pushbutton["Emergency Shutdown Pushbutton — Rack Banks A-C"]
   npc_voltage_critical_mass{"Voltage (Critical Mass)"}
   action_deal_with_voltage>"Deal with Voltage: fight, arrest, or let him run"]
-  loading_dock("Loading Dock")
   social_fabric_safehouse_card_encoded{"Social Fabric Safehouse Card (Encoded)"}
   vmch_submit_network_scan_flag["Submit the flag from the fake rack status page"]
   vmfl_submit_network_scan_flag{"Network Scan Flag"}
@@ -220,6 +222,7 @@
   door_engineering_workshop --> engineering_workshop
   door_battery_hall_2 --> battery_hall_2
   door_plant_room --> plant_room
+  door_loading_dock --> loading_dock
   main_entrance --> rfid_cloner
   rfid_cloner --> door_battery_hall_2
   rfid_cloner --> door_engineering_workshop
@@ -228,7 +231,7 @@
   lock_pick_kit --> lock_optigrid_tool_case
   lock_pick_kit --> lock_extraction_gobag
   main_entrance --> cyberchef_workstation
-  operations_office --> maintenance_work_orders
+  operations_office --> vance_s_email_unscheduled_crew
   operations_office --> npc_robert_vance
   npc_robert_vance -.-> facility_access_keycard_level_1
   facility_access_keycard_level_1 -.-> door_battery_hall_2
@@ -239,6 +242,7 @@
   lock_optigrid_tool_case --> fingerprint_kit
   fingerprint_kit --> door_plant_room
   lock_optigrid_tool_case --> optigrid_job_card_4782_back_page
+  lock_optigrid_tool_case --> bypass_module_config_sheet
   security_office --> access_control_export_hv_plant_room
   security_office --> lock_security_equipment_locker
   lock_security_equipment_locker -.-> spare_keycard_level_1
@@ -274,9 +278,9 @@
   vmfl_submit_privesc_flag --> lock_esd_pushbutton
   action_deal_with_voltage --> lock_esd_pushbutton
 
-  class door_engineering_workshop,door_battery_hall_2,door_plant_room,lock_security_equipment_locker,lock_optigrid_tool_case,lock_extraction_gobag,lock_esd_pushbutton lock
-  class engineering_workshop,battery_hall_2,plant_room,main_entrance,operations_office,scada_control_room,security_office,battery_hall_1,loading_dock room
-  class rfid_cloner,lock_pick_kit,cyberchef_workstation,maintenance_work_orders,scada_hmi_main_display,fingerprint_kit,optigrid_job_card_4782_back_page,access_control_export_hv_plant_room,analogue_thermometer_rack_bank_c_wall,h_gas_detector_panel,duty_round_panel,social_fabric_safehouse_card_encoded item
+  class door_engineering_workshop,door_battery_hall_2,door_plant_room,door_loading_dock,lock_security_equipment_locker,lock_optigrid_tool_case,lock_extraction_gobag,lock_esd_pushbutton lock
+  class engineering_workshop,battery_hall_2,plant_room,loading_dock,main_entrance,operations_office,scada_control_room,security_office,battery_hall_1 room
+  class rfid_cloner,lock_pick_kit,cyberchef_workstation,vance_s_email_unscheduled_crew,scada_hmi_main_display,fingerprint_kit,optigrid_job_card_4782_back_page,bypass_module_config_sheet,access_control_export_hv_plant_room,analogue_thermometer_rack_bank_c_wall,h_gas_detector_panel,duty_round_panel,social_fabric_safehouse_card_encoded item
   class npc_robert_vance,facility_access_keycard_level_1,spare_keycard_level_1,npc_entropy_operative_relay,workshop_keycard_level_2,npc_voltage_critical_mass key
   class action_meet_robert_vance,action_deal_with_voltage action
   class bms_jump_server_terminal,vmch_submit_network_scan_flag,vmch_submit_ftp_intel_flag,vmch_submit_erlang_rce_flag,vmch_submit_privesc_flag vm
@@ -343,6 +347,8 @@
   battery_hall_2("BATTERY HALL 2 / INVERTER ROOM — PPE REQUIRED")
   door_plant_room["Inverter / Plant Room — HV. Authorised Persons Only. Fingerprint Access<br/>Biometric lock"]
   plant_room("Inverter / Plant Room — HV. Authorised Persons Only. Fingerprint Access")
+  door_loading_dock["Loading Dock<br/>PIN lock"]
+  loading_dock("Loading Dock")
   main_entrance("Albion Energy Storage — Reception")
   rfid_cloner{"RFID Cloner"}
   lock_pick_kit{"Lock Pick Kit"}
@@ -351,7 +357,7 @@
   lock_extraction_gobag["Extraction Gobag"]
   cyberchef_workstation{"CyberChef Workstation"}
   operations_office("Operations Office")
-  maintenance_work_orders{"Maintenance Work Orders"}
+  vance_s_email_unscheduled_crew{"Vance's Email: Unscheduled Crew"}
   npc_robert_vance{"Robert Vance"}
   facility_access_keycard_level_1{"Facility Access Keycard (Level 1)"}
   action_meet_robert_vance>"Win Vance's trust and gain facility access"]
@@ -360,6 +366,7 @@
   bms_jump_server_terminal["BMS Jump Server Terminal"]
   fingerprint_kit{"Fingerprint Kit"}
   optigrid_job_card_4782_back_page{"OptiGrid Job Card #4782 (back page)"}
+  bypass_module_config_sheet{"Bypass Module Config Sheet"}
   security_office("Security Office")
   access_control_export_hv_plant_room{"Access Control Export: HV Plant Room"}
   spare_keycard_level_1{"Spare Keycard (Level 1)"}
@@ -372,7 +379,6 @@
   lock_esd_pushbutton["Emergency Shutdown Pushbutton — Rack Banks A-C"]
   npc_voltage_critical_mass{"Voltage (Critical Mass)"}
   action_deal_with_voltage>"Deal with Voltage: fight, arrest, or let him run"]
-  loading_dock("Loading Dock")
   social_fabric_safehouse_card_encoded{"Social Fabric Safehouse Card (Encoded)"}
   vmch_submit_network_scan_flag["Submit the flag from the fake rack status page"]
   vmfl_submit_network_scan_flag{"Network Scan Flag"}
@@ -392,6 +398,7 @@
   door_engineering_workshop --> engineering_workshop
   door_battery_hall_2 --> battery_hall_2
   door_plant_room --> plant_room
+  door_loading_dock --> loading_dock
   main_entrance --> rfid_cloner
   rfid_cloner --> door_battery_hall_2
   rfid_cloner --> door_engineering_workshop
@@ -400,7 +407,7 @@
   lock_pick_kit --> lock_optigrid_tool_case
   lock_pick_kit --> lock_extraction_gobag
   main_entrance --> cyberchef_workstation
-  operations_office --> maintenance_work_orders
+  operations_office --> vance_s_email_unscheduled_crew
   operations_office --> npc_robert_vance
   npc_robert_vance -.-> facility_access_keycard_level_1
   facility_access_keycard_level_1 -.-> door_battery_hall_2
@@ -411,6 +418,7 @@
   lock_optigrid_tool_case --> fingerprint_kit
   fingerprint_kit --> door_plant_room
   lock_optigrid_tool_case --> optigrid_job_card_4782_back_page
+  lock_optigrid_tool_case --> bypass_module_config_sheet
   security_office --> access_control_export_hv_plant_room
   security_office --> lock_security_equipment_locker
   lock_security_equipment_locker -.-> spare_keycard_level_1
@@ -461,9 +469,9 @@
   analogue_thermometer_rack_bank_c_wall -.-> aim_confirm_the_lie
   lock_esd_pushbutton -.-> aim_stop_the_runaway
 
-  class door_engineering_workshop,door_battery_hall_2,door_plant_room,lock_security_equipment_locker,lock_optigrid_tool_case,lock_extraction_gobag,lock_esd_pushbutton lock
-  class engineering_workshop,battery_hall_2,plant_room,main_entrance,operations_office,scada_control_room,security_office,battery_hall_1,loading_dock room
-  class rfid_cloner,lock_pick_kit,cyberchef_workstation,maintenance_work_orders,scada_hmi_main_display,fingerprint_kit,optigrid_job_card_4782_back_page,access_control_export_hv_plant_room,analogue_thermometer_rack_bank_c_wall,h_gas_detector_panel,duty_round_panel,social_fabric_safehouse_card_encoded item
+  class door_engineering_workshop,door_battery_hall_2,door_plant_room,door_loading_dock,lock_security_equipment_locker,lock_optigrid_tool_case,lock_extraction_gobag,lock_esd_pushbutton lock
+  class engineering_workshop,battery_hall_2,plant_room,loading_dock,main_entrance,operations_office,scada_control_room,security_office,battery_hall_1 room
+  class rfid_cloner,lock_pick_kit,cyberchef_workstation,vance_s_email_unscheduled_crew,scada_hmi_main_display,fingerprint_kit,optigrid_job_card_4782_back_page,bypass_module_config_sheet,access_control_export_hv_plant_room,analogue_thermometer_rack_bank_c_wall,h_gas_detector_panel,duty_round_panel,social_fabric_safehouse_card_encoded item
   class npc_robert_vance,facility_access_keycard_level_1,spare_keycard_level_1,npc_entropy_operative_relay,workshop_keycard_level_2,npc_voltage_critical_mass key
   class action_meet_robert_vance,action_deal_with_voltage action
   class bms_jump_server_terminal,vmch_submit_network_scan_flag,vmch_submit_ftp_intel_flag,vmch_submit_erlang_rce_flag,vmch_submit_privesc_flag vm
@@ -502,7 +510,7 @@
   battery_hall_1("BATTERY HALL 1 — RESTRICTED ACCESS — PPE REQUIRED")
   battery_hall_2["BATTERY HALL 2 / INVERTER ROOM — PPE REQUIRED<br/>(locked)"]
   plant_room["Inverter / Plant Room — HV. Authorised Persons Only. Fingerprint Access<br/>(locked)"]
-  loading_dock("Loading Dock")
+  loading_dock["Loading Dock<br/>(locked)"]
 
   main_entrance --> operations_office
   operations_office --> scada_control_room
@@ -513,8 +521,8 @@
   battery_hall_2 --> plant_room
   plant_room --> loading_dock
 
-  class main_entrance,operations_office,scada_control_room,security_office,battery_hall_1,loading_dock room
-  class engineering_workshop,battery_hall_2,plant_room lock
+  class main_entrance,operations_office,scada_control_room,security_office,battery_hall_1 room
+  class engineering_workshop,battery_hall_2,plant_room,loading_dock lock
   class node_start start`,
       contents:   `flowchart TD
 
@@ -544,7 +552,7 @@
   battery_hall_1("BATTERY HALL 1 — RESTRICTED ACCESS — PPE REQUIRED")
   battery_hall_2["BATTERY HALL 2 / INVERTER ROOM — PPE REQUIRED<br/>(locked)"]
   plant_room["Inverter / Plant Room — HV. Authorised Persons Only. Fingerprint Access<br/>(locked)"]
-  loading_dock("Loading Dock")
+  loading_dock["Loading Dock<br/>(locked)"]
   rc_obj1_1{"Visitor Sign-In Log"}
   rc_obj2_2{"Security Desk Procedures"}
   rc_reception_cooler_3{"Water cooler"}
@@ -566,7 +574,7 @@
   rc_npc_ibrahim_diallo_19("Ibrahim Diallo")
   rc_npc_joanne_pell_20("Joanne Pell")
   rc_obj21_21{"Vance's BMS Monitoring Terminal"}
-  rc_obj22_22{"Maintenance Work Orders"}
+  rc_obj22_22{"Vance's Email: Unscheduled Crew"}
   rc_obj23_23{"Facility Layout Map"}
   rc_obj24_24{"Budget Cut Memo"}
   rc_ops_kettle_25{"Kettle"}
@@ -575,43 +583,50 @@
   rc_scada_hmi_display_28{"SCADA HMI — Main Display"}
   rc_obj29_29{"Thermal & Charge Parameters Log"}
   rc_obj30_30{"Emergency Shutdown Procedure"}
-  rc_vm_launcher_bms_jump_server_31{"BMS Jump Server Terminal"}
-  rc_flag_station_dropsite_32{"SAFETYNET Drop-Site Terminal"}
-  rc_obj33_33{"Workshop Access Log"}
-  rc_obj34_34{"Network Monitoring Station"}
-  rc_optigrid_tool_case_35[["OptiGrid Tool Case"]]
-  rc_obj36_36{"Fingerprint Kit"}
-  rc_obj37_37{"OptiGrid Job Card #4782 (back page)"}
-  rc_obj38_38{"Security Camera Monitors"}
-  rc_obj39_39{"Camera System Logs"}
-  rc_obj40_40{"Access Control Export: HV Plant Room"}
-  rc_security_equipment_locker_41[["Security Equipment Locker"]]
-  rc_security_spare_keycard_l1_42{"Spare Keycard (Level 1)"}
-  rc_obj43_43{"Incident Response Guide"}
-  rc_analog_thermometer_44{"Analogue Thermometer — Rack Bank C Wall"}
-  rc_rack_status_panel_45{"Battery Rack Status Panels (Digital)"}
-  rc_hydrogen_detector_46{"H₂ Gas Detector Panel"}
-  rc_obj47_47{"BESS Process Diagram"}
-  rc_hall1_round_panel_48{"Duty Round Panel"}
-  rc_npc_entropy_operative_cipher_49("ENTROPY Operative 'Cipher'")
-  rc_obj50_50{"Cipher's Intelligence Note"}
-  rc_obj51_51{"Rack Bank Maintenance Manifest"}
-  rc_bms_bypass_module_52{"BMS Interlock-Bypass Module"}
-  rc_obj53_53{"Emergency Procedures"}
-  rc_npc_entropy_operative_relay_54("ENTROPY Operative 'Relay'")
-  rc_obj55_55{"Workshop Keycard (Level 2)"}
-  rc_obj56_56{"OptiGrid Operations Log"}
-  rc_esd_pushbutton_57{"Emergency Shutdown Pushbutton — Rack Banks A-C"}
-  rc_obj58_58{"ENTROPY Command Laptop"}
-  rc_obj59_59{"Facility Blueprints (Marked)"}
-  rc_obj60_60{"Critical Mass Coordination Log"}
-  rc_obj61_61{"Voltage's Operation Log"}
-  rc_npc_voltage_critical_mass_62("Voltage (Critical Mass)")
-  rc_npc_entropy_operative_static_63("ENTROPY Operative 'Static'")
-  rc_obj64_64{"Loading Dock Schedule"}
-  rc_obj65_65{"Voltage's Escape Plan"}
-  rc_extraction_gobag_66[["Abandoned Extraction Go-Bag"]]
-  rc_obj67_67{"Social Fabric Safehouse Card (Encoded)"}
+  rc_npc_dee_okafor_31("Dee Okafor")
+  rc_vm_launcher_bms_jump_server_32{"BMS Jump Server Terminal"}
+  rc_flag_station_dropsite_33{"SAFETYNET Drop-Site Terminal"}
+  rc_obj34_34{"Workshop Access Log"}
+  rc_obj35_35{"Network Monitoring Station"}
+  rc_optigrid_tool_case_36[["OptiGrid Tool Case"]]
+  rc_obj37_37{"Fingerprint Kit"}
+  rc_obj38_38{"OptiGrid Job Card #4782 (back page)"}
+  rc_mercer_config_sheet_39{"Bypass Module Config Sheet"}
+  rc_obj40_40{"Security Camera Monitors"}
+  rc_obj41_41{"Camera System Logs"}
+  rc_obj42_42{"Access Control Export: HV Plant Room"}
+  rc_security_equipment_locker_43[["Security Equipment Locker"]]
+  rc_security_spare_keycard_l1_44{"Spare Keycard (Level 1)"}
+  rc_obj45_45{"Incident Response Guide"}
+  rc_analog_thermometer_46{"Analogue Thermometer — Rack Bank C Wall"}
+  rc_rack_status_panel_47{"Battery Rack Status Panels (Digital)"}
+  rc_hydrogen_detector_48{"H₂ Gas Detector Panel"}
+  rc_obj49_49{"BESS Process Diagram"}
+  rc_hall1_round_panel_50{"Duty Round Panel"}
+  rc_npc_entropy_operative_cipher_51("ENTROPY Operative 'Cipher'")
+  rc_obj52_52{"Cipher's Intelligence Note"}
+  rc_obj53_53{"Rack Bank Maintenance Manifest"}
+  rc_bms_bypass_module_54{"BMS Interlock-Bypass Module"}
+  rc_obj55_55{"Emergency Procedures"}
+  rc_npc_entropy_operative_relay_56("ENTROPY Operative 'Relay'")
+  rc_obj57_57{"Workshop Keycard (Level 2)"}
+  rc_obj58_58{"OptiGrid Operations Log"}
+  rc_npc_entropy_operative_relay_59("ENTROPY Operative 'Relay'")
+  rc_npc_voltage_critical_mass_60("Voltage (Critical Mass)")
+  rc_npc_gareth_price_61("Gareth Price")
+  rc_npc_dee_okafor_62("Dee Okafor")
+  rc_npc_sam_whitlock_63("Sam Whitlock")
+  rc_esd_pushbutton_64{"Emergency Shutdown Pushbutton — Rack Banks A-C"}
+  rc_obj65_65{"ENTROPY Command Laptop"}
+  rc_obj66_66{"Facility Blueprints (Marked)"}
+  rc_obj67_67{"Critical Mass Coordination Log"}
+  rc_obj68_68{"Voltage's Operation Log"}
+  rc_npc_voltage_critical_mass_69("Voltage (Critical Mass)")
+  rc_npc_entropy_operative_static_70("ENTROPY Operative 'Static'")
+  rc_obj71_71{"Loading Dock Schedule"}
+  rc_obj72_72{"Voltage's Escape Plan"}
+  rc_extraction_gobag_73[["Abandoned Extraction Go-Bag"]]
+  rc_obj74_74{"Social Fabric Safehouse Card (Encoded)"}
 
   main_entrance --> operations_office
   operations_office --> scada_control_room
@@ -651,49 +666,56 @@
   scada_control_room --> rc_scada_hmi_display_28
   scada_control_room --> rc_obj29_29
   scada_control_room --> rc_obj30_30
-  engineering_workshop --> rc_vm_launcher_bms_jump_server_31
-  engineering_workshop --> rc_flag_station_dropsite_32
-  engineering_workshop --> rc_obj33_33
+  scada_control_room --> rc_npc_dee_okafor_31
+  engineering_workshop --> rc_vm_launcher_bms_jump_server_32
+  engineering_workshop --> rc_flag_station_dropsite_33
   engineering_workshop --> rc_obj34_34
-  engineering_workshop --> rc_optigrid_tool_case_35
-  rc_optigrid_tool_case_35 --> rc_obj36_36
-  rc_optigrid_tool_case_35 --> rc_obj37_37
-  security_office --> rc_obj38_38
-  security_office --> rc_obj39_39
+  engineering_workshop --> rc_obj35_35
+  engineering_workshop --> rc_optigrid_tool_case_36
+  rc_optigrid_tool_case_36 --> rc_obj37_37
+  rc_optigrid_tool_case_36 --> rc_obj38_38
+  rc_optigrid_tool_case_36 --> rc_mercer_config_sheet_39
   security_office --> rc_obj40_40
-  security_office --> rc_security_equipment_locker_41
-  rc_security_equipment_locker_41 --> rc_security_spare_keycard_l1_42
-  rc_security_equipment_locker_41 --> rc_obj43_43
-  battery_hall_1 --> rc_analog_thermometer_44
-  battery_hall_1 --> rc_rack_status_panel_45
-  battery_hall_1 --> rc_hydrogen_detector_46
-  battery_hall_1 --> rc_obj47_47
-  battery_hall_1 --> rc_hall1_round_panel_48
-  battery_hall_1 --> rc_npc_entropy_operative_cipher_49
-  rc_npc_entropy_operative_cipher_49 --> rc_obj50_50
-  battery_hall_2 --> rc_obj51_51
-  battery_hall_2 --> rc_bms_bypass_module_52
+  security_office --> rc_obj41_41
+  security_office --> rc_obj42_42
+  security_office --> rc_security_equipment_locker_43
+  rc_security_equipment_locker_43 --> rc_security_spare_keycard_l1_44
+  rc_security_equipment_locker_43 --> rc_obj45_45
+  battery_hall_1 --> rc_analog_thermometer_46
+  battery_hall_1 --> rc_rack_status_panel_47
+  battery_hall_1 --> rc_hydrogen_detector_48
+  battery_hall_1 --> rc_obj49_49
+  battery_hall_1 --> rc_hall1_round_panel_50
+  battery_hall_1 --> rc_npc_entropy_operative_cipher_51
+  rc_npc_entropy_operative_cipher_51 --> rc_obj52_52
   battery_hall_2 --> rc_obj53_53
-  battery_hall_2 --> rc_npc_entropy_operative_relay_54
-  rc_npc_entropy_operative_relay_54 --> rc_obj55_55
-  rc_npc_entropy_operative_relay_54 --> rc_obj56_56
-  plant_room --> rc_esd_pushbutton_57
-  plant_room --> rc_obj58_58
-  plant_room --> rc_obj59_59
-  plant_room --> rc_obj60_60
-  plant_room --> rc_obj61_61
-  plant_room --> rc_npc_voltage_critical_mass_62
-  plant_room --> rc_npc_entropy_operative_static_63
-  loading_dock --> rc_obj64_64
-  loading_dock --> rc_obj65_65
-  loading_dock --> rc_extraction_gobag_66
-  rc_extraction_gobag_66 --> rc_obj67_67
+  battery_hall_2 --> rc_bms_bypass_module_54
+  battery_hall_2 --> rc_obj55_55
+  battery_hall_2 --> rc_npc_entropy_operative_relay_56
+  rc_npc_entropy_operative_relay_56 --> rc_obj57_57
+  rc_npc_entropy_operative_relay_56 --> rc_obj58_58
+  battery_hall_2 --> rc_npc_entropy_operative_relay_59
+  battery_hall_2 --> rc_npc_voltage_critical_mass_60
+  battery_hall_2 --> rc_npc_gareth_price_61
+  battery_hall_2 --> rc_npc_dee_okafor_62
+  battery_hall_2 --> rc_npc_sam_whitlock_63
+  plant_room --> rc_esd_pushbutton_64
+  plant_room --> rc_obj65_65
+  plant_room --> rc_obj66_66
+  plant_room --> rc_obj67_67
+  plant_room --> rc_obj68_68
+  plant_room --> rc_npc_voltage_critical_mass_69
+  plant_room --> rc_npc_entropy_operative_static_70
+  loading_dock --> rc_obj71_71
+  loading_dock --> rc_obj72_72
+  loading_dock --> rc_extraction_gobag_73
+  rc_extraction_gobag_73 --> rc_obj74_74
 
-  class main_entrance,operations_office,scada_control_room,security_office,battery_hall_1,loading_dock room
-  class engineering_workshop,battery_hall_2,plant_room lock
-  class rc_obj1_1,rc_obj2_2,rc_reception_cooler_3,rc_safetynet_field_guide_rfid_cloning_9,rc_safetynet_field_guide_lockpicking_10,rc_safetynet_field_guide_recon_network_mapping_11,rc_safetynet_field_guide_vuln_analysis_12,rc_safetynet_field_guide_erlang_ssh_13,rc_safetynet_field_guide_cyberchef_14,rc_safetynet_field_guide_proftpd_15,rc_relayed_workshop_keycard_16,rc_obj21_21,rc_obj22_22,rc_obj23_23,rc_obj24_24,rc_ops_kettle_25,rc_vance_level1_keycard_27,rc_scada_hmi_display_28,rc_obj29_29,rc_obj30_30,rc_vm_launcher_bms_jump_server_31,rc_flag_station_dropsite_32,rc_obj33_33,rc_obj34_34,rc_obj36_36,rc_obj37_37,rc_obj38_38,rc_obj39_39,rc_obj40_40,rc_security_spare_keycard_l1_42,rc_obj43_43,rc_analog_thermometer_44,rc_rack_status_panel_45,rc_hydrogen_detector_46,rc_obj47_47,rc_hall1_round_panel_48,rc_obj50_50,rc_obj51_51,rc_bms_bypass_module_52,rc_obj53_53,rc_obj55_55,rc_obj56_56,rc_esd_pushbutton_57,rc_obj58_58,rc_obj59_59,rc_obj60_60,rc_obj61_61,rc_obj64_64,rc_obj65_65,rc_obj67_67 item
-  class rc_npc_agent_hax_4,rc_npc_director_magnus_netherton_5,rc_npc_agent_0x47_nightshade_6,rc_npc_security_guard_7,rc_npc_agent_hax_8,rc_npc_robert_vance_ops_desk_17,rc_npc_agent_hax_18,rc_npc_ibrahim_diallo_19,rc_npc_joanne_pell_20,rc_npc_robert_vance_26,rc_npc_entropy_operative_cipher_49,rc_npc_entropy_operative_relay_54,rc_npc_voltage_critical_mass_62,rc_npc_entropy_operative_static_63 npc
-  class rc_optigrid_tool_case_35,rc_security_equipment_locker_41,rc_extraction_gobag_66 container
+  class main_entrance,operations_office,scada_control_room,security_office,battery_hall_1 room
+  class engineering_workshop,battery_hall_2,plant_room,loading_dock lock
+  class rc_obj1_1,rc_obj2_2,rc_reception_cooler_3,rc_safetynet_field_guide_rfid_cloning_9,rc_safetynet_field_guide_lockpicking_10,rc_safetynet_field_guide_recon_network_mapping_11,rc_safetynet_field_guide_vuln_analysis_12,rc_safetynet_field_guide_erlang_ssh_13,rc_safetynet_field_guide_cyberchef_14,rc_safetynet_field_guide_proftpd_15,rc_relayed_workshop_keycard_16,rc_obj21_21,rc_obj22_22,rc_obj23_23,rc_obj24_24,rc_ops_kettle_25,rc_vance_level1_keycard_27,rc_scada_hmi_display_28,rc_obj29_29,rc_obj30_30,rc_vm_launcher_bms_jump_server_32,rc_flag_station_dropsite_33,rc_obj34_34,rc_obj35_35,rc_obj37_37,rc_obj38_38,rc_mercer_config_sheet_39,rc_obj40_40,rc_obj41_41,rc_obj42_42,rc_security_spare_keycard_l1_44,rc_obj45_45,rc_analog_thermometer_46,rc_rack_status_panel_47,rc_hydrogen_detector_48,rc_obj49_49,rc_hall1_round_panel_50,rc_obj52_52,rc_obj53_53,rc_bms_bypass_module_54,rc_obj55_55,rc_obj57_57,rc_obj58_58,rc_esd_pushbutton_64,rc_obj65_65,rc_obj66_66,rc_obj67_67,rc_obj68_68,rc_obj71_71,rc_obj72_72,rc_obj74_74 item
+  class rc_npc_agent_hax_4,rc_npc_director_magnus_netherton_5,rc_npc_agent_0x47_nightshade_6,rc_npc_security_guard_7,rc_npc_agent_hax_8,rc_npc_robert_vance_ops_desk_17,rc_npc_agent_hax_18,rc_npc_ibrahim_diallo_19,rc_npc_joanne_pell_20,rc_npc_robert_vance_26,rc_npc_dee_okafor_31,rc_npc_entropy_operative_cipher_51,rc_npc_entropy_operative_relay_56,rc_npc_entropy_operative_relay_59,rc_npc_voltage_critical_mass_60,rc_npc_gareth_price_61,rc_npc_dee_okafor_62,rc_npc_sam_whitlock_63,rc_npc_voltage_critical_mass_69,rc_npc_entropy_operative_static_70 npc
+  class rc_optigrid_tool_case_36,rc_security_equipment_locker_43,rc_extraction_gobag_73 container
   class node_start start`
     };
     const rendered = {};

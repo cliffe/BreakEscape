@@ -80,6 +80,14 @@
    "hud": "redirect_window_display"
   },
   {
+   "advance": 4
+  },
+  {
+   "expect": {
+    "redirect_call_missed": true
+   }
+  },
+  {
    "talk": "phone",
    "reload": "page",
    "picks": [
@@ -139,7 +147,7 @@
   {
    "said": [
     "it's Elena's door code, so she told the truth",
-    "The moment that operator flag goes through the relay, they see you and the window to move the team shuts for good. If you're moving them, now's the time."
+    "When you submit the operator login flag at the relay, they see you and the window to move the team shuts for good. If you're moving them, now's the time."
    ]
   },
   {
@@ -201,7 +209,7 @@
   {
    "said": [
     "You weighed moving the team with the window open, and held",
-    "You knew. You found it and it did not move",
+    "You knew, and the team stayed where it was",
     "Above expectations"
    ],
    "notSaid": [

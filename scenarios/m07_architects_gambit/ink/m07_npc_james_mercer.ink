@@ -89,9 +89,9 @@ Dr. James Mercer: Sit if you like. You've walked a long way through my building.
 
 === stance_gate ===
 {grid_saved:
-    Dr. James Mercer: There's no clock now, so we can be honest. Tell me how you've decided to hold this.
+    Dr. James Mercer: There's no clock now, so we can be honest. How do you want to do this?
 - else:
-    Dr. James Mercer: Before you start. Tell me how you've decided to hold this. It changes how long it takes.
+    Dr. James Mercer: Before you start, tell me how you want to do this. It changes how long it takes.
 }
 
 + [{grid_saved:You were going to kill hundreds of people tonight, and you knew the number.|You're going to kill hundreds of people tonight and you know the number.}]
@@ -186,7 +186,7 @@ Dr. James Mercer: The system doesn't respond to argument. It responds to consequ
 Dr. James Mercer: So I stopped arguing.
 
 + [That is a very long way to walk to reach murder.]
-    Dr. James Mercer: It's a very long way to walk to reach anything. That's what the length is for.
+    Dr. James Mercer: Eleven years of being declined. It was a long way. That's why I'm sure.
     -> back
 + [You wanted to be right more than you wanted to be listened to.]
     Dr. James Mercer: No. I wanted to be listened to for eight years. Being right was what I had left.
@@ -199,7 +199,7 @@ Dr. James Mercer: Two hundred and forty at the low end. Three hundred and eighty
 
 Dr. James Mercer: Hospitals, roads with no signals, old people in cold apartments. The breakdown is on the page.
 
-Dr. James Mercer: Restoration is four to seven days, because nobody stocks transformers of that class. Which is itself the finding.
+Dr. James Mercer: Restoration is four to seven days, because the spares are three states away. Which is itself the finding.
 
 + [You memorised them.]
     Dr. James Mercer: I wrote them. It would be a strange sort of cowardice to write them and then decline to know them.
@@ -265,9 +265,9 @@ Narrator: He reads it again.
 Dr. James Mercer: The lesson stands whether or not somebody else found it convenient. The grid is still fragile. The number is still the number.
 
 + [It stands. It just isn't yours. You were the noise.]
-    Dr. James Mercer: Then he chose well. I'd have been very hard to use for anything small.
+    Dr. James Mercer: Then the Architect chose well. I'd have been very hard to use for anything small.
     -> back
-+ [He needed somebody who'd sign the page. That's all you were for.]
++ [The Architect needed somebody who'd sign the page. That's all you were for.]
     Dr. James Mercer: I'd like you to know that I would have done it regardless.
     -> back
 
@@ -285,7 +285,7 @@ Dr. James Mercer: The lesson stands whether or not somebody else found it conven
     -> resolution_choices
 }
 // Phase 4 dialogue C1 (D7-28): the abort goes in from the relay once root is in; this chair takes none.
-Dr. James Mercer: End it how? This chair takes no abort while the host drives it, and the sequence doesn't care what happens to me.
+Dr. James Mercer: End it how? This console can't abort the sequence, and the sequence doesn't care what happens to me.
 Dr. James Mercer: I built it that way so I couldn't be leaned on.
 
 Dr. James Mercer: You don't need me. That's the part everyone gets wrong. You need the host in the server hall.
@@ -359,7 +359,7 @@ Narrator: Two state police officers come through the door. By the stairwell he i
 #set_global:mercer_fate:arrested
 #complete_task:confront_mercer
 
-Narrator: He sits down, as though standing now needs a reason.
+Narrator: He sits down heavily.
 
 {flag4_submitted:
     Dr. James Mercer: Whatever you've done to the host, I didn't help you do it. I want you to be clear about that.
