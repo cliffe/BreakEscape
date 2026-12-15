@@ -1,0 +1,9 @@
+{"steps":[
+{"note": "Fold B: with the fund found, Kemal opens on the badge and the stand-off no longer offers the FCA line (HaX: the FCA line is dead now). The casualty line, the fight and backing off remain."},
+{"set": {"briefing_played": true, "guard_resolved": true, "exchange_infiltrated": true, "found_architects_fund": true}},
+{"room": "executive_wing"},
+{"talk": "minder", "picks": ["Back off down the corridor"]},
+{"said": ["Mr Nakamoto isn't taking visitors tonight. Your badge is on the door log.", "Show him the casualty line", "step aside, or I'll move you", "Back off down the corridor"], "notSaid": ["compliance file has my name on it", "The FCA. Routine"]},
+{"expect": {"minder_passed": false, "minder_hostile": false}},
+{"maxRun": 9}
+]}

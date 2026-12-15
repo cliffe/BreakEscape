@@ -69,6 +69,10 @@ VAR blockchain_debrief_available = false
 VAR fund_debrief_available = false
 VAR found_wallet_keys = false
 VAR assets_decided = false
+VAR transfer_started = false     // Synced scenario global (m06 S3): Satoshi's sweep is running
+VAR sweep_1_lost = false         // Synced scenario global (m06 S3): first $3.2 million has gone
+VAR sweep_2_lost = false         // Synced scenario global (m06 S3)
+VAR sweep_3_lost = false         // Synced scenario global (m06 S3)
 VAR monitoring_enabled = false
 VAR satoshi_ko = false
 VAR irina_confirmed_slot = false
@@ -215,6 +219,10 @@ Everything after that is joining up the cells' money.
 + {not irina_ko and not irina_fate_decided} [How do I play Volkova?]
     -> irina_guidance
 
+// m06 S5: opt-in pointer for the optional safe; says where to look, never the number.
++ {found_architects_fund and not architect_identity_found and not executive_safe_opened} [Where do I look for the safe?]
+    -> safe_help
+
 // Fixed choices, always last. PASS 3 playtest (engine E9): phone history is
 // memory-only, so HaX's timed texts are gone after a reload. The recap
 // repeats whatever still applies.
@@ -231,7 +239,7 @@ Everything after that is joining up the cells' money.
 
 === password_help ===
 ~ password_hint_given = true
-Crypto shops all do it. A coin name with a year bolted on.
+Crypto shops all do it. A coin name and a year.
 Volkova keeps an audit list of the exact words her people pick. Get it. The IT checklist on the checkpoint noticeboard has the rule.
 And once one account falls, try that password on the rest. Admins reuse.
 -> password_help_choices
@@ -348,37 +356,36 @@ Try the other way first.
     }
 }
 {found_architects_fund and irina_exec_badge_given and not satoshi_confronted:
-    You've the badge. The wing's east of the data centre; his office is north of that.
+    You've the badge. Back stairs, east door of the data centre.
     // Round 2 (R2-m10, R2-M3): only while the minder still stands in the way.
     // Puzzle chains m5: and not once the player has been through his door.
+    // m06 S5: once the fund is found Kemal stands at the door, so the slip is closed.
     {not minder_passed and not minder_ko and not minder_fighting and not minder_walked and not resolve_aim_open:
-        He keeps a minder on that corridor, and the minder has the key to Satoshi's door.
-        {cover_strained:
-            With your cover strained, he won't take the FCA line.
-            // Struggling run A (S1): only offer Volkova's word while it exists.
-            {irina_recruited and not irina_ko:
-                Volkova's word will get you past him.
-            }
-            Or pick the door when he walks back to the data-centre end. Wait by the trophy cabinet until then, out of his sight.
-            Or show him the casualty line on the fund.
-        - else:
-            The FCA line should get him to open it. If it doesn't, pick it while his back's turned.
+        He keeps a minder on that corridor, and he has the key to Satoshi's door.
+        Tonight he's standing at it, and the FCA line won't open it.
+        {irina_recruited and not irina_ko:
+            Volkova's word will get you past him.
         }
+        Or show him the casualty line on the fund, or fight him.
     }
 }
 {irina_recruited and not architect_identity_found:
-    Volkova says Satoshi's safe is 2140.
+    Volkova told you what his safe code means. Put it next to Priya's margin.
 }
 {satoshi_confronted and not irina_recruited and not architect_identity_found:
-    His safe is optional. Priya's margin notes, the clipping in his corridor and Volkova's email all point at one number.
+    His safe is optional. Priya's margin notes, the clipping in his corridor and Volkova's email all point at it.
 }
 {satoshi_confronted and found_architects_fund and not assets_decided:
-    The wallet's still yours to decide. Freeze it, or leave it running and watch it.
+    {transfer_started:
+        He's sweeping it while you stand there. Freeze what's left, or leave it running and watch it.
+    - else:
+        The wallet's still yours to decide. Freeze it, or leave it running and watch it.
+    }
 }
 // Puzzle chains D2: the print kit's beat, once the player has seen the case.
 {resolve_aim_open and not signing_record_found:
     His desk has a signing case on a thumb reader.
-    His thumb will be on something he's proud of, on display where visitors walk past. Not the desk.
+    Lift his print with the fingerprint kit from something he handles outside the office.
 }
 {asset_decision_deferred and not found_architects_fund:
     You can't decide about a wallet you haven't found. It's on the custody console.
@@ -489,7 +496,7 @@ Or watch it. We map every cell that draws on it, and the money reaches them.
 
 === handler_recommendation ===
 // lint: call-knot
-The call's yours.
+Your call. If you want mine:
 Watching still works if we detain him. The payout's pre-signed. We keep it quiet until it's gone.
 ~ reacted_fund = true
 #exit_conversation
@@ -554,9 +561,14 @@ That's the vault account, and the recovery keys are in your kit.
 // playtest): a forced phone open took over the screen. Since engine 18237332
 // her items drop beside her; the hub offers copies on request.
 
+=== safe_help ===
+#speaker:agent_0x99
+Three things: the email on Volkova's desk, Priya's margin notes, and the press clipping in his corridor.
+-> hub
+
 === exec_reader_help ===
 #speaker:agent_0x99
-That reader wants Satoshi's spare badge, not the CTO one.
+That reader wants the spare executive badge, not the CTO one.
 {irina_ko or irina_taken:
     {
     - found_architects_fund and irina_ko:
@@ -599,7 +611,7 @@ Rebuilt from the reader logs. Sent. Her office is west off the trading floor.
     -> relay_done
 }
 #give_item:keycard:relayed_executive_badge
-Rebuilt from the reader logs. Sent. The wing's east of the data centre.
+Rebuilt from the reader logs. Sent. Back stairs, east door of the data centre.
 -> relay_done
 
 === relay_done ===
@@ -614,9 +626,20 @@ Rebuilt from the reader logs. Sent. The wing's east of the data centre.
     -> hub
 }
 He's down. Extraction's on its way for him.
-For the file, that's Satoshi's Ghost, the Crypto Anarchists' leader. Not Ghost Protocol.
+{not reacted_fund:
+    For the file, that's Satoshi's Ghost, the Crypto Anarchists' leader. Not Ghost Protocol.
+}
 {found_architects_fund:
-    Which leaves the wallet to you. $12.8 million still pending. What do we do with it?
+    {
+    - sweep_3_lost:
+        Which leaves the wallet to you. $3.2 million still pending. What do we do with it?
+    - sweep_2_lost:
+        Which leaves the wallet to you. $6.4 million still pending. What do we do with it?
+    - sweep_1_lost:
+        Which leaves the wallet to you. $9.6 million still pending. What do we do with it?
+    - else:
+        Which leaves the wallet to you. $12.8 million still pending. What do we do with it?
+    }
 - else:
     Which leaves his wallet, and we don't know which slot it is yet.
 }
@@ -627,14 +650,23 @@ For the file, that's Satoshi's Ghost, the Crypto Anarchists' leader. Not Ghost P
     #set_variable:assets_seized=true
     #set_variable:assets_decided=true
     #complete_task:decide_asset_strategy
-    Done. The $12.8 million that hadn't gone out is in a wallet we hold. The advances already reached the cells.
+    {
+    - sweep_3_lost:
+        Done. The $3.2 million that hadn't gone out is in a wallet we hold. The advances already reached the cells.
+    - sweep_2_lost:
+        Done. The $6.4 million that hadn't gone out is in a wallet we hold. The advances already reached the cells.
+    - sweep_1_lost:
+        Done. The $9.6 million that hadn't gone out is in a wallet we hold. The advances already reached the cells.
+    - else:
+        Done. The $12.8 million that hadn't gone out is in a wallet we hold. The advances already reached the cells.
+    }
     #exit_conversation
     -> hub
 + {found_architects_fund} [Leave it running. I want every cell that reaches for it on a list.]
     #set_variable:monitoring_enabled=true
     #set_variable:assets_decided=true
     #complete_task:decide_asset_strategy
-    Tagged and watching. The balances will reach the cells, and we'll see every one of them land.
+    Tagged and watching. What's left keeps moving, and we'll see every wallet it lands in.
     #exit_conversation
     -> hub
 + {not found_architects_fund} [Not yet. I need to know which slot it is.]
@@ -662,7 +694,7 @@ For the file, that's Satoshi's Ghost, the Crypto Anarchists' leader. Not Ghost P
 { extract_choices > 0:
     Police are close now.
 - else:
-    Police are twenty minutes out. Whatever you leave in there is their evidence.
+    The rest of the police are twenty minutes out. Whatever you leave in there is their evidence.
 }
 {not architect_identity_found:
     {executive_safe_opened:

@@ -52,13 +52,13 @@
     },
     {
       "id": "door_executive_wing",
-      "label": "Executive<br/>RFID lock",
+      "label": "Executive Lift and Stairs<br/>RFID lock",
       "kind": "lock",
       "optional": false
     },
     {
       "id": "executive_wing",
-      "label": "Executive",
+      "label": "Executive Lift and Stairs",
       "kind": "room",
       "optional": false
     },

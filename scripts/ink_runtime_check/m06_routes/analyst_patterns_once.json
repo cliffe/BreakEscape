@@ -1,0 +1,7 @@
+{"steps":[
+{"note":"S7: the pattern walk-through via suspicious_patterns sets the same state as pattern_concerns, so the hub hides the duplicate routes (checked in the options offered after it); the mixer question is a once-only choice."},
+{"talk":"analyst","knot":"suspicious_patterns","picks":["Where's the money going","Or what"]},
+{"expect":{"analyst_walked_through":true}},
+{"notSaid":["Has anything in the flow looked wrong","What do you think it means"]},
+{"maxRun":9}
+]}

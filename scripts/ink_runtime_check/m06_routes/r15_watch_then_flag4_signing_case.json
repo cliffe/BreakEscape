@@ -8,7 +8,7 @@
 {"set": {"found_blockchain_evidence": true, "flag1_submitted": true, "flag2_submitted": true, "flag3_submitted": true, "found_architects_fund": true}},
 {"talk": "irina", "picks": ["Satoshi's wing", "something you need to see", "Never mind where", "You built it believing"]},
 {"room": "executive_wing"},
-{"talk": "minder", "knot": "on_sighted", "picks": ["compliance file"]},
+{"talk": "minder", "knot": "on_sighted", "picks": ["casualty line"]},
 {"room": "satoshi_office"},
 {"set": {"resolve_aim_open": true}},
 {"talk": "satoshi", "picks": ["Satoshi's Ghost", "You worked out how many", "You're a criminal", "I'm leaving it running", "The map's worth more", "No. Your ideology"]},

@@ -81,6 +81,12 @@ VAR cover_strained = false   // Pass 5 A3: synced; the floor has a reason to rin
 VAR given_time = false  // Synced scenario global (scenario design R1, M1: survives a reload)
 VAR wordlist_handed = false   // playtest D4: menu latch, same conversation
 VAR badge_handed = false
+// S2 (m06 story rework): synced scenario globals, declared by the scenario.
+VAR satoshi_confronted = false
+VAR assets_decided = false     // set by the Satoshi ink and by the phone's decision: the detention has happened
+VAR irina_heard_arrest = false // set here once she has been told
+VAR transfer_started = false
+VAR sweep_1_lost = false
 // Final round (m03 pattern): set by every exit, so the resting knot's re-entry
 // line shows on a reopen and never in the same batch as a goodbye.
 VAR hub_quiet = false
@@ -94,6 +100,9 @@ VAR hub_quiet = false
 ~ exec_badge_turn = -1
 {irina_fate_decided:
     -> after_choice
+}
+{assets_decided and not irina_heard_arrest and not irina_fate_decided:
+    -> heard_arrest
 }
 // Playtest D1: the openers used to sit inside {first_meeting:} with no divert,
 // so they fell through into the hub and all seven options showed at once. A
@@ -109,6 +118,19 @@ VAR hub_quiet = false
 Dr. Irina Volkova: Back again. What do you need?
 ~ hub_quiet = true
 -> hub
+
+=== heard_arrest ===
+#speaker:irina_volkova
+Dr. Irina Volkova: The police went up to his wing. I heard the lift.
+Dr. Irina Volkova: Is it true? The fund, the cells.
++ [Yes. It's all in the file.]
+    ~ irina_heard_arrest = true
+    #set_variable:irina_heard_arrest=true
+    -> hub
++ [Not here. Walk me through your mixer first.]
+    ~ irina_heard_arrest = true
+    #set_variable:irina_heard_arrest=true
+    -> hub
 
 === first_meeting_scene ===
 #speaker:irina_volkova
@@ -239,13 +261,25 @@ Dr. Irina Volkova: So what does the FCA want to see? Our customer checks are com
 
 + [That's all for now.]
     #speaker:irina_volkova
-    {irina_trust >= 30:
-        Dr. Irina Volkova: Find me if you need anything else.
-    - else:
-        {irina_trust >= 0:
-            Dr. Irina Volkova: Alright. I'll be here.
+    { not found_architects_fund:
+        { read_settlement_log:
+            Dr. Irina Volkova: You have the log. Check a slot against it at the custody console, and come back when you know.
         - else:
-            Dr. Irina Volkova: Fine.
+            { irina_trust >= 0:
+                Dr. Irina Volkova: The settlement log is in the data centre. Start there, then come back.
+            - else:
+                Dr. Irina Volkova: Fine. The settlement log is in the data centre. Start there.
+            }
+        }
+    - else:
+        {irina_trust >= 30:
+            Dr. Irina Volkova: Find me if you need anything else.
+        - else:
+            {irina_trust >= 0:
+                Dr. Irina Volkova: Alright. I'll be here.
+            - else:
+                Dr. Irina Volkova: Fine.
+            }
         }
     }
     ~ hub_quiet = true
@@ -285,11 +319,11 @@ Dr. Irina Volkova: So what does the FCA want to see? Our customer checks are com
 
     {
     - not asked_research and irina_suspicious and not asked_paperwork:
-        Dr. Irina Volkova: Talk to me about the work first. Ask about my research or our procedures, then ask again.
+        Dr. Irina Volkova: You haven't asked me one thing about the work yet. Start there.
     - not asked_research:
-        Dr. Irina Volkova: Talk to me about the work first. Ask about my research, then ask again.
+        Dr. Irina Volkova: You haven't asked about my research. Start there.
     - irina_suspicious and not asked_paperwork:
-        Dr. Irina Volkova: Talk to me about the work first. Ask about our procedures, then ask again.
+        Dr. Irina Volkova: Ask me what a supervisor would ask. Procedures. Then we'll see.
     - else:
         Dr. Irina Volkova: Ask me again once we've talked a little longer.
     }
@@ -361,7 +395,7 @@ Dr. Irina Volkova: Satoshi is paranoid about doors and careless about passwords.
     - cover_strained and irina_trust >= 25:
         Dr. Irina Volkova: There's been talk about you tonight. Until it stops, my badge stays on my neck.
     - else:
-        Dr. Irina Volkova: My badge stays on my neck for a visitor I met an hour ago. Nothing personal.
+        Dr. Irina Volkova: My badge stays on my neck for a visitor I met tonight. Nothing personal.
     }
 
     Narrator: Her lanyard hangs open at her collar, well within a cloner's range.
@@ -387,7 +421,7 @@ Narrator: She keeps talking.
     #speaker:narrator
     Narrator: One pass, EM4100, a clean copy. She never noticed.
     #speaker:irina_volkova
-    Dr. Irina Volkova: ...anyway. You didn't come here for a lecture on elliptic curves.
+    Dr. Irina Volkova: ...anyway. You didn't come here for a lecture on the maths.
 - else:
     #speaker:narrator
     Narrator: The cloner didn't get a clean read.
@@ -422,7 +456,7 @@ Narrator: She keeps talking.
 }
 #give_item:keycard:executive_access_badge
 Dr. Irina Volkova: I put the readers in on his floor. Facilities lent me a spare to do it and never asked for it back. Here.
-Dr. Irina Volkova: His wing is east of the data centre. He'll be at his desk. He always is.
+Dr. Irina Volkova: His wing's up the back stairs, through the east door of the data centre. He'll be at his desk. He always is.
 {irina_fate_decided:
     -> after_choice
 }
@@ -463,7 +497,7 @@ Dr. Irina Volkova: Where did you get our internal analysis?
 - else:
     ~ irina_trust += 15
     #influence_increased
-    Dr. Irina Volkova: RansomInc. That's the hospital money, pooled. It went through my mixer.
+    Dr. Irina Volkova: Ransomware Incorporated. That's the hospital money, pooled. It went through my mixer.
     Dr. Irina Volkova: I told myself it was about privacy. I am finding that harder to say out loud than I used to.
 }
 ~ moral_conflict_revealed = true
@@ -497,12 +531,16 @@ Narrator: You put your SAFETYNET credentials on the desk.
     Dr. Irina Volkova: I wrote the mixer so nobody could see where money went. Not so nobody could see this. #delivery: having read it twice, shaken
 }
 
-+ [You built it believing in it. They turned it. Help us take it apart.]
++ [You built it believing in it. He turned it. Help us take it apart.]
     ~ irina_trust += 10
     #influence_increased
     -> recruitment_decision
 + [You're in this to your neck. The honest way out is helping us end it.]
     ~ irina_trust += 5
+    #influence_increased
+    -> recruitment_decision
++ {satoshi_confronted and assets_decided} [Satoshi's in custody. Help us take apart what he built.]
+    ~ irina_trust += 10
     #influence_increased
     -> recruitment_decision
 + [Dr Volkova, I'm detaining you. The police will take it from here.]
@@ -520,12 +558,24 @@ Narrator: You put your SAFETYNET credentials on the desk.
     {given_time:
         Dr. Irina Volkova: I said I'd think. I'm thinking. It's slower than you'd like.
     - else:
-        Dr. Irina Volkova: I won't turn on Satoshi because a stranger put a badge on my desk.
+        {
+        - assets_decided and shown_architects_fund:
+            Dr. Irina Volkova: They've taken him, and I'm left holding his mixer. That doesn't make me yours.
+        - assets_decided:
+            Dr. Irina Volkova: The police have him. That changes nothing about what I built.
+        - shown_architects_fund:
+            Dr. Irina Volkova: I've seen it. That doesn't make it easy to hand you the man who pays my staff.
+        - else:
+            Dr. Irina Volkova: I won't turn on Satoshi because a stranger put a badge on my desk.
+        }
 
         Dr. Irina Volkova: Financial privacy is a right. If people abuse it, that is on them.
     }
     {not shown_casualties:
-        Dr. Irina Volkova: Being pleasant isn't proof of what my mixer moved. Show me where the money went.
+        Dr. Irina Volkova: Being pleasant isn't proof of what my mixer moved. Show me where the money went, and who sent it.
+    }
+    {shown_casualties and not shown_architects_fund:
+        Dr. Irina Volkova: The fund page proves he signed it. Show me it came through my mixer.
     }
 
     + [Then you're complicit. You're detained until the police arrive.]
@@ -541,7 +591,11 @@ Narrator: You put your SAFETYNET credentials on the desk.
     // Scenario design R2 (n2): once she's had time, the player can still back
     // out, so "I need an answer" never leaves detention as the only choice.
     + {given_time} [Then I'll leave you to it. For now.]
-        Dr. Irina Volkova: Don't take too long. He notices when I'm quiet.
+        {assets_decided:
+            Dr. Irina Volkova: Don't take too long. They'll want a statement from me soon.
+        - else:
+            Dr. Irina Volkova: Don't take too long. He notices when I'm quiet.
+        }
         ~ hub_quiet = true
         #exit_conversation
         -> hub
@@ -592,7 +646,7 @@ Narrator: You give her your word.
     {executive_safe_opened:
         Dr. Irina Volkova: You have his safe open already. Whatever he keeps on The Architect is in there, in a file.
     - else:
-        Dr. Irina Volkova: His safe is 2140. The year the last bitcoin is mined. He told me once, as if it were clever.
+        Dr. Irina Volkova: His safe is a year that matters to him. He told me once, as if it were clever.
         Dr. Irina Volkova: Whatever he keeps on The Architect is in there.
     }
 }
@@ -676,8 +730,13 @@ Dr. Irina Volkova: Yes. Every deposit I cleared ended up there.
     ~ hub_quiet = false
     ~ exec_badge_turn = -1
 - else:
-    {irina_recruited:
-        Dr. Irina Volkova: {&What else do you need?|Ask, then.|Quickly. He calls down at odd hours.}
+    {
+    - irina_recruited and assets_decided:
+        Dr. Irina Volkova: {&What else do you need?|Ask, then.}
+    - irina_recruited:
+        Dr. Irina Volkova: {&What else do you need?|Ask, then.|Quickly. He calls down at odd hours, and he'll see your badge on the log.}
+    - assets_decided:
+        Dr. Irina Volkova: They'll want me at the station too. Quickly.
     - else:
         Narrator: She sits very still at her desk and doesn't look up. The police are on their way up for her, and she knows it.
     }
@@ -709,7 +768,12 @@ Dr. Irina Volkova: Yes. Every deposit I cleared ended up there.
     Dr. Irina Volkova: Take it. There's nothing in there I'm proud of any more.
     -> after_choice
 + [Nothing. Carry on.]
-    {irina_recruited:
+    {
+    - irina_recruited and assets_decided:
+        Dr. Irina Volkova: Then go. I'll be here when they want me.
+    - irina_recruited and sweep_1_lost:
+        Dr. Irina Volkova: Then be careful up there. He's moved the money once already tonight.
+    - irina_recruited:
         Dr. Irina Volkova: Then be careful up there.
     - else:
         Narrator: She doesn't answer.
