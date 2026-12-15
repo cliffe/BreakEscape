@@ -37,12 +37,14 @@ test('a head_start_out mapping skips use_the_console, only if the console was ne
     const completeIdx = list.findIndex((m) => m.completeTask === 'use_the_console');
     const skipIdx = list.findIndex((m) => m.skipTask === 'use_the_console');
     assert.ok(skipIdx > completeIdx, 'skip mapping appended after the existing ones');
-    // Later appends (the m10 blind-minors blast-door text, then the decode-task close on the model terminal)
-    // sit after it; only appends, so saved indices hold.
-    assert.equal(skipIdx, list.length - 3, 'skip mapping stays where it was appended, followed only by later appends');
-    assert.equal(list[list.length - 2].eventPattern, 'global_variable_changed:breach_open');
-    assert.equal(list[list.length - 1].eventPattern, 'item_unlocked');
-    assert.equal(list[list.length - 1].completeTask, 'decode_the_margin');
+    // Later appends (the blast-door text, the decode-task close, then the W8 release batch and the V2b
+    // vos_outcome withdrawal) all sit after it, in append order; only appends, so saved indices hold.
+    const breachIdx = list.findIndex((m) => m.eventPattern === 'global_variable_changed:breach_open'
+        && /The blast door's unlocked/.test(m.sendTimedMessage?.message ?? ''));
+    const decodeIdx = list.findIndex((m) => m.eventPattern === 'item_unlocked' && m.completeTask === 'decode_the_margin');
+    assert.ok(breachIdx > skipIdx, 'blast-door text appended after the skip mapping');
+    assert.ok(decodeIdx > breachIdx, 'decode close appended after the blast-door text');
+    assert.equal(list[decodeIdx].onceOnly, true);
     const m = list[skipIdx];
     assert.equal(m.eventPattern, 'global_variable_changed:head_start_out');
     assert.equal(m.onceOnly, true);
