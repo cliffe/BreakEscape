@@ -37,6 +37,16 @@ const hostileSrc = readFileSync(join(js, 'systems/npc-hostile.js'), 'utf8')
     .split("'./npc-sprites.js'").join(`'${dataUrl('export const getNPCDirection = () => "down";')}'`)
     .split("'./interaction-walls.js'").join(`'${dataUrl(readFileSync(join(js, 'systems/interaction-walls.js'), 'utf8'))}'`);
 const { initNPCHostileSystem } = await import(dataUrl(hostileSrc));
+const { parseHostileConfig } = await import(dataUrl(readFileSync(join(js, 'systems/hostile-config.js'), 'utf8')));
+// sessionStorage stand-in for the keep list (node has none)
+const memory = new Map();
+globalThis.sessionStorage = {
+    getItem: (k) => (memory.has(k) ? memory.get(k) : null),
+    setItem: (k, v) => memory.set(k, String(v)),
+    removeItem: (k) => memory.delete(k)
+};
+window.breakEscapeConfig = { gameId: 7 };
+const KEEP_KEY = 'break_escape_keep_hostile_on_respawn';
 const sys = quiet(() => initNPCHostileSystem());
 
 test('a hurt hostile that is not KO is calm and at full health after the reset', () => {
@@ -134,4 +144,118 @@ test('a startHostile add stays hostile at full HP after a respawn, and a KO\'d o
     assert.equal(sys.getState('lodge_add').currentHP, 100);
     assert.equal(sys.isNPCKO('lodge_add_ko'), true);
     assert.equal(emitted.some((e) => e.data?.npcId === 'lodge_add'), false, 'no event: still hostile');
+});
+
+test('keepHostileOnRespawn passes through parseHostileConfig', () => {
+    const deps = { combatConfig: { npc: {} }, resolveChaseRange: () => 100 };
+    assert.equal(parseHostileConfig({ hostile: { keepHostileOnRespawn: true } }, deps).keepHostileOnRespawn, true);
+    assert.equal(parseHostileConfig({ hostile: {} }, deps).keepHostileOnRespawn, undefined);
+});
+
+test('keepHostileOnRespawn: the NPC stays hostile with no event, attack cleared, and lands on the keep list', () => {
+    const base = phased({ keepHostileOnRespawn: true, phases: undefined });
+    behaviors.set('keeper', bossBehavior(base));
+    quiet(() => { sys.setNPCHostile('keeper', true, base); sys.damageNPC('keeper', 40); });
+    memory.clear();
+    emitted.length = 0;
+    const cancelled = [];
+    window.npcCombat = { cancelAttack: (id) => cancelled.push(id), clearHold() {}, resetGlancing() {}, clearBeat() {} };
+    const reset = quiet(() => sys.resetHostilesForRespawn());
+    delete window.npcCombat;
+    assert.ok(reset.includes('keeper'));
+    assert.equal(sys.isNPCHostile('keeper'), true);
+    assert.equal(behaviors.get('keeper').hostile, true, 'the behavior agrees');
+    assert.ok(cancelled.includes('keeper'));
+    assert.equal(emitted.some((e) => e.data?.npcId === 'keeper'), false, 'nothing changed, so no event');
+    assert.equal(sys.getState('keeper').currentHP, 100, 'HP resets without keepDamageOnRespawn');
+    assert.equal(JSON.parse(memory.get(KEEP_KEY)).gameId, '7');
+    assert.ok(JSON.parse(memory.get(KEEP_KEY)).ids.includes('keeper'));
+});
+
+test('keepHostileOnRespawn with keepDamageOnRespawn keeps the damage too', () => {
+    const base = phased({ keepHostileOnRespawn: true, keepDamageOnRespawn: true, phases: undefined });
+    behaviors.set('keeper2', bossBehavior(base));
+    quiet(() => { sys.setNPCHostile('keeper2', true, base); sys.damageNPC('keeper2', 40); });
+    quiet(() => sys.resetHostilesForRespawn());
+    assert.equal(sys.isNPCHostile('keeper2'), true);
+    assert.equal(sys.getState('keeper2').currentHP, 60);
+});
+
+test('a hostile state with no behaviour stays hostile when its id is on this game\'s keep list, else goes calm', () => {
+    behaviors.delete('orphan'); behaviors.delete('orphan_other'); behaviors.delete('orphan_nolist');
+    quiet(() => { sys.setNPCHostile('orphan', true); sys.setNPCHostile('orphan_other', true); sys.setNPCHostile('orphan_nolist', true); });
+    memory.set(KEEP_KEY, JSON.stringify({ gameId: '7', ids: ['orphan'] }));
+    quiet(() => sys.resetHostilesForRespawn());
+    assert.equal(sys.isNPCHostile('orphan'), true);
+    assert.equal(sys.isNPCHostile('orphan_other'), false);
+    assert.equal(sys.isNPCHostile('orphan_nolist'), false);
+
+    quiet(() => sys.setNPCHostile('orphan', true));
+    memory.set(KEEP_KEY, JSON.stringify({ gameId: '8', ids: ['orphan'] }));
+    quiet(() => sys.resetHostilesForRespawn());
+    assert.equal(sys.isNPCHostile('orphan'), false, 'another gameId does not count');
+});
+
+test('with no sessionStorage the orphan goes calm and nothing throws', () => {
+    const saved = globalThis.sessionStorage;
+    delete globalThis.sessionStorage;
+    try {
+        quiet(() => sys.setNPCHostile('orphan', true));
+        quiet(() => sys.resetHostilesForRespawn());
+        assert.equal(sys.isNPCHostile('orphan'), false);
+        const base = phased({ keepHostileOnRespawn: true, phases: undefined });
+        behaviors.set('keeper3', bossBehavior(base));
+        quiet(() => sys.setNPCHostile('keeper3', true, base));
+        quiet(() => sys.resetHostilesForRespawn());
+        assert.equal(sys.isNPCHostile('keeper3'), true);
+    } finally { globalThis.sessionStorage = saved; }
+});
+
+test('hasHostileState reads without creating a state', () => {
+    assert.equal(sys.hasHostileState('never_seen'), false);
+    assert.equal(sys.hasHostileState('never_seen'), false, 'still none after asking');
+    sys.isNPCHostile('never_seen');
+    assert.equal(sys.hasHostileState('never_seen'), false, 'isNPCHostile creates none');
+    quiet(() => sys.setNPCHostile('seen_now', false));
+    assert.equal(sys.hasHostileState('seen_now'), true);
+});
+
+test('keep list is pruned: the story calms the NPC, or its behaviour no longer has keepHostileOnRespawn (build review m3)', () => {
+    const kept = phased({ keepHostileOnRespawn: true, phases: undefined });
+    behaviors.set('pruned', bossBehavior(kept));
+    memory.clear();
+    const mine = () => JSON.parse(memory.get(KEEP_KEY)).ids.filter((id) => id === 'pruned'); // other tests' kept NPCs share the list
+    quiet(() => { sys.setNPCHostile('pruned', true, kept); sys.resetHostilesForRespawn(); });
+    assert.deepEqual(mine(), ['pruned']);
+    // the story calms it (an ink or mapping call): off the list, even though the behaviour still says keep
+    quiet(() => sys.setNPCHostile('pruned', false));
+    assert.deepEqual(mine(), []);
+    // it goes hostile again with a phase-change that dropped the flag: the next reset takes it off the list too
+    quiet(() => { sys.setNPCHostile('pruned', true, kept); sys.resetHostilesForRespawn(); });
+    assert.deepEqual(mine(), ['pruned']);
+    behaviors.set('pruned', bossBehavior(phased({ phases: undefined })));
+    quiet(() => sys.resetHostilesForRespawn());
+    assert.equal(sys.isNPCHostile('pruned'), false, 'no longer kept');
+    assert.deepEqual(mine(), []);
+    // another game's list is left alone
+    memory.set(KEEP_KEY, JSON.stringify({ gameId: '8', ids: ['pruned'] }));
+    quiet(() => sys.setNPCHostile('pruned', false));
+    assert.deepEqual(JSON.parse(memory.get(KEEP_KEY)), { gameId: '8', ids: ['pruned'] });
+});
+
+test('the keep-hostile reset writes nothing into gameState (M1: player_state sync carries no KO field)', () => {
+    const deepFreeze = (o) => { if (o && typeof o === 'object' && !Object.isFrozen(o)) { Object.freeze(o); Object.values(o).forEach(deepFreeze); } return o; };
+    const state = { globalVariables: { met_keeper: true, nested: { n: 1 } }, player_state: { currentRoom: 'office' }, unlockedRooms: ['lobby'] };
+    const before = JSON.parse(JSON.stringify(state));
+    const savedState = window.gameState;
+    window.gameState = deepFreeze(state); // frozen: a write throws in these strict modules, and the compare below catches the rest
+    try {
+        const kept = phased({ keepHostileOnRespawn: true, phases: undefined });
+        behaviors.set('ko_keeper', bossBehavior(kept));
+        memory.clear();
+        quiet(() => { sys.setNPCHostile('ko_keeper', true, kept); sys.resetHostilesForRespawn(); }); // keep list write
+    } finally { window.gameState = savedState; }
+    assert.deepEqual(state, before, 'gameState is exactly as it was');
+    assert.equal(JSON.stringify(state).includes('ko'), false, 'no KO key anywhere in the synced state');
+    assert.ok(memory.has(KEEP_KEY), 'the keep list lives in sessionStorage instead');
 });

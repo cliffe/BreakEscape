@@ -1,0 +1,13 @@
+{
+  "key": "3a0e249c05ba98962c270fa31b0372f4",
+  "npc": "kit_darren_price",
+  "text": "Sorry to interrupt. I need a second opinion on my phone.",
+  "voice": "Orus",
+  "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca05_signin_pages",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T14:30:09Z"
+}

@@ -1133,3 +1133,19 @@ test('a re-armed use starts fresh: the retried mark does not carry to the next t
     st.moving = false; st.inReach = true; p.update(1100);
     assert.deepEqual(log, ['retry', 'use:stopped']);
 });
+
+// ── CA kit follow-up 10: a staff NPC whose frame overlaps a visitor never takes a tap on the visitor ──
+// ca12 desk: Julian's frame held the tap in front of a visitor (persona run 14 Dec). The tap goes to
+// whoever's figure is under it; the staff frame alone is not a hit, near or far.
+test('a tap on a visitor figure inside a staff frame: the visitor is the sole hit and Julian drops out', () => {
+    const visitor = { npcId: 'v1', _isNPC: true, x: 244, y: 169, depth: 169 };
+    const staff = { npcId: 'julian', _isNPC: true, x: 220, y: 229, depth: 229 };
+    const deps = { onPixels: () => false, npcOnFigure: (s) => s === visitor };
+    const under = pixelHits({ npcsUnderTap: [staff, visitor] }, deps);
+    assert.deepEqual(under.allHits, [visitor]);
+    assert.equal(soleHit(under), visitor, 'a far tap walks to and opens the visitor');
+    // The visitor far on her figure: Julian, in reach but only near the tap, drops out of the list
+    const far = farUnderTap({ npcsUnderTap: [staff, visitor] }, { inReach: (n) => n === staff, npcOnFigure: deps.npcOnFigure });
+    assert.deepEqual(far.farNpcs, [visitor]);
+    assert.deepEqual(tapPickList([{ label: 'Julian', isNpc: true, underTap: false }], [], far.farNpcs), [], 'Julian drops out; the handler walks to the visitor');
+});

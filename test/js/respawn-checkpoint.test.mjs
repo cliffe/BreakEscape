@@ -47,13 +47,19 @@ test('game.js reads the mark before initPlayerHealth uses it up, and spawns in t
   const g = readFileSync(join(js, 'game.js'), 'utf8');
   assert.ok(g.indexOf('peekRespawnMark()') < g.indexOf('window.playerHealth = initPlayerHealth()'));
   assert.match(g, /respawnCheckpointFor\(gameScenario, window\.gameState\?\.globalVariables, afterRespawn\)/);
-  assert.match(g, /let startRoomId = checkpoint \? checkpoint\.room : \(resumeAt\?\.room \|\| gameScenario\.startRoom\);/);
+  // the chooser takes the checkpoint first (core/ko-respawn.js), and the player is placed by the checkpoint first
+  assert.match(g, /chooseBootRoom\(\{\s*checkpoint, resumeAt, startRoom: gameScenario\.startRoom/);
+  assert.match(g, /startRoomId = boot\.roomId;/);
+  assert.match(g, /if \(checkpoint\) \{\s+playerX = startingRoom\.position\.x \+ checkpoint\.x \* TILE_SIZE;/);
   assert.match(g, /const startingRoom = rooms\[startRoomId\];/);
 });
 
 test('game.js falls back to startRoom when the checkpoint room is refused, and registers the start room NPCs', () => {
   const g = readFileSync(join(js, 'game.js'), 'utf8');
-  assert.match(g, /if \(!response\.ok && \(checkpoint \|\| resumeAt\?\.room\)\) \{[\s\S]*checkpoint = null;[\s\S]*resumeAt = null;[\s\S]*startRoomId = gameScenario\.startRoom;/);
+  // a refused checkpoint room falls to the next candidate and finally to startRoom (chooseBootRoom), never a blank game
+  assert.match(g, /if \(boot\.mode !== 'checkpoint'\) checkpoint = null;/);
+  assert.match(g, /resumeAt = boot\.resumeAt;/);
+  assert.match(g, /startRoom: gameScenario\.startRoom, roomPositions/);
   assert.match(g, /if \(gameScenario\.startRoom && gameScenario\.startRoom !== startRoomId && window\.npcLazyLoader\)/);
   assert.match(g, /loadNPCsForRoom\(gameScenario\.startRoom, sd\)/);
 });

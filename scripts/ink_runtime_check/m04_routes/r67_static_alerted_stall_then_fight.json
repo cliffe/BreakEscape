@@ -1,0 +1,39 @@
+{
+ "steps": [
+  {
+   "note": "R67 (F1/F2): alerted, Relay up. Static: stall option answers and returns to the standoff, then Press ends in the fight with the pre-hostile beat."
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "guard_admitted": true,
+    "checkpoint_passed": true,
+    "vance_met": true,
+    "vance_is_ally": true,
+    "vance_provided_keycard": true,
+    "plant_room_entered": true,
+    "vance_spoken": true,
+    "cell_alert_1": true
+   }
+  },
+  {
+   "talk": "static",
+   "picks": [
+    "Stall him",
+    
+    "Press him"
+   ]
+  },
+  {
+   "said": [
+    "Boots on the tile behind you",
+    "It goes at eight",
+    "He drops his weight onto his back foot",
+    "Two of them, then."
+   ]
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}

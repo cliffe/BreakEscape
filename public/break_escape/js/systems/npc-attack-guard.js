@@ -43,7 +43,65 @@ export function playerCanBeAttacked(deps = {}) {
   if (health && typeof health.isKO === 'function' && health.isKO()) {
     return false;
   }
+  if (wakeGraceActive(deps)) {
+    const grace = deps.koWakeGrace ?? (typeof window !== 'undefined' ? window.koWakeGrace : null);
+    if (grace) {
+      grace.held = (grace.held || 0) + 1;
+      if (grace.held === 1) console.log('🛡️ Wake grace: attack held');
+    }
+    return false;
+  }
   return true;
+}
+
+/**
+ * True when the only thing stopping an attack is the wake grace (not a KO, the ending or a pause). npc-combat.js
+ * counts that as its own outcome, heldByGrace, so telemetry on pausedByUI keeps meaning "a conversation or a pause".
+ * @param {object} [deps] - same overrides as playerCanBeAttacked
+ */
+export function attackHeldByGrace(deps = {}) {
+  if (endingStoodDown(deps)) return false;
+  const health = deps.playerHealth ?? (typeof window !== 'undefined' ? window.playerHealth : null);
+  if (health && typeof health.isKO === 'function' && health.isKO()) return false;
+  return wakeGraceActive(deps);
+}
+
+// After a Respawn, hostile NPCs do not attack for this long (client-only; no damage or timing value changes).
+export const WAKE_GRACE_MS = 3000;
+
+function graceState(deps) {
+  if (deps.koWakeGrace !== undefined) return deps.koWakeGrace;
+  return typeof window !== 'undefined' ? window.koWakeGrace : null;
+}
+
+/**
+ * Starts the wake grace clock (once). game.js calls it from the update loop on the first frame no
+ * minigame blocks attacks, so time on the title card does not eat the grace.
+ * @param {object} win - the window (or a test stand-in)
+ * @param {number} now - Date.now()
+ * @returns {boolean} true when this call started it
+ */
+export function startWakeGrace(win, now) {
+  const grace = win?.koWakeGrace;
+  if (!grace || grace.startedAt !== null && grace.startedAt !== undefined) return false;
+  grace.startedAt = now;
+  grace.pending = false;
+  console.log('🛡️ Wake grace: started');
+  return true;
+}
+
+/**
+ * True while the wake grace holds: pending (set at boot, clock not started) or until startedAt + WAKE_GRACE_MS.
+ * @param {object} [deps] - deps.koWakeGrace and deps.now override for tests
+ */
+export function wakeGraceActive(deps = {}) {
+  const grace = graceState(deps);
+  if (!grace) return false;
+  if (grace.startedAt === null || grace.startedAt === undefined) return grace.pending === true;
+  const now = typeof deps.now === 'number' ? deps.now : Date.now();
+  if (now < grace.startedAt + WAKE_GRACE_MS) return true;
+  if (!grace.ended) { grace.ended = true; console.log('🛡️ Wake grace: ended'); }
+  return false;
 }
 
 // Minigames that pause hostile NPC attacks (7.1b; m04 E2): a conversation and

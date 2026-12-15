@@ -243,8 +243,8 @@
       "optional": false
     },
     {
-      "id": "candidate_assessment_intake_2011",
-      "label": "Candidate Assessment, Intake 2011",
+      "id": "nightshade_s_candidate_file_0x47_2011",
+      "label": "Nightshade's Candidate File (0x47, 2011)",
       "kind": "item",
       "optional": false
     },
@@ -581,7 +581,7 @@
     },
     {
       "from": "lock_plan_cabinet",
-      "to": "candidate_assessment_intake_2011",
+      "to": "nightshade_s_candidate_file_0x47_2011",
       "soft": false
     },
     {

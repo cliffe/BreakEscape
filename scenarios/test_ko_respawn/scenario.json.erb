@@ -1,0 +1,99 @@
+{
+  "scenario_id": "test_ko_respawn",
+  "scenario_name": "Test: KO respawn at the start or a checkpoint",
+  "scenario_brief": "TEST: KO respawn. Rooms: lobby (start) north to hall; hall north to arena, east to office; arena east to annex (PIN door, never opened; the PIN is in the annex room lock only). Checkpoint: once the player has entered arena, global past_hall is set and combat.respawnCheckpoint wakes them in hall (x 6, y 6).\n\nProof beats: A walk lobby, hall, then punch arena_guard until it KOs the player. Respawn wakes in hall (the checkpoint, set on entering arena). B F5 starts at lobby. C a fresh game: KO in hall or lobby before entering arena: Respawn wakes in lobby (the start room), never in the fight room's neighbour. D earlier rooms (lobby, hall) are still revealed after the respawn, with their door sprites. E office_keeper keeps keepHostileOnRespawn: still hostile after the wake, and the 3 s wake grace holds its attacks. F the keeper can be beaten or bypassed (arena is reachable without the office).",
+  "endGoal": "Demo only: get knocked out and respawn.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "creditsTheme": "cyber",
+  "startRoom": "lobby",
+  "startPosition": { "x": 4, "y": 6 },
+  "lighting": { "enabled": true, "defaultMode": "on" },
+  "player": {
+    "id": "player",
+    "displayName": "Tester",
+    "spriteSheet": "female_hacker_hood_v2",
+    "spriteTalk": "assets/characters/female_hacker_hood_talk.png",
+    "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 12 }
+  },
+  "globalVariables": { "past_hall": false },
+  "combat": { "respawnCheckpoint": { "room": "hall", "x": 6, "y": 6, "whenGlobal": "past_hall" } },
+  "objectives": [
+    { "aimId": "visit", "title": "Visit the hall", "description": "Walk to the hall.", "status": "active", "order": 0,
+      "tasks": [ { "taskId": "enter_hall", "title": "Enter the hall", "type": "enter_room", "targetRoom": "hall", "status": "active" } ] }
+  ],
+  "startItemsInInventory": [],
+  "rooms": {
+    "lobby": {
+      "type": "room_lw_records",
+      "door_sign": "Lobby",
+      "connections": { "north": "hall" },
+      "npcs": [],
+      "objects": []
+    },
+    "hall": {
+      "type": "room_lw_records",
+      "door_sign": "Hall",
+      "connections": { "south": "lobby", "north": "arena", "east": "office" },
+      "npcs": [
+        {
+          "id": "hall_clerk",
+          "displayName": "Hall clerk",
+          "npcType": "person",
+          "position": { "x": 7, "y": 4 },
+          "spriteSheet": "female_security_guard_v2", "spriteTalk": "assets/characters/female_security_guard_talk.png", "spriteVisemes": "assets/characters/female_security_guard_visemes.png",
+          "storyPath": "scenarios/test_ko_respawn/ink/test_ko_clerk.ink.json",
+          "currentKnot": "start",
+          "eventMappings": [
+            { "eventPattern": "room_entered:arena", "onceOnly": true, "setGlobal": { "past_hall": true } }
+          ]
+        }
+      ],
+      "objects": []
+    },
+    "arena": {
+      "type": "room_lw_records",
+      "door_sign": "Arena",
+      "connections": { "south": "hall", "east": "annex" },
+      "npcs": [
+        {
+          "id": "arena_guard",
+          "displayName": "Arena guard",
+          "npcType": "person",
+          "position": { "x": 4, "y": 4 },
+          "spriteSheet": "male_security_guard_v2", "spriteTalk": "assets/characters/male_security_guard_talk.png", "spriteVisemes": "assets/characters/male_security_guard_visemes.png",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": { "hostile": { "leash": true, "chaseRange": 110, "aggroDistance": 70, "attackDamage": 60, "attackCooldown": 1500 } }
+        }
+      ],
+      "objects": []
+    },
+    "office": {
+      "type": "room_lw_records",
+      "door_sign": "Office",
+      "connections": { "west": "hall" },
+      "npcs": [
+        {
+          "id": "office_keeper",
+          "displayName": "Office keeper",
+          "npcType": "person",
+          "position": { "x": 2, "y": 4 },
+          "spriteSheet": "derek_lawson", "spriteTalk": "assets/characters/derek_lawson_talk.png", "spriteVisemes": "assets/characters/derek_lawson_visemes.png",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": { "hostile": { "leash": true, "keepHostileOnRespawn": true, "chaseRange": 110, "aggroDistance": 70, "maxHP": 40, "attackDamage": 30, "attackCooldown": 2200 } }
+        }
+      ],
+      "objects": []
+    },
+    "annex": {
+      "type": "room_lw_records",
+      "door_sign": "Annex",
+      "locked": true, "lockType": "pin", "requires": "7315",
+      "connections": { "west": "arena" },
+      "npcs": [],
+      "objects": []
+    }
+  }
+}

@@ -5,6 +5,8 @@ import { createPlayer, updatePlayerMovement, movePlayerToPoint, facePlayerToward
 import { resumeSpawnFor } from './resume-spawn.js';
 import { swallowWorldPressAfterClose } from './world-click-guard.js';
 import { respawnCheckpointFor } from './respawn-checkpoint.js';
+import { chooseBootRoom, visitedRoomsForBoot } from './ko-respawn.js';
+import { minigameBlocksAttacks, startWakeGrace } from '../systems/npc-attack-guard.js';
 import { setHeldFormatVersion, showBootstrapRefusal } from '../format-guard.js';
 import { initializeInventory, processInitialInventoryItems, registerTrayRule, refreshInventoryTray } from '../systems/inventory.js';
 import { checkObjectInteractions, setGameInstance, isObjectInInteractionRange } from '../systems/interactions.js';
@@ -2386,6 +2388,9 @@ export async function create() {
     // Only a respawn that boots into combat.respawnCheckpoint counts: others behave as a plain load.
     // (Also read by the title card to skip its Continue? click.)
     window.loadFollowsRespawn = !!respawnCheckpointFor(gameScenario, window.gameState?.globalVariables, afterRespawn);
+    // KO wake grace: hostile NPCs hold their attacks for a few seconds after every Respawn (npc-attack-guard.js).
+    // The clock starts in the update loop once no minigame blocks attacks.
+    window.koWakeGrace = afterRespawn ? { pending: true, startedAt: null, held: 0 } : null;
     window.playerHealth = initPlayerHealth();
     // HP saved before a reload (m05 E6); a save at 0 HP comes back as full. Always called, even
     // with no saved HP (the server withholds a 0 HP save): restore also uses up the Respawn mark,
@@ -2433,7 +2438,7 @@ export async function create() {
     let checkpoint = respawnCheckpointFor(gameScenario, window.gameState?.globalVariables, afterRespawn);
     // resumeSpawn (opt-in): a reload may start in the room it names, once its whenGlobal holds
     let resumeAt = checkpoint ? null : resumeSpawnFor(gameScenario, window.gameState?.globalVariables);
-    let startRoomId = checkpoint ? checkpoint.room : (resumeAt?.room || gameScenario.startRoom);
+    let startRoomId = gameScenario.startRoom;
     let startingRoomPosition = roomPositions[startRoomId];
     
     if (!startingRoomPosition) {
@@ -2449,20 +2454,26 @@ export async function create() {
             return;
         }
         
-        console.log(`Loading starting room ${startRoomId} from API...`);
-        let response = await fetch(`/break_escape/games/${gameId}/room/${startRoomId}`);
-
-        // respawnCheckpoint room refused (the server serves only start, unlocked, world and route
-        // rooms, so a room the save never unlocked is a 403): fall back to the usual spawn, never a blank game
-        // (resumeSpawn.room likewise: its x,y are in that room's tiles, so they go with it)
-        if (!response.ok && (checkpoint || resumeAt?.room)) {
-            console.warn(`${checkpoint ? 'respawnCheckpoint' : 'resumeSpawn'} room ${startRoomId} refused (${response.status}); using startRoom`);
-            checkpoint = null;
-            window.loadFollowsRespawn = false;
-            resumeAt = null;
-            startRoomId = gameScenario.startRoom;
-            startingRoomPosition = roomPositions[startRoomId];
-            response = await fetch(`/break_escape/games/${gameId}/room/${startRoomId}`);
+        // checkpoint, then a resumeSpawn room, then startRoom. A room the server refuses (it serves only start,
+        // unlocked, world and route rooms: 403) or that fails to load falls to the next, never a blank game.
+        const boot = await chooseBootRoom({
+            checkpoint, resumeAt, startRoom: gameScenario.startRoom, roomPositions,
+            fetchRoom: (id) => fetch(`/break_escape/games/${gameId}/room/${id}`)
+        });
+        const response = boot.response;
+        startRoomId = boot.roomId;
+        resumeAt = boot.resumeAt;
+        if (boot.mode !== 'checkpoint') checkpoint = null;
+        window.loadFollowsRespawn = boot.loadFollowsRespawn;
+        startingRoomPosition = roomPositions[startRoomId];
+        console.log(`Loaded starting room ${startRoomId} from API (${boot.mode})`);
+        if (afterRespawn) {
+            console.log(`🛏️ Respawn boot: ${boot.mode} ${startRoomId}`);
+            // Earlier rooms keep their door sprites and stay on the map: discoveredRooms is empty after any load, so
+            // put back the rooms the server says were visited. Rooms still build lazily as the player walks.
+            const seeded = visitedRoomsForBoot(gameScenario.rooms, gameScenario.startRoom, startRoomId);
+            for (const id of seeded) window.discoveredRooms?.add(id);
+            console.log(`🛏️ Respawn boot: rooms kept on the map: ${JSON.stringify(seeded)}`);
         }
 
         if (!response.ok) {
@@ -3015,6 +3026,9 @@ export function update(time, delta) {
     
     // Update player room (check for room transitions)
     updatePlayerRoom();
+
+    // KO wake grace: the clock starts on the first frame no minigame (title card, chat) blocks attacks
+    if (window.koWakeGrace?.pending && !minigameBlocksAttacks()) startWakeGrace(window, Date.now());
 
     // Update NPC behaviors
     if (window.npcBehaviorManager) {

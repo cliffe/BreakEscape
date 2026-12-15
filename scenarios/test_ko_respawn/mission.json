@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: KO respawn beside the fight",
+  "description": "Throwaway engine test: after a KO the player wakes in a calm neighbour room beside the door to the fight, a kept-hostile keeper stays hostile, and a 3 second wake grace blocks attacks. Five rooms, nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 5,
+  "test_type": "ko_respawn",
+  "test_objective": "Verify the nearby KO wake, the kept-hostile keeper, the wake grace and the fall-backs to the usual spawn"
+}
