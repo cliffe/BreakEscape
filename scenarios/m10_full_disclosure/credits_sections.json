@@ -234,7 +234,7 @@
         "name": "OFFICER KENJI ARAKAWA",
         "clauses": [
           {
-            "text": "US liaison. Sent back to the post. The sheriff opened the road at four.",
+            "text": "US liaison. Sent back to the post. The sheriff opened the road at seven.",
             "condition": "globalVars.officer_out === 'arakawa' && !globalVars.arakawa_ko"
           },
           {

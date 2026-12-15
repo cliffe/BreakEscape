@@ -1,0 +1,14 @@
+{
+  "key": "1c7fbe5b96b67a9fd605a97efe6a60f3",
+  "npc": "trader_npc",
+  "text": "Irina's on the floor and nobody's-- did you-- Don't answer that.",
+  "delivery": "rushed, then stopping himself short",
+  "voice": "Puck",
+  "style": "Young man, a cryptocurrency trader in his early twenties, British-Nigerian, jittery on caffeine and increasingly frightened by what he has noticed. Speak with a consistent south-east London (Peckham) accent throughout — do not shift to any other accent. Mid-to-high pitch; fast, nervy pace, over-explaining.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T10:48:48Z"
+}

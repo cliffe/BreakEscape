@@ -1,0 +1,13 @@
+{
+  "key": "68581f3be905a6340389dfb6bf71aad0",
+  "npc": "irina_volkova",
+  "text": "You haven't asked me one thing about the work yet. Start there.",
+  "voice": "Kore",
+  "style": "Brilliant academic cryptographer, mid-thirties, Moscow-educated and ten years in British academia, guarded and precise. Speak with a consistent light Russian accent in fluent English throughout — do not shift to any other accent. Low-to-mid pitch; measured pace. Dry and tightly controlled.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T10:47:28Z"
+}

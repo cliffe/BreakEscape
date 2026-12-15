@@ -1,0 +1,13 @@
+{
+  "key": "10f21c1dd4d8359b1324c9a811f6cdc0",
+  "npc": "narrator",
+  "text": "He looks to the lock. Nobody comes.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, grave. A Cold War bunker under Montana, and a man at a console who has been expecting you.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T09:19:24Z"
+}

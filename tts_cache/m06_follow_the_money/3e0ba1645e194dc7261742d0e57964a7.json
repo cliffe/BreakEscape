@@ -1,0 +1,13 @@
+{
+  "key": "3e0ba1645e194dc7261742d0e57964a7",
+  "npc": "narrator",
+  "text": "On your phone, the transfer clears. What's left of the balances will never reach the cells.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T10:50:25Z"
+}

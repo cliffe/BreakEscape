@@ -1,0 +1,13 @@
+{
+  "key": "929772adeb643a844bb5180c2fd58d46",
+  "npc": "lerato_dlamini",
+  "text": "More police. Satoshi's wing this time.",
+  "voice": "Gacrux",
+  "style": "Night floor coordinator at a cryptocurrency exchange, in her 30s, confident and direct. Speak with a consistent South African accent from Durban throughout, and do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T10:49:14Z"
+}
