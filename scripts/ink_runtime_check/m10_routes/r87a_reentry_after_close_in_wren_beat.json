@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "PENDING S1i: Join after the count fired: join text and release_fired survive (I13)."
+   "note": "PENDING S1i: re-entry after a close inside wren_beat: router lands on wren_resume."
   },
   {
    "set": {
@@ -27,20 +27,22 @@
   {
    "set": {
     "release_armed": true,
-    "release_fired": true
+    "console_stop_pending": true,
+    "wren_entering": true
    }
   },
   {
    "talk": "tesseract",
    "knot": "start",
-   "picks": [
-    "Understood"
-   ]
+   "picks": []
   },
   {
    "said": [
-    "PLACEHOLDER from S1i"
+    "Kowalczyk is still coming for the key."
    ]
+  },
+  {
+   "maxRun": 9
   }
  ]
 }

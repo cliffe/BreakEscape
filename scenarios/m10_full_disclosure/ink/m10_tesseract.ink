@@ -997,17 +997,18 @@ Dr Adrian Tesseract: That's my argument. The key is yours to use or not.
 === console_stop ===
 ~ console_stop_pending = true
 ~ release_stopped = true
-{ release_fired:
-    Narrator: You put your hand on the disarm. Seattle's list is out, but the count is over.
-- else:
-    Narrator: You put your hand on the disarm. The count stops.
-}
-{ m09_deck_pulled == "alpha_tapes" and whodunit_live and not wren_held and not kowalczyk_ko and not wren_at_core:
+{
+- m09_deck_pulled == "alpha_tapes" and whodunit_live and not wren_held and not kowalczyk_ko and not wren_at_core:
+    // The tapes line carries the beat; no disarm narration, to keep the run short.
     {m09_alpha_clip_played:
         agent_0x99: Service door. You heard him on the tape. He always builds his own way out first.
     - else:
         agent_0x99: Service door. He always builds his own way out first.
     }
+- release_fired:
+    Narrator: You put your hand on the disarm. Seattle's list is out, but the count is over.
+- else:
+    Narrator: You put your hand on the disarm. The count stops.
 }
 -> core_router
 
@@ -1046,7 +1047,7 @@ Dr Adrian Tesseract: That's my argument. The key is yours to use or not.
 - wren_held or m09_recruiter_offer == "taken":
     // held_grab already told the disarm.
 - wren_entering:
-    Narrator: The release goes dead under your hands, the way his kill config said it would.
+    // console_stop already told the disarm.
 - else:
     Narrator: The release goes dead under your hands, the way his kill config said it would. He doesn't try to stop you.
 }

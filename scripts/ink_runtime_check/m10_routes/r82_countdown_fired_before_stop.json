@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "PENDING S1i: tess_reaching only: 'Still counting, Agent.' and the same two picks."
+   "note": "S1i: count fired before Stop: first_city_gone plays once, then not again."
   },
   {
    "set": {
@@ -27,8 +27,26 @@
   {
    "set": {
     "release_armed": true,
-    "tess_reaching": true
+    "release_fired": true
    }
+  },
+  {
+   "talk": "tesseract",
+   "knot": "start",
+   "picks": [
+    "Understood"
+   ]
+  },
+  {
+   "expect": {
+    "tess_fired_said": true,
+    "release_fired": true
+   }
+  },
+  {
+   "said": [
+    "Seattle's gone. The rest are still yours."
+   ]
   },
   {
    "talk": "tesseract",
@@ -36,8 +54,8 @@
    "picks": []
   },
   {
-   "said": [
-    "Still counting, Agent."
+   "notSaid": [
+    "Seattle's gone. The rest are still yours."
    ]
   }
  ]

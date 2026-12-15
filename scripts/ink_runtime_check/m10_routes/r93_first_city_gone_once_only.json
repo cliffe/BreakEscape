@@ -1,13 +1,13 @@
 {
  "steps": [
   {
-   "note": "PENDING S1i: re-entry after a close inside wren_beat: router lands on wren_resume."
+   "note": "S1i: first_city_gone fires once across a reload."
   },
   {
    "set": {
     "outer_lock_open": true,
     "casualty_sheet_read": true,
-    "whodunit_live": true
+    "whodunit_live": false
    }
   },
   {
@@ -27,22 +27,37 @@
   {
    "set": {
     "release_armed": true,
-    "console_stop_pending": true,
-    "wren_entering": true
+    "release_fired": true
    }
   },
   {
    "talk": "tesseract",
    "knot": "start",
-   "picks": []
-  },
-  {
-   "said": [
-    "PLACEHOLDER wren_resume text from S1i"
+   "picks": [
+    "Understood"
    ]
   },
   {
-   "maxRun": 9
+   "said": [
+    "Seattle's gone. The rest are still yours."
+   ]
+  },
+  {
+   "expect": {
+    "tess_fired_said": true
+   }
+  },
+  {
+   "talk": "tesseract",
+   "knot": "start",
+   "picks": [],
+   "reload": "page"
+  },
+  {
+   "notSaid": [
+    "Seattle's gone. The rest are still yours.",
+    "The readout flips to RELEASED."
+   ]
   }
  ]
 }

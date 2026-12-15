@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "PENDING S1i: Quintero hurt (quintero_ko) with WREN free: Stop it gives the wren_stop text."
+   "note": "PENDING S1i: re-entry after a close inside wren_choice: router lands on wren_resume."
   },
   {
    "set": {
@@ -27,22 +27,22 @@
   {
    "set": {
     "release_armed": true,
-    "quintero_ko": true
+    "console_stop_pending": true,
+    "wren_entering": true
    }
   },
   {
    "talk": "tesseract",
    "knot": "start",
-   "picks": [
-    "Understood",
-    "Go on, then",
-    "Stop it"
-   ]
+   "picks": []
   },
   {
    "said": [
-    "PLACEHOLDER wren_stop text from S1i"
+    "Kowalczyk is still coming for the key."
    ]
+  },
+  {
+   "maxRun": 9
   }
  ]
 }

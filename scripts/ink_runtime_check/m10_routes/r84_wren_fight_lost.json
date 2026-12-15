@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "PENDING S1i: re-entry after a close inside wren_choice: router lands on wren_resume."
+   "note": "S1i: player knocked out in the fight: lost text and the Quintero line."
   },
   {
    "set": {
@@ -28,7 +28,9 @@
    "set": {
     "release_armed": true,
     "console_stop_pending": true,
-    "wren_entering": true
+    "wren_entering": true,
+    "wren_fight_live": true,
+    "wren_fight_lost": true
    }
   },
   {
@@ -38,11 +40,9 @@
   },
   {
    "said": [
-    "PLACEHOLDER wren_resume text from S1i"
+    "When you come round, Quintero has Kowalczyk face down by the service door, and she's holding her own shoulder. The readout has stopped.",
+    "Shoulder. Leave it."
    ]
-  },
-  {
-   "maxRun": 9
   }
  ]
 }
