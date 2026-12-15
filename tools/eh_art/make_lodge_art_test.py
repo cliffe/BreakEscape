@@ -59,6 +59,41 @@ PATROLS = {("lodge_quay", "ded_l_netmender"): {"enabled": True, "speed": 55, "wa
 STORIES = {"ded_l_netmender": "scenarios/test_eh_lodge_art/ink/netmender.json"}
 
 
+# B1c: fog, shimmer and glow (lighting.js "Atmosphere", rects in tiles from the room's top-left, 32 px a tile). Applied
+# only to a room on its art type. The rects come from each art map's painted water and the collision that keeps the player
+# off it (scripts/room_gen/lodge_rooms.py, the shells in assets/tiles/rooms): see work/B1c/DESIGN_REPORT.md. Fog over a
+# lane, door or object point never exceeds 0.12. Each room also gets one variant that switches all three off with the
+# global t_atmosphere_off, so a proof can shoot every room fog on and off from one scenario.
+ATMOSPHERE_OFF_FLAG = "t_atmosphere_off"
+ATMOSPHERE = {
+    # the sea: the water box x 166-320, y 128-248 beside the stair, then x 208-320 down to y 295 beyond the landing
+    "lodge_sea_steps": {
+        "fog": {"color": "#9ab8d8", "alpha": 0.25, "speed": 5, "direction": 190,
+                "rects": [[5.2, 4.0, 4.8, 3.75], [6.5, 7.75, 3.5, 1.45]]},
+        "shimmer": {"color": "#c8d8f0", "alpha": 0.35, "rects": [[5.2, 4.0, 4.8, 3.75], [6.5, 7.75, 3.5, 1.45]]},
+    },
+    # the water below the kerb: collision from y 244 down, x 32-640 (the wide quay's whole floor width)
+    "lodge_quay": {
+        "fog": {"color": "#9ab8d8", "alpha": 0.18, "speed": 5, "direction": 0, "rects": [[1.0, 7.7, 19.0, 1.95]]},
+        "shimmer": {"color": "#c8d8f0", "alpha": 0.35, "rects": [[1.0, 7.7, 19.0, 1.95]]},
+    },
+    # the porch's south half (y 160-256); porch rows y 256-320 lie under the quay's open join and stay clear
+    "lodge_porch": {
+        "fog": {"color": "#9ab8d8", "alpha": 0.12, "speed": 4, "direction": 0, "rects": [[1.0, 5.0, 9.0, 3.0]]},
+    },
+    # the south sea-wall strip only (coping y 280-310)
+    "lodge_terrace": {
+        "fog": {"color": "#9ab8d8", "alpha": 0.15, "speed": 4, "direction": 180, "rects": [[0.5, 8.4, 10.0, 1.2]]},
+    },
+    # the channel (x 24-336, y 150-195), fog from x 96 so the S door's west lane (x 32-92) stays clear
+    "lodge_culvert": {
+        "fog": {"color": "#9ab8d8", "alpha": 0.15, "speed": 4, "direction": 0, "rects": [[3.0, 4.7, 7.4, 1.5]]},
+        "shimmer": {"color": "#c8d8f0", "alpha": 0.3, "rects": [[0.8, 4.8, 9.7, 1.3]]},
+        "glow": [{"x": 6.4, "y": 1.7, "color": "#5cff9a", "radius": 36, "intensity": 0.35, "effect": "breathe"}],
+    },
+}
+
+
 def pre(s):
     return PREFIX + s
 
@@ -111,6 +146,11 @@ def build(types="old", moved=True):
             room["lighting"] = lg
             for i, _ in enumerate(lg.get("variants", [])):
                 flags[f"t_variant_{rid}_{i}"] = False
+            if art_type and rid in ATMOSPHERE:
+                lg.update(copy.deepcopy(ATMOSPHERE[rid]))
+                lg.setdefault("variants", []).append({"condition": f"globalVars.{ATMOSPHERE_OFF_FLAG} === true",
+                                                      "fog": None, "shimmer": None, "glow": []})
+                flags[ATMOSPHERE_OFF_FLAG] = False
         room["npcs"] = [{"id": pre(n["id"]), "displayName": n["name"], "npcType": "person", "spriteSheet": n["sprite"],
                          "position": n["position"]} for n in r.get("npcs", [])]
         room["objects"] = [{k: v for k, v in {"type": o["type"], "name": o["name"], "id": pre(o["id"]),
