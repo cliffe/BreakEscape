@@ -1,0 +1,13 @@
+{
+  "key": "7d41ecac52f3dbbd6bc0579c1b132b00",
+  "npc": "narrator",
+  "text": "'Sold. You weren't watching. Clean exit.'",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, grave. A Cold War bunker under Montana, and a man at a console who has been expecting you.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T06:29:19Z"
+}

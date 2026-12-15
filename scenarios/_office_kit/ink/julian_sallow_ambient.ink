@@ -66,7 +66,7 @@ Julian Sallow: Someone followed a colleague in through the badge door without ba
     }
 - else:
     { kit_defend_done && not kit_ca12_hivis_caught:
-        Julian Sallow: Someone was wandering the studio earlier, with our screens and our network in reach.
+        Julian Sallow: The hi-vis visitor got waved through on the jacket alone. It's the visitor list that says who's expected, not what they're wearing.
     - else:
         Julian Sallow: {kit_key_caught: Glad the gate held. Most of what's on my desk is client work.|Kettle's calling. Time for a brew, I think.}
     }

@@ -1,0 +1,13 @@
+{
+  "key": "4adaed400e1e61e2b79b68d4549139dd",
+  "npc": "kit_thandiwe_moyo",
+  "text": "Someone slipped in behind a colleague and sat two desks from me. Facilities have walked them out.",
+  "voice": "Pulcherrima",
+  "style": "Merrin & Sallow's studio manager, in her 30s, calm and capable. Speak with a consistent southern English accent with a light Zimbabwean inflection throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca12_visitor_tailgater_defend",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T05:09:16Z"
+}

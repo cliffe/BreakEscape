@@ -222,7 +222,7 @@ VAR hax_suspect = ""
 - m09_hax_confession_answer == "same_in_your_place":
     Better for having told you. Ask me again at six.
 - m09_hax_confession_answer == "afterwards":
-    You gave me my own line back in Helena. I'm holding you to it.
+    In Helena you told me to save it for afterwards. Ask me at six.
 - else:
     I'm going to watch someone I used to admire be arrested. I'll manage.
 }
@@ -231,8 +231,7 @@ VAR hax_suspect = ""
 // The briefing's three questions (arc §3 beat 8; OT §5). They retire at the breach.
 === why_me ===
 ~ hax_why_asked = true
-He wants it to be one of ours. Ask him why. He'll enjoy telling you.
-He's watched every job you've done since your first day. He thinks it'll be you.
+He wants one of ours to join him. He's watched every job you've done since your first day, and he thinks you'll say yes.
 + [He's wrong.]
     Then prove it to him slowly. He likes to be shown.
     -> support_hub
@@ -243,12 +242,10 @@ He's watched every job you've done since your first day. He thinks it'll be you.
 === the_hour ===
 ~ hax_hour_asked = true
 Six o'clock UTC, city by city. Hospitals first, in his own order.
-Or everywhere in the same minute, if someone presses his key.
 -> support_hub
 
 === the_head_start ===
 ~ hax_headstart_asked = true
-The cells get the database at four. Two hours early, as pay for the theft.
 How it goes out is on their system somewhere below. Find it before four and we can do something about it.
 -> support_hub
 
@@ -433,11 +430,11 @@ I'll put it to Netherton.
 {
 - hax_suspect == "malhotra":
     Director Magnus Netherton: Officer Malhotra. Headset off, and sit in the van, please.
-    Officer Dev Malhotra: Eleven years. Check the log again.
+    Officer Dev Malhotra: Fourteen years. Check the log again.
     That's my relay gone. I'll do what I can without it.
 - hax_suspect == "quintero":
     Director Magnus Netherton: Agent Quintero, come back up to the post. Now, please.
-    Agent 0x2D 'Anchor': I took the drain. I didn't pack the case. Read the sheet.
+    Agent 0x2D 'Anchor': I took the drain. I didn't pack the case. Read the sign-out.
 - hax_suspect == "arakawa":
     Director Magnus Netherton: Officer Arakawa, back to the post. The county will have to manage without you.
     Officer Kenji Arakawa: You were standing right next to me. Think.
@@ -451,7 +448,7 @@ I'll put it to Netherton.
     Director Magnus Netherton: Then I am a pair of hands short. Carry on.
 - else:
     Director Magnus Netherton: Phantom, step away from the table, please.
-    Agent 0x88 'Phantom': Ask me for my list next time. It has a name on it, and it isn't mine.
+    Agent 0x88 'Phantom': You've seen my list. Two names on it. Neither is mine.
     Director Magnus Netherton: Then I am a pair of hands short. Carry on.
 }
 // Scenario design R3 m2, R4 m4: where the recall comes from (Quintero's is the bench log).
@@ -468,7 +465,7 @@ I'll put it to Netherton.
 === recall_malhotra ===
 ~ officer_out = ""
 ~ malhotra_recalled = true
-Director Magnus Netherton: Officer Malhotra, you are cleared. Come back, and leave the face at the van.
+Director Magnus Netherton: Officer Malhotra, you are cleared. Headset on, please.
 Officer Dev Malhotra: Back on. Relay's up.
 -> support_hub
 
@@ -476,14 +473,14 @@ Officer Dev Malhotra: Back on. Relay's up.
 ~ officer_out = ""
 ~ quintero_recalled = true
 Director Magnus Netherton: Agent Quintero, you are cleared. Go back down.
-Agent 0x2D 'Anchor': Next time, read the sheet first.
+Agent 0x2D 'Anchor': Next time, read the bench log first.
 -> support_hub
 
 === recall_arakawa ===
 ~ officer_out = ""
 ~ arakawa_recalled = true
 Director Magnus Netherton: Officer Arakawa, you are cleared. Back to it.
-Officer Kenji Arakawa: You heard me on the phone to her. Then you thought I'd do this?
+Officer Kenji Arakawa: You heard me on the phone to my daughter. And you still thought it was me?
 -> support_hub
 
 === recall_vector ===
@@ -513,21 +510,21 @@ Agent 0x88 'Phantom': Noted. It's going on the list.
 - share_zero_day == "traced":
     {
     - share_resale == "live":
-        We're following Zero Day's. It goes at the lock, and we watch who catches it.
-        The second buyer's goes with it. The console's done its one thing.
+        We're following Zero Day's. It goes at four, and we watch who catches it.
+        The resale goes with it. The console's done its one thing.
     - else:
         We're following Zero Day's. Nothing else goes.
     }
 - share_zero_day == "stopped":
     {
     - share_resale == "live" and head_start_killed != "":
-        Zero Day's is dead. The second buyer's still live, and the console's done its one thing.
+        Zero Day's is dead. The resale's still live, and the console's done its one thing.
     - share_resale == "live":
-        Zero Day's is dead. The second buyer's still live. That one's the console or nothing.
+        Zero Day's is dead. The resale's still live. That one's the console or nothing.
     - share_resale == "stopped":
-        Both stopped. Nothing goes at the lock.
+        Both stopped. Nothing goes at four.
     - else:
-        Zero Day's is dead, and nobody else is buying. Nothing goes at the lock.
+        Zero Day's is dead, and nobody else is buying. Nothing goes at four.
     }
 - else:
     {
@@ -537,7 +534,7 @@ Agent 0x88 'Phantom': Noted. It's going on the list.
         Zero Day's is live. The console's spent, so it's whoever's in the gallery.
     }
     {share_resale == "live" and head_start_killed == "":
-        The second buyer's live as well. Only the console stops that one.
+        The resale's live as well. Only the console stops that one.
     }
 }
 {m03_victoria_fate == "recruited":
@@ -553,13 +550,13 @@ Agent 0x88 'Phantom': Noted. It's going on the list.
 ~ what_went_out_given = true
 {
 - head_start_out == "both":
-    Confirmed. Both shares went at the lock.
+    Confirmed. Both shares went at four.
 - head_start_out == "zero_day":
     Confirmed. Zero Day's share went.
 - head_start_out == "ghost":
     Confirmed. The resale went.
 - else:
-    Confirmed. Nothing left the lock.
+    Confirmed. Nothing went out at four.
 }
 {share_zero_day == "traced":
     We followed it out. Netherton has the trace.
@@ -623,7 +620,7 @@ He'll have kept himself a way out. Find it.
 // After flag 4 (MC §6.1): the feed, and the vault line with the purge.
 === console_fact ===
 ~ hax_console_asked = true
-I've got his box. I can try to kill the feed. Try.
+I'm on his box. I can try to kill the release feed from here.
 -> support_hub
 
 === vault_line ===
@@ -647,13 +644,15 @@ The line into our vault is open from there. We left it open.
         {vos_secret_used:
             Vos cancelled Zero Day's. Nothing to follow.
         - else:
-            She cancelled Zero Day's. Nothing to follow.
+            Sterling cancelled Zero Day's. Nothing to follow.
         }
     }
     {
+    - share_zero_day == "live" and (ghost_sale == "bait" or ghost_sale == "selling") and share_resale == "live":
+        Two shares are live and the console only handles one. Kill either, or trace Zero Day's.
     - share_zero_day == "live":
-        One feed. Kill it or follow it. Pick.
-    - ghost_sale == "bait" and share_resale == "live":
+        One share. Kill it or trace it.
+    - (ghost_sale == "bait" or ghost_sale == "selling") and share_resale == "live":
         The resale's live. I can kill it. One go.
     - backdoor_channel_live and not backdoor_closed:
         No share left to touch. His backdoor's still open.
@@ -681,13 +680,13 @@ The line into our vault is open from there. We left it open.
     ~ head_start_killed = "zero_day"
     Done. Zero Day's share is dead. Nobody follows it now.
     -> console_menu
-+ {head_start_killed == "" and ghost_sale == "bait" and share_resale == "live"} [Kill the resale.]
++ {head_start_killed == "" and (ghost_sale == "bait" or ghost_sale == "selling") and share_resale == "live"} [Kill the resale.]
     ~ head_start_killed = "ghost"
     Done. Five buyers just paid for nothing.
     -> console_menu
 + {head_start_killed == "" and share_zero_day == "live"} [Let it run. Trace who gets it.]
     ~ head_start_killed = "trace"
-    Following it. It goes at the lock, and we watch who catches it.
+    Following it. It goes at four, and we watch who catches it.
     -> console_menu
 + {backdoor_channel_live and not backdoor_closed} [Close the backdoor.] -> console_backdoor
 + [Leave it for now.]
@@ -727,7 +726,7 @@ Director Magnus Netherton: Breach. Go.
     It's read your badge. They know you're in.
 }
 {m09_deck_pulled == "alpha_tapes" and not nightshade_tethered:
-    Tape two. The best lock there is opens for the right name.
+    Tesseract said it on tape two. The best lock opens for the right name, and tonight the name was yours.
 }
 -> hax_close_way
 
@@ -737,12 +736,18 @@ Inner door's on their monitoring. I've got it.
 
 // OT §4.3: named as Nightshade's doing, with the way round in the same breath.
 === tripwire_call ===
-That's Nightshade's entry. The door's locked from their side, and they know we're coming.
+{
+- door_branch() == "shown" or door_branch() == "unshown":
+    That's Nightshade's entry.
+- else:
+    That door's wired.
+}
+It's locked from their side, and they know we're coming.
 There's a ladder at the guard post. Up and round.
 -> hax_close_way
 
 === ladder_call ===
-Up the shaft. The release is on the corridor wall. Throw it and come back down.
+Up the shaft. The door lever's on the corridor wall. Throw it and come back down.
 Door's yours.
 -> hax_close_way
 
