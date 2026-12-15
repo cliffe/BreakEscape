@@ -441,6 +441,37 @@ test('handler R2 m1: both in reach, a tap on the log drawn over her opens the me
     assert.deepEqual(w2.log, ['talk:sarah']);   // slice 8: the tap is for her, the log is merely near it
 });
 
+test('handler slice 8: a tap on her figure with a prop only near it talks to her; a prop within her 2 px slop still asks (R1 m4)', () => {
+    const player = { x: 140, y: 80 };
+    const barman = npc('barman', 150, 60, { depth: 80 });                // figure x 140-160, y 42-82
+    // A kettle whose only opaque pixel is its left column, drawn x 156-157 (inside her figure)
+    const kettle = (id, left) => sprite(id, left, 60, 12, 12, { depth: 95, shape: (lx) => lx < 2 });
+    const w = world({ player, objects: [kettle('kettle', 156)], npcs: [barman] });
+    w.tap(158, 66);                             // on both: her figure and the kettle's pixel
+    assert.ok(w.log[0].startsWith('menu:'), w.log.join());
+    // The kettle's pixels are 8 px right of the tap: its box holds the tap, its pixels are not near it
+    const w2 = world({ player, objects: [sprite('kettle', 150, 60, 12, 12, { depth: 95, shape: (lx) => lx >= 10 })], npcs: [barman] });
+    w2.tap(152, 66);
+    assert.deepEqual(w2.log, ['talk:barman']);
+    // Pixels 2 px from the tap on the figure: the slop counts them
+    const w3 = world({ player, objects: [sprite('kettle', 150, 60, 12, 12, { depth: 95, shape: (lx) => lx >= 4 && lx < 6 })], npcs: [barman] });
+    w3.tap(152, 66);
+    assert.ok(w3.log[0].startsWith('menu:'), w3.log.join());
+});
+
+test('handler slice 8 R1 m3: a tap on a leaving NPC\'s figure near her desk\'s prop does not talk to her', () => {
+    const player = { x: 140, y: 80 };
+    const dana = npc('dana', 150, 60, { depth: 80, body: { velocity: { x: 40, y: 0 } } });
+    const prop = sprite('dana_pc', 150, 60, 12, 12, { depth: 95, shape: (lx) => lx >= 10 });
+    const prev = globalThis.window.workstationState;
+    globalThis.window.workstationState = { leftBy: (obj, who) => obj === 'dana_pc' && who === 'dana' };
+    try {
+        const w = world({ player, objects: [prop], npcs: [dana] });
+        w.tap(152, 66);                           // her figure; the PC only near the tap
+        assert.ok(!w.log.includes('talk:dana'), w.log.join());
+    } finally { globalThis.window.workstationState = prev; }
+});
+
 test('handler R2 m1: a tap on a memo\'s pixels beside an in-reach NPC opens the memo', () => {
     const player = { x: 140, y: 80 };
     const sarah = npc('sarah', 150, 60, { depth: 80 });

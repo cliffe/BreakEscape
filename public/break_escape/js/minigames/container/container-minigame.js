@@ -1920,7 +1920,7 @@ export class ContainerMinigame extends MinigameScene {
             // desktop that has no object sprite of its own).
             itemImg.src = item.iconImage || (item.type === 'folder' ? SHARE_ICON : objectIconUrl(item));
             itemImg.alt = item.name;
-            onIconError(itemImg);
+            onIconError(itemImg, item);
             // No tooltip that repeats the name printed under the item (slice 2a review R1 m1);
             // a share's UNC path, which the label leaves out, is its title below
             
@@ -2048,7 +2048,7 @@ export class ContainerMinigame extends MinigameScene {
             iconImg.className = 'desktop-icon-image';
             iconImg.src = item.iconImage || (item.type === 'folder' ? SHARE_ICON : objectIconUrl(item));
             iconImg.alt = ''; // the icon's aria-label carries the name once
-            onIconError(iconImg);
+            onIconError(iconImg, item);
             
             const iconLabel = document.createElement('div');
             iconLabel.className = 'desktop-icon-label';
@@ -3131,6 +3131,12 @@ export function returnToContainerAfterNotes({ reopen = true } = {}) {
             // takeNoteAndAnnounce keeps track) when it is the add that succeeds.
             const stored = (async () => {
                 if (!window.addToInventory || containerState.noteWasTakeable === false) return null;
+                // A kept note (addToNotes:false) has its tray slot from the reader's add: nothing to retry
+                if (containerState.itemToTake.addToNotes === false
+                    && (window.inventory?.items || []).some(held => held?.scenarioData === containerState.itemToTake
+                        || (held?.scenarioData?.id && held.scenarioData.id === containerState.itemToTake.id))) {
+                    return { ok: true, reason: 'already' };
+                }
                 const tempSprite = {
                     scenarioData: containerState.itemToTake,
                     name: containerState.itemToTake.type,
@@ -3169,7 +3175,8 @@ export function returnToContainerAfterNotes({ reopen = true } = {}) {
             // A route that reopens nothing (the last note, a blocked reader, a session that
             // ended) has no window to carry it, so it gets the toast, shown at once.
             // A note already in the Notepad is not announced again, in the window or as a toast
-            const repeatTake = noteWasRepeat(containerState);
+            // A kept note is not in the Notepad: its "Picked up" toast was shown at the take
+            const repeatTake = noteWasRepeat(containerState) || containerState.itemToTake.addToNotes === false;
             noteNotice = repeatTake ? '' : (window.noteAddedText?.(containerState.itemToTake.name) || '');
             if (repeatTake) {
                 window.clearExpectedPanel?.();

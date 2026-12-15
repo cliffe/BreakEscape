@@ -838,11 +838,12 @@ export function announceNoteAdded(name) {
  * apply its onRead/onPickup setVariable and emit item_picked_up. Mirrors
  * NPCGameBridge._receiveNote; window.addNote de-duplicates by title and text.
  */
-function receiveRewardNote(item) {
+function receiveRewardNote(item, { kept = false } = {}) {
     const text = item.text || item.observations || '';
     // readOnOpen: the onRead waits until the player first opens the note in the notes minigame
     let deferred = false;
-    if (text && window.addNote) {
+    // A kept note (addToNotes:false) is a tray item: it is not added to the Notepad or announced as a note
+    if (text && window.addNote && !kept) {
         const body = item.observations && item.text ? `${item.text}\n\nObservation: ${item.observations}` : text;
         const added = window.addNote(item.name || 'Note', body, !!item.important);
         const deferredVars = deferredReadAction(item);
@@ -958,6 +959,8 @@ export async function takeNoteAndAnnounce(sprite, previousTakeable = sprite?.sce
     const data = sprite?.scenarioData;
     const roomId = window.currentPlayerRoom;
     let result;
+    // The note reader runs onRead; this function sends item_picked_up. The slot adds neither (addToInventory)
+    if (sprite) sprite._noteHandled = true;
     try {
         result = await addToInventory(sprite);
     } catch (error) {
@@ -1362,7 +1365,13 @@ export async function addToInventory(sprite) {
         // returned by an unplug) was not picked up: no onPickup, no item_picked_up.
         // A kept note (addToNotes:false) was read, and its onRead/onPickup and item_picked_up were
         // already run by the note reader and takeNoteAndAnnounce, so the slot adds neither again.
-        const keptNote = /^notes\d*$/.test(sprite.scenarioData?.type || '');
+        // Not so a kept note from a route that does not run them itself (a give_item reward, a gameDisplay
+        // note taken in the world): those run the pickup action here, and a reward its onRead too.
+        const isNote = /^notes\d*$/.test(sprite.scenarioData?.type || '');
+        const noteHandled = isNote && (sprite._noteHandled || sprite._restoredFromSave || sprite._serverAdded);
+        const rewardNote = isNote && !noteHandled && /^action_item_/.test(sprite.objectId || '');
+        if (rewardNote) receiveRewardNote(sprite.scenarioData, { kept: true });
+        const keptNote = noteHandled || rewardNote;
         if (!sprite._serverAdded && !keptNote) applyPickupAction(sprite);
 
         // Emit NPC event for item pickup

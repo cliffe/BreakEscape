@@ -162,9 +162,12 @@ export function tapPickList(candidates, farObjects, farOthers = []) {
     // The mirror rule: a tap on an NPC's figure is for her, and a small prop that is only near the
     // tap (inside its slop, or its empty box) leaves the list. A prop on its own pixels stays, so a
     // tap on both still asks (slice 8: the barman and the kettle in front of him).
-    const onFigure = kept.some(c => c && c.isNpc && c.underTap);
-    if (onFigure && kept.some(c => c && c.isObject && !c.isChair && c.onObjectPixels === false)) {
-        kept = kept.filter(c => !(c && c.isObject && !c.isChair && c.onObjectPixels === false));
+    // A leaving NPC gives way to what is under the tap, so her figure does not drop a prop (R1 m3).
+    // A prop within the figure's own 2 px slop (onObjectNear) is on its pixels for this rule (R1 m4).
+    const propOff = c => c && c.isObject && !c.isChair && (c.onObjectNear ?? c.onObjectPixels) === false;
+    const onFigure = kept.some(c => c && c.isNpc && c.underTap && !c.leavingNpc);
+    if (onFigure && kept.some(propOff)) {
+        kept = kept.filter(c => !propOff(c));
     }
     if (!far.length && !others.length) return kept;
     if (seatsGiveWay(kept, far.concat(others))) return [];

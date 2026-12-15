@@ -2735,7 +2735,7 @@ export async function create() {
             // A chair with someone seated on it, tapped on her figure, is for her (interaction-reach.js occupantUnderTap)
             const koSys = window.npcHostileSystem;
             const seatTakenByNpc = (obj) => !!occupantUnderTap(obj, npcsUnderTap, { npcOnFigure, isKo: (n) => !!(koSys && n.npcId && koSys.isNPCKO(n.npcId)) });
-            const tapTests = { onPixels, npcOnFigure, seatTakenByNpc, npcCovered: (npc) => npcYieldsToObject(npc, farObjectsUnderTap, yieldDeps) };
+            const tapTests = { onPixels, onPixelsNear: npcOnFigure, npcOnFigure, seatTakenByNpc, npcCovered: (npc) => npcYieldsToObject(npc, farObjectsUnderTap, yieldDeps) };
             const nearClick = gatherInteractablesNearClick(worldX, worldY, tapObjectIds, tapTests);
             const gathered = tapPickList(nearClick, farObjects, farNpcs);
             if (seatsGiveWay(nearClick.filter(c => !c.hostile), farObjects)) farFirst = farObjects[0];   // D6
@@ -3160,6 +3160,7 @@ function findObjectsAtPosition(worldX, worldY) {
  * @param {string[]} [tapObjectIds] - ids of the objects under the tap (an NPC leaving one of them gives way)
  * @param {object} [tapTests] - pixel tests for the tap (tap-pick.js); bounds alone when not given
  * @param {function(object): boolean} [tapTests.onPixels] - the tap is on the sprite's opaque pixels (opaqueAt)
+ * @param {function(object): boolean} [tapTests.onPixelsNear] - the same with the NPC figure's 2 px slop (opaqueNear)
  * @param {function(object): boolean} [tapTests.npcOnFigure] - the tap is on the NPC's figure, with a
  *   2 px slop (opaqueNear); an NPC is under the tap only there
  * @param {function(object): boolean} [tapTests.npcCovered] - an object of her room drawn above her is
@@ -3167,7 +3168,7 @@ function findObjectsAtPosition(worldX, worldY) {
  * @returns {Array<{label:string, detail:?string, onSelect:Function}>}
  */
 function gatherInteractablesNearClick(worldX, worldY, tapObjectIds = [], tapTests = {}) {
-    const { onPixels = null, npcOnFigure = onPixels, npcCovered = null, seatTakenByNpc = null } = tapTests || {};
+    const { onPixels = null, onPixelsNear = onPixels, npcOnFigure = onPixels, npcCovered = null, seatTakenByNpc = null } = tapTests || {};
     const player = window.player;
     if (!player || !window.rooms) return [];
 
@@ -3229,6 +3230,8 @@ function gatherInteractablesNearClick(worldX, worldY, tapObjectIds = [], tapTest
                     underTap: hitsBounds(obj),
                     // On the object's own pixels: what the player points at (R2 m1)
                     onObjectPixels: hitsBounds(obj) && (onPixels ? onPixels(obj) : true),
+                    // The same with the NPC figure's 2 px slop: a prop this near the tap is not dropped for her (R1 m4)
+                    onObjectNear: hitsBounds(obj) && (onPixelsNear ? onPixelsNear(obj) : true),
                     // Menu order is topmost first (D14); kind and id name the entry for the bridge
                     depth: obj.depth || 0, inReach: true, kind: 'object', entityId: data.id || obj.objectId || obj.name || null,
                     sprite: obj,

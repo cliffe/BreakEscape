@@ -40,6 +40,20 @@ test('tapPickList: a tap off the NPC keeps the near prop, and a chair is left to
     assert.deepEqual(tapPickList([figure, chair], []).map(c => c.label), ['Kwame Mensah', 'Stool']);
 });
 
+test('tapPickList R1 m3: a leaving NPC\'s figure does not drop the prop near the tap', () => {
+    const leaving = { label: 'Dana', isNpc: true, underTap: true, leavingNpc: true };
+    const prop = { label: 'Kettle', isObject: true, underTap: true, onObjectPixels: false };
+    assert.deepEqual(tapPickList([leaving, prop], []).map(c => c.label), ['Dana', 'Kettle']);
+});
+
+test('tapPickList R1 m4: a prop within the figure\'s own 2 px slop (onObjectNear) is kept; one beyond it is dropped', () => {
+    const barman = { label: 'Kwame Mensah', isNpc: true, underTap: true };
+    const nearProp = { label: 'Kettle', isObject: true, underTap: true, onObjectPixels: false, onObjectNear: true };
+    const farProp = { label: 'Mug', isObject: true, underTap: true, onObjectPixels: false, onObjectNear: false };
+    assert.deepEqual(tapPickList([barman, nearProp], []).map(c => c.label), ['Kwame Mensah', 'Kettle']);
+    assert.deepEqual(tapPickList([barman, farProp], []).map(c => c.label), ['Kwame Mensah']);
+});
+
 test('tapPickList: nothing far under the tap leaves the list as it was', () => {
     const list = [{ label: 'a' }, { label: 'b', underTap: true }];
     assert.equal(tapPickList(list, []), list);
