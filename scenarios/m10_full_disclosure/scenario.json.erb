@@ -4055,20 +4055,6 @@ not_tethered = '!globalVars.nightshade_tethered'
           "puzzle_graph_unlocks": "sealed_hatch"
         },
         {
-          "_comment": "Blind playtest m10 part 3 (minor 2): a findable code for the outer lock, in the hall before the gallery. Same value as Ghost's, Vos's and Fonoti's cards. Position by the operator's sheet.",
-          "type": "notes",
-          "id": "lock_maintenance_slip",
-          "name": "Lock Maintenance Slip",
-          "takeable": true,
-          "readable": true,
-          "position": { "x": 13.5, "y": 3.5 },
-          "observations": "A maintenance slip left near the east racks. The gallery's outer lock.",
-          "text": "TOMB GAMMA. GALLERY OUTER LOCK, MAINTENANCE.\nCode: <%= outer_lock_pin %>.\nRetire the code after tonight's release.",
-          "puzzle_graph_role": "clue",
-          "puzzle_graph_unlocks": "core",
-          "puzzle_graph_optional": true
-        },
-        {
           "type": "pnw_portable_printer1",
           "id": "uplink_printer",
           "name": "Uplink Printer",
@@ -4417,6 +4403,20 @@ not_tethered = '!globalVars.nightshade_tethered'
           "puzzle_graph_unlocks": "core",
           "puzzle_graph_optional": true,
           "puzzle_graph_reveals": "the_outer_lock_digits"
+        },
+        {
+          "_comment": "B53 (owner, 15 Dec): the outer-lock code note moved here from the server hall (one note-found code per route, C05). Same id and PIN as before. Lies at the monitor post with a reason: the fitter left the job sheet after servicing the keypad.",
+          "type": "notes",
+          "id": "lock_maintenance_slip",
+          "name": "Keypad Job Sheet",
+          "takeable": true,
+          "readable": true,
+          "position": { "x": 2.5, "y": 3.5 },
+          "observations": "A fitter's job sheet, left on the floor by the monitor post after the keypad was serviced.",
+          "text": "TOMB GAMMA. GALLERY OUTER LOCK, SERVICE JOB SHEET.\nKeypad serviced. Sheet left at the monitor post.\nCode: <%= outer_lock_pin %>.\nRetire the code after tonight's release.",
+          "puzzle_graph_role": "clue",
+          "puzzle_graph_unlocks": "core",
+          "puzzle_graph_optional": true
         },
         {
           "type": "chair-grey-1",

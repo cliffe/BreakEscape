@@ -236,8 +236,8 @@
   schedule_copy_sign_in_card{"Schedule Copy Sign-in Card"}
   operator_s_duty_sheet{"Operator's Duty Sheet"}
   lock_sealed_hatch["Sealed Hatch"]
-  lock_maintenance_slip{"Lock Maintenance Slip"}
   keypad_face_plate{"Keypad Face Plate"}
+  keypad_job_sheet{"Keypad Job Sheet"}
   npc_victoria_sterling{"Victoria Sterling"}
   action_opened_from_inside>"Opened from inside (Victoria or Vos)"]
   npc_pieter_vos{"Pieter Vos"}
@@ -340,10 +340,10 @@
   schedule_copy_sign_in_card --> release_console
   server_hall --> operator_s_duty_sheet
   operator_s_duty_sheet --> lock_sealed_hatch
-  server_hall -.-> lock_maintenance_slip
-  lock_maintenance_slip -.-> door_core
   gallery -.-> keypad_face_plate
   keypad_face_plate -.-> door_core
+  gallery -.-> keypad_job_sheet
+  keypad_job_sheet -.-> door_core
   gallery --> npc_victoria_sterling
   npc_victoria_sterling --> action_opened_from_inside
   gallery --> npc_pieter_vos
@@ -380,7 +380,7 @@
 
   class door_blast_tunnel,door_security_office,door_workshop_floor,door_power_room,door_gallery,door_core,lock_fitter_locker,lock_lock_records_cupboard,lock_records_cupboard,lock_model_terminal,lock_sealed_hatch,lock_core_host_terminal lock
   class blast_tunnel,security_office,workshop_floor,power_room,gallery,core,forward_post,server_hall room
-  class lock_pick_kit,rfid_cloner,fingerprint_kit,pin_cracker_kowalczyk_s,breaching_case_sign_out_sheet,citadel_incident_file_v_47,helena_s_plans_tomb_gamma_as_built,gate_terminal,records_cupboard_vector_s_code,records_cupboard_ghost_s_code,outer_lock_maintenance_code,monitoring_desk_door_log,keypad_reset_slip,gallery_shift_rota,alarm_log_refit_to_date,records_cupboard,fitter_s_locker,casualty_sheet,margin_strip,asante_s_corrected_model,bench_log_outgoing,release_console,sealed_section_hatch,lock_maintenance_slip,keypad_face_plate,visitor_s_code_card,gallery_shift_code_card item
+  class lock_pick_kit,rfid_cloner,fingerprint_kit,pin_cracker_kowalczyk_s,breaching_case_sign_out_sheet,citadel_incident_file_v_47,helena_s_plans_tomb_gamma_as_built,gate_terminal,records_cupboard_vector_s_code,records_cupboard_ghost_s_code,outer_lock_maintenance_code,monitoring_desk_door_log,keypad_reset_slip,gallery_shift_rota,alarm_log_refit_to_date,records_cupboard,fitter_s_locker,casualty_sheet,margin_strip,asante_s_corrected_model,bench_log_outgoing,release_console,sealed_section_hatch,keypad_face_plate,keypad_job_sheet,visitor_s_code_card,gallery_shift_code_card item
   class field_console_gate,field_console_server_hall,field_console_core,vmch_submit_flag_1,vmch_submit_flag_2,vmch_submit_flag_3,vmch_submit_flag_4 vm
   class maintenance_tag,npc_director_magnus_netherton,npc_agent_0x47_nightshade,npc_officer_kenji_arakawa,npc_agent_0x23_vector,npc_ghost,guard_post_ladder,duty_handset,spare_power_room_card,npc_imran_siddiqui,npc_gary_whitlock,npc_wendell_briggs,npc_voltage_critical_mass,schedule_copy_sign_in_card,operator_s_duty_sheet,npc_victoria_sterling,npc_pieter_vos,npc_sione_fonoti,core_access_code key
   class action_tether_question,action_split_line,action_settle_the_table,action_arakawa_call,action_opens_power_room,action_cut_the_shutter,action_opened_from_inside action
@@ -388,7 +388,7 @@
   class vmfl_submit_flag_1,vmfl_submit_flag_2,vmfl_submit_flag_3,vmfl_submit_flag_4 flag
 
   classDef optional stroke-dasharray:5 2
-  class lock_pick_kit,pin_cracker_kowalczyk_s,records_cupboard_vector_s_code,records_cupboard_ghost_s_code,outer_lock_maintenance_code,guard_post_ladder,keypad_reset_slip,gallery_shift_rota,alarm_log_refit_to_date,records_cupboard,fitter_s_locker,lock_maintenance_slip,keypad_face_plate,visitor_s_code_card,gallery_shift_code_card optional
+  class lock_pick_kit,pin_cracker_kowalczyk_s,records_cupboard_vector_s_code,records_cupboard_ghost_s_code,outer_lock_maintenance_code,guard_post_ladder,keypad_reset_slip,gallery_shift_rota,alarm_log_refit_to_date,records_cupboard,fitter_s_locker,keypad_face_plate,keypad_job_sheet,visitor_s_code_card,gallery_shift_code_card optional
   class node_start start`,
       story:      `flowchart TD
 
@@ -509,8 +509,8 @@
   schedule_copy_sign_in_card{"Schedule Copy Sign-in Card"}
   operator_s_duty_sheet{"Operator's Duty Sheet"}
   lock_sealed_hatch["Sealed Hatch"]
-  lock_maintenance_slip{"Lock Maintenance Slip"}
   keypad_face_plate{"Keypad Face Plate"}
+  keypad_job_sheet{"Keypad Job Sheet"}
   npc_victoria_sterling{"Victoria Sterling"}
   action_opened_from_inside>"Opened from inside (Victoria or Vos)"]
   npc_pieter_vos{"Pieter Vos"}
@@ -620,10 +620,10 @@
   schedule_copy_sign_in_card --> release_console
   server_hall --> operator_s_duty_sheet
   operator_s_duty_sheet --> lock_sealed_hatch
-  server_hall -.-> lock_maintenance_slip
-  lock_maintenance_slip -.-> door_core
   gallery -.-> keypad_face_plate
   keypad_face_plate -.-> door_core
+  gallery -.-> keypad_job_sheet
+  keypad_job_sheet -.-> door_core
   gallery --> npc_victoria_sterling
   npc_victoria_sterling --> action_opened_from_inside
   gallery --> npc_pieter_vos
@@ -676,7 +676,7 @@
 
   class door_blast_tunnel,door_security_office,door_workshop_floor,door_power_room,door_gallery,door_core,lock_fitter_locker,lock_lock_records_cupboard,lock_records_cupboard,lock_model_terminal,lock_sealed_hatch,lock_core_host_terminal lock
   class blast_tunnel,security_office,workshop_floor,power_room,gallery,core,forward_post,server_hall room
-  class lock_pick_kit,rfid_cloner,fingerprint_kit,pin_cracker_kowalczyk_s,breaching_case_sign_out_sheet,citadel_incident_file_v_47,helena_s_plans_tomb_gamma_as_built,gate_terminal,records_cupboard_vector_s_code,records_cupboard_ghost_s_code,outer_lock_maintenance_code,monitoring_desk_door_log,keypad_reset_slip,gallery_shift_rota,alarm_log_refit_to_date,records_cupboard,fitter_s_locker,casualty_sheet,margin_strip,asante_s_corrected_model,bench_log_outgoing,release_console,sealed_section_hatch,lock_maintenance_slip,keypad_face_plate,visitor_s_code_card,gallery_shift_code_card item
+  class lock_pick_kit,rfid_cloner,fingerprint_kit,pin_cracker_kowalczyk_s,breaching_case_sign_out_sheet,citadel_incident_file_v_47,helena_s_plans_tomb_gamma_as_built,gate_terminal,records_cupboard_vector_s_code,records_cupboard_ghost_s_code,outer_lock_maintenance_code,monitoring_desk_door_log,keypad_reset_slip,gallery_shift_rota,alarm_log_refit_to_date,records_cupboard,fitter_s_locker,casualty_sheet,margin_strip,asante_s_corrected_model,bench_log_outgoing,release_console,sealed_section_hatch,keypad_face_plate,keypad_job_sheet,visitor_s_code_card,gallery_shift_code_card item
   class field_console_gate,field_console_server_hall,field_console_core,vmch_submit_flag_1,vmch_submit_flag_2,vmch_submit_flag_3,vmch_submit_flag_4 vm
   class maintenance_tag,npc_director_magnus_netherton,npc_agent_0x47_nightshade,npc_officer_kenji_arakawa,npc_agent_0x23_vector,npc_ghost,guard_post_ladder,duty_handset,spare_power_room_card,npc_imran_siddiqui,npc_gary_whitlock,npc_wendell_briggs,npc_voltage_critical_mass,schedule_copy_sign_in_card,operator_s_duty_sheet,npc_victoria_sterling,npc_pieter_vos,npc_sione_fonoti,core_access_code key
   class action_tether_question,action_split_line,action_settle_the_table,action_arakawa_call,action_opens_power_room,action_cut_the_shutter,action_opened_from_inside action
@@ -686,7 +686,7 @@
   class aim_find_the_sleeper aim
 
   classDef optional stroke-dasharray:5 2
-  class lock_pick_kit,pin_cracker_kowalczyk_s,records_cupboard_vector_s_code,records_cupboard_ghost_s_code,outer_lock_maintenance_code,guard_post_ladder,keypad_reset_slip,gallery_shift_rota,alarm_log_refit_to_date,records_cupboard,fitter_s_locker,lock_maintenance_slip,keypad_face_plate,visitor_s_code_card,gallery_shift_code_card optional
+  class lock_pick_kit,pin_cracker_kowalczyk_s,records_cupboard_vector_s_code,records_cupboard_ghost_s_code,outer_lock_maintenance_code,guard_post_ladder,keypad_reset_slip,gallery_shift_rota,alarm_log_refit_to_date,records_cupboard,fitter_s_locker,keypad_face_plate,keypad_job_sheet,visitor_s_code_card,gallery_shift_code_card optional
   class node_start start`,
       rooms:      `flowchart TD
 
@@ -873,17 +873,17 @@
   rc_sealed_hatch_115{"Sealed Section Hatch"}
   rc_release_staging_card_116{"Schedule Copy Sign-in Card"}
   rc_release_operator_card_117{"Operator's Duty Sheet"}
-  rc_lock_maintenance_slip_118{"Lock Maintenance Slip"}
-  rc_uplink_printer_119{"Uplink Printer"}
-  rc_npc_dr_abena_asante_120("Dr Abena Asante")
-  rc_npc_dr_james_mercer_121("Dr. James Mercer")
+  rc_uplink_printer_118{"Uplink Printer"}
+  rc_npc_dr_abena_asante_119("Dr Abena Asante")
+  rc_npc_dr_james_mercer_120("Dr. James Mercer")
+  rc_npc_guard_121("Guard")
   rc_npc_guard_122("Guard")
-  rc_npc_guard_123("Guard")
-  rc_npc_agent_0x5e_lantern_124("Agent 0x5E 'Lantern'")
-  rc_npc_officer_kenji_arakawa_125("Officer Kenji Arakawa")
-  rc_npc_agent_0x2d_anchor_126("Agent 0x2D 'Anchor'")
-  rc_clock_gallery_127{"Lock Panel"}
-  rc_lock_keypad_plate_128{"Keypad Face Plate"}
+  rc_npc_agent_0x5e_lantern_123("Agent 0x5E 'Lantern'")
+  rc_npc_officer_kenji_arakawa_124("Officer Kenji Arakawa")
+  rc_npc_agent_0x2d_anchor_125("Agent 0x2D 'Anchor'")
+  rc_clock_gallery_126{"Lock Panel"}
+  rc_lock_keypad_plate_127{"Keypad Face Plate"}
+  rc_lock_maintenance_slip_128{"Keypad Job Sheet"}
   rc_farah_chair_129{"Floor Post Chair"}
   rc_slit_window_130{"Slit Windows"}
   rc_npc_victoria_sterling_131("Victoria Sterling")
@@ -1037,17 +1037,17 @@
   server_hall --> rc_sealed_hatch_115
   server_hall --> rc_release_staging_card_116
   server_hall --> rc_release_operator_card_117
-  server_hall --> rc_lock_maintenance_slip_118
-  server_hall --> rc_uplink_printer_119
-  server_hall --> rc_npc_dr_abena_asante_120
-  server_hall --> rc_npc_dr_james_mercer_121
+  server_hall --> rc_uplink_printer_118
+  server_hall --> rc_npc_dr_abena_asante_119
+  server_hall --> rc_npc_dr_james_mercer_120
+  server_hall --> rc_npc_guard_121
   server_hall --> rc_npc_guard_122
-  server_hall --> rc_npc_guard_123
-  server_hall --> rc_npc_agent_0x5e_lantern_124
-  server_hall --> rc_npc_officer_kenji_arakawa_125
-  server_hall --> rc_npc_agent_0x2d_anchor_126
-  gallery --> rc_clock_gallery_127
-  gallery --> rc_lock_keypad_plate_128
+  server_hall --> rc_npc_agent_0x5e_lantern_123
+  server_hall --> rc_npc_officer_kenji_arakawa_124
+  server_hall --> rc_npc_agent_0x2d_anchor_125
+  gallery --> rc_clock_gallery_126
+  gallery --> rc_lock_keypad_plate_127
+  gallery --> rc_lock_maintenance_slip_128
   gallery --> rc_farah_chair_129
   gallery --> rc_slit_window_130
   gallery --> rc_npc_victoria_sterling_131
@@ -1079,8 +1079,8 @@
 
   class forward_post,server_hall room
   class blast_tunnel,security_office,workshop_floor,power_room,gallery,core lock
-  class rc_clock_forward_post_1,rc_kit_table_2,rc_case_signout_sheet_3,rc_incident_file_4,rc_helena_plans_5,rc_projection_desk_6,rc_gate_console_7,rc_gate_terminal_8,rc_gate_hut_9,rc_van_one_10,rc_van_two_11,rc_monitor_maintenance_tag_12,rc_fp_kettle_13,rc_m10_guide_flag1_17,rc_m10_guide_flag2_18,rc_m10_guide_flag3_19,rc_m10_guide_flag4_20,rc_nightshade_payment_22,rc_alarm_override_23,rc_nightshade_payment_25,rc_alarm_override_26,rc_nightshade_payment_28,rc_alarm_override_29,rc_vector_cupboard_code_39,rc_ghost_cupboard_code_44,rc_ghost_lock_code_45,rc_clock_blast_door_58,rc_tunnel_rota_59,rc_post_ladder_60,rc_alarm_panel_63,rc_wanted_photo_64,rc_duty_board_65,rc_door_log_66,rc_duty_handset_67,rc_keypad_reset_slip_68,rc_gallery_rota_70,rc_alarm_log_71,rc_fitter_spare_card_73,rc_clock_security_74,rc_vector_cupboard_code_78,rc_casualty_sheet_82,rc_casualty_margin_note_83,rc_asante_model_85,rc_bench_log_86,rc_clock_workshop_87,rc_cracker_rack_88,rc_shutter_isolator_97,rc_clock_power_98,rc_bypass_panel_99,rc_static_kit_100,rc_plotting_board_109,rc_clock_server_hall_110,rc_hall_console_111,rc_release_console_112,rc_release_console_controls_113,rc_schedule_terminal_114,rc_sealed_hatch_115,rc_release_staging_card_116,rc_release_operator_card_117,rc_lock_maintenance_slip_118,rc_uplink_printer_119,rc_clock_gallery_127,rc_lock_keypad_plate_128,rc_farah_chair_129,rc_slit_window_130,rc_vos_code_card_134,rc_gallery_code_card_136,rc_nightshade_payment_144,rc_alarm_override_145,rc_key_console_146,rc_clock_core_147,rc_core_host_terminal_148,rc_core_console_vm_149,rc_core_files_150,rc_service_door_151,rc_core_access_key_152 item
-  class rc_npc_director_magnus_netherton_14,rc_npc_agent_hax_15,rc_npc_agent_hax_16,rc_npc_agent_0x47_nightshade_21,rc_npc_agent_0x47_nightshade_24,rc_npc_agent_0x47_nightshade_27,rc_npc_agent_0x5e_lantern_30,rc_npc_agent_0x5e_lantern_31,rc_npc_agent_0x2d_anchor_32,rc_npc_officer_kenji_arakawa_33,rc_npc_officer_kenji_arakawa_34,rc_npc_officer_kenji_arakawa_35,rc_npc_minder_36,rc_npc_officer_dev_malhotra_37,rc_npc_agent_0x23_vector_38,rc_npc_agent_0x88_phantom_40,rc_npc_minder_41,rc_npc_voltage_critical_mass_42,rc_npc_ghost_43,rc_npc_victoria_sterling_46,rc_npc_robert_vance_47,rc_npc_elena_rodriguez_48,rc_npc_director_magnus_netherton_49,rc_npc_agent_hax_50,rc_npc_director_magnus_netherton_51,rc_npc_darren_price_52,rc_npc_sofia_marchetti_53,rc_npc_imran_siddiqui_54,rc_npc_gary_whitlock_55,rc_npc_wendell_briggs_56,rc_npc_dr_adrian_tesseract_57,rc_npc_guard_61,rc_npc_guard_62,rc_npc_guard_75,rc_npc_guard_76,rc_npc_agent_0x23_vector_77,rc_npc_agent_0x5e_lantern_79,rc_npc_officer_kenji_arakawa_80,rc_npc_agent_0x2d_anchor_81,rc_npc_imran_siddiqui_89,rc_npc_imran_siddiqui_90,rc_npc_gary_whitlock_91,rc_npc_gary_whitlock_92,rc_npc_guard_93,rc_npc_agent_0x5e_lantern_94,rc_npc_officer_kenji_arakawa_95,rc_npc_agent_0x2d_anchor_96,rc_npc_wendell_briggs_101,rc_npc_wendell_briggs_102,rc_npc_voltage_critical_mass_103,rc_npc_voltage_critical_mass_104,rc_npc_entropy_operative_static_105,rc_npc_agent_0x5e_lantern_106,rc_npc_officer_kenji_arakawa_107,rc_npc_agent_0x2d_anchor_108,rc_npc_dr_abena_asante_120,rc_npc_dr_james_mercer_121,rc_npc_guard_122,rc_npc_guard_123,rc_npc_agent_0x5e_lantern_124,rc_npc_officer_kenji_arakawa_125,rc_npc_agent_0x2d_anchor_126,rc_npc_victoria_sterling_131,rc_npc_victoria_sterling_132,rc_npc_pieter_vos_133,rc_npc_sione_fonoti_135,rc_npc_guard_137,rc_npc_guard_138,rc_npc_guard_139,rc_npc_guard_140,rc_npc_agent_0x2d_anchor_141,rc_npc_minder_142,rc_npc_agent_0x47_nightshade_143,rc_npc_dr_adrian_tesseract_153,rc_npc_agent_0x5e_lantern_154,rc_npc_agent_0x5e_lantern_155,rc_npc_agent_0x2d_anchor_156 npc
+  class rc_clock_forward_post_1,rc_kit_table_2,rc_case_signout_sheet_3,rc_incident_file_4,rc_helena_plans_5,rc_projection_desk_6,rc_gate_console_7,rc_gate_terminal_8,rc_gate_hut_9,rc_van_one_10,rc_van_two_11,rc_monitor_maintenance_tag_12,rc_fp_kettle_13,rc_m10_guide_flag1_17,rc_m10_guide_flag2_18,rc_m10_guide_flag3_19,rc_m10_guide_flag4_20,rc_nightshade_payment_22,rc_alarm_override_23,rc_nightshade_payment_25,rc_alarm_override_26,rc_nightshade_payment_28,rc_alarm_override_29,rc_vector_cupboard_code_39,rc_ghost_cupboard_code_44,rc_ghost_lock_code_45,rc_clock_blast_door_58,rc_tunnel_rota_59,rc_post_ladder_60,rc_alarm_panel_63,rc_wanted_photo_64,rc_duty_board_65,rc_door_log_66,rc_duty_handset_67,rc_keypad_reset_slip_68,rc_gallery_rota_70,rc_alarm_log_71,rc_fitter_spare_card_73,rc_clock_security_74,rc_vector_cupboard_code_78,rc_casualty_sheet_82,rc_casualty_margin_note_83,rc_asante_model_85,rc_bench_log_86,rc_clock_workshop_87,rc_cracker_rack_88,rc_shutter_isolator_97,rc_clock_power_98,rc_bypass_panel_99,rc_static_kit_100,rc_plotting_board_109,rc_clock_server_hall_110,rc_hall_console_111,rc_release_console_112,rc_release_console_controls_113,rc_schedule_terminal_114,rc_sealed_hatch_115,rc_release_staging_card_116,rc_release_operator_card_117,rc_uplink_printer_118,rc_clock_gallery_126,rc_lock_keypad_plate_127,rc_lock_maintenance_slip_128,rc_farah_chair_129,rc_slit_window_130,rc_vos_code_card_134,rc_gallery_code_card_136,rc_nightshade_payment_144,rc_alarm_override_145,rc_key_console_146,rc_clock_core_147,rc_core_host_terminal_148,rc_core_console_vm_149,rc_core_files_150,rc_service_door_151,rc_core_access_key_152 item
+  class rc_npc_director_magnus_netherton_14,rc_npc_agent_hax_15,rc_npc_agent_hax_16,rc_npc_agent_0x47_nightshade_21,rc_npc_agent_0x47_nightshade_24,rc_npc_agent_0x47_nightshade_27,rc_npc_agent_0x5e_lantern_30,rc_npc_agent_0x5e_lantern_31,rc_npc_agent_0x2d_anchor_32,rc_npc_officer_kenji_arakawa_33,rc_npc_officer_kenji_arakawa_34,rc_npc_officer_kenji_arakawa_35,rc_npc_minder_36,rc_npc_officer_dev_malhotra_37,rc_npc_agent_0x23_vector_38,rc_npc_agent_0x88_phantom_40,rc_npc_minder_41,rc_npc_voltage_critical_mass_42,rc_npc_ghost_43,rc_npc_victoria_sterling_46,rc_npc_robert_vance_47,rc_npc_elena_rodriguez_48,rc_npc_director_magnus_netherton_49,rc_npc_agent_hax_50,rc_npc_director_magnus_netherton_51,rc_npc_darren_price_52,rc_npc_sofia_marchetti_53,rc_npc_imran_siddiqui_54,rc_npc_gary_whitlock_55,rc_npc_wendell_briggs_56,rc_npc_dr_adrian_tesseract_57,rc_npc_guard_61,rc_npc_guard_62,rc_npc_guard_75,rc_npc_guard_76,rc_npc_agent_0x23_vector_77,rc_npc_agent_0x5e_lantern_79,rc_npc_officer_kenji_arakawa_80,rc_npc_agent_0x2d_anchor_81,rc_npc_imran_siddiqui_89,rc_npc_imran_siddiqui_90,rc_npc_gary_whitlock_91,rc_npc_gary_whitlock_92,rc_npc_guard_93,rc_npc_agent_0x5e_lantern_94,rc_npc_officer_kenji_arakawa_95,rc_npc_agent_0x2d_anchor_96,rc_npc_wendell_briggs_101,rc_npc_wendell_briggs_102,rc_npc_voltage_critical_mass_103,rc_npc_voltage_critical_mass_104,rc_npc_entropy_operative_static_105,rc_npc_agent_0x5e_lantern_106,rc_npc_officer_kenji_arakawa_107,rc_npc_agent_0x2d_anchor_108,rc_npc_dr_abena_asante_119,rc_npc_dr_james_mercer_120,rc_npc_guard_121,rc_npc_guard_122,rc_npc_agent_0x5e_lantern_123,rc_npc_officer_kenji_arakawa_124,rc_npc_agent_0x2d_anchor_125,rc_npc_victoria_sterling_131,rc_npc_victoria_sterling_132,rc_npc_pieter_vos_133,rc_npc_sione_fonoti_135,rc_npc_guard_137,rc_npc_guard_138,rc_npc_guard_139,rc_npc_guard_140,rc_npc_agent_0x2d_anchor_141,rc_npc_minder_142,rc_npc_agent_0x47_nightshade_143,rc_npc_dr_adrian_tesseract_153,rc_npc_agent_0x5e_lantern_154,rc_npc_agent_0x5e_lantern_155,rc_npc_agent_0x2d_anchor_156 npc
   class rc_records_cupboard_69,rc_fitter_locker_72,rc_model_terminal_84 container
   class node_start start`
     };
