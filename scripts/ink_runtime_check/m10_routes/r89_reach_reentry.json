@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "S1i: reopen while he is reaching: Still counting, Agent. and no second reach narration."
+   "note": "S1i: reopen while he is reaching: Ten seconds, Agent. Decide. and no second reach narration."
   },
   {
    "set": {
@@ -64,7 +64,7 @@
   },
   {
    "said": [
-    "Still counting, Agent."
+    "Ten seconds, Agent. Decide."
    ]
   },
   {
