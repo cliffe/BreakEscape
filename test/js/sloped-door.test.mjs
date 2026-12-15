@@ -639,3 +639,45 @@ test('S6b locked sloped door: a player click asks the server and the door blocks
     assert.equal(leaves[0].x, s.x); assert.equal(leaves[0].y, s.y);
     assert.ok(w.scene);
 });
+
+// ---- NPC routes meet a shut (reloaded) sd2 leaf exactly as they meet a shut flat door ----
+// Real createDoorSpritesForRoom; the pathfinding manager records what the real code marks walkable.
+function marksFor(style, { locked = false, gated = false } = {}) {
+    const marks = [];
+    const gates = gated ? { register: () => true, isGate: () => true } : undefined;
+    window.pathfindingManager = { markDoorWalkable: (...a) => marks.push(a), markSideDoorCorridor() {}, rebuildWorldGrid() {}, scene: null };
+    window.doorGates = gates;
+    buildWorld(PAIR, ['a', 'b'], style, { mutate: (sc) => { if (locked) { sc.rooms.b.locked = true; sc.rooms.b.lockType = 'key'; sc.rooms.b.requires = 'k1'; } } });
+    window.doorGates = undefined;
+    return marks.map(([room, , , dir, shut]) => `${room}:${dir}:${shut}`).sort();
+}
+
+test('NPC route: a shut sd2 doorway is marked walkable and shut, with the same marks as a shut flat door', () => {
+    const flat = marksFor(null), sd2 = marksFor('sd2');
+    assert.ok(flat.length >= 1);
+    assert.deepEqual(sd2, flat);
+    assert.ok(sd2.every(m => m.endsWith(':true')), 'shut: the planner crosses it, the body stays solid');
+    const s = sides('a')[0];
+    assert.equal(s.doorProperties.sloped, true);
+    assert.equal(s.doorProperties.open, false);
+});
+
+test('NPC route: a locked sd2 door is not marked walkable, as a locked flat door is not; a gated one is left to door-gates in both', () => {
+    assert.deepEqual(marksFor('sd2', { locked: true }), marksFor(null, { locked: true }));
+    assert.equal(marksFor('sd2', { locked: true }).filter(m => m.startsWith('a:')).length, 0);
+    assert.deepEqual(marksFor('sd2', { gated: true }), []);
+    assert.deepEqual(marksFor(null, { gated: true }), []);
+});
+
+test('NPC route: openDoorForNpc opens a shut sd2 leaf as it does a flat door, and refuses a locked one and a gate in both styles', () => {
+    for (const style of ['sd2', null]) {
+        buildWorld(PAIR, ['a', 'b'], style);
+        assert.equal(openSides('a').ok, true, `shut ${style}`);
+        buildWorld(PAIR, ['a', 'b'], style, { mutate: (sc) => { sc.rooms.b.locked = true; sc.rooms.b.lockType = 'key'; sc.rooms.b.requires = 'k1'; } });
+        assert.equal(openSides('a').ok, false, `locked ${style}`);
+        buildWorld(PAIR, ['a', 'b'], style);
+        window.doorGates = { isGate: () => true };
+        assert.equal(openSides('a').ok, false, `gated ${style}`);
+        window.doorGates = undefined;
+    }
+});

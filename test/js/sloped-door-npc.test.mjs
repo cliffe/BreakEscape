@@ -1,0 +1,48 @@
+// The guard of scenarios/test_sloped_door after a page reload: his next route room (room_b) is not loaded until the
+// player opens the doorway, so transitionToNextRoom stands him and retries in 2 s, whatever the door style (the
+// door-side tests of the same bug are at the end of sloped-door.test.mjs). Real NPCBehavior.transitionToNextRoom.
+// Run with: node test/js/sloped-door-npc.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const js = join(root, 'public/break_escape/js');
+const mk = (own = {}) => new Proxy(function () {}, { get: (t, k) => k in own ? own[k] : k === Symbol.toPrimitive ? () => 0 : mk(), apply: () => mk(), construct: () => mk() });
+globalThis.window = globalThis;
+globalThis.addEventListener = globalThis.addEventListener || (() => {});
+globalThis.removeEventListener = globalThis.removeEventListener || (() => {});
+globalThis.Phaser = globalThis.Phaser || mk({ Math: { Distance: { Between: (a, b, c, d) => Math.hypot(c - a, d - b) } } });
+globalThis.document = globalThis.document || { createElement: () => ({ getContext: () => ({}) }), addEventListener() {}, querySelector: () => null, querySelectorAll: () => [], getElementById: () => null };
+const npcb = await import(join(js, 'systems/npc-behavior.js'));
+console.log = () => {}; console.warn = () => {}; console.error = () => {};
+
+// The guard's stall after a reload: the next route room is not loaded, whatever the door style.
+function routeWalker(loadedRooms) {
+    window.rooms = Object.fromEntries(loadedRooms.map(r => [r, {}]));
+    const self = {
+        npcId: 'south_guard', _pathRetryAfter: 0, patrolTarget: { x: 1, y: 1 }, currentPath: [1], pathFollowingActive: true,
+        config: { patrol: { route: [{ room: 'room_a', waypoints: [{ x: 8, y: 3 }] }, { room: 'room_b', waypoints: [{ x: 2, y: 3 }] }], currentSegmentIndex: 0, waypointIndex: 1 } },
+        clockNow: () => 1000, halted: 0, chosen: 0,
+        _haltForRoute() { this.halted++; },
+        chooseNewPatrolTarget() { this.chosen++; }
+    };
+    npcb.NPCBehavior.prototype.transitionToNextRoom.call(self, 0);
+    return self;
+}
+
+test('route walker: with room_b not loaded (a reload, the player has not opened it) he stands and retries', () => {
+    const w = routeWalker(['room_a']);
+    assert.equal(w.config.patrol.currentSegmentIndex, 0, 'still on room_a');
+    assert.equal(w.chosen, 0, 'no leg chosen');
+    assert.equal(w._pathRetryAfter, 3000, 'retries in 2 s');
+    assert.equal(w.patrolTarget, null);
+});
+
+test('route walker: with room_b loaded he moves on to its first waypoint', () => {
+    const w = routeWalker(['room_a', 'room_b']);
+    assert.equal(w.config.patrol.currentSegmentIndex, 1);
+    assert.equal(w.config.patrol.waypointIndex, 0);
+    assert.equal(w.chosen, 1);
+});
