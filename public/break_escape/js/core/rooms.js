@@ -89,7 +89,7 @@ import { createRefusalMemo, isKnownLocked } from '../systems/room-load-refusals.
 import { decorDisplayName, decorTypeKey } from '../utils/decor-names.js';
 import { dropHandCursorIfInert, isInertScenarioObject } from '../utils/inert-object.js';
 import { isGone } from '../utils/phaser-alive.js';
-import { ownsPoint, stackingWidthTiles, isStackedWidthTiles, seamDepthBias, roomLayerDepths, seamPairsFor, hideSeamTiles, restoreSeamTiles } from '../utils/room-stacking.js';
+import { ownsPoint, stackingWidthTiles, isStackedWidthTiles, seamDepthBias, roomLayerDepths, applySeamHidingFor, restoreSeamHidingFor } from '../utils/room-stacking.js';
 
 // Shared wall column paint: the east room's col-0 tiles are hidden (visible=false, alpha 0, never removed) in the
 // rows the west room's last column covers, whichever room loaded last and whatever the two rooms' y. Keyed by
@@ -98,25 +98,11 @@ import { ownsPoint, stackingWidthTiles, isStackedWidthTiles, seamDepthBias, room
 const seamHides = new Map();
 
 export function restoreSeamHiding(westId) {
-    let n = 0;
-    for (const [key, hidden] of [...seamHides]) {
-        if (!key.startsWith(`${westId}>`)) continue;
-        n += restoreSeamTiles(hidden);
-        seamHides.delete(key);
-    }
-    return n;
+    return restoreSeamHidingFor(westId, seamHides);
 }
 
 export function applySeamHiding(roomId) {
-    let n = 0;
-    for (const { westId, eastId, rows } of seamPairsFor(roomId, window.rooms, window.roomDimensions)) {
-        const key = `${westId}>${eastId}`;
-        restoreSeamTiles(seamHides.get(key));
-        const hidden = hideSeamTiles(window.rooms[eastId].layers, rows);
-        seamHides.set(key, hidden);
-        n += hidden.length;
-    }
-    return n;
+    return applySeamHidingFor(roomId, window.rooms, window.roomDimensions, seamHides);
 }
 
 // True when the saved inventory (restored on reload) holds this room-map item

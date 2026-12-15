@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
 const S = await import(join(js, 'utils/room-stacking.js'));
-const { seamHideRows, seamPairsFor, hideSeamTiles, restoreSeamTiles } = S;
+const { seamHideRows, seamPairsFor, hideSeamTiles, restoreSeamTiles, applySeamHidingFor, restoreSeamHidingFor } = S;
 
 // A stub tilemap layer: w x h tiles, every tile present
 function layer(w, h) {
@@ -30,9 +30,9 @@ const world = (rs) => Object.fromEntries(rs.map(r => [r.id, r]));
 const visibleCol0 = (r, row) => NAMES.every(n => r.layers[`${r.id}_${n}`].getTileAt(0, row).visible === true);
 const hiddenCol0 = (r, row) => NAMES.every(n => { const t = r.layers[`${r.id}_${n}`].getTileAt(0, row); return t.visible === false && t.alpha === 0; });
 
-function applyFor(roomId, rooms, dims, store) {
-    for (const { westId, eastId, rows } of seamPairsFor(roomId, rooms, dims)) store.set(`${westId}>${eastId}`, hideSeamTiles(rooms[eastId].layers, rows));
-}
+// The real helper rooms.js applySeamHiding calls; warnings are collected, not printed
+const warns = [];
+function applyFor(roomId, rooms, dims, store) { return applySeamHidingFor(roomId, rooms, dims, store, (m) => warns.push(m)); }
 
 test('equal y: every east row shows hidden in every layer, whichever room loads last', () => {
     for (const order of [['a', 'b'], ['b', 'a']]) {
@@ -111,9 +111,13 @@ test('rooms.js uses roomLayerDepths for every tile layer depth and runs the seam
     assert.match(rooms, /import \{[^}]*roomLayerDepths[^}]*\} from '\.\.\/utils\/room-stacking\.js'/);
     for (const k of ['floor', 'walls', 'collision', 'props', 'other']) assert.match(rooms, new RegExp(`layer\\.setDepth\\(layerDepth\\.${k}\\)`), k);
     assert.match(rooms, /const layerDepth = roomLayerDepths\(map\.width, position\)/);
-    assert.match(rooms, /import \{[^}]*seamPairsFor[^}]*hideSeamTiles[^}]*restoreSeamTiles[^}]*\} from/);
+    assert.match(rooms, /import \{[^}]*applySeamHidingFor[^}]*restoreSeamHidingFor[^}]*\} from '\.\.\/utils\/room-stacking\.js'/);
+    assert.match(rooms, /export function applySeamHiding\(roomId\) \{\s*return applySeamHidingFor\(roomId, window\.rooms, window\.roomDimensions, seamHides\);/);
+    assert.match(rooms, /export function restoreSeamHiding\(westId\) \{\s*return restoreSeamHidingFor\(westId, seamHides\);/);
+    assert.match(rooms, /window\.applySeamHiding = applySeamHiding/);
     const create = rooms.slice(rooms.indexOf('export function createRoom('));
-    assert.match(create, /applySeamHiding\(roomId\)/, 'createRoom hides the east copy after the layers exist');
+    assert.match(create, /^\s*try \{ applySeamHiding\(roomId\); \}/m, 'createRoom hides the east copy after the layers exist, unconditionally');
+    assert.doesNotMatch(create.slice(create.indexOf('map.layers.forEach'), create.indexOf('applySeamHiding(roomId)')), /if \(false\)|if \(0\)|\/\*\s*$/m, 'not switched off');
     assert.ok(create.indexOf('applySeamHiding(roomId)') > create.indexOf('map.layers.forEach'), 'after the layers are built');
     assert.match(rooms, /window\.restoreSeamHiding = restoreSeamHiding/);
 });
@@ -122,4 +126,76 @@ test('roomSeamBias is read by doors.js (twice) and the rooms.js outdoor backdrop
     assert.equal((doors.match(/window\.roomSeamBias\?\.\(roomId\)/g) || []).length, 2);
     assert.match(rooms, /img\.setDepth\(position\.y \+ TILE_SIZE \* 2 \+ \(window\.roomSeamBias\?\.\(roomId\) \?\? 0\) \+ 0\.1\)/);
     assert.match(rooms, /window\.roomSeamBias = \(id\) =>/);
+});
+
+test('applySeamHidingFor: a stale key is restored then hidden again, keyed west>east, tiles found through rooms', () => {
+    const a = room('a', 0, 0, 11, 10), b = room('b', 320, 0, 10, 10);
+    const rs = world([a, b]), dims = dimsOf([a, b]), store = new Map();
+    assert.equal(applyFor('a', rs, dims, store), 5 * 10);
+    assert.deepEqual([...store.keys()], ['a>b']);
+    const first = store.get('a>b');
+    // a stale record: someone changed a tile's alpha meanwhile; loading b again restores the old record, hides afresh
+    b.layers.b_floor.getTileAt(0, 2).alpha = 0.7;
+    assert.equal(applyFor('b', rs, dims, store), 50);
+    assert.notEqual(store.get('a>b'), first);
+    assert.equal(store.size, 1);
+    assert.ok(hiddenCol0(b, 2));
+    assert.equal(b.layers.b_floor.getTileAt(0, 2).__seamHidden, true);
+    // an unknown room id or an empty rooms map does nothing and does not throw
+    assert.equal(applyFor('zz', rs, dims, store), 0);
+    assert.equal(applyFor('a', undefined, dims, new Map()), 0);
+    // restore by west id: only that west's keys, tiles shown again
+    assert.equal(restoreSeamHidingFor('b', store), 0);
+    assert.equal(restoreSeamHidingFor('a', store), 50);
+    assert.equal(store.size, 0);
+    assert.ok(visibleCol0(b, 2));
+    assert.equal(b.layers.b_floor.getTileAt(0, 2).__seamHidden, false);
+});
+
+test('applySeamHidingFor: chain keys are "west>east" for both pairs, restore matches the prefix exactly', () => {
+    const a = room('a', 0, 0, 11, 10), ab = room('ab', 320, 0, 11, 10), c = room('c', 640, 0, 10, 10);
+    const rs = world([a, ab, c]), dims = dimsOf([a, ab, c]), store = new Map();
+    applyFor('ab', rs, dims, store);
+    assert.deepEqual([...store.keys()].sort(), ['a>ab', 'ab>c']);
+    restoreSeamHidingFor('a', store);                       // must not take "ab>c" with it
+    assert.deepEqual([...store.keys()], ['ab>c']);
+});
+
+test('applySeamHidingFor warns once per pair whose y differ by a part row, and still hides', () => {
+    warns.length = 0;
+    const w = room('w', 0, 0, 11, 10), e = room('e', 320, 16, 10, 6);
+    const store = new Map();
+    applyFor('w', world([w, e]), dimsOf([w, e]), store);
+    assert.equal(warns.length, 1);
+    assert.match(warns[0], /w \| e/);
+    assert.ok(store.get('w>e').length > 0);
+    warns.length = 0;
+    const n = room('n', 320, -64, 10, 4);
+    applyFor('w', world([w, n]), dimsOf([w, n]), new Map());
+    assert.equal(warns.length, 0, 'whole-row offsets stay silent');
+});
+
+test('a tile the behind-wall fade has hidden is recorded, stays hidden when the fade restores, and shows when the seam restores', () => {
+    const a = room('a', 0, 0, 11, 10), b = room('b', 320, 0, 10, 10);
+    const t = b.layers.b_walls.getTileAt(0, 1);
+    t.visible = false; t.__fadeHidden = true;               // what behind-wall-fade.js buildCells does
+    const hidden = hideSeamTiles(b.layers, [1]);
+    assert.ok(hidden.some(h => h.tile === t), 'recorded although already invisible');
+    assert.equal(t.__seamHidden, true);
+    // the fade's restore (systems/behind-wall-fade.js restoreTiles) respects the flag
+    t.__fadeHidden = false; if (!t.__seamHidden) t.visible = true;
+    assert.equal(t.visible, false);
+    restoreSeamTiles(hidden);
+    assert.equal(t.visible, true);
+    // seam restores first while the fade still hides it: stays hidden until the fade lets go
+    t.visible = false; t.__fadeHidden = true;
+    const h2 = hideSeamTiles(b.layers, [1]); restoreSeamTiles(h2);
+    assert.equal(t.visible, false);
+});
+
+const fade = readFileSync(join(js, 'systems/behind-wall-fade.js'), 'utf8');
+test('behind-wall-fade.js: restore leaves seam-hidden tiles hidden and buildCaps skips them', () => {
+    assert.match(fade, /t\.__fadeHidden = false; if \(!t\.__seamHidden\) t\.visible = true;/);
+    assert.match(fade, /t\.__fadeHidden = true; t\.visible = false;/);
+    assert.match(fade, /face\.y !== BACK_WALL_ROWS - 1 \|\| face\.__seamHidden\) continue;/);
 });

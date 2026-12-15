@@ -13,9 +13,11 @@ not by their top rows.
 
   python3 tools/eh_art/check_shared_columns.py scenarios/test_hstack_rooms/scenario.json.erb [--strict]
 
-Two kinds of WARNING:
+Three kinds of WARNING:
  - the two columns differ: the engine draws the west room's, so redraw the east room's first column to match
    it (it is hidden in game, but the sheet then reads the same), or accept the difference.
+ - the west room's last column is empty in a shared row where the east room's first column has art: the east
+   tile is hidden, so the seam shows a hole there. Draw the west column.
  - the east room's first column holds a prop or other tile (any layer that is not floor, walls, collision or
    doors) in a shared row: it is now HIDDEN in game. The author may have expected it to show; move it one
    column in, or put it in the west room.
@@ -57,7 +59,7 @@ def tile_image(path):
         _img[path] = Image.open(path).convert('RGBA')
     return _img[path]
 
-BASE_LAYERS = ('floor', 'walls', 'collision')
+BASE_LAYERS = ('floor', 'walls', 'collision', 'doors')   # exact layer names (case-insensitive) the engine paints as sheet art
 
 def shared_rows(y1, h1, y2, h2):
     """World-space row range two rooms share, as (first row in room 1, first row in room 2, count), or None.
@@ -74,7 +76,7 @@ def hidden_extras(room_map, row0, n):
     out = []
     for layer in room_map['layers']:
         name = layer['name'].lower()
-        if layer['type'] != 'tilelayer' or name == 'doors' or any(k in name for k in BASE_LAYERS):
+        if layer['type'] != 'tilelayer' or name in BASE_LAYERS:
             continue
         h = len(layer['data']) // w
         if all(layer['data'][r * w] & GID_MASK for r in range(h)):
@@ -83,6 +85,18 @@ def hidden_extras(room_map, row0, n):
             if layer['data'][r * w] & GID_MASK:
                 out.append((layer['name'], r))
     return out
+
+def painted(room_map, col, row):
+    """True when any drawn tile layer (not doors) has a tile at (col, row)."""
+    w = room_map['width']
+    return any(l['type'] == 'tilelayer' and l['name'].lower() != 'doors' and l['data'][row * w + col] & GID_MASK
+               for l in room_map['layers'])
+
+def holes(west_map, west_row0, east_map, east_row0, n):
+    """Offsets 0..n-1 of the shared rows where the west map's last column is empty but the east map's column 0 has art.
+    The engine hides the east tile there, so the seam shows nothing (a hole)."""
+    return [i for i in range(n)
+            if not painted(west_map, west_map['width'] - 1, west_row0 + i) and painted(east_map, 0, east_row0 + i)]
 
 def column(room_map, map_file, col, row0, row1):
     """The 32 x ((row1-row0)*32) strip of tile column `col`, rows row0..row1-1 of this map, layers in file order."""
@@ -172,6 +186,12 @@ def main(argv):
                 differ += 1
                 print(head + f"WARNING sides differ in {diff} (x, y within the column, from its first shared row). "
                       f"The engine shows {rid}'s last column in every shared row ({to}'s first column is hidden there; {to} still owns the doorway); redraw {to}'s first column to match it, or accept the difference.")
+            gaps = holes(m, r1, m2, r2, n)
+            if gaps:
+                differ += 1
+                print(f"{rid} | {to}: WARNING {rid}'s last column is empty in {len(gaps)} shared row(s) where {to}'s first column has art "
+                      f"(rows {', '.join(str(r2 + i) for i in gaps[:6])} of {to}); the engine hides {to}'s tile, so the seam shows a hole. "
+                      f"Draw {rid}'s last column there.")
             extras = hidden_extras(m2, r2, n)
             if extras:
                 differ += 1

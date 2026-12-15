@@ -47,8 +47,31 @@ class HiddenExtras(unittest.TestCase):
         m = east_map(10, 4, room=[(0, r) for r in range(4)], props=[(0, 1)])
         self.assertEqual(C.hidden_extras(m, 0, 4), [('props', 1)])
 
+    def test_layer_names_match_exactly_not_by_substring(self):
+        # "floor_decor" and "walls_props" are not the engine's base layers, so their column-0 tiles are flagged
+        m = east_map(10, 4, floor_decor=[(0, 1)], walls_props=[(0, 2)], Floor=[(0, 0)], DOORS=[(0, 3)])
+        self.assertEqual(C.hidden_extras(m, 0, 4), [('floor_decor', 1), ('walls_props', 2)])
+
     def test_clean_column(self):
         self.assertEqual(C.hidden_extras(east_map(10, 4, floor=[(0, 0)], walls=[(0, 0)]), 0, 4), [])
+
+
+class Holes(unittest.TestCase):
+    def test_west_empty_east_art_is_a_hole(self):
+        west = east_map(11, 4, walls=[(10, 0), (10, 2)])
+        east = east_map(10, 4, walls=[(0, 0), (0, 1), (0, 2), (0, 3)])
+        self.assertEqual(C.holes(west, 0, east, 0, 4), [1, 3])
+
+    def test_east_empty_is_no_hole_and_doors_do_not_count(self):
+        west = east_map(11, 4, doors=[(10, 0)], walls=[(10, 1)])
+        east = east_map(10, 4, walls=[(0, 0)])
+        self.assertEqual(C.holes(west, 0, east, 0, 4), [0])      # the west door tile is not wall art
+        self.assertEqual(C.holes(west, 0, east_map(10, 4), 0, 4), [])
+
+    def test_rows_offset_by_world_y(self):
+        west = east_map(11, 6, walls=[(10, 3)])
+        east = east_map(10, 4, walls=[(0, 0), (0, 1)])          # east row 0 is world-aligned with west row 2
+        self.assertEqual(C.holes(west, 2, east, 0, 2), [0])
 
 
 if __name__ == '__main__':

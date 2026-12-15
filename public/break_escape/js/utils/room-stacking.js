@@ -169,8 +169,11 @@ export function hideSeamTiles(layers, rows) {
         if (typeof layer?.getTileAt !== 'function') continue;
         for (const r of rows) {
             const tile = layer.getTileAt(0, r);
-            if (!tile || tile.index === -1 || tile.visible === false) continue;
+            if (!tile || tile.index === -1 || tile.__seamHidden) continue;
+            // Recorded even when the behind-wall fade has already hidden it (visible === false). __seamHidden tells
+            // the fade's restore (systems/behind-wall-fade.js) to leave the tile hidden.
             hidden.push({ tile, alpha: tile.alpha });
+            tile.__seamHidden = true;
             tile.visible = false;
             tile.alpha = 0;
         }
@@ -182,9 +185,47 @@ export function hideSeamTiles(layers, rows) {
 export function restoreSeamTiles(hidden) {
     let n = 0;
     for (const h of hidden || []) {
-        h.tile.visible = true;
+        h.tile.__seamHidden = false;
+        h.tile.visible = !h.tile.__fadeHidden;   // the fade may still be hiding it; its own restore shows it
         h.tile.alpha = h.alpha;
         n++;
+    }
+    return n;
+}
+
+/**
+ * Hide the seams one room takes part in and remember them in `hides` ("west>east" -> what hideSeamTiles hid), so a
+ * second run for the same pair first shows the old tiles again. Pure apart from the tiles and `hides`; rooms.js
+ * applySeamHiding calls it with window.rooms, window.roomDimensions and its own map.
+ * Placement floors y to whole 128 px steps, so a pair whose y differ by a part row should not happen: it warns once.
+ * @param {string} roomId
+ * @param {Object} rooms window.rooms-like
+ * @param {Object} dims window.roomDimensions-like
+ * @param {Map<string, Object[]>} hides
+ * @param {(msg:string)=>void} [warn]
+ * @returns {number} tiles hidden
+ */
+export function applySeamHidingFor(roomId, rooms, dims, hides, warn = console.warn) {
+    let n = 0;
+    for (const { westId, eastId, rows } of seamPairsFor(roomId, rooms, dims)) {
+        const key = `${westId}>${eastId}`;
+        const dy = (rooms[eastId].position?.y ?? 0) - (rooms[westId].position?.y ?? 0);
+        if (dy % STACK_TILE_PX !== 0) warn(`Seam ${westId} | ${eastId}: rooms differ in y by ${dy} px, not a whole number of 32 px rows`);
+        restoreSeamTiles(hides.get(key));
+        const hidden = hideSeamTiles(rooms[eastId].layers, rows);
+        hides.set(key, hidden);
+        n += hidden.length;
+    }
+    return n;
+}
+
+/** Give back every seam the room is the west side of. Returns the number of tiles shown again. */
+export function restoreSeamHidingFor(westId, hides) {
+    let n = 0;
+    for (const [key, hidden] of [...hides]) {
+        if (!key.startsWith(`${westId}>`)) continue;
+        n += restoreSeamTiles(hidden);
+        hides.delete(key);
     }
     return n;
 }
