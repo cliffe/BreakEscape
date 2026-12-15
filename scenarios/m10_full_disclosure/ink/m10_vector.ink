@@ -43,7 +43,7 @@ Agent 0x23 'Vector': I've read the map three times. It hasn't changed. I keep ch
 ~ vec_code_given = true
 Agent 0x23 'Vector': That cupboard. Annex standard. They copied our lock and kept our master code.
 #give_item:notes:vector_cupboard_code
-Agent 0x23 'Vector': Write this down. I'd only worry otherwise.
+Agent 0x23 'Vector': There. On paper. I'd only worry otherwise.
 ~ vec_quiet = true
 -> menu
 

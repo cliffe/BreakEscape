@@ -1,0 +1,13 @@
+{
+  "key": "60645856578c81f4becee90397df7ea9",
+  "npc": "duty_guard_b",
+  "text": "You're the face on the wall.",
+  "voice": "Laomedeia",
+  "style": "Hired night security in a converted Montana bunker. Consistent General American accent throughout -- do not shift to any other accent. Flat, alert, paid not to ask questions.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T07:11:53Z"
+}

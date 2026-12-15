@@ -22,14 +22,14 @@ INCLUDE m10_carryover_vars.ink
     ~ victoria_line_deal = "no_deal"
 }
 It's Victoria Sterling. They allow me one call a night, and tonight it's you.
-Vos is on your screen. Zero Day's order, under his name.
+HaX tells me Vos is on your list. Zero Day's order, under his name.
 + [What about him?]
     -> secret
 + [You're in a cell. Why help us?]
     -> secret
 
 = secret
-He had my desk by Monday. He's been selling my clients twice since Tuesday. I'd rather he lost than I won.
+He had my desk by Monday. He's been selling my clients' orders twice since Tuesday. I'd rather he lost than I won.
 ~ vos_secret_known = true
 So, for nothing: he resells Zero Day's early access to a second buyer, and skims. Zero Day doesn't know.
 A reduced charge, and you get the rest of my book. Or nothing, and you still have this.

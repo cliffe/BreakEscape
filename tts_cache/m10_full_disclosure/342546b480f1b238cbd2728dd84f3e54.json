@@ -1,0 +1,13 @@
+{
+  "key": "342546b480f1b238cbd2728dd84f3e54",
+  "npc": "voltage_van",
+  "text": "Key, breaker, done. I left their gallery camera on, so they'll see you coming.",
+  "voice": "Alnilam",
+  "style": "Critical Mass field lieutenant, a former grid engineer in his mid-forties. Speak with a consistent South African English (Johannesburg) accent throughout -- do not shift to any other accent. Low, flat pitch; slow, clipped pace. Detached and contemptuous, barely looking up; nothing anyone says is new to him.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T07:11:21Z"
+}

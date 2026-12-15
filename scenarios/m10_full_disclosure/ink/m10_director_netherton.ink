@@ -301,7 +301,7 @@ agent_0x99: Start the gate console on your way past. Their cameras and doors wat
 {
 - not neth_tether_seen:
     ~ neth_tether_seen = true
-    Director Magnus Netherton: He has said one word since we took him: "Door." Take him up to it, and we may hear a second.
+    Director Magnus Netherton: He has said almost nothing since we took him. Only "Door." Take him up to it, and we may hear more.
     {
     - neth_kow_gone():
         Director Magnus Netherton: If he goes up, Arakawa stays with him, and Quintero breaches alone. You will be at the lock without her.
@@ -392,9 +392,9 @@ agent_0x99: Start the gate console on your way past. Their cameras and doors wat
 ~ temp neth_ns = door_branch()
 {
 - neth_ns == "silent" and nightshade_tethered:
-    Director Magnus Netherton: He went up with Arakawa. He has not said a third word.
+    Director Magnus Netherton: He went up with Arakawa. He has said nothing new.
 - neth_ns == "silent":
-    Director Magnus Netherton: In the van. Still one word.
+    Director Magnus Netherton: In the van. Still just the door.
 - not door_scene_done:
     Director Magnus Netherton: At the table. He asked for you, and he is waiting.
 - neth_ns == "shown" and nightshade_taken_in:
