@@ -68,11 +68,15 @@ test('HaX mappings: the S1-11 mapping is still the old tail; sweep mappings foll
     'global_variable_changed:watch_tranche_1', 'global_variable_changed:watch_tranche_2', 'global_variable_changed:watch_tranche_3',
     'global_variable_changed:assets_decided',
     'global_variable_changed:assets_seized', 'global_variable_changed:assets_seized', 'global_variable_changed:assets_seized',
-    'global_variable_changed:tracer_matched_ransom', 'global_variable_changed:tracer_matched_zeroday', 'global_variable_changed:tracer_matched_social']);
+    'global_variable_changed:tracer_matched_ransom', 'global_variable_changed:tracer_matched_zeroday', 'global_variable_changed:tracer_matched_social',
+    'room_entered:trading_floor']);
   assert.deepEqual(tail[2].setGlobal, { transfer_started: true });
   assert.equal(tail[2].onceOnly, false);
   assert.deepEqual(tail[10].setGlobal, { transfer_stopped: true });
-  for (const m of tail.slice(14)) assert.equal(m.completeTask, 'trace_mixer_deposits');
+  for (const m of tail.slice(14, 17)) assert.equal(m.completeTask, 'trace_mixer_deposits');
+  assert.deepEqual(tail[17].setGlobal, { ko_floor_passed: true });
+  assert.equal(tail[17].onceOnly, true);
+  assert.deepEqual(sc.combat.respawnCheckpoint, { room: 'trading_floor', x: 4, y: 3, whenGlobal: 'ko_floor_passed' });
   for (const m of tail.filter((x) => x.sendTimedMessage)) assert.ok(m.sendTimedMessage.message.length > 0);
 });
 
