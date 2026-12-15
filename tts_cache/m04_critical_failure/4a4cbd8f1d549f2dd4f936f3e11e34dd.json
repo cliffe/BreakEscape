@@ -1,0 +1,13 @@
+{
+  "key": "4a4cbd8f1d549f2dd4f936f3e11e34dd",
+  "npc": "operative_relay",
+  "text": "They're behind that wall. They were told to clear at midnight. That's on them.",
+  "voice": "Pulcherrima",
+  "style": "ENTROPY operative, late thirties. Speak with a consistent Scottish (Edinburgh) accent throughout -- do not shift to any other accent. Cool, mid-range pitch; measured, unhurried pace. Confident and almost friendly; she costed this and came anyway, and nothing about it frightens her.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m04_critical_failure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T02:25:54Z"
+}

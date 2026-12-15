@@ -1,0 +1,13 @@
+{
+  "key": "a3d749d23421723a54afd55e0fac0349",
+  "npc": "sam_whitlock",
+  "text": "Foreman says the hall's been sour all night.",
+  "voice": "Achird",
+  "style": "Night-shift module-swap technician, in his 20s, friendly and a little wary. Speak with a consistent Midlands accent from Nottingham throughout, with no shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m04_critical_failure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T02:27:26Z"
+}
