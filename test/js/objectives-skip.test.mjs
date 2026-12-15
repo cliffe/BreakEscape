@@ -53,6 +53,7 @@ function manager(saved = null, config = {}) {
     window.breakEscapeConfig = config;
     alerts.length = 0;
     const m = new ObjectivesManager(dispatcher());
+    m._doneToastGapMs = 0; // task toasts queue one at a time; no wait in tests
     m._retryDelaysMs = []; // no backoff or scene timer outlives a test (objective retry)
     m.initialize(scenario());
     return m;
@@ -175,7 +176,7 @@ async function closeIsolateWithSkip(m) {
     await m.completeTask('ravi_signoff');
     await m.completeTask('confirm_panel');
     await m.skipTask('david_signoff');
-    await new Promise((r) => setTimeout(r, 0));
+    for (let i = 0; i < 8; i++) await new Promise((r) => setTimeout(r, 0));   // the queued task toasts
     assert.equal(m.getAim('isolate').status, 'completed', 'the aim still closes, with a gap');
 }
 
@@ -194,7 +195,7 @@ test('(a2) opted-in scenario, every task completed: still the trophy toast and s
     await m.completeTask('ravi_signoff');
     await m.completeTask('david_signoff');
     await m.completeTask('confirm_panel');
-    await new Promise((r) => setTimeout(r, 0));
+    for (let i = 0; i < 8; i++) await new Promise((r) => setTimeout(r, 0));   // the queued task toasts
     assert.ok(alerts.some((a) => /^Objective Complete!: /.test(a)), JSON.stringify(alerts));
     assert.equal(sounds.length, 4, 'three task chimes plus the aim chime');
 }));
@@ -210,7 +211,7 @@ test('(b) opted-in scenario, only an OPTIONAL task skipped: "Objective Complete!
                     tasks: [task('main_a'), task('side_b', { optional: true })] }]);
     await m.completeTask('main_a');
     await m.skipTask('side_b');
-    await new Promise((r) => setTimeout(r, 0));
+    for (let i = 0; i < 8; i++) await new Promise((r) => setTimeout(r, 0));   // the queued task toasts
     assert.equal(m.getAim('opt').status, 'completed');
     assert.ok(alerts.some((a) => /^Objective Complete!: /.test(a)), JSON.stringify(alerts));
     assert.ok(!alerts.some((a) => /Objective Closed/.test(a)), JSON.stringify(alerts));
@@ -227,7 +228,7 @@ test('(b2) opted-in scenario, an aim whose tasks are ALL optional closes with a 
     m.initialize([{ aimId: 'photo', title: 'Team photo', status: 'active', order: 0,
                     tasks: [task('look', { optional: true })] }]);
     await m.skipTask('look');
-    await new Promise((r) => setTimeout(r, 0));
+    for (let i = 0; i < 8; i++) await new Promise((r) => setTimeout(r, 0));   // the queued task toasts
     assert.equal(m.getAim('photo').status, 'completed');
     assert.ok(alerts.some((a) => /^Objective Closed: Team photo \(a task was skipped\)$/.test(a)), JSON.stringify(alerts));
     assert.equal(sounds.length, 0);
@@ -251,7 +252,7 @@ test('(c2) scenario without the opt-in, aim closed purely by skip: "Objective Cl
     m.initialize([{ aimId: 'esd', title: 'Shut Down Hall 1', status: 'active', order: 0,
                     tasks: [task('press_esd')] }]);
     await m.skipTask('press_esd');
-    await new Promise((r) => setTimeout(r, 0));
+    for (let i = 0; i < 8; i++) await new Promise((r) => setTimeout(r, 0));   // the queued task toasts
     assert.equal(m.getAim('esd').status, 'completed');
     assert.ok(alerts.some((a) => /^Objective Closed: Shut Down Hall 1 \(a task was skipped\)$/.test(a)), JSON.stringify(alerts));
     assert.ok(!alerts.some((a) => /Objective Complete!/.test(a)), JSON.stringify(alerts));

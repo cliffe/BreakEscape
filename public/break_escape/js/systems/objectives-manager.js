@@ -2722,7 +2722,7 @@ export class ObjectivesManager {
       if (!t) { q.busy = false; return; }
       q.busy = true;
       ObjectivesManager.prototype.showTaskCompleteNow.call(this, t);
-      const timer = setTimeout(next, TASK_DONE_TOAST_GAP_MS);
+      const timer = setTimeout(next, this._doneToastGapMs ?? TASK_DONE_TOAST_GAP_MS);   // the override is for tests
       timer?.unref?.();
     };
     next();
