@@ -109,7 +109,7 @@ test('k range: every figure used in the scenarios sorts correctly against the le
     }
 });
 
-test('slopedEligible: each of the seven rules fails with its own rule number; a good door passes', () => {
+test('slopedEligible: each of the six rules fails with its own rule number; a good door passes', () => {
     const good = { shared: true, doorYA: 80, doorYB: 80, posYA: 0, posYB: 0, neighbourYs: [], ownerHasTile: true, formatOk: true };
     assert.deepEqual(ds.slopedEligible(good), { ok: true, rule: 0, reason: '' });
     assert.equal(ds.slopedEligible({ ...good, shared: false }).rule, 1);
@@ -121,9 +121,10 @@ test('slopedEligible: each of the seven rules fails with its own rule number; a 
     assert.equal(ds.slopedEligible({ ...good, ownerHasTile: false }).rule, 5);
     const r6 = ds.slopedEligible({ ...good, formatOk: false, formatReason: 'bad map' });
     assert.equal(r6.rule, 6); assert.equal(r6.reason, 'bad map');
-    const r7 = ds.slopedEligible({ ...good, lockedOrGated: true });
-    assert.equal(r7.rule, 7); assert.equal(r7.reason, ds.SLOPED_LOCKED_REASON);
-    assert.match(ds.SLOPED_LOCKED_REASON, /locked or gated sd2 waits for the animated leaf \(S6b\)/);
+    // S6b: a locked or gated doorway is no reason to draw flat any more (the animated leaf covers it)
+    assert.equal(ds.slopedEligible({ ...good, lockedOrGated: true }).ok, true);
+    assert.equal(ds.SLOPED_LOCKED_REASON, undefined, 'the rule 7 reason is gone');
+    assert.equal(ds.doorwayLockedOrGated, undefined);
 });
 
 test('tilesToRemoveForDoor: a sloped door removes only the walls tile; other styles remove all', () => {
@@ -169,7 +170,7 @@ function fakeScene() {
         setFrame(f) { this.frame = f; return this; }, setFlipX(v) { this.flipX = v; return this; },
         setOrigin(x, y) { this.origin = [x, y]; return this; }, setDepth(d) { this.depth = d; return this; },
         setAlpha(a) { this.alpha = a; return this; }, setVisible(v) { this.visible = v; return this; },
-        setTint() { return this; }, setActive(v) { this.active = v; return this; }, play() { return this; }, once() {},
+        setTint() { return this; }, setActive(v) { this.active = v; return this; }, play(k) { this.played = k; return this; }, once() {},
         destroy() { this.active = false; this.destroyed = true; }
     });
     const sprite = (x, y, key) => { const s = chain({ x, y, key, active: true, visible: true, alpha: 1, flipX: false, frame: 0, depth: 0, scene: {}, body: null }); made.push(s); return s; };
@@ -187,6 +188,7 @@ function fakeScene() {
         made, images, drawn, cleared,
         add: { sprite, image, zone: (x, y) => ({ x, y, setInteractive() { return this; }, destroy() {} }), graphics: () => mk() },
         physics: { add: { existing(s) { s.body = { enable: true, setSize() {}, setOffset(x, y) { s.bodyOffset = [x, y]; }, setImmovable() {} }; }, collider() {} } },
+        anims: { exists: (k) => k === 'door_sd2_open' || k === 'door_side_open' },
         cache: { tilemap: tilemaps },
         textures: {
             createCanvas: (key, w, h) => { const t = { context: ctxFor(key, w, h), refresh() {} }; canvases.set(key, t); return t; },
@@ -222,12 +224,12 @@ function buildWorld(spec, order, style = 'sd2', opts = {}) {
 const PAIR = { a: [11, { east: 'b' }], b: [10, { west: 'a' }] };
 const sides = (id) => window.rooms[id].doorSprites.filter(s => s.doorProperties.isSideDoor);
 
-test('an eligible sd2 door is a static open leaf: frame 4, origin (0.5, 0.75), never flipped, leaf depth', () => {
+test('an eligible sd2 door is a shut leaf: frame 0, origin (0.5, 0.75), never flipped, leaf depth', () => {
     const { L } = buildWorld(PAIR, ['a', 'b']);
     const da = sides('a')[0], db = sides('b')[0];
     for (const s of [da, db]) {
         assert.equal(s.doorProperties.sloped, true);
-        assert.equal(s.frame, ds.DOOR_STYLES.sd2.side.openFrame);
+        assert.equal(s.frame, ds.DOOR_STYLES.sd2.side.closedFrame, 'shut until it opens');
         assert.equal(s.flipX, false);
         assert.deepEqual(s.origin, [0.5, 0.75]);
         assert.ok(Math.abs(s.depth - ds.slopedDoorDepths(s.y).leaf) < 1e-9);
@@ -332,24 +334,8 @@ test('a scenario without sd2 builds no parts and no decisions: unsloped doors be
     assert.notEqual(sides('a')[0].doorProperties.sloped, true);
 });
 
-// ---- review round 1 fixes ----
-test('doorwayLockedOrGated: a locked room, a locked or gated door entry on either room, or the loading room data', () => {
-    const f = ds.doorwayLockedOrGated;
-    const base = () => ({ a: { doors: [] }, b: {} });
-    assert.equal(f(base(), 'a', 'b'), false);
-    assert.equal(f({ ...base(), b: { locked: true } }, 'a', 'b'), true, 'locked connected room');
-    assert.equal(f({ ...base(), a: { locked: true } }, 'a', 'b'), true, 'locked loading room');
-    assert.equal(f({ a: { doors: [{ connectedRoom: 'b', locked: true }] }, b: {} }, 'a', 'b'), true, 'locked door entry');
-    assert.equal(f({ a: {}, b: { doors: [{ connectedRoom: 'a', gate: { type: 'x' } }] } }, 'a', 'b'), true, 'gate on the other side');
-    assert.equal(f({ a: { doors: [{ connectedRoom: 'c', locked: true }] }, b: {} }, 'a', 'b'), false, 'a lock on another doorway does not count');
-    assert.equal(f(base(), 'a', 'b', [{ connectedRoom: 'b', gate: {} }]), true, 'full room data of the loading room');
-    assert.equal(f(undefined, 'a', 'b'), false);
-});
-
-const lockedFlat = (id) => assert.ok(sides(id).length > 0 && sides(id).every(s => s.doorProperties.sloped !== true), `${id} is flat`);
-const ruleSeven = () => assert.ok(warnings.some(w => /locked or gated sd2 waits for the animated leaf/.test(w)), warnings.join('|'));
-
-test('rule 7: a locked connected room, a locked loading room, a locked door entry and a gate all fall back flat with the warning', () => {
+// ---- S6b: locked and gated sd2 doors draw sloped and shut ----
+test('S6b: a locked room, a locked or gated door entry and a gate no longer force a doorway flat, and no rule 7 warning is made', () => {
     const cases = {
         'room b locked': { mutate: (sc) => { sc.rooms.b.locked = true; } },
         'room a locked': { mutate: (sc) => { sc.rooms.a.locked = true; } },
@@ -360,14 +346,35 @@ test('rule 7: a locked connected room, a locked loading room, a locked door entr
     for (const [name, o] of Object.entries(cases)) {
         warnings.length = 0;
         buildWorld(PAIR, ['a', 'b'], 'sd2', o);
-        lockedFlat('a'); lockedFlat('b'); ruleSeven();
-        assert.equal(doors.isSlopedDoorway(sides('a')[0].x, sides('a')[0].y), false, name);
+        for (const id of ['a', 'b']) for (const sp of sides(id)) {
+            assert.equal(sp.doorProperties.sloped, true, `${name}: ${id} draws sloped`);
+            assert.equal(sp.frame, 0, `${name}: shut (frame 0)`);
+            assert.deepEqual(sp.origin, [0.5, 0.75], name);
+        }
+        assert.equal(warnings.filter(w => /uses sd2/.test(w)).length, 0, `${name}: no flat-fallback warning: ${warnings.join('|')}`);
+        assert.equal(doors.isSlopedDoorway(sides('a')[0].x, sides('a')[0].y), true, name);
         doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b');
-        assert.equal(doors.doorwayStyleParts.size, 0, `${name}: no parts`);
+        assert.equal(doors.doorwayStyleParts.size, 1, `${name}: square and cut stand once`);
     }
+});
+
+test('S6b: a locked room does not flatten its other sd2 doorways (the S6a minor)', () => {
+    // a - b - c in a row: only the b-c doorway's room is locked; the a-b doorway must stay sloped, and so must b-c
+    const ROW = { a: [11, { east: 'b' }], b: [11, { west: 'a', east: 'c' }], c: [10, { west: 'b' }] };
     warnings.length = 0;
-    buildWorld(PAIR, ['a', 'b']);
-    assert.ok(sides('a')[0].doorProperties.sloped === true && warnings.length === 0, 'the open pair stays sloped');
+    buildWorld(ROW, ['a', 'b', 'c'], 'sd2', { mutate: (sc) => { sc.rooms.c.locked = true; } });
+    for (const id of ['a', 'b', 'c']) for (const sp of sides(id)) assert.equal(sp.doorProperties.sloped, true, `${id} ${sp.doorProperties.direction}`);
+    assert.equal(warnings.filter(w => /uses sd2/.test(w)).length, 0, warnings.join('|'));
+});
+
+test('S6b: a locked sloped door keeps its lock properties and its solid body (the leaf is the door)', () => {
+    buildWorld(PAIR, ['a', 'b'], 'sd2', { mutate: (sc) => { sc.rooms.b.locked = true; sc.rooms.b.lockType = 'key'; sc.rooms.b.requires = 'k1'; } });
+    const s = sides('a')[0];
+    assert.equal(s.doorProperties.locked, true);
+    assert.equal(s.doorProperties.lockType, 'key');
+    assert.equal(s.doorProperties.sloped, true);
+    assert.equal(s.body.enable, true, 'shut leaf blocks the player');
+    assert.deepEqual(s.bodyOffset, [0, 32]);
 });
 
 test('wall cut: the owner room map is used, even when the other room map would give other tiles (different gids)', () => {
@@ -416,7 +423,7 @@ test('a missing tileset texture draws the door flat (decision step) and buildWal
         const w2 = buildWorld(PAIR, [], 'sd2');
         w2.scene.textures.exists = () => false;
         w2.add('a'); w2.add('b');
-        lockedFlat('a');
+        assert.ok(sides('a').every(s => s.doorProperties.sloped !== true), 'flat');
         assert.ok(warnings.some(x => /tileset texture .* is not loaded/.test(x)), warnings.join('|'));
     } finally { console.error = savedError; }
 });
@@ -449,4 +456,54 @@ test('a failure after the cut is built (the second image throws) destroys the sq
     doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b');
     assert.equal(doors.doorwayStyleParts.size, 1);
     assert.equal(w.scene.images.filter(i => !i.destroyed).length, 2);
+});
+
+// ---- S6b: the animated leaf ----
+const animatedLeaves = () => Object.values(window.rooms).flatMap(r => r.animatedDoors || []);
+function openSides(id, byNpc = 'npc1', opts = {}) {
+    window.pathfindingManager = { markDoorWalkable() {}, markSideDoorCorridor() {}, rebuildWorldGrid() {}, scene: null };
+    window.removeWallTilesForDoorInRoom = () => {};
+    const s = sides(id)[0];
+    return { s, ok: doors.openDoorForNpc(s, byNpc, opts) };
+}
+
+test('S6b: opening a sloped door (from either room) swings the leaf with door_sd2_open: one sprite, origin (0.5, 0.75), no flip, same depth', () => {
+    for (const from of ['a', 'b']) {
+        const { scene } = buildWorld(PAIR, ['a', 'b']);
+        doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b');
+        const squares = scene.images.filter(i => i.key === 'door_sd2_square').length;
+        const { s, ok } = openSides(from);
+        assert.equal(ok, true, from);
+        assert.equal(s.active, false, 'the solid sprite is gone');
+        const leaves = animatedLeaves();
+        assert.equal(leaves.length, 1, `${from}: one animated leaf, no static twin`);
+        const leaf = leaves[0];
+        assert.equal(leaf.played, 'door_sd2_open');
+        assert.equal(leaf.frame, 0, 'it starts shut');
+        assert.deepEqual(leaf.origin, [0.5, 0.75]);
+        assert.equal(leaf.flipX, false);
+        assert.ok(Math.abs(leaf.depth - ds.slopedDoorDepths(leaf.y).leaf) < 1e-9);
+        assert.equal(leaf.x, s.x); assert.equal(leaf.y, s.y);
+        assert.equal(scene.images.filter(i => i.key === 'door_sd2_square').length, squares, 'the square stands once and stays');
+        assert.equal(doors.doorwayStyleParts.size, 1);
+    }
+});
+
+test('S6b: a locked sloped door stays shut for an NPC, and opens with the animation when the hook lets it through', () => {
+    buildWorld(PAIR, ['a', 'b'], 'sd2', { mutate: (sc) => { sc.rooms.b.locked = true; sc.rooms.b.lockType = 'key'; sc.rooms.b.requires = 'k1'; } });
+    const refused = openSides('a');
+    assert.equal(refused.ok, false);
+    assert.equal(animatedLeaves().length, 0, 'still shut');
+    assert.equal(refused.s.frame, 0);
+    const passed = openSides('a', 'npc1', { passedByHook: true });
+    assert.equal(passed.ok, true);
+    assert.equal(animatedLeaves()[0].played, 'door_sd2_open');
+});
+
+test('S6b: with no registered animation the leaf rests on the open frame (never a stuck shut door)', () => {
+    const w = buildWorld(PAIR, ['a', 'b']);
+    w.scene.anims = { exists: () => false };
+    openSides('a');
+    const leaf = animatedLeaves()[0];
+    assert.equal(leaf.frame, ds.DOOR_STYLES.sd2.side.openFrame);
 });

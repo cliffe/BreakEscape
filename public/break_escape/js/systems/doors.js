@@ -85,7 +85,7 @@ function isSlopedStyleSpec(spec) {
  * Decide, once per doorway, whether a side door whose style is sloped may draw sloped. Returns the decision.
  * `doorInfo` is one calculateDoorPositionsForRoom entry of `roomId`.
  */
-function slopedDecisionFor(roomId, doorInfo, tint, fullRoomData = null) {
+function slopedDecisionFor(roomId, doorInfo, tint) {
     const { x, y, direction, connectedRoom } = doorInfo;
     const key = `${Math.round(x)}|${Math.round(y)}`;
     const known = slopedDecisions.get(key);
@@ -117,12 +117,7 @@ function slopedDecisionFor(roomId, doorInfo, tint, fullRoomData = null) {
             fmt.reason = `${sc.rooms[ownerId].type}: tileset texture '${missing.key}' is not loaded`;
         }
     }
-    // Rule 7: a locked or gated door waits for the animated leaf (S6b). The decision reads the scenario as loaded
-    // (the server's lock state) and this room's own door entries. A lock or gate set after the doorway is drawn, and a
-    // gate that only the other room's door entry carries (the bootstrap scenario drops `doors`), are not seen.
-    const lockedOrGated = ds.doorwayLockedOrGated(sc?.rooms, roomId, connectedRoom, fullRoomData?.doors || []);
     const res = ds.slopedEligible({
-        lockedOrGated,
         shared: doorInfo.shared === true,
         doorYA: y,
         doorYB: mirror ? mirror.y : NaN,
@@ -759,7 +754,7 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
         // A sloped (sd2) side door that fails a rule draws flat: the fallback is the default style, same tint
         let sloped = false;
         if ((direction === 'east' || direction === 'west') && doorAxisParts.kind === 'sloped') {
-            sloped = slopedDecisionFor(roomId, doorInfo, doorAxisParts.tint, fullRoomData).sloped;
+            sloped = slopedDecisionFor(roomId, doorInfo, doorAxisParts.tint).sloped;
             if (!sloped) {
                 doorStyleSpec = { style: 'default', tint: doorAxisParts.tint };
                 doorAxisParts = partsFor(doorStyleSpec, 'side');
@@ -791,8 +786,8 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
         try {
             doorSprite = gameRef.add.sprite(doorX, doorY, doorTexture);
             // Set the initial frame (frame 0 = closed)
-            // A sloped doorway is always open: the leaf shows frame 4 whatever opens the door (R4 plan section 6, S6a)
-            doorSprite.setFrame(sloped ? doorAxisParts.openFrame : (doorAxisParts.closedFrame || 0));
+            // Shut (frame 0) like any door; a sloped leaf swings open with door_sd2_open when the door opens (S6b)
+            doorSprite.setFrame(doorAxisParts.closedFrame || 0);
             // Apply horizontal flip for west-facing doors
             if (flipX) {
                 doorSprite.setFlipX(true);
@@ -872,7 +867,7 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
             isSideDoor: isSideDoor,  // Track if this is a side (E/W) door for animation purposes
             // An E/W door in a wall column two stacked rooms share: one doorway, drawn once (R4 plan 5)
             ...(shared ? { shared: true } : {}),
-            // A sloped (sd2) doorway: the leaf stays on frame 4 and the square and wall cut stand with it
+            // A sloped (sd2) doorway: this leaf is the animated part; the square and wall cut stand with it, shut or open
             ...(sloped ? { sloped: true } : {}),
             door_sign: connectedRoomData?.door_sign || null,
             // Opt-in locked-door hint (SE lab): tells the player where the key comes from.
@@ -1945,14 +1940,16 @@ function createAnimatedDoorOnOppositeSide(roomId, fromRoomId, direction, doorWor
 
     try {
         if (isSideDoor && sloped) {
-            // A sloped doorway was open from the start: the same leaf, frame 4, no animation. The square and wall
-            // cut already stand (buildDoorStyleParts) and stay.
+            // A sloped doorway: the same leaf swings open (door_sd2_open, frames 1-4 of the sheet) and rests on the open
+            // frame. It never flips. The square and wall cut already stand (buildDoorStyleParts) and stay.
             animatedDoorSprite = gameRef.add.sprite(animatedDoorX, animatedDoorY, parts.sheet);
             animatedDoorSprite.setOrigin(0.5, 0.75);
             applyDoorTint(animatedDoorSprite, parts.tint);
             animatedDoorSprite.setDepth(window.DoorStyles.slopedDoorDepths(animatedDoorY).leaf);
-            animatedDoorSprite.setFrame(parts.openFrame);
+            animatedDoorSprite.setFrame(parts.closedFrame || 0);
             animatedDoorSprite.setVisible(true);
+            if (gameRef.anims?.exists?.(parts.openAnim)) animatedDoorSprite.play(parts.openAnim);
+            else animatedDoorSprite.setFrame(parts.openFrame); // no animation registered: rest open
             if (!room.animatedDoors) room.animatedDoors = [];
             room.animatedDoors.push(animatedDoorSprite);
             return;
