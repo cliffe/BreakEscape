@@ -1,0 +1,13 @@
+{
+  "key": "ef99ef31a9a8c1a1559697714121dd4c",
+  "npc": "narrator",
+  "text": "Nothing moves in the doorway. Then his voice, flat and tired.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T11:52:57Z"
+}

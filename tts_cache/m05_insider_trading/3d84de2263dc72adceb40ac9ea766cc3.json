@@ -1,0 +1,13 @@
+{
+  "key": "3d84de2263dc72adceb40ac9ea766cc3",
+  "npc": "director_netherton",
+  "text": "One of the night crew was tied up in the SCADA room. Let's not add to it tonight.",
+  "voice": "Charon",
+  "style": "SAFETYNET's director. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried; sets the stakes then lets his people run the detail.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T11:44:44Z"
+}

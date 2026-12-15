@@ -197,7 +197,12 @@ Dr Adrian Tesseract: Seattle's gone. The other cities wait for six, or for you.
 
 // OT §4.6 step 3: walked up before flag 4.
 === finish_box ===
-Dr Adrian Tesseract: Finish on my box first. I'll keep.
+// A close before the count starts: say so, and what starts it (the count begins when the box is done).
+{ release_armed and not flag4_heard:
+    Dr Adrian Tesseract: Finish on my box first. Seattle's count hasn't started. It does when you're done.
+- else:
+    Dr Adrian Tesseract: Finish on my box first. I'll keep.
+}
 ~ tess_quiet = true
 #exit_conversation
 -> parked
@@ -1400,7 +1405,7 @@ Director Magnus Netherton: Send ours to the vendors, and two operations go dark.
 // ===========================================
 === his_end ===
 { reach_late:
-    -> reach_too_late
+    -> reach_ran_out
 }
 { tess_reaching:
     -> reach
@@ -1452,7 +1457,7 @@ Director Magnus Netherton: Send ours to the vendors, and two operations go dark.
 
 === end_menu_seated ===
 { release_fired and not tess_fired_said: -> first_city_gone }
-{ reach_late: -> reach_too_late }
+{ reach_late: -> reach_ran_out }
 { tess_menu:
     ~ tess_menu = false
 - else:
@@ -1468,7 +1473,7 @@ Director Magnus Netherton: Send ours to the vendors, and two operations go dark.
 // tess_reaching; a reopen says "Still counting".
 === reach ===
 { reach_late:
-    -> reach_too_late
+    -> reach_ran_out
 }
 {
 - tess_reaching:
@@ -1493,6 +1498,15 @@ Director Magnus Netherton: Send ours to the vendors, and two operations go dark.
     ~ media_story_ran = m07_completed and m07_team_assignment != "fracture"
     ~ ending = "arrest"
     -> ending_arrest
+
+// The ten seconds ran out with no pick. The scenario's reach_late mapping jumps an
+// open chat here (core_router lands here too on a reopen), so the Fire / Hold fire
+// menu never outlives its ten seconds. The one choice carries the ending check the
+// two picks carry, so a late arrest still warns about open objectives first.
+=== reach_ran_out ===
+Narrator: Ten seconds. His hand tightens on the key.
++ [Brace. #ending_check]
+    -> reach_too_late
 
 // The ten seconds ran out: the purge goes, HaX holds the doors, he is arrested.
 === reach_too_late ===
