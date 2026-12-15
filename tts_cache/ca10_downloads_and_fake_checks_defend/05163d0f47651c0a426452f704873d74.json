@@ -1,13 +1,14 @@
 {
-  "key": "f16a4b63154e6cf6fbc09afd103d3c85",
+  "key": "05163d0f47651c0a426452f704873d74",
   "npc": "kit_darren_price",
-  "text": "Closing it. I'll ring security.",
+  "text": "Nothing? It's off my bookmarks, so it must be fine. I'll paste it.",
+  "delivery": "shrugging",
   "voice": "Orus",
   "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
-  "scenario": "ca10_downloads_and_fake_checks",
+  "scenario": "ca10_downloads_and_fake_checks_defend",
   "source": "generate",
-  "generated": "2026-11-21",
-  "recorded_at": "2026-11-21T21:09:37Z"
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T09:49:35Z"
 }
