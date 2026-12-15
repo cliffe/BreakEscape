@@ -621,8 +621,8 @@ SEA_STEPS_PROPS = [
 # y 66, clear of the open join rows (y 0-64). The porch lanterns hang on the back wall (box y 21-57). Bollards stand on
 # the kerb at the two iron rings (x 170 and x 470); the rope coils lie beside them.
 QUAY_PROPS = [
-    {"key": "eh_lodge_storm_lantern", "x": 228, "y_top": 66, "layer": "items", "base": 8},
-    {"key": "eh_lodge_storm_lantern", "x": 446, "y_top": 66, "layer": "items", "base": 8},
+    {"key": "eh_lodge_storm_lantern", "x": 228, "y_top": 66, "layer": "items", "base": 8, "inset": 6},
+    {"key": "eh_lodge_storm_lantern", "x": 446, "y_top": 66, "layer": "items", "base": 8, "inset": 6},
     {"key": "eh_lodge_net_stack", "x": 34, "y_top": 124, "layer": "items", "base": 8, "replaces": 12},
     {"key": "eh_lodge_cask", "x": 88, "y_top": 118, "layer": "items", "base": 8, "replaces": 15},
     {"key": "eh_lodge_crate", "x": 301, "y_top": 166, "layer": "items", "base": 8, "replaces": 17},

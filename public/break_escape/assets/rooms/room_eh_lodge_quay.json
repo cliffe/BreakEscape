@@ -421,8 +421,8 @@
                  "rotation":0,
                  "type":"",
                  "visible":true,
-                 "width":22,
-                 "x":229,
+                 "width":12,
+                 "x":234,
                  "y":99
                 }, 
                 {
@@ -432,8 +432,8 @@
                  "rotation":0,
                  "type":"",
                  "visible":true,
-                 "width":22,
-                 "x":447,
+                 "width":12,
+                 "x":452,
                  "y":99
                 }],
          "opacity":1,
