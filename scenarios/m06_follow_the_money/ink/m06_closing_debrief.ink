@@ -54,6 +54,12 @@ VAR analyst_told = false // Blind run A (2026-10-16, R3): synced; the player tol
 VAR analyst_walked_through = false // Dialogue C1 (D6-31): Priya walked the player through her graph
 VAR minder_walked = false // Struggling run A (S1): Kemal read the casualty line and walked out
 VAR minder_vouched = false // Dialogue C2 (D6-63): Kemal let the player in on Volkova's word
+VAR sweep_1_lost = false   // Synced scenario global (m06 S3): first $3.2 million had gone before the player reached Satoshi
+VAR sweep_2_lost = false   // Synced scenario global (m06 S3)
+VAR sweep_3_lost = false   // Synced scenario global (m06 S3)
+VAR watch_tranche_1 = false   // Synced scenario global (m06 S3): a watched tranche has landed
+VAR watch_tranche_2 = false   // Synced scenario global (m06 S3)
+VAR watch_tranche_3 = false   // Synced scenario global (m06 S3)
 VAR fca_picks = 0
 VAR fca_right = 0
 
@@ -94,7 +100,7 @@ Agent HaX: We've been chasing cells one at a time. Now we can see who pays them 
 // ================================================
 
 === strategic_impact ===
-Agent HaX: Their timetable. Advances first, then the balances, all on one clock: seventy-two hours from when you found it.
+Agent HaX: Their timetable. Advances first, then the balances, all on one clock: the release fires tonight, whatever you found.
 
 + [What's left of that clock?]
     -> operation_disrupted
@@ -105,9 +111,31 @@ Agent HaX: Their timetable. Advances first, then the balances, all on one clock:
 Agent HaX: Depends what you did with the wallet.
 
 {assets_seized:
-    Agent HaX: You froze it before the payout. When the clock runs out, it runs out on an empty wallet.
+    {sweep_1_lost:
+        Agent HaX: You froze what was left. When the clock runs out, the release comes up short.
+    - else:
+        Agent HaX: You froze it before the payout. When the clock runs out, it runs out on an empty wallet.
+    }
 - else:
     Agent HaX: You let it run. When the payout goes, every wallet it reaches gets tagged.
+}
+{
+- sweep_3_lost:
+    Agent HaX: Before you reached him, $9.6 million had gone into wallets we never saw.
+- sweep_2_lost:
+    Agent HaX: Before you reached him, $6.4 million had gone into wallets we never saw.
+- sweep_1_lost:
+    Agent HaX: Before you reached him, $3.2 million had gone into wallets we never saw.
+}
+{not assets_seized:
+    {
+    - watch_tranche_3:
+        Agent HaX: Three tranches have landed under tags already.
+    - watch_tranche_2:
+        Agent HaX: Two tranches have landed under tags already.
+    - watch_tranche_1:
+        Agent HaX: One tranche has landed under tags already.
+    }
 }
 
 -> architects_fund_discussion
@@ -150,7 +178,16 @@ Agent HaX: Greed I could bargain with. These people believe it.
 
 === cell_disruption ===
 {assets_seized:
-    Agent HaX: The freeze doesn't stop the cells that were already paid.
+    {
+    - sweep_3_lost:
+        Agent HaX: $3.2 million is in our wallet, but the freeze doesn't stop the cells that were already paid.
+    - sweep_2_lost:
+        Agent HaX: $6.4 million is in our wallet, but the freeze doesn't stop the cells that were already paid.
+    - sweep_1_lost:
+        Agent HaX: $9.6 million is in our wallet, but the freeze doesn't stop the cells that were already paid.
+    - else:
+        Agent HaX: All $12.8 million is in our wallet, but the freeze doesn't stop the cells that were already paid.
+    }
     Agent HaX: And ENTROPY knows we were inside their bank. We won't get in again.
 - else:
     // Dialogue C2 (D6-66): the outcome and the clock were just given in operation_disrupted.
@@ -158,7 +195,7 @@ Agent HaX: Greed I could bargain with. These people believe it.
         Agent HaX: They don't know we're watching. Whatever the money buys goes ahead unless we get there first.
     - else:
         Agent HaX: Every cell that took a payout is on our map, and they don't know it.
-        Agent HaX: They'll have the money in three days. Whatever it buys goes ahead unless we get there first.
+        Agent HaX: They'll have the money tonight. Whatever it buys goes ahead unless we get there first.
     }
 }
 
@@ -332,7 +369,7 @@ Agent HaX: The Crypto Anarchists have lost their best cryptographer. Replacing h
     {architect_identity_found:
         Agent HaX: Nothing his safe hadn't already told us.
     - else:
-        Agent HaX: Not a word about The Architect. That's what his safe was for.
+        Agent HaX: Nothing yet. The interview team has him now.
     }
     -> exchange_aftermath
 
@@ -556,9 +593,7 @@ Agent HaX: He'd call these attacks lessons. I call them attacks.
 -> final_assessment
 
 === personal_connection ===
-Agent HaX: ...I was one of his students.
-
-Agent HaX: Best strategic mind I ever met. Most of how I think about this job, I got from him.
+Agent HaX: He was the best strategic mind I ever met. Most of how I think about this job, I got from him.
 
 Agent HaX: If it's him... Let's leave it there for tonight. #delivery: trailing off, then quietly
 
@@ -570,8 +605,6 @@ Agent HaX: If it's him... Let's leave it there for tonight. #delivery: trailing 
 - else:
     Agent HaX: You left Satoshi's safe shut. Whatever he kept in it, the police will open on their schedule, not ours.
 }
-
-Agent HaX: A man like that keeps insurance. I'd have liked to read it first.
 
 // Dialogue C1 (D6-37): mission_conclusion cut (it restated Satoshi's confession).
 -> final_assessment
