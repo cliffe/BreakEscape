@@ -1,0 +1,14 @@
+{
+  "key": "40852c485a58e9c2bf502082f7a8a2b9",
+  "npc": "kit_darren_price",
+  "text": "Done. The box has gone, and the screen flickered once.",
+  "delivery": "puzzled",
+  "voice": "Orus",
+  "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca16_insider_risk",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T14:34:34Z"
+}

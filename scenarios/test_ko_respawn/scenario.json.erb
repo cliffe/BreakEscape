@@ -1,7 +1,7 @@
 {
   "scenario_id": "test_ko_respawn",
-  "scenario_name": "Test: KO respawn beside the fight",
-  "scenario_brief": "TEST: KO respawn. Rooms: lobby (start) north to hall; hall north to arena, east to office; arena east to annex (PIN door, never opened; the PIN is in the annex room lock only).\n\nProof beats: A KO in arena then Respawn wakes in hall beside the north door. B F5 starts at lobby. C KO by office_keeper wakes in hall beside the east door, keeper still hostile. D wake grace holds hall_clerk attacks for 3 s. E office is skipped as unsafe, wake in lobby. F kept-hostile keeper can be beaten or bypassed. G refused room falls back to the start. H unknown room dropped. I KO in the start room wakes at the start, then beside hall's south door once hall is built. J KO in an open chat closes it and wakes in lobby.",
+  "scenario_name": "Test: KO respawn at the start or a checkpoint",
+  "scenario_brief": "TEST: KO respawn. Rooms: lobby (start) north to hall; hall north to arena, east to office; arena east to annex (PIN door, never opened; the PIN is in the annex room lock only). Checkpoint: once the player has entered arena, global past_hall is set and combat.respawnCheckpoint wakes them in hall (x 6, y 6).\n\nProof beats: A walk lobby, hall, then punch arena_guard until it KOs the player. Respawn wakes in hall (the checkpoint, set on entering arena). B F5 starts at lobby. C a fresh game: KO in hall or lobby before entering arena: Respawn wakes in lobby (the start room), never in the fight room's neighbour. D earlier rooms (lobby, hall) are still revealed after the respawn, with their door sprites. E office_keeper keeps keepHostileOnRespawn: still hostile after the wake, and the 3 s wake grace holds its attacks. F the keeper can be beaten or bypassed (arena is reachable without the office).",
   "endGoal": "Demo only: get knocked out and respawn.",
   "version": "1.0",
   "show_scenario_brief": "never",
@@ -16,7 +16,8 @@
     "spriteTalk": "assets/characters/female_hacker_hood_talk.png",
     "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 12 }
   },
-  "globalVariables": {},
+  "globalVariables": { "past_hall": false },
+  "combat": { "respawnCheckpoint": { "room": "hall", "x": 6, "y": 6, "whenGlobal": "past_hall" } },
   "objectives": [
     { "aimId": "visit", "title": "Visit the hall", "description": "Walk to the hall.", "status": "active", "order": 0,
       "tasks": [ { "taskId": "enter_hall", "title": "Enter the hall", "type": "enter_room", "targetRoom": "hall", "status": "active" } ] }
@@ -42,7 +43,10 @@
           "position": { "x": 7, "y": 4 },
           "spriteSheet": "female_security_guard_v2", "spriteTalk": "assets/characters/female_security_guard_talk.png", "spriteVisemes": "assets/characters/female_security_guard_visemes.png",
           "storyPath": "scenarios/test_ko_respawn/ink/test_ko_clerk.ink.json",
-          "currentKnot": "start"
+          "currentKnot": "start",
+          "eventMappings": [
+            { "eventPattern": "room_entered:arena", "onceOnly": true, "setGlobal": { "past_hall": true } }
+          ]
         }
       ],
       "objects": []

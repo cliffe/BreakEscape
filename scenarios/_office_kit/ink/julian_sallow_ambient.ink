@@ -18,6 +18,8 @@ VAR kit_ca04_done = false  // Synced scenario global
 VAR kit_ca12_slip_there = false  // Synced scenario global
 VAR kit_ca12_slip_talked = false  // Synced scenario global
 VAR kit_ca12_slip_gone = false  // Synced scenario global
+// Local to this story (not synced): set once the closing line has been said.
+VAR ca12_after_said = false
 
 === start ===
 // A click before the visit bark lands (or the ask flag is set) still opens the visit, so an early click never strands it.
@@ -62,7 +64,7 @@ Julian Sallow: Someone followed a colleague in through the badge door without ba
     { not kit_ca12_hivis_caught:
         Julian Sallow: Two strangers reached the floor. One followed a colleague through the badge door, one wore hi-vis. Facilities have walked them out. Asking to see a pass at the door would have stopped it.
     - else:
-        Julian Sallow: The visitor who followed a colleague through the badge door ended up at a spare desk. Facilities have walked them out. Asking to see a pass at the door would have stopped it.
+        Julian Sallow: The visitor who followed a colleague through the badge door ended up at a spare desk. Facilities have walked her out. Asking to see a pass at the door would have stopped it.
     }
 - else:
     { kit_defend_done && not kit_ca12_hivis_caught:
@@ -161,10 +163,18 @@ Julian Sallow: She sat down with our network in reach, and nobody asked why she 
 { not kit_ca12_hivis_caught:
     Julian Sallow: The man in the hi-vis vest got in as well. He was no fire inspector.
 }
-Julian Sallow: Facilities are walking her out. Asking her for a pass at the door would have stopped it.
+{ not kit_ca12_hivis_caught:
+    Julian Sallow: Facilities are walking them both out. Asking to see a pass at the door would have stopped it.
+- else:
+    Julian Sallow: Facilities are walking her out. Asking to see a pass at the door would have stopped it.
+}
 #exit_conversation
 -> DONE
 
 === ca12_after ===
-Julian Sallow: Facilities have her. Thanks for coming over.
+// Said once; a later click gets only the bye stub, so the same line never repeats.
+{ not ca12_after_said:
+    ~ ca12_after_said = true
+    Julian Sallow: Facilities have her. Thanks for coming over.
+}
 -> bye

@@ -1,0 +1,13 @@
+{
+  "key": "a862e19e5a48ee63b7071bd14dde5e59",
+  "npc": "kit_darren_price",
+  "text": "Ringing security now. I'll give them the supplier's name, so they can warn Fernside and block that page for everyone.",
+  "voice": "Orus",
+  "style": "Quayholt's security awareness lead, in his 50s, measured and dry. Speak with a consistent Bristol and West Country accent throughout — do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "ca16_insider_risk",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T14:34:17Z"
+}

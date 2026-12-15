@@ -586,6 +586,10 @@ export class DoorGates {
         if (tint !== null) sprite._restTint = tint;   // the proximity highlight restores this (interactions.js)
         try {
             if (open) {
+                // A gate's sprite stays in place and its open frames are partly transparent over the cut floor cell
+                if (side && !sprite.doorProperties?.sloped) {
+                    W().ensureSideDoorBacking?.(sprite, [props?.roomId, props?.connectedRoom].filter(Boolean));
+                }
                 const anim = parts.openAnim;
                 if (sprite.scene?.anims?.exists?.(anim)) sprite.play(anim);
                 if (tint !== null) sprite.setTint?.(tint);
