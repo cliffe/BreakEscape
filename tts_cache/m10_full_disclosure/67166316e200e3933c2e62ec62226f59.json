@@ -1,0 +1,13 @@
+{
+  "key": "67166316e200e3933c2e62ec62226f59",
+  "npc": "six_oclock",
+  "text": "He gave us his couriers. We picked them up at half five, and their quartermaster with them.",
+  "voice": "Charon",
+  "style": "Cinematic thriller. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried. SAFETYNET's director, running a raid from a folding table in the Montana cold; he does not raise his voice and he does not soften anything, and under the control this one is personal.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T06:30:06Z"
+}
