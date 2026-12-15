@@ -7010,7 +7010,8 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
-    "south_guard"
+    "south_guard",
+    "west_guard"
    ]
   },
   "test_social_board_indicators": {
