@@ -755,6 +755,7 @@ in_this_operation = lambda do |ending|
     cl.('Serving the full charge.', "globalVars.m03_victoria_fate === 'arrested'")
   ])
   people << person.('PIETER VOS', [
+    cl.('Named. Arrested at the lock, his delivery cancelled.', "globalVars.vos_outcome === 'arrested_here'"),
     cl.("Withdrew Zero Day's order. Stood aside.", "globalVars.vos_outcome === 'stood_aside'"),
     cl.('Knocked out on the walkway. Named.', "globalVars.vos_outcome === 'ko'", w),
     # Alignment R7-m3: a stopped share cancelled his delivery (his own line); one row per save, first match.
@@ -1120,7 +1121,7 @@ credits_fragment = JSON.parse(<<~'JSON')
           "name": "OFFICER KENJI ARAKAWA",
           "clauses": [
             {
-              "text": "US liaison. Sent back to the post. The sheriff opened the road at four.",
+              "text": "US liaison. Sent back to the post. The sheriff opened the road at seven.",
               "condition": "globalVars.officer_out === 'arakawa' && !globalVars.arakawa_ko"
             },
             {
@@ -1573,7 +1574,7 @@ end
         { "taskId": "reach_server_hall", "title": "Get into the server hall", "type": "enter_room", "targetRoom": "server_hall", "status": "active" },
         { "taskId": "submit_flag_2", "title": "Take the staging schedule and submit the flag at the release console", "type": "submit_flags", "targetFlags": [<%= j.(target_flag.(2)) %>], "targetCount": 1, "currentCount": 0, "showProgress": true, "status": "active", "puzzle_graph_unlocks": "gallery" },
         { "taskId": "submit_flag_3", "title": "Get out of the release service onto its host and submit the flag at the sealed section's hatch", "type": "submit_flags", "targetFlags": [<%= j.(target_flag.(3)) %>], "targetCount": 1, "currentCount": 0, "showProgress": true, "status": "active", "puzzle_graph_unlocks": "gallery" },
-        { "taskId": "use_the_console", "title": "Use the release console on the head start: kill one share, or trace one", "type": "custom", "optional": true, "status": "active" },
+        { "taskId": "use_the_console", "title": "Use the release console on the head start: kill a share, or trace it", "type": "custom", "optional": true, "status": "active" },
         { "taskId": "close_the_backdoor", "title": "Close the backdoor channel from the release console", "type": "custom", "optional": true, "status": "locked" }
       ]
     },
@@ -2066,7 +2067,9 @@ end
             { "eventPattern": "item_unlocked", "condition": "data.itemId === 'model_terminal'", "onceOnly": true, "completeTask": "decode_the_margin" },
 <%# W8 (S1w): HaX marks the first batch going out, once. The game_loaded twin, flagged by hax_seattle_said, covers a release that fires while HaX is jammed or across a reload. Appended last so no saved once index moves. %>
             { "eventPattern": "global_variable_changed:release_fired", "condition": "value === true && !globalVars.hax_jammed && !globalVars.hax_seattle_said", "onceOnly": true, "setGlobal": { "hax_seattle_said": true }, "sendTimedMessage": { "delay": 1500, "message": "Seattle's out. The rest is still ours." } },
-            { "eventPattern": "game_loaded", "condition": "globalVars.release_fired === true && !globalVars.hax_jammed && !globalVars.hax_seattle_said", "setGlobal": { "hax_seattle_said": true }, "sendTimedMessage": { "delay": 1500, "message": "Seattle's out. The rest is still ours." } }
+            { "eventPattern": "game_loaded", "condition": "globalVars.release_fired === true && !globalVars.hax_jammed && !globalVars.hax_seattle_said", "setGlobal": { "hax_seattle_said": true }, "sendTimedMessage": { "delay": 1500, "message": "Seattle's out. The rest is still ours." } },
+<%# V2b (S6): arresting Vos at the lock withdraws Zero Day's order the same way his secret does, but only before the outer lock opens (head_start_out is written once, when it opens). Mirrors the vos_secret_used mapping above. Appended last so no saved once index moves. %>
+            { "eventPattern": "global_variable_changed:vos_outcome", "condition": "value === 'arrested_here' && globalVars.head_start_out === ''", "setGlobal": { "share_zero_day": "stopped" } }
           ]
         },
 <%# --- Nightshade (RL 2.1): the table on three branches, the van on the silent one. Each copy is its own NPC; all koImmune. door_branch(): shown = triple_agent && shown_file; unshown = triple_agent; arrested = arrested && !ko_before_fate; else silent. --- %>
@@ -2799,11 +2802,11 @@ end
           "spriteVariants": [
             { "condition": "globalVars.m07_debrief_stance === 'hardened'", "value": "m10_field_screen_curve1" }
           ],
-          "observations": "A field screen on a folding desk, dark. Set up for numbers nobody asked for.",
+          "observations": "A field screen on a folding desk, dark. The Council's casualty model, waiting for someone to run it.",
           "observationVariants": [
-            { "condition": "globalVars.m07_debrief_stance === 'hardened'", "value": "The Council's curve, live. It doesn't flatten after a month." }
+            { "condition": "globalVars.m07_debrief_stance === 'hardened'", "value": "The Council's casualty curve, live. It is still climbing a month out." }
           ],
-          "text": "The screen is dark. Nobody asked it anything.",
+          "text": "The screen is dark.",
           "textVariants": [
             { "condition": "globalVars.m07_debrief_stance === 'hardened'", "value": <%= j.(txt[:projection]) %> }
           ]
@@ -3329,7 +3332,7 @@ not_tethered = '!globalVars.nightshade_tethered'
               "takeable": true,
               "card_id": "tg_power_room_card",
               "opens_lock": "tg_power_room_card",
-              "observations": "A spare from the fitter's locker. Taped to it, in marker: POWER RM. SPARE. SIGN FOR IT. Nobody has.",
+              "observations": "A spare from the fitter's locker. Taped to it, in marker: POWER RM. SPARE. SIGN FOR IT. The sign-out sheet beside it is blank.",
               "puzzle_graph_role": "key",
               "puzzle_graph_unlocks": "power_room"
             }
@@ -4024,7 +4027,7 @@ not_tethered = '!globalVars.nightshade_tethered'
           "readable": true,
           "position": { "x": 15.5, "y": 3.5 },
           "observations": "A duty sheet dropped by the racks. Release service, operator on shift.",
-          "text": "RELEASE SERVICE. OPERATOR ON SHIFT.\nHost: <%= json_text(release_host_ip) %>\nShift login: <%= release_login_user %>\nPassword: <%= release_login_password %>\nThe release service's port is in the handover log, in the shift home. Sign it at handover.",
+          "text": "RELEASE SERVICE. OPERATOR ON SHIFT.\nHost: <%= json_text(release_host_ip) %>\nShift login: <%= release_login_user %>\nPassword: <%= release_login_password %>\nThe release service's port is in the handover log in the shift account's home folder. Sign it at handover.",
           "puzzle_graph_role": "key",
           "puzzle_graph_unlocks": "sealed_hatch"
         },

@@ -1,0 +1,49 @@
+{
+ "steps": [
+  {
+   "note": "S6 V2: arrest Vos at the lock before it opens. With Fonoti already stood down there is no backup, so Vos surrenders. The arrest withdraws Zero Day's order (V2b: share_zero_day stopped while head_start_out is still empty), seizes his code card and names the guard."
+  },
+  {
+   "set": {
+    "lock_guard_stood_down": true
+   }
+  },
+  {
+   "talk": "vos",
+   "picks": [
+    "under arrest, Mr Vos"
+   ]
+  },
+  {
+   "said": [
+    "Arrest. With what, a torch and a bad suit.",
+    "He looks to the lock. Nobody comes.",
+    "The small fish goes with you.",
+    "He sets the briefcase down and holds out his wrists.",
+    "Visitor's Code Card"
+   ],
+   "notSaid": [
+    "Fonoti. The man wants to play policeman."
+   ]
+  },
+  {
+   "expect": {
+    "vos_outcome": "arrested_here",
+    "lock_guard_known": true,
+    "share_zero_day": "stopped"
+   }
+  },
+  {
+   "talk": "vos",
+   "picks": [
+    "Goodbye, Mr Vos"
+   ]
+  },
+  {
+   "said": [
+    "He doesn't look up.",
+    "Goodbye."
+   ]
+  }
+ ]
+}

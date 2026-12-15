@@ -28,7 +28,7 @@ VAR vos_l_seen = false    // the opener has played
     }
     -> vos_rest
 }
-{vos_outcome == "stood_aside" or vos_outcome == "bought" or vos_outcome == "refused":
+{vos_outcome == "stood_aside" or vos_outcome == "bought" or vos_outcome == "refused" or vos_outcome == "arrested_here":
     -> vos_rest
 }
 {vos_l_quiet:
@@ -91,6 +91,22 @@ Narrator: Fonoti is watching you from the lock.
     ~ vos_l_quiet = true
     #exit_conversation
     -> vos_rest
++ [You're under arrest, Mr Vos.]
+    ~ vos_outcome = "arrested_here"
+    ~ lock_guard_known = true
+    #give_item:notes:vos_code_card
+    Pieter Vos: Arrest. With what, a torch and a bad suit.
+    {fonoti_ko or lock_guard_stood_down or nightshade_taken_in:
+        Narrator: He looks to the lock. Nobody comes.
+        Pieter Vos: No one, then. Fine. The small fish goes with you. My buyers are not standing here to be cuffed.
+        Narrator: He sets the briefcase down and holds out his wrists.
+    - else:
+        Pieter Vos: Fonoti. The man wants to play policeman. #delivery: calling across to the lock
+        #hostile:lock_guard
+    }
+    ~ vos_l_quiet = true
+    #exit_conversation
+    -> vos_rest
 + [Give me a minute.]
     Pieter Vos: A minute. Not more. The order is timed, and so am I.
     ~ vos_l_quiet = true
@@ -102,6 +118,8 @@ Narrator: Fonoti is watching you from the lock.
     ~ vos_l_quiet = false
 - else:
     {
+    - vos_outcome == "arrested_here":
+        Narrator: He doesn't look up.
     - vos_outcome == "stood_aside":
         Pieter Vos: I said I am leaving. I meant it.
     - vos_outcome == "bought":
