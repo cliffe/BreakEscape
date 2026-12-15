@@ -196,7 +196,7 @@ test('fate walk-ins: one per value, none with torres_called_in', { skip }, () =>
 test('arrival after the turn: he takes the envelope out of the vault, posts it, walks out, hides', { skip }, () => {
     const s = makeSim({ final_choice: 'turn_double_agent', vault_walkin_done: true });
     s.emit('npc_arrived:david_torres', { owner: 'walk' });
-    assert.deepEqual(s.log.filter(l => l[0] === 'action'), [['action', 'remove_world_item', 'talentstack_envelope']]);
+    assert.deepEqual(s.log.filter(l => l[0] === 'action'), [['action', 'remove_world_item', 'talentstack_envelope'], ['action', 'remove_item', 'talentstack_envelope']]);
     assert.equal(s.g.envelope_posted, true);
     assert.equal(count(s.log, 'walkOut'), 1);
     s.emit('npc_left:david_torres');

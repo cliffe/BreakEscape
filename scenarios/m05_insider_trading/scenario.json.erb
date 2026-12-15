@@ -3066,12 +3066,12 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "walkIn": {"from": "server_room"}
             },
             {
-              "_comment": "Story rework S2 (11): the trade. He takes the envelope out of the vault and posts it, then walks out. The only setter of envelope_posted. If the player holds the envelope the world removal finds nothing to take.",
+              "_comment": "Story rework S2 (11): the trade. He takes the envelope out of the vault and posts it, then walks out. The only setter of envelope_posted. If the player holds the envelope, the bag copy goes too (remove_world_item first, as in the deal).",
               "eventPattern": "npc_arrived:david_torres",
               "condition": "globalVars.final_choice === 'turn_double_agent' && globalVars.torres_called_in !== true",
               "cooldown": 0,
               "onceOnly": false,
-              "actions": [{"type": "remove_world_item", "item": "talentstack_envelope", "roomId": "data_center"}],
+              "actions": [{"type": "remove_world_item", "item": "talentstack_envelope", "roomId": "data_center"}, {"type": "remove_item", "item": "talentstack_envelope"}],
               "setGlobal": {"envelope_posted": true},
               "walkOut": {"to": "server_room"}
             },
