@@ -606,7 +606,7 @@
             "tea": {
               "decayPerMin": 6,
               "urgentAt": 40,
-              "initial": 70
+              "initial": 50
             }
           },
           "needsRooms": [
@@ -747,6 +747,13 @@
               "eventPattern": "npc_shrugged_off:ded_l_steward",
               "onceOnly": true,
               "bark": "I'm staff, love, not one of your lot."
+            },
+            {
+              "_comment": "S8 tea: Gwen's trip to the foyer kettle leaves the front desk and her keys unwatched, so the player gets a plain warning. Appended last.",
+              "eventPattern": "npc_left_post:ded_l_steward",
+              "condition": "data.need === \"tea\"",
+              "cooldown": 60000,
+              "bark": "Kettle. Back in a minute."
             }
           ]
         }
@@ -813,7 +820,7 @@
           "name": "Mail relay cabinet",
           "sprite": "comms_cabinet1",
           "takeable": false,
-          "position": { "x": 2.0, "y": 2.6 },
+          "position": { "x": 2.3, "y": 2.6 },
           "observations": "A locked cabinet: the mail relay for the Society's list.",
           "routeFacts": ["lodge_oduya_m"],
           "locked": true,
@@ -1172,6 +1179,22 @@
           "droppable": true,
           "needsTag": "lodge_raffle_hargreaves",
           "observations": "A Members' Night raffle card with a QR code, made out to M. L. Hargreaves. Scan to win a signed first edition. Put it down well inside the room where they are sitting, near them, never in a doorway; they will take it to the drum by the front desk and scan it."
+        },
+        {
+          "_comment": "S8 tea: Gwen's only tea source was lodge_bar_kettle, two rooms away, so her tea parked no_source until the bar loaded. A kettle on the front desk loads with her. Between the front-desk PC and the phone; clear floor in front.",
+          "type": "kettle",
+          "id": "lodge_foyer_kettle",
+          "name": "Kettle",
+          "takeable": false,
+          "position": { "x": 4.9, "y": 2.6 },
+          "observations": "A kettle for tea.",
+          "sprite": "kettle1",
+          "affordance": {
+            "satisfies": ["tea"],
+            "restores": 60,
+            "useSeconds": 8,
+            "useFrom": { "dx": 0, "dy": 1.5 }
+          }
         }
       ]
     },
@@ -1268,6 +1291,7 @@
             "lodge_library",
             "lodge_bar"
           ],
+          "needsKnownRooms": { "lodge_bar": ["caffeine"] },
           "interests": {
             "lodge_av_kit": {
               "weight": 4,
@@ -1855,6 +1879,7 @@
             "lodge_library",
             "lodge_foyer"
           ],
+          "needsKnownRooms": { "lodge_terrace": ["fresh_air"] },
           "interests": {
             "lodge_collection": {
               "weight": 4,
@@ -1985,6 +2010,7 @@
             "lodge_hall",
             "lodge_foyer"
           ],
+          "needsKnownRooms": { "lodge_terrace": ["fresh_air"] },
           "interests": {
             "lodge_tide_papers": {
               "weight": 4,
