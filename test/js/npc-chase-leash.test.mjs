@@ -219,3 +219,23 @@ test('a lured leashed patroller gives up near its waypoint and re-posts there, s
     assert.equal(b.determineState({ x: 330, y: 0 }), 'chase', 'back at the waypoint it takes the fight again');
     assert.ok(Math.abs(at.x - 300) < 30, 'ends near its waypoint');
 });
+
+// EH1: a leashed hostile whose patrol is deferred (start_patrol never fired) is a stationary NPC
+// for the leash: it posts on its spawn, never on the spot where it stopped.
+test('a deferred-patrol hostile woken and led off posts on its spawn, and is sent home', () => {
+    window.currentPlayerRoom = 'office';
+    const b = guard({ hostile: { leash: true, chaseRange: 100, aggroDistance: 400 }, patrol: { enabled: true, startDeferred: true } }, { x: 0, y: 0 });
+    assert.equal(b.config.patrol.enabled, false, 'deferred patrol stays off until start_patrol');
+    b.config.patrol.waypoints = [wp(64, 0)];
+    let at = { x: 60, y: 0 };
+    b.npcBodyPos = () => ({ ...at });
+    // Woken 60 px out; its post is the spawn (0,0), not where it stands
+    assert.equal(silently(() => b.determineState({ x: 90, y: 0 })), 'chase');
+    assert.deepEqual({ x: b._chaseAnchor.x, y: b._chaseAnchor.y }, { x: 0, y: 0 });
+    // Player escapes beyond the leash; 2 s later it still posts on the spawn, so it gives up again
+    at = { x: 95, y: 0 };
+    assert.notEqual(silently(() => b.determineState({ x: 200, y: 0 })), 'chase');
+    b._lastChaseAt = Date.now() - 2000;
+    assert.notEqual(silently(() => b.determineState({ x: 200, y: 0 })), 'chase');
+    assert.equal(b._chaseAnchor.x, 0, 'the post did not move to where it stopped');
+});
