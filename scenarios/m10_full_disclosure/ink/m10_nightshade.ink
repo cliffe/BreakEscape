@@ -268,7 +268,7 @@ Director Magnus Netherton: Without him you have Helena's plans. They are good pl
     ~ nightshade_deal = "taken"
     ~ nightshade_map_used = true
     #give_item:notes:nightshade_payment
-    Agent 0x47 'Nightshade': Then here it is. Everything he'd built by the spring, written out the way he told it to me.
+    Agent 0x47 'Nightshade': Then here it is. Every door he changed, the way he told it to me before Portland.
     {whodunit_live:
         ~ ns_borrow_hint = true  // scenario design R2 m2: a method, not an alibi; clue_alibi stays HaX's
         Agent 0x47 'Nightshade': And something he never briefed. They always borrow a badge, and it's never the borrower's.
@@ -346,7 +346,7 @@ Director Magnus Netherton: Without him you have Helena's plans. They are good pl
 {ns_quiet:
     ~ ns_quiet = false
 - else:
-    Agent 0x47 'Nightshade': Door.
+    Agent 0x47 'Nightshade': At the door. Not here.
 }
 + [(Leave him be.)]
     ~ ns_quiet = true
@@ -359,7 +359,7 @@ Director Magnus Netherton: Without him you have Helena's plans. They are good pl
 {ns_quiet:
     ~ ns_quiet = false
 - else:
-    Agent 0x47 'Nightshade': The old doors were the honest ones. A crank, and a man to turn it.
+    Agent 0x47 'Nightshade': Manual crank. I'll hold it open till you're through.
 }
 + [Thank you.]
     Agent 0x47 'Nightshade': Don't. Go on down.
@@ -376,7 +376,7 @@ Director Magnus Netherton: Without him you have Helena's plans. They are good pl
     Agent 0x47 'Nightshade': Nobody comes up the walkway while I'm here. Go and look at him for me.
 }
 + [I will.]
-    Agent 0x47 'Nightshade': Tell me after whether he knew.
+    Agent 0x47 'Nightshade': Tell me what his face did when he saw you.
     ~ ns_quiet = true
     #exit_conversation
     -> lock
@@ -392,7 +392,7 @@ Director Magnus Netherton: Without him you have Helena's plans. They are good pl
 - ending == "executed":
     Narrator: Nightshade says nothing.
 - ending == "scorched":
-    Agent 0x47 'Nightshade': Gone in the dark. He always did like an exit.
+    Agent 0x47 'Nightshade': Lights out. Go on, follow the torches.
 - else:
     Agent 0x47 'Nightshade': It's done, then. Tell me how, one day.
 }

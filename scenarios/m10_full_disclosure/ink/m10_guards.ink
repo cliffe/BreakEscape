@@ -82,7 +82,7 @@ Guard: Coffee's on. If you're my relief, you're early.
 {duty_warnings > 0:
     -> duty_after
 }
-Guard: That's the one off the wall.
+Guard: You're the face on the wall.
 + [Read what it says under the photo.]
     Guard: I read it. It doesn't say let you past.
     -> duty_warn

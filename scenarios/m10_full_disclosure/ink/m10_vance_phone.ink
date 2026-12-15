@@ -71,7 +71,7 @@ Breaker row. The shutter's third from the left, the big one. Don't touch the oth
 = cut_2_menu
 + {not gallery_camera_blinded} [And the gallery camera?]
     ~ gallery_camera_blinded = true
-    Small toggle under the row, painted over. Flick it down. That's their camera on the gallery.
+    Small toggle under the row, painted over. Flick it down. That's their camera on the walkway.
     -> cut_2_menu
 // Puzzle chains P2: the player pulls it at the isolator; the call ends on the instruction (resume lands back here).
 // Dialogue R3 m1: a question, so the instruction answers it.

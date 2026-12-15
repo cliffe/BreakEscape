@@ -73,7 +73,7 @@ Voltage (Critical Mass): Let me do it. It's quicker. Or do it yourself, and I'll
 + [Your hands. Go on.]
     ~ voltage_outcome = "his_hands"
     Voltage (Critical Mass): I could. Watch my hands.
-    Voltage (Critical Mass): Key, breaker, done. The camera's still on. I left it for you to see.
+    Voltage (Critical Mass): Key, breaker, done. I left their gallery camera on, so they'll see you coming.
     Voltage (Critical Mass): Write down that I did it myself.
     ~ gallery_shutter_cut = true
     + + [I'll write it down.]
@@ -159,7 +159,7 @@ Voltage (Critical Mass): Grey panel by the door. A key switch, a row of breakers
 {gallery_shutter_cut:
     -> captured_rest
 }
-Voltage (Critical Mass): Turn the key a quarter right and leave it there. That takes the row off their board. It's ours now.
+Voltage (Critical Mass): Turn the key a quarter right and leave it there. That takes the row off their board. It's yours now.
 -> cut_p1_menu
 = cut_p1_menu
 {gallery_shutter_cut:
@@ -235,7 +235,7 @@ Voltage (Critical Mass): The shutter stays live until he says otherwise. Say wha
     ~ voltage_outcome = "stood_down_print"
     Voltage (Critical Mass): My print.
     Voltage (Critical Mass): I'm not going to argue with my own thumb. #delivery: flatly
-    agent_0x99: I told you it'd be waiting. It was.
+    agent_0x99: I said at Albion it'd be waiting. It was.
     -> stand_down
 + {casualty_sheet_read and not volt_missed and volt_talk == 0} [You check sums for a living. His casualty sheet is wrong.]
     ~ volt_talk = 1
