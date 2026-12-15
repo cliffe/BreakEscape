@@ -202,6 +202,8 @@ export function initNPCHostileSystem() {
     isNPCHostile: (npcId) => isNPCHostile(npcId),
     // True when a state exists. Unlike getState it never creates one (the KO wake preview reads it)
     hasHostileState: (npcId) => npcHostileStates.has(npcId),
+    // True when the per-tab keep list names this NPC (a kept-hostile NPC whose room is not loaded)
+    onKeepHostileList: (npcId) => onKeepHostileList(npcId),
     getState: (npcId) => getNPCHostileState(npcId),
     damageNPC: (npcId, amount) => damageNPC(npcId, amount),
     isNPCKO: (npcId) => isNPCKO(npcId),

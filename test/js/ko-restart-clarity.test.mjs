@@ -89,6 +89,26 @@ test('KO note says "nearby" when a respawnCheckpoint applies, "at the start" oth
     window.gameScenario = undefined;
 });
 
+test('KO note: the nearby argument (the KO wake) gives "nearby" with no checkpoint; show() asks window.koRespawn.preview()', () => {
+    const rooms = { start: {}, hall: {} };
+    assert.equal(respawnNote({ rooms }, {}, false), RESPAWN_NOTE);
+    assert.equal(respawnNote({ rooms }, {}, true), RESPAWN_NOTE_CHECKPOINT);
+    assert.equal(respawnNote({ rooms }, {}), RESPAWN_NOTE, 'the default keeps the old meaning');
+    window.gameScenario = { rooms };
+    window.koRespawn = { preview: () => true };
+    const screen = new GameOverScreen();
+    screen.show();
+    assert.match(screen.overlay.querySelector('#game-over-respawn-note').textContent, /nearby/);
+    screen.hide();
+    window.koRespawn = { preview: () => false };
+    screen.show();
+    assert.match(screen.overlay.querySelector('#game-over-respawn-note').textContent, /at the start/);
+    screen.hide();
+    window.koRespawn = { preview: () => { throw new Error('boom'); } };
+    assert.throws(() => screen.show(), /boom/, 'show() does not swallow it, so the preview itself must never throw');
+    window.koRespawn = undefined; window.gameScenario = undefined;
+});
+
 test('KO screen names the running scenario clocks, and hides the line when none run', () => {
     const screen = new GameOverScreen();
     const note = () => screen.overlay.querySelector('#game-over-clock-note');
