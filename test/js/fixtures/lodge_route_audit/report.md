@@ -40,15 +40,17 @@ Key format: tier:kind:call[:part]. Tiers: light (no tamper, one NPC Cold or one 
 - moderate:call:oduya: 4 hand(s) (both/pair:quayle+hargreaves; both/pair:menon+oduya; both/pair:wrona+steward; both/pair:secretary+steward)
 - moderate:call:quayle: 4 hand(s) (both/pair:quayle+hargreaves; both/pair:menon+oduya; both/pair:wrona+steward; both/pair:secretary+steward)
 - moderate:call:wrona: 4 hand(s) (both/pair:quayle+hargreaves; both/pair:menon+oduya; both/pair:wrona+steward; both/pair:secretary+steward)
+- payoff:t_lodge_14@lodge_oduya_b: 1 hand(s) (static)
 - payoff:t_lodge_15@lodge_hargreaves_b: 1 hand(s) (static)
 - payoff:t_lodge_31@lodge_quayle_b: 1 hand(s) (static)
 - payoff:t_lodge_33@lodge_hargreaves_b: 1 hand(s) (static)
 
 ## Payoff gaps (rule 1d)
 
-- route t_lodge_31 on quayle_b (cost 3): no payoff of its own; the cell is reachable at the same or lower cost through ded_l_quayle(1)
-- route t_lodge_15 on hargreaves_b (cost 3): no payoff of its own; the cell is reachable at the same or lower cost through t_lodge_33(3), ded_l_hargreaves(1)
-- route t_lodge_33 on hargreaves_b (cost 3): no payoff of its own; the cell is reachable at the same or lower cost through t_lodge_15(3), ded_l_hargreaves(1)
+- route t_lodge_31 on quayle_b (cost 3): no payoff of its own; the cell is reachable at the same or lower cost through ded_l_quayle(1), t_lodge_coat_quayle(0)
+- route t_lodge_14 on oduya_b (cost 2): no payoff of its own; the cell is reachable at the same or lower cost through t_lodge_coat_oduya(0)
+- route t_lodge_15 on hargreaves_b (cost 3): no payoff of its own; the cell is reachable at the same or lower cost through t_lodge_33(3), ded_l_hargreaves(1), t_lodge_coat_hargreaves(0)
+- route t_lodge_33 on hargreaves_b (cost 3): no payoff of its own; the cell is reachable at the same or lower cost through t_lodge_15(3), ded_l_hargreaves(1), t_lodge_coat_hargreaves(0)
 
 ## Hands that leave a call with no settling set (informational)
 

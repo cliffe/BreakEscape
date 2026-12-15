@@ -22,6 +22,9 @@
     "moderate:call:wrona": {
       "hands": 4
     },
+    "payoff:t_lodge_14@lodge_oduya_b": {
+      "hands": 1
+    },
     "payoff:t_lodge_15@lodge_hargreaves_b": {
       "hands": 1
     },

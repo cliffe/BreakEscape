@@ -3423,7 +3423,7 @@
           "sprite": "m09_door_controller1",
           "takeable": false,
           "position": "as-type:m09_door_controller",
-          "observations": "The door controller's log panel. It wants an admin sign-in before it will show anything. Siobhan has one.",
+          "observations": "The door controller's log panel. It wants an admin sign-in before it will show anything.",
           "locked": true,
           "lockType": "key",
           "requires": "lodge_door_log_lock",
@@ -3491,7 +3491,7 @@
           "takeable": false,
           "position": "as-type:coat_stand",
           "locked": false,
-          "observations": "Members' coats on numbered hooks. Three of them have something in the pockets.",
+          "observations": "Members' coats on numbered hooks. Some of them have something in the pockets.",
           "routeFacts": ["lodge_quayle_b", "lodge_oduya_b", "lodge_hargreaves_b"],
           "contents": [
             { "type": "notes", "id": "lodge_coat_quayle", "name": "Quayle's coat", "takeable": true, "readable": true, "addToNotes": false, "text": "Prof. Quayle's long coat, hook 1. The inside pocket has been gone through, and put back." },
@@ -4668,12 +4668,6 @@ CREDITS
           "routes": [
             {
               "via": "trigger",
-              "id": "t_lodge_coat_quayle",
-              "place": "the coats in the cloakroom",
-              "room": "lodge_cloakroom"
-            },
-            {
-              "via": "trigger",
               "id": "t_lodge_31",
               "place": "the zipped pocket in Prof. Quayle's handbag",
               "room": "lodge_library"
@@ -4686,6 +4680,12 @@ CREDITS
                 "ded_l_quayle_cold",
                 "ded_l_quayle_show_refused"
               ]
+            },
+            {
+              "via": "trigger",
+              "id": "t_lodge_coat_quayle",
+              "place": "the coats in the cloakroom",
+              "room": "lodge_cloakroom"
             }
           ]
         }
@@ -4839,12 +4839,6 @@ CREDITS
           "routes": [
             {
               "via": "trigger",
-              "id": "t_lodge_coat_oduya",
-              "place": "the coats in the cloakroom",
-              "room": "lodge_cloakroom"
-            },
-            {
-              "via": "trigger",
               "id": "t_lodge_13",
               "place": "Oduya's briefcase on a bar stool",
               "room": "lodge_bar"
@@ -4854,6 +4848,12 @@ CREDITS
               "id": "t_lodge_14",
               "place": "Oduya's phone, charging by her stool",
               "room": "lodge_bar"
+            },
+            {
+              "via": "trigger",
+              "id": "t_lodge_coat_oduya",
+              "place": "the coats in the cloakroom",
+              "room": "lodge_cloakroom"
             }
           ]
         }
@@ -4983,12 +4983,6 @@ CREDITS
           "routes": [
             {
               "via": "trigger",
-              "id": "t_lodge_coat_hargreaves",
-              "place": "the coats in the cloakroom",
-              "room": "lodge_cloakroom"
-            },
-            {
-              "via": "trigger",
               "id": "t_lodge_15",
               "place": "Hargreaves's tote by the library desk",
               "room": "lodge_library"
@@ -5007,6 +5001,12 @@ CREDITS
                 "ded_l_hargreaves_cold",
                 "ded_l_hargreaves_show_refused"
               ]
+            },
+            {
+              "via": "trigger",
+              "id": "t_lodge_coat_hargreaves",
+              "place": "the coats in the cloakroom",
+              "room": "lodge_cloakroom"
             }
           ]
         }
