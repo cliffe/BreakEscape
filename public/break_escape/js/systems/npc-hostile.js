@@ -200,6 +200,8 @@ export function initNPCHostileSystem() {
   return {
     setNPCHostile: (npcId, isHostile, config) => setNPCHostile(npcId, isHostile, config),
     isNPCHostile: (npcId) => isNPCHostile(npcId),
+    // True when a state exists. Unlike getState it never creates one (the KO wake preview reads it)
+    hasHostileState: (npcId) => npcHostileStates.has(npcId),
     getState: (npcId) => getNPCHostileState(npcId),
     damageNPC: (npcId, amount) => damageNPC(npcId, amount),
     isNPCKO: (npcId) => isNPCKO(npcId),
@@ -268,7 +270,13 @@ export function resetHostilesForRespawn() {
   for (const [npcId, state] of npcHostileStates) {
     if (!state.isHostile || state.isKO) continue;
     const behavior = window.npcBehaviorManager?.getBehavior?.(npcId);
-    state.isHostile = behavior?.config?.hostile?.startHostile === true;
+    // keepHostileOnRespawn (opt-in): the NPC stays hostile. With no behaviour (its room is not loaded on
+    // this page) the config is unknown, so the per-tab keep list answers instead.
+    const keep = behavior
+      ? behavior.config?.hostileBase?.keepHostileOnRespawn === true || behavior.config?.hostile?.keepHostileOnRespawn === true
+      : onKeepHostileList(npcId);
+    if (keep && behavior) addToKeepHostileList(npcId);
+    state.isHostile = keep || behavior?.config?.hostile?.startHostile === true;
     window.npcCombat?.cancelAttack?.(npcId, 'phase'); // closes any open record and gives the token back
     window.npcCombat?.clearHold?.(npcId);
     window.npcCombat?.resetGlancing?.(npcId);
@@ -288,6 +296,46 @@ export function resetHostilesForRespawn() {
   }
   if (reset.length) console.log(`⚔️ Respawn: reset hostility for ${reset.join(', ')}`);
   return reset;
+}
+
+// NPCs kept hostile by keepHostileOnRespawn, per tab and per game (sessionStorage; never player_state). The list
+// lets a second Respawn keep an NPC whose room is not loaded on the new page, where there is no behaviour to read.
+const KEEP_HOSTILE_KEY = 'break_escape_keep_hostile_on_respawn';
+
+function keepListStore() {
+  try { return globalThis.sessionStorage || null; } catch (e) { return null; }
+}
+
+function keepListGameId() {
+  const id = globalThis.window?.breakEscapeConfig?.gameId;
+  return id === undefined || id === null ? null : String(id);
+}
+
+function readKeepHostileList() {
+  const store = keepListStore();
+  const gameId = keepListGameId();
+  if (!store || !gameId) return [];
+  try {
+    const parsed = JSON.parse(store.getItem(KEEP_HOSTILE_KEY));
+    if (parsed && String(parsed.gameId) === gameId && Array.isArray(parsed.ids)) {
+      return parsed.ids.filter((id) => typeof id === 'string');
+    }
+  } catch (e) { /* no list */ }
+  return [];
+}
+
+function onKeepHostileList(npcId) {
+  return readKeepHostileList().includes(npcId);
+}
+
+function addToKeepHostileList(npcId) {
+  const store = keepListStore();
+  const gameId = keepListGameId();
+  if (!store || !gameId) return;
+  const ids = readKeepHostileList();
+  if (ids.includes(npcId)) return;
+  ids.push(npcId);
+  try { store.setItem(KEEP_HOSTILE_KEY, JSON.stringify({ gameId, ids })); } catch (e) { /* storage full or blocked */ }
 }
 
 /** The direction a knocked-out NPC fell facing, or null if not known. */
