@@ -1,0 +1,38 @@
+{
+"steps": [
+{
+"note": "R64 (fold): Voltage's klaxon line counts the night crew by crew_hurt (Dee taken: eight, else nine), matching the debrief."
+},
+{
+"set": {
+"briefing_played": true,
+"guard_admitted": true,
+"vance_met": true,
+"vance_provided_keycard": true,
+"vance_card_cloned": true,
+"vance_is_ally": true,
+"plant_room_entered": true,
+"vance_spoken": true,
+"crew_warned": true,
+"crew_hurt": false
+}
+},
+{
+"talk": "voltage",
+"picks": [
+"It's over"
+]
+},
+{
+"said": [
+"Nine people in hi-vis"
+],
+"notSaid": [
+"Eight people in hi-vis"
+]
+},
+{
+"maxRun": 9
+}
+]
+}

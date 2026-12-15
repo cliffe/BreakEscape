@@ -49,6 +49,7 @@ VAR anomaly_detected = false
 // Round 2 (review m6, m8): he heard the alarm; the night crew's fate; Static
 // leaves with him on the button route. Read only.
 VAR crew_warned = false
+VAR crew_hurt = false                    // global; Dee taken, so eight in Hall 2 not nine
 VAR crew_lost = false
 VAR static_stood_aside = false
 VAR static_engaged = false
@@ -141,7 +142,7 @@ EXTERNAL player_name()
 
 // Round 2 (review m6): HaX says he heard the alarm, so he has.
 {crew_warned:
-    Your klaxon. Nine people in hi-vis on my cameras, walking out the fire doors. Very humane.
+    Your klaxon. {crew_hurt:Eight|Nine} people in hi-vis on my cameras, walking out the fire doors. Very humane.
 }
 
 But you're late. This place has no security worth the name, and we've had three days in it.

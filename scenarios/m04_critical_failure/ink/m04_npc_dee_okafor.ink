@@ -30,6 +30,8 @@ Dee Okafor: Get these off me. She said she'd be back.
 
 // Resting knot: she has gone, but the story never ends (lesson 21).
 === dee_gone ===
-+ [(She's gone.)]
+Dee Okafor: I'm not stopping. Go and finish it.
+
++ [Nod. Let her go.]
     #exit_conversation
     -> dee_gone
