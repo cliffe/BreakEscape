@@ -6403,6 +6403,30 @@ module BreakEscape
       !in_a_room && self.class.headless_npc_records(scenario_data).any? { |record| record['id'] == npc_id }
     end
 
+    SPEAKER_ROSTER_FIELDS = %w[id displayName spriteSheet spriteTalk spriteVisemes].freeze
+
+    # Entries for the speakers a host NPC's ink names, sent with that host's ink response (never in the
+    # bootstrap, never in player_state or a delta: an NPC is only named once the player opens a chat
+    # that voices them). Each is { id, displayName, the header art keys person-chat draws, voiced }.
+    # `voiced` is true when the NPC has a voice, so the client asks TTS under that id; no voice data
+    # leaves the server. No npcType on purpose: person-chat does not read it for the header. An
+    # account-only NPC, the host itself and a record with no name are left out.
+    def speaker_roster_entries(speaker_ids, host_id = nil)
+      wanted = Array(speaker_ids).map(&:to_s)
+      return [] if wanted.empty?
+
+      seen = Set.new
+      scenario_npc_records.filter_map do |npc|
+        next unless npc.is_a?(Hash) && npc['id'].is_a?(String) && wanted.include?(npc['id'])
+        next if npc['id'] == host_id || !npc['displayName'].is_a?(String) || npc['displayName'].strip.empty?
+        next if AccessIdentities.account_only?(npc) || !seen.add?(npc['id'])
+
+        entry = npc.slice(*SPEAKER_ROSTER_FIELDS).select { |_key, value| value.is_a?(String) && value.present? }
+        entry['voiced'] = true if npc['voice'].is_a?(Hash)
+        entry
+      end
+    end
+
     # Find an NPC record in the scenario: a room NPC, or a headless record
     # (scenario_npc_records). The first room NPC with the id wins, as before.
     def find_npc_in_scenario(npc_id)
