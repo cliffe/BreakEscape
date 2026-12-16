@@ -155,3 +155,33 @@ Observations:
 - Only game 24661 was created and driven. Its id is in `tmp/handover/missions/m10_ghostcall/proof2/games.txt`.
 
 Next run: re-seed with `--unlock power_room` added and the same `--imports` file. Drive steps 4 and 5 with DOM reads of the menu, not `converse` with a low `maxTurns`. Then run step 12 and the two no-regression cases.
+
+## Live proof 3
+
+Run 16 Dec 2026 on `fix/m10-ghost-second-call` at `87a0432e1a`, keyless server on :3888 (puma PID 2198702, stopped). Seed as in Live proof 2 plus `--unlock power_room`, with `--imports` (`tmp/handover/missions/m10_ghostcall/proof3/imports.json`). The IMPORTS line shows `m02_ghost_deal_refused=true` in both games, and the first call opened on the refused route. Menus were read from the DOM (`button.choice-button` / `.choice-button`), not `converse`.
+
+Result: the second-call menu opens on the callback (game 24665), but a reload while the menu is up leaves Ghost's saved story at `ghost_after`, so the menu does not come back (case b FAIL). The Gallery Stair door stays locked after a successful "Open it." (stair FAIL). Case a was not run.
+
+| Check | Result | What the screen showed | Game |
+|---|---|---|---|
+| Seed, IMPORTS line | PASS | `m02_ghost_deal_refused=true`, refused opener on the first call | 24662, 24665 |
+| A. Step 1, first call | PASS | "I hoped it would be you leading the raid..." then "You turned me down. Why?"; hospitals answer, "Got it.", HaX "On my way." | 24662 |
+| A. Step 2, reload, banner | PASS | Reload, Resume, Continue, Ghost "Incoming call" banner about 6 s after load (`02-step2-reload-banner.png`) | 24662 |
+| A. Step 3, ring times out, missed-call row | PASS | Banner gone after about 28 s; thread "Missed call, 1 unread" with a "Call back" row (`03-step3-ghost-thread-missed.png`) | 24662 |
+| A. Step 4, callback menu (DOM read) | PASS | "1. Open it." / "2. Keep your lock. HaX will open it." (`04-step4-callback-menu.png`). Console line for step 7 NOT CAPTURED (no console access in the harness). | 24662 |
+| A. Step 4, same check in game 2 (no reload before callback) | PASS | "1. Open it." / "2. Keep your lock. HaX will open it." (`11-game2-step4-callback-menu.png`) | 24665 |
+| A. Step 5, State C: reload with menu up, answer from banner | FAIL (case b) | After reload and banner answer the call showed only "1. (Put the handset down.)" (`07-step5-menu-after-banner-answer.png`). A later callback from the thread also showed only that quiet end. The `ghost_hold` menu did not come back. Globals: `ghost_second_done` false, `ghost_second` "". | 24662 |
+| A. Steps 6 to 9 | NOT RUN | Blocked by the step 5 fail in game 24662 | 24662 |
+| A. Step 10, "Open it." | PASS | Picked; "Got it." offered and picked | 24665 |
+| A. Step 11, globals | PASS | `ghost_second_done` true, `ghost_second` "opened", `lock_guard_known` true; call ended on the quiet choice | 24665 |
+| A. Step 12, Gallery Stair opens | FAIL | Walked workshop_floor, power_room, server_hall (`enter`). Door `door:server_hall->gallery` ("Gallery Stair", rfid, requires `tg_story_lock_gallery`) stayed `locked: true` after a real move to the front and an interact, rechecked after about 6 s (`13-game2-step12-server-hall.png`, `14-game2-step12-door-after.png`). `tg_story_lock_gallery` was never set. The pre-call bark check was not run: game 24665 had already answered before reaching the door. | 24665 |
+| B. Case a, reload at first choice | NOT RUN | Not started. Budget ran out after the case b and stair results. | none |
+
+Observations:
+- The menu and the callback are fine on a fresh callback. The fail is the reload while the menu is up (step 5). The fix's "saved story is a finished call's end" path does not appear to reach `ghost_hold` here.
+- The Gallery Stair gate is not set after `ghost_second_done` true and "opened". The door needs `tg_story_lock_gallery`, which is unset, so the chain that should set it did not run. Not yet traced: check which mapping sets `tg_story_lock_gallery` (scenario_grep on the name returned no hits, so it may be built from a prefix or set in a file not searched).
+- A popup (`person-chat`) was open when walking to server_hall in game 24665. The move was refused with "minigame-active" until `dismissBlockingUi` cleared it.
+- Screenshots are in `tmp/handover/missions/m10_ghostcall/proof3/`. The call screens do not show the lock code note (the code was not read or printed).
+- Games: 24662 (driven, steps 1 to 5, then closed) and 24665 (driven, steps 1 to 12). Recorded in `tmp/handover/missions/m10_ghostcall/proof3/games.txt`.
+
+Next run: trace why the reload while the menu is up lands on `ghost_after` (the case b fix), and why `tg_story_lock_gallery` is not set after `ghost_second_done`. Then run case a and the steps 6 to 9 timing.
