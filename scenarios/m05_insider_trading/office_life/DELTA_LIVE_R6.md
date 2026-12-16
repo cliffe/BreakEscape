@@ -50,3 +50,5 @@ Game 24609 (only game created in this run). Keyless server from the worktree on 
 - **Re-entry check: no reappearance.** I left to `reception_lobby` and re-entered. A 60 s watch showed him still hidden and still at (224, -32).
 
 R6c verdict: NOT CHECKED. Finding for the build side: after the first sighting, `torres_seen` is hidden and cannot be approached, so the punch and KO checks cannot run. Needs a look at what makes him visible again (walk-in and walk-out triggers, and whether `visible` drops at the end of walkOut).
+
+**Orchestrator reading of R6c (from scenario.json.erb, torres_seen mappings):** hiding after the sighting is intended. `torres_sighted` is set only by `npc_left:torres_seen`, so its change within 5 s shows walkOut finished; the `room_entered:main_corridor` mapping with `torres_sighted === true` re-hides him on every later entry. No chase out of the corridor: PASS. walkOut finished: PASS (by the npc_left global). KO during the ~5 s walk: NOT CHECKED; a no-ink face seen once, so not worth a rerun.
