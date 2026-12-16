@@ -30,7 +30,7 @@ Durations are mp3 lengths; in game add 0.2 to 0.4 s. Branch keys: `kit_defend_do
 
 | ID | NPC | Text | Len | Path | Use |
 |---|---|---|---|---|---|
-| E1 | kit_anjali_rao | I came over to use the spare and it's on the sign-in screen, asking for everything again. Darren, is it doing this to everyone? | 8.33 s | kiosk step-away, Look up; Anjali walks to the spare workstation and says it on arrival (`npc_arrived`, `kit_ca03_there`) | **end line** (the outline's pick). Plan: first sentence only, ending "...asking for everything again." (5.68 s measured, silence 5.68 to 6.37 s; shot 6.1 s), because Darren's bark follows 4.5 s after her arrival and may overlap. Use the whole 8.33 s only if the dry run shows the bark queues behind hers |
+| E1 | kit_anjali_rao | I came over to use the spare and it's on the sign-in screen, asking for everything again. | 8.33 s (old two-sentence clip; the line now ends at the first sentence) | kiosk step-away, Look up; Anjali walks to the spare workstation and says it on arrival (`npc_arrived`, `kit_ca03_there`) | **end line** (the outline's pick). Plan: first sentence only, ending "...asking for everything again." (5.68 s measured, silence 5.68 to 6.37 s; shot 6.1 s), because Darren's bark follows 4.5 s after her arrival and may overlap. Use the whole 8.33 s only if the dry run shows the bark queues behind hers |
 | E2 | darren_price | Someone's password got out, and whoever had it wanted to walk in as a name we'd all trust. That's why IT is signing everyone out. | 8.62 s | the same beat, 4.5 s after Anjali arrives | spare. Names the cause, so it reads as a debrief; keep off |
 
 ### Darren, the host (kiosk host, `darren_price`)
