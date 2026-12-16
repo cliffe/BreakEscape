@@ -74,7 +74,7 @@ Required for the ending: only the four VM flag tasks (`concludeRequires.tasksCom
 ## Aim 3: Somebody Pulled Your Booking (`cover_compromised`)
 
 **Status:** locked. `unlockCondition: globalVariable cover_burned`; the burn handler also calls `unlockAim`, so the player never opens it.
-**Description:** Security has been told no consultant was booked tonight. Your name is off the visitor system, and Val Okonkwo is standing between you and the server room. Get past her, and start asking who made that call.
+**Description:** Your name was already crossed out of the desk log. Now security has been told no consultant was booked tonight, you are off the visitor system, and Val Okonkwo is standing between you and the server room. Get past her, and start asking who made that call.
 
 | Task | Opt | Type | Completes when |
 | --- | --- | --- | --- |
