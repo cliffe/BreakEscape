@@ -42,6 +42,15 @@ put('systems/inventory.js',
     'export async function addToInventory(sprite) { adds.push(sprite); return { ok: true, reason: "added" }; }\n' +
     'export function removeFromInventory() {}\n' +
     'export function inventoryImageKey(d) { return (typeof d?.sprite === "string" && d.sprite) || d?.type; }\n');
+// The intel board's deduction view, with its engine helpers stubbed: only its requestClose runs here
+put('systems/deduction-strings.js', 'export const deductionStrings = () => ({});\nexport const fillString = (s) => s;\nexport const heldItemIds = () => [];\n');
+put('systems/doom-model.js', 'export const readout = () => ({});\n');
+put('minigames/intel-board/icon-art.js', 'export const ICON_ART_PX = 16;\n');
+put('minigames/intel-board/deduction-icon-view.js',
+    'export const renderIconBoard = () => {};\nexport const closeIconLayers = () => false;\nexport const newIconState = () => ({});\n' +
+    'export const iconTestState = () => ({});\nexport const stopWatch = () => {};\nexport const moodPipEl = () => null;\n' +
+    'export const witnessesEl = () => null;\nexport const leadsEl = () => null;\n');
+copy('minigames/intel-board/deduction-view.js');
 for (const rel of ['minigames/container/container-item-image.js', 'minigames/framework/base-minigame.js',
     'minigames/framework/social-overlay.js',
     'minigames/container/container-minigame.js', 'minigames/container/cached-accounts-panel.js', 'minigames/network-view/ops-model.js', 'systems/pc-sessions.js', 'systems/mfa-client.js', 'systems/helpdesk-client.js',
@@ -55,6 +64,9 @@ const { ContainerMinigame, networkReturnArmed, disarmNetworkReturn } = await imp
 const { PcSessions } = await imp('systems/pc-sessions.js');
 const { MinigameScene } = await imp('minigames/framework/base-minigame.js');
 const { SocialOverlayScene } = await imp('minigames/framework/social-overlay.js');
+const { DeductionBoard } = await imp('minigames/intel-board/deduction-view.js');
+const { NETWORK_RETURN_GRACE_MS } = await imp('minigames/container/container-minigame.js');
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
 const settle = async (n = 4) => { for (let i = 0; i < n; i++) await new Promise(r => setTimeout(r, 0)); };
 
@@ -66,6 +78,10 @@ class MailLike extends SocialOverlayScene {
     init() {}
 }
 class PlainApp extends MinigameScene {
+    init() {}
+}
+// A lock screen (a PIN pad): its success is held, and its X or Esc commits it
+class HoldApp extends MinigameScene {
     init() {}
 }
 
@@ -84,6 +100,7 @@ function setup() {
     disarmNetworkReturn();
     window.pendingContainerReturn = null;
     window.pendingTextFileReturn = null;
+    window.openModalCount = () => 0;
     window.breakEscapeConfig = { gameId: 9 };
     window.inventory = { items: [] };
     const listeners = new Map();
@@ -101,7 +118,7 @@ function setup() {
         return { ok: !!body, status: body ? 200 : 404, statusText: body ? 'OK' : 'Not Found', json: async () => JSON.parse(JSON.stringify(body || { error: 'Container not found' })) };
     };
     window.pcSessions = new PcSessions();
-    const classes = { container: ContainerMinigame, 'mail-like': MailLike, 'plain-app': PlainApp };
+    const classes = { container: ContainerMinigame, 'mail-like': MailLike, 'plain-app': PlainApp, 'hold-app': HoldApp };
     window.MinigameFramework = {
         currentMinigame: null,
         mainGameScene: {},
@@ -248,3 +265,90 @@ test('a social overlay marks its own Close as the player\'s close', () => {
     m.requestClose();
     assert.equal(m.closedByPlayer, true);
 });
+
+// ---- R1 fixes: the player's X alone skips the grace
+
+const HOLD = { id: 'hold_app', type: 'pin_pad', name: 'Archive', takeable: false };
+
+for (const kind of ['signed', 'plain']) {
+    const label = kind === 'signed' ? 'a sign-in desktop' : 'an unlocked desktop';
+
+    test(`${label}: an early X during a held success keeps the grace (the unlock's folder may still open)`, async () => {
+        setup();
+        await openDesktop(kind);
+        openApp(HOLD, 'hold-app');
+        current().markSuccessPending(); // success decided, the hold is running
+        current().closeByPlayer(); // the lock screen's X or Esc commits the success
+        await settle();
+        assert.equal(current(), null, 'no reopen yet: the folder this unlock opens may be on its way');
+        assert.equal(networkReturnArmed(), true, 'still armed for the grace');
+        // The unlock's folder opens inside the grace: it is not displaced by the desktop
+        window.startContainerMinigame({ scenarioData: { id: 'plain_pc', name: 'Folder', type: 'pc', locked: false } }, null, false, true);
+        await settle();
+        await sleep(NETWORK_RETURN_GRACE_MS + 200);
+        assert.equal(current()?.containerItem?.scenarioData?.name, 'Folder', 'the folder stays');
+    });
+
+    test(`${label}: a lock screen's X without a success comes back at once`, async () => {
+        setup();
+        await openDesktop(kind);
+        openApp(HOLD, 'hold-app');
+        current().closeByPlayer();
+        await settle();
+        assert.equal(current()?._sceneType, 'container', 'the desktop is back');
+    });
+
+    test(`${label}: an overlay's own success close keeps the grace, and a follow-up is not displaced`, async () => {
+        setup();
+        await openDesktop(kind);
+        openApp(MAIL, 'mail-like', { sent: true });
+        current().close(); // the app finished on its own (a mail sent), not the player's X
+        await settle();
+        assert.equal(current(), null, 'the grace is running: an ink, phone or reward may follow');
+        assert.equal(networkReturnArmed(), true);
+        window.MinigameFramework.startMinigame('plain-app', null, {}); // the follow-up opens inside the grace
+        await settle();
+        await sleep(NETWORK_RETURN_GRACE_MS + 200);
+        assert.equal(current()?._sceneType, 'plain-app', 'the follow-up stays open, not displaced by the desktop');
+    });
+
+    test(`${label}: an overlay's X (no success) gets no wait at all`, async () => {
+        setup();
+        await openDesktop(kind);
+        openApp(MAIL, 'mail-like');
+        current().requestClose();
+        await settle(2);
+        assert.equal(current()?._sceneType, 'container', 'back within a couple of ticks');
+    });
+
+    test(`${label}: the intel board's deduction X comes back to the desktop at once`, async () => {
+        setup();
+        await openDesktop(kind);
+        openApp(MAIL, 'mail-like', { sent: true }); // a social overlay: the intel board's base
+        const scene = current();
+        const fake = { view: 'board', body: document.createElement('div'), model: {}, scene, markSeen() {} };
+        DeductionBoard.prototype.requestClose.call(fake);
+        await settle(2);
+        assert.equal(scene.playerCloseNoFollowUp, true);
+        assert.equal(current()?._sceneType, 'container', 'the desktop is back, no grace wait');
+    });
+
+    test(`${label}: a readable shown in a dialog is not reopened behind it`, async () => {
+        setup();
+        await openDesktop(kind);
+        window.handleObjectInteraction = (sprite) => { interactions.push(sprite); window.openModalCount = () => 1; }; // gameDisplay opens a dialog, no minigame
+        current().handleInteractiveItem({ ...MAIL, readable: true }, null);
+        await settle();
+        assert.equal(current(), null, 'no desktop behind the dialog');
+        assert.equal(networkReturnArmed(), true, 'the dialog\'s hand-back still owns the return');
+    });
+
+    test(`${label}: with no dialog open, an item that opens nothing comes straight back`, async () => {
+        setup();
+        await openDesktop(kind);
+        window.handleObjectInteraction = (sprite) => { interactions.push(sprite); };
+        current().handleInteractiveItem({ ...MAIL }, null);
+        await settle();
+        assert.equal(current()?._sceneType, 'container');
+    });
+}

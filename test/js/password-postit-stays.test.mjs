@@ -42,7 +42,7 @@ const { PasswordMinigame } = await import(pathToFileURL(join(dir, 'minigames/pas
 const { PC_POSTIT_BUTTON_LABEL, PC_POSTIT_ADDED_LABEL } = await import(pathToFileURL(join(dir, 'utils/pc-monitor.js')));
 
 const NOTE = 'Sam: sokafor / [code]';
-let ended, notes, notesOpened;
+let ended, notes, notesOpened, announced;
 
 function open({ picker = 'accounts' } = {}) {
     ended = []; notes = []; notesOpened = 0;
@@ -51,7 +51,18 @@ function open({ picker = 'accounts' } = {}) {
     window.gameAlert = () => {};
     window.playUISound = () => {};
     window.pcSessions = { signIn: async () => ({ ok: false }) };
-    window.addNote = (title, text, important) => { const n = { title, text, important }; notes.push(n); return n; };
+    announced = [];
+    window.announceNoteAdded = (name) => { announced.push(name); return true; };
+    // As notes-minigame.js: one note per title and body (the part before "Observation:"); a repeat
+    // marks the old one read and returns it
+    window.addNote = (title, text, important) => {
+        const base = String(text).split('\n\nObservation:')[0];
+        const old = notes.find((n) => n.title === title && n.text.split('\n\nObservation:')[0] === base);
+        if (old) { old.read = true; return old; }
+        const n = { title, text, important, read: false };
+        notes.push(n);
+        return n;
+    };
     window.startNotesMinigame = () => { notesOpened += 1; };
     const mg = new PasswordMinigame(document.getElementById('mg'), {
         title: 'Hot desk PC', lockable: { scenarioData: { id: 'hot_desk' } }, type: 'item',
@@ -90,13 +101,29 @@ test('the confirmation shows on the button: "Added to notepad", disabled, and it
     assert.equal(notes.length, 1, 'no second copy');
 });
 
-test('a rebuilt sign-in view keeps the "added" state', () => {
+test('a rebuilt sign-in view keeps the "added" state: the button is there and disabled', () => {
     const mg = open();
     btn().click();
-    mg.postitAdded = true;
-    // choosing a tile rebuilds the controls row in some views
-    document.querySelector('.signin-tile')?.click();
-    assert.ok(!btn() || btn().disabled === true, 'never offers the add again');
+    assert.equal(mg.postitAdded, true);
+    mg.initSignIn(); // the whole sign-in view is built again (a sign-out, a switch of user)
+    const buttons = document.querySelectorAll('#minigame-notebook-postit');
+    assert.ok(buttons.length >= 1, 'the button is drawn again');
+    for (const b of buttons) {
+        assert.equal(b.disabled, true, 'and cannot add a second copy');
+        assert.match(b.textContent.replace(/\s+/g, ' '), new RegExp(PC_POSTIT_ADDED_LABEL));
+    }
+    assert.equal(notes.length, 1);
+});
+
+test('the note is announced once, and the body carries no date so a repeat dedups', () => {
+    const mg = open();
+    btn().click();
+    assert.deepEqual(announced, ['Postit Note - Hot desk PC'], 'announced once');
+    assert.ok(!/Date:/.test(notes[0].text), 'no date line in the body');
+    mg.postitAdded = false; // a second add of the same note, as a rebuilt view would allow
+    mg.addPostitToNotebook();
+    assert.equal(notes.length, 1, 'still one note');
+    assert.equal(announced.length, 1, 'not announced again (the note was already there)');
 });
 
 test('with no Notepad, it says so and stays open', () => {
@@ -107,6 +134,52 @@ test('with no Notepad, it says so and stays open', () => {
     assert.equal(notesOpened, 0);
     assert.equal(mg.postitAdded, undefined, 'not marked added');
 });
+
+test('an addNote that throws is caught: the screen stays open and the button stays usable', () => {
+    const mg = open();
+    window.addNote = () => { throw new Error('boom'); };
+    console.error = () => {};
+    btn().click();
+    assert.equal(mg.gameState.isActive, true);
+    assert.equal(mg.postitAdded, undefined);
+    assert.equal(btn().disabled, false);
+    assert.equal(announced.length, 0);
+});
+
+// ---- the same add for the share window's, the file reader's and the VM terminal's button
+
+test('the shared helper: one note, announced once, the button disabled', async () => {
+    const { addPostitInPlace } = await import(pathToFileURL(join(dir, 'utils/pc-monitor.js')));
+    open();
+    const b = document.createElement('button');
+    document.body.appendChild(b);
+    const args = { title: 'Postit Note - Desk', content: 'Postit Note:\n--\n\nhello', observations: 'seen', button: b, pcMonitor: true };
+    assert.equal(addPostitInPlace(args).ok, true);
+    assert.equal(addPostitInPlace(args).ok, true);
+    assert.equal(notes.length, 1, 'two adds, one note');
+    assert.equal(announced.length, 1, 'announced once');
+    assert.equal(b.disabled, true);
+    assert.equal(b.getAttribute('aria-label'), 'Added to notepad');
+    assert.match(b.textContent.replace(/\s+/g, ' '), new RegExp(PC_POSTIT_ADDED_LABEL));
+    window.addNote = undefined;
+    assert.deepEqual(addPostitInPlace(args), { ok: false, reason: 'unavailable' });
+});
+
+const moved = [
+    ['the share window', 'minigames/container/container-minigame.js'],
+    ['the text-file reader', 'minigames/text-file/text-file-minigame.js'],
+    ['the VM terminal', 'minigames/vm-launcher/vm-launcher-minigame.js']
+];
+for (const [name, rel] of moved) {
+    test(`${name}'s post-it button adds in place, through the shared helper, and no longer opens the Notes minigame`, () => {
+        const src = readFileSync(join(js, rel), 'utf8');
+        const fn = src.slice(src.indexOf('addPostitToNotebook() {'));
+        const body = fn.slice(0, fn.search(/\n    [a-zA-Z]+\(.*\) \{|\n    async [a-zA-Z]+\(/ ) > 0 ? fn.search(/\n    [a-zA-Z]+\(.*\) \{|\n    async [a-zA-Z]+\(/) : 1500);
+        assert.match(body, /addPostitInPlace\(/, 'uses the shared add');
+        assert.ok(!/startNotesMinigame|openNotepadWith/.test(body), 'no Notes minigame');
+        assert.match(body, /this\.postitAdded = true/, 'remembers the add');
+    });
+}
 
 test('the added label is shorter than the add label, so it fits the same chin room', () => {
     assert.ok(PC_POSTIT_ADDED_LABEL.length < PC_POSTIT_BUTTON_LABEL.length);

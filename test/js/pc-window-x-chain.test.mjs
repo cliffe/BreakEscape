@@ -104,6 +104,21 @@ test('the file window X closes only that window, then the desktop X closes the m
     assert.equal(window.pendingContainerReturn, null);
 });
 
+test("the text-file app's own close button (button#pc-file-close.pc-window-close) returns to the desktop", async () => {
+    // Pinned by the live m01 check (game 24429): this is the control a player clicks on a file window
+    await boot();
+    await openFirstFile();
+    const closeBtn = document.querySelector('button#pc-file-close.pc-window-close');
+    assert.ok(closeBtn, 'the reader draws button#pc-file-close.pc-window-close');
+    assert.equal(closeBtn.getAttribute('aria-label'), 'Close file');
+    clickable(closeBtn);
+    await settle(250);
+    assert.equal(current(), 'ContainerMinigame', 'back on the desktop, not in the world');
+    assert.equal(containers(), 1, 'one scene in the page');
+    assert.ok(document.querySelector('.desktop-icon'), 'the desktop is showing its files');
+    assert.equal(document.querySelector('#pc-file-close'), null, 'the file window is gone');
+});
+
 test('the bezel X on an open file closes the whole PC, nothing reopens', async () => {
     await boot();
     await openFirstFile();
