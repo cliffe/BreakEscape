@@ -6214,7 +6214,7 @@ def check_recurring_bugs(json_data, repo_root)
                   "The NPC gets no world sprite. Use an existing sheet, or add the atlas files."
       end
     end
-    %w[spriteTalk spriteVisemes avatar].each do |field|
+    %w[spriteTalk spriteVisemes spriteGestures avatar].each do |field|
       val = npc[field]
       next unless val.is_a?(String) && !val.empty?
       next if asset_exists.call(val)
@@ -6319,7 +6319,7 @@ def check_recurring_bugs(json_data, repo_root)
   # knocked out. Each picks by a globalVars condition and/or ko, or by name from a `# portrait:` tag.
   declared_globals = (json_data['globalVariables'] || {}).keys
   portrait_names = {}   # npc id => variant names, for the ink tag check below
-  known_variant_fields = %w[name condition ko spriteTalk spriteVisemes avatar _comment]
+  known_variant_fields = %w[name condition ko spriteTalk spriteVisemes spriteGestures avatar _comment]
   all_npcs.each do |rid, i, npc|
     next unless npc.key?('portraitVariants')
     path = "rooms/#{rid}/npcs[#{i}]"
@@ -6366,7 +6366,7 @@ def check_recurring_bugs(json_data, repo_root)
       if cond.nil? && !v.key?('ko') && !v.key?('name')
         issues << "⚠️ WARNING: #{where} has no condition, ko or name, so nothing can ever select it."
       end
-      fields = %w[spriteTalk spriteVisemes avatar].select { |f| v.key?(f) }
+      fields = %w[spriteTalk spriteVisemes spriteGestures avatar].select { |f| v.key?(f) }
       if fields.empty?
         issues << "⚠️ WARNING: #{where} sets none of spriteTalk, spriteVisemes or avatar, so it changes nothing."
       end

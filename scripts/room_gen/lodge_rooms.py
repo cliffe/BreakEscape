@@ -145,7 +145,10 @@ def room_lodge_foyer():
     desk = r.table("lodge_gb_porter_desk1", 112.0, 108.0, kind="objects")
     r.collision(113.0, 84.0, 108.0, 22.0)
     r.on(desk, "bankers_lamp1", 0.04, 0.30)
-    _slot(r, "phone1", 6.3, 2.2, table=True)                     # Lodge phone
+    if _ART_MODE and "lodge_gb_porter_desk1" in _ART_DROP_TABLES:
+        r.table_items.pop()    # the lamp is not on the new desk (nothing stands on it; the id stays used)
+        r.tables.remove(desk)
+    _slot(r, "phone1", 6.3, 2.2, table=True)                   # Lodge phone
     # west strip: the raffle table and its five cards
     raffle = _table(r, "lodge_gb_raffle_table1", 36, 120)
     del raffle
@@ -711,6 +714,32 @@ UNDERCROFT_PROPS = [
     {"key": "spooky-candles-eh_lodge_cluster", "x": 143, "y_top": 196, "layer": "items", "base": 0},
 ]
 
+# Foyer props (A8, all scripted from the old catalogue sprites, recoloured: tools/eh_art/make_foyer_hall_props.py). The
+# four tables keep the old collisions (the old table sprites are dropped by drop_tables; ids stay). The kettle table is
+# the long table: nothing stands on it and Gwen's path to (8.5, 4.5) stays open. Two caged wall lanterns have their
+# flames on the twin's foyer lights (3.0, 1.4) and (8.7, 1.4). The east coat rack sits on the new east wall column.
+FOYER_PROPS = [
+    {"key": "eh_lodge_porter_desk", "x": 112, "y_top": 64, "layer": "tables", "base": 0},
+    {"key": "eh_lodge_trestle_table", "x": 36, "y_top": 120, "layer": "tables", "base": 0},
+    {"key": "eh_lodge_long_table", "x": 188, "y_top": 122, "layer": "tables", "base": 0},
+    {"key": "eh_lodge_exec_desk_bare", "x": 129, "y_top": 197, "layer": "tables", "base": 0},
+    {"key": "eh_lodge_coat_rack_b", "x": 328, "y_top": 126, "layer": "items", "base": 0},
+    {"key": "eh_lodge_coat_rack", "x": 14, "y_top": 200, "layer": "items", "base": 0},
+    {"key": "eh_lodge_portrait", "x": 184, "y_top": 12, "layer": "items", "base": 0},
+    {"key": "eh_lodge_caged_lantern", "x": 87, "y_top": 21, "layer": "items", "base": 0},
+    {"key": "eh_lodge_caged_lantern", "x": 270, "y_top": 21, "layer": "items", "base": 0},
+]
+# Hall props (A8). The AV table keeps the old collision; the pew replaces the old pew-row collision (id 13). One caged
+# lantern west of the sea window (flame on the twin's hall light (2.5, 1.4)). One only: the window frame (x 134-186),
+# Menon's frame (x 197-277) and the NE door corner (x >= 288) leave no 18 px gap for an east one. No portrait: Menon's frame and the lanterns leave no clear wall.
+HALL_PROPS = [
+    {"key": "eh_lodge_wide_table", "x": 108, "y_top": 121, "layer": "tables", "base": 0},
+    {"key": "eh_lodge_pew", "x": 40, "y_top": 130, "layer": "items", "base": 24, "inset": 3, "replaces": 13},
+    {"key": "eh_lodge_caged_lantern", "x": 71, "y_top": 21, "layer": "items", "base": 0},
+    {"key": "eh_lodge_caged_lantern", "x": 231, "y_top": 21, "layer": "items", "base": 0},
+    {"key": "eh_lodge_portrait", "x": 193, "y_top": 12, "layer": "items", "base": 0},
+]
+
 ART = {
     "lodge_quay":      {"old": "room_lodge_quay",      "type": "room_eh_lodge_quay",      "old_w": 20, "w": 21, "h": 10, "shell": "room_eh_lodge_quay", "props": QUAY_PROPS},
     "lodge_porch":     {"old": "room_lodge_porch",     "type": "room_eh_lodge_porch",     "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_porch", "props": PORCH_PROPS},
@@ -723,8 +752,8 @@ ART = {
     # the bar: 11 wide in phase 1 with NO new art (A5); its type is built from the old sheet, column 9 copies column 8
     "lodge_bar":       {"old": "room_lodge_bar",       "type": "room_eh_lodge_bar",       "old_w": 10, "w": 11, "h": 10, "shell": None, "props": [], "keep_decor": True},
     # phase 3 (approved, held until A8/A9)
-    "lodge_foyer":     {"old": "room_lodge_foyer",     "type": "room_eh_lodge_foyer",     "old_w": 10, "w": 11, "h": 10, "shell": None, "props": []},
-    "lodge_hall":      {"old": "room_lodge_hall",      "type": "room_eh_lodge_hall",      "old_w": 10, "w": 11, "h": 10, "shell": None, "props": []},
+    "lodge_foyer":     {"old": "room_lodge_foyer",     "type": "room_eh_lodge_foyer",     "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_foyer", "props": FOYER_PROPS, "drop_tables": ("lodge_gb_porter_desk1", "lodge_gb_raffle_table1", "lodge_gb_long_table1", "exec_desk_mahogany1")},
+    "lodge_hall":      {"old": "room_lodge_hall",      "type": "room_eh_lodge_hall",      "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_hall", "props": HALL_PROPS, "drop_tables": ("lodge_gb_wide_table1",)},
     "lodge_office":    {"old": "room_lodge_office",    "type": "room_eh_lodge_office",    "old_w": 10, "w": 11, "h": 10, "shell": None, "props": []},
     "lodge_cloakroom": {"old": "room_lodge_cloakroom", "type": "room_eh_lodge_cloakroom", "old_w": 10, "w": 11, "h": 6,  "shell": None, "props": []},
 }
@@ -747,6 +776,15 @@ LIGHT_MOVES = {
 # The library block of the TEST scenario only (the real eh_lodge gets it in B2): a dim warm room lit by the reading lamp
 # (automatic emitter, no entry here), the candelabra (`emitters`, the vestry form), the tall lantern and the exec desk.
 TEST_LIGHTING = {
+    # A8: the foyer's lights (new block, twin only: B4 needs EH1/58's OK). Two caged wall lanterns on the back wall;
+    # the ambient is no darker than the porch's (#5c6c92) so the first room indoors stays easy to read.
+    "lodge_foyer": {
+        "mode": "on", "panels": False, "ambient": "#6a6c8a",
+        "lights": [
+            {"x": 3.0, "y": 1.4, "color": "#ffd9a0", "radius": 100, "intensity": 0.55},    # west lantern flame (96, 45)
+            {"x": 8.7, "y": 1.4, "color": "#ffd9a0", "radius": 100, "intensity": 0.55},    # east lantern flame (278, 45)
+        ],
+    },
     "lodge_library": {
         "mode": "on", "panels": False, "ambient": "#6e625c",
         "lights": [
@@ -757,6 +795,15 @@ TEST_LIGHTING = {
         "emitters": {"spooky-candles": [{"color": "#ffb066", "radius": 26, "intensity": 0.6, "effect": "fire",
                                          "flames": 3, "above": True, "floorTint": 0.1}]},
     },
+}
+
+# A8: lights ADDED to a room's real lighting block in the twin (the real block keeps its own lights, indices 0..n-1;
+# these append). The hall's two lantern lights flank the sea window and Menon's frame. A8 fix M4: intensity 0.55 (was 0.45) stands in for a lower ambient: the real hall ambient (#b6b2b8, luma 179) is kept above the luma-175 floor of the L7L lighting review.
+TEST_LIGHTING_EXTRA = {
+    "lodge_hall": {"lights": [
+        {"x": 2.5, "y": 1.4, "color": "#ffd9a0", "radius": 70, "intensity": 0.55},         # west lantern flame (80, 45)
+        {"x": 7.5, "y": 1.4, "color": "#ffd9a0", "radius": 70, "intensity": 0.55},         # east lantern flame (240, 45)
+    ]},
 }
 
 # A6 fix 2: lighting.js centres an emitter's glow and flame tongues on the OBJECT'S CENTRE (+ offsetX/offsetY), not on
@@ -848,6 +895,14 @@ FIXTURES = {
         {"id": "caged_lantern_1", "key": "eh_lodge_caged_lantern", "size": (18, 36), "flame": (9, 24), "kind": "wall", "light": 0, "place": "flame", "base": 0, "expect": None},
         {"id": "caged_lantern_2", "key": "eh_lodge_caged_lantern", "size": (18, 36), "flame": (9, 24), "kind": "wall", "light": 1, "place": "flame", "base": 0, "expect": None},
     ],
+    "lodge_foyer": [
+        {"id": "caged_lantern_1", "key": "eh_lodge_caged_lantern", "size": (18, 36), "flame": (9, 24), "kind": "wall", "light": 0, "place": "flame", "base": 0, "expect": None},
+        {"id": "caged_lantern_2", "key": "eh_lodge_caged_lantern", "size": (18, 36), "flame": (9, 24), "kind": "wall", "light": 1, "place": "flame", "base": 0, "expect": None},
+    ],
+    "lodge_hall": [
+        {"id": "caged_lantern_1", "key": "eh_lodge_caged_lantern", "size": (18, 36), "flame": (9, 24), "kind": "wall", "light": 1, "place": "flame", "base": 0, "expect": None},
+        {"id": "caged_lantern_2", "key": "eh_lodge_caged_lantern", "size": (18, 36), "flame": (9, 24), "kind": "wall", "light": 2, "place": "flame", "base": 0, "expect": None},
+    ],
     "lodge_terrace": [
         # A5: the caged lantern (18x36, flame (9, 24)) on the back wall, flame on the light point (208, 48): box y 24-60
         {"id": "wall_lantern", "key": "eh_lodge_caged_lantern", "size": (18, 36), "flame": (9, 24), "kind": "wall", "light": 0, "place": "flame", "base": 0, "expect": None},
@@ -882,7 +937,15 @@ PROP_LOOKS = {
     "eh_lodge_periodicals_rack": "wooden stand of old journals",
     "eh_lodge_globe": "old globe on a wooden stand",
     "eh_lodge_exec_desk": "dark wooden desk with a quill and papers",
+    "eh_lodge_exec_desk_bare": "dark wooden desk with a bare top",
     "eh_lodge_catalogue_desk": "small dark oak desk",
+    "eh_lodge_porter_desk": "long dark oak desk, bare top",
+    "eh_lodge_trestle_table": "dark oak trestle table with a plain dark cloth",
+    "eh_lodge_long_table": "long dark oak table with a plain dark cloth",
+    "eh_lodge_wide_table": "wide dark oak table with a plain dark cloth",
+    "eh_lodge_coat_rack": "row of iron pegs with a dark garment hanging",
+    "eh_lodge_coat_rack_b": "row of iron pegs with a dark garment hanging",
+    "eh_lodge_portrait": "dark framed oil painting of a shadowed sitter",
     "eh_lodge_writing_desk": "small dark oak writing desk",
     "spooky-candles-eh_lodge_candelabra": "tall iron candelabra with three lit candles",
 }
@@ -1078,7 +1141,12 @@ def register_art(module):
 def test_lighting(room_id, lighting):
     """The room's `lighting`, or this tool's TEST_LIGHTING block when the real scenario has none yet (library)."""
     import copy
-    return lighting or copy.deepcopy(TEST_LIGHTING.get(room_id)) or lighting
+    out = lighting or copy.deepcopy(TEST_LIGHTING.get(room_id)) or lighting
+    extra = TEST_LIGHTING_EXTRA.get(room_id)
+    if extra and out:
+        out = copy.deepcopy(out)
+        out.setdefault("lights", []).extend(copy.deepcopy(extra["lights"]))
+    return out
 
 
 def moved_lights(room_id, lighting):

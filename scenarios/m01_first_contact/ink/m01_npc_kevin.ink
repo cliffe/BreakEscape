@@ -171,12 +171,14 @@ Kevin Park: I've set up a Kali Linux workstation in there for you. Use it for th
     #give_item:lockpick
     #give_item:keycard
     #give_item:notes
+    #gesture:give
     Kevin Park: Here you go. The lockpicks work on most of the older locks around here.
     Kevin Park: Just... be careful, okay? Something's not right here.
     -> hub
 + [Just the keycard for now]
     ~ given_keycard = true
     #give_item:keycard
+    #gesture:give
     Kevin Park: Sure. Let me know if you need anything else.
     -> hub
 
@@ -211,6 +213,7 @@ Kevin Park: I've set up a Kali Linux workstation in there for you. Use it for th
 === get_lockpicks ===
 ~ given_lockpick = true
 #give_item:lockpick
+#gesture:give
 
 Kevin Park: Here's the lockpick set. It's professional grade.
 
@@ -225,6 +228,7 @@ Kevin Park: Most of the older locks in the building are vulnerable. Good for tes
 === get_keycard ===
 ~ given_keycard = true
 #give_item:keycard
+#gesture:give
 
 Kevin Park: Here's my server room keycard.
 

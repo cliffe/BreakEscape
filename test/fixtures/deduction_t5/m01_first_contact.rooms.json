@@ -592,7 +592,8 @@
                 "walkFrameRate": 10
               },
               "globalVarOnKO": "kevin_ko",
-              "spriteVisemes": "assets/characters/kevin_park_visemes.png"
+              "spriteVisemes": "assets/characters/kevin_park_visemes.png",
+              "spriteGestures": "assets/characters/kevin_park_gestures.png"
             }
           ],
           "type": "room_it",
