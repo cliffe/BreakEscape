@@ -25,7 +25,6 @@
       "keywords": [
         "EXPLOITATION",
         "Erlang/OTP SSH CVE-2025-32433",
-        "sudoedit CVE-2023-22809",
         "Remote code execution",
         "Infrastructure attacks",
         "Multi-cell coordination",
@@ -92,13 +91,6 @@
       "keywords": [
         "RFID authentication",
         "Access control bypass"
-      ]
-    },
-    {
-      "ka": "OSV",
-      "topic": "Primitives for Isolation and Mediation",
-      "keywords": [
-        "Privilege escalation"
       ]
     }
   ]
