@@ -53,6 +53,7 @@ VAR zainab_ko = false
 VAR yusuf_ko = false
 VAR wh_staff_attacked = false
 VAR wh_staff_witnessed = false
+VAR receptionist_attacked = false // Synced scenario global: Ffion was struck (office-life 4.1)
 // Phase 2 slice 4 (m03 story rework): synced scenario globals for the guard, Sterling and sale lines.
 VAR terry_to_sterling = false // Synced scenario global: Terry set off to tell Sterling (lie, notebook or SAFETYNET)
 VAR sterling_alerted = false // Synced scenario global: Terry reached Sterling, or radioed her on a Run
@@ -584,7 +585,7 @@ Agent HaX: {reception_badge_cloned or victoria_card_cloned or draft_seen or rost
     }
 }
 // Pass 5 (R1-3): no praise for a clean job when bystanders were knocked out.
-{ handler_trust >= 50 and (receptionist_ko or guard_knocked_out or danny_ko or danny_fate == "ko" or zainab_ko or yusuf_ko or wh_staff_attacked or wh_staff_witnessed):
+{ handler_trust >= 50 and (receptionist_ko or guard_knocked_out or danny_ko or danny_fate == "ko" or zainab_ko or yusuf_ko or wh_staff_attacked or wh_staff_witnessed or receptionist_attacked):
     // D5-16: no "we'll need you soon" tails; the closing line says what's next.
     Agent HaX: It got done. Not cleanly. Some people who never signed up for this will remember yesterday.
 - else:
