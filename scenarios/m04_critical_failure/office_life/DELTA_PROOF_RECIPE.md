@@ -37,7 +37,7 @@ Covers DELTA_PLAN.md 10.2. Build commits are on `feat/m04-office-delta`; run eve
 | B | Haiku | kettle pair during Vance: B1 to B4 | `DELTA_LIVE_B.md` |
 | C1 | Haiku | hit Ibrahim and Joanne: C1.1 to C1.4 | `DELTA_LIVE_C1.md` |
 | C2 | Haiku | hit Vance: C2.1 to C2.3 | `DELTA_LIVE_C2.md` |
-| C3 | Haiku | punch the night crew: C3.1 to C3.3 | `DELTA_LIVE_C3.md` |
+| C3 | Haiku | punch the night crew: C3.1 to C3.4 | `DELTA_LIVE_C3.md` |
 | T | Haiku | room tone: T1 to T3 | `DELTA_LIVE_T.md` |
 | W | Sonnet | walkthrough, briefing to credits | `DELTA_LIVE_W.md` |
 
@@ -110,7 +110,8 @@ The build placed the mug at an estimate, no browser was used: `position` (6.25, 
 
 - **C3.1** Before: `night_crew_struck` false. Record `combat.hp('sam_whitlock')`. One real punch on `sam_whitlock` in Hall 2. Pass: HP unchanged, the NPC is not hostile (`window.npcHostileSystem` shows no hostile state for him, or the `combat.hp` record has `hostile` false), a `npc_shrugged_off:sam_whitlock` event, `night_crew_struck` false to true, HaX holds "Those are site workers, not ENTROPY. Keep your hands off them." once. Shot `hax_text.png`.
 - **C3.2** One punch on `gareth_price`. Pass: the thread still holds the text once.
-- **C3.3** Sound the alarm through Vance by the existing route (his alarm talk). Pass: the crew still walk out as on the base (`dee_tied` swaps for `dee_bay` and the crew leave their posts; read the same events the base proof used: `npc_left_post:*` for the crew). **Fallback**: if this breaks the Dee swap or the walk-out, report it at once; the build agent drops `koImmune` on the crew and the three 4.3 mappings (the `night_crew_struck` global and its credits line).
+- **C3.3** Sound the alarm through Vance by the existing route (his alarm talk). Pass: the crew walk out after the alarm (read `npc_left_post:*` for the crew, as the base proof did). No Dee swap is expected here: the swap needs `crew_warned !== true` (erb :2843), so `dee_tied` stays hidden. **Fallback**: if the walk-out breaks, report it at once; the build agent drops `koImmune` on the crew and the five 4.3 mappings (the `night_crew_struck` global and its credits line).
+- **C3.4** Fresh game, no alarm. Seed: `GID=$(tools/playtest/new-game.sh m04_critical_failure --start-room battery_hall_1 --unlock battery_hall_2 --set relay_hunting=true --set dee_window_over=true | <read the printed id>)`. Walk into Hall 2 (this loads `dee_bay`), then leave by a room that is not Hall 2 or the SCADA room (back to `battery_hall_1`). Pass: `crew_hurt` true and `dee_tied` visible in the SCADA room (`room_entered` fired with `crew_warned` unset). Then one real punch on `dee_tied`: `combat.hp` unchanged and no second HaX text (the `night_crew_struck` text stays at one). Then free her: `dee_freed` true and she walks out. If `dee_tied` does not appear, report the global values (`relay_hunting`, `dee_window_over`, `crew_warned`, `crew_hurt`, `operative_relay_defeated`) before changing anything.
 
 ## Run T (Haiku): room tone (fresh game for each room group)
 

@@ -87,7 +87,7 @@ Pronouns: "text" = in player-visible text; "style" = voice style, gender field o
 | Sam Whitlock ("Sam") | Module-swap technician, 20s, Nottingham; `koImmune` | he (style: gender field) | Battery Hall 2, bay 2B | in person; two barks; walks out on `crew_warned` | Achird |
 | Narrator | Scene directions | n/a | n/a | n/a | Algenib |
 
-Unseen: Dr James Mercer, "Blackout", leads Critical Mass and signs the casualty models (`brief`); The Architect (no name, no pronoun in text; Voltage: "You'll never find him" uses he); Loom (Social Fabric contact, recipient of Voltage's log and the safehouse card); the nine night crew and their foreman; Victoria Sterling and Danny Foster (m03 imports, briefing and debrief only).
+Unseen: Dr James Mercer, "Blackout", leads Critical Mass and signs the casualty models (`brief`); The Architect (no name, no pronoun in text; Voltage: "You'll never find him" uses he); Loom (Social Fabric contact, recipient of Voltage's log and the safehouse card); the other six night crew; Victoria Sterling and Danny Foster (m03 imports, briefing and debrief only).
 
 ## 4. What each character knows, and when
 

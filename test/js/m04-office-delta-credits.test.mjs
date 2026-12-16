@@ -112,6 +112,16 @@ test('Vance hit, no KO: the struck line; Vance hit then KO: the knocked-down lin
     assert.ok(ko.includes(NOT_ON_FEET) && !ko.includes(THIRTEEN));
 });
 
+const VANCE_NEVER_MET = 'ROBERT VANCE: never met, you went round him';
+
+test('Vance punched, never talked to: "never met" hidden, "struck" shown', () => {
+    const r = rows({ ...WON, robert_vance_attacked: true, vance_spoken: false, vance_is_ally: false });
+    assert.ok(!r.includes(VANCE_NEVER_MET), 'never-met line hidden');
+    assert.ok(r.includes(VANCE_HIT), 'struck line shown');
+    const clean = rows({ ...WON, vance_spoken: false, vance_is_ally: false });
+    assert.ok(clean.includes(VANCE_NEVER_MET), 'never-met line still shows with no punch');
+});
+
 test('all three at once: each new line shows once and the others are unchanged', () => {
     const r = rows({ ...WON, office_staff_attacked: true, robert_vance_attacked: true, night_crew_struck: true });
     for (const l of NEW_LINES) assert.equal(r.filter((t) => t === l).length, 1, l);
