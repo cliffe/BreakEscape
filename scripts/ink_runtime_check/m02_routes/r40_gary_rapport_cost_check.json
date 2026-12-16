@@ -1,0 +1,8 @@
+{
+ "globals": {},
+ "steps": [
+  { "note": "r40: rapport sums. Seven times (+15) then the paper-trail follow-up (+12) = 27 reaches the card at >= 25, so Gary asks the cost question." },
+  { "talk": "gary", "knot": "start", "picks": ["Seven times", "paper trail", "I need into the server room"] },
+  { "expect": { "gary_influence": 27 }, "said": ["What did I cost it at?"] }
+ ]
+}
