@@ -111,6 +111,19 @@ JOIN_LIGHTS = {
 EAST_WALL_MOVES = {"lodge_key_safe": (9.2, 5.4), "lodge_hall_jack": (9.3, 4.1)}
 
 
+# A8: the hall holds the whole cast in the real game (the eh_lodge hall scene), so the twin shows the room crowded: a
+# static stand-in per suspect on the four `useFrom` points (tile offsets from each hall table, A8 plan) and two aisle
+# points on the runner. Ids are t_hall_<who>; Menon is the room's own NPC at home. Sprites are the suspects' own.
+HALL_CROWD = [
+    ("gwen", "Gwen Pryce", "female_office_worker_v2", (2.1, 8.0)),       # display case, west of it
+    ("oduya", "Delphine Oduya", "female_blowse_v2", (2.0, 6.75)),        # tide clock, west of it
+    ("wrona", "Tomasz Wrona", "male_security_guard_v2", (9.8, 6.6)),     # side table, east of it
+    ("quayle", "Prof. Harriet Quayle", "female_scientist_v2", (9.4, 8.05)),  # signing table, east of it
+    ("hargreaves", "Mei Lin Hargreaves", "female_telecom_v2", (4.7, 4.6)),   # aisle
+    ("secretary", "Siobhan Doyle", "female_nurse1_v2", (5.3, 6.2)),          # aisle
+]
+
+
 def pre(s):
     return PREFIX + s
 
@@ -140,7 +153,7 @@ def room_type(spec, rid, types):
     return spec["type"]
 
 
-def build(types="old", moved=True):
+def build(types="old", moved=True, hall_crowd=True):
     import lodge_rooms
     f = lodge_fields()
     rooms, flags = {}, {}
@@ -180,6 +193,12 @@ def build(types="old", moved=True):
                                                "position": o["position"], "sprite": o["sprite"], "takeable": False,
                                                "observations": "Test object."}.items() if v is not None}
                            for o in r.get("objects", [])]
+        if art_type and rid == "lodge_hall" and hall_crowd:
+            room["npcs"].extend({"id": f"t_hall_{who}", "displayName": name, "npcType": "person", "spriteSheet": sprite,
+                                 "position": {"x": x, "y": y},
+                                 "spriteTalk": f"assets/characters/{sprite[:-3]}_talk.png",
+                                 "spriteVisemes": f"assets/characters/{sprite[:-3]}_visemes.png"}
+                                for who, name, sprite, (x, y) in HALL_CROWD)
         rooms[pre(rid)] = room
     # A4: the porch's south 64 px sit under the quay's open join, and the engine gives that overlap to the quay's ambient
     # fill (lighting.js fillAreas). A different porch ambient shows as a darker rectangle across the join, so the two
@@ -236,10 +255,12 @@ MISSION = {
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--types", choices=("old", "art", "built"), default="old")
+    ap.add_argument("--hall-crowd", action=argparse.BooleanOptionalAction, default=True,
+                    help="static stand-ins for the six suspects in the art hall (default on)")
     ap.add_argument("--unmoved", action="store_true", help="keep the lodge's own light positions")
     ap.add_argument("--out", default=os.path.join(ROOT, "scenarios", "test_eh_lodge_art"))
     a = ap.parse_args(argv)
-    sc = build(a.types, moved=not a.unmoved)
+    sc = build(a.types, moved=not a.unmoved, hall_crowd=a.hall_crowd)
     os.makedirs(a.out, exist_ok=True)
     with open(os.path.join(a.out, "scenario.json.erb"), "w") as fh:
         json.dump(sc, fh, indent=2)

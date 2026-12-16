@@ -280,13 +280,34 @@
       ]
     },
     "t_lodge_foyer": {
-      "type": "room_lodge_foyer",
+      "type": "room_eh_lodge_foyer",
       "door_sign": "Foyer",
       "connections": {
         "north": "t_lodge_hall",
         "west": "t_lodge_office",
         "east": "t_lodge_cloakroom",
         "south": "t_lodge_porch"
+      },
+      "lighting": {
+        "mode": "on",
+        "panels": false,
+        "ambient": "#6a6c8a",
+        "lights": [
+          {
+            "x": 3.0,
+            "y": 1.4,
+            "color": "#ffd9a0",
+            "radius": 100,
+            "intensity": 0.55
+          },
+          {
+            "x": 8.7,
+            "y": 1.4,
+            "color": "#ffd9a0",
+            "radius": 100,
+            "intensity": 0.55
+          }
+        ]
       },
       "npcs": [
         {
@@ -387,7 +408,7 @@
           "name": "Key safe",
           "id": "t_lodge_key_safe",
           "position": {
-            "x": 8.2,
+            "x": 9.2,
             "y": 5.4
           },
           "takeable": false,
@@ -564,7 +585,7 @@
       ]
     },
     "t_lodge_hall": {
-      "type": "room_lodge_hall",
+      "type": "room_eh_lodge_hall",
       "door_sign": "Hall",
       "connections": {
         "north": "t_lodge_vestry",
@@ -581,6 +602,13 @@
             "color": "#4fbf9a",
             "radius": 120,
             "intensity": 0.75
+          },
+          {
+            "x": 2.5,
+            "y": 1.4,
+            "color": "#ffd9a0",
+            "radius": 70,
+            "intensity": 0.45
           }
         ],
         "emitters": {
@@ -606,6 +634,78 @@
             "x": 7.4,
             "y": 3.4
           }
+        },
+        {
+          "id": "t_hall_gwen",
+          "displayName": "Gwen Pryce",
+          "npcType": "person",
+          "spriteSheet": "female_office_worker_v2",
+          "position": {
+            "x": 2.1,
+            "y": 8.0
+          },
+          "spriteTalk": "assets/characters/female_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/female_office_worker_visemes.png"
+        },
+        {
+          "id": "t_hall_oduya",
+          "displayName": "Delphine Oduya",
+          "npcType": "person",
+          "spriteSheet": "female_blowse_v2",
+          "position": {
+            "x": 2.0,
+            "y": 6.75
+          },
+          "spriteTalk": "assets/characters/female_blowse_talk.png",
+          "spriteVisemes": "assets/characters/female_blowse_visemes.png"
+        },
+        {
+          "id": "t_hall_wrona",
+          "displayName": "Tomasz Wrona",
+          "npcType": "person",
+          "spriteSheet": "male_security_guard_v2",
+          "position": {
+            "x": 9.8,
+            "y": 6.6
+          },
+          "spriteTalk": "assets/characters/male_security_guard_talk.png",
+          "spriteVisemes": "assets/characters/male_security_guard_visemes.png"
+        },
+        {
+          "id": "t_hall_quayle",
+          "displayName": "Prof. Harriet Quayle",
+          "npcType": "person",
+          "spriteSheet": "female_scientist_v2",
+          "position": {
+            "x": 9.4,
+            "y": 8.05
+          },
+          "spriteTalk": "assets/characters/female_scientist_talk.png",
+          "spriteVisemes": "assets/characters/female_scientist_visemes.png"
+        },
+        {
+          "id": "t_hall_hargreaves",
+          "displayName": "Mei Lin Hargreaves",
+          "npcType": "person",
+          "spriteSheet": "female_telecom_v2",
+          "position": {
+            "x": 4.7,
+            "y": 4.6
+          },
+          "spriteTalk": "assets/characters/female_telecom_talk.png",
+          "spriteVisemes": "assets/characters/female_telecom_visemes.png"
+        },
+        {
+          "id": "t_hall_secretary",
+          "displayName": "Siobhan Doyle",
+          "npcType": "person",
+          "spriteSheet": "female_nurse1_v2",
+          "position": {
+            "x": 5.3,
+            "y": 6.2
+          },
+          "spriteTalk": "assets/characters/female_nurse1_talk.png",
+          "spriteVisemes": "assets/characters/female_nurse1_visemes.png"
         }
       ],
       "objects": [
@@ -614,7 +714,7 @@
           "name": "Spare wall port",
           "id": "t_lodge_hall_jack",
           "position": {
-            "x": 8.3,
+            "x": 9.3,
             "y": 4.1
           },
           "sprite": "network_rack1",
