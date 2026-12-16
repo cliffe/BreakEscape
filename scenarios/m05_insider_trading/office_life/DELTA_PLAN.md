@@ -55,7 +55,7 @@ No NPC is free, so no story NPC moves. Owen can take a need only at his post.
    - A hit on any ambient or Lisa sets `qdc_staff_upset`, but HaX says nothing and the credits still print "Nobody on staff hurt".
    - Owen, Patricia, Halloran and Lisa have no `behavior.hostile`, so a punched one chases the player out of the room (the m03 Ffion case). A knock-out away from the post drops Owen's or Patricia's held items somewhere HaX's relay does not expect.
    - The ambient ink has no upset opening: after a hit, Thandiwe still says "Can I help? I'm only the office manager."
-   - V4 warns on all four needs NPCs; `E1_PROBE_PASSED` (`scripts/validate_office_life.rb:44`) stays `false` on every mission, so the live attack probe (10.4) is the evidence.
+   - V4 warns on all four needs NPCs; `E1_PROBE_PASSED` (`scripts/validate_office_life.rb:44`) stays `false` on every mission, so the live attack runs (10.2, R2 to R6) are the evidence.
 6. **Maps since the build.** Three commits touched m05 room maps after 21 Nov: the vault rack (`dac36d3800`), the open-office copier (`8464f350c2`) and lobby wall fixtures (`5fc1622031`). None touches the break room or corridor. There is no lock threshold to re-measure (gap 3). Lisa's and Niamh's trips were re-measured on the base (`DELTA_MEASURE_R1.md` B) and still pass: Lisa stops 25.6 to 27 px short of post (limit 47), clears Niamh by at least 77 px; Niamh's cooler trip returns within 26.4 px.
 7. **Docs.** The November `HANDOVER.md` and `PLAN.md` are superseded in places (seat positions, Bernadette's post and voice, "six mappings" where seven are live). They get a pointer to the DELTA files, not a rewrite.
 
@@ -115,7 +115,7 @@ What does not change: his `itemsHeld`, `rfidCard`, `globalVarOnKO`, `taskOnKO`, 
 
 ### 2.2 Leashes
 
-Add `"behavior": { "hostile": { "leash": true } }` to `owen_gallagher`, `patricia_morgan`, `dr_halloran` and `lisa_park` (none has a `behavior` block on the base), the same form as Thandiwe (`:2112`) and Niamh (`:2150`). No `chaseRange`; the default comes from `combat-config.js`. A leashed NPC gives up past that range or when the player leaves its room, and walks home. A knock-out then happens in the NPC's own room, where HaX's relays and the item drops expect it.
+Add `"behavior": { "hostile": { "leash": true } }` to `owen_gallagher`, `patricia_morgan`, `dr_halloran` and `lisa_park` (none has a `behavior` block on the base), the same form as Thandiwe (`:2112`) and Niamh (`:2150`). No `chaseRange`; the default comes from `combat-config.js`. A leashed NPC gives up past that range or when the player leaves its room, and walks home. A knock-out then happens in the NPC's own room, where HaX's relays and the item drops expect it. A punched NPC stays hostile (the base behaves the same): it cannot be talked to until the player restarts after a knock-out of their own, so a leash closes no route that was open before.
 
 Side effect, kept on purpose: a `behavior.hostile` block makes each of them an authored fighter (guard, poise, the game-over Story offer). Update their entries in the combat stats golden (`grep -rn "owen_gallagher\|patricia_morgan\|dr_halloran\|lisa_park" test/ test/js` and regenerate the golden the way m03 did for Ffion).
 
@@ -182,7 +182,7 @@ None intended. The mug is life, not an opening: Owen never leaves his post, and 
 
 ### 4.3 torres_seen
 
-Not changed by this plan. The attack probe (10.4 step 6) hits him during the walk-by. If he chases out of the corridor, the `walkOut` fails or `torres_sighted` is not set, the builder adds `"disableAttacks": true` to `torres_seen` (a scripted five-second walk-by is not a fight the story offers) and re-runs that step.
+Not changed by this plan unless the probe fails. Run R6 (c) hits him during the walk-by. It fails if he chases out of the corridor, the `walkOut` does not finish, `torres_sighted` is not set, or he can be knocked out (he has no `globalVarOnKO`, and an unconscious Torres in the corridor contradicts the real one waiting in the data centre). On a failure the builder adds `"koImmune": true` to `torres_seen` and re-runs that step: punches then pass over him, he never turns hostile, `npc_attacked` is not emitted and he cannot be knocked out (`npc-hostile.js:563` to `:570`, `player-combat.js:828`). A scripted five-second walk-by is not a fight the story offers. Do not use `disableAttacks`: it is a scenario-level switch (`player-combat.js:17` to `:24`) and would turn off punching for the whole mission, the Torres fight included.
 
 ## 5. Openings
 
@@ -203,12 +203,33 @@ On Thandiwe (`:2117` to `:2120`), Niamh (`:2155` to `:2158`) and Bernadette (cof
 
 ### 6.2 Upset openings (three new voiced lines)
 
-Each ambient ink declares `VAR qdc_staff_upset = false` (synced from the scenario global) and opens on it before the hub:
-- `m05_npc_thandiwe_moyo.ink`, `choices`: `- qdc_staff_upset:` → `Thandiwe Moyo: Stay away from me, please.` then `#exit_conversation`.
-- `m05_npc_niamh_doherty.ink`, `choices`, first branch: `Niamh Doherty: Don't come near me. I mean it.` then `#exit_conversation`.
-- `m05_npc_bernadette_lyons.ink`, `choices`: `Bernadette Lyons: Keep your hands to yourself. I'll do the bins later.` then `#exit_conversation`.
+Each ambient ink declares `VAR qdc_staff_upset = false`. The engine syncs scenario globals into any story that declares a VAR of the same name (`npc-conversation-state.js:503` to `:521`) before the first Continue and on a restored story (`person-chat-minigame.js:636` to `:674`); Niamh's ink already reads `owen_knows_cover` this way.
 
-The lines claim nothing that does not happen (no one rings security). They play when the player talks to them after the trouble; the hub's other options are not offered. Run `npc-dialog-review` on the three new lines only, then voice them (tts-audio skill; voicing is accepted without asking). Lisa's ink (story) and Owen's, Patricia's and Halloran's are not changed.
+**Ink shape.** m05's ambient inks never reach DONE or END: `goodbye` sets `hub_quiet`, fires `#exit_conversation` and diverts back to `choices`. The upset opening follows the same shape and is guarded by `hub_quiet`, so the divert back to `choices` is silent and does not play the line again:
+```
+=== choices ===
+{qdc_staff_upset and not hub_quiet: -> upset}
+... the existing hub, unchanged ...
+
+=== upset ===
+Thandiwe Moyo: Stay away from me, please.
+~ hub_quiet = true
+#exit_conversation
+-> choices
+```
+Do not end the knot with `-> DONE` (it breaks the never-ends structure) or with a bare `-> choices` without setting `hub_quiet` (the line loops). On a later talk `hub_quiet` is true and the existing quiet branch plays, as after a goodbye.
+
+The three lines:
+- `m05_npc_thandiwe_moyo.ink`: `Thandiwe Moyo: Stay away from me, please.` The guard is the first line of `choices`.
+- `m05_npc_niamh_doherty.ink`: `Niamh Doherty: Don't come near me. I'm not joking.` The guard goes above her multi-branch block (`hub_quiet` / `owen_knows_cover` / else), as its own line.
+- `m05_npc_bernadette_lyons.ink`: `Bernadette Lyons: I heard what went on in here earlier. Keep away from me.` The guard is the first line of `choices`.
+
+**Who hears each line.** A punched NPC turns hostile and stays hostile (only a Restart after the player's knock-out calms it), and a talk tap on a hostile NPC gives the "past talking" toast. So nobody hears their own upset line; it comes from the staff who were not hit:
+- Thandiwe's line: after a hit on Niamh or Lisa, before Thandiwe goes home at the server room.
+- Niamh's line: after a hit on Thandiwe or Lisa.
+- Bernadette's line: she arrives only when the player enters the server room, so she reacts to trouble from earlier in the day (a hit on Thandiwe, Niamh or Lisa). Her line says she heard about it, not that she saw it.
+
+The lines claim nothing that does not happen (no one rings security). The hub's other options are not offered on that talk. Run `npc-dialog-review` on the three new lines only, then voice them (tts-audio skill; voicing is accepted without asking). Lisa's ink (story) and Owen's, Patricia's and Halloran's are not changed.
 
 ### 6.3 Exchanges and barks
 
@@ -220,7 +241,7 @@ One new global, `qdc_staff_struck`: boolean, false to true only, set by `onceOnl
 
 ## 8. Field names
 
-All existing: `needsHome`, `needsRooms`, `swivel`, `needs.thirst`, `behavior.hostile.leash`, object `position.elevation`, `private`, `owner`, `offWhen`, `affordance.{satisfies, restores, useSeconds, capacity, useSound, seat, useFrom}`, `roomTone`, `roomToneTypes`, pool `{ lines, requireGlobal }`, mapping `eventPattern`, `condition`, `onceOnly`, `setGlobal`, `sendTimedMessage`, credits `{ text, style, condition }`, conditionally `disableAttacks`. No engine change.
+All existing: `needsHome`, `needsRooms`, `swivel`, `needs.thirst`, `behavior.hostile.leash`, object `position.elevation`, `private`, `owner`, `offWhen`, `affordance.{satisfies, restores, useSeconds, capacity, useSound, seat, useFrom}`, `roomTone`, `roomToneTypes`, pool `{ lines, requireGlobal }`, mapping `eventPattern`, `condition`, `onceOnly`, `setGlobal`, `sendTimedMessage`, credits `{ text, style, condition }`, conditionally `koImmune` on `torres_seen` (4.3). No engine change.
 
 ## 9. Costs and approvals
 
@@ -231,11 +252,11 @@ All existing: `needsHome`, `needsRooms`, `swivel`, `needs.thirst`, `behavior.hos
 ## 10. Test plan
 
 ### 10.1 Static, after each slice
-- `ruby scripts/validate_scenario.rb scenarios/m05_insider_trading/scenario.json.erb`: 0 errors. Warnings: the base's 57, plus V4 on Owen (a needs NPC that can be attacked), plus any wiring warning for two mappings that can pass together (state it in the slice note). Diff the info lines against `validator_info_lines.txt`.
+- `ruby scripts/validate_scenario.rb scenarios/m05_insider_trading/scenario.json.erb`: 0 errors, 59 warnings: the base's 57, plus V4 on Owen (a needs NPC that can be attacked), plus one objective wiring warning for HaX's two onceOnly mappings on `global_variable_changed:qdc_staff_upset` (the existing trouble relay and the new struck setter), which is intended because both should fire. Any other new warning is a fault. V8 stays "office-life onceOnly mappings 3/10" (`npc_attacked` and `global_variable_changed` are not office-life events). Diff the info lines against `validator_info_lines.txt`.
 - `ruby scripts/lock_key_diff.rb scenarios/m05_insider_trading/scenario.json.erb scenarios/m05_insider_trading/office_life/baseline_locks.json`: empty. Commit the regenerated m05 dungeon graph; restore any other scenario's graph.
 - Positions diff against `positions_base.txt` (`measurement-recipes.md` section 9): only `owen_mug` added.
 - `--office-summary` against the base V1 (`DELTA_HANDOVER.md`): Owen gains a needs row and a leash; Patricia, Halloran and Lisa gain a leash; nothing else changes.
-- V6 office-lines: base count plus 3; 0 uncached after voicing.
+- V6 office-lines: the stored `office_life/v6_office_lines_base.txt` reads 0 clips, which cannot be right with 21 pool lines and four exchanges. Before slice C, re-run `app:break_escape:tts:office_lines` for m05 on the base, overwrite that file and record the count. After slice C: that count plus 3, and 0 uncached after voicing.
 - Compile the three inks; `tools/run-ink-routes.sh` for m05; dialoguelint on the new lines and the HaX text.
 - **Mapping indexes, a pass condition:** every NPC's existing `eventMappings` keep their indexes; HaX's five new mappings are its last five entries; `ruby tools/check_mapping_index_drift.rb main` passes.
 - Grep `test/js` and `test/` for `owen_gallagher`, `patricia_morgan`, `dr_halloran`, `lisa_park`, `thandiwe_moyo`, `niamh_doherty`, `bernadette_lyons`, `qdc_staff_upset`, `chatter` shape assumptions on m05, and the credits text "Nobody on staff hurt"; run the hits; update the combat stats golden for the four new fighters. Check Rails goldens for m05 scenario text.
@@ -251,8 +272,8 @@ Keyless server from the worktree on a free port (not 3000, 3001, 3085, 3086, 309
 | R2 Owen leash and trouble | (a) hit Owen once, run into the corridor: he does not follow through the door and walks back; (b) `qdc_staff_struck` false to true once, HaX text once; (c) no `npc_use_started:owen_mug` for 5 min after; (d) break-room pools still speak (`qdc_staff_upset` stays false) |
 | R3 Patricia and Halloran | (a) hit Patricia once: leash holds in her office, `qdc_staff_struck` true, text once; (b) fresh game, hit Halloran once: leash holds in the lab, text once; (c) knock Patricia out in her office: HaX relay still rings, items drop in her office |
 | R4 Break-room hit | (a) hit Niamh while seated: `qdc_staff_upset` and `qdc_staff_struck` true once each, HaX text once; (b) no `npc_chatted` and no exchange line for 3 min, stations off; (c) Thandiwe's talk opens on "Stay away from me, please." and exits |
-| R5 Pair mid-use | (a) Thandiwe and Niamh at the espresso in phase `using`: hit one; the other's next pool line does not play; (b) Lisa hit, not knocked out: leash holds in the break room, text once, her talk still opens later |
-| R6 Evening and torres_seen | (a) enter the server room: Bernadette appears, `ex_late_again` plays once; hit her: her upset line plays on talk; (b) fresh game, hit `torres_seen` mid-walk: record whether he chases, finishes `walkOut` and sets `torres_sighted` (4.3) |
+| R5 Pair mid-use | (a) Thandiwe and Niamh at the espresso in phase `using`: hit one; the other's next pool line does not play; (b) Lisa hit, not knocked out: leash holds in the break room, text once, a talk tap on Lisa gives the "past talking" toast, and Niamh's talk opens on her upset line and exits; a second talk with Niamh plays her quiet branch, not the upset line again |
+| R6 Evening and torres_seen | (a) fresh game, enter the server room with no trouble: Bernadette appears, `ex_late_again` plays once; (b) fresh game, hit Thandiwe before the server room, then enter it: Bernadette's talk opens on her upset line and exits, `ex_late_again` does not play; (c) fresh game, hit `torres_seen` mid-walk: record whether he chases, finishes `walkOut`, sets `torres_sighted`, and whether he can be knocked out (4.3) |
 | R7 Credits | Seed the ending through the bridge (with `--complete-task` for the main tasks, since `--set` does not replay `unlockAim`): (a) struck, no KO: "QDC STAFF: STRUCK, ON YOUR ACCOUNT", no "Nobody on staff hurt"; (b) Owen KO: the KO line, no "STRUCK"; (c) nobody touched: "Nobody on staff hurt" |
 | R8 Room tone | (a) break room `room_tone_started` and `kitchen_tone` plays; (b) open office `office_ambient` low; (c) server room and data centre ventilation bed; (d) reception and corridor: no profile bed |
 
