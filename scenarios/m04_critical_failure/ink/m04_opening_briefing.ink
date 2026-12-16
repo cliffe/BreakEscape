@@ -36,8 +36,6 @@ Director Magnus Netherton: HaX. Go.
 
 #speaker:agent_0x99
 
-Agent HaX: A grid battery site, and ENTROPY are inside it.
-
 Agent HaX: Albion Energy Storage. Two hundred megawatt-hours of grid batteries, and two hundred and forty thousand people get their power through that site.
 
 Agent HaX: A cell called Critical Mass got in as maintenance contractors, under the name OptiGrid Solutions.
@@ -67,7 +65,7 @@ Agent HaX: Their traffic puts it at eight in the morning, local time.
     ~ asked_site = true
     -> site_explanation
 
-+ {not asked_directive} [Is this the attack the Zero Day directive warned about?]
++ {not asked_directive} [Is this part of something bigger?]
     ~ asked_directive = true
     -> directive_explanation
 
@@ -89,11 +87,11 @@ Agent HaX: They answer to Blackout: Dr James Mercer. He signs the casualty model
 
 Agent HaX: Mercer won't be on site. His lieutenant runs Albion, calls himself Voltage. Former grid engineer, which is why he got this one.
 
-Agent HaX: Three operatives on site: Cipher, Relay and Static. And Voltage.
+Agent HaX: Don't go in hoping to talk him round. He knows exactly what happens to the night crew. He's costed them.
 
 Agent HaX: Cipher holds Battery Hall 1. Relay walks Hall 2. Static stays with Voltage in the plant room.
 
-Agent HaX: You don't have to fight all of them. Your cover and that cloner will get you past more than your fists will. If they make you, you're cleared to.
+Agent HaX: You don't have to fight all of them. Your cover and the cloner in your kit will get you further than your fists. If they make you, you're cleared to.
 
 -> briefing_hub
 
@@ -138,7 +136,7 @@ Agent HaX: One mind behind it, the one who signed that directive: The Architect.
 
 Agent HaX: You're the grid-safety regulator Albion is expecting today. Four hours early.
 
-Agent HaX: Find Robert Vance. He runs the site, and he doesn't know about ENTROPY. Read him before you tell him anything.
+Agent HaX: Find Robert Vance. He runs the site and knows its systems, but he doesn't know about ENTROPY. Read him before you tell him anything.
 
 Agent HaX: Then get Nightshade his reading in Hall 1.
 
@@ -149,7 +147,8 @@ Agent HaX: The plant room has a hardwired Emergency Shutdown button, the ESD. No
 Agent HaX: Press it and the banks isolate. Grid control will release the load once Nightshade has his reading and the site is secure.
 
 // F5 (post-rework playtest): said plainly. The shutdown only holds once Voltage is dealt with.
-Agent HaX: Voltage has his hand on the trigger. The shutdown only holds once he's dealt with.
+// Friction trim R1 (M1): the line is also the order, so the stance choice answers something said.
+Agent HaX: Voltage has his hand on the trigger, and the shutdown only holds once he's dealt with. I want him breathing. He knows things.
 
 * [Stop the trigger, and bring Voltage in alive if I can.]
     // Phase 4 dialogue C1 (D5-32): the debrief remembers the promise.
@@ -168,7 +167,7 @@ Agent HaX: Kit: your picks, the cloner from the WhiteHat job, and a laptop with 
 
 Agent HaX: No backup. Brief the local police and we brief ENTROPY. I'm on the phone the whole way. Call me.
 
-Agent HaX: The site's twenty minutes out. Show the gate your regulator badge. You're a routine audit that came early.
+Agent HaX: The site's twenty minutes out. Show the gate your regulator badge.
 
 Agent HaX: Stay alert. They're expecting somebody.
 

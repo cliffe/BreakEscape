@@ -15,13 +15,13 @@ const raw = readFileSync(join(root, 'scenarios/m04_critical_failure/ink/m04_open
 
 const NEW_LINES = [
     "Someone inside has already let them in, and I can't say who. Keep your cover tight until you know.",
-    "Voltage has his hand on the trigger. The shutdown only holds once he's dealt with.",
+    "Voltage has his hand on the trigger, and the shutdown only holds once he's dealt with. I want him breathing. He knows things.",
     'Grid control will release the load once Nightshade has his reading and the site is secure.',
 ];
 const GONE = [
     "physics doesn't lie", 'Voltage alive, if you can', 'Take Voltage if you can', 'Find Vance first',
     'walks the inverter room', 'If it comes to a fight, keep your head', "count on quiet lasting",
-    'What\'s the target?', 'the one the directive named', 'your cover goes with his',
+    'What\'s the target?', 'A grid battery site, and ENTROPY are inside it', 'routine audit that came early', 'Three operatives on site', 'the one the directive named', 'your cover goes with his',
 ];
 
 // Walk the brief, taking the first choice whose text matches one of `prefer` (else the first).
@@ -43,7 +43,7 @@ function play(prefer) {
 }
 const count = (t, f) => t.split(f).length - 1;
 // Friction trim (16 Dec): three once-only topics, then orders and a required stance choice.
-const ALL_TOPICS = [/What happens if it fires/, /Who's running it on site/, /Zero Day directive/, /What are my orders/, /Stop the trigger/];
+const ALL_TOPICS = [/What happens if it fires/, /Who's running it on site/, /something bigger/, /What are my orders/, /Stop the trigger/];
 const NO_TOPICS = [/What are my orders/, /Stop the trigger/];
 const TRIGGER_FIRST = [/What are my orders/, /The trigger first/];
 
@@ -73,10 +73,10 @@ test('the three new lines each appear once when every topic is asked', () => {
 test('the orders hold the new Vance and reading lines on every path', () => {
     for (const prefer of [ALL_TOPICS, NO_TOPICS, TRIGGER_FIRST]) {
         const t = play(prefer);
-        assert.equal(count(t, 'Find Robert Vance. He runs the site, and he doesn\'t know about ENTROPY. Read him before you tell him anything.'), 1);
+        assert.equal(count(t, 'Find Robert Vance. He runs the site and knows its systems, but he doesn\'t know about ENTROPY. Read him before you tell him anything.'), 1);
         assert.equal(count(t, 'Then get Nightshade his reading in Hall 1.'), 1);
         assert.equal(count(t, 'Grid control will release the load once Nightshade has his reading and the site is secure.'), 1);
-        assert.equal(count(t, "Voltage has his hand on the trigger. The shutdown only holds once he's dealt with."), 1);
+        assert.equal(count(t, "Voltage has his hand on the trigger, and the shutdown only holds once he's dealt with. I want him breathing. He knows things."), 1);
     }
 });
 
@@ -98,7 +98,7 @@ test('the opening has no choice and the topics are once-only', () => {
     while (s.canContinue) s.Continue();
     assert.deepEqual(s.currentChoices.map((c) => c.text), [
         'What happens if it fires?', "Who's running it on site?",
-        'Is this the attack the Zero Day directive warned about?', "I've got what I need. What are my orders?",
+        'Is this part of something bigger?', "I've got what I need. What are my orders?",
     ]);
     s.ChooseChoiceIndex(0);
     while (s.canContinue) s.Continue();

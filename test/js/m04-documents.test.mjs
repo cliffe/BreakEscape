@@ -77,7 +77,7 @@ const ROWS = {
     'S3-42': ['Q for fists, then E or click', 'Put him down first: F or E punches, hold Q to block.'],
     'S3-43': ["inducting anyone tonight", "Nobody's inducting anyone this morning, are they?"],
     'S3-45': ['\u0000never', 'Second half of the fee on completion.'],
-    'S3-46': ['\u0000never', 'Only Vance can sound the klaxon, and their BMS panel would see it.', 2], // friction trim: merged into the two crew-hint texts
+    'S3-46': ['\u0000never', 'Only Vance can sound the evacuation, from the ops-desk klaxon.', 2], // friction trim: merged into the two crew-hint texts
     'S3-48': ['Phase 3 looms.\u0000never', 'paid for tonight'],
 };
 for (const [row, [old, neu, n = 1]] of Object.entries(ROWS)) {
@@ -145,7 +145,7 @@ test('S3-28 meet_robert_vance is no longer optional; S3-31/32 keep their titles'
 
 test('S3-46 (friction trim) the klaxon clause rides on the crew hint texts; the follow-up keeps its mapping but sends nothing', () => {
     const hax = Object.values(SC.rooms).flatMap(r => r.npcs || []).find(n => n.id === 'agent_0x99');
-    const hints = hax.eventMappings.filter(m => /sound the klaxon/.test(m.sendTimedMessage?.message || ''));
+    const hints = hax.eventMappings.filter(m => /ops-desk klaxon/.test(m.sendTimedMessage?.message || ''));
     assert.equal(hints.length, 2, 'dial-read and clock-started crew hints');
     for (const m of hints) assert.ok(m.sendTimedMessage.message.split(/\s+/).length <= 30);
     const followUp = hax.eventMappings.find(m => m.eventPattern === 'global_variable_changed:crew_hint_texted');
