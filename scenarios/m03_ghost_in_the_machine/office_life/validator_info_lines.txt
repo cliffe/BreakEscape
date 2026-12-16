@@ -1,1 +1,17 @@
+9. ℹ️ INFO: pop check: 'rooms/reception_lobby/npcs[3]/eventMappings[3]' (ffion_rees) shows or hides a visible NPC in place with setVisible: it is on room_entered:reception_lobby, the NPC's own room. The NPC will pop; use walkIn/walkOut.
+10. ℹ️ INFO: pop check: 'rooms/reception_lobby/npcs[3]/eventMappings[5]' (ffion_rees) shows or hides a visible NPC in place with setVisible: it is on room_entered:reception_lobby, the NPC's own room. The NPC will pop; use walkIn/walkOut.
+11. ℹ️ INFO: pop check: 'rooms/reception_lobby/npcs[4]/eventMappings[3]' (zainab_hussain) shows or hides a visible NPC in place with setVisible: it is on room_entered:reception_lobby, the NPC's own room. The NPC will pop; use walkIn/walkOut.
+12. ℹ️ INFO: pop check: 'rooms/reception_lobby/npcs[5]/eventMappings[3]' (yusuf_demir) shows or hides a visible NPC in place with setVisible: it is on room_entered:reception_lobby, the NPC's own room. The NPC will pop; use walkIn/walkOut.
+13. ℹ️ INFO: pop check: 'rooms/conference_room_01/npcs[0]/eventMappings[1]' (victoria_sterling) shows or hides a visible NPC in place with setVisible: it is on room_entered:conference_room_01, the NPC's own room. The NPC will pop; use walkIn/walkOut.
+14. ℹ️ INFO: pop check: 'rooms/conference_room_01/npcs[0]/eventMappings[3]' (victoria_sterling) shows or hides a visible NPC in place with setVisible: it is on room_entered:conference_room_01, the NPC's own room. The NPC will pop; use walkIn/walkOut.
+15. ℹ️ INFO: pop check: 'rooms/executive_wing_hallway/npcs[0]/eventMappings[6]' (terry_mott) shows or hides a visible NPC in place with setVisible: it is on room_entered:executive_wing_hallway, the NPC's own room. The NPC will pop; use walkIn/walkOut.
+16. ℹ️ INFO: pop check: 'rooms/executive_wing_hallway/npcs[0]/eventMappings[12]' (terry_mott) shows or hides a visible NPC in place with setVisible: it is on room_entered:executive_wing_hallway, the NPC's own room. The NPC will pop; use walkIn/walkOut.
+17. ℹ️ INFO: pop check: 'rooms/danny_office/npcs[0]/eventMappings[0]' (danny_foster) shows or hides a visible NPC in place with setVisible: it is on room_entered:danny_office, the NPC's own room. The NPC will pop; use walkIn/walkOut.
+20. ℹ️ Office preset: 'reception_coffee' (type 'coffee_station') gets 'coffee' (own: useSeconds, capacity, chatter, overhearRadius).
+21. ℹ️ Office preset: 'hallway_cooler' (type 'water_cooler') gets 'cooler' (own: useSeconds, overhearRadius).
+22. ℹ️ NPC needs zainab_hussain.caffeine: T1 = 5.0 min to first use, P = 13.0 min between uses (via 'reception_coffee', restores 70).
+23. ℹ️ NPC needs zainab_hussain.thirst: T1 = 13.33 min to first use, P = 23.33 min between uses (via 'hallway_cooler', restores 70).
+25. ℹ️ NPC needs yusuf_demir.caffeine: T1 = 4.0 min to first use, P = 13.0 min between uses (via 'reception_coffee', restores 70).
+26. ℹ️ NPC needs yusuf_demir.thirst: T1 = 15.0 min to first use, P = 23.33 min between uses (via 'hallway_cooler', restores 70).
+ℹ Office-life sync budget (V8): workstation globals 3/24; heard_ globals 3/8; small keys 6/64
 ℹ Desk boxes: legacy in 7 map(s) (room_zds_ceo, room_zds_conference, room_zds_hall, room_zds_hall_exec, room_zds_office, room_zds_reception, room_zds_servers); footprint in 0

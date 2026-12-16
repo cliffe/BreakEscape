@@ -1,0 +1,40 @@
+# m03 office life, alignment pass: handover
+
+Branch `feat/m03-office-life`, worktree `.claude/worktrees/m03-office`, base main `5b10c7ab1f`. Plan phase only; a Sonnet agent builds from `PLAN.md`. Brief: `tmp/handover/missions/briefs/m03_office_plan_opus55.md` (main checkout).
+
+## Status (2026-12-16): stage 0 done, analysis started, PLAN.md not written
+
+First agent stopped at the context guard (reading load). Next agent: start from this note; do not re-read what is summarised here.
+
+### The key finding: m03 office life is already built and on main
+
+- Plan: `docs/achitechture/M03_OFFICE_LIFE_PLAN.md` (sections: aim and tier, people, rooms, levers, openings, spoken lines, sync, field names, costs, test plan, dependencies, stages), plan reviews `M03_OFFICE_LIFE_PLAN_REVIEW_R1..R5.md`. Build slices 3 to 7 and build reviews R1 to R11 in this folder; last office-life commit `b70aff26fd` (18 Nov). The skill itself calls m03 its "second worked example".
+- What is live (`scenario.json.erb:570` to `:950`): `officePresets: true`; `reception_coffee` (capacity 2, use 16 s, `offWhen: wh_staff_upset`, radius 360) and `hallway_cooler` in `main_hallway`; `zainab_laptop` readable workstation with `textVariants` (night, upset, locked, away-and-open) and Zainab's `habits.screen` (`lockIfAwayOverSeconds: 24`, measured: coffee trip stays open, cooler trip locks); Zainab Hussain and Yusuf Demir (awareness cast, own atlases with visemes), day-only, five hide mappings each, mapped breaks, one-way couplings, 4+4 pool lines each, three exchanges on Zainab (`ex_open_door`, `ex_tailgate`, `ex_client_sites`) gated on `wh_staff_upset`/KO globals, `npc_caught_at_post` bark, Yusuf's "Ffion? Ffion!" KO bark. Trouble globals on HaX at `:1428` to `:1438` (`zainab_attacked`, `yusuf_attacked`, `wh_staff_attacked`, `wh_staff_upset`, `wh_staff_witnessed`); KO credits lines near `:227` to `:231`; globals declared near `:2840`.
+- Voicing: V6 shows 34 office-life clips, 0 uncached, barks included (`tmp/v6.txt` in the worktree, not committed).
+- Lock and key structure vs the November baseline: unchanged except the `victoria_choice_made` task gained `skippedLabel: "she got away"` (story rework). Re-baselined.
+
+### Stage 0 (this commit)
+
+- Validator on `5b10c7ab1f`: 0 errors, 13 warnings. Office-relevant: cooler in `main_hallway` outside home room (Zainab, Yusuf: accepted in the Nov build, mapped break keyed on `previousRoom === 'main_hallway'`); V4 for both (attackable; E1 probe not recorded as passed; `scenarios/test_needs_attack` now exists on main, so the probe can run). Dialogue lint: `m03_npc_zainab_hussain.ink:76` "Not our clients. Not our business." flagged not-x-but-y (voiced line; a change needs the owner's re-voice yes).
+- `v1_summary_base.txt` (12 NPCs; was 10 in Nov: Danny and others added by the story rework), `baseline_locks.json` (7 lock nodes, 0 gates), `positions_base.txt` (40 rows), `validator_info_lines.txt` (17 lines) rewritten on this base.
+
+### Gaps found so far (the delta PLAN.md should cover)
+
+1. **Room tone** (skill slice 8) never done: no `roomTone` in m03. m02 shape: `"roomTone": true, "roomToneTypes": {...}` (`m02 scenario.json.erb:706`). Map `room_zds_reception` and the hallway/office types; check `room-hearing.js` profiles. Night variant: quiet.
+2. **D78/D84 story-safe movement**: not considered in Nov (D84 is 17 Nov). Cast classes from V1: Ffion (key source, `itemsHeld`: holding, not free), Victoria (key/card source, walks), Terry (patrol, guard: never), Danny (task, walks), HaX/cutscene/phone records (never). Likely "none free". m02 parity option: an at-post-only need for Ffion (a mug on the reception desk, never leaves her post, like m02's `gary_mug`); check her atlas for `pose_drink_*` and that the RFID clone range and her `conversation_closed` break trigger are unaffected. Optional, decide in the plan.
+3. **December story re-check** of all 34 lines and the laptop text against `STORY_FACTS.md` (Phase 2: Sterling clock/escape, Terry walks, Danny's office and choice, ZDVM carry-over). Specific: Yusuf "Is Danny back from client sites yet?" (Danny's afternoon whereabouts), laptop "after-hours lot ... pizza boxes", and whether any Phase 2 beat now happens by day while the pair is visible (Victoria "walks" class: where and when).
+4. **Pool gates (V12 / NPC_NEEDS_SYSTEM 5.6a)**: pools have no `requireGlobal`; silence after trouble relies on `offWhen` on the coffee station. Confirm `hallway_cooler` carries the same gate; otherwise plan pool gates `{ "wh_staff_upset": false }`.
+5. **E1 attack probe** on Zainab and Yusuf (moving, seated, leaving through the door) to clear V4.
+6. **Live re-measure** of trip times and the 24 s lock threshold if reception or hallway dressing moved since 18 Nov (`git log --since=2026-11-18 -- ` the m03 room maps and dressing).
+7. **Docs**: no PLAN.md, LOG.md or SPOKEN_LINES.md in this folder; the delta PLAN.md should be standalone and point to the November plan for what is built.
+
+## Next steps
+
+1. Check gaps 3, 4 and 6 (STORY_FACTS read by section; scenario_grep for `hallway_cooler` block near `:1895`; git log on room maps).
+2. Write `ANALYSIS.md` (short, delta) and `PLAN.md` (m02 section order; tier stays 2; lock/key diff expected empty).
+3. Plan review R1 on opus55, then Sonnet deltas; stop at the first clean round, R3 at most. Set `model` on every Agent call.
+
+## Open owner calls
+
+- Whether to change the voiced line flagged by dialogue lint (`m03_npc_zainab_hussain.ink:76`); a change needs a re-voice yes.
+- Whether the brief's orchestrator knew m03 already has office life; this pass assumes "align to the current standard", not a rebuild.

@@ -521,6 +521,7 @@
       "tasks": [
         {
           "taskId": "victoria_choice_made",
+          "skippedLabel": "she got away",
           "type": "custom"
         },
         {
@@ -570,10 +571,12 @@
     "m03_proftpd_field_guide": "reception_lobby",
     "m03_recon_field_guide": "reception_lobby",
     "m03_rfid_field_guide": "reception_lobby",
+    "market_board_screen": "server_room",
     "night_transition": "reception_lobby",
     "reception_coffee": "reception_lobby",
     "relayed_executive_keycard": "reception_lobby",
     "server_filing_cabinet": "server_room",
+    "sterling_packed_bag": "executive_office",
     "terry_mott": "executive_wing_hallway",
     "training_network_map": "server_room",
     "victoria_computer": "executive_office",
