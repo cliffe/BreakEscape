@@ -88,6 +88,47 @@ export function pcPostitAddedHtml() {
         + `<span class="pc-postit-label"><span>${first}</span> <span>${second}</span></span>`;
 }
 
+/**
+ * The post-it button once its note is in the Notepad: "Added to notepad", disabled, said
+ * to a screen reader. Safe to call again after the screen was rebuilt (the new button gets
+ * the same look). A null button does nothing.
+ */
+export function markPostitButtonAdded(btn, pcMonitor = false) {
+    if (!btn) return;
+    btn.innerHTML = pcMonitor
+        ? pcPostitAddedHtml()
+        : '<img src="/break_escape/assets/icons/notes.png" alt="Notepad" class="icon-small notepad-btn-icon"> Added to Notepad';
+    btn.disabled = true;
+    btn.setAttribute('aria-disabled', 'true');
+    btn.setAttribute('aria-label', 'Added to notepad');
+}
+
+/**
+ * The one post-it add for every screen that has the button (login, share window, text file,
+ * VM terminal): the note goes straight into the Notepad and the screen stays open, as the
+ * Notes minigame opened here displaced it. addNote keeps one note for the same title and
+ * body, so the body carries no date. The note is announced once, when it is new.
+ *   -> { ok: true, note } or { ok: false, reason: 'unavailable' | 'error' }
+ */
+export function addPostitInPlace({ title, content, observations = '', button = null, pcMonitor = false }) {
+    if (typeof window === 'undefined' || typeof window.addNote !== 'function') {
+        return { ok: false, reason: 'unavailable' };
+    }
+    let note = null;
+    try {
+        const text = observations ? `${content}\n\nObservation: ${observations}` : content;
+        note = window.addNote(title, text, true);
+    } catch (err) {
+        console.error('post-it add failed:', err);
+        return { ok: false, reason: 'error' };
+    }
+    try {
+        if (note && note.read !== true) window.announceNoteAdded?.(title);
+    } catch (err) { /* the announcement is a courtesy */ }
+    markPostitButtonAdded(button, pcMonitor);
+    return { ok: true, note };
+}
+
 /** The room left between the note's bottom and the bezel's outline. */
 export const PC_POSTIT_CLEAR = 2;
 

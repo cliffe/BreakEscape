@@ -1,7 +1,7 @@
 import { MinigameScene } from '../framework/base-minigame.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { escapeHtml, escapeHtmlKeepWords } from '../../utils/escape-html.js';
-import { mountPcMonitor, bindPcWindowCloses, postitNotebookEntry, pcPostitButtonHtml } from '../../utils/pc-monitor.js';
+import { mountPcMonitor, bindPcWindowCloses, postitNotebookEntry, pcPostitButtonHtml, addPostitInPlace } from '../../utils/pc-monitor.js';
 
 // File names, types and observations are scenario text: escaped before they reach HTML
 
@@ -518,8 +518,20 @@ export class TextFileMinigame extends MinigameScene {
     addPostitToNotebook() {
         const note = this.pcScreen?.postitNote;
         if (!note) return;
+        if (this.postitAdded) return;
         const { title, content, observations } = postitNotebookEntry(this.pcScreen.name, note);
-        this.openNotepadWith('postit_note', title, content, observations, "Added postit note to notepad");
+        // Straight into the Notepad, this file stays open (the same add as the login's button)
+        const done = addPostitInPlace({
+            title, content, observations,
+            button: this.gameContainer?.querySelector?.('#minigame-notebook-postit')
+                || document.getElementById('minigame-notebook-postit'),
+            pcMonitor: !!this.pcMonitor
+        });
+        if (!done.ok) {
+            this.showFailure(done.reason === 'unavailable' ? "Notepad not available" : "Could not add the note", false, 2000);
+            return;
+        }
+        this.postitAdded = true;
     }
 
     /**

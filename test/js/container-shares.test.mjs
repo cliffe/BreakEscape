@@ -914,7 +914,7 @@ test('R3 m5: after an archive unlock, closing it and then the Notes does not reo
     setup();
     await openLocalDesk();
     current().handleInteractiveItem({ ...ARCHIVE }, null);
-    assert.equal(window.pendingContainerReturn?.loginDesktopReturn, true, 'the desktop return is marked');
+    assert.equal(window.pendingContainerReturn?.pcDesktopReturn, true, 'the desktop return is marked');
     const stand = interactions.at(-1);
     endPinPad(true);
     await settle();

@@ -6,7 +6,7 @@ import { escapeHtml } from '../../utils/escape-html.js';
 import { escapeHtmlKeepWords } from '../../utils/escape-html.js';
 import { lockScopeRefusal, lockScopeRefusalLine, unlockWithRouteRoomRetry } from '../../utils/lock-scope-refusal.js';
 import { isComputerType } from '../../utils/computer-keywords.js';
-import { mountPcMonitor, cssZoomOf, pcPostitButtonHtml, pcPostitAddedHtml } from '../../utils/pc-monitor.js';
+import { mountPcMonitor, cssZoomOf, pcPostitButtonHtml, addPostitInPlace, markPostitButtonAdded } from '../../utils/pc-monitor.js';
 import { headshotCandidates, headshotKeys, noteMissingHeadshot, npcRecordFor, headshotSourceFor, applyHeadshotBox, SILHOUETTE_URL,
     SHORT_PORTRAIT_PX, TILE_PORTRAIT_PX } from '../../utils/npc-headshot.js';
 // The shared remote-host strings and tag helpers (credential keyring plan 8.5, K0): one phrasing
@@ -1585,37 +1585,36 @@ export class PasswordMinigame extends MinigameScene {
         let notebookContent = `Postit Note:\n${'-'.repeat(20)}\n\n${postitNote}`;
         notebookContent += `\n\n${'='.repeat(20)}\n`;
         notebookContent += `PASSWORD PROTECTED: ${deviceName}\n`;
-        notebookContent += `${'='.repeat(20)}\n`;
-        notebookContent += `Date: ${new Date().toLocaleString()}`;
-        
+        notebookContent += `${'='.repeat(20)}`;
+
         const notebookObservations = 'Postit note found during password entry.';
 
         // The note goes straight into the Notepad and this screen stays open: opening the Notes
         // minigame here displaced the login, and nothing ever brought it back. The button says
         // it is done and stops; the one Notes view is the Notepad's own button.
-        if (typeof window.addNote !== 'function') {
-            this.showFailure("Notepad not available", false, 2000);
+        const done = addPostitInPlace({
+            title: notebookTitle,
+            content: notebookContent,
+            observations: notebookObservations,
+            button: this.postitButton(),
+            pcMonitor: !!this.pcMonitor
+        });
+        if (!done.ok) {
+            this.showFailure(done.reason === 'unavailable' ? "Notepad not available" : "Could not add the note", false, 2000);
             return;
         }
-        const noteText = `${notebookContent}\n\nObservation: ${notebookObservations}`;
-        window.addNote(notebookTitle, noteText, true);
-        this.markPostitAdded();
+        this.postitAdded = true;
+    }
+
+    postitButton() {
+        return this.gameContainer?.querySelector?.('#minigame-notebook-postit')
+            || document.getElementById('minigame-notebook-postit');
     }
 
     /** The post-it button after the add: "Added to notepad", disabled, and announced to a screen reader. */
     markPostitAdded() {
         this.postitAdded = true;
-        const btn = this.gameContainer?.querySelector?.('#minigame-notebook-postit')
-            || document.getElementById('minigame-notebook-postit');
-        if (!btn) return;
-        if (this.pcMonitor) {
-            btn.innerHTML = pcPostitAddedHtml();
-        } else {
-            btn.innerHTML = '<img src="/break_escape/assets/icons/notes.png" alt="Notepad" class="icon-small notepad-btn-icon"> Added to Notepad';
-        }
-        btn.disabled = true;
-        btn.setAttribute('aria-disabled', 'true');
-        btn.setAttribute('aria-label', 'Added to notepad');
+        markPostitButtonAdded(this.postitButton(), !!this.pcMonitor);
     }
     
     cleanup() {

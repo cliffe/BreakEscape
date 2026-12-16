@@ -939,6 +939,10 @@ export class DeductionBoard {
         if (this.view === 'retry') { this.decline(); return; }
         if (this.view === 'debrief') { this.finish(); return; }
         this.markSeen();
+        // The player's own X: the same marks as the overlay's requestClose, so a PC desktop
+        // that opened the board comes back at once
+        this.scene.closedByPlayer = true;
+        this.scene.playerCloseNoFollowUp = true;
         this.scene.close();
     }
 

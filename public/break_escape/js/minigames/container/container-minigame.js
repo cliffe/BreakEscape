@@ -8,7 +8,7 @@ import { resolveObjectField } from '../../utils/conditional-text.js';
 import { escapeHtml } from '../../utils/escape-html.js';
 import { escapeHtmlKeepWords } from '../../utils/escape-html.js';
 import { mentionsComputer } from '../../utils/computer-keywords.js';
-import { mountPcMonitor, bindPcWindowCloses, cssZoomOf, postitNotebookEntry, pcPostitButtonHtml } from '../../utils/pc-monitor.js';
+import { mountPcMonitor, bindPcWindowCloses, cssZoomOf, postitNotebookEntry, pcPostitButtonHtml, addPostitInPlace } from '../../utils/pc-monitor.js';
 import { RELAY_FOLDER_UNAVAILABLE_TEXT, sessionEndedMessage, notRespondingMessage, unreachableMessage, tokenExpiredMessage, remoteViewLine } from '../../utils/remote-host-text.js';
 import { createBoltCanvas } from '../../utils/compromise-bolt.js';
 import { syncBeforeFetch } from '../../utils/sync-before-fetch.js';
@@ -268,10 +268,13 @@ export function armNetworkReturn(state, { playerCloseOnly = false } = {}) {
             if (window.pendingContainerReturn === state) window.pendingContainerReturn = null;
             return;
         }
-        // A success the player closed themselves (a mail client with something sent, whose X
-        // ends it with success) opens nothing after it: the desktop comes back at once
-        const ownClose = window.MinigameFramework?.currentMinigame?.closedByPlayer === true;
-        scheduleNetworkReturnCheck(data?.success === true && !(playerCloseOnly && ownClose) ? NETWORK_RETURN_GRACE_MS : 0);
+        // The plain X of a social overlay (its requestClose sets playerCloseNoFollowUp) opens
+        // nothing after it: the desktop comes back at once. Any other success, and any close
+        // while a success is held, keeps the grace: a lock screen opens its folder after a server
+        // answer, a mail sent may be followed by a conversation, a phone or a reward.
+        const cur = window.MinigameFramework?.currentMinigame;
+        const noFollowUp = playerCloseOnly && cur?.playerCloseNoFollowUp === true && cur._successPending !== true;
+        scheduleNetworkReturnCheck(data?.success === true && !noFollowUp ? NETWORK_RETURN_GRACE_MS : 0);
     };
     networkReturn = { handler, dispatcher, state, timer: null };
     if (dispatcher && typeof dispatcher.on === 'function') {
@@ -1383,7 +1386,7 @@ export class ContainerMinigame extends MinigameScene {
         // has opened, closing it, or the Notes later, must not bring the desktop back (UX
         // slice 2a R3 m5)
         const pending = window.pendingContainerReturn;
-        if (pending?.containerItem && (isNetworkScreenContainer(pending.containerItem) || pending.loginDesktopReturn === true)) {
+        if (pending?.containerItem && (isNetworkScreenContainer(pending.containerItem) || pending.pcDesktopReturn === true)) {
             window.pendingContainerReturn = null;
         }
         disarmNetworkReturn();
@@ -2727,11 +2730,11 @@ export class ContainerMinigame extends MinigameScene {
         // wrong passwords) stays in the world.
         // Any other PC desktop (an unlocked one, a tablet) gets the same return: an app opened
         // from a desktop closes back to it, and only the desktop's own X or Esc closes the PC.
-        const fromLoginDesktop = !fromNetwork && !!this.desktopMode && !this.shareFolder;
+        const fromPcDesktop = !fromNetwork && !!this.desktopMode && !this.shareFolder;
         const armReturn = this.mode !== 'npc' && item.type !== 'text_file'
-            && (fromNetwork || fromLoginDesktop);
-        if (armReturn && fromLoginDesktop) containerState.loginDesktopReturn = true;
-        if (armReturn) armNetworkReturn(containerState, { playerCloseOnly: fromLoginDesktop });
+            && (fromNetwork || fromPcDesktop);
+        if (armReturn && fromPcDesktop) containerState.pcDesktopReturn = true;
+        if (armReturn) armNetworkReturn(containerState, { playerCloseOnly: fromPcDesktop });
         
         // Create a temporary sprite-like object for the main game handler
         const tempSprite = {
@@ -2750,9 +2753,11 @@ export class ContainerMinigame extends MinigameScene {
             window.gameAlert('Could not handle item interaction', 'error', 'Error', 3000);
         }
         // Nothing opened (a key-locked folder without the key shows an alert): back at once
-        if (armReturn) scheduleNetworkReturnCheck(0);
+        // A readable shown in a dialog (readDisplay gameDisplay) is the exception: its own
+        // close hands back to this desktop (interactions.js), so the screen stays shut behind it
+        if (armReturn && !((window.openModalCount?.() || 0) > 0)) scheduleNetworkReturnCheck(0);
     }
-    
+
     addPostitToNotebook() {
         console.log('Adding postit note to notebook:', this.containerItem.scenarioData.postitNote);
 
@@ -2790,56 +2795,26 @@ export class ContainerMinigame extends MinigameScene {
                 notebookContent += 'No items found\n';
             }
 
-            notebookContent += `${'='.repeat(20)}\n`;
-            notebookContent += `Date: ${new Date().toLocaleString()}`;
+            notebookContent += `${'='.repeat(20)}`;
 
             notebookObservations = `Postit note found in ${this.containerItem.scenarioData.name}.`;
         }
 
-        // Check if notes minigame is available
-        if (window.startNotesMinigame) {
-            // Store the container state globally so we can return to it
-            const containerState = {
-                containerItem: this.containerItem,
-                contents: this.contents,
-                isTakeable: this.isTakeable,
-                // Preserve NPC context if in NPC mode
-                npcOptions: this.mode === 'npc' ? {
-                    mode: this.mode,
-                    npcId: this.npcId,
-                    npcDisplayName: this.npcDisplayName,
-                    npcAvatar: this.npcAvatar
-                } : null
-            };
-
-            window.pendingContainerReturn = containerState;
-
-            // Create a postit item for the notes minigame
-            const postitItem = {
-                scenarioData: {
-                    type: 'postit_note',
-                    name: notebookTitle,
-                    text: notebookContent,
-                    observations: notebookObservations,
-                    important: true
-                }
-            };
-
-            // Start notes minigame
-            window.startNotesMinigame(
-                postitItem,
-                notebookContent,
-                notebookObservations,
-                null,
-                false,
-                true // add to the Notepad (a filed item passes false)
-            );
-
-            this.showMessage("Added postit note to notepad", 'success');
-        } else {
-            console.error('Notes minigame not available');
-            this.showMessage('Notepad not available', 'error');
+        // The note goes straight into the Notepad and this window stays open (one look for
+        // every post-it button: the login's, the file reader's, the VM terminal's)
+        if (this.postitAdded) return;
+        const done = addPostitInPlace({
+            title: notebookTitle,
+            content: notebookContent,
+            observations: notebookObservations,
+            button: document.getElementById('minigame-notebook-postit'),
+            pcMonitor: !!this.pcMonitor
+        });
+        if (!done.ok) {
+            this.showMessage(done.reason === 'unavailable' ? 'Notepad not available' : 'Could not add the note', 'error');
+            return;
         }
+        this.postitAdded = true;
     }
     
     // async because addToInventory is: `if (addToInventory(...))` tests a
