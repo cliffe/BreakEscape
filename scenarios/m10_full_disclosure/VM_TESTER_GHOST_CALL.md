@@ -6,15 +6,19 @@ Bug fixed on branch `fix/m10-ghost-second-call`: Ghost's second call rang, but a
 
 ## Seed
 
-Run from the worktree (the engine JS is served from there):
+Run from the worktree (the engine JS is served from there). The m02 choice is an imported global, so it must go in through `--imports`; a `--set m02_ghost_deal_refused=true` is overwritten with the import default (false) when the game loads (`apply_imported_globals_to_state`, app/models/break_escape/carry_over.rb:231). The first live proof used `--set` and silently got a game where the deal was never refused.
 
 ```
+mkdir -p tmp/handover/missions/m10_ghostcall/proof
+echo '{"m02_ghost_deal_refused": true, "m02_completed": true}' > tmp/handover/missions/m10_ghostcall/proof/imports.json
 tools/playtest/new-game.sh m10_full_disclosure \
+  --imports=tmp/handover/missions/m10_ghostcall/proof/imports.json \
   --start-room security_office --unlock security_office --unlock server_hall \
-  --set m02_ghost_deal_refused=true \
   --set flag2_submitted=true --set flag3_submitted=true \
   --set gallery_shutter_cut=true
 ```
+
+The output's `IMPORTS=` line must show `m02_ghost_deal_refused=true`. If it shows false, stop: the seed is wrong, not the fix.
 
 Leave `ghost_call_done` and `ghost_second_done` unset (false). The first call must be played for real: that is what parks Ghost's saved story on `ghost_after`, the state the tester was in. Setting `ghost_call_done` by seed would skip it and prove nothing. Add `BE_SPRITE=<key>` as the other recipes do. If a room or task blocks the walk, add `--unlock <room>`; `--complete-task bogus` aborts and lists the task ids if one is needed.
 
@@ -24,7 +28,7 @@ Start the keyless server on the port your brief gives you (never 3000, 3001, 308
 
 State A, the first call (sets up the tester's state)
 
-1. In security_office, interact with the Duty Handset. The first call opens by itself, cannot be closed, and speaks the "stopped" route (deal refused). Click through to the end. It closes itself. Check `ghost_call_done` is true and `ghost_second_done` is still false.
+1. In security_office, interact with the Duty Handset. The first call opens by itself and cannot be closed. It must open with "I hoped it would be you leading the raid. I said so at the time, and here you are." then "You turned me down. Why?" (the refused route). If it opens with "Two hours' head start on everything in that bunker", the refusal did not seed: stop and fix the seed. Pick "I don't buy from people who hold hospitals." (not "I didn't trust you to keep it.", which would set `lock_guard_known` early and blur step 11). Ghost gives a four-digit lock code note; pick "Got it." The call closes itself. Agent HaX may then say "Stair's open. Workshop floor's below you." That is the workshop stair, not the Gallery Stair: expected. Before reloading, check in the console/state: `ghost_call_done` true, `ghost_second_done` false, `m02_ghost_deal_refused` true, `flag3_submitted` true, `hax_jammed` and `mercer_fighting` not true (either blocks the ring).
    Nothing rings now: the ring fires on a change of `flag3_submitted` (already true from the seed) or on game load.
 
 State B, the second ring times out, then the callback
@@ -111,3 +115,11 @@ In `tmp/handover/missions/m10_ghostcall/proof/`:
 ### Processes
 
 Drivers closed by the `quit` command: game 24641 driver (node PID 897260, wrapper 897265, tail 897259), game 24650 driver (node PID 1127874, tail 1127873). Server stopped by PID 876676, port 3888 confirmed free. A peer session's driver on :3880 (game 24652) was left running; it is not this run's.
+
+### Diagnosis
+
+Cause: the recipe's seed, not the fix. The engine imports `m02_ghost_deal_refused` from the m02 save and re-applies the import default (false) over any `--set` when the game loads (app/models/break_escape/carry_over.rb:224-233; the client also treats imported names as read-only, public/break_escape/js/core/game.js:1996). So game 24641 had `m02_ghost_deal_refused` false. Evidence in the proof itself: the first call opened on the `selling` knot ("Two hours' head start on everything in that bunker", the "You want your last job to be a hospital's worst day?" choice is `selling_menu`), where the `refused` knot would have opened "I hoped it would be you leading the raid". The second-call mappings both need `m02_ghost_deal_refused === true` (scenario.json.erb:2524 flag3 ring, :2525 game_loaded twin), so with the global false neither fires and no ring, banner or missed-call row can appear. No engine bug: phone-ringer-dom.js (game_loaded, ~784) and phone-ringer.js (nudge, ~1229) never got an offer to deliver.
+
+The route taken (non-refused, hospital line) has no second call by design. Gallery Stair on that route: the `gallery` unlock (scenario.json.erb:1939) is `gallery_base && !m02_ghost_deal_refused`, so it opens once flags 2 and 3 and the shutter cut are in, without any second call. HaX's "Stair's open" after the first call is the workshop_floor stair (`ghost_call_done` unlocks `workshop_floor`, scenario.json.erb:1837-1840; HaX line in m10_phone_agent0x99.ink, `- ghost_call_done: Stair's open.`). It is correct on every route and says nothing about the Gallery Stair. On a refused route the Gallery Stair stays shut until `ghost_second_done`.
+
+Also changed after this proof (commit 99d1483d02, review minors): the finished-call fallback now needs the same NPC, and the ring path passes `resumeKnot` only for a mapping-level `resume`, so a forced call re-ringing after a hit restores its saved story as before.
