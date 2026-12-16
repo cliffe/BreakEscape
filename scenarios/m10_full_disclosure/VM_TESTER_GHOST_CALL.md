@@ -201,3 +201,50 @@ Next run: trace why the reload while the menu is up lands on `ghost_after` (the 
 Stair FAIL (game 24665): a seed artefact, not an engine bug. `tg_story_lock_gallery` is a phantom key by design (scenario.json.erb:23, :4093; the door opens only by HaX's `unlockDoor` mapping), so it is never set. The ghost_gate mappings (scenario.json.erb:2078-2084) are correct: `ghost_second_done` true with `gallery_base` true fires `unlockDoor: gallery`. The server then validates the NPC unlock against the door's `npcUnlockRequires` (`[{task: submit_flag_2}, {task: submit_flag_3}]`, scenario.json.erb:4094; app/models/break_escape/game.rb:5870-5881) and refuses it unless both tasks are completed in `objectivesState`. The seed set only the globals. Check with the real `BreakEscape::ServerEvidence`: globals only gives `met? == false` (unmet `task:submit_flag_2`, `task:submit_flag_3`); tasks completed gives `true`. A real run completes the tasks by submitting the flags. Fix: the seed above adds `--complete-task submit_flag_2` and `--complete-task submit_flag_3`.
 
 Case b FAIL (game 24662): a real bug. A reload while the call is open runs `_resumeCallState` (npc-manager.js, `_resumeMidCallStory`): the non-forced second call is gone after the reload, so the thread's saved story is moved to its home knot, `start`, with `PhoneChatConversation.resetToHome` (phone-chat-conversation.js:1590), which calls `goToKnot` and saves without continuing. The saved story therefore has no `currentChoices`. The banner answer opens with `resume: true` and `resumeKnot: ghost_hold`, and the earlier fix (`savedCallPositionFinished`) answered false for a story with no choices ("resume as before"), so the saved `start` was restored and showed only "(Put the handset down.)". Fix: `savedCallPositionFinished` now judges a choiceless story by the knot it is parked on (top of the saved callstack), so an unplayed home knot of exit-only choices counts as finished and the banner falls back to `ghost_hold`. Tests: test/js/phone-resume-finished-call.test.mjs ("a call reset to its home knot by a reload mid-menu..." and "an unplayed finished-call knot is finished..."). The callback-after-reload symptom is not explained by this path (a callback opens with an explicit knot) and is to be checked in the next live proof.
+
+## Live proof 4
+
+Run 16 Dec 2026 on `fix/m10-ghost-second-call` at HEAD `93809b792f`, keyless server on :3888 (puma PID 3221352, stopped). Seed as written above, with `--imports` (`tmp/handover/missions/m10_ghostcall/proof4/imports.json`). Menus read from the DOM (`.choice-button`), screenshots in `tmp/handover/missions/m10_ghostcall/proof4/`. Console lines captured through the harness `--console-log` (`console-g1.txt`, `console-g2.txt`). Only the two games below were created and driven.
+
+Games: **24675** (game 1: steps 1 to 12) and **24682** (game 2: case a, step 13). Listed in `tmp/handover/missions/m10_ghostcall/proof4/games.txt`.
+
+Result: the second call now opens on the `ghost_hold` menu after a reload mid-menu (the case proof 3 failed). "Open it." sets `ghost_second_done`. Step 12 is a PASS for the unlock; the walk to server_hall was interrupted twice (see step 12).
+
+| Step | Result | Evidence |
+|---|---|---|
+| Seed, IMPORTS line | PASS | `m02_ghost_deal_refused=true` in both games. Opener on the refused route. |
+| 1. First call | PASS | Hospitals answer, "Got it.". After it: `ghost_call_done` true, `ghost_second_done` false, `m02_ghost_deal_refused` true, `flag3_submitted` true, `hax_jammed` and `mercer_fighting` false. HaX then opened a call with "1. On my way." (not picked at this stage, see step 12). |
+| 1b. Ghost thread after first call | PASS | Thread shows "1. (Put the handset down.)" and no call button before the ring. |
+| 2. Reload, banner | PASS | Reload, Resume, Enter on title, Mission Brief closed with `mg close`. Banner `incoming-call` with Answer and Decline about 9 s after load (`g1-03`). |
+| 3. Ring times out, missed row | PASS | Banner gone after about 30 s. Ghost thread: "Missed call" row with "Call back" (`g1-05`). |
+| 4. Callback opens on menu | PASS | Speech "You turned me down once. I'm holding the stair lock from the duty desk." Choices render 25 to 40 s after connect (reads at 12 s and 24 s returned none). DOM: "1. Open it." / "2. Keep your lock. HaX will open it." (`g1-07`). |
+| 5. Reload with menu up (State C) | PASS | Reload, banner answer, same menu. Console: `ghost_phone: the saved story is a finished call's end; opening at ghost_hold` (`1797463553485`). |
+| 6. Reload, banner returns | PASS | Banner back after reload (`g1-08`). |
+| 7. Answer from banner, `ghost_hold` menu | PASS | Same menu as step 4 (`g1-09`). Console line as step 5. |
+| 8. Answer inside 20 s, no timeout | NOT RUN | Answered from the banner after a reload, not timed against the 20 s window. |
+| 9. Cannot close mid-menu | NOT PRESSED | Brief says not to force it. On the call screen a red end-call button is shown; it was not pressed. Not counted. |
+| 10. Pick "Open it." | PASS | Ghost: "Done." and names the card carrier (no code shown). One choice, "1. Got it.", picked. |
+| 11. Finish, globals | PASS | `ghost_second_done` true, `ghost_second` "opened", `lock_guard_known` true. Call ended. "No ring after another reload" not checked. |
+| 12. Gallery Stair opens | PASS (unlock), walk blocked twice | See the note below. Console: `door_unlocked` emitted for `door:server_hall->gallery` (method unlocked) at `1797463780897`. Door reads `locked: false` on a later interact. Pre-call bark NOT RUN (the call was already answered when the door was reached). Post-call: no bark seen in the interact reply or the toasts. Door was not walked through. |
+| Callback check after the call ends | NOT RUN | No callback is offered once the second call has finished. Thread shows "1. (Put the handset down.)" and an "Incoming call" log entry, no call button. The proof 3 callback symptom cannot be reached in this state. |
+
+Step 12 detail. Two things stopped the walk, neither in the brief:
+- HaX's call from step 1 ("1. On my way.") was still open. Movement returned `minigame-active`. A player would answer it. I picked "On my way.", then HaX's next call began: "Up the stair, along the walkway, the lock's at the far end. He's jamming me. ... I'll be at the door." with "1. Understood." (`gallery_open` was true by then). Picked it.
+- A guard in server_hall opened a person-chat during the walk: "Hall's closed. Turn around." Choices "I'm going to the core. Let me through." / "2. Move.". Picking the first led to "The guard squares up, baton out." then "One more step and we put you on the floor." with "(Back off.)" and "(Go through him anyway.) (Fight him.)". Picked "(Back off.)", the scene closed, and the door interact then unlocked it. "Fight" was not taken.
+
+Case a (game 24682):
+- 13a. Reload at the first menu: no banner in 9 s. Ghost's thread still shows "1. I don't buy from people who hold hospitals." / "2. I didn't trust you to keep it." (not the top, not the quiet end). PASS for the reopen-at-choice check. The reload did not ring the phone.
+- 13b. Picked the hospitals answer, "Got it.". Reload, banner, Answer. Second call opened on `ghost_hold`: "1. Open it." / "2. Keep your lock. HaX will open it." Console: `ghost_phone: the saved story is a finished call's end; opening at ghost_hold` (`1797463988823`). PASS.
+
+No-regression cases (first call interrupted, second call interrupted mid-menu): case a covers the first. The second-call mid-menu reload is covered by steps 5 and 7 in game 1.
+
+Observations:
+- Long speech before the menu (25 to 40 s on the callback). A tester who reads the screen early may think the call is stuck. Not a softlock, but it looks like one.
+- HaX's briefing text says "He's jamming me." while `hax_jammed` is false. Story text, not checked against the flag.
+- Movement is blocked while any phone call is open. HaX's "On my way." and "Understood." have to be answered before the walk works.
+- The server_hall guard is not in this route's notes. It needs a choice, or a fight, before the door is reachable. Back off clears it.
+- Step 2 reload asks for Resume, then Enter on the title, then closes the Mission Brief. Both are intended per the memory note.
+
+Screenshots in `tmp/handover/missions/m10_ghostcall/proof4/`: `g1-01` to `g1-13`, `g2-01` to `g2-03`. The call screens show no lock code.
+
+Processes: session 24675 driver (node PID 3234106) closed by `quit`. Session 24682 closed by `quit`. `ps` shows no playtest-session left. Server PID 3221352 stopped, port 3888 free.
