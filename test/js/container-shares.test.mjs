@@ -75,7 +75,12 @@ const ANSWERS = {
     cabinet: { contents: [LETTER] },
     memo_pc: { contents: [{ id: 'strongbox', type: 'safe', name: 'Strongbox', takeable: false, locked: true, lockType: 'pin' }] },
     drawer: { contents: [LETTER] },
-    dana_pc: { contents: [NOTE], session: { npcId: 'dana', username: 'dana', via: 'password' } }
+    dana_pc: { contents: [NOTE], session: { npcId: 'dana', username: 'dana', via: 'password' } },
+    relay_pc: { contents: [], session: { npcId: 'rt', username: 'u', via: 'credential', relay: true, host: 'HB-FIN-02' } },
+    route_pc: { contents: [], session: { npcId: 'rt', username: 'u', via: 'credential', remote: true, footholdId: null, fromPcId: 'lena_pc', host: 'HB-FIN-03' } },
+    zip_one: { contents: [{ id: 'zip_note_a', type: 'notes', readable: true, text: 'First.', name: 'Zip note A', takeable: true }] },
+    zip_two: { contents: [{ id: 'zip_note_b', type: 'notes', readable: true, text: 'First.', name: 'Zip note B', takeable: true },
+        { id: 'zip_note_c', type: 'notes', readable: true, text: 'Second.', name: 'Zip note C', takeable: true }] }
 };
 
 let fetches, events, interactions, unlocks, landings, started, sessions;
@@ -140,7 +145,7 @@ function setup() {
         }
     };
     window.startContainerMinigame = (item, contents, takeable, desktop, npcOptions, extra) =>
-        window.MinigameFramework.startMinigame('container', null, { title: item.scenarioData.name, containerItem: item, contents, isTakeable: takeable, desktopMode: desktop, cancelText: 'Close', showCancel: true, fromReturn: !!extra?.fromReturn, focusReturn: extra?.focusReturn || null });
+        window.MinigameFramework.startMinigame('container', null, { title: item.scenarioData.name, containerItem: item, contents, isTakeable: takeable, desktopMode: desktop, cancelText: 'Close', showCancel: true, fromReturn: !!extra?.fromReturn, focusReturn: extra?.focusReturn || null, notice: typeof extra?.notice === 'string' ? extra.notice : '', desktopBack: extra?.desktopBack || null });
 }
 
 const current = () => window.MinigameFramework.currentMinigame;
@@ -968,6 +973,122 @@ test('fix2: an unlocked desktop folder closes back to its desktop only on the pl
     window.MinigameFramework.endMinigame(false, null);
     await settle();
     assert.equal(current(), null, 'the bezel X closes the whole PC');
+});
+
+// eh/pc-return-friction fix 3: a folder on a relay or route desktop returns through its own route
+// (the session is re-checked), the raw reopen keeps fromReturn and takeable, the last note goes
+// straight to the desktop
+async function openFolderFromDesk(folderId) {
+    current().handleInteractiveItem({ ...ARCHIVE, id: folderId }, null);
+    const stand = interactions.at(-1);
+    endPinPad(true);
+    await settle();
+    window.startContainerMinigame({ ...stand, scenarioData: { ...ARCHIVE, id: folderId, locked: false } }, null, false, false);
+    await settle();
+    return current();
+}
+
+async function openHeldDesk(pcId, session, remote) {
+    sessions.sessions.set(pcId, { npcId: 'rt', username: 'u', displayName: 'U', via: 'credential', ...session });
+    const desk = { scenarioData: { id: pcId, name: 'Desk PC', type: 'pc', lockType: 'login', locked: true, remote } };
+    window.startContainerMinigame(desk, null, false, true);
+    await settle();
+    window.handleObjectInteraction = (sprite) => { interactions.push(sprite); openPinPad(); };
+    return desk;
+}
+
+test('fix3: a folder on a relay desktop closes through openRelayDesktop, not a raw reopen of the stale desktop', async () => {
+    setup();
+    const opened = [];
+    window.openRelayDesktop = (pcId) => { opened.push(pcId); return true; };
+    await openHeldDesk('relay_pc', { relay: true, host: 'HB-FIN-02' }, { relay: true });
+    assert.equal(current().relay?.relay, true, 'the relay desktop is open');
+    const folder = await openFolderFromDesk('zip_one');
+    assert.equal(folder.desktopBack, null, 'a relay desktop is not a plain local one: no raw return');
+    folder.closedByPlayer = true;
+    window.MinigameFramework.endMinigame(false, null);
+    await settle();
+    assert.deepEqual(opened, ['relay_pc'], 'the relay route reopens it, with the session re-checked');
+    assert.equal(current(), null, 'no stale desktop opened beside it');
+});
+
+test('fix3: a folder on a desktop reached from another desktop closes through openFromDesktop', async () => {
+    setup();
+    const opened = [];
+    window.openFromDesktop = (pcId, fromPcId) => { opened.push([pcId, fromPcId]); return true; };
+    await openHeldDesk('route_pc', { remote: true, footholdId: null, fromPcId: 'lena_pc', fromHost: 'HB-FIN-02', host: 'HB-FIN-03' },
+        { fromPcId: 'lena_pc', fromHost: 'HB-FIN-02' });
+    assert.equal(current().fromRoute?.fromPcId, 'lena_pc', 'the route desktop is open');
+    const folder = await openFolderFromDesk('zip_one');
+    assert.equal(folder.desktopBack, null, 'a route desktop is not a plain local one: no raw return');
+    folder.closedByPlayer = true;
+    window.MinigameFramework.endMinigame(false, null);
+    await settle();
+    assert.deepEqual(opened, [['route_pc', 'lena_pc']]);
+    assert.equal(current(), null, 'no stale desktop opened beside it');
+});
+
+test('fix3: the raw reopen of a local desktop keeps fromReturn and its takeable flag, and its own close goes to the world', async () => {
+    setup();
+    await sessions.signIn('sam_pc', 'sokafor', 'x');
+    const desk = { scenarioData: { id: 'sam_pc', name: "Sam's PC", type: 'pc', lockType: 'login', locked: true } };
+    window.startContainerMinigame(desk, null, true, true);
+    await settle();
+    window.handleObjectInteraction = (sprite) => { interactions.push(sprite); openPinPad(); };
+    const folder = await openFolderFromDesk('zip_one');
+    assert.equal(folder.desktopBack, desk);
+    folder.closedByPlayer = true;
+    window.MinigameFramework.endMinigame(false, null);
+    await settle();
+    assert.equal(current()?.containerItem, desk, 'back on the desktop');
+    const params = started.at(-1)[1];
+    assert.equal(params.fromReturn, true, 'an ended session shows "Signed out", never the sign-in screen');
+    assert.equal(params.isTakeable, true, 'the takeable flag it was opened with');
+    // The loop case: the reopened desktop's own player close ends in the world
+    current().closedByPlayer = true;
+    window.MinigameFramework.endMinigame(false, null);
+    await settle();
+    assert.equal(current(), null, 'the desktop closes to the world, not back to itself');
+});
+
+test('fix3: the last note of a desktop folder goes straight to the desktop; an earlier note reopens the folder', async () => {
+    setup();
+    await openLocalDesk();
+    // two notes: the first reopens the folder
+    let folder = await openFolderFromDesk('zip_two');
+    window.handleObjectInteraction = (sprite) => interactions.push(sprite);
+    folder.handleInteractiveItem(folder.contents[0], null);
+    returnToContainerAfterNotes();
+    await settle();
+    assert.equal(current()?.containerItem?.scenarioData?.id, 'zip_two', 'a note is left: the folder reopens');
+    assert.equal(started.at(-1)[1].desktopBack?.scenarioData?.id, 'sam_pc', 'still closing back to the desktop');
+    // the second (last) note: the desktop, once (the real server drops the note already taken)
+    current().contents.splice(0, current().contents.length - 1);
+    current().handleInteractiveItem(current().contents[0], null);
+    returnToContainerAfterNotes();
+    await settle();
+    assert.equal(current()?.containerItem?.scenarioData?.id, 'sam_pc', 'no empty folder in between');
+    assert.equal(started.at(-1)[1].fromReturn, true);
+    // one close from here ends in the world
+    current().closedByPlayer = true;
+    window.MinigameFramework.endMinigame(false, null);
+    await settle();
+    assert.equal(current(), null);
+});
+
+test('fix3: the last note of a desktop folder with the session ended shows "Signed out" and stays in the world', async () => {
+    setup();
+    const alerts = [];
+    await openLocalDesk();
+    const folder = await openFolderFromDesk('zip_one');
+    window.handleObjectInteraction = (sprite) => interactions.push(sprite);
+    folder.handleInteractiveItem(folder.contents[0], null);
+    window.gameAlert = (...a) => alerts.push(a);
+    sessions.sessions.delete('sam_pc');
+    returnToContainerAfterNotes();
+    await settle();
+    assert.equal(current(), null, 'the world');
+    assert.equal(alerts.at(-1)?.[0], 'Signed out');
 });
 
 test('fix2: the share window\'s post-it add speaks in its own message line, not a toast', async () => {

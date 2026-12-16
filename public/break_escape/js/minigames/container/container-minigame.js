@@ -405,6 +405,34 @@ export function lastNoteClosesToWorld(containerState) {
 
 if (typeof window !== 'undefined') window.lastNoteClosesToWorld = lastNoteClosesToWorld;
 
+/**
+ * Whether a desktop is a plain local one, whose folders remember it for their own close
+ * (desktopBack). A relay desktop (K3c), a desktop reached from another desktop (K4) and a
+ * remote one have their own way back (openRelayDesktop, openFromDesktop, openRemoteDesktop),
+ * which re-checks the session, so their folders keep it (reportNetworkExit).
+ */
+function isPlainLocalDesktop(desk) {
+    const data = desk?.scenarioData;
+    if (!data || data.remote) return false;
+    const session = data.id ? window.pcSessions?.get?.(data.id) : null;
+    return !(session?.relay === true || session?.remote === true);
+}
+
+// Whether the desktop was opened takeable, kept for the raw reopen from a folder's close
+const desktopTakeable = new WeakMap();
+
+/**
+ * The desktop a folder returns to once its last note was taken (so the empty folder is not
+ * reopened for a second close), or null when the folder stays: no desktop to go back to, an
+ * NPC container, or a takeable container (its Take Container button).
+ */
+function emptiedFolderDesktop(containerState) {
+    if (!containerState?.itemToTake || !containerState.desktopBack) return null;
+    if (!Array.isArray(containerState.contents) || containerState.contents.length !== 0) return null;
+    if (containerState.npcOptions || containerState.isTakeable) return null;
+    return containerState.desktopBack;
+}
+
 const LABEL_SEP = /[_.\-\/]/;
 const LABEL_TRAIL = /[_.\-\/\s]+$/;
 const LABEL_LINES = 3;
@@ -1302,7 +1330,8 @@ export class ContainerMinigame extends MinigameScene {
             if (reason === 'close' && this.closeWholePc !== true && this.closedByPlayer === true) {
                 setTimeout(() => {
                     if (!minigameOpen() && typeof window.startContainerMinigame === 'function') {
-                        window.startContainerMinigame(desk, null, false, true);
+                        // fromReturn: an ended session shows "Signed out", never the sign-in screen
+                        window.startContainerMinigame(desk, null, desktopTakeable.get(desk) === true, true, null, { fromReturn: true });
                     }
                 }, 0);
             }
@@ -1409,8 +1438,10 @@ export class ContainerMinigame extends MinigameScene {
         // The folder that opened from a PC desktop remembers that desktop for its own close (the
         // pending return itself is still spent below, so a later note never reopens it)
         if (pending?.pcDesktopReturn === true && pending.containerItem && this.mode !== 'npc'
-            && pending.containerItem !== this.containerItem && !this.loginPcId) {
+            && pending.containerItem !== this.containerItem && !this.loginPcId
+            && isPlainLocalDesktop(pending.containerItem)) {
             this.desktopBack = pending.containerItem;
+            desktopTakeable.set(pending.containerItem, !!pending.isTakeable);
         }
         if (pending?.containerItem && (isNetworkScreenContainer(pending.containerItem) || pending.pcDesktopReturn === true)) {
             window.pendingContainerReturn = null;
@@ -3193,7 +3224,8 @@ export function returnToContainerAfterNotes({ reopen = true } = {}) {
             noteNotice = repeatTake ? '' : (window.noteAddedText?.(containerState.itemToTake.name) || '');
             if (repeatTake) {
                 window.clearExpectedPanel?.();
-            } else if (!reopen || lastNoteClosesToWorld(containerState) || pcSessionEnded(containerState)) {
+            } else if (!reopen || lastNoteClosesToWorld(containerState) || pcSessionEnded(containerState)
+                || (emptiedFolderDesktop(containerState) && pcSessionEnded({ containerItem: emptiedFolderDesktop(containerState), npcOptions: null }))) {
                 noteNotice = '';
                 window.clearExpectedPanel?.();
                 window.announceNoteAdded?.(containerState.itemToTake.name);
@@ -3225,6 +3257,23 @@ export function returnToContainerAfterNotes({ reopen = true } = {}) {
         if (pcSessionEnded(containerState)) {
             const ended = window.pcSessions.takeEndedMessage?.(pcData.id);
             window.gameAlert?.(ended?.message || 'Signed out', 'info', pcData.name || 'PC', 3000);
+            return;
+        }
+
+        // The last note of a folder opened from a desktop: straight back to that desktop (one
+        // close, not an empty folder and then the desktop). Its session is checked first.
+        const emptiedDesk = emptiedFolderDesktop(containerState);
+        if (emptiedDesk) {
+            const deskData = emptiedDesk.scenarioData;
+            if (pcSessionEnded({ containerItem: emptiedDesk, npcOptions: null })) {
+                const ended = window.pcSessions.takeEndedMessage?.(deskData.id);
+                window.gameAlert?.(ended?.message || 'Signed out', 'info', deskData.name || 'PC', 3000);
+                return;
+            }
+            startContainerMinigame(
+                emptiedDesk, null, desktopTakeable.get(emptiedDesk) === true, true, null,
+                { fromReturn: true, notice: noteNotice, noticeName: noteNotice ? containerState.itemToTake.name : '' }
+            );
             return;
         }
 
