@@ -25,7 +25,7 @@ test('the new HaX mappings are appended after the last existing one', () => {
 
 test('office and salvage keypads carry a password hint', () => {
     assert.match(src, /"door_sign": "Director -- M\. Sorensen",\s*"locked": true,\s*"lockType": "password",\s*"passwordHint": "No code to find\./);
-    assert.match(src, /"door_sign": "Salvage -- Bay 12",\s*"locked": true,\s*"lockType": "password",\s*"passwordHint": "[^"]*Vigenere/);
+    assert.match(src, /"door_sign": "Salvage -- Bay 12",\s*"locked": true,\s*"lockType": "password",\s*"passwordHint": "(?:[^"\\]|\\.)*Vigenere/);
 });
 
 test('field-guide links point at published pages, not the missing field-guide-* pages', () => {
@@ -42,6 +42,6 @@ test('Last Box: talked-down variant comes before the clock-run one (first match 
 });
 
 test('m09 password hints: both room locks set showHint so the pad shows passwordHint', () => {
-    const hints = src.match(/"passwordHint": "[^"]*",\s*"showHint": true,/g) || [];
+    const hints = src.match(/"passwordHint": "(?:[^"\\]|\\.)*",\s*"showHint": true,/g) || [];
     assert.equal(hints.length, 2);
 });

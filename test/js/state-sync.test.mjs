@@ -171,6 +171,34 @@ test('elapsed time alone is sent at most every 5 minutes; a timer change is sent
   assert.equal(requests.length, 4, 'a started timer running on is not');
 });
 
+test('while a started timer runs, its run time is refreshed every sync tick (a closed browser fires no pagehide)', async () => {
+  const sync = resetGame();
+  timers.started.countdown = 0;
+  await sync.sync();
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].body.scenarioClock.timers.started.countdown, 0, 'the tap saves ~0 run time');
+
+  clockMs += 10000; timers.started.countdown = 10000;
+  await sync.sync();
+  assert.equal(requests.length, 1, 'inside the interval nothing is sent');
+
+  clockMs += 20000; timers.started.countdown = 30000;
+  sync.clockConfirmedAt -= 30000; // one 30 s tick later
+  await sync.sync();
+  assert.equal(requests.length, 2, 'the next tick sends the run time');
+  assert.equal(requests[1].body.scenarioClock.timers.started.countdown, 30000);
+  assert.deepEqual(Object.keys(requests[1].body).sort(), ['clientTs', 'scenarioClock', 'timedMessages'], 'only the clock block, no other section re-sent');
+
+  timers.started = {};
+  timers.fired.push('countdown');
+  await sync.sync();
+  assert.equal(requests.length, 3, 'a fired timer is a real change');
+  clockMs += 60000;
+  sync.clockConfirmedAt -= 30000;
+  await sync.sync();
+  assert.equal(requests.length, 3, 'with no timer running the 5-minute rule applies again');
+});
+
 test('a failed sync confirms nothing, so the next one resends the change with its current value', async () => {
   const sync = resetGame();
   await sync.sync();
