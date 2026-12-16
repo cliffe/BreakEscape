@@ -1109,7 +1109,9 @@ class A9BarOfficeCloak(unittest.TestCase):
             # centre; the bar's 15 objects leave room for one such point, so the measured departure (search in
             # H/work/A9/fix3/feasible.py, four figures at most) is: figure box at least 10 px clear of every sprite box
             # (no figure on a prop) and at least 18 px from every sprite centre, 18.5 px for the four tapped objects.
-            fig = (x * 32 - 10, y * 32 - 56, 20, 68)
+            # fix 4: the figure box is now the measured tap zone (opaque figure plus 2 px slop), not the A8 p-56..p+12
+            # box, which put the head 31 px too high; bar_tap_conflicts above holds the 32 px engine rule
+            fig = (x * 32 + FIG_X0, y * 32 - FIG_TOP, FIG_X1 - FIG_X0, FIG_TOP + FIG_FEET)
             for oid, ox, oy, ow, oh in sprite_boxes:
                 bdx = max(ox - (fig[0] + fig[2]), 0, fig[0] - (ox + ow))
                 bdy = max(oy - (fig[1] + fig[3]), 0, fig[1] - (oy + oh))
