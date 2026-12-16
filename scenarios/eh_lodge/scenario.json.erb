@@ -918,8 +918,10 @@
                 "logSource": "members_proxy",
                 "anomaly": { "rowId": "s1" },
                 "flagActionLabel": "Flag it",
-                "instructionText": "One click came before the notice went out. Flag that row to save it as a lead, then press CONFIRM.",
+                "instructionText": "Click the row where one click came before the notice went out. Flag that row to save it as a lead, then press CONFIRM.",
                 "flagCue": true,
+                "burnOnWrongFlag": true,
+                "burnMessage": "Wrong row. The office won't take another flag from you.",
                 "flagActions": [ { "type": "set_global", "key": "lodge_proxy_log_done", "value": true } ]
               }
             },
@@ -8039,7 +8041,8 @@ CREDITS
     "lodge_pair_library_said": false,
     "lodge_away_ded_l_secretary": false,
     "lodge_away_ded_l_menon": false,
-    "lodge_pair_office_said": false
+    "lodge_pair_office_said": false,
+    "ops_flag_burned:members_proxy": false
   },
   "accountProfiles": {
     "lodge_portal_quayle": {
