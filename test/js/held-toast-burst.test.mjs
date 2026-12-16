@@ -19,7 +19,7 @@ const notifSrc = readFileSync(join(js, 'systems/notifications.js'), 'utf8')
     .split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
     .split("'../ui/modal-stack.js'").join(`'${dataUrl('export const registerModal = () => () => {};')}'`)
     .split("'../utils/overlay-open.js'").join(`'${dataUrl(overlaySrc)}'`);
-const { showNotification, dropAgedFeedback, collapseHeldNotifications, isFeedbackToast, FEEDBACK_MAX_HELD_MS } = await import(dataUrl(notifSrc));
+const { showNotification, dropAgedFeedback, collapseHeldNotifications, isFeedbackToast, FEEDBACK_MAX_HELD_MS, dropHeldUnlockFeedback } = await import(dataUrl(notifSrc));
 
 const entry = (title, type = 'success', options = {}, heldAt = 0) => {
     const e = [`msg ${title}`, type, title, 5000, false, options];
@@ -50,6 +50,16 @@ test('a non-feedback toast is kept whatever its age', () => {
         entry('Locked', 'warning', { kind: 'feedback' }, 0), entry('Oops', 'error', {}, 0), fb('Old feedback', 0)];
     assert.equal(dropAgedFeedback(q, now), 1);
     assert.deepEqual(q.map((e) => e[2]), ['Task Complete', 'Objective Updated', 'Locked', 'Oops']);
+});
+
+test('fix 6 R3: reopening an unlocked item drops a held unlock reaction, and only those', () => {
+    const q = [fb('PIN Accepted'), fb('Note Added'), entry('Task Complete', 'success', {}, 0),
+        entry('PIN Accepted', 'success', {}, 0), fb('Unlock Successful')];
+    assert.equal(dropHeldUnlockFeedback(q), 2);
+    assert.deepEqual(q.map((e) => e[2]), ['Note Added', 'Task Complete', 'PIN Accepted']);
+    // unlock-system.js asks for it whenever it sees an item that is already unlocked
+    const src = readFileSync(join(js, 'systems/unlock-system.js'), 'utf8');
+    assert.equal(src.split('window.dropHeldUnlockFeedback?.()').length - 1, 2, 'both already-unlocked branches of handleUnlock');
 });
 
 test('four toasts or fewer pass unchanged', () => {

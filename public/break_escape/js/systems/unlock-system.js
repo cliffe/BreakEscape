@@ -1132,6 +1132,7 @@ export function handleUnlock(lockable, type, opts = {}) {
     // SECURITY: If no lock requirements found, item is unlocked - verify with server
     if (!lockRequirements) {
         console.log('NO LOCK REQUIREMENTS FOUND - ITEM IS UNLOCKED, VERIFYING WITH SERVER');
+        window.dropHeldUnlockFeedback?.(); // a reopen is not an unlock: no late "PIN Accepted" (fix 6 R3)
         notifyServerUnlock(lockable, type, 'unlocked').then(serverResponse => {
             if (serverResponse && serverResponse.success) {
                 unlockTarget(lockable, type, lockable.layer, serverResponse, { method: 'unlocked' });
@@ -1152,6 +1153,7 @@ export function handleUnlock(lockable, type, opts = {}) {
     // SECURITY: If client thinks door is unlocked, verify with server
     if (!isLocked) {
         console.log('CLIENT SEES UNLOCKED - VERIFYING WITH SERVER');
+        window.dropHeldUnlockFeedback?.(); // a reopen is not an unlock (fix 6 R3)
         // Call server to verify and grant access
         notifyServerUnlock(lockable, type, 'unlocked').then(serverResponse => {
             if (serverResponse && serverResponse.success) {

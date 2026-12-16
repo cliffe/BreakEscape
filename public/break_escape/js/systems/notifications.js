@@ -128,6 +128,7 @@ if (typeof window !== 'undefined') {
     window.expectContainerAfterUnlock = expectContainerAfterUnlock;
     window.expectPanelWithin = expectPanelWithin;
     window.clearExpectedPanel = clearExpectedPanel;
+    window.dropHeldUnlockFeedback = () => dropHeldUnlockFeedback();
     window.settleAfterPanelClose = settleAfterPanelClose;
 }
 
@@ -223,6 +224,23 @@ export const FEEDBACK_MAX_HELD_MS = 15000;
 // until COLLAPSE_KEEP are left, into one "+N earlier updates (see Objectives)" info toast.
 export const COLLAPSE_LIMIT = 4;
 export const COLLAPSE_KEEP = 3;
+
+// The "it is now unlocked" reactions (PIN, password, key, pick, card, biometric). Reopening an item that
+// is already unlocked is not an unlock, so one still held from the first opening must not show late.
+export const UNLOCK_FEEDBACK_TITLES = new Set([
+    'PIN Accepted', 'Password Accepted', 'Unlock Successful', 'Lockpicking', 'Lock Picked',
+    'Access Granted', 'Biometric Unlock Successful'
+]);
+
+/** Drops held unlock feedback toasts (see UNLOCK_FEEDBACK_TITLES). Returns how many went. */
+export function dropHeldUnlockFeedback(queue = heldNotifications) {
+    let dropped = 0;
+    for (let i = queue.length - 1; i >= 0; i--) {
+        if (!isFeedbackToast(queue[i][1], queue[i][5])) continue;
+        if (UNLOCK_FEEDBACK_TITLES.has(queue[i][2])) { queue.splice(i, 1); dropped++; }
+    }
+    return dropped;
+}
 
 /** Drops held feedback toasts held longer than maxMs. Returns how many went. */
 export function dropAgedFeedback(queue, now = Date.now(), maxMs = FEEDBACK_MAX_HELD_MS) {
