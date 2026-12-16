@@ -54,9 +54,11 @@ Output folder for all: `office_life/` in the worktree for the `DELTA_*` records 
 5. First commands in every session, in order: (1) `{"cmd":"eval","fn":"() => window.__test.throttleFps(20)"}` (fixed steps stay on; never `fixedStep=false`; the needs clock then runs 1.00 needs-minute per real minute); (2) decline the tutorial: `{"cmd":"bootstrap","tutorial":"decline","resume":"new"}`; (3) clear the HaX person-chat and popups with `{"cmd":"bootstrap","tutorial":"decline","resume":"new","autoBrief":true}` or `{"cmd":"dismiss","label":"<button text>"}` until `{"cmd":"brief"}` shows no blocking UI.
 6. `eval` takes an arrow-function string: `{"cmd":"eval","fn":"() => <expression>"}`. Async: `"async () => { ... return x; }"`.
 7. Getting into the ops office: the guard admits the player (existing route, `converse` with the guard through its choices; if it stops at an unnamed choice, report the options and pick the one that asks to be let in). `ops_kettle_off` opens on `guard_admitted`. If a run only needs the room, seed `--unlock operations_office` and walk with `{"cmd":"enter","room":"operations_office"}`. Seeding does not replay `unlockAim`: add `--complete-task` for the main tasks that unlock aims when a check depends on aims, and read the state back before the step.
-8. Events: `{"cmd":"drain"}` returns and clears the bridge log; names carry an id suffix (`npc_use_started:vance_mug`, `global_variable_changed:office_staff_attacked`, `npc_shrugged_off:sam_whitlock`, `room_tone_started:room_aes_plant`): match with `startsWith` or a regex. Barks never reach `drain`: read `window.__test.combat.barkLog()` or `window.npcWorldBubbles.log`, never drain.
+8. Events: `{"cmd":"drain"}` returns and clears the bridge log; names carry an id suffix (`npc_use_started:vance_mug`, `global_variable_changed:office_staff_attacked`, `npc_shrugged_off:sam_whitlock`, `room_tone_started:plant_room`): match with `startsWith` or a regex. Barks never reach `drain`: read `window.__test.combat.barkLog()` or `window.npcWorldBubbles.log`, never drain.
 9. The first hit on an NPC is always a real punch: `window.__test.combat.punch()` (one jab per call) after `window.__test.moveToNear('<npcId>')`; confirm `combat.hp('<npcId>')`. Never `debugKO`, `control('...','hit')` or a set-global shortcut. A global passes on one false-to-true change; a same-value re-emit (true to true) is expected and harmless, never require exactly one event.
 10. Screenshots: `{"cmd":"screenshot","path":"<out>/shots/<name>.png"}`. Shots named below are required.
+
+Room ids in this build (checked against scenario.json.erb, 16 Dec): `main_entrance` (reception; Ibrahim, Joanne, the guard, the cooler `reception_cooler`), `operations_office` (Vance, and the kettle `ops_kettle`: the kettle is in the OPS OFFICE, not in reception; the pair walk in from `main_entrance` when their caffeine need fires), `scada_control_room`, `engineering_workshop`, `security_office`, `battery_hall_1`, `battery_hall_2`, `plant_room`, `loading_dock`. No room is called `reception`, `room_aes_control` or `room_aes_plant` (those two are room types).
 
 Common reads (put in one helper file in the output folder):
 
@@ -99,7 +101,7 @@ The build placed the mug at an estimate, no browser was used: `position` (6.25, 
 
 - **C1.1** Before: `office_staff_attacked`, `aes_staff_off`, `ibrahim_ko` all false (read them). One real punch on `ibrahim_diallo` (not a KO: `combat.hp` dropped, `ko` false). Pass: `office_staff_attacked` false to true, `aes_staff_off` true, and the HaX thread holds "Those two aren't on tonight's rota and they aren't ENTROPY. Leave them be." exactly once (count in the thread). Shot `hax_text.png`.
 - **C1.2** One real punch on `joanne_pell`. Pass: the thread still holds the text once; `office_staff_attacked` stays true (a same-value re-emit is fine).
-- **C1.3** Walk out to reception and back. Pass: neither follows past the leash (neither is in `reception` or the hall while the other room is where you stand; report positions).
+- **C1.3** Walk out to reception and back. Pass: neither follows past the leash (neither is in `main_entrance` or the hall while the other room is where you stand; report positions).
 - **C1.4** Three real minutes from the first hit: pass if `barkLog()` and `npcWorldBubbles.log` show no pool line (the five coffee lines) for either NPC, and no `npc_use_started` for `ops_kettle` or `reception_cooler`.
 
 ## Run C2 (Haiku): hit Vance (fresh game, ops office)
@@ -117,8 +119,8 @@ The build placed the mug at an estimate, no browser was used: `position` (6.25, 
 
 ## Run T (Haiku): room tone (fresh game for each room group)
 
-- **T1** Enter the SCADA room (`room_aes_control`) and then the plant room (`room_aes_plant`). Pass for each: `room_tone_started:<roomId>` once with key `server_room_ventilation`; the bed is playing (read `window.soundManager` for the playing keys; if the shape is unclear, rely on `room_tone_started` and say so); leave and return: no second `room_tone_started` for that room.
-- **T2** Enter reception, ops office, workshop, security and dock. Pass: no `room_tone_started` for any of them. A hall's own loop bleeding through an open door is as on the base and not a failure.
+- **T1** Enter the SCADA room (`scada_control_room`) and then the plant room (`plant_room`; it adjoins `battery_hall_2` and `loading_dock`, so seed `--unlock battery_hall_2 --unlock plant_room`). `room_aes_control` and `room_aes_plant` are room TYPES (scenario `roomToneTypes` keys), not room ids. Pass for each: `room_tone_started:<roomId>` once with key `server_room_ventilation`; the bed is playing (read `window.soundManager` for the playing keys; if the shape is unclear, rely on `room_tone_started` and say so); leave and return: no second `room_tone_started` for that room.
+- **T2** Enter `main_entrance` (reception), `operations_office`, `engineering_workshop`, `security_office` and `loading_dock` (the dock is reached only from `plant_room`). Pass: no `room_tone_started` for any of them. A hall's own loop bleeding through an open door is as on the base and not a failure.
 - **T3** With the pair at the kettle (Run B state), pass: `kettle_boil` plays when they use it (the office-visuals log or a sound event) and the player's dialogue is still readable (shot `kettle_dialogue.png`).
 
 ## Run W (Sonnet): one walkthrough, briefing to credits
