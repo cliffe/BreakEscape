@@ -375,6 +375,28 @@ test('player.js: keyboard walking drops a far tap\'s pending use (R2 M1)', () =>
     assert.match(k, /window\.__clearPendingTapUse\?\.\(\);/);
 });
 
+test('player.js: the hold-walk screen-to-world mapping is tapWorldPoint\'s formula (the inline copy cannot drift)', () => {
+    const src = readFileSync(join(js, 'core/player.js'), 'utf8');
+    const at = src.indexOf('const holdCam = gameRef.cameras.main;');
+    assert.ok(at > 0, 'the hold-walk mapping block is where it was');
+    const block = src.slice(at, src.indexOf('playerPath = [];', at));
+    const stmts = block.replace(/\/\/[^\n]*/g, '').trim();
+    // Run the inline statements against cameras and pointers and compare with tapWorldPoint
+    const run = new Function('gameRef', 'pointer', stmts + '\nreturn { x: worldX, y: worldY };');
+    for (const cam of [
+        { scrollX: 100, scrollY: 50, width: 400, height: 300 },
+        { scrollX: 100, scrollY: 50, zoom: 1, width: 400, height: 300 },
+        { scrollX: 100, scrollY: 50, zoom: 2, width: 400, height: 300 },
+        { scrollX: -30, scrollY: 12.5, zoom: 0.5, width: 640, height: 480 },
+        { scrollX: 7, scrollY: 9, zoom: 1.5, width: 320, height: 240 }
+    ]) {
+        for (const pointer of [{ x: 0, y: 0 }, { x: 20, y: 30 }, { x: 240, y: 150 }, { x: 399, y: 299 }]) {
+            assert.deepEqual(run({ cameras: { main: cam } }, pointer), tapPickAll.tapWorldPoint(pointer, cam),
+                `zoom ${cam.zoom}, pointer ${pointer.x},${pointer.y}`);
+        }
+    }
+});
+
 // ── code review R2 ──
 test('pending use: a keyboard walk (feet moving, no click-to-move) is not progress and never uses it (R2 M1)', () => {
     const { p, state } = walkRig();
