@@ -922,15 +922,60 @@ test('R3 m5: after an archive unlock, closing it and then the Notes does not reo
     await settle();
     assert.equal(current().containerItem.scenarioData.id, 'ian_archive');
     assert.equal(window.pendingContainerReturn, null, 'nothing pending once the archive is open');
-    // the archive's own Close
+    // the archive's own Close: the player's own close lands back on the desktop it came from
     current().closedByPlayer = true;
     window.MinigameFramework.endMinigame(false, null);
     await settle();
-    assert.equal(current(), null, 'the world');
-    // the Notes, opened and closed later from the world
+    assert.equal(current()?.containerItem?.scenarioData?.id, 'sam_pc', 'the desktop is back');
+    assert.equal(window.pendingContainerReturn, null, 'and nothing is left pending');
+    // the desktop closes (a forced close), then the Notes, opened and closed later from the world
+    window.MinigameFramework.endMinigame(false, null);
+    await settle();
     returnToContainerAfterNotes();
     await settle();
     assert.equal(current(), null, 'no desktop reopens from nowhere');
+});
+
+// eh/pc-return-friction fix 2: the folder's own X goes back to the desktop; a forced close and
+// the whole-PC bezel X do not
+test('fix2: an unlocked desktop folder closes back to its desktop only on the player\'s own close', async () => {
+    for (const how of ['player', 'forced']) {
+        setup();
+        await openLocalDesk();
+        current().handleInteractiveItem({ ...ARCHIVE }, null);
+        const stand = interactions.at(-1);
+        endPinPad(true);
+        await settle();
+        window.startContainerMinigame({ ...stand, scenarioData: { ...ARCHIVE, locked: false } }, null, false, false);
+        await settle();
+        assert.equal(current().desktopBack?.scenarioData?.id, 'sam_pc', 'the folder remembers its desktop');
+        if (how === 'player') current().closedByPlayer = true;
+        window.MinigameFramework.endMinigame(false, null);
+        await settle();
+        if (how === 'player') assert.equal(current()?.containerItem?.scenarioData?.id, 'sam_pc', 'X returns to the desktop');
+        else assert.equal(current(), null, 'a forced close stays in the world');
+    }
+    setup();
+    await openLocalDesk();
+    current().handleInteractiveItem({ ...ARCHIVE }, null);
+    const stand = interactions.at(-1);
+    endPinPad(true);
+    await settle();
+    window.startContainerMinigame({ ...stand, scenarioData: { ...ARCHIVE, locked: false } }, null, false, false);
+    await settle();
+    current().closedByPlayer = true;
+    current().closeWholePc = true;
+    window.MinigameFramework.endMinigame(false, null);
+    await settle();
+    assert.equal(current(), null, 'the bezel X closes the whole PC');
+});
+
+test('fix2: showMessage is a polite status line for screen readers', async () => {
+    setup();
+    await openLocalDesk();
+    current().showMessage('Saved', 'success');
+    const el = document.querySelector('.container-message-success');
+    assert.equal(el?.getAttribute('role'), 'status');
 });
 
 // UX slice 2a R2 m2: desktop icons at a whole-number scale in their 56px box

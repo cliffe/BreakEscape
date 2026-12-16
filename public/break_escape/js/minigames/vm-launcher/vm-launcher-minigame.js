@@ -350,6 +350,18 @@ export class VmLauncherMinigame extends MinigameScene {
         // }
     }
 
+    /** A short status line in this window's message area (plain text, polite live region). */
+    sayInWindow(text, duration = 4000) {
+        const host = this.messageContainer;
+        if (!host) throw new Error('no message line');
+        const line = document.createElement('div');
+        line.className = 'minigame-success-message';
+        line.setAttribute('role', 'status');
+        line.textContent = text;
+        host.appendChild(line);
+        setTimeout(() => { line.parentElement?.removeChild(line); }, duration);
+    }
+
     addPostitToNotebook() {
         if (!this.postitNote || this.postitNote.trim() === '') {
             this.showFailure("No postit note to add.", false, 2000);
@@ -367,7 +379,10 @@ export class VmLauncherMinigame extends MinigameScene {
             title: notebookTitle,
             content: notebookContent,
             observations: 'Postit note found on VM terminal.',
-            button: document.getElementById('minigame-notebook-postit')
+            button: document.getElementById('minigame-notebook-postit'),
+            // a toast would wait for this window to close: the cue shows in the window itself,
+            // as text (the note's title is scenario text)
+            say: (text) => this.sayInWindow(text)
         });
         if (!done.ok) {
             this.showFailure(done.reason === 'unavailable' ? "Notepad not available" : "Could not add the note", false, 2000);

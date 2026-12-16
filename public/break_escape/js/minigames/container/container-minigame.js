@@ -393,6 +393,7 @@ export function lastNoteClosesToWorld(containerState) {
     if (!Array.isArray(containerState.contents) || containerState.contents.length !== 0) return false;
     const ci = containerState.containerItem;
     return !containerState.npcOptions
+        && !containerState.desktopBack
         && !containerState.isTakeable
         && !isNetworkScreenContainer(ci)
         && ci?.scenarioData?.lockType !== 'login'
@@ -780,6 +781,11 @@ export class ContainerMinigame extends MinigameScene {
         // slice 2c, utils/pc-monitor.js), the same frame as the PC's sign-in screen
         this.pcView = this.mode !== 'npc' && (this.desktopMode || this.shareFolder);
         this.pcMonitor = null;
+        // The PC desktop this folder was opened from (a locked folder that opened after its PIN
+        // or password, or a folder reopened after a note was read in it): the player's own close
+        // of the folder comes back to that desktop, as the apps' do. init() fills it from the
+        // desktop's hand-over; a reopen carries it in the params.
+        this.desktopBack = this.mode !== 'npc' ? (params.desktopBack || null) : null;
     }
 
     /** The name on the monitor's top strip: the PC's (a share opened from a desktop keeps that PC's). */
@@ -1288,6 +1294,20 @@ export class ContainerMinigame extends MinigameScene {
             }
             return;
         }
+        // A folder opened from a local PC desktop: the player's own close (its X or Esc) comes
+        // back to that desktop, like a mail or file window. The bezel X closes the whole PC, and
+        // a forced close (a hit, a session end) stays in the world.
+        if (this.desktopBack) {
+            const desk = this.desktopBack;
+            if (reason === 'close' && this.closeWholePc !== true && this.closedByPlayer === true) {
+                setTimeout(() => {
+                    if (!minigameOpen() && typeof window.startContainerMinigame === 'function') {
+                        window.startContainerMinigame(desk, null, false, true);
+                    }
+                }, 0);
+            }
+            return;
+        }
         if (this.remote) {
             links?.landed?.('desktop', reason, this.networkDetail());
             return;
@@ -1386,6 +1406,12 @@ export class ContainerMinigame extends MinigameScene {
         // has opened, closing it, or the Notes later, must not bring the desktop back (UX
         // slice 2a R3 m5)
         const pending = window.pendingContainerReturn;
+        // The folder that opened from a PC desktop remembers that desktop for its own close (the
+        // pending return itself is still spent below, so a later note never reopens it)
+        if (pending?.pcDesktopReturn === true && pending.containerItem && this.mode !== 'npc'
+            && pending.containerItem !== this.containerItem && !this.loginPcId) {
+            this.desktopBack = pending.containerItem;
+        }
         if (pending?.containerItem && (isNetworkScreenContainer(pending.containerItem) || pending.pcDesktopReturn === true)) {
             window.pendingContainerReturn = null;
         }
@@ -2460,7 +2486,7 @@ export class ContainerMinigame extends MinigameScene {
         // note read in the world (review R2 n3)
         const opensReader = item.type === 'text_file' || (/^notes\d*$/.test(item.type) && !!item.readable);
         if (opensReader) {
-            window.pendingContainerReturn = { containerItem: this.containerItem, contents: this.contents, isTakeable: this.isTakeable, npcOptions: null, focusReturn: iconFocusMark(item, byKey) };
+            window.pendingContainerReturn = { containerItem: this.containerItem, contents: this.contents, isTakeable: this.isTakeable, npcOptions: null, focusReturn: iconFocusMark(item, byKey), desktopBack: this.desktopBack || null };
         }
         this.exitReason = 'item';
         this.complete(false);
@@ -2619,6 +2645,8 @@ export class ContainerMinigame extends MinigameScene {
                 contents: this.contents,
                 isTakeable: this.isTakeable,
                 itemToTake: item,  // Store the item to take after minigame
+                // The PC desktop this folder came from, so the reopened folder still closes back to it
+                desktopBack: this.desktopBack || null,
                 // interactions.js clears item.takeable while the reader opens, so whether the
                 // note could be taken is read now: a note shown inside a held device's contents
                 // (takeable: false) is not in the scenario, and the server refuses to add it
@@ -2956,9 +2984,11 @@ export class ContainerMinigame extends MinigameScene {
         const messageElement = document.createElement('div');
         messageElement.className = `container-message container-message-${type}`;
         messageElement.textContent = message;
-        
+        // Read out politely by a screen reader (an error is as urgent as the page needs: polite)
+        messageElement.setAttribute('role', 'status');
+
         this.messageContainer.appendChild(messageElement);
-        
+
         // Remove message after 3 seconds
         setTimeout(() => {
             if (messageElement.parentElement) {
@@ -3050,6 +3080,7 @@ export function startContainerMinigame(containerItem, contents, isTakeable = fal
         slotReturn: extra?.slotReturn || null,
         focusEntry: extra?.focusEntry === true,
         scrollTop: extra?.scrollTop || 0,
+        desktopBack: extra?.desktopBack || null,
         ...(npcOptions && {
             mode: npcOptions.mode || 'container',
             npcId: npcOptions.npcId,
@@ -3207,7 +3238,7 @@ export function returnToContainerAfterNotes({ reopen = true } = {}) {
             // sprite to auto-detect it from); others auto-detect or use npcOptions
             isNetworkScreenContainer(containerState.containerItem) ? true : null,
             containerState.npcOptions, // Restore NPC context if it was saved
-            { fromReturn: true, notice: noteNotice, noticeName: noteNotice ? containerState.itemToTake.name : '', focusReturn: containerState.focusReturn || null, slotReturn: containerState.slotReturn || null, scrollTop: containerState.scrollTop || 0 }
+            { fromReturn: true, notice: noteNotice, noticeName: noteNotice ? containerState.itemToTake.name : '', focusReturn: containerState.focusReturn || null, slotReturn: containerState.slotReturn || null, scrollTop: containerState.scrollTop || 0, desktopBack: containerState.desktopBack || null }
         );
     } else {
         console.log('No pending container return found');
