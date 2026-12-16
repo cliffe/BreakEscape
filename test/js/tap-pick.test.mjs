@@ -548,6 +548,25 @@ test('tapPickList rule F near-miss: a tap on no object\'s pixels keeps today\'s 
     assert.deepEqual(tapPickList(boxed, []).map(c => c.label), ['pc', 'keyboard']);
 });
 
+const doorOff = (label = 'Server room door') => ({ label, kind: 'door', underTap: false, inReach: true });
+const doorOn = (label = 'Server room door') => ({ label, kind: 'door', underTap: true, inReach: true });
+
+test('tapPickList rule F doors: a PC on its pixels opens alone, the shut door beside it drops', () => {
+    assert.deepEqual(tapPickList([onTap('pc'), doorOff()], []).map(c => c.label), ['pc']);
+    assert.deepEqual(tapPickList([doorOff(), onTap('pc')], []).map(c => c.label), ['pc'], 'order does not matter');
+});
+
+test('tapPickList rule F doors: a door tapped on its own pixels still lists the door', () => {
+    assert.deepEqual(tapPickList([doorOn()], []).map(c => c.label), ['Server room door']);
+    assert.deepEqual(tapPickList([doorOn(), offTap('mug')], []).map(c => c.label), ['Server room door', 'mug'], 'no object pointed at: today\'s list');
+    assert.deepEqual(tapPickList([onTap('pc'), doorOn()], []).map(c => c.label), ['pc', 'Server room door'], 'both under the tap still ask');
+});
+
+test('tapPickList rule F doors: a tap on nothing keeps today\'s list', () => {
+    const list = [doorOff(), { ...offTap('mug'), onObjectPixels: false }];
+    assert.equal(tapPickList(list, []), list, 'the same array, nothing dropped');
+});
+
 test('test_tap_pick_zoom declares the rule F pair: two props under a tile apart', () => {
     const erb = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../scenarios/test_tap_pick_zoom/scenario.json.erb'), 'utf8');
     const sc = JSON.parse(erb);
