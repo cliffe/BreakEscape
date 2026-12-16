@@ -922,7 +922,9 @@ Get that intercept out of the building. It's the first thread of whatever comes 
 ~ vm1_hint_given = true
 Start with their backup server. It has an NFS share open to anyone. Read it, don't change it.
 
-What's in it is short: an operator's account name and a flag. Note the name. You'll want it later. Put the flag through the relay and it'll work out what they were coordinating.
+What's in it is short: an operator's account name and a flag. Note the name. You'll want it later.
+
+Put the flag through the relay and it'll work out what they were coordinating.
 
 The NFS and netcat guide has the commands.
 -> hub
