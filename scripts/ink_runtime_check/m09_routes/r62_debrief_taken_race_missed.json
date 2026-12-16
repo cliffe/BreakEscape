@@ -3,7 +3,7 @@
 "steps": [
 { "note": "R62 (S5): debrief after buying the name and missing the race. The miss line, the sale line, and the recap not offered when the player says just sign." },
 { "talk": "debrief", "picks": ["It was in my pocket", "No. Not about any of it", "Hold it", "The Recruiter", "Montana", "Sign it", "Just sign"] },
-{ "said": ["That leaves us twenty hours","He took the full list back. At Gamma we'll be guessing which weak points he's counting on", "You bought a name, and it was the right name. She booked the sale. She will sell the record of it too.",
+{ "said": ["That leaves us twenty hours","He took the full list back. At Gamma we'll be guessing what he's built and where", "You bought a name, and it was the right name. She booked the sale. She will sell the record of it too.",
           "I sent them.", "I said thank you. That's enough of that"],
   "notSaid": ["You kept his list", "She will sell the invoice", "Two boxes, same climb"] },
 { "credits": true },

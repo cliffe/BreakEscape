@@ -106,7 +106,7 @@ Director Magnus Netherton: Dr Adrian Tesseract. It is easier to say in a hangar 
 - beta_uplink_cut:
     Director Magnus Netherton: You kept his list. Gamma's defences are ours to read.
 - beta_wiped:
-    Director Magnus Netherton: He took the full list back. At Gamma we'll be guessing which weak points he's counting on.
+    Director Magnus Netherton: He took the full list back. At Gamma we'll be guessing what he's built and where.
 }
 -> stance
 
