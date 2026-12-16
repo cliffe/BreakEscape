@@ -39,7 +39,8 @@ State B, the second ring times out, then the callback
 2. Reload the page. About 6 s after the game loads, Ghost's incoming-call banner appears (the `game_loaded` twin ring).
 3. Do not answer. Wait for the ring to time out (about 20 s) and the banner to go. A missed-call row appears in Ghost's thread.
 4. Open the phone, open Ghost's thread, press the call button (the callback).
-   PASS: the call opens on the second-call speech ("You turned me down once. I'm holding the stair lock from the duty desk.") with a two-option menu: "Open it." and "Keep your lock. HaX will open it."
+   PASS: the call opens on the second-call speech ("You turned me down at St. Catherine's, so this isn't a deal. I want nothing from you." ... "I control the lock on the Gallery Stair.") with a two-option menu: "Open it. I'll take your help." and "No. HaX can open it without you." The choices appear only once Ghost has finished speaking, which takes 25 to 40 s; this is not a hang.
+   (Wording from the plain-talk rewrite, train T980. Builds before it show the older speech "You turned me down once. I'm holding the stair lock from the duty desk." and the menu "Open it." / "Keep your lock. HaX will open it.")
    FAIL: the only choice is "(Put the handset down.)". Stop and report. (The callback names its knot itself, so the console fallback line does not show here.)
 5. Do not pick yet. Reload the page (State C) with the menu showing, or pick now and skip to step 10.
 
@@ -57,9 +58,9 @@ State D, answer live without the ring timing out
 
 Finish
 
-10. Pick "Open it." (or in a second game "Keep your lock. HaX will open it.").
-11. PASS: after the pick Ghost speaks one line and a single "Got it." / "Understood." choice appears; pick it and the call ends. Globals: `ghost_second_done` true, `ghost_second` is "opened" (or "declined"); with "Open it." `lock_guard_known` is true and the line names who carries the code card. No ring again after another reload.
-12. Walk to server_hall and use the Gallery Stair door (server_hall to gallery). PASS: it opens (the unlock fires about 1.5 s after the flag). Before the call, the bark "Ghost's on your phone. Answer it." must appear on this door; after it, no bark.
+10. Pick "Open it. I'll take your help." (or in a second game "No. HaX can open it without you.").
+11. PASS: after the pick Ghost speaks one line and a single "Got it." / "Understood." choice appears; pick it and the call ends. Globals: `ghost_second_done` true, `ghost_second` is "opened" (or "declined"); with "Open it. I'll take your help." `lock_guard_known` is true and the line names who carries the code card. No ring again after another reload.
+12. Walk to server_hall and use the Gallery Stair door (server_hall to gallery). PASS: it opens (the unlock fires about 1.5 s after the flag). Before the call, the bark "Ghost's on your phone. Answer it." must appear on this door; after it, no bark. On the walk, HaX's earlier call and the server_hall guard ("Hall's closed. Turn around.") may interrupt. Answer HaX and pick "Back off." for the guard; neither is part of this check.
 
 Case a (second game, same seed): reload at the first choice of the first call.
 
