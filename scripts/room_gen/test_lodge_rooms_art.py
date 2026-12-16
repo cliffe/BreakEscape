@@ -589,7 +589,42 @@ class A8FoyerHall(unittest.TestCase):
             self.assertTrue(32 + 8 <= body[0] and body[0] + body[2] <= 320 - 8 and body[1] >= 64 + 8, (who, body))
             for c in blocked:
                 self.assertFalse(L._overlap(body, c), (who, body, c))
-        self.assertEqual({w: p for w, _n, _s, p in T.HALL_CROWD}["gwen"], (2.38, 7.09))
+        self.assertEqual({w: p for w, _n, _s, p in T.HALL_CROWD}["gwen"], (2.38, 7.12))
+
+    def test_hall_crowd_stand_ins_have_a_story_a_walkable_approach_and_clear_every_small_object(self):
+        """A8 diag: each stand-in has a story (a tap opens a talk); a player walking in from the aisle reaches a tile
+        within 24 px of each (no 'No path to target'); and no tap on a small hall object (cup, jack, laptop, dock, flight
+        case, bag, lectern) lands within 32 px of any stand-in figure box (x +/-10, y p-56..p+12)."""
+        sys.path.insert(0, str(ROOT / "tools" / "eh_art"))
+        import make_lodge_art_test as T
+        blocked = self._collisions("lodge_hall")
+        self.assertEqual(set(T.HALL_CROWD_INK), {w for w, _n, _s, _p in T.HALL_CROWD})
+        for who in T.HALL_CROWD_INK:
+            self.assertTrue((ROOT / T.HALL_CROWD_INK[who]).exists(), who)
+        seen, todo = {(176, 240)}, [(176, 240)]
+        while todo:
+            x, y = todo.pop()
+            for dx, dy in ((8, 0), (-8, 0), (0, 8), (0, -8)):
+                n = (x + dx, y + dy)
+                if n in seen or not (48 <= n[0] <= 304 and 72 <= n[1] <= 250):
+                    continue
+                if any(L._overlap((n[0] - 7, n[1] - 4, 14, 8), c) for c in blocked):
+                    continue
+                seen.add(n)
+                todo.append(n)
+        # hall-local boxes of the objects a player taps (x, y, w, h), read from the live twin
+        small = {"jack": (298, 131, 34, 59), "cup": (147, 127, 21, 20), "lectern": (102, 51, 30, 46),
+                 "laptop": (114, 127, 24, 18), "dock": (182, 129, 40, 16),
+                 "flightcase": (275, 173, 16, 23), "bag": (230, 131, 16, 23)}
+        for who, _name, _sprite, (x, y) in T.HALL_CROWD:
+            px, py = x * 32, y * 32
+            self.assertTrue(any(abs(sx - px) <= 24 and abs(sy - py) <= 24 for sx, sy in seen), (who, "no approach"))
+            fig = (px - 10, py - 56, 20, 68)
+            for name, (bx, by, bw, bh) in small.items():
+                cx, cy = bx + bw / 2, by + bh / 2
+                dx = max(fig[0] - cx, 0, cx - (fig[0] + fig[2]))
+                dy = max(fig[1] - cy, 0, cy - (fig[1] + fig[3]))
+                self.assertGreaterEqual((dx * dx + dy * dy) ** 0.5, 32, (who, name))
 
     def test_prop_boxes_do_not_cover_explicit_position_objects(self):
         """Fix M2: a prop (not a table, not wall-hung) must not cover an object the scenario places by x, y: the stick

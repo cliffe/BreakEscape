@@ -121,13 +121,16 @@ EAST_WALL_MOVES = {"lodge_key_safe": (9.2, 5.4), "lodge_hall_jack": (9.3, 4.1)}
 # first build put Wrona on the wall column and Hargreaves inside the AV table's collision, so both logged "Failed to
 # escape wall after 51 attempts". The aisle pair now stand south of the AV table (collision y 135-161).
 HALL_CROWD = [
-    ("gwen", "Gwen Pryce", "female_office_worker_v2", (2.38, 7.09)),     # display case, west of it
-    ("oduya", "Delphine Oduya", "female_blowse_v2", (2.85, 5.84)),       # tide clock, west of it
-    ("wrona", "Tomasz Wrona", "male_security_guard_v2", (9.31, 5.72)),   # side table, east of it
-    ("quayle", "Prof. Harriet Quayle", "female_scientist_v2", (9.25, 7.16)),  # signing table, east of it
-    ("hargreaves", "Mei Lin Hargreaves", "female_telecom_v2", (4.6, 5.9)),   # aisle, south of the AV table
-    ("secretary", "Siobhan Doyle", "female_nurse1_v2", (5.7, 7.1)),          # aisle
+    ("gwen", "Gwen Pryce", "female_office_worker_v2", (2.38, 7.12)),     # display case, west of it
+    ("oduya", "Delphine Oduya", "female_blowse_v2", (2.2, 3.9)),       # west wall, clear of the clock and laptop
+    ("wrona", "Tomasz Wrona", "male_security_guard_v2", (6.38, 2.88)),   # back of the hall, reachable from the aisle
+    ("quayle", "Prof. Harriet Quayle", "female_scientist_v2", (8.75, 4.0)),  # east side, clear of the jack and flight case
+    ("hargreaves", "Mei Lin Hargreaves", "female_telecom_v2", (4.88, 7.12)),   # aisle, south of the AV table
+    ("secretary", "Siobhan Doyle", "female_nurse1_v2", (5.75, 7.12)),          # aisle
 ]
+# A8 diag: every stand-in has a one-line story so a tap opens a talk, not a "No story path" warning.
+HALL_CROWD_INK = {who: f"scenarios/test_eh_lodge_art/ink/hall_{who}.json"
+                  for who in ("gwen", "oduya", "wrona", "quayle", "hargreaves", "secretary")}
 
 # A8 fix (proof findings c, d, e): twin-only fill-ins so a real tap shows what the art test needs to see. The real
 # lodge's flight case and bag are locked containers and the Wi-Fi card is a readable note (scenario_grep masks their
@@ -136,6 +139,7 @@ HALL_CROWD = [
 TWIN_OBJECT_FILL = {
     "lodge_wifi_card": {"takeable": True, "readable": True, "text": "Guest Wi-Fi card. Ask at the front desk.",
                         "observations": "A laminated card of guest Wi-Fi details."},
+    "lodge_key_safe": {"observations": "A small wall safe, locked."},
     "lodge_menon_flightcase": {"locked": False, "hasContents": True, "contents": [
         {"type": "notes", "id": "t_flightcase_note", "name": "Packing list", "takeable": False,
          "readable": True, "text": "Test contents: a packing list."}],
@@ -226,6 +230,7 @@ def build(types="old", moved=True, hall_crowd=True):
         if art_type and rid == "lodge_hall" and hall_crowd:
             room["npcs"].extend({"id": f"t_hall_{who}", "displayName": name, "npcType": "person", "spriteSheet": sprite,
                                  "position": {"x": x, "y": y},
+                                 "storyPath": HALL_CROWD_INK[who], "currentKnot": "start",
                                  "spriteTalk": f"assets/characters/{sprite[:-3]}_talk.png",
                                  "spriteVisemes": f"assets/characters/{sprite[:-3]}_visemes.png"}
                                 for who, name, sprite, (x, y) in HALL_CROWD)
