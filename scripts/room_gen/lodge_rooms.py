@@ -226,6 +226,12 @@ def room_lodge_bar():
     stand point +1.5 tiles south) is on a small snug table between them at y >= 190. Kettle stand point
     (96,118) is clear (the counter starts at x 112). Hidden rows y >= 256: nothing lower. Door lanes
     (W x 32-92, E x 228-288, y 64-118) are bare.
+
+    This builder is the OLD 10x10 layout and still defines every slot, collision id and position. Since A9 the
+    art path (ART["lodge_bar"], 11x10, room_eh_lodge_bar) draws on top of it: BAR_PROPS replaces the placeholder
+    sprites (drop_tables: credenza, counter, round table), so the sprite names above are the old ones. The art
+    back shelf keeps the credenza collision (id 7) and the counter keeps id 13; the spirits rack re-fits id 10.
+    The twin adds five static crowd stand-ins (t_bar_<who>), two wall lanterns and a table surface list.
     """
     r = G._Uni()
     # back wall
@@ -341,6 +347,12 @@ def room_lodge_office():
     (home within 25 px, straight line clear), the booking sheet on a small side table outside her
     frame, the door controller on the back wall by the E door, a key cabinet, sash window and
     filing cabinet. Only an E door (lane x 228-288, y 64-118: bare). Nothing is south of the office.
+
+    This builder is the OLD 10x10 layout and still defines every slot and collision id. Since A9 the art path
+    (ART["lodge_office"], 11x10, room_eh_lodge_office) draws on top of it with OFFICE_PROPS: the desk (id 7) and
+    the side table (id 14) keep their collision rects, the art replaces ids 17 and 19, and the rug sits at about
+    x 98-190, y 105-155. The sprite names above are the old placeholders. Siobhan's catch zone (48 px round her
+    post) and her desk items' elevation are unchanged.
     """
     r = G._Uni()
     # back wall

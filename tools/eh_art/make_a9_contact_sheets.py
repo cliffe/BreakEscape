@@ -100,14 +100,47 @@ def overlays(img, m, twin_room, collisions):
         d.text((fx - 14, fy + 4), str(n.get('id'))[-9:], fill=(255, 200, 255, 255))
 
 
+def rect_dist(px, py, x, y):
+    """Distance from a point to the 32x32 object cell whose top-left is (x, y)."""
+    dx = max(x - px, 0, px - (x + TILE))
+    dy = max(y - py, 0, py - (y + TILE))
+    return (dx * dx + dy * dy) ** 0.5
+
+
+def positions(twin_room, rid):
+    """Text lines: every scenario object (px, top-left of its 32x32 cell), every NPC (position and feet point), and every
+    object cell within 40 px of an NPC's position point or feet point (what a tap near a stand-in may also hit)."""
+    lines = [f'== {rid}']
+    objs = []
+    for o in twin_room.get('objects', []):
+        p = o.get('position')
+        if isinstance(p, dict):
+            objs.append((o.get('id'), o.get('name'), p['x'] * TILE, p['y'] * TILE))
+        else:
+            lines.append(f"  slot object (no explicit position): {o.get('id')} / {o.get('name')}")
+    for oid, name, x, y in objs:
+        lines.append(f'  object {oid} "{name}" cell x {x:.0f}-{x + 31:.0f}, y {y:.0f}-{y + 31:.0f}')
+    for n in twin_room.get('npcs', []):
+        p = n.get('position') or {}
+        px, py = p.get('x', 0) * TILE, p.get('y', 0) * TILE
+        lines.append(f"  npc {n.get('id')} position ({px:.0f}, {py:.0f}) feet ({px:.0f}, {py + BODY_DY:.0f})")
+        for oid, name, x, y in objs:
+            dp, df = rect_dist(px, py, x, y), rect_dist(px, py + BODY_DY, x, y)
+            if min(dp, df) <= 40:
+                lines.append(f'      near {oid} "{name}": {dp:.0f} px from the position point, {df:.0f} px from the feet point')
+    return lines
+
+
 def main(argv):
     if len(argv) != 2:
         sys.exit(__doc__)
     out_dir = argv[1]
     os.makedirs(out_dir, exist_ok=True)
     sc = C.render(os.path.join(ROOT, 'scenarios', 'test_eh_lodge_art', 'scenario.json.erb'))
+    report = []
     for rid, old, new in ROOM_SETS:
         twin = sc['rooms'][rid]
+        report += positions(twin, rid)
         panels = []
         for name, coll in ((old, False), (new, True)):
             m, img = render_map(name)
@@ -127,6 +160,9 @@ def main(argv):
                 crop = plain.crop(box)
                 crop.resize((crop.width * 4, crop.height * 4), Image.NEAREST).save(os.path.join(out_dir, label + '_4x.png'))
                 print('wrote', label + '_4x.png')
+    with open(os.path.join(out_dir, 'positions.txt'), 'w') as fh:
+        fh.write('\n'.join(report) + '\n')
+    print('wrote positions.txt')
 
 
 if __name__ == '__main__':
