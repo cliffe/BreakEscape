@@ -328,6 +328,51 @@ class ScenarioGrepTest < Minitest::Test
     refute_includes out, '{nightshade_file_held:}'
   end
 
+  def write_secret_fixtures
+    FileUtils.mkdir_p(File.join(@dir, 'sc', 'ink'))
+    write('sc/scenario.json.erb', <<~E)
+      <% x = 1 %>
+      {
+        "objects": [
+          {
+            "id": "till_box",
+            "locked": true,
+            "lockType": "password",
+            "requires": "brass_lantern",
+            "password": "night_owl"
+          },
+          {
+            "id": "cellar_door",
+            "requires": "cellar_key",
+            "lockType": "key"
+          },
+          {
+            "id": "mystery_box",
+            "requires": "odd_phrase"
+          }
+        ]
+      }
+    E
+    write('sc/ink/barman.ink', <<~I)
+      * {guess == "brass_lantern"} [Say it] -> knot_a
+      * {guess == "open_bar"} [Other] -> knot_a
+    I
+  end
+
+  def test_ids_blocks_password_fields_and_password_lock_requires
+    write_secret_fixtures
+    _, out, = run_grep('requires|password', File.join(@dir, 'sc', 'scenario.json.erb'), '--ids')
+    %w[brass_lantern night_owl odd_phrase].each { |v| refute_includes out, v }
+    assert_includes out, '"requires": "cellar_key"'
+  end
+
+  def test_ids_blocks_scenario_secrets_in_sibling_ink
+    write_secret_fixtures
+    _, out, = run_grep('guess', File.join(@dir, 'sc', 'ink', 'barman.ink'), '--ids')
+    refute_includes out, 'brass_lantern'
+    assert_includes out, '"open_bar"'
+  end
+
   def test_ids_var_value_masked
     write_ids_fixtures
     _, out, = run_grep('VAR|~', File.join(@dir, 'gate.ink'), '--ids')
