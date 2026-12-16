@@ -64,3 +64,50 @@ Also check, once, the earlier state in the real report: after step 1 (first call
 ## Reports
 
 Say per step PASS or FAIL, with the console line for steps 7 and 11 and a screenshot of the menu. Report anything else odd (voice missing, banner not shown, door bark wrong). Close the browser and the server by the PIDs you started.
+
+## Live proof
+
+Run 16 Dec 2026 on branch `fix/m10-ghost-second-call` at `e3596f7ec0` (worktree `m10-ghostcall`), keyless server on :3888 (puma PID 876676, stopped). Headless driver, one game per driver. Seed as written above, no BE_SPRITE (neutral default sprite `female_office_worker_v2`).
+
+Games: **24641** (main run, steps 1 to 12) and **24650** (interrupted-menu case). Both are m10_full_disclosure rows created by this run and listed in `tmp/handover/missions/m10_ghostcall/proof/games.txt`. No other game was driven.
+
+Result: the second call was never reached. The ring did not fire in either game, so there was no missed call, no callback and no `ghost_hold` menu to test. The fix itself is not proven on this seed. Blocked at step 2.
+
+### Steps
+
+| Step | Result | What the phone showed |
+|---|---|---|
+| 1. First call, played for real (game 24641) | PASS | Opened from the Duty Handset. First line: "Two hours' head start on everything in that bunker. Five buyers. One of them wants the hospitals." First choice menu: "1. You want your last job to be a hospital's worst day?" / "2. Sell it, then. I want to see who's buying." Picked 1. Ghost then offered "1. Understood." Picked it. Agent HaX then opened a call: "Stair's open. Workshop floor's below you." with "1. On my way." Picked it. Afterwards `ghost_call_done` true, `ghost_second_done` false. |
+| 1b. Ghost thread after the first call | PASS | Transcript, then only "1. (Put the handset down.)". No call button, no missed-call row. |
+| 2. Reload, banner about 6 s after load | FAIL | Reload 1: "RESUME SESSION?" prompt, then the title screen "Continue?", then the Mission Brief popup. No banner on screen. Reload 2: same, no banner. Reload 3 (brief left up while the ring window passed, then closed): no banner. Ghost's thread still ends at "You: Understood." with no missed-call row. |
+| 3. Do not answer, ring times out, missed-call row | NOT RUN | Blocked by step 2. |
+| 4. Callback opens on `ghost_hold` menu | NOT RUN | Blocked by step 2. Ghost's thread has no call button to press. |
+| 5. Do not pick, reload with menu up | NOT RUN | Blocked. |
+| 6 to 9. Reload, answer from banner or live, `ghost_hold` menu, no close | NOT RUN | Blocked. Console line for step 7 not captured. |
+| 10 to 11. Pick "Open it.", `ghost_second_done` true | NOT RUN | Blocked. |
+| 12. Gallery Stair door opens; bark before and none after | NOT RUN | Blocked. |
+
+### No-regression cases
+
+| Case | Game | Result | What the phone showed |
+|---|---|---|---|
+| First call interrupted at its first choice, then reloaded, then resumed | 24650 | PASS | Mid-menu reload at "1. You want your last job..." / "2. Sell it...". No banner after reload. Ghost's thread then showed the same two unanswered options. Agent HaX's thread had three unread messages, the first being "Duty line. The handset on the desk is ringing." with HaX replies "1. What's still live?", "2. Where are we?", "3. That's all." Picking Ghost option 1 continued the call to "1. Understood." Afterwards `ghost_call_done` true, `ghost_second_done` false. |
+| Second call interrupted mid-menu | - | NOT RUN | The second call never rang. |
+
+### Observations
+
+- **Ring did not fire on reload (step 2).** Three reloads in game 24641 and one in game 24650 gave no banner. Game 24650 showed a HaX thread line that the phone was ringing instead. The engine's load hook is `phone-ringer-dom.js` (game_loaded handler, line 784), which calls `nudge` in `phone-ringer.js` (line 1229). I did not trace further why no offer was queued in these seeded states. The seed is the likely cause, since the recipe's ring depends on a state I did not confirm.
+- **HaX said "Stair's open. Workshop floor's below you." straight after the first call** (game 24641). `stair_open` was true at that point. The brief expects the Gallery Stair door to stay locked until `ghost_second_done`, so this may be a different stair. Worth a look, not verified.
+- **The seed printed a NOTE**: the `voltage_power_captured` mapping on `gallery_shutter_cut` is not evaluated by `--set`, so its effects are not replayed. Not relevant to the ring, but the seed will not match a real run on that point.
+- **Reload path**: a normal reload shows "RESUME SESSION?", then the title's "Continue?" (Enter), then the Mission Brief (the Continue button). Each needs one input. The Mission Brief is intentional per the memory note.
+
+### Screenshots
+
+In `tmp/handover/missions/m10_ghostcall/proof/`:
+- `01-first-call-open.png` (game 24641, first call open)
+- `02-after-reload-banner-check.png`, `03-reload2-banner-check.png`, `04-reload3-after-enter.png`, `05-reload3-after-brief.png` (game 24641, no banner)
+- `06-first-call-menu-before-reload.png`, `07-after-reload-mid-first-call.png` (game 24650, first-call menu, before and after reload)
+
+### Processes
+
+Drivers closed by the `quit` command: game 24641 driver (node PID 897260, wrapper 897265, tail 897259), game 24650 driver (node PID 1127874, tail 1127873). Server stopped by PID 876676, port 3888 confirmed free. A peer session's driver on :3880 (game 24652) was left running; it is not this run's.
