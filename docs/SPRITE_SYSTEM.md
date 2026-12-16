@@ -176,6 +176,52 @@ Asset format (produced by `tools/pixellab_pipeline.py`):
   2–6 s whenever the mouth is resting, including pauses mid-line. Each NPC's id seeds its own
   schedule, so two portraits never blink in step.
 
+## Portrait Gestures (`spriteGestures`)
+
+`spriteGestures` is optional and needs `spriteVisemes`. It lets the portrait play a short body
+gesture, such as holding an item out to the camera, while lip sync and blinks carry on. Ink asks
+for one with a tag on the NPC line that should carry it:
+
+```ink
+#give_item:keycard
+#gesture:give
+Here, take my keycard.
+```
+
+The gesture starts with the next NPC line shown, plays in to its `hold` frame, holds while the
+line's audio plays (at least 900 ms), then plays back out to rest. Each frame draws the gesture
+cell, then the current viseme column clipped to `faceRect`, so the mouth and eyes keep moving.
+An unknown name or a missing sheet does nothing.
+
+```json
+"spriteGestures": "assets/characters/kevin_park_gestures.png"
+```
+
+Asset format (`tools/pixellab_gestures.py build`): `<key>_gestures.png`, one row of 128px cells
+with column 0 the viseme rest frame, and `<key>_gestures.json`:
+`{"frameSize":128,"faceRect":[x,y,w,h],"gestures":{"give":{"frames":[1,..,7],"fps":8,"hold":3}}}`.
+Every cell is the rest frame except the moving limb below the neck (the build "lock"), so the
+head matches the viseme sheet pixel for pixel. A `portraitVariants` entry that swaps
+`spriteVisemes` must bring its own `spriteGestures`, or the variant has none.
+
+### Adding a "give" gesture to an NPC who hands over items
+
+About 2 PixelLab generations per take; budget 2 takes per NPC.
+
+1. `python3 tools/pixellab_gestures.py gen <key> give --takes 2 --start "the trouser pocket"`.
+   The built-in prompt is the recipe that worked for Kevin (notes in the tool). Set `--start` to
+   where the rest pose has the hand: "the desk", "the folded arms", "his side".
+2. Look at `tmp/pixellab/<key>/gestures/contact_give_tNN.png`. Pick a take where the hand comes
+   toward the camera palm up with the item showing, stays below the chin and smaller than the
+   face, and does not read as a punch.
+3. `python3 tools/pixellab_gestures.py build <key> --pick give=give_tNN:1,2,3,4,5,6,7 --hold give=3`
+   (the frames to keep, from the take's own numbering; `hold` indexes that list, normally the peak).
+4. `python3 tools/gesture_preview_gif.py <key> give tmp/<key>_give.gif --bg assets/backgrounds/rooms/<room>.png`
+   to check it talking; the head must not jump between frames.
+5. Add `spriteGestures` to the NPC and `#gesture:give` after each `#give_item` tag in its ink, then
+   compile the ink, run the mission's ink routes, and refresh the goldens that copy NPC fields
+   (deduction_t5 rooms, ops-unchanged).
+
 ## Alternative Portraits (`portraitVariants`)
 
 An NPC can carry a second (or third) dialogue portrait, such as m05's David Torres slumped and

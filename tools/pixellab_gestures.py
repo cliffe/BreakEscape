@@ -10,7 +10,7 @@ column clipped to the face rect on top (mouth, chin and blink keep working mid-g
 For that to be seamless every gesture frame keeps the rest frame's head: `build` pastes
 the rest head (rows above the neck) back over each picked frame.
 
-  gen   KEY GESTURE --action "..." [--frames 8] [--takes 2] [--seed N]
+  gen   KEY GESTURE [--action "..." | --start "the desk"] [--frames 8] [--takes 2] [--seed N]
         submit runs, save frames and a contact sheet under tmp/pixellab/KEY/gestures/
   build KEY --pick give=give_t01:1,2,3,4,5,6,7 [--pick nod=...] [--hold give=4] [--neck 44]
         lock the picked frames to rest outside the moving limb and write assets/characters/KEY_gestures.png + .json
@@ -39,10 +39,22 @@ RUNS = MAIN / "tmp/pixellab"
 
 LOCK = ("Static camera. The head, face, hair and glasses do not move, tilt or bob; the eyes stay open. "
         "The feet and the other arm stay where they are. ")
+# Prompt recipe for "give" (Kevin, Dec 2026: 7 wordings tried, take t08 picked). What worked:
+#  - say "friendly, not aggressive, handing something over": a fist with the knuckles to the camera
+#    reads as a punch, and "toward the camera, foreshortened, larger" alone gave a fist bigger than the head
+#  - palm up with a small item showing (keycard edge) reads as an offer at 128px; a bare closed fist does not
+#  - cap it: "no bigger than his face and stays below his chin" (the lock pastes the rest head over
+#    anything above the neck, and the lip-sync face clip draws over the face rect)
+#  - step-by-step wording ("leaves the pocket; forearm rises; reaches toward the camera; holds; returns")
+#    gets the toward-camera motion; a plain "reaches forward" goes sideways in a front view
+#  - start the motion from where the rest pose has the hand (pocket, desk, folded arms): edit {start}
 GESTURES = {
-    "give": "One hand comes out of the pocket and reaches forward toward the viewer at chest height, "
-            "the fist closed around something small, held out as if offering it, then the hand goes "
-            "back to the pocket.",
+    "give": "Friendly, not aggressive, handing something over. Front view, step by step: the right hand "
+            "leaves {start}; the forearm rises in front of the body; the forearm reaches toward the camera "
+            "until the hand is in front of the lower chest, nearer the viewer and a little larger. The hand is "
+            "closed, palm facing up, fingers curled shut around a small keycard whose edge shows between the "
+            "fingers. The hand is no bigger than the face and stays below the chin. It holds still there; then "
+            "the arm returns to {start}.",
 }
 
 
@@ -69,24 +81,36 @@ def cmd_gen(a):
     _, _, rest = rest_frame(a.key)
     out = RUNS / a.key / "gestures"
     out.mkdir(parents=True, exist_ok=True)
-    action = LOCK + (a.action or GESTURES.get(a.gesture) or sys.exit(f"--action needed for {a.gesture}"))
+    action = LOCK + (a.action or (GESTURES.get(a.gesture) or sys.exit(f"--action needed for {a.gesture}"))
+                     .replace("{start}", a.start))
     api = PixelLab()
     jobs = []
     n = 1
     for _ in range(a.takes):
-        while list(out.glob(f"{a.gesture}_t{n:02d}_f*.png")) or any(t == f"{a.gesture}_t{n:02d}" for t, _ in jobs):
-            n += 1
-        take = f"{a.gesture}_t{n:02d}"
+        # Reserve the take name with an exclusive create, so parallel gen runs never share a take.
+        while True:
+            take = f"{a.gesture}_t{n:02d}"
+            if list(out.glob(f"{take}_f*.png")):
+                n += 1
+                continue
+            try:
+                with open(out / f"{take}.json", "x") as fh:
+                    fh.write(json.dumps({"action": action, "status": "submitted"}))
+                break
+            except FileExistsError:
+                n += 1
         body = {"first_frame": b64_image(rest), "last_frame": b64_image(rest), "action": action,
                 "frame_count": a.frames, "no_background": True, "seed": (a.seed or 0) + n}
-        jobs.append((take, api.post("/animate-with-text-v3", body)["background_job_id"]))
-        print(f"submitted {take}")
+        jid = api.post("/animate-with-text-v3", body)["background_job_id"]
+        (out / f"{take}.json").write_text(json.dumps({"action": action, "status": "submitted", "job": jid}))
+        jobs.append((take, jid))
+        print(f"submitted {take} job {jid}")
     for take, jid in jobs:
         last, usage = api.wait_job(jid, take)
         frames = [decode_image(im) for im in find_images(last)]
         for i, f in enumerate(frames):
             f.save(out / f"{take}_f{i}.png")
-        (out / f"{take}.json").write_text(json.dumps({"action": action, "usage": usage, "frames": len(frames)}, indent=1))
+        (out / f"{take}.json").write_text(json.dumps({"action": action, "job": jid, "usage": usage, "frames": len(frames)}, indent=1))
         print(f"{take}: {len(frames)} frames, usage {usage}; contact {contact(out, take, frames)}")
 
 
@@ -187,6 +211,8 @@ def main():
     g.add_argument("--frames", type=int, default=8)
     g.add_argument("--takes", type=int, default=2)
     g.add_argument("--seed", type=int)
+    g.add_argument("--start", default="the trouser pocket",
+                   help="where the rest pose has the hand, for the recipe prompts (e.g. 'the desk')")
     b = s.add_parser("build")
     b.add_argument("key")
     b.add_argument("--pick", action="append", required=True)
