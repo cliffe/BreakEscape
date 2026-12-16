@@ -1,0 +1,13 @@
+{
+  "key": "eb4b500ece9d31abd038492c7713e409",
+  "npc": "narrator",
+  "text": "Derek Lawson's file is on top of the nearer bin. You pull it through as you pass.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, grave. A records archive burning its own past at night, and the people who were filed in it.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m09_digital_archaeology",
+  "source": "generate",
+  "generated": "2026-12-15",
+  "recorded_at": "2026-12-15T22:37:25Z"
+}

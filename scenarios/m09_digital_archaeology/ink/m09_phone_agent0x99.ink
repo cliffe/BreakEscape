@@ -247,14 +247,19 @@ The catalogue keeps something else live. Their ledger.
 -> ask
 
 = ask
-+ [Ledger or stacks first?]
+// NP1 m5: the two questions are stale once the player is in the stacks, so a thread
+// reopened later (the re-run reads today's globals) offers only the way on.
++ {not stacks_entered} [Ledger or stacks first?]
     The ledger keeps. Her shredder doesn't. Stacks first.
-+ [She's shredding Series R?]
++ {not stacks_entered} [She's shredding Series R?]
     Box by box. The first sixteen are already gone.
     The ledger keeps. Her shredder doesn't. Stacks first.
 // Playtest round 2 m-1: a way out of the call's two questions, so a player who
 // heads straight for the gate reaches the hub (Victoria's topic) at once.
-+ [Something else.]
++ {not stacks_entered} [Something else.]
+    ~ flag1_to_hub = true
+// NP1 review m8: once the stacks are entered the questions are gone, so the lone button reads as the way on.
++ {stacks_entered} [Go on.]
     ~ flag1_to_hub = true
 -
 Her card's on a reel at her hip. You've done this before.
@@ -649,25 +654,16 @@ He's giving it away. At oh-six-hundred it starts going out, city by city.
 // Playtest R1 C-m-5: the question is hers, in the same bubble.
 There's a release key on here that sends it everywhere in the same minute. He means to use it.
 He'll call it full disclosure.
-// The D-02 line, once, split at its sentence breaks for the 25-word cap.
-+ [Isn't it?]
-    // Educational R1 E-M1/E-m1: "usually" and "to everyone" restored; coordinated ends with the public.
-    Full disclosure is one researcher publishing one flaw, in full, to everyone. Usually because the vendor stopped answering.
-    His notice was the coordinated kind: vendor first, time to fix it, then the public. This is every weapon we hold, handed out at once.
--
-+ [Who gets it first?]
-    The cells. Oh-four-hundred, UTC. Two hours ahead of everyone else.
-    And his defences at Tomb Gamma are on here. Every one of them built from an entry in the stolen database.
-+ [What's he hiding behind?]
-    A list of his defences at Tomb Gamma. Every one of them built from an entry in the stolen database.
-    And the cells get it at oh-four-hundred, UTC. Two hours ahead of everyone else.
--
-+ [Analysis had a guess. Is it on there?]
-    His own number. Analysis guessed low.
-    One thousand one hundred to two thousand six hundred. The first month. He's signed it.
-+ [How many people, HaX?]
-    One thousand one hundred to two thousand six hundred. The first month. He's signed it.
--
+// NP1 m11: the three single-answer screens (Isn't it / who first / how many) are one run
+// of HaX's lines now; the only choice left is the realisation one below. Every fact kept.
+// The D-02 line, split at its sentence breaks for the 25-word cap.
+// Educational R1 E-M1/E-m1: "usually" and "to everyone" restored; coordinated ends with the public.
+It isn't. Full disclosure is one researcher publishing one flaw, in full, to everyone. Usually because the vendor stopped answering.
+His notice was the coordinated kind: vendor first, time to fix it, then the public. This is every weapon we hold, handed out at once.
+The cells get it first. Oh-four-hundred, UTC. Two hours ahead of everyone else.
+And his defences at Tomb Gamma are on here. Every one of them built from an entry in the stolen database.
+Analysis guessed hundreds dead. They guessed low.
+His own estimate: one thousand one hundred to two thousand six hundred in the first month. He's signed it.
 {m06_minder_walked:
     Kemal Aydin walked out on a smaller number than this.
 }
@@ -1103,9 +1099,9 @@ Sent. He'll read it tonight.
 - flag2_submitted and cage_opened:
     // Scenario design R5 m1: with ring (b) gone, a stacks-first player may not be in the cage.
     {in_cage:
-        Step out of the cage. You've a call coming.
+        Leave the cage. The Recruiter will ring once you're out in the stacks.
     - else:
-        Keep moving. You've a call coming.
+        Stay close. The Recruiter's about to ring. Answer her, and I'll open Sorensen's office.
     }
 // Scenario design R1 m1 (R2 n4, R3 n1: above the hatch and flag-2 rows): Victoria's m03 payoff,
 // until the code is asked for.

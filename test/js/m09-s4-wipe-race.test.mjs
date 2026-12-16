@@ -106,7 +106,7 @@ test('uplink lead: hidden until the race starts, five actions in order, a second
   assert.deepEqual(lead.triggerOnInteract.map(a => a.type), ['hint', 'hint', 'hint', 'give_item', 'set_global']);
   const run = state => lead.triggerOnInteract.filter(a => evalCond(a.condition, state)).map(a => a.message || a.type);
   const fresh = { beta_wipe_started: true, beta_uplink_cut: false, beta_wiped: false };
-  assert.deepEqual(run(fresh), ['You pull the lead. The lights on it go out.', 'give_item', 'set_global']);
+  assert.deepEqual(run(fresh), ["You pull the lead. The wipe stops, and Tomb Beta's full defences list is saved.", 'give_item', 'set_global']);
   assert.deepEqual(run({ ...fresh, beta_uplink_cut: true }), ['Pulled. The lead hangs loose.']);
   assert.deepEqual(run({ ...fresh, beta_wiped: true }), ['Dead. Nothing left on the other end.']);
   const give = lead.triggerOnInteract[3];

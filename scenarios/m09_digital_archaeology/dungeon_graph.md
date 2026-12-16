@@ -584,7 +584,7 @@ flowchart TD
   rc_dock_office_key_29{"Key Ring, Dock Office"}
   rc_npc_lyle_dillard_30("Lyle Dillard")
   rc_beta_uplink_lead_31{"Tomb Beta Uplink"}
-  rc_tape_side_console_32{"Wipe Console"}
+  rc_tape_side_console_32{"Legacy Interviews Wipe Console"}
   rc_npc_jesse_tran_33("Jesse Tran")
   rc_field_laptop_34{"Field Laptop"}
   rc_drop_terminal_35{"SAFETYNET Drop Terminal"}
@@ -620,7 +620,7 @@ flowchart TD
   rc_lease_file_65{"Lease Abstract and Construction File"}
   rc_danny_sheet_66{"Broker's Note: D. Foster"}
   rc_refit_ledger_67{"Build-Out Ledger"}
-  rc_deck_controller_68{"Tape Deck Controller"}
+  rc_deck_controller_68{"Alpha Tape Deck Controller"}
   rc_clerk_certificate_69{"Framed Certificate"}
   rc_shelf_code_legend_70{"Shelf Marks"}
   rc_alpha_tape_deck_71{"Reel Deck"}
