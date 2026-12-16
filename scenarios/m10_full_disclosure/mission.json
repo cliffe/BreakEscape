@@ -4,7 +4,7 @@
   "description": "Tomb Gamma, a Cold War bunker under Montana. At six o'clock the man behind ENTROPY's plan releases every weakness SAFETYNET ever catalogued to every city at once. Raid the bunker with Task Force Null, take his systems one host at a time, find the sleeper on your own team, and decide at his console what happens to the database, and to him.",
   "difficulty_level": 3,
   "secgen_scenario": "break_escape/safetynet/m10_full_disclosure.xml",
-  "_vm_wire": "VM-WIRE: secgen_scenario points at the SecGen draft (three targets — bunker_monitor, release_host, core_host — plus the Kali attack_vm). The box is not built yet; flag values are generated at build (F9: confirm the three hostnames, that each station takes the right flag, and that root login over SSH is refused on the release and core hosts). lab_sheet_url points at the published walkthrough on HacktivityLabSheets.",
+  "_vm_wire": "VM-WIRE: secgen_scenario points at the SecGen scenario (three targets — bunker_monitor, release_host, core_host — plus the Kali attack_vm). The box is built and was live-verified 4/4 on 20 Nov; flag values are generated at build. lab_sheet_url points at the published walkthrough on HacktivityLabSheets.",
   "collection": "season_1",
   "lab_sheet_url": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/m10-full-disclosure/",
   "ui_theme": "spy",
@@ -217,7 +217,7 @@
       "Any ending but Join"
     ]
   },
-  "developmentStatus": "Stage 9 assembly (draft)",
+  "developmentStatus": "VM built and live-verified 4/4 (20 Nov); story rework landed",
   "version": "0.1.0",
   "estimated_duration_minutes": 105,
   "lastUpdated": "2026-10-21"
