@@ -910,6 +910,36 @@
               "onceOnly": true,
               "delayMs": 3000,
               "bark": "Right, five minutes on the sofa. The plans can wait."
+            },
+            {
+              "_kitKey": "npc_used_kit_sofa_holds_ca12_away",
+              "_comment": "16 Dec window fix: after her sofa rest she stays away (held) until the player has looked at the open screen (screen_seen), the 50 s fallback sets sat, or done. Not held when the screen was already seen.",
+              "eventPattern": "npc_used:kit_sofa",
+              "condition": "globalVars.kit_ca12_out === true && globalVars.kit_ca12_scene_go === true && !globalVars.kit_ca12_sat && !globalVars.kit_ca12_done && !globalVars.kit_ca12_screen_seen",
+              "onceOnly": true,
+              "needs": "suspend"
+            },
+            {
+              "_kitKey": "chg_ca12_screen_seen_resumes_thandiwe",
+              "eventPattern": "global_variable_changed:kit_ca12_screen_seen",
+              "condition": "value === true && globalVars.kit_ca12_out === true",
+              "onceOnly": true,
+              "delayMs": 2000,
+              "needs": "resume"
+            },
+            {
+              "_kitKey": "chg_ca12_sat_resumes_thandiwe",
+              "eventPattern": "global_variable_changed:kit_ca12_sat",
+              "condition": "value === true && globalVars.kit_ca12_out === true",
+              "onceOnly": true,
+              "needs": "resume"
+            },
+            {
+              "_kitKey": "chg_ca12_done_resumes_thandiwe",
+              "eventPattern": "global_variable_changed:kit_ca12_done",
+              "condition": "value === true && globalVars.kit_ca12_out === true",
+              "onceOnly": true,
+              "needs": "resume"
             }
           ]
         },
