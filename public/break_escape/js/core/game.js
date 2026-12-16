@@ -2182,8 +2182,9 @@ export async function create() {
     if (gameScenario.objectives && window.objectivesManager) {
         console.log('📋 Initializing objectives from scenario...');
         // Lab games (a `social` block) open a globalVariable-gated aim as soon as
-        // the global changes; other scenarios keep the load-time check only
-        window.objectivesManager.initialize(gameScenario.objectives, { liveGlobalUnlock: !!gameScenario.social });
+        // the global changes; so does a scenario that sets `"liveGlobalUnlock": true`
+        // at its top level (m07's optional feeder aim). Others keep the load-time check only
+        window.objectivesManager.initialize(gameScenario.objectives, { liveGlobalUnlock: !!gameScenario.social || gameScenario.liveGlobalUnlock === true });
         
         // Create UI panel (dynamically import to avoid circular dependencies)
         import('../ui/objectives-panel.js').then(module => {
