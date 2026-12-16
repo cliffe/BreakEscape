@@ -37,11 +37,33 @@ def floor_box(h):
     return (32, 65, 288, h - 12)
 
 
+RUG_DY = 32   # office: the generated rug lay under the desk (x 113-205, y 74-122); it moves down to y 106-154 so the desk top (y 64-104) does not half-cover it
+
+
+def move_rug(a, dy=RUG_DY):
+    """Shift the red rug down by `dy` px (whole pixels, no resizing). The vacated floor is filled from the plain boards
+    at x 211-285 on the same rows (cyclic, 75 px), so the plank rows line up."""
+    rgb = a[:, :, :3].astype(int)
+    m = np.zeros(rgb.shape[:2], bool)
+    m[70:127, 109:210] = (rgb[70:127, 109:210, 0] - rgb[70:127, 109:210, 1]) > 20
+    ys, xs = np.nonzero(m)
+    y0, y1, x0, x1 = ys.min() - 2, ys.max() + 3, xs.min() - 2, xs.max() + 3
+    block = a[y0:y1, x0:x1].copy()
+    out = a.copy()
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            out[y, x] = a[y, 211 + (x - x0) % 75]
+    out[y0 + dy:y1 + dy, x0:x1] = block
+    return out
+
+
 def build(name):
     src, h, mul = SPECS[name]
     img = Image.open(os.path.join(SRC, src)).convert("RGBA")
     assert img.size == (320, h), img.size
     a = _scale(np.array(img), floor_box(h), mul)
+    if name == "office":
+        a = move_rug(a)
     a = warm_back_wall(a)
     a = floor_edge(a)
     out = widen_shell(Image.fromarray(a, "RGBA"), 10)

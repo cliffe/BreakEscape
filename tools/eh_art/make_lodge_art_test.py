@@ -136,6 +136,18 @@ HALL_CROWD = [
 HALL_CROWD_INK = {who: f"scenarios/test_eh_lodge_art/ink/hall_{who}.json"
                   for who in ("gwen", "oduya", "wrona", "quayle", "hargreaves", "secretary")}
 
+# A9: the bar's crowd. Oduya and Wrona are the bar's own NPCs (home points in the lodge); these five are the other
+# suspects the H2 needs list sends to the bar. Static stand-ins in the open floor south of the tables and east of the
+# counter, hidden rows (y >= 256) and the two door lanes (W x32-92, E x260-320, y64-118) left clear. Ids t_bar_<who>.
+BAR_CROWD = [
+    ("gwen", "Gwen Pryce", "female_office_worker_v2", (2.0, 7.4)),
+    ("menon", "Ravi Menon", "male_nerd_v2", (1.8, 5.0)),
+    ("quayle", "Prof. Harriet Quayle", "female_scientist_v2", (9.0, 7.4)),
+    ("hargreaves", "Mei Lin Hargreaves", "female_telecom_v2", (9.0, 6.25)),
+    ("secretary", "Siobhan Doyle", "female_nurse1_v2", (8.2, 5.3)),
+]
+BAR_CROWD_INK = {who: f"scenarios/test_eh_lodge_art/ink/bar_{who}.json" for who, *_ in BAR_CROWD}
+
 # A8 fix (proof findings c, d, e): twin-only fill-ins so a real tap shows what the art test needs to see. The real
 # lodge's flight case and bag are locked containers and the Wi-Fi card is a readable note (scenario_grep masks their
 # text, so these are neutral stand-ins with no code in them); Menon gets a one-line test story like the net-mender
@@ -185,7 +197,7 @@ def room_type(spec, rid, types):
     return spec["type"]
 
 
-def build(types="old", moved=True, hall_crowd=True):
+def build(types="old", moved=True, hall_crowd=True, bar_crowd=True):
     import lodge_rooms
     f = lodge_fields()
     rooms, flags = {}, {}
@@ -238,6 +250,13 @@ def build(types="old", moved=True, hall_crowd=True):
                                  "spriteTalk": f"assets/characters/{sprite[:-3]}_talk.png",
                                  "spriteVisemes": f"assets/characters/{sprite[:-3]}_visemes.png"}
                                 for who, name, sprite, (x, y) in HALL_CROWD)
+        if art_type and rid == "lodge_bar" and bar_crowd:
+            room["npcs"].extend({"id": f"t_bar_{who}", "displayName": name, "npcType": "person", "spriteSheet": sprite,
+                                 "position": {"x": x, "y": y},
+                                 "storyPath": BAR_CROWD_INK[who], "currentKnot": "start",
+                                 "spriteTalk": f"assets/characters/{sprite[:-3]}_talk.png",
+                                 "spriteVisemes": f"assets/characters/{sprite[:-3]}_visemes.png"}
+                                for who, name, sprite, (x, y) in BAR_CROWD)
         rooms[pre(rid)] = room
     # A4: the porch's south 64 px sit under the quay's open join, and the engine gives that overlap to the quay's ambient
     # fill (lighting.js fillAreas). A different porch ambient shows as a darker rectangle across the join, so the two
@@ -296,10 +315,12 @@ def main(argv=None):
     ap.add_argument("--types", choices=("old", "art", "built"), default="old")
     ap.add_argument("--hall-crowd", action=argparse.BooleanOptionalAction, default=True,
                     help="static stand-ins for the six suspects in the art hall (default on)")
+    ap.add_argument("--bar-crowd", action=argparse.BooleanOptionalAction, default=True,
+                    help="static stand-ins for five suspects in the art bar (default on)")
     ap.add_argument("--unmoved", action="store_true", help="keep the lodge's own light positions")
     ap.add_argument("--out", default=os.path.join(ROOT, "scenarios", "test_eh_lodge_art"))
     a = ap.parse_args(argv)
-    sc = build(a.types, moved=not a.unmoved, hall_crowd=a.hall_crowd)
+    sc = build(a.types, moved=not a.unmoved, hall_crowd=a.hall_crowd, bar_crowd=a.bar_crowd)
     os.makedirs(a.out, exist_ok=True)
     with open(os.path.join(a.out, "scenario.json.erb"), "w") as fh:
         json.dump(sc, fh, indent=2)

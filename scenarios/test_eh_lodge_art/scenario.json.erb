@@ -898,6 +898,20 @@
             "color": "#fff1d6",
             "radius": 100,
             "intensity": 0.4
+          },
+          {
+            "x": 2.8,
+            "y": 1.4,
+            "color": "#ffd9a0",
+            "radius": 70,
+            "intensity": 0.5
+          },
+          {
+            "x": 8.2,
+            "y": 1.4,
+            "color": "#ffd9a0",
+            "radius": 70,
+            "intensity": 0.5
           }
         ],
         "emitters": {
@@ -942,6 +956,76 @@
             "x": 5.9,
             "y": 5.6
           }
+        },
+        {
+          "id": "t_bar_gwen",
+          "displayName": "Gwen Pryce",
+          "npcType": "person",
+          "spriteSheet": "female_office_worker_v2",
+          "position": {
+            "x": 2.0,
+            "y": 7.4
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/bar_gwen.json",
+          "currentKnot": "start",
+          "spriteTalk": "assets/characters/female_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/female_office_worker_visemes.png"
+        },
+        {
+          "id": "t_bar_menon",
+          "displayName": "Ravi Menon",
+          "npcType": "person",
+          "spriteSheet": "male_nerd_v2",
+          "position": {
+            "x": 1.8,
+            "y": 5.0
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/bar_menon.json",
+          "currentKnot": "start",
+          "spriteTalk": "assets/characters/male_nerd_talk.png",
+          "spriteVisemes": "assets/characters/male_nerd_visemes.png"
+        },
+        {
+          "id": "t_bar_quayle",
+          "displayName": "Prof. Harriet Quayle",
+          "npcType": "person",
+          "spriteSheet": "female_scientist_v2",
+          "position": {
+            "x": 9.0,
+            "y": 7.4
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/bar_quayle.json",
+          "currentKnot": "start",
+          "spriteTalk": "assets/characters/female_scientist_talk.png",
+          "spriteVisemes": "assets/characters/female_scientist_visemes.png"
+        },
+        {
+          "id": "t_bar_hargreaves",
+          "displayName": "Mei Lin Hargreaves",
+          "npcType": "person",
+          "spriteSheet": "female_telecom_v2",
+          "position": {
+            "x": 9.0,
+            "y": 6.25
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/bar_hargreaves.json",
+          "currentKnot": "start",
+          "spriteTalk": "assets/characters/female_telecom_talk.png",
+          "spriteVisemes": "assets/characters/female_telecom_visemes.png"
+        },
+        {
+          "id": "t_bar_secretary",
+          "displayName": "Siobhan Doyle",
+          "npcType": "person",
+          "spriteSheet": "female_nurse1_v2",
+          "position": {
+            "x": 8.2,
+            "y": 5.3
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/bar_secretary.json",
+          "currentKnot": "start",
+          "spriteTalk": "assets/characters/female_nurse1_talk.png",
+          "spriteVisemes": "assets/characters/female_nurse1_visemes.png"
         }
       ],
       "objects": [
@@ -1402,7 +1486,7 @@
       ]
     },
     "t_lodge_office": {
-      "type": "room_lodge_office",
+      "type": "room_eh_lodge_office",
       "door_sign": "Office",
       "connections": {
         "east": "t_lodge_foyer"
@@ -1553,7 +1637,7 @@
       ]
     },
     "t_lodge_cloakroom": {
-      "type": "room_lodge_cloakroom",
+      "type": "room_eh_lodge_cloakroom",
       "door_sign": "Cloakroom",
       "connections": {
         "west": "t_lodge_foyer"

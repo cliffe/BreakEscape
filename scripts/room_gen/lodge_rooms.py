@@ -740,8 +740,56 @@ HALL_PROPS = [
     {"key": "eh_lodge_portrait", "x": 193, "y_top": 12, "layer": "items", "base": 0},
 ]
 
+# Bar props (A9; tools/eh_art/make_bar_office_cloak_props.py, all scripted). The counter, back shelf and the three round
+# tables keep the old table collisions (ids 13, 7, 19, 22, 28: the old table sprites go through drop_tables). The spirits
+# rack replaces the old drinks cabinet collision (id 10, rect unchanged: x 162, y 92, 40x8); the till (x 154) stands just
+# west of it. Four chairs are new collisions (base 8). Two caged wall lanterns flank the back bar (flames on the twin's
+# bar lights (2.8, 1.4) and (8.2, 1.4)); the portrait and dartboard hang between them with 4 px or more of wall between
+# boxes. Nothing stands in the W lane (x 32-92, y 64-118) or the E lane (x 260-320, y 64-118).
+BAR_PROPS = [
+    {"key": "eh_lodge_serving_counter", "x": 112, "y_top": 110, "layer": "tables", "base": 0},
+    {"key": "eh_lodge_back_shelf", "x": 92, "y_top": 64, "layer": "tables", "base": 0},
+    {"key": "eh_lodge_spirits_rack", "x": 160, "y_top": 54, "layer": "items", "base": 8, "inset": 2, "replaces": 10},
+    {"key": "eh_lodge_round_table", "x": 140, "y_top": 184, "layer": "tables", "base": 0},
+    {"key": "eh_lodge_round_table", "x": 96, "y_top": 206, "layer": "tables", "base": 0},
+    {"key": "eh_lodge_round_table", "x": 189, "y_top": 206, "layer": "tables", "base": 0},
+    {"key": "eh_lodge_snug_chair_e", "x": 80, "y_top": 208, "layer": "items", "base": 8, "inset": 3},
+    {"key": "eh_lodge_snug_chair_w", "x": 134, "y_top": 208, "layer": "items", "base": 8, "inset": 3},
+    {"key": "eh_lodge_snug_chair_e", "x": 173, "y_top": 208, "layer": "items", "base": 8, "inset": 3},
+    {"key": "eh_lodge_snug_chair_w", "x": 227, "y_top": 208, "layer": "items", "base": 8, "inset": 3},
+    {"key": "eh_lodge_dartboard_old", "x": 216, "y_top": 26, "layer": "items", "base": 0},
+    {"key": "eh_lodge_portrait", "x": 104, "y_top": 12, "layer": "items", "base": 0},
+    {"key": "eh_lodge_caged_lantern", "x": 81, "y_top": 21, "layer": "items", "base": 0},
+    {"key": "eh_lodge_caged_lantern", "x": 253, "y_top": 21, "layer": "items", "base": 0},
+]
+# Office props (A9). The desk, side table and Siobhan's fixed chair keep their old footprints and collisions (her catch
+# zone and sight lines do not change); the old chair is an object, not decor, so it stays. The filing cabinet and
+# bookcase replace the old collisions 17 and 19. The sash window and portrait hang on the back wall. No lantern: the
+# office light (173, 83) is a sourceless desk glow. The shell's rug is at y 106-154 (x 113-205), under Siobhan's chair.
+OFFICE_PROPS = [
+    {"key": "eh_lodge_secretary_desk", "x": 96, "y_top": 64, "layer": "tables", "base": 0},
+    {"key": "eh_lodge_side_table", "x": 196, "y_top": 132, "layer": "tables", "base": 0},
+    {"key": "eh_lodge_filing_cabinet_oak", "x": 258, "y_top": 132, "layer": "items", "base": 8, "inset": 2, "replaces": 17},
+    {"key": "eh_lodge_bookcase_low", "x": 40, "y_top": 150, "layer": "items", "base": 6, "inset": 2, "replaces": 19},
+    {"key": "eh_lodge_sash_window", "x": 40, "y_top": 16, "layer": "items", "base": 0},
+    {"key": "eh_lodge_portrait", "x": 160, "y_top": 12, "layer": "items", "base": 0},
+]
+# Cloakroom props (A9). The peg board and three cloaks (one hooded, faceless, static, never tappable) hang on the back
+# wall clear of the lantern-free plaster; the shell's dark floor grating (x 36-92, y 70-110) lies in the W lane, flat, no
+# collision. The low cupboard (old credenza) and settle (old seat) keep the old collisions 12 and 16. The boot rack lies
+# well east of the coat tree box (x 251-272, y 99-144) and south of it.
+CLOAK_PROPS = [
+    {"key": "eh_lodge_peg_board", "x": 136, "y_top": 13, "layer": "items", "base": 0},
+    {"key": "eh_lodge_hanging_cloak_a", "x": 140, "y_top": 22, "layer": "items", "base": 0},
+    {"key": "eh_lodge_hanging_cloak_hooded", "x": 162, "y_top": 22, "layer": "items", "base": 0},
+    {"key": "eh_lodge_hanging_cloak_b", "x": 196, "y_top": 22, "layer": "items", "base": 0},
+    {"key": "eh_lodge_low_cupboard", "x": 222, "y_top": 34, "layer": "tables", "base": 0},
+    {"key": "eh_lodge_settle", "x": 120, "y_top": 112, "layer": "tables", "base": 0},
+    {"key": "eh_lodge_boot_rack", "x": 276, "y_top": 160, "layer": "items", "base": 6},
+]
+
 ART = {
-    "lodge_quay":      {"old": "room_lodge_quay",      "type": "room_eh_lodge_quay",      "old_w": 20, "w": 21, "h": 10, "shell": "room_eh_lodge_quay", "props": QUAY_PROPS},
+    "lodge_quay":     {"old": "room_lodge_quay",      "type": "room_eh_lodge_quay",      "old_w": 20, "w": 21, "h": 10, "shell": "room_eh_lodge_quay", "props": QUAY_PROPS},
     "lodge_porch":     {"old": "room_lodge_porch",     "type": "room_eh_lodge_porch",     "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_porch", "props": PORCH_PROPS},
     "lodge_terrace":   {"old": "room_lodge_terrace",   "type": "room_eh_lodge_terrace",   "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_terrace", "props": TERRACE_PROPS},
     "lodge_sea_steps": {"old": "room_lodge_sea_steps", "type": "room_eh_lodge_sea_steps", "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_sea_steps", "props": SEA_STEPS_PROPS},
@@ -750,12 +798,13 @@ ART = {
     "lodge_library":   {"old": "room_lodge_library",   "type": "room_eh_lodge_library",   "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_library", "props": LIBRARY_PROPS, "drop_tables": ("smalldesk1", "lw_oval_table1", "exec_desk_mahogany1")},
     "lodge_undercroft": {"old": "room_lodge_undercroft", "type": "room_eh_lodge_undercroft", "old_w": 20, "w": 21, "h": 10, "shell": "room_eh_lodge_undercroft", "props": UNDERCROFT_PROPS},
     # the bar: 11 wide in phase 1 with NO new art (A5); its type is built from the old sheet, column 9 copies column 8
-    "lodge_bar":       {"old": "room_lodge_bar",       "type": "room_eh_lodge_bar",       "old_w": 10, "w": 11, "h": 10, "shell": None, "props": [], "keep_decor": True},
+    # A9: the bar now has its own shell and props (keep_decor removed)
+    "lodge_bar":       {"old": "room_lodge_bar",       "type": "room_eh_lodge_bar",       "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_bar", "props": BAR_PROPS, "drop_tables": ("lw_credenza1", "lodge_gb_bar_counter1", "cafe_table_round1")},
     # phase 3 (approved, held until A8/A9)
     "lodge_foyer":     {"old": "room_lodge_foyer",     "type": "room_eh_lodge_foyer",     "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_foyer", "props": FOYER_PROPS, "drop_tables": ("lodge_gb_porter_desk1", "lodge_gb_raffle_table1", "lodge_gb_long_table1", "exec_desk_mahogany1")},
     "lodge_hall":      {"old": "room_lodge_hall",      "type": "room_eh_lodge_hall",      "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_hall", "props": HALL_PROPS, "drop_tables": ("lodge_gb_wide_table1",)},
-    "lodge_office":    {"old": "room_lodge_office",    "type": "room_eh_lodge_office",    "old_w": 10, "w": 11, "h": 10, "shell": None, "props": []},
-    "lodge_cloakroom": {"old": "room_lodge_cloakroom", "type": "room_eh_lodge_cloakroom", "old_w": 10, "w": 11, "h": 6,  "shell": None, "props": []},
+    "lodge_office":    {"old": "room_lodge_office",    "type": "room_eh_lodge_office",    "old_w": 10, "w": 11, "h": 10, "shell": "room_eh_lodge_office", "props": OFFICE_PROPS, "drop_tables": ("lodge_gb_wide_table1", "smalldesk2")},
+    "lodge_cloakroom": {"old": "room_lodge_cloakroom", "type": "room_eh_lodge_cloakroom", "old_w": 10, "w": 11, "h": 6,  "shell": "room_eh_lodge_cloakroom", "props": CLOAK_PROPS, "drop_tables": ("lw_credenza1", "lodge_gb_bench1")},
 }
 ART_BY_TYPE = {v["type"]: k for k, v in ART.items()}
 
@@ -803,6 +852,12 @@ TEST_LIGHTING_EXTRA = {
     "lodge_hall": {"lights": [
         {"x": 2.5, "y": 1.4, "color": "#ffd9a0", "radius": 70, "intensity": 0.55},         # west lantern flame (80, 45)
         {"x": 7.5, "y": 1.4, "color": "#ffd9a0", "radius": 70, "intensity": 0.55},         # east lantern flame (240, 45)
+    ]},
+    # A9 (EH2 Q1 (a), twin only, B4 needs EH1/58's OK): the bar's two caged lanterns either side of the back bar, indices
+    # 2 and 3 after the real block's two lights. Listed in H/DOOR_DRIFT_FOR_58.md.
+    "lodge_bar": {"lights": [
+        {"x": 2.8, "y": 1.4, "color": "#ffd9a0", "radius": 70, "intensity": 0.5},          # west lantern flame (90, 45)
+        {"x": 8.2, "y": 1.4, "color": "#ffd9a0", "radius": 70, "intensity": 0.5},          # east lantern flame (262, 45)
     ]},
 }
 
@@ -903,6 +958,11 @@ FIXTURES = {
         {"id": "caged_lantern_1", "key": "eh_lodge_caged_lantern", "size": (18, 36), "flame": (9, 24), "kind": "wall", "light": 1, "place": "flame", "base": 0, "expect": None},
         {"id": "caged_lantern_2", "key": "eh_lodge_caged_lantern", "size": (18, 36), "flame": (9, 24), "kind": "wall", "light": 2, "place": "flame", "base": 0, "expect": None},
     ],
+    "lodge_bar": [
+        # A9: two caged lanterns on the back wall, flames on the twin's added bar lights 2 (90, 45) and 3 (262, 45)
+        {"id": "caged_lantern_1", "key": "eh_lodge_caged_lantern", "size": (18, 36), "flame": (9, 24), "kind": "wall", "light": 2, "place": "flame", "base": 0, "expect": None},
+        {"id": "caged_lantern_2", "key": "eh_lodge_caged_lantern", "size": (18, 36), "flame": (9, 24), "kind": "wall", "light": 3, "place": "flame", "base": 0, "expect": None},
+    ],
     "lodge_terrace": [
         # A5: the caged lantern (18x36, flame (9, 24)) on the back wall, flame on the light point (208, 48): box y 24-60
         {"id": "wall_lantern", "key": "eh_lodge_caged_lantern", "size": (18, 36), "flame": (9, 24), "kind": "wall", "light": 0, "place": "flame", "base": 0, "expect": None},
@@ -948,6 +1008,26 @@ PROP_LOOKS = {
     "eh_lodge_portrait": "dark framed oil painting of a shadowed sitter",
     "eh_lodge_writing_desk": "small dark oak writing desk",
     "spooky-candles-eh_lodge_candelabra": "tall iron candelabra with three lit candles",
+    # A9 bar, office, cloakroom
+    "eh_lodge_serving_counter": "long dark oak counter with a brass foot rail",
+    "eh_lodge_back_shelf": "dark oak cupboard with plain doors",
+    "eh_lodge_spirits_rack": "tiers of dusty dark bottles against the wall",
+    "eh_lodge_round_table": "small round dark oak table",
+    "eh_lodge_snug_chair_e": "dark oak chair with an oxblood seat",
+    "eh_lodge_snug_chair_w": "dark oak chair with an oxblood seat",
+    "eh_lodge_dartboard_old": "old cracked dartboard",
+    "eh_lodge_secretary_desk": "dark oak desk with a leather inlay and a bare top",
+    "eh_lodge_side_table": "small dark oak table",
+    "eh_lodge_filing_cabinet_oak": "tall oak cabinet with plain panels",
+    "eh_lodge_bookcase_low": "low oak bookcase of ledgers, no labels",
+    "eh_lodge_sash_window": "black night window with rain streaks",
+    "eh_lodge_peg_board": "dark oak board with iron pegs",
+    "eh_lodge_hanging_cloak_a": "long dark garment hanging from a peg",
+    "eh_lodge_hanging_cloak_b": "long dark garment hanging from a peg",
+    "eh_lodge_hanging_cloak_hooded": "long dark hooded garment hanging from a peg, hood up",
+    "eh_lodge_low_cupboard": "low dark oak cupboard",
+    "eh_lodge_settle": "high-backed dark oak settle",
+    "eh_lodge_boot_rack": "low rack of wet boots",
 }
 # Generic furniture words that really occur in object names, with the reason each is allowed. Never `bench`
 # (a terrace puzzle object: a prop must not echo it) and never `post` (the tide post).
