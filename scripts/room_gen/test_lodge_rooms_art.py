@@ -72,7 +72,8 @@ class ArtBuilders(unittest.TestCase):
                     old_ids = [x for x in n if x[0] <= top]
                     kept = [x for x in o if x in old_ids]
                     self.assertEqual(kept, old_ids, f"{rid} {name}")
-                    self.assertTrue(len(o) - len(old_ids) <= max(3, len(spec["drop_tables"])), f"{rid} {name} dropped too many")
+                    n_tables = sum(1 for p in spec["props"] if p["layer"] == "tables")    # A9: a table sprite per old one
+                    self.assertTrue(len(o) - len(old_ids) <= max(3, len(spec["drop_tables"]), n_tables), f"{rid} {name} dropped too many")
                 else:
                     self.assertEqual(o, n, f"{rid} {name}")
 
@@ -161,17 +162,19 @@ class ShellAndProps(unittest.TestCase):
 
     def test_a_room_without_a_shell_still_builds_on_the_old_sheet(self):
         import tempfile
-        with tempfile.TemporaryDirectory() as d:
-            self.assertEqual(L.build_art("room_lodge_bar", tiles_dir=d)["width"], 11)
+        saved = L.ART["lodge_bar"]
+        L.ART["lodge_bar"] = dict(saved, shell=None, props=[])
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                self.assertEqual(L.build_art("room_lodge_bar", tiles_dir=d)["width"], 11)
+        finally:
+            L.ART["lodge_bar"] = saved
 
-    def test_the_bar_keeps_its_decor_sprites_and_only_widens(self):
-        old, new = L.BUILDERS["room_lodge_bar"](), L.build_art("room_lodge_bar")
-        self.assertTrue(L.ART["lodge_bar"].get("keep_decor"))
-        self.assertIsNone(L.ART["lodge_bar"]["shell"])
-        self.assertEqual(L.ART["lodge_bar"]["props"], [])
-        n_items = lambda r: sum(len(l.get("objects", [])) for l in r["layers"] if l["type"] == "objectgroup")
-        self.assertEqual(n_items(old), n_items(new))
-        self.assertEqual(new["width"], 11)
+    def test_since_a9_every_art_room_has_a_shell_and_the_bar_no_longer_keeps_old_decor(self):
+        for rid, spec in L.ART.items():
+            self.assertTrue(spec["shell"], rid)
+            self.assertFalse(spec.get("keep_decor"), rid)
+            self.assertTrue(spec["props"], rid)
 
     def test_terrace_and_culvert_props_keep_their_slots_clear(self):
         # the terrace seat stand point (128, 208) with 48 px in front, the flask slot and the W lane stay bare
@@ -759,6 +762,295 @@ class A8FoyerHall(unittest.TestCase):
             self.assertIn(k, L.PROP_LOOKS)
             self.assertNotIn("lamp", k)
             self.assertNotIn("bench", k)
+
+
+A9_ROOMS = ("lodge_bar", "lodge_office", "lodge_cloakroom")
+A9_WALL_HUNG = ("eh_lodge_caged_lantern", "eh_lodge_portrait", "eh_lodge_sash_window", "eh_lodge_peg_board",
+                "eh_lodge_hanging_cloak_a", "eh_lodge_hanging_cloak_b", "eh_lodge_hanging_cloak_hooded",
+                "eh_lodge_dartboard_old")
+RUG_BOX = (98, 105, 93, 51)    # office: the red rug painted into the shell (x 98-190, y 105-155)
+
+
+class A9BarOfficeCloak(unittest.TestCase):
+    def _size(self, key):
+        from PIL import Image
+        with Image.open(ROOT / "public" / "break_escape" / "assets" / "objects" / (key + ".png")) as im:
+            return im.size
+
+    def _size_path(self, path):
+        from PIL import Image
+        with Image.open(path) as im:
+            return im.size
+
+    def _col(self, rid):
+        return [(o[1], o[2], o[3], o[4]) for o in objs(L.build_art(L.ART[rid]["old"]), "Object Layer 1")]
+
+    def test_slots_collisions_and_ids_equal_the_old_maps(self):
+        for rid in A9_ROOMS:
+            spec = L.ART[rid]
+            self.assertEqual((spec["old_w"], spec["w"], spec["h"]), (10, 11, spec["h"]), rid)
+            old, new = L.BUILDERS[spec["old"]](), L.build_art(spec["old"])
+            for name in ("conditional_items", "conditional_table_items"):
+                self.assertEqual(objs(old, name), objs(new, name), f"{rid} {name}")
+                self.assertTrue(objs(new, name), f"{rid} {name} is not empty")
+            o_ids = [o[0] for o in objs(old, "Object Layer 1")]
+            n_ids = [o[0] for o in objs(new, "Object Layer 1")]
+            self.assertEqual(o_ids, n_ids[:len(o_ids)], rid)
+
+    def test_bar_shelf_and_counter_collisions_are_unchanged_E2(self):
+        """E2: the back shelf collision (id 7: 93,76,62x24) and the counter's (id 13) are the old rects; only the
+        spirits rack's (id 10) is re-fitted, to its art."""
+        old, new = L.BUILDERS["room_lodge_bar"](), L.build_art("room_lodge_bar")
+        o = {x[0]: x for x in objs(old, "Object Layer 1")}
+        n = {x[0]: x for x in objs(new, "Object Layer 1")}
+        self.assertEqual(o[7], n[7])
+        self.assertEqual(n[7][1:5], (93.0, 76.0, 62.0, 24.0))
+        self.assertEqual(o[13], n[13])
+        replaced = {p["replaces"] for p in L.ART["lodge_bar"]["props"] if p.get("replaces")}
+        self.assertEqual(replaced, {10})
+        shelf = next(p for p in L.ART["lodge_bar"]["props"] if p["key"] == "eh_lodge_back_shelf")
+        w, h = self._size(shelf["key"])
+        self.assertTrue(L._overlap((shelf["x"], shelf["y_top"], w, h), (93, 76, 62, 24)))
+
+    def test_office_desk_chair_and_side_table_collisions_equal_the_old_ones(self):
+        old, new = L.BUILDERS["room_lodge_office"](), L.build_art("room_lodge_office")
+        o = {x[0]: x for x in objs(old, "Object Layer 1")}
+        n = {x[0]: x for x in objs(new, "Object Layer 1")}
+        replaced = {p["replaces"] for p in L.ART["lodge_office"]["props"] if p.get("replaces")}
+        for i in (7, 14):
+            self.assertEqual(o[i], n[i], i)
+        self.assertEqual(replaced, {17, 19})
+        self.assertEqual(n[7][1:5], (97.0, 78.0, 114.0, 26.0))
+        self.assertEqual(n[14][1:5], (197.0, 153.0, 30.0, 20.0))
+
+    def test_cloakroom_collisions_equal_the_old_ones(self):
+        old, new = L.BUILDERS["room_lodge_cloakroom"](), L.build_art("room_lodge_cloakroom")
+        self.assertEqual(objs(old, "Object Layer 1"), objs(new, "Object Layer 1")[:len(objs(old, "Object Layer 1"))])
+
+    def test_bar_lanterns_flames_sit_on_the_lights_and_boxes_clear_the_slots_and_lanes(self):
+        f = fields()["rooms"]["lodge_bar"]
+        lights = L.moved_lights("lodge_bar", L.test_lighting("lodge_bar", f.get("lighting")) or {})["lights"]
+        fx = L.FIXTURES["lodge_bar"]
+        lanterns = [p for p in L.ART["lodge_bar"]["props"] if p["key"] == "eh_lodge_caged_lantern"]
+        self.assertEqual((len(fx), len(lanterns)), (2, 2))
+        self.assertEqual({x["light"] for x in fx}, {2, 3})
+        room = L.build_art("room_lodge_bar")
+        slots = [(o[1], o[2] - o[4], o[3], o[4]) for name in ("conditional_items", "conditional_table_items") for o in objs(room, name)]
+        npcs = [n["position"] for n in f["npcs"]]
+        for p, x in zip(lanterns, fx):
+            lt = lights[x["light"]]
+            self.assertLessEqual(abs(p["x"] + 9 - lt["x"] * 32), 8, p)
+            self.assertLessEqual(abs(p["y_top"] + 24 - lt["y"] * 32), 8, p)
+            box = (p["x"], p["y_top"], 18, 36)
+            self.assertLessEqual(box[1] + box[3], 64 + 1, p)    # wholly on the back wall
+            for sl in slots:
+                self.assertFalse(L._overlap(box, sl), (p, sl))
+            for q in npcs:
+                self.assertFalse(L._overlap(box, (q["x"] * 32 - 10, q["y"] * 32 - 56, 20, 68)), (p, q))    # the A8 figure box
+        # no other bar prop overlaps a lantern box with less than 4 px between
+        hung = [(p["x"], p["y_top"], *self._size(p["key"])) for p in L.ART["lodge_bar"]["props"] if p["key"] in A9_WALL_HUNG]
+        for i, a in enumerate(hung):
+            for b in hung[i + 1:]:
+                self.assertFalse(L._overlap((a[0] - 4, a[1] - 4, a[2] + 8, a[3] + 8), b), (a, b))
+
+    def test_wall_hung_props_keep_a_gap_in_every_a9_room(self):
+        for rid in A9_ROOMS:
+            # the cloaks hang from the peg board on purpose, so the board and a cloak overlap
+            hung = [(p["x"], p["y_top"], *self._size(p["key"])) for p in L.ART[rid]["props"]
+                    if p["key"] in A9_WALL_HUNG and p["key"] != "eh_lodge_peg_board"]
+            for i, a in enumerate(hung):
+                for b in hung[i + 1:]:
+                    self.assertFalse(L._overlap((a[0] - 4, a[1] - 4, a[2] + 8, a[3] + 8), b), (rid, a, b))
+
+    def test_every_new_prop_key_has_a_look_a_load_and_no_banned_word(self):
+        game_js = (ROOT / "public" / "break_escape" / "js" / "core" / "game.js").read_text()
+        keys = sorted({p["key"] for r in A9_ROOMS for p in L.ART[r]["props"]})
+        self.assertEqual(L.missing_loads(keys, game_js), [])
+        types = {o["type"] for sh in (True, False) for r in fields(sh)["rooms"].values() for o in r.get("objects", [])}
+        for k in keys:
+            self.assertIn(k, L.PROP_LOOKS)
+            self.assertEqual(L.prop_type_clash(k, types), [], k)
+            for bad in ("lamp", "post", "bench", "pipe"):
+                self.assertNotIn(bad, k.split("_"))
+                self.assertNotIn(bad, L.PROP_LOOKS[k].lower().split(), k)
+
+    def test_props_stand_clear_of_scenario_objects_real_and_twin(self):
+        """Non-table, non-wall-hung props never cover an object the scenario places by x, y: the till (4.8, 2.4 ->
+        154, 77) and the coat tree box (251-272, 99-144) included. Tables carry objects on their tops by design."""
+        f = fields()
+        sys.path.insert(0, str(ROOT / "tools" / "eh_art"))
+        import make_lodge_art_test as T
+        boxes = {"lodge_coat_rail": (251, 99, 21, 45), "lodge_lost_property": (36, 142, 56, 34)}
+        objdir = ROOT / "public" / "break_escape" / "assets" / "objects"
+        # real sprite sizes: the till (pedestal, 16x27, x 154) and the fridge (22x29, x 206). The spirits rack starts at
+        # x 170 so the till stays wholly clear; its last 9 px sit behind the fridge, which draws in front (bottom 100
+        # against the rack's 99).
+        sizes = {"lodge_till": (16, 27), "lodge_bar_fridge": (22, 29)}
+        behind_fridge = {("lodge_bar_fridge", "eh_lodge_spirits_rack")}
+        for label, moves in (("real erb", {}), ("twin", T.EAST_WALL_MOVES)):
+            for rid in A9_ROOMS:
+                for o in f["rooms"][rid].get("objects", []):
+                    pos = o.get("position")
+                    if isinstance(pos, dict):
+                        x, y = moves.get(o["id"], (pos["x"], pos["y"]))
+                        sz = sizes.get(o["id"])
+                        if sz is None and o.get("sprite") and (objdir / (o["sprite"] + ".png")).exists():
+                            sz = self._size_path(objdir / (o["sprite"] + ".png"))    # the drawn sprite, not the 32 px cell
+                        obox = (x * 32, y * 32, *(sz or (32, 32)))
+                    elif o["id"] in boxes:
+                        obox = boxes[o["id"]]
+                    else:
+                        continue
+                    for p in L.ART[rid]["props"]:
+                        if p["layer"] == "tables" or p["key"] in A9_WALL_HUNG:
+                            continue
+                        pw, ph = self._size(p["key"])
+                        if (o["id"], p["key"]) in behind_fridge:
+                            self.assertGreater(obox[1] + obox[3], p["y_top"] + ph)    # the object sorts in front
+                            continue
+                        self.assertFalse(L._overlap((p["x"], p["y_top"], pw, ph), obox), (label, rid, o["id"], p["key"]))
+        till = next(o for o in f["rooms"]["lodge_bar"]["objects"] if o["id"] == "lodge_till")
+        self.assertEqual((till["position"]["x"] * 32, till["position"]["y"] * 32), (153.6, 76.8))
+
+    def test_cloakroom_hangings_and_boxes_clear_the_floor_grate_coat_tree_and_lost_property(self):
+        grate = (36, 70, 57, 41)     # the dark panel painted into the shell floor, W door lane
+        tree, lost = (251, 99, 21, 45), (36, 142, 56, 34)
+        for p in L.ART["lodge_cloakroom"]["props"]:
+            w, h = self._size(p["key"])
+            box = (p["x"], p["y_top"], w, h)
+            if p["key"].startswith("eh_lodge_hanging_cloak") or p["key"] == "eh_lodge_peg_board":
+                self.assertLessEqual(p["y_top"] + h, 64 + 1, p)
+            for name, r in (("grate", grate), ("coat tree", tree), ("lost property", lost)):
+                self.assertFalse(L._overlap(box, r), (p["key"], name))
+
+    def test_office_props_do_not_half_cover_the_rug(self):
+        for p in L.ART["lodge_office"]["props"]:
+            w, h = self._size(p["key"])
+            self.assertFalse(L._overlap((p["x"], p["y_top"], w, h), RUG_BOX), p["key"])
+
+    def test_every_table_sprite_has_a_surface_entry(self):
+        data = json.loads((ROOT / "public" / "break_escape" / "assets" / "table_surfaces.json").read_text())
+        known = set(data["sprites"]) | set(data["legacyBox"]) | set(data.get("pending", []))
+        for rid in A9_ROOMS:
+            for p in L.ART[rid]["props"]:
+                if p["layer"] == "tables":
+                    self.assertIn(p["key"], known, p["key"])
+
+    def test_table_looks_read_dark_oak_with_a_brighter_top(self):
+        from PIL import Image
+        for rid in A9_ROOMS:
+            for p in L.ART[rid]["props"]:
+                if p["layer"] != "tables" or p["key"] == "eh_lodge_round_table":
+                    continue
+                with Image.open(ROOT / "public" / "break_escape" / "assets" / "objects" / (p["key"] + ".png")) as im:
+                    im = im.convert("RGBA")
+                    px = [(y, 0.299 * r + 0.587 * g + 0.114 * b) for y in range(im.height) for x in range(im.width)
+                          for r, g, b, a in [im.getpixel((x, y))] if a > 200]
+                mean = sum(v for _, v in px) / len(px)
+                self.assertTrue(20 <= mean <= 60, (p["key"], mean))
+
+    # --- walkability: office BFS and the bar crowd ---
+    def _reach(self, blocked_boxes, starts, bounds, extra_cells=(), pad=(7, 4)):
+        seen, todo = set(starts), list(starts)
+        while todo:
+            x, y = todo.pop()
+            for dx, dy in ((8, 0), (-8, 0), (0, 8), (0, -8)):
+                n = (x + dx, y + dy)
+                if n in seen or not (bounds[0] <= n[0] <= bounds[2] and bounds[1] <= n[1] <= bounds[3]):
+                    continue
+                if any(L._overlap((n[0] - pad[0], n[1] - pad[1], 2 * pad[0], 2 * pad[1]), c) for c in blocked_boxes):
+                    continue
+                if any((n[0] - cx) ** 2 + (n[1] - cy) ** 2 < r * r for cx, cy, r in extra_cells):
+                    continue
+                seen.add(n)
+                todo.append(n)
+        return seen
+
+    def test_office_side_table_and_kettle_are_reachable_without_entering_siobhans_catch_circle(self):
+        """E1: the live catch proof moved to B4; the BFS stays. From the E door lane a 14x8 body reaches the side
+        table's stand points and the kettle's useFrom point (about 202, 203) without entering the 48 px circle round
+        Siobhan (128, 141). Chair (x112-150, y100-164) and desk are solid."""
+        blocked = self._col("lodge_office") + [(112, 100, 38, 64)]
+        circle = [(128, 141, 48)]
+        seen = self._reach(blocked, {(296, 96)}, (40, 72, 304, 250), circle)
+        for name, (tx, ty) in {"side table front": (212, 184), "kettle": (202, 203)}.items():
+            self.assertTrue(any(abs(x - tx) <= 16 and abs(y - ty) <= 16 for x, y in seen), name)
+
+    def test_bar_crowd_has_stories_stands_on_the_floor_and_is_reachable_with_berths(self):
+        sys.path.insert(0, str(ROOT / "tools" / "eh_art"))
+        import make_lodge_art_test as T
+        col = self._col("lodge_bar")
+        self.assertEqual(set(T.BAR_CROWD_INK), {w for w, _n, _s, _p in T.BAR_CROWD})
+        self.assertEqual(set(T.BAR_CROWD_INK), {"gwen", "menon", "quayle", "hargreaves", "secretary"})
+        for who, path in T.BAR_CROWD_INK.items():
+            self.assertTrue((ROOT / path).exists(), who)
+        f = fields()["rooms"]["lodge_bar"]
+        objects = [(o["id"], o["position"]["x"] * 32, o["position"]["y"] * 32) for o in f["objects"]
+                   if isinstance(o.get("position"), dict)]
+        homes = {n["id"]: (n["position"]["x"] * 32, n["position"]["y"] * 32) for n in f["npcs"]}
+        lanes = [(32, 64, 60, 54), (260, 64, 60, 54)]
+        for who, _name, _sprite, (x, y) in T.BAR_CROWD:
+            px, py = x * 32, y * 32
+            body = (px - 9, py - 5, 18, 10)
+            self.assertLess(body[1] + body[3], 256, who)
+            self.assertTrue(32 + 8 <= body[0] and body[0] + body[2] <= 352 - 32 - 8 and body[1] >= 64 + 8, (who, body))
+            for c in col + lanes:
+                self.assertFalse(L._overlap(body, c), (who, body, c))
+            # distance from the stand-in's point to each object's 32x32 cell. The plan said 32 px, but the bar's 15
+            # objects leave almost no floor at that gap (a search of the free floor found one point), so it is 20 px
+            # and reported as a departure; the stand-ins also keep 32 px apart (below).
+            for oid, ox, oy in objects:
+                dx = max(ox - px, 0, px - (ox + 32))
+                dy = max(oy - py, 0, py - (oy + 32))
+                self.assertGreaterEqual((dx * dx + dy * dy) ** 0.5, 20, (who, oid))
+            for w2, _n2, _s2, (x2, y2) in T.BAR_CROWD:
+                if w2 != who:
+                    self.assertGreaterEqual(max(abs(px - x2 * 32), abs(py - y2 * 32)), 32, (who, w2))
+            for hid, (hx, hy) in homes.items():
+                self.assertGreaterEqual(max(abs(px - hx), abs(py - hy)), 32, (who, hid))
+
+        def cells(box, padx, pad_lo, pad_hi, py=0):
+            left, top, w, h = box
+            return (int(left // 8) - padx, int((top - py) // 8) - pad_lo,
+                    int((left + w - 1) // 8) + padx, int((top + h + py - 1) // 8) + pad_hi)
+
+        def clear(x1, y1, x2, y2):
+            for i in range(17):
+                x, y = x1 + (x2 - x1) * i / 16, y1 + (y2 - y1) * i / 16
+                if any(b[0] <= x <= b[0] + b[2] and b[1] <= y <= b[1] + b[3] for b in col):
+                    return False
+            return True
+
+        people = {w: (x * 32, y * 32) for w, _n, _s, (x, y) in T.BAR_CROWD}
+        people.update({k: v for k, v in homes.items()})
+        berth = {w: cells((px - 9, py - 5, 18, 10), 2, 1, 1) for w, (px, py) in people.items()}
+        solid = [cells(b, 1, 0, 0, 2) for b in col]
+
+        def blocked(cx, cy):
+            return (any(a <= cx <= c2 and b <= cy <= d for a, b, c2, d in solid)
+                    or any(a <= cx <= c2 and b <= cy <= d for a, b, c2, d in berth.values()))
+        for start_px in ((62, 96), (290, 96)):
+            start = (start_px[0] // 8, start_px[1] // 8)
+            seen, todo = {start}, [start]
+            while todo:
+                cx, cy = todo.pop()
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    n = (cx + dx, cy + dy)
+                    if n in seen or not (6 <= n[0] <= 38 and 9 <= n[1] <= 31) or blocked(*n):
+                        continue
+                    seen.add(n)
+                    todo.append(n)
+            for who, (gx, gy) in people.items():
+                d = min((max(abs(cx * 8 + 4 - gx), abs(cy * 8 + 4 - gy)) for cx, cy in seen
+                         if clear(cx * 8 + 4, cy * 8 + 4, gx, gy)), default=1e9)
+                self.assertLessEqual(d, 40, (who, start_px, "sealed in a pocket", d))
+
+    def test_wronas_tablet_is_reachable_from_the_east_lane_E4(self):
+        """E4: the tablet (246, 86) sits on the back wall's east end; a 14x8 body from the east lane (296, 96) reaches
+        within 40 px of it round the fridge and counter."""
+        col = self._col("lodge_bar")
+        seen = self._reach(col, {(296, 96)}, (40, 72, 304, 250))
+        self.assertTrue(any(abs(x - 254) <= 40 and abs(y - 102) <= 40 for x, y in seen))
 
 
 class Echo(unittest.TestCase):

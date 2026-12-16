@@ -140,11 +140,11 @@ HALL_CROWD_INK = {who: f"scenarios/test_eh_lodge_art/ink/hall_{who}.json"
 # suspects the H2 needs list sends to the bar. Static stand-ins in the open floor south of the tables and east of the
 # counter, hidden rows (y >= 256) and the two door lanes (W x32-92, E x260-320, y64-118) left clear. Ids t_bar_<who>.
 BAR_CROWD = [
-    ("gwen", "Gwen Pryce", "female_office_worker_v2", (2.0, 7.4)),
-    ("menon", "Ravi Menon", "male_nerd_v2", (1.8, 5.0)),
-    ("quayle", "Prof. Harriet Quayle", "female_scientist_v2", (9.0, 7.4)),
-    ("hargreaves", "Mei Lin Hargreaves", "female_telecom_v2", (9.0, 6.25)),
-    ("secretary", "Siobhan Doyle", "female_nurse1_v2", (8.2, 5.3)),
+    ("gwen", "Gwen Pryce", "female_office_worker_v2", (1.8, 7.8)),
+    ("menon", "Ravi Menon", "male_nerd_v2", (6.2, 7.8)),
+    ("quayle", "Prof. Harriet Quayle", "female_scientist_v2", (9.4, 7.4)),
+    ("hargreaves", "Mei Lin Hargreaves", "female_telecom_v2", (9.4, 6.2)),
+    ("secretary", "Siobhan Doyle", "female_nurse1_v2", (7.4, 5.4)),
 ]
 BAR_CROWD_INK = {who: f"scenarios/test_eh_lodge_art/ink/bar_{who}.json" for who, *_ in BAR_CROWD}
 

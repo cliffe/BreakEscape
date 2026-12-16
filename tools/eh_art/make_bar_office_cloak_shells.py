@@ -38,9 +38,10 @@ def floor_box(h):
 
 
 RUG_DY = 32   # office: the generated rug lay under the desk (x 113-205, y 74-122); it moves down to y 106-154 so the desk top (y 64-104) does not half-cover it
+RUG_DX = -16   # and 16 px west, so the side table (x 196-228) stands clear of its east end instead of clipping it
 
 
-def move_rug(a, dy=RUG_DY):
+def move_rug(a, dy=RUG_DY, dx=RUG_DX):
     """Shift the red rug down by `dy` px (whole pixels, no resizing). The vacated floor is filled from the plain boards
     at x 211-285 on the same rows (cyclic, 75 px), so the plank rows line up."""
     rgb = a[:, :, :3].astype(int)
@@ -53,7 +54,7 @@ def move_rug(a, dy=RUG_DY):
     for y in range(y0, y1):
         for x in range(x0, x1):
             out[y, x] = a[y, 211 + (x - x0) % 75]
-    out[y0 + dy:y1 + dy, x0:x1] = block
+    out[y0 + dy:y1 + dy, x0 + dx:x1 + dx] = block
     return out
 
 
