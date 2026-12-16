@@ -5,9 +5,11 @@ Live proof for the fix in `phone-chat-minigame.js` (`refreshChoicesForGlobals`, 
 for now.") although `ready_to_extract` was already true; "I'm done here. Bring me in." (ink line 170) showed only
 after another choice was picked.
 
-Cause: an open thread keeps its ink story. A global set elsewhere (here the m06 ready mapping,
-scenario.json.erb ~1778-1806, `setGlobal ready_to_extract`) reached `window.gameState` but not the story, and nothing
-re-read the hub's choices until the next choice was taken. A reopen was already handled
+Cause: an open thread keeps the choices it drew. The m06 ready mapping (scenario.json.erb ~1778-1806,
+`setGlobal ready_to_extract`) goes through `writeGlobal({openChat:true})`, which writes the new value into the open story
+BEFORE it emits `global_variable_changed`, so the story alone never looks stale (the first fix, feef849ad8, compared the
+story with gameState and so did nothing live). The fix judges staleness against the globals the drawn choices were evaluated
+under (`PhoneChatConversation.recordChoiceGlobals`), then re-reads the resting knot in place (`reevaluateChoicesLive`). A reopen was already handled
 (`reopenWithCurrentGlobals`), so a scripted reopen with the flag preset (route r50) cannot show it.
 
 ## Seed a game one step short
@@ -26,13 +28,13 @@ never offers the exit, so the proof shows "Holding fine..." / "What should I foc
 need you." and fails whatever the code does (live1, game 24558). Before step 3, confirm the choices include
 "Remind me where we are." or "I'm good for now." (the hub), not "Holding fine...".
 
-Not set: `flag4_submitted` and `ready_to_extract` (the step that completes the sweep). Add `--start-room` only if
+Leave `flag4_submitted` and `ready_to_extract` unset: do not pass `--set flag4_submitted=false` (live2 did, needlessly), the default is already false. Add `--start-room` only if
 the briefing is in the way; HaX's phone is carried from the start room. Start the session with `session-start.sh`
 and clear any briefing/forced conversation so the inventory tray is free.
 
 ## Steps (bridge `eval`, via `cmd.sh`)
 
-1. Open the phone: `{"cmd":"openInventoryItem","item":"phone"}`, then open HaX's thread (`{"cmd":"mg","action":"clickText","text":"Agent HaX"}`; the row is "Agent HaX", confirmed live1).
+1. Open the phone: `{"cmd":"openInventoryItem","item":"phone"}`, then open HaX's thread (`{"cmd":"mg","action":"clickText","args":["Agent HaX"]}`; the `text` key finds nothing, only `args` works; the row is "Agent HaX").
 2. Read the hub choices BEFORE the trigger:
    `{"cmd":"eval","fn":"() => Array.from(document.querySelectorAll('.choice-button')).map(b => b.innerText.trim())"}`
    Expect no "I'm done here. Bring me in." (`ready_to_extract` is false).
