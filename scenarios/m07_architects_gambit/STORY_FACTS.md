@@ -1,0 +1,250 @@
+# m07 The Architect's Gambit: story facts
+
+Status (14 Dec, phase 0, second pass): written from the four topic digests, EXISTING_INVENTORY.md and the partial transcript (parts 1 to 3, up to the first relay flag in the server hall). Everything after that point (flags 2 to 4, control room, plant, Architect calls after T-30, sign-off, debrief) comes from reading the ink and scenario, not from a recorded run. Section 9 items were checked at file:line in this worktree; the few left unchecked are marked †.
+
+## 1. How to use and maintain this file
+
+- Before changing or adding a line, look up the speaker in section 4 and every figure in section 5. No character may know a thing before its gate.
+- Change a fact in the game, change it here in the same commit.
+- Pointers are `file:knot` or `file:line` plus a quoted phrase to grep. Line numbers are hints; they drift.
+- Files: `sc` = scenario.json.erb. Ink (`ink/m07_*.ink`): `OB` opening_briefing, `PA` phone_agent_0x99 (HaX), `AC` architect_comms, `CD` closing_debrief, `elena`, `mercer`, `hollis`, `park`, `okafor`, `pritchard` (npc_* files).
+- No passwords, PINs, flags, codes or door times belong here. Write "(code: see scenario)".
+- This file is not served to players: the engine serves only `public/break_escape/` (static_files_controller.rb); `scenarios/` sits outside it.
+
+## 2. The timeline
+
+ENTROPY runs four operations on one schedule, signed by one authority ("-- A."). Three are live elsewhere (Fracture, Washington; Trojan Horse, Austin; Meltdown, San Francisco). The fourth, Blackout, is a scripted SCADA cascade at Pacific Northwest Regional Grid Control outside Portland: 147 substations, 8.4 million people, in December, in freezing weather. The Architect fed SAFETYNET the casualty figures through the intercepted tasking, and a mole inside SAFETYNET told him the agent's deployment before the order went out. The player (Agent 0x00) is driven in, commits SAFETYNET's one tactical team to one of the three remote operations, gets through the checkpoint, takes the attack host in the server hall over the VM (four flags), and puts the abort in. The Architect calls throughout. The Trojan Horse brief was cooked (dormancy nine days, not ninety, EHR and dispatch keys on the manifest); the player can find that and move the team while the window is open.
+
+### Before tonight
+
+| When | Event | Pointer |
+|---|---|---|
+| 2019 | Elena's cascade study (23 transformers, 18 months without spares); Mercer's solar storm near-miss | `elena:175` "Twenty-three transformers"; `mercer:183` "In 2019 a solar storm" |
+| Eleven years | Mercer's warnings ignored by "the committee" | `elena:164`; `mercer:110` "the first in eleven years" |
+| Twice in eight years | Mercer's submission "costed and declined"; tonight's projection is the third | `mercer:239`, `mercer:180` |
+| 14 to 16 June | Visitor log: Mercer (OptiGrid Solutions, SCADA stack, 14, 15, 16 Jun; 16 Jun "CREDENTIALS RENEWED"), Elena (OptiGrid, server hall cabling survey, 15 Jun), T. Park (OptiGrid, plant keypad service, 16 Jun), all escorted by R. Hollis except Mercer on the 16th | `sc:1824` visitor log entries 215-219 |
+| 15 June | Elena's rack note: survey runs from rack 4 down the plant riser to the cable vault, for "the demonstration outage" | `sc:2237` Cabling Survey Note |
+| 15 June | Maintenance log: "Cable vault opened for OptiGrid cabling survey. Escorted." | `sc:2440` |
+| 16 June | Transfer switch firmware applied out of window; the plant-log vault code marked void "see 16 JUN"; Park reset the vault keypad (relay decode "T.P. Vault keypad reset 16 JUN") | `sc:2440`; `sc:2201` decode line 19; `hollis:217` |
+| 16 June | Hollis renews Mercer's credentials under his own login | `hollis:97` "sixteenth of June"; sc handover sheet |
+| About six months ago | Hollis bought; Elena "six months telling myself I was the one operation where nobody dies" | `hollis:7` header; `elena:269` |
+| Months ago | North trunk tapped and spliced; Park denies it | `park:138` "Months ago. Not me."; `sc` vault_trunk_runs † |
+| Thursday | Portland on SAFETYNET's contingency board, 0x00 pencilled in | `OB:82` "since Thursday"; `elena:304` "since Thursday" |
+| Three days ago | Player followed the fund (m06) | `OB:29` |
+| Last month | SAFETYNET "cleared" Hollis on revalidation | `PA:768` |
+
+### Tonight (clock)
+
+| Time | Event | Pointer |
+|---|---|---|
+| (six hours before the briefing) | Threat desk receives the tasking intercept | `OB:79`, `OB:252` "Six hours old" |
+| 01:50 PST (09:50 UTC) | Mole mail "0x00 to Portland ... Window: forty minutes", 51 minutes before the tasking summary | `sc:2596`; `sc:350` "Issued 02:41 PT / 10:41 UTC"; `CD:553` "fifty-one minutes" |
+| 02:40 PT | ENTROPY window opens, all cells | `sc:2201` decode "WINDOW OPENS 02:40 PT" |
+| 02:41 PT | Briefing starts; agent driving on the I-5; desk summary issued | `OB:24`; `sc:350` |
+| 03:00 | Mercer at the console | `sc:2201` decode "J.M. Console from 03:00" |
+| 03:24 | Arrival at the industrial park | `OB:96` |
+| commit + 11 min | Team on the ground | `OB:331` |
+| commit + 10 min | Architect T-20 call | `sc` timer architect_taunt_t20 (team_assigned, 10 min) |
+| commit + 30 min | Architect T-10 call | `sc` timer architect_taunt_t10 (team_assigned, 30 min); `AC:197-199` |
+| commit + 40 min | Redirect window shuts (or earlier, on flag 3) | `sc` timer redirect_window_close (team_assigned, 40 min) |
+| ops floor entry | Architect T-30 first call | `sc` ops-floor mapping sets architect_contact |
+| flag 3 | Cascade armed, visible 15-minute clock; window shuts | `sc:1052-1080` flag-3 rows |
+| flag 3 + 10 / 14 / 15 min | T-5, T-1, cascade_zero (step one runs: Seattle) | `sc:727`, `sc:737`, `sc:747` startOnGlobal cascade_armed |
+| flag 4 | Root; job killed; console unlocks, grid_saved | `sc:1083` flag-4 row; `sc:630-637` shut_down_the_cascade onComplete |
+| grid saved | Architect sign-off rings | `AC:408` sign_off |
+| abort + 9 min | Debrief opens regardless | `sc:761-770` debrief_fallback 540000 ms on grid_saved |
+| "four hours in" | Debrief, same night | `CD:168`, `CD:379`, `CD:411` |
+
+### Order of play and triggers
+
+1. Briefing (game_loaded, once): questions, the three briefs, side by side, the commit (team_assigned; starts T-20, T-10, window timers).
+2. Checkpoint: Hollis (talk, clone, KO, back off) or the badge station (PIN from the handover sheet on the ops floor).
+3. Ops floor entry: HaX "let it hurt" text (once, hurt_line_said); Architect T-30 call; Okafor, Pritchard.
+4. Server hall (server_hall_reached unlocks the control-room and trace aims): Elena; relay terminal; VM launcher.
+5. Flag 1: relay decode (the correction is readable). Flag 2: listener capture (operator password; same string as the control room door). Flag 3: operator login, arms the cascade, shuts the window. Flag 4: root, abort.
+6. Control room: Mercer, casualty projection, cascade display, console.
+7. Optional plant: generator hall (ATS plate gives the vault rule), cable vault (Park, splice, Tomb Gamma dossier, mole intercept).
+8. Architect sign-off after the abort; HaX hub "Bring me in" or the 9-minute fallback; debrief; credits.
+
+### After the server hall (from ink and scenario, not a recorded run)
+
+1. **Before flag 3.** HaX's clock answer with no cascade: "No clock yet ... So open the control room door first. Mercer's projection is on the console in there." (`PA:161-162`). Opening the control room before flag 3 sets scada_door_reached; a login before it sets logged_in_before_door (`sc:1047-1055`), which the debrief reads (`CD:126-131`). On the VM launcher, if the window is open and the team not Trojan or redirected: "Log in as the operator and they see you, and the team assignment locks. Move the team first if you mean to." (`sc:1068-1071`).
+2. **Control room, grid not saved.** Mercer at the console, typing: "You're early. Not by much." (`mercer:73`). He picks the stance first (condemned / reasoned / silent, `mercer:90-117`), then a hub: the lesson, the numbers, Elena, the page (needs casualty_projection_found), the diversion (needs found_coordination_traffic). He tells the player the chair takes no abort: "You need the host in the server hall." (`mercer:289-291`).
+3. **Flag 3.** HaX: "They saw you. Sequence armed: fifteen minutes. The window to move the team just shut. A user shell can't kill it. Get root." (`sc:1063`); uncommitted variant names Denver (`sc:1079`). Wall display and lights go to the armed state (`sc:2359-2368`, `sc:1854`).
+4. **T-5 call** (10 minutes after flag 3): the Architect on the man "in your control room" who would "defend it to your face", then "Say the other two out loud" naming the two the team did not cover (`AC:286-318`).
+5. **T-1 call** (14 minutes): "But the grid was never the point." (`AC:353-375`); "I have written every one of them down." (`AC:383`).
+6. **Clock runs out** (15 minutes, flag 4 not in): step one runs, Seattle dark. HaX: "Seattle's dark. Step one ran. Steps two to four haven't. Get root and put it through the relay." (`sc:1104-1106`). The Architect's seattle_call: "Seattle first. Exactly as scheduled. Three to go" (`AC:517-530`). Nothing fails the mission (`sc:46-50` header).
+7. **Flag 4.** HaX: "Root. Their job's dead, they're locked out, and the abort went through with it." (`sc:1086`). The flag reward unlocks the Cascade Control System, which completes shut_down_the_cascade and sets grid_saved and mission_complete (`sc:2183`, `sc:630-637`). The console shows ABORT ACCEPTED with all steps cancelled, or step one executed and two to four cancelled (`sc:2339-2343`). Interacting with the console before root: "That console takes nothing typed into it." (`sc:1095-1097`).
+8. **Sign-off** (rings on grid_saved, cannot be missed): "You saved eight point four million people. I'm not being sarcastic." or "You saved the rest of it" after Seattle; names the two operations left; "I wasn't playing for tonight." (`AC:408-466`). Sets architect_signoff_done.
+9. **HaX after sign-off**, all four flags in: "Grid's held. Netherton wants you ... Nine minutes from the abort, he's on anyway." with a plant pointer if the mole mail is not yet found (`sc:1361-1371`). Expired variant first: "Abort accepted. Steps two to four are cancelled ... Seattle's on manual" (`sc:1357`).
+10. **Mercer after the abort**: "His screen says ABORT ACCEPTED." and "Your host in the server hall did that." (`mercer:65-69`). Four endings (section 6). He can still be met first after the abort, because the debrief waits.
+11. **Plant** (optional, any time after the server hall): generator hall, then the vault (rule from the decode, Hollis on talk, or Elena on turn, plus the ATS-1 plate). Park at the junction box: "Four minutes and I'd have been out. Four." (`park:49`). The splice, the Tomb Gamma dossier and the mole intercept are in the vault.
+12. **Debrief** on "Bring me in" (`PA:261`) or the fallback: the_win, covered_operation, revision_payoff, operations_gone_dark, the_people, the_coda (full with the mole mail, thin without), debrief_hub, the_stance, handoff (`CD:80-760`). Then credits.
+
+## 3. Cast
+
+| Character | Addressed as | Role | Pronouns | Where | Channel | Voice (sc) |
+|---|---|---|---|---|---|---|
+| Director Magnus Netherton | "sir", "Director" | SAFETYNET director | he | HQ | briefing, debrief | Charon, British RP, grave |
+| Agent HaX (`agent_0x99`) | HaX | handler | she (`AC:110` "her agents") | HQ | phone and texts | Aoede, British RP |
+| The Architect | none | ENTROPY's planner, sixties | he | unknown | withheld calls, voicemails | Sadaltager, unplaceable mid-Atlantic |
+| Ray Hollis | Ray | checkpoint guard, bought, 36, two children | he | security_checkpoint | in person, patrol | Puck, working-class American |
+| Adaeze Okafor | | grid scheduler, forties | she | operations_floor | in person, office life | Gacrux, General American |
+| Gwen Pritchard | Gwen | systems support lead, late thirties | she | operations_floor | in person, office life | Sulafat, General American |
+| Elena Rodriguez | Elena | Critical Mass engineer, early thirties | she | server_room (backup rack) | in person | Leda, Californian |
+| Dr. James Mercer | Mercer, "doctor" | "Blackout", ex-DoE grid engineer, 58 | he | scada_control | in person | Iapetus, General American, Pacific Northwest |
+| Thomas Park | Park | OptiGrid plant contractor (Critical Mass), forties | he | cable_vault | in person | Rasalgethi, Korean-American, Pacific Northwest |
+| Narrator | | | | | all ink | Algenib, British RP |
+| D. Halvorsen | (paper only) | shift supervisor | she (`hollis:181` "She never could leave a thing alone") | absent | handover sheet | none |
+| "T.O." | (paper only) | plant maintenance log author | unknown | absent | log | none |
+| The mole | (paper only) | "[REDACTED]@safetynet.gov", level five | unknown | absent | intercepted mail | none |
+| Cell leads Reeves, Walsh, Ashford | named by Netherton | Fracture, Trojan Horse, Meltdown leads | he / she / he | elsewhere | briefing only | none |
+
+Voice lines: `sc:112` narrator, `sc:817` Netherton, `sc:850` HaX, `sc:1504` Hollis, `sc:1627` Architect, `sc:1894` Okafor, `sc:1931` Pritchard, `sc:2090` Elena, `sc:2289` Mercer, `sc:2514` Park.
+
+## 4. What each character knows, and when
+
+### Netherton
+- Start: four operations live "inside the same sixty seconds" (`OB:29`); grid figures (`OB:49`, `OB:69-71`); the three briefs, all "out of that intercept" (`OB:79`, `OB:135-226`). Projections are "The threat desk, modelling off the intercepted tasking" (`OB:251`).
+- Side by side (`OB:238-244`): reads deaths per op flat, Trojan "No projected fatalities"; if the player picks Meltdown for its toll: "Loudest and worst are not always the same brief." (`OB:248`).
+- Asked to choose: "I will not take it off you" (`OB:277`). After the commit: "On the record, that is my decision as much as yours" (`OB:357`). One guard is compromised (`OB:363`); he does not name him.
+- Debrief: "Our threat desk did not derive one of those numbers ... His. The Architect let us capture them" (`CD:318-320`); the Trojan projection "was wrong, in the direction that made it easy to set aside" (`CD:299`, analysis note added an hour before). With the mole mail, "Level five is a small room" (`CD:619`); without it, "Those two facts do not fit in one organisation" (`CD:621`). Never learns the mole's name.
+
+### Agent HaX
+- Start: "I've got your channel and the board." (`PA:121`). Knows the layout, including "One checkpoint guard is bought" (`PA:137-142`). No clock figure until cascade_armed (`PA:145-165`).
+- On commit or ops-floor entry, once: "Let it hurt afterwards, not during." (`sc:881-898`, guarded by hurt_line_said).
+- Hollis (after resolution): "We cleared him last month. Routine revalidation, clean sheet." then "Our vetting signed off a man ENTROPY already owned." (`PA:768`).
+- Elena (after an outcome): "She was sold a six-hour demonstration with nobody hurt." (`PA:778`).
+- Traffic (after found_coordination_traffic): "the Austin row says nine days, not ninety. The brief was cooked." (`PA:796`).
+- The correction: by deduction in her hub (Trojan Horse, then "The dormancy" or "The manifest", `PA:624-669`) or from Elena. Redirect offered only with projection_revised, team assigned, not redirected, window open (`PA:276`); "It's logged under your name" (`PA:710`); declined, "I'll log that you weighed it and held" (`PA:716`); closed, "That window's shut." (`PA:722`).
+- Flag texts: section 2 "After the server hall".
+- Mercer (after his fate): "James Mercer, twenty years a Department of Energy grid engineer. Then he built the failure he'd warned about." (`PA:814`).
+- Teacher (after architect_echo_heard; m06_architect_identity_found): "The man it names taught it to me." else "Somebody who taught a lot of us." (`PA:314`, `PA:847-850`).
+- Debrief: times the mole mail against the tasking order (`CD:552-553`); without it, "There's no point where he could have learned any of that" (`CD:569`).
+
+### The Architect
+- No body; handset only (`AC:5-7`). Knows the commit and every choice (`AC:143-163`, `AC:223-236`), the "no bodies in the brief" bait (`AC:156`), that Mercer signed the projection (`AC:301`), the deployment (via the mole).
+- T-30 (ops floor, first contact): "Make it however you like. I only want to see it made." then the echo line (`AC:109-119`), which sets architect_echo_heard. Later calls say the echo only if T-30 was missed (`AC:187`, `274`, `341`, `393`).
+- T-20 / T-10 read team_assignment; T-10 "You moved them. I had wondered whether you would." on a redirect (`AC:225`). T-5 and T-1, see section 2. Sign-off names the two left unanswered (`AC:430-445`). Missed taunts leave voicemails (`AC:557-669`); the sign-off cannot be missed.
+
+### Hollis
+- Start: bought, not converted (`hollis:6-7`). "Building's evacuating. So you're lost, or you're the other thing." (`hollis:63`). Lies: "Contractors came out with everyone else. I walked them out myself." (`hollis:120`).
+- Leverage needs the visitor log and the renewal read (`hollis:97-99`); partial leverage (`hollis:167-172`); names Halvorsen if the log is unread (`hollis:181`). Denies: "I renewed a badge. That's all I did." (`hollis:187`).
+- Talked route (deal_take) only: badge (`hollis:208`), "Badge station behind me prints contractor stock" (`hollis:214`), the vault rule and Park: "their plant guy reset the vault keypad. I held the riser door." "Bag, cable cutter. Went down the riser. Hasn't come up." (`hollis:217-221`). Other routes give none of that; he stays bought.
+
+### Okafor, Pritchard
+- Both take the player for someone from the utility. Okafor: "I'm the grid scheduler" and the paper handover on a desk (`okafor:45`, `okafor:53`, sets told_sheet). Pritchard: "Elena, in the server hall, at the backup rack. She won't come up. And Ray on the gate." "He's been strange since the contractor renewals in the summer." (`pritchard:45-46`).
+- Exchanges ex_last_two then ex_going_now play through the needs system before the server room is entered (`sc:1906-1907`). Both leave for good when ops_staff_upset is set or the server room is entered (`okafor:4-7`, `okafor:37-40`, `pritchard:5-7`, `pritchard:29-31`).
+
+### Elena
+- Start (elena_met set on the opening, `elena:86`): signed off "Six hours. One region. Ten at night to four in the morning, on a Sunday in September" with hospitals, dialysis and water carved out (`elena:158-162`); "It's December." (`elena:160`). Her copy is on her laptop (`elena:166`). Copied on all four cells' summaries (`elena:247`); read the Austin row "T plus nine. Nine days" and the manifest's EHR and CAD prefixes (`elena:249-265`); points to the unlocked share unless the player already has the traffic (`elena:271-275`).
+- "They found spares since. Four to seven days, this time." (`elena:177`).
+- Refuses the door until turned: "Don't ask me for the door. Not yet." (`elena:209-210`).
+- On turn (`elena:310-325`) or pressure_recover (`elena:394-402`): gives the control room code (also the operator login), the vault rule ("Mercer's tech reset the vault keypad after my survey", `elena:321-323`), and "He won't be armed. He'll want to explain." (`elena:327`).
+- If the team went elsewhere and the window is shut: `elena:279-284` "I'd rather have known this in June."
+- Has not seen the casualty projection or the human-cost annex (`mercer:222`).
+
+### Mercer
+- Start: knows the projection is his, 240 to 385 (`mercer:198`, `mercer:237`). Knows the abort state when he speaks (`mercer:61-71`). Knows Elena's turn state (`mercer:214-217`): "Page one of her copy had the carve-out. Mine didn't." Admits: "I withheld from her." (`mercer:226`).
+- Diversion (needs found_coordination_traffic): "I am nobody's distraction ... This is a scheduling artefact." (`mercer:253-261`), sets mercer_told_diversion.
+- Knows the chair cannot abort: "I built it that way so I couldn't be leaned on." (`mercer:289-290`).
+
+### Park
+- Briefed on "a building. Empty, they said. Nobody in it." (`park:120`). Learns the numbers only from the projection the player carries (`park:113-116`). Cutting the control run to the transfer switch in the generator hall (`park:47-49`). Denies the north tap (`park:107`, `park:136-138`). Hint layers when stuck: "Somebody in this building signed one." (`park:80`).
+
+## 5. World facts
+
+### Places
+security_checkpoint (start) -> operations_floor -> server_room ("Server Hall -- Restricted"); server_room north to scada_control, south to generator_room ("Backup Generation Hall"), then cable_vault ("Underground Cable Vault", down the plant riser). Muster point: north parking lot. Organisations: SAFETYNET, ENTROPY (cells Critical Mass, Ghost Protocol, Supply Chain Saboteurs, Digital Vanguard, Zero Day Syndicate, Social Fabric), OptiGrid Solutions (the cover employer for Mercer, Elena and Park on the visitor log, `sc:1824`), TechForge, TechCore, Pacific Northwest Regional Grid Control (PNRGC), Department of Energy, state police.
+
+### Numbers (single source)
+
+| Figure | Value | Pointer |
+|---|---|---|
+| Substations | 147 | `OB:49`; sc board |
+| Transformers at risk | 23 | `OB:69`; `sc:2006` map |
+| People served | 8.4 million (board 8,412,000) | `OB:49`; sc situation_board † |
+| Blackout deaths, 72 h | 240 to 385 | `OB:71`; `sc:2380` projection; `mercer:198` |
+| Restoration | 4 to 7 days | `OB:69`; `elena:177`; `mercer:202` |
+| Hospitals on backup / water | 72 h / 48 h | `OB:70` |
+| Cascade clock | 15 min from flag 3 | `sc:747` |
+| Redirect window | 40 min from commit, or flag 3 | `sc` redirect_window_close; `sc:1062` |
+| Team to ground | 11 min | `OB:331` |
+| Fracture | 187M voter records, 43 states, 60M gone, 20 to 40 dead in week one, disorder in 20 cities | `OB:137-148`; `CD:378-381` |
+| Trojan Horse | TechForge, 2,400 vendors, 840 keys, 47M systems; brief 90 days, real 9; redirected stop at about 30%, 14M systems; dark 90 to 160 dead over a month, 11 counties dispatch | `OB:170-176`; `CD:199`, `CD:384-391` |
+| Meltdown | 12 Fortune 500 firms, 47 zero-days, 4,200 hospitals, 80 to 140 dead this week, markets 12 to 18% | `OB:204-210`; `CD:206-212`, `CD:410-416` |
+| Mole mail | 09:50 UTC = 01:50 PST; tasking summary 10:41 UTC; 51 minutes | `sc:2596`; `sc:350`; `CD:553` |
+| Mercer | 58; 20 years DoE; four papers; third submission | `mercer:391`, `mercer:372`; `PA:814` |
+| Hollis | 36, two children; paid about six months | `CD:488`; `hollis:7` |
+| Park | "Four minutes" from done | `park:49`; `CD:506` |
+
+### Not real (said in game, untrue in story)
+- Trojan Horse "dormant for ninety days ... No projected fatalities" (`OB:174-176`; `sc:350` desk summary): the Architect's figures.
+- "Contractors came out with everyone else. I walked them out myself." (`hollis:120`): Park is in the vault.
+- Elena's six-hour September outage with carve-outs: Mercer's copy for her only.
+- "This is a scheduling artefact." (`mercer:261`): Mercer's denial; the debrief treats Blackout as one of four on one schedule.
+
+## 6. Outcomes
+
+| Axis | State | What happens | Stated in |
+|---|---|---|---|
+| Grid | saved before expiry | sequence cancelled, 0 customers affected | sc credits "CUSTOMERS AFFECTED: 0 of 8,400,000"; `CD:101` "All twenty-three transformers held" |
+| Grid | expired then saved | Seattle dark until abort, steps 2 to 4 cancelled | credits "STEP ONE RAN"; `sc:1106`; `AC:517`; `CD:108-109` |
+| Team | fracture / trojan / redirected / meltdown / none | covered or dark read-out per op | credits "TACTICAL TEAM:" lines; `CD:148-218`, `CD:327-416` |
+| Correction | found open, before commit, late, never | timing lines | credits "CORRECTION ..." / "PROJECTION UNCHALLENGED"; `CD:255-306`, `CD:393-407` |
+| Hollis | talked / ko / cloned / evaded / left | badge, arrest cost | credits Hollis lines; `CD:485-502` |
+| Elena | turned / fled / ko / never met / met | | credits `sc:257-261`; `CD:470-482` |
+| Mercer | arrested (record or hollowed) / ko / escaped / left | record needs the projection, hollowed needs the diversion; state police take him | credits; `mercer:334-436`; `CD:428-463` |
+| Park | talked / ko / evaded / never found | talked walks out; KO'd "four minutes from cutting the backup power" | credits; `park:127-173`; `CD:504-520` |
+| Debrief stance | defended / owned / refused / hardened | | credits; `CD:645-720` |
+| Mole evidence | found / not | coda_full / coda_thin | credits "MOLE INTERCEPT"; `CD:543-575` |
+
+## 7. Choices and consequences
+
+| Choice | Globals | Read by |
+|---|---|---|
+| Commit the team (OB or HaX hub) | team_assignment, team_assigned | timers, HaX, AC, CD, credits, export |
+| Redirect to Austin (HaX, window open, projection_revised) | team_redirected / redirect_declined | AC, CD, credits, export |
+| Find the correction (deduction or Elena) | projection_revised, revision_*, decode_* | credits, CD |
+| Open the control room before flag 3 | scada_door_reached, logged_in_before_door | CD |
+| Hollis route | hollis_resolved, hollis_cloned, hollis_backed_off | credits, CD, export |
+| Elena route | elena_outcome, scada_password_found | credits, CD, export |
+| Mercer stance and ending | mercer_stance, mercer_fate, mercer_told_diversion | credits, CD, PA, export |
+| Park route | park_resolved, park_returns | credits, CD |
+| Debrief stance | debrief_stance | credits, export |
+
+## 8. Story-state globals
+
+team_assignment, team_assigned, team_redirected, redirect_declined, redirect_window_closed, projection_revised, found_coordination_traffic, cascade_armed, countdown_expired, grid_saved, scada_door_reached, logged_in_before_door, hollis_resolved, elena_outcome, mercer_fate, mercer_stance, park_resolved, found_tomb_gamma, found_mole_evidence, casualty_projection_found, architect_echo_heard, architect_signoff_done, hurt_line_said, debrief_requested, debrief_stance, teacher_discussed. Imports (read-only, carry_over.rb): m06_assets_seized, m06_monitoring_enabled, m06_architect_identity_found, m06_completed. Setters and readers: EXISTING_INVENTORY.md section 3.
+
+## 9. Open inconsistencies
+
+Needs a fix:
+
+1. **Hospitals 4,200 vs 18,000 (real).** `OB:210` and `CD:208,413` "four thousand two hundred hospitals" (Meltdown); `CD:391` "Eighteen thousand hospitals rebuild from bare metal" (Trojan dark route). Different operations, but 18,000 is about three times the number of US hospitals and sits beside 4,200 in the same debrief. Fix: drop the count ("Then the health record systems. Hospitals rebuild them from bare metal.") or use a plausible share.
+2. **Window warning keyed on flag 2, window shuts on flag 3 (real, wording and gate).** `sc:1007` and `sc:1015` (projection_revised / team_assigned rows): "it shuts early the moment that operator flag goes through the relay". The window closes in the flag-3 rows (`sc:1058-1078`). Said straight after the operator-credentials flag, "that operator flag" reads as the one just sent. Fix: "the operator login flag, the next one". Guards: these two rows do check team_assigned and team_assignment != trojan_horse (checked `sc:1004`, `sc:1012`); the earlier note that they lacked guards was wrong for these rows. The vm-launcher row (`sc:1068`) lacks team_assigned, so an uncommitted player is told "Move the team first".
+3. **Restoration: spares vs no stock (real).** `elena:177` "They found spares since. Four to seven days, this time." vs `mercer:202` "four to seven days, because nobody stocks transformers of that class" and `OB:69` "They are not a stock item. Restoration takes four to seven days." The map note says "4-7 DAYS EACH. WE DO NOT HAVE 23" (`sc:2006`). Without stock the figure would be months (Elena's own 2019 "eighteen months", `elena:175`). Elena's version is the coherent one. Fix: Mercer "Restoration is four to seven days, and that's with the spares they bought after Elena's study."; Netherton drop "They are not a stock item".
+4. **Park's tool (real, minor).** `hollis:221` "Bag, cable cutter." vs `park:152`, `157`, `210` "crimping tool". A crimper joins cable; cutting the backup wants a cutter. Fix: Park's three lines to "cable cutter" (or "side cutters").
+5. **Cascade timer comment (comment only).** `sc:666-668` say "10 / 14 / 15 min after flag3_submitted"; the timers start on cascade_armed (`sc:727`, `sc:737`, `sc:747`), which the flag-3 rows set in the same mapping (`sc:1062`, `sc:1078`). Same moment. Fix the comment wording.
+
+Looks only, or a call for the owner:
+
+6. **Keypad reset attribution (looks, minor).** `elena:321` "Mercer's tech reset the vault keypad after my survey" vs `hollis:217` "their plant guy" and the decode "T.P. Vault keypad reset 16 JUN" (`sc:2201`). The visitor log puts Mercer, Elena and T. Park all under OptiGrid Solutions (`sc:1824`), so Park is Mercer's man and the facts agree. A player who has not read the log may not link "Mercer's tech" to Park. Optional: "Mercer's plant man, Park". (The maintenance log does not say "reset by OptiGrid"; that phrase is its puzzle_graph_reveals id, `sc:2442`.)
+7. **Hollis "cleared last month" vs "paid in June".** `PA:768`; `CD:488`. The vetting missing him is the point. Keep; at most "last month" becomes "in November".
+8. **"Three states" (minor).** `CD:585`, `CD:751`, `CD:753`, `PA:870` "most of three states" vs `OB:49` "Washington, Oregon and Northern California". Fix to "three states' worth" or leave.
+9. **Briefing clock (minor).** `OB:24` "Two forty-one" plus "Forty minutes of rain" vs `OB:96` "three twenty-four". 43 minutes; close enough.
+10. **Population 8,400,000 vs 8,412,000.** Credits round the board figure.
+11. **Hollis card names (cosmetic).** Clone shows "Server Zone Badge - R. Hollis" (`sc:1540`), the held card is "Facility Access Badge -- Server Zone" (`sc:1607`). card_cloned is matched on the first name (`sc:1274`), so a rename must change both.
+12. **Repetition.** The echo line: HaX texts it once (`sc:876-898`, hurt_line_said) and may say it again in her hub (`PA:750`); the Architect says it once (T-30 `AC:118`, later calls only if T-30 was missed). Two to three tellings by design, which the teacher topic pays off. "This is going to be a fight." is in four places (`hollis:254`, `park:152`, `park:157`, `mercer:391`); Park's two are alternatives, so at most three per run. "Eight point four million" appears eight times in ink (OB 2, PA 1, CD 2, AC 3), fewer per run.
+13. **Mercer's "fourth submission" (looks).** `mercer:424` "When the fourth submission is declined" after the abort vs "third" otherwise (`mercer:426`). Intended: tonight's projection was the third.
+
+Checked and consistent (no fix):
+
+14. **Briefing ranks the ops.** `OB:238-244` read deaths per op flat (Trojan "No projected fatalities"), and `OB:248` warns "Loudest and worst are not always the same brief". The transcript tester skipped the side by side; the bait is visible to anyone who asks.
+15. **Netherton's ownership.** `OB:277` (he will not choose for the agent) and `OB:357` (after the commit, he shares the record). Different moments; they fit.
+16. **Survey location.** One survey from rack 4 down the riser to the vault (`sc:2237`); the visitor log says server hall (`sc:1824`), the plant log says vault opened (`sc:2440`). Same survey, two ends.
+17. **Mole timing.** `sc:350` "Issued 02:41 PT / 10:41 UTC" (PST, UTC-8, right for December). The mail's 09:50 UTC is 01:50 PST, 51 minutes earlier, matching `CD:553`. Digest B's "02:50 PDT" inference was wrong.
+18. **Import names.** carry_over.rb:12-13 defaults the local name to the source prefix plus the var (m06_assets_seized); m06 exports all three vars (`m06 sc:668-669`); ink declares `m06_*` (`OB:13-15`, `PA:81`).
+19. **Ops-floor exchanges.** heard_ex_last_two has no setter in m07 files, but the engine writes heard_<knot> when an exchange plays (`public/break_escape/js/systems/npc-needs.js:3429`), so ex_going_now can follow ex_last_two (`sc:1907`).
+
+Not checked †: the situation board 8,412,000 text and the vault_trunk_runs "six months" text (sc object ids from digest A).
