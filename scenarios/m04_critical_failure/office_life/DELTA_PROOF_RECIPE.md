@@ -90,7 +90,7 @@ The build placed the mug at an estimate, no browser was used: `position` (6.25, 
 
 ## Run B (Haiku): kettle pair during Vance
 
-- **B1** Fresh game. Admit through the guard (setup 7). Pass: within 60 s Ibrahim and Joanne reach the ops kettle; `() => window.gameState.globalVariables.ops_kettle_off` is false by then.
+- **B1** Fresh game. Admit through the guard (setup 7). Observation, not a pass or fail (changed 16 Dec after Runs C1 and B, games 24528 and 24534): the pair sit at home in `main_entrance` and go to the ops kettle only when their caffeine need fires, so no 60 s arrival is promised. Record whether they come within 60 s and that `ops_kettle_off` is false. If they have not come, force caffeine 5 on both (log it) before B2.
 - **B2** In the same game, record the pair's cells at the kettle (`window.npcNeedsSystem.world.npcPos('ibrahim_diallo')` and `'joanne_pell'`) and the player's talk cell for Vance (where `moveToNear('robert_vance')` leaves the player). Pass: neither NPC within 24 px of the player's talk cell. Shot `kettle_pair_vance.png`.
 - **B3** Talk to Vance with the pair at the kettle. Pass: dialogue opens and closes normally; `barkLog()` shows no Ibrahim or Joanne line over the dialogue window (note the log index before and after).
 - **B4** Clone his card with the pair present (as A2.2). Pass: `vance_card_cloned` false to true. If the mug is dropped, B still runs unchanged.
