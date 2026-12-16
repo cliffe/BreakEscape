@@ -485,6 +485,9 @@ export default class PhoneChatConversation {
         try {
             const result = this.engine.continue();
             this._noteCallStep(result.text, result.tags, PhoneChatConversation.stepKnot(this.engine.story));
+            // The story has just come to rest on choices: they were evaluated under the globals it
+            // holds right now, before any tag of this step runs (a tag can set a global)
+            if (!result.canContinue && result.choices && result.choices.length > 0) this.recordChoiceGlobals();
 
             // Process tags for side effects (like #exit_conversation)
             if (result.tags && result.tags.length > 0) {
@@ -700,6 +703,7 @@ export default class PhoneChatConversation {
         try {
             this.engine.story.state.LoadJson(state);
             this.storyEnded = false; // Reset ended flag
+            this._choiceGlobals = null; // what the restored choices were evaluated under is unknown until a reopen
             console.log('📂 Restored story state');
             return true;
         } catch (error) {
@@ -850,6 +854,9 @@ export default class PhoneChatConversation {
         const globalsChanged = Object.keys(globalsBefore)
             .some(name => story.variablesState[name] !== globalsBefore[name]) ||
             Object.keys(hasBefore).some(name => story.variablesState[name] !== hasBefore[name]);
+        // What the choices on screen were evaluated under: the saved (old) values when a global has
+        // moved since, so a later live refresh can still tell they are stale
+        this.recordChoiceGlobals(globalsChanged ? { ...hasBefore, ...globalsBefore } : null);
         if ((!globalsChanged && !force) || !(story.currentChoices?.length > 0)) {
             return { renavigated: false };
         }
@@ -1058,6 +1065,7 @@ export default class PhoneChatConversation {
         const choices = (story.currentChoices || []).map((c, i) => ({ text: c.text, index: i }));
         const hasEnded = !story.canContinue && choices.length === 0;
         if (hasEnded) this.storyEnded = true;
+        this.recordChoiceGlobals();     // the re-run's choices were evaluated under today's globals
         console.log(`🔄 Re-navigated to "${path}" with updated globals: ${replayed} step(s) already seen, ${fresh.length} new`);
         return {
             renavigated: true,
@@ -1068,6 +1076,156 @@ export default class PhoneChatConversation {
             replayedSteps: replayed,
             result: { text: '', choices, tags, canContinue: false, hasEnded }
         };
+    }
+
+    /**
+     * Remember the values of the story's declared globals that the choices now resting in the
+     * story were evaluated under (primitives only). The live refresh judges "stale" against this,
+     * not against the story's current VARs: a writeGlobal() (npc-manager setGlobal mappings,
+     * state-sync server writes) puts the new value into the open story before it emits
+     * global_variable_changed, so the story alone never looks out of date.
+     * @param {Object|null} [overrides] - values to use in place of the story's own
+     */
+    recordChoiceGlobals(overrides = null) {
+        const story = this.engine?.story;
+        const defaults = story?.variablesState?._defaultGlobalVariables;
+        if (!defaults) { this._choiceGlobals = null; return; }
+        const snap = {};
+        for (const name of defaults.keys()) {
+            let v;
+            try { v = story.variablesState[name]; } catch (e) { continue; }
+            if (v === null || (typeof v !== 'object' && typeof v !== 'function' && v !== undefined)) snap[name] = v;
+        }
+        this._choiceGlobals = overrides ? { ...snap, ...overrides } : snap;
+    }
+
+    /**
+     * Names of game globals (gameState.globalVariables) the story declares whose value now differs
+     * from the one the resting choices were evaluated under. Cheap: no story state is copied.
+     * @returns {string[]}
+     */
+    choiceGlobalsChanged() {
+        const story = this.engine?.story;
+        const prior = this._choiceGlobals;
+        if (!prior || !story) return [];
+        const game = (typeof window !== 'undefined' && window.gameState?.globalVariables) || {};
+        const out = [];
+        for (const name of Object.keys(prior)) {
+            if (!Object.prototype.hasOwnProperty.call(game, name)) continue;
+            // An ink VAR that merely shares a name with a game key is the ink's own: the sync never closes that gap
+            const mgr = typeof window !== 'undefined' ? window.npcConversationStateManager : null;
+            if (mgr?.isGlobalVariable && !mgr.isGlobalVariable(name)) continue;
+            if (game[name] !== prior[name]) out.push(name);
+        }
+        return out;
+    }
+
+    /**
+     * Re-evaluate the choices the thread is resting on after a global changed, WHILE the player
+     * is reading it (not a reopen). Strictly safer than reopenWithCurrentGlobals, and it declines
+     * rather than guess:
+     *  - the entry (knot top, else the stitch owning the first choice) must reproduce the choices
+     *    on screen when run under the globals they were evaluated under (`_choiceGlobals`); the
+     *    home-knot fallbacks and the read-out replay of a reopen are never used, so the player is
+     *    never pulled out of the topic knot they are in;
+     *  - the run under today's globals must print exactly what the baseline printed (no new line,
+     *    no tag: nothing is shown or fired twice), stay in the same knot(s) (a knot-top guard that
+     *    now diverts or ends is left for the next choice to meet) and change no VAR (a `~`
+     *    assignment, counter or sequence that moves state means "do nothing");
+     *  - the story is then put on the re-run's end state with ink's visit counts and turn indices
+     *    put back, so the re-entry counts as nothing.
+     * Observer detached throughout, so nothing is written or emitted.
+     * @param {Function} syncGlobals - (story) => void, writes the current globals in
+     * @returns {{status: 'none'|'unchanged'|'refreshed', choices?: {text: string, index: number}[]}}
+     */
+    reevaluateChoicesLive(syncGlobals) {
+        const story = this.engine?.story;
+        const prior = this._choiceGlobals;
+        if (!this.storyLoaded || this.storyEnded || !story || !prior) return { status: 'none' };
+        if (story.canContinue || !(story.currentChoices?.length > 0)) return { status: 'none' };
+
+        const savedKey = JSON.stringify(story.currentChoices.map(c => c.text));
+        const pathOf = c => (c && (c.sourcePath || (c._sourcePath && c._sourcePath.toString()))) || '';
+        const sourcePath = pathOf(story.currentChoices[0]);
+        const knot = sourcePath ? sourcePath.split('.')[0] : null;
+        if (!knot) return { status: 'none' };
+        const topKnot = p => String(p || '').split('.')[0];
+
+        const observer = story.variablesState.variableChangedEvent;
+        story.variablesState.variableChangedEvent = null;
+        const priorOnError = story.onError;
+        let inkTrouble = false;
+        story.onError = () => { inkTrouble = true; };
+        const before = story.state.ToJson();
+        let syncedState = before;
+        try {
+            if (typeof syncGlobals === 'function') syncGlobals(story);
+            syncedState = story.state.ToJson();
+            const synced = JSON.parse(syncedState);
+
+            // The story as the choices on screen were evaluated: today's state, prior globals written back
+            for (const [name, value] of Object.entries(prior)) {
+                if (story.variablesState.GlobalVariableExistsWithName(name) && story.variablesState[name] !== value) {
+                    story.variablesState[name] = value;
+                }
+            }
+            const oldState = story.state.ToJson();
+            story.state.LoadJson(syncedState);
+
+            const runFrom = (state, path) => {
+                story.state.LoadJson(state);
+                story.ChoosePathString(path);
+                const steps = PhoneChatConversation.collectSteps(story);
+                const choices = story.currentChoices || [];
+                return { path, steps, texts: choices.map(c => c.text), paths: choices.map(pathOf), end: story.state.ToJson() };
+            };
+            const entries = [knot];
+            const stitchEntry = this._reopenEntryPath(story, sourcePath);
+            if (stitchEntry && stitchEntry !== knot) entries.push(stitchEntry);
+
+            let base = null;
+            for (const path of entries) {
+                let run = null;
+                try { run = runFrom(oldState, path); } catch (e) { run = null; }
+                if (run && JSON.stringify(run.texts) === savedKey && run.paths[0] === sourcePath) { base = run; break; }
+            }
+            if (!base || inkTrouble) return { status: 'none' };
+
+            const now = runFrom(syncedState, base.path);
+            if (inkTrouble || now.texts.length === 0) return { status: 'none' };
+            const sameOutput = now.steps.length === base.steps.length &&
+                now.steps.every((st, i) => PhoneChatConversation.sameStep(st, base.steps[i]));
+            const knots = new Set(base.paths.map(topKnot));
+            const staysPut = now.paths.every(p => knots.has(topKnot(p)));
+            const endState = JSON.parse(now.end);
+            const noVarChange = JSON.stringify(endState.variablesState || {}) === JSON.stringify(synced.variablesState || {});
+            if (!sameOutput || !staysPut || !noVarChange) return { status: 'none' };
+            if (JSON.stringify(now.texts) === savedKey && JSON.stringify(now.paths) === JSON.stringify(base.paths)) return { status: 'unchanged' };
+
+            // Apply: the re-run's state, with the re-entry's visits and turn counts undone
+            endState.visitCounts = synced.visitCounts;
+            endState.turnIndices = synced.turnIndices;
+            if (synced.turnIdx !== undefined) endState.turnIdx = synced.turnIdx;
+            story.state.LoadJson(JSON.stringify(endState));
+            const landed = (story.currentChoices || []).map(c => c.text);
+            if (JSON.stringify(landed) !== JSON.stringify(now.texts)) {
+                story.state.LoadJson(syncedState);
+                return { status: 'none' };
+            }
+            syncedState = null;     // applied: keep it
+            return { status: 'refreshed', choices: landed.map((text, index) => ({ text, index })) };
+        } catch (e) {
+            console.warn('⚠️ Live choice re-evaluation failed:', e.message);
+            return { status: 'none' };
+        } finally {
+            if (syncedState) { try { story.state.LoadJson(syncedState); } catch (e) { /* keep what we have */ } }
+            story.variablesState.variableChangedEvent = observer;
+            story.onError = priorOnError;
+            try { story.ResetErrors(); } catch (e) { /* older ink */ }
+            // Whatever the outcome, these globals have had their turn: do not repeat the work on
+            // every later event (a refused case stays as before until the next choice)
+            this.recordChoiceGlobals();
+        }
     }
 
     /**
@@ -1565,6 +1723,7 @@ export default class PhoneChatConversation {
             try { story.state.LoadJson(before); } catch (e) { console.warn('⚠️ Could not restore the story after a read-ahead:', e.message); }
         }
         story.variablesState.variableChangedEvent = observer;
+        if (ok) this.recordChoiceGlobals();     // the settled menu was evaluated under today's globals
         return ok;
     }
 
