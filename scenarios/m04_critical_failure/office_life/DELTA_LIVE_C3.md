@@ -65,3 +65,25 @@ Seed from the recipe is unused so far. Run it in a fresh game after C3.3.
 
 - Hub logic: Vance's hub options change after the first visit. Once the first hub options are used up, reopening gives different options. Use fresh games for hub routes.
 - Converse explore mode commits real choices (it picked the RFID clone without being asked). Use named choices.
+
+## C3.3-C3.4 rerun 2 (game 24548), 16 Dec
+
+Output: tmp/handover/missions/m04_office_delta/runC3c/ (main tree; session_24548.jsonl, drain_*.json, shots/).
+
+- Game 24548, seeded with anomaly_detected and vance_is_ally. Named route through to "Sound it. Get them out." in Vance's talk.
+- crew_warned passed: crew_warned, clock_started, crew_warned_early, aes_staff_off, ops_kettle_off and aes_staff_evacuated all false to true (drain_after_alarm_c33.json, seq 222 onward).
+- Walk-out not seen in about 3 min: no npc_left_post event, and sam_whitlock and gareth_price read (1504,371) and (1456,371) in battery_hall_2 on every poll. Shot: runC3c/shots/c33_after_alarm.png.
+- C3.4 not run.
+
+### Diagnosis: not a bug, the check was wrong in three ways
+
+1. The alarm was sounded in the ops office before the player had ever entered Hall 2 (first `room_entered:battery_hall_2` is seq 277/278, after crew_warned at seq 222). An NPC's `global_variable_changed:crew_warned` walkOut mapping (erb :2804, :2826, :2846) only exists once the room has loaded (the erb comments at :2806, :2828, :2848 say so). With Hall 2 not loaded, nothing walks. On first entry the catch-up mapping `room_entered:battery_hall_2` with `crew_warned === true` runs `setVisible: false`. Design as built: the crew left while the player was elsewhere; the player finds an empty bay. No walk, so no event.
+2. Wrong event. A walkOut ends with `npc_left:<id>` (npc-walk.js :803), never `npc_left_post`. `npc_left_post` is the needs system's leave-post event (npc-needs.js :3694). The two `npc_left_post` rows in the log are Ibrahim and Joanne going to the kettle.
+3. Wrong signal. `npcNeedsSystem.world.npcPos` returns the home cell. `hideAndHome` (npc-walk.js :789-799) puts a walked-out or hidden NPC back at its home position, so (1504,371) and (1456,371) are what a hidden crew reads too. Visibility is the signal: `window.npcBehaviorManager.behaviors.get(id).sprite.visible`, and `window.gameState` hidden flag via `window.npcManager.isHiddenByMapping(id)`.
+
+Existing node coverage: test/js/m04-crew-records.test.mjs :129 asserts each hide/show mapping has a `room_entered:battery_hall_2` twin, which is exactly the path 24548 took. No scenario change and no new test needed.
+
+### What C3.3 should do next (recipe updated)
+
+- C3.3a (visible walk-out): fresh seeded game; walk into Hall 2 first so it loads (the Cipher and Relay chats open on entry, close them with the X); go back to the ops office; sound the alarm; poll up to 90 s for `npc_left:sam_whitlock`, `npc_left:gareth_price`, `npc_left:dee_bay` and sprite.visible false.
+- C3.3b (catch-up): the 24548 order. Expect sprite.visible false on first entry, and no `npc_left` events. Record that 24548 already passes this, on the visibility reading, once the three sprites are read.
