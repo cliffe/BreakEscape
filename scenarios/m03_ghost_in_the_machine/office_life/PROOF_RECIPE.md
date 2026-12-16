@@ -53,7 +53,7 @@ Common reads (put them in one helper file in the output folder):
 
 **3.5 `conversation_closed:ffion_rees` still sends Yusuf for coffee.** After closing the 3.3 talk in a fresh game, within 60 s Yusuf's `mode` leaves `idle` for a coffee job (`window.__test.needs.state('yusuf_demir').job.targetId === 'reception_coffee'`; the mapping does `needs.set`, you do not).
 
-**3.6 Night (night-seeded game, section 0 step 7).** Pass: the night charger bark plays (a `bark` entry in `drain` or visible bark text from `ffion_rees`), the NO-21 hide fires once her night answer is given (her sprite hidden, `needs.state('ffion_rees').job?.phase` not `using`), and no `npc_use_started:ffion_mug` appears while she is hidden over 3 minutes. Shot `night_reception.png`.
+**3.6 Night (night-seeded game, section 0 step 7).** Pass: the night charger bark plays (barks never reach `drain`: read `window.__test.combat.barkLog()` or `window.npcWorldBubbles.log` for the `ffion_rees` line; the player spawns in reception, so it fires at load and waits behind the opening HaX briefing until that closes), the NO-21 hide fires once her night answer is given (her sprite hidden, `needs.state('ffion_rees').job?.phase` not `using`), and no `npc_use_started:ffion_mug` appears while she is hidden over 3 minutes. Shot `night_reception.png`.
 
 **3.7 Day KO (fresh day game, real punches).** Knock her out in reception: one real `combat.punch()` that lands, then finish the KO with `damageNPC` as in setup 9. Pass: `receptionist_ko` true; her badge and card can be picked up where she fell, in `reception_lobby` (`() => window.__test.roomContents('reception_lobby')` lists them); no `npc_use_started:ffion_mug` for 10 minutes afterwards.
 
