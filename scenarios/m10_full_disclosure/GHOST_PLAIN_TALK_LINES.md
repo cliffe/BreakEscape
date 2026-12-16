@@ -2,7 +2,7 @@
 
 Owner playtest note on `ghost_hold` (Ghost's second call, m02-refused route): the call spoke in riddles, the motive for helping was unclear, and "door ... in the log" could be mixed up with the security-office door log (whodunit clue 1) and the m08 mole story.
 
-Door-log choice: Ghost no longer mentions any door or log. The cost is named as a separate record, "The stair lock records whose login opens it." Ghost also says "I'm not in the bunker. I'm logged in to their duty desk from outside", so nothing reads as Ghost being the insider.
+Door-log choice: Ghost no longer mentions a door or a door log ("logged in" and "log off" refer only to their login). The cost is named as a separate record, "The stair lock records whose login opens it." Ghost also says "I'm not in the bunker. I'm logged in to their duty desk from outside", so nothing reads as Ghost being the insider.
 
 Line numbers are in the new files. Globals, tags, knots and gates are unchanged.
 
