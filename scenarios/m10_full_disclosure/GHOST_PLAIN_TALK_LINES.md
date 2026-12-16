@@ -18,7 +18,7 @@ Line numbers are in the new files. Globals, tags, knots and gates are unchanged.
 | File:line | Speaker | Old | New |
 |---|---|---|---|
 | m10_ghost_phone.ink:155 | Ghost | You turned me down once. I'm holding the stair lock from the duty desk. | You turned me down at St. Catherine's, so this isn't a deal. I want nothing from you. |
-| m10_ghost_phone.ink:156 | Ghost | (new) | I'm not in the bunker. I'm logged in to their duty desk from outside, and I control the Gallery Stair lock. |
+| m10_ghost_phone.ink:156 | Ghost | (new) | I'm not in the bunker. I'm logged in to their duty desk from outside, and I control the lock on the Gallery Stair. |
 | m10_ghost_phone.ink:157 | Ghost | Vos buys for Zero Day. Zero Day wants the hospitals. | Pieter Vos is in the gallery to collect Zero Day's early copy of the database at four. |
 | m10_ghost_phone.ink:158 | Ghost | (new) | Zero Day sold me St. Catherine's, and they'll sell every hospital hole in that copy to anyone who pays. |
 | m10_ghost_phone.ink:159 | Ghost | (new) | I took down one hospital. I won't help them sell the rest. |
