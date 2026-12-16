@@ -640,6 +640,19 @@ module BreakEscape
         # avatar and NPCs load, but not promoted to unlockedRooms, so its contents stay gated.
         is_route_room = @game.in_npc_route_room?(room_id)
 
+        # Room preload (ROOM_PRELOAD_PLAN 3.2): a read-only answer for a room an opted-in scenario
+        # lets a player preview. Branches before the access check; writes nothing (no auto-unlock,
+        # no save!, no encounter tracking), so updated_at and has_progress? cannot move.
+        if params[:preview].to_s == '1' && @game.previewable_room?(room_id, override: preload_override?)
+          room_data = @game.filtered_room_data(room_id)
+          return render_error("Room not found: #{room_id}", :not_found) unless room_data
+
+          annotate_station_submission_status!(room_data, room_id)
+          answer = { room_id: room_id, room: room_data, preview: true, promoted: @game.room_unlocked?(room_id) }
+          answer[:routeRoom] = true if is_route_room && !is_unlocked
+          return render json: answer
+        end
+
         unless is_start_room || is_unlocked || is_world_room || is_route_room
           return render_error("Room not accessible: #{room_id}", :forbidden)
         end
@@ -1220,7 +1233,12 @@ module BreakEscape
       # a gate (review R1 m3). Every other action acts on room_id and keeps the gate; the
       # KO room of a ko_drop is always a room the player reached, so it passes here and
       # the KO itself is re-verified in the model.
-      unless action_type == 'consume_carried' || @game.room_unlocked?(room_id)
+      # Room preload (3.5): a carry pick-up or put-down is also admitted for a previewable room.
+      # Both are bound in the model (needs NPC, carriable item, NPC reach, adjacency), not by
+      # client fields; every other action keeps the unlocked gate.
+      preview_carry = %w[carry_object put_down_object].include?(action_type) &&
+                      @game.previewable_room?(room_id, override: preload_override?)
+      unless action_type == 'consume_carried' || preview_carry || @game.room_unlocked?(room_id)
         return render json: { success: false, message: 'Room not accessible' }, status: :forbidden
       end
 
@@ -1363,6 +1381,21 @@ module BreakEscape
       method = params[:method]
       # Every card id the client holds, for an rfid lock with an access list (4.1).
       card_ids = params.key?(:card_ids) ? Array(params[:card_ids]).map(&:to_s) : nil
+      # Room preload (3.3): an NPC opening a lockless door into a room the player may preview gets
+      # the room as a read-only preview. Downgrade only: nothing is unlocked, no encounter is
+      # recorded, nothing is written. A forged opener never promotes; anything outside
+      # previewable_room? (and a gated route room) falls through to today's path unchanged.
+      if target_type == 'door' && target_id.is_a?(String) && params[:opener].to_s == 'npc' &&
+         !@game.room_data(target_id)&.[]('locked') && !@game.in_npc_route_room?(target_id) &&
+         @game.previewable_room?(target_id, override: preload_override?)
+        Rails.logger.info "[BreakEscape] preview open of #{target_id} by NPC #{params[:npcId].to_s.first(64).inspect}"
+        room_data = @game.filtered_room_data(target_id)
+        if room_data
+          annotate_station_submission_status!(room_data, target_id)
+          return render json: { success: true, type: 'door', roomData: room_data, preview: true,
+                                promoted: @game.room_unlocked?(target_id) }
+        end
+      end
       # Lockless door reach: a door with no lock opens only from a room the player has reached on
       # one side of it (Game#lockless_door_unreachable?). First, so a refusal writes nothing.
       if target_type == 'door' && target_id.is_a?(String) && @game.lockless_door_unreachable?(target_id, method, attempt)
@@ -3818,6 +3851,11 @@ module BreakEscape
     # The tail of a door unlock (slice 9.2, 9.1): unlock the room, compose its filtered data and
     # record its NPCs as encountered, so NPCs in a room a workaround propped open are known at
     # once. Called by the door unlock and by a done prop_door.
+    # The non-production ?preload=1 proof override (ROOM_PRELOAD_R3 M1). Never honoured in production.
+    def preload_override?
+      !Rails.env.production? && params[:preload].to_s == '1'
+    end
+
     def serve_opened_room(room_id)
       @game.unlock_room!(room_id)
       room_data = @game.filtered_room_data(room_id)

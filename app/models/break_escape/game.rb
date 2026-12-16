@@ -703,6 +703,71 @@ module BreakEscape
       (named + naming).uniq - [room_id]
     end
 
+    # Room preload (docs: ROOM_PRELOAD_PLAN 3.1, R3 M1 and m6). True when a read-only preview of
+    # this room may be served: the scenario opted in (`roomPreload: true`, or `override` for a
+    # non-production ?preload=1 proof, passed by the controller), the room exists, has no
+    # secondStep, and a walk reaches a room the player has reached durably. Pure and derived on
+    # every call; nothing is stored. A room already reached is previewable (a preload must not
+    # record encounters, which the normal GET would).
+    #
+    # The walk steps from a room Y to a neighbour X only when the edge X -> Y is a preview edge,
+    # meaning Y is open, has no secondStep, and no gate on the door from X toward Y secures Y.
+    # Starting at the target and stepping outward, this asks "could a reached room preview this
+    # one?", so the lodge porch (gated from the foyer side) is not previewable from the foyer
+    # alone, while the foyer is previewable from the porch.
+    def previewable_room?(room_id, override: false)
+      return false unless room_preload_enabled?(override)
+      return false unless room_id.is_a?(String) && room_data(room_id).is_a?(Hash)
+      return false if room_second_step?(room_id)
+      return true if room_reached_durably?(room_id)
+
+      seen = Set[room_id]
+      queue = [room_id]
+      until queue.empty?
+        current = queue.shift
+        neighbour_room_ids(current).each do |other|
+          next if seen.include?(other)
+          next unless room_data(other).is_a?(Hash)
+          # The edge other -> current: `current` must be open, without a second step, and not
+          # secured by a gate on the door from `other` into it.
+          next unless preview_edge?(other, current)
+
+          return true if room_reached_durably?(other)
+
+          seen << other
+          queue << other
+        end
+      end
+      false
+    end
+
+    def room_preload_enabled?(override = false)
+      return true if override && !Rails.env.production?
+
+      scenario_data.is_a?(Hash) && scenario_data['roomPreload'] == true
+    end
+
+    # A preview edge from `from_id` to `to_id`: `to_id` is open and has no second step, and no gate
+    # object on a door of `from_id` leading into `to_id` secures it.
+    def preview_edge?(from_id, to_id)
+      to = room_data(to_id)
+      return false unless to.is_a?(Hash)
+      return false if room_second_step?(to_id)
+      return false if to['locked'] && !room_unlocked?(to_id) && !awareness_world_room?(to_id) && !in_npc_route_room?(to_id)
+
+      from = room_data(from_id)
+      doors = from.is_a?(Hash) && from['doors'].is_a?(Array) ? from['doors'] : []
+      doors.none? do |door|
+        # Any gate object counts, even one with an empty openFor (eh_lodge bars the porch from the
+        # foyer side that way: gate_for_connected_room would skip it).
+        door.is_a?(Hash) && door['connectedRoom'] == to_id && door['gate'].is_a?(Hash)
+      end
+    end
+
+    def room_second_step?(room_id)
+      room_data(room_id)&.[]('secondStep').present?
+    end
+
     # Lockless door reach (gap D, the door half for a room with no lock). validate_unlock grants a
     # door whose room has no lock whatever the method, and serving it adds the room to unlockedRooms
     # and marks its NPCs met, so one hand-built POST used to open any such room on the map. True when
