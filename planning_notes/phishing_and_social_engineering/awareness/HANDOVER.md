@@ -47,7 +47,7 @@ Seven short episodes, each played at a kiosk in a company training room. In the 
 | E6 | Texts and QR codes | Tarrowby |
 | E7 | Cloned CEO voice | Brightwell (`room_aw_brightwell`) |
 
-Scenario folders (38): `scenarios/awareness_e{1..7}_*` (full, hand-authored), `scenarios/awareness_e{1..7}_*_defend` (generated), `scenarios/awareness_{pre,post}_{finance,hr,helpdesk,executive,general,mobile}_{ab,ba}` (generated). Which company and room each uses: `BRAND_SET.md`.
+The table above covers E1–E7 only; the course now runs E1–E20 (episode list: the HLS facilitator guide, `_labs/cyber_aware/cyber_aware_facilitator_guide.md`). Scenario folders (69, renamed from `awareness_*` to `ca*`): `scenarios/ca00_first_play`, `scenarios/ca{01..20}_*` (full), `scenarios/ca{01..20}_*_defend` (spot-it twins; ca17 has only `_defend`), `scenarios/ca_annual_2027_defend`, and the PINNED checks `scenarios/ca_{pre,post}_{finance,hr,helpdesk,executive,general_v2,mobile,data_conduct}_{ab,ba}` (generated; never hand-edit). Which company and room each uses: `BRAND_SET.md`.
 
 ## 2. Where it stands
 
