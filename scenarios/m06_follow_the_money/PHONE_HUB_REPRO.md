@@ -17,8 +17,14 @@ From the worktree, with a keyless server for it (see the playtest-scenario skill
 ```
 tools/playtest/new-game.sh m06_follow_the_money --imports=none \
   --set briefing_played=true --set assets_decided=true --set irina_fate_decided=true \
-  --set flag1_submitted=true --set flag2_submitted=true --set flag3_submitted=true
+  --set flag1_submitted=true --set flag2_submitted=true --set flag3_submitted=true \
+  --set guard_resolved=true
 ```
+
+`guard_resolved=true` is required: without it HaX's `start` knot goes to `first_call_choices` (ink :117-148), which
+never offers the exit, so the proof shows "Holding fine..." / "What should I focus on first?" / "I'll message if I
+need you." and fails whatever the code does (live1, game 24558). Before step 3, confirm the choices include
+"Remind me where we are." or "I'm good for now." (the hub), not "Holding fine...".
 
 Not set: `flag4_submitted` and `ready_to_extract` (the step that completes the sweep). Add `--start-room` only if
 the briefing is in the way; HaX's phone is carried from the start room. Start the session with `session-start.sh`
@@ -26,7 +32,7 @@ and clear any briefing/forced conversation so the inventory tray is free.
 
 ## Steps (bridge `eval`, via `cmd.sh`)
 
-1. Open the phone: `{"cmd":"openInventoryItem","item":"phone"}`, then open HaX's thread (`{"cmd":"mg","action":"clickText","text":"Agent 0x99"}` or the contact's row name from `mg getState`).
+1. Open the phone: `{"cmd":"openInventoryItem","item":"phone"}`, then open HaX's thread (`{"cmd":"mg","action":"clickText","text":"Agent HaX"}`; the row is "Agent HaX", confirmed live1).
 2. Read the hub choices BEFORE the trigger:
    `{"cmd":"eval","fn":"() => Array.from(document.querySelectorAll('.choice-button')).map(b => b.innerText.trim())"}`
    Expect no "I'm done here. Bring me in." (`ready_to_extract` is false).
