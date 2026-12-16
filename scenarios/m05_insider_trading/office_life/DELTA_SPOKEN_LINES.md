@@ -50,9 +50,9 @@ The six W-fix lines above (b59039b745) were choppy (four short sentences each). 
 
 | Speaker | File:line | Text |
 |---|---|---|
-| Patricia Morgan | ink/m05_npc_patricia_morgan.ink:563 | That's why he might, but it isn't proof. A badge number isn't a name, so tie that badge to him or bring me the upload schedule. |
+| Patricia Morgan | ink/m05_npc_patricia_morgan.ink:563 | That's why he might, but it isn't proof. A badge number isn't a name. Tie it to him or bring me the upload schedule. |
 | Patricia Morgan | ink/m05_npc_patricia_morgan.ink:565 | That's why he might, but it isn't proof he did. Show me it leaving the building, through the data centre's upload terminal. |
 | Patricia Morgan | ink/m05_npc_patricia_morgan.ink:569 | That's how, but I need why. I'd look in his office and his file. |
-| Patricia (phone) | ink/m05_phone_patricia.ink:337 | That's why he might, but it isn't proof. A badge number isn't a name, so tie that badge to him or bring me the upload schedule. |
+| Patricia (phone) | ink/m05_phone_patricia.ink:337 | That's why he might, but it isn't proof. A badge number isn't a name. Tie it to him or bring me the upload schedule. |
 | Patricia (phone) | ink/m05_phone_patricia.ink:339 | That's why he might, but it isn't proof he did. Show me it leaving the building, through the data centre's upload terminal. |
 | Patricia (phone) | ink/m05_phone_patricia.ink:343 | That's how, but I need why. I'd look in his office and his file. |

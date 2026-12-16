@@ -560,7 +560,7 @@ Patricia Morgan: Ruth. Why?
 + {has_motive()} [Money. He's hiding how much he owes.]
     {
     - (found_manifest or flag3_submitted) and not door_log_reasoned:
-        Patricia Morgan: That's why he might, but it isn't proof. A badge number isn't a name, so tie that badge to him or bring me the upload schedule.
+        Patricia Morgan: That's why he might, but it isn't proof. A badge number isn't a name. Tie it to him or bring me the upload schedule.
     - else:
         Patricia Morgan: That's why he might, but it isn't proof he did. Show me it leaving the building, through the data centre's upload terminal.
     }
