@@ -66,6 +66,7 @@ VAR menon_thaw_caught_n = 0 // Catches already counted when the thaw was noted (
 VAR menon_went_cold = false // This conversation only: a push just took them to Cold, before the global has synced back
 VAR se_intel_lodge_menon_online = false // Synced scenario global
 VAR se_intel_lodge_wrona_have_2 = false // Synced scenario global
+VAR se_intel_lodge_wrona_m = false // Synced scenario global
 VAR menon_met = false
 VAR menon_lure_heard = false
 VAR menon_caught = false
@@ -530,7 +531,7 @@ Narrator: No more gossip from this one tonight. Word that you were asking will g
 -> menon_ask_after
 
 === menon_says_wrona_duffel ===
-Ravi Menon: Tomasz has a spare flask in his duffel. I saw it when he topped up in the AV cupboard. #grant_fact:lodge_lead_wrona_duffel
+Ravi Menon: Tomasz has a spare thermos in his duffel. I saw it when he topped up in the AV cupboard. #grant_fact:lodge_lead_wrona_duffel
 ~ se_intel_lodge_lead_wrona_duffel = true
 ->->
 
@@ -632,7 +633,7 @@ Narrator: No more gossip from this one tonight. Word that you were asking will g
 ~ return n
 
 === function wrona_lead_duffel_open() ===
-~ return not se_intel_lodge_lead_wrona_duffel and not se_intel_lodge_wrona_have_2
+~ return not se_intel_lodge_lead_wrona_duffel and not se_intel_lodge_wrona_m
 
 === function wrona_lead_bench_open() ===
 ~ return not se_intel_lodge_lead_wrona_bench and not se_intel_lodge_wrona_have_2

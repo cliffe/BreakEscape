@@ -92,6 +92,8 @@ VAR se_intel_lodge_lead_menon_keys = false // Synced scenario global
 VAR se_intel_lodge_menon_have_1 = false // Synced scenario global
 VAR se_intel_lodge_lead_menon_laptop = false // Synced scenario global
 VAR se_intel_lodge_menon_where = false // Synced scenario global
+VAR se_intel_lodge_lead_menon_notice = false // Synced scenario global
+VAR se_intel_lodge_menon_m = false // Synced scenario global
 VAR quayle_asked_oduya = false
 VAR lodge_ask_quayle_oduya = 0 // Synced scenario global (ask-about: this pair's value, 0..5999, rendered once per game)
 VAR ded_l_oduya_heard = false // Synced scenario global
@@ -104,6 +106,7 @@ VAR lodge_ask_quayle_wrona = 0 // Synced scenario global (ask-about: this pair's
 VAR ded_l_wrona_heard = false // Synced scenario global
 VAR se_intel_lodge_lead_wrona_duffel = false // Synced scenario global
 VAR se_intel_lodge_wrona_have_2 = false // Synced scenario global
+VAR se_intel_lodge_wrona_m = false // Synced scenario global
 VAR se_intel_lodge_lead_wrona_bench = false // Synced scenario global
 VAR quayle_asked_hargreaves = false
 VAR lodge_ask_quayle_hargreaves = 0 // Synced scenario global (ask-about: this pair's value, 0..5999, rendered once per game)
@@ -473,7 +476,14 @@ Prof. Harriet Quayle: Which of them?
         -> quayle_ask_after
     }
 }
--> quayle_says_menon_laptop ->
+{ menon_lead_laptop_open():
+    ~ k -= 1
+    { k == 0:
+        -> quayle_says_menon_laptop ->
+        -> quayle_ask_after
+    }
+}
+-> quayle_says_menon_notice ->
 -> quayle_ask_after
 
 === quayle_says_menon_keys ===
@@ -484,6 +494,11 @@ Prof. Harriet Quayle: Ravi keeps a ring of keys in his laptop bag. I heard them 
 === quayle_says_menon_laptop ===
 Prof. Harriet Quayle: Ravi records every lecture on the AV laptop, for the Society's archive. #grant_fact:lodge_lead_menon_laptop
 ~ se_intel_lodge_lead_menon_laptop = true
+->->
+
+=== quayle_says_menon_notice ===
+Prof. Harriet Quayle: Ravi keeps a printed copy of a committee message in his flight case. I saw it when he came to set up my microphone. #grant_fact:lodge_lead_menon_notice
+~ se_intel_lodge_lead_menon_notice = true
 ->->
 
 === quayle_ask_fail_menon ===
@@ -541,7 +556,7 @@ Narrator: No more gossip from this one tonight. Word that you were asking will g
 -> quayle_ask_after
 
 === quayle_says_wrona_duffel ===
-Prof. Harriet Quayle: Tomasz has a spare flask in his duffel. I saw it when he went looking for his pipe. #grant_fact:lodge_lead_wrona_duffel
+Prof. Harriet Quayle: Tomasz has a spare thermos in his duffel. I saw it when he went looking for his pipe. #grant_fact:lodge_lead_wrona_duffel
 ~ se_intel_lodge_lead_wrona_duffel = true
 ->->
 
@@ -616,12 +631,18 @@ Narrator: No more gossip from this one tonight. Word that you were asking will g
 === function menon_lead_laptop_open() ===
 ~ return not se_intel_lodge_lead_menon_laptop and (not se_intel_lodge_menon_where or not se_intel_lodge_menon_have_1)
 
+=== function menon_lead_notice_open() ===
+~ return not se_intel_lodge_lead_menon_notice and not se_intel_lodge_menon_m
+
 === function menon_leads_left() ===
 ~ temp n = 0
 { menon_lead_keys_open():
     ~ n += 1
 }
 { menon_lead_laptop_open():
+    ~ n += 1
+}
+{ menon_lead_notice_open():
     ~ n += 1
 }
 ~ return n
@@ -643,7 +664,7 @@ Narrator: No more gossip from this one tonight. Word that you were asking will g
 ~ return n
 
 === function wrona_lead_duffel_open() ===
-~ return not se_intel_lodge_lead_wrona_duffel and not se_intel_lodge_wrona_have_2
+~ return not se_intel_lodge_lead_wrona_duffel and not se_intel_lodge_wrona_m
 
 === function wrona_lead_bench_open() ===
 ~ return not se_intel_lodge_lead_wrona_bench and not se_intel_lodge_wrona_have_2
