@@ -823,7 +823,7 @@ If it missed him, I want to know what else it missed.
         If she told you what's on the Austin manifest, it goes in the report. The window's shut.
     - else:
         If she told you what's on the Austin manifest, that's grounds to move the team.
-        The schedule the relay recovered says the same, if you'd rather not rest it on one frightened engineer.
+        {found_coordination_traffic: The schedule the relay recovered says the same, if you'd rather not rest it on one frightened engineer.}
     }
 }
 -> hub
