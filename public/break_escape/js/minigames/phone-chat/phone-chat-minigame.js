@@ -1370,7 +1370,11 @@ export class PhoneChatMinigame extends MinigameScene {
         return true;
     }
 
-    /** A newer text reached the open thread: lapse a stale menu and redraw the choices of the home menu. */
+    /**
+     * A newer text reached the open thread: lapse a stale menu and redraw the choices of the home menu.
+     * @returns {boolean} true when the choices were redrawn, either because the menu lapsed to the
+     *   home menu or because a changed global re-read them in place. The caller (npc-barks) ignores it.
+     */
     onNewThreadMessage() {
         if (this._handlingChoice || this._endingAsking) return false;
         if (!this.isConversationActive || !this.ui?.elements?.choicesContainer?.querySelector?.('.choice-button')) return false;
@@ -1384,31 +1388,47 @@ export class PhoneChatMinigame extends MinigameScene {
     }
 
     /**
-     * A global changed while the thread is open and resting on choices: the story still holds the
-     * old value, so a choice gated on it (m06 hub "I'm done here. Bring me in." on ready_to_extract)
-     * stays hidden until some other choice is picked. Re-sync the globals and re-run the resting
-     * knot the way a reopen does (reopenWithCurrentGlobals drops what the player has already seen),
-     * then redraw the choices. Idle only: never mid-choice, mid-line, in a call or at an ending question.
+     * A global changed while the thread is open and resting on choices: the choices on screen were
+     * built under the old value, so one gated on the new value (m06 hub "I'm done here. Bring me
+     * in." on ready_to_extract) stays hidden until some other choice is picked. The story itself
+     * cannot tell us: writeGlobal() writes the new value into the open story before the event, so
+     * staleness is judged against what the drawn choices were evaluated under
+     * (PhoneChatConversation.recordChoiceGlobals). Redraws only when the choice texts differ, from
+     * the same knot, with nothing replayed and no ink state changed (reevaluateChoicesLive).
+     * A change that arrives while the thread is busy (a choice in flight, a line typing, an ending
+     * question, more lines to read) sets _choiceRefreshPending and is retried once it is at rest.
+     * Never in a call or a ringer call.
      * @returns {boolean} true when the choices were redrawn
      */
     refreshChoicesForGlobals() {
-        if (this._handlingChoice || this._endingAsking) return false;
         if (!this.isConversationActive || !this.conversation || !this.currentNPCId) return false;
-        if (this.params?.ringerCall || this.ui?.isCallMode) return false;
+        if (this.params?.ringerCall || this.ui?.isCallMode) { this._choiceRefreshPending = false; return false; }
         const story = this.conversation.engine?.story;
-        if (!story || story.canContinue || !(story.currentChoices?.length > 0)) return false;
-        if (!this.ui?.elements?.choicesContainer?.querySelector?.('.choice-button')) return false;
-        if (typeof this.ui.isTypewriting === 'function' && this.ui.isTypewriting()) return false;
+        if (!story) return false;
+        // Cheap exit before any story copy: nothing the story declares differs from what is on screen
+        const changed = this.conversation.choiceGlobalsChanged?.() || [];
+        if (changed.length === 0) { this._choiceRefreshPending = false; return false; }
+        if (!(story.currentChoices?.length > 0) && !story.canContinue) { this._choiceRefreshPending = false; return false; }
+        const busy = this._handlingChoice || this._endingAsking || story.canContinue ||
+            !this.ui?.elements?.choicesContainer?.querySelector?.('.choice-button') ||
+            (typeof this.ui.isTypewriting === 'function' && this.ui.isTypewriting());
+        if (busy) { this._choiceRefreshPending = true; return false; }
+        this._choiceRefreshPending = false;
         const npcId = this.currentNPCId;
-        const npc = this.npcManager?.getNPC?.(npcId);
-        const reopen = this.conversation.reopenWithCurrentGlobals(s => {
+        const res = this.conversation.reevaluateChoicesLive(s => {
             window.npcConversationStateManager?.syncGlobalVariablesToStory?.(s);
             window.npcConversationStateManager?.applyEngineVariables?.(npcId, s, { channel: 'phone-chat' });
             this._pretext?.fillVars?.();
-        }, { homeKnot: String(npc?.homeKnot || 'start').split('.')[0] });
-        if (!reopen.renavigated) return false;
-        this.ui.clearChoices();
-        this._presentReopened(reopen);
+        });
+        if (res.status !== 'refreshed') return false;
+        // "Keep going" hides a choice until the next set: keep it hidden by its text
+        const box = this.ui.elements.choicesContainer;
+        const hidden = new Set(Array.from(box.querySelectorAll('.choice-button'))
+            .filter(b => b.hidden).map(b => b.dataset?.text));
+        this.ui.addChoices(res.choices);
+        if (hidden.size > 0) {
+            Array.from(box.querySelectorAll('.choice-button')).forEach(b => { if (hidden.has(b.dataset?.text)) b.hidden = true; });
+        }
         this.saveStoryState();
         return true;
     }
@@ -1416,19 +1436,39 @@ export class PhoneChatMinigame extends MinigameScene {
     /**
      * Watch every global change while the thread is open and refresh the resting choices once the
      * change has settled (a mapping sets several globals in a row, so the refresh waits a tick).
-     * One listener per phone, removed at cleanup.
+     * Events for globals the open story does not declare are ignored. One listener per phone,
+     * removed at cleanup.
      */
     _watchChoiceGlobals() {
         if (this._choiceWatch || !window.eventDispatcher?.on) return;
-        this._choiceWatch = () => {
-            if (this._choiceWatchTimer) return;
-            this._choiceWatchTimer = setTimeout(() => {
-                this._choiceWatchTimer = null;
-                if (!this.gameState?.isActive || this._ending) return;
-                try { this.refreshChoicesForGlobals(); } catch (e) { console.warn('⚠️ Choice refresh failed:', e.message); }
-            }, 0);
+        this._choiceWatch = (data, eventName) => {
+            const story = this.conversation?.engine?.story;
+            const name = data?.name ||
+                (typeof eventName === 'string' && eventName.startsWith('global_variable_changed:')
+                    ? eventName.slice('global_variable_changed:'.length) : null);
+            if (!story) return;
+            if (name && !story.variablesState?.GlobalVariableExistsWithName?.(name)) return;
+            this._queueChoiceRefresh(0);
         };
         window.eventDispatcher.on('global_variable_changed:*', this._choiceWatch);
+    }
+
+    /** Remove the listener and any pending timer (cleanup). */
+    _unwatchChoiceGlobals() {
+        if (this._choiceWatch) { window.eventDispatcher?.off?.('global_variable_changed:*', this._choiceWatch); this._choiceWatch = null; }
+        if (this._choiceWatchTimer) { clearTimeout(this._choiceWatchTimer); this._choiceWatchTimer = null; }
+        this._choiceRefreshPending = false;
+    }
+
+    /** Run refreshChoicesForGlobals after `delay` ms; while it is refused as busy, try again soon. */
+    _queueChoiceRefresh(delay) {
+        if (this._choiceWatchTimer) return;
+        this._choiceWatchTimer = setTimeout(() => {
+            this._choiceWatchTimer = null;
+            if (!this.gameState?.isActive || this._ending) return;
+            try { this.refreshChoicesForGlobals(); } catch (e) { console.warn('⚠️ Choice refresh failed:', e.message); }
+            if (this._choiceRefreshPending) this._queueChoiceRefresh(300);
+        }, delay);
     }
 
     /**
@@ -1605,7 +1645,10 @@ export class PhoneChatMinigame extends MinigameScene {
             return;
         }
         this._handlingChoice = true;
-        try { await this.handleChoice(choiceIndex); } finally { this._handlingChoice = false; }
+        try { await this.handleChoice(choiceIndex); } finally {
+            this._handlingChoice = false;
+            if (this._choiceRefreshPending) this._queueChoiceRefresh?.(0);   // a change landed mid-choice
+        }
     }
 
     /**
@@ -2655,8 +2698,7 @@ export class PhoneChatMinigame extends MinigameScene {
         window.phoneRinger?.unregisterPhone?.(this);
         this._stopDial?.();          // a dial still running (the call closed while ringing)
         if (this._callWatch) { window.eventDispatcher?.off?.('global_variable_changed:*', this._callWatch); this._callWatch = null; }
-        if (this._choiceWatch) { window.eventDispatcher?.off?.('global_variable_changed:*', this._choiceWatch); this._choiceWatch = null; }
-        if (this._choiceWatchTimer) { clearTimeout(this._choiceWatchTimer); this._choiceWatchTimer = null; }
+        this._unwatchChoiceGlobals?.();
         this._endSocialRun();      // end any live influence run (00 §8)
 
         // The phone closing under its own ending question: answer it "Keep going", or a later
