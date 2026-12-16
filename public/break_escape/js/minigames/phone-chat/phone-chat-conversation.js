@@ -1720,6 +1720,7 @@ export default class PhoneChatConversation {
             try { story.state.LoadJson(before); } catch (e) { console.warn('⚠️ Could not restore the story after a read-ahead:', e.message); }
         }
         story.variablesState.variableChangedEvent = observer;
+        if (ok) this.recordChoiceGlobals();     // the settled menu was evaluated under today's globals
         return ok;
     }
 
