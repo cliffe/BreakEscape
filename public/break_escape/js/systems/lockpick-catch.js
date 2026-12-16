@@ -24,13 +24,20 @@ const recentCatches = new WeakMap();
 // The first catch of a game gets one plain line about the mechanic (never the answer):
 // a watcher stops the pick, and looking away is the way round. Narrator text, shown as a
 // toast; no NPC speaks it. Once per game (the page loads one game), then silent.
+// A scenario can change it with the top-level field `catchHint`: absent keeps this line,
+// false shows no toast, a string replaces the line (plain text: gameAlert sets text with textContent unless options.html is passed, and none is).
 export const CATCH_HINT = "Someone's watching. Wait until they look away.";
 let catchHintShown = false;
 export function resetCatchHint() { catchHintShown = false; }
 function showCatchHintOnce() {
     if (catchHintShown) return;
     catchHintShown = true;
-    try { window.gameAlert?.(CATCH_HINT, 'info', '', 6000); } catch { /* a toast must never undo the catch */ }
+    try {
+        const setting = window.gameScenario?.catchHint;
+        if (setting === false) return;
+        const text = typeof setting === 'string' && setting.length > 0 ? setting : CATCH_HINT;
+        window.gameAlert?.(text, 'info', '', 6000);
+    } catch { /* a toast must never undo the catch */ }
 }
 
 export function catchLockpickInView(lockable, { beforeEmit } = {}) {
