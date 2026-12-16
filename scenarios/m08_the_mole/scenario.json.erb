@@ -861,29 +861,29 @@ CREDITS
     sets named_by_hax. A2: named by that reading before the box. %>
 <% [
      ["globalVars.named_on_evidence === true",
-      { "found_access_logs" => true, "database_theft_understood" => true }, nil,
-      "Root. Logs agree with your door audit: Cryptography Lab terminal 03, forty-seven minutes. The root file says what that night was for: our threat database. It's Nightshade. You had him first."],
+      { "found_access_logs" => true }, nil,
+      "Root. Logs agree with your door audit: Cryptography Lab terminal 03, opened 10:38, closed 11:25 UTC. It's Nightshade. You had him first."],
      ["globalVars.named_on_evidence !== true && globalVars.mole_identified === true",
-      { "found_access_logs" => true, "database_theft_understood" => true }, nil,
-      "Root. Logs agree with the reading you gave me: Cryptography Lab terminal 03, forty-seven minutes, for our threat database. It's Nightshade. I trained with him."],
+      { "found_access_logs" => true }, nil,
+      "Root. Logs agree with the reading you gave me: Cryptography Lab terminal 03, opened 10:38, closed 11:25 UTC. It's Nightshade. I trained with him."],
      ["globalVars.named_on_evidence !== true && globalVars.mole_identified !== true && globalVars.audit_closed === true && globalVars.netherton_ko !== true && globalVars.netherton_hostile !== true",
-      { "found_access_logs" => true, "database_theft_understood" => true, "mole_identified" => true, "named_by_director" => true }, "name_the_mole",
-      "Root. Cryptography Lab terminal 03, forty-seven minutes, for our threat database. The Director read the door audit against it himself. It's Nightshade. I trained with him."],
+      { "found_access_logs" => true, "mole_identified" => true, "named_by_director" => true }, "name_the_mole",
+      "Root. Cryptography Lab terminal 03, opened 10:38, closed 11:25 UTC. The Director read the door audit against it himself. It's Nightshade. I trained with him."],
      ["globalVars.named_on_evidence !== true && globalVars.mole_identified !== true && globalVars.netherton_ko === true && globalVars.found_badge_audit !== true",
-      { "found_access_logs" => true, "database_theft_understood" => true }, nil,
-      "Root. Cryptography Lab terminal 03, forty-seven minutes, and no name on it. The Director's down, and a login isn't a person. Get the door audit from the archives and read it to me."],
+      { "found_access_logs" => true }, nil,
+      "Root. Cryptography Lab terminal 03, opened 10:38, closed 11:25 UTC, and no name on it. The Director's down, and a login isn't a person. Get the door audit from the archives and read it to me."],
      ["globalVars.named_on_evidence !== true && globalVars.mole_identified !== true && globalVars.netherton_ko === true && globalVars.found_badge_audit === true",
-      { "found_access_logs" => true, "database_theft_understood" => true }, nil,
-      "Root. Cryptography Lab terminal 03, forty-seven minutes, and no name on it. The Director's down, so read me the door audit instead. Call me when you've got it."],
+      { "found_access_logs" => true }, nil,
+      "Root. Cryptography Lab terminal 03, opened 10:38, closed 11:25 UTC, and no name on it. The Director's down, so read me the door audit instead. Call me when you've got it."],
      ["globalVars.named_on_evidence !== true && globalVars.mole_identified !== true && globalVars.netherton_hostile === true && globalVars.netherton_ko !== true && globalVars.found_badge_audit !== true",
-      { "found_access_logs" => true, "database_theft_understood" => true }, nil,
-      "Root. Cryptography Lab terminal 03, forty-seven minutes, and no name on it. The Director won't hear it from you now. Get the door audit from the archives and read it to me."],
+      { "found_access_logs" => true }, nil,
+      "Root. Cryptography Lab terminal 03, opened 10:38, closed 11:25 UTC, and no name on it. The Director won't hear it from you now. Get the door audit from the archives and read it to me."],
      ["globalVars.named_on_evidence !== true && globalVars.mole_identified !== true && globalVars.netherton_hostile === true && globalVars.netherton_ko !== true && globalVars.found_badge_audit === true",
-      { "found_access_logs" => true, "database_theft_understood" => true }, nil,
-      "Root. Cryptography Lab terminal 03, forty-seven minutes, and no name on it. The Director won't hear it from you now, so read me the door audit instead. Call me when you've got it."],
+      { "found_access_logs" => true }, nil,
+      "Root. Cryptography Lab terminal 03, opened 10:38, closed 11:25 UTC, and no name on it. The Director won't hear it from you now, so read me the door audit instead. Call me when you've got it."],
      ["globalVars.named_on_evidence !== true && globalVars.mole_identified !== true && globalVars.audit_closed !== true && globalVars.netherton_ko !== true && globalVars.netherton_hostile !== true",
-      { "found_access_logs" => true, "database_theft_understood" => true }, nil,
-      "Root. Cryptography Lab terminal 03, forty-seven minutes, and no name on it. The root file says it was for our threat database. Who was behind that lab door?"]
+      { "found_access_logs" => true }, nil,
+      "Root. Cryptography Lab terminal 03, opened 10:38, closed 11:25 UTC, and no name on it. Who was behind that lab door?"]
    ].each do |cond, sets, task, msg| %>
             {
               "eventPattern": "global_variable_changed:flag4_submitted",
@@ -2156,11 +2156,11 @@ CREDITS
             { "type": "set_global", "key": "flag1_submitted", "value": true, "label": "The code server's repository: exposed, no password needed", "description": "SAFETYNET's own GitList repo browser shows the repository to anyone, no login: the README names the ops account and a credential that was never rotated" },
             { "type": "set_global", "key": "flag2_submitted", "value": true, "label": "Broke in: credentials recovered from the repo history", "description": "GitList remote command execution, no login, then credentials dug out of the repository's deleted history" },
             { "type": "set_global", "key": "flag3_submitted", "value": true, "label": "Logged in: the Architect's mail is in their home directory", "description": "Logged in properly: home directory holds the ENTROPY correspondence" },
-            { "type": "set_global", "key": "flag4_submitted", "value": true, "label": "Root: the access logs name the account", "description": "Root via sudo apt-get: the access logs show the account and terminal that opened the plan" }
+            { "type": "set_global", "key": "flag4_submitted", "value": true, "label": "Root: the access log gives the terminal and the times", "description": "Root via sudo apt-get: the access log shows which terminal opened the plan, and when it was opened and closed" }
           ]
         },
         {
-          "_comment": "R20 (VM weave): the box produces no object the player holds, so the relay prints a copy of what goes back through it. It fills in as the VM chain lands: flag 3 shows the outbox header (addressed to the Architect, sent under ENTROPY's alias; the VM mail itself also carries the account, and the flag-1 README already names it), flag 4 shows the root-readable auth line that ties the account to a terminal and a time. The account is not a person: only the door audit names one (VM e2e M3, 16 Dec). Strings reconciled with the m08 VM (SecGen, 2026-10-23): single account svc-planning (login = mail sender = log user), ENTROPY alias deep_state_drop, planning file pnw_contingency.enc on the mission_planning share, 47 minutes, Cryptography Lab terminal 03. First-match-wins, so the flag-4 variant precedes flag-3.",
+          "_comment": "R20 (VM weave): the box produces no object the player holds, so the relay prints a copy of what goes back through it. It fills in as the VM chain lands: flag 3 shows the outbox header (addressed to the Architect, sent under ENTROPY's alias; the VM mail itself also carries the account, and the flag-1 README already names it), flag 4 shows the root-readable auth line with the terminal and the open and close times (10:38 to 11:25 UTC; the root file names no person, VM M1/M2 option, 16 Dec). The account is not a person: only the door audit names one (VM e2e M3, 16 Dec). Strings reconciled with the m08 VM (SecGen, 2026-10-23): single account svc-planning (login = mail sender = log user), ENTROPY alias deep_state_drop, planning file pnw_contingency.enc on the mission_planning share, 47 minutes, Cryptography Lab terminal 03. First-match-wins, so the flag-4 variant precedes flag-3.",
           "type": "notes",
           "id": "relay_printout",
           "position": { "x": 4.9, "y": 8.4 },
@@ -2172,7 +2172,7 @@ CREDITS
           "observations": "A printout tray on the floor at the relay. It prints a copy of whatever you send back through it.",
           "text": "RELAY PRINTOUT\n\nThe relay prints a copy of whatever goes back through it. Tray's empty so far. Nothing has gone through.",
           "textVariants": [
-            { "condition": "globalVars.flag4_submitted", "value": "RELAY PRINTOUT -- full chain\n\nFrom the drop in the account's home (opened with the intercept's seal):\n  To:   architect@entropy.onion\n  From: deep_state_drop\n  'Package delivered.'\n\nFrom the auth log (root dropped the redaction):\n  USER svc-planning  OPEN pnw_contingency.enc  DURATION 00:47:00\n  SOURCE Cryptography Lab terminal 03\n\nThe outbox and the log are the one account: svc-planning. Send log: sender login identified. See root logs." },
+            { "condition": "globalVars.flag4_submitted", "value": "RELAY PRINTOUT -- full chain\n\nFrom the drop in the account's home (opened with the intercept's seal):\n  To:   architect@entropy.onion\n  From: deep_state_drop\n  'Package delivered.'\n\nFrom the auth log (root dropped the redaction):\n  USER svc-planning  OPEN pnw_contingency.enc  10:38 UTC  CLOSE 11:25 UTC  DURATION 00:47:00\n  SOURCE Cryptography Lab terminal 03\n\nThe outbox and the log are the one account: svc-planning. Send log: open and close times recorded. See root logs." },
             { "condition": "globalVars.flag3_submitted", "value": "RELAY PRINTOUT -- so far\n\nFrom the drop in the account's home (opened with the intercept's seal):\n  To:   architect@entropy.onion\n  From: deep_state_drop\n  'Package delivered.'\n\nThat sender is the handle ENTROPY stripped off the Portland intercept. The outbox carries the alias. Root is what ties the account to a terminal and a time: root needed to read the send log." }
           ],
           "puzzle_graph_role": "clue"
@@ -2510,9 +2510,9 @@ CREDITS
           "observationDisplay": "gameDisplay",
           "text": "CASE FILE -- PERSONS OF INTEREST (3)\n\nAwaiting evidence from the server-room relay.\n\nVERDICT: none.",
           "textVariants": [
-            { "condition": "globalVars.all_flags_submitted && globalVars.mole_identified && globalVars.found_nightshade_profile", "value": "CASE FILE -- AGENT 0x47 'NIGHTSHADE'\n\n1. GitList RCE -- SAFETYNET's own repo, exploited without credentials.\n2. Credentials -- committed to the repository history. They open one account.\n3. Home directory -- ENTROPY's dead drop, opened with the seal off the Portland intercept. Inside: the mail to architect@entropy.onion.\n4. Root -- access logs: operations plan open 47 min, T-48h, Cryptography Lab terminal 03.\n5. Psych eval -- ideological drift flagged a year ago. Sealed by the Director.\n\nVERDICT: conclusive." },
-            { "condition": "globalVars.all_flags_submitted && globalVars.mole_identified", "value": "CASE FILE -- AGENT 0x47 'NIGHTSHADE'\n\n1. GitList RCE -- SAFETYNET's own repo, exploited without credentials.\n2. Credentials -- committed to the repository history. They open one account.\n3. Home directory -- ENTROPY's dead drop, opened with the seal off the Portland intercept. Inside: the mail to architect@entropy.onion.\n4. Root -- access logs: operations plan open 47 min, T-48h, Cryptography Lab terminal 03.\n\nVERDICT: conclusive." },
-            { "condition": "globalVars.all_flags_submitted", "value": "CASE FILE -- PERSONS OF INTEREST (3)\n\nThe chain is in: Cryptography Lab terminal 03, D-2 10:38 UTC, plan open 47 min, one account.\n\nVERDICT: pending, awaiting a name the Director can act on." },
+            { "condition": "globalVars.all_flags_submitted && globalVars.mole_identified && globalVars.found_nightshade_profile", "value": "CASE FILE -- AGENT 0x47 'NIGHTSHADE'\n\n1. GitList RCE -- SAFETYNET's own repo, exploited without credentials.\n2. Credentials -- committed to the repository history. They open one account.\n3. Home directory -- ENTROPY's dead drop, opened with the seal off the Portland intercept. Inside: the mail to architect@entropy.onion.\n4. Root -- access log: operations plan open 10:38 to 11:25 UTC (47 min), T-48h, Cryptography Lab terminal 03.\n5. Psych eval -- ideological drift flagged a year ago. Sealed by the Director.\n\nVERDICT: conclusive." },
+            { "condition": "globalVars.all_flags_submitted && globalVars.mole_identified", "value": "CASE FILE -- AGENT 0x47 'NIGHTSHADE'\n\n1. GitList RCE -- SAFETYNET's own repo, exploited without credentials.\n2. Credentials -- committed to the repository history. They open one account.\n3. Home directory -- ENTROPY's dead drop, opened with the seal off the Portland intercept. Inside: the mail to architect@entropy.onion.\n4. Root -- access log: operations plan open 10:38 to 11:25 UTC (47 min), T-48h, Cryptography Lab terminal 03.\n\nVERDICT: conclusive." },
+            { "condition": "globalVars.all_flags_submitted", "value": "CASE FILE -- PERSONS OF INTEREST (3)\n\nThe chain is in: Cryptography Lab terminal 03, D-2 10:38 to 11:25 UTC, plan open 47 min, one account.\n\nVERDICT: pending, awaiting a name the Director can act on." },
             { "condition": "globalVars.mole_identified", "value": "CASE FILE -- AGENT 0x47 'NIGHTSHADE'\n\nNamed on the door audit. The rest of the chain has not yet come through the relay.\n\nVERDICT: pending." }
           ]
         },

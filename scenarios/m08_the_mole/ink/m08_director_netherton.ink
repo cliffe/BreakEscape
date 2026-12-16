@@ -53,10 +53,10 @@ VAR badge_cloned = false
 // Local to this NPC (persisted with his ink state, commit 1de257bb).
 VAR audit_reply = 0
 VAR access_offered = false
-// PASS 5 (alignment B1, Option B): the box gives a terminal and a duration, not a
-// name or a clock time. Naming is required and comes through the door-audit check here. Synced
+// PASS 5 (alignment B1, Option B): the box gives a terminal and the open and close
+// times, not a name. Naming is required and comes through the door-audit check here. Synced
 // scenario globals:
-VAR found_access_logs = false // set by the flag-4 mappings: the box's terminal and duration
+VAR found_access_logs = false // set by the flag-4 mappings: the box's terminal and open/close times
 VAR named_before_box = false // named on the audit before flag 4 (credits, debrief)
 VAR named_by_director = false // Synced scenario global: two wrong names after flag 4: he reads it himself
 VAR nightshade_tipped_off = false // Synced scenario global: two wrong names before flag 4: he takes it over, and it gets noticed
@@ -272,10 +272,10 @@ Director Magnus Netherton: Whatever you are carrying, Agent, I did not see it.
     Director Magnus Netherton: Doors keep their own records. Bring me the door's.
     -> back
 }
-// The clock comes from a source the game owns: HaX's timeline or the printed
-// log excerpt. The box's root log carries a terminal and a duration, no clock
-// time (VM e2e M2, 16 Dec), so found_access_logs no longer counts as a clock.
-{ not (found_timeline or found_access_logs_hint):
+// The clock comes from HaX's timeline, the printed log excerpt, or the box's
+// root log (flag 4), which carries the open and close times (VM M2 option b,
+// 16 Dec). It gives the window, never the man: the player matches it to the door.
+{ not (found_timeline or found_access_logs_hint or found_access_logs):
     Director Magnus Netherton: You've brought me a door. Bring me a clock. When was the plan opened? Agent HaX is keeping a timeline in the break room.
     -> back
 }
@@ -451,7 +451,7 @@ Director Magnus Netherton: When was the plan opened? #verdict_close
 #set_global:heard_reading:true
 Director Magnus Netherton: He walked into his own lab twenty-three minutes before that plan opened, and out again eighteen minutes after it closed.
 { found_access_logs:
-    Director Magnus Netherton: And the box has an account on that terminal for those forty-seven minutes. That I can act on.
+    Director Magnus Netherton: And the box has that terminal open from 10:38 to 11:25, the same forty-seven minutes. That I can act on.
 - else:
     Director Magnus Netherton: A court will want the login as well. Get root on the box and bring me its logs.
 }
