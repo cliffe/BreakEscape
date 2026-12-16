@@ -87,6 +87,8 @@ VAR se_intel_lodge_lead_menon_keys = false // Synced scenario global
 VAR se_intel_lodge_menon_have_1 = false // Synced scenario global
 VAR se_intel_lodge_lead_menon_laptop = false // Synced scenario global
 VAR se_intel_lodge_menon_where = false // Synced scenario global
+VAR se_intel_lodge_lead_menon_notice = false // Synced scenario global
+VAR se_intel_lodge_menon_m = false // Synced scenario global
 VAR wrona_asked_oduya = false
 VAR lodge_ask_wrona_oduya = 0 // Synced scenario global (ask-about: this pair's value, 0..5999, rendered once per game)
 VAR ded_l_oduya_heard = false // Synced scenario global
@@ -489,7 +491,14 @@ Narrator: No more gossip from this one tonight. Word that you were asking will g
         -> wrona_ask_after
     }
 }
--> wrona_says_menon_laptop ->
+{ menon_lead_laptop_open():
+    ~ k -= 1
+    { k == 0:
+        -> wrona_says_menon_laptop ->
+        -> wrona_ask_after
+    }
+}
+-> wrona_says_menon_notice ->
 -> wrona_ask_after
 
 === wrona_says_menon_keys ===
@@ -500,6 +509,11 @@ Tomasz Wrona: Ravi keeps a ring of keys in his laptop bag. I heard them clink wh
 === wrona_says_menon_laptop ===
 Tomasz Wrona: Ravi records the lectures on the AV laptop. He told me, tonight. #grant_fact:lodge_lead_menon_laptop
 ~ se_intel_lodge_lead_menon_laptop = true
+->->
+
+=== wrona_says_menon_notice ===
+Tomasz Wrona: Ravi keeps a printed message in his flight case. Saw it when he dug out a cable. #grant_fact:lodge_lead_menon_notice
+~ se_intel_lodge_lead_menon_notice = true
 ->->
 
 === wrona_ask_fail_menon ===
@@ -616,12 +630,18 @@ Narrator: No more gossip from this one tonight. Word that you were asking will g
 === function menon_lead_laptop_open() ===
 ~ return not se_intel_lodge_lead_menon_laptop and (not se_intel_lodge_menon_where or not se_intel_lodge_menon_have_1)
 
+=== function menon_lead_notice_open() ===
+~ return not se_intel_lodge_lead_menon_notice and not se_intel_lodge_menon_m
+
 === function menon_leads_left() ===
 ~ temp n = 0
 { menon_lead_keys_open():
     ~ n += 1
 }
 { menon_lead_laptop_open():
+    ~ n += 1
+}
+{ menon_lead_notice_open():
     ~ n += 1
 }
 ~ return n
