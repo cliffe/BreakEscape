@@ -4569,13 +4569,15 @@ module BreakEscape
           return error_msg
         end
         # A folder inside a locked folder: every locked container above it must be open too, so a
-        # note is never taken out of a lock its own folder does not show (fix 6 R2).
-        Array(location[:ancestors]).each do |above|
+        # note is never taken out of a lock its own folder does not show (fix 6 R2). Each ancestor
+        # must also be clear of a closed second step (fix 7 R2). The refusal names the folder the
+        # note lies in, as the depth-1 case does, never the ancestor.
+        above_closed = Array(location[:ancestors]).any? do |above|
           above_id = above['id'] || above['name']
-          next unless above['locked']
-          next if @game.player_state['unlockedObjects'].include?(above_id)
-
-          error_msg = "Container not unlocked: #{echo_cut(above_id)}"
+          above['locked'] && !@game.player_state['unlockedObjects'].include?(above_id)
+        end
+        if above_closed || @game.behind_closed_step?(location[:ancestors])
+          error_msg = "Container not unlocked: #{echo_cut(container_id)}"
           Rails.logger.warn "[BreakEscape] #{error_msg}"
           return error_msg
         end
@@ -4829,13 +4831,11 @@ module BreakEscape
             return { item: obj, location: { type: 'room', room_id: room_id } }
           end
 
-          # Search nested contents in room objects. A sign-in PC's contents are reached
-          # only through its session (source_pc_id above), never here.
-          # Folders inside it are searched too (a note in a locked archive on a desk PC): the
-          # location names the folder it lies in, and the folders above it ride along as
-          # :ancestors so the main method can ask that each locked one is open (fix 6 R2).
+          # Search the contents of room objects (one level here, as ever). A sign-in PC's contents
+          # are reached only through its session (source_pc_id above), never here. Folders inside
+          # a container are searched after everything at this level, in the deep pass below.
           unless BreakEscape::Game.login_pc?(obj)
-            nested = find_in_nested_contents(obj, matches, [])
+            nested = find_in_nested_contents(obj, matches, [], max_level: 1)
             return nested if nested
           end
 
@@ -4868,25 +4868,53 @@ module BreakEscape
         end
       end
 
+      # Last: a note in a folder inside a PC folder (a locked archive on a desk PC). The location
+      # names the folder it lies in, and the folders above it ride along as :ancestors so the main
+      # method can ask that each one is open (fix 6 R2). Breadth-first, and only after every
+      # level-1 place has been tried, so a takeable copy at depth 1 always wins (fix 7 R2).
+      @game.scenario_data['rooms'].each_value do |room_data|
+        room_data['objects']&.each do |obj|
+          next if BreakEscape::Game.login_pc?(obj)
+
+          nested = find_in_nested_contents(obj, matches, [], min_level: 2)
+          return nested if nested
+        end
+      end
+
       nil
     end
 
-    # Depth-first search of a container's contents. Returns a container location for the first
-    # match: container_id is the folder the item lies in; ancestors are the containers above it,
-    # the room object that started the search first.
-    def find_in_nested_contents(container, matches, ancestors)
-      Array(container['contents']).each do |content|
-        next unless content.is_a?(Hash)
+    # Breadth-first search of a container's contents: each level is read in full before the next
+    # is entered, so a takeable item directly in the container always beats a copy deeper down.
+    # Returns a container location for the first match: container_id is the folder the item lies
+    # in; ancestors are the containers above it, the room object that started the search first.
+    # Level 1 is the container's own contents; only levels min_level..max_level are matched
+    # (nil max = no limit). A sign-in PC met on the way down is never entered (its contents are
+    # reached only through its session).
+    def find_in_nested_contents(container, matches, ancestors, min_level: 1, max_level: nil)
+      level = [[container, ancestors]]
+      depth = 1
+      until level.empty?
+        following = []
+        level.each do |folder, above|
+          Array(folder['contents']).each do |content|
+            next unless content.is_a?(Hash)
 
-        if matches.call(content)
-          return { item: content,
-                   location: { type: 'container', container_id: container['id'] || container['name'], ancestors: ancestors } }
+            if depth >= min_level && matches.call(content)
+              return { item: content,
+                       location: { type: 'container', container_id: folder['id'] || folder['name'], ancestors: above } }
+            end
+
+            next unless content['contents'].is_a?(Array)
+            next if BreakEscape::Game.login_pc?(content)
+
+            following << [content, above + [folder]]
+          end
         end
+        break if max_level && depth >= max_level
 
-        next unless content['contents'].is_a?(Array)
-
-        found = find_in_nested_contents(content, matches, ancestors + [container])
-        return found if found
+        level = following
+        depth += 1
       end
       nil
     end
