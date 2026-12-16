@@ -102,18 +102,18 @@ New object in `reception_lobby.objects`, after `zainab_laptop` (`:698`), with an
                   "useSound": "drink_gulp", "seat": "stand", "useFrom": { "dx": 0.716, "dy": 1.98 } } }
 ```
 
-**Sprite.** `dirty_mugs1` is the only mug sprite outside `DRINKABLE_CUPS` (`public/break_escape/js/systems/consumables.js:82` to `:90`), so the player cannot drink it. The reception Tiled map lists it in a tileset (gid 847) but places no instance, and a render shows one sprite. It draws as a cluster of mugs, hence the plural name and the line about every one gone cold: a receptionist who never gets to finish a cup.
+**Sprite.** `dirty_mugs1` is the only mug sprite outside `DRINKABLE_CUPS` (`public/break_escape/js/systems/consumables.js:83` to `:91`), so the player cannot drink it. The reception Tiled map lists it in a tileset (gid 847) but places no instance, and a render shows one sprite. It draws as a cluster of mugs, hence the plural name and the line about every one gone cold: a receptionist who never gets to finish a cup.
 
 **Placement, measured** (`MEASURE_R1.md` B, placement 2 of 6). Ffion's spawn `{ x: 7.5, y: 4.9 }` tiles is her body centre (240, 156.8) px, on open floor below and to the right of the counter's east end. The mug sits on the counter's east end, about two tiles up and left of her:
 - runtime sprite centre (217.5, 93) px;
 - `useFrom` worked out as m02 did: `dx = (240 - 217.5) / 32 = 0.716`, `dy = (156.8 - 93) / 32 = 1.98`;
 - approach cell (244, 156), **4.08 px** from her body centre, inside `HOME_EPS` (12 px), so a use starts where she stands and a `resume` does not walk her home;
-- branch: the mug is elevated and has `useFrom`, so `approachTarget` (`npc-needs.js:257` to `:281`) returns null and `approachCell` takes the `useFrom` branch. Without `elevation` the sprite-edge branch runs: a first try at (7.0, 4.0), elevation 0, gave a cell 14.9 px off and the mug floated off the counter. Keep `elevation: 16`.
-- Render: the mug sits on the counter, not floating, clear of the talk and clone spot (`tmp/measure_r1/shot2.png` in the worktree, not committed).
+- branch: the mug is elevated and has `useFrom`, so `approachTarget` (`npc-needs.js:257` to `:281`) returns null and `approachCell` takes the `useFrom` branch. Without `elevation` the sprite-edge branch runs, the cell lands outside `HOME_EPS` and the mug floats off the counter, so keep `elevation: 16`.
+- Render: the mug sits on the counter, not floating, clear of the talk and clone spot; the build's live proof keeps a committed screenshot of it.
 
 **Measured behaviour with these values** (forced sips over 11 needs-minutes; suspend and resume mid-sip): max drift 0.43 px; `npc_left_post` never fired; pose `npc-ffion_rees-pose_drink-left`, about 4 s a sip; after each sip the needs mode shows `returning` for under a second while she is already at her post (0.4 px) and no walk starts. A `suspend` aborts the sip; after `resume` she sips again and ends idle 0.45 px from spawn.
 
-**offWhen.** By day `wh_staff_upset` is the one trouble switch for the whole office: the coffee station and cooler already read it. A receptionist who has just been hit, or seen a colleague hit, does not stand there sipping tea, so her mug reads it too. While she is hostile, knocked out or hidden she is not available to the needs system at all (`isAvailable`, `npc-needs.js:1390` to `:1397`, checked in `_tickNpc` near `:1577`): her thirst decays, but she never acts on it. That covers her night exit (NO-21 hide) and both knock-outs. A night hit sets `receptionist_attacked` but not `wh_staff_upset` (4.1); if she calms down at night she may sip again, which is accepted (the office is empty and she came back for her charger).
+**offWhen.** By day `wh_staff_upset` is the one trouble switch for the whole office: the coffee station and cooler already read it. A receptionist who has just been hit, or seen a colleague hit, does not stand there sipping tea, so her mug reads it too. While she is hostile, knocked out or hidden she is not available to the needs system at all (`isAvailable`, `npc-needs.js:1393` to `:1397`, checked in `_tickNpc` near `:1577`): her thirst decays, but she never acts on it. That covers her night exit (NO-21 hide) and both knock-outs. A night hit sets `receptionist_attacked` but not `wh_staff_upset` (4.1); if she calms down at night she may sip again, which is accepted (the office is empty and she came back for her charger).
 
 What does not change: her `itemsHeld`, `rfidCard`, `globalVarOnKO`, every event mapping (the `card_cloned` count, the night charger bark, the NO-21 and A18 hides, the day-KO latch), her ink, her chat background. No print-by-command: Ffion produces nothing.
 
@@ -231,7 +231,7 @@ Keyless server from the worktree on a free port (not 3000, 3001, 3085, 3086, 309
 
 ### 10.3 Ffion routine (live)
 One fresh game each where a check needs a clean state. Poll for her `using` phase before acting; open the talk with a real tap from the front.
-1. Natural rhythm, nothing forced: first sip by 3 real minutes after load (expected 2.5), second within 9 minutes of the first (expected 7.5), pose `drink` on each.
+1. Natural rhythm, nothing forced: first sip by 4 real minutes after load (expected 2.5; time it with no conversation or VM work in between), second within 9 minutes of the first (expected 7.5), pose `drink` on each.
 2. Over 10 real minutes: drift from spawn at most 2 px, `npc_left_post` never fires, no walk starts. A `returning` mode under one second while she is within `HOME_EPS` of her post is expected (measured); `returning` with a walk, or for over a second, fails.
 3. A talk opened mid-sip opens normally and she ends at her post.
 4. The RFID clone works mid-sip and `card_cloned` still counts (`reception_badge_cloned` true).
@@ -270,6 +270,6 @@ Run the m03 critical path once with office life on (clone Ffion's badge mid-sip,
 4. Build reviews per the skill: round 1 on opus55, then Sonnet deltas; stop at the first clean round.
 5. Docs: update this folder's `HANDOVER.md`; add a line to `STORY_FACTS.md` for Ffion's mugs and the hit text (who sees what by day); the walkthrough and lab sheet do not change.
 
-**Fallback.** If the measured `ffion_mug` values stop holding on the build (approach cell over 12 px, or any walk in 10.3 step 2), re-measure once in the same way (`MEASURE_R1.md` B steps 3 and 4). If no placement lands within `HOME_EPS`, drop 2.1 entirely (fields and object) and keep the rest; Ffion stays without needs, as on the base.
+**Fallback.** If the measured `ffion_mug` values stop holding on the build (approach cell over 12 px, or any walk in 10.3 step 2), re-measure once in the same way (`MEASURE_R1.md` B steps 4 and 5: work out `useFrom` from the runtime sprite centre and her body centre, then read the approach cell and the drift over a forced sip). If no placement lands within `HOME_EPS`, drop 2.1 entirely (fields and object) and keep the rest; Ffion stays without needs, as on the base.
 
 Every commit: stage explicit paths, check `git diff --cached --stat`, no attribution lines, never on main.
