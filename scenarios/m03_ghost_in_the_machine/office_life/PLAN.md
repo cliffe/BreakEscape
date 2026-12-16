@@ -121,6 +121,8 @@ What does not change: her `itemsHeld`, `rfidCard`, `globalVarOnKO`, every event 
 
 Add `"behavior": { "hostile": { "leash": true } }` to `ffion_rees` (next to the needs fields; if a `behavior` block already exists, merge into it), the same form as Zainab (`:878`) and Yusuf (`:924`). Neither sets `chaseRange`, and neither does Ffion: the default comes from `combat-config.js` (`resolveChaseRange`, `hostile-config.js:81`). A leashed NPC gives up past that range from its post, or as soon as the player leaves its room, and walks home (`npc-behavior.js:1255` to `:1292`). A hit Ffion therefore fights in reception or not at all, and a knock-out drops her badge and card in reception, where HaX's text puts them.
 
+Side effect, kept on purpose: a `behavior.hostile` block also makes Ffion an authored fighter, as Zainab and Yusuf are (guard, poise, and the game-over Story offer; her `combat_stats_golden.json` entry changed for that reason, `scenario.json.erb:797`). She is not "leash only". Needs exception, also deliberate: she holds the visitor badge and staff card (`itemsHeld`, `rfidCard`), which the skill's story-safe check (`SKILL.md:246`) bars from needs keys, but the check allows an at-post need for a holding NPC whose source is in reach of her post and who never walks (the m02 `gary_mug` pattern). 2.1 is that case: one need, one source, `needsHome` on her post, no trips.
+
 ### 2.3 Everyone else
 
 No change to the cast. Victoria, Terry, Danny and the phone and cutscene records keep no needs. Zainab and Yusuf keep their needs, breaks, couplings, hides, exchanges and leashes.
@@ -215,7 +217,7 @@ All existing: `needsHome`, `needsRooms`, `swivel`, `needs.thirst`, `behavior.hos
 ## 10. Test plan
 
 ### 10.1 Static, after each slice
-- `ruby scripts/validate_scenario.rb scenarios/m03_ghost_in_the_machine/scenario.json.erb`: 0 errors. Warnings: the 13 on the base, plus V4 on Ffion (expected, as Gary in m02) and nothing else new. Diff the info lines against `validator_info_lines.txt`.
+- `ruby scripts/validate_scenario.rb scenarios/m03_ghost_in_the_machine/scenario.json.erb`: 0 errors. Warnings: 15 (the 13 on the base, plus V4 on Ffion as Gary in m02, plus one wiring warning because the two `npc_attacked:ffion_rees` mappings can pass together, which is intended). Diff the info lines against `validator_info_lines.txt`.
 - `ruby scripts/lock_key_diff.rb scenarios/m03_ghost_in_the_machine/scenario.json.erb scenarios/m03_ghost_in_the_machine/office_life/baseline_locks.json`: empty. Commit the regenerated m03 dungeon graph; restore any other scenario's graph.
 - Positions diff against `positions_base.txt` (one-liner in `.claude/skills/mission-office-life/references/measurement-recipes.md` section 9): only `ffion_mug` added.
 - `--office-summary` against `v1_summary_base.txt`: Ffion gains a needs row; nothing else changes.
@@ -227,7 +229,7 @@ All existing: `needsHome`, `needsRooms`, `swivel`, `needs.thirst`, `behavior.hos
 ### 10.2 Trip and lock re-measure (live)
 Keyless server from the worktree on a free port (not 3000, 3001, 3085, 3086, 3098), PID from `ss -ltnp`, killed by PID. Fresh game per run, `window.__test.throttleFps(20)`, fixed steps on (the needs clock runs at real time there too). Recipe: `measurement-recipes.md` section 3.
 - Five coffee trips and five cooler trips for Zainab. Record `expectedAwayMs` from the `npc_left_post` payload, real away (`npc_left_post` to `npc_returned_post`), `zainab_laptop_owner_away` and `zainab_laptop_screen_locked`.
-- Pass: coffee expected at least 3 s under 24 s and the laptop open on every coffee trip; cooler expected at least 3 s over 24 s and locked on every cooler trip. If either margin breaks, adjust that station's `useSeconds` (4.2) and re-measure.
+- Pass: coffee expected at least 3 s under 24 s and the laptop open on every coffee trip; cooler expected at least 3 s over 24 s and locked on every cooler trip. If either margin breaks, adjust that station's `useSeconds` (4.2) and re-measure. The lock test compares `expectedAwayMs` with the 24 s threshold (`workstation-state.js:168`), not real away time, so "3 s" is a margin to 24 s: coffee at most 21000 ms, cooler at least 27000 ms.
 
 ### 10.3 Ffion routine (live)
 One fresh game each where a check needs a clean state. Poll for her `using` phase before acting; open the talk with a real tap from the front.

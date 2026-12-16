@@ -2,6 +2,15 @@
 
 Branch `feat/m03-office-life`, worktree `.claude/worktrees/m03-office`, base main `5b10c7ab1f`. Plan phase only; a Sonnet agent builds from `PLAN.md`. Brief: `tmp/handover/missions/briefs/m03_office_plan_opus55.md` (main checkout).
 
+## Status (2026-12-16, build review R1 fixes, Sonnet)
+
+Build review R1 was clean (B0/M0/m6, `BUILD_REVIEW_R1.md`). Fixes made:
+- Finding 1 (recorded, no scenario change): the `behavior.hostile` block makes Ffion an authored fighter like Zainab and Yusuf (guard, poise, game-over Story offer; golden changed for that reason). Her mug is the deliberate at-post needs exception for a holding NPC (`.claude/skills/mission-office-life/SKILL.md:246`, the m02 `gary_mug` pattern). Written into PLAN.md 2.2.
+- Finding 2: `ink/m03_closing_debrief.ink:587` "Not cleanly" now includes `or receptionist_attacked` (VAR declared at `:56`). No spoken line changed, no re-voice.
+- Findings 3 to 6 and the first proof's corrections: `PROOF_RECIPE.md` rewritten as two runs for one Haiku agent each (Run A: steps 3 and 6; Run B: steps 4 and 5). Step 2 passed in the first proof (PROOF.md) and is not repeated.
+- Step 2 margins (decision: soft target, met, no value changed). Measured in game 24437: coffee `expectedAwayMs` 18605 to 18732, cooler 28791 to 28890. The lock test compares `expectedAwayMs` with `lockIfAwayOverSeconds` 24 (`workstation-state.js:168`), so the distance to the threshold is 5.3 s (coffee) and 4.8 s (cooler). The 2.3 s and 1.8 s figures were distances to the recipe's bounds of 21000 and 27000 ms (the plan's 3 s target already subtracted), so the target is met with that much to spare. Real away (22.5 to 23.2 s coffee, 32.5 to 33.0 s cooler) is not what the lock reads. Zainab's and Yusuf's `useSeconds` stay as they are. Spread across the ten trips was under 130 ms.
+- Plan 10.1 warning count now reads 15; plan 10.2 says what the 3 s margin is measured against.
+
 ## Status (2026-12-16, build agent): slices A and B built, static gates green, live proof recipe written
 
 Built from PLAN.md in order. Commits: `e55a426693` (slice A: server-room tone, four chatter pool gates, `receptionist_attacked`, HaX text and `wh_staff_upset` mappings appended last at HaX indexes 83 and 84, credits "STRUCK" line), `e21efa7d7b` (slice B: Ffion's `needsHome`/`needsRooms`/`swivel`/thirst need, `behavior.hostile.leash`, `ffion_mug`), `c1a6f2529c` (m03 dungeon graph html and md regenerated, `combat_stats_golden.json` regenerated because Ffion moved from `defaultNpcs` to `hostile` with the default numbers, `m03-phase2-s2-mappings.test.mjs` HaX count 16 to 18). Then STORY_FACTS.md (row for `receptionist_attacked`, row 236 widened, one office-life note) and `PROOF_RECIPE.md`.
