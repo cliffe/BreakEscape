@@ -3851,6 +3851,18 @@ const pendingDoorUse = createPendingTapUse({
         if (window.getTutorialManager) window.getTutorialManager().notifyPlayerInteracted();
         if (window.handleDoorInteraction) window.handleDoorInteraction(door);
     },
+    // A walk that ends just out of reach of a shut door (the nearest-reachable fallback stopped it 65 px
+    // out, live 16 Dec): walk to the stand point once more, as the overlap walk does. Once only; a new tap
+    // clears the pending use first; a walk that ends more than a tile past the reach is not retried.
+    onPartial: (door, now = Date.now()) => {
+        const pend = pendingDoorUse.get();
+        const p = window.player;
+        if (!pend || pend.retried || !pend.stand || !p) return false;
+        if (now - pend.progressAt < RETRY_GRACE_MS) return false;   // the path is found a frame or two after the click
+        if (Math.hypot(door.x - p.x, door.y - p.y) > DOOR_INTERACTION_RANGE + TILE_SIZE) return false;
+        movePlayerToPoint(pend.stand.x, pend.stand.y, { avoidNpcs: true });
+        return true;
+    },
     alive: (door) => !!door && !isGone(door) && door.active !== false && !!door.doorProperties && !door.doorProperties.open,
     feet: () => (window.player ? playerFeet(window.player) : null),
     onBlocked: () => tapWalkBlocked(),
@@ -3877,8 +3889,15 @@ function walkToDoor(door, { walkOnly = false } = {}) {
         targetX = player.x < door.x ? door.x - TILE_SIZE : door.x + TILE_SIZE;
         targetY = door.y;
     }
-    movePlayerToPoint(targetX, targetY);
-    if (!walkOnly) pendingDoorUse.arm(door, Date.now());
+    // Route round anyone standing in the way, as the object and person walks do. A person who stands
+    // in the doorway on purpose still stops the feet: this only picks the way round, it never pushes through.
+    movePlayerToPoint(targetX, targetY, { avoidNpcs: true });
+    if (!walkOnly) {
+        pendingDoorUse.arm(door, Date.now());
+        // The stand point, for the one retry (onPartial above) when the walk ends just out of reach
+        const pend = pendingDoorUse.get();
+        if (pend) pend.stand = { x: targetX, y: targetY };
+    }
 }
 
 // Why a pick-one menu entry can no longer be chosen ("Gone.", "Out of reach."), or null (7.1)

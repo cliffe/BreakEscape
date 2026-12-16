@@ -1689,6 +1689,126 @@ test('far door 8: a walk that keeps moving without progress is told it is blocke
     assert.equal(w.pendingDoorUse.get(), null);
 });
 
+// ── Door walks that stop just short (B4, 16 Dec): steer round people, retry once ──
+const DOOR_STAND = 'walk:100,132';
+const walksTo = (log, w) => log.filter(l => l === w);
+
+test('far door 9: the walk to a door steers round people, as the object and person walks do', () => {
+    const w = world({ player: { x: 300, y: 300 }, doors: [doorAt('door1', 100, 100)] });
+    w.tap(100, 100);
+    assert.equal(w.state.moveOpts?.avoidNpcs, true);
+});
+
+test('far door 10: a walk that ends 65 px from a shut door (1 px out of reach) is retried once, and the door is then used', () => {
+    const w = world({ player: { x: 300, y: 300 }, doors: [doorAt('door1', 100, 100)] });
+    w.tap(100, 100);
+    w.win.player.x = 100; w.win.player.y = 165; w.state.moving = false;   // 65 px: reach is 64
+    const t = Date.now();
+    w.state.moveOpts = null;                                             // the tap walk's options are gone: only the retry's own are read below
+    w.pendingDoorUse.update(t + 350);
+    assert.equal(walksTo(w.log, DOOR_STAND).length, 2, 'the retry walks to the same stand point: ' + w.log.join());
+    assert.equal(w.state.moveOpts?.avoidNpcs, true, 'and the retry walk steers round people too');
+    assert.ok(!w.log.some(l => l.startsWith('alert:')), 'no toast while the retry runs');
+    assert.ok(w.pendingDoorUse.get(), 'still pending');
+    w.win.player.y = 140; w.state.moving = false;                        // the retry got in reach
+    w.pendingDoorUse.update(t + 800);
+    assert.deepEqual(w.log.filter(l => l.startsWith('door:')), ['door:door1']);
+    assert.equal(w.pendingDoorUse.get(), null);
+});
+
+test('far door 11: a walk that ends short twice is retried exactly once, then the toast, door shut', () => {
+    const w = world({ player: { x: 300, y: 300 }, doors: [doorAt('door1', 100, 100)] });
+    w.tap(100, 100);
+    w.win.player.x = 100; w.win.player.y = 165; w.state.moving = false;
+    const t = Date.now();
+    w.pendingDoorUse.update(t + 350);                                    // the one retry
+    w.win.player.y = 166; w.state.moving = false;                        // 66 px: still out
+    w.pendingDoorUse.update(t + 900);
+    w.pendingDoorUse.update(t + 1500);
+    assert.equal(walksTo(w.log, DOOR_STAND).length, 2, 'the tap walk and one retry only: ' + w.log.join());
+    assert.ok(w.log.some(l => l.startsWith('alert:')), 'told it stopped short: ' + w.log.join());
+    assert.ok(!w.log.includes('door:door1'));
+    assert.equal(w.pendingDoorUse.get(), null);
+});
+
+test('far door 12: a walk that ends more than 96 px out is not retried', () => {
+    const w = world({ player: { x: 300, y: 300 }, doors: [doorAt('door1', 100, 100)] });
+    w.tap(100, 100);
+    w.win.player.x = 100; w.win.player.y = 200; w.state.moving = false;   // 100 px
+    const t = Date.now();
+    w.pendingDoorUse.update(t + 350);
+    w.pendingDoorUse.update(t + 900);
+    assert.equal(walksTo(w.log, DOOR_STAND).length, 1, w.log.join());
+    assert.ok(w.log.some(l => l.startsWith('alert:')));
+});
+
+test('far door 13: another tap before the retry cancels it: no retry, no door use', () => {
+    const w = world({ player: { x: 300, y: 300 }, doors: [doorAt('door1', 100, 100)] });
+    w.tap(100, 100);
+    w.win.player.x = 100; w.win.player.y = 165; w.state.moving = false;
+    w.tap(250, 250);                                                     // somewhere else: the scene pointerdown clears the use
+    const t = Date.now();
+    w.state.moving = false;
+    w.pendingDoorUse.update(t + 350);
+    w.pendingDoorUse.update(t + 900);
+    assert.equal(walksTo(w.log, DOOR_STAND).length, 1, w.log.join());
+    assert.ok(!w.log.includes('door:door1'));
+    assert.equal(w.pendingDoorUse.get(), null);
+});
+
+test('far door 14: a person holding the doorway keeps the door shut: no use while out of reach, and the door interaction refuses once in reach', () => {
+    const guard = npc('guard', 100, 150);                                // between the player and the door
+    const door = doorAt('door1', 100, 100);
+    const w = world({ player: { x: 300, y: 300 }, doors: [door], npcs: [guard] });
+    // The door interaction, as a held gate does it: while the guard stands there it refuses and says so
+    const attempts = [];
+    w.win.handleDoorInteraction = (d) => {
+        attempts.push(d.id);
+        if (w.win.rooms.r1.npcSprites.includes(guard)) { w.win.gameAlert('The guard holds the door.'); return; }
+        w.log.push(`door:${d.id}`);
+        d.doorProperties.open = true;
+    };
+    w.tap(100, 100);
+    w.win.player.x = 100; w.win.player.y = 165; w.state.moving = false;  // 65 px, the guard 15 px from the feet
+    const t = Date.now();
+    w.pendingDoorUse.update(t + 350);                                    // the one retry runs: the guard still stops the feet
+    assert.equal(walksTo(w.log, DOOR_STAND).length, 2, 'the tap walk and one retry: ' + w.log.join());
+    w.state.moving = false;
+    w.pendingDoorUse.update(t + 900);
+    w.pendingDoorUse.update(t + 1500);
+    // Out of reach all the way: the door is never used, not even to be refused
+    assert.deepEqual(attempts, [], 'no door use while out of reach: ' + w.log.join());
+    assert.ok(!w.log.some(l => l.startsWith('door:')), 'door stays shut: ' + w.log.join());
+    assert.ok(w.log.some(l => l.startsWith('alert:') && l.includes("Someone's in the way")), 'told so: ' + w.log.join());
+    assert.equal(w.pendingDoorUse.get(), null);
+    // The same guard with the player in reach: the use goes through handleDoorInteraction, which refuses
+    w.win.player.x = 300; w.win.player.y = 300;
+    w.tap(100, 100);
+    w.win.player.x = 100; w.win.player.y = 140; w.state.moving = false; // 40 px: in reach
+    w.log.length = 0;
+    w.pendingDoorUse.update(Date.now());
+    assert.deepEqual(attempts, ['door1'], 'one use, routed through handleDoorInteraction');
+    assert.ok(w.log.includes('alert:The guard holds the door.'), 'the refusal shows: ' + w.log.join());
+    assert.ok(!w.log.includes('door:door1'), 'no door use logged');
+    assert.equal(door.doorProperties.open, false, 'door still shut');
+    assert.equal(w.pendingDoorUse.get(), null);
+});
+
+test('far door 15: the retry waits out the grace: a walk still at its start at +100 ms is not retried, one at +350 ms is (RETRY_GRACE_MS)', () => {
+    const w = world({ player: { x: 100, y: 165 }, doors: [doorAt('door1', 100, 100)] });   // 65 px out, inside the 96 px retry range
+    w.tap(100, 100);
+    assert.deepEqual(walksTo(w.log, DOOR_STAND).length, 1, 'the tap walk: ' + w.log.join());
+    w.state.moving = false;                                              // the path is not found yet: the feet have not moved
+    const t = Date.now();
+    w.pendingDoorUse.update(t + 100);
+    assert.equal(walksTo(w.log, DOOR_STAND).length, 1, 'no second walk inside the grace: ' + w.log.join());
+    assert.ok(w.pendingDoorUse.get(), 'still pending');
+    assert.ok(!w.log.some(l => l.startsWith('alert:')), 'no toast yet');
+    w.pendingDoorUse.update(t + 350);
+    assert.equal(walksTo(w.log, DOOR_STAND).length, 2, 'one retry once the grace has passed: ' + w.log.join());
+    assert.ok(w.pendingDoorUse.get(), 'still pending');
+});
+
 // ── tap on a person: the all-sides stand wiring in walkTowardNpc (R1 m4). Reverting game.js to a plain
 // movePlayerToPoint(stand) must fail these ──
 function standWorld({ blocked = [], berth = [], lineClear = true, hostile = [], feet = { x: 164, y: 320 }, seatedKeys = [], start = null, roomOf }) {
