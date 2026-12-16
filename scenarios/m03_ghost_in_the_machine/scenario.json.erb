@@ -2179,8 +2179,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "name": "Training Network Map",
               "takeable": true,
               "readable": true,
-              "text": "TRAINING NETWORK // SERVICE MAP\nReturned by your scan of Zero Day's isolated lab: one target host, three services.\n\nSERVICE       WHAT IT IS\nftp           file transfer -- the exact build that opened St. Catherine's\nweb           internal price board\ndistcc        a compile service on a high port, long past end of life",
-              "observations": "The map your scan returned: one host on Zero Day's training lab and every service it runs.",
+              "text": "TRAINING NETWORK // SERVICE MAP\nReturned by your scan of Zero Day's isolated lab: the target host's three services of interest.\n\nSERVICE       WHAT IT IS\nftp           file transfer -- the exact build that opened St. Catherine's\nweb           internal price board\ndistcc        a compile service on a high port, long past end of life",
+              "observations": "The map your scan returned: the services on Zero Day's training lab that matter.",
               "puzzle_graph_role": "reward"
             },
             {
@@ -2189,7 +2189,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "name": "FTP Rehearsal Note",
               "takeable": true,
               "readable": true,
-              "text": "FTP BOX // OPERATOR NOTE (restricted)\nPulled off the training lab's file-transfer box.\n\n\"This is the exact build we shipped to GHOST. We rehearse the St. Catherine's delivery on this box before every healthcare job. Do not patch it -- the rehearsal has to match what the buyer gets.\"",
+              "text": "FTP BOX // OPERATOR NOTE (restricted)\nPulled off the training lab's file-transfer box.\n\n\"This is the exact build we shipped to GHOST. We rehearse the St. Catherine's delivery on this box before every healthcare job.\"",
               "observations": "An operator's note off the FTP box.",
               "puzzle_graph_role": "reward"
             },
@@ -2199,7 +2199,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "name": "Zero Day Price List",
               "takeable": true,
               "readable": true,
-              "text": "ZERO DAY SYNDICATE // Q4 PRICE LIST\nDecoded from the lab's web box. Sable moved it off ROT13 onto her own shift.\n\nLINE ITEM                          PRICE\nFile-transfer source backdoor      25,000\n  (healthcare: 40% premium included)\nTarget selection consultation      on request",
+              "text": "Decoded from the lab's web box. Sable moved it off ROT13 onto her own shift.\n\nFILED: CONFIDENTIAL - CLIENTS ONLY\n\nZERO DAY: Q4 2024 PRICE LIST (clients only)\n\nPremium tier:\n- ProFTPD 1.3.3c source backdoor: $25,000 (healthcare premium +40% applied)\n- Apache Struts2 RCE: $18,000\n- Windows SMBv3 RCE: $45,000\n\nStandard tier:\n- distcc 2.x remote exec (CVE-2004-2687): $3,200 (legacy estates)\n- Assorted SQLi vectors: $800-$2,400\n\nNote: healthcare buyers carry a 40% premium. They pay fast and they pay quietly.\n\nBuyer details are held internally. Ask your account contact.",
               "observations": "The price board off the web box, decoded.",
               "puzzle_graph_role": "reward"
             },
