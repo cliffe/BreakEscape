@@ -46,3 +46,14 @@ Full record: `tmp/handover/missions/m05_office_delta/sonnet_check/RESULT.md` (ma
 - **R5b-1: PASS.** Game 24602, seed `--unlock main_corridor --unlock break_room`: `qdc_staff_struck` and `qdc_staff_upset` both false before the punch.
 - **R5b-4: PASS; the Haiku FAIL was the Respawn.** One real punch on `lisa_park` (hp 100 to 90, no KO, no Respawn), `qdc_staff_struck` true. `interact` on her while hostile: toast "She's past talking.", no person-chat, and the tap threw a punch (90 to 80). Code: `systems/interactions.js:990-994` and `:2543-2547`. After 25 s in the corridor she walked back to her post but stayed `hostile:true`: the leash only ends the chase. Hostiles go calm only through `resetHostilesForRespawn` (`systems/npc-hostile.js:255-300`) or the story, so the Haiku person-chat after a Respawn is intended. Side effect: Lisa stays hostile at her post for the rest of the run unless the player respawns.
 - **R5a: NOT CHECKED.** Two attempts (24603, 24604): both NPCs were `using` together, but the punch registered too late (it needs a second approach step at the same NPC) and the uses ended, or in 24604 the first approach went to the wrong NPC and no hit landed. Needs a driver that polls faster than 2 s with the player already beside the espresso machine.
+
+## R5a rerun (16 Dec, Haiku live driver)
+
+Server: keyless, port 3872, puma PID 3558595 (stopped). Games: 24616 (attempt 1, gap), 24619 (attempt 2, the pass attempt). Drivers 3820296 (24616) and the 24619 driver, both closed. Break-room NPC ids: `thandiwe_moyo` (not `thandiwe`), `niamh_doherty`, `lisa_park`, `bernadette_lyons`. Espresso object `break_espresso`. Output: `tmp/handover/missions/m05_office_delta/runs_r7c_r5a/` (run_notes.txt, session_24616.jsonl, session_24619.jsonl).
+
+- Attempt 1 (24616): both `using` at the poll (barkLen 2). First punch returned with no hit (Thandiwe 100). Niamh still `using` 208 ms after the punch call; the approach step that landed the hit came 4085 ms after the punch call, and Niamh was no longer `using` by then. Gap recorded; retried.
+- Attempt 2 (24619): poll returned at 0 ms with both `using` and barkLen 2. Approach, punch (t=034061), approach. The hit landed at t=034680 (about 620 ms after the punch call): Thandiwe 100 to 90, hostile, no KO. Niamh still `using` at the moment of the hit. Player left the room at once (corridor). Watch 55 s after leaving (about 60 s after the hit): no new bark line, no new npcWorldBubbles entry, Niamh's job ended in the window, her HP 100.
+
+Result: PASS, with a caveat. The partner was `using` at the hit and no coffee pool line played in the window. No control run (a pair with no hit) was made, so a silent break room is not yet shown to be the normal case for this pair.
+
+Setup note for future runs: a punch registers on the approach step after it. Thandiwe was in range from `moveToNear` at (-100,-68); the espresso park spot (-98,-80) was 18 px from her interact point.

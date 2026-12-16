@@ -94,3 +94,17 @@ Not done: R7c (nobody touched; expect "Nobody on staff hurt" and no STRUCK line)
 
 Games created: 24595 (R7a), 24599 (R7b). R7c: none.
 Drivers: 3032663 (24595, session closed with `session-stop.sh`), 3211588 (24599, closed). Wrapper PIDs 3032679 and 3211597 gone. Server 3020275 stopped. No playtest driver of mine remains; the other `playtest-session.js` processes belong to other sessions on 3872 and 3874.
+
+## R7c (16 Dec, Haiku live driver): nobody touched
+
+Game 24606 (mission id 50, scenario reads "Break escape", room `break_room` present). Recipe R7 seed exactly, no `--start-room`. Keyless server on 3872, puma PID 3558595 (stopped at the end of this run). Session driver PID 3560657. Session log: `tmp/handover/missions/m05_office_delta/runs_r7c_r5a/session_24606.jsonl`.
+
+- Before the step: `endingCheck.openOptional()` returned 7 open: talk_to_lisa, talk_to_dr_halloran, find_door_log, find_vetting_file, find_entropy_pamphlet, find_journal, find_medical_bills.
+- Nobody touched: no punch, no KO, no interaction with staff. Route: phone, HaX thread, "I'm done here. Bring me in."
+- HaX call: "The package manifest's still there." then "Bring me in." then "Front entrance. Walk like you work there." then "On my way."
+- Warning overlay "BEFORE THE MISSION ENDS" appeared after the call and before the debrief. Text: "You have done what the mission needs. 7 optional objectives are still open:" with five listed and "+2 more", then "Keep going" and "End the mission now". Shot `shots/r7c_warning.png`.
+- "End the mission now" ran the narrator debrief (HaX person-chat, one choice point answered with option 1). Skip was pressed to move lines along.
+- Credits: label "MISSION COMPLETE", then the case lines, then "── QUANTUM DYNAMICS STAFF ──", "Nobody on staff hurt", "The Architect remains at large...", "SCORE 84 / 100". Shot `shots/r7c_credits.png`.
+- No "STRUCK" line anywhere in the credits. Quoted staff lines: "Nobody on staff hurt".
+
+Result: PASS. "Nobody on staff hurt" shown, no STRUCK line, warning shown before the debrief.
