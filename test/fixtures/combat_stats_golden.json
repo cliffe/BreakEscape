@@ -5439,10 +5439,7 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
-    "t_bar_gwen",
-    "t_bar_menon",
     "t_bar_quayle",
-    "t_bar_secretary",
     "t_ded_l_barman",
     "t_ded_l_dagon_add",
     "t_ded_l_deep_1",
