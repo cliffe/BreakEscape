@@ -96,12 +96,65 @@ CLOAK = {"coal": ((22, 24, 28), (34, 38, 44), (12, 13, 16)),
          "brown": ((38, 28, 22), (54, 41, 32), (20, 15, 12))}
 
 
+def make_hooded_cloak(base, lit, dark):
+    """A9 fix 1 (Q2 a, E3): 16x36 cloak on a hook with its hood UP. The hood is a rounded cowl over the peg (rows 1-12),
+    its front is an empty oval of near-black shadow: no face, eyes, nose or skin tone, just cloth lining. Below it the
+    shoulders slump and the cloth hangs a little limp (one side sags lower, a wavy hem), so it reads as a garment on a
+    hook and not as a figure."""
+    w, h = 16, 36
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    px = im.load()
+    cx = 7.5
+    for y in range(1, h):
+        if y <= 12:                                           # rounded hood: a half-ellipse dome, widest at row 9
+            t = (y - 1) / 8.0
+            half = 7.2 * (1 - (1 - min(t, 1.0)) ** 2) ** 0.5 if y <= 9 else 7.2 - (y - 9) * 0.3
+        elif y <= 15:                                         # shoulders slump out
+            half = 6.4 + (y - 12) * 0.2
+        else:
+            half = 7.0 + min(1.0, (y - 15) / 14.0)
+        for x in range(w):
+            if abs(x - cx) < half:
+                n = _noise(x, y, 7)
+                c = base
+                if x < cx - half + 2:
+                    c = lit
+                if y > 15 and (x - 3) % 5 == 0:
+                    c = dark                                  # vertical folds
+                px[x, y] = tuple(max(0, v + n // 4) for v in c) + (255,)
+    for x in range(w):                                        # limp hem: the right side hangs shorter, wavy
+        short = 3 if x > 10 else 0
+        wave = 1 if x % 4 in (1, 2) else 0
+        for y in range(h - 1 - short - wave, h):
+            px[x, y] = (0, 0, 0, 0)
+    for y in range(h):                                        # outline
+        for x in range(w):
+            if px[x, y][3] and (x in (0, w - 1) or not px[x - 1, y][3] or not px[x + 1, y][3]
+                                or y == 1 or not px[x, y + 1 if y + 1 < h else y][3] or y == h - 1):
+                px[x, y] = (8, 8, 10, 255)
+    # the hollow: a tall oval of shadow, brown-black, with a dark lining rim, no features inside
+    for y in range(3, 12):
+        for x in range(w):
+            dx, dy = (x - cx) / 3.3, (y - 7.2) / 4.4
+            d = dx * dx + dy * dy
+            if d <= 1.0 and px[x, y][3]:
+                px[x, y] = (3, 3, 4, 255) if d < 0.62 else (11, 12, 10, 255)
+    for x in range(4, 12):                                    # the rim where the hood edge folds over the shoulders
+        if px[x, 13][3]:
+            px[x, 13] = dark + (255,)
+    for x in (6, 7, 8, 9):                                    # peg head showing above the hood
+        px[x, 0] = (90, 90, 96, 255)
+    return im
+
+
 def make_cloak(kind, hood=False):
     """16x36 long hanging garment: a peg head at the top (iron), a narrow shoulder, cloth falling to the hem with two
     folds and a lit left edge. hood=True: a closed cowl bunched over the pegs, wider and deeper, a darker fold line and
     no opening, no face."""
     w, h = 16, 36
     base, lit, dark = CLOAK[kind]
+    if hood:
+        return make_hooded_cloak(base, lit, dark)
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     px = im.load()
     for y in range(h):
@@ -154,6 +207,37 @@ def make_boot_rack():
     return im
 
 
+COUNTER_TOP_ROWS = (1, 17)           # rows of the 112x30 counter sprite that are the top surface (row 0 and 17 outline)
+
+
+def lift_counter_top(img, seed=5):
+    """A9 fix 1: repaint the counter's top band (rows 1-16) as warm, oiled oak, in the A8 table recipe: a lit back lip,
+    planks along x with a seam every 7 rows, grain noise and a darker front edge. Same alpha, same size. The front
+    (rows 17+) is untouched, so the top reads clearly brighter than the front."""
+    a = np.array(img)
+    y0, y1 = COUNTER_TOP_ROWS
+    front = a[y1:, :, 3] > 0
+    a[y1:, :, :3][front] = (a[y1:, :, :3][front] * 0.7).astype(np.uint8)   # the front goes darker so the top stands out
+    for y in range(y0, y1):
+        rel = y - y0
+        for x in range(a.shape[1]):
+            if not a[y, x, 3]:
+                continue
+            n = _noise(x, y, seed)
+            if rel == 0:
+                c = (112, 80, 52)                                   # lit back lip
+            elif rel == 1:
+                c = (96, 68, 44)
+            elif y == y1 - 1:
+                c = (58, 39, 25)                                    # shaded front edge
+            else:
+                seam = rel % 7 == 0
+                grain = 4 if ((x // 9 + rel) % 5 == 0) else 0
+                c = tuple(max(0, v - (16 if seam else 0) + grain + n // 2) for v in (82, 57, 37))
+            a[y, x, :3] = [int(min(255, max(0, v))) for v in c]
+    return Image.fromarray(a, "RGBA")
+
+
 def tuned(img, mean):
     """Scale RGB so the opaque mean luma is `mean` (tables 30-40)."""
     a = np.array(img).astype(float)
@@ -172,6 +256,8 @@ def build_all():
             img = seat_oxblood(img)
         if key in ("eh_lodge_serving_counter", "eh_lodge_back_shelf", "eh_lodge_low_cupboard", "eh_lodge_settle"):
             img = tuned(img, 34)
+        if key == "eh_lodge_serving_counter":
+            img = lift_counter_top(img)
         out[key] = img
     for key, (src, folder, size, seed) in TABLES.items():
         img = Image.open(os.path.join(folder, src + ".png")).convert("RGBA")
