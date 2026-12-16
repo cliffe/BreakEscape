@@ -280,13 +280,34 @@
       ]
     },
     "t_lodge_foyer": {
-      "type": "room_lodge_foyer",
+      "type": "room_eh_lodge_foyer",
       "door_sign": "Foyer",
       "connections": {
         "north": "t_lodge_hall",
         "west": "t_lodge_office",
         "east": "t_lodge_cloakroom",
         "south": "t_lodge_porch"
+      },
+      "lighting": {
+        "mode": "on",
+        "panels": false,
+        "ambient": "#6a6c8a",
+        "lights": [
+          {
+            "x": 3.0,
+            "y": 1.4,
+            "color": "#ffd9a0",
+            "radius": 100,
+            "intensity": 0.55
+          },
+          {
+            "x": 8.7,
+            "y": 1.4,
+            "color": "#ffd9a0",
+            "radius": 100,
+            "intensity": 0.55
+          }
+        ]
       },
       "npcs": [
         {
@@ -297,7 +318,9 @@
           "position": {
             "x": 5,
             "y": 3.6
-          }
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/foyer_steward.json",
+          "currentKnot": "start"
         }
       ],
       "objects": [
@@ -321,8 +344,10 @@
             "x": 4.6,
             "y": 5.2
           },
-          "takeable": false,
-          "observations": "Test object."
+          "takeable": true,
+          "observations": "A laminated card of guest Wi-Fi details.",
+          "readable": true,
+          "text": "Guest Wi-Fi card. Ask at the front desk."
         },
         {
           "type": "mail_terminal",
@@ -352,7 +377,7 @@
           "name": "Mail relay cabinet",
           "id": "t_lodge_relay_cabinet",
           "position": {
-            "x": 2.0,
+            "x": 2.3,
             "y": 2.6
           },
           "sprite": "comms_cabinet1",
@@ -387,11 +412,11 @@
           "name": "Key safe",
           "id": "t_lodge_key_safe",
           "position": {
-            "x": 8.2,
+            "x": 9.2,
             "y": 5.4
           },
           "takeable": false,
-          "observations": "Test object."
+          "observations": "A small wall safe, locked."
         },
         {
           "type": "notes",
@@ -548,11 +573,23 @@
           "sprite": "qr_card",
           "takeable": false,
           "observations": "Test object."
+        },
+        {
+          "type": "kettle",
+          "name": "Kettle",
+          "id": "t_lodge_foyer_kettle",
+          "position": {
+            "x": 8.5,
+            "y": 4.5
+          },
+          "sprite": "kettle1",
+          "takeable": false,
+          "observations": "Test object."
         }
       ]
     },
     "t_lodge_hall": {
-      "type": "room_lodge_hall",
+      "type": "room_eh_lodge_hall",
       "door_sign": "Hall",
       "connections": {
         "north": "t_lodge_vestry",
@@ -569,6 +606,20 @@
             "color": "#4fbf9a",
             "radius": 120,
             "intensity": 0.75
+          },
+          {
+            "x": 2.5,
+            "y": 1.4,
+            "color": "#ffd9a0",
+            "radius": 70,
+            "intensity": 0.55
+          },
+          {
+            "x": 7.5,
+            "y": 1.4,
+            "color": "#ffd9a0",
+            "radius": 70,
+            "intensity": 0.55
           }
         ],
         "emitters": {
@@ -593,7 +644,93 @@
           "position": {
             "x": 7.4,
             "y": 3.4
-          }
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/menon.json",
+          "currentKnot": "start"
+        },
+        {
+          "id": "t_hall_gwen",
+          "displayName": "Gwen Pryce",
+          "npcType": "person",
+          "spriteSheet": "female_office_worker_v2",
+          "position": {
+            "x": 2.38,
+            "y": 7.12
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/hall_gwen.json",
+          "currentKnot": "start",
+          "spriteTalk": "assets/characters/female_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/female_office_worker_visemes.png"
+        },
+        {
+          "id": "t_hall_oduya",
+          "displayName": "Delphine Oduya",
+          "npcType": "person",
+          "spriteSheet": "female_blowse_v2",
+          "position": {
+            "x": 2.1,
+            "y": 5.5
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/hall_oduya.json",
+          "currentKnot": "start",
+          "spriteTalk": "assets/characters/female_blowse_talk.png",
+          "spriteVisemes": "assets/characters/female_blowse_visemes.png"
+        },
+        {
+          "id": "t_hall_wrona",
+          "displayName": "Tomasz Wrona",
+          "npcType": "person",
+          "spriteSheet": "male_security_guard_v2",
+          "position": {
+            "x": 8.5,
+            "y": 3.3
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/hall_wrona.json",
+          "currentKnot": "start",
+          "spriteTalk": "assets/characters/male_security_guard_talk.png",
+          "spriteVisemes": "assets/characters/male_security_guard_visemes.png"
+        },
+        {
+          "id": "t_hall_quayle",
+          "displayName": "Prof. Harriet Quayle",
+          "npcType": "person",
+          "spriteSheet": "female_scientist_v2",
+          "position": {
+            "x": 6.9,
+            "y": 7.18
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/hall_quayle.json",
+          "currentKnot": "start",
+          "spriteTalk": "assets/characters/female_scientist_talk.png",
+          "spriteVisemes": "assets/characters/female_scientist_visemes.png"
+        },
+        {
+          "id": "t_hall_hargreaves",
+          "displayName": "Mei Lin Hargreaves",
+          "npcType": "person",
+          "spriteSheet": "female_telecom_v2",
+          "position": {
+            "x": 3.9,
+            "y": 7.12
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/hall_hargreaves.json",
+          "currentKnot": "start",
+          "spriteTalk": "assets/characters/female_telecom_talk.png",
+          "spriteVisemes": "assets/characters/female_telecom_visemes.png"
+        },
+        {
+          "id": "t_hall_secretary",
+          "displayName": "Siobhan Doyle",
+          "npcType": "person",
+          "spriteSheet": "female_nurse1_v2",
+          "position": {
+            "x": 5.4,
+            "y": 7.12
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/hall_secretary.json",
+          "currentKnot": "start",
+          "spriteTalk": "assets/characters/female_nurse1_talk.png",
+          "spriteVisemes": "assets/characters/female_nurse1_visemes.png"
         }
       ],
       "objects": [
@@ -602,7 +739,7 @@
           "name": "Spare wall port",
           "id": "t_lodge_hall_jack",
           "position": {
-            "x": 8.3,
+            "x": 9.3,
             "y": 4.1
           },
           "sprite": "network_rack1",
@@ -700,7 +837,19 @@
           },
           "sprite": "bag3",
           "takeable": false,
-          "observations": "Test object."
+          "observations": "A hard-shelled flight case.",
+          "locked": false,
+          "hasContents": true,
+          "contents": [
+            {
+              "type": "notes",
+              "id": "t_flightcase_note",
+              "name": "Packing list",
+              "takeable": false,
+              "readable": true,
+              "text": "Test contents: a packing list."
+            }
+          ]
         },
         {
           "type": "suitcase",
@@ -712,12 +861,24 @@
           },
           "sprite": "bag3",
           "takeable": false,
-          "observations": "Test object."
+          "observations": "A laptop bag, zipped shut.",
+          "locked": false,
+          "hasContents": true,
+          "contents": [
+            {
+              "type": "notes",
+              "id": "t_bag_note",
+              "name": "Spare cable receipt",
+              "takeable": false,
+              "readable": true,
+              "text": "Test contents: a receipt."
+            }
+          ]
         }
       ]
     },
     "t_lodge_bar": {
-      "type": "room_eh_lodge_bar",
+      "type": "room_eh_lodge_taproom",
       "door_sign": "Bar",
       "connections": {
         "west": "t_lodge_hall",
@@ -739,6 +900,20 @@
             "color": "#fff1d6",
             "radius": 100,
             "intensity": 0.4
+          },
+          {
+            "x": 2.8,
+            "y": 1.4,
+            "color": "#ffd9a0",
+            "radius": 70,
+            "intensity": 0.5
+          },
+          {
+            "x": 8.2,
+            "y": 1.4,
+            "color": "#ffd9a0",
+            "radius": 70,
+            "intensity": 0.5
           }
         ],
         "emitters": {
@@ -762,7 +937,9 @@
           "position": {
             "x": 2.9,
             "y": 3.9
-          }
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/bar_kwame.json",
+          "currentKnot": "start"
         },
         {
           "id": "t_ded_l_oduya",
@@ -772,7 +949,9 @@
           "position": {
             "x": 3.4,
             "y": 5.6
-          }
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/bar_oduya.json",
+          "currentKnot": "start"
         },
         {
           "id": "t_ded_l_wrona",
@@ -782,7 +961,23 @@
           "position": {
             "x": 5.9,
             "y": 5.6
-          }
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/bar_wrona.json",
+          "currentKnot": "start"
+        },
+        {
+          "id": "t_bar_quayle",
+          "displayName": "Prof. Harriet Quayle",
+          "npcType": "person",
+          "spriteSheet": "female_scientist_v2",
+          "position": {
+            "x": 9.3,
+            "y": 6.5
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/bar_quayle.json",
+          "currentKnot": "start",
+          "spriteTalk": "assets/characters/female_scientist_talk.png",
+          "spriteVisemes": "assets/characters/female_scientist_visemes.png"
         }
       ],
       "objects": [
@@ -1110,7 +1305,9 @@
           "position": {
             "x": 3.6,
             "y": 4.0
-          }
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/hall_quayle.json",
+          "currentKnot": "start"
         },
         {
           "id": "t_ded_l_hargreaves",
@@ -1120,7 +1317,9 @@
           "position": {
             "x": 6.6,
             "y": 5.4
-          }
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/hall_hargreaves.json",
+          "currentKnot": "start"
         }
       ],
       "objects": [
@@ -1141,7 +1340,7 @@
           "name": "Forum printout",
           "id": "t_lodge_item_60",
           "position": {
-            "x": 4.5,
+            "x": 5.0,
             "y": 3.3
           },
           "takeable": false,
@@ -1152,7 +1351,7 @@
           "name": "Directory printout",
           "id": "t_lodge_item_61",
           "position": {
-            "x": 5.9,
+            "x": 6.3,
             "y": 3.3
           },
           "takeable": false,
@@ -1243,7 +1442,7 @@
       ]
     },
     "t_lodge_office": {
-      "type": "room_lodge_office",
+      "type": "room_eh_lodge_office",
       "door_sign": "Office",
       "connections": {
         "east": "t_lodge_foyer"
@@ -1269,7 +1468,9 @@
           "position": {
             "x": 4.0,
             "y": 4.4
-          }
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/office_secretary.json",
+          "currentKnot": "start"
         }
       ],
       "objects": [
@@ -1278,8 +1479,9 @@
           "name": "Forum admin PC",
           "id": "t_lodge_forum_pc",
           "position": {
-            "x": 1.8,
-            "y": 3.6
+            "x": 6.15,
+            "y": 4.13,
+            "elevation": 24
           },
           "sprite": "pc4",
           "takeable": false,
@@ -1314,8 +1516,9 @@
           "name": "Siobhan's PC",
           "id": "t_lodge_siobhan_pc",
           "position": {
-            "x": 3.2,
-            "y": 2.06
+            "x": 3.94,
+            "y": 2.0,
+            "elevation": 20
           },
           "takeable": false,
           "observations": "Test object."
@@ -1325,8 +1528,9 @@
           "name": "Siobhan's keyboard",
           "id": "t_lodge_siobhan_dock",
           "position": {
-            "x": 4.5,
-            "y": 2.5
+            "x": 3.75,
+            "y": 2.78,
+            "elevation": 4
           },
           "sprite": "keyboard2",
           "takeable": false,
@@ -1349,9 +1553,33 @@
           "name": "Booking sheet",
           "id": "t_lodge_booking_sheet",
           "position": {
-            "x": 6.3,
-            "y": 4.2
+            "x": 3.1,
+            "y": 2.78
           },
+          "takeable": false,
+          "observations": "Test object."
+        },
+        {
+          "type": "kettle",
+          "name": "Kettle",
+          "id": "t_lodge_office_kettle",
+          "position": {
+            "x": 6.3,
+            "y": 4.85
+          },
+          "sprite": "kettle1",
+          "takeable": false,
+          "observations": "Test object."
+        },
+        {
+          "type": "notes",
+          "name": "Sticky note",
+          "id": "t_lodge_siobhan_postit",
+          "position": {
+            "x": 5.06,
+            "y": 2.78
+          },
+          "sprite": "notes",
           "takeable": false,
           "observations": "Test object."
         },
@@ -1367,7 +1595,7 @@
       ]
     },
     "t_lodge_cloakroom": {
-      "type": "room_lodge_cloakroom",
+      "type": "room_eh_lodge_cloakroom",
       "door_sign": "Cloakroom",
       "connections": {
         "west": "t_lodge_foyer"
@@ -1824,6 +2052,50 @@
             }
           ]
         },
+        "fog": {
+          "color": "#8fb0a8",
+          "alpha": 0.1,
+          "speed": 3,
+          "direction": 0,
+          "rects": [
+            [
+              1.4,
+              3.9,
+              14.2,
+              4.6
+            ]
+          ]
+        },
+        "shimmer": {
+          "color": "#a8e8d0",
+          "alpha": 0.25,
+          "rects": [
+            [
+              8.2,
+              5.8,
+              3.6,
+              1.1
+            ],
+            [
+              12.1,
+              6.45,
+              4.9,
+              0.4
+            ],
+            [
+              16.75,
+              3.1,
+              0.5,
+              3.6
+            ],
+            [
+              17.0,
+              2.8,
+              4.0,
+              0.45
+            ]
+          ]
+        },
         "variants": [
           {
             "ambient": "#444e72",
@@ -1932,7 +2204,9 @@
           "position": {
             "x": 3.2,
             "y": 5.6
-          }
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/undercroft_figure.json",
+          "currentKnot": "start"
         },
         {
           "id": "t_ded_l_robed_doorman_2",
@@ -1942,7 +2216,9 @@
           "position": {
             "x": 2.5,
             "y": 7.0
-          }
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/undercroft_figure.json",
+          "currentKnot": "start"
         },
         {
           "id": "t_ded_l_rite_quayle",
@@ -1952,7 +2228,9 @@
           "position": {
             "x": 17.8,
             "y": 5.9
-          }
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/undercroft_figure.json",
+          "currentKnot": "start"
         },
         {
           "id": "t_ded_l_rite_menon",
@@ -1962,7 +2240,9 @@
           "position": {
             "x": 16.3,
             "y": 4.5
-          }
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/undercroft_figure.json",
+          "currentKnot": "start"
         },
         {
           "id": "t_ded_l_rite_oduya",
@@ -1972,7 +2252,9 @@
           "position": {
             "x": 17.6,
             "y": 4.5
-          }
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/undercroft_figure.json",
+          "currentKnot": "start"
         },
         {
           "id": "t_ded_l_rite_wrona",
@@ -1982,7 +2264,9 @@
           "position": {
             "x": 17.7,
             "y": 7.6
-          }
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/undercroft_figure.json",
+          "currentKnot": "start"
         },
         {
           "id": "t_ded_l_rite_hargreaves",
@@ -1992,7 +2276,9 @@
           "position": {
             "x": 16.4,
             "y": 7.4
-          }
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/undercroft_figure.json",
+          "currentKnot": "start"
         },
         {
           "id": "t_ded_l_deep_1",
@@ -2002,7 +2288,9 @@
           "position": {
             "x": 8.5,
             "y": 3.0
-          }
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/undercroft_figure.json",
+          "currentKnot": "start"
         },
         {
           "id": "t_ded_l_deep_2",
@@ -2012,7 +2300,9 @@
           "position": {
             "x": 11.5,
             "y": 3.0
-          }
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/undercroft_figure.json",
+          "currentKnot": "start"
         },
         {
           "id": "t_ded_l_deep_3",
@@ -2022,7 +2312,9 @@
           "position": {
             "x": 14.5,
             "y": 3.0
-          }
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/undercroft_figure.json",
+          "currentKnot": "start"
         },
         {
           "id": "t_ded_l_manifest_dim",
@@ -2032,7 +2324,9 @@
           "position": {
             "x": 10.0,
             "y": 6.0
-          }
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/undercroft_figure.json",
+          "currentKnot": "start"
         },
         {
           "id": "t_ded_l_manifest_waking",
@@ -2042,7 +2336,9 @@
           "position": {
             "x": 10.0,
             "y": 6.0
-          }
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/undercroft_figure.json",
+          "currentKnot": "start"
         },
         {
           "id": "t_ded_l_manifest_risen",
@@ -2052,7 +2348,9 @@
           "position": {
             "x": 10.0,
             "y": 6.0
-          }
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/undercroft_figure.json",
+          "currentKnot": "start"
         },
         {
           "id": "t_ded_l_manifest_stands",
@@ -2062,7 +2360,9 @@
           "position": {
             "x": 10.0,
             "y": 6.0
-          }
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/undercroft_figure.json",
+          "currentKnot": "start"
         },
         {
           "id": "t_ded_l_dagon_add",
@@ -2072,7 +2372,9 @@
           "position": {
             "x": 16.5,
             "y": 6.0
-          }
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/undercroft_figure.json",
+          "currentKnot": "start"
         },
         {
           "id": "t_ded_l_manifest_fed",
@@ -2082,7 +2384,9 @@
           "position": {
             "x": 10.0,
             "y": 6.0
-          }
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/undercroft_figure.json",
+          "currentKnot": "start"
         }
       ],
       "objects": [

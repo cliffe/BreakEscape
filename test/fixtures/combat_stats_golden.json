@@ -5439,6 +5439,7 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
+    "t_bar_quayle",
     "t_ded_l_barman",
     "t_ded_l_dagon_add",
     "t_ded_l_deep_1",
@@ -5463,7 +5464,13 @@
     "t_ded_l_robed_doorman_2",
     "t_ded_l_secretary",
     "t_ded_l_steward",
-    "t_ded_l_wrona"
+    "t_ded_l_wrona",
+    "t_hall_gwen",
+    "t_hall_hargreaves",
+    "t_hall_oduya",
+    "t_hall_quayle",
+    "t_hall_secretary",
+    "t_hall_wrona"
    ]
   },
   "test_event_cascade": {

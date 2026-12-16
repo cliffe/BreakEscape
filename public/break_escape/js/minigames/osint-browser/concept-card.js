@@ -22,7 +22,9 @@ export function createConceptCard(card, { doc = null, open = false, onToggle = n
     el.setAttribute('data-card', card?.id || '');
     const panelId = `cc-panel-${String(card?.id || 'x').replace(/[^A-Za-z0-9_-]/g, '_')}-${++createConceptCard._n}`;
 
-    const button = make('button', 'cc-button minigame-button', buttonLabel);
+    // A disclosure, not an action: styled as a text link with a triangle marker (see .cc-button in
+    // osint-browser-minigame.css), so it does not take the framed .minigame-button skin.
+    const button = make('button', 'cc-button', buttonLabel);
     button.type = 'button';
     button.setAttribute('aria-controls', panelId);
     button.setAttribute('aria-expanded', 'false');

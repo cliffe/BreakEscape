@@ -57,6 +57,8 @@ const CHARACTERS = '/break_escape/assets/characters/';
 // The neutral 32x32 pixel-art silhouette for a person with no headshot (social profiles and posts).
 const PLACEHOLDER = '/break_escape/assets/social/friendface_placeholder.png';
 const NOTHING = 'Nothing here you can use.';
+/** How long a carried note stays on screen before the call comes back, long enough to read why. */
+const CARRY_SHOW_MS = 2600;
 const HINT_ID = 'ob-hint-add';
 
 function h(tag, props = {}, ...kids) {
@@ -241,12 +243,15 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         // Pinned while a call is on hold (textContent: the question is authored text)
         const banner = answer ? h('div', { class: 'ob-answer', role: 'note', 'data-answer-blank': answer.blank,
             text: answer.question || `On hold: find the ${answer.blank}.` }) : null;
+        // Says how this look-up ends: pinning the answer (or the X) goes straight back to the call
+        const bannerHint = answer ? h('div', { class: 'ob-answer-hint', role: 'note',
+            text: 'Pin the answer and you go straight back to the call. The X also goes back.' }) : null;
 
         // A route object's preview, or its held line (MCI J A): plain text from the starter
         const routeInfo = typeof this.params.routeInfo === 'string' && this.params.routeInfo
             ? h('div', { class: 'ob-route-info', role: 'note', 'data-route-info': '', text: this.params.routeInfo }) : null;
         this.root = h('div', { class: 'ob-root', tabindex: '-1' },
-            h('header', { class: 'ob-head' }, title, buttons), routeInfo, banner, address, this.strip, this.main, this.live, hint);
+            h('header', { class: 'ob-head' }, title, buttons), routeInfo, banner, bannerHint, address, this.strip, this.main, this.live, hint);
         this.gameContainer.appendChild(this.root);
         if (routeInfo) this.params.routeInfoBind?.(this.gameContainer);
     }
@@ -1086,7 +1091,10 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         if (options.length !== 1) return;
         this._carrying = true;
         this._showNoteToast(`Already in your notes: ${options[0].label}`);
-        const t = setTimeout(() => { if (!this._answered && this._carrying) this._finishAnswer(answer, options[0]); }, 900);
+        // The banner line says why the call is about to come back (the toast alone was too small and brief to read)
+        const hintEl = this.container.querySelector?.('.ob-answer-hint');
+        if (hintEl) hintEl.textContent = `Your notes already answer this: ${options[0].label}. Using that, back to the call…`;
+        const t = setTimeout(() => { if (!this._answered && this._carrying) this._finishAnswer(answer, options[0]); }, CARRY_SHOW_MS);
         t?.unref?.();
         this._carryTimer = t;
     }

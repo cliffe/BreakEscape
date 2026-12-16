@@ -283,7 +283,12 @@ export function preload() {
     this.load.tilemapTiledJSON('room_eh_lodge_vestry', 'rooms/room_eh_lodge_vestry.json'); // A6 vestry (art type, 11 wide)
     this.load.tilemapTiledJSON('room_eh_lodge_library', 'rooms/room_eh_lodge_library.json'); // A6 library (art type, 11 wide)
     this.load.tilemapTiledJSON('room_eh_lodge_undercroft', 'rooms/room_eh_lodge_undercroft.json'); // A7 undercroft (art type, 21 wide, one 672x320 sheet)
+    this.load.tilemapTiledJSON('room_eh_lodge_foyer', 'rooms/room_eh_lodge_foyer.json'); // A8 foyer (art type, 11 wide)
+    this.load.tilemapTiledJSON('room_eh_lodge_hall', 'rooms/room_eh_lodge_hall.json'); // A8 hall (art type, 11 wide)
     this.load.tilemapTiledJSON('room_eh_lodge_bar', 'rooms/room_eh_lodge_bar.json'); // A5 bar (art type, 11 wide, old decor kept)
+    this.load.tilemapTiledJSON('room_eh_lodge_taproom', 'rooms/room_eh_lodge_taproom.json'); // A9 bar (twin-only art type, 11 wide, new shell and props)
+    this.load.tilemapTiledJSON('room_eh_lodge_office', 'rooms/room_eh_lodge_office.json'); // A9 office (art type, 11 wide)
+    this.load.tilemapTiledJSON('room_eh_lodge_cloakroom', 'rooms/room_eh_lodge_cloakroom.json'); // A9 cloakroom (art type, 11x6)
     this.load.tilemapTiledJSON('room_eh_layer_shell', 'rooms/room_eh_layer_shell.json'); // test_eh_art_skeleton: layered-dressing test room (shell)
     this.load.tilemapTiledJSON('room_hstack_w10', 'rooms/room_hstack_w10.json'); // test_hstack_rooms: plain 10x10 sheet (R4 horizontal stacking test)
     this.load.tilemapTiledJSON('room_hstack_w11', 'rooms/room_hstack_w11.json'); // test_hstack_rooms: plain 11x10 sheet, shares its last wall column with the room to its east
@@ -1657,6 +1662,38 @@ export function preload() {
     this.load.image('room_eh_lodge_vestry', 'tiles/rooms/room_eh_lodge_vestry.png'); // A6 vestry shell sheet (352x320)
     this.load.image('room_eh_lodge_library', 'tiles/rooms/room_eh_lodge_library.png'); // A6 library shell sheet (352x320)
     this.load.image('room_eh_lodge_undercroft', 'tiles/rooms/room_eh_lodge_undercroft.png'); // A7 undercroft shell sheet (672x320)
+    this.load.image('room_eh_lodge_foyer', 'tiles/rooms/room_eh_lodge_foyer.png'); // A8 foyer shell sheet (352x320)
+    this.load.image('room_eh_lodge_hall', 'tiles/rooms/room_eh_lodge_hall.png'); // A8 hall shell sheet (352x320)
+    this.load.image('room_eh_lodge_taproom', 'tiles/rooms/room_eh_lodge_taproom.png'); // A9 bar shell sheet (352x320), twin-only type
+    this.load.image('room_eh_lodge_office', 'tiles/rooms/room_eh_lodge_office.png'); // A9 office shell sheet (352x320)
+    this.load.image('room_eh_lodge_cloakroom', 'tiles/rooms/room_eh_lodge_cloakroom.png'); // A9 cloakroom shell sheet (352x192)
+    this.load.image('eh_lodge_serving_counter', 'objects/eh_lodge_serving_counter.png'); // A9
+    this.load.image('eh_lodge_back_shelf', 'objects/eh_lodge_back_shelf.png'); // A9
+    this.load.image('eh_lodge_spirits_rack', 'objects/eh_lodge_spirits_rack.png'); // A9
+    this.load.image('eh_lodge_round_table', 'objects/eh_lodge_round_table.png'); // A9
+    this.load.image('eh_lodge_snug_chair_e', 'objects/eh_lodge_snug_chair_e.png'); // A9
+    this.load.image('eh_lodge_snug_chair_w', 'objects/eh_lodge_snug_chair_w.png'); // A9
+    this.load.image('eh_lodge_dartboard_old', 'objects/eh_lodge_dartboard_old.png'); // A9
+    this.load.image('eh_lodge_secretary_desk', 'objects/eh_lodge_secretary_desk.png'); // A9
+    this.load.image('eh_lodge_side_table', 'objects/eh_lodge_side_table.png'); // A9
+    this.load.image('eh_lodge_filing_cabinet_oak', 'objects/eh_lodge_filing_cabinet_oak.png'); // A9
+    this.load.image('eh_lodge_bookcase_low', 'objects/eh_lodge_bookcase_low.png'); // A9
+    this.load.image('eh_lodge_sash_window', 'objects/eh_lodge_sash_window.png'); // A9
+    this.load.image('eh_lodge_peg_board', 'objects/eh_lodge_peg_board.png'); // A9
+    this.load.image('eh_lodge_painting_sea', 'objects/eh_lodge_painting_sea.png'); // A9
+    this.load.image('eh_lodge_hanging_cloak_a', 'objects/eh_lodge_hanging_cloak_a.png'); // A9
+    this.load.image('eh_lodge_hanging_cloak_b', 'objects/eh_lodge_hanging_cloak_b.png'); // A9
+    this.load.image('eh_lodge_hanging_cloak_hooded', 'objects/eh_lodge_hanging_cloak_hooded.png'); // A9
+    this.load.image('eh_lodge_low_cupboard', 'objects/eh_lodge_low_cupboard.png'); // A9
+    this.load.image('eh_lodge_settle', 'objects/eh_lodge_settle.png'); // A9
+    this.load.image('eh_lodge_boot_rack', 'objects/eh_lodge_boot_rack.png'); // A9
+    this.load.image('eh_lodge_porter_desk', 'objects/eh_lodge_porter_desk.png'); // A8
+    this.load.image('eh_lodge_trestle_table', 'objects/eh_lodge_trestle_table.png'); // A8
+    this.load.image('eh_lodge_long_table', 'objects/eh_lodge_long_table.png'); // A8
+    this.load.image('eh_lodge_wide_table', 'objects/eh_lodge_wide_table.png'); // A8
+    this.load.image('eh_lodge_coat_rack', 'objects/eh_lodge_coat_rack.png'); // A8
+    this.load.image('eh_lodge_coat_rack_b', 'objects/eh_lodge_coat_rack_b.png'); // A8
+    this.load.image('eh_lodge_portrait', 'objects/eh_lodge_portrait.png'); // A8
     this.load.image('eh_lodge_pew', 'objects/eh_lodge_pew.png'); // A6
     this.load.image('eh_lodge_kneeler_stack', 'objects/eh_lodge_kneeler_stack.png'); // A6
     this.load.image('eh_lodge_chair_stack', 'objects/eh_lodge_chair_stack.png'); // A6
@@ -1665,6 +1702,7 @@ export function preload() {
     this.load.image('eh_lodge_periodicals_rack', 'objects/eh_lodge_periodicals_rack.png'); // A6
     this.load.image('eh_lodge_globe', 'objects/eh_lodge_globe.png'); // A6
     this.load.image('eh_lodge_exec_desk', 'objects/eh_lodge_exec_desk.png'); // A6
+    this.load.image('eh_lodge_exec_desk_bare', 'objects/eh_lodge_exec_desk_bare.png'); // A8 fix
     this.load.image('eh_lodge_catalogue_desk', 'objects/eh_lodge_catalogue_desk.png'); // A6
     this.load.image('eh_lodge_writing_desk', 'objects/eh_lodge_writing_desk.png'); // A6 fix
     this.load.image('spooky-candles-eh_lodge_candelabra', 'objects/spooky-candles-eh_lodge_candelabra.png'); // A6
