@@ -1,0 +1,13 @@
+{
+  "key": "45ff61e92875468be3bfbd6c42e8d9f6",
+  "npc": "opening_briefing",
+  "text": "They're the keys to the 999 dispatch network. If the last of them gets out, thirty to forty-five people die in the first wave.",
+  "voice": "Aoede",
+  "style": "Professional intelligence handler giving a mission briefing. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a steady, mid-range pitch. A seasoned professional who has done this a hundred times. Quick, clipped and businesslike because time is short, yet completely unflustered; the urgency is in the pace, never in the voice.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-16",
+  "recorded_at": "2026-12-16T22:55:28Z"
+}
