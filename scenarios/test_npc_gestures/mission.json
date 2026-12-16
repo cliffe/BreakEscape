@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: NPC gestures",
+  "description": "Test of NPC portrait gestures: Kevin Park's give gesture plays on a '# gesture:give' ink line while his mouth and blinks keep animating over it; an unknown gesture name is skipped.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 2,
+  "test_type": "npc_gestures",
+  "test_objective": "Prove a gesture tag plays the speaker's gesture with the line, keeps lip sync and blinks on the face, and returns to rest"
+}

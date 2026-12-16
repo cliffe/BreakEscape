@@ -129,7 +129,7 @@ export class PersonChatMinigame extends MinigameScene {
      */
     addStorySpeakerRoster(roster) {
         if (!Array.isArray(roster) || !this.characters) return;
-        const keys = ['displayName', 'spriteSheet', 'spriteTalk', 'spriteVisemes'];
+        const keys = ['displayName', 'spriteSheet', 'spriteTalk', 'spriteVisemes', 'spriteGestures'];
         roster.forEach(def => {
             if (!def || typeof def !== 'object' || typeof def.id !== 'string' || !def.id) return;
             if (Object.prototype.hasOwnProperty.call(this.characters, def.id)) return;

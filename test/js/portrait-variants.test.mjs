@@ -128,3 +128,27 @@ test('person-chat and phone-chat route portraits through portraitFor', () => {
     const phone = readFileSync(join(js, 'minigames/phone-chat/phone-chat-ui.js'), 'utf8');
     assert.equal((phone.match(/portraitFor\(/g) || []).length, 2, 'contact list and conversation header');
 });
+
+test('a variant that swaps the visemes drops the base gesture sheet unless it brings its own', () => {
+    const npc = {
+        id: 'kev', spriteVisemes: 'kev_visemes.png', spriteGestures: 'kev_gestures.png',
+        portraitVariants: [
+            { name: 'hurt', ko: true, spriteVisemes: 'kev_hurt_visemes.png' },
+            { name: 'night', condition: 'globalVars.night === true', spriteVisemes: 'kev_n_visemes.png', spriteGestures: 'kev_n_gestures.png' },
+            { name: 'hat', condition: 'globalVars.hat === true', avatar: 'kev_hat.png' }
+        ]
+    };
+    assert.equal(pv.applyPortraitVariant(npc, { globalVars: {}, isKO: true }).spriteGestures, undefined);
+    assert.equal(pv.applyPortraitVariant(npc, { globalVars: { night: true } }).spriteGestures, 'kev_n_gestures.png');
+    assert.equal(pv.applyPortraitVariant(npc, { globalVars: { hat: true } }).spriteGestures, 'kev_gestures.png');
+});
+
+test('a gesture tag is queued on the chat UI and never reaches the action handlers', async () => {
+    const queued = [];
+    const results = await processGameActionTags(['gesture:give', 'speaker:npc'],
+        { showNotification() {}, queueGesture: n => queued.push(n) });
+    assert.deepEqual(queued, ['give']);
+    assert.deepEqual(results, []);
+    // a UI without gestures (phone chat) ignores the tag
+    assert.deepEqual(await processGameActionTags([' Gesture:Give '], { showNotification() {} }), []);
+});
