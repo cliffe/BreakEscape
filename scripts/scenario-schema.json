@@ -6238,6 +6238,7 @@
           ]
         },
         "spriteVisemes": { "type": "string", "description": "Optional lip-sync sheet (assets/characters/<key>_visemes.png, one row of mouth shapes) with a matching .json beside it naming each column. Falls back to spriteTalk when absent or unloadable." },
+        "spriteGestures": { "type": "string", "description": "Optional gesture sheet (assets/characters/<key>_gestures.png, one row of body poses drawn from the viseme sheet's rest frame, made by tools/pixellab_gestures.py) with a matching .json naming each gesture. An ink '# gesture:<name>' plays one with the next line this NPC speaks; the viseme face keeps moving over it. Needs spriteVisemes." },
         "portraitVariants": {
           "type": "array",
           "description": "Optional alternative dialogue portraits (utils/portrait-variants.js), e.g. a knocked-out bust. Checked each time person-chat draws this NPC, and for the phone avatar: the first entry whose gates hold replaces spriteTalk / spriteVisemes / avatar (fields it leaves out keep the base value); none holding gives the base fields. An ink '# portrait:<name>' (or '# portrait:<npc_id>:<name>') forces a named entry for the rest of the conversation; '# portrait:base' forces the base fields.",
@@ -6249,6 +6250,7 @@
               "ko": { "type": "boolean", "description": "true: only while this NPC is knocked out (combat state, or its globalVarOnKO global); false: only while it is not. With condition, both must hold. An entry with neither is reached only by name." },
               "spriteTalk": { "type": "string" },
               "spriteVisemes": { "type": "string" },
+              "spriteGestures": { "type": "string" },
               "avatar": { "type": "string" },
               "_comment": { "type": "string" }
             },
