@@ -4266,6 +4266,7 @@ module BreakEscape
         item_copy = item.deep_dup
         @game.send(:filter_requires_and_contents_recursive, item_copy)
         @game.withhold_case_ties!(item_copy) # P10-S1: no cell tie in a container answer (deduction plan §4.1)
+        mark_opened_nested_item!(item_copy)
         item_copy
       end || []
 
@@ -4296,6 +4297,20 @@ module BreakEscape
         filtered_contents, BreakEscape::ScenarioSchema.at('#/definitions/item/properties/contents')
       )
       filtered_contents
+    end
+
+    # A locked folder or archive listed on a desktop (or in a folder) that the player has already
+    # opened is served open: the copy comes from the scenario, which says locked, so a reopened
+    # desktop asked for the PIN or password again (pc-return D2). Only a server-checked unlock
+    # writes unlockedObjects (a gated object only once its step is open), and a sign-in PC stays
+    # locked (its session opens it). Its contents were already withheld by the filter, so it
+    # stays marked hasContents and the client fetches them when it is opened.
+    def mark_opened_nested_item!(item_copy)
+      return unless item_copy.is_a?(Hash) && item_copy['locked'] == true
+      return if item_copy['lockType'] == 'login'
+      return unless item_copy['id'].present? && @game.object_unlocked?(item_copy['id'])
+
+      item_copy['locked'] = false
     end
 
     # Check if an item is already in the player's inventory (see ItemIdentity.held_in?)

@@ -1496,7 +1496,11 @@ export class ContainerMinigame extends MinigameScene {
         }
 
         // Show loading state
-        this.gameContainer.innerHTML = '<div class="loading" style="text-align: center; padding: 20px;">Loading contents...</div>';
+        // A desktop coming back from an app or folder (fromReturn) keeps the words hidden: the
+        // fetch is short, and "Loading contents..." flashing in the monitor read as the player
+        // losing their place (pc-return). The .loading marker stays, and so does its height.
+        const quietLoad = this.params?.fromReturn === true && !!this.desktopMode;
+        this.gameContainer.innerHTML = `<div class="loading" style="text-align: center; padding: 20px;${quietLoad ? ' visibility: hidden;' : ''}">Loading contents...</div>`;
 
         // Always load contents from server if gameId exists and container is unlocked
         // This ensures we get the latest contents (with items already in inventory filtered out)
@@ -2587,6 +2591,12 @@ export class ContainerMinigame extends MinigameScene {
         // An unlocked folder on a desktop opens like a locked one after its unlock: the main
         // handler loads its contents (server-side, by route). Without this its icon was inert.
         if (item.type === 'folder' && ((Array.isArray(item.contents) && item.contents.length > 0) || item.hasContents)) {
+            return true;
+        }
+        // A locked archive (zip_archive and the like) that was opened once is served unlocked on
+        // the next visit to the desktop, still marked hasContents: it opens at once, never
+        // asks for its PIN again (pc-return D2). A takeable one is taken, as before.
+        if (item.hasContents === true && item.locked !== true && item.takeable !== true) {
             return true;
         }
 
