@@ -2307,7 +2307,8 @@ class Ca05HoldUntilAway(unittest.TestCase):
         away = timers['kit_ca05_t_away']
         self.assertEqual((away['startOnGlobal'], away['delayMs']), ('kit_ca05_away', ok.AWAY_LAPSE_MS))
         self.assertEqual(away['setGlobal'], timers['kit_ca05_t_tail']['setGlobal'])
-        self.assertEqual(away['condition'], timers['kit_ca05_t_tail']['condition'])
+        # the fast lapse is only for a learner who never heard the preamble (visitSetsHeard)
+        self.assertEqual(away['condition'], timers['kit_ca05_t_tail']['condition'] + ' && globalVars.kit_ca05_prompt_heard !== true')
         self.assertIs(p['globals']['kit_ca05_away'], False)
         self.assertGreater(timers['kit_ca05_t_done']['delayMs'], 300000)   # the beat never ends before the backstop
 

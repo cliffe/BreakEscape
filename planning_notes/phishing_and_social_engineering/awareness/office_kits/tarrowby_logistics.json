@@ -141,6 +141,7 @@
       }
     },
     "ca20_host_hotel": {
+      "visitSetsHeard": true,
       "_note": "ca20 full shell, regate 2: the sort's hotel look-alike network (e20_wifi_eviltwin) writes kit_hotel_caught, so Zainab's closer can add one line when the player trusted it. The slip scene below is separate (see _slipNote).",
       "_slipNote": "ca20 slip scene (PLAN_ca01_ca04_ca20_v4). Slip-only: a clean run never fires episode_step_away, so none of this runs. A slipped run: Chidi stops his needs, walks to his desk (3,6), says one line, and the visit knot asks what to do about the account. close (ask the service desk to lock it) is right, signin (change the password and carry on) is wrong, silent is [Say nothing] or no answer. The set value signin is kept from the plan; the button wording was changed so it reads one way. The choice sets done 4 s later; he resumes and speaks one closing line 1 s after done (right, wrong, or X-closed with the question open). A silent answer gets no closing line. The slip bark is a late key; so is the asked-to-silent write.",
       "globals": {
@@ -347,6 +348,7 @@
       }
     },
     "ca06_notice": {
+      "visitSetsHeard": true,
       "lateKeys": ["chg_ca06_there_knot_ca06_visit_slip", "chg_out_phone_ca06"],
       "heldAskAware": true,
       "rearmGuard": "globalVars.kit_ca06_debriefed !== true",
@@ -610,6 +612,7 @@
       }
     },
     "ca09_note_on_screen": {
+      "visitSetsHeard": true,
       "lateKeys": ["chg_ca09_note_up_knot_ca09_visit_slip"],
       "heldAskAware": "kit_ca09_note_up",
       "globals": {
@@ -1027,6 +1030,7 @@
       }
     },
     "ca15_found_stick": {
+      "visitSetsHeard": true,
       "lateKeys": ["chg_ca15_there_knot_ca15_visit_slip", "chg_out_phone_ca15"],
       "heldAskAware": true,
       "leadInNoDone": true,
@@ -1467,6 +1471,7 @@
       }
     },
     "ca02_enable_editing": {
+      "visitSetsHeard": true,
       "lateKeys": ["chg_ca02_there_knot_ca02_visit_slip", "chg_out_phone_ca02"],
       "heldAskAware": true,
       "leadInNoDone": true,

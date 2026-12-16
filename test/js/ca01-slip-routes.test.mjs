@@ -202,7 +202,8 @@ const DONE = 'kit_ca01_done';
 const CHOICE = 'kit_ca01_form_choice';
 const epOf = () => ({ ...scenario.social.awarenessEpisode, defend: { setId: 'fixture_inbox', stage: null, reportAlwaysVisible: true } });
 const agn = () => npcsOf(scenario).find((x) => x.id === 'kit_agnieszka_duda');
-const list = () => agn().eventMappings;
+// The generator appends a "done while only heard" clone last (item 13); these older tests predate it.
+const list = () => agn().eventMappings.filter((m) => !/_heard === true/.test(m.condition || '') || !/=== ''/.test(m.condition || ''));
 const host = () => npcsOf(scenario).find((x) => x.id === 'kit_host' || (x.eventMappings || []).some((m) => m.eventPattern === 'episode_step_away'));
 const setGlobal = (name, value) => {
     window.gameState.globalVariables[name] = value;
@@ -412,7 +413,11 @@ test('ca01: neither tail timer can write silent once the scene has marked the qu
     s.variablesState.kit_ca01_out = true; s.variablesState.kit_ca01_asked = true; s.variablesState.kit_key_caught = false;
     s.ChoosePathString('ca01_visit');
     s.Continue();
-    assert.equal(s.variablesState[CHOICE], 'asked');
+    assert.equal(s.variablesState[CHOICE], '', 'the visit head no longer writes asked');
+    assert.equal(s.variablesState.kit_ca01_form_heard, true);
+    assert.notEqual(s.variablesState.kit_ca01_form_talked, true, 'the visit head never sets talked');
+    while (s.canContinue) s.Continue();
+    assert.equal(s.variablesState[CHOICE], 'asked', 'the question knot writes asked');
     const t = []; const w = (o) => { if (Array.isArray(o)) o.forEach(w); else if (o && typeof o === 'object') { if (typeof o.id === 'string' && o.startOnGlobal) t.push(o); Object.values(o).forEach(w); } }; w(scenario);
     for (const id of ['kit_ca01_t_tail', 'kit_ca01_t_tail_slip']) {
         const tm = t.find((x) => x.id === id);

@@ -9,18 +9,11 @@
   },
   "steps": [
     {
-      "note": "timer race: the tail timer fires 'silent' after the first slip line, only while the choice is still empty (as its mapping condition says); the scene and the practice still run"
+      "note": "item 13: the visit head no longer writes asked, so the lapse timers cannot be raced mid-scene by writing silent over an empty choice (they now wait on idleForMs and the heard guard). The scene plays through, asked lands when the question is put, and the practice still runs"
     },
     {
       "talk": "chidi",
-      "knot": "start",
-      "interrupt": {
-        "afterLine": 1,
-        "set": {
-          "kit_ca02_cv_choice": "silent"
-        },
-        "onlyIfEmpty": "kit_ca02_cv_choice"
-      }
+      "knot": "start"
     },
     {
       "said": [

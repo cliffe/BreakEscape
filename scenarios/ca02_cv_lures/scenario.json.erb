@@ -125,7 +125,8 @@
     "kit_ca02_host_said": false,
     "kit_key_caught": false,
     "kit_ca02_cv_talked": false,
-    "kit_ca02_called": false
+    "kit_ca02_called": false,
+    "kit_ca02_cv_heard": false
   },
   "chatter": {
     "kit_tarrowby": {
@@ -628,7 +629,7 @@
           },
           {
             "heading": "What one more step let in",
-            "text": "Chidi asked, got no answer and went ahead: he followed the candidate's steps and switched Office's protection off himself. That ran the attacker's code. They wanted a hiring manager's machine, because applicants' details sit on it. In the seconds before IT's alert cut it off, they copied the driver applications: names, addresses, licence details. Tarrowby is now working out whether it has to report to the ICO and who to tell. The gap was one step: Office had blocked the file, and the email talked him round the block.",
+            "text": "Chidi got no answer and went ahead: he followed the candidate's steps and switched Office's protection off himself. That ran the attacker's code. They wanted a hiring manager's machine, because applicants' details sit on it. In the seconds before IT's alert cut it off, they copied the driver applications: names, addresses, licence details. Tarrowby is now working out whether it has to report to the ICO and who to tell. The gap was one step: Office had blocked the file, and the email talked him round the block.",
             "condition": "globalVars.kit_ca02_cv_choice === 'silent'"
           }
         ]
@@ -1321,7 +1322,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca02_there",
-              "condition": "value === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && globalVars.kit_key_caught === true && globalVars.kit_ca02_cv_talked !== true",
+              "condition": "value === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && globalVars.kit_key_caught === true && globalVars.kit_ca02_cv_talked !== true && globalVars.kit_ca02_cv_heard !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Mind having a look at this CV with me?",
@@ -1349,6 +1350,7 @@
               "condition": "globalVars.kit_ca02_cv_choice === 'asked' && globalVars.kit_ca02_out === true",
               "setGlobal": {
                 "kit_ca02_cv_talked": true,
+                "kit_ca02_cv_heard": true,
                 "kit_ca02_cv_choice": ""
               }
             },
@@ -1389,7 +1391,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca02_there === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && !globalVars.kit_ca02_done && globalVars.kit_ca02_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca02_cv_talked !== true",
+              "condition": "globalVars.kit_ca02_there === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && !globalVars.kit_ca02_done && globalVars.kit_ca02_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca02_cv_talked !== true && globalVars.kit_ca02_cv_heard !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Mind having a look at this CV with me?",
@@ -1422,7 +1424,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca02_asked",
-              "condition": "value === true && globalVars.kit_ca02_asked === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && !globalVars.kit_ca02_done",
+              "condition": "value === true && globalVars.kit_ca02_asked === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && !globalVars.kit_ca02_done && globalVars.kit_ca02_cv_heard !== true",
               "onceOnly": true,
               "delayMs": 30000,
               "askCue": true,
@@ -1433,7 +1435,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca02_there",
-              "condition": "value === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && globalVars.kit_key_caught !== true && globalVars.kit_ca02_cv_talked !== true",
+              "condition": "value === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && globalVars.kit_key_caught !== true && globalVars.kit_ca02_cv_talked !== true && globalVars.kit_ca02_cv_heard !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Got a minute? IT have just been on the phone about Fatima's machine.",
@@ -1452,12 +1454,20 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca02_there === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && !globalVars.kit_ca02_done && globalVars.kit_ca02_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca02_cv_talked !== true",
+              "condition": "globalVars.kit_ca02_there === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && !globalVars.kit_ca02_done && globalVars.kit_ca02_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca02_cv_talked !== true && globalVars.kit_ca02_cv_heard !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Got a minute? IT have just been on the phone about Fatima's machine.",
               "targetKnot": "ca02_visit",
               "whenPerceivable": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca02_done",
+              "condition": "value === true && globalVars.kit_ca02_out === true && globalVars.kit_ca02_cv_choice === '' && globalVars.kit_ca02_cv_heard === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca02_cv_choice": "silent"
+              }
             }
           ]
         },

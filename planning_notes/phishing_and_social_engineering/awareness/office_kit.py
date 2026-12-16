@@ -275,17 +275,28 @@ def _is_x_close(m, choice_key):
 def _talked_key(choice_key):
     """The global a colleague's chat sets once the chat has been closed with the question open:
     `kit_ca03_choice` -> `kit_ca03_talked`. The X-close mapping sets it as it puts the choice back to '', and
-    nothing resets it."""
+    nothing resets it. Only the X-close mapping sets it (the visit head sets `heard`, never `talked`): the hand-written
+    `*_done_says_xclose` mappings read `talked` as "closed with the question open"."""
     return choice_key[:-len('_choice')] + '_talked'
 
 
+def _heard_key(choice_key):
+    """The global a `visitSetsHeard` piece's visit knot sets on its first line: the learner has heard this colleague's
+    preamble (`kit_ca03_choice` -> `kit_ca03_heard`; `kit_ca05_prompt_choice` -> `kit_ca05_prompt_heard`). It is
+    `_heard`, not `_seen`: `kit_ca09_note_seen` and `kit_ca14_seen` already exist. The X-close mapping sets it too, so it
+    is a superset of `talked`. The ink VAR of the same name must match this key (test_visit_heard)."""
+    return choice_key[:-len('_choice')] + '_heard'
+
+
 # X-close lines must not use `choice === ''`.
-def _guard_spoken_lines(maps, choice_key, talked_key):
+def _guard_spoken_lines(maps, choice_key, talked_key, heard_key=None):
     """A line the colleague speaks aloud (bark or knot bark) while the choice is still empty is also held when the
     player opens her chat over it, and played again when the chat closes if the choice reads '' then. X puts the
     choice back to '' (the colleague asks again on reopen), so the line came back right after X, the same words a
-    third time. Once the chat has been opened (`talked`) none of these plays again: the chat has said it."""
-    guard = f'globalVars.{talked_key} !== true'
+    third time. Once the chat has been opened (`talked`) none of these plays again: the chat has said it. A
+    `visitSetsHeard` piece (`heard_key`) also holds them once the visit preamble has been heard, since the
+    visit no longer leaves the choice at 'asked'. Either key may be None."""
+    guards = [f'globalVars.{k} !== true' for k in (talked_key, heard_key) if k]
     for m in maps:
         if str(m.get('eventPattern', '')).startswith('conversation_closed'):
             continue
@@ -294,8 +305,10 @@ def _guard_spoken_lines(maps, choice_key, talked_key):
         cond = str(m.get('condition') or '')
         if f"globalVars.{choice_key} === ''" not in cond and f'!globalVars.{choice_key}' not in cond:
             continue
-        if guard not in cond:
-            m['condition'] = f'{cond} && {guard}'
+        for guard in guards:
+            if guard not in cond:
+                cond = f'{cond} && {guard}'
+        m['condition'] = cond
 
 
 def _window_ms(piece, done_key=None):
@@ -333,12 +346,13 @@ def _away_px(piece):
     return int(px) if px else None
 
 
-def _reminder_mappings(piece, rec, maps, asked, out_key, done_key, choice_key):
+def _reminder_mappings(piece, rec, maps, asked, out_key, done_key, choice_key, heard_key=None):
     """One mapping per ask global of this colleague: a second ask cue (the same toast and marker, no spoken line)
     at two thirds of the reply window, so a reader who missed the first (a popup was open) still sees it. It
     starts on the asked global, so it counts from the moment the ask was made; the engine re-checks the condition
     when it is due, so it never fires once the choice has left '' (answered, or lapsed to silent), after the beat
-    is done, when the colleague is no longer out (every chain mapping reads the out global), or if the colleague had already been talked to (the choice is then 'asked'). `fireDuringMinigame`
+    is done, when the colleague is no longer out (every chain mapping reads the out global), or if the colleague had already been talked to (the choice is then 'asked'; on a `visitSetsHeard` piece the visit
+    leaves the choice '' until the question is shown, so the reminder is skipped once `heard_key` is true instead). `fireDuringMinigame`
     lets the toast show over an open popup, which is the case it is for, and `whenInView` keeps it from toasting
     when the colleague is neither on camera nor in the player's room (it waits, and the condition stops it
     once the choice has lapsed). `tailFromChoice` pieces (ca06) have no reply window until the question is put
@@ -362,6 +376,8 @@ def _reminder_mappings(piece, rec, maps, asked, out_key, done_key, choice_key):
             cond = cond.replace(f" && globalVars.{choice_key}", f" && globalVars.{out_key} === true && globalVars.{choice_key}")   # same out gate as the chain and the re-arms
         if done_key:
             cond += f' && !globalVars.{done_key}'
+        if heard_key:
+            cond += f' && globalVars.{heard_key} !== true'
         if piece.get('rearmGuard'):
             cond += f" && {piece['rearmGuard']}"
         out.append({'eventPattern': f'global_variable_changed:{key}', 'condition': cond, 'onceOnly': True,
@@ -372,6 +388,42 @@ def _reminder_mappings(piece, rec, maps, asked, out_key, done_key, choice_key):
             if _away_px(piece):
                 out[-1]['askCueAwayPx'] = _away_px(piece)
     return out
+
+
+def _visit_done_clone(piece, choice_key, done_key, heard_key):
+    """`visitSetsHeard`: the done mapping converts only `asked`, but a learner who heard the preamble and left
+    has the choice at '', so a capped `_t_done` could end the beat with no card and the lapse timer write `silent`
+    after the debrief. Clone the piece's done mapping (same list, appended last so no landed index moves): the
+    `choice === 'asked'` term becomes `choice === ''`, `heard === true` is ANDed on, every other term and the value
+    are kept, key `<original>~visit`. The two are mutually exclusive.
+    Skips: ca06 (`tailFromChoice`; its own done mapping already covers ''), and any piece whose done event already
+    has a mapping that writes the choice and tests `choice === ''` (the hand-written ca03 and ca13 ones). That
+    mapping must test `heard === true`, else this raises. The skip rule runs before the exactly-one assertion;
+    otherwise a piece with zero or two `'asked'` done mappings raises (a build failure, never a silent skip)."""
+    if piece.get('tailFromChoice'):
+        return
+    lists = [_ensure_keys(r['eventMappings'], 'set piece staff eventMappings')
+             for r in piece.get('staff', {}).values() if r.get('eventMappings')]
+    if piece.get('mappings'):
+        lists.append(_ensure_keys(piece['mappings'], 'set piece mappings'))
+    pattern = f'global_variable_changed:{done_key}'
+    empty = f"globalVars.{choice_key} === ''"
+    asked_term = f"globalVars.{choice_key} === 'asked'"
+    hits = [(lst, m) for lst in lists for m in lst
+            if str(m.get('eventPattern', '')) == pattern and choice_key in (m.get('setGlobal') or {})]
+    for _, m in hits:
+        if empty in str(m.get('condition') or ''):
+            if f'globalVars.{heard_key} === true' not in m['condition']:
+                raise ValueError(f"{m.get(KEY)}: a done mapping that tests {empty} must test globalVars.{heard_key} === true")
+            return
+    found = [(lst, m) for lst, m in hits if asked_term in str(m.get('condition') or '')]
+    if len(found) != 1:
+        raise ValueError(f'visitSetsHeard: expected exactly one done mapping on {pattern} that tests {asked_term}, found {len(found)}')
+    lst, m = found[0]
+    clone = copy.deepcopy(m)
+    clone['condition'] = f"{m['condition'].replace(asked_term, empty)} && globalVars.{heard_key} === true"
+    clone[KEY] = f'{m[KEY]}~visit'
+    lst.append(clone)
 
 
 def step_away_defaults(piece):
@@ -385,7 +437,13 @@ def step_away_defaults(piece):
     Optional piece keys: `heldAskAware` (true, or the name of the global that arms the ask; the backstop also needs `there` not true, and an unconditional `_t_done_late` follows HELD_ASK_FALLBACK_MS after out), `noBackstop` (no `_t_done_out`: the beat ends only from the ask), `lateKeys` (keys of mappings added after the shell shipped: they and their re-arm copies go after everything, reminders included, so no landed index moves), `noRearmKeys` (ask mappings that get no game_loaded re-arm: ca07's trust-path copy, whose reload ask is the plain one's), `leadInNoDone`, `tailFromChoice`, and `rearmBarkGuard` (ANDed onto the game_loaded re-asked mappings that carry a bark, not the asked setter or the cue; ca14 and ca18 use it so the clean bark is not re-spoken in a slip run), and `rearmGuard` (ANDed onto every game_loaded re-arm; ca06 uses it to
     stop re-asking after the debrief), and `holdUntilAway` (true, or {"px": N} for the walk-away range in px; ca05: the reply window is `replyMs`, a long backstop, and the
     ask's marker stays until the player answers or has walked away from the colleague; the engine then sets the
-    piece's `*_away` global and a `_t_away` timer lapses the choice 1.5 s later, so a slow reader is never cut off at 45 s).
+    piece's `*_away` global and a `_t_away` timer lapses the choice 1.5 s later, so a slow reader is never cut off at 45 s), and
+    `visitSetsHeard` (the 15 slip pieces whose `_visit` knot writes `<ep>_<x>_heard` on its first line instead of 'asked': the
+    learner has heard the preamble, so `asked` means only that the question was shown. It declares the `heard` global; ANDs
+    `heard !== true` onto the `_t_away` lapse, the reminder and the held spoken lines; sets `heard` in the X-close mapping; and
+    appends a done clone, `<done mapping>~visit`, that writes the no-answer value when done arrives with the choice still '' and
+    `heard` true. ca06 (`tailFromChoice`, its own done mapping covers '') gets no clone; a piece whose hand-written done mapping
+    already tests `choice === ''` (ca03, ca13) gets none either but must test `heard === true` in it).
     It must be one `&&`-safe term: the engine's condition evaluator rejects
     parentheses and `||`, so the guard is appended bare."""
     piece = copy.deepcopy(piece)
@@ -411,6 +469,10 @@ def step_away_defaults(piece):
                 t['condition'] = f"globalVars.{choice_key} === 'asked'"
                 t['waitUntilIdle'] = True
     away_key = _away_key(piece, asked)
+    # `visitSetsHeard`: computed before the lapse copy below, which is built before `talked_key` exists
+    heard_key = _heard_key(choice_key) if (choice_key and piece.get('visitSetsHeard')) else None
+    if heard_key:
+        piece.setdefault('globals', {})[heard_key] = False   # one boolean per piece, synced as a delta
     lapse = None
     if away_key and choice_key:
         piece.setdefault('globals', {})[away_key] = False
@@ -420,6 +482,10 @@ def step_away_defaults(piece):
             lapse['id'] = tail['id'][:-len('_t_tail')] + '_t_away'
             lapse['startOnGlobal'] = away_key
             lapse['delayMs'] = AWAY_LAPSE_MS
+            if heard_key:
+                # the fast walk-away lapse is for a learner who never approached; one who heard the preamble
+                # falls through to the slow `_t_tail`
+                lapse['condition'] = f"{lapse.get('condition') or 'true'} && globalVars.{heard_key} !== true"
     done_key = None
     out_key = None
     # The `_t_done` fallback counted from `out`, but the ask now waits until it can be noticed, so a
@@ -542,16 +608,19 @@ def step_away_defaults(piece):
         rearm = [m for m in rearm if m not in late_rearm]
         maps.extend(rearm)
         # the second ask cue (Option B, ca05 persona B2): appended after everything else, so no landed index moves
-        maps.extend(_reminder_mappings(piece, rec, maps, asked, out_key, done_key, choice_key))
+        maps.extend(_reminder_mappings(piece, rec, maps, asked, out_key, done_key, choice_key, heard_key))
         maps.extend(late)
         maps.extend(late_rearm)
-        if done_key and choice_key and x_present:
-            # a spoken line is not replayed after the chat it led to has been closed with X (_guard_spoken_lines)
-            _guard_spoken_lines(maps, choice_key, talked_key)
+        if done_key and choice_key and (x_present or heard_key):
+            # a spoken line is not replayed after the chat it led to has been closed with X, or (heard) after
+            # the visit preamble has been heard (_guard_spoken_lines)
+            _guard_spoken_lines(maps, choice_key, talked_key if x_present else None, heard_key)
             for m in maps:
-                if _is_x_close(m, choice_key):
+                if x_present and _is_x_close(m, choice_key):
                     # first in the dict, so it is already set when the choice change re-evaluates held barks
-                    m['setGlobal'] = {talked_key: True, **m['setGlobal']}
+                    m['setGlobal'] = {talked_key: True, **({heard_key: True} if heard_key else {}), **m['setGlobal']}
+    if heard_key and done_key and choice_key:
+        _visit_done_clone(piece, choice_key, done_key, heard_key)   # appended last of its list, after everything above
     if done_key and choice_key:
         # a follow-through spoken by the host (ca02, ca07, ca18: the piece's own `mappings`) gets the same treatment
         for m in piece.get('mappings', []):

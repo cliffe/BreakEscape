@@ -4,6 +4,7 @@ VAR kit_key_caught = false
 VAR kit_ca06_out = false  // Synced scenario global
 VAR kit_ca06_asked = false
 VAR kit_ca06_notice_choice = ""  // Synced scenario global
+VAR kit_ca06_notice_heard = false  // Synced scenario global
 VAR kit_ca06_done = false
 VAR kit_ca06_debriefed = false  // Synced scenario global
 VAR kit_ca02_moved = false
@@ -45,7 +46,7 @@ Zainab Hussain: Hiya. Your spot's the training kiosk over there when you're read
 
 === ca06_visit ===
 { not kit_key_caught && (kit_ca06_notice_choice == "" || kit_ca06_notice_choice == "asked"):
-    ~ kit_ca06_notice_choice = "asked"
+    ~ kit_ca06_notice_heard = true
     Zainab Hussain: That barrier code in the car park is still up. Nobody reported it, so one of the depot lads scanned it on his break and put his card details in. #delivery: steady, serious
     Zainab Hussain: Within the hour the bank had stopped his card, after payments he never made.
     Zainab Hussain: And now there's a parking notice gone up in here and all.

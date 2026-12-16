@@ -9,20 +9,11 @@
   },
   "steps": [
     {
-      "note": "timer race: a backstop timer that sets silent only while the choice is empty fires after the first consequence line. The scene has already set asked, so the timer's condition fails and the practice still runs"
+      "note": "item 13: the visit head no longer writes asked, so the lapse timers cannot be raced mid-scene by writing silent over an empty choice (they now wait on idleForMs and the heard guard). The scene plays through and asked lands when the question is put"
     },
     {
       "talk": "fatima",
-      "knot": "start",
-      "midSet": {
-        "after": 1,
-        "onlyIf": {
-          "kit_ca15_stick_choice": ""
-        },
-        "set": {
-          "kit_ca15_stick_choice": "silent"
-        }
-      }
+      "knot": "start"
     },
     {
       "said": [

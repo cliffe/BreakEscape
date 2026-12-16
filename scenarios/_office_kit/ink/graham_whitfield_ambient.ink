@@ -4,6 +4,7 @@ VAR kit_key_caught = false
 VAR kit_ca13_out = false  // Synced scenario global
 VAR kit_ca13_asked = false
 VAR kit_ca13_send_choice = ""  // Synced scenario global
+VAR kit_ca13_send_heard = false  // Synced scenario global
 VAR kit_ca13_moved = false
 VAR kit_ca13_done = false
 VAR kit_ca07_out = false  // Synced scenario global
@@ -47,10 +48,10 @@ Graham Whitfield: Morning. Help yourself to a brew.
 -> bye
 
 // Reached only through the ca13 branch of start or the ca13 slip bark, so it never fires in another shell.
-// The first line inside the block marks the question asked, so a tail timer cannot cut the scene short.
+// The first line inside the block marks the visit heard; `asked` is written only by the question knot. Lapse timers wait out an open chat through idleForMs, so do not put the `asked` setter back here.
 === ca13_visit ===
 { not kit_ca13_done && not kit_key_caught && kit_ca13_send_choice == "":
-    ~ kit_ca13_send_choice = "asked"
+    ~ kit_ca13_send_heard = true
     Graham Whitfield: That cleaning invoice in the inbox had a line hidden in it. The assistant took it as an order and emailed our site contact list to an address outside the company. #delivery: rueful, matter-of-fact
     Graham Whitfield: Agnieszka's ringing round the contacts to warn them. #delivery: tired, matter-of-fact
 }

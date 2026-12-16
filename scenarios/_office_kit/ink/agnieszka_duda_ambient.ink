@@ -5,6 +5,7 @@ VAR kit_ca13_moved = false
 VAR kit_ca01_out = false  // Synced scenario global
 VAR kit_ca01_asked = false  // Synced scenario global
 VAR kit_ca01_form_choice = ""  // Synced scenario global
+VAR kit_ca01_form_heard = false  // Synced scenario global
 VAR kit_ca01_done = false  // Synced scenario global
 
 === start ===
@@ -48,11 +49,13 @@ Agnieszka Duda: Hiya. The water cooler's over there if you need it.
     -> DONE
 
 // Reached only through the ca01 branch of start or the ca01 slip bark, so it never fires in another shell.
-// The first line inside the block marks the question asked, so a tail timer cannot cut the scene short.
+// The first line inside the block marks the visit heard (not the question asked: `asked` is written only
+// by the question knot, once the question is on screen). A tail timer cannot cut the scene short because
+// lapse timers wait out an open chat through idleForMs. Do not put the `asked` setter back here.
 // It sits after bye so ca01 stays the last episode knot before bye.
 === ca01_visit ===
 { not kit_ca01_done && not kit_key_caught && kit_ca01_form_choice == "":
-    ~ kit_ca01_form_choice = "asked"
+    ~ kit_ca01_form_heard = true
     Agnieszka Duda: Harlow are chasing us. Their invoice shows unpaid.
     Agnieszka Duda: The account we paid came from that email.
     Agnieszka Duda: A form has come in, supposedly from them, with a phone number on it.

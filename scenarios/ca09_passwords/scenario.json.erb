@@ -126,7 +126,8 @@
     "kit_ca09_host_said": false,
     "kit_key_caught": false,
     "kit_ca09_note_talked": false,
-    "kit_ca09_called": false
+    "kit_ca09_called": false,
+    "kit_ca09_note_heard": false
   },
   "chatter": {
     "kit_tarrowby": {
@@ -1284,7 +1285,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca09_note_up",
-              "condition": "value === true && globalVars.kit_ca09_out === true && globalVars.kit_ca09_note_choice === '' && globalVars.kit_key_caught === true && !globalVars.kit_ca09_done && globalVars.kit_ca09_note_talked !== true",
+              "condition": "value === true && globalVars.kit_ca09_out === true && globalVars.kit_ca09_note_choice === '' && globalVars.kit_key_caught === true && !globalVars.kit_ca09_done && globalVars.kit_ca09_note_talked !== true && globalVars.kit_ca09_note_heard !== true",
               "onceOnly": true,
               "delayMs": 3500,
               "bark": "Could you check something on my screen?",
@@ -1312,6 +1313,7 @@
               "condition": "globalVars.kit_ca09_note_choice === 'asked' && globalVars.kit_ca09_out === true && globalVars.kit_ca09_note_seen === true",
               "setGlobal": {
                 "kit_ca09_note_talked": true,
+                "kit_ca09_note_heard": true,
                 "kit_ca09_note_choice": ""
               }
             },
@@ -1387,7 +1389,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca09_note_up === true && globalVars.kit_ca09_out === true && !globalVars.kit_ca09_done && globalVars.kit_ca09_note_choice === '' && globalVars.kit_ca09_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca09_note_talked !== true",
+              "condition": "globalVars.kit_ca09_note_up === true && globalVars.kit_ca09_out === true && !globalVars.kit_ca09_done && globalVars.kit_ca09_note_choice === '' && globalVars.kit_ca09_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca09_note_talked !== true && globalVars.kit_ca09_note_heard !== true",
               "onceOnly": true,
               "delayMs": 3500,
               "bark": "Could you check something on my screen?",
@@ -1420,7 +1422,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca09_asked",
-              "condition": "value === true && globalVars.kit_ca09_asked === true && globalVars.kit_ca09_out === true && globalVars.kit_ca09_note_choice === '' && !globalVars.kit_ca09_done",
+              "condition": "value === true && globalVars.kit_ca09_asked === true && globalVars.kit_ca09_out === true && globalVars.kit_ca09_note_choice === '' && !globalVars.kit_ca09_done && globalVars.kit_ca09_note_heard !== true",
               "onceOnly": true,
               "delayMs": 30000,
               "askCue": true,
@@ -1431,7 +1433,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca09_note_up",
-              "condition": "value === true && globalVars.kit_ca09_out === true && globalVars.kit_ca09_note_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca09_done && globalVars.kit_ca09_note_talked !== true",
+              "condition": "value === true && globalVars.kit_ca09_out === true && globalVars.kit_ca09_note_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca09_done && globalVars.kit_ca09_note_talked !== true && globalVars.kit_ca09_note_heard !== true",
               "onceOnly": true,
               "delayMs": 3500,
               "bark": "Got a minute? IT have just rung round about that sign-in message.",
@@ -1443,12 +1445,20 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca09_note_up === true && globalVars.kit_ca09_out === true && !globalVars.kit_ca09_done && globalVars.kit_ca09_note_choice === '' && globalVars.kit_ca09_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca09_note_talked !== true",
+              "condition": "globalVars.kit_ca09_note_up === true && globalVars.kit_ca09_out === true && !globalVars.kit_ca09_done && globalVars.kit_ca09_note_choice === '' && globalVars.kit_ca09_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca09_note_talked !== true && globalVars.kit_ca09_note_heard !== true",
               "onceOnly": true,
               "delayMs": 3500,
               "bark": "Got a minute? IT have just rung round about that sign-in message.",
               "targetKnot": "ca09_visit",
               "whenPerceivable": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca09_done",
+              "condition": "value === true && globalVars.kit_ca09_out === true && globalVars.kit_ca09_note_choice === '' && globalVars.kit_ca09_note_heard === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca09_note_choice": "silent"
+              }
             }
           ]
         }

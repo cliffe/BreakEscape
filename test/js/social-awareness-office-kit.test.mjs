@@ -377,6 +377,8 @@ const chainShells = () => kitShellNames().filter((n) => stepAwayOn(readShell(n).
 const SLIP_ONLY = / && globalVars\.kit_key_caught !== true/;
 const CAUGHT_CLAUSE = ' && globalVars.kit_key_caught === true';
 const isSlipMap = (m) => SLIP_ONLY.test(String(m.condition || ''));
+// Item 13: the generator appends a "done while only heard" clone (writes the no-answer value) last in the list.
+const isHeardClone = (m) => /_done$/.test(String(m.eventPattern || '')) && /_heard === true/.test(String(m.condition || '')) && /=== ''/.test(String(m.condition || ''));
 // ca14 and ca18 (A3d) keep their slip mappings in view: their chain rules below assert the slip gates themselves
 const isSlipEp = (list) => (list || []).some((m) => /kit_ca1[48]_/.test(`${m.condition || ''} ${m.eventPattern || ''}`));
 // the X-close replay guard (` && globalVars.<prefix>_talked !== true`) is appended after the caught clause: look past it, keep it
@@ -1050,7 +1052,7 @@ const W6 = {
     partner: 'kit_anjali_rao', partnerStub: 'anjali_rao', partnerGuard: 'kit_ca10_moved',
     there: 'kit_ca10_there', choice: 'kit_ca10_check_choice', silent: 'silent', knot: 'ca10_check', visit: 'ca10_visit', caughtGate: true, right: 'close', wrong: 'paste', values: ['close', 'paste', 'silent'],
     askedFirst: 'kit_ca05_asked', kioskVariants: 2, requestDelay: 5500, spawn: { x: 3, y: 5 }, pcPos: { x: 2.6875, y: 6.96875, elevation: 24.2 },
-    pcName: "Darren's workstation", pron: 'his', movedSprite: 'pc1', panelEntries: 2, arrayWrap: false, walks: 1,
+    pcName: "Darren's workstation", pron: 'his', movedSprite: 'pc1', panelEntries: 3, arrayWrap: false, walks: 1,
     // CA lost-bark fix (Quayholt): as ca05, the follow-through pair drops !done and reads the live choice.
     followThroughNoDone: true,
   },
@@ -1643,7 +1645,7 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     // from a mapping that is last in the colleague's list, onceOnly, && only; the knot re-offers while the choice is 'asked'
     // R1205: ca09 timer raised 12000 -> 30000 ms so a slower reader of Chidi's screen is not auto-silenced (upper bound 30000).
     if (ep === 'ca09') {
-      const last = cm.filter((m) => m.eventPattern !== 'game_loaded' && !isReminderMap(m)).slice(-1)[0];   // the re-arm mappings and the reminder cue are appended after it
+      const last = cm.filter((m) => m.eventPattern !== 'game_loaded' && !isReminderMap(m) && !isHeardClone(m)).slice(-1)[0];   // the re-arm mappings and the reminder cue are appended after it
       assert.ok(last.eventPattern === `conversation_closed:kit_${w.stub}` && last.onceOnly === true && !last.condition.includes('||') && last.condition.split(' && ').includes("globalVars.kit_ca09_note_seen !== true") && last.condition.includes(`${ch} === 'asked'`) && last.setGlobal && last.setGlobal.kit_ca09_closed_unseen === true, `${name}: last mapping marks an unseen close`);
       const tu = (sc.timers || []).find((t) => t.id === 'kit_ca09_t_unseen');
       assert.ok(tu && tu.startOnGlobal === 'kit_ca09_closed_unseen' && tu.delayMs >= 6000 && tu.delayMs <= 30000 && tu.condition === `globalVars.${ch} === 'asked' && globalVars.kit_ca09_note_seen !== true` && tu.setGlobal[ch] === 'silent', `${name}: unseen-close timer settles asked to silent`);
@@ -1686,7 +1688,7 @@ test('wave 4: the request recipe (bark + knot, asked, close, tail, done-on-asked
     // come after the reminder with the other late keys
     // ca07/ca13: the done-after-X-close mapping (done writes silent for a player who X-closed and walked off) is the very last mapping
     const isDoneSilent = (m) => (ep === 'ca07' || ep === 'ca13') && /^global_variable_changed:kit_ca\d+_done$/.test(m.eventPattern || '') && Object.values(m.setGlobal || {}).includes('silent') && /_talked === true/.test(m.condition || '');
-    const isLateSlip = (m) => ((ep === 'ca14' || ep === 'ca18') && (isSlipMap(m) || isSlipReload(m))) || isDoneSilent(m);
+    const isLateSlip = (m) => ((ep === 'ca14' || ep === 'ca18') && (isSlipMap(m) || isSlipReload(m))) || isDoneSilent(m) || isHeardClone(m);
     const cmR = cm.filter((m) => !isReminderMap(m) && !isSlipWalk(m) && !isLateSlip(m));
     assert.ok(cm.slice(cmR.length).every((m) => isReminderMap(m) || isSlipWalk(m) || isLateSlip(m)), `${name}: only reminder cues, the A3a slip walk and the late slip keys follow the tail keys`);
     assert.ok(cmR.slice(cmR.length - tailN).every((m) => m.eventPattern !== 'game_loaded' || isSlipReload(m)), `${name}: the ${tailN} tail mapping(s) are not re-arms`);
@@ -2037,7 +2039,7 @@ test('wave 5: request pairing: rows 3-7 and 12 are literal, rows 5 and 6 share t
     // the ask carries no kit_quiet (reopening the debrief clears it and dropped the ask): it reads an empty choice and !done
     // ca07 only: the plain ask rows also wait for the voicemail not to be trusted (the trust-path copies, later delay, are tail mappings)
     const tr = ep === 'ca07' ? ' && globalVars.kit_ca07_vm_trusted !== true' : '';
-    assert.equal(r5.condition.replace(/ && globalVars\.\w+_talked !== true$/, ''), LEAD_IN_NO_DONE.has(ep) ? `${c.v} && globalVars.${ch} === ''` : `${c.v} && globalVars.${ch} === ''${tr}${slipGate || (w.caughtGate ? ' && globalVars.kit_key_caught === true' : '')} && ${c.nD}`, `${name}: row 5 reads an empty choice (and not done unless the lead-in drops it), no quiet`);
+    assert.equal(r5.condition.replace(/ && globalVars\.\w+_heard !== true$/, '').replace(/ && globalVars\.\w+_talked !== true$/, '').replace(LEAD_IN_NO_DONE.has(ep) ? / && globalVars\.kit_key_caught === true$/ : /$^/, ''), LEAD_IN_NO_DONE.has(ep) ? `${c.v} && globalVars.${ch} === ''` : `${c.v} && globalVars.${ch} === ''${tr}${slipGate || (w.caughtGate ? ' && globalVars.kit_key_caught === true' : '')} && ${c.nD}`, `${name}: row 5 reads an empty choice (and not done unless the lead-in drops it), no quiet`);
     assert.equal(r6.condition.replace(/ && globalVars\.\w+_talked !== true$/, ''), `${c.v}${tr} && ${c.nD} && globalVars.${ch} === ''`, `${name}: row 6 reads not done and an empty choice, no quiet`);
     assert.ok(!/kit_quiet/.test(r5.condition + r6.condition), `${name}: neither ask row reads kit_quiet`);
     assert.deepEqual([r6.askCue, r6.askCueUntil, r6.askCueMs, r6.whenPerceivable], [true, ch, replyWindow(ep), true], `${name}: row 6 marker lasts the reply window and until the answer`);
@@ -2050,7 +2052,8 @@ test('wave 5: request pairing: rows 3-7 and 12 are literal, rows 5 and 6 share t
     // X-is-not-silent (13 Dec): row 7 now empties the choice and is not onceOnly (it was onceOnly and wrote w.silent)
     assert.ok(close && close.onceOnly === undefined, `${name}: row 7 exists and repeats`);
     assert.equal(close.condition, `globalVars.${ch} === 'asked' && ${c.O}${ep === 'ca14' ? ` && ${c.seen}` : ''}`, `${name}: row 7 close reads asked`);
-    assert.deepEqual(close.setGlobal, { [ch.replace(/_choice$/, '_talked')]: true, [ch]: '' }, `${name}: row 7 empties the choice and marks the colleague as talked to`);
+    const heardKey = ch.replace(/_choice$/, '_heard');   // item 13: a piece with a hand-written done mapping may also record "heard" on the X close
+    assert.deepEqual(close.setGlobal, { [ch.replace(/_choice$/, '_talked')]: true, ...(heardKey in close.setGlobal ? { [heardKey]: true } : {}), [ch]: '' }, `${name}: row 7 empties the choice and marks the colleague as talked to`);
     assert.ok(close.delayMs === undefined, `${name}: row 7 has no delay`);
     const r12 = cm.find((m) => m.eventPattern === `global_variable_changed:kit_${ep}_done` && m.setGlobal && m.setGlobal[ch] === w.silent);
     only(r12, 'row 12');
@@ -2257,8 +2260,8 @@ test('wave 5: ca14 seen gate: two object_interacted host mappings, close needs s
   assert.ok(seenMaps.every((m) => m.onceOnly === true && JSON.stringify(m.setGlobal) === '{"kit_ca14_seen":true}'), 'seen mappings are onceOnly and set only seen');
   const lm = w5CM(sc, w);
   // the three game_loaded re-arm mappings are appended after it (the server keys a mapping by index), so it is the last of the rest
-  assert.deepEqual(lm.filter((m) => !isReminderMap(m) && !/kit_key_caught !== true/.test(m.condition || '')).slice(-3).map((m) => m.eventPattern), ['game_loaded', 'game_loaded', 'game_loaded'], 'the re-arm mappings are last');
-  const last = lm.filter((m) => m.eventPattern !== 'game_loaded' && !isReminderMap(m) && !/kit_key_caught !== true/.test(m.condition || '')).slice(-1)[0];   // A3d: the slip bark is a tail key
+  assert.deepEqual(lm.filter((m) => !isReminderMap(m) && !isHeardClone(m) && !/kit_key_caught !== true/.test(m.condition || '')).slice(-3).map((m) => m.eventPattern), ['game_loaded', 'game_loaded', 'game_loaded'], 'the re-arm mappings are last');
+  const last = lm.filter((m) => m.eventPattern !== 'game_loaded' && !isReminderMap(m) && !isHeardClone(m) && !/kit_key_caught !== true/.test(m.condition || '')).slice(-1)[0];   // A3d: the slip bark is a tail key
   assert.deepEqual([last.eventPattern, last.condition, last.onceOnly, last.setGlobal], ['conversation_closed:kit_lorna_easton', `globalVars.${w.choice} === 'asked' && ${c.O} && globalVars.kit_ca14_seen !== true`, true, { kit_ca14_closed_unseen: true }], 'the unseen close is last in Lorna\'s list');
   const tu = (sc.timers || []).find((t) => t.id === 'kit_ca14_t_unseen');
   assert.deepEqual([tu.startOnGlobal, tu.delayMs, tu.condition, tu.setGlobal], ['kit_ca14_closed_unseen', 60000, `globalVars.${w.choice} === 'asked' && globalVars.kit_ca14_seen !== true`, { [w.choice]: 'silent' }], 't_unseen');
@@ -2553,7 +2556,7 @@ test('ca02: layer 0 does not say the player asked the recruiter for a second act
 
 test('ca05: a silent Darren is described as nobody stopping him; no voicemail email or shown number is claimed', () => {
   const silent = shownPanels('ca05_signin_pages', { kit_ca05_prompt_choice: 'silent' });
-  assert.match(silent, /^Darren asked, got no answer and went ahead/m);
+  assert.match(silent, /^Darren got no answer and went ahead/m);
   assert.doesNotMatch(silent, /You said nothing|nobody stopped/);
   assert.doesNotMatch(silent, /You chose Approve/);
   const approve = shownPanels('ca05_signin_pages', { kit_ca05_prompt_choice: 'approve' });
@@ -2570,7 +2573,7 @@ test('wave 5: each silent-keyed debrief entry says the player said nothing and n
     const silent = cp.filter((e) => e.condition && new RegExp(`${w.choice} === 'silent'`).test(e.condition));
     assert.equal(silent.length, 1, `${name}: one silent entry`);
     assert.doesNotMatch(silent[0].condition, /\|\|/, `${name}: silent shares no entry with the wrong answer`);
-    assert.match(silent[0].text, /^\w+ asked, got no answer and went ahead/, `${name}: says the colleague asked and went ahead`);
+    assert.match(silent[0].text, /^(\w+ got no answer and went ahead|While you were away)/, `${name}: says the colleague got no answer and went ahead (item 13: never that they asked)`);
     assert.doesNotMatch(silent[0].text, /You said nothing|nobody stopped/, `${name}: no blame wording`);
     assert.ok(!cp.some((e) => e !== silent[0] && e.condition && /silent/.test(e.condition)), `${name}: silent keyed once`);
   }
@@ -2646,7 +2649,7 @@ test('A3b slip scenes: ca02 and ca09 have a slip bark and its reload copy last o
     assert.equal(practice.length, 2, `${name}: practice bark and its copy`);
     assert.ok(practice.every((m) => m.condition.includes('globalVars.kit_key_caught === true')), `${name}: practice barks read the caught key`);
     const tailStart = all.findIndex((m) => m === slipBarks[0]);
-    assert.ok(all.slice(tailStart).every((m) => isSlipMap(m)), `${name}: slip mappings are last, so no landed index moves`);
+    assert.ok(all.slice(tailStart).every((m) => isSlipMap(m) || isHeardClone(m)), `${name}: slip mappings are last, so no landed index moves`);
     if (w.phone) {
       const ph = all.filter((m) => m.bark === w.phone);
       assert.equal(ph.length, 1, `${name}: one phone-call bark`);

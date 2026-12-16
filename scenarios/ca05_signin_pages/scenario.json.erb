@@ -112,7 +112,8 @@
     "kit_key_caught": false,
     "kit_ca05_away": false,
     "kit_ca05_prompt_talked": false,
-    "kit_ca05_called": false
+    "kit_ca05_called": false,
+    "kit_ca05_prompt_heard": false
   },
   "chatter": {
     "kit_quayholt": {
@@ -183,7 +184,7 @@
       "id": "kit_ca05_t_away",
       "startOnGlobal": "kit_ca05_away",
       "delayMs": 1500,
-      "condition": "globalVars.kit_ca05_prompt_choice === ''",
+      "condition": "globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_prompt_heard !== true",
       "setGlobal": {
         "kit_ca05_prompt_choice": "silent"
       },
@@ -484,7 +485,7 @@
           },
           {
             "heading": "What the approval let in",
-            "text": "Darren asked, got no answer and went ahead: he approved the prompt himself. The page had passed his password straight on to the real Quayholt sign-in, so the prompt was genuine, and it showed a matching number copied from that sign-in. A prompt that is real says nothing about whether the page that caused it was. Approving let the attacker in within seconds: they added a phone of their own as a way to sign in, set a mailbox rule to hide the replies, and sent a sign-in link from his account to Anjali and the claims team, who trust mail from the service desk lead. A forced reset alone would leave them in, because the session and the added phone outlast it. To shut them out, IT sign Darren out everywhere, reset his password, remove their phone and the rule, block the page's address, and pull the email and link from everyone they reached.",
+            "text": "Darren got no answer and went ahead: he approved the prompt himself. The page had passed his password straight on to the real Quayholt sign-in, so the prompt was genuine, and it showed a matching number copied from that sign-in. A prompt that is real says nothing about whether the page that caused it was. Approving let the attacker in within seconds: they added a phone of their own as a way to sign in, set a mailbox rule to hide the replies, and sent a sign-in link from his account to Anjali and the claims team, who trust mail from the service desk lead. A forced reset alone would leave them in, because the session and the added phone outlast it. To shut them out, IT sign Darren out everywhere, reset his password, remove their phone and the rule, block the page's address, and pull the email and link from everyone they reached.",
             "condition": "globalVars.kit_ca05_prompt_choice === 'silent'"
           }
         ]
@@ -1399,7 +1400,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca05_there",
-              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_key_caught === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_talked !== true",
+              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_key_caught === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_talked !== true && globalVars.kit_ca05_prompt_heard !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Sorry to interrupt. I need a second opinion on my phone.",
@@ -1429,6 +1430,7 @@
               "condition": "globalVars.kit_ca05_prompt_choice === 'asked' && globalVars.kit_ca05_out === true",
               "setGlobal": {
                 "kit_ca05_prompt_talked": true,
+                "kit_ca05_prompt_heard": true,
                 "kit_ca05_prompt_choice": ""
               }
             },
@@ -1469,7 +1471,7 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca05_prompt_talked !== true",
+              "condition": "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_called !== true && globalVars.kit_key_caught === true && globalVars.kit_ca05_prompt_talked !== true && globalVars.kit_ca05_prompt_heard !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Sorry to interrupt. I need a second opinion on my phone.",
@@ -1506,7 +1508,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca05_asked",
-              "condition": "value === true && globalVars.kit_ca05_asked === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && !globalVars.kit_ca05_done",
+              "condition": "value === true && globalVars.kit_ca05_asked === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_heard !== true",
               "onceOnly": true,
               "delayMs": 30000,
               "askCue": true,
@@ -1532,7 +1534,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca05_there",
-              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_talked !== true",
+              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_talked !== true && globalVars.kit_ca05_prompt_heard !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Got a minute? Someone's account got taken over this week.",
@@ -1544,12 +1546,20 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca05_prompt_talked !== true",
+              "condition": "globalVars.kit_ca05_there === true && globalVars.kit_ca05_out === true && !globalVars.kit_ca05_done && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca05_prompt_talked !== true && globalVars.kit_ca05_prompt_heard !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Got a minute? Someone's account got taken over this week.",
               "targetKnot": "ca05_visit",
               "whenPerceivable": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca05_done",
+              "condition": "value === true && globalVars.kit_ca05_out === true && globalVars.kit_ca05_prompt_choice === '' && globalVars.kit_ca05_prompt_heard === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca05_prompt_choice": "silent"
+              }
             }
           ]
         }

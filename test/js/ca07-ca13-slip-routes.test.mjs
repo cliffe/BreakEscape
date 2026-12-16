@@ -437,8 +437,10 @@ for (const sh of SHELLS) {
         s.variablesState.kit_ca13_out = true; s.variablesState.kit_ca13_asked = true; s.variablesState.kit_key_caught = false;
         s.ChoosePathString('ca13_visit');
         s.Continue();
-        const g = { kit_ca13_send_choice: s.variablesState.kit_ca13_send_choice, kit_key_caught: false };
-        assert.equal(g.kit_ca13_send_choice, 'asked');
+        assert.equal(s.variablesState.kit_ca13_send_choice, '', 'the visit head no longer writes asked');
+        assert.equal(s.variablesState.kit_ca13_send_heard, true);
+        assert.notEqual(s.variablesState.kit_ca13_send_talked, true, 'the visit head never sets talked');
+        const g = { kit_ca13_send_choice: 'asked', kit_key_caught: false };
         for (const id of ['kit_ca13_t_tail', 'kit_ca13_t_tail_slip']) {
             const t = allTimers().find((x) => x.id === id);
             assert.equal(new Function('globalVars', `return ${t.condition}`)({ ...g }), false, `${id} cannot fire mid-scene`);
@@ -501,14 +503,16 @@ for (const sh of [
     const { scenario, error } = renderScenario(sh.dir);
     const skip = error || false;
     const list = () => npcsOf(scenario).find((x) => x.id === 'kit_graham_whitfield').eventMappings;
-    const done = () => list().find((m) => m.eventPattern === `global_variable_changed:kit_ca${sh.n}_done` && m.setGlobal?.[sh.choice] === 'silent' && /talked|_talked/.test(m.condition));
-    const base = { [`kit_ca${sh.n}_out`]: true, [sh.choice]: '', [sh.talked]: true, ...sh.slip };
+    // ca13's done-on-empty mapping is gated on "heard" since item 13 (ca07 keeps "talked").
+    const gateName = sh.dir.startsWith('ca13') ? sh.talked.replace('_talked', '_heard') : sh.talked;
+    const done = () => list().find((m) => m.eventPattern === `global_variable_changed:kit_ca${sh.n}_done` && m.setGlobal?.[sh.choice] === 'silent' && new RegExp(gateName).test(m.condition));
+    const base = { [`kit_ca${sh.n}_out`]: true, [sh.choice]: '', [gateName]: true, ...sh.slip };
     test(`${sh.dir}: done writes "silent" for a player who X-closed the question and walked off, and only then`, { skip }, () => {
         const m = done();
         assert.ok(m, 'done-after-X-close mapping present');
         assert.equal(m.onceOnly, true);
         assert.equal(fires(m, base), true, 'X-closed (talked), choice empty, slip: silent');
-        assert.equal(fires(m, { ...base, [sh.talked]: false }), false, 'never talked: left to the plan (stays empty)');
+        assert.equal(fires(m, { ...base, [gateName]: false }), false, 'never talked: left to the plan (stays empty)');
         assert.equal(fires(m, { ...base, [sh.choice]: 'ring' }), false, 'a made choice is never overwritten');
         assert.equal(fires(m, { ...base, [sh.choice]: 'asked' }), false, 'a chat still open keeps the older asked rule');
         assert.equal(fires(m, { ...base, ...sh.other }), false, 'a clean run is untouched');

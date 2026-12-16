@@ -108,7 +108,8 @@
     "kit_ca01_done": false,
     "kit_ca01_form_choice": "",
     "kit_ca01_form_talked": false,
-    "kit_ca01_called": false
+    "kit_ca01_called": false,
+    "kit_ca01_form_heard": false
   },
   "chatter": {
     "kit_brightwell": {
@@ -1203,6 +1204,7 @@
               "condition": "globalVars.kit_ca01_form_choice === 'asked' && globalVars.kit_ca01_out === true",
               "setGlobal": {
                 "kit_ca01_form_talked": true,
+                "kit_ca01_form_heard": true,
                 "kit_ca01_form_choice": ""
               }
             },
@@ -1268,7 +1270,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca01_asked",
-              "condition": "value === true && globalVars.kit_ca01_asked === true && globalVars.kit_ca01_out === true && globalVars.kit_ca01_form_choice === '' && !globalVars.kit_ca01_done",
+              "condition": "value === true && globalVars.kit_ca01_asked === true && globalVars.kit_ca01_out === true && globalVars.kit_ca01_form_choice === '' && !globalVars.kit_ca01_done && globalVars.kit_ca01_form_heard !== true",
               "onceOnly": true,
               "delayMs": 50000,
               "askCue": true,
@@ -1279,7 +1281,7 @@
             },
             {
               "eventPattern": "global_variable_changed:kit_ca01_there",
-              "condition": "value === true && globalVars.kit_ca01_out === true && globalVars.kit_ca01_form_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca01_done && globalVars.kit_ca01_form_talked !== true",
+              "condition": "value === true && globalVars.kit_ca01_out === true && globalVars.kit_ca01_form_choice === '' && globalVars.kit_key_caught !== true && !globalVars.kit_ca01_done && globalVars.kit_ca01_form_talked !== true && globalVars.kit_ca01_form_heard !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Come over here. Harlow's payment went to the wrong account.",
@@ -1299,12 +1301,20 @@
             },
             {
               "eventPattern": "game_loaded",
-              "condition": "globalVars.kit_ca01_there === true && globalVars.kit_ca01_out === true && !globalVars.kit_ca01_done && globalVars.kit_ca01_form_choice === '' && globalVars.kit_ca01_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca01_form_talked !== true",
+              "condition": "globalVars.kit_ca01_there === true && globalVars.kit_ca01_out === true && !globalVars.kit_ca01_done && globalVars.kit_ca01_form_choice === '' && globalVars.kit_ca01_called !== true && globalVars.kit_key_caught !== true && globalVars.kit_ca01_form_talked !== true && globalVars.kit_ca01_form_heard !== true",
               "onceOnly": true,
               "delayMs": 5500,
               "bark": "Come over here. Harlow's payment went to the wrong account.",
               "targetKnot": "ca01_visit",
               "whenPerceivable": true
+            },
+            {
+              "eventPattern": "global_variable_changed:kit_ca01_done",
+              "condition": "value === true && globalVars.kit_ca01_out === true && globalVars.kit_ca01_form_choice === '' && globalVars.kit_key_caught !== true && globalVars.kit_ca01_form_heard === true",
+              "onceOnly": true,
+              "setGlobal": {
+                "kit_ca01_form_choice": "silent"
+              }
             }
           ]
         },

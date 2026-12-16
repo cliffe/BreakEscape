@@ -17,22 +17,22 @@
    {"k": "chg_ca03_choice_cost_sets_ca03_done", "h": "3d108144"},
    {"k": "chg_ca03_done_sets_ca03_choice", "h": "f4617912"},
    {"k": "chg_ca03_choice_asked_sets_asked", "h": "bfa5237c"},
-   {"k": "chg_ca03_done_slip_silent", "h": "4b3947d2"}
+   {"k": "chg_ca03_done_slip_silent", "h": "b7c02fb7"}
   ],
   "npc:kit_anjali_rao": [
    {"k": "chg_ca03_out", "h": "6fe4d521"},
    {"k": "chg_ca03_out_2", "h": "f5cf5dae"},
-   {"k": "npc_arrived_anjali_rao_sets_ca03_there", "h": "2567b1f8"},
-   {"k": "chg_ca03_there", "h": "8826d59c"},
+   {"k": "npc_arrived_anjali_rao_sets_ca03_there", "h": "c1361113"},
+   {"k": "chg_ca03_there", "h": "be0532dc"},
    {"k": "chg_ca03_done", "h": "390ed806"},
    {"k": "chg_ca03_there_sets_asked", "h": "2f8e5970"},
-   {"k": "conversation_closed_anjali_rao_sets_ca03_choice", "h": "ec2ca073"},
-   {"k": "chg_ca03_there~rearm", "h": "2cc1673b"},
+   {"k": "conversation_closed_anjali_rao_sets_ca03_choice", "h": "4be36085"},
+   {"k": "chg_ca03_there~rearm", "h": "dd1d4dc2"},
    {"k": "chg_ca03_there_sets_asked~rearm", "h": "454b2f1d"},
    {"k": "chg_ca03_there_sets_asked~rearm_cue", "h": "6f20b684"},
-   {"k": "chg_ca03_there_sets_asked~reminder", "h": "68779877"},
-   {"k": "chg_ca03_there_knot_ca03_visit_slip", "h": "d33fe371"},
-   {"k": "chg_ca03_there_knot_ca03_visit_slip~rearm", "h": "e51d22e2"}
+   {"k": "chg_ca03_there_sets_asked~reminder", "h": "0b59d909"},
+   {"k": "chg_ca03_there_knot_ca03_visit_slip", "h": "2e0772ea"},
+   {"k": "chg_ca03_there_knot_ca03_visit_slip~rearm", "h": "2a17adbd"}
   ],
   "npc:kit_niamh_doherty": [
    {"k": "chg_ca03_out", "h": "6fe4d521"},
