@@ -1733,6 +1733,9 @@ export class PasswordMinigame extends MinigameScene {
             if (postit) makeDraggable(postit);
             const controls = this.gameData.hideNotepadButton ? null : this.ensureControlsRow();
             if (controls) {
+                // The controls row outlives a rebuilt sign-in view: drop the old button, so the
+                // new one is the only one (one id, and the one the "added" state is marked on)
+                controls.querySelector('#minigame-notebook-postit')?.remove();
                 const notebookBtn = document.createElement('button');
                 notebookBtn.className = 'minigame-button';
                 notebookBtn.id = 'minigame-notebook-postit';

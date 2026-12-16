@@ -107,7 +107,7 @@ test('a rebuilt sign-in view keeps the "added" state: the button is there and di
     assert.equal(mg.postitAdded, true);
     mg.initSignIn(); // the whole sign-in view is built again (a sign-out, a switch of user)
     const buttons = document.querySelectorAll('#minigame-notebook-postit');
-    assert.ok(buttons.length >= 1, 'the button is drawn again');
+    assert.equal(buttons.length, 1, 'the button is drawn again, once');
     for (const b of buttons) {
         assert.equal(b.disabled, true, 'and cannot add a second copy');
         assert.match(b.textContent.replace(/\s+/g, ' '), new RegExp(PC_POSTIT_ADDED_LABEL));
