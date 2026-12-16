@@ -126,9 +126,9 @@ test('the ask-about knots grant no cell; no tide source, trigger or doom_add exi
     assert.ok(!(sc.triggers || []).some((t) => /ask_about|loose_talk|lodge_ask/.test(JSON.stringify(t))), 'no ask-about trigger');
 });
 
-test('the ten leads are plain tips: no deduction block, source ask_about, two per suspect', () => {
+test('the eleven leads are plain tips: no deduction block, source ask_about, two per suspect (three for the AV technician)', () => {
     const leads = Object.entries(facts).filter(([k]) => k.startsWith('lodge_lead_'));
-    assert.equal(leads.length, 10);
+    assert.equal(leads.length, 11);
     const per = {};
     for (const [k, f] of leads) {
         assert.equal(f.deduction, undefined, k);
@@ -136,6 +136,6 @@ test('the ten leads are plain tips: no deduction block, source ask_about, two pe
         per[f.subject] = (per[f.subject] || 0) + 1;
         assert.equal(sc.globalVariables[`se_intel_${k}`], false, `${k} global declared false`);
     }
-    assert.deepEqual(Object.values(per).sort(), [2, 2, 2, 2, 2]);
-    assert.equal(new Set(leads.map(([, f]) => f.text)).size, 10, 'ten distinct texts (addNote dedups on title plus text)');
+    assert.deepEqual(Object.values(per).sort(), [2, 2, 2, 2, 3]);
+    assert.equal(new Set(leads.map(([, f]) => f.text)).size, 11, 'eleven distinct texts (addNote dedups on title plus text)');
 });

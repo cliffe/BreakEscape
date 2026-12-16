@@ -1,0 +1,20 @@
+{
+"steps": [
+{ "note": "R50 (m08 Director sign-off): the chat closed at the sign-off choice; the next talk must go to the hub, not replay the sign-off. Setup copies r34 up to the clone." },
+{ "talk": "briefing" },
+{ "set": { "briefing_played": true } },
+{ "talk": "netherton", "picks": ["Say it", "I'm ready"] },
+{ "talk": "vector", "picks": ["Where were you", "That's all"] },
+{ "talk": "phantom", "picks": ["Where were you", "We'll talk"] },
+{ "talk": "nightshade", "picks": ["Where were you", "We're done"] },
+{ "talk": "netherton", "picks": ["I have a name forming", "Too calm", "I'm ready"] },
+{ "said": ["The doors keep their own records"], "notSaid": ["already carrying the door audit"] },
+{ "talk": "phone", "picks": ["How do I get into the server room", "Nothing right now"] },
+{ "said": ["stand beside him while you talk"] },
+{ "talk": "netherton", "picks": ["Step up beside him"] },
+{ "said": ["I am not handing my card to anyone tonight", "Whatever you are carrying"] },
+{ "expect": { "netherton_card_cloned": true, "netherton_card_taken": true } },
+{ "talk": "netherton", "picks": ["I'm ready"] },
+{ "notSaid": ["Whatever you are carrying"] }
+]
+}
