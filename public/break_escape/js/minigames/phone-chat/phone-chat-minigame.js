@@ -364,7 +364,7 @@ export class PhoneChatMinigame extends MinigameScene {
         switch(event.key) {
             case 'Escape': {
                 // A forced call (disableClose) ignores Esc, as person-chat does
-                const action = phoneEscapeAction(this.ui.getCurrentView(), this.params);
+                const action = this._escapeActionFor(event);
                 if (this.params?.ringerCall && action !== 'none') {
                     // Esc on a ringer call is End call (row 25), never complete(false)
                     event.preventDefault();
@@ -396,6 +396,29 @@ export class PhoneChatMinigame extends MinigameScene {
         }
     }
     
+    /**
+     * What this Esc keydown does, decided once per event. Two document listeners see the
+     * same keydown (handleKeyPress and the base Esc-to-close handler) and closeConversation
+     * switches the view, so a second look would see the list and close the phone.
+     */
+    _escapeActionFor(event) {
+        if (!this._escapeDecisions) this._escapeDecisions = new WeakMap();
+        let action = event && typeof event === 'object' ? this._escapeDecisions.get(event) : undefined;
+        if (!action) {
+            action = phoneEscapeAction(this.ui?.getCurrentView?.(), this.params);
+            if (event && typeof event === 'object') this._escapeDecisions.set(event, action);
+        }
+        return action;
+    }
+
+    /**
+     * The base Esc handler asks first: Esc that goes back (thread) or is ignored (forced
+     * call) is ours, so the base handler must not close the phone. Only the list closes it.
+     */
+    handleEscapeKey(event) {
+        return this._escapeActionFor(event) !== 'close';
+    }
+
     /**
      * Esc on a ringer call is End call (handleKeyPress); the base Esc handler would
      * complete(false), so it is not kept, whatever the listener order (A2b R1 m1).
