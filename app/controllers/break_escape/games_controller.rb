@@ -4568,6 +4568,17 @@ module BreakEscape
           Rails.logger.warn "[BreakEscape] #{error_msg}"
           return error_msg
         end
+        # A folder inside a locked folder: every locked container above it must be open too, so a
+        # note is never taken out of a lock its own folder does not show (fix 6 R2).
+        Array(location[:ancestors]).each do |above|
+          above_id = above['id'] || above['name']
+          next unless above['locked']
+          next if @game.player_state['unlockedObjects'].include?(above_id)
+
+          error_msg = "Container not unlocked: #{echo_cut(above_id)}"
+          Rails.logger.warn "[BreakEscape] #{error_msg}"
+          return error_msg
+        end
         # L1: a gated container in a room the player has not opened is refused as an invented id is, as the
         # unlock path refuses it (step_room_unreached?); an unlockedObjects entry alone does not reach it.
         resolved = @game.resolve_unlock_target(container_id)
@@ -4820,10 +4831,12 @@ module BreakEscape
 
           # Search nested contents in room objects. A sign-in PC's contents are reached
           # only through its session (source_pc_id above), never here.
-          (BreakEscape::Game.login_pc?(obj) ? nil : obj['contents'])&.each do |content|
-            if matches.call(content)
-              return { item: content, location: { type: 'container', container_id: obj['id'] || obj['name'] } }
-            end
+          # Folders inside it are searched too (a note in a locked archive on a desk PC): the
+          # location names the folder it lies in, and the folders above it ride along as
+          # :ancestors so the main method can ask that each locked one is open (fix 6 R2).
+          unless BreakEscape::Game.login_pc?(obj)
+            nested = find_in_nested_contents(obj, matches, [])
+            return nested if nested
           end
 
           # Search flag-station itemsHeld (flag reward items)
@@ -4855,6 +4868,26 @@ module BreakEscape
         end
       end
 
+      nil
+    end
+
+    # Depth-first search of a container's contents. Returns a container location for the first
+    # match: container_id is the folder the item lies in; ancestors are the containers above it,
+    # the room object that started the search first.
+    def find_in_nested_contents(container, matches, ancestors)
+      Array(container['contents']).each do |content|
+        next unless content.is_a?(Hash)
+
+        if matches.call(content)
+          return { item: content,
+                   location: { type: 'container', container_id: container['id'] || container['name'], ancestors: ancestors } }
+        end
+
+        next unless content['contents'].is_a?(Array)
+
+        found = find_in_nested_contents(content, matches, ancestors + [container])
+        return found if found
+      end
       nil
     end
 
