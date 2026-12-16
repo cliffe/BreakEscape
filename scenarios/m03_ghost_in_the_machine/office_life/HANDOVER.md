@@ -6,7 +6,9 @@ Branch `feat/m03-office-life`, worktree `.claude/worktrees/m03-office`, base mai
 
 `PLAN.md` is the standalone delta plan; its section 0 holds the analysis (cast classes, gaps checked on the base, story re-check, the lint decision). Gaps 3, 4 and 6 below were checked: story re-check found no contradiction; both stations carry `offWhen` and the plan adds pool gates anyway; room maps unchanged since 18 Nov but the needs engine moved, so trips are re-measured live. Extra gap found: a non-KO hit on Ffion set nothing (plan 4.1). Decided: Ffion gets an at-post thirst mug; room tone maps only the server room (no night variant in the engine); the ink:76 lint hit is a false positive, line kept, no re-voice.
 
-Plan reviews: see "Review rounds" below.
+Plan reviews: see "Review rounds" below. The second agent stopped at the context guard after commit `74c486d0cd`, before R1.
+
+Next agent: (1) run plan review R1 on opus55 (fresh read-only reviewer; give it PLAN.md, the skill's reviewer checklist `.claude/skills/mission-office-life/SKILL.md:210` to `:218`, and the scenario; findings tagged B/M/m with file:line). Subagents here may be refused when writing report .md files; have the reviewer return findings in its reply and save them yourself as `REVIEW_R1.md`. (2) Fix every finding in PLAN.md, rewrite it standalone with no review references, fill the table below, commit by explicit path. (3) Sonnet delta R2 (diff plus R1 findings only); stop at the first clean round, R3 at most. Things to verify in review that this agent took from code reading, not a run: thirst plus `needsRooms` keeps Ffion off the coffee station (`npc-needs.js:1949` to `:2002`); pool object form keeps the TTS cache keys (V6 stays 0 uncached); `server_room` is reached through the hallway's north door.
 
 (First agent's notes follow.)
 
