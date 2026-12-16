@@ -110,7 +110,10 @@ module BreakEscape
       assert_not_includes stored_ids(game), 'deep'
     end
 
-    test 'an ancestor behind a closed second step refuses the note, naming the folder not the ancestor' do
+    # The inventory action already hides a take below a closed step as an invented item
+    # (lock_step_take_refused?), so this holds with the new ancestor guard removed too: the guard
+    # in validate_item_collectible is defence in depth and cannot be reached over HTTP alone.
+    test 'an ancestor behind a closed second step refuses the note without naming the ancestor' do
       objects = [desk_pc([folder('mid', [folder('inner', [note('deep')], 'locked' => false)],
                                  'locked' => false, 'secondStep' => { 'kind' => 'push', 'owner' => 'amy' })])]
       game = make_game(objects, %w[desk_pc inner])
