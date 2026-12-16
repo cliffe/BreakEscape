@@ -35,7 +35,7 @@ function build({ search = '?preload=1', status = 200, promoted = false, createRo
         roomDormancy: {
             beginBuild: (id) => { calls.order.push(`beginBuild:${id}`); if (beginBuild) beginBuild(id); },
             endBuild: (id) => calls.order.push(`endBuild:${id}`),
-            wakeForPlayer: (id) => calls.order.push(`wake:${id}`)
+            wakeOnLoad: (id) => calls.order.push(`wake:${id}`)
         }
     };
     win.roomPreload = createRoomPreload({ win, pacerOptions: { schedule } });
