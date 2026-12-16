@@ -523,16 +523,96 @@ class A8FoyerHall(unittest.TestCase):
             new_ids = [o[0] for o in objs(new, "Object Layer 1")]
             self.assertEqual(old_ids, new_ids[:len(old_ids)], rid)
 
-    def test_the_foyer_long_table_top_carries_no_prop_and_the_kettle_path_is_open(self):
+    # --- helpers for the A8 fix tests ---
+    def _collisions(self, rid):
+        room = L.build_art(L.ART[rid]["old"])
+        return [(o[1], o[2], o[3], o[4]) for o in objs(room, "Object Layer 1")]
+
+    def _size(self, key):
+        from PIL import Image
+        with Image.open(ROOT / "public" / "break_escape" / "assets" / "objects" / (key + ".png")) as im:
+            return im.size
+
+    def test_the_foyer_long_table_carries_no_prop_and_the_kettle_is_reachable(self):
+        """Fix m3: real overlap and path checks. The kettle box (272-287, 144-162) sits on the long table's top; no other
+        prop may cover it, and a 14x8 body must be able to walk from Gwen's post to within reach of it, round the
+        collisions, on an 8 px grid."""
         spec = L.ART["lodge_foyer"]
         table = next(p for p in spec["props"] if p["key"] == "eh_lodge_long_table")
-        box = (table["x"], table["y_top"], 100, 40)
+        tw, th = self._size(table["key"])
+        kettle = (272, 144, 16, 18)
+        self.assertTrue(L._overlap((table["x"], table["y_top"], tw, th), kettle), "the kettle stands on the table top")
         for p in spec["props"]:
             if p is table:
                 continue
-            self.assertFalse(L._overlap(box, (p["x"], p["y_top"], 1, 1)), p["key"])
-        # kettle at (8.5, 4.5) = (272, 144): inside the table box, the table is where the old one stood
-        self.assertTrue(box[0] <= 272 - 100 + 100 and box[1] <= 144 <= box[1] + 40 + 24)
+            w, h = self._size(p["key"])
+            self.assertFalse(L._overlap((p["x"], p["y_top"], w, h), kettle), p["key"])
+        blocked = self._collisions("lodge_foyer")
+        start = (5 * 32, int(3.6 * 32))
+        reach = (280, 144)
+        seen, todo = {start}, [start]
+        found = False
+        while todo:
+            x, y = todo.pop()
+            if abs(x - reach[0]) <= 24 and abs(y - reach[1]) <= 24:
+                found = True
+                break
+            for dx, dy in ((8, 0), (-8, 0), (0, 8), (0, -8)):
+                n = (x + dx, y + dy)
+                if n in seen or not (40 <= n[0] <= 312 and 72 <= n[1] <= 248):
+                    continue
+                if any(L._overlap((n[0] - 7, n[1] - 4, 14, 8), c) for c in blocked):
+                    continue
+                seen.add(n)
+                todo.append(n)
+        self.assertTrue(found, "no walkable path from Gwen's post to the kettle")
+
+    def test_wall_hung_props_keep_a_gap_from_each_other(self):
+        """Fix m1: lanterns and portraits on the back wall never touch (at least 4 px apart)."""
+        for rid in ("lodge_foyer", "lodge_hall"):
+            hung = [(p["x"], p["y_top"], *self._size(p["key"])) for p in L.ART[rid]["props"]
+                    if p["key"] in ("eh_lodge_caged_lantern", "eh_lodge_portrait")]
+            for i, a in enumerate(hung):
+                for b in hung[i + 1:]:
+                    grown = (a[0] - 4, a[1] - 4, a[2] + 8, a[3] + 8)
+                    self.assertFalse(L._overlap(grown, b), (rid, a, b))
+
+    def test_hall_crowd_stand_ins_stand_on_the_floor_clear_of_walls_and_collisions(self):
+        """Fix M1: every twin stand-in body (18x10 at its position) is above the foyer seam (hall-local y < 256), inside
+        the floor, and clear of every collision box; the four mapped slots hold Gwen, Oduya, Wrona and Quayle."""
+        sys.path.insert(0, str(ROOT / "tools" / "eh_art"))
+        import make_lodge_art_test as T
+        blocked = self._collisions("lodge_hall")
+        for who, _name, _sprite, (x, y) in T.HALL_CROWD:
+            body = (x * 32 - 9, y * 32 - 5, 18, 10)
+            self.assertLess(body[1] + body[3], 256, who)
+            self.assertTrue(32 + 8 <= body[0] and body[0] + body[2] <= 320 - 8 and body[1] >= 64 + 8, (who, body))
+            for c in blocked:
+                self.assertFalse(L._overlap(body, c), (who, body, c))
+        self.assertEqual({w: p for w, _n, _s, p in T.HALL_CROWD}["gwen"], (2.38, 7.09))
+
+    def test_prop_boxes_do_not_cover_explicit_position_objects(self):
+        """Fix M2: a prop (not a table, not wall-hung) must not cover an object the scenario places by x, y: the stick
+        stand hid the key safe. Object boxes use the sprite size where known (key safe 32x43), 32x32 otherwise. Objects
+        that sit on a table or in a slot are checked against non-table props only."""
+        f = fields()
+        sizes = {"lodge_key_safe": (32, 43)}
+        sys.path.insert(0, str(ROOT / "tools" / "eh_art"))
+        import make_lodge_art_test as T
+        for label, moves in (("real erb", {}), ("twin", T.EAST_WALL_MOVES)):    # the twin moves two objects off the new east wall
+            for rid in ("lodge_foyer", "lodge_hall"):
+                for o in f["rooms"][rid].get("objects", []):
+                    pos = o.get("position")
+                    if not isinstance(pos, dict):
+                        continue
+                    x, y = moves.get(o["id"], (pos["x"], pos["y"]))
+                    w, h = sizes.get(o["id"], (32, 32))
+                    obox = (x * 32, y * 32, w, h)
+                    for p in L.ART[rid]["props"]:
+                        if p["layer"] == "tables" or p["key"] in ("eh_lodge_caged_lantern", "eh_lodge_portrait"):
+                            continue
+                        pw, ph = self._size(p["key"])
+                        self.assertFalse(L._overlap((p["x"], p["y_top"], pw, ph), obox), (label, rid, o["id"], p["key"]))
 
     def test_hall_pew_replaces_the_old_pew_row_collision_and_the_av_table_keeps_its_own(self):
         spec = L.ART["lodge_hall"]
@@ -550,7 +630,8 @@ class A8FoyerHall(unittest.TestCase):
             for p in spec["props"]:
                 if p["key"] in ("eh_lodge_caged_lantern", "eh_lodge_portrait"):
                     self.assertLess(p["y_top"] + 36, 64 + 1, p)        # wall-hung: wholly on the back wall
-                    self.assertTrue(p["x"] + 18 <= 288 or p["x"] >= 32 + 0, p)
+                    self.assertLessEqual(p["x"] + 18, 288, p)          # out of the NE door corner
+                    self.assertGreaterEqual(p["x"], 32, p)
                     continue
                 from PIL import Image
                 w, h = Image.open(ROOT / "public" / "break_escape" / "assets" / "objects" / (p["key"] + ".png")).size
@@ -573,11 +654,13 @@ class A8FoyerHall(unittest.TestCase):
             self.assertLessEqual(abs(p["x"] + 9 - lt["x"] * 32), 8)
             self.assertLessEqual(abs(p["y_top"] + 24 - lt["y"] * 32), 8)
         hl = L.moved_lights("lodge_hall", L.test_lighting("lodge_hall", f["rooms"]["lodge_hall"].get("lighting")) or {})["lights"]
-        self.assertEqual(len(L.FIXTURES["lodge_hall"]), 1)
-        hp = next(q for q in L.ART["lodge_hall"]["props"] if q["key"] == "eh_lodge_caged_lantern")
-        lt = hl[L.FIXTURES["lodge_hall"][0]["light"]]
-        self.assertLessEqual(abs(hp["x"] + 9 - lt["x"] * 32), 8)
-        self.assertLessEqual(abs(hp["y_top"] + 24 - lt["y"] * 32), 8)
+        self.assertEqual(len(L.FIXTURES["lodge_hall"]), 2)
+        hps = [q for q in L.ART["lodge_hall"]["props"] if q["key"] == "eh_lodge_caged_lantern"]
+        self.assertEqual(len(hps), 2)
+        for hp, fx in zip(hps, L.FIXTURES["lodge_hall"]):
+            lt = hl[fx["light"]]
+            self.assertLessEqual(abs(hp["x"] + 9 - lt["x"] * 32), 8)
+            self.assertLessEqual(abs(hp["y_top"] + 24 - lt["y"] * 32), 8)
 
     def test_every_new_prop_key_has_a_look_and_a_load(self):
         game_js = (ROOT / "public" / "break_escape" / "js" / "core" / "game.js").read_text()
@@ -585,7 +668,7 @@ class A8FoyerHall(unittest.TestCase):
             for p in L.ART[rid]["props"]:
                 self.assertEqual(L.missing_loads([p["key"]], game_js), [], p["key"])
         for k in ("eh_lodge_porter_desk", "eh_lodge_trestle_table", "eh_lodge_long_table", "eh_lodge_wide_table",
-                  "eh_lodge_coat_rack", "eh_lodge_coat_rack_b", "eh_lodge_portrait"):
+                  "eh_lodge_coat_rack", "eh_lodge_coat_rack_b", "eh_lodge_portrait", "eh_lodge_exec_desk_bare"):
             self.assertIn(k, L.PROP_LOOKS)
             self.assertNotIn("lamp", k)
             self.assertNotIn("bench", k)

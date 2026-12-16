@@ -71,7 +71,7 @@
          "name":"tables",
          "objects":[
                 {
-                 "gid":1565,
+                 "gid":1566,
                  "height":40,
                  "id":18,
                  "name":"",
@@ -116,6 +116,30 @@
                  "width":18,
                  "x":71,
                  "y":57
+                }, 
+                {
+                 "gid":1563,
+                 "height":36,
+                 "id":21,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":18,
+                 "x":231,
+                 "y":57
+                }, 
+                {
+                 "gid":1565,
+                 "height":34,
+                 "id":22,
+                 "name":"",
+                 "rotation":0,
+                 "type":"",
+                 "visible":true,
+                 "width":28,
+                 "x":193,
+                 "y":46
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -298,7 +322,7 @@
          "y":0
         }],
  "nextlayerid":14,
- "nextobjectid":21,
+ "nextobjectid":23,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",
@@ -7301,7 +7325,7 @@
          "margin":0,
          "name":"objects\/eh_lodge_props",
          "spacing":0,
-         "tilecount":3,
+         "tilecount":4,
          "tileheight":40,
          "tiles":[
                 {
@@ -7318,6 +7342,12 @@
                 }, 
                 {
                  "id":2,
+                 "image":"..\/objects\/eh_lodge_portrait.png",
+                 "imageheight":34,
+                 "imagewidth":28
+                }, 
+                {
+                 "id":3,
                  "image":"..\/objects\/eh_lodge_wide_table.png",
                  "imageheight":40,
                  "imagewidth":116

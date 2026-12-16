@@ -1676,6 +1676,7 @@ export function preload() {
     this.load.image('eh_lodge_periodicals_rack', 'objects/eh_lodge_periodicals_rack.png'); // A6
     this.load.image('eh_lodge_globe', 'objects/eh_lodge_globe.png'); // A6
     this.load.image('eh_lodge_exec_desk', 'objects/eh_lodge_exec_desk.png'); // A6
+    this.load.image('eh_lodge_exec_desk_bare', 'objects/eh_lodge_exec_desk_bare.png'); // A8 fix
     this.load.image('eh_lodge_catalogue_desk', 'objects/eh_lodge_catalogue_desk.png'); // A6
     this.load.image('eh_lodge_writing_desk', 'objects/eh_lodge_writing_desk.png'); // A6 fix
     this.load.image('spooky-candles-eh_lodge_candelabra', 'objects/spooky-candles-eh_lodge_candelabra.png'); // A6

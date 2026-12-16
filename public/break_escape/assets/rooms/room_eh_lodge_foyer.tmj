@@ -396,7 +396,7 @@
      "y": 108.0
     },
     {
-     "gid": 1671,
+     "gid": 1670,
      "height": 68,
      "id": 34,
      "name": "",
@@ -453,7 +453,7 @@
      "visible": true,
      "width": 16,
      "x": 328.0,
-     "y": 204.0
+     "y": 162.0
     },
     {
      "gid": 1664,
@@ -468,33 +468,21 @@
      "y": 236.0
     },
     {
-     "gid": 1670,
-     "height": 47,
+     "gid": 1669,
+     "height": 34,
      "id": 39,
      "name": "",
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 39,
-     "x": 281.0,
-     "y": 255.0
-    },
-    {
-     "gid": 1669,
-     "height": 34,
-     "id": 41,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
      "width": 28,
-     "x": 122.0,
+     "x": 184.0,
      "y": 46.0
     },
     {
      "gid": 1663,
      "height": 36,
-     "id": 42,
+     "id": 40,
      "name": "",
      "rotation": 0,
      "type": "",
@@ -506,7 +494,7 @@
     {
      "gid": 1663,
      "height": 36,
-     "id": 43,
+     "id": 41,
      "name": "",
      "rotation": 0,
      "type": "",
@@ -809,17 +797,6 @@
      "width": 58,
      "x": 129.0,
      "y": 223.0
-    },
-    {
-     "height": 6.0,
-     "id": 40,
-     "name": "collision",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "width": 37.0,
-     "x": 282.0,
-     "y": 249.0
     }
    ],
    "opacity": 1,
@@ -830,7 +807,7 @@
   }
  ],
  "nextlayerid": 14,
- "nextobjectid": 44,
+ "nextobjectid": 42,
  "orientation": "orthogonal",
  "renderorder": "right-down",
  "tiledversion": "1.11.2",
@@ -7732,7 +7709,7 @@
    "margin": 0,
    "name": "objects/eh_lodge_props",
    "spacing": 0,
-   "tilecount": 9,
+   "tilecount": 8,
    "tileheight": 68,
    "tilewidth": 110,
    "tiles": [
@@ -7756,7 +7733,7 @@
     },
     {
      "id": 3,
-     "image": "../objects/eh_lodge_exec_desk.png",
+     "image": "../objects/eh_lodge_exec_desk_bare.png",
      "imageheight": 58,
      "imagewidth": 58
     },
@@ -7780,12 +7757,6 @@
     },
     {
      "id": 7,
-     "image": "../objects/eh_lodge_stick_stand.png",
-     "imageheight": 47,
-     "imagewidth": 39
-    },
-    {
-     "id": 8,
      "image": "../objects/eh_lodge_trestle_table.png",
      "imageheight": 68,
      "imagewidth": 96

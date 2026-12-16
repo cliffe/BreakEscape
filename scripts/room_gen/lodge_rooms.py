@@ -722,11 +722,10 @@ FOYER_PROPS = [
     {"key": "eh_lodge_porter_desk", "x": 112, "y_top": 64, "layer": "tables", "base": 0},
     {"key": "eh_lodge_trestle_table", "x": 36, "y_top": 120, "layer": "tables", "base": 0},
     {"key": "eh_lodge_long_table", "x": 188, "y_top": 122, "layer": "tables", "base": 0},
-    {"key": "eh_lodge_exec_desk", "x": 129, "y_top": 197, "layer": "tables", "base": 0},
-    {"key": "eh_lodge_coat_rack_b", "x": 328, "y_top": 168, "layer": "items", "base": 0},
+    {"key": "eh_lodge_exec_desk_bare", "x": 129, "y_top": 197, "layer": "tables", "base": 0},
+    {"key": "eh_lodge_coat_rack_b", "x": 328, "y_top": 126, "layer": "items", "base": 0},
     {"key": "eh_lodge_coat_rack", "x": 14, "y_top": 200, "layer": "items", "base": 0},
-    {"key": "eh_lodge_stick_stand", "x": 281, "y_top": 208, "layer": "items", "base": 6},
-    {"key": "eh_lodge_portrait", "x": 122, "y_top": 12, "layer": "items", "base": 0},
+    {"key": "eh_lodge_portrait", "x": 184, "y_top": 12, "layer": "items", "base": 0},
     {"key": "eh_lodge_caged_lantern", "x": 87, "y_top": 21, "layer": "items", "base": 0},
     {"key": "eh_lodge_caged_lantern", "x": 270, "y_top": 21, "layer": "items", "base": 0},
 ]
@@ -737,6 +736,8 @@ HALL_PROPS = [
     {"key": "eh_lodge_wide_table", "x": 108, "y_top": 121, "layer": "tables", "base": 0},
     {"key": "eh_lodge_pew", "x": 40, "y_top": 130, "layer": "items", "base": 24, "inset": 3, "replaces": 13},
     {"key": "eh_lodge_caged_lantern", "x": 71, "y_top": 21, "layer": "items", "base": 0},
+    {"key": "eh_lodge_caged_lantern", "x": 231, "y_top": 21, "layer": "items", "base": 0},
+    {"key": "eh_lodge_portrait", "x": 193, "y_top": 12, "layer": "items", "base": 0},
 ]
 
 ART = {
@@ -797,10 +798,11 @@ TEST_LIGHTING = {
 }
 
 # A8: lights ADDED to a room's real lighting block in the twin (the real block keeps its own lights, indices 0..n-1;
-# these append). The hall's two lantern lights flank the sea window; the east one clears Menon's frame (x 197-277).
+# these append). The hall's two lantern lights flank the sea window and Menon's frame. A8 fix M4: intensity 0.55 (was 0.45) stands in for a lower ambient: the real hall ambient (#b6b2b8, luma 179) is kept above the luma-175 floor of the L7L lighting review.
 TEST_LIGHTING_EXTRA = {
     "lodge_hall": {"lights": [
-        {"x": 2.5, "y": 1.4, "color": "#ffd9a0", "radius": 70, "intensity": 0.45},         # west lantern flame (80, 45)
+        {"x": 2.5, "y": 1.4, "color": "#ffd9a0", "radius": 70, "intensity": 0.55},         # west lantern flame (80, 45)
+        {"x": 7.5, "y": 1.4, "color": "#ffd9a0", "radius": 70, "intensity": 0.55},         # east lantern flame (240, 45)
     ]},
 }
 
@@ -899,6 +901,7 @@ FIXTURES = {
     ],
     "lodge_hall": [
         {"id": "caged_lantern_1", "key": "eh_lodge_caged_lantern", "size": (18, 36), "flame": (9, 24), "kind": "wall", "light": 1, "place": "flame", "base": 0, "expect": None},
+        {"id": "caged_lantern_2", "key": "eh_lodge_caged_lantern", "size": (18, 36), "flame": (9, 24), "kind": "wall", "light": 2, "place": "flame", "base": 0, "expect": None},
     ],
     "lodge_terrace": [
         # A5: the caged lantern (18x36, flame (9, 24)) on the back wall, flame on the light point (208, 48): box y 24-60
@@ -934,6 +937,7 @@ PROP_LOOKS = {
     "eh_lodge_periodicals_rack": "wooden stand of old journals",
     "eh_lodge_globe": "old globe on a wooden stand",
     "eh_lodge_exec_desk": "dark wooden desk with a quill and papers",
+    "eh_lodge_exec_desk_bare": "dark wooden desk with a bare top",
     "eh_lodge_catalogue_desk": "small dark oak desk",
     "eh_lodge_porter_desk": "long dark oak desk, bare top",
     "eh_lodge_trestle_table": "dark oak trestle table with a plain dark cloth",

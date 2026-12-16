@@ -87,6 +87,123 @@ def darken(img, mul):
     a[:, :, :3] = np.clip(a[:, :, :3] * mul, 0, 255)
     return Image.fromarray(a.astype(np.uint8), "RGBA")
 
+OAK = (50, 34, 23)
+OAK_LIP1, OAK_LIP2, OAK_EDGE = (98, 68, 46), (76, 52, 35), (112, 80, 52)
+CLOTH, CLOTH_HEM, LEG, LEG_LIT, OUTLINE = (56, 26, 28), (36, 16, 18), (58, 40, 28), (84, 58, 40), (20, 13, 9)
+
+
+def _noise(x, y, seed):
+    v = (x * 73856093) ^ (y * 19349663) ^ (seed * 83492791)
+    return ((v >> 4) & 15) - 7                             # -7..8, deterministic
+
+
+def repaint_table(img, seed=1, porter=False):
+    """A8 fix M3: repaint a table on its own alpha mask (same size and silhouette): a dark oak top with planks, grain
+    and a lit back lip; an edge highlight; a dark oxblood cloth drop with folds and a hem; legs with a lit edge; a
+    contact shadow between the legs. Face starts at row h-11 so the table_surfaces foot is unchanged. Mean luma ~38."""
+    a = np.array(img)
+    h, w = a.shape[:2]
+    mask = a[:, :, 3] > 0
+    if porter:                                              # fill the cut-out middle between the end posts
+        for y in range(10, 14):
+            xs = np.where(mask[y])[0]
+            mask[y, xs.min():xs.max() + 1] = True
+    out = np.zeros_like(a)
+    fs = h - 11
+    r0 = int(np.where(mask.any(axis=1))[0].min())
+    for y in range(h):
+        for x in range(w):
+            if not mask[y, x]:
+                continue
+            n = _noise(x, y, seed)
+            if porter:
+                if y < 29:                                   # bare top (incl. the filled middle)
+                    rel = y - r0
+                    c = OAK_LIP1 if rel == 0 else OAK_LIP2 if rel == 1 else tuple(v + n // 3 + (2 if (y // 6) % 2 else 0) for v in OAK)
+                elif y == 29:
+                    c = OAK_EDGE
+                elif y <= 40:
+                    panel = (x % 22) in (0, 1, 20, 21) or y in (30, 31, 39, 40)
+                    c = (30, 20, 14) if panel else tuple(v - 4 + n // 3 for v in (46, 31, 21))
+                else:
+                    c = (28, 19, 13)
+            elif y < fs:
+                rel = y - r0
+                if rel == 0:
+                    c = OAK_LIP1
+                elif rel == 1:
+                    c = OAK_LIP2
+                else:                                          # planks run along x, a seam every 7 rows
+                    seam = (y - r0) % 7 == 0
+                    c = tuple(max(0, v - (14 if seam else 0) + n // 2) for v in OAK)
+            elif y == fs:
+                c = OAK_EDGE
+            elif y <= fs + 6:                                  # cloth drop + hem
+                k = x % 6
+                d = -9 if k in (0, 1) else 6 if k == 3 else 0
+                c = CLOTH_HEM if y == fs + 6 else tuple(max(0, v + d + n // 4) for v in CLOTH)
+            else:                                              # legs
+                c = LEG_LIT if x in (2, w - 5) else LEG
+            out[y, x] = (*[int(min(255, max(0, v))) for v in c], 255)
+    # outline: opaque pixels of the top block that touch transparency (except the lit lip row)
+    full = out[:, :, 3] > 0
+    for y in range(r0 + 1, h):
+        for x in range(w):
+            if full[y, x] and (x in (0, w - 1) or not full[y, x - 1] or not full[y, x + 1]) and y < (29 if porter else fs):
+                out[y, x, :3] = OUTLINE
+    for x in range(w):                                         # front-top edge darkens the line above the highlight
+        pass
+    # contact shadow under the table between the legs, new pixels only
+    sh = h - 2
+    for y in range(sh, h):
+        for x in range(5, w - 5):
+            if out[y, x, 3] == 0 and not porter:
+                out[y, x] = (0, 0, 0, 70)
+    return Image.fromarray(out, "RGBA")
+
+
+def make_exec_desk_bare(src):
+    """A8 fix m2: the A6 exec desk with the papers, inkwell and quill painted out, so the foyer gets a bare top.
+    Cream papers, the dark inkwell block and the quill are replaced by a windowed median of the desk-top pixels
+    around them (the quill, above the top, goes transparent)."""
+    a = np.array(src.convert("RGBA")).astype(int)
+    h, w = a.shape[:2]
+    lum = a[:, :, :3].sum(axis=2) / 3
+    bad = np.zeros((h, w), bool)
+    bad[10:36, :] |= (lum[10:36, :] > 120) & (a[10:36, :, 3] > 0)
+    bad[9:17, 33:42] = True                                   # inkwell
+    bad[0:13, 36:47] = True                                   # quill
+    bad &= a[:, :, 3] > 0
+    opaque = a[:, :, 3] > 0
+    interior = np.zeros((h, w), bool)                          # 5x5 all opaque: not an outline pixel
+    for y in range(2, h - 2):
+        for x in range(2, w - 2):
+            interior[y, x] = opaque[y - 2:y + 3, x - 2:x + 3].all()
+    grown = bad.copy()                                         # grow 2 px into the interior to take the paper edges
+    for _ in range(2):
+        g = grown.copy()
+        g[1:] |= grown[:-1]; g[:-1] |= grown[1:]; g[:, 1:] |= grown[:, :-1]; g[:, :-1] |= grown[:, 1:]
+        grown = g
+    zone = np.zeros((h, w), bool)
+    zone[12:35, 8:50] = True
+    bad |= grown & interior & zone
+    ok = (~bad) & (a[:, :, 3] > 0)
+    out = a.copy()
+    for y, x in zip(*np.where(bad)):
+        if y < 10:
+            out[y, x, 3] = 0
+            continue
+        vals = []
+        for r in range(1, 9):
+            ys, xs = slice(max(10, y - r), min(h, y + r + 1)), slice(max(0, x - r), min(w, x + r + 1))
+            m = ok[ys, xs]
+            if m.sum() >= 6:
+                vals = a[ys, xs][m][:, :3]
+                break
+        if len(vals):
+            out[y, x, :3] = np.median(vals, axis=0)
+    return Image.fromarray(out.astype(np.uint8), "RGBA")
+
 
 def build_all():
     out = {}
@@ -94,10 +211,11 @@ def build_all():
         img = recolour_oak(os.path.join(OBJ, src + ".png"))
         assert img.size == size, (key, img.size)
         if key == "eh_lodge_porter_desk":
-            img = plain_porter_desk(img)
+            img = repaint_table(plain_porter_desk(img), seed=5, porter=True)
         elif key.endswith("_table"):
-            img = darken(img, 0.72)
+            img = repaint_table(img, seed=len(key))
         out[key] = img
+    out["eh_lodge_exec_desk_bare"] = make_exec_desk_bare(Image.open(os.path.join(OBJ, "eh_lodge_exec_desk.png")))
     out["eh_lodge_portrait"] = make_portrait()
     return out
 

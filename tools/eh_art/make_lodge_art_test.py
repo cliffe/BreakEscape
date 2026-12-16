@@ -114,14 +114,38 @@ EAST_WALL_MOVES = {"lodge_key_safe": (9.2, 5.4), "lodge_hall_jack": (9.3, 4.1)}
 # A8: the hall holds the whole cast in the real game (the eh_lodge hall scene), so the twin shows the room crowded: a
 # static stand-in per suspect on the four `useFrom` points (tile offsets from each hall table, A8 plan) and two aisle
 # points on the runner. Ids are t_hall_<who>; Menon is the room's own NPC at home. Sprites are the suspects' own.
+#
+# A8 fix (M1): useFrom is a tile offset from the item's slot ("about" points taken from the plan's reading of it):
+# Gwen at the display case, Oduya at the tide clock, Wrona at the side table, Quayle at the signing table. Every
+# stand-in body (18 px wide, feet box) must sit at hall-local y < 256, off the walls and off every collision box: the
+# first build put Wrona on the wall column and Hargreaves inside the AV table's collision, so both logged "Failed to
+# escape wall after 51 attempts". The aisle pair now stand south of the AV table (collision y 135-161).
 HALL_CROWD = [
-    ("gwen", "Gwen Pryce", "female_office_worker_v2", (2.1, 8.0)),       # display case, west of it
-    ("oduya", "Delphine Oduya", "female_blowse_v2", (2.0, 6.75)),        # tide clock, west of it
-    ("wrona", "Tomasz Wrona", "male_security_guard_v2", (9.8, 6.6)),     # side table, east of it
-    ("quayle", "Prof. Harriet Quayle", "female_scientist_v2", (9.4, 8.05)),  # signing table, east of it
-    ("hargreaves", "Mei Lin Hargreaves", "female_telecom_v2", (4.7, 4.6)),   # aisle
-    ("secretary", "Siobhan Doyle", "female_nurse1_v2", (5.3, 6.2)),          # aisle
+    ("gwen", "Gwen Pryce", "female_office_worker_v2", (2.38, 7.09)),     # display case, west of it
+    ("oduya", "Delphine Oduya", "female_blowse_v2", (2.85, 5.84)),       # tide clock, west of it
+    ("wrona", "Tomasz Wrona", "male_security_guard_v2", (9.31, 5.72)),   # side table, east of it
+    ("quayle", "Prof. Harriet Quayle", "female_scientist_v2", (9.25, 7.16)),  # signing table, east of it
+    ("hargreaves", "Mei Lin Hargreaves", "female_telecom_v2", (4.6, 5.9)),   # aisle, south of the AV table
+    ("secretary", "Siobhan Doyle", "female_nurse1_v2", (5.7, 7.1)),          # aisle
 ]
+
+# A8 fix (proof findings c, d, e): twin-only fill-ins so a real tap shows what the art test needs to see. The real
+# lodge's flight case and bag are locked containers and the Wi-Fi card is a readable note (scenario_grep masks their
+# text, so these are neutral stand-ins with no code in them); Menon gets a one-line test story like the net-mender
+# (the real ink needs about thirty synced globals and an external function that the twin does not carry).
+TWIN_OBJECT_FILL = {
+    "lodge_wifi_card": {"takeable": True, "readable": True, "text": "Guest Wi-Fi card. Ask at the front desk.",
+                        "observations": "A laminated card of guest Wi-Fi details."},
+    "lodge_menon_flightcase": {"locked": False, "hasContents": True, "contents": [
+        {"type": "notes", "id": "t_flightcase_note", "name": "Packing list", "takeable": False,
+         "readable": True, "text": "Test contents: a packing list."}],
+        "observations": "A hard-shelled flight case."},
+    "lodge_menon_bag": {"locked": False, "hasContents": True, "contents": [
+        {"type": "notes", "id": "t_bag_note", "name": "Spare cable receipt", "takeable": False,
+         "readable": True, "text": "Test contents: a receipt."}],
+        "observations": "A laptop bag, zipped shut."},
+}
+TWIN_NPC_STORIES = {"ded_l_menon": "scenarios/test_eh_lodge_art/ink/menon.json"}
 
 
 def pre(s):
@@ -191,8 +215,14 @@ def build(types="old", moved=True, hall_crowd=True):
                 o["position"] = dict(o["position"], x=EAST_WALL_MOVES[o["id"]][0], y=EAST_WALL_MOVES[o["id"]][1])
         room["objects"] = [{k: v for k, v in {"type": o["type"], "name": o["name"], "id": pre(o["id"]),
                                                "position": o["position"], "sprite": o["sprite"], "takeable": False,
-                                               "observations": "Test object."}.items() if v is not None}
+                                               "observations": "Test object.",
+                                               **(TWIN_OBJECT_FILL.get(o["id"], {}) if art_type else {})}.items() if v is not None}
                            for o in r.get("objects", [])]
+        if art_type:
+            for n in room["npcs"]:
+                for who, story in TWIN_NPC_STORIES.items():
+                    if n["id"] == pre(who):
+                        n["storyPath"], n["currentKnot"] = story, "start"
         if art_type and rid == "lodge_hall" and hall_crowd:
             room["npcs"].extend({"id": f"t_hall_{who}", "displayName": name, "npcType": "person", "spriteSheet": sprite,
                                  "position": {"x": x, "y": y},

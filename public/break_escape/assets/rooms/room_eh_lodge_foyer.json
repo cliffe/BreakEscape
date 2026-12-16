@@ -83,7 +83,7 @@
                  "y":108
                 }, 
                 {
-                 "gid":1571,
+                 "gid":1570,
                  "height":68,
                  "id":34,
                  "name":"",
@@ -139,7 +139,7 @@
                  "visible":true,
                  "width":16,
                  "x":328,
-                 "y":204
+                 "y":162
                 }, 
                 {
                  "gid":1564,
@@ -154,33 +154,21 @@
                  "y":236
                 }, 
                 {
-                 "gid":1570,
-                 "height":47,
+                 "gid":1569,
+                 "height":34,
                  "id":39,
                  "name":"",
                  "rotation":0,
                  "type":"",
                  "visible":true,
-                 "width":39,
-                 "x":281,
-                 "y":255
-                }, 
-                {
-                 "gid":1569,
-                 "height":34,
-                 "id":41,
-                 "name":"",
-                 "rotation":0,
-                 "type":"",
-                 "visible":true,
                  "width":28,
-                 "x":122,
+                 "x":184,
                  "y":46
                 }, 
                 {
                  "gid":1563,
                  "height":36,
-                 "id":42,
+                 "id":40,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -192,7 +180,7 @@
                 {
                  "gid":1563,
                  "height":36,
-                 "id":43,
+                 "id":41,
                  "name":"",
                  "rotation":0,
                  "type":"",
@@ -492,17 +480,6 @@
                  "width":58,
                  "x":129,
                  "y":223
-                }, 
-                {
-                 "height":6,
-                 "id":40,
-                 "name":"collision",
-                 "rotation":0,
-                 "type":"",
-                 "visible":true,
-                 "width":37,
-                 "x":282,
-                 "y":249
                 }],
          "opacity":1,
          "type":"objectgroup",
@@ -511,7 +488,7 @@
          "y":0
         }],
  "nextlayerid":14,
- "nextobjectid":44,
+ "nextobjectid":42,
  "orientation":"orthogonal",
  "renderorder":"right-down",
  "tiledversion":"1.11.2",
@@ -7514,7 +7491,7 @@
          "margin":0,
          "name":"objects\/eh_lodge_props",
          "spacing":0,
-         "tilecount":9,
+         "tilecount":8,
          "tileheight":68,
          "tiles":[
                 {
@@ -7537,7 +7514,7 @@
                 }, 
                 {
                  "id":3,
-                 "image":"..\/objects\/eh_lodge_exec_desk.png",
+                 "image":"..\/objects\/eh_lodge_exec_desk_bare.png",
                  "imageheight":58,
                  "imagewidth":58
                 }, 
@@ -7561,12 +7538,6 @@
                 }, 
                 {
                  "id":7,
-                 "image":"..\/objects\/eh_lodge_stick_stand.png",
-                 "imageheight":47,
-                 "imagewidth":39
-                }, 
-                {
-                 "id":8,
                  "image":"..\/objects\/eh_lodge_trestle_table.png",
                  "imageheight":68,
                  "imagewidth":96

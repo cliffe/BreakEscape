@@ -342,8 +342,10 @@
             "x": 4.6,
             "y": 5.2
           },
-          "takeable": false,
-          "observations": "Test object."
+          "takeable": true,
+          "observations": "A laminated card of guest Wi-Fi details.",
+          "readable": true,
+          "text": "Guest Wi-Fi card. Ask at the front desk."
         },
         {
           "type": "mail_terminal",
@@ -608,7 +610,14 @@
             "y": 1.4,
             "color": "#ffd9a0",
             "radius": 70,
-            "intensity": 0.45
+            "intensity": 0.55
+          },
+          {
+            "x": 7.5,
+            "y": 1.4,
+            "color": "#ffd9a0",
+            "radius": 70,
+            "intensity": 0.55
           }
         ],
         "emitters": {
@@ -633,7 +642,9 @@
           "position": {
             "x": 7.4,
             "y": 3.4
-          }
+          },
+          "storyPath": "scenarios/test_eh_lodge_art/ink/menon.json",
+          "currentKnot": "start"
         },
         {
           "id": "t_hall_gwen",
@@ -641,8 +652,8 @@
           "npcType": "person",
           "spriteSheet": "female_office_worker_v2",
           "position": {
-            "x": 2.1,
-            "y": 8.0
+            "x": 2.38,
+            "y": 7.09
           },
           "spriteTalk": "assets/characters/female_office_worker_talk.png",
           "spriteVisemes": "assets/characters/female_office_worker_visemes.png"
@@ -653,8 +664,8 @@
           "npcType": "person",
           "spriteSheet": "female_blowse_v2",
           "position": {
-            "x": 2.0,
-            "y": 6.75
+            "x": 2.85,
+            "y": 5.84
           },
           "spriteTalk": "assets/characters/female_blowse_talk.png",
           "spriteVisemes": "assets/characters/female_blowse_visemes.png"
@@ -665,8 +676,8 @@
           "npcType": "person",
           "spriteSheet": "male_security_guard_v2",
           "position": {
-            "x": 9.8,
-            "y": 6.6
+            "x": 9.31,
+            "y": 5.72
           },
           "spriteTalk": "assets/characters/male_security_guard_talk.png",
           "spriteVisemes": "assets/characters/male_security_guard_visemes.png"
@@ -677,8 +688,8 @@
           "npcType": "person",
           "spriteSheet": "female_scientist_v2",
           "position": {
-            "x": 9.4,
-            "y": 8.05
+            "x": 9.25,
+            "y": 7.16
           },
           "spriteTalk": "assets/characters/female_scientist_talk.png",
           "spriteVisemes": "assets/characters/female_scientist_visemes.png"
@@ -689,8 +700,8 @@
           "npcType": "person",
           "spriteSheet": "female_telecom_v2",
           "position": {
-            "x": 4.7,
-            "y": 4.6
+            "x": 4.6,
+            "y": 5.9
           },
           "spriteTalk": "assets/characters/female_telecom_talk.png",
           "spriteVisemes": "assets/characters/female_telecom_visemes.png"
@@ -701,8 +712,8 @@
           "npcType": "person",
           "spriteSheet": "female_nurse1_v2",
           "position": {
-            "x": 5.3,
-            "y": 6.2
+            "x": 5.7,
+            "y": 7.1
           },
           "spriteTalk": "assets/characters/female_nurse1_talk.png",
           "spriteVisemes": "assets/characters/female_nurse1_visemes.png"
@@ -812,7 +823,19 @@
           },
           "sprite": "bag3",
           "takeable": false,
-          "observations": "Test object."
+          "observations": "A hard-shelled flight case.",
+          "locked": false,
+          "hasContents": true,
+          "contents": [
+            {
+              "type": "notes",
+              "id": "t_flightcase_note",
+              "name": "Packing list",
+              "takeable": false,
+              "readable": true,
+              "text": "Test contents: a packing list."
+            }
+          ]
         },
         {
           "type": "suitcase",
@@ -824,7 +847,19 @@
           },
           "sprite": "bag3",
           "takeable": false,
-          "observations": "Test object."
+          "observations": "A laptop bag, zipped shut.",
+          "locked": false,
+          "hasContents": true,
+          "contents": [
+            {
+              "type": "notes",
+              "id": "t_bag_note",
+              "name": "Spare cable receipt",
+              "takeable": false,
+              "readable": true,
+              "text": "Test contents: a receipt."
+            }
+          ]
         }
       ]
     },
