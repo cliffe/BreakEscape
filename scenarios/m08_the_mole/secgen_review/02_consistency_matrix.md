@@ -1,5 +1,7 @@
 # m08_the_mole — consistency matrix
 
+> SUPERSEDED (16 Dec, VM e2e M10). Written against an older VM (per-build ops account name, sudo rule for every user, flag 3 as a plain mail file). See STORY_FACTS.md and tmp/handover/missions/vm_e2e/m08.md for the current VM.
+
 Values that appear in more than one layer. `(per-build)` = generated at build time,
 legitimately absent from source. Status reflects state **after** the fixes in `03_edits_applied.md`.
 

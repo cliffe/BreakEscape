@@ -24,6 +24,7 @@
 { "enter": "security_archives" },
 { "tasks": { "read_the_archives": "open" } },
 { "read": "badge_audit_printout" },
+{ "set": { "found_timeline": true } },
 { "tasks": { "read_the_archives": "completed" } },
 { "said": ["That's the door audit. The Director won't hear it from you. Read it to me"], "notSaid": ["With the Director on his floor"] },
 { "enter": "server_room" },

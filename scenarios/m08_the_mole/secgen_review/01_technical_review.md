@@ -1,5 +1,7 @@
 # m08_the_mole — SecGen/VM consistency review
 
+> SUPERSEDED (16 Dec, VM e2e M10). This review describes an older VM: a per-build ops account name from an organisation lookup, a sudo rule for every user, and flag 3 as a plain mail file. The XML now fixes the account name (svc-planning), scopes the sudo rule to the web account, and seals the flag-3 drop in an archive. Current facts: STORY_FACTS.md and tmp/handover/missions/vm_e2e/m08.md.
+
 Audience: the author. Method: `.claude/skills/mission-secgen-review/SKILL.md` +
 `docs/agents/SECGEN_REVIEW_BRIEF.md`. Baseline reference: `m01_first_contact`.
 Reviewed statically; no VM was built or booted.

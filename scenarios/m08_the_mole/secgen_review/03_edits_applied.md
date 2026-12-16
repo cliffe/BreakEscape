@@ -1,5 +1,7 @@
 # m08_the_mole — edits applied
 
+> SUPERSEDED (16 Dec, VM e2e M10). A record of edits against an older VM (per-build ops account name, sudo rule for every user, flag 3 as a plain mail file). See STORY_FACTS.md and tmp/handover/missions/vm_e2e/m08.md for the current VM.
+
 All edits are in the **BreakEscape** repo. No SecGen XML change was needed (the VM is correct
 for the story). No ink changed, so no recompile. No shared files edited.
 
