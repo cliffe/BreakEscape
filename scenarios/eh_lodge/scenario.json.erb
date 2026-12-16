@@ -567,7 +567,29 @@
       ]
     },
     "lodge_foyer": {
-      "type": "room_lodge_foyer",
+      "type": "room_eh_lodge_foyer",
+      "doorStyle": "eh_lodge",
+      "lighting": {
+        "mode": "on",
+        "panels": false,
+        "ambient": "#6a6c8a",
+        "lights": [
+          {
+            "x": 3.0,
+            "y": 1.4,
+            "color": "#ffd9a0",
+            "radius": 100,
+            "intensity": 0.55
+          },
+          {
+            "x": 8.7,
+            "y": 1.4,
+            "color": "#ffd9a0",
+            "radius": 100,
+            "intensity": 0.55
+          }
+        ]
+      },
       "door_sign": "Foyer",
       "connections": {
         "north": "lodge_hall",
@@ -896,8 +918,10 @@
                 "logSource": "members_proxy",
                 "anomaly": { "rowId": "s1" },
                 "flagActionLabel": "Flag it",
-                "instructionText": "One click came before the notice went out. Flag that row to save it as a lead, then press CONFIRM.",
+                "instructionText": "Click the row where one click came before the notice went out. Flag that row to save it as a lead, then press CONFIRM. The office allows one flag: a wrong one locks the log.",
                 "flagCue": true,
+                "burnOnWrongFlag": true,
+                "burnMessage": "Wrong row. The office won't take another flag from you.",
                 "flagActions": [ { "type": "set_global", "key": "lodge_proxy_log_done", "value": true } ]
               }
             },
@@ -936,7 +960,7 @@
           "name": "Key safe",
           "takeable": false,
           "position": {
-            "x": 8.2,
+            "x": 9.2,
             "y": 5.4
           },
           "observations": "A small key safe on the wall.",
@@ -1199,7 +1223,7 @@
       ]
     },
     "lodge_hall": {
-      "type": "room_lodge_hall",
+      "type": "room_eh_lodge_hall",
       "doorStyle": { "style": "default", "tint": "#b8946a" },
       "lighting": {
         "ambient": "#b6b2b8",
@@ -1210,6 +1234,20 @@
             "color": "#4fbf9a",
             "radius": 120,
             "intensity": 0.75
+          },
+          {
+            "x": 2.5,
+            "y": 1.4,
+            "color": "#ffd9a0",
+            "radius": 70,
+            "intensity": 0.55
+          },
+          {
+            "x": 7.5,
+            "y": 1.4,
+            "color": "#ffd9a0",
+            "radius": 70,
+            "intensity": 0.55
           }
         ],
         "emitters": {
@@ -1405,7 +1443,7 @@
       ],
       "objects": [
         {
-          "type": "pc", "id": "lodge_hall_jack", "name": "Spare wall port", "sprite": "network_rack1", "position": { "x": 8.3, "y": 4.1 },
+          "type": "pc", "id": "lodge_hall_jack", "name": "Spare wall port", "sprite": "network_rack1", "position": { "x": 9.3, "y": 4.1 },
           "takeable": false, "networkJack": true, "network": "office_lan",
           "jackConfirm": "Plug the drop box into the spare port behind the signing table?", "plantedSprite": "pi_cluster1",
           "requiresItemHint": "A spare network port. Something small with a lead would fit.",
@@ -1599,6 +1637,7 @@
           "takeable": false,
           "position": { "x": 8.6, "y": 5.4 },
           "observations": "A flight case of AV cables beside the desk. It has a small brass lock.",
+          "routeFacts": ["lodge_menon_m"],
           "sprite": "bag3",
           "locked": true,
           "lockType": "key",
@@ -1608,7 +1647,8 @@
           "difficulty": "easy",
           "contents": [
             { "type": "notes", "id": "lodge_item_64", "name": "Cable list", "takeable": true, "readable": true, "addToNotes": false, "text": "Ravi's cable list for the hall: two HDMI, one long XLR, the spare dock lead." },
-            { "type": "notes", "id": "lodge_item_65", "name": "Rack label sheet", "takeable": true, "readable": true, "addToNotes": false, "text": "OFFICE RACK, label sheet.\n\nforum01: the members' forum.\ndoorctl01: the door cards.\nBoth sit on the office LAN." }
+            { "type": "notes", "id": "lodge_item_65", "name": "Rack label sheet", "takeable": true, "readable": true, "addToNotes": false, "text": "OFFICE RACK, label sheet.\n\nforum01: the members' forum.\ndoorctl01: the door cards.\nBoth sit on the office LAN." },
+            { "type": "notes", "id": "lodge_item_66", "name": "Printed message", "takeable": true, "readable": true, "addToNotes": false, "text": "A page printed from the mail link log, headed with Ravi Menon's account: the rows for the committee's message about tonight's rite time." }
           ]
         },
         {
@@ -1697,7 +1737,7 @@
       ]
     },
     "lodge_bar": {
-      "type": "room_eh_lodge_bar",
+      "type": "room_eh_lodge_taproom",
       "lighting": {
         "ambient": "#d6d0c4",
         "lights": [
@@ -1714,6 +1754,20 @@
             "color": "#fff1d6",
             "radius": 100,
             "intensity": 0.4
+          },
+          {
+            "x": 2.8,
+            "y": 1.4,
+            "color": "#ffd9a0",
+            "radius": 70,
+            "intensity": 0.5
+          },
+          {
+            "x": 8.2,
+            "y": 1.4,
+            "color": "#ffd9a0",
+            "radius": 70,
+            "intensity": 0.5
           }
         ],
         "emitters": {
@@ -2108,9 +2162,9 @@
           "observations": "A slip under the bar mat, in Kwame's hand."
         },
         {
-          "type": "text_file", "id": "lodge_till_slip", "name": "Till admin printout", "credential": "till_hash", "position": { "x": 2.2, "y": 4.8 }, "takeable": true, "readable": true,
+          "type": "text_file", "id": "lodge_till_slip", "name": "Till admin printout", "credential": "till_hash", "position": { "x": 1.6, "y": 5.1 }, "takeable": true, "readable": true,
           "text": "Till admin record. Account k.mensah. Stored hash only; the password is not printed.",
-          "observations": "A printout left under the bar mat."
+          "observations": "A till printout, dropped on the floor at the end of the bar."
         },
         {
           "type": "notes",
@@ -2391,6 +2445,7 @@
             "y": 6.25
           },
           "observations": "A duffel beside a bar stool.",
+          "routeFacts": ["lodge_wrona_m"],
           "sprite": "bag7",
           "locked": true,
           "lockType": "key",
@@ -2417,7 +2472,7 @@
               "name": "Thermos",
               "takeable": true,
               "readable": true,
-              "text": "A spare steel thermos, T.W. scratched on the cap, empty."
+              "text": "A spare steel thermos, T.W. scratched on the cap, empty. A strip of printout is folded into its sleeve: the mail link log, the rows for Tomasz Wrona's account."
             },
             {
               "type": "notes",
@@ -2435,8 +2490,8 @@
           "name": "Quayle's spare speaker notes",
           "sprite": "book1",
           "position": {
-            "x": 3.5,
-            "y": 3.5
+            "x": 6.16,
+            "y": 6.56
           },
           "takeable": true,
           "droppable": true,
@@ -2449,8 +2504,8 @@
           "name": "Menon's slide clicker",
           "sprite": "usb_storage_swivel",
           "position": {
-            "x": 5.56,
-            "y": 3.6
+            "x": 5.53,
+            "y": 3.13
           },
           "takeable": true,
           "droppable": true,
@@ -3145,7 +3200,7 @@
       ]
     },
     "lodge_office": {
-      "type": "room_lodge_office",
+      "type": "room_eh_lodge_office",
       "lighting": {
         "mode": "motion",
         "lights": [
@@ -3186,7 +3241,7 @@
           "needsHome": "lodge_siobhan_pc",
           "needs": {
             "tea": {
-              "decayPerMin": 6,
+              "decayPerMin": 10,
               "urgentAt": 40,
               "initial": 50
             },
@@ -3499,14 +3554,15 @@
           "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band, Brinesong (R. Menon's, so no fee). Hall set up by 19:00."
         },
         {
-          "_comment": "S8 tea: Siobhan's only tea source used to be lodge_bar_kettle, three rooms away, so her tea parked no_source and she never left her PC. A kettle in her own room loads with her. On the side table (x 196-228, y 132-173 px), 32 px clear of the booking sheet; the old y 5.25 hung off the bottom edge.",
+          "_comment": "S8 tea: Siobhan's only tea source used to be lodge_bar_kettle, three rooms away, so her tea parked no_source and she never left her PC. A kettle in her own room loads with her. B4b: on top of the oak filing cabinet (room art, x 258-285, y 132-186 px), elevation 34 so it draws over the cabinet; stand point on the floor strip east of the cabinet (about 307,155 px after the rescore moved useFrom dx 0.75 to 1.10, because her feet landed 11 px west of the stand point, partly behind the cabinet), 41 px clear of the forum PC.",
           "type": "kettle",
           "id": "lodge_office_kettle",
           "name": "Kettle",
           "takeable": false,
           "position": {
-            "x": 6.3,
-            "y": 4.85
+            "x": 8.25,
+            "y": 4.25,
+            "elevation": 34
           },
           "observations": "A kettle for tea and coffee.",
           "sprite": "kettle1",
@@ -3518,8 +3574,8 @@
             "restores": 60,
             "useSeconds": 8,
             "useFrom": {
-              "dx": 0,
-              "dy": 1.5
+              "dx": 1.10,
+              "dy": 0.3
             }
           }
         },
@@ -3530,8 +3586,8 @@
           "takeable": true,
           "addToNotes": false,
           "position": {
-            "x": 5.06,
-            "y": 2.78
+            "x": 2.88,
+            "y": 1.79
           },
           "sprite": "notes",
           "observations": "A yellow sticky note by Siobhan's desk.",
@@ -3571,7 +3627,7 @@
     "lodge_cloakroom": {
       <%# T0: room_lodge_cloakroom (10x6, the stock archive's size, so the layout is unchanged). Every object claims its own slot (scripts/room_gen/lodge_rooms.py):
           the Umbrella and the Cane have their own sprites (lodge_gb_umbrella1, lodge_gb_cane1, stand-ins) so the favour items read as what they are. %>
-      "type": "room_lodge_cloakroom",
+      "type": "room_eh_lodge_cloakroom",
       <%# Lighting (lodge-light): one bare bulb on a motion sensor. Dark through the door; walking in switches it on with no tube strike
           (panels off). The bulb's pool comes in by variant on lodge_cloak_bulb (t_lodge_cloak_bulb, room_entered), because an extra light
           shows at 60% in a room that is off, and an unlit cloakroom with a glowing bulb would read wrong. %>
@@ -4303,6 +4359,7 @@ CREDITS
     "ticker": ["HARBOUR SOCIETY INCIDENT REVIEW", "TIDE TABLES UNDER REVIEW", "NO FURTHER ACTION"]
   },
   "exportGlobals": ["eh_lodge_wrong_calls", "eh_lodge_missed", "eh_lodge_solved", "eh_lodge_tide"],
+  "catchHint": false,
   "music": {
     "events": [
       {
@@ -4914,7 +4971,14 @@ CREDITS
               "via": "trigger",
               "id": "t_lodge_pq_proxy_log",
               "place": "the mail link log on the front-desk PC",
-              "room": "lodge_foyer"
+              "room": "lodge_foyer",
+              "closedBy": ["lodge_proxy_log_burned"]
+            },
+            {
+              "via": "trigger",
+              "id": "t_lodge_pq_menon_m_notice",
+              "place": "the printed message in Menon's flight case",
+              "room": "lodge_hall"
             }
           ]
         }
@@ -5064,7 +5128,14 @@ CREDITS
               "via": "trigger",
               "id": "t_lodge_pq_proxy_log",
               "place": "the mail link log on the front-desk PC",
-              "room": "lodge_foyer"
+              "room": "lodge_foyer",
+              "closedBy": ["lodge_proxy_log_burned"]
+            },
+            {
+              "via": "trigger",
+              "id": "t_lodge_pq_wrona_m_thermos",
+              "place": "the spare thermos in Wrona's duffel",
+              "room": "lodge_bar"
             }
           ]
         }
@@ -5187,7 +5258,8 @@ CREDITS
               "via": "trigger",
               "id": "t_lodge_pq_proxy_log",
               "place": "the mail link log on the front-desk PC",
-              "room": "lodge_foyer"
+              "room": "lodge_foyer",
+              "closedBy": ["lodge_proxy_log_burned"]
             }
           ]
         }
@@ -5277,6 +5349,13 @@ CREDITS
         "subject": "ded_l_menon",
         "source": "ask_about",
         "leadFor": "lodge_menon_w"
+      },
+      "lodge_lead_menon_notice": {
+        "text": "Ravi keeps a printed committee message in his flight case.",
+        "label": "Menon: his flight case",
+        "subject": "ded_l_menon",
+        "source": "ask_about",
+        "leadFor": "lodge_menon_m"
       },
       "lodge_lead_oduya_sleeve": {
         "text": "Delphine has an old sheet of paper in a plastic sleeve in her briefcase.",
@@ -7775,6 +7854,7 @@ CREDITS
     "se_intel_lodge_lead_quayle_reader": false,
     "se_intel_lodge_lead_menon_keys": false,
     "se_intel_lodge_lead_menon_laptop": false,
+    "se_intel_lodge_lead_menon_notice": false,
     "se_intel_lodge_lead_oduya_sleeve": false,
     "se_intel_lodge_lead_oduya_phone": false,
     "se_intel_lodge_lead_wrona_duffel": false,
@@ -7965,7 +8045,9 @@ CREDITS
     "lodge_pair_library_said": false,
     "lodge_away_ded_l_secretary": false,
     "lodge_away_ded_l_menon": false,
-    "lodge_pair_office_said": false
+    "lodge_pair_office_said": false,
+    "ops_flag_burned:members_proxy": false,
+    "lodge_proxy_log_burned": false
   },
   "accountProfiles": {
     "lodge_portal_quayle": {
@@ -8258,8 +8340,33 @@ CREDITS
       "_why": "PQ 7c: the members_proxy log is the general M route; its dealt rows carry each member's value.",
       "on": "global_variable_changed:lodge_proxy_log_done",
       "where": { "value": true },
+      "condition": "!globalVars.lodge_proxy_log_burned",
       "once": true,
       "actions": [ { "type": "grant_facts", "facts": ["lodge_menon_m", "lodge_wrona_m", "lodge_hargreaves_m"] } ]
+    },
+    {
+      "id": "t_lodge_pq_proxy_log_burn",
+      "_why": "R1 m1: the proxy log's one-try burn (engine global ops_flag_burned:members_proxy, whose colon no trigger condition or DL7 gate can name) is copied to a plain global, so the three proxy-log routes can close on it (closedBy) and the grant above is gated on it.",
+      "on": "global_variable_changed:ops_flag_burned:members_proxy",
+      "where": { "value": true },
+      "once": true,
+      "actions": [ { "type": "set_global", "key": "lodge_proxy_log_burned", "value": true } ]
+    },
+    {
+      "id": "t_lodge_pq_wrona_m_thermos",
+      "_why": "Second route to the same M cell as the mail link log (every cell needs two routes): the spare thermos in his duffel, the object the ask-about duffel lead points at. Same fact, no more.",
+      "on": "item_picked_up:notes",
+      "where": { "itemId": "lodge_item_11" },
+      "once": true,
+      "actions": [ { "type": "grant_fact", "fact": "lodge_wrona_m" } ]
+    },
+    {
+      "id": "t_lodge_pq_menon_m_notice",
+      "_why": "Second route to the same M cell as the mail link log: the printed committee message in his flight case, the object the ask-about flight-case lead points at. Same fact, no more.",
+      "on": "item_picked_up:notes",
+      "where": { "itemId": "lodge_item_66" },
+      "once": true,
+      "actions": [ { "type": "grant_fact", "fact": "lodge_menon_m" } ]
     },
     {
       "id": "t_lodge_lure_quayle_1", "on": "item_dropped:lodge_lv_quayle_1", "where": { "into": { "present": false } }, "once": false,

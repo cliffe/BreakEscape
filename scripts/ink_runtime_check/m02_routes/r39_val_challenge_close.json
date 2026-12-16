@@ -1,0 +1,14 @@
+{
+ "globals": { "cover_burned": true },
+ "steps": [
+  { "note": "r39: Val's cover challenge for a burned player. Closing the conversation at the unanswered challenge (no pick) clears nothing and opens nothing; her next talk resumes it ('Back again')." },
+  { "talk": "val", "knot": "start", "reload": "wipe" },
+  { "expect": { "cover_restored": false, "val_opened_office": false, "val_challenged": true }, "said": ["There's no external consultant booked"], "notSaid": ["She unlocks the office door"] },
+  { "talk": "val", "knot": "start", "reload": "wipe" },
+  { "expect": { "cover_restored": false, "val_opened_office": false }, "said": ["Back again"], "notSaid": ["She unlocks the office door"] },
+  { "note": "A way on exists: Bernie vouches (bernie_trusts_player). The pass is earned at the call; the Thank you is a courtesy after the door is open, so closing there keeps the office open." },
+  { "set": { "bernie_trusts_player": true } },
+  { "talk": "val", "knot": "start", "picks": ["Ring Bernie on reception. She signed me in"] },
+  { "expect": { "cover_restored": true, "val_opened_office": true }, "said": ["She unlocks the office door"] }
+ ]
+}

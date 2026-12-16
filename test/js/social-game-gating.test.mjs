@@ -29,6 +29,10 @@ test('the liveGlobalUnlock gate is social-only, and nothing else widens it', () 
   assert.equal(gate({}), false, 'a non-social scenario (m01-m10) keeps the load-time-only check');
   assert.equal(gate({ social: {} }), true, 'a lab game with a social block unlocks live');
   assert.equal(gate({ social: { characters: {} } }), true, 'any social block opts in');
+  // m07 F3: a scenario can opt in by name, and only with the literal true
+  assert.equal(gate({ liveGlobalUnlock: true }), true, 'a scenario-level liveGlobalUnlock: true opts in');
+  assert.equal(gate({ liveGlobalUnlock: 'yes' }), false, 'a truthy non-true value does not');
+  assert.equal(gate({ liveGlobalUnlock: false }), false, 'false stays load-time only');
   // A gate that read a different field, or was hard-coded true, would fail one of the above.
 });
 

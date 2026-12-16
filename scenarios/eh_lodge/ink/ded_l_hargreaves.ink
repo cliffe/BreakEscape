@@ -94,6 +94,8 @@ VAR se_intel_lodge_lead_menon_keys = false // Synced scenario global
 VAR se_intel_lodge_menon_have_1 = false // Synced scenario global
 VAR se_intel_lodge_lead_menon_laptop = false // Synced scenario global
 VAR se_intel_lodge_menon_where = false // Synced scenario global
+VAR se_intel_lodge_lead_menon_notice = false // Synced scenario global
+VAR se_intel_lodge_menon_m = false // Synced scenario global
 VAR hargreaves_asked_oduya = false
 VAR lodge_ask_hargreaves_oduya = 0 // Synced scenario global (ask-about: this pair's value, 0..5999, rendered once per game)
 VAR ded_l_oduya_heard = false // Synced scenario global
@@ -106,6 +108,7 @@ VAR lodge_ask_hargreaves_wrona = 0 // Synced scenario global (ask-about: this pa
 VAR ded_l_wrona_heard = false // Synced scenario global
 VAR se_intel_lodge_lead_wrona_duffel = false // Synced scenario global
 VAR se_intel_lodge_wrona_have_2 = false // Synced scenario global
+VAR se_intel_lodge_wrona_m = false // Synced scenario global
 VAR se_intel_lodge_lead_wrona_bench = false // Synced scenario global
 
 === function se_influence(delta, reason) ===
@@ -494,7 +497,14 @@ Narrator: No more gossip from this one tonight. Word that you were asking will g
         -> hargreaves_ask_after
     }
 }
--> hargreaves_says_menon_laptop ->
+{ menon_lead_laptop_open():
+    ~ k -= 1
+    { k == 0:
+        -> hargreaves_says_menon_laptop ->
+        -> hargreaves_ask_after
+    }
+}
+-> hargreaves_says_menon_notice ->
 -> hargreaves_ask_after
 
 === hargreaves_says_menon_keys ===
@@ -505,6 +515,11 @@ Mei Lin Hargreaves: Ravi keeps a ring of keys in his laptop bag. They jingle whe
 === hargreaves_says_menon_laptop ===
 Mei Lin Hargreaves: Ravi records the lectures on the AV laptop. I asked him for a copy of one once. #grant_fact:lodge_lead_menon_laptop
 ~ se_intel_lodge_lead_menon_laptop = true
+->->
+
+=== hargreaves_says_menon_notice ===
+Mei Lin Hargreaves: Ravi keeps a printed message from the committee in his flight case. I saw the page when he went in for a cable. #grant_fact:lodge_lead_menon_notice
+~ se_intel_lodge_lead_menon_notice = true
 ->->
 
 === hargreaves_ask_fail_menon ===
@@ -562,7 +577,7 @@ Narrator: No more gossip from this one tonight. Word that you were asking will g
 -> hargreaves_ask_after
 
 === hargreaves_says_wrona_duffel ===
-Mei Lin Hargreaves: Tomasz has a spare flask in his duffel. It fell out when he dug for his pipe, and he put it straight back. #grant_fact:lodge_lead_wrona_duffel
+Mei Lin Hargreaves: Tomasz has a spare thermos in his duffel. It fell out when he dug for his pipe, and he put it straight back. #grant_fact:lodge_lead_wrona_duffel
 ~ se_intel_lodge_lead_wrona_duffel = true
 ->->
 
@@ -621,12 +636,18 @@ Narrator: No more gossip from this one tonight. Word that you were asking will g
 === function menon_lead_laptop_open() ===
 ~ return not se_intel_lodge_lead_menon_laptop and (not se_intel_lodge_menon_where or not se_intel_lodge_menon_have_1)
 
+=== function menon_lead_notice_open() ===
+~ return not se_intel_lodge_lead_menon_notice and not se_intel_lodge_menon_m
+
 === function menon_leads_left() ===
 ~ temp n = 0
 { menon_lead_keys_open():
     ~ n += 1
 }
 { menon_lead_laptop_open():
+    ~ n += 1
+}
+{ menon_lead_notice_open():
     ~ n += 1
 }
 ~ return n
@@ -648,7 +669,7 @@ Narrator: No more gossip from this one tonight. Word that you were asking will g
 ~ return n
 
 === function wrona_lead_duffel_open() ===
-~ return not se_intel_lodge_lead_wrona_duffel and not se_intel_lodge_wrona_have_2
+~ return not se_intel_lodge_lead_wrona_duffel and not se_intel_lodge_wrona_m
 
 === function wrona_lead_bench_open() ===
 ~ return not se_intel_lodge_lead_wrona_bench and not se_intel_lodge_wrona_have_2

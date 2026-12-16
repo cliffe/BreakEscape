@@ -11,9 +11,14 @@ const bodyBytes = s => (typeof TextEncoder !== 'undefined' ? new TextEncoder().e
 // crash loses at most this much of it. Any other change carries the clock too.
 const CLOCK_ONLY_INTERVAL_MS = 5 * 60 * 1000;
 // While a started timer is running the saved run time is what a reload resumes from, and a
-// closed browser may never fire pagehide: refresh it every sync tick (the block is the same
-// small size each time; it replaces the last one, it does not add to it).
-const RUNNING_TIMER_CLOCK_INTERVAL_MS = 25 * 1000;
+// closed browser may never fire pagehide: refresh it on its own short tick (the block is the same
+// small size each time; it replaces the last one, it does not add to it). The first save comes
+// about a second after the timer starts (the global's requestSoon), so with only the 30 s tick
+// a browser killed a few seconds in (NP-1, game 24015) restored a run time near 0: the reopened
+// countdown read nearly full. Now at most this much of a run is lost.
+const RUNNING_TIMER_CLOCK_INTERVAL_MS = 8 * 1000;
+// How often the running-timer tick looks for a started timer to save (see start()).
+const RUNNING_TIMER_TICK_MS = 8 * 1000;
 
 // Fired on a successful sync so the phish re-post queues (systems/se-landing-page-client.js) can
 // re-post a build or send held while the server was unreachable. A plain window event, so this file
@@ -532,6 +537,13 @@ export class StateSync {
   start() {
     this._stopped = false;
     this.timer = setInterval(() => this.sync(), this.interval);
+    // A started scenario timer (a race countdown) keeps its saved run time fresh between the
+    // 30 s syncs. Nothing runs when no timer is started, so a quiet game sends nothing extra.
+    this._runTimerTick = setInterval(() => {
+      let running = false;
+      try { running = Object.keys(window.scenarioTimerDispatcher?.exportState?.()?.started || {}).length > 0; } catch (e) { /* no dispatcher */ }
+      if (running) this.sync();
+    }, RUNNING_TIMER_TICK_MS);
     // A reload inside the 30s window used to drop every global set since the
     // last sync, so re-entry guards (briefing_played, clone_call_done, ...)
     // replayed their scenes. Send one last sync as the page goes away.
@@ -546,6 +558,10 @@ export class StateSync {
     if (this.timer) {
       clearInterval(this.timer);
       this.timer = null;
+    }
+    if (this._runTimerTick) {
+      clearInterval(this._runTimerTick);
+      this._runTimerTick = null;
     }
     if (this._soonTimer) {
       clearTimeout(this._soonTimer);

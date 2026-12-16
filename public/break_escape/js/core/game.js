@@ -58,7 +58,7 @@ import { ScenarioTimerDispatcher } from '../ui/scenario-timer-dispatcher.js';  /
 import { GameClock } from '../systems/game-clock.js';  // Elapsed game time (resumes after a reload) and the in-game clock
 import { sightChallengeWatcher } from '../systems/npc-sight-challenge.js';  // Opt-in los.challengeOnSight guards
 import { createPendingGateWalk } from '../systems/pending-gate-walk.js';  // A far click on an open gate, re-checked in reach
-import { tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, createPendingTapUse, pixelHits, soleHit, overlapStandPoint, overlapRetryTarget, seatsGiveWay } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
+import { tapWorldPoint, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, createPendingTapUse, pixelHits, soleHit, overlapStandPoint, overlapRetryTarget, seatsGiveWay } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
 import { doorGates } from '../systems/door-gates.js';  // Gate doors: open for listed NPCs, hold, relock (sets window.doorGates)
 import '../systems/npc-sight-occlusion.js';  // Walls, doors and tall props block NPC sight (sets window.npcSightOcclusion)
 import { CommandBoardRecorder } from '../minigames/command-board/command-board-timeline.js';  // Board entries stamped as they happen
@@ -2182,8 +2182,9 @@ export async function create() {
     if (gameScenario.objectives && window.objectivesManager) {
         console.log('📋 Initializing objectives from scenario...');
         // Lab games (a `social` block) open a globalVariable-gated aim as soon as
-        // the global changes; other scenarios keep the load-time check only
-        window.objectivesManager.initialize(gameScenario.objectives, { liveGlobalUnlock: !!gameScenario.social });
+        // the global changes; so does a scenario that sets `"liveGlobalUnlock": true`
+        // at its top level (m07's optional feeder aim). Others keep the load-time check only
+        window.objectivesManager.initialize(gameScenario.objectives, { liveGlobalUnlock: !!gameScenario.social || gameScenario.liveGlobalUnlock === true });
         
         // Create UI panel (dynamically import to avoid circular dependencies)
         import('../ui/objectives-panel.js').then(module => {
@@ -2634,7 +2635,7 @@ export async function create() {
         try {
             const sx = this.scale?.transformX ? this.scale.transformX(clientX) : clientX;
             const sy = this.scale?.transformY ? this.scale.transformY(clientY) : clientY;
-            const wx = this.cameras.main.scrollX + sx, wy = this.cameras.main.scrollY + sy;
+            const { x: wx, y: wy } = tapWorldPoint({ x: sx, y: sy }, this.cameras.main);
             // her figure under the tap (opaque pixels, the 2 px slop of a real tap), not just her frame box
             return findNPCsAtPosition(wx, wy).find((s) => opaqueNear(s, wx, wy, tapAlphaAt(this))) || null;
         } catch (e) { return null; }
@@ -2661,8 +2662,8 @@ export async function create() {
         if (swallowWorldPressAfterClose()) return;
 
         // Convert screen coordinates to world coordinates
-        const worldX = this.cameras.main.scrollX + pointer.x;
-        const worldY = this.cameras.main.scrollY + pointer.y;
+        // (the zoom term matters: scroll + pointer is only right at zoom 1, B4c D)
+        const { x: worldX, y: worldY } = tapWorldPoint(pointer, this.cameras.main);
         
         // Right-click punches towards the pointer (jab, jab, cross for clicks in
         // a row). Left click and touch always move or interact; touch players
@@ -2794,6 +2795,22 @@ export async function create() {
             let nearbyInteractables = withoutLeavingNpcsIfObjects(withoutChairsIfOthers(gathered));
             if (nearbyInteractables.length && nearbyInteractables.every(c => c.leavingNpc) && objectUnderTap()) {
                 nearbyInteractables = [];
+            }
+            // Test bridge only (window.__test.lastTapPick): what this tap gathered and showed. No production global.
+            const tapBridge = window.__test;
+            if (tapBridge && typeof tapBridge.recordTapPick === 'function') {
+                const cam = this.cameras.main;
+                tapBridge.recordTapPick({
+                    worldX, worldY, pointerX: pointer.x, pointerY: pointer.y,
+                    scrollX: cam.scrollX, scrollY: cam.scrollY, zoom: cam.zoom ?? 1,
+                    candidates: nearClick.map(c => ({
+                        label: c.label, id: c.entityId ?? null, kind: c.kind ?? null,
+                        underTap: c.underTap ?? null, onObjectPixels: c.onObjectPixels ?? null, onObjectNear: c.onObjectNear ?? null,
+                        inBounds: c.inBounds ?? (c.isObject ? c.underTap : null), leavingNpc: c.leavingNpc ?? null, isNpc: !!c.isNpc
+                    })),
+                    far: { objects: farObjects.map(o => o.scenarioData?.id || o.name || null), npcs: farNpcs.map(n => n.npcId || null) },
+                    shown: nearbyInteractables.map(c => c.label)
+                });
             }
             if (nearbyInteractables.length > 1) {
                 // Opening the menu stops a walk under way (D13), outside a fight
@@ -3851,6 +3868,18 @@ const pendingDoorUse = createPendingTapUse({
         if (window.getTutorialManager) window.getTutorialManager().notifyPlayerInteracted();
         if (window.handleDoorInteraction) window.handleDoorInteraction(door);
     },
+    // A walk that ends just out of reach of a shut door (the nearest-reachable fallback stopped it 65 px
+    // out, live 16 Dec): walk to the stand point once more, as the overlap walk does. Once only; a new tap
+    // clears the pending use first; a walk that ends more than a tile past the reach is not retried.
+    onPartial: (door, now = Date.now()) => {
+        const pend = pendingDoorUse.get();
+        const p = window.player;
+        if (!pend || pend.retried || !pend.stand || !p) return false;
+        if (now - pend.progressAt < RETRY_GRACE_MS) return false;   // the path is found a frame or two after the click
+        if (Math.hypot(door.x - p.x, door.y - p.y) > DOOR_INTERACTION_RANGE + TILE_SIZE) return false;
+        movePlayerToPoint(pend.stand.x, pend.stand.y, { avoidNpcs: true });
+        return true;
+    },
     alive: (door) => !!door && !isGone(door) && door.active !== false && !!door.doorProperties && !door.doorProperties.open,
     feet: () => (window.player ? playerFeet(window.player) : null),
     onBlocked: () => tapWalkBlocked(),
@@ -3877,8 +3906,15 @@ function walkToDoor(door, { walkOnly = false } = {}) {
         targetX = player.x < door.x ? door.x - TILE_SIZE : door.x + TILE_SIZE;
         targetY = door.y;
     }
-    movePlayerToPoint(targetX, targetY);
-    if (!walkOnly) pendingDoorUse.arm(door, Date.now());
+    // Route round anyone standing in the way, as the object and person walks do. A person who stands
+    // in the doorway on purpose still stops the feet: this only picks the way round, it never pushes through.
+    movePlayerToPoint(targetX, targetY, { avoidNpcs: true });
+    if (!walkOnly) {
+        pendingDoorUse.arm(door, Date.now());
+        // The stand point, for the one retry (onPartial above) when the walk ends just out of reach
+        const pend = pendingDoorUse.get();
+        if (pend) pend.stand = { x: targetX, y: targetY };
+    }
 }
 
 // Why a pick-one menu entry can no longer be chosen ("Gone.", "Out of reach."), or null (7.1)

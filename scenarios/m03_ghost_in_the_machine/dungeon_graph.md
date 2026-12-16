@@ -440,54 +440,55 @@ flowchart TD
   rc_obj2_2{"Company Founding Plaque"}
   rc_reception_coffee_3{"Reception Coffee Station"}
   rc_zainab_laptop_4{"Zainab's Laptop"}
-  rc_npc_agent_hax_5("Agent HaX")
-  rc_npc_director_magnus_netherton_6("Director Magnus Netherton")
-  rc_npc_agent_0x47_nightshade_7("Agent 0x47 'Nightshade'")
-  rc_npc_ffion_rees_8("Ffion Rees")
-  rc_visitor_badge_9{"Visitor Badge"}
-  rc_obj10_10{"Staff Access Badge"}
-  rc_npc_zainab_hussain_11("Zainab Hussain")
-  rc_npc_yusuf_demir_12("Yusuf Demir")
-  rc_npc_agent_hax_13("Agent HaX")
-  rc_relayed_executive_keycard_14{"Executive Keycard (Nightshade's copy)"}
-  rc_m03_rfid_field_guide_15{"SAFETYNET Field Guide: RFID Cloning"}
-  rc_m03_lockpicking_field_guide_16{"SAFETYNET Field Guide: Lockpicking"}
-  rc_m03_recon_field_guide_17{"SAFETYNET Field Guide: Reconnaissance and Network Mapping"}
-  rc_m03_netexploit_field_guide_18{"SAFETYNET Field Guide: distcc Exploitation"}
-  rc_m03_cyberchef_field_guide_19{"SAFETYNET Field Guide: Encoding and Decoding with CyberChef"}
-  rc_m03_proftpd_field_guide_20{"SAFETYNET Field Guide: ProFTPD Exploitation Workflow"}
-  rc_npc_agent_hax_21("Agent HaX")
-  rc_npc_agent_0x00_22("Agent 0x00")
-  rc_hallway_cooler_23{"Water Cooler"}
-  rc_obj24_24{"Presentation Materials"}
-  rc_obj25_25{"Conference Whiteboard"}
-  rc_npc_victoria_sterling_26("Victoria Sterling")
-  rc_obj27_27{"Executive Keycard"}
-  rc_market_board_screen_28{"Market Board"}
-  rc_server_filing_cabinet_29[["Filing Cabinet"]]
-  rc_obj30_30{"Training Lab Runbook"}
-  rc_obj31_31{"Night Team Rota"}
-  rc_wall_safe_server_32[["Wall Safe"]]
-  rc_obj33_33{"Exploit Catalogue"}
-  rc_obj34_34{"Server Room Whiteboard"}
-  rc_vm_launcher_zero_day_35{"Training Lab Terminal"}
-  rc_cyberchef_workstation_36{"CyberChef Workstation"}
-  rc_flag_station_dropsite_37{"Drop-Site Terminal"}
-  rc_npc_terry_mott_38("Terry Mott")
-  rc_sterling_packed_bag_39{"Packed Bag"}
-  rc_exec_filing_cabinet_40[["Filing Cabinet"]]
-  rc_obj41_41{"Night Team Induction Sheet"}
-  rc_victoria_computer_42[["Executive Computer"]]
-  rc_obj43_43{"Unsent email to the night team (raw source)"}
-  rc_obj44_44{"Client Roster"}
-  rc_obj45_45[["Desk Drawer"]]
-  rc_obj46_46{"Hidden USB Drive"}
-  rc_obj47_47{"Performance Review"}
-  rc_obj48_48{"Family Photo"}
-  rc_obj49_49[["Danny's Workstation"]]
-  rc_obj50_50{"Folder: St. Catherine's Regional -- Infrastructure Assessment"}
-  rc_obj51_51{"Personal notes (unsent)"}
-  rc_npc_danny_foster_52("Danny Foster")
+  rc_ffion_mug_5{"Ffion's Mugs"}
+  rc_npc_agent_hax_6("Agent HaX")
+  rc_npc_director_magnus_netherton_7("Director Magnus Netherton")
+  rc_npc_agent_0x47_nightshade_8("Agent 0x47 'Nightshade'")
+  rc_npc_ffion_rees_9("Ffion Rees")
+  rc_visitor_badge_10{"Visitor Badge"}
+  rc_obj11_11{"Staff Access Badge"}
+  rc_npc_zainab_hussain_12("Zainab Hussain")
+  rc_npc_yusuf_demir_13("Yusuf Demir")
+  rc_npc_agent_hax_14("Agent HaX")
+  rc_relayed_executive_keycard_15{"Executive Keycard (Nightshade's copy)"}
+  rc_m03_rfid_field_guide_16{"SAFETYNET Field Guide: RFID Cloning"}
+  rc_m03_lockpicking_field_guide_17{"SAFETYNET Field Guide: Lockpicking"}
+  rc_m03_recon_field_guide_18{"SAFETYNET Field Guide: Reconnaissance and Network Mapping"}
+  rc_m03_netexploit_field_guide_19{"SAFETYNET Field Guide: distcc Exploitation"}
+  rc_m03_cyberchef_field_guide_20{"SAFETYNET Field Guide: Encoding and Decoding with CyberChef"}
+  rc_m03_proftpd_field_guide_21{"SAFETYNET Field Guide: ProFTPD Exploitation Workflow"}
+  rc_npc_agent_hax_22("Agent HaX")
+  rc_npc_agent_0x00_23("Agent 0x00")
+  rc_hallway_cooler_24{"Water Cooler"}
+  rc_obj25_25{"Presentation Materials"}
+  rc_obj26_26{"Conference Whiteboard"}
+  rc_npc_victoria_sterling_27("Victoria Sterling")
+  rc_obj28_28{"Executive Keycard"}
+  rc_market_board_screen_29{"Market Board"}
+  rc_server_filing_cabinet_30[["Filing Cabinet"]]
+  rc_obj31_31{"Training Lab Runbook"}
+  rc_obj32_32{"Night Team Rota"}
+  rc_wall_safe_server_33[["Wall Safe"]]
+  rc_obj34_34{"Exploit Catalogue"}
+  rc_obj35_35{"Server Room Whiteboard"}
+  rc_vm_launcher_zero_day_36{"Training Lab Terminal"}
+  rc_cyberchef_workstation_37{"CyberChef Workstation"}
+  rc_flag_station_dropsite_38{"Drop-Site Terminal"}
+  rc_npc_terry_mott_39("Terry Mott")
+  rc_sterling_packed_bag_40{"Packed Bag"}
+  rc_exec_filing_cabinet_41[["Filing Cabinet"]]
+  rc_obj42_42{"Night Team Induction Sheet"}
+  rc_victoria_computer_43[["Executive Computer"]]
+  rc_obj44_44{"Unsent email to the night team (raw source)"}
+  rc_obj45_45{"Client Roster"}
+  rc_obj46_46[["Desk Drawer"]]
+  rc_obj47_47{"Hidden USB Drive"}
+  rc_obj48_48{"Performance Review"}
+  rc_obj49_49{"Family Photo"}
+  rc_obj50_50[["Danny's Workstation"]]
+  rc_obj51_51{"Folder: St. Catherine's Regional -- Infrastructure Assessment"}
+  rc_obj52_52{"Personal notes (unsent)"}
+  rc_npc_danny_foster_53("Danny Foster")
 
   reception_lobby --> main_hallway
   main_hallway --> conference_room_01
@@ -499,59 +500,60 @@ flowchart TD
   reception_lobby --> rc_obj2_2
   reception_lobby --> rc_reception_coffee_3
   reception_lobby --> rc_zainab_laptop_4
-  reception_lobby --> rc_npc_agent_hax_5
-  reception_lobby --> rc_npc_director_magnus_netherton_6
-  reception_lobby --> rc_npc_agent_0x47_nightshade_7
-  reception_lobby --> rc_npc_ffion_rees_8
-  rc_npc_ffion_rees_8 --> rc_visitor_badge_9
-  rc_npc_ffion_rees_8 --> rc_obj10_10
-  reception_lobby --> rc_npc_zainab_hussain_11
-  reception_lobby --> rc_npc_yusuf_demir_12
-  reception_lobby --> rc_npc_agent_hax_13
-  rc_npc_agent_hax_13 --> rc_relayed_executive_keycard_14
-  rc_npc_agent_hax_13 --> rc_m03_rfid_field_guide_15
-  rc_npc_agent_hax_13 --> rc_m03_lockpicking_field_guide_16
-  rc_npc_agent_hax_13 --> rc_m03_recon_field_guide_17
-  rc_npc_agent_hax_13 --> rc_m03_netexploit_field_guide_18
-  rc_npc_agent_hax_13 --> rc_m03_cyberchef_field_guide_19
-  rc_npc_agent_hax_13 --> rc_m03_proftpd_field_guide_20
-  reception_lobby --> rc_npc_agent_hax_21
-  reception_lobby --> rc_npc_agent_0x00_22
-  main_hallway --> rc_hallway_cooler_23
-  conference_room_01 --> rc_obj24_24
+  reception_lobby --> rc_ffion_mug_5
+  reception_lobby --> rc_npc_agent_hax_6
+  reception_lobby --> rc_npc_director_magnus_netherton_7
+  reception_lobby --> rc_npc_agent_0x47_nightshade_8
+  reception_lobby --> rc_npc_ffion_rees_9
+  rc_npc_ffion_rees_9 --> rc_visitor_badge_10
+  rc_npc_ffion_rees_9 --> rc_obj11_11
+  reception_lobby --> rc_npc_zainab_hussain_12
+  reception_lobby --> rc_npc_yusuf_demir_13
+  reception_lobby --> rc_npc_agent_hax_14
+  rc_npc_agent_hax_14 --> rc_relayed_executive_keycard_15
+  rc_npc_agent_hax_14 --> rc_m03_rfid_field_guide_16
+  rc_npc_agent_hax_14 --> rc_m03_lockpicking_field_guide_17
+  rc_npc_agent_hax_14 --> rc_m03_recon_field_guide_18
+  rc_npc_agent_hax_14 --> rc_m03_netexploit_field_guide_19
+  rc_npc_agent_hax_14 --> rc_m03_cyberchef_field_guide_20
+  rc_npc_agent_hax_14 --> rc_m03_proftpd_field_guide_21
+  reception_lobby --> rc_npc_agent_hax_22
+  reception_lobby --> rc_npc_agent_0x00_23
+  main_hallway --> rc_hallway_cooler_24
   conference_room_01 --> rc_obj25_25
-  conference_room_01 --> rc_npc_victoria_sterling_26
-  rc_npc_victoria_sterling_26 --> rc_obj27_27
-  server_room --> rc_market_board_screen_28
-  server_room --> rc_server_filing_cabinet_29
-  rc_server_filing_cabinet_29 --> rc_obj30_30
-  rc_server_filing_cabinet_29 --> rc_obj31_31
-  server_room --> rc_wall_safe_server_32
-  rc_wall_safe_server_32 --> rc_obj33_33
-  server_room --> rc_obj34_34
-  server_room --> rc_vm_launcher_zero_day_35
-  server_room --> rc_cyberchef_workstation_36
-  server_room --> rc_flag_station_dropsite_37
-  executive_wing_hallway --> rc_npc_terry_mott_38
-  executive_office --> rc_sterling_packed_bag_39
-  executive_office --> rc_exec_filing_cabinet_40
-  rc_exec_filing_cabinet_40 --> rc_obj41_41
-  executive_office --> rc_victoria_computer_42
-  rc_victoria_computer_42 --> rc_obj43_43
-  rc_victoria_computer_42 --> rc_obj44_44
-  executive_office --> rc_obj45_45
-  rc_obj45_45 --> rc_obj46_46
-  danny_office --> rc_obj47_47
+  conference_room_01 --> rc_obj26_26
+  conference_room_01 --> rc_npc_victoria_sterling_27
+  rc_npc_victoria_sterling_27 --> rc_obj28_28
+  server_room --> rc_market_board_screen_29
+  server_room --> rc_server_filing_cabinet_30
+  rc_server_filing_cabinet_30 --> rc_obj31_31
+  rc_server_filing_cabinet_30 --> rc_obj32_32
+  server_room --> rc_wall_safe_server_33
+  rc_wall_safe_server_33 --> rc_obj34_34
+  server_room --> rc_obj35_35
+  server_room --> rc_vm_launcher_zero_day_36
+  server_room --> rc_cyberchef_workstation_37
+  server_room --> rc_flag_station_dropsite_38
+  executive_wing_hallway --> rc_npc_terry_mott_39
+  executive_office --> rc_sterling_packed_bag_40
+  executive_office --> rc_exec_filing_cabinet_41
+  rc_exec_filing_cabinet_41 --> rc_obj42_42
+  executive_office --> rc_victoria_computer_43
+  rc_victoria_computer_43 --> rc_obj44_44
+  rc_victoria_computer_43 --> rc_obj45_45
+  executive_office --> rc_obj46_46
+  rc_obj46_46 --> rc_obj47_47
   danny_office --> rc_obj48_48
   danny_office --> rc_obj49_49
-  rc_obj49_49 --> rc_obj50_50
-  rc_obj49_49 --> rc_obj51_51
-  danny_office --> rc_npc_danny_foster_52
+  danny_office --> rc_obj50_50
+  rc_obj50_50 --> rc_obj51_51
+  rc_obj50_50 --> rc_obj52_52
+  danny_office --> rc_npc_danny_foster_53
 
   class reception_lobby,main_hallway,executive_wing_hallway,danny_office room
   class conference_room_01,server_room,executive_office lock
-  class rc_obj1_1,rc_obj2_2,rc_reception_coffee_3,rc_zainab_laptop_4,rc_visitor_badge_9,rc_obj10_10,rc_relayed_executive_keycard_14,rc_m03_rfid_field_guide_15,rc_m03_lockpicking_field_guide_16,rc_m03_recon_field_guide_17,rc_m03_netexploit_field_guide_18,rc_m03_cyberchef_field_guide_19,rc_m03_proftpd_field_guide_20,rc_hallway_cooler_23,rc_obj24_24,rc_obj25_25,rc_obj27_27,rc_market_board_screen_28,rc_obj30_30,rc_obj31_31,rc_obj33_33,rc_obj34_34,rc_vm_launcher_zero_day_35,rc_cyberchef_workstation_36,rc_flag_station_dropsite_37,rc_sterling_packed_bag_39,rc_obj41_41,rc_obj43_43,rc_obj44_44,rc_obj46_46,rc_obj47_47,rc_obj48_48,rc_obj50_50,rc_obj51_51 item
-  class rc_npc_agent_hax_5,rc_npc_director_magnus_netherton_6,rc_npc_agent_0x47_nightshade_7,rc_npc_ffion_rees_8,rc_npc_zainab_hussain_11,rc_npc_yusuf_demir_12,rc_npc_agent_hax_13,rc_npc_agent_hax_21,rc_npc_agent_0x00_22,rc_npc_victoria_sterling_26,rc_npc_terry_mott_38,rc_npc_danny_foster_52 npc
-  class rc_server_filing_cabinet_29,rc_wall_safe_server_32,rc_exec_filing_cabinet_40,rc_victoria_computer_42,rc_obj45_45,rc_obj49_49 container
+  class rc_obj1_1,rc_obj2_2,rc_reception_coffee_3,rc_zainab_laptop_4,rc_ffion_mug_5,rc_visitor_badge_10,rc_obj11_11,rc_relayed_executive_keycard_15,rc_m03_rfid_field_guide_16,rc_m03_lockpicking_field_guide_17,rc_m03_recon_field_guide_18,rc_m03_netexploit_field_guide_19,rc_m03_cyberchef_field_guide_20,rc_m03_proftpd_field_guide_21,rc_hallway_cooler_24,rc_obj25_25,rc_obj26_26,rc_obj28_28,rc_market_board_screen_29,rc_obj31_31,rc_obj32_32,rc_obj34_34,rc_obj35_35,rc_vm_launcher_zero_day_36,rc_cyberchef_workstation_37,rc_flag_station_dropsite_38,rc_sterling_packed_bag_40,rc_obj42_42,rc_obj44_44,rc_obj45_45,rc_obj47_47,rc_obj48_48,rc_obj49_49,rc_obj51_51,rc_obj52_52 item
+  class rc_npc_agent_hax_6,rc_npc_director_magnus_netherton_7,rc_npc_agent_0x47_nightshade_8,rc_npc_ffion_rees_9,rc_npc_zainab_hussain_12,rc_npc_yusuf_demir_13,rc_npc_agent_hax_14,rc_npc_agent_hax_22,rc_npc_agent_0x00_23,rc_npc_victoria_sterling_27,rc_npc_terry_mott_39,rc_npc_danny_foster_53 npc
+  class rc_server_filing_cabinet_30,rc_wall_safe_server_33,rc_exec_filing_cabinet_41,rc_victoria_computer_43,rc_obj46_46,rc_obj50_50 container
   class node_start start
 ```

@@ -1,0 +1,7 @@
+{
+  "display_name": "Test: tap pick at zoom",
+  "description": "Engine test for the tap pick at camera zoom 1 and 2: two NPCs with overlapping frames, an NPC standing on a floor slip, and a lone slip.",
+  "difficulty_level": 1,
+  "secgen_scenario": null,
+  "collection": "testing"
+}

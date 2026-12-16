@@ -67,6 +67,21 @@ test('cut profile: lowest opaque row is 63 - x on the leaf side, 43 on the squar
     }
 });
 
+test('effective wall-cut clear: 63 - x rows on the leaf side, whole canvas (96) at x 22-29 (cutClearCols: the topper stripe shows below the square) and on the seams', async () => {
+    const ds = await import(join(here, '../../public/break_escape/js/systems/door-styles.js'));
+    const profile = [];
+    for (let x = 0; x < 32; x++) {
+        let low = colRange(square, 0, x).hi;
+        for (let f = 0; f < 5; f++) low = Math.max(low, colRange(leaf, f, x).hi);
+        profile.push(low);
+    }
+    const rects = ds.wallCutClearRects(profile, 96, ds.DOOR_STYLES.sd2.side.cutClearCols);
+    for (let x = 0; x < 32; x++) {
+        const expected = x < 20 ? 64 - x : 96;
+        assert.equal(rects[x][3], expected, `column ${x}`);
+    }
+});
+
 test('square is 8 wide (x 22-29) and 32 rows high including its frame, level at rows 12-43; the seam columns stay empty', () => {
     for (let x = 0; x < 32; x++) {
         const r = colRange(square, 0, x);

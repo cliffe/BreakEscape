@@ -980,8 +980,14 @@ function updateHoldWalk() {
     if (now - holdWalkStartTime < HOLD_WALK_DELAY) return false; // still within click window
 
     // Take over from any in-flight pathfinding route and head straight for the cursor.
-    const worldX = gameRef.cameras.main.scrollX + pointer.x;
-    const worldY = gameRef.cameras.main.scrollY + pointer.y;
+    // Screen to world with the camera zoom (same mapping as tap-pick.js tapWorldPoint; inline so
+    // this module gains no import): scroll + half + (point - half) / zoom
+    const holdCam = gameRef.cameras.main;
+    const holdZoom = holdCam.zoom || 1;
+    const holdHalfW = (holdCam.width || 0) / 2;
+    const holdHalfH = (holdCam.height || 0) / 2;
+    const worldX = holdCam.scrollX + holdHalfW + (pointer.x - holdHalfW) / holdZoom;
+    const worldY = holdCam.scrollY + holdHalfH + (pointer.y - holdHalfH) / holdZoom;
     playerPath = [];
     playerPathIndex = 0;
     playerFollowingPath = false;

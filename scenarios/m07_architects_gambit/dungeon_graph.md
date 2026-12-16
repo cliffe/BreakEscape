@@ -14,7 +14,7 @@ Four ENTROPY operations went live inside the same sixty seconds. SAFETYNET has o
 | Physical locks | 8 |
 | AND-gate convergences | 1 |
 | Rooms | 6 |
-| Puzzle graph nodes / edges | 42 / 49 |
+| Puzzle graph nodes / edges | 43 / 51 |
 | Story graph nodes / edges | 9 / 6 |
 
 ## Critical Path
@@ -91,6 +91,7 @@ flowchart TD
   operations_floor("Operations Floor")
   plant_maintenance_key{"Plant Maintenance Key"}
   shift_handover_sheet{"Shift Handover Sheet"}
+  abandoned_operator_workstation{"Abandoned Operator Workstation"}
   field_console_kali["Field Console (Kali)"]
   safetynet_relay_terminal{"SAFETYNET Relay Terminal"}
   npc_elena_rodriguez{"Elena Rodriguez"}
@@ -135,6 +136,8 @@ flowchart TD
   plant_maintenance_key --> door_generator_room
   operations_floor --> shift_handover_sheet
   shift_handover_sheet --> lock_badge_printer
+  operations_floor --> abandoned_operator_workstation
+  abandoned_operator_workstation --> door_scada_control
   server_room --> field_console_kali
   server_room --> safetynet_relay_terminal
   safetynet_relay_terminal --> door_scada_control
@@ -164,7 +167,7 @@ flowchart TD
 
   class door_server_room,door_scada_control,door_generator_room,door_cable_vault,lock_badge_printer,contractor_badge_station,lock_crisis_control_system,cascade_control_system lock
   class server_room,scada_control,generator_room,cable_vault,security_checkpoint,operations_floor room
-  class lock_pick_kit,rfid_cloner,fingerprint_kit,threat_desk_summary_tasking_02_41_pt,audited_visitor_log,shift_handover_sheet,safetynet_relay_terminal,signed_casualty_projection,plant_maintenance_log,recovered_site_reference_tomb_gamma,intercepted_mail_deployment_confirmed item
+  class lock_pick_kit,rfid_cloner,fingerprint_kit,threat_desk_summary_tasking_02_41_pt,audited_visitor_log,shift_handover_sheet,abandoned_operator_workstation,safetynet_relay_terminal,signed_casualty_projection,plant_maintenance_log,recovered_site_reference_tomb_gamma,intercepted_mail_deployment_confirmed item
   class printed_contractor_badge,npc_ray_hollis,server_zone_badge_r_hollis,plant_maintenance_key,npc_elena_rodriguez,backup_power_transfer_switch key
   class field_console_kali,vmch_recover_coordination_traffic,vmch_intercept_c2_channel,vmch_escalate_on_attack_host,vmch_terminate_cascade_scripts vm
   class action_question_elena action
@@ -267,6 +270,7 @@ flowchart TD
   operations_floor("Operations Floor")
   plant_maintenance_key{"Plant Maintenance Key"}
   shift_handover_sheet{"Shift Handover Sheet"}
+  abandoned_operator_workstation{"Abandoned Operator Workstation"}
   field_console_kali["Field Console (Kali)"]
   safetynet_relay_terminal{"SAFETYNET Relay Terminal"}
   npc_elena_rodriguez{"Elena Rodriguez"}
@@ -320,6 +324,8 @@ flowchart TD
   plant_maintenance_key --> door_generator_room
   operations_floor --> shift_handover_sheet
   shift_handover_sheet --> lock_badge_printer
+  operations_floor --> abandoned_operator_workstation
+  abandoned_operator_workstation --> door_scada_control
   server_room --> field_console_kali
   server_room --> safetynet_relay_terminal
   safetynet_relay_terminal --> door_scada_control
@@ -366,7 +372,7 @@ flowchart TD
 
   class door_server_room,door_scada_control,door_generator_room,door_cable_vault,lock_badge_printer,contractor_badge_station,lock_crisis_control_system,cascade_control_system lock
   class server_room,scada_control,generator_room,cable_vault,security_checkpoint,operations_floor room
-  class lock_pick_kit,rfid_cloner,fingerprint_kit,threat_desk_summary_tasking_02_41_pt,audited_visitor_log,shift_handover_sheet,safetynet_relay_terminal,signed_casualty_projection,plant_maintenance_log,recovered_site_reference_tomb_gamma,intercepted_mail_deployment_confirmed item
+  class lock_pick_kit,rfid_cloner,fingerprint_kit,threat_desk_summary_tasking_02_41_pt,audited_visitor_log,shift_handover_sheet,abandoned_operator_workstation,safetynet_relay_terminal,signed_casualty_projection,plant_maintenance_log,recovered_site_reference_tomb_gamma,intercepted_mail_deployment_confirmed item
   class printed_contractor_badge,npc_ray_hollis,server_zone_badge_r_hollis,plant_maintenance_key,npc_elena_rodriguez,backup_power_transfer_switch key
   class field_console_kali,vmch_recover_coordination_traffic,vmch_intercept_c2_channel,vmch_escalate_on_attack_host,vmch_terminate_cascade_scripts vm
   class action_question_elena,story_enter_scada_control_authorised_personnel action

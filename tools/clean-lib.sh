@@ -71,6 +71,7 @@ unset _f _clean_vars _clean_env _clean_used _clean_own_env
 : "${CLEAN_SCRATCH_DAYS=3}"
 : "${CLEAN_TMPDIR_ROOTS=}"
 : "${CLEAN_TMPDIR_DAYS=2}"
+: "${CLEAN_SYSTMP_ROOTS=}"
 : "${CLEAN_RM_ROOTS=}"
 : "${CLEAN_CACHE_ROOTS=}"
 : "${CLEAN_OWN_SCRATCH=}"
@@ -93,7 +94,7 @@ done
 if [ "$CLEAN_LOW_PCT" -gt 100 ] 2>/dev/null; then echo "clean: CLEAN_LOW_PCT must be 0 to 100" >&2; _clean_bad=1; fi
 # Roots and the keep list are space-separated words: no glob characters, and (for
 # roots) no whitespace inside a path, which a word list cannot hold.
-for _k in CLEAN_SCRATCH_ROOTS CLEAN_TRAIN_ROOTS CLEAN_TMPDIR_ROOTS CLEAN_RM_ROOTS CLEAN_CACHE_ROOTS CLEAN_KEEP CLEAN_SYMLINK_DIRS CLEAN_OWN_SCRATCH CLEAN_PROTECT_EXTRA CLEAN_LOG_FILES CLEAN_LOG_TMP_DIR; do
+for _k in CLEAN_SCRATCH_ROOTS CLEAN_TRAIN_ROOTS CLEAN_TMPDIR_ROOTS CLEAN_SYSTMP_ROOTS CLEAN_RM_ROOTS CLEAN_CACHE_ROOTS CLEAN_KEEP CLEAN_SYMLINK_DIRS CLEAN_OWN_SCRATCH CLEAN_PROTECT_EXTRA CLEAN_LOG_FILES CLEAN_LOG_TMP_DIR; do
   case "${!_k}" in *[\*\?\[]*) echo "clean: $_k must not contain glob characters" >&2; _clean_bad=1;; esac
   case "${!_k}" in *$'\n'*|*$'\t'*) echo "clean: $_k must be space separated" >&2; _clean_bad=1;; esac
 done
@@ -138,6 +139,17 @@ _clean_noroot=$(
   for _x in /root /home/*; do [ -d "$_x" ] && realpath -e -- "$_x"; done)
 # Real paths a root may not be or contain (but may lie inside).
 _clean_noexact=$(for _x in /tmp /var/tmp /home; do [ -e "$_x" ] && realpath -e -- "$_x"; done)
+# System temp roots (tmpdirs only): each must resolve to exactly /tmp or /var/tmp.
+# They are never safe-rm roots and never other categories' roots; cat_tmpdirs
+# adds its own owner and Claude-session checks for them.
+CLEAN_SYSTMP_RESOLVED=
+for _r in $CLEAN_SYSTMP_ROOTS; do
+  _rr=$(realpath -m -- "$_r")
+  case "$_rr" in
+    /tmp|/var/tmp) CLEAN_SYSTMP_RESOLVED="$CLEAN_SYSTMP_RESOLVED $_rr";;
+    *) echo "clean: CLEAN_SYSTMP_ROOTS may only name /tmp or /var/tmp, not $_r ($_rr)" >&2; exit 2;;
+  esac
+done
 CLEAN_ROOTS_RESOLVED=
 for _r in $CLEAN_SCRATCH_ROOTS $CLEAN_TRAIN_ROOTS $CLEAN_TMPDIR_ROOTS $CLEAN_RM_ROOTS; do
   case "$_r" in /*) ;; *) echo "clean: root $_r is not an absolute path" >&2; exit 2;; esac

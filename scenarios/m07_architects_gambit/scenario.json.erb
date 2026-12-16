@@ -98,6 +98,8 @@ scada_password = "CascadeWindow19"
   },
 
   "npcThoughts": false,
+  "_liveGlobalUnlock_comment": "VM-test F3: opens the optional reclose_the_feeders aim the moment mercer_sabotage_started turns true (or at load if already true). Nothing calls unlockAim for it; the engine only watched globals in lab games.",
+  "liveGlobalUnlock": true,
   "startRoom": "security_checkpoint",
   "combat": { "respawnCheckpoint": { "room": "server_room", "x": 2, "y": 5, "whenGlobal": "ko_servers_passed" } },
 
@@ -2292,6 +2294,10 @@ scada_password = "CascadeWindow19"
         {
           "type": "pc",
           "id": "ops_floor_workstation",
+          <%# VM-test F1: a second in-world source for the control room password (Elena is the easier route; flag 2's listener capture is the VM route). A sticky under the keyboard on a room on the path, no step spelled out. %>
+          "puzzle_graph_role": "clue",
+          "puzzle_graph_reveals": "scada_door_password",
+          "puzzle_graph_unlocks": "scada_control",
           "affordance": false,
           "name": "Abandoned Operator Workstation",
           "host": "OPS-WS-03",
@@ -2301,7 +2307,7 @@ scada_password = "CascadeWindow19"
           "readable": true,
           "readDisplay": "gameDisplay",
           "addToNotes": false,
-          "text": "READ-ONLY GRID VIEW -- OPERATOR POSITION 3\n\nSUBSTATIONS ON LINE\n147 / 147\n\nREBALANCING\nDISABLED BY OPERATOR\n\nBREAKER CONTROL\nREMOTE SESSION -- this position cannot take control\n\nA sticky note on the bezel: \"If it says REMOTE, ring Halvorsen. Do NOT try to take control from here.\""
+          "text": "READ-ONLY GRID VIEW -- OPERATOR POSITION 3\n\nSUBSTATIONS ON LINE\n147 / 147\n\nREBALANCING\nDISABLED BY OPERATOR\n\nBREAKER CONTROL\nREMOTE SESSION -- this position cannot take control\n\nA sticky note on the bezel: \"If it says REMOTE, ring Halvorsen. Do NOT try to take control from here.\"\n\nA second sticky, under the keyboard, in the contractor's block capitals: \"CONTROL ROOM LOGIN SINCE THE 16 JUN RENEWAL: <%= scada_password %>. Told Halvorsen to change it. Nobody has.\""
         },
 <%# Office life: the cooler in the room's south-west corner. Base type name, no position (claims the Tiled sprite). %>
         {

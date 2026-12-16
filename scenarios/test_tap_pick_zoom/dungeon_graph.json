@@ -1,0 +1,10 @@
+{
+  "scenario": "test_tap_pick_zoom",
+  "start_room": "tp_room",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}

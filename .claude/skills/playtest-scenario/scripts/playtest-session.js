@@ -1227,7 +1227,7 @@ const vmSteps = createVmSteps({
         const pool = [...document.querySelectorAll(selector || 'button, [role="button"], a, [class*="choice"], [class*="menu-item"], [class*="-button"], [class*="-btn"]')];
         const seen = (el) => {
           const r = el.getBoundingClientRect();
-          return el.offsetParent !== null && r.width > 2 && r.height > 2 &&
+          return (el.offsetParent !== null || getComputedStyle(el).position === 'fixed') && r.width > 2 && r.height > 2 &&
             r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
         };
         const visible = pool.filter(seen);

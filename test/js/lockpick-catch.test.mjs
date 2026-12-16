@@ -125,6 +125,88 @@ test('the hold does not outlive its catcher: a new NPC set-up decides afresh', (
     assert.equal(d.emitted.length, 0);
 });
 
+// First-catch hint (eh_lodge proxy-log routes fix 5): the first stopped pick of a game
+// says once, in plain narrator text, that someone is watching and to wait. No answer.
+test('first catch shows one narrator hint; a second catch is silent', async () => {
+    const { resetCatchHint, CATCH_HINT } = await import(catchUrl);
+    resetCatchHint();
+    const shown = [];
+    window.gameAlert = (...args) => shown.push(args);
+    setup();
+    const a = { scenarioData: { id: 'bag_a' }, roomId: 'checkpoint' };
+    const b = { scenarioData: { id: 'bag_b' }, roomId: 'checkpoint' };
+    assert.equal(catchLockpickInView(a)?.id, 'guard');
+    assert.equal(shown.length, 1);
+    assert.equal(shown[0][0], CATCH_HINT);
+    assert.match(CATCH_HINT, /watching/i);
+    assert.match(CATCH_HINT, /look away/i);
+    assert.equal(catchLockpickInView(b)?.id, 'guard');
+    assert.equal(shown.length, 1);
+    delete window.gameAlert;
+});
+
+// Scenario field catchHint: absent = the generic line once; false = no toast; string = that text once.
+async function catchTwice(scenario) {
+    const { resetCatchHint } = await import(catchUrl);
+    resetCatchHint();
+    const shown = [];
+    window.gameAlert = (...args) => shown.push(args);
+    window.gameScenario = scenario;
+    setup();
+    const a = { scenarioData: { id: 'bag_a' }, roomId: 'checkpoint' };
+    const b = { scenarioData: { id: 'bag_b' }, roomId: 'checkpoint' };
+    assert.equal(catchLockpickInView(a)?.id, 'guard');
+    assert.equal(catchLockpickInView(b)?.id, 'guard');
+    delete window.gameAlert;
+    delete window.gameScenario;
+    return shown;
+}
+
+test('catchHint absent: the generic line, once', async () => {
+    const { CATCH_HINT } = await import(catchUrl);
+    const shown = await catchTwice({});
+    assert.equal(shown.length, 1);
+    assert.equal(shown[0][0], CATCH_HINT);
+});
+
+test('catchHint false: no toast at all', async () => {
+    const shown = await catchTwice({ catchHint: false });
+    assert.equal(shown.length, 0);
+});
+
+test('catchHint string: that text replaces the line, once, as plain text', async () => {
+    const { CATCH_HINT } = await import(catchUrl);
+    const custom = 'The porter is looking <b>your way</b>.';
+    const shown = await catchTwice({ catchHint: custom });
+    assert.equal(shown.length, 1);
+    assert.equal(shown[0][0], custom);
+    assert.notEqual(shown[0][0], CATCH_HINT);
+    assert.notEqual(shown[0][4]?.html, true);
+});
+
+test('catchHint of another type (true, empty string) falls back to the generic line', async () => {
+    const { CATCH_HINT } = await import(catchUrl);
+    for (const bad of [true, '', 5, null]) {
+        const shown = await catchTwice({ catchHint: bad });
+        assert.equal(shown.length, 1);
+        assert.equal(shown[0][0], CATCH_HINT);
+    }
+});
+
+test('no hint when nobody catches the pick, and the hint is not spent by it', async () => {
+    const { resetCatchHint } = await import(catchUrl);
+    resetCatchHint();
+    const shown = [];
+    window.gameAlert = (...args) => shown.push(args);
+    setup({ guardRoom: 'elsewhere' });
+    assert.equal(catchLockpickInView(door), null);
+    assert.equal(shown.length, 0);
+    setup();
+    assert.equal(catchLockpickInView({ doorProperties: { roomId: 'checkpoint', connectedRoom: 'x' } })?.id, 'guard');
+    assert.equal(shown.length, 1);
+    delete window.gameAlert;
+});
+
 // m02 Gary: his catch is conditioned on which lock is picked (data.lockable.scenarioData.id).
 test('a catch conditioned on the lock only fires for that lock; the other pick goes ahead', () => {
     const d = setup();

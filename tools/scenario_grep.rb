@@ -15,7 +15,9 @@
 # of 4 or more digits) unless the same ERB file assigns that value in its
 # header or first <% %> block (the blocklist is built internally, never
 # printed). It also shows identifiers in ink { } conditions and gates; numbers
-# and strings that fail the rule stay masked.
+# and strings that fail the rule stay masked. Values of secret-named keys
+# (password, pin, code, hash...) and "requires" values on non-item locks
+# (password, pin, login...) are blocked too, in the file and in ink beside it.
 #
 # PATTERN is a Ruby regex matched against the RAW line, so ids and keys can be
 # found. Only the masked text is printed; the raw line and the pattern are
@@ -63,6 +65,59 @@ module ScenarioGrep
       lines[i].scan(/%[wWiI]\[([^\]]*)\]/) { |m| m[0].split.each { |w| set << w.downcase } }
     end
     set
+  end
+
+  # Key names whose string values are secrets (passwords, PINs, codes).
+  SECRET_KEY = /pass|pin|code|secret|answer|hash|phrase|credential|combination|solution/i
+  # Lock types whose "requires" names an item or person, not a secret.
+  ITEM_LOCKS = %w[key rfid biometric bluetooth].freeze
+  KV = /"(\w+)"\s*:\s*"((?:[^"\\]|\\.)*)"/
+
+  # The lockType of the object enclosing line idx, or nil (brace counting,
+  # strings ignored; a heuristic that fails safe: nil means blocked).
+  def enclosing_lock_type(lines, idx)
+    depth = 0
+    start = idx
+    idx.downto(0) do |i|
+      s = lines[i].gsub(STRING, '""')
+      s = s[0...s.index('"requires"')] if i == idx && s.include?('"requires"')
+      depth += s.count('}') - s.count('{')
+      start = i
+      break if depth.negative?
+    end
+    depth = 0
+    (start...lines.size).each do |i|
+      t = lines[i][/"lockType"\s*:\s*"(\w+)"/, 1]
+      return t if t && depth <= 1
+      depth += lines[i].gsub(STRING, '""').count('{') - lines[i].gsub(STRING, '""').count('}')
+      break if depth <= 0 && i > start
+    end
+    nil
+  end
+
+  # Downcased secret values in one JSON/ERB file: values of secret-named keys,
+  # and "requires" values unless their lock takes an item or person.
+  def secret_values(lines)
+    set = Set.new
+    lines.each_with_index do |l, i|
+      l.scan(KV) do |k, v|
+        if k.match?(SECRET_KEY) || (k == 'requires' && !ITEM_LOCKS.include?(enclosing_lock_type(lines, i)))
+          set << v.downcase
+        end
+      end
+    end
+    set
+  end
+
+  # Secret values from the scenario files beside an ink file (its folder and
+  # the parent, where scenario.json.erb lives).
+  def sibling_secrets(file, cache)
+    dirs = [File.dirname(file), File.dirname(File.dirname(file))]
+    dirs.each_with_object(Set.new) do |d, set|
+      cache[d] ||= Dir.glob(File.join(d, '*')).select { |f| File.file?(f) && f.match?(/\.json(\.erb)?\z/) }
+                      .reduce(Set.new) { |s, f| s | secret_values(File.binread(f).force_encoding('UTF-8').scrub('?').lines) }
+      set.merge(cache[d])
+    end
   end
 
   # Renders the condition part of one { } group, or nil if it is not a gate.
@@ -232,13 +287,14 @@ module ScenarioGrep
   def search(re, files, context, out, prose: false, ids: false)
     hits = 0
     first_group = true
+    secret_cache = {}
     files.each do |file|
       raw = File.binread(file).force_encoding('UTF-8').scrub('?')
       lines = raw.lines
       shown_lines = file.end_with?('.ink') ? strip_ink_comments(lines) : lines
       hidden = hidden_lines(lines, file.end_with?('.erb'))
       kind = if file.end_with?('.ink') then :ink elsif file.end_with?('.md') then :md else :json end
-      blocked = ids ? header_blocklist(lines, hidden) : nil
+      blocked = ids ? header_blocklist(lines, hidden) | secret_values(lines) | sibling_secrets(file, secret_cache) : nil
       matches = lines.each_index.select { |i| re.match?(lines[i]) }
       next if matches.empty?
 

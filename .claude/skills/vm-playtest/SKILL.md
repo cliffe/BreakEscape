@@ -146,7 +146,7 @@ Refused unless the verdict is `ready` (a `stale` set needs `--accept-stale` afte
 **4. Log the browser in** (shared with the capture rig):
 
 ```
-node tools/video/capture/login.mjs --email <account>
+node tools/video/capture/login.mjs --email <account full email>
 ```
 
 Signs in with `PLAYTEST_PASSWORD`, handles the emailed sign-in token (read on dev from `Hacktivity/tmp/letter_opener`), and saves a per-account Playwright `storageState`. Neither password nor token is printed.

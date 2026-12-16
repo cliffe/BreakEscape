@@ -72,7 +72,9 @@
       "flagCue",
       "instructionText",
       "flagActions",
-      "completionActions"
+      "completionActions",
+      "burnOnWrongFlag",
+      "burnMessage"
     ]
   },
   "log_filter_terminal": {

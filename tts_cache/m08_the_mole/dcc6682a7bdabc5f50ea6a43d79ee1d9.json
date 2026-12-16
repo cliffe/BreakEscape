@@ -1,13 +1,13 @@
 {
-  "key": "196175c4de05d01fbc509269e5660778",
+  "key": "dcc6682a7bdabc5f50ea6a43d79ee1d9",
   "npc": "director_netherton",
-  "text": "And the box has an account on that terminal for those forty-seven minutes. That I can act on.",
+  "text": "And the box's log has the plan open on terminal 03 from 10:38 to 11:25, the same forty-seven minutes. That I can act on.",
   "voice": "Charon",
   "style": "SAFETYNET's director. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried. His own briefing was turned into a weapon; he does not raise his voice and he does not soften anything, and under the control is a cold fury that this came from inside his house.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m08_the_mole",
   "source": "generate",
-  "generated": "2026-11-18",
-  "recorded_at": "2026-11-18T18:47:26Z"
+  "generated": "2026-12-16",
+  "recorded_at": "2026-12-16T20:40:12Z"
 }
