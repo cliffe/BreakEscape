@@ -303,7 +303,7 @@ Prof. Harriet Quayle: I post as myself, now and then. Delphine does the Society'
 Prof. Harriet Quayle: The committee has opinions about the rest of the forum, none of them printable.
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true
-    Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
+    Narrator: Hearsay. Noted, unconfirmed.
 }
 -> quayle_push_close
 

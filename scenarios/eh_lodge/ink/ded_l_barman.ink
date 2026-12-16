@@ -111,7 +111,7 @@ Kwame Mensah: Tomasz was out on the terrace with his pipe when the bell rang, ju
 Kwame Mensah: I could see his smoke from here. He came back in smelling like a bonfire, same as always.
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true
-    Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
+    Narrator: Hearsay. Noted, unconfirmed.
 }
 -> hub.topics
 
@@ -166,7 +166,7 @@ Kwame Mensah: Forgotten already.
 }
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true
-    Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
+    Narrator: Hearsay. Noted, unconfirmed.
 }
 -> hub.topics
 

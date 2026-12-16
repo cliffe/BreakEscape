@@ -78,6 +78,7 @@
 <% fb_dreamer_aggro = 96 %>     <%# px (3 tiles, one tile outside the ring's radius) at which every Dreamer tier wakes, so the ring can be seen coming from outside it (was the engine's 160) %>
 <% fb_ring_radius = 2 %>        <%# tiles: every Dreamer tier's ring (was 3, which met both corner walls of the Dreamer's corner); 2 tiles is about 0.43 s of walking to leave, inside the wind-up %>
 <% fb_sea_hold = true %>        <%# true (L7 follow-ups S2): the doormen stand at the stair foot, in the south-west corner, 4 or more tiles from the tide gate and the Dreamer's fight, so a player who comes in by the sea door never wakes them (the stair foot is the only place their 3.5-tile wake reaches). false: the old posts, mid-floor, which the gate and the circle fight were within 3 tiles of %>
+<% siobhan_pc_pw = "harbourlight" %>
 <% fb_regen = { 'delayMs' => 6000, 'tickMs' => 1000, 'hpPerTick' => 1, 'capFraction' => 0.6 } %> <%# out-of-combat regen (engine default: 10 s delay, 1 HP per 2 s, to 50 %); was delayMs 5000, hpPerTick 2, capFraction 0.8 until combat slice 6, which trims it so chip damage counts (still kinder than the engine default); nil keeps the engine default %>
 <%# The cult penalty (CULT_PENALTY_PLAN final; owner answers 3 Dec). The rite is complete when the player goes below if the server's fed rule says so:
     accusation.finaleGlobals writes lodge_fed from the finale stamp, no crowd and no tier is revealed, and t_lodge_fed_scene raises the non-hostile fifth
@@ -605,7 +606,7 @@
             "tea": {
               "decayPerMin": 6,
               "urgentAt": 40,
-              "initial": 70
+              "initial": 50
             }
           },
           "needsRooms": [
@@ -746,6 +747,13 @@
               "eventPattern": "npc_shrugged_off:ded_l_steward",
               "onceOnly": true,
               "bark": "I'm staff, love, not one of your lot."
+            },
+            {
+              "_comment": "S8 tea: Gwen's trip to the foyer kettle leaves the front desk and her keys unwatched, so the player gets a plain warning. Appended last.",
+              "eventPattern": "npc_left_post:ded_l_steward",
+              "condition": "data.need === \"tea\"",
+              "cooldown": 60000,
+              "bark": "Kettle on, love. Won't be long."
             }
           ]
         }
@@ -812,7 +820,7 @@
           "name": "Mail relay cabinet",
           "sprite": "comms_cabinet1",
           "takeable": false,
-          "position": { "x": 2.0, "y": 2.6 },
+          "position": { "x": 2.3, "y": 2.6 },
           "observations": "A locked cabinet: the mail relay for the Society's list.",
           "routeFacts": ["lodge_oduya_m"],
           "locked": true,
@@ -881,22 +889,27 @@
               "type": "ops_log_terminal",
               "id": "lodge_proxy_log",
               "name": "Mail link log",
+              "sprite": "lodge_log_terminal1",
               "takeable": false,
               "observations": "The front desk's log of clicks on links in the Society's mail. It logs what each member did with the link, and when.",
               "minigameData": {
                 "logSource": "members_proxy",
-                "anomaly": {
-                  "rowId": "s1"
-                },
+                "anomaly": { "rowId": "s1" },
                 "flagActionLabel": "Flag it",
-                "instructionText": "One click came before the notice was sent. Select that row, press Flag it, then press CONFIRM.",
+                "instructionText": "One click came before the notice went out. Flag that row to save it as a lead, then press CONFIRM.",
                 "flagCue": true,
-                "flagActions": [
-                  {
-                    "type": "set_global",
-                    "key": "lodge_proxy_log_done",
-                    "value": true
-                  }
+                "flagActions": [ { "type": "set_global", "key": "lodge_proxy_log_done", "value": true } ]
+              }
+            },
+            {
+              "type": "mail_terminal",
+              "id": "lodge_front_desk_mail",
+              "name": "Mail",
+              "takeable": false,
+              "observations": "Gwen's mail.",
+              "minigameData": {
+                "accountIds": [
+                  "lodge_gwen_mail"
                 ]
               }
             }
@@ -1166,6 +1179,22 @@
           "droppable": true,
           "needsTag": "lodge_raffle_hargreaves",
           "observations": "A Members' Night raffle card with a QR code, made out to M. L. Hargreaves. Scan to win a signed first edition. Put it down well inside the room where they are sitting, near them, never in a doorway; they will take it to the drum by the front desk and scan it."
+        },
+        {
+          "_comment": "S8 tea: Gwen's only tea source was lodge_bar_kettle, two rooms away, so her tea parked no_source until the bar loaded. A kettle on the front desk loads with her. Between the front-desk PC and the phone; clear floor in front.",
+          "type": "kettle",
+          "id": "lodge_foyer_kettle",
+          "name": "Kettle",
+          "takeable": false,
+          "position": { "x": 8.5, "y": 4.5 },
+          "observations": "A kettle for tea.",
+          "sprite": "kettle1",
+          "affordance": {
+            "satisfies": ["tea"],
+            "restores": 60,
+            "useSeconds": 30,
+            "useFrom": { "dx": -1.0, "dy": 1.4 }
+          }
         }
       ]
     },
@@ -1262,6 +1291,7 @@
             "lodge_library",
             "lodge_bar"
           ],
+          "needsKnownRooms": { "lodge_bar": ["caffeine"] },
           "interests": {
             "lodge_av_kit": {
               "weight": 4,
@@ -1849,6 +1879,7 @@
             "lodge_library",
             "lodge_foyer"
           ],
+          "needsKnownRooms": { "lodge_terrace": ["fresh_air"] },
           "interests": {
             "lodge_collection": {
               "weight": 4,
@@ -1979,6 +2010,7 @@
             "lodge_hall",
             "lodge_foyer"
           ],
+          "needsKnownRooms": { "lodge_terrace": ["fresh_air"] },
           "interests": {
             "lodge_tide_papers": {
               "weight": 4,
@@ -3156,7 +3188,7 @@
             "tea": {
               "decayPerMin": 6,
               "urgentAt": 40,
-              "initial": 70
+              "initial": 50
             },
             "hunger": {
               "decayPerMin": 2,
@@ -3239,20 +3271,34 @@
               "eventPattern": "npc_shrugged_off:ded_l_secretary",
               "onceOnly": true,
               "bark": "I'm staff, not a member. Wrong person."
+            },
+            {
+              "_comment": "S8 tea: her tea trip is the player's window at her PC and desk. Plain line, said as she leaves. Appended last so mapping indices stay stable.",
+              "eventPattern": "npc_left_post:ded_l_secretary",
+              "condition": "data.need === \"tea\"",
+              "cooldown": 60000,
+              "bark": "I'm parched. Back in a minute."
             }
           ]
         }
       ],
       "objects": [
         {
-          "type": "pc", "id": "lodge_forum_pc", "name": "Forum admin PC", "host": "forum01", "sprite": "pc4", "position": { "x": 1.8, "y": 3.6 },
+          "type": "pc", "id": "lodge_forum_pc", "name": "Forum admin PC", "host": "forum01", "sprite": "pc4", "position": { "x": 6.15, "y": 4.13, "elevation": 24 },
           "takeable": false, "locked": true, "lockType": "login", "access": { "people": [ "ded_l_secretary" ] },
           "observations": "The PC Siobhan runs the members' forum from.",
           "contents": [
             {
               "type": "ops_log_terminal", "id": "lodge_forum_log", "name": "Forum sign-in log", "takeable": false,
               "observations": "The forum's sign-in history.",
-              "minigameData": { "logSource": "forum_signins", "instructionText": "Read the forum's recent sign-ins." }
+              "minigameData": {
+                "logSource": "forum_signins",
+                "anomaly": { "rowId": "s3" },
+                "flagActionLabel": "Flag it",
+                "instructionText": "The forum login is only meant to be used at the Forum admin PC. Flag the sign-in from somewhere else to save it as a lead, then press CONFIRM.",
+                "flagCue": true,
+                "flagActions": [ { "type": "set_global", "key": "lodge_forum_log_done", "value": true } ]
+              }
             },
             {
               "type": "ops_log_terminal", "id": "lodge_forum_mail_log", "name": "Forum mailer log", "takeable": false,
@@ -3304,15 +3350,16 @@
           "name": "Siobhan's PC",
           "takeable": false,
           "position": {
-            "x": 3.2,
-            "y": 2.06
+            "x": 3.94,
+            "y": 2.0,
+            "elevation": 20
           },
           "observations": "Siobhan's PC, holding the membership roll.",
           "routeFacts": ["lodge_quayle_have_3", "oduya_address"],
           "routeKeepsText": true,
           "locked": true,
           "lockType": "password",
-          "requires": "harbourlight",
+          "requires": "<%= siobhan_pc_pw %>",
           "contents": [
             {
               "type": "keycard",
@@ -3378,8 +3425,9 @@
           "name": "Siobhan's keyboard",
           "takeable": false,
           "position": {
-            "x": 4.5,
-            "y": 2.5
+            "x": 3.75,
+            "y": 2.78,
+            "elevation": 4
           },
           "observations": "Siobhan's keyboard.",
           "sprite": "keyboard2",
@@ -3443,12 +3491,52 @@
           "name": "Booking sheet",
           "takeable": false,
           "position": {
-            "x": 6.3,
-            "y": 4.2
+            "x": 3.1,
+            "y": 2.78
           },
           "observations": "Siobhan's booking sheet for Members' Night.",
           "readable": true,
           "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band, Brinesong (R. Menon's, so no fee). Hall set up by 19:00."
+        },
+        {
+          "_comment": "S8 tea: Siobhan's only tea source used to be lodge_bar_kettle, three rooms away, so her tea parked no_source and she never left her PC. A kettle in her own room loads with her. On the side table (x 196-228, y 132-173 px), 32 px clear of the booking sheet; the old y 5.25 hung off the bottom edge.",
+          "type": "kettle",
+          "id": "lodge_office_kettle",
+          "name": "Kettle",
+          "takeable": false,
+          "position": {
+            "x": 6.3,
+            "y": 4.85
+          },
+          "observations": "A kettle for tea and coffee.",
+          "sprite": "kettle1",
+          "affordance": {
+            "satisfies": [
+              "tea",
+              "caffeine"
+            ],
+            "restores": 60,
+            "useSeconds": 8,
+            "useFrom": {
+              "dx": 0,
+              "dy": 1.5
+            }
+          }
+        },
+        {
+          "type": "notes",
+          "id": "lodge_siobhan_postit",
+          "name": "Sticky note",
+          "takeable": true,
+          "addToNotes": false,
+          "position": {
+            "x": 5.06,
+            "y": 2.78
+          },
+          "sprite": "notes",
+          "observations": "A yellow sticky note by Siobhan's desk.",
+          "readable": true,
+          "text": "S. Doyle. PC: <%= siobhan_pc_pw %>"
         },
         {
           "type": "ops_log_terminal",
@@ -4284,7 +4372,8 @@ CREDITS
       "where": { "objects": ["lodge_forum_pc"] },
       "seedRows": [
         { "id": "s1", "at": "19:12", "event": "signin_ok", "as": "ded_l_secretary", "where": { "kind": "pc", "id": "lodge_forum_pc" }, "result": "ok" },
-        { "id": "s2", "at": "20:31", "event": "signin_ok", "as": "ded_l_secretary", "where": { "kind": "pc", "id": "lodge_forum_pc" }, "result": "ok" }
+        { "id": "s2", "at": "20:31", "event": "signin_ok", "as": "ded_l_secretary", "where": { "kind": "pc", "id": "lodge_forum_pc" }, "result": "ok" },
+        { "id": "s3", "at": "21:12", "event": "signin_ok", "as": "DeepOne", "where": { "kind": "pc", "id": "lodge_portal_pc" }, "result": "ok" }
       ]
     },
     "door_controller": {
@@ -4377,7 +4466,7 @@ CREDITS
       ]
     },
     "members_proxy": {
-      "title": "Mail link log",
+      "title": "Mail link log: \"Rite moved to 21:40\"",
       "events": [
         "link_followed"
       ],
@@ -4415,6 +4504,7 @@ CREDITS
     }
   },
   "social": {
+    "trackLogReads": true,
     "osint": {
       "title": "The Society's forum and Tidings",
       "pinHints": true,
@@ -6385,8 +6475,8 @@ CREDITS
           "room": "lodge_office",
           "steps": [
             {
-              "kind": "log_read",
-              "id": "forum_signins"
+              "kind": "talked",
+              "id": "lodge_forum_log_done"
             },
             {
               "kind": "signed_in",
@@ -6856,6 +6946,15 @@ CREDITS
           "spoofsFrom": false
         },
         {
+          "id": "lodge_gwen_mail",
+          "address": "gwen@rlyeh-society.example",
+          "displayName": "Gwen Pryce",
+          "kind": "given",
+          "person": "ded_l_steward",
+          "mailbox": "lodge_gwen",
+          "spoofsFrom": false
+        },
+        {
           "id": "lodge_menon_mail",
           "address": "webmaster@rlyeh-society.example",
           "displayName": "Ravi Menon",
@@ -6890,6 +6989,10 @@ CREDITS
       "mailboxes": [
         {
           "id": "lodge_guest"
+        },
+        {
+          "id": "lodge_gwen",
+          "owner": "ded_l_steward"
         },
         {
           "id": "lodge_menon",
@@ -7012,6 +7115,28 @@ CREDITS
             "address": "news@rlyeh-society.example"
           },
           "to": "guest@rlyeh-society.example",
+          "subject": "Tonight: rite moved to 21:40",
+          "body": "Members,\n\nTonight's late item has moved to 21:40. Details are on the members' page: rlyeh-society.example/rite-time\n\nThe Committee",
+          "time": "20:15",
+          "unread": true,
+          "folder": "inbox"
+        },
+        {
+          "id": "lodge_gw_verify",
+          "mailbox": "lodge_gwen",
+          "from": { "name": "Lodge office", "address": "office@rlyeh-society.example" },
+          "to": "gwen@rlyeh-society.example",
+          "subject": "Please verify the cloakroom card system",
+          "body": "Gwen,\n\nThe cloakroom hatch moves to the new card system tonight. The Mail link log on this PC shows who has followed the link in tonight's notice to members. Please check it, and tell the office if anything looks wrong.\n\nLodge office",
+          "time": "20:12",
+          "unread": true,
+          "folder": "inbox"
+        },
+        {
+          "id": "lodge_gw_rite_time",
+          "mailbox": "lodge_gwen",
+          "from": { "name": "Rlyeh Society", "address": "news@rlyeh-society.example" },
+          "to": "gwen@rlyeh-society.example",
           "subject": "Tonight: rite moved to 21:40",
           "body": "Members,\n\nTonight's late item has moved to 21:40. Details are on the members' page: rlyeh-society.example/rite-time\n\nThe Committee",
           "time": "20:15",
@@ -7812,6 +7937,7 @@ CREDITS
     "ded_l_wrona_named": false,
     "ded_l_hargreaves_named": false,
     "lodge_door_log_done": false,
+    "lodge_forum_log_done": false,
     "lodge_vestry_log_done": false,
     "lodge_av_dock_set": false,
     "lodge_siobhan_dock_set": false,
