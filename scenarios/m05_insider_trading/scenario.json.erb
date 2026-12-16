@@ -2368,20 +2368,22 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
         }
       ],
       "objects": [
-<%# Office-life delta (office_life/DELTA_PLAN.md 2.1, measured in DELTA_MEASURE_R1.md A): Owen's own mug cluster on the right
-    end of his desk. Elevation 32 so it draws above the desk (16 drew under it). Private to him; the cooler is out of his
+<%# Office-life delta (office_life/DELTA_PLAN.md 2.1, measured in DELTA_MEASURE_R1.md A): Owen's own mug on the left
+    end of his desk, by the monitor, clear of the phone and the map's dirty_mugs1 pile at the right end (RM judging, 16 Dec:
+    the first spot, 184,141, sat inside that pile). Top-left room (120,141), centre (127.5,148); useFrom is (body - centre)/32
+    so his approach cell is unchanged at (196,132). Elevation 32 so it draws above the desk (16 drew under it). Private to him; the cooler is out of his
     needsRooms, so he sips here and never walks. %>
         {
           "type": "dirty_mugs1",
           "id": "owen_mug",
           "name": "Owen's Mugs",
           "takeable": false,
-          "position": { "x": 5.75, "y": 4.406, "elevation": 32 },
+          "position": { "x": 3.75, "y": 4.406, "elevation": 32 },
           "observations": "Owen's mugs. Most of them still half full.",
           "private": true,
           "owner": ["owen_gallagher"],
           "offWhen": "qdc_staff_struck",
-          "affordance": { "satisfies": "thirst", "restores": 30, "useSeconds": 4, "capacity": 1, "useSound": "drink_gulp", "seat": "stand", "useFrom": { "dx": 0.016, "dy": -0.625 } }
+          "affordance": { "satisfies": "thirst", "restores": 30, "useSeconds": 4, "capacity": 1, "useSound": "drink_gulp", "seat": "stand", "useFrom": { "dx": 2.016, "dy": -0.625 } }
         },
         {
           "_comment": "D136 a (2026-11-18): the one piece of evidence that points at Ben Ashworth. Money and nights, nothing about the data. The badge log clears him (see ashworth_vetting_file). Reading it sets found_ashworth_notice; a latch mapping on HaX turns that into one text.",

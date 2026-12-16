@@ -55,6 +55,10 @@ const KO_LINES = {
     owen_ko: 'OWEN GALLAGHER: concussion, on your account',
     lisa_ko: 'LISA PARK: off work with a head injury',
     thandiwe_ko: 'A MEMBER OF STAFF: HURT, ON YOUR ACCOUNT',
+    niamh_ko: 'A MEMBER OF STAFF: HURT, ON YOUR ACCOUNT',
+    bernadette_ko: 'A MEMBER OF STAFF: HURT, ON YOUR ACCOUNT',
+    // Halloran's line depends on the fate; END is turn_double_agent.
+    halloran_ko: 'DR RUTH HALLORAN: off work, her division one short',
 };
 // The debrief has ended: a settled fate, so the credits entry holds.
 const END = { final_choice: 'turn_double_agent' };

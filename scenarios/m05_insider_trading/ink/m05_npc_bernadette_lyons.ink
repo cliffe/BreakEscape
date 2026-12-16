@@ -31,9 +31,10 @@ VAR qdc_staff_upset = false
 + [Carry on, I'll stay out of your way.]
     -> goodbye
 
-// She arrives at the evening turn, so this is trouble she heard about, not saw. One line per talk.
+// True on every route: the hit may have been before she arrived or after, in this room or in the corridor, so the line
+// names no place and no time. One line per talk.
 === upset ===
-Bernadette Lyons: I heard what went on in here earlier. Keep away from me.
+Bernadette Lyons: I know what you did. Keep your distance, love.
 ~ hub_quiet = true
 #exit_conversation
 -> choices

@@ -93,17 +93,18 @@ Fields on `owen_gallagher` (`:2285` onwards), after `taskOnKO` and before `rfidC
 New object in `open_office_area.objects`, with an ERB comment naming this plan:
 ```
 { "type": "dirty_mugs1", "id": "owen_mug", "name": "Owen's Mugs", "takeable": false,
-  "position": { "x": 5.75, "y": 4.406, "elevation": 32 },
+  "position": { "x": 3.75, "y": 4.406, "elevation": 32 },
   "observations": "Owen's mugs. Most of them still half full.",
   "private": true, "owner": ["owen_gallagher"],
   "offWhen": "qdc_staff_struck",
   "affordance": { "satisfies": "thirst", "restores": 30, "useSeconds": 4, "capacity": 1,
-                  "useSound": "drink_gulp", "seat": "stand", "useFrom": { "dx": 0.016, "dy": -0.625 } } }
+                  "useSound": "drink_gulp", "seat": "stand", "useFrom": { "dx": 2.016, "dy": -0.625 } } }
 ```
 
-**Placement, measured** (`DELTA_MEASURE_R1.md` A, placement 2 of 6, game 24497):
-- right-hand end of Owen's desk (`zds_desk1`); draws above the desk, not floating. It overlaps the desk phone and overhangs the edge by about 1 px, because the free end of the desk is narrower than the 15 px sprite. Accepted: it reads as a cluttered sysadmin desk.
-- runtime sprite centre (191.5, 148) px; Owen's body centre (192, 128) px;
+**Placement, measured** (`DELTA_MEASURE_R1.md` A, placement 2 of 6, game 24497; moved after Run RM judging, see below):
+- Measured spot: the right-hand end of Owen's desk (`zds_desk1`), top-left (184,141). Run RM (`DELTA_LIVE_RM.md`, Sonnet judging) failed it on the picture: it sat inside the map's `dirty_mugs1` pile on the phone, so no single mug read as his and the pile looked the same while he drank. **Moved to the left end of the desk by the monitor**: position x 3.75 (top-left room (120,141)), y and elevation unchanged, so the depth is unchanged. It overlaps the monitor's left foot by a few pixels and is clear of the phone and the pile. This position is not yet measured live: RM re-runs on it.
+- Sprite centre now (127.5, 148) px; Owen's body centre (192, 128) px. `useFrom` is (body minus centre) / 32 = (2.016, -0.625), so the approach cell stays (196, 132), 5.7 px from his body centre, and he does not move. The mug is about 64 px from him; he holds a cup in the drink pose (the desk mug is not hidden while he drinks: stations are not hidden on use, only carried items are, npc-needs.js `pickUp`).
+- previous measured numbers (still valid for the approach cell): runtime sprite centre (191.5, 148) px;
 - approach cell (196, 132), **5.7 px** from his body centre, inside `HOME_EPS` (12 px);
 - `elevation: 32`, not 16: at 16 the mug drew under the desk (depth -213 against the desk's -205). The elevated item with `useFrom` makes `approachTarget` return null, so `approachCell` takes the `useFrom` branch.
 
@@ -222,12 +223,12 @@ Do not end the knot with `-> DONE` (it breaks the never-ends structure) or with 
 The three lines:
 - `m05_npc_thandiwe_moyo.ink`: `Thandiwe Moyo: Stay away from me, please.` The guard is the first line of `choices`.
 - `m05_npc_niamh_doherty.ink`: `Niamh Doherty: Don't come near me. I'm not joking.` The guard goes above her multi-branch block (`hub_quiet` / `owen_knows_cover` / else), as its own line.
-- `m05_npc_bernadette_lyons.ink`: `Bernadette Lyons: I heard what went on in here earlier. Keep away from me.` The guard is the first line of `choices`.
+- `m05_npc_bernadette_lyons.ink`: `Bernadette Lyons: I know what you did. Keep your distance, love.` (Changed after build review R1 m2: the first wording said "heard", "in here" and "earlier", which is wrong when the hit came after she appeared or in the corridor.) The guard is the first line of `choices`.
 
 **Who hears each line.** A punched NPC turns hostile and stays hostile (only a Restart after the player's knock-out calms it), and a talk tap on a hostile NPC gives the "past talking" toast. So nobody hears their own upset line; it comes from the staff who were not hit:
 - Thandiwe's line: after a hit on Niamh or Lisa, before Thandiwe goes home at the server room.
 - Niamh's line: after a hit on Thandiwe or Lisa.
-- Bernadette's line: she arrives only when the player enters the server room, so she reacts to trouble from earlier in the day (a hit on Thandiwe, Niamh or Lisa). Her line says she heard about it, not that she saw it.
+- Bernadette's line: she arrives only when the player enters the server room, so she reacts to trouble from earlier in the day (a hit on Thandiwe, Niamh or Lisa). Her line names no place and no time, so it holds whether the hit came before or after she appeared, in her room or in the corridor.
 
 The lines claim nothing that does not happen (no one rings security). The hub's other options are not offered on that talk. Run `npc-dialog-review` on the three new lines only, then voice them (tts-audio skill; voicing is accepted without asking). Lisa's ink (story) and Owen's, Patricia's and Halloran's are not changed.
 
@@ -255,8 +256,8 @@ All existing: `needsHome`, `needsRooms`, `swivel`, `needs.thirst`, `behavior.hos
 - `ruby scripts/validate_scenario.rb scenarios/m05_insider_trading/scenario.json.erb`: 0 errors, 59 warnings: the base's 57, plus V4 on Owen (a needs NPC that can be attacked), plus one objective wiring warning for HaX's two onceOnly mappings on `global_variable_changed:qdc_staff_upset` (the existing trouble relay and the new struck setter), which is intended because both should fire. Any other new warning is a fault. V8 stays "office-life onceOnly mappings 3/10" (`npc_attacked` and `global_variable_changed` are not office-life events). Diff the info lines against `validator_info_lines.txt`.
 - `ruby scripts/lock_key_diff.rb scenarios/m05_insider_trading/scenario.json.erb scenarios/m05_insider_trading/office_life/baseline_locks.json`: empty. Commit the regenerated m05 dungeon graph; restore any other scenario's graph.
 - Positions diff against `positions_base.txt` (`measurement-recipes.md` section 9): only `owen_mug` added.
-- `--office-summary` against the base V1 (`DELTA_HANDOVER.md`): Owen gains a needs row and a leash; Patricia, Halloran and Lisa gain a leash; nothing else changes.
-- V6 office-lines: the stored `office_life/v6_office_lines_base.txt` reads 0 clips, which cannot be right with 21 pool lines and four exchanges. Before slice C, re-run `app:break_escape:tts:office_lines` for m05 on the base, overwrite that file and record the count. After slice C: that count plus 3, and 0 uncached after voicing.
+- `--office-summary` against the base V1 (`DELTA_HANDOVER.md`): Owen gains a needs row; nothing else changes. The `leash=` column (validate_office_life.rb:325-334) shows only the needs-room leash, never the hostile chase leash, so Patricia, Halloran, Lisa and Owen show `-`. The chase leash shows as class `fights` and is asserted by `test/js/m05-office-delta-credits.test.mjs` (`behavior.hostile.leash === true` on all four).
+- V6 office-lines: the stored `office_life/v6_office_lines_base.txt` reads 0 clips, which cannot be right with 21 pool lines and four exchanges. Before slice C, re-run `app:break_escape:tts:office_lines` for m05 on the base, overwrite that file and record the count. After slice C: the count is unchanged (the rake task, lib/tasks/break_escape_tasks.rake:95-133, counts chatter pool lines, exchange and phone-call knot lines and event barks, not person-chat hub knots, so the three upset lines never enter it). Prove the upset lines are voiceable with the tts-audio person-chat coverage check instead: every line of the three `upset` knots has cached audio after voicing.
 - Compile the three inks; `tools/run-ink-routes.sh` for m05; dialoguelint on the new lines and the HaX text.
 - **Mapping indexes, a pass condition:** every NPC's existing `eventMappings` keep their indexes; HaX's five new mappings are its last five entries; `ruby tools/check_mapping_index_drift.rb main` passes.
 - Grep `test/js` and `test/` for `owen_gallagher`, `patricia_morgan`, `dr_halloran`, `lisa_park`, `thandiwe_moyo`, `niamh_doherty`, `bernadette_lyons`, `qdc_staff_upset`, `chatter` shape assumptions on m05, and the credits text "Nobody on staff hurt"; run the hits; update the combat stats golden for the four new fighters. Check Rails goldens for m05 scenario text.

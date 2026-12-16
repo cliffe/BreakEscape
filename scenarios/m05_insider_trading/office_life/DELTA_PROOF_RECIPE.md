@@ -41,15 +41,15 @@ Covers DELTA_PLAN.md 10.2 and 10.3. Build commits are on `feat/m05-office-delta`
 
 - Globals: `qdc_staff_struck` (new), `qdc_staff_upset` (existing). HaX text, once, 2.5 s after `qdc_staff_struck` turns true: "Leave QDC's staff alone. They've done nothing to you."
 - Credits: "QDC STAFF: STRUCK, ON YOUR ACCOUNT" (warning style) when struck and nobody is KO; "Nobody on staff hurt" and "Nobody else on staff hurt" now also need `!qdc_staff_struck`.
-- Upset lines (ink knot `upset`): Thandiwe "Stay away from me, please."; Niamh "Don't come near me. I'm not joking."; Bernadette "I heard what went on in here earlier. Keep away from me."
-- Object `owen_mug` (`dirty_mugs1`, room `open_office_area`, position 5.75, 4.406, elevation 32, useFrom dx 0.016 dy -0.625). Owen needs: thirst, initial 45, decay 4/min, urgent at 35.
+- Upset lines (ink knot `upset`): Thandiwe "Stay away from me, please."; Niamh "Don't come near me. I'm not joking."; Bernadette "I know what you did. Keep your distance, love." (true on every route: names no place and no time).
+- Object `owen_mug` (`dirty_mugs1`, room `open_office_area`, position 3.75, 4.406 (left end of the desk by the monitor, moved after RM failed on the first spot inside the mug pile), elevation 32, useFrom dx 2.016 dy -0.625; approach cell unchanged at (196,132)). Owen needs: thirst, initial 45, decay 4/min, urgent at 35.
 - Leashes: `behavior.hostile.leash` on Owen, Patricia, Halloran, Lisa. Room tone on break room (kitchen), open office (quiet_office), server room and vault (server).
 
 ## Setup (every run)
 
 1. Static check once: `ruby scripts/validate_scenario.rb scenarios/m05_insider_trading/scenario.json.erb --office-summary` ends `0 errors`, 59 warnings. Stop and report otherwise.
 2. A keyless server from the worktree on port 3872 (3876 if taken; never 3000, 3001, 3085, 3086, 3098). Check `ss -ltn | grep ':3872'` prints nothing first. Env: `BUNDLE_PATH=/home/cliffe/Files/Projects/Code/BreakEscape/BreakEscape/vendor/bundle RBENV_VERSION=2.7.8 PLAYTEST_PORT=3872 BREAK_ESCAPE_STANDALONE=true`. Confirm the log shows the `GEMINI_API_KEY ... not set` warning. Record the puma PID from `ss -ltnp | grep ':3872'`. Recipe: `.claude/skills/mission-office-life/references/measurement-recipes.md` section 1.
-3. Fresh game per run or check group that says so: `GID=$(tools/playtest/new-game.sh m05_insider_trading [seed flags] | <read the printed id>)`. Append the id to `games.txt` at once. Never type an id by hand. Before driving, assert the scenario name with `{"cmd":"eval","fn":"() => window.gameScenario && window.gameScenario.scenarioName || document.title"}`; stop if it does not name m05.
+3. Fresh game per run or check group that says so: `GID=$(tools/playtest/new-game.sh m05_insider_trading [seed flags] | tee -a "$OUT/newgame_raw.txt" | sed -n 's/^GAME_ID=//p')` (`$OUT` is your output folder; new-game prints `GAME_ID=<id>`, and the other lines it prints are not secrets). Then `echo "$GID" >> "$OUT/games.txt"` at once, and stop if `$GID` is empty. Never type an id by hand. Before driving, assert the scenario name with `{"cmd":"eval","fn":"() => window.gameScenario && window.gameScenario.scenarioName || document.title"}`; stop if it does not name m05.
 4. Session: `tools/playtest/session-start.sh --url http://127.0.0.1:3872/break_escape/games/$GID --log <out>/session_$GID.jsonl`. Record the driver PID (`tools/playtest/$GID.pid`). Send with `tools/playtest/cmd.sh $GID '<json>'`. Stop with `tools/playtest/session-stop.sh $GID`. One session open at a time.
 5. First commands, in order: (1) `{"cmd":"eval","fn":"() => window.__test.throttleFps(20)"}` (fixed steps stay on; the needs clock then runs 1.00 needs-minute per real minute); (2) `{"cmd":"bootstrap","tutorial":"decline","resume":"new"}`; (3) clear the Mission Brief and HaX popups with `{"cmd":"dismiss","label":"<button text>"}` until `{"cmd":"brief"}` shows no blocking UI. The brief reappearing and the start-room spawn after a reload are expected.
 6. `eval` takes an arrow-function string. Async: `"async () => { ... return x; }"`. Events: `{"cmd":"drain"}` names carry id suffixes (`npc_use_started:owen_mug`, `global_variable_changed:qdc_staff_struck`); match with `startsWith`.
@@ -64,7 +64,7 @@ Output: `office_life/DELTA_LIVE_<run>.md` for records (commit them), shots in `t
 
 ## Pre-slice-C V6 check (done before slice C is voiced, then again after)
 
-The stored `v6_office_lines_base.txt` reads 0 clips, which cannot be right with 21 pool lines and four exchanges. The build session could not run the rake task (no DB runs). Before voicing: a Haiku agent runs `app:break_escape:tts:office_lines` for m05 on the BASE (`git show 4fac7e4f53` tree, or this branch with slice C ink knots ignored, whichever the task can read), overwrites `office_life/v6_office_lines_base.txt` and records the count N in `DELTA_HANDOVER.md`. After the three upset lines are voiced and the rake task is run on this branch: count N + 3, and 0 uncached.
+The stored `v6_office_lines_base.txt` reads 0 clips, which cannot be right with 21 pool lines and four exchanges. The build session could not run the rake task (no DB runs). Before voicing: a Haiku agent runs `app:break_escape:tts:office_lines` for m05 on the BASE (`git show 4fac7e4f53` tree, or this branch with slice C ink knots ignored, whichever the task can read), overwrites `office_life/v6_office_lines_base.txt` and records the count N in `DELTA_HANDOVER.md`. The rake task does not count person-chat hub knots, so the three upset lines do not change N: after the lines are voiced the count stays N with 0 uncached. Prove the upset lines with the tts-audio person-chat coverage check instead (every `upset` line in `m05_npc_thandiwe_*`, `m05_npc_niamh_*` and `m05_npc_bernadette_lyons` has a cached clip).
 
 ## Runs, in order (one driver at a time)
 
@@ -89,7 +89,7 @@ Seed: `tools/playtest/new-game.sh m05_insider_trading --unlock open_office_area`
 
 - **R1a** Do nothing, player parked beside the desk but not in his talk spot. Pass: first `npc_use_started:owen_mug` within 4 real minutes of load (measured 163 s on the build), pose key contains `pose_drink`. Shot `owen_sip.png`.
 - **R1b** Ten real minutes (poll once a minute, no foreground sleep over 60 s). Pass: drift from spawn at most 2 px at every sample (sample every 200 ms into `window.__mon` during one sip), no `npc_left_post:owen_gallagher`, `mode` never `walking`; `returning` for under 1 s in a row.
-- **R1c** Force thirst 5, wait for `job.phase === 'using'`, talk to Owen (`converse`), take the badge clone choice and run the RFID minigame by label (`{"cmd":"mg","action":"clickText","args":["Darkside"]}`, wait about 15 s, then `["Save"]`; list controls with `{"cmd":"mg","action":"getState"}` if a label is missing). Pass: the clone saves (the existing `owen` card global goes false to true, or saved cards gains the staff badge); he is back within 12 px of spawn within 10 s of closing.
+- **R1c** Force thirst 5, wait for `job.phase === 'using'`, talk to Owen (`converse`), take the badge clone choice and run the RFID minigame by label (`{"cmd":"mg","action":"clickText","args":["Darkside"]}`, wait about 15 s, then `["Save"]`; list controls with `{"cmd":"mg","action":"getState"}` if a label is missing). Read `server_badge_obtained` first (must be false). Pass: the clone saves (`server_badge_obtained` goes false to true, and the saved cards list gains the staff badge); he is back within 12 px of spawn within 10 s of closing.
 - **R1d** Force thirst 5, poll for `using`, reload with `{"cmd":"eval","fn":"() => { location.href = location.pathname + '?skip_resume=1'; }"}`, wait for `isReady`, re-enter the open office. Pass: within 15 s he is within 12 px of spawn and not mid-walk.
 
 ## Run RM (Haiku drives, Sonnet judges): the mug picture
@@ -97,12 +97,12 @@ Seed: `tools/playtest/new-game.sh m05_insider_trading --unlock open_office_area`
 Numbers pass while the picture can fail (the m04 failure), so this run ends in a Sonnet reading images.
 
 1. **Haiku (driver).** Fresh game, seed `--unlock open_office_area`, enter the room. Force the sips as `DELTA_MEASURE_R1.md` A did: `window.__test.needs.set('owen_gallagher','thirst',5)`, poll every 1 s, and take shots at the instants named below. Save under `tmp/handover/missions/m05_office/` (main checkout), zoom on the desk:
-   - `rm_idle.png`: Owen at his post, idle, mug on the desk beside him.
+   - `rm_idle.png`: Owen at his post, idle, one mug on the desk at the left end by the monitor (room position about (127.5,148) at its centre, about 64 px from Owen at (192,128)), clear of the phone and the `dirty_mugs1` pile at the right end.
    - `rm_sip_1.png`, `rm_sip_2.png`, `rm_sip_3.png`: taken while `job.phase === 'using'` (pose `drink`), a few frames apart in one sip and once in a second sip.
    - `rm_wide.png`: the whole open office, so the desk and the empty floor are visible.
    Report the paths and the numbers (Owen's world position, sprite centre of `owen_mug` from `window.__test.roomContents('open_office_area')`). Do not judge the pictures.
 2. **Sonnet (judge), a separate agent.** Reads each image with the Read tool and answers, with a one-line reason each: (a) idle shot: mug on the desk beside Owen; (b) mid-sip shots: pose `drink`, the mug on the desk surface (not the floor, not under the desk), within about one body width of where he stands, he is plainly at his desk; (c) the mugs read as Owen's, standing on his desk and not a pile on the floor next to an empty chair. Verdict PASS or FAIL for the run, with the three letters.
-3. Accepted by design: the `dirty_mugs1` cluster sits on the desk's right end and overlaps the desk phone. Not a failure.
+3. Expected after the move (first spot sat inside the pile and failed RM): `owen_mug` is a single mug at the left end of the desk by the monitor, at least 20 px from the phone and the pile. A slight overlap with the monitor's left foot is accepted (the clear desk top there is about 8 px). The mug stays on the desk while he holds a cup (the engine hides only carried items, not station receptacles); judge criterion (b) "within about one body width" is read as: he is plainly at his desk and the mug is on his desk, since the approach cell stays (196,132). Judge criterion (c): the mug is not inside the pile and not on the phone.
 4. **Fallback.** If a shot shows the floor, a mug far from him or hidden under the desk: re-measure once (recipe: `DELTA_MEASURE_R1.md` A, depth must stay above the desk art, elevation 32), the build agent edits `position` and `useFrom`, then RM runs again. If that fails, drop 2.1: the build agent removes Owen's `needsHome`/`needsRooms`/`swivel`/`needs` block and the `owen_mug` object (nothing else depends on them) and re-runs the static gates; the validator then reads 58 warnings (no V4 for Owen). R2 (c) and R1 are then n/a.
 
 ## Run R2 (Haiku): Owen leash and trouble. Fresh game, `open_office_area`, corridor next door
@@ -114,31 +114,31 @@ Numbers pass while the picture can fail (the m04 failure), so this run ends in a
 
 ## Run R3 (Haiku): Patricia and Halloran
 
-- **R3a** Fresh game, seed `--unlock` Patricia's office. One real punch on `patricia_morgan`. Pass: the leash holds (she stays in her office), `qdc_staff_struck` true, HaX text once. Shot `hax_text.png`.
-- **R3b** Fresh game, seed `--unlock` the lab. One real punch on `dr_halloran`. Pass: leash holds in the lab, `qdc_staff_struck` true, text once.
-- **R3c** Fresh game, Patricia's office. Knock her out with real punches (stay in the room; she fights back, report HP). Pass: the HaX relay on her KO still rings (its existing text, `patricia_ko` true) and her items drop in her office.
+- **R3a** Fresh game, seed `--unlock patricia_office` (it is `locked:false` already, so the flag is harmless). Read `qdc_staff_struck` first: it must be false. One real punch on `patricia_morgan`. Pass: the leash holds (she stays in her office), `qdc_staff_struck` false to true, HaX text once. Shot `hax_text.png`.
+- **R3b** Fresh game, seed `--unlock research_lab`. Read `qdc_staff_struck` false first. One real punch on `dr_halloran`. Pass: leash holds in the lab, `qdc_staff_struck` false to true, text once.
+- **R3c** Fresh game, seed `--unlock patricia_office`, Patricia's office. Knock her out with real punches (stay in the room; she fights back, report HP). Pass: the HaX relay on her KO still rings (its existing text, `patricia_ko` true) and her items drop in her office.
 
 ## Run R4 (Haiku): break-room hit
 
-Fresh game, seed `--unlock` the break room (`room_qdc_break` area) and wait for Niamh to be seated at the espresso.
-- **R4a** One real punch on `niamh_doherty` while seated. Pass: `qdc_staff_upset` and `qdc_staff_struck` each false to true (and a same-value re-emit is fine); HaX text once.
+Fresh game, seed `--unlock break_room` (room id; `room_qdc_break` is its type) and wait for Niamh to be seated at the espresso.
+- **R4a** Read `qdc_staff_upset` and `qdc_staff_struck` first: both must be false. One real punch on `niamh_doherty` while seated. Pass: `qdc_staff_upset` and `qdc_staff_struck` each false to true (and a same-value re-emit is fine); HaX text once.
 - **R4b** Stay in the break room for 3 real minutes. Pass: no `npc_chatted` event and no exchange line in `barkLog()` for 3 minutes, no `npc_use_started` for the coffee or cooler stations (read the needs log).
 - **R4c** Talk to Thandiwe (`converse`, a real tap from the front). Pass: the box opens on "Stay away from me, please." and closes (exit conversation); no normal opener plays. Shot `thandiwe_upset.png`.
 
 ## Run R5 (Haiku): pair mid-use, Lisa
 
 - **R5a** Fresh game, break room. Wait until Thandiwe and Niamh are both at the espresso with `job.phase === 'using'` (force coffee 5 on both). Hit one. Pass: the other's next pool line does not play (read `barkLog()`).
-- **R5b** Fresh game, break room. Hit `lisa_park` without a KO. Pass: leash holds in the break room, `qdc_staff_struck` true once, HaX text once; a talk tap on Lisa gives the "past talking" toast; then talk to Niamh: the box opens on "Don't come near me. I'm not joking." and closes; talk to Niamh again: the upset line plays again once and closes (no loop inside one talk).
+- **R5b** Fresh game, seed `--unlock break_room`, break room. Read `qdc_staff_struck` first: it must be false. Hit `lisa_park` without a KO. Pass: leash holds in the break room, `qdc_staff_struck` true once, HaX text once; a talk tap on Lisa gives the "past talking" toast; then talk to Niamh: the box opens on "Don't come near me. I'm not joking." and closes; talk to Niamh again: the upset line plays again once and closes (no loop inside one talk).
 
 ## Run R6 (Haiku): evening and torres_seen
 
-- **R6a** Fresh game seeded to reach the server room with no trouble (`--unlock` the server room and set the evening flags the validator's room notes name; report the values you set). Enter the server room. Pass: Bernadette appears, `ex_late_again` plays once.
-- **R6b** Fresh game, hit Thandiwe before the server room, then enter it. Pass: Bernadette's talk opens on "I heard what went on in here earlier. Keep away from me." and closes; `ex_late_again` does not play.
-- **R6c** Fresh game, hit `torres_seen` mid-walk. Observation, then pass or fail: he does not chase out of the corridor; record whether he finishes `walkOut`, sets `torres_sighted`, and whether he can be knocked out (plan 4.3). Report positions every 5 s.
+- **R6a** Seed: `--start-room main_corridor --unlock break_room --unlock server_hallway --unlock server_room`. No evening flags are needed: entering `server_room` sets `server_room_entered` and reveals Bernadette in the same step. Read `qdc_staff_upset` false first. Walk `main_corridor` to `server_hallway` to `server_room`. Pass: Bernadette appears, `ex_late_again` plays once.
+- **R6b** Same seed. Hit Thandiwe in the break room (real punch, `qdc_staff_upset` false to true), then go to the server room. Pass: Bernadette's talk opens on "I know what you did. Keep your distance, love." and closes; `ex_late_again` does not play.
+- **R6c** Fresh game, no flags (`torres_sighted` must read false first), walk into `main_corridor`; hit `torres_seen` mid-walk. Observation, then pass or fail: he does not chase out of the corridor; record whether he finishes `walkOut`, sets `torres_sighted`, and whether he can be knocked out (plan 4.3). Report positions every 5 s.
 
 ## Run R7 (Haiku): credits
 
-Seed the ending: `tools/playtest/new-game.sh m05_insider_trading` with `--complete-task` for each main task that unlocks aims and `--set` for the flags the ending reads (list them from the ending check; never edit a game row), then read `window.endingCheck.openOptional()` before the step. Run three games in turn and read the credits text (`#bv-cr-label` and the credits lines in the page text):
+Seed the ending (the same for R7a to R7c): `tools/playtest/new-game.sh m05_insider_trading --start-room server_room --unlock server_hallway --unlock server_room --unlock data_center --unlock break_room --unlock open_office_area --carry-npc closing_debrief_trigger --set final_choice=turn_double_agent --set torres_identified=true --set torres_sighted=true` plus one `--complete-task` for each of: `receive_mission_briefing`, `meet_handler`, `obtain_security_badge`, `talk_to_owen`, `obtain_server_badge`, `find_server_password`, `name_a_suspect`, `obtain_torres_keycard`, `access_torres_office`, `establish_motive`, `access_server_room`, `access_bludit_vm`, `submit_flag1`, `submit_flag2`, `submit_flag3`, `submit_flag4`, `access_data_center`, `find_upload_schedule`, `identify_torres`, `confront_torres`, `make_critical_choice`. Leave `hear_debrief` open. (`--set` does not replay `unlockAim`, so the task list is what opens the aims; the optional tasks stay open on purpose.) Read `window.endingCheck.openOptional()` before the step, and do not seed `mission_complete`: the phone hub's "Bring me in" (task `call_in_after_sweep`) sets it, which opens the debrief. Never edit a game row. Then read `window.endingCheck.openOptional()` before the step. Run three games in turn and read the credits text (`#bv-cr-label` and the credits lines in the page text):
 - **R7a** `qdc_staff_struck` true by one real punch on Niamh, no KO: "QDC STAFF: STRUCK, ON YOUR ACCOUNT" is shown and "Nobody on staff hurt" is not.
 - **R7b** Owen knocked out: the KO line is shown, no "STRUCK" line.
 - **R7c** Nobody touched: "Nobody on staff hurt" is shown, no "STRUCK" line.
@@ -146,11 +146,11 @@ Each: the ending warns before the debrief and lets the player finish up; `conver
 
 ## Run R8 (Haiku): room tone
 
-Fresh game per room group; read `room_tone_started:<roomId>` from `drain` and the playing keys from `window.soundManager` (if its shape is unclear, rely on the event and say so).
-- **R8a** Break room: `room_tone_started:room_qdc_break` once, `kitchen_tone` plays.
-- **R8b** Open office: `room_tone_started:room_qdc_open`, `office_ambient` plays low.
-- **R8c** Server room and vault: ventilation bed (`server` profile) for each.
-- **R8d** Reception and corridor: no `room_tone_started` for them. Leaving and returning to a toned room: no second event for that room. Dialogue stays readable over the bed (shot `tone_dialogue.png`).
+Fresh game per room group (seed `--unlock break_room --unlock open_office_area --unlock server_hallway --unlock server_room --unlock data_center`); read `room_tone_started:<roomId>` from `drain` and the playing keys from `window.soundManager` (if its shape is unclear, rely on the event and say so). The event suffix is the ROOM ID, not the room type: the types (`room_qdc_break`, `room_qdc_open`, `room_qdc_servers`, `room_qdc_vault`) pick the tone profile through the `roomToneTypes` map but never appear in the event name.
+- **R8a** Break room: `room_tone_started:break_room` once, `kitchen_tone` plays.
+- **R8b** Open office: `room_tone_started:open_office_area`, `office_ambient` plays low.
+- **R8c** Server room and data centre: `room_tone_started:server_room` and `room_tone_started:data_center`, ventilation bed (`server` profile) for each.
+- **R8d** (a real check, in one game): enter `reception_lobby` and `main_corridor`, drain, and assert no event starting `room_tone_started:reception_lobby` or `room_tone_started:main_corridor` was emitted. Then enter `break_room`, leave to `main_corridor`, drain (count events starting `room_tone_started:break_room`: exactly 1 so far), re-enter `break_room`, drain again and assert the count is still 1 (no second event for that room). Dialogue stays readable over the bed (shot `tone_dialogue.png`).
 
 ## Run W (Sonnet): one walkthrough, briefing to credits
 

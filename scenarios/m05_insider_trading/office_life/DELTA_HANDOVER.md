@@ -8,7 +8,7 @@ Commits (oldest first): 7920f6cb32 slice A (room tone, pool gates, `qdc_staff_st
 
 Built:
 - A: top-level `roomTone` and `roomToneTypes` (break kitchen, open office quiet_office, server room and vault server); global `qdc_staff_struck`; credits line "QDC STAFF: STRUCK, ON YOUR ACCOUNT" and `!qdc_staff_struck` on the two "Nobody ... hurt" lines; five HaX mappings appended LAST (three `npc_attacked`, `global_variable_changed:qdc_staff_upset` setter, `qdc_staff_struck` text 2500 ms); five chatter pools gated `requireGlobal qdc_staff_upset false`.
-- B: Owen `needsHome owen_mug`, thirst need (45, 4/min, urgent 35), `needsRooms`, `swivel false`, leash; leash on Halloran, Patricia, Lisa; object `owen_mug` (`dirty_mugs1`, 5.75, 4.406, elevation 32).
+- B: Owen `needsHome owen_mug`, thirst need (45, 4/min, urgent 35), `needsRooms`, `swivel false`, leash; leash on Halloran, Patricia, Lisa; object `owen_mug` (`dirty_mugs1`, 3.75, 4.406, elevation 32 after the RM move; first built at 5.75).
 - C: `upset` knots in the Thandiwe, Niamh and Bernadette ink (guard `{qdc_staff_upset and not hub_quiet}`), compiled json; `route.js` gained `bernadette`; new route `r74_staff_struck_upset_lines.json`; `test/js/m05-office-delta-credits.test.mjs` (11 tests); tail offsets in three older m05 tests shifted by 5.
 
 ## Gates (final run)
@@ -25,12 +25,14 @@ Built:
 ## Left to do
 
 1. Dialogue review of the three upset lines, then voicing (owner: any voicing is fine, `tts-audio`). The HaX text "Leave QDC's staff alone. They've done nothing to you." is text only, not voiced.
-2. V6: the stored `v6_office_lines_base.txt` reads 0 clips (wrong). Re-run `app:break_escape:tts:office_lines` for m05 on the base, overwrite it, record count N here: N = ____ . After voicing: N + 3, 0 uncached. The build session could not run it (no DB runs).
+2. V6: the stored `v6_office_lines_base.txt` reads 0 clips (wrong). Re-run `app:break_escape:tts:office_lines` for m05 on the base, overwrite it, record count N here: N = ____ . After voicing the count stays N (the rake task does not count person-chat hub knots, so the three upset lines never enter it); prove the upset lines with the tts-audio person-chat coverage check instead. The build session could not run it (no DB runs).
 3. Slice D: runs R1, RM, R2 to R8, then W, per `DELTA_PROOF_RECIPE.md`. Rails tests mentioning m05 (`relay_give_requires_test.rb`, `relay_reload_items_test.rb`, `biometric_requires_sample_test.rb`, `avatar_unlocks_test.rb`) were not run (no DB runs); they reference ids and mappings, not changed text.
 4. Build review rounds, then docs: a pointer atop the November `HANDOVER.md` and `PLAN.md`; STORY_FACTS.md section 4 "Ambient staff" and section 6 "Staff harmed".
 
 ## Owner notes
 
 - Lisa has no upset knot (story ink). Owen, Patricia and Halloran ink do not react to a hit (HaX text and credits cover it).
-- Halloran's V1 summary row shows `leash=-` because the summary prints a leash only when `needsRooms` is set; the leash is in the data.
+- The V1 summary's `leash=` column shows only the needs-room leash (validate_office_life.rb:325-334), so Owen, Patricia, Halloran and Lisa all show `-`. The hostile chase leash shows as class `fights` and is asserted by the delta-credits test (`leash === true` on all four).
+- Run RM failed the picture (DELTA_LIVE_RM.md, Sonnet judging): `owen_mug` sat inside the map's `dirty_mugs1` pile. Moved to the left end of his desk (x 3.75, useFrom dx 2.016, approach cell unchanged); RM must re-run. The desk mug stays visible while he holds a cup (stations are not hidden on use).
+- Bernadette's upset line is now "I know what you did. Keep your distance, love." (true on every route). It needs voicing.
 - If RM fails twice, drop 2.1 (see the recipe's Fallback); validator then reads 58 warnings.
