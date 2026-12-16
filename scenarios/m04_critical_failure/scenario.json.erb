@@ -1868,15 +1868,9 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           },
           "globalVarOnKO": "robert_vance_ko",
           "taskOnKO": "meet_robert_vance",
-<%# Office life delta 2.1 (office_life/DELTA_PLAN.md): an at-post-only thirst need met by his own mug on the desk
-    (the m02 gary_mug and m03 ffion_mug pattern; thirst, not caffeine, so he never walks to the ops kettle). A logged
-    exception to the holding-NPC rule: one need, one private source within HOME_EPS, no trips, no leash and no hostile
-    block (2.2). The mug position is an ESTIMATE from the room map; DELTA_PROOF_RECIPE.md step 1 measures it and drops
-    the mug and this block if the approach cell misses HOME_EPS. %>
-          "needsHome": "vance_mug",
-          "needsRooms": ["operations_office"],
-          "swivel": false,
-          "needs": { "thirst": { "initial": 45, "decayPerMin": 4, "urgentAt": 35 } },
+<%# Office life delta 2.1 DROPPED (DELTA_HANDOVER.md): no at-post mug and no needs block. The mug drew as a cluster of
+    mugs on the floor by his empty chair while he stood mid-room; seating him is unsafe (sofa leaves a 14 px gap in front
+    of the chair, so no front talk cell). The desk's own mug is room-map dressing. Vance stays a plain post NPC. %>
           "rfidCard": {
             "card_id": "facility_keycard_level1",
             "rfid_protocol": "EM4100",
@@ -1937,18 +1931,6 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           "readable": true,
           "text": "MEMORANDUM\n\nFROM: Regional Infrastructure Budget Office\nTO: All Storage Sites\nRE: Budget Reductions\n\nAll sites must reduce operational budgets by 12%. Priority: keep export availability up. Deferrable: OT security upgrades, contractor oversight.\n\nVance's handwritten note: 'How am I supposed to keep the OT network safe with these cuts?'",
           "observations": "Budget memo explaining the security gaps ENTROPY exploited"
-        },
-<%# Office life delta 2.1: Vance's own mug, his at-post thirst source. dirty_mugs1 is not in DRINKABLE_CUPS, so the player
-    cannot drink it. Position and useFrom are ESTIMATED (front strip of the monitor desk, tmj table 107; useFrom =
-    (Vance spawn px - sprite centre) / 32 with elevation 16, as m03 ffion_mug). DELTA_PROOF_RECIPE.md step 1 measures them. %>
-        {
-          "type": "dirty_mugs1", "id": "vance_mug", "name": "Vance's Mugs", "takeable": false,
-          "position": { "x": 6.25, "y": 4.94, "elevation": 16 },
-          "observations": "Vance's mugs. Strong tea, all of it gone cold.",
-          "private": true, "owner": ["robert_vance"],
-          "offWhen": "aes_staff_off",
-          "affordance": { "satisfies": "thirst", "restores": 30, "useSeconds": 4, "capacity": 1,
-                          "useSound": "drink_gulp", "seat": "stand", "useFrom": { "dx": -1.484, "dy": 1.844 } }
         },
 <%# Office life (PLAN.md 2.7, 3): the ops-office kettle. ops_kettle_off starts true and opens when the guard admits the player (7b2d86a8c7), or once Vance is met and his card is in hand. %>
         {

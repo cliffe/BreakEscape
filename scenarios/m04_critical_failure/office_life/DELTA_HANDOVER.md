@@ -1,5 +1,9 @@
 # m04 office life: delta pass handover
 
+## 16 Dec: Vance's mug DROPPED (option B)
+
+Option A (seat Vance at his desk chair) was not taken. The atlas has `sit_*` frames, but the sofa (tmj id 15) leaves a 14 px gap in front of the chair, so no front talk cell exists; a seated NPC sipping a desk mug (the desk's own cup is room-map dressing, tmj table_items id 24, left alone) has no precedent in m02/m03 (both stand) and cannot be proved without a browser; and the kettle pair, RFID clone, keycard talk and alarm routes would all need a live re-measure. Removed `vance_mug` and Vance's `needsHome`/`needsRooms`/`swivel`/`needs` block (nothing else referenced them). Validator now 0 errors, 40 warnings (the V4 for Vance went). `DELTA_PLAN.md` 2.1 and `DELTA_PROOF_RECIPE.md` (Run M, A1, A2, B2, C2.3, T3) updated. Vance spawn unchanged, grid (5,7), world (160, 480).
+
 Branch `feat/m04-office-delta`, worktree `.claude/worktrees/m04-office`, base main `4fac7e4f53`. Brief: `tmp/handover/missions/briefs/m04_office_delta_plan_opus55.md` (main checkout). Scope: a DELTA plan to the m02/m03 standard after the December story rework. Not a rebuild. Plan phase only; a Sonnet agent builds.
 
 ## Status (agent 3, Sonnet build): BUILT; live proof pending

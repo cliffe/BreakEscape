@@ -70,6 +70,8 @@ Tier stays as built. The lock and key structure does not move. No new rooms, art
 
 ### 2.1 Vance's mug (at-post only, the m02 `gary_mug` / m03 `ffion_mug` pattern)
 
+**DROPPED (16 Dec, after Run M and the live shots).** `vance_mug` drew as a cluster of mugs on the floor beside his empty chair while he stood mid-room. Seating him instead was rejected (the sofa leaves a 14 px gap in front of the chair, so no front talk cell; no live check possible). The scenario no longer has `vance_mug` or his `needsHome`/`needsRooms`/`swivel`/`needs` block. Run A1, the mug parts of A2 and B, C2.3 and T3 are not applicable. The text below is kept as the record.
+
 On `robert_vance` (`:1821`), add after `"taskOnKO"` (`:1850`) and before `"rfidCard"`:
 
 ```

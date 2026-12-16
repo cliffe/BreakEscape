@@ -27,13 +27,15 @@ Covers DELTA_PLAN.md 10.2. Build commits are on `feat/m04-office-delta`; run eve
 
 ---
 
+**Mug DROPPED (16 Dec).** `vance_mug` and Vance's needs block are removed (see `DELTA_HANDOVER.md`). Run M is closed (its record is `DELTA_MEASURE.md`), Run A1 and A2.1 to A2.2's "mid-sip" wording, B's mug part, C2.3 and T3's mug reference are not applicable. A2.2 and A2.3 still run as plain clone and keycard checks (Vance at his spawn, grid (5,7), world (160, 480)); B1 to B4 run unchanged; the validator now ends 0 errors, 40 warnings (the V4 warning for Vance went with the mug).
+
 ## Runs, in order (one driver at a time, never two games driven at once)
 
 | Run | Agent | Checks | Output file |
 |---|---|---|---|
-| M | Sonnet | position check of `vance_mug` (step 1, decides the mug) | `DELTA_MEASURE.md` |
-| A1 | Haiku | Vance's mug: A1.1 to A1.3 | `DELTA_LIVE_A1.md` |
-| A2 | Haiku | talk and clone mid-sip: A2.1 to A2.3 | `DELTA_LIVE_A2.md` |
+| M | Sonnet | DONE: mug measured, then dropped (n/a) | `DELTA_MEASURE.md` |
+| A1 | n/a | mug dropped | - |
+| A2 | Haiku | talk, clone and keycard with Vance at post (no sip): A2.1 to A2.3 | `DELTA_LIVE_A2.md` |
 | B | Haiku | kettle pair during Vance: B1 to B4 | `DELTA_LIVE_B.md` |
 | C1 | Haiku | hit Ibrahim and Joanne: C1.1 to C1.4 | `DELTA_LIVE_C1.md` |
 | C2 | Haiku | hit Vance: C2.1 to C2.3 | `DELTA_LIVE_C2.md` |
@@ -45,7 +47,7 @@ Output folder for all: `office_life/` in the worktree for the `DELTA_*` records 
 
 ## 0. Setup (every run)
 
-1. Static check once: `ruby scripts/validate_scenario.rb scenarios/m04_critical_failure/scenario.json.erb --campaign --office-summary` ends `0 errors`, 41 warnings (37 base, one V4 for Vance, three same-pair onceOnly notes for the `npc_attacked` mappings, all expected). Stop and report if not.
+1. Static check once: `ruby scripts/validate_scenario.rb scenarios/m04_critical_failure/scenario.json.erb --campaign --office-summary` ends `0 errors`, 40 warnings (37 base, three same-pair onceOnly notes for the `npc_attacked` mappings, all expected). Stop and report if not.
 2. Port 3870 (3874 if 3870 is taken), a keyless server from the worktree (recipe: `.claude/skills/mission-office-life/references/measurement-recipes.md` section 1). Check `ss -ltn | grep ':3870'` prints nothing first. Env: `BUNDLE_PATH=<main checkout>/vendor/bundle RBENV_VERSION=2.7.8 PLAYTEST_PORT=3870 BREAK_ESCAPE_STANDALONE=true`. Confirm the log has the `GEMINI_API_KEY ... not set` warning before going on. Record the puma PID from `ss -ltnp | grep ':3870'`. Reuse it between runs only if the same agent runs both; otherwise start and stop it per run.
 3. A fresh game per check group that says so: `GID=$(tools/playtest/new-game.sh m04_critical_failure [seed flags] | <read the printed id>)`. Run it once per game. Append the id to `games.txt` at once. Never type an id by hand. Before driving, read `{"cmd":"eval","fn":"() => window.gameScenario && window.gameScenario.scenarioName || document.title"}`; if that does not name m04, check `window.npcNeedsSystem.world.npcPos('robert_vance')` is not null after entering the ops office, and note "scenario name unverified".
 4. Session: `tools/playtest/session-start.sh --url http://127.0.0.1:3870/break_escape/games/$GID --log <out>/session_$GID.jsonl`. Record the tag and driver PID (`tools/playtest/$GID.pid`). Send commands with `tools/playtest/cmd.sh $GID '<json>'`. Stop with `tools/playtest/session-stop.sh $GID`. One session open at a time.
