@@ -451,7 +451,7 @@ Director Magnus Netherton: When was the plan opened? #verdict_close
 #set_global:heard_reading:true
 Director Magnus Netherton: He walked into his own lab twenty-three minutes before that plan opened, and out again eighteen minutes after it closed.
 { found_access_logs:
-    Director Magnus Netherton: And the box has that terminal open from 10:38 to 11:25, the same forty-seven minutes. That I can act on.
+    Director Magnus Netherton: And the box's log has the plan open on terminal 03 from 10:38 to 11:25, the same forty-seven minutes. That I can act on.
 - else:
     Director Magnus Netherton: A court will want the login as well. Get root on the box and bring me its logs.
 }

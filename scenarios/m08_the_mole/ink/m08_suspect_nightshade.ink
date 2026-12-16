@@ -79,7 +79,7 @@ Agent 0x47 'Nightshade': Of everyone in this building, they picked the one perso
     // Blind A (D1, M5): the narrator's "holds your eye" tell cut; the line does the work.
     Agent 0x47 'Nightshade': Don't rule anyone out because they wrote the list. #set_global:nightshade_suspected:true
     -> back
-+ { mole_identified and found_access_logs and not asked_logs } [The root log has terminal 03 in your lab open from 10:38 to 11:25.]
++ { mole_identified and found_access_logs and not asked_logs } [The root log has the plan on terminal 03 in your lab, 10:38 to 11:25.]
     ~ asked_logs = true
     ~ nightshade_suspected = true
     Agent 0x47 'Nightshade': Then you have root on our own repository. I'm impressed. Nobody's touched that box in years.

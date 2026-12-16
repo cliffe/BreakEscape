@@ -190,7 +190,7 @@ So I'm going to be very professional tonight. Bear with me.
     }
     -> hub
 + { found_architect_comms and not found_access_logs } [The mail's real. How do I make it stick?]
-    You need root. A user shell shows you the drop. Root shows you the logs: which terminal, and when the plan was opened and closed.
+    You need root. A user shell shows you the drop. Root shows you the logs, with the terminal and when the plan opened and closed.
     Their account has no sudo rights.
     The web service you first landed as has a sudo rule begging to be abused. Go back to your foothold and take it.
     -> hub

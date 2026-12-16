@@ -90,7 +90,7 @@ Narrator: Behind him the evidence wall is lit. He follows your eyes to it and wa
 
 === wall ===
 Narrator: The case runs down the wall in order. The repository, open to anyone with no password. The break-in, and the credentials left in its history. Mail to the Architect.
-Narrator: Root, and the access log: Cryptography Lab terminal 03, the plan open from 10:38 to 11:25.
+Narrator: Root, and the access log. Cryptography Lab terminal 03, the plan open from 10:38 to 11:25.
 { found_nightshade_profile:
     Narrator: Under it, Okafor's evaluation, with the Director's seal across the recommendation.
 }
