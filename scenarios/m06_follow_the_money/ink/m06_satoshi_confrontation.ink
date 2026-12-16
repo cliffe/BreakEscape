@@ -313,7 +313,7 @@ Satoshi Nakamoto II: Most people want the freedom and none of the bookkeeping.
     - not found_architects_fund:
         Satoshi Nakamoto II: Found my wallet yet? No?
     - found_wallet_keys:
-        Satoshi Nakamoto II: You found the keys. So, which is it?
+        Satoshi Nakamoto II: You found the vault authorisations. So, which is it?
     - else:
         Satoshi Nakamoto II: Freeze or watch. I'm still waiting.
     }
@@ -356,9 +356,9 @@ Satoshi Nakamoto II: Most people want the freedom and none of the bookkeeping.
     #exit_conversation
     -> start
 
-+ {found_architects_fund and not found_wallet_keys} [Not yet. I'll be back with the recovery keys.]
++ {found_architects_fund and not found_wallet_keys} [Not yet. I'll be back with the release authorisations.]
     #set_variable:asset_decision_deferred=true
-    Satoshi Nakamoto II: The vault account. Of course. Go on. I'm not going anywhere. The money is. Tomorrow night.
+    Satoshi Nakamoto II: The vault account. Of course. Go on. I'm not going anywhere. The money is. Seventy-two hours.
     ~ hub_quiet = true
     #exit_conversation
     -> start

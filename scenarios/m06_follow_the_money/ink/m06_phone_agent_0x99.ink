@@ -334,11 +334,11 @@ Try the other way first.
     You've one account. Try that password everywhere before anything clever.
 }
 {flag2_submitted and not flag3_submitted:
-    Next, the financial database. Its service account runs their doors.
+    Next, the financial database. Get that flag in and the drop-site sends the door table.
 }
 {flag3_submitted and not found_architects_fund:
     {not entered_data_center:
-        The data centre's through the north door of the server room. The code's in the door controller export.
+        The data centre's through the north door of the server room. The code's in the door controller export the drop-site sent.
     }
     The fund is one of the slots on the data centre's custody console.
     // Scenario design R1 (m10): HaX's first-strike text is lost on a reload.
@@ -350,7 +350,7 @@ Try the other way first.
     }
 }
 {flag3_submitted and not flag4_submitted:
-    Get the vault account before you go upstairs. It's the last box on the backend, and it holds the wallet keys.
+    Get the vault account before you go upstairs. It's the last box on the backend, and it holds the release authorisations for the cold wallets.
 }
 {found_architects_fund and not irina_exec_badge_given:
     {irina_ko or irina_taken:
@@ -399,7 +399,7 @@ Try the other way first.
     You can't decide about a wallet you haven't found. It's on the custody console.
 }
 {asset_decision_deferred and found_architects_fund and not found_wallet_keys:
-    The recovery keys are on the vault account on the backend. That's the last flag.
+    The release authorisations are on the vault account on the backend. That's the last flag.
 }
 {assets_decided and not irina_fate_decided:
     The money's settled. Volkova isn't. That's your call.
@@ -425,7 +425,7 @@ Put it next to the house convention and the server room opens.
 === on_first_server_cracked ===
 #speaker:agent_0x99
 Someone will have reused it. Try it on the other accounts first.
-Then the financial database. Its account runs their doors.
+Then the financial database. Its flag gets you the door table from the drop-site.
 -> hub
 
 === on_blockchain_discovered ===
@@ -514,7 +514,7 @@ Watching still works if we detain him. The payout's pre-signed. We keep it quiet
 #speaker:agent_0x99
 // Pass 5 puzzle chains (m3): flag 4 can land in any order, so each line
 // checks whether its step is still ahead.
-That's the vault account, and the recovery keys are in your kit.
+That's the vault account, and the release authorisations are in your kit.
 {not satoshi_confronted and not irina_exec_badge_given:
     Satoshi's wing is on an executive badge. The spare's signed out to Volkova.
 }
@@ -682,7 +682,7 @@ He's down. Extraction's on its way for him.
     The custody console in the data centre. Message me when you've opened it.
     #exit_conversation
     -> hub
-+ {found_architects_fund and not found_wallet_keys} [Not yet. I'll get the recovery keys first.]
++ {found_architects_fund and not found_wallet_keys} [Not yet. I'll get the release authorisations first.]
     #set_variable:asset_decision_deferred=true
     They're on the vault account on the backend. Last flag. Message me when you have them.
     #exit_conversation

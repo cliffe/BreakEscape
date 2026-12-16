@@ -29,7 +29,7 @@
 {"talk": "minder", "reload": "page", "knot": "on_sighted", "picks": ["casualty line"]},
 {"said": ["I told you once. This floor is closed."], "notSaid": ["steps squarely into your path"]},
 {"room": "satoshi_office"},
-{"talk": "satoshi", "picks": ["Satoshi's Ghost", "You worked out how many", "You're a criminal", "I'll be back with the recovery keys"]},
+{"talk": "satoshi", "picks": ["Satoshi's Ghost", "You worked out how many", "You're a criminal", "I'll be back with the release authorisations"]},
 {"expect": {"satoshi_confronted": true, "satoshi_spoken": true, "assets_decided": false}},
 {"set": {"flag4_submitted": true, "found_wallet_keys": true}},
 {"said": []},
