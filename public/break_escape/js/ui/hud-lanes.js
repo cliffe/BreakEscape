@@ -21,7 +21,7 @@
  * clear the top centre (a covered title costs less than a covered key). It also keeps off the
  * toasts showing in the notify lane (UI backlog item 5d, review R1 M1 and m2).
  *
- * Pure parts (computeLanes, stackMembers, ringLayerSpot, barkSource, arrowDirection, isCompactViewport) are
+ * Pure parts (computeLanes, stackMembers, ringLayerSpot, timerSpot, barkSource, arrowDirection, isCompactViewport) are
  * unit tested; startHudLanes() measures and applies them in the browser.
  */
 
@@ -267,6 +267,52 @@ export function ringLayerSpot({ vw, vh = 0, size, titles = [], controls = [], fr
   return spots.find(Boolean) || { name: 'default', top, left: centre };
 }
 
+/**
+ * Where the scenario countdown (#scenario-timer-display) goes while a panel is open. Pure; screen px.
+ * The timer stays above the chat container on purpose (the stakes stay visible), so it must not
+ * sit on the panel's header, a button or the X. `home` is the box where the CSS puts it. Tried in
+ * order, a place counting only when it fits the screen and clears every blocker:
+ *   first, clear of the panel's whole `frame` as well as titles, controls and `keepOut` (the other
+ *   top-bar pieces):  default (home), beside the frame (right, then left, at home's top),
+ *   below the frame, above the frame;
+ *   then clear of titles, controls and `keepOut` only (the frame is covered where it has to be):
+ *   default, the top strip, the bottom strip, both centred.
+ * Nothing clear: default, where the CSS puts it. With no blockers at all it never moves.
+ * @param {{vw:number, vh:number, size:{width:number,height:number}, home:{left:number,top:number},
+ *          frame?:object|null, titles?:Array, controls?:Array, keepOut?:Array,
+ *          edge?:number, margin?:number}} a
+ * @returns {{name:'default'|'right'|'left'|'below'|'above'|'top'|'bottom', top:number, left:number}}
+ */
+export function timerSpot({ vw, vh = 0, size, home, frame = null, titles = [], controls = [], keepOut = [],
+  edge = TOAST_SPOT_EDGE, margin = 4 } = {}) {
+  const w = Math.max(0, size?.width || 0);
+  const h = Math.max(0, size?.height || 0);
+  const dflt = { name: 'default', top: Math.round(home?.top ?? 0), left: Math.round(home?.left ?? 0) };
+  const parts = [...titles, ...controls];
+  if (!frame && !parts.length) return dflt;
+  const fits = (l, t) => l >= 0 && l + w <= vw && t >= 0 && (!vh || t + h <= vh);
+  const hits = (l, t, list) => list.some(r => l < r.right + margin && r.left < l + w + margin && t < r.bottom + margin && r.top < t + h + margin);
+  const centre = Math.round((vw - w) / 2);
+  const gap = margin + 4;
+  const tryList = (list, cands) => {
+    for (const [name, l, t] of cands) {
+      const left = Math.round(l);
+      const tp = Math.round(t);
+      if (fits(left, tp) && !hits(left, tp, list)) return { name, top: tp, left };
+    }
+    return null;
+  };
+  const near = [...parts, ...keepOut];
+  const whole = frame ? [frame, ...near] : near;
+  const first = [['default', dflt.left, dflt.top]];
+  if (frame) {
+    first.push(['right', frame.right + gap, dflt.top], ['left', frame.left - gap - w, dflt.top],
+      ['below', dflt.left, frame.bottom + gap], ['above', dflt.left, frame.top - gap - h]);
+  }
+  const second = [['default', dflt.left, dflt.top], ['top', centre, edge], ['bottom', centre, vh ? vh - h - edge : dflt.top]];
+  return tryList(whole, first) || tryList(near, second) || dflt;
+}
+
 // ------------------------------------------------------------ toasts over an open panel
 
 export const TOAST_SPOT_MARGIN = 4;     // px kept round every blocker
@@ -305,7 +351,8 @@ export function outermostBoxes(boxes) {
  * thread's message bubbles: avoided like titles; the last one is marked `newest: true`, and the
  * fallback ranks places by it, see rung 1), `xs` (the close X on its own), `controls` (boxes;
  * those with `listRow: true` are rows in a scrolling list and are not avoided), `canvases` (play
- * canvases) and `banner` (the incoming-call banner, or null).
+ * canvases), `banner` (the incoming-call banner, or null) and `timer` (the scenario countdown's box while
+ * it has been moved off the panel, or null; hard like the banner).
  *   1. the lane, at the lane width, when clear (checked first, so a block that moved comes back)
  *   2. `current`, the block's place now when it is away from the lane, if still clear (no jitter)
  *   3. the nearest clear place: sides right-aligned to the lane, centred, the 16 px left gutter;
@@ -323,7 +370,7 @@ export function outermostBoxes(boxes) {
  *   top:number, width:number, height:number, maxHeight:number|null, covers?:object}|null}
  */
 export function toastSpot({ vw, vh, lane, z = 1, heightAt, titles = [], texts = [], xs = [], controls = [], canvases = [],
-  banner = null, current = null, margin = TOAST_SPOT_MARGIN, step = TOAST_SPOT_STEP, edge = TOAST_SPOT_EDGE,
+  banner = null, timer = null, current = null, margin = TOAST_SPOT_MARGIN, step = TOAST_SPOT_STEP, edge = TOAST_SPOT_EDGE,
   gutter = SIDE_GUTTER, clearOnly = false } = {}) {
   const heights = new Map();
   const hAt = (w) => {
@@ -332,7 +379,7 @@ export function toastSpot({ vw, vh, lane, z = 1, heightAt, titles = [], texts = 
   };
   // A box inside another control's box can only be overlapped with it: the outermost boxes decide
   const ctl = outermostBoxes(controls.filter(c => !c.listRow));
-  const hard = [...xs, ...(banner ? [banner] : [])];
+  const hard = [...xs, ...(banner ? [banner] : []), ...(timer ? [timer] : [])];
   const fits = (p) => p.left >= 0 && p.left + p.width <= vw && p.top >= edge && p.top + p.height <= vh - edge;
   const clearOf = (p, list) => !list.some(overlaps(p.left, p.top, p.width, p.height, margin));
   const allBlockers = [...titles, ...texts, ...hard, ...ctl, ...canvases];
@@ -508,7 +555,9 @@ function gcs(el) {
 
 // '#doom-bar:not(.doom-bar--rail)' is the doom bar's horizontal forms and phone strip (they sit in the top
 // bar); its vertical rail is measured on its own (RAIL_SELECTOR) so it never enters topBarBottom.
-const TOP_BAR = ['.objectives-panel', '#music-widget-btn-anchor', '#toggle-buttons-container', '#scenario-timer-display',
+const TIMER = '#scenario-timer-display';
+const TIMER_AWAY_ATTR = 'data-hud-away';
+const TOP_BAR = ['.objectives-panel', '#music-widget-btn-anchor', '#toggle-buttons-container', TIMER,
   '#doom-bar:not(.doom-bar--rail)'];
 const RAIL_SELECTOR = '#doom-bar.doom-bar--rail';
 // The boss bar (ui/boss-bar.js) is deliberately NOT in TOP_BAR: a member the layout pass positions would be
@@ -545,7 +594,10 @@ export function measureHud(doc = document, win = window) {
   let leftPanelRight = 0;
   let phoneRight = 0;
   for (const sel of TOP_BAR) {
-    const r = shownRect(doc.querySelector(sel));
+    const el = doc.querySelector(sel);
+    // A countdown placed away from its CSS spot (placeTimer) no longer pushes the lanes down
+    if (sel === TIMER && el?.hasAttribute?.(TIMER_AWAY_ATTR)) continue;
+    const r = shownRect(el);
     if (!r || r.top > vh / 2) continue;
     // Wide screens: the objectives panel is a column at the left, beside the notify lane, not above it
     if (!compact && sel === '.objectives-panel') { leftPanelRight = r.right; continue; }
@@ -802,6 +854,40 @@ function placeRingLayer(doc, win, lanes, measure) {
   return spot;
 }
 
+/**
+ * The scenario countdown over an open panel (timerSpot). The inline placement is cleared first and
+ * the box measured where the CSS puts it, as placeHearts does, so the answer never depends on the
+ * last pass. A moved timer carries data-hud-away so measureHud leaves it out of the top bar.
+ * Runs before measureHud. `panelOpen` is false when nothing is open: the timer goes home.
+ * @returns {{name:string, top:number, left:number, box:object}|null} the spot when moved away, else null
+ */
+function placeTimer(doc, win, measure, panelOpen) {
+  const el = doc.querySelector(TIMER);
+  if (!el) return null;
+  const home = () => {
+    for (const k of ['top', 'left', 'transform']) if (el.style[k]) el.style[k] = '';
+    if (el.hasAttribute(TIMER_AWAY_ATTR)) el.removeAttribute(TIMER_AWAY_ATTR);
+  };
+  home();
+  if (!panelOpen || el.classList.contains('hidden') || !shownRect(el)) return null;
+  const mg = measure();
+  const box = el.getBoundingClientRect();
+  const keepOut = [];
+  for (const sel of TOP_BAR) {
+    if (sel === TIMER) continue;
+    const r = shownRect(doc.querySelector(sel));
+    if (r && r.top <= win.innerHeight / 2) keepOut.push(boxOf(r));
+  }
+  const spot = timerSpot({ vw: win.innerWidth, vh: win.innerHeight, size: { width: box.width, height: box.height },
+    home: { left: box.left, top: box.top }, frame: mg.frame, titles: mg.titles, controls: mg.controls, keepOut });
+  if (spot.name === 'default') return null;
+  el.style.transform = 'none';
+  setPx(el, 'top', spot.top);
+  setPx(el, 'left', spot.left);
+  el.setAttribute(TIMER_AWAY_ATTR, '1');
+  return { ...spot, box: { left: spot.left, top: spot.top, right: spot.left + box.width, bottom: spot.top + box.height } };
+}
+
 // ------------------------------------------------- the toast block over an open panel
 
 /** A minigame (not ending) or a workstation popup is open: overlay-open.js fullScreenPanelOpen. */
@@ -876,7 +962,7 @@ function clearBlockPlacing(el) {
  * (pendingAnswers) for every toast waiting with `toast-pending`. Runs after the banner is
  * placed. `prev` is the last pass's { away, spot }. Returns the new { away, spot }.
  */
-function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot) {
+function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot, timerPlace = null) {
   const el = doc.getElementById('notification-container');
   if (!el) return { away: false, spot: null };
   const n = lanes.notify;
@@ -937,7 +1023,7 @@ function placeNotifyBlock(doc, win, lanes, measure, prev, ringSpot) {
     const mg = panelOpen ? measure() : null;
     const banner = ringSpot?.box && shownRect(doc.querySelector('#phone-ring-layer .incoming-call')) ? ringSpot.box : null;
     const spotArgs = mg ? { vw: win.innerWidth, vh: win.innerHeight, lane: n, z, titles: mg.titles, texts: mg.texts || [], xs: mg.xs,
-      controls: mg.controls, canvases: mg.canvases, banner } : null;
+      controls: mg.controls, canvases: mg.canvases, banner, timer: timerPlace?.box || null } : null;
     const info = (t) => ({ el: t, type: t._toast?.type, shownAt: t._toast?.shownAt, arrivedAt: t._toast?.arrivedAt, duration: t._toast?.duration });
     const answers = pendingAnswers({ block: shownEls.map(info), pending: pendingEls.map(info), now: Date.now(), panelOpen,
       spotFor: (list) => !!toastSpot({ ...spotArgs, heightAt: heightFor(list.map(x => x.el)), clearOnly: true }) });
@@ -1029,6 +1115,10 @@ export function applyLanes(doc = document, win = window, opts = {}) {
 
 function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = {}) {
   placeHearts(doc);
+  // One measure of the open panel per relayout, shared by the countdown, the banner and the toast block
+  const measure = () => (shared.panel ||= measureMinigame(doc, win, cursor));
+  // The countdown first: a moved one is left out of the top bar that measureHud reads
+  const timerPlace = placeTimer(doc, win, measure, panelOpenIn(doc, win));
   const m = measureHud(doc, win);
   const bossEl = doc.querySelector(BOSS_BAR);
   const boss = foldBossBar(m, { on: !!bossEl && bossEl.classList.contains('boss-bar--on'), zoom: bossEl ? zoomOf(bossEl) : 1 });
@@ -1239,11 +1329,9 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     speech.style.overflow = 'hidden';
     speech.dataset.lane = 'message';
   }
-  // One measure of the open panel per relayout, shared by the banner and the toast block
-  const measure = () => (shared.panel ||= measureMinigame(doc, win, cursor));
   const ringSpot = placeRingLayer(doc, win, lanes, measure);
-  const block = placeNotifyBlock(doc, win, lanes, measure, prevBlock, ringSpot);
-  win.__hudLanes = { measured: m, lanes, boss, ringSpot, notifyAway: block.away, notifySpot: block.spot, toastSpot, pendingAnswers };
+  const block = placeNotifyBlock(doc, win, lanes, measure, prevBlock, ringSpot, timerPlace);
+  win.__hudLanes = { measured: m, lanes, boss, ringSpot, timerSpot: timerPlace, notifyAway: block.away, notifySpot: block.spot, toastSpot, pendingAnswers };
   return { measured: m, lanes, block };
 }
 
@@ -1310,8 +1398,10 @@ export function startHudLanes(doc = document, win = window) {
   const syncPanelWatch = () => {
     // Only while a toast or the banner shows over an open panel (review R1 n3): lane toasts with
     // nothing open do not attach observers to hidden scene DOM
-    const up = (!!doc.querySelector('#phone-ring-layer .incoming-call') || !!doc.querySelector('#notification-container .notification'))
-      && (panelOpenIn(doc, win) || !!doc.querySelector('#phone-ring-layer .incoming-call'));
+    // The countdown counts too: it moves when what is inside the open panel moves
+    const timerUp = !!doc.querySelector(`${TIMER}:not(.hidden)`) && panelOpenIn(doc, win);
+    const up = timerUp || ((!!doc.querySelector('#phone-ring-layer .incoming-call') || !!doc.querySelector('#notification-container .notification'))
+      && (panelOpenIn(doc, win) || !!doc.querySelector('#phone-ring-layer .incoming-call')));
     const want = up ? [...doc.querySelectorAll('.minigame-container'),
       ...POPUP_ROOTS.map(sel => doc.querySelector(sel)).filter(el => el && shownRect(el))] : [];
     if (want.length === watching.length && want.every((el, i) => el === watching[i])) return;
