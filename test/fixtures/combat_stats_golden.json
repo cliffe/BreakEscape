@@ -6404,6 +6404,13 @@
     "quay_walker"
    ]
   },
+  "test_pc_desktop_return": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "pcret_sam"
+   ]
+  },
   "test_phone_call_notes": {
    "fightDifficulty": "story",
    "hostile": {},

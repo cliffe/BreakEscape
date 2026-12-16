@@ -1,0 +1,52 @@
+{
+  "scenario": "test_pc_desktop_return",
+  "start_room": "pc_bay",
+  "nodes": [
+    {
+      "id": "lock_pcret_pin_folder",
+      "label": "Locked folder<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_pcret_pc_signin",
+      "label": "PC B (sign-in desktop)<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "signin_pcret_sam",
+      "label": "Sam Okafor sign-in<br/>(sokafor)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "pc_bay",
+      "label": "PC bay",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "pc_bay",
+      "to": "lock_pcret_pin_folder",
+      "soft": false
+    },
+    {
+      "from": "pc_bay",
+      "to": "lock_pcret_pc_signin",
+      "soft": false
+    },
+    {
+      "from": "pc_bay",
+      "to": "signin_pcret_sam",
+      "soft": false
+    },
+    {
+      "from": "signin_pcret_sam",
+      "to": "lock_pcret_pc_signin",
+      "soft": false
+    }
+  ]
+}
