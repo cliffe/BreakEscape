@@ -367,4 +367,5 @@ Add `window.__test.advanceScenarioClock(ms)` in `systems/test-bridge/`. It would
 ## Playtest driver: opt-in flag to skip the tutorial prompt (sis02 Slice 3 proof, 12 Dec)
 `tutorial:"decline"` in the playtest driver answers the tutorial modal but does not stop it appearing (`playtest-session.js:364`, `:557`), so every live proof spends steps on it. Add an opt-in driver flag that presets localStorage `tutorial_declined` before the first page load, as `tools/overlap_survey.mjs:106` already does. Default stays as now, so runs that test the tutorial itself are unchanged. Needs a note in the playtest-scenario skill and one proof run with the flag on.
 
-Keylogger capture rows: identical rows repeat instead of showing a count (EH lodge, seen in rule F proof).
+## Keylogger capture log: identical rows repeat (EH lodge, rule F proof, 16 Dec)
+The keylogger capture view lists each identical row again instead of collapsing repeats into one row with a count, so a short session fills the panel with copies. Collapse consecutive identical rows and show "×N".
