@@ -207,7 +207,9 @@ def make_boot_rack():
     return im
 
 
-COUNTER_TOP_ROWS = (1, 17)           # rows of the 112x30 counter sprite that are the top surface (row 0 and 17 outline)
+DESK_LUMA = 46                      # fix 2 minor 6: secretary desk mean luma (was ~37; tables 30-40 elsewhere)
+COUNTER_FRONT_LUMA = 28            # fix 2 (M3): lifted from ~24
+COUNTER_TOP_ROWS = (1, 17)         # rows of the 112x30 counter sprite that are the top surface (row 0 and 17 outline)
 
 
 def lift_counter_top(img, seed=5):
@@ -217,7 +219,10 @@ def lift_counter_top(img, seed=5):
     a = np.array(img)
     y0, y1 = COUNTER_TOP_ROWS
     front = a[y1:, :, 3] > 0
-    a[y1:, :, :3][front] = (a[y1:, :, :3][front] * 0.7).astype(np.uint8)   # the front goes darker so the top stands out
+    # fix 2 (M3): the front used to be scaled x0.7 (mean luma ~24, near black). It is lifted to FRONT_LUMA so the
+    # counter reads as a counter; the top stays ~45 luma brighter, so the top/front step is still clear.
+    cur = (a[y1:, :, :3][front].astype(float) @ np.array([0.299, 0.587, 0.114])).mean()
+    a[y1:, :, :3][front] = np.clip(a[y1:, :, :3][front] * (COUNTER_FRONT_LUMA / cur), 0, 255).astype(np.uint8)
     for y in range(y0, y1):
         rel = y - y0
         for x in range(a.shape[1]):
@@ -225,15 +230,15 @@ def lift_counter_top(img, seed=5):
                 continue
             n = _noise(x, y, seed)
             if rel == 0:
-                c = (112, 80, 52)                                   # lit back lip
+                c = (128, 92, 60)                                   # lit back lip
             elif rel == 1:
-                c = (96, 68, 44)
+                c = (110, 78, 50)
             elif y == y1 - 1:
-                c = (58, 39, 25)                                    # shaded front edge
+                c = (70, 48, 31)                                    # shaded front edge
             else:
                 seam = rel % 7 == 0
                 grain = 4 if ((x // 9 + rel) % 5 == 0) else 0
-                c = tuple(max(0, v - (16 if seam else 0) + grain + n // 2) for v in (82, 57, 37))
+                c = tuple(max(0, v - (14 if seam else 0) + grain + n // 2) for v in (98, 69, 44))
             a[y, x, :3] = [int(min(255, max(0, v))) for v in c]
     return Image.fromarray(a, "RGBA")
 
@@ -263,6 +268,8 @@ def build_all():
         img = Image.open(os.path.join(folder, src + ".png")).convert("RGBA")
         assert img.size == size, (key, img.size)
         out[key] = repaint_table(recolour_oak(os.path.join(folder, src + ".png")), seed=seed)
+        if key == "eh_lodge_secretary_desk":
+            out[key] = tuned(out[key], DESK_LUMA)     # fix 2 minor 6: the desk read as near black beside the counter
     out["eh_lodge_sash_window"] = make_sash_window()
     out["eh_lodge_hanging_cloak_a"] = make_cloak("coal")
     out["eh_lodge_hanging_cloak_b"] = make_cloak("brown")

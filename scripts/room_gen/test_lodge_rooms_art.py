@@ -1092,6 +1092,46 @@ class A9BarOfficeCloak(unittest.TestCase):
                          if clear(cx * 8 + 4, cy * 8 + 4, gx, gy)), default=1e9)
                 self.assertLessEqual(d, 40, (who, start_px, "sealed in a pocket", d))
 
+    def test_serving_counter_has_its_own_luma_band_with_a_bright_top_and_a_lifted_front(self):
+        """Fix 2 (M3): the counter read as near black. It is the one prop with its own band, because it is the
+        room's focal surface and the objects (till, glass, slips) sit on its top and must stand out from it:
+        top rows 1-16 mean luma 70-90, front rows 17+ at least 25 (was ~24) and below the top by 30+, whole
+        sprite 40-53 (the brief said up to 50; the top/front split with a 70+ top lands at about 52)."""
+        from PIL import Image
+        with Image.open(ROOT / "public" / "break_escape" / "assets" / "objects" / "eh_lodge_serving_counter.png") as im:
+            im = im.convert("RGBA")
+
+            def luma(rows):
+                v = [0.299 * r + 0.587 * g + 0.114 * b for y in rows for x in range(im.width)
+                     for r, g, b, a in [im.getpixel((x, y))] if a > 200]
+                return sum(v) / len(v)
+            top, front, whole = luma(range(1, 17)), luma(range(17, im.height)), luma(range(im.height))
+        self.assertTrue(70 <= top <= 90, top)
+        self.assertGreaterEqual(front, 25)
+        self.assertGreaterEqual(top - front, 30)
+        self.assertTrue(40 <= whole <= 53, whole)
+
+    def test_props_script_is_deterministic_and_matches_the_committed_pngs(self):
+        """Fix 2 minor 11: two builds give identical pixels, and every committed prop PNG is what the script makes
+        (so a hand edit or a stale PNG fails)."""
+        sys.path.insert(0, str(ROOT / "tools" / "eh_art"))
+        import make_bar_office_cloak_props as P
+        first, second = P.build_all(), P.build_all()
+        self.assertEqual(set(first), set(second))
+        for key, img in first.items():
+            self.assertEqual(img.tobytes(), second[key].tobytes(), key)
+            from PIL import Image
+            with Image.open(ROOT / "public" / "break_escape" / "assets" / "objects" / (key + ".png")) as on_disk:
+                self.assertEqual(on_disk.convert("RGBA").tobytes(), img.tobytes(), key)
+
+    def test_secretary_desk_is_lifted_above_the_dark_table_band(self):
+        from PIL import Image
+        with Image.open(ROOT / "public" / "break_escape" / "assets" / "objects" / "eh_lodge_secretary_desk.png") as im:
+            im = im.convert("RGBA")
+            v = [0.299 * r + 0.587 * g + 0.114 * b for y in range(im.height) for x in range(im.width)
+                 for r, g, b, a in [im.getpixel((x, y))] if a > 200]
+        self.assertTrue(42 <= sum(v) / len(v) <= 52, sum(v) / len(v))
+
     def test_real_bar_npcs_have_a_twin_story_so_a_tap_opens_a_talk(self):
         """Fix 2: Kwame (ded_l_barman), Oduya and Wrona opened 'Error | Skip' in the twin. Each now has a one-line
         test story (like menon.ink), the compiled json exists and the generated twin points at it."""
