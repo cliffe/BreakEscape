@@ -1,5 +1,7 @@
 # m06 Follow the Money — SecGen/VM consistency matrix
 
+> HISTORIC (marked 16 Dec). Written before the foothold change and the 20 Nov document alignment. The current game-versus-VM comparison is tmp/handover/missions/vm_e2e/m06.md, and the facts are in ../STORY_FACTS.md.
+
 Value-by-value cross-layer table. Layers: story (ink), Break Escape scenario
 (`scenario.json.erb` / `mission.json`), SecGen VM
 (`SecGen/scenarios/break_escape/safetynet/m06_follow_the_money.xml`).

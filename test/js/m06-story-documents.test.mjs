@@ -1,4 +1,4 @@
-// m06 S1: documents and scenario text carry one clock (signed Tuesday late, pays out tomorrow night).
+// m06 S1: documents and scenario text carry one clock (signed Tuesday late, pays out 72 hours after signing; every line says 72 hours, none says tomorrow night).
 // Renders the scenario through the validator's ERB path (never rails runner).
 // Run with: node --test test/js/m06-story-documents.test.mjs
 import test from 'node:test';
@@ -26,8 +26,8 @@ if (!skip) {
 const NEW = [
   'Signed: Tuesday, late, on this device',
   'Advances paid (last week): $3.2M',
-  'Goes out on its own tomorrow night unless the wallet is moved first.',
-  'goes out tomorrow night on a pre-signed release',
+  'Goes out on its own in 72 hours unless the wallet is moved first.',
+  'goes out in 72 hours on a pre-signed release',
   'SUBJECT: Phase 3 Funding',
   'He set the code to a year that matters to him. Tell him I know.',
   "Irina's research notes, with a note to herself at the bottom",
@@ -38,7 +38,7 @@ const NEW = [
   'Executive Lift and Stairs',
   'The FCA line is dead now.',
 ];
-const OLD = ['Signed: 4 Aug', '4 August', 'Phase 2 Funding', 'watched for weeks', 'Carried since Albion',
+const OLD = ['tomorrow night', 'Cold Storage Recovery Keys', 'The financial database account also drives the door controllers', 'Signed: 4 Aug', '4 August', 'Phase 2 Funding', 'watched for weeks', 'Carried since Albion',
   'set to the year the last bitcoin is mined', "Satoshi's spare badge", 'then released them', 'in the last three lines'];
 
 test('the new documents text is present', { skip }, () => {

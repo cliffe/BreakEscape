@@ -1,5 +1,7 @@
 # m06 Follow the Money — SecGen/VM integration review
 
+> HISTORIC (marked 16 Dec). Written before the foothold change and the 20 Nov document alignment. The current game-versus-VM comparison is tmp/handover/missions/vm_e2e/m06.md, and the facts are in ../STORY_FACTS.md.
+
 Cross-layer consistency review of the SAFETYNET mission m06 against its canonical
 SecGen VM. Baseline is m01_first_contact (known-good). Reasoned statically from
 source; no VM was built or booted.

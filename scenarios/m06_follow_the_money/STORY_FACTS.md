@@ -24,7 +24,7 @@ HashChain Exchange, a mid-size crypto exchange run by the Crypto Anarchists, is 
 | 14 Jul, 29 Jul, 03 Aug | The three ENTROPY-tagged deposits into the mixer (about $4.28M) | `sc` Priya's analysis note (transcript part 2) † |
 | Jul to Aug | Irina's ledger holds on the three deposits, each released on CEO instruction ("Do not release" typed three times) | `sc` hold log "Jul - Aug" †; `irina:ledger_leverage` "I typed it three times" |
 | 02 Aug | $847,000 to the Quantum Dynamics job budget address | `sc` Priya's note † |
-| 4 Aug | Advances, $3.2M split six ways; the release for the balances signed on Satoshi's device, "Broadcast: scheduled, 72 hours from signing" | `sc` signing log "Signed: 4 Aug"; fund document "Advances paid (4 August)" |
+| "last week" / Tuesday, late | Advances, $3.2M split six ways; the release for the balances signed on Satoshi's device, "Signed: Tuesday, late ... Broadcast: scheduled, 72 hours from signing" | `sc` signing log (no calendar date); fund document "Advances paid (last week)" and "Goes out on its own in 72 hours". The VM copy says "(4 August)": VM-side, owner call G2 |
 | "a week ago" | Satoshi's date for the advances | `boss:immediate_impact_response` "The advances went out a week ago" |
 | "Fortnight ago" | Irina took the flagging off Priya † | `analyst` "Fortnight ago" † |
 | seven years ago | Dr Adrian Tesseract walks out of SAFETYNET | `debrief:identity_found` "Walked out seven years ago" |
@@ -38,7 +38,7 @@ The year is never spoken. No calendar date is given for tonight (see section 9, 
 | evening | Player arrives; the guard says "Evening." | `guard` "Evening. Floor's restricted."; `brief` "Tonight we chase the money" |
 | late | Kemal: "The FCA. At this hour." | `minder:talked_past` |
 | tonight | Irina's promise: pool keys and wallet map "to your handler tonight" | `irina:recruit_accept` |
-| 72 h after signing / "in three days" / "seventy-two hours from when you found it" | Balances go out | `sc` signing log; `boss` "in three days"; `debrief:strategic_impact` |
+| 72 hours (one clock, no "tomorrow night") | Balances go out | `sc` signing log, fund document "in 72 hours", HaX texts; `boss` "Seventy-two hours"; `debrief:strategic_impact` "inside 72 hours" |
 | "twenty minutes out" | Police at the call-in | `phone:extract_call` |
 | 04:00 | Debrief at HQ | `debrief:debrief_location` "four in the morning" |
 
@@ -49,7 +49,7 @@ The year is never spoken. No calendar date is given for tonight (see section 9, 
 3. Trading floor: Irina (cover, badge, wordlist, research). Her first close sets `exchange_infiltrated` and HaX texts "She might want out" (4 s), the analysts pointer (9 s), and, if she was suspicious, the cover strain (17.5 s).
 4. Volkova's office (CTO badge, lent or cloned): the Architect email and her research note.
 5. Blockchain lab: Priya's write-up (`found_blockchain_evidence`); Dani on the floor (optional).
-6. Server room (passphrase from the noticeboard rule plus Irina's wordlist): four VM flags. Flag 3 pays the door-controller export (data-centre code); flag 4 is the vault account's recovery keys (`found_wallet_keys`).
+6. Server room (passphrase from the noticeboard rule plus Irina's wordlist): four VM flags. Flag 2 makes the drop-site send its ledger compliance-holds extract; flag 3 makes it send its door-controller extract (data-centre code); flag 4 brings the vault account's release authorisations and slot index (`found_wallet_keys`, id kept). Neither extract is a file on the VM, and the signing keys stay off the vault host, as the VM's custody procedure says.
 7. Data centre: settlement log and custody console. A correct slot sets `found_architects_fund`; a first wrong slot warns, a second trips the console (`console_tripped`) and strains the cover.
 8. Executive badge from Irina (once the fund is found) or HaX's relayed copy; the wing east of the data centre; Kemal.
 9. Satoshi's office: confrontation, freeze or watch (`assets_seized` / `monitoring_enabled`, both `assets_decided`), detention. Optional: signing case (print off the press clipping), the executive safe (`executive_safe_opened`, identity file `architect_identity_found`).
@@ -134,7 +134,7 @@ Organisations: SAFETYNET; ENTROPY and its cells (Ransomware Incorporated, Inside
 | Figure | Value | Pointer |
 |---|---|---|
 | The Architect's Fund, balances | $12.8M | `sc` credits, fund doc; `phone`; `boss` "Twelve point eight million"; `debrief` |
-| Advances | $3.2M, six ways, 4 August | `sc` fund doc |
+| Advances | $3.2M, six ways, "last week" | `sc` fund doc |
 | Ransomware Inc payment in | $2.4M | `brief` |
 | TalentStack / Insider Threat Initiative out | $847,000 | `brief`; `phone` |
 | Cells paid | six | `sc` ticker "SIX CELLS"; `debrief` "split across six cells" |
@@ -156,7 +156,7 @@ Not real (said in game, not true in the story): the FCA visit; "Nakamoto the Sec
 
 | Route | What happens | Cost | Stated in |
 |---|---|---|---|
-| Freeze (`assets_seized`; needs fund and recovery keys) | $12.8M into a SAFETYNET wallet; advances already gone | ENTROPY knows SAFETYNET was inside; HashChain finished | `sc` text "ENTROPY will notice by morning"; `boss` "on every forum by morning"; `debrief` "We won't get in again", "HashChain's finished and the mixer's dark"; credits "FROZEN: $12.8M moved into a SAFETYNET wallet" |
+| Freeze (`assets_seized`; needs fund and the vault's release authorisations) | $12.8M into a SAFETYNET wallet; advances already gone | ENTROPY knows SAFETYNET was inside; HashChain finished | `sc` text "ENTROPY will notice by morning"; `boss` "on every forum by morning"; `debrief` "We won't get in again", "HashChain's finished and the mixer's dark"; credits "FROZEN: $12.8M moved into a SAFETYNET wallet" |
 | Watch (`monitoring_enabled`) | Release fires; every recipient tagged; exchange stays open under watch | The money reaches the cells; "the operations on that page go ahead" | `sc` "every address it pays lights up on my screen"; `boss`; `debrief` "The exchange stays open under watch"; credits "WATCHED" |
 | Satoshi KO'd first | HaX asks by phone (`phone:on_satoshi_ko`), sticky until answered | as above | `phone` |
 
@@ -217,12 +217,12 @@ Safe file taken: Tesseract, "Our chief strategist, once". Safe opened, file left
 | `architect_identity_found` | Identity file taken | `sc` onPickup of the identity file | debrief, credits, m07 export |
 | `satoshi_ko` | Satoshi knocked out | `sc` `globalVarOnKO` | phone, debrief |
 | `exchange_infiltrated` | Irina's first conversation closed | `sc` | HaX KO text, debrief |
-| `found_architects_fund`, `found_wallet_keys` | Fund found; recovery keys in hand | `sc` † | every decision gate |
+| `found_architects_fund`, `found_wallet_keys` | Fund found; release authorisations in hand | `sc` † | every decision gate |
 
 ## 9. Open inconsistencies
 
 1. **How long the watch runs.** `sc` endGoal: "whether $12.8M is frozen tonight or watched for weeks". Player text says 72 hours (`sc` ticker "SIX CELLS. SEVENTY-TWO HOURS."; credits "72 hours. Six cells."; HaX text "six cells, seventy-two hours"). `boss:strategic_explanation` adds "you spend a year on surveillance". Partly real: the endGoal is not player text, but "weeks" and "a year" describe the watch, 72 hours the payout. Suggest: endGoal "frozen tonight or left to pay out under watch".
-2. **When the 72 hours started.** The signing log says "Signed: 4 Aug ... Broadcast: scheduled, 72 hours from signing"; the fund document says "Advances paid (4 August)"; Satoshi says "The advances went out a week ago" and, at a deferral, "The money is, in three days"; the debrief says "seventy-two hours from when you found it". If signing was 4 Aug and the advances a week ago, the release has already fired. Real. Suggest: pick one start (signing tonight minus a few hours, or drop the date) and make Satoshi and the debrief agree.
+2. **When the 72 hours started.** Resolved 16 Dec (VM e2e G3): one clock, 72 hours. The signing log says "Signed: Tuesday, late ... 72 hours from signing" (no calendar date); the fund document says "Advances paid (last week)" and "in 72 hours"; Satoshi's deferral says "Seventy-two hours" and "The advances went out a week ago"; HaX and the debrief say 72 hours. No line says "tomorrow night" or "tonight" for the release. Still open: the VM's fund document carries "(4 August)", which belongs to the owner's G2 call.
 3. **Who rang the FCA.** `phone:first_call_choices` "Then he'll ring the FCA" (the guard); `sc` texts "The guard saw your picks. He'll ring the FCA", "Somebody will find him and ring whoever sent you", "Someone on that floor is going to ring the FCA", "Somebody's phone just buzzed" (console), "If she asks around" (Irina); `phone:recap` "a reason to ring the FCA"; `minder` "Mr Nakamoto's phone has been ringing about you"; `boss` "Somebody here rang the FCA tonight"; `debrief` "HashChain rang the FCA"; credits "somebody at HashChain rang the FCA". Looks worse than it is: the guard is HashChain's contract security, so "HashChain rang" covers him. Real gap: one flag stands for both "may ring" and "rang", and on the Irina and console routes nobody is shown ringing. Suggest: the debrief names the source by setter, or Satoshi's line says "Somebody here gave me a reason to check".
 4. **FCA verdict at 0 right.** `debrief:fca_verdict` else-branch "One of those would stand up." covers 0 and 1 right. Only looks so: ten options, two wrong (`fca_letter` "Eight are real"), three picks, so at least one is always right. No fix needed; a comment would stop the next reader flagging it.
 5. **How Satoshi knows Irina's and Kemal's outcomes.** Channels shown: "I heard Kemal hit the floor", "I heard the lift", "Kemal rang Irina" (Kemal's call is on screen in `minder:irina_vouches`), "Kemal turned you away, I hear" (Kemal is outside his door). No channel: `irina_recruited` without the vouch ("That's why she betrayed us, isn't it?", an inference he could make from the player's words); "Irina thought so too. Look where it got her." for arrested or KO; "Irina is on the trading-floor carpet, I hear" and "Irina in handcuffs" (`boss:arrest_finale`). Partly real: the police went up for Irina (HaX text) and floor KOs are noisy, but nothing shows it reaching him. Suggest: one phone buzz or Kemal line ("Police on the floor. They took the doctor.") before the confrontation.

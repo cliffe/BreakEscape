@@ -18,7 +18,7 @@
 {"note": "Flag 4 last: its text skips on assets_decided (erb); the hub's estate beat checks each step."},
 {"set": {"flag4_submitted": true, "found_wallet_keys": true}},
 {"talk": "phone", "picks": ["The whole estate is mapped", "I'm good for now"]},
-{"said": ["recovery keys are in your kit"]},
+{"said": ["release authorisations are in your kit"]},
 {"notSaid": ["The spare's signed out to Volkova", "Volkova's yours to decide", "I'm going up", "What about the wallet"]},
 {"note": "Dust the clipping (Satoshi's print), open the case, take the record."},
 {"set": {"signing_record_found": true}},

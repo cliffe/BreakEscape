@@ -16,7 +16,7 @@
 #
 # CRITICAL PATH (pass 2):
 #   briefing → Irina (wordlist) + IT checklist → server room passphrase
-#   → backend VM: flag 3 pays out the ledger's door-controller export, which
+#   → backend VM: flag 3 makes the drop-site pay out its door-controller export, which
 #     holds the data centre PIN (the VM work now opens the physical path)
 #   → blockchain lab evidence (any time) → data centre → Architect's Fund
 #   → back to Irina for the spare executive badge (pass 3, P9)
@@ -114,7 +114,7 @@ mixer_board = {
   "stateWrites" => { "onTraced" => "traced_fund_slot", "onOpen" => ["read_settlement_log"], "onMatched" => { "dep_ransom" => "tracer_matched_ransom", "dep_zeroday" => "tracer_matched_zeroday", "dep_social" => "tracer_matched_social" } }
 }
 
-architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTODY: cold slot #{fund_slot} (1ARCHITECT9FUND)\nAUTHORISED: Satoshi's Ghost (Crypto Anarchists), for The Architect\n\nAdvances paid (last week): $3.2M\nBalance pending: $12.8M USD (BTC equivalent)\nRelease: pre-signed by Satoshi's Ghost. Goes out on its own tomorrow night unless the wallet is moved first.\n\nPER CELL (advance paid / balance pending):\n- Critical Mass: $0.8M / $3.2M. Pacific Northwest grid control\n- Ghost Protocol: $0.4M / $1.5M. Operation Fracture (election data centre)\n- Social Fabric: $0.5M / $2.1M. Operation Fracture, with Ghost Protocol\n- Supply Chain Saboteurs: $0.3M / $1.3M. Operation Trojan Horse\n- Digital Vanguard: $0.5M / $1.9M. Operation Meltdown (hospitals)\n- Zero Day Syndicate: $0.7M / $2.8M. Operation Meltdown, ordnance\n\nOPERATION: The Architect's Masterpiece\nCOORDINATOR: The Architect\n\nSuccess probability: 94%\nProjected casualties (cells' own estimates, all operations): 350-600"
+architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTODY: cold slot #{fund_slot} (1ARCHITECT9FUND)\nAUTHORISED: Satoshi's Ghost (Crypto Anarchists), for The Architect\n\nAdvances paid (last week): $3.2M\nBalance pending: $12.8M USD (BTC equivalent)\nRelease: pre-signed by Satoshi's Ghost. Goes out on its own in 72 hours unless the wallet is moved first.\n\nPER CELL (advance paid / balance pending):\n- Critical Mass: $0.8M / $3.2M. Pacific Northwest grid control\n- Ghost Protocol: $0.4M / $1.5M. Operation Fracture (election data centre)\n- Social Fabric: $0.5M / $2.1M. Operation Fracture, with Ghost Protocol\n- Supply Chain Saboteurs: $0.3M / $1.3M. Operation Trojan Horse\n- Digital Vanguard: $0.5M / $1.9M. Operation Meltdown (hospitals)\n- Zero Day Syndicate: $0.7M / $2.8M. Operation Meltdown, ordnance\n\nOPERATION: The Architect's Masterpiece\nCOORDINATOR: The Architect\n\nSuccess probability: 94%\nProjected casualties (cells' own estimates, all operations): 350-600"
 %>
 {
   "flags": {
@@ -413,7 +413,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
     {
       "aimId": "crack_passwords",
       "title": "Crack The Backend",
-      "description": "Crack your way onto HashChain's financial servers, reuse what you recover to move sideways, and submit each flag at the intelligence drop. The financial database's service account runs the door controllers, and the vault account holds the recovery keys for every cold wallet.",
+      "description": "Crack your way onto HashChain's financial servers, reuse what you recover to move sideways, and submit each flag at the intelligence drop. The drop-site pays out the door controller table for the financial database account, and the vault account holds the release authorisations for every cold wallet.",
       "status": "locked",
       "unlockCondition": { "aimCompleted": "access_backend_systems" },
       "order": 2,
@@ -1222,11 +1222,11 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
             },
 <% end %>
             {
-              "_comment": "PASS 2 review M4: the player reached the asset decision without the recovery keys and chose to come back. Point them at flag 4.",
+              "_comment": "PASS 2 review M4: the player reached the asset decision without the release authorisations and chose to come back. Point them at flag 4.",
               "eventPattern": "global_variable_changed:asset_decision_deferred",
               "condition": "value === true && globalVars.flag4_submitted !== true && globalVars.found_architects_fund === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "The recovery keys are on the vault account on the backend. That's the last flag, and the drop-site will hand them over." }
+              "sendTimedMessage": { "delay": 2500, "message": "The release authorisations are on the vault account on the backend. That's the last flag, and the drop-site will hand them over." }
             },
             {
               "_comment": "PASS 4 round 2 (M1): deferred because the fund isn't found yet.",
@@ -1309,20 +1309,20 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "onceOnly": true,
               "setGlobal": { "flag2_submitted": true },
               "_comment": "Story pass 2026-11-11: flag 2 pays out the ledger's compliance holds (Ledger Hold Log). Volkova held all three ENTROPY deposits herself; flag2_submitted opens a leverage choice in her recruitment_decision.",
-              "sendTimedMessage": { "delay": 5500, "message": "Second account, their ledger, same password. Read the hold log, and look at whose name is on the holds. Next, the financial database: it runs their doors.", "skipIfGlobal": "flag3_submitted" }
+              "sendTimedMessage": { "delay": 5500, "message": "Second account, their ledger, same password. Read the hold log, and look at whose name is on the holds. Next, the financial database. That flag brings the door table.", "skipIfGlobal": "flag3_submitted" }
             },
             {
               "eventPattern": "objective_task_completed:submit_flag3",
               "onceOnly": true,
               "setGlobal": { "flag3_submitted": true },
-              "sendTimedMessage": { "delay": 1500, "message": "Data centre's through the north door; the code's in the door export. Last backend box is the vault account, with the wallet keys. Get it before upstairs." }
+              "sendTimedMessage": { "delay": 1500, "message": "Data centre's through the north door; the code's in the door export. The last backend box is the vault account, with the cold wallets' release authorisations. Get it before upstairs." }
             },
             {
-              "_comment": "PASS 2: flag 4 pays out the cold-storage recovery keys from the vault account (flag-station give_item). found_wallet_keys is set here, not by an onRead on a gifted item, so it is deterministic. Freezing the fund needs it.",
+              "_comment": "PASS 2: flag 4 pays out the cold-storage release authorisations from the vault account (flag-station give_item; the signing keys stay off the host, as the VM's custody procedure says). The flag name found_wallet_keys is kept as an id. found_wallet_keys is set here, not by an onRead on a gifted item, so it is deterministic. Freezing the fund needs it.",
               "eventPattern": "objective_task_completed:submit_flag4",
               "onceOnly": true,
               "setGlobal": { "flag4_submitted": true, "found_wallet_keys": true },
-              "sendTimedMessage": { "delay": 1800, "message": "Full estate. The vault account had the recovery keys, and they're in your kit. Whoever holds the keys holds the money: freeze it, or watch it.", "skipIfGlobal": "assets_decided" }
+              "sendTimedMessage": { "delay": 1800, "message": "Full estate. The vault account had the release authorisations for every cold slot, and they're in your kit. Whoever holds them moves the money first: freeze it, or watch it.", "skipIfGlobal": "assets_decided" }
             },
             {
               "eventPattern": "global_variable_changed:found_blockchain_evidence",
@@ -1348,11 +1348,11 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "sendTimedMessage": { "delay": 2000, "message": "That console opens one cold slot's file by number. One number per try, and it logs each. Read the settlement log, then run your slot past Volkova." }
             },
             {
-              "_comment": "PASS 4 fix 5: the vault keys should be in hand before the confrontation. No hard gate; the defer route stays as the backstop.",
+              "_comment": "PASS 4 fix 5: the vault authorisations should be in hand before the confrontation. No hard gate; the defer route stays as the backstop.",
               "eventPattern": "room_entered:executive_wing",
               "condition": "globalVars.flag4_submitted !== true && globalVars.found_architects_fund === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "You're in the wing without the vault keys. Go back for them before you talk to him." }
+              "sendTimedMessage": { "delay": 1500, "message": "You're in the wing without the vault authorisations. Go back for them before you talk to him." }
             },
             {
               "_comment": "PASS 4 round 2 (M1): the asset choices need the fund. A player who reaches the wing without it (KO'd Irina's badge) is pointed back at the console.",
@@ -1393,14 +1393,14 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "condition": "value === true && globalVars.irina_ko !== true",
               "onceOnly": true,
               "setGlobal": { "fund_debrief_available": true },
-              "sendTimedMessage": { "delay": 1500, "message": "$12.8M, six cells, and the release fires tomorrow night. Call me about it. The spare executive badge was signed out to Volkova. She's on the trading floor." }
+              "sendTimedMessage": { "delay": 1500, "message": "$12.8M, six cells, and the release fires inside seventy-two hours. Call me about it. The spare executive badge was signed out to Volkova. She's on the trading floor." }
             },
             {
               "eventPattern": "global_variable_changed:found_architects_fund",
               "condition": "value === true && globalVars.irina_ko === true",
               "onceOnly": true,
               "setGlobal": { "fund_debrief_available": true },
-              "sendTimedMessage": { "delay": 1500, "message": "$12.8M, six cells, and the release fires tomorrow night. Call me about it. The spare executive badge was Volkova's. Check where she went down, or ask me for a copy." }
+              "sendTimedMessage": { "delay": 1500, "message": "$12.8M, six cells, and the release fires in 72 hours. Call me. The spare executive badge was Volkova's. Check where she went down, or ask me for a copy." }
             },
             <%# Blind run A (2026-10-16, R2): a refusal at the executive wing reader
                 says who holds the spare, on the spot, so a player who hasn't read the
@@ -1817,7 +1817,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "global_variable_changed:found_architects_fund",
               "condition": "value === true && globalVars.found_wallet_keys !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "That opening paged his phone. His minder's moving to his door. Get the keys first. Enter his wing with them and he'll see your badge and start moving the money." }
+              "sendTimedMessage": { "delay": 6000, "message": "That opening paged his phone. His minder's moving to his door. Get the authorisations first. Enter his wing with them and he'll see your badge and start moving the money." }
             },
             {
               "eventPattern": "global_variable_changed:found_architects_fund",
@@ -2525,19 +2525,19 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "type": "give_item",
               "item_name": "Ledger Hold Log",
               "label": "Credential reuse: the ledger account opened",
-              "description": "Flag 2: Credential reuse. The same password opens the internal ledger; the drop-site cuts you its compliance holds"
+              "description": "Flag 2: Credential reuse. The same password opens the internal ledger account; the drop-site confirms it and sends you its extract of the ledger's compliance holds"
             },
             {
               "type": "give_item",
               "item_name": "Door Controller Export",
-              "label": "Financial-database account reached (runs the door controllers)",
-              "description": "Flag 3: Financial database reached. The same service account runs the door controllers; the drop-site cuts you their export"
+              "label": "Financial-database account reached",
+              "description": "Flag 3: Financial database reached. The drop-site confirms it and sends you its extract of the door controller table"
             },
             {
               "type": "give_item",
-              "item_name": "Cold Storage Recovery Keys",
-              "label": "Full estate: the vault account's recovery keys",
-              "description": "Flag 4: Vault account taken. The cold-storage recovery keys come with it"
+              "item_name": "Cold Storage Release Authorisations",
+              "label": "Full estate: the vault account's release authorisations",
+              "description": "Flag 4: Vault account taken. The cold-storage release authorisations and slot index come with it"
             }
           ],
 <%# PASS 2 (m02 flag-payout pattern, 71e8852e): flag 3 opens the data centre,
@@ -2550,7 +2550,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "name": "Ledger Hold Log",
               "takeable": true,
               "readable": true,
-              "text": "hcledger :: compliance_holds (mixer intake, Jul - Aug)\n\nhold   deposit              amount       placed by   status\nH-114  1ENTROPY2RansomInc   $2,400,000   i.volkova   RELEASED (CTO override)\nH-131  1ENTROPY3ZeroDaySy   $1,200,000   i.volkova   RELEASED (CTO override)\nH-140  1ENTROPY1SocialFab     $680,000   i.volkova   RELEASED (CTO override)\n\nHold reason (all three): raised by D. Okonkwo, trading desk. Source wallets match the sanctions heuristic. Do not release. -- I.V.\nRelease note (all three): released on CEO instruction. -- I.V.",
+              "text": "SAFETYNET drop-site :: ledger compliance_holds (extract; mixer intake, Jul - Aug)\n\nhold  deposit              amount       placed by   status\nH-114  1ENTROPY2RansomInc   $2,400,000   i.volkova   RELEASED (CTO override)\nH-131  1ENTROPY3ZeroDaySy   $1,200,000   i.volkova   RELEASED (CTO override)\nH-140  1ENTROPY1SocialFab     $680,000   i.volkova   RELEASED (CTO override)\n\nHold reason (all three): raised by D. Okonkwo, trading desk. Source wallets match the sanctions heuristic. Do not release. -- I.V.\nRelease note (all three): released on CEO instruction. -- I.V.",
               "observations": "Volkova put a hold on every ENTROPY deposit herself, then released each one on the CEO's instruction."
             },
             {
@@ -2559,19 +2559,19 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "name": "Door Controller Export",
               "takeable": true,
               "readable": true,
-              "text": "hcfindb :: door_controllers.csv (export)\n\ncontroller,door,auth,secret,set_by\nDC-01,server room,passphrase,(convention),IT\nDC-02,data centre,pin,3110,CEO\nDC-03,executive wing,rfid,executive_badge,CEO\nDC-04,CTO office,rfid,cto_badge,CTO\n\n# DC-02 note (CEO): 31/10. The day the whitepaper went out.\n# DC-03 note (ops): spare executive badge signed out to the CTO for the reader install. Never returned.",
-              "observations": "The door controllers run off the financial database's service account. The data centre code is on the second line.",
+              "text": "SAFETYNET drop-site :: door_controllers.csv (extract of HashChain's door controller table)\n\ncontroller,door,auth,secret,set_by\nDC-01,server room,passphrase,(convention),IT\nDC-02,data centre,pin,3110,CEO\nDC-03,executive wing,rfid,executive_badge,CEO\nDC-04,CTO office,rfid,cto_badge,CTO\n\n# DC-02 note (CEO): 31/10. The day the whitepaper went out.\n# DC-03 note (ops): spare executive badge signed out to the CTO for the reader install. Never returned.",
+              "observations": "The drop-site's extract of HashChain's door controller table. The data centre code is on the second line.",
               "puzzle_graph_role": "key",
               "puzzle_graph_unlocks": "data_center"
             },
             {
               "type": "text_file",
               "id": "cold_storage_recovery_keys",
-              "name": "Cold Storage Recovery Keys",
+              "name": "Cold Storage Release Authorisations",
               "takeable": true,
               "readable": true,
-              "text": "hcvault :: cold_storage/full_access_flag\n\nRecovery material for every cold slot HashChain holds.\n\nslot 2207   [key material]\nslot 3815   [key material]\nslot <%= fund_slot %>   [key material]\nslot 5093   [key material]\nslot 6120   [key material]\nslot 7302   [key material]\nslot 8846   [key material]\n\nWhoever holds these can move a cold wallet's coins before its owner can.",
-              "observations": "With these you can move the Architect's Fund into a wallet SAFETYNET holds tonight. Without them, the only choice left is to watch where it goes."
+              "text": "hcvault :: cold_storage/full_access_flag\n\nRelease authorisations and slot index for every cold slot HashChain holds. The signing keys are air-gapped and live off this host.\n\nslot 2207   [release authorisation]\nslot 3815   [release authorisation]\nslot <%= fund_slot %>   [release authorisation]\nslot 5093   [release authorisation]\nslot 6120   [release authorisation]\nslot 7302   [release authorisation]\nslot 8846   [release authorisation]\n\nWhoever holds these can order a cold wallet's coins released to a wallet of their choosing before its pre-signed release fires.",
+              "observations": "With these you can order the Architect's Fund released into a wallet SAFETYNET holds, before his pre-signed release fires. Without them, the only choice left is to watch where it goes."
             }
           ]
         },
@@ -2582,8 +2582,8 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "_comment": "Pass-4 dialogue playtest: auto-placed 23 px south of the flag station, so interacting from the north opened the station. Room dressing (room_hce_servers): it now has its own notes slot at the far end of the ops bench, 32 px+ from the station.",
           "takeable": true,
           "readable": true,
-          "text": "HASHCHAIN: RACK B INVENTORY\n\nB-01  hcauth          (staff authentication, service account)\nB-02  hc-trade-01     (matching engine)\nB-03  hcledger        (internal ledger, RESTRICTED, service account)\nB-04  hcfindb         (financial database, RESTRICTED, service account)\nB-05  hcvault         (cold storage keys, RESTRICTED, service account)\nB-06  hc-mixer-01     (privacy conversion service)\nB-07  hc-analytics-01 (Apache Druid dashboards: console on the backend LAN, no auth, \"temporary\")\n\nOperator login for the backend: hcops.\n\nNote from ops: the auth and ledger service accounts share a password.\nThe financial database account also drives the door controllers.\nThe analytics box (B-07) was stood up for a board demo and never locked down: it talks to the whole backend.\nRaised as a risk in March. Closed as 'accepted'.",
-          "observations": "Rack inventory. An analytics box sits on the backend with no login, two service accounts share a password, and the financial database's account runs the doors.",
+          "text": "HASHCHAIN: RACK B INVENTORY\n\nB-01  hcauth          (staff authentication, service account)\nB-02  hc-trade-01     (matching engine)\nB-03  hcledger        (internal ledger, RESTRICTED, service account)\nB-04  hcfindb         (financial database, RESTRICTED, service account)\nB-05  hcvault         (cold storage index and release authorisations, RESTRICTED, service account)\nB-06  hc-mixer-01     (privacy conversion service)\nB-07  hc-analytics-01 (Apache Druid dashboards: console on the backend LAN, no auth, \"temporary\")\n\nOperator login for the backend: hcops.\n\nNote from ops: the auth and ledger service accounts share a password.\nThe analytics box (B-07) was stood up for a board demo and never locked down: it talks to the whole backend.\nRaised as a risk in March. Closed as 'accepted'.",
+          "observations": "Rack inventory. An analytics box sits on the backend with no login, two service accounts share a password, and the vault account holds the cold-storage authorisations.",
           "puzzle_graph_role": "clue",
           "puzzle_graph_reveals": "credential_reuse_available"
         }
@@ -2711,7 +2711,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "takeable": true,
               "readable": true,
               "text": <%= architects_fund_document.to_json %>,
-              "observations": "Slot <%= fund_slot %>'s custody file. Six ENTROPY cells: the advances have already gone, and $12.8M in balances goes out tomorrow night on a pre-signed release. Signed by Satoshi's Ghost.",
+              "observations": "Slot <%= fund_slot %>'s custody file. Six ENTROPY cells: the advances have already gone, and $12.8M in balances goes out in 72 hours on a pre-signed release. Signed by Satoshi's Ghost.",
               "puzzle_graph_role": "evidence",
               "puzzle_graph_aim": "map_financial_network",
               "onPickup": { "setVariable": { "found_architects_fund": true } }
@@ -2726,8 +2726,8 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "readable": true,
           "readDisplay": "gameDisplay",
           "addToNotes": false,
-          "text": "HASHCHAIN EXCHANGE - COLD STORAGE PROCEDURE (OPS)\n\nTotal cold holdings: $44.3M USD equivalent\n\nRecovery keys for every cold wallet live on ONE account: the vault\naccount on the backend (hcvault). Nowhere else. Not on paper.\n\nAnyone who can read that account can move a cold wallet's coins\nbefore its owner can. Guard it accordingly.\n\n(Its password is long and random. The operator login can still read it.)",
-          "observations": "The recovery keys aren't in this room. They're on the vault account on the backend.",
+          "text": "HASHCHAIN EXCHANGE - COLD STORAGE PROCEDURE (OPS)\n\nTotal cold holdings: $44.3M USD equivalent\n\nThe slot index and release authorisations for every cold wallet live\non ONE account: the vault account on the backend (hcvault). Nowhere\nelse. Not on paper. The signing keys themselves are air-gapped and\nnever sit on that host.\n\nAnyone who can read that account can order a cold wallet's coins\nreleased before its owner can. Guard it accordingly.\n\n(Its password is long and random. The operator login can still read it.)",
+          "observations": "The release authorisations aren't in this room. They're on the vault account on the backend.",
           "puzzle_graph_role": "clue",
           "puzzle_graph_reveals": "asset_choice_available"
         }

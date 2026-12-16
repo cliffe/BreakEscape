@@ -2,6 +2,6 @@
 {"note":"HaX S6: froze after two tranches of the sweep had gone. The debrief names the lost and the held amounts, says the release is tonight, and does not offer the safe-shut aside."},
 {"set": {"briefing_played": true, "found_blockchain_evidence": true, "found_architects_fund": true, "found_wallet_keys": true, "flag1_submitted": true, "flag2_submitted": true, "flag3_submitted": true, "flag4_submitted": true, "assets_decided": true, "satoshi_spoken": true, "satoshi_confronted": true, "assets_seized": true, "transfer_started": true, "sweep_1_lost": true, "sweep_2_lost": true}},
 {"talk": "debrief", "picks": ["What does it give us", "What's left of that clock", "How does anyone"]},
-{"said": ["the release fires tonight", "Before you reached him, $6.4 million had gone into wallets we never saw", "$6.4 million is in our wallet", "the freeze doesn't stop the cells that were already paid"], "notSaid": ["seventy-two hours", "three days", "$12.8 million is in our wallet"]},
+{"said": ["the release fires inside 72 hours", "Before you reached him, $6.4 million had gone into wallets we never saw", "$6.4 million is in our wallet", "the freeze doesn't stop the cells that were already paid"], "notSaid": ["seventy-two hours", "three days", "$12.8 million is in our wallet"]},
 {"maxRun": 9}
 ]}

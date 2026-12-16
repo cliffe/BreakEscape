@@ -2,6 +2,6 @@
 {"note":"HaX S6: left it running; one tranche has landed under tags and nothing was swept first."},
 {"set": {"briefing_played": true, "found_blockchain_evidence": true, "found_architects_fund": true, "found_wallet_keys": true, "flag1_submitted": true, "flag2_submitted": true, "flag3_submitted": true, "flag4_submitted": true, "assets_decided": true, "satoshi_spoken": true, "satoshi_confronted": true, "monitoring_enabled": true, "watch_tranche_1": true}},
 {"talk": "debrief", "picks": ["What does it give us", "What's left of that clock", "How does anyone"]},
-{"said": ["the release fires tonight", "One tranche has landed under tags already"], "notSaid": ["had gone into wallets we never saw", "three days", "in our wallet"]},
+{"said": ["the release fires inside 72 hours", "One tranche has landed under tags already"], "notSaid": ["had gone into wallets we never saw", "three days", "in our wallet"]},
 {"maxRun": 9}
 ]}

@@ -1,5 +1,7 @@
 # m06 Follow the Money — edits applied, verification, open items
 
+> HISTORIC (marked 16 Dec). Written before the foothold change and the 20 Nov document alignment. The current game-versus-VM comparison is tmp/handover/missions/vm_e2e/m06.md, and the facts are in ../STORY_FACTS.md.
+
 ## Changes (file:line, repo, from → to)
 
 | # | File:line | Repo | From → To | Resolves |

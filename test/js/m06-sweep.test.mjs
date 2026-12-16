@@ -81,7 +81,7 @@ test('HaX mappings: the S1-11 mapping is still the old tail; sweep mappings foll
 });
 
 test('in-place edits: wing mapping text, assets_seized zero-lost text and condition', () => {
-  assert.ok(maps.some((m) => /You're in the wing without the vault keys/.test(m.sendTimedMessage?.message || '')));
+  assert.ok(maps.some((m) => /You're in the wing without the vault authorisations/.test(m.sendTimedMessage?.message || '')));
   assert.ok(!JSON.stringify(sc).includes("He'll keep."));
   const seized = byPat(maps, 'global_variable_changed:assets_seized');
   assert.equal(seized.length, 4);

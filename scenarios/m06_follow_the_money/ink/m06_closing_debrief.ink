@@ -100,7 +100,7 @@ Agent HaX: We've been chasing cells one at a time. Now we can see who pays them 
 // ================================================
 
 === strategic_impact ===
-Agent HaX: Their timetable. Advances first, then the balances, all on one clock: the release fires tonight, whatever you found.
+Agent HaX: Their timetable. Advances first, then the balances, all on one clock: the release fires inside 72 hours, whatever you found.
 
 + [What's left of that clock?]
     -> operation_disrupted
@@ -205,7 +205,7 @@ Agent HaX: Greed I could bargain with. These people believe it.
             Agent HaX: $3.2 million went out before you reached Satoshi, into wallets we'll never tag. That's gone, watch or no watch.
         }
         Agent HaX: Every cell that took a tagged payout is on our map, and they don't know it.
-        Agent HaX: They'll have the money tonight. Whatever it buys goes ahead unless we get there first.
+        Agent HaX: They'll have the money within 72 hours. Whatever it buys goes ahead unless we get there first.
     }
 }
 
@@ -457,10 +457,10 @@ Agent HaX: All four flags in.
 // Dialogue C1 (D6-3): the player chooses whether to hear the chain again.
 + [Walk me through it.]
     Agent HaX: An analytics service nobody had locked down got you onto their backend. One cracked password, and the same password opened a second account.
-    Agent HaX: The financial database gave us their doors, and the vault account gave us the keys to every cold wallet they hold.
+    Agent HaX: The financial database got us their door table, and the vault account gave us the authority to release every cold wallet they hold.
     // Scenario design R1, decision 1 (CyBOK kill chains): the night as one chain.
     // Dialogue C1 (D6-4): one line, not a list.
-    Agent HaX: That's the whole chain, from outside to the keys, and they'd left every link open.
+    Agent HaX: That's the whole chain, from outside to the release authorisations, and they'd left every link open.
     -> fca_letter
 + [I was there. Skip it.]
     Agent HaX: Short version, then. They left every link open.
@@ -494,10 +494,10 @@ Agent HaX: All four flags in.
 * [Two service accounts share one password.]
     ~ fca_right += 1
     -> fca_next
-* [A database account runs the door controllers.]
+* [The financial database account's password was a dictionary word.]
     ~ fca_right += 1
     -> fca_next
-* [Every cold wallet's recovery keys sit on one account.]
+* [The release authorisations for every cold wallet sit on one account.]
     ~ fca_right += 1
     -> fca_next
 // Scenario design R1 (m7): the way in is a finding too. Ten options, three picks.
