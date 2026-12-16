@@ -823,7 +823,7 @@ If it missed him, I want to know what else it missed.
         If she told you what's on the Austin manifest, it goes in the report. The window's shut.
     - else:
         If she told you what's on the Austin manifest, that's grounds to move the team.
-        The traffic on their share says the same, if you'd rather not rest it on one frightened engineer.
+        The schedule the relay recovered says the same, if you'd rather not rest it on one frightened engineer.
     }
 }
 -> hub
@@ -922,7 +922,7 @@ Get that intercept out of the building. It's the first thread of whatever comes 
 ~ vm1_hint_given = true
 Start with their backup server. It has an NFS share open to anyone. Read it, don't change it.
 
-It points at their coordination file, and it carries a flag. Note any account name. You'll want it later.
+What's in it is short: an operator's account name and a flag. Note the name. You'll want it later. Put the flag through the relay and it'll work out what they were coordinating.
 
 The NFS and netcat guide has the commands.
 -> hub
@@ -977,9 +977,9 @@ He won't wait long. Have it in your hand when you go back down.
     OptiGrid reset it, and their site notes say how. Read the Portland block in what the relay pulled.
 - else:
     {flag1_submitted:
-        The relay's already pulled their notes off the share for you. Read them. The Portland block.
+        The relay's already recovered their notes for you. Read them. The Portland block.
     - else:
-        Their own site notes will say how. Get the share through the relay and read what comes back.
+        Their own site notes will say how. Put the share's flag through the relay and read what comes back.
     }
 }
 -> hub

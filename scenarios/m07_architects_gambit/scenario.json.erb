@@ -574,7 +574,7 @@ scada_password = "CascadeWindow19"
     {
       "aimId": "take_the_attack_host",
       "title": "Take The Attack Host Off The Board",
-      "description": "The sequence is loaded and the host decides when it runs. Log in as their operator and the host will notice, so be ready: from then the clock is real, and the team stays wherever it is. Only root can kill the job and lock them out.",
+      "description": "The sequence is loaded and the host decides when it runs. Put their operator's login flag through the relay and the host will notice, so be ready: from then the clock is real, and the team stays wherever it is. Only root can kill the job and lock them out.",
       "status": "locked",
       "order": 4,
       "unlockCondition": { "aimCompleted": "reach_the_control_room" },
@@ -2435,8 +2435,8 @@ scada_password = "CascadeWindow19"
             {
               "type": "give_item",
               "item_name": "Coordination Schedule -- Relay Decode",
-              "label": "Coordination schedule pulled off their open share",
-              "description": "NFS export read -- the relay has decoded the coordination file it points at, and the operator account's name"
+              "label": "Open share read -- their coordination schedule recovered",
+              "description": "NFS export read -- it gave up the operator account's name, and the relay has recovered their coordination schedule from the host's records"
             },
             {
               "type": "give_item",
@@ -2448,8 +2448,8 @@ scada_password = "CascadeWindow19"
               "type": "set_global",
               "key": "flag3_submitted",
               "value": true,
-              "label": "Logged in as their operator -- the host has noticed you",
-              "description": "Logged in as their operator -- and the host has noticed you"
+              "label": "Operator login flag in -- the host has noticed you",
+              "description": "Operator login flag submitted -- and the host has noticed you"
             },
             {
               "type": "unlock_object",
@@ -2470,8 +2470,8 @@ scada_password = "CascadeWindow19"
               "name": "Coordination Schedule -- Relay Decode",
               "takeable": true,
               "readable": true,
-              "observations": "What the relay pulled from the file the share points at: ENTROPY's own schedule, in their own shorthand. Read it against the threat desk summary in your kit.",
-              "text": "RELAY DECODE -- coordination file referenced from the NFS export\n(The export holds a pointer and the operator account's name. The relay pulled the file it points at.)\n\nSCHEDULE / ONE AUTHORITY / ALL CELLS -- WINDOW OPENS 02:40 PT\n\nOP            CELL                    SITE                    STATE\nFRACTURE      Ghost Protocol + SF     WASHINGTON / EDC        LIVE\nTROJAN HORSE  Supply Chain            AUSTIN / TECHFORGE      LIVE\n                injection run: 840 vendor keys\n                DORMANCY: T+9 DAYS\n                manifest (excerpt): EHR-0117  EHR-0342  CAD-0029  CAD-0211  EHR-0560 ...\nMELTDOWN      Digital Vanguard        SAN FRANCISCO / SOC     LIVE\nBLACKOUT      Critical Mass           PORTLAND / PNRGC        LOADED -- START ON HOST\n\nPORTLAND -- SITE NOTES\n  J.M.  Console from 03:00. Hold until the host starts it.\n  E.R.  Load-shed tables. Read only.\n  T.P.  ATS-1 control run. Done before the step-one window.\n  T.P.  Vault keypad reset 16 JUN. Code is the last four of the ATS-1\n        plate serial. Read it off the plate. Don't write it down.\n  T.P.  Hard copy of the client's deployment confirmation stays with the splice.\n\nEntropy is inevitable. Systems decay. I merely publish the schedule.\n-- A.",
+              "observations": "What the relay recovered from the host once the share's flag went through: ENTROPY's own schedule, in their own shorthand. Read it against the threat desk summary in your kit.",
+              "text": "RELAY DECODE -- coordination schedule recovered from the host's records\n(The NFS export gave up the operator account's name and a flag. The relay recovered the schedule from the host.)\n\nSCHEDULE / ONE AUTHORITY / ALL CELLS -- WINDOW OPENS 02:40 PT\n\nOP            CELL                    SITE                    STATE\nFRACTURE      Ghost Protocol + SF     WASHINGTON / EDC        LIVE\nTROJAN HORSE  Supply Chain            AUSTIN / TECHFORGE      LIVE\n                injection run: 840 vendor keys\n                DORMANCY: T+9 DAYS\n                manifest (excerpt): EHR-0117  EHR-0342  CAD-0029  CAD-0211  EHR-0560 ...\nMELTDOWN      Digital Vanguard        SAN FRANCISCO / SOC     LIVE\nBLACKOUT      Critical Mass           PORTLAND / PNRGC        LOADED -- START ON HOST\n\nPORTLAND -- SITE NOTES\n  J.M.  Console from 03:00. Hold until the host starts it.\n  E.R.  Load-shed tables. Read only.\n  T.P.  ATS-1 control run. Done before the step-one window.\n  T.P.  Vault keypad reset 16 JUN. Code is the last four of the ATS-1\n        plate serial. Read it off the plate. Don't write it down.\n  T.P.  Hard copy of the client's deployment confirmation stays with the splice.\n\nEntropy is inevitable. Systems decay. I merely publish the schedule.\n-- A.",
               "onRead": { "setVariable": { "found_coordination_traffic": true } },
               "puzzle_graph_role": "clue",
               "puzzle_graph_reveals": "trojan_horse_dormancy_nine_days_and_the_vault_rule"
@@ -2496,7 +2496,7 @@ scada_password = "CascadeWindow19"
           "name": "SCADA Backup Server",
           "position": "as-type:pnw_backup_server",
           "takeable": false,
-          "observations": "The backup server for the control stack, and since June the host driving the cascade. The asset tag gives its address on the maintenance VLAN; your attack box can find it. You reach it from the VM terminal, not from here."
+          "observations": "The backup server for the control stack, and since June the host driving the cascade. It sits on the maintenance VLAN, and your attack box can find it. You reach it from the VM terminal, not from here."
         },
         {
           "type": "notes",

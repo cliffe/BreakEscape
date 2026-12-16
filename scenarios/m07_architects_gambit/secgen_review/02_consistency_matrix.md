@@ -16,8 +16,8 @@
 | Flag 2 | netcat C2 intercept | `…-flag2`, task `intercept_c2_channel` | `nc_message` on port 1024–2024 → password + flag | match |
 | Flag 3 | operator account login | `…-flag3`, task `escalate_on_attack_host` | `parameterised_accounts` flag `flag` in operator home, `0600` | match (login required) |
 | Flag 4 | root on attack host | `…-flag4`, task `terminate_cascade_scripts` | `sudo_root_awk` flag in `/root`, `0600`, root | match (root required) |
-| Operator username | — | — | random `mythical_creatures` word (per-build) | n/a |
-| Operator password | — | — | `strong_password_generator` (per-build) | n/a |
+| Operator username | name comes from the share | — | pinned named maintenance login in the XML (not per-build; VM tester 16 Dec) | match |
+| Operator password | listener line, control room door | scenario `scada_password` (SC:67-68) | pinned in the XML to the same string (not per-build; VM tester 16 Dec) | match |
 | targetFlags form | — | `flag_station_safetynet_relay:scada_attack_host-flagN` (display form) | — | match (matches game.rb) |
 | flagN_submitted globals | gate ink/objectives | 1,2,4 via `objective_task_completed`; 3 via `flagReward set_global` | — | all wired |
 | Escalation (flag 3) | operator login | operator owns `0600` home flag | `parameterised_accounts` 0600, super_user false | genuine |

@@ -269,7 +269,7 @@ Elena Rodriguez: Whoever wrote your brief didn't have the manifest, or was hande
 Elena Rodriguez: I spent six months telling myself I was the one operation where nobody dies. I wasn't even the worst one on the page.
 
 {found_coordination_traffic:
-    Elena Rodriguez: You've already pulled the traffic off that export, haven't you. Good. I'd rather not be your only source.
+    Elena Rodriguez: You've already had the relay recover their schedule, haven't you. Good. I'd rather not be your only source.
 - else:
     Elena Rodriguez: It's on the backup server, on a share nobody locked down. Read it yourself. Don't take it from me.
 }
