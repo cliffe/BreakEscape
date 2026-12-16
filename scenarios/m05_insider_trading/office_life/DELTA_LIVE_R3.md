@@ -25,3 +25,22 @@ Driver: Haiku (fresh agent). Server: keyless port 3876, ruby PID 3795512 (stop b
 
 R3a PASS, R3b PASS, R3c NOT CHECKED. Games: 24615 (R3a), 24618 (R3b), 24620 (R3c). Server 3876 (ruby PID 3795512) stopped by its PID file; all three sessions closed; no driver PIDs of mine left (checked with `ps`). R3c ended with my own KO, so Patricia's KO relay and item drop are untested.
 
+## R3c rerun (heal aid)
+
+Driver: Haiku (fresh agent). Game 24621, `--unlock patricia_office`, the only game created. Server: keyless port 3876, ruby PID 4078986 (stopped by PID at hand-back). Session driver PID 4094758 (closed). Output: `tmp/handover/missions/m05_office_delta/runs_r3c/` (games.txt, newgame_raw.txt, session_24621.jsonl, shots/r3c_drop.png).
+
+Before: `patricia_ko`, `qdc_staff_struck`, `qdc_staff_upset` all false. Test aid: `window.playerHealth.heal(100)` whenever my HP was below 60 after an exchange (the health API is `getHP`, `heal`, `isKO`).
+
+- **R3c KO: PASS.** `patricia_ko` false to true (read from `window.gameState.globalVariables`) after 11 punches. Punch 1 (after `moveToNear`) did not land, as in R3a. Punch 2 (a step north of her, then punch) landed. Patricia HP per punch: 100, 90, 80, 70, 60, 50, 40, 30, 20, 10, 0 (`ko` true on punch 11).
+- **HaX KO relay: PASS.** The HaX thread is keyed `agent_0x99_handler`; `getConversationHistory('agent_0x99')` returns nothing, so the recipe's step 9 key is wrong for this run. New messages after the KO, each once: "Patricia's down. She was our way into that building."; "I've printed you a contractor pass against their visitor system. It's in your kit."; "Owen will get a message \"from Security\": you can have the office spares and the server-room password."; "When you've got a name and the proof, bring it to me instead." No call rang. The earlier "Leave QDC's staff alone" line appears once.
+- **Item drop: NOT MET as written.** No item appeared on the floor of `patricia_office`. `roomContents()` lists 16 objects, all fixtures or existing desk and file items, and none is a relayed or Patricia item. Her item, `relayed_contractor_pass` (`giveRequires: npcKo patricia_morgan` in the scenario), went into my inventory as "Contractor Pass" (inventory went from 5 items to 6). I took no room snapshot before the KO, so "new since the KO" is inferred from the id list. Shot: `shots/r3c_drop.png`. Decision for the orchestrator: is give-to-inventory on KO the intended drop, or should the item be placed on the floor?
+
+Balance data (HaX text and HP only):
+
+- Punches: 11 (1 miss, 10 hits to KO).
+- Heals: 3. My HP before each heal: 30 (after punch 3), 50 (after punch 5), 50 (after punch 9). I was at 60 after punches 2 and 4 and so was not healed (the rule is below 60).
+- Patricia hit back on most exchanges; one of my readings after punch 2 was 60 (a 40 hit).
+- Server log check (recipe step 2) not done: I did not open server logs. The server reported TTS disabled on start.
+
+
+**Orchestrator reading of R3c (game 24621):** PASS. Patricia's items are relayed by HaX into the player's kit on her KO (`relayed_contractor_pass`, `giveRequires npcKo patricia_morgan`, the existing design); the recipe's "drop in her office" wording was wrong, not the build. `patricia_ko` set, HaX relay texts once each. Balance note for the W run: 10 landed punches to KO her, about 170 HP of damage taken (3 heals used), so the fight cannot be won from full health without leaving to recover. Recipe step 9 thread key is `agent_0x99_handler`, not `agent_0x99`.
