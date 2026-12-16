@@ -69,15 +69,15 @@ const ROWS = {
     'S3-26': ['Get a Level 2 workshop card from Relay', "Get Relay's Level 2 card"],
     'S3-29': ['Keep the trigger holder away from his laptop', 'Stop the trigger holder. Then press the shutdown'],
     'S3-36': ['She walks the inverter room.', 'She walks Hall 2.'],
-    'S3-37': ["You're on the OT network.", "You're in the workshop. That terminal's on the OT network"],
-    'S3-38': ['OptiGrid case by the bench', 'OptiGrid case at the end of the bench is theirs'],
+    'S3-37': ["You're on the OT network.", "Terminal's on the OT network: scan the BMS jump server."],
+    'S3-38': ['OptiGrid case by the bench', 'Open their OptiGrid case too.'],
     'S3-39': ['shoved against the end of the bench', 'at the end of the bench. Padlocked.'],
     'S3-40': ['keep pressing for harder', 'fight: press F to punch harder. Hold Q to block.', 4], // ERB loop: one copy per hostile NPC
     'S3-41': ["Lift Vance's print now, from the duty round panel in Battery Hall 1.", "It's how they beat the plant reader.", 2], // second copy is the attack_mechanism_known variant
     'S3-42': ['Q for fists, then E or click', 'Put him down first: F or E punches, hold Q to block.'],
     'S3-43': ["inducting anyone tonight", "Nobody's inducting anyone this morning, are they?"],
     'S3-45': ['\u0000never', 'Second half of the fee on completion.'],
-    'S3-46': ['\u0000never', "The halls' alarm is the ops-desk klaxon."],
+    'S3-46': ['\u0000never', 'Only Vance can sound the evacuation, from the ops-desk klaxon.', 2], // friction trim: merged into the two crew-hint texts
     'S3-48': ['Phase 3 looms.\u0000never', 'paid for tonight'],
 };
 for (const [row, [old, neu, n = 1]] of Object.entries(ROWS)) {
@@ -143,14 +143,14 @@ test('S3-28 meet_robert_vance is no longer optional; S3-31/32 keep their titles'
     assert.strictEqual(tasks().find(x => x.taskId === 'neutralize_operative_cipher').title, 'Deal with the intruder in Battery Hall 1');
 });
 
-test('S3-46 the klaxon clause is its own HaX mapping, within the word cap', () => {
+test('S3-46 (friction trim) the klaxon clause rides on the crew hint texts; the follow-up keeps its mapping but sends nothing', () => {
     const hax = Object.values(SC.rooms).flatMap(r => r.npcs || []).find(n => n.id === 'agent_0x99');
-    // S7-24 appended a later mapping, so the klaxon clause is the last one that mentions the klaxon.
-    const last = hax.eventMappings.filter(m => /ops-desk klaxon/.test(m.sendTimedMessage?.message || '')).pop();
-    assert.ok(last, 'klaxon mapping');
-    assert.match(last.sendTimedMessage.message, /ops-desk klaxon/);
-    assert.ok(last.sendTimedMessage.message.split(/\s+/).length <= 25);
-    assert.ok(last.sendTimedMessage.delay > 30000, 'lands after the crew hint text');
+    const hints = hax.eventMappings.filter(m => /ops-desk klaxon/.test(m.sendTimedMessage?.message || ''));
+    assert.equal(hints.length, 2, 'dial-read and clock-started crew hints');
+    for (const m of hints) assert.ok(m.sendTimedMessage.message.split(/\s+/).length <= 30);
+    const followUp = hax.eventMappings.find(m => m.eventPattern === 'global_variable_changed:crew_hint_texted');
+    assert.ok(followUp, 'mapping kept so no eventMapping index moves');
+    assert.equal(followUp.sendTimedMessage, undefined);
 });
 
 test('S3-33/34/35 credits lines are unchanged', () => {

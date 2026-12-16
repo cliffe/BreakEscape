@@ -4,14 +4,14 @@
 // Break Escape - ENTROPY Cell: Critical Mass
 // ===========================================
 
-// Variables for tracking player choices and state
-// Phase 4 dialogue C1 (D5-27): handler_trust (written 14 times, never read),
-// mission_priority (never set) and mission_briefed (never read) removed.
-VAR knows_full_threat = false     // Did player ask about chemical threat?
-VAR knows_entropy_cell = false    // Did player ask about Critical Mass?
-VAR asked_timeline = false        // Did player ask about the attack timeline?
-VAR asked_cover = false           // Did player ask about their cover story?
-VAR combat_ready = false          // Player acknowledged combat risk
+// Friction trim (16 Dec): the briefing is at most five choice screens. HaX
+// opens with the threat and the clock, then a hub of three once-only topics,
+// then orders (the same for everyone) with one required stance choice.
+// Removed with the trim: combat_ready, knows_full_threat, knows_entropy_cell,
+// asked_timeline, asked_cover (all local to this file, read nowhere else).
+VAR asked_threat = false          // Asked what happens if the batteries fire
+VAR asked_site = false            // Asked who runs it on site
+VAR asked_directive = false       // Asked about the Zero Day directive
 // Imported (read-only) from m03 (docs/agents/CARRY_OVER_PLAN.md): "" when the
 // player never finished m03 or never made her call. Never assign it here.
 VAR m03_victoria_fate = ""        // Imported (read-only) from m03 victoria_fate: recruited / arrested / escaped / ko
@@ -36,91 +36,51 @@ Director Magnus Netherton: HaX. Go.
 
 #speaker:agent_0x99
 
-Agent HaX: A grid battery site, and ENTROPY are inside it.
-
-* [Go ahead. I'm listening.]
-    -> briefing_main
-
-* [What makes this cell more dangerous?]
-    Agent HaX: They want the lights out, and they've done the sums.
-    -> briefing_main
-
-* [I'm ready. Go.]
-    Agent HaX: Good. Hold on to that. This one may come to a fight.
-    ~ combat_ready = true
-    -> briefing_main
-
-// ===========================================
-// MAIN BRIEFING
-// ===========================================
-
-=== briefing_main ===
-#speaker:agent_0x99
-
 Agent HaX: Albion Energy Storage. Two hundred megawatt-hours of grid batteries, and two hundred and forty thousand people get their power through that site.
 
 Agent HaX: A cell called Critical Mass got in as maintenance contractors, under the name OptiGrid Solutions.
 
 Agent HaX: They own the SCADA network now, the control system that runs the battery racks.
 
+Agent HaX: Critical Mass have bypassed the safety interlocks on all three rack banks and faked the temperature sensors. An overcharge trigger is armed.
+
+Agent HaX: Their traffic puts it at eight in the morning, local time.
+
 -> briefing_hub
 
 // ===========================================
 // BRIEFING HUB
-// Topic questions are once-only and all funnel back here, so no single choice
-// can skip a thread. The only exit is "what are my orders?", which routes
-// through mission_stakes -> mission_objectives so the Architect / Social Fabric
-// coordination beat is always seen before deployment. This replaces the old
-// linear fan-out where the timeline branch reached mission_objectives without
-// ever passing through mission_stakes.
+// Three once-only topics that all funnel back here. The only exit is the
+// orders choice, so the orders (and the stance choice) are always heard.
 // ===========================================
 
 === briefing_hub ===
 #speaker:agent_0x99
 
-+ {not knows_full_threat} [What happens if they set those batteries off?]
-    ~ knows_full_threat = true
-    -> chemical_threat_explanation
++ {not asked_threat} [What happens if it fires?]
+    ~ asked_threat = true
+    -> threat_explanation
 
-+ {not knows_entropy_cell} [Critical Mass. What do we know about them?]
-    ~ knows_entropy_cell = true
-    -> critical_mass_explanation
++ {not asked_site} [Who's running it on site?]
+    ~ asked_site = true
+    -> site_explanation
 
-+ {not asked_timeline} [Do we have a timeline for the attack?]
-    ~ asked_timeline = true
-    -> timeline_explanation
-
-+ {not asked_cover} [What's my cover for getting in?]
-    ~ asked_cover = true
-    -> cover_identity_explanation
++ {not asked_directive} [Is this part of something bigger?]
+    ~ asked_directive = true
+    -> directive_explanation
 
 + [I've got what I need. What are my orders?]
-    -> mission_stakes
+    -> orders
 
-=== chemical_threat_explanation ===
+=== threat_explanation ===
 #speaker:agent_0x99
-
-Agent HaX: Lithium cells are safe while they stay under their charge limit and their cooling holds.
-
-Agent HaX: Critical Mass have bypassed the safety interlocks on all three rack banks and faked the temperature sensors. An overcharge trigger is armed.
 
 Agent HaX: If it fires, the cells heat until they can't stop themselves, and they catch. One rack lights the next, then the hydrogen goes. The hall burns and the grid drops.
 
-+ [Then we stop them before they press it.]
-    Agent HaX: Yes.
-    -> briefing_hub
+-> briefing_hub
 
-+ [Why go after grid storage?]
-    -> entropy_ideology
-
-+ {not knows_entropy_cell} [Who are Critical Mass?]
-    ~ knows_entropy_cell = true
-    -> critical_mass_explanation
-
-=== critical_mass_explanation ===
+=== site_explanation ===
 #speaker:agent_0x99
-
-Agent HaX: ENTROPY's infrastructure cell. Power storage, generation, transport.
 
 #set_global:blackout_named:true
 Agent HaX: They answer to Blackout: Dr James Mercer. He signs the casualty models, and he has never once revised one down.
@@ -129,94 +89,13 @@ Agent HaX: Mercer won't be on site. His lieutenant runs Albion, calls himself Vo
 
 Agent HaX: Don't go in hoping to talk him round. He knows exactly what happens to the night crew. He's costed them.
 
-+ [Right. What else should I know?]
-    Agent HaX: Ask. Quickly.
-    -> briefing_hub
-
-+ {not knows_full_threat} [What are they actually going to do to the grid?]
-    ~ knows_full_threat = true
-    -> chemical_threat_explanation
-
-=== timeline_explanation ===
-#speaker:agent_0x99
-
-Agent HaX: Their traffic puts it at eight in the morning, local time.
-
-Agent HaX: That's your window. It's tight, and they're ready for interference.
-
-Agent HaX: Three operatives on site: Cipher, Relay and Static. And Voltage.
-
-+ [Four of them. Should I expect a fight?]
-    ~ combat_ready = true
-    -> combat_warning
-
-+ [Understood. What's my cover?]
-    ~ asked_cover = true
-    -> cover_identity_explanation
-
-=== combat_warning ===
-#speaker:agent_0x99
-
-Agent HaX: Yes. More of them than you've faced before, and none of them amateurs.
-
 Agent HaX: Cipher holds Battery Hall 1. Relay walks Hall 2. Static stays with Voltage in the plant room.
 
-Agent HaX: You don't have to fight all of them. Your cover and that cloner will get you past more than your fists will. If they make you, you're cleared to.
+Agent HaX: You don't have to fight them all. Your cover and the cloner in your kit will get you further. If they make you, you're cleared to.
 
-Agent HaX: Whatever force it takes to stop that trigger. But I want Voltage breathing. He knows things.
+-> briefing_hub
 
-+ [Stop the trigger, and bring Voltage in alive if I can.]
-    // Phase 4 dialogue C1 (D5-32): the debrief remembers the promise.
-    #set_global:promised_voltage_alive:true
-    Agent HaX: That's the order.
-    -> briefing_hub
-
-+ [I'll keep it quiet where I can. No more fights than I have to.]
-    -> briefing_hub
-
-=== entropy_ideology ===
-#speaker:agent_0x99
-
-Agent HaX: ENTROPY say everything people depend on is a weak point waiting to be proved.
-
-Agent HaX: So they prove it, on the grid and the trains, and call it exposing the cracks.
-
-Agent HaX: People fall through the cracks. They know that before they start.
-
-+ [So they're calling murder a public service.]
-    Agent HaX: More or less. Don't let anyone on site sell it to you.
-    -> briefing_hub
-
-=== cover_identity_explanation ===
-#speaker:agent_0x99
-
-Agent HaX: You're the grid-safety regulator Albion is expecting today. Four hours early.
-
-Agent HaX: Credentials are in your kit. Find Robert Vance. He runs the site, and he's on shift.
-
-Agent HaX: He doesn't know about ENTROPY. The cover gets you in.
-
-+ [Once I'm in, should I tell Vance the truth?]
-    -> vance_briefing_advice
-
-+ [Fine. What else?]
-    Agent HaX: Go on.
-    -> briefing_hub
-
-=== vance_briefing_advice ===
-#speaker:agent_0x99
-
-Agent HaX: Your call. Vance is a safety-first career engineer, and nobody on site knows those control systems better. Tell him and he'll help.
-
-Agent HaX: But if they're watching him, telling him could cost you your cover.
-
-Agent HaX: Read him first. Hard evidence will do the persuading for you.
-
-+ [I'll size him up in person first.]
-    Agent HaX: Good.
-    -> briefing_hub
-
-=== mission_stakes ===
+=== directive_explanation ===
 #speaker:agent_0x99
 
 // Blind run A (worst line 3): the directive recap read as written, not spoken.
@@ -244,28 +123,22 @@ Agent HaX: Someone inside has already let them in, and I can't say who. Keep you
 
 Agent HaX: One mind behind it, the one who signed that directive: The Architect. Voltage answers up that chain. Take him, and we're closer to whoever's setting the clock.
 
-// F5 (post-rework playtest): said plainly. The shutdown only holds once Voltage is dealt with.
-Agent HaX: Voltage has his hand on the trigger. The shutdown only holds once he's dealt with.
-
-+ [So this is the attack the directive warned us about.]
-    Agent HaX: The same one. Stop it, and bring out anything that names the next target.
-    -> mission_objectives
-
-+ [Then Voltage is our way to The Architect.]
-    Agent HaX: Best thread we've had. He won't give a name, but what he's carrying will narrow it.
-    -> mission_objectives
+-> briefing_hub
 
 // ===========================================
-// MISSION OBJECTIVES
+// ORDERS
+// Everyone hears these. The stance choice is required: it sets
+// promised_voltage_alive, which the closing debrief reads.
 // ===========================================
 
-=== mission_objectives ===
+=== orders ===
 #speaker:agent_0x99
 
-// Blind run A (worst line 3, m6): the numbered orders list read as written, and
-// "Nightshade's reading" was never explained. Spoken order, and the reading tied
-// to the racks; Nightshade asked for it at the top of the briefing.
-Agent HaX: So. Get in on the regulator cover. Find Vance, then get Nightshade his reading in Hall 1.
+Agent HaX: You're the grid-safety regulator Albion is expecting today. Four hours early.
+
+Agent HaX: Find Robert Vance. He runs the site and knows its systems, but he doesn't know about ENTROPY. Read him before you tell him anything.
+
+Agent HaX: Then get Nightshade his reading in Hall 1.
 
 Agent HaX: Then prove how they took the control network. Their jump server's in the engineering workshop. Whatever you pull off it goes into the drop-site terminal.
 
@@ -273,50 +146,28 @@ Agent HaX: The plant room has a hardwired Emergency Shutdown button, the ESD. No
 
 Agent HaX: Press it and the banks isolate. Grid control will release the load once Nightshade has his reading and the site is secure.
 
-Agent HaX: Kit: your picks, the cloner from the WhiteHat job, and a laptop with CyberChef. No PIN cracker. It's ENTROPY's, and it stays in the lab.
+// F5 (post-rework playtest): said plainly. The shutdown only holds once Voltage is dealt with.
+// Friction trim R1 (M1): the line is also the order, so the stance choice answers something said.
+Agent HaX: Voltage has his hand on the trigger, and the shutdown only holds once he's dealt with. I want him breathing. He knows things.
 
-* [Got it. I'm on my way.]
-    Agent HaX: Go carefully. They've had three days to get ready for you.
+* [Stop the trigger, and bring Voltage in alive if I can.]
+    // Phase 4 dialogue C1 (D5-32): the debrief remembers the promise.
+    #set_global:promised_voltage_alive:true
+    Agent HaX: That's the order.
     -> mission_departure
 
-* [What if I need backup?]
-    -> backup_explanation
-
-* [If it comes to it: stop the attack, or take Voltage?]
-    -> priority_clarification
-
-=== backup_explanation ===
-#speaker:agent_0x99
-
-Agent HaX: There isn't any. Brief the local police and we brief ENTROPY.
-
-Agent HaX: Vance can help once he trusts you. He knows the systems.
-
-Agent HaX: And I'm on the phone the whole way. Call me.
-
-+ [Solo, then. I've got this.]
-    Agent HaX: I know you have.
-    -> mission_departure
-
-+ [Understood. I'll work it out on the ground.]
-    -> mission_departure
-
-=== priority_clarification ===
-#speaker:agent_0x99
-
-Agent HaX: The attack. Eleven people on site, nine of them on the night crew, and everyone on that feed.
-
-
-Agent HaX: But if he goes for the trigger, stop him any way you have to. Lives first. Intelligence second.
-
-+ [The attack first. Got it.]
-    Agent HaX: Good.
+* [The trigger first. Whatever it takes.]
+    Agent HaX: Lives first. Intelligence second.
     -> mission_departure
 
 === mission_departure ===
 #speaker:agent_0x99
 
-Agent HaX: The site's twenty minutes out. Show the gate your regulator badge. You're a routine audit that came early.
+Agent HaX: Kit: your picks, the cloner from the WhiteHat job, and a laptop with CyberChef. No PIN cracker. It's ENTROPY's, and it stays in the lab.
+
+Agent HaX: No backup. Brief the local police and we brief ENTROPY. I'm on the phone the whole way. Call me.
+
+Agent HaX: The site's twenty minutes out. Show the gate your regulator badge.
 
 Agent HaX: Stay alert. They're expecting somebody.
 
