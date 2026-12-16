@@ -371,7 +371,7 @@ test('m1: with the real base minigame, the base Esc handler is dropped on a ring
         for (const f of [...document.listeners]) f(ev);
         if (ringer) assert.ok(!log.completed.includes(false), `order=${first}: never complete(false)`);
         assert.equal(log.completed.filter((x) => x === true).length, ringer ? 1 : 0, `order=${first} ringer=${ringer}`);
-        if (!ringer) assert.deepEqual(log.completed, [false], 'a text thread keeps the base Esc handler');
+        if (!ringer) assert.deepEqual(log.completed, [], 'a text thread: Esc goes back to the list once, the base handler leaves the phone open');
     }
 });
 
