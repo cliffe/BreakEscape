@@ -3439,6 +3439,8 @@ export function createRoom(roomId, roomData, position) {
         // ===== NPC SPRITE CREATION =====
         // Create NPC sprites for person-type NPCs in this room
         createNPCSpritesForRoom(roomId, rooms[roomId]);
+        // Office-life NPCs start in place (seated at their post), not walking there after the room shows
+        window.seating?.settleRoomNPCs?.(roomId);
 
         window.lightingSystem?.registerRoom(roomId, roomData);
 

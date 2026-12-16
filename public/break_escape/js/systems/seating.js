@@ -2422,6 +2422,40 @@ export function chairClaimedByOther(chair, npcId, now) {
     return Number.isFinite(chair.fetchedAt) && now - chair.fetchedAt < FETCH_CLAIM_MS;
 }
 
+// How long after an NPC's first seat check (needs clock) its stop may still be taken in place
+const SPAWN_FRESH_MS = 6000;
+
+/** Whether this NPC's first stop after appearing may be placed instead of walked (one use per NPC). */
+export function spawnFresh(behavior, now) {
+    if (behavior._freshDone) return false;
+    if (behavior._freshFrom === undefined) behavior._freshFrom = now;
+    return now - behavior._freshFrom <= SPAWN_FRESH_MS;
+}
+
+/**
+ * The seat move with every step done at once: a swivel chair comes to the work spot and in to the
+ * desk's contact line, the NPC's feet land on its foot and it sits (a static seat takes the sitter
+ * where it stands: poseSprite places the body). Same end state as startSeatMove, no walk, no glide.
+ */
+function seatInstant(behavior, chair, seat, opts) {
+    const sprite = behavior.sprite;
+    if (!sprite?.body || !chair?.active) return false;
+    if (seat.kind === 'swivel' && chair.body && !isFixed(chair)) {
+        slideChairFootTo(chair, opts.ref.x, opts.ref.y);
+        const toward = opts.toward;
+        const face = toward ? snapFacing(compassToward(toward.x - opts.ref.x, toward.y - opts.ref.y), seat.valid) : null;
+        const t = face ? contactTarget(chair, face) : null;
+        if (t) slideChairFootTo(chair, t.x, t.y);
+    }
+    if (seat.kind === 'swivel' && chair.body) {
+        const cf = bodyFeet(chair);
+        moveFeetTo(sprite, cf.x, cf.y);
+    }
+    const ok = seatNPC(behavior, chair, { toward: opts.toward, facing: opts.toward?.homeFacing, facePlayer: false, needsStop: opts.needsStop, standAt: opts.ref });
+    if (ok) seatLog(behavior, 'seat_placed', { stop: opts.needsStop });
+    return ok;
+}
+
 function updateNeedsSeat(behavior, ns, playerPos) {
     const sprite = behavior.sprite;
     const stop = needsStop(ns);
@@ -2556,11 +2590,16 @@ function updateNeedsSeat(behavior, ns, playerPos) {
     };
     const near = chairsNear(behavior.roomId, feet.x, feet.y, NEAR_CHAIR)
         .find(c => free(c) && (c.seat.kind === 'swivel' || isTargetSofa(c, obj) || staticFacesToward(c.seat, feet, toward)));
+    // The first try after the NPC appears in its room is made already in place: the chair is brought to
+    // the desk and the NPC sits, with no walk, push or tween (the world was busy before the player arrived)
+    const fresh = !retry && spawnFresh(behavior, now);
+    behavior._freshDone = true;
     if (near) {
         if (retry) {
             if (!postRetryAllowed('seat', behavior._seatRetries)) return giveUp();
             behavior._seatRetries = (behavior._seatRetries || 0) + 1;
         }
+        if (fresh && seatInstant(behavior, near.obj, near.seat, { toward, needsStop: stop.key, ref: { x: feet.x, y: feet.y } })) return true;
         // Walk to the work cell, roll a swivel chair out to it and in to the desk front, walk onto the seat
         return startSeatMove(behavior, near.obj, near.seat, { toward, needsStop: stop.key, ref: { x: feet.x, y: feet.y } });
     }
@@ -2578,6 +2617,11 @@ function updateNeedsSeat(behavior, ns, playerPos) {
     behavior._fetchTriedAt = now;
     fetchable.obj.fetchedBy = behavior.npcId;
     fetchable.obj.fetchedAt = now;
+    if (fresh) {
+        // Already fetched: the chair is at the work spot, as a finished fetch leaves it
+        slideChairFootTo(fetchable.obj, feet.x, feet.y);
+        if (seatInstant(behavior, fetchable.obj, fetchable.seat, { toward, needsStop: stop.key, ref: { x: feet.x, y: feet.y } })) return true;
+    }
     startFetch(behavior, fetchable.obj, feet, toward, stop.key);
     return true;
 }
@@ -2678,7 +2722,28 @@ export function installSeating(scene) {
     scene.events.once('shutdown', () => { state = null; stepOff = null; ghosts = []; glides.clear(); });
 }
 
+/**
+ * A room's NPCs have just been created (core/rooms.js, before the first frame is drawn): give each
+ * needs NPC its first seat check now, so it is seated at its post on the first frame rather than
+ * after the next behaviour tick. Needs NPCs resolve their home object first (it is in the room
+ * already); an NPC the checks cannot place yet (no chair, a pending home) is left to the tick.
+ */
+export function settleRoomNPCs(roomId) {
+    const bm = window.npcBehaviorManager;
+    const list = bm?.behaviors?.values ? [...bm.behaviors.values()] : [];
+    for (const b of list) {
+        if (b.roomId !== roomId || !b.sprite?.body?.enable || b._seat || b._seatMove) continue;
+        try {
+            window.npcNeedsSystem?.settleHome?.(b.npcId);
+            updateSeatedNPC(b, null);
+        } catch (e) {
+            console.warn(`settleRoomNPCs ${b.npcId}:`, e);
+        }
+    }
+}
+
 const seating = {
+    settleRoomNPCs,
     seatSpec, isSeat, isStaticSeatTexture, hasSitFrames, canPlayerSit, trySit, standUp, onJumpKey, queueSit,
     isSeated, isMounting, drivesPlayer, currentSeat, currentPose, canRoll, afterPlayerMovement, onMoveIntent, place, installSeating,
     chairFacing, setChairFacing, snapFacing, seatNPC, unseatNPC, endNpcBreath, updateSeatedNPC, cancelFetch
