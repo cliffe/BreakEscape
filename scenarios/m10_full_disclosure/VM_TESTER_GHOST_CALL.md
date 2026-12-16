@@ -123,3 +123,35 @@ Cause: the recipe's seed, not the fix. The engine imports `m02_ghost_deal_refuse
 The route taken (non-refused, hospital line) has no second call by design. Gallery Stair on that route: the `gallery` unlock (scenario.json.erb:1939) is `gallery_base && !m02_ghost_deal_refused`, so it opens once flags 2 and 3 and the shutter cut are in, without any second call. HaX's "Stair's open" after the first call is the workshop_floor stair (`ghost_call_done` unlocks `workshop_floor`, scenario.json.erb:1837-1840; HaX line in m10_phone_agent0x99.ink, `- ghost_call_done: Stair's open.`). It is correct on every route and says nothing about the Gallery Stair. On a refused route the Gallery Stair stays shut until `ghost_second_done`.
 
 Also changed after this proof (commit 99d1483d02, review minors): the finished-call fallback now needs the same NPC, and the ring path passes `resumeKnot` only for a mapping-level `resume`, so a forced call re-ringing after a hit restores its saved story as before.
+
+## Live proof 2
+
+Run 16 Dec 2026 on `fix/m10-ghost-second-call` at `c0f5b7bca7`, keyless server on :3888 (puma PID 1593853, stopped), one game (24661). Seed as written above, with `--imports` and the imports file in `tmp/handover/missions/m10_ghostcall/proof2/`. The IMPORTS line shows `m02_ghost_deal_refused=true`. The first call opened on the refused route ("I hoped it would be you leading the raid..."), confirmed in Ghost's thread.
+
+Result: the second-call menu is live-proven. The callback ring, answered from the banner after a reload, opened on the `ghost_hold` menu, and "Open it." set `ghost_second_done` true with `ghost_second` "opened". Step 12 (Gallery Stair) was not reached: from security_office the only route to server_hall runs through the power room, whose door is locked (rfid) and which this seed does not unlock. The no-regression cases were not run in a second game.
+
+| Step | Result | What the screen showed | Game |
+|---|---|---|---|
+| Seed, IMPORTS line | PASS | `m02_ghost_deal_refused=true` in the IMPORTS line | 24661 |
+| 1. First call (refused route) | PASS | Opener "I hoped it would be you leading the raid...", then "You turned me down. Why?"; picked the hospitals answer; "Got it." closed it. `ghost_call_done` true, `ghost_second_done` false, `m02_ghost_deal_refused` true, `flag3_submitted` true, `hax_jammed` and `mercer_fighting` false. |  24661 |
+| 1b. Ghost thread after first call | PASS (seen at step 4) | Transcript, then only "1. (Put the handset down.)" |  24661 |
+| 2. Reload, banner | PASS | Reload, "RESUME SESSION?" (Resume), title "Continue?" (Enter), Mission Brief. The Ghost "Incoming call" banner with Answer and Decline showed once the brief was closed (`04-reload1-after-brief-closed.png`). |  24661 |
+| 3. Ring times out, missed-call row | PASS | After about 25 s without answering, Ghost's thread has a "Missed call" row with a "Call back" button (`07-step4-ghost-thread.png`). The banner was not checked on screen at this point. | 24661 |
+| 4. Callback opens on `ghost_hold` menu | NOT CONFIRMED | "Call back" connected the call (`08-step4-after-callback.png`). A menu read with `converse` and `maxTurns: 2` hit the turn cap and the harness closed the call. That was a driver error. The menu was not seen on this press. The thread later showed the `ghost_hold` speech. | 24661 |
+| 5. Reload with menu up | NOT RUN | Blocked by the step 4 probe. | 24661 |
+| 6. Reload, banner returns | PASS | Banner after reload (`10-reload2-banner.png`). | 24661 |
+| 7. Answer from banner, `ghost_hold` menu | PASS (menu); console line NOT CAPTURED | Speech "You turned me down once. I'm holding the stair lock from the duty desk." Menu "1. Open it." / "2. Keep your lock. HaX will open it." (`12-step7-ghost-hold-menu.png`). The harness gives no console access, so the "opening at ghost_hold" line was not captured. | 24661 |
+| 8. Reload, answer inside 20 s | NOT RUN as a timed step | Answered from the banner after a reload, but not timed against the 20 s window. | 24661 |
+| 9. No close mid-menu | NOT RUN | The call screen shows a red end-call button. It was not pressed. | 24661 |
+| 10. Pick "Open it." | PASS | Chose "Open it.", then "Got it." | 24661 |
+| 11. Globals, no ring after reload | PASS | `ghost_second_done` true, `ghost_second` "opened", `lock_guard_known` true. A further reload showed no incoming-call banner after 12 s. | 24661 |
+| 12. Gallery Stair opens, bark before and none after | NOT RUN (blocked by seed) | security_office has no door to server_hall. The route is workshop_floor, then the power room (locked, rfid), then server_hall. The seed does not unlock power_room. Adding `--unlock power_room` to the seed should allow the walk. | 24661 |
+| No-regression (a): first call interrupted, resumes at its unanswered choice | NOT RUN | Needs a second game. Not started. | none |
+| No-regression (b): second call interrupted mid-menu | NOT RUN | Needs a second game. Not started. | none |
+
+Observations:
+- The Mission Brief popup came back after every reload. The "Mission Brief on reload" note says this is intended. It was closed with the bridge's `mg close`, which worked.
+- Screenshots are in `tmp/handover/missions/m10_ghostcall/proof2/`. Those showing the call include the on-screen code note, so do not publish them as they are.
+- Only game 24661 was created and driven. Its id is in `tmp/handover/missions/m10_ghostcall/proof2/games.txt`.
+
+Next run: re-seed with `--unlock power_room` added and the same `--imports` file. Drive steps 4 and 5 with DOM reads of the menu, not `converse` with a low `maxTurns`. Then run step 12 and the two no-regression cases.
