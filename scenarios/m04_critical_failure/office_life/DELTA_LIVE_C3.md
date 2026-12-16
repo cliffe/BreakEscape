@@ -87,3 +87,50 @@ Existing node coverage: test/js/m04-crew-records.test.mjs :129 asserts each hide
 
 - C3.3a (visible walk-out): fresh seeded game; walk into Hall 2 first so it loads (the Cipher and Relay chats open on entry, close them with the X); go back to the ops office; sound the alarm; poll up to 90 s for `npc_left:sam_whitlock`, `npc_left:gareth_price`, `npc_left:dee_bay` and sprite.visible false.
 - C3.3b (catch-up): the 24548 order. Expect sprite.visible false on first entry, and no `npc_left` events. Record that 24548 already passes this, on the visibility reading, once the three sprites are read.
+
+## C3 rerun 3 (C3.3a, C3.3b, C3.4), 16 Dec
+
+Branch feat/m04-office-delta, head 0435a952f2 (worktree .claude/worktrees/m04-office). Keyless server on 127.0.0.1:3878, puma PID 1444746, stopped by that PID (port closed). Validator not re-run in this pass. Output: tmp/handover/missions/m04_office_delta/runC3d/ (games.txt, session_*.jsonl, drain_*.json, vis_*.json, converse_*.json, shots/). Not committed.
+
+Status: C3.3a PASS, C3.3b PASS, C3.4 PASS.
+
+Games: 24554 (C3.3a), 24555 (C3.3b), 24556 (C3.4). No other ids created. Driver PID 1557192 for 24554 (the driver for 24555 and 24556 was not recorded from the session-start output). All three sessions were closed with session-stop.sh, and the playtest-session process list is empty for this run's games.
+
+### C3.3a (PASS, game 24554): Hall 2 loaded first, then alarm, then walk-out
+
+- Route: the walk to Hall 2 was main_entrance > operations_office > scada_control_room > battery_hall_1 > battery_hall_2. Cipher (battery_hall_1) and Relay (battery_hall_2) chats opened on entry.
+- Before (Hall 2, after load): sam_whitlock, gareth_price, dee_bay all sprite.visible true, hiddenByMapping false. File vis_c33a_hall2_before.json.
+- Route run from the ops office with Vance: moveToNear('robert_vance') then converse with the ten named choices. All ten were taken (converse "chose" list). Vance then offered four more options, which is the hub after the alarm.
+- Alarm: global_variable_changed:crew_warned at seq 324, t=149695 (false to true). clock_started and crew_warned_early also flipped. A second crew_warned change at seq 331 (t=149912) is a same-value re-emit.
+- Walk-out events: npc_left:gareth_price seq 338 t=151770 (+2.1 s from alarm); npc_left:sam_whitlock seq 339 t=152319 (+2.6 s); npc_left:dee_bay seq 340 t=152836 (+3.1 s). All within the 90 s window. Note the poll was not a live 90 s poll: the events were already in the log when I first drained after the route, so the window was satisfied by the timestamps, not by polling.
+- After (read after the route): all three sprite.visible false, hiddenByMapping true (vis_c33a_after_walkout.json).
+- Shot after walk-out, back in Hall 2: c33a_hall2_after_walkout.png. The bay is empty of the crew. Two figures are still on screen: operative_relay (visible, the dark-clad figure on the right, in Hall 2) and operative_cipher (visible in Hall 1 across the open door, the blue-shirt figure on the left). Neither is a crew sprite. Return drain shows room_entered:battery_hall_2 and no npc_left events.
+- Chat closures: the chats close with clickText ×, not mg close (see deviations).
+
+### C3.3b (PASS, game 24555): alarm first, then enter Hall 2
+
+- Alarm in the ops office before Hall 2 was ever loaded: crew_warned seq 214 t=54494, re-emit seq 221 t=54740. No npc_left:sam/gareth/dee events while the player was in the ops office (drain_c33b_after_alarm.json). Two npc_left_post events (ibrahim_diallo seq 145, joanne_pell seq 166) are the kettle pair's needs trips, not the crew.
+- Entering Hall 2 via scada, battery_hall_1 (Cipher chat closed with ×): room_entered:battery_hall_2 at seq 266 t=82068 (about 28 s after the alarm).
+- On entry, the three crew read sprite.visible false and hiddenByMapping true (vis_c33b_hall2_entry.json). Their behaviours were loaded at entry, not earlier.
+- npc_left events after entry: 0 (npc_left_post: 0) (drain_c33b_hall2_entry.json).
+- Shot c33b_hall2_entry.png shows a scripted Hall 2 line with a Skip button, from a non-crew character. No crew sprite is in frame.
+
+### C3.4 (PASS, game 24556): hall 2 then hall 1 then SCADA, one punch, free Dee
+
+- Seed as recipe. Globals on entry to Hall 2: relay_hunting true, dee_window_over true, crew_warned false, crew_hurt false, night_crew_struck false. The three crew sprites loaded in Hall 2 visible true.
+- Left Hall 2 to battery_hall_1 (not SCADA): crew_hurt false to true at seq 49 t=35731. crew_warned stayed false.
+- SCADA room entered: room_entered:scada_control_room seq 75 t=48998. dee_tied sprite visible true. dee_bay sprite hidden (vis_c34_scada.json).
+- Punch on dee_tied (moveToNear then combat.punch, one call): HP 100 before and after, hostile false, ko false. Events: npc_shrugged_off:dee_tied seq 83 t=56113, global_variable_changed:night_crew_struck seq 84 t=56114.
+- HaX crew text: 0 before, then 1 about 2 s later (delivery delay), still 1 after 5 s more. Shot hax_text_c34.png, the required HaX check shot, shows "Those are site workers, not ENTROPY. Keep your hands off them." once.
+- Freeing: dee_tied options were "1. Cut the ties. She can walk out the front." and "2. Leave her tied. Relay is still hunting." Picked option 1 with clickText inside the open chat. dee_freed false to true at seq 94 t=99947. conversation_closed:dee_tied seq 97. npc_left:dee_tied seq 99 t=103279 (walked out, about 3.3 s after dee_freed). dee_tied sprite now hidden; position x -64 in scada_control_room.
+- Shot c34_scada_after_free.png taken after the walk-out.
+
+### Deviations and findings
+
+- The brief's close command `{"cmd":"mg","action":"close"}` returns no-active-minigame for the person-chats (Cipher, Relay, Vance, Dee). What closes them is `{"cmd":"mg","action":"clickText","args":["×"]}`, which hits the minigame-close control (id minigame-close). Escape is refused while a person-chat is open.
+- The first session of this pass failed to start: a new-game id capture returned an empty variable, so the session opened on a blank URL. The id (24554) was recorded correctly afterwards; games.txt has a correction line for the blank entry. The blank-id session log was moved to tmp/delete/runC3d/.
+- The C3.3b session log was first written to a doubled path inside the repo's home/ tree (caused by an absolute path in the --log argument). Moved to runC3d/session_24555.jsonl. Relative --log paths were used from then on.
+- The first drain of game 24554 was not saved to a file (the saved drains start after it).
+- Scenario name in the window reads "Break escape", not m04. Verified by Vance at (160, 480) in operations_office after entry (the recipe's fallback check).
+- Phone close produced a minigame_failed event (seq 87, t=84364) followed by conversation_closed:agent_0x99. Recorded only, not judged.
+- Dee's chat stays open after a probe `converse` with choices []: a later converse cannot reopen it, so the choice had to go through mg clickText.
