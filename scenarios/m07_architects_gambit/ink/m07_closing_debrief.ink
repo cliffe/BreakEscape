@@ -114,7 +114,7 @@ Director Magnus Netherton: Agent. Sit down. You have earned that much.
 
 // PASS 5 alignment r1 (M1): the VM work, at game-design level. The debrief
 // only opens with all four flags in, so this is never conditional on them.
-Director Magnus Netherton: Their backup server shared its coordination file with anyone who asked. Its listener read the operator's password to anyone who connected. And that account could make itself root.
+Director Magnus Netherton: Their backup server gave an operator's name and a flag to anyone who asked. Its listener read out the password. And that account could make itself root.
 {countdown_expired:
     Director Magnus Netherton: Three mistakes they made, and you used all three.
 - else:

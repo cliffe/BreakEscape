@@ -61,7 +61,7 @@ ENTROPY runs four operations on one schedule, signed by one authority ("-- A.").
 2. Checkpoint: Hollis (talk, clone, KO, back off) or the badge station (PIN from the handover sheet on the ops floor).
 3. Ops floor entry: HaX "let it hurt" text (once, hurt_line_said); Architect T-30 call; Okafor, Pritchard.
 4. Server hall (server_hall_reached unlocks the control-room and trace aims): Elena; relay terminal; VM launcher.
-5. Flag 1: relay decode (the correction is readable). Flag 2: listener capture (operator password; same string as the control room door). Flag 3: operator login, arms the cascade, shuts the window. Flag 4: root, abort.
+5. Flag 1: relay decode (the open share gives the operator's name and the flag; the relay recovers the schedule from the host's records, and the correction is readable). Flag 2: listener capture (operator password; same string as the control room door). Flag 3: operator login, arms the cascade, shuts the window. Flag 4: root, abort.
 6. Control room: Mercer, casualty projection, cascade display, console.
 7. Optional plant: generator hall (ATS plate gives the vault rule), cable vault (Park, splice, Tomb Gamma dossier, mole intercept).
 8. Architect sign-off after the abort; HaX hub "Bring me in" or the 9-minute fallback; debrief; credits.
