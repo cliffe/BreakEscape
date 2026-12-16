@@ -61,7 +61,7 @@ The standalone server on :3001 has no TTS key, so any line not in `tts_cache/` i
 set -a; . ~/.config/hacktivity-playtest/env; set +a          # PLAYTEST_PASSWORD for login.mjs; never printed
 export PATH="$HOME/.local/node/bin:$PATH" VIDEO_STATE_DIR=<scratchpad>/video-takes-<mission>
 export BE_CHROMIUM="$HOME/.cache/ms-playwright/chromium-1148/chrome-linux/chrome"   # the dev box has no /opt/pw-browsers
-node tools/video/capture/login.mjs --email <playtest account>   # storage state, mode 0600 (delete a stale one first: see RUNBOOK)
+node tools/video/capture/login.mjs --email <playtest account full email>   # storage state, mode 0600 (delete a stale one first: see RUNBOOK)
 tools/video/capture/env-up.sh 97
 LIVE_URL=https://localhost:3000/hacktivities/<event>/play/mission/<game> STORAGE_STATE=<state file> \
   tools/video/takes/run-take.sh <mission> <take id> "" "<record-take flags>"
