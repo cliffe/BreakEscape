@@ -918,7 +918,7 @@
                 "logSource": "members_proxy",
                 "anomaly": { "rowId": "s1" },
                 "flagActionLabel": "Flag it",
-                "instructionText": "Click the row where one click came before the notice went out. Flag that row to save it as a lead, then press CONFIRM.",
+                "instructionText": "Click the row where one click came before the notice went out. Flag that row to save it as a lead, then press CONFIRM. The office allows one flag: a wrong one locks the log.",
                 "flagCue": true,
                 "burnOnWrongFlag": true,
                 "burnMessage": "Wrong row. The office won't take another flag from you.",
@@ -1648,7 +1648,7 @@
           "contents": [
             { "type": "notes", "id": "lodge_item_64", "name": "Cable list", "takeable": true, "readable": true, "addToNotes": false, "text": "Ravi's cable list for the hall: two HDMI, one long XLR, the spare dock lead." },
             { "type": "notes", "id": "lodge_item_65", "name": "Rack label sheet", "takeable": true, "readable": true, "addToNotes": false, "text": "OFFICE RACK, label sheet.\n\nforum01: the members' forum.\ndoorctl01: the door cards.\nBoth sit on the office LAN." },
-            { "type": "notes", "id": "lodge_item_66", "name": "Printed message", "takeable": true, "readable": true, "addToNotes": false, "text": "A printed copy of a committee message addressed to Ravi Menon. It is about tonight's rite time." }
+            { "type": "notes", "id": "lodge_item_66", "name": "Printed message", "takeable": true, "readable": true, "addToNotes": false, "text": "A page printed from the mail link log, headed with Ravi Menon's account: the rows for the committee's message about tonight's rite time." }
           ]
         },
         {
@@ -2472,7 +2472,7 @@
               "name": "Thermos",
               "takeable": true,
               "readable": true,
-              "text": "A spare steel thermos, T.W. scratched on the cap, empty."
+              "text": "A spare steel thermos, T.W. scratched on the cap, empty. A strip of printout is folded into its sleeve: the mail link log, the rows for Tomasz Wrona's account."
             },
             {
               "type": "notes",
@@ -4970,7 +4970,8 @@ CREDITS
               "via": "trigger",
               "id": "t_lodge_pq_proxy_log",
               "place": "the mail link log on the front-desk PC",
-              "room": "lodge_foyer"
+              "room": "lodge_foyer",
+              "closedBy": ["ops_flag_burned:members_proxy"]
             },
             {
               "via": "trigger",
@@ -5126,7 +5127,8 @@ CREDITS
               "via": "trigger",
               "id": "t_lodge_pq_proxy_log",
               "place": "the mail link log on the front-desk PC",
-              "room": "lodge_foyer"
+              "room": "lodge_foyer",
+              "closedBy": ["ops_flag_burned:members_proxy"]
             },
             {
               "via": "trigger",
@@ -5255,7 +5257,8 @@ CREDITS
               "via": "trigger",
               "id": "t_lodge_pq_proxy_log",
               "place": "the mail link log on the front-desk PC",
-              "room": "lodge_foyer"
+              "room": "lodge_foyer",
+              "closedBy": ["ops_flag_burned:members_proxy"]
             }
           ]
         }

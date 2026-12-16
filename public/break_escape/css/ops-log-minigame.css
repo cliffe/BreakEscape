@@ -92,6 +92,8 @@
     padding: 6px 10px;
 }
 .ol-hidden { display: none; }
+/* The persistent live region for the flag notes: read aloud, never drawn */
+.ol-live { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .ol-detail-head { color: #fff; border-bottom: 2px solid #333355; padding-bottom: 3px; margin-bottom: 5px; letter-spacing: 0.05em; }
 .ol-detail-grid { display: grid; grid-template-columns: minmax(70px, 110px) minmax(0, 1fr); gap: 2px 8px; }
 .ol-detail-label { color: #7777aa; }

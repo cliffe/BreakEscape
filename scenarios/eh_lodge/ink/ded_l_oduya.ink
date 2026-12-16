@@ -95,6 +95,7 @@ VAR lodge_ask_oduya_wrona = 0 // Synced scenario global (ask-about: this pair's 
 VAR ded_l_wrona_heard = false // Synced scenario global
 VAR se_intel_lodge_lead_wrona_duffel = false // Synced scenario global
 VAR se_intel_lodge_wrona_have_2 = false // Synced scenario global
+VAR se_intel_lodge_wrona_m = false // Synced scenario global
 VAR se_intel_lodge_lead_wrona_bench = false // Synced scenario global
 VAR oduya_asked_hargreaves = false
 VAR lodge_ask_oduya_hargreaves = 0 // Synced scenario global (ask-about: this pair's value, 0..5999, rendered once per game)
@@ -536,7 +537,7 @@ Narrator: No more gossip from this one tonight. Word that you were asking will g
 -> oduya_ask_after
 
 === oduya_says_wrona_duffel ===
-Delphine Oduya: Tomasz has a spare flask in his duffel. I saw it when he rummaged for his pipe. #grant_fact:lodge_lead_wrona_duffel
+Delphine Oduya: Tomasz has a spare thermos in his duffel. I saw it when he rummaged for his pipe. #grant_fact:lodge_lead_wrona_duffel
 ~ se_intel_lodge_lead_wrona_duffel = true
 ->->
 
@@ -644,7 +645,7 @@ Narrator: No more gossip from this one tonight. Word that you were asking will g
 ~ return n
 
 === function wrona_lead_duffel_open() ===
-~ return not se_intel_lodge_lead_wrona_duffel and not se_intel_lodge_wrona_have_2
+~ return not se_intel_lodge_lead_wrona_duffel and not se_intel_lodge_wrona_m
 
 === function wrona_lead_bench_open() ===
 ~ return not se_intel_lodge_lead_wrona_bench and not se_intel_lodge_wrona_have_2

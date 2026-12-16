@@ -700,7 +700,7 @@ test('flag: the control appears only with an anomaly, and only on a selected row
     const m = await openFlaggable();
     assert.ok(flagBtn(m, 'flag'), 'no row selected: the control is on show');
     assert.equal(flagBtn(m, 'flag').attrs.disabled, 'disabled', 'but disabled');
-    assert.equal(flagNote(m).textContent, 'Select a row first');
+    assert.equal(flagNote(m).textContent, 'Click a row first');
     bodyRows(m)[0].click();
     assert.notEqual(flagBtn(m, 'flag').attrs.disabled, 'disabled', 'a selected row enables it');
     assert.equal(flagNote(m), null, 'the hint goes');
@@ -923,7 +923,7 @@ test('burn on: a wrong CONFIRM burns the flag, grants nothing, sets one global, 
 test('burn on: burnMessage is the source\'s own text; the burn survives a reopen (the reload path) and shows no usable FLAG', async () => {
     hooks();
     const m = await openFlaggable({ data: { ...BURN, burnMessage: 'Wrong row. Custom line.' } });
-    burnPick(m, 1 - 1);
+    burnPick(m, 0);
     m.cleanup();
     // The saved global comes back on reload: a fresh viewer reads it
     const again = await openFlaggable({ data: { ...BURN, burnMessage: 'Wrong row. Custom line.' } });
@@ -953,6 +953,77 @@ test('burn on: another source is not burned, and a right flag is unchanged', asy
     assert.deepEqual(flaggedIds(m), ['s2']);
     assert.deepEqual(set, [['found_night_swipe', true]], 'no burn global on a right flag');
     assert.deepEqual(done, ['t_log']);
+    unhook();
+});
+
+test('burn on: the confirm step warns it is one try; with burn off the prompt is the plain one', async () => {
+    hooks();
+    const m = await openFlaggable({ data: BURN });
+    bodyRows(m)[0].click();
+    flagBtn(m, 'flag').click();
+    assert.equal(flagNote(m).textContent, 'FLAG THIS ROW AS THE ANOMALY? One try: a wrong flag locks this log.');
+    assert.equal(flagNote(m).attrs['data-state'], 'confirm');
+    const off = await openFlaggable({ data: { ...BURN, burnOnWrongFlag: false } });
+    bodyRows(off)[0].click();
+    flagBtn(off, 'flag').click();
+    assert.equal(flagNote(off).textContent, 'FLAG THIS ROW AS THE ANOMALY?', 'a free-retry log keeps today\'s prompt exactly');
+    const noBurnFlag = await openFlaggable({ data: { logSource: 'members_proxy' } });
+    bodyRows(noBurnFlag)[0].click();
+    flagBtn(noBurnFlag, 'flag').click();
+    assert.equal(flagNote(noBurnFlag).textContent, 'FLAG THIS ROW AS THE ANOMALY?');
+    unhook();
+});
+
+test('burn on: a burn replaces the status cue (no stale "then press CONFIRM"), a wrong flag with burn off keeps it', async () => {
+    hooks();
+    const cue = (m) => root(m).querySelector('[data-ops-log="instruction"]');
+    const data = { ...BURN, instructionText: 'Flag the odd row, then press CONFIRM.' };
+    const m = await openFlaggable({ data });
+    assert.equal(cue(m).textContent, 'Flag the odd row, then press CONFIRM.');
+    burnPick(m, 0);
+    assert.equal(cue(m).textContent, '', 'the instruction is cleared once the log is burned');
+    const free = await openFlaggable({ data: { logSource: 'members_proxy', instructionText: 'Flag the odd row, then press CONFIRM.' } });
+    pick(free, 0);
+    assert.equal(cue(free).textContent, 'Flag the odd row, then press CONFIRM.', 'a free retry keeps its instruction');
+    unhook();
+});
+
+test('burn on: with no anomaly row id the first CONFIRM does not burn', async () => {
+    hooks();
+    const m = await openFlaggable({ data: { ...BURN, anomaly: {} } });
+    burnPick(m, 0);
+    assert.deepEqual(set, [], 'no burn global');
+    assert.equal(flagNote(m).textContent, 'NOT THIS ONE');
+    assert.ok(flagBtn(m, 'flag'), 'nothing is locked');
+    unhook();
+});
+
+test('flag notes: one persistent live region; the notes carry no role; filter keystrokes do not rebuild or re-announce it', async () => {
+    hooks();
+    const live = (m) => root(m).all('div').filter(d => d.attrs.role === 'status');
+    const m = await openFlaggable({ data: BURN });
+    assert.equal(live(m).length, 1, 'exactly one status region in the viewer');
+    const region = live(m)[0];
+    assert.equal(region.attrs['data-ops-log'], 'live');
+    assert.equal(flagNote(m).attrs.role, undefined, 'the static hint has no role');
+    assert.equal(region.textContent, '', 'the hint is not announced');
+    const texts = [];
+    const watch = (v) => { texts.push(v); };
+    for (const k of ['a', 'ab', 'a']) { choose(m, 'as', k); watch(region.textContent); }
+    assert.deepEqual(texts, ['', '', ''], 'typing in the filter announces nothing');
+    assert.equal(live(m)[0], region, 'the same element survives every keystroke');
+    assert.equal(root(m).all('div').filter(d => d.attrs['data-ops-log'] === 'flag-note' && d.attrs.role).length, 0);
+    choose(m, 'as', '');
+    bodyRows(m)[0].click();
+    flagBtn(m, 'flag').click();
+    assert.equal(region.textContent, 'FLAG THIS ROW AS THE ANOMALY? One try: a wrong flag locks this log.');
+    flagBtn(m, 'flag-confirm').click();
+    assert.equal(region.textContent, 'Flagging is locked after a wrong flag.');
+    choose(m, 'as', 'x');
+    choose(m, 'as', '');
+    assert.equal(live(m).length, 1);
+    assert.equal(live(m)[0], region);
+    assert.equal(region.textContent, 'Flagging is locked after a wrong flag.', 'the same note is not re-announced on a filter change');
     unhook();
 });
 

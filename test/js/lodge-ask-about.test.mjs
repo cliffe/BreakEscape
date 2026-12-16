@@ -16,7 +16,7 @@ const NAMES = ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves'];
 const LEADS = { quayle: ['ring', 'reader'], menon: ['keys', 'laptop', 'notice'], oduya: ['sleeve', 'phone'], wrona: ['duffel', 'bench'], hargreaves: ['copies', 'phone'] };
 const TARGETS = {
     quayle_ring: ['quayle_have_2'], quayle_reader: ['quayle_where'], menon_keys: ['menon_have_1'], menon_laptop: ['menon_where', 'menon_have_1'], menon_notice: ['menon_m'],
-    oduya_sleeve: ['oduya_have_1'], oduya_phone: ['oduya_where', 'oduya_have_1'], wrona_duffel: ['wrona_have_2'], wrona_bench: ['wrona_have_2'],
+    oduya_sleeve: ['oduya_have_1'], oduya_phone: ['oduya_where', 'oduya_have_1'], wrona_duffel: ['wrona_m'], wrona_bench: ['wrona_have_2'],
     hargreaves_copies: ['hargreaves_have_1'], hargreaves_phone: ['hargreaves_where', 'hargreaves_have_1'],
 };
 // The topics a shut asker loses: the forum gossip and the other-members ask (exact choice text). The favour offers went with PQ 7e.
