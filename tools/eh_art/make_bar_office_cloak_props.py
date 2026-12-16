@@ -319,7 +319,7 @@ def lift_counter_top(img, seed=5):
             else:
                 seam = rel % 7 == 0
                 grain = 4 if ((x // 9 + rel) % 5 == 0) else 0
-                c = tuple(max(0, v - (14 if seam else 0) + grain + n // 2) for v in (72, 50, 32))     # fix 3: top mean ~57 (was 60.6 with (76,53,34)): Menon's clicker (stock usb_storage_swivel, luma 87.7, shared so not edited) then clears the 25 luma gate by 5+
+                c = tuple(max(0, v - (14 if seam else 0) + grain + n // 2) for v in (71, 49, 31))     # fix 3: top mean ~56.7 (was 60.6 with (76,53,34)): Menon's clicker (stock usb_storage_swivel, luma 87.7, shared so not edited) then clears the 25 luma gate by 5+
             a[y, x, :3] = [int(min(255, max(0, v))) for v in c]
     return Image.fromarray(a, "RGBA")
 

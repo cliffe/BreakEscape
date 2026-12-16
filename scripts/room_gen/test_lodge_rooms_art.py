@@ -1192,8 +1192,9 @@ class A9BarOfficeCloak(unittest.TestCase):
             item = self._luma_of(path)
             found[o["id"]] = (round(item, 1), round(top, 1))
         self.assertGreaterEqual(len(found), 4, found)       # the four items of the counter
-        weak = {k: v for k, v in found.items() if abs(v[0] - v[1]) < 25}
-        self.assertEqual(weak, {}, "items within 25 luma of the counter top (item, top): %r" % (found,))
+        # fix 3 (R2 minor 3): the 25 luma gate with a 5 luma margin (the clicker was 1.9 over it)
+        weak = {k: v for k, v in found.items() if abs(v[0] - v[1]) < 30}
+        self.assertEqual(weak, {}, "items within 30 luma of the counter top (item, top): %r" % (found,))
 
     def test_spirits_rack_bottles_stay_32_px_from_the_sherry_glass(self):
         """Fix 2 minor 2: the rack keeps its bottles (rows 0-16 of the sprite, above the cabinet top), but none sits
