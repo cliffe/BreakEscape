@@ -286,7 +286,8 @@ test('the test scenario matches the lodge layout (same rooms, connections and NP
         const t = b.rooms[`t_${id}`];
         assert.deepEqual(Object.keys(t.connections).sort(), Object.keys(r.connections).sort(), id);
         // A8: the art hall holds six static stand-ins (t_hall_<who>) for the crowd; the lodge's own NPCs come first
-        const own = t.npcs.filter((n) => !/^t_hall_/.test(n.id));
+        // A9: the art bar holds five static stand-ins (t_bar_<who>) the same way
+        const own = t.npcs.filter((n) => !/^t_(hall|bar)_/.test(n.id));
         assert.deepEqual(own.map((n) => n.position), r.npcs.map((n) => n.position), id);
         if (id === 'lodge_hall') assert.ok(t.npcs.length === 7 || t.npcs.length === 1, 'hall crowd is six stand-ins or none');
     }
