@@ -10,6 +10,10 @@ const bodyBytes = s => (typeof TextEncoder !== 'undefined' ? new TextEncoder().e
 // When only elapsed time has moved, the clock is still sent this often, so a
 // crash loses at most this much of it. Any other change carries the clock too.
 const CLOCK_ONLY_INTERVAL_MS = 5 * 60 * 1000;
+// While a started timer is running the saved run time is what a reload resumes from, and a
+// closed browser may never fire pagehide: refresh it every sync tick (the block is the same
+// small size each time; it replaces the last one, it does not add to it).
+const RUNNING_TIMER_CLOCK_INTERVAL_MS = 25 * 1000;
 
 // Fired on a successful sync so the phish re-post queues (systems/se-landing-page-client.js) can
 // re-post a build or send held while the server was unreachable. A plain window event, so this file
@@ -755,9 +759,10 @@ export class StateSync {
 
     const clockStateChanged = clockKey !== null && clockKey !== base.clockKey;
     const somethingElse = Object.keys(body).length > 0 || ack.timedMessagesKey !== undefined;
+    const timerRunning = Object.keys(full.scenarioClock?.timers?.started || {}).length > 0;
     const clockDue = full.scenarioClock &&
       full.scenarioClock.elapsedMs !== base.clockElapsedMs &&
-      now - clockConfirmedAt >= CLOCK_ONLY_INTERVAL_MS;
+      now - clockConfirmedAt >= (timerRunning ? RUNNING_TIMER_CLOCK_INTERVAL_MS : CLOCK_ONLY_INTERVAL_MS);
 
     if (!somethingElse && !clockStateChanged && !clockDue && !forceClock && !hasParts) return null;
 
@@ -978,7 +983,10 @@ export class StateSync {
       // GameClock is wall-clock based, so a hidden page's clock does not drift), and a
       // pagehide after a hidden flush that went up does not send the clock again.
       const afterHidden = reason === 'pagehide' && this._hiddenFlushKey !== null;
-      let changes = this.buildChanges({ forceClock: reason === 'pagehide' && !afterHidden });
+      // A hide while a started timer runs also sends the clock: a phone may kill the tab with no pagehide, and the
+      // run time saved at the last sync would otherwise be what a reopen resumes from
+      const timerRunning = Object.keys(window.scenarioTimerDispatcher?.exportState?.()?.started || {}).length > 0;
+      let changes = this.buildChanges({ forceClock: (reason === 'pagehide' && !afterHidden) || (reason === 'hidden' && timerRunning) });
       if (!changes) return;
       key = flushKeyOf(changes, this._parts.keys());
       if (afterHidden && key === this._hiddenFlushKey) {

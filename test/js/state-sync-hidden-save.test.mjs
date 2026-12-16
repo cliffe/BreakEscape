@@ -93,6 +93,30 @@ test('a hidden page sends the delta since the last confirmed sync, by keepalive 
   sync.stop();
 });
 
+test('a hide while a started timer runs sends the clock with its run time; with none running, nothing', async () => {
+  const sync = resetGame();
+  let ran = 0;
+  window.scenarioTimerDispatcher = { exportState: () => ({ elapsedMs: 1000, fired: [], cancelled: [], started: { race: ran } }) };
+  sync.start();
+  await sync.sync();
+  ran = 9000;
+  hide();
+  await settle();
+  assert.equal(requests.length, 2, 'the hide sent the run time');
+  assert.equal(requests[1].body.scenarioClock.timers.started.race, 9000);
+  window.fire('pagehide');
+  await settle();
+  assert.equal(requests.length, 2, 'the pagehide after it sends nothing more');
+  show();
+  window.scenarioTimerDispatcher = { exportState: () => ({ elapsedMs: 1000, fired: [], cancelled: [], started: {} }) };
+  await sync.sync();
+  const n = requests.length;
+  hide();
+  await settle();
+  assert.equal(requests.length, n, 'no timer running: a bare hide still sends nothing');
+  sync.stop();
+});
+
 test('hidden then pagehide sends the delta once (answer confirmed)', async () => {
   const sync = resetGame();
   sync.start();
