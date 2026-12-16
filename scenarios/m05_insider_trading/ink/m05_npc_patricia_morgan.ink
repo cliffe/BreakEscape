@@ -545,6 +545,7 @@ Patricia Morgan: Ruth. Why?
 // (person-chat-minigame.js:525-537); never after the naming.
 {torres_identified: -> hub}
 + {why_retry} [That's all I have for now.]
+    Patricia Morgan: Then keep looking. Come back when you have the rest.
     ~ hub_quiet = true
     #exit_conversation
     -> hub

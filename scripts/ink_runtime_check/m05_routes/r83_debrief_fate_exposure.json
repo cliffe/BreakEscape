@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "R83 (debrief trim): exposure: The Initiative is finished in this country, for now. Typical state, one fate, one pass with no picks. The trimmed debrief is the fate, the upload bar, the lesson, the Recruiter reckoning and the hook; no run is long."
+   "note": "R83 (debrief trim): exposure: The Initiative is finished in this country, for now. Typical state, one fate, one pass with no picks. The trimmed debrief is the fate, the upload bar, the lesson, the Recruiter reckoning and the hook; no run is long. With the Recruiter's offer in play the reckoning tells the list once, so the exposure line about ringing the forty-seven stays out."
   },
   {
    "set": {
@@ -36,7 +36,7 @@
     "You went public.",
     "The Initiative is finished in this country, for now.",
     "Netherton wants you in his office at two",
-    "We rang the forty-seven on that list"
+    "We've reached three of the forty-seven"
    ],
    "notSaid": [
     "For the training file",
@@ -46,7 +46,8 @@
     "Did I get him right",
     "Social Fabric",
     "Go home. Take the rest",
-    "It already has."
+    "It already has.",
+    "We rang the forty-seven on that list"
    ]
   },
   {

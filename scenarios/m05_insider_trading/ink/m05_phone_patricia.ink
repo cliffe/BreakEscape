@@ -33,8 +33,8 @@
 VAR player_name = "Agent 0x00"
 VAR torres_strain_heard = false // Synced scenario global (S4, new): the player has heard David is under strain at home
 VAR proof_given = false // Fixes round 3 (2026-10-17): local; the front-door reason completed the proof in phone_log_reason_right, so phone_case_why's right answer is the naming
-VAR topic_taken = false
-VAR why_retry = false // Local: a partial answer was given in this reason menu, so the player may leave it // Phone-calls M3: local; set true when a topic is taken on this call (reset at phone_call), so the hub's goodbye reads right after one
+VAR topic_taken = false // Phone-calls M3: local; set true when a topic is taken on this call (reset at phone_call), so the hub's goodbye reads right after one
+VAR why_retry = false // Local: a partial answer was given in this reason menu, so the player may leave it
 VAR patricia_ko = false
 VAR patricia_phone_available = false
 VAR torres_identified = false // Synced scenario global: Torres named on motive and exfil; also set by HaX (m05_phone_agent_0x99) and Patricia in person (m05_npc_patricia_morgan)

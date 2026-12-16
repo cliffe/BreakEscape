@@ -91,8 +91,8 @@ VAR door_log_hinted = false // Synced scenario global (pass 5 puzzle R1, P1/D-D)
 VAR door_log_reasoned_first = false // Synced scenario global (pass 5 R3-1): the front-door reason given in a reason menu, before the naming; set only in the *log_reason_right knots. The early-naming reward reads this, not door_log_reasoned
 VAR torres_hostile = false // Synced scenario global (struggling run A, D1): Torres has turned on the player; set by the npc_hostile_state_changed mapping
 VAR torres_called_in = false // Synced scenario global (struggling run A, D1): the player backed off and HaX sent Security; set here only. Hides Torres; read by the debrief and credits
-VAR torres_reason_guessed = false
-VAR why_retry = false // Local: a partial answer was given in this reason menu, so the player may leave it // Synced scenario global (pass 5 R2 B2): a wrong reason or a wrong name was tried; also set by Patricia (m05_npc_patricia_morgan, m05_phone_patricia). Excludes the early-naming reward
+VAR torres_reason_guessed = false // Synced scenario global (pass 5 R2 B2): a wrong reason or a wrong name was tried; also set by Patricia (m05_npc_patricia_morgan, m05_phone_patricia). Excludes the early-naming reward
+VAR why_retry = false // Local: a partial answer was given in this reason menu, so the player may leave it
 
 // Field-guide exposure flags. Each _offered is set by an eventMapping when
 // the player meets the thing the guide is about; each _hint_given is set

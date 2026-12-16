@@ -1,0 +1,49 @@
+{
+ "steps": [
+  {
+   "note": "R85 (debrief trim review): exposure with no Recruiter offer. The list is told once, in the exposure line (ringing the forty-seven), and the reckoning is skipped."
+  },
+  {
+   "set": {
+    "found_medical_bills": true,
+    "found_door_log": true,
+    "found_incident_log": true,
+    "found_torres_journal": true,
+    "found_upload_schedule": true,
+    "found_manifest": true,
+    "flag3_submitted": true,
+    "flag4_submitted": true,
+    "knows_full_stakes": true,
+    "recruiter_deal_offered": false,
+    "recruiter_deal_decided": false,
+    "found_pipeline_list": true,
+    "final_choice": "public_exposure"
+   }
+  },
+  {
+   "talk": "debrief",
+   "picks": []
+  },
+  {
+   "said": [
+    "You went public.",
+    "We rang the forty-seven on that list",
+    "The twenty-three placements are blown",
+    "Somebody pays the Architect, too"
+   ],
+   "notSaid": [
+    "We've reached three of the forty-seven",
+    "And the Recruiter."
+   ]
+  },
+  {
+   "expect": {
+    "debrief_played": true,
+    "recruiter_deal_confessed": false
+   }
+  },
+  {
+   "maxRun": 20
+  }
+ ]
+}

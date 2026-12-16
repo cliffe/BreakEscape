@@ -237,7 +237,7 @@ Narrator: SAFETYNET headquarters, Thursday, nine o'clock. HaX has your report up
 // Struggling run A (D1): Security's breaker stopped it, at 99.
 - torres_called_in:
     Agent HaX: The final upload stopped at ninety-nine per cent, when the data-centre breaker went. The rotation windows were in the last of it, and they never went.
-    Agent HaX: One per cent from the whole lot. Without it, what they have is a very expensive paperweight.
+    Agent HaX: One per cent was all they were missing. Without it, what they have is a very expensive paperweight.
 - named_before_portal:
     Agent HaX: The final upload stopped at ninety-one per cent. The rotation windows were in the last of it, and they never went.
     Agent HaX: Without those, what they have is a very expensive paperweight.
@@ -414,7 +414,7 @@ Agent HaX: Elena's treatment is unfunded. She has months, maybe. Sofia and Migue
 #speaker:agent_0x99
 
 {found_pipeline_list and not recruiter_deal_accepted:
-    Agent HaX: Without him, we're blind on the Initiative. The placements carry on. We have forty-seven names, and no idea which of them she's already turned.
+    Agent HaX: Without him, we're blind on the Initiative. The placements carry on, and we can't tell which names she's already turned.
 - else:
     Agent HaX: Without him, we're blind on the Initiative. The placements carry on, and so does TalentStack's recruiting.
 }
@@ -438,7 +438,7 @@ Agent HaX: What he gave us is less than a double agent would. A good deal more t
 #speaker:agent_0x99
 
 Agent HaX: You went public. The Initiative is front-page news, TalentStack's offices are empty, and the police picked Torres up the next morning.
-{found_pipeline_list and not recruiter_deal_accepted:
+{found_pipeline_list and not recruiter_deal_accepted and not recruiter_deal_offered:
     Agent HaX: We rang the forty-seven on that list before the story broke. Most of them had never heard of ENTROPY. They have now.
 }
 
@@ -527,7 +527,7 @@ Agent HaX: The phone logs show four minutes from a TalentStack number, once Torr
 // being paid by someone." The Architect's authorisation was read out in HaX's
 // topic_architect call, so the debrief does not repeat it.
 // S6: new fact, said once here (kept from the cells beat).
-Agent HaX: The Recruiter takes her orders from the Architect. That's the first time we've had them in the same sentence.
+Agent HaX: The Recruiter takes her orders from the Architect. That's the first link we've had between them.
 
 Agent HaX: Somebody pays the Architect, too. Next, we follow the money.
 
