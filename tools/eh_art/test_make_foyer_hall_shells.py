@@ -52,7 +52,7 @@ class Props(unittest.TestCase):
     def test_seven_props_with_the_agreed_sizes_and_deterministic_pixels(self):
         sizes = {"eh_lodge_porter_desk": (110, 44), "eh_lodge_trestle_table": (96, 68), "eh_lodge_long_table": (100, 40),
                  "eh_lodge_wide_table": (116, 40), "eh_lodge_coat_rack": (16, 36), "eh_lodge_coat_rack_b": (16, 36),
-                 "eh_lodge_portrait": (28, 34)}
+                 "eh_lodge_portrait": (28, 34), "eh_lodge_exec_desk_bare": (58, 58)}
         self.assertEqual({k: v.size for k, v in self.props.items()}, sizes)
         again = P.build_all()
         for k, v in self.props.items():
@@ -63,6 +63,15 @@ class Props(unittest.TestCase):
             al = np.array(v)[..., 3]
             self.assertGreater(int((al > 0).sum()), 50, k)
             self.assertTrue(set(np.unique(al)) <= {0, 255}, k)
+
+    def test_tables_are_dark_like_the_pew_and_the_bare_desk_has_no_paper(self):
+        for k in ("eh_lodge_porter_desk", "eh_lodge_trestle_table", "eh_lodge_long_table", "eh_lodge_wide_table"):
+            a = np.array(self.props[k])
+            self.assertLess(a[a[..., 3] > 0][:, :3].mean(), 45, k)
+        a = np.array(self.props["eh_lodge_exec_desk_bare"]).astype(int)
+        top = a[10:36, 8:50]
+        cream = (top[..., 3] > 0) & (top[..., :3].mean(axis=2) > 150)
+        self.assertEqual(int(cream.sum()), 0)
 
     def test_portrait_has_no_loose_light_pixels(self):
         rgb = np.array(self.props["eh_lodge_portrait"].convert("RGB"))

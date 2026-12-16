@@ -100,7 +100,7 @@ def _noise(x, y, seed):
 def repaint_table(img, seed=1, porter=False):
     """A8 fix M3: repaint a table on its own alpha mask (same size and silhouette): a dark oak top with planks, grain
     and a lit back lip; an edge highlight; a dark oxblood cloth drop with folds and a hem; legs with a lit edge; a
-    contact shadow between the legs. Face starts at row h-11 so the table_surfaces foot is unchanged. Mean luma ~38."""
+    dithered contact shadow between the legs. Face starts at row h-11 so the table_surfaces foot is unchanged. Mean luma ~38."""
     a = np.array(img)
     h, w = a.shape[:2]
     mask = a[:, :, 3] > 0
@@ -157,8 +157,8 @@ def repaint_table(img, seed=1, porter=False):
     sh = h - 2
     for y in range(sh, h):
         for x in range(5, w - 5):
-            if out[y, x, 3] == 0 and not porter:
-                out[y, x] = (0, 0, 0, 70)
+            if out[y, x, 3] == 0 and not porter and (x + y) % 2 == 0:       # dithered: the sprites keep alpha 0 or 255
+                out[y, x] = (12, 9, 8, 255)
     return Image.fromarray(out, "RGBA")
 
 
