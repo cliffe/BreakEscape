@@ -15,7 +15,7 @@ const dir = mkdtempSync(join(tmpdir(), 'talk-src-'));
 mkdirSync(join(dir, 'minigames/person-chat'), { recursive: true });
 mkdirSync(join(dir, 'ui'), { recursive: true });
 copyFileSync(join(js, 'config.js'), join(dir, 'config.js'));
-for (const f of ['person-chat-portraits.js', 'lip-sync.js', 'person-chat-camera.js']) {
+for (const f of ['person-chat-portraits.js', 'lip-sync.js', 'person-chat-camera.js', 'gesture-timeline.js']) {
     copyFileSync(join(js, 'minigames/person-chat', f), join(dir, 'minigames/person-chat', f));
 }
 mkdirSync(join(dir, 'utils'), { recursive: true });

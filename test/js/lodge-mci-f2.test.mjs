@@ -117,9 +117,9 @@ test('gossip grants hearsay only, both items together, with the narrator caveat 
     for (const s of DONE) {
         const r = play(s, `${s}_gossip`, { [`ded_l_${s}_influence`]: 10 });
         for (const id of HS[s]) assert.equal(r.v(`se_intel_${id}`), true, id);
-        assert.ok(/pencilled it in until you could check it/.test(r.text), `${s}: caveat`);
+        assert.ok(/Hearsay\. Noted, unconfirmed\./.test(r.text), `${s}: caveat`);
         const again = play(s, `${s}_gossip`, { [`ded_l_${s}_influence`]: 10, lodge_nar_hs_heard: true });
-        assert.ok(!/pencilled it in/.test(again.text), `${s}: caveat once`);
+        assert.ok(!/Hearsay\. Noted/.test(again.text), `${s}: caveat once`);
         const tags = [...src(s).replace(/\/\/.*$/gm, '').matchAll(/#grant_fact:(\w+)/g)].map((m) => m[1]);
         assert.ok(!tags.some((t) => /^lodge_(menon|oduya)_online$/.test(t) && t !== SHOW_CELL[s]), s);
     }

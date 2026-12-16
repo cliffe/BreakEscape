@@ -29,7 +29,7 @@ module BreakEscape
 
     # True when this scenario records log reads at all: it declares `social.trackLogReads` (the flag the
     # browser also reads, so the same in every deal) or a deduction case with `roleSets` or `quests`.
-    # Any other scenario (the live lodge until slice 7) never posts and never writes `logsRead`.
+    # Any other scenario (one without the flag) never posts and never writes `logsRead`.
     def quest_log_tracking?
       social = scenario_data.is_a?(Hash) ? scenario_data['social'] : nil
       return false unless social.is_a?(Hash)

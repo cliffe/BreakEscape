@@ -6403,7 +6403,7 @@ module BreakEscape
       !in_a_room && self.class.headless_npc_records(scenario_data).any? { |record| record['id'] == npc_id }
     end
 
-    SPEAKER_ROSTER_FIELDS = %w[id displayName spriteSheet spriteTalk spriteVisemes].freeze
+    SPEAKER_ROSTER_FIELDS = %w[id displayName spriteSheet spriteTalk spriteVisemes spriteGestures].freeze
 
     # Entries for the speakers a host NPC's ink names, sent with that host's ink response (never in the
     # bootstrap, never in player_state or a delta: an NPC is only named once the player opens a chat

@@ -59,6 +59,14 @@ export async function confirmEndingBeforeChoice(tags, checker = (typeof window !
  * @returns {Array<Object>} Array of processing results for each tag
  */
 export async function processGameActionTags(tags, ui, options = {}) {
+    // `# gesture:<name>`: presentation only. The UI plays it with the next NPC line it shows
+    // (before any await below, so a give_item round trip does not delay it).
+    // (Same pattern as gestureTags in person-chat/gesture-timeline.js; inline so the node test
+    // harnesses that copy this file need no new module.)
+    for (const t of tags || []) {
+        const m = /^\s*gesture\s*:\s*([a-z0-9_-]+)\s*$/i.exec(String(t));
+        if (m) ui?.queueGesture?.(m[1].toLowerCase());
+    }
     if (!window.NPCGameBridge) {
         console.warn('⚠️ NPCGameBridge not available, skipping tag processing');
         return [];
@@ -75,6 +83,7 @@ export async function processGameActionTags(tags, ui, options = {}) {
                action !== 'npc' && 
                action !== 'speaker' &&
                action !== 'delivery' && // a voice note for the line (tts-delivery.js)
+               action !== 'gesture' && // portrait body movement (gesture-timeline.js)
                !tag.includes('speaker:');
     });
     

@@ -1,0 +1,40 @@
+{
+  "scenario_brief": "TEST: NPC portrait gestures\n\nOne lobby with Kevin Park. Talk to him and ask for a lockpick set: his portrait reaches forward with a closed fist (the give gesture) while the line plays, and his mouth and blinks keep moving over it. 'Show me that again' repeats the gesture on a short line; 'Try a gesture you don't have' must leave the portrait still and the conversation working.",
+  "endGoal": "Test only: watch Kevin's give gesture.",
+  "startRoom": "lobby",
+  "startPosition": { "x": 3, "y": 6 },
+  "needsDebugOverlay": true,
+
+  "rooms": {
+    "lobby": {
+      "type": "room_office",
+      "door_sign": "Lobby",
+      "connections": {},
+      "locked": false,
+      "npcs": [
+        {
+          "id": "kevin_park",
+          "displayName": "Kevin Park",
+          "npcType": "person",
+          "position": { "x": 5, "y": 4 },
+          "spriteSheet": "kevin_park",
+          "gender": "male",
+          "spriteTalk": "assets/characters/kevin_park_talk.png",
+          "spriteVisemes": "assets/characters/kevin_park_visemes.png",
+          "spriteGestures": "assets/characters/kevin_park_gestures.png",
+          "storyPath": "scenarios/test_npc_gestures/ink/gesture_npc.ink.json",
+          "currentKnot": "start",
+          "itemsHeld": [
+            {
+              "type": "lockpick",
+              "name": "Lock Pick Kit",
+              "takeable": true,
+              "observations": "Test only."
+            }
+          ]
+        }
+      ],
+      "objects": []
+    }
+  }
+}

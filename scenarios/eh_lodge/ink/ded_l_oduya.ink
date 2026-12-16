@@ -291,7 +291,7 @@ Delphine Oduya: And Mei Lin and the forum? I've heard things. Ravi lets half the
 ~ se_intel_lodge_hs_oduya_hargreaves_deepone = true
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true
-    Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
+    Narrator: Hearsay. Noted, unconfirmed.
 }
 -> oduya_push_close
 

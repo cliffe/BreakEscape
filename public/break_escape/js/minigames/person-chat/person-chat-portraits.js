@@ -13,6 +13,7 @@ import { textToVisemes, scaleTimeline, holdTimeline, visemeAt, visemeLookupMs, p
 import { influenceTintFilter } from '../../ui/pretext-chrome.js';
 import { V2_USING_BASE_TALK } from '../../utils/player-avatar.js';
 import { backgroundRect, portraitRect, canvasBackingSize, containFit } from './person-chat-camera.js';
+import { startGesture, gestureFrameAt } from './gesture-timeline.js';
 
 // `_v2` sprite keys redrawn without a talk sheet of their own; they use the original's `_talk.png`.
 const BASE_TALK_SPRITES = new Set(V2_USING_BASE_TALK);
@@ -73,6 +74,46 @@ function loadVisemeSheet(path) {
         return null;
     });
     visemeSheetLoads.set(path, load);
+    return load;
+}
+
+// spriteGestures path → loaded gesture sheet ({ image, frameSize, faceRect, gestures }) or null.
+const gestureSheets = new Map();
+const gestureSheetLoads = new Map();
+
+/**
+ * Load a gesture sheet: `<key>_gestures.png` (one row of frameSize cells, column 0 the rest pose)
+ * plus `<key>_gestures.json` beside it: { frameSize, faceRect: [x, y, w, h], gestures: { give:
+ * { frames, fps, hold } } }. Every gesture frame keeps the rest pose's head, so the live viseme
+ * column drawn over faceRect keeps the mouth and blink moving mid-gesture
+ * (tools/pixellab_gestures.py). Resolves to null on any failure.
+ * @param {string} path - spriteGestures value
+ * @returns {Promise<Object|null>}
+ */
+function loadGestureSheet(path) {
+    if (gestureSheetLoads.has(path)) return gestureSheetLoads.get(path);
+    const imageLoad = new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('image failed to load'));
+        img.src = resolveAssetUrl(path);
+    });
+    const metaLoad = fetch(resolveAssetUrl(path.replace(/\.png$/i, '.json')))
+        .then(r => { if (!r.ok) throw new Error(`JSON HTTP ${r.status}`); return r.json(); });
+    const load = Promise.all([imageLoad, metaLoad]).then(([image, meta]) => {
+        const frameSize = meta.frameSize || 128;
+        const rect = Array.isArray(meta.faceRect) && meta.faceRect.length === 4 ? meta.faceRect.map(Number) : null;
+        if (!rect || image.height < frameSize || !meta.gestures) throw new Error('sheet does not match its JSON');
+        const sheet = { image, frameSize, faceRect: rect, gestures: meta.gestures };
+        gestureSheets.set(path, sheet);
+        return sheet;
+    }).catch(error => {
+        console.warn(`⚠️ Gesture sheet unavailable (${path}): ${error.message}`);
+        gestureSheets.set(path, null);
+        return null;
+    });
+    gestureSheetLoads.set(path, load);
     return load;
 }
 
@@ -312,7 +353,9 @@ export default class PersonChatPortraits {
             // Mouth animation: only re-render when the frame index actually changes
             // (talk sheet ~5 fps while speaking, lip-sync once per viseme step;
             // once back to the rest frame when it stops)
-            const currentFrame = this.visemeSheet ? this._getCurrentVisemeColumn() : this._getCurrentTalkFrame();
+            const currentFrame = this.visemeSheet
+                ? `${this._getCurrentVisemeColumn()}|${this._getCurrentGestureColumn()}`
+                : this._getCurrentTalkFrame();
             const frameChanged = (this.visemeSheet || this._isTalkSheet()) &&
                                  currentFrame !== this._lastRenderedTalkFrame;
 
@@ -322,7 +365,7 @@ export default class PersonChatPortraits {
             }
 
             // Keep loop alive while ttsManager is set (cheap boolean poll) or parallax runs
-            if (this.ttsManager || parallaxActive) {
+            if (this.ttsManager || parallaxActive || this._gesture) {
                 this.animationFrameId = requestAnimationFrame(animate);
             } else {
                 this.animationFrameId = null;
@@ -450,6 +493,7 @@ export default class PersonChatPortraits {
         this._visemeTimelineKey = null;
         this.visemeSheet = null;
         this._visemesPending = false;
+        this._setupGestureSheet();
         if (!path) return;
 
         if (visemeSheets.has(path)) {
@@ -465,6 +509,67 @@ export default class PersonChatPortraits {
             this._lastRenderedTalkFrame = -1;
             this.render();
         });
+    }
+
+    /**
+     * Pick up the current speaker's spriteGestures sheet. A speaker change ends any gesture.
+     * @private
+     */
+    _setupGestureSheet() {
+        const path = this.npc.id !== 'player' ? this.npc.spriteGestures : null;
+        // setupSpriteInfo runs on every line: the same speaker's next line keeps a running gesture
+        if (path && path === this._gesturePath) return;
+        this._gesturePath = path;
+        this._gesture = null;
+        this._gestureQueued = null;
+        this.gestureSheet = path && gestureSheets.has(path) ? gestureSheets.get(path) : null;
+        if (!path || gestureSheets.has(path)) return;
+        loadGestureSheet(path).then(sheet => {
+            if (this.npc.spriteGestures !== path || this.npc.id === 'player') return;
+            this.gestureSheet = sheet;
+            if (this._gestureQueued) this.playGesture(this._gestureQueued);
+        });
+    }
+
+    /**
+     * Play a named gesture on the current speaker (`# gesture:<name>` on the ink line). It holds
+     * while the line is voiced, then returns to rest. Ignored (logged) when the speaker has no
+     * gesture sheet or no such gesture, so a tag never breaks a conversation.
+     * @param {string} name
+     * @returns {boolean} true when it started (or will once the sheet loads)
+     */
+    playGesture(name) {
+        if (!name || this.npc?.id === 'player' || !this.npc?.spriteGestures) {
+            console.log(`ℹ️ gesture:${name} — speaker has no spriteGestures, skipped`);
+            return false;
+        }
+        if (!this.gestureSheet) {
+            // still loading (or failed: _setupGestureSheet leaves it null and the queue unused)
+            this._gestureQueued = gestureSheets.has(this.npc.spriteGestures) ? null : name;
+            return !!this._gestureQueued;
+        }
+        this._gestureQueued = null;
+        const g = this.gestureSheet.gestures?.[name];
+        if (!g) {
+            console.log(`ℹ️ gesture:${name} — not in ${this.npc.spriteGestures}, skipped`);
+            return false;
+        }
+        this._gesture = startGesture(g, Date.now());
+        this._lastRenderedTalkFrame = -1;
+        if (this.canvas && !this.animationFrameId) this._runAnimationLoop();
+        return !!this._gesture;
+    }
+
+    /**
+     * The gesture sheet column to show this render cycle, or null with no gesture running.
+     * The hold lasts while TTS is playing the line.
+     * @private
+     */
+    _getCurrentGestureColumn() {
+        if (!this._gesture || !this.gestureSheet) return null;
+        const col = gestureFrameAt(this._gesture, Date.now(), !!this.ttsManager?.isPlaying?.());
+        if (col === null) this._gesture = null;
+        return col;
     }
 
     /**
@@ -744,8 +849,17 @@ export default class PersonChatPortraits {
                     this.drawBackground(scale);
                 }
                 const size = this.visemeSheet.frameSize;
-                this.drawPortraitFrame(this.visemeSheet.image,
-                    this._getCurrentVisemeColumn() * size, 0, size, size);
+                const gestureCol = this._getCurrentGestureColumn();
+                const gs = this.gestureSheet;
+                if (gestureCol !== null && gs && gs.frameSize === size) {
+                    // Body from the gesture frame, face (mouth, chin, lids) from the live viseme column
+                    this.drawPortraitFrame(gs.image, gestureCol * size, 0, size, size);
+                    this.drawPortraitFrame(this.visemeSheet.image,
+                        this._getCurrentVisemeColumn() * size, 0, size, size, gs.faceRect);
+                } else {
+                    this.drawPortraitFrame(this.visemeSheet.image,
+                        this._getCurrentVisemeColumn() * size, 0, size, size);
+                }
                 return;
             }
             // Viseme sheet still loading: keep the frame empty rather than flash the talk image
@@ -1030,8 +1144,9 @@ export default class PersonChatPortraits {
      * @param {number} srcY
      * @param {number} srcW
      * @param {number} srcH
+     * @param {number[]|null}  [clip] - [x, y, w, h] in frame pixels: draw only that part, in place
      */
-    drawPortraitFrame(img, srcX, srcY, srcW, srcH) {
+    drawPortraitFrame(img, srcX, srcY, srcW, srcH, clip = null) {
         if (!this.ctx || !this.canvas) return;
 
         try {
@@ -1049,18 +1164,21 @@ export default class PersonChatPortraits {
             this.ctx.imageSmoothingEnabled = false;
             this._setBandFilter();
 
+            // clip [cx, cy, cw, ch] (frame pixels): draw only that part of the frame, in place
+            // (the face over a gesture frame). Same scale and origin as the whole frame.
+            const sx = scaledWidth / srcW, sy = scaledHeight / srcH;
+            const [cx, cy, cw, ch] = clip || [0, 0, srcW, srcH];
+            const draw = () => this.ctx.drawImage(img,
+                srcX + cx, srcY + cy, cw, ch,                           // source crop
+                x + cx * sx, y + cy * sy, cw * sx, ch * sy);            // dest
             if (this.flipped) {
                 this.ctx.save();
                 this.ctx.translate(canvasWidth, 0);
                 this.ctx.scale(-1, 1);
-                this.ctx.drawImage(img,
-                    srcX, srcY, srcW, srcH,                  // source crop
-                    x, y, scaledWidth, scaledHeight);        // dest (x is the mirrored left edge)
+                draw();                                                 // x is the mirrored left edge
                 this.ctx.restore();
             } else {
-                this.ctx.drawImage(img,
-                    srcX, srcY, srcW, srcH,                  // source crop
-                    x, y, scaledWidth, scaledHeight);         // dest
+                draw();
             }
             this._clearBandFilter();
         } catch (error) {

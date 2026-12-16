@@ -27,7 +27,7 @@ import { evaluateGlobalCondition } from './global-condition.js';
  * mid-conversation takes effect at the next line) and by phone-chat (avatar).
  */
 
-export const PORTRAIT_FIELDS = ['spriteTalk', 'spriteVisemes', 'avatar'];
+export const PORTRAIT_FIELDS = ['spriteTalk', 'spriteVisemes', 'spriteGestures', 'avatar'];
 export const BASE_PORTRAIT = 'base';
 
 /** Does this variant's gate hold? A variant with no gate only matches by name. */
@@ -74,6 +74,11 @@ export function applyPortraitVariant(npc, opts = {}) {
     const out = { ...npc };
     for (const f of PORTRAIT_FIELDS) {
         if (typeof variant[f] === 'string' && variant[f].trim()) out[f] = variant[f].trim();
+    }
+    // A gesture sheet is drawn from one viseme sheet's rest frame: a variant that swaps the
+    // visemes without its own gestures has none (the base body would not match its face).
+    if (out.spriteVisemes !== npc.spriteVisemes && out.spriteGestures === npc.spriteGestures) {
+        delete out.spriteGestures;
     }
     out.portraitVariant = variant.name || null;
     return out;

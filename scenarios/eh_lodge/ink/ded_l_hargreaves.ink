@@ -297,7 +297,7 @@ Mei Lin Hargreaves: Oh, and I saw Ravi at the library copier with a page in his 
 ~ se_intel_lodge_hs_hargreaves_menon_codex = true
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true
-    Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
+    Narrator: Hearsay. Noted, unconfirmed.
 }
 -> hargreaves_push_close
 

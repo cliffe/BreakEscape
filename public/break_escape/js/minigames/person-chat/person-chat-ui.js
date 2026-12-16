@@ -460,6 +460,10 @@ export default class PersonChatUI {
             
             // Reset portrait for new speaker
             this.updatePortraitForSpeaker(characterId, character);
+            if (this._queuedGesture && speakerType === 'npc' && this.portraitRenderer) {
+                this.portraitRenderer.playGesture(this._queuedGesture);
+                this._queuedGesture = null;
+            }
         }
         
         // Update dialogue text
@@ -497,6 +501,15 @@ export default class PersonChatUI {
      * @param {string} characterId - Character ID
      * @param {Object} character - Character data
      */
+    /**
+     * Queue a `# gesture:<name>` tag: it plays when the next NPC line is shown (the tags of a
+     * line are processed before its text appears).
+     * @param {string} name
+     */
+    queueGesture(name) {
+        this._queuedGesture = name || null;
+    }
+
     updatePortraitForSpeaker(characterId, character) {
         try {
             if (!this.portraitRenderer || !character) {

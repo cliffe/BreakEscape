@@ -116,8 +116,8 @@ test('hearsay grants (H2 to H5, H11, H14, H15 live in ink): one grant tag each, 
     }
     const r = REQ[2];
     const g = play('steward', 'gwen_witness', infl(r, 5));
-    assert.ok(/pencilled it in until you could check it/.test(g.text), 'caveat');
-    assert.ok(!/pencilled it in/.test(play('steward', 'gwen_witness', infl(r, 5, { lodge_nar_hs_heard: true })).text), 'caveat once');
+    assert.ok(/Hearsay\. Noted, unconfirmed\./.test(g.text), 'caveat');
+    assert.ok(!/Hearsay\. Noted/.test(play('steward', 'gwen_witness', infl(r, 5, { lodge_nar_hs_heard: true })).text), 'caveat once');
 });
 
 test('the lies are flat: no hedge on any hearsay line, no tell; the truths read straight too', () => {
