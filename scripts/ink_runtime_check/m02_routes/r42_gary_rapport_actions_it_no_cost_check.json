@@ -1,0 +1,8 @@
+{
+ "globals": {},
+ "steps": [
+  { "note": "r42: rapport sums. Seven times (+15) then the somebody-actions-it follow-up (+8) = 23 is the transaction tier: no cost question, keycard_conditional." },
+  { "talk": "gary", "knot": "start", "picks": ["Seven times", "Then this time somebody", "I need into the server room"] },
+  { "expect": { "gary_influence": 23 }, "said": ["Right. Take it."], "notSaid": ["What did I cost it at?"] }
+ ]
+}
