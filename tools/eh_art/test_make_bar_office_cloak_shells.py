@@ -63,7 +63,13 @@ def grid_problems(a):
 
 def door_gap_problems(a, src):
     """The wall columns beside the door lanes (west x 0-31, east x 320-351 = source 288-319) are the source's own
-    columns, pixel for pixel, below the back-wall rows (y >= 66) down to the floor box's end."""
+    columns, pixel for pixel, below the back-wall rows (y >= 66) down to the floor box's end.
+
+    The reference is the PixelLab source (a9_sources), not main's sheet (R2 minor 4, fix 3): main's room_lodge_bar,
+    room_lodge_office and room_lodge_cloakroom sheets are the old 320-px-wide drawings, and the A9 shells are new
+    352-px-wide art on a different wall, so no pixel of main's door-gap columns survives to compare. What main pins
+    is the door alignment (the doors on the tilemap), which the validator's check_door_alignment and the walkability
+    test hold on the twin and on the real lodge; this test pins the shell script's own copy of the source columns."""
     h = a.shape[0]
     bad = []
     if not (a[66:h - 14, 0:32] == src[66:h - 14, 0:32]).all():
