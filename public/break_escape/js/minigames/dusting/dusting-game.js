@@ -667,12 +667,13 @@ export class DustingMinigame extends MinigameScene {
     /** The one-line key for the Find step: controls, what to look for (by difficulty), and when the hint arrives. */
     _findKeyLine() {
         const look = this.diff.findFloor === 0 ? 'Look for a small patch of curved ridges in the beam.' : 'Look for a dotted patch.';
-        return `Move the torch with the mouse or arrow keys. ${look} Click or Space: check. H: hint (after ${Math.round(this.diff.hintAfterMs / 1000)} seconds).`;
+        return `Move the torch with the mouse or arrow keys. ${look} Click or Space: check the spot under the light. H: hint (after ${Math.round(this.diff.hintAfterMs / 1000)} seconds).`;
     }
 
     _htmlFind() {
         return `
             <h3>Find the print</h3>
+            <p class="dusting-goal">What to do: sweep the light over the surface until it sits on a print, then click or press Space to check the spot.</p>
             <p>Hold the light low across the surface. Where residue catches the light you will see a small patch
             of fine curved ridges. Long straight streaks are only reflections.</p>
             <p class="dusting-keys">${this._findKeyLine()}</p>
