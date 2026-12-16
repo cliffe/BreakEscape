@@ -82,8 +82,8 @@ function keyFirstHarness({ hitByDamage = false } = {}) {
         MinigameFramework: { currentMinigame: { keyMode: true } },
     };
     const quiet = { log() {}, warn() {}, error() {} };
-    const onComplete = new Function('window', 'console', 'lockable', 'type', 'unlockTargetCallback', 'withLockedHint', 'lockedHintDuration',
-        `return (${keyFirstSrc});`)(window, quiet, {}, 'door', null, (m) => m, () => 4000);
+    const onComplete = new Function('window', 'console', 'lockable', 'type', 'unlockTargetCallback', 'withLockedHint', 'lockedHintDuration', 'lockItemId',
+        `return (${keyFirstSrc});`)(window, quiet, {}, 'door', null, (m) => m, () => 4000, () => null);
     return { toasts, onComplete };
 }
 
