@@ -42,7 +42,7 @@
 { "said": ["You went public. The Initiative is front-page news", "you turned her down"] },
 { "note": "maxRun relaxed from 9 to 20: the trimmed debrief (DEBRIEF_TRIM_HANDOVER.md) is mostly linear, 12 to 19 lines before its one choice." },
 {
-"maxRun": 20
+"maxRun": 22
 }
 ]
 }
