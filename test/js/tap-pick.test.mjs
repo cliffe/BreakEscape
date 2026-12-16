@@ -1202,7 +1202,7 @@ test('B4c E: both figures under the tap still ask; neither under it still lists 
     assert.deepEqual(tapPickList([c], []).map(x => x.label), ['C']);
 });
 
-test('B4c E: an NPC figure under the tap keeps an object on its own pixels and drops the other NPC', () => {
+test('B4c pointedAt + E together: an NPC figure under the tap keeps an object on its own pixels and drops the other NPC (passes on the pre-E code too, via pointedAt; guards both rules, not E alone)', () => {
     const kwame = { label: 'Kwame', isNpc: true, underTap: true };
     const oduya = { label: 'Oduya', isNpc: true, underTap: false };
     const kettle = { label: 'Kettle', isObject: true, underTap: true, onObjectPixels: true, onObjectNear: true };
