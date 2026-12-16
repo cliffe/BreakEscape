@@ -2368,22 +2368,27 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
         }
       ],
       "objects": [
-<%# Office-life delta (office_life/DELTA_PLAN.md 2.1, measured in DELTA_MEASURE_R1.md A): Owen's own mug on the left
-    end of his desk, by the monitor, clear of the phone and the map's dirty_mugs1 pile at the right end (RM judging, 16 Dec:
-    the first spot, 184,141, sat inside that pile). Top-left room (120,141), centre (127.5,148); useFrom is (body - centre)/32
-    so his approach cell is unchanged at (196,132). Elevation 32 so it draws above the desk (16 drew under it). Private to him; the cooler is out of his
-    needsRooms, so he sips here and never walks. %>
+<%# Office-life delta (office_life/DELTA_PLAN.md 2.1, measured in DELTA_MEASURE_R1.md A): Owen's own mug, one single mug
+    (office-misc-cup, 11x11, body 8 px plus a 3 px handle) at the right end of his desk, right beside where he stands. The
+    desk slab runs to room x 198 and its top is y 139..155; the phone is 172..190 x 137..153, so the free strip is
+    x 190..198. Top-left room (189,143): body 189..197 (under 1 px of phone art), handle to 200, bottom 154 on the desk
+    front lip. Centre (194.5,148.5), about 20 px from Owen's body (192,128). useFrom is (body - centre)/32 so his approach
+    cell stays at (196,132). Elevation 32 so it draws above the desk (16 drew under it). Scenery only: takeable false and
+    consumable false (the cup sprites are drinkable by default; consumable false keeps the heal at 0), so the player can
+    look at it but never pick it up or drink it. Private to him; the cooler is out of his needsRooms, so he sips here and
+    never walks. %>
         {
-          "type": "dirty_mugs1",
+          "type": "office-misc-cup",
           "id": "owen_mug",
-          "name": "Owen's Mugs",
+          "name": "Owen's Mug",
           "takeable": false,
-          "position": { "x": 3.75, "y": 4.406, "elevation": 32 },
-          "observations": "Owen's mugs. Most of them still half full.",
+          "consumable": false,
+          "position": { "x": 5.90625, "y": 4.46875, "elevation": 32 },
+          "observations": "Owen's mug. Still half full, and it stays on his desk.",
           "private": true,
           "owner": ["owen_gallagher"],
           "offWhen": "qdc_staff_struck",
-          "affordance": { "satisfies": "thirst", "restores": 30, "useSeconds": 4, "capacity": 1, "useSound": "drink_gulp", "seat": "stand", "useFrom": { "dx": 2.016, "dy": -0.625 } }
+          "affordance": { "satisfies": "thirst", "restores": 30, "useSeconds": 4, "capacity": 1, "useSound": "drink_gulp", "seat": "stand", "useFrom": { "dx": -0.078125, "dy": -0.640625 } }
         },
         {
           "_comment": "D136 a (2026-11-18): the one piece of evidence that points at Ben Ashworth. Money and nights, nothing about the data. The badge log clears him (see ashworth_vetting_file). Reading it sets found_ashworth_notice; a latch mapping on HaX turns that into one text.",
