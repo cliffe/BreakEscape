@@ -628,7 +628,7 @@ Setup and recovery are in Hacktivity's `docs/vm_playtest/RUNBOOK.md` (read it fi
 You run **named steps only**. You never run a command on a VM and never see or write exploit text; the solve (`lib/playtest/solves/<mission>.rb` in Hacktivity) holds that and `vm_step.rb` runs it. Start the session with the extra options:
 
 ```bash
-PLAYTEST_PASSWORD=... node tools/video/capture/login.mjs --email <playtest account>   # prints the storage state file
+PLAYTEST_PASSWORD=... node tools/video/capture/login.mjs --email <playtest account full email>   # prints the storage state file
 tools/playtest/session-start.sh --url <game url> --storage-state <that file> \
   --game-id <id> --hacktivity-dir <path to Hacktivity> --log tools/playtest/<mission>-session.jsonl
 ```
