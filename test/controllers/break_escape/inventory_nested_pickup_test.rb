@@ -111,8 +111,8 @@ module BreakEscape
     end
 
     # The inventory action already hides a take below a closed step as an invented item
-    # (lock_step_take_refused?), so this holds with the new ancestor guard removed too: the guard
-    # in validate_item_collectible is defence in depth and cannot be reached over HTTP alone.
+    # (lock_step_take_refused?), so this holds with the ancestor guard removed too. The guard
+    # itself is proved by the duplicate-id test below.
     test 'an ancestor behind a closed second step refuses the note without naming the ancestor' do
       objects = [desk_pc([folder('mid', [folder('inner', [note('deep')], 'locked' => false)],
                                  'locked' => false, 'secondStep' => { 'kind' => 'push', 'owner' => 'amy' })])]
@@ -128,6 +128,70 @@ module BreakEscape
       add(game, { 'type' => 'notes', 'id' => 'deep' })
       assert_response :unprocessable_entity
       assert_not_includes response.body, 'mid'
+    end
+
+    # fix 8 R2: a refusal caused by a locked or closed ancestor is the answer to an invented id,
+    # byte for byte: same status, same text. Nothing names the inner folder or confirms the note.
+    test 'a locked ancestor refuses exactly as an invented id does' do
+      game = make_game(three_levels, %w[desk_pc inner])
+      add(game, { 'type' => 'notes', 'id' => 'no_such_note' })
+      invented_status = response.status
+      invented_body = response.body
+      assert_equal 422, invented_status
+
+      add(game, { 'type' => 'notes', 'id' => 'deep' })
+      assert_equal invented_status, response.status
+      assert_equal invented_body, response.body
+      assert_not_includes response.body, 'inner'
+      assert_not_includes response.body, 'mid'
+      assert_not_includes stored_ids(game), 'deep'
+    end
+
+    test 'a keyed ancestor refuses exactly as an invented id does, even when the inner folder is shut too' do
+      objects = [desk_pc([folder('mid', [folder('inner', [note('deep')], 'locked' => true)],
+                                 'locked' => true, 'lockType' => 'key', 'requires' => 'mid_key')])]
+      game = make_game(objects, %w[desk_pc])
+      add(game, { 'type' => 'notes', 'id' => 'no_such_note' })
+      invented_body = response.body
+      add(game, { 'type' => 'notes', 'id' => 'deep' })
+      assert_equal 422, response.status
+      assert_equal invented_body, response.body
+    end
+
+    # fix 8 R3: depth is the outer loop. A depth-2 copy under a later object beats a depth-3 copy
+    # under an earlier one, so a takeable copy is never lost to a locked deeper one.
+    test 'a depth-2 copy on a later object beats a depth-3 copy on an earlier one' do
+      objects = [desk_pc([folder('mid_a', [folder('inner_a', [note('dup', 'Depth three')], 'locked' => true)], 'locked' => false)]),
+                 { 'type' => 'pc', 'id' => 'second_pc', 'name' => 'Second PC', 'locked' => false,
+                   'contents' => [folder('mid_b', [note('dup', 'Depth two')], 'locked' => false)] }]
+      game = make_game(objects, %w[desk_pc second_pc mid_a mid_b])
+      add(game, { 'type' => 'notes', 'id' => 'dup' })
+      assert_response :success, response.body
+      assert_equal ['Depth two'], game.reload.player_state['inventory'].map { |i| i['name'] }
+    end
+
+    test 'a depth-4 copy is still found when nothing shallower matches' do
+      objects = [desk_pc([folder('a', [folder('b', [folder('c', [note('far')], 'locked' => false)], 'locked' => false)], 'locked' => false)])]
+      game = make_game(objects, %w[desk_pc a b c])
+      add(game, { 'type' => 'notes', 'id' => 'far' })
+      assert_response :success, response.body
+      assert_includes stored_ids(game), 'far'
+    end
+
+    # The ancestor second-step guard (behind_closed_step? on the ancestors, in validate_item_collectible)
+    # is reached when the id resolves to a different copy than the one the search found: the take
+    # check (lock_step_take_refused?) judges the copy the id resolves to, so a plain copy elsewhere
+    # lets the request through to the guard. Here the search picks the depth-2 copy under a pc behind
+    # a closed step; the id resolves to the open depth-3 copy on the earlier pc.
+    test 'the ancestor second-step guard refuses a copy behind a closed step when the id resolves to another copy' do
+      objects = [desk_pc([folder('open_a', [folder('open_b', [note('dup', 'Open copy')], 'locked' => false)], 'locked' => false)]),
+                 { 'type' => 'pc', 'id' => 'gated_pc', 'name' => 'Gated PC', 'locked' => false,
+                   'secondStep' => { 'kind' => 'push', 'owner' => 'amy' },
+                   'contents' => [folder('shelf', [note('dup', 'Gated copy')], 'locked' => false)] }]
+      game = make_game(objects, %w[desk_pc open_a open_b shelf]) # gated_pc is not open
+      add(game, { 'type' => 'notes', 'id' => 'dup' })
+      assert_response :unprocessable_entity, response.body
+      assert_not_includes game.reload.player_state['inventory'].map { |i| i['name'] }, 'Gated copy'
     end
 
     test "another game of the same player that unlocked the ancestor does not count" do

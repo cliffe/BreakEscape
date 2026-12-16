@@ -4563,20 +4563,21 @@ module BreakEscape
       # Check access based on location type
       if location[:type] == 'container'
         container_id = location[:container_id]
-        unless @game.player_state['unlockedObjects'].include?(container_id)
-          error_msg = "Container not unlocked: #{echo_cut(container_id)}"
-          Rails.logger.warn "[BreakEscape] #{error_msg}"
-          return error_msg
-        end
         # A folder inside a locked folder: every locked container above it must be open too, so a
         # note is never taken out of a lock its own folder does not show (fix 6 R2). Each ancestor
-        # must also be clear of a closed second step (fix 7 R2). The refusal names the folder the
-        # note lies in, as the depth-1 case does, never the ancestor.
+        # must also be clear of a closed second step (fix 7 R2). Asked first, and answered as for an
+        # invented id (fix 8 R2): the refusal names no folder, so it neither confirms that the item
+        # exists nor discloses the id of a folder the player has not been shown.
         above_closed = Array(location[:ancestors]).any? do |above|
           above_id = above['id'] || above['name']
           above['locked'] && !@game.player_state['unlockedObjects'].include?(above_id)
         end
         if above_closed || @game.behind_closed_step?(location[:ancestors])
+          error_msg = "Item not found in scenario: #{echo_cut(item_type)}"
+          Rails.logger.warn "[BreakEscape] #{error_msg}"
+          return error_msg
+        end
+        unless @game.player_state['unlockedObjects'].include?(container_id)
           error_msg = "Container not unlocked: #{echo_cut(container_id)}"
           Rails.logger.warn "[BreakEscape] #{error_msg}"
           return error_msg
@@ -4871,17 +4872,40 @@ module BreakEscape
       # Last: a note in a folder inside a PC folder (a locked archive on a desk PC). The location
       # names the folder it lies in, and the folders above it ride along as :ancestors so the main
       # method can ask that each one is open (fix 6 R2). Breadth-first, and only after every
-      # level-1 place has been tried, so a takeable copy at depth 1 always wins (fix 7 R2).
-      @game.scenario_data['rooms'].each_value do |room_data|
-        room_data['objects']&.each do |obj|
-          next if BreakEscape::Game.login_pc?(obj)
-
-          nested = find_in_nested_contents(obj, matches, [], min_level: 2)
+      # level-1 place has been tried, so a takeable copy at depth 1 always wins (fix 7 R2). Depth is
+      # the outer loop and the room objects the inner one, so a depth-2 copy under a later object
+      # beats a depth-3 copy under an earlier one (fix 8 R3).
+      deep_objects = @game.scenario_data['rooms'].each_value.flat_map { |room_data| Array(room_data['objects']) }
+      deep_objects = deep_objects.select { |obj| obj.is_a?(Hash) && !BreakEscape::Game.login_pc?(obj) }
+      depth = 2
+      loop do
+        deeper = false
+        deep_objects.each do |obj|
+          nested = find_in_nested_contents(obj, matches, [], min_level: depth, max_level: depth)
           return nested if nested
+
+          deeper ||= nested_folders_at?(obj, depth)
         end
+        break unless deeper
+
+        depth += 1
       end
 
       nil
+    end
+
+    # True when a folder lies `steps` folders below the container (steps 1 = a folder directly in it),
+    # so the next depth has contents to read. A sign-in PC is never entered.
+    def nested_folders_at?(container, steps)
+      level = [container]
+      steps.times do
+        level = level.flat_map do |folder|
+          Array(folder['contents']).select do |content|
+            content.is_a?(Hash) && content['contents'].is_a?(Array) && !BreakEscape::Game.login_pc?(content)
+          end
+        end
+      end
+      level.any?
     end
 
     # Breadth-first search of a container's contents: each level is read in full before the next
