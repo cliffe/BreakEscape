@@ -295,7 +295,7 @@ test('wall cut: tiles drawn from the owner map column, then rows at or above the
     assert.equal(clears.length, 32);
     assert.deepEqual(clears[0].slice(1), [0, 0, 1, 64], 'x=0: rows 0..63');
     assert.deepEqual(clears[10].slice(1), [10, 0, 1, 54]);
-    assert.deepEqual(clears[25].slice(1), [25, 0, 1, 44]);
+    assert.deepEqual(clears[25].slice(1), [25, 0, 1, 96], 'x=25 is a topper column (cutClearCols): cleared whole');
 });
 
 test('wall cut stays inside the door columns: a seam column outside the art is cleared whole, so no wood patch covers the grey line', () => {
@@ -303,7 +303,32 @@ test('wall cut stays inside the door columns: a seam column outside the art is c
     doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b');
     const clears = scene.cleared.filter(c => String(c[0]).startsWith('sd2cut_'));
     for (const x of [20, 21, 30, 31]) assert.deepEqual(clears[x].slice(1), [x, 0, 1, 96], `column ${x}: all 96 rows cleared, the room layer shows`);
-    for (const x of [0, 19, 22, 29]) assert.ok(clears[x][4] < 96, `column ${x} keeps wall pixels below the door`);
+    for (const x of [0, 19]) assert.ok(clears[x][4] < 96, `column ${x} keeps wall pixels below the door`);
+    // cutClearCols [22,29]: the wall topper stripe columns are cleared whole too, so room_a's stripe shows below the square
+    for (let x = 22; x <= 29; x++) assert.deepEqual(clears[x].slice(1), [x, 0, 1, 96], `topper column ${x} is cleared whole`);
+});
+
+test('cutClearCols: sd2 only, art-space [22,29], and sd2 is never drawn flipped (so the columns need no mirror)', () => {
+    assert.deepEqual(ds.DOOR_STYLES.sd2.side.cutClearCols, [[22, 29]]);
+    assert.deepEqual(ds.DOOR_STYLES.eh_lodge_sd2.side.cutClearCols, [[22, 29]]);
+    for (const [name, st] of Object.entries(ds.DOOR_STYLES)) {
+        if (name === 'sd2' || name === 'eh_lodge_sd2') continue;
+        assert.equal(st.side?.cutClearCols, undefined, `${name} has no cutClearCols`);
+    }
+    const src = readFileSync(new URL('../../public/break_escape/js/systems/doors.js', import.meta.url), 'utf8');
+    assert.match(src, /flipX = \(direction === 'east'\) && !sloped;/, 'a sloped door is never flipped');
+});
+
+test('wallCutClearRects without cutClearCols is exactly the profile rule (every other style unchanged)', () => {
+    const profile = [63, 50, -1, 43, 43, -1, 0, 95];
+    const before = profile.map((low, x) => [x, 0, 1, low >= 0 ? Math.min(96, low + 1) : 96]); // the pre-change rule, restated
+    assert.deepEqual(ds.wallCutClearRects(profile, 96), before);
+    assert.deepEqual(ds.wallCutClearRects(profile, 96, undefined), before);
+    assert.deepEqual(ds.wallCutClearRects(profile, 96, []), before);
+    const withCols = ds.wallCutClearRects(profile, 96, [[3, 4]]);
+    assert.deepEqual(withCols[3], [3, 0, 1, 96]);
+    assert.deepEqual(withCols[4], [4, 0, 1, 96]);
+    for (const x of [0, 1, 2, 5, 6, 7]) assert.deepEqual(withCols[x], before[x]);
 });
 
 test('wallCutClearRects: covered columns clear down to the profile, uncovered columns clear whole; the profile comes from alpha', () => {

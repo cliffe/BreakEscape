@@ -31,7 +31,7 @@ export const DOOR_STYLES = {
     // The sloped lodge door (R4 plan section 6): a 32x64 leaf (frames 0 shut, 1-3 swing, 4 open) and a
     // separate square block. Only valid on a shared column; see slopedEligible for the flat fallback.
     sd2: {
-        side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf', leaf: 'door_sd2_leaf', square: 'door_sd2_square', closedFrame: 0, openAnim: 'door_sd2_open', openFrame: 4 }
+        side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf', leaf: 'door_sd2_leaf', square: 'door_sd2_square', closedFrame: 0, openAnim: 'door_sd2_open', openFrame: 4, cutClearCols: [[22, 29]] }
     },
     // Eldritch Hacker lodge doors (rollout plan V2, slice E1). Oak N/S sheet (door_eh_lodge_ns.png, the layout of
     // door_sheet_32.png: frame 0 shut, 1-3 swing, 4 open, 5 header only). No `side`, so E/W doors stay the flat default.
@@ -49,7 +49,7 @@ export const DOOR_STYLES = {
     // literal one-line object, not a reference, because scripts/validate_scenario.rb reads this file by text.
     eh_lodge_sd2: {
         ns: { closed: 'door_eh_lodge_ns', sheet: 'door_eh_lodge_ns', openAnim: 'door_eh_lodge_open', topAnim: 'door_eh_lodge_top', staticOpenFrame: 5, staticTopFrame: 4 },
-        side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf', leaf: 'door_sd2_leaf', square: 'door_sd2_square', closedFrame: 0, openAnim: 'door_sd2_open', openFrame: 4 }
+        side: { kind: 'sloped', slope: 1.0, sheet: 'door_sd2_leaf', leaf: 'door_sd2_leaf', square: 'door_sd2_square', closedFrame: 0, openAnim: 'door_sd2_open', openFrame: 4, cutClearCols: [[22, 29]] }
     }
 };
 
@@ -158,8 +158,12 @@ export function unionProfiles(profiles) {
  * figures in the gap. A column the art does not cover (profile -1: the seam lines beside the door) is cleared whole,
  * so the cut and its wood patch stay inside the door's own columns and the room layer shows through there.
  */
-export function wallCutClearRects(profile, h) {
-    return profile.map((low, x) => [x, 0, 1, low >= 0 ? Math.min(h, low + 1) : h]);
+export function wallCutClearRects(profile, h, clearCols) {
+    // clearCols (opt-in, art space, inclusive [first, last] pairs): columns cleared whole whatever the profile says,
+    // for a style whose door art covers a column that must still show the room layer beside and below it (the sd2
+    // wall topper stripe, X22-29). Omitted, the result is exactly the profile rule above.
+    const whole = x => Array.isArray(clearCols) && clearCols.some(c => x >= c[0] && x <= c[1]);
+    return profile.map((low, x) => [x, 0, 1, (low >= 0 && !whole(x)) ? Math.min(h, low + 1) : h]);
 }
 
 /** A profile for a flipX sprite: the columns run the other way. */
@@ -313,9 +317,14 @@ export function wallCutDrawList(json, col, y0, h) {
     return out;
 }
 
+/** The wall-cut columns sd2 clears whole whatever its art covers (art space, never mirrored: sd2 is never flipped). */
+export function sd2CutClearCols() {
+    return DOOR_STYLES.sd2.side.cutClearCols || [];
+}
+
 if (typeof window !== 'undefined') {
     window.DoorStyles = {
-        DOOR_STYLES, resolveDoorStyle, normaliseDoorStyle, doorParts, doorOwner, createAnimations,
+        sd2CutClearCols, DOOR_STYLES,resolveDoorStyle, normaliseDoorStyle, doorParts, doorOwner, createAnimations,
         cutProfileFromAlpha, unionProfiles, mirrorProfile, wallCutClearRects, slopedDoorDepths, slopedEligible, tilesToRemoveForDoor,
         checkTiledFormat, hasVisibleTileAt, wallCutDrawList, layerKindOf, tilesetUsable
     };

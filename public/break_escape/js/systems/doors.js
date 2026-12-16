@@ -194,7 +194,8 @@ function buildWallCut(decision) {
         }
         const profile = cutProfile();
         // Door columns are cut down to the profile; columns the art does not cover are cleared whole (no wood patch)
-        for (const r of ds.wallCutClearRects(profile, 96)) ctx.clearRect(...r);
+        // cutClearCols (sd2: the wall topper stripe, X22-29) are cleared whole so room_a's stripe shows below the square
+        for (const r of ds.wallCutClearRects(profile, 96, ds.sd2CutClearCols())) ctx.clearRect(...r);
         tex.refresh?.();
     } catch (e) {
         gameRef.textures.remove?.(key);
