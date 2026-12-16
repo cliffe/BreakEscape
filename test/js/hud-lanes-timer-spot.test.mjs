@@ -151,7 +151,9 @@ function rig(vw = 1400, vh = 1000) {
   // The phone: 400 px wide at top 20, header row with the X, an input row at the bottom
   const phone = () => {
     const mg = add('<div class="minigame-container" data-minigame="phone-chat"></div>', [0, 0, vw, vh]);
-    add('<div class="minigame-game-container"></div>', [500, 20, 900, 940], mg);
+    // As live: the game container fills the screen, the phone's own box is .phone-messages-container
+    const gc = add('<div class="minigame-game-container"></div>', [0, 20, vw, vh - 20], mg);
+    add('<div class="phone-messages-container"></div>', [500, 20, 900, 940], gc);
     add('<div class="minigame-header">Phone</div>', [500, 20, 900, 70], mg);
     add('<button class="minigame-close-button">x</button>', [860, 28, 892, 62], mg);
     add('<button class="notepad">Notepad</button>', [780, 28, 850, 62], mg);
@@ -198,6 +200,23 @@ test('pass: a timer placed away no longer pushes the top bar down; one at home d
   r.win.MinigameFramework.currentMinigame = null;
   applyLanes(r.doc, r.win);
   assert.equal(r.win.__hudLanes.measured.topBarBottom, 80, 'home: the top bar ends under the timer');
+  r.win.close();
+});
+
+test('pass: a panel that fills the screen (no phone box): the fallback strips, still clear of header, buttons and X', () => {
+  const r = rig();
+  const mg = r.phone();
+  mg.querySelector('.phone-messages-container').remove();
+  r.doc.querySelector('.reply')._r = [510, 700, 890, 740];   // room for the bottom strip
+  applyLanes(r.doc, r.win);
+  const spot = r.win.__hudLanes.timerSpot;
+  assert.ok(spot, 'moved');
+  assert.ok(['top', 'bottom'].includes(spot.name), spot.name);
+  const t = r.timer.getBoundingClientRect();
+  for (const sel of ['.minigame-header', '.minigame-close-button', '.notepad', '.reply']) {
+    const b = mg.querySelector(sel)._r;
+    assert.ok(!(t.left < b[2] && b[0] < t.right && t.top < b[3] && b[1] < t.bottom), `timer covers ${sel}`);
+  }
   r.win.close();
 });
 

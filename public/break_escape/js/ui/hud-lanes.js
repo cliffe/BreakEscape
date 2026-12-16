@@ -872,14 +872,12 @@ function placeTimer(doc, win, measure, panelOpen) {
   if (!panelOpen || el.classList.contains('hidden') || !shownRect(el)) return null;
   const mg = measure();
   const box = el.getBoundingClientRect();
-  const keepOut = [];
-  for (const sel of TOP_BAR) {
-    if (sel === TIMER) continue;
-    const r = shownRect(doc.querySelector(sel));
-    if (r && r.top <= win.innerHeight / 2) keepOut.push(boxOf(r));
-  }
+  // The phone's game container fills the screen; the phone itself is the box to stand beside.
+  // The other top-bar pieces sit under the container's backdrop while a panel is open, so they
+  // are not blockers.
+  const ph = shownRect(doc.querySelector(PHONE_FRAME));
   const spot = timerSpot({ vw: win.innerWidth, vh: win.innerHeight, size: { width: box.width, height: box.height },
-    home: { left: box.left, top: box.top }, frame: mg.frame, titles: mg.titles, controls: mg.controls, keepOut });
+    home: { left: box.left, top: box.top }, frame: ph ? boxOf(ph) : mg.frame, titles: mg.titles, controls: mg.controls });
   if (spot.name === 'default') return null;
   el.style.transform = 'none';
   setPx(el, 'top', spot.top);
