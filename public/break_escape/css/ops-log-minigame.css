@@ -92,6 +92,8 @@
     padding: 6px 10px;
 }
 .ol-hidden { display: none; }
+/* The persistent live region for the flag notes: read aloud, never drawn */
+.ol-live { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .ol-detail-head { color: #fff; border-bottom: 2px solid #333355; padding-bottom: 3px; margin-bottom: 5px; letter-spacing: 0.05em; }
 .ol-detail-grid { display: grid; grid-template-columns: minmax(70px, 110px) minmax(0, 1fr); gap: 2px 8px; }
 .ol-detail-label { color: #7777aa; }
@@ -102,6 +104,8 @@
 .ol-flag-note { color: #ccccee; letter-spacing: 0.04em; }
 .ol-flag-wrong { color: #ddaa88; }
 .ol-flag-done { color: #88ccaa; }
+.ol-flag-burned { color: #ddaa88; }
+.ol-flag-hint { color: #7777aa; }
 .ol-btn[disabled] { opacity: 0.5; cursor: default; }
 .ol-row.ol-row-flagged .ol-cell, .ol-row.ol-row-flagged:hover .ol-cell {
     background: repeating-linear-gradient(135deg, #1a3a2e 0, #1a3a2e 4px, #12281f 4px, #12281f 8px);

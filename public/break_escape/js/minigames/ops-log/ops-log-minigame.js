@@ -39,6 +39,12 @@ const answerCache = new Map();
 // Reader keys whose "rows were served" POST the server accepted this page load (personal quests, slice 2).
 const notedReads = new Set();
 const FLAG_LABEL = 'FLAG AS ANOMALY';
+const BURN_GLOBAL_PREFIX = 'ops_flag_burned:';
+// Generic on purpose: a scenario that wants its own wording (or a spoken line) sets burnMessage
+const DEFAULT_BURN_MESSAGE = 'Flagging is locked after a wrong flag.';
+// Shown on the confirm step only when burnOnWrongFlag is on; a free-retry log keeps its plain prompt
+const BURN_WARNING = 'One try: a wrong flag locks this log.';
+const NO_ROW_HINT = 'Click a row first';
 export function clearOpsLogCache() { answerCache.clear(); }
 
 // R1-O1: on by default (owner, 3 Dec): any log with a flag target shows the cue unless flagCue: false.
@@ -73,6 +79,14 @@ export class OpsLogMinigame extends MinigameScene {
         this._flagCue = this._flaggable && (this._cueText !== '' || (typeof data.flagCue === 'boolean' ? data.flagCue : DEFAULT_FLAG_CUE));
         this._flagLabel = typeof data.flagActionLabel === 'string' && data.flagActionLabel.trim() && data.flagActionLabel.length <= 40
             ? data.flagActionLabel.trim() : FLAG_LABEL;
+        // Opt-in burn: with burnOnWrongFlag a wrong CONFIRM locks this log's flag for good. One boolean
+        // global per log source (ops_flag_burned:<sourceId>) keeps it through a reload; it needs the source id.
+        const sourceId = typeof data.logSource === 'string' ? data.logSource.trim() : '';
+        // Without an anomaly row id there is no right answer to judge, so a flag could only ever burn: no burn then.
+        this._burnKey = this._flaggable && this._anomalyId && data.burnOnWrongFlag === true && sourceId ? `${BURN_GLOBAL_PREFIX}${sourceId}` : null;
+        this._burnMessage = typeof data.burnMessage === 'string' && data.burnMessage.trim() && data.burnMessage.length <= 160
+            ? data.burnMessage.trim() : DEFAULT_BURN_MESSAGE;
+        this._burned = !!this._burnKey && window.gameState?.globalVariables?.[this._burnKey] === true;
         this._flagState = 'idle';         // 'idle' | 'confirm' | 'wrong'
         this._flaggedId = null;           // the anomaly's row, set only by a right flag or a set done-global
         // A reopen after a reload: the action's global is already true, so the flag is done
@@ -251,9 +265,12 @@ export class OpsLogMinigame extends MinigameScene {
             status.appendChild(cue);
         }
         status.appendChild(btn);
-        for (const n of [info, caption, filters, tableWrap, detail, status]) wrap.appendChild(n);
+        // One persistent live region for the flag notes: built once and only its text changes, so a screen reader hears
+        // each new message once (a note rebuilt on every render, or on every filter keystroke, was not a live change)
+        const live = this._el('div', 'ol-live', { 'data-ops-log': 'live', role: 'status', 'aria-live': 'polite' });
+        for (const n of [info, caption, filters, tableWrap, detail, status, live]) wrap.appendChild(n);
         c.appendChild(wrap);
-        Object.assign(this._dom, { wrap, caption, filters, tableWrap, detail, status, count });
+        Object.assign(this._dom, { wrap, caption, filters, tableWrap, detail, status, count, live });
     }
 
     _render() {
@@ -458,7 +475,16 @@ export class OpsLogMinigame extends MinigameScene {
         const host = this._dom.detail;
         host.textContent = '';
         const row = this._state === 'ready' ? this._rows.find(r => r.id === this._selectedId) : null;
-        if (!row) { host.classList.add('ol-hidden'); return; }
+        if (!row) {
+            // With a flag target the FLAG control stays on show (disabled) before any row is picked
+            if (this._state === 'ready' && this._flaggable && !this._flaggedId) {
+                host.classList.remove('ol-hidden');
+                this._renderFlag(host, null);
+            } else {
+                host.classList.add('ol-hidden');
+            }
+            return;
+        }
         host.classList.remove('ol-hidden');
         const head = this._el('div', 'ol-detail-head');
         head.textContent = 'ROW DETAIL';
@@ -480,10 +506,13 @@ export class OpsLogMinigame extends MinigameScene {
     _renderFlag(host, row) {
         if (!this._flaggable) return;
         const box = this._el('div', 'ol-flag', { 'data-ops-log': 'flag' });
+        let spoken = '';
         const note = (word, kind) => {
-            const n = this._el('div', `ol-flag-note ol-flag-${kind}`, { 'data-ops-log': 'flag-note', 'data-state': kind, role: 'status' });
+            const n = this._el('div', `ol-flag-note ol-flag-${kind}`, { 'data-ops-log': 'flag-note', 'data-state': kind });
             n.textContent = word;
             box.appendChild(n);
+            // The "click a row first" hint is static furniture, not news: only the other notes are announced
+            if (kind !== 'hint') spoken = word;
         };
         const button = (action, word, onClick) => {
             const b = this._el('button', 'ol-btn', { type: 'button', 'data-action': action });
@@ -494,17 +523,37 @@ export class OpsLogMinigame extends MinigameScene {
         };
         if (this._flaggedId) {
             // Once flagged there is nothing more to offer
-            if (row.id === this._flaggedId) note('FLAGGED', 'done');
-            else return;
-        } else if (this._flagState === 'confirm') {
-            note('FLAG THIS ROW AS THE ANOMALY?', 'confirm');
+            if (row && row.id === this._flaggedId) note('FLAGGED', 'done');
+            else { this._announce(''); return; }
+        } else if (this._burned) {
+            // Burned: no FLAG control at all, only the message (also with no row selected)
+            note(this._burnMessage, 'burned');
+        } else if (row && this._flagState === 'confirm') {
+            note(this._burnKey ? `FLAG THIS ROW AS THE ANOMALY? ${BURN_WARNING}` : 'FLAG THIS ROW AS THE ANOMALY?', 'confirm');
             button('flag-confirm', 'CONFIRM', () => this._confirmFlag(row.id));
             button('flag-cancel', 'CANCEL', () => { this._flagState = 'idle'; this._renderDetail(); this._focusFlag('flag'); });
         } else {
-            if (this._flagState === 'wrong') note('NOT THIS ONE', 'wrong');
-            button('flag', this._flagLabel, () => { this._flagState = 'confirm'; this._renderDetail(); this._focusFlag('flag-confirm'); });
+            if (row && this._flagState === 'wrong') note('NOT THIS ONE', 'wrong');
+            const b = button('flag', this._flagLabel, () => {
+                if (!this._selectedId) return;
+                this._flagState = 'confirm'; this._renderDetail(); this._focusFlag('flag-confirm');
+            });
+            if (!row) {
+                // Disabled until a row is selected, with the reason beside it
+                b.disabled = true;
+                b.setAttribute('disabled', 'disabled');
+                b.setAttribute('aria-disabled', 'true');
+                note(NO_ROW_HINT, 'hint');
+            }
         }
         host.appendChild(box);
+        this._announce(spoken);
+    }
+
+    // Set the live region's text only when it changes, so a re-render of the same note is not announced again
+    _announce(text) {
+        const live = this._dom.live;
+        if (live && live.textContent !== text) live.textContent = text;
     }
 
     _focusFlag(action) {
@@ -516,7 +565,19 @@ export class OpsLogMinigame extends MinigameScene {
     // nothing; a right one runs flagActions then completionActions once and marks the row.
     _confirmFlag(rowId) {
         if (this._flaggedId || this._closed) return;
+        if (this._burned) return;
         if (!this._anomalyId || rowId !== this._anomalyId) {
+            if (this._burnKey) {
+                // Opt-in burn: lock this log's flag, remember it as one global, grant nothing
+                this._burned = true;
+                this._flagState = 'idle';
+                this._setGlobalAndNotify(this._burnKey, true);
+                this._renderDetail();
+                this._renderStatus(); // the "...then press FLAG" cue no longer applies once the log is burned
+                const tr = this._rowEls.get(rowId);
+                if (tr && typeof tr.focus === 'function') tr.focus();
+                return;
+            }
             this._flagState = 'wrong';
             this._renderDetail();
             this._focusFlag('flag');
@@ -562,8 +623,8 @@ export class OpsLogMinigame extends MinigameScene {
         const base = this._state === 'ready' ? countText(this._visibleRows().length, this._rows.length) : '';
         this._dom.count.textContent = this._note && this._state === 'ready' ? `${base}  ${this._note}` : base;
         if (this._dom.instruction) {
-            this._dom.instruction.textContent = this._state === 'ready' && !this._flaggedId
-                ? (this._cueText || `Select the entry that doesn't fit, then press ${this._flagLabel}.`) : '';
+            this._dom.instruction.textContent = this._state === 'ready' && !this._flaggedId && !this._burned
+                ? (this._cueText || `Click the row that doesn't fit, then press ${this._flagLabel}.`) : '';
         }
     }
 }

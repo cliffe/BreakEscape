@@ -266,7 +266,8 @@ for (const sh of SHELLS) {
         saveLands(true);
         assert.ok(q('.epr-slip-card') === null);
         assert.ok(q('.epr-look-up'));
-        assert.ok(q('.epr-carry-on'), 'Skip is still offered');
+        assert.equal(sh.n === '10' ? q('.epr-carry-on') : 'n/a', sh.n === '10' ? null : 'n/a', 'ca10: the scene is required, no Skip');
+        if (sh.n !== '10') assert.ok(q('.epr-carry-on'), 'Skip is still offered');
         click('.epr-look-up');
         assert.equal(stored(ep.id).stepAwayPickedVia, 'lookup');
         assert.equal(cur(), null);

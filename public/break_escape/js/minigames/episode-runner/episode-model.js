@@ -106,7 +106,8 @@ const LEGACY_BEAT = Object.freeze({
  * Both are null when absent, which keeps the old behaviour.
  * A1: `slipGlobal` (a declared global, on the beat after defend only; slip means it is not true once readyGlobal is) and `slipOnly`
  * (needs slipGlobal: a clean run gets no card) are null/false when absent or malformed.
- * Shape: { id, after, event, readyGlobal|null, doneGlobal|null, pickedKey, strings, facilitated, resumeOnDone, role, resumeGraceMs|null, resumeAfterGlobal|null, outcomeGlobal|null, holdDebrief, slipGlobal|null, slipOnly }.
+ * `required` (post-defend beat only, default false): the step-away card offers only Go, with no Skip button, so the scene always plays.
+ * Shape: { id, after, event, readyGlobal|null, doneGlobal|null, pickedKey, strings, facilitated, resumeOnDone, role, resumeGraceMs|null, resumeAfterGlobal|null, outcomeGlobal|null, holdDebrief, slipGlobal|null, slipOnly, required }.
  */
 export function stepAwayBeats(episode) {
     if (isCheck(episode) || variantOf(episode) === 'brief') return [];
@@ -149,7 +150,8 @@ export function stepAwayBeats(episode) {
             outcomeGlobal: isStr(b.outcomeGlobal) ? b.outcomeGlobal : null,
             holdDebrief: b.holdDebrief === true,
             slipGlobal,
-            slipOnly: slipGlobal !== null && b.slipOnly === true
+            slipOnly: slipGlobal !== null && b.slipOnly === true,
+            required: isDefend && b.required === true
         });
     }
     return out.sort((a, c) => stages.indexOf(a.after) - stages.indexOf(c.after));
