@@ -440,3 +440,61 @@ test('the snapshot is dropped by restoreState, and recorded again by a reopen', 
     assert.deepEqual(r.messages, [], 'the reopen replays nothing for the hub either');
     assert.equal(t.conv._choiceGlobals.ready_to_extract, true);
 });
+
+test('m1: leaving the thread clears a pending refresh; the retry timer ends', async () => {
+    const t = setup();
+    t.inst._handlingChoice = true;
+    writeLive('ready_to_extract', true);
+    await sleep(15);
+    assert.equal(t.inst._choiceRefreshPending, true);
+    t.inst.isConversationActive = false;       // back to the contact list
+    await sleep(700);
+    assert.equal(t.inst._choiceRefreshPending, false);
+    assert.equal(t.inst._choiceWatchTimer, null, 'no timer left re-arming');
+});
+
+test('m1: a menu that is never at rest stops retrying after the cap', async () => {
+    const t = setup();
+    t.inst._choiceRetryLimit = 2;
+    t.inst._handlingChoice = true;
+    writeLive('ready_to_extract', true);
+    await sleep(1200);
+    assert.equal(t.inst._choiceRefreshPending, false);
+    assert.equal(t.inst._choiceWatchTimer, null);
+});
+
+test('m2: an ink-owned VAR that shares a name with a gameState key is not a change', () => {
+    const t = setup();
+    window.npcConversationStateManager.isGlobalVariable = (n) => n !== 'ready_to_extract';
+    t.globals.ready_to_extract = true;
+    assert.deepEqual(t.conv.choiceGlobalsChanged(), []);
+    window.npcConversationStateManager.isGlobalVariable = () => true;
+    assert.deepEqual(t.conv.choiceGlobalsChanged(), ['ready_to_extract']);
+});
+
+test('m3: same choice text under different gates is redrawn, not "unchanged"', async () => {
+    const t = setup({ json: fixtureJson, path: 'samegate', globals: { gate: false } });
+    assert.deepEqual(choiceTexts(t.story), ['Okay']);
+    writeLive('gate', true);
+    await sleep(15);
+    assert.equal(t.drawn.length, 1, 'redrawn');
+    const picked = t.story.currentChoices[0];
+    assert.equal(picked.targetPath.toString().split('.')[0], 'samegate');
+    t.story.ChooseChoiceIndex(0);
+    while (t.story.canContinue) t.story.Continue();
+    assert.deepEqual(choiceTexts(t.story).includes('Exit'), true, 'took the {gate} branch to hub');
+});
+
+test('m4: a redraw keeps keyboard focus on the choices', async () => {
+    const t = setup();
+    const box = t.inst.ui.elements.choicesContainer;
+    const btn = { dataset: { text: 'x' }, hidden: false };
+    box.contains = (el) => el === btn;
+    globalThis.document = { activeElement: btn };
+    try {
+        writeLive('ready_to_extract', true);
+        await sleep(15);
+        assert.equal(t.drawn.length, 1);
+        assert.equal(t.inst.ui._refocusChoices, true);
+    } finally { delete globalThis.document; }
+});

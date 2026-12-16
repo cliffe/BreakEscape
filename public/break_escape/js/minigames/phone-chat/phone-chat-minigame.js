@@ -51,6 +51,9 @@ const CALL_ENDED_BEAT_MS = 900;
 const TERMINAL_CLIP_POLL_MS = 200;
 const TERMINAL_CLIP_WAIT_CAP_MS = 8000;
 
+/** Busy retries (300 ms apart) before a pending choice refresh gives up: about 20 s */
+const CHOICE_RETRY_LIMIT = 66;
+
 export class PhoneChatMinigame extends MinigameScene {
     // Newest lines are last, so getState().text keeps the tail when it must cut.
     static keepsTextTail = true;
@@ -405,7 +408,8 @@ export class PhoneChatMinigame extends MinigameScene {
         if (!this._escapeDecisions) this._escapeDecisions = new WeakMap();
         let action = event && typeof event === 'object' ? this._escapeDecisions.get(event) : undefined;
         if (!action) {
-            action = phoneEscapeAction(this.ui?.getCurrentView?.(), this.params);
+            // A held key repeats keydown: the first press goes back, a repeat must not then close the phone
+            action = event && event.repeat ? 'none' : phoneEscapeAction(this.ui?.getCurrentView?.(), this.params);
             if (event && typeof event === 'object') this._escapeDecisions.set(event, action);
         }
         return action;
@@ -1424,7 +1428,8 @@ export class PhoneChatMinigame extends MinigameScene {
      * @returns {boolean} true when the choices were redrawn
      */
     refreshChoicesForGlobals() {
-        if (!this.isConversationActive || !this.conversation || !this.currentNPCId) return false;
+        if (!this.isConversationActive || !this.conversation) { this._choiceRefreshPending = false; return false; }
+        if (!this.currentNPCId) return false;
         if (this.params?.ringerCall || this.ui?.isCallMode) { this._choiceRefreshPending = false; return false; }
         const story = this.conversation.engine?.story;
         if (!story) return false;
@@ -1446,9 +1451,11 @@ export class PhoneChatMinigame extends MinigameScene {
         if (res.status !== 'refreshed') return false;
         // "Keep going" hides a choice until the next set: keep it hidden by its text
         const box = this.ui.elements.choicesContainer;
+        const hadFocus = !!(typeof document !== "undefined" && box.contains?.(document.activeElement) && document.activeElement !== box);
         const hidden = new Set(Array.from(box.querySelectorAll('.choice-button'))
             .filter(b => b.hidden).map(b => b.dataset?.text));
         this.ui.addChoices(res.choices);
+        if (hadFocus) this.ui._refocusChoices = true;
         if (hidden.size > 0) {
             Array.from(box.querySelectorAll('.choice-button')).forEach(b => { if (hidden.has(b.dataset?.text)) b.hidden = true; });
         }
@@ -1490,7 +1497,12 @@ export class PhoneChatMinigame extends MinigameScene {
             this._choiceWatchTimer = null;
             if (!this.gameState?.isActive || this._ending) return;
             try { this.refreshChoicesForGlobals(); } catch (e) { console.warn('⚠️ Choice refresh failed:', e.message); }
-            if (this._choiceRefreshPending) this._queueChoiceRefresh(300);
+            if (this._choiceRefreshPending) {
+                // A menu that is never at rest must not poll for ever: give up after about 20 s
+                if (this._choiceRetries === undefined) this._choiceRetries = 0;
+                if (++this._choiceRetries > (this._choiceRetryLimit ?? CHOICE_RETRY_LIMIT)) { this._choiceRefreshPending = false; this._choiceRetries = undefined; }
+                else this._queueChoiceRefresh(300);
+            } else this._choiceRetries = undefined;
         }, delay);
     }
 

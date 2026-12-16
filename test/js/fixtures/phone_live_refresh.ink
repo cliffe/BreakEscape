@@ -48,3 +48,9 @@ Nested intro.
 Guarded text.
 + [G1]
     -> hub
+
+=== samegate ===
++ {gate} [Okay]
+    -> hub
++ {not gate} [Okay]
+    -> topic

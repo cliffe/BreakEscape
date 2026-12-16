@@ -137,3 +137,40 @@ test('ringer call: Esc is End call (complete(true)), base handler dropped', () =
     assert.deepEqual(log.completed, [true]);
     assert.equal(log.closedByPlayer, 0);
 });
+
+test('m5: a held Esc (auto-repeat) goes back once and never closes the phone', () => {
+    const { inst, log } = make();
+    const first = { key: 'Escape', preventDefault() {} };
+    const repeat = { key: 'Escape', repeat: true, preventDefault() {} };
+    for (const ev of [first, repeat, { ...repeat }]) {
+        inst.handleKeyPress(ev);
+        if (!inst.handleEscapeKey(ev)) inst.closeByPlayer();
+    }
+    assert.equal(log.shown, 1);
+    assert.deepEqual(log.completed, []);
+    assert.equal(log.closedByPlayer, 0);
+});
+
+test('m6: the real base-minigame Esc handler, run against the phone, goes back then closes', async () => {
+    // Load the real base class and let it register its handler; only the framework imports are stubbed.
+    const baseCode = baseSrc.replace(/^import [\s\S]*?;\s*$/gm, '').replace(/^export /gm, '');
+    const handlers = [];
+    const prev = globalThis.document;
+    globalThis.document = { addEventListener: (t, f) => { if (t === 'keydown') handlers.push(f); }, removeEventListener() {}, getElementById: () => null,
+        createElement: () => ({ style: {}, appendChild() {}, classList: { add() {}, remove() {} }, addEventListener() {}, setAttribute() {} }), body: { appendChild() {} } };
+    assert.ok(baseCode.includes('_fallbackCloseHandler'), 'real handler source present');
+    // Extract just the handler closure from the real source and run it with the phone as `this`
+    const m = baseCode.match(/this\._fallbackCloseHandler = (\(e\) => \{[\s\S]*?\n            \});/);
+    assert.ok(m, 'handler found in base-minigame.js');
+    const { inst, log } = make();
+    const mk = new Function('console', `return ${m[1].replace('(e) => {', 'function (e) {')};`);
+    const real = mk({ log() {} }).bind(inst);
+    const ev1 = { key: 'Escape', preventDefault() {} };
+    inst.handleKeyPress(ev1); real(ev1);
+    assert.equal(log.shown, 1);
+    assert.deepEqual(log.completed, []);
+    const ev2 = { key: 'Escape', preventDefault() {} };
+    inst.handleKeyPress(ev2); real(ev2);
+    assert.ok(log.completed.length >= 1, 'second Esc closes');
+    globalThis.document = prev;
+});

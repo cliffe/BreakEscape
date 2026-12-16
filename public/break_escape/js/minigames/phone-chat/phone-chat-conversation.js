@@ -1112,6 +1112,9 @@ export default class PhoneChatConversation {
         const out = [];
         for (const name of Object.keys(prior)) {
             if (!Object.prototype.hasOwnProperty.call(game, name)) continue;
+            // An ink VAR that merely shares a name with a game key is the ink's own: the sync never closes that gap
+            const mgr = typeof window !== 'undefined' ? window.npcConversationStateManager : null;
+            if (mgr?.isGlobalVariable && !mgr.isGlobalVariable(name)) continue;
             if (game[name] !== prior[name]) out.push(name);
         }
         return out;
@@ -1197,7 +1200,7 @@ export default class PhoneChatConversation {
             const endState = JSON.parse(now.end);
             const noVarChange = JSON.stringify(endState.variablesState || {}) === JSON.stringify(synced.variablesState || {});
             if (!sameOutput || !staysPut || !noVarChange) return { status: 'none' };
-            if (JSON.stringify(now.texts) === savedKey) return { status: 'unchanged' };
+            if (JSON.stringify(now.texts) === savedKey && JSON.stringify(now.paths) === JSON.stringify(base.paths)) return { status: 'unchanged' };
 
             // Apply: the re-run's state, with the re-entry's visits and turn counts undone
             endState.visitCounts = synced.visitCounts;
