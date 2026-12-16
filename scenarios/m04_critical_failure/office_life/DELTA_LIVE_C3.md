@@ -34,3 +34,34 @@ Finding, game 24504: punch landed on Gareth, not Sam. Log had npc_shrugged_off:g
 - Setup unlocked battery_hall_1, battery_hall_2, operations_office and scada_control_room (game 24509). Halls were not reachable from main_entrance without the ops office and SCADA room.
 - The first session's drain call cleared the bridge log before it was saved. The shrug-off evidence is in runC3/session_24504.jsonl, not in a drained record.
 - Shot hax_text.png was overwritten by the game 24509 shot (the game 24504 attempt showed the game-over screen).
+
+## C3 rerun (C3.2-C3.4), 16 Dec
+
+Branch feat/m04-office-delta, head 2278a33f59. Keyless server on 127.0.0.1:3878 (puma PID 1155634, stopped). Validator: 0 errors, 40 warnings. Output: tmp/handover/missions/m04_office_delta/runC3b/ (games.txt, session_*.jsonl, shots/, drain_*.json). Games: 24539 (C3.2, plus set-up punch on Sam), 24544 (C3.3). Driver PIDs 1162627 (24539) and 1208449 (24544), both closed; no playtest-session drivers left.
+
+Status: C3.2 PASS. C3.3 BLOCKED (alarm route not found). C3.4 NOT RUN.
+
+### C3.2 (PASS, game 24539)
+
+- Set-up, not a C3.1 re-run: one punch on sam_whitlock from a straight side (player facing right, 19 px). First punch returned {} with no change; second punch landed. Sam HP 100, not hostile, `npc_shrugged_off:sam_whitlock`, `global_variable_changed:night_crew_struck` (one), HaX crew text count 1.
+- C3.2 punch on gareth_price: player facing left, 24 px, Gareth at 100 HP, not hostile, `npc_shrugged_off:gareth_price` in the drain (drain_c32_gareth.json). HaX crew-text count after the punch: 1 (`window.npcManager.getConversationHistory('agent_0x99')` filter). Shot: runC3b/shots/hax_text_c32.png (phone open on the HaX thread, then closed).
+- Facing: the first two approaches left the player facing down-left (diagonal) and the punch did nothing. Walking east along Gareth's row, then back west, gave dir "left" and the hit. Brief note: a straight final step matters more than the approach side.
+- Cipher, battery_hall_1: the first entry (game 24539) opened no chat. On the return walk a person-chat opened with Cipher (line "Hey. Hey! This bay's locked off..."). Three choices: "1. Regulator. Albion's expecting me.", "2. Put the radio down.", "3. Hall 2 is venting." I picked none; closed with `{"cmd":"mg","action":"close"}`. Cipher stayed at 100 HP, not hostile. Rerun on the second entry in 24544 did not occur (no entry).
+- Relay, battery_hall_2: person-chat opened on entry, closed with the same X close. Not hostile at 100 HP.
+
+### C3.3 (BLOCKED, game 24544)
+
+- Gate: `vance_crew_sound` (sets crew_warned) in scenarios/m04_critical_failure/ink/m04_npc_robert_vance.ink is reached from hub choices at about lines 436-440 and 692-695. The option text is elided in scenario_grep output, and the gating lines sit above the context I read.
+- Route tried (game 24544): "Just doing the job" > "maintenance" > "contractors in lately" > "OptiGrid technicians" > "talk about what's really going on" > "You deserve the truth" > "Deadly serious" > "I can stop it" > "into the halls" (opens RFID clone, Save completes, vance_card_cloned true) > "Right. Going." Reopened, hub offers "What should I be doing right now?" and "Stay on the ops desk", which loops (exhaustedBranches true). No alarm option appeared.
+- Game 24539 route (earlier): explore:true committed the RFID clone; I closed it without saving. Not a C3.3 game.
+- Note: the clone minigame had no "Darkside" control (clickText returned no-control-matching); "Save" worked directly.
+- Next step: read the ink conditions above m04_npc_robert_vance.ink lines 436 and 692 (scenario_grep -C 12 on the hub knot name, narrow). Then find the state that makes the crew options show, reseed or repeat in a fresh game, and talk to Vance until the alarm option appears. Then check npc_left_post:* for sam_whitlock and gareth_price. If the walk-out breaks, report at once (recipe fallback).
+
+### C3.4 (NOT RUN)
+
+Seed from the recipe is unused so far. Run it in a fresh game after C3.3.
+
+### Findings
+
+- Hub logic: Vance's hub options change after the first visit. Once the first hub options are used up, reopening gives different options. Use fresh games for hub routes.
+- Converse explore mode commits real choices (it picked the RFID clone without being asked). Use named choices.
