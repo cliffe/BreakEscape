@@ -223,7 +223,7 @@ mission's solve file at run time, never committed. Core variables (full list in 
 ### How it runs (one orchestrator)
 
 ```
-login.mjs --email <account> --out <scratch>/storage.json --mail-dir <Hacktivity>/tmp/letter_opener
+login.mjs --email <account full email> --out <scratch>/storage.json --mail-dir <Hacktivity>/tmp/letter_opener
 BE_SCREEN=1025x769 bash tools/video/capture/env-up.sh 98          # 1px larger each way -> 1024x768 viewport
 # start the recorder (silent, picture-only):
 record-take.mjs --no-game --display 98 --size 1024x768 --preset ultrafast \
