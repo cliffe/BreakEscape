@@ -172,7 +172,7 @@ EPISODES = {
             'kiosk': ('A touch-screen kiosk showing the Tarrowby recruitment inbox. Seven messages are waiting.',
              'A touch-screen kiosk showing the Tarrowby recruitment inbox. Nothing left to do here.'),
             'display': 'CV lures: spot it',
-            'desc': "An awareness episode of about 8 minutes for HR and recruitment staff, on the inbox side only. Cover the recruitment inbox at Tarrowby Logistics: seven messages, applications and CVs among them, some real and some built to trick you. Each answer is explained, and reporting when you're unsure is always fine and never marked down.",
+            'desc': "An awareness episode of about 8 minutes for HR and recruitment staff, on the inbox side only. Cover the recruitment inbox at Tarrowby Logistics: seven messages, applications and CVs among them, some real and some built to trick you. Each answer is explained, and reporting when you're unsure is never a critical miss, though a genuine message reported scores a little less.",
             'minutes': 8,
             'ending': {'type': 'success', 'title': 'Recruitment inbox done',
                        'body': "You've worked through all seven messages; the debrief goes through each one."},
