@@ -324,7 +324,7 @@ export function sd2CutClearCols() {
 
 if (typeof window !== 'undefined') {
     window.DoorStyles = {
-        sd2CutClearCols, DOOR_STYLES,resolveDoorStyle, normaliseDoorStyle, doorParts, doorOwner, createAnimations,
+        sd2CutClearCols, DOOR_STYLES, resolveDoorStyle, normaliseDoorStyle, doorParts, doorOwner, createAnimations,
         cutProfileFromAlpha, unionProfiles, mirrorProfile, wallCutClearRects, slopedDoorDepths, slopedEligible, tilesToRemoveForDoor,
         checkTiledFormat, hasVisibleTileAt, wallCutDrawList, layerKindOf, tilesetUsable
     };

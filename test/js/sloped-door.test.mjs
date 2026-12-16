@@ -319,6 +319,41 @@ test('cutClearCols: sd2 only, art-space [22,29], and sd2 is never drawn flipped 
     assert.match(src, /flipX = \(direction === 'east'\) && !sloped;/, 'a sloped door is never flipped');
 });
 
+test('wall cut reads the resolved style side.cutClearCols: changing or removing it changes the cut; eh_lodge_sd2 uses its own value', () => {
+    const cutClears = (style, mutate) => {
+        const saved = ds.DOOR_STYLES[style].side.cutClearCols;
+        try {
+            if (mutate) mutate(ds.DOOR_STYLES[style].side);
+            const { scene } = buildWorld(PAIR, ['a', 'b'], style);
+            doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b');
+            return scene.cleared.filter(c => String(c[0]).startsWith('sd2cut_')).map(c => c.slice(1));
+        } finally {
+            ds.DOOR_STYLES[style].side.cutClearCols = saved;
+        }
+    };
+    const wholeCols = (clears) => clears.filter(c => c[3] === 96).map(c => c[0]);
+    // eh_lodge_sd2 resolves to its own side, whose value is [[22, 29]] today: 22..29 are cleared whole
+    const base = cutClears('eh_lodge_sd2');
+    for (let x = 22; x <= 29; x++) assert.deepEqual(base[x], [x, 0, 1, 96], `eh_lodge_sd2 column ${x}`);
+    // Changing the eh_lodge_sd2 value changes its cut (and leaves the stripe-free columns on the profile rule)
+    const changed = cutClears('eh_lodge_sd2', (side) => { side.cutClearCols = [[22, 23]]; });
+    assert.notDeepEqual(changed, base, 'a changed value changes the cut');
+    assert.deepEqual(changed[22], [22, 0, 1, 96]);
+    assert.deepEqual(changed[23], [23, 0, 1, 96]);
+    for (let x = 24; x <= 29; x++) assert.deepEqual(changed[x], [x, 0, 1, 44], `column ${x} falls back to the profile rule`);
+    assert.deepEqual(wholeCols(changed).filter(x => x >= 22 && x <= 29), [22, 23]);
+    // sd2 itself: removing its value clears nothing extra (the fallback reads sd2, which now has none)
+    const removed = cutClears('sd2', (side) => { delete side.cutClearCols; });
+    assert.notDeepEqual(removed, cutClears('sd2'), 'removing the value changes the cut');
+    for (let x = 22; x <= 29; x++) assert.deepEqual(removed[x], [x, 0, 1, 44]);
+    // the other style's own value is what counts: an emptied eh_lodge_sd2 is not refilled from sd2
+    const emptied = cutClears('eh_lodge_sd2', (side) => { side.cutClearCols = []; });
+    for (let x = 22; x <= 29; x++) assert.deepEqual(emptied[x], [x, 0, 1, 44]);
+    // restored: the shipped values are untouched
+    assert.deepEqual(ds.DOOR_STYLES.sd2.side.cutClearCols, [[22, 29]]);
+    assert.deepEqual(ds.DOOR_STYLES.eh_lodge_sd2.side.cutClearCols, [[22, 29]]);
+});
+
 test('wallCutClearRects without cutClearCols is exactly the profile rule (every other style unchanged)', () => {
     const profile = [63, 50, -1, 43, 43, -1, 0, 95];
     const before = profile.map((low, x) => [x, 0, 1, low >= 0 ? Math.min(96, low + 1) : 96]); // the pre-change rule, restated
