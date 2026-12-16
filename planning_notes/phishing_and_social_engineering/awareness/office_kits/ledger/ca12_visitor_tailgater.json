@@ -134,7 +134,11 @@
    {"k": "chg_ca12_sat_knot_ca12_screen", "h": "785e28b4"},
    {"k": "conversation_closed_thandiwe_moyo_sets_ca12_screen_done", "h": "557c84f7"},
    {"k": "chg_ca12_screen_done_sets_ca12_visitor_go", "h": "6a289353"},
-   {"k": "chg_ca12_scene_go_2", "h": "01fc8578"}
+   {"k": "chg_ca12_scene_go_2", "h": "01fc8578"},
+   {"k": "npc_used_kit_sofa_holds_ca12_away", "h": "41a09561"},
+   {"k": "chg_ca12_screen_seen_resumes_thandiwe", "h": "98f4b02b"},
+   {"k": "chg_ca12_sat_resumes_thandiwe", "h": "2593f37e"},
+   {"k": "chg_ca12_done_resumes_thandiwe", "h": "efd9f2e7"}
   ]
  }
 }
