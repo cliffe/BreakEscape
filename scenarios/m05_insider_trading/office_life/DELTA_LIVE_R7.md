@@ -61,3 +61,36 @@ After "I'm done here. Bring me in." HaX answered on the call: "Not yet. The rese
 - Not answered: whether the ending warns before the debrief (the optional list exists; no in-game warning seen), and whether the route to credits is confusing once the gate is passed.
 - Permissions: no denials in this run.
 - PIDs: server 2857301 (stopped). Driver 2862314 (session 24583, closed with `session-stop.sh`). No playtest driver of mine remains; the other `playtest-session.js` processes listed by `ps` belong to other sessions on ports 3870, 3874 and 3872.
+
+## R7 third try (Haiku driver): R7a and R7b PASS, R7c not run
+
+Status: R7a and R7b driven through "Bring me in", the warning and the credits, with the credits lines read. R7c not created: handover at the context guard. Output: `tmp/handover/missions/m05_office_delta/runs_r7/` (`games.txt`, `session_24595.jsonl`, `session_24599.jsonl`, `shots/r7a_phone.png`, `shots/r7a_hax_text.png`).
+
+Setup: the recipe's R7 seed as written (no `--start-room`; `flag1_submitted` to `flag4_submitted` set; the 21 `--complete-task` tasks; `hear_debrief` open; `mission_complete` not seeded). Static check: 0 errors, 58 warnings. Keyless server on 3876, PID 3020275 (ruby), stopped by that PID.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Mission check: scenario name "Break escape", room `server_room` present | PASS (24595, 24599) | `window.gameScenario`, `rooms` |
+| Ending gate: "Bring me in" reaches the warning | PASS (both) | Previous blocker (flag globals) gone with the seed fix |
+| R7a: `qdc_staff_struck` false before the hit | PASS | read false |
+| R7a: one real punch on Niamh, no KO | PASS | HP 100 to 90, `hostile` true, `ko` false; first `combat.punch()` after `moveToNear` did not register, the next approach step did |
+| R7a: `qdc_staff_struck` and `qdc_staff_upset` true | PASS | both read true |
+| R7a: HaX text once | PASS | Agent HaX thread shows "Leave QDC's staff alone. They've done nothing to you." once (`shots/r7a_hax_text.png`); `getConversationHistory` returns nothing, as before |
+| R7a credits: "QDC STAFF: struck, on your account"; no "Nobody on staff hurt" | PASS | Credits label log, Quantum Dynamics staff section; score 84/100 |
+| R7b: Owen knocked out, KO line, no STRUCK | PASS | Six approach-and-punch rounds plus six more; Owen 100 to 0, `ko` true; credits "OWEN GALLAGHER: concussion, on your account"; no STRUCK and no "Nobody" line; score 86/100 |
+| R7b: `qdc_staff_struck` after a KO | Note | Global reads true after the KO. The credits rule still shows no STRUCK line, so the credits are right; the global name is misleading if anything else reads it |
+| Ending warns before the debrief and lets the player finish up | PASS (both) | HaX call first ("The package manifest's still there." then "Bring me in." / "Not yet. I'm still looking."), then "On my way.", then the overlay "BEFORE THE MISSION ENDS" listing the open optional objectives (7 in R7a, 6 in R7b, "+2 more" / "+1 more") with "Keep going" and "End the mission now" |
+| "Bring me in" opens the debrief | PASS, one step later | "End the mission now" sets `mission_complete` and the phone then runs a narrator debrief (`closing_debrief_trigger`, about 60 lines, a few choice points) before credits |
+| `conversation_closed:agent_0x99_debrief` starts credits | Not as written | The debrief ran through `closing_debrief_trigger` (person-chat), not `agent_0x99_debrief`. Credits did start after it. The recipe's event name is wrong or the trigger changed; not checked in code |
+| `endingCheck.openOptional()` before "Bring me in" | Read | R7a: 7 open. R7b: 6 open (`find_door_log` done) |
+
+Confusing points, in the driver's view:
+- The first call warning is cryptic ("The package manifest's still there.", "His upload schedule's still on the desk.") and does not name what is left. The overlay does name it, so the player gets two warnings in a row ("Bring me in" on the call, then the overlay), and the second one carries the useful list.
+- Niamh hits the player on the way out of the break room (100 to 70 in R7a). Leaving hostile staff costs about 30 HP.
+- The seed's `--set` skips several mappings (the NOTE lines from new-game: `agent_0x99_handler` on `final_choice` and `torres_identified`, `recruiter`, `patricia_phone`, `david_torres`). The debrief and the HaX call still worked here, but this is seed behaviour, not played through.
+- The debrief is long: about 60 narrator lines with "Skip" as the only control, and it runs before credits in both games.
+
+Not done: R7c (nobody touched; expect "Nobody on staff hurt" and no STRUCK line). Same seed; next driver creates one game, uses the same route with no punch, and reads the credits lines.
+
+Games created: 24595 (R7a), 24599 (R7b). R7c: none.
+Drivers: 3032663 (24595, session closed with `session-stop.sh`), 3211588 (24599, closed). Wrapper PIDs 3032679 and 3211597 gone. Server 3020275 stopped. No playtest driver of mine remains; the other `playtest-session.js` processes belong to other sessions on 3872 and 3874.
