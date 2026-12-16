@@ -631,6 +631,13 @@ class A8FoyerHall(unittest.TestCase):
             for c in blocked:
                 self.assertFalse(L._overlap(body, c), (who, body, c))
         self.assertEqual({w: p for w, _n, _s, p in T.HALL_CROWD}["gwen"], (2.38, 7.12))
+        # Fix 3 (R2 M2): feet to feet, every stand-in is 48 px (the engine's CAUGHT_RADIUS, past the 32 px chooser
+        # radius) from every other, as in the bar. The fix-2 move left Hargreaves and the secretary 28.8 px apart.
+        feet = {w: (x * 32, y * 32 + 26) for w, _n, _s, (x, y) in T.HALL_CROWD}
+        for a, (ax, ay) in feet.items():
+            for b, (bx, by) in feet.items():
+                if a < b:
+                    self.assertGreaterEqual(((ax - bx) ** 2 + (ay - by) ** 2) ** 0.5, 47.9, (a, b))
 
     def test_hall_crowd_stand_ins_have_a_story_a_walkable_approach_and_clear_every_small_object(self):
         """A8 diag: each stand-in has a story (a tap opens a talk); a player walking in from the aisle reaches a tile
@@ -1019,18 +1026,34 @@ class A9BarOfficeCloak(unittest.TestCase):
         import make_lodge_art_test as T
         col = self._col("lodge_bar")
         self.assertEqual(set(T.BAR_CROWD_INK), {w for w, _n, _s, _p in T.BAR_CROWD})
-        self.assertEqual(set(T.BAR_CROWD_INK), {"gwen", "menon", "quayle", "hargreaves", "secretary"})
+        # fix 3: Hargreaves left the bar (four figure boxes are all the floor holds), so there is no bar_hargreaves ink
+        self.assertEqual(set(T.BAR_CROWD_INK), {"gwen", "menon", "quayle", "secretary"})
+        self.assertFalse((ROOT / "scenarios/test_eh_lodge_art/ink/bar_hargreaves.json").exists())
         for who, path in T.BAR_CROWD_INK.items():
             self.assertTrue((ROOT / path).exists(), who)
         f = fields()["rooms"]["lodge_bar"]
-        objects = [(o["id"], o["position"]["x"] * 32, o["position"]["y"] * 32) for o in f["objects"]
-                   if isinstance(o.get("position"), dict)]
+        objdir = ROOT / "public" / "break_escape" / "assets" / "objects"
+        sprite_boxes = []                 # (id, x, y, w, h): the sprite as the engine draws it, top left at the position
+        for o in f["objects"]:
+            pos = o.get("position")
+            if not isinstance(pos, dict):
+                continue
+            name = o.get("sprite") or o["type"]
+            path = next((objdir / (n + ".png") for n in (name, name + "1") if (objdir / (n + ".png")).exists()), None)
+            self.assertIsNotNone(path, (o["id"], name))
+            w, h = self._size_path(path)
+            sprite_boxes.append((o["id"], pos["x"] * 32, pos["y"] * 32, w, h))
+        self.assertEqual(len(sprite_boxes), 15)
         homes = {n["id"]: (n["position"]["x"] * 32, n["position"]["y"] * 32) for n in f["npcs"]}
         lanes = [(32, 64, 60, 54), (260, 64, 60, 54)]
         # Fix 2 (M1): everything is measured at the FEET (position y + 26, the engine's BODY_DY), not at the
         # position point: the first A9 build checked the point, so Gwen and Menon's feet sat at y 276, in the rows
         # the cloakroom's back wall hides.
-        tap_cells = {"lodge_wrona_duffel", "lodge_cashup_slip", "lodge_menon_clicker", "lodge_siobhan_signin"}
+        # The twin's ids (the real ones, lodge_lv_* for Menon's clicker and Siobhan's sign-in sheet): the four objects a
+        # player taps next to a stand-in.
+        tap_cells = {"lodge_wrona_duffel", "lodge_cashup_slip", "lodge_lv_menon_1", "lodge_lv_siobhan_1"}
+        self.assertEqual({o[0] for o in sprite_boxes} & tap_cells, tap_cells)     # all four ids exist
+        tapped_seen = set()
         for who, _name, _sprite, (x, y) in T.BAR_CROWD:
             px, py = x * 32, y * 32 + 26
             body = (px - 9, py - 5, 18, 10)
@@ -1038,23 +1061,33 @@ class A9BarOfficeCloak(unittest.TestCase):
             self.assertTrue(32 + 8 <= body[0] and body[0] + body[2] <= 352 - 32 - 8 and body[1] >= 64 + 8, (who, body))
             for c in col + lanes:
                 self.assertFalse(L._overlap(body, c), (who, body, c))
-            # Gap from the feet to each object's 32x32 cell. The brief wants 32 px; the bar's 15 objects leave one
-            # free point at 32 px and 34 at 24 px, so five stand-ins cannot all keep that. Measured departure: 16 px
-            # to any object, and 23 px to the four objects a player taps next to a stand-in (duffel, cash-up slip,
-            # clicker, sign-in sheet). The ids are matched by suffix so the test does not depend on the real ids.
-            for oid, ox, oy in objects:
-                dx = max(ox - px, 0, px - (ox + 32))
-                dy = max(oy - py, 0, py - (oy + 32))
-                dist = (dx * dx + dy * dy) ** 0.5
-                self.assertGreaterEqual(dist, 16, (who, oid))
-                if any(t.split("_", 1)[1] in oid for t in tap_cells):
-                    self.assertGreaterEqual(dist, 23, (who, oid, "tapped object"))
+            # Fix 3 (R2 M1): the A8 hall figure box (x +/-10, y p-56..p+12 from the position point p), not the feet,
+            # against each object's sprite box. A figure that overlaps a sprite hides it or steals its tap, and the
+            # fix-2 feet-to-cell rule let Menon stand over the snack dish. The A8 hall asks 32 px from the sprite
+            # centre; the bar's 15 objects leave room for one such point, so the measured departure (search in
+            # H/work/A9/fix3/feasible.py, four figures at most) is: figure box at least 10 px clear of every sprite box
+            # (no figure on a prop) and at least 18 px from every sprite centre, 18.5 px for the four tapped objects.
+            fig = (x * 32 - 10, y * 32 - 56, 20, 68)
+            for oid, ox, oy, ow, oh in sprite_boxes:
+                bdx = max(ox - (fig[0] + fig[2]), 0, fig[0] - (ox + ow))
+                bdy = max(oy - (fig[1] + fig[3]), 0, fig[1] - (oy + oh))
+                self.assertGreaterEqual((bdx * bdx + bdy * bdy) ** 0.5, 10, (who, oid, "figure on a sprite"))
+                cx, cy = ox + ow / 2, oy + oh / 2
+                cdx = max(fig[0] - cx, 0, cx - (fig[0] + fig[2]))
+                cdy = max(fig[1] - cy, 0, cy - (fig[1] + fig[3]))
+                centre = (cdx * cdx + cdy * cdy) ** 0.5
+                self.assertGreaterEqual(centre, 18, (who, oid))
+                if oid in tap_cells:
+                    tapped_seen.add(oid)
+                    self.assertGreaterEqual(centre, 18.5, (who, oid, "tapped object"))
             # 48 px (the engine's CAUGHT_RADIUS) from every other stand-in and every real bar NPC, feet to feet
             for w2, _n2, _s2, (x2, y2) in T.BAR_CROWD:
                 if w2 != who:
                     self.assertGreaterEqual(((px - x2 * 32) ** 2 + (py - (y2 * 32 + 26)) ** 2) ** 0.5, 47.9, (who, w2))
             for hid, (hx, hy) in homes.items():
                 self.assertGreaterEqual(((px - hx) ** 2 + (py - (hy + 26)) ** 2) ** 0.5, 47.9, (who, hid))
+        self.assertEqual(tapped_seen, tap_cells)        # all four tapped objects were measured (a wrong id fails here)
+        self.assertEqual(len(tapped_seen), 4)
 
         def cells(box, padx, pad_lo, pad_hi, py=0):
             left, top, w, h = box
@@ -1245,10 +1278,33 @@ class A9BarOfficeCloak(unittest.TestCase):
             return best
         old = [(o[1], o[2], o[3], o[4]) for o in objs(L.BUILDERS["room_lodge_bar"](), "Object Layer 1")]
         new = self._col("lodge_bar")
+        # fix 3 (R2 minor 1): Kwame stands at (92.8, 124.8), feet 150.8, so rows y 100-160 are his: there the lane is
+        # main's exactly. The chair foot narrows y 240 only, 90 px south of him, in the SW corner.
+        for y, a, b in zip(range(72, 256, 4), lane(old), lane(new)):
+            if 100 <= y <= 160:
+                self.assertEqual(a, b, ("Kwame's rows", y))
         for y, (a, b) in zip(range(72, 256, 4), zip(lane(old), lane(new))):
             # A new low collision (id 37, a chair foot at x 83-94, y 240-248) takes the lane from 80 to 51 px at that one
             # row, so the rule is: never narrower than on main, or else still 48 px (three body widths) wide.
             self.assertGreaterEqual(b, min(a, 48), (y, a, b))
+
+    def test_south_west_lane_at_y_240_stays_32_px_open_with_the_stand_in_berths(self):
+        """Fix 3 (R2 minor 1): at y 240 the chair foot (x 83-94) leaves 51 px of the west lane; with each stand-in's
+        berth (body 18x10 at its feet, 16 px either side, 8 px above and below) added, the widest free run in x 32-112
+        is still at least 32 px, so the south-west corner is not closed."""
+        sys.path.insert(0, str(ROOT / "tools" / "eh_art"))
+        import make_lodge_art_test as T
+        rects = list(self._col("lodge_bar"))
+        for _w, _n, _s, (x, y) in T.BAR_CROWD:
+            px, py = x * 32, y * 32 + 26
+            rects.append((px - 9 - 16, py - 5 - 8, 18 + 32, 10 + 16))
+        for y in (236, 240, 244):
+            run = widest = 0
+            for x in range(32, 112):
+                hit = any(rx <= x < rx + rw and ry <= y < ry + rh for rx, ry, rw, rh in rects)
+                run = 0 if hit else run + 1
+                widest = max(widest, run)
+            self.assertGreaterEqual(widest, 32, (y, widest))
 
     def test_wronas_tablet_is_reachable_from_the_east_lane_E4(self):
         """E4: the tablet (246, 86) sits on the back wall's east end; a 14x8 body from the east lane (296, 96) reaches

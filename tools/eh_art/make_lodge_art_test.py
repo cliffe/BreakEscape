@@ -128,26 +128,31 @@ HALL_CROWD = [
     ("gwen", "Gwen Pryce", "female_office_worker_v2", (2.38, 7.12)),     # display case, west of it
     ("oduya", "Delphine Oduya", "female_blowse_v2", (2.1, 5.5)),       # west column, south of the pew, clear of the clock and the west door lane
     ("wrona", "Tomasz Wrona", "male_security_guard_v2", (8.5, 3.3)),    # north-east, south of the east door lane and beside Menon; reached up the open east lane
-    ("quayle", "Prof. Harriet Quayle", "female_scientist_v2", (6.65, 7.1)),  # (fix 2: feet < 256; 6.65 keeps 32 px from the bag tap) south of the side table, clear of the bag and flight case
-    ("hargreaves", "Mei Lin Hargreaves", "female_telecom_v2", (4.6, 7.12)),   # aisle, south of the AV table
-    ("secretary", "Siobhan Doyle", "female_nurse1_v2", (5.5, 7.12)),          # aisle
+    # A9 fix 3 (R2 M2): the three aisle stand-ins are 48 px apart, feet to feet (Hargreaves 3.9, secretary 5.4, Quayle
+    # 6.9 on y 7.18 so her figure box keeps 32 px from the bag tap), after the fix-2 move left Hargreaves and the
+    # secretary 28.8 px apart and a Hargreaves tap opened Quayle.
+    ("quayle", "Prof. Harriet Quayle", "female_scientist_v2", (6.9, 7.18)),  # feet < 256; south of the side table, clear of the bag and flight case
+    ("hargreaves", "Mei Lin Hargreaves", "female_telecom_v2", (3.9, 7.12)),   # aisle, south of the AV table
+    ("secretary", "Siobhan Doyle", "female_nurse1_v2", (5.4, 7.12)),          # aisle
 ]
 # A8 diag: every stand-in has a one-line story so a tap opens a talk, not a "No story path" warning.
 HALL_CROWD_INK = {who: f"scenarios/test_eh_lodge_art/ink/hall_{who}.json"
                   for who in ("gwen", "oduya", "wrona", "quayle", "hargreaves", "secretary")}
 
-# A9: the bar's crowd. Oduya and Wrona are the bar's own NPCs (home points in the lodge); these five are the other
+# A9: the bar's crowd. Oduya and Wrona are the bar's own NPCs (home points in the lodge); these four are the other
 # suspects the H2 needs list sends to the bar. Static stand-ins in the open floor south of the tables and east of the
 # counter, hidden rows (y >= 256) and the two door lanes (W x32-92, E x260-320, y64-118) left clear. Ids t_bar_<who>.
 BAR_CROWD = [
     # Fix 2 (M1/M2): positions are tile coordinates of the sprite's position point; the FEET are 26 px lower
     # (engine BODY_DY), so every row is chosen by feet y (< 256, the cloakroom's back wall hides rows 256-320).
-    # Feet (px): gwen (56,243.6) menon (160,243.6) quayle (300.8,243.6) hargreaves (300.8,195.6) secretary (232,176.4).
-    ("gwen", "Gwen Pryce", "female_office_worker_v2", (1.75, 6.8)),
-    ("menon", "Ravi Menon", "male_nerd_v2", (5.0, 6.8)),
-    ("quayle", "Prof. Harriet Quayle", "female_scientist_v2", (9.4, 6.8)),
-    ("hargreaves", "Mei Lin Hargreaves", "female_telecom_v2", (9.4, 5.3)),
-    ("secretary", "Siobhan Doyle", "female_nurse1_v2", (7.25, 4.7)),
+    # Fix 3 (R2 M1): the rule is the A8 hall figure box (x +/-10, y p-56..p+12) against every object's sprite box.
+    # A search of the whole floor (H/work/A9/fix3/feasible.py) found room for four such figures at most, not five, so
+    # Hargreaves leaves the bar (he stays in the hall). Feet (px): gwen (49.6,173.2) quayle (49.6,221.2)
+    # menon (214.4,246.8) secretary (246.4,195.6).
+    ("gwen", "Gwen Pryce", "female_office_worker_v2", (1.55, 4.6)),
+    ("quayle", "Prof. Harriet Quayle", "female_scientist_v2", (1.55, 6.1)),
+    ("menon", "Ravi Menon", "male_nerd_v2", (6.7, 6.9)),
+    ("secretary", "Siobhan Doyle", "female_nurse1_v2", (7.7, 5.3)),
 ]
 BAR_CROWD_INK = {who: f"scenarios/test_eh_lodge_art/ink/bar_{who}.json" for who, *_ in BAR_CROWD}
 
