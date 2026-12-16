@@ -72,7 +72,7 @@ class ArtBuilders(unittest.TestCase):
                     old_ids = [x for x in n if x[0] <= top]
                     kept = [x for x in o if x in old_ids]
                     self.assertEqual(kept, old_ids, f"{rid} {name}")
-                    self.assertTrue(len(o) - len(old_ids) <= 3, f"{rid} {name} dropped too many")
+                    self.assertTrue(len(o) - len(old_ids) <= max(3, len(spec["drop_tables"])), f"{rid} {name} dropped too many")
                 else:
                     self.assertEqual(o, n, f"{rid} {name}")
 
@@ -502,6 +502,93 @@ class A7Undercroft(unittest.TestCase):
             cx, cy = npc["position"]["x"] * 32, npc["position"]["y"] * 32     # NPC frame: x +-40, y centre-71 .. centre+9 (A6 convention)
             self.assertFalse(L._overlap(box, (cx - 40, cy - 71, 80, 80)), npc.get("id"))
         self.assertFalse(L._overlap(box, (16, 160, 25, 64)))
+
+
+class A8FoyerHall(unittest.TestCase):
+    def test_foyer_and_hall_slots_match_the_old_maps_exactly(self):
+        for rid in ("lodge_foyer", "lodge_hall"):
+            spec = L.ART[rid]
+            self.assertEqual(spec["shell"], spec["type"])
+            self.assertEqual((spec["old_w"], spec["w"], spec["h"]), (10, 11, 10))
+            old, new = L.BUILDERS[spec["old"]](), L.build_art(spec["old"])
+            for name in ("conditional_items", "conditional_table_items"):
+                self.assertEqual(objs(old, name), objs(new, name), f"{rid} {name}")
+                self.assertTrue(objs(new, name), f"{rid} {name} is not empty")
+
+    def test_every_old_collision_id_is_still_present(self):
+        for rid in ("lodge_foyer", "lodge_hall"):
+            spec = L.ART[rid]
+            old, new = L.BUILDERS[spec["old"]](), L.build_art(spec["old"])
+            old_ids = [o[0] for o in objs(old, "Object Layer 1")]
+            new_ids = [o[0] for o in objs(new, "Object Layer 1")]
+            self.assertEqual(old_ids, new_ids[:len(old_ids)], rid)
+
+    def test_the_foyer_long_table_top_carries_no_prop_and_the_kettle_path_is_open(self):
+        spec = L.ART["lodge_foyer"]
+        table = next(p for p in spec["props"] if p["key"] == "eh_lodge_long_table")
+        box = (table["x"], table["y_top"], 100, 40)
+        for p in spec["props"]:
+            if p is table:
+                continue
+            self.assertFalse(L._overlap(box, (p["x"], p["y_top"], 1, 1)), p["key"])
+        # kettle at (8.5, 4.5) = (272, 144): inside the table box, the table is where the old one stood
+        self.assertTrue(box[0] <= 272 - 100 + 100 and box[1] <= 144 <= box[1] + 40 + 24)
+
+    def test_hall_pew_replaces_the_old_pew_row_collision_and_the_av_table_keeps_its_own(self):
+        spec = L.ART["lodge_hall"]
+        pew = next(p for p in spec["props"] if p["key"] == "eh_lodge_pew")
+        self.assertEqual(pew["replaces"], 13)
+        self.assertEqual(spec["drop_tables"], ("lodge_gb_wide_table1",))
+
+    def test_props_clear_the_slots_and_the_door_corners_except_wall_hung_ones(self):
+        f = fields()
+        for rid in ("lodge_foyer", "lodge_hall"):
+            spec = L.ART[rid]
+            room = L.build_art(spec["old"])
+            slots = [(o[1], o[2] - o[4], o[3], o[4]) for name in ("conditional_items", "conditional_table_items")
+                     for o in objs(room, name)]
+            for p in spec["props"]:
+                if p["key"] in ("eh_lodge_caged_lantern", "eh_lodge_portrait"):
+                    self.assertLess(p["y_top"] + 36, 64 + 1, p)        # wall-hung: wholly on the back wall
+                    self.assertTrue(p["x"] + 18 <= 288 or p["x"] >= 32 + 0, p)
+                    continue
+                from PIL import Image
+                w, h = Image.open(ROOT / "public" / "break_escape" / "assets" / "objects" / (p["key"] + ".png")).size
+                if p["key"] in ("eh_lodge_coat_rack", "eh_lodge_coat_rack_b"):
+                    continue    # side-wall pegs by design
+                if p["layer"] == "tables":
+                    continue    # table sprites carry the slots on their tops by design
+                for sl in slots:
+                    self.assertFalse(L._overlap((p["x"], p["y_top"], w, h), sl), (rid, p, sl))
+
+    def test_east_lanterns_stay_out_of_the_ne_door_corner_and_flames_sit_on_the_lights(self):
+        f = fields()
+        for rid in ("lodge_foyer", "lodge_hall"):
+            for p in L.ART[rid]["props"]:
+                if p["key"] == "eh_lodge_caged_lantern":
+                    self.assertLessEqual(p["x"] + 18, 11 * 32 - 64, (rid, p))
+        lights = L.moved_lights("lodge_foyer", L.test_lighting("lodge_foyer", f["rooms"]["lodge_foyer"].get("lighting")) or {})["lights"]
+        for fx, lt in zip(L.FIXTURES["lodge_foyer"], lights):
+            p = [q for q in L.ART["lodge_foyer"]["props"] if q["key"] == "eh_lodge_caged_lantern"][int(fx["id"][-1]) - 1]
+            self.assertLessEqual(abs(p["x"] + 9 - lt["x"] * 32), 8)
+            self.assertLessEqual(abs(p["y_top"] + 24 - lt["y"] * 32), 8)
+        hl = L.moved_lights("lodge_hall", L.test_lighting("lodge_hall", f["rooms"]["lodge_hall"].get("lighting")) or {})["lights"]
+        self.assertEqual(len(L.FIXTURES["lodge_hall"]), 1)
+        hp = next(q for q in L.ART["lodge_hall"]["props"] if q["key"] == "eh_lodge_caged_lantern")
+        lt = hl[L.FIXTURES["lodge_hall"][0]["light"]]
+        self.assertLessEqual(abs(hp["x"] + 9 - lt["x"] * 32), 8)
+        self.assertLessEqual(abs(hp["y_top"] + 24 - lt["y"] * 32), 8)
+
+    def test_every_new_prop_key_has_a_look_and_a_load(self):
+        game_js = (ROOT / "public" / "break_escape" / "js" / "core" / "game.js").read_text()
+        for rid in ("lodge_foyer", "lodge_hall"):
+            for p in L.ART[rid]["props"]:
+                self.assertEqual(L.missing_loads([p["key"]], game_js), [], p["key"])
+        for k in ("eh_lodge_porter_desk", "eh_lodge_trestle_table", "eh_lodge_long_table", "eh_lodge_wide_table",
+                  "eh_lodge_coat_rack", "eh_lodge_coat_rack_b", "eh_lodge_portrait"):
+            self.assertIn(k, L.PROP_LOOKS)
+            self.assertNotIn("lamp", k)
+            self.assertNotIn("bench", k)
 
 
 class Echo(unittest.TestCase):

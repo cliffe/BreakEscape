@@ -129,6 +129,18 @@
    "foot": 9,
    "source": "measured"
   },
+  "eh_lodge_long_table": {
+   "foot": 29,
+   "source": "measured"
+  },
+  "eh_lodge_trestle_table": {
+   "foot": 57,
+   "source": "measured"
+  },
+  "eh_lodge_wide_table": {
+   "foot": 29,
+   "source": "measured"
+  },
   "lodge_gb_bar_counter1": {
    "foot": 16,
    "source": "measured"
@@ -230,6 +242,7 @@
   "eh_layer_a_desk",
   "eh_lodge_exec_desk",
   "eh_lodge_reading_table_lamp",
-  "lodge_gb_porter_desk1"
+  "lodge_gb_porter_desk1",
+  "eh_lodge_porter_desk"
  ]
 }
