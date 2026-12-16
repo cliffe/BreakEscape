@@ -54,6 +54,22 @@ test('a mid-call choice of the first call is not finished either', () => {
     assert.equal(savedCallPositionFinished(savedAt('selling_menu'), storyJson), false);
 });
 
+test('a hub knot with a lone exit choice among others (Vance cut_2_go) is not finished', () => {
+    const vance = JSON.parse(readFileSync(join(root, 'scenarios/m10_full_disclosure/ink/m10_vance_phone.json'), 'utf8').replace(/^\ufeff/, ''));
+    const s = new ink.Story(JSON.stringify(vance));
+    s.ChoosePathString('cut_2.cut_2_go');
+    while (s.canContinue) s.Continue();
+    assert.equal(savedCallPositionFinished(s.state.ToJson(), vance), false);
+});
+
+test('a story parked on `start` of Victoria\'s line (only hangs up) is finished', () => {
+    const vic = JSON.parse(readFileSync(join(root, 'scenarios/m10_full_disclosure/ink/m10_victoria_line.json'), 'utf8').replace(/^\ufeff/, ''));
+    const s = new ink.Story(JSON.stringify(vic));
+    s.ChoosePathString('start');
+    while (s.canContinue) s.Continue();
+    assert.equal(savedCallPositionFinished(s.state.ToJson(), vic), true);
+});
+
 test('missing, malformed or choiceless state answers false (resume as before)', () => {
     assert.equal(savedCallPositionFinished(null, storyJson), false);
     assert.equal(savedCallPositionFinished('not json', storyJson), false);
@@ -65,8 +81,10 @@ test('the ring, banner answer and handset paths hand the phone a fallback knot',
     const dom = read('minigames/phone-chat/phone-ringer-dom.js');
     const mgr = read('systems/npc-manager.js');
     const mini = read('minigames/phone-chat/phone-chat-minigame.js');
-    assert.match(dom, /resume: true, resumeKnot: offer\.knot/);
+    assert.match(dom, /resume: true, \.\.\.\(offer\.resume \? \{ resumeKnot: offer\.knot \}/);
     assert.match(mgr, /resume: true, resumeKnot: knotToUse/);
     assert.match(mini, /savedCallPositionFinished\(npc\.storyState, this\.conversation\.storyJson\)/);
     assert.match(mini, /explicitStartKnot = this\.params\.resumeKnot/);
+    // the fallback is for the NPC the call was made for, and only for a resume: true open
+    assert.match(mini, /this\.params\?\.resume === true && this\.params\.resumeKnot\s+&& \(!this\.params\.npcId \|\| this\.params\.npcId === npcId\)/);
 });

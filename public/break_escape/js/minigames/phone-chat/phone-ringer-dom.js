@@ -457,9 +457,11 @@ export function installPhoneRinger(win = window) {
                     phoneId: npc.phoneId || 'player_phone',
                     // resume: a re-ring of an unfinished call restores the saved story. The phone
                     // falls back to resumeKnot when that story is parked on a finished call's end
-                    // (a second call must not open on the first call's last choice)
+                    // (a second call must not open on the first call's last choice). Only a
+                    // mapping-level resume carries the fallback: a forced call that re-rings
+                    // after a hit (resumeCall) keeps restoring its saved story as before.
                     startKnot: (!outgoing && info.resume && npc.storyState) ? null : offer.knot,
-                    ...((!outgoing && info.resume && npc.storyState) ? { resume: true, resumeKnot: offer.knot } : {}),
+                    ...((!outgoing && info.resume && npc.storyState) ? { resume: true, ...(offer.resume ? { resumeKnot: offer.knot } : {}) } : {}),
                     title: npc.displayName || 'Phone',
                     theme: npc.phoneTheme,
                     disableClose: !!offer.disableClose,

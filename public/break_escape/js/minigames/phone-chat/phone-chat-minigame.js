@@ -704,7 +704,7 @@ export class PhoneChatMinigame extends MinigameScene {
         // opens at its own knot, as a first call would. The old call's saved position would
         // otherwise swallow it (m10 Ghost's second call opened on "(Put the handset down.)").
         if (!explicitStartKnot && !this._startKnotUsed && this.params?.resume === true && this.params.resumeKnot
-            && npc.storyState && savedCallPositionFinished(npc.storyState, this.conversation.storyJson)) {
+            && (!this.params.npcId || this.params.npcId === npcId) && npc.storyState && savedCallPositionFinished(npc.storyState, this.conversation.storyJson)) {
             explicitStartKnot = this.params.resumeKnot;
             this._startKnotUsed = true;
             targetKnot = explicitStartKnot;
