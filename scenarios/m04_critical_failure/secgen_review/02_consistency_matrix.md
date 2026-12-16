@@ -1,3 +1,5 @@
+> Superseded by SecGen commit 805c39be9 (20 Nov redesign): the old four-module chain with a sudoedit escalation no longer exists. Read the VM sheet and the XML instead.
+
 # m04 Critical Failure — SecGen/VM consistency matrix
 
 Value-by-value cross-layer table. *(per-build)* marks values generated at build time

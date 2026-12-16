@@ -261,18 +261,6 @@
       "optional": false
     },
     {
-      "id": "vmch_submit_erlang_rce_flag",
-      "label": "Submit proof of the Erlang/OTP SSH foothold",
-      "kind": "vm",
-      "optional": false
-    },
-    {
-      "id": "vmfl_submit_erlang_rce_flag",
-      "label": "Erlang Rce Flag",
-      "kind": "flag",
-      "optional": false
-    },
-    {
       "id": "vmch_submit_privesc_flag",
       "label": "Submit the root-only charge-ceiling override",
       "kind": "vm",
@@ -281,6 +269,18 @@
     {
       "id": "vmfl_submit_privesc_flag",
       "label": "Privesc Flag",
+      "kind": "flag",
+      "optional": false
+    },
+    {
+      "id": "vmch_submit_erlang_rce_flag",
+      "label": "Submit proof of the Erlang/OTP SSH foothold",
+      "kind": "vm",
+      "optional": false
+    },
+    {
+      "id": "vmfl_submit_erlang_rce_flag",
+      "label": "Erlang Rce Flag",
       "kind": "flag",
       "optional": false
     }
@@ -502,23 +502,23 @@
       "soft": true
     },
     {
-      "from": "vmch_submit_erlang_rce_flag",
-      "to": "vmfl_submit_erlang_rce_flag",
-      "soft": false
-    },
-    {
-      "from": "vmfl_submit_ftp_intel_flag",
-      "to": "vmch_submit_erlang_rce_flag",
-      "soft": true
-    },
-    {
       "from": "vmch_submit_privesc_flag",
       "to": "vmfl_submit_privesc_flag",
       "soft": false
     },
     {
-      "from": "vmfl_submit_erlang_rce_flag",
+      "from": "vmfl_submit_ftp_intel_flag",
       "to": "vmch_submit_privesc_flag",
+      "soft": true
+    },
+    {
+      "from": "vmch_submit_erlang_rce_flag",
+      "to": "vmfl_submit_erlang_rce_flag",
+      "soft": false
+    },
+    {
+      "from": "vmfl_submit_privesc_flag",
+      "to": "vmch_submit_erlang_rce_flag",
       "soft": true
     },
     {

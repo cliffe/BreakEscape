@@ -411,6 +411,16 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           "status": "active"
         },
         {
+          "taskId": "submit_privesc_flag",
+          "title": "Submit the root-only charge-ceiling override",
+          "type": "submit_flags",
+          "targetFlags": ["flag_station_dropsite:bms_jump_server-flag3"],
+          "targetCount": 1,
+          "currentCount": 0,
+          "showProgress": true,
+          "status": "active"
+        },
+        {
           "taskId": "exploit_erlang_ssh_vulnerability",
           "title": "Get a foothold on the BMS jump server",
           "type": "custom",
@@ -422,16 +432,6 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           "title": "Submit proof of the Erlang/OTP SSH foothold",
           "type": "submit_flags",
           "targetFlags": ["flag_station_dropsite:bms_jump_server-flag4"],
-          "targetCount": 1,
-          "currentCount": 0,
-          "showProgress": true,
-          "status": "active"
-        },
-        {
-          "taskId": "submit_privesc_flag",
-          "title": "Submit the root-only charge-ceiling override",
-          "type": "submit_flags",
-          "targetFlags": ["flag_station_dropsite:bms_jump_server-flag3"],
           "targetCount": 1,
           "currentCount": 0,
           "showProgress": true,
@@ -1161,7 +1161,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "eventPattern": "room_entered:engineering_workshop",
               "onceOnly": true,
               "setGlobal": { "recon_guide_offered": true, "vuln_guide_offered": true, "server_room_reached": true, "lockpicking_guide_offered": true },
-              "sendTimedMessage": { "delay": 3000, "message": "You're in the workshop. That terminal's on the OT network: scan the BMS jump server. Four flags: status page, FTP drop, their way back in, root override." }
+              "sendTimedMessage": { "delay": 3000, "message": "You're in the workshop. That terminal's on the OT network: scan the BMS jump server. Four flags: status page, FTP drop, root override, their way back in." }
             },
             <%# Round 2 (re-review m7): the 87-word workshop text split in two. The
                 guides offer and the tool-case pointer (fix 2a) follow it. %>

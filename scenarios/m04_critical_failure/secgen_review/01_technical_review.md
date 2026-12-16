@@ -1,3 +1,5 @@
+> Superseded by SecGen commit 805c39be9 (20 Nov redesign): the old four-module chain with a sudoedit escalation no longer exists. Read the VM sheet and the XML instead.
+
 # m04 Critical Failure — SecGen/VM integration review
 
 Cross-layer consistency review of the SAFETYNET mission 4 VM integration, against the

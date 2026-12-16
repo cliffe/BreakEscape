@@ -112,10 +112,10 @@ flowchart TD
   vmfl_submit_network_scan_flag{"Network Scan Flag"}
   vmch_submit_ftp_intel_flag["Submit the intelligence file from their FTP service"]
   vmfl_submit_ftp_intel_flag{"Ftp Intel Flag"}
-  vmch_submit_erlang_rce_flag["Submit proof of the Erlang/OTP SSH foothold"]
-  vmfl_submit_erlang_rce_flag{"Erlang Rce Flag"}
   vmch_submit_privesc_flag["Submit the root-only charge-ceiling override"]
   vmfl_submit_privesc_flag{"Privesc Flag"}
+  vmch_submit_erlang_rce_flag["Submit proof of the Erlang/OTP SSH foothold"]
+  vmfl_submit_erlang_rce_flag{"Erlang Rce Flag"}
 
   door_engineering_workshop --> engineering_workshop
   door_battery_hall_2 --> battery_hall_2
@@ -160,10 +160,10 @@ flowchart TD
   vmch_submit_network_scan_flag --> vmfl_submit_network_scan_flag
   vmch_submit_ftp_intel_flag --> vmfl_submit_ftp_intel_flag
   vmfl_submit_network_scan_flag -.-> vmch_submit_ftp_intel_flag
-  vmch_submit_erlang_rce_flag --> vmfl_submit_erlang_rce_flag
-  vmfl_submit_ftp_intel_flag -.-> vmch_submit_erlang_rce_flag
   vmch_submit_privesc_flag --> vmfl_submit_privesc_flag
-  vmfl_submit_erlang_rce_flag -.-> vmch_submit_privesc_flag
+  vmfl_submit_ftp_intel_flag -.-> vmch_submit_privesc_flag
+  vmch_submit_erlang_rce_flag --> vmfl_submit_erlang_rce_flag
+  vmfl_submit_privesc_flag -.-> vmch_submit_erlang_rce_flag
   bms_jump_server_terminal --> vmch_submit_network_scan_flag
   main_entrance --> operations_office
   operations_office --> scada_control_room
@@ -181,8 +181,8 @@ flowchart TD
   class rfid_cloner,lock_pick_kit,cyberchef_workstation,vance_s_email_unscheduled_crew,scada_hmi_main_display,fingerprint_kit,optigrid_job_card_4782_back_page,bypass_module_config_sheet,access_control_export_hv_plant_room,analogue_thermometer_rack_bank_c_wall,h_gas_detector_panel,duty_round_panel,social_fabric_safehouse_card_encoded item
   class npc_robert_vance,facility_access_keycard_level_1,spare_keycard_level_1,npc_entropy_operative_relay,workshop_keycard_level_2,npc_voltage_critical_mass key
   class action_meet_robert_vance,action_deal_with_voltage action
-  class bms_jump_server_terminal,vmch_submit_network_scan_flag,vmch_submit_ftp_intel_flag,vmch_submit_erlang_rce_flag,vmch_submit_privesc_flag vm
-  class vmfl_submit_network_scan_flag,vmfl_submit_ftp_intel_flag,vmfl_submit_erlang_rce_flag,vmfl_submit_privesc_flag flag
+  class bms_jump_server_terminal,vmch_submit_network_scan_flag,vmch_submit_ftp_intel_flag,vmch_submit_privesc_flag,vmch_submit_erlang_rce_flag vm
+  class vmfl_submit_network_scan_flag,vmfl_submit_ftp_intel_flag,vmfl_submit_privesc_flag,vmfl_submit_erlang_rce_flag flag
 
   classDef optional stroke-dasharray:5 2
   class facility_access_keycard_level_1,spare_keycard_level_1 optional
@@ -296,10 +296,10 @@ flowchart TD
   vmfl_submit_network_scan_flag{"Network Scan Flag"}
   vmch_submit_ftp_intel_flag["Submit the intelligence file from their FTP service"]
   vmfl_submit_ftp_intel_flag{"Ftp Intel Flag"}
-  vmch_submit_erlang_rce_flag["Submit proof of the Erlang/OTP SSH foothold"]
-  vmfl_submit_erlang_rce_flag{"Erlang Rce Flag"}
   vmch_submit_privesc_flag["Submit the root-only charge-ceiling override"]
   vmfl_submit_privesc_flag{"Privesc Flag"}
+  vmch_submit_erlang_rce_flag["Submit proof of the Erlang/OTP SSH foothold"]
+  vmfl_submit_erlang_rce_flag{"Erlang Rce Flag"}
   aim_get_inside{{"Get Inside Albion Energy Storage"}}
   aim_confirm_the_lie{{"Confirm the Telemetry Is Lying"}}
   aim_reach_the_workshop{{"Reach the Engineering Workshop"}}
@@ -350,10 +350,10 @@ flowchart TD
   vmch_submit_network_scan_flag --> vmfl_submit_network_scan_flag
   vmch_submit_ftp_intel_flag --> vmfl_submit_ftp_intel_flag
   vmfl_submit_network_scan_flag -.-> vmch_submit_ftp_intel_flag
-  vmch_submit_erlang_rce_flag --> vmfl_submit_erlang_rce_flag
-  vmfl_submit_ftp_intel_flag -.-> vmch_submit_erlang_rce_flag
   vmch_submit_privesc_flag --> vmfl_submit_privesc_flag
-  vmfl_submit_erlang_rce_flag -.-> vmch_submit_privesc_flag
+  vmfl_submit_ftp_intel_flag -.-> vmch_submit_privesc_flag
+  vmch_submit_erlang_rce_flag --> vmfl_submit_erlang_rce_flag
+  vmfl_submit_privesc_flag -.-> vmch_submit_erlang_rce_flag
   bms_jump_server_terminal --> vmch_submit_network_scan_flag
   main_entrance --> operations_office
   operations_office --> scada_control_room
@@ -374,8 +374,8 @@ flowchart TD
   door_engineering_workshop -.-> aim_reach_the_workshop
   vmfl_submit_network_scan_flag -.-> aim_map_the_attack
   vmfl_submit_ftp_intel_flag -.-> aim_map_the_attack
-  vmfl_submit_erlang_rce_flag -.-> aim_map_the_attack
   vmfl_submit_privesc_flag -.-> aim_map_the_attack
+  vmfl_submit_erlang_rce_flag -.-> aim_map_the_attack
   door_plant_room -.-> aim_take_back_the_plant
   bms_jump_server_terminal -.-> aim_map_the_attack
   analogue_thermometer_rack_bank_c_wall -.-> aim_confirm_the_lie
@@ -386,8 +386,8 @@ flowchart TD
   class rfid_cloner,lock_pick_kit,cyberchef_workstation,vance_s_email_unscheduled_crew,scada_hmi_main_display,fingerprint_kit,optigrid_job_card_4782_back_page,bypass_module_config_sheet,access_control_export_hv_plant_room,analogue_thermometer_rack_bank_c_wall,h_gas_detector_panel,duty_round_panel,social_fabric_safehouse_card_encoded item
   class npc_robert_vance,facility_access_keycard_level_1,spare_keycard_level_1,npc_entropy_operative_relay,workshop_keycard_level_2,npc_voltage_critical_mass key
   class action_meet_robert_vance,action_deal_with_voltage action
-  class bms_jump_server_terminal,vmch_submit_network_scan_flag,vmch_submit_ftp_intel_flag,vmch_submit_erlang_rce_flag,vmch_submit_privesc_flag vm
-  class vmfl_submit_network_scan_flag,vmfl_submit_ftp_intel_flag,vmfl_submit_erlang_rce_flag,vmfl_submit_privesc_flag flag
+  class bms_jump_server_terminal,vmch_submit_network_scan_flag,vmch_submit_ftp_intel_flag,vmch_submit_privesc_flag,vmch_submit_erlang_rce_flag vm
+  class vmfl_submit_network_scan_flag,vmfl_submit_ftp_intel_flag,vmfl_submit_privesc_flag,vmfl_submit_erlang_rce_flag flag
   class aim_get_inside,aim_confirm_the_lie,aim_reach_the_workshop,aim_map_the_attack,aim_stop_the_runaway critical
   class aim_take_back_the_plant aim
 
