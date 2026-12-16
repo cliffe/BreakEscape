@@ -1,0 +1,25 @@
+{
+  "frameSize": 128,
+  "faceRect": [
+    58,
+    25,
+    20,
+    16
+  ],
+  "gestures": {
+    "give": {
+      "frames": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "fps": 8,
+      "source": "give_t01 f1,2,3,4,5,6",
+      "hold": 3
+    }
+  },
+  "source": "tools/pixellab_gestures.py: /animate-with-text-v3, rest as first and last frame; only the moving limb below y=42 is the frame's, the rest is the rest frame (lock). Column 0 is rest."
+}
