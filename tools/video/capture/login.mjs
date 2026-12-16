@@ -34,6 +34,8 @@ export function parseArgs(argv) {
     } else throw new Error(`unknown argument ${k}`);
   }
   if (!a.email) throw new Error('--email is required');
+  // Devise signs in by email only; a bare account name otherwise waits ~30 s for a token form that never shows.
+  if (!/^[^@\s]+@[^@\s]+$/.test(a.email)) throw new Error(`--email expects the full email address (name@domain), got "${a.email}"`);
   a.baseUrl = a.baseUrl.replace(/\/+$/, '');
   if (!a.out) {
     const dir = process.env.VIDEO_STATE_DIR || path.resolve('tmp');
