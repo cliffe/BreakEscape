@@ -165,7 +165,7 @@ VAR hax_suspect = ""
 - workshop_entered:
     Get to the power room. Then the shutter.
 - ghost_call_done:
-    Stair's open.
+    The stair down to the workshop's open.
 - security_office_entered:
     The handset. Answer it.
 - tripwire_tripped and not inner_door_open:
