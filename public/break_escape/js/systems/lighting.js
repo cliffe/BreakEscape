@@ -2412,7 +2412,9 @@ export class LightingSystem {
       if (otherId === roomId || !other?.map) continue;
       const o = rectOf(other);
       // any vertical overlap, the same rule as ownsPoint (utils/room-stacking.js), so fill and ownership agree
-      if (stacked && o.x === me.x + me.w - TILE_SIZE
+      // An east room strictly north (o.y < me.y) is skipped here: the north room already gives the overlap up to the
+      // south room (the rule below), so taking it off this fill too would leave those cells in no fill (drawn white).
+      if (stacked && o.x === me.x + me.w - TILE_SIZE && o.y >= me.y
           && Math.min(me.y + me.h, o.y + o.h) - Math.max(me.y, o.y) > 0) {
         pieces = pieces.flatMap(p => subtractRect(p, o)); // the east neighbour, not a north or south one
         continue;

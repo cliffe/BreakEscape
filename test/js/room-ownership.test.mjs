@@ -296,15 +296,19 @@ test('NPCBehavior.updateCurrentRoom: an NPC in the shared column is in the east 
 });
 
 // S3a review m2
-test('lighting fillAreas: a stacked room cedes the column to an east room overlapping it by any rows (same rule as ownsPoint)', () => {
-    // b starts 288 px up, so it overlaps a's top 32 rows (a north-side neighbour: only the east rule applies): ownsPoint cedes there, fillAreas now does too
+test('lighting fillAreas: a stacked room keeps the overlap with a strictly north east room (that room gives it up; ownsPoint still says b)', () => {
+    // b starts 288 px up, so it overlaps a's top 32 rows. b is strictly north, so b's fill gives the overlap to a (south-claim) and
+    // a keeps it: ownsPoint still says b owns the tile, but the light is a's, so no cell falls out of every fill (lighting-fill-coverage.test.mjs)
     const S = set({ a: [0, 0, 11, 10], b: [320, -288, 11, 10] });
     window.rooms = S.rs; window.roomDimensions = S.ds;
     window.roomOwnsPoint = (id, x, y) => stacking.ownsPoint(id, x, y, S.rs, S.ds);
     const A = LightingSystem.prototype.fillAreas.call({}, 'a');
+    const B = LightingSystem.prototype.fillAreas.call({}, 'b');
     const inA = (x, y) => A.some(p => x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h);
+    const inB = (x, y) => B.some(p => x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h);
     assert.equal(window.roomOwnsPoint('b', 335, 20), true);
-    assert.equal(inA(335, 20), false, 'a\'s fill gives up the point that b owns');
+    assert.equal(inA(335, 20), true, 'a\'s fill keeps the overlap that b, strictly north, gives up');
+    assert.equal(inB(335, 20), false, 'b\'s fill leaves it to a');
     assert.equal(inA(335, 100), true, 'rows b does not cover stay a\'s');
     delete window.roomOwnsPoint;
 });
