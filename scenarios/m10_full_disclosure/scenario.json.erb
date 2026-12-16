@@ -43,18 +43,16 @@
 #   flag 4  the core host                                   -> core_host_terminal
 # Three target machines plus an attack box. The monitoring host carries flags 1
 # and 2, the release host flag 3, the core host flag 4 (finale VM plan).
-# VM-WIRE: m10_vms and m10_stations below are wired to the SecGen draft
-# m10_full_disclosure.xml (not yet built). The three target system_names are
-# the draft's own (bunker_monitor, release_host, core_host); attack_vm is the
+# VM-WIRE: m10_vms and m10_stations below are wired to the SecGen scenario
+# m10_full_disclosure.xml (built and live-verified 4/4 on 20 Nov). The three target system_names are
+# the scenario's own (bunker_monitor, release_host, core_host); attack_vm is the
 # Kali box every launcher opens. Each station carries only its own flag, so its
 # flag is flag1 of its slice and the station-qualified targetFlags disambiguate
 # the two that sit on the monitoring host. The fallback flag strings are dev
-# placeholders; the built box generates the real values. F9 (confirm after the
-# build): the three hostnames, the flag values, that each station takes the
-# right flag, and that root login over SSH is refused on the release and core
-# hosts. (2026-11-11: the bunker_monitor index order [foothold, staging] was
-# checked statically against SecGen's reader and Hacktivity's flag import; see
-# spec_m10.md. Still confirm on the first build.) The four guide labUrls come with the lab sheets (written last).
+# placeholders; the built box generates the real values. The hostnames, the
+# flag stations and the bunker_monitor index order [foothold, staging] were
+# confirmed on the 20 Nov live run (4/4). Root login over SSH is left at the
+# distro default on the release and core hosts. The four guide labUrls come with the lab sheets.
 # Everything else derives from the two tables, so only these lines change.
 # ============================================================================
 
@@ -82,7 +80,7 @@ m10_stations = [
 ]
 # The attack box (HaX's racked field console). VM-WIRE: title and fallback ip.
 m10_attack_vm = 'attack_vm'
-m10_attack_fallback = { 'id' => 1, 'title' => 'kali', 'ip' => '172.16.0.3', 'enable_console' => true }
+m10_attack_fallback = { 'id' => 1, 'title' => 'attack_vm', 'ip' => '172.16.0.3', 'enable_console' => true }
 # Handoff B8 (m09's helper, 9a34d32f): each find carries its target's address, read by VM title from the
 # Hacktivity VM set; standalone, a neutral in-game phrase.
 vm_ip_for = lambda do |title, fallback|

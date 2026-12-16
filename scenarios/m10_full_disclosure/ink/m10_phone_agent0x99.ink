@@ -613,7 +613,7 @@ There's a maintenance tag on their gate terminal's lead. It names the host, the 
 // Scenario design R5 n2: an envelope, not a key. Teaching R2-n3: its find is an access code (a single token), not a login account.
 // Dialogue R5 n2/n4, puzzle chains R4 n4: beside the terminal, on the desk; one "his box".
 He's left an envelope beside his terminal, stamped CORE. His access code's in it. He wants you on his box.
-He walled it off, the same way the release service was. You've broken out of one of those tonight.
+He walled it off, an older way than the release service. You've broken out of one wall tonight already.
 He'll have kept himself a way out. Find it.
 -> support_hub
 
