@@ -1004,6 +1004,16 @@ const bridge = {
         return throttleFps(fps, { game: window.game?.game, scene: window.game }, opts);
     },
 
+    /** Called by the scene's tap handler (core/game.js) with the last tap's candidate list; read it with lastTapPick(). */
+    recordTapPick(record) {
+        this._lastTapPick = record;
+    },
+
+    /** The last tap's pick record: world point, pointer, camera scroll and zoom, each candidate's flags, what was shown. null before any tap. */
+    lastTapPick() {
+        return this._lastTapPick ? JSON.parse(JSON.stringify(this._lastTapPick)) : null;
+    },
+
     /** Colour grade hook: setGrade({ saturation, contrast }) applies it, setGrade(null) removes it. */
     setGrade(cfg) {
         return window.setColorGrade ? window.setColorGrade(cfg ?? null) : null;

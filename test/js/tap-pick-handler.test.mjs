@@ -1908,3 +1908,54 @@ test('R2 m2 stand wiring: the walk start from the pathfinder steers the stand', 
     assert.ok(west.w.win.__npcStandAllSides.alt.x < 164, 'west start: west stand');
     assert.ok(east.w.win.__npcStandAllSides.alt.x > 164, 'east start: east stand');
 });
+
+// ── B4c: the tap-pick debug record lives behind the test bridge only ──
+// The bridge module pulls in browser-only imports, so cut its two real methods out of the source instead
+const bridgeSrc = readFileSync(join(js, 'systems/test-bridge/index.js'), 'utf8');
+const bridgeMethod = (name) => {
+    const at = bridgeSrc.indexOf(`\n    ${name}(`);
+    assert.ok(at >= 0, `the bridge defines ${name}`);
+    return bridgeSrc.slice(at + 1, blockEnd(bridgeSrc, bridgeSrc.indexOf('{', at)));
+};
+const makeBridge = () => new Function(`return { ${bridgeMethod('recordTapPick')}, ${bridgeMethod('lastTapPick')} };`)();
+
+test('tap pick record: with the bridge on, a tap fills lastTapPick with the candidates, flags, world point, camera and final list', () => {
+    const player = { x: 140, y: 80 };
+    const sarah = npc('sarah', 150, 60, { depth: 80 });
+    const log_ = sprite('signin_log', 145, 62, 12, 8, { depth: 95 });
+    const w = world({ player, objects: [log_], npcs: [sarah] });
+    const bridge = makeBridge();
+    w.win.__test = bridge;
+    assert.equal(bridge.lastTapPick(), null, 'nothing before a tap');
+    w.tap(150, 58);                              // her uncovered figure, near the log only
+    assert.deepEqual(w.log, ['talk:sarah']);
+    const rec = bridge.lastTapPick();
+    assert.ok(rec, 'the record is filled');
+    assert.equal(rec.worldX, 150);
+    assert.equal(rec.worldY, 58);
+    assert.equal(rec.pointerX, 150);
+    assert.equal(rec.scrollX, 0);
+    assert.equal(rec.zoom, 1);
+    const byId = Object.fromEntries(rec.candidates.map(c => [c.label, c]));
+    assert.equal(byId.sarah.isNpc, true);
+    assert.equal(byId.sarah.underTap, true);
+    assert.equal(byId.sarah.inBounds, true);
+    assert.equal(byId.sarah.leavingNpc, false);
+    assert.equal(byId.signin_log.isNpc, false);
+    assert.equal(byId.signin_log.onObjectNear, false);
+    assert.deepEqual(rec.shown, ['sarah']);
+    assert.deepEqual(rec.far, { objects: [], npcs: [] });
+});
+
+test('tap pick record: with the bridge off, a tap records nothing and still talks to her', () => {
+    const player = { x: 140, y: 80 };
+    const sarah = npc('sarah', 150, 60, { depth: 80 });
+    const log_ = sprite('signin_log', 145, 62, 12, 8, { depth: 95 });
+    const w = world({ player, objects: [log_], npcs: [sarah] });
+    assert.equal(w.win.__test, undefined);
+    w.tap(150, 58);
+    assert.deepEqual(w.log, ['talk:sarah']);
+    assert.equal(w.win.__test, undefined, 'no bridge, no global record');
+    assert.equal(Object.keys(w.win).some(k => /tappick/i.test(k)), false);
+    assert.equal(makeBridge().lastTapPick(), null, 'a fresh bridge starts empty');
+});

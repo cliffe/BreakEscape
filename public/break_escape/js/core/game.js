@@ -2795,6 +2795,22 @@ export async function create() {
             if (nearbyInteractables.length && nearbyInteractables.every(c => c.leavingNpc) && objectUnderTap()) {
                 nearbyInteractables = [];
             }
+            // Test bridge only (window.__test.lastTapPick): what this tap gathered and showed. No production global.
+            const tapBridge = window.__test;
+            if (tapBridge && typeof tapBridge.recordTapPick === 'function') {
+                const cam = this.cameras.main;
+                tapBridge.recordTapPick({
+                    worldX, worldY, pointerX: pointer.x, pointerY: pointer.y,
+                    scrollX: cam.scrollX, scrollY: cam.scrollY, zoom: cam.zoom ?? 1,
+                    candidates: nearClick.map(c => ({
+                        label: c.label, id: c.entityId ?? null, kind: c.kind ?? null,
+                        underTap: c.underTap ?? null, onObjectPixels: c.onObjectPixels ?? null, onObjectNear: c.onObjectNear ?? null,
+                        inBounds: c.inBounds ?? (c.isObject ? c.underTap : null), leavingNpc: c.leavingNpc ?? null, isNpc: !!c.isNpc
+                    })),
+                    far: { objects: farObjects.map(o => o.scenarioData?.id || o.name || null), npcs: farNpcs.map(n => n.npcId || null) },
+                    shown: nearbyInteractables.map(c => c.label)
+                });
+            }
             if (nearbyInteractables.length > 1) {
                 // Opening the menu stops a walk under way (D13), outside a fight
                 if (!fight) stopClickToMove();
