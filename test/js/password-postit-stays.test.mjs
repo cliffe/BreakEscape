@@ -34,11 +34,16 @@ copy('utils/author-html.js');
 copy('minigames/framework/base-minigame.js');
 copy('utils/remote-host-text.js');
 copy('minigames/password/password-minigame.js');
+copy('minigames/text-file/text-file-minigame.js');
+copy('minigames/vm-launcher/vm-launcher-minigame.js');
 
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 const { PasswordMinigame } = await import(pathToFileURL(join(dir, 'minigames/password/password-minigame.js')));
+const { TextFileMinigame } = await import(pathToFileURL(join(dir, 'minigames/text-file/text-file-minigame.js')));
+window.MinigameFramework = { registerMinigame() {} };
+const { VmLauncherMinigame: VMLauncherMinigame } = await import(pathToFileURL(join(dir, 'minigames/vm-launcher/vm-launcher-minigame.js')));
 const { PC_POSTIT_BUTTON_LABEL, PC_POSTIT_ADDED_LABEL, PC_POSTIT_ALREADY_LABEL } = await import(pathToFileURL(join(dir, 'utils/pc-monitor.js')));
 
 const NOTE = 'Sam: sokafor / [code]';
@@ -222,6 +227,46 @@ test('the helper: say gives the in-window cue and no toast; a throwing say falls
     const out = addPostitInPlace({ ...base, title: 'Postit Note - Other', say: () => { throw new Error('no line'); } });
     assert.ok(out.ok === true && out.added === true);
     assert.deepEqual(announced, ['Postit Note - Other'], 'fell back to the toast');
+});
+
+// Behaviour, not source text: the real add methods run with a stand-in window and their say
+// callback must reach the window's own line, with no toast
+
+test('the text-file reader\'s add speaks through its own notify line (no toast)', () => {
+    const lines = [];
+    announced = [];
+    window.announceNoteAdded = (n) => { announced.push(n); return true; };
+    window.addNote = () => ({ read: false });
+    const fake = {
+        pcScreen: { name: 'PC B', postitNote: 'a note' }, postitAdded: false, pcMonitor: null,
+        gameContainer: null, notify: (t, ok) => lines.push([t, ok]), showFailure: () => { throw new Error('failed'); }
+    };
+    TextFileMinigame.prototype.addPostitToNotebook.call(fake);
+    assert.equal(lines.length, 1);
+    assert.match(lines[0][0], /^Added ".*" to your notes\.$/);
+    assert.equal(lines[0][1], true);
+    assert.equal(announced.length, 0);
+    assert.equal(fake.postitAdded, true);
+});
+
+test('the VM terminal\'s add shows its cue in the window as plain text (no toast)', () => {
+    announced = [];
+    window.announceNoteAdded = (n) => { announced.push(n); return true; };
+    window.addNote = () => ({ read: false });
+    document.body.innerHTML = '<div id="msgs"></div>';
+    const host = document.getElementById('msgs');
+    const fake = {
+        postitNote: 'a note', postitAdded: false, params: { title: '<b>Box</b>' }, vm: null,
+        messageContainer: host, showFailure: () => { throw new Error('failed'); }
+    };
+    fake.sayInWindow = VMLauncherMinigame.prototype.sayInWindow;
+    VMLauncherMinigame.prototype.addPostitToNotebook.call(fake);
+    const line = host.firstElementChild;
+    assert.ok(line, 'a line is in the window');
+    assert.equal(line.getAttribute('role'), 'status');
+    assert.match(line.textContent, /^Added "Postit Note - <b>Box<\/b>" to your notes\.$/);
+    assert.equal(line.querySelector('b'), null, 'scenario text stays text');
+    assert.equal(announced.length, 0);
 });
 
 for (const [name, rel] of [['the share window', 'minigames/container/container-minigame.js'],
