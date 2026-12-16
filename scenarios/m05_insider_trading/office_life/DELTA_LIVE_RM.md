@@ -114,3 +114,15 @@ Fallback in recipe step 4 (drop 2.1) applies only if the re-run still fails.
 
 Assumption: the white mug in the pile at the desk's right end is the best candidate for `owen_mug`, from the recorded position (184,141) and the identical idle and sip crops; I could not isolate it.
 Assumption: the identical sip frames are a held drink pose, not a frozen sprite, going by the log's two pose reads 0.4 s apart.
+
+## RM rerun 3 (16 Dec, head 2160329249, game 24568; Haiku drove, Sonnet judged)
+
+Records: tmp/handover/missions/m05_office_delta/rm3/RESULT.md and JUDGE.md (crops in rm3/judge/).
+
+- Static gate 0 errors, 58 warnings (the recipe's 59 predated the `consumable` schema entry; recipe fixed in 81fedff2ed).
+- Mug on the desk surface: PASS (about 2 px handle overhang, nothing covered). Owen to mug centre about 20.8 px; reads as his: PASS.
+- Held cup while sipping vs the desk mug: UNSURE, leaning natural (his is plain white, the desk mug has a handle and dark coffee). Verdict: keep.
+- Owen drift at the sips under 0.2 px. Thirst forced to 5, first `using` at 4.97.
+- No-pickup check: PASS. Examine text only, inventory 5 before and after, HP 100 before and after, mug still in place.
+- Follow-up: the art shows a full cup and the text said "half full"; text now "Owen's mug, full to the brim. It stays on his desk." (d1b46a0f08).
+- Not settled: no native desk zoom, no mid-sip frame for the second shot, drink pose key unread.
