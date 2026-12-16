@@ -29,7 +29,7 @@ Covers DELTA_PLAN.md 10.2 and 10.3. Build commits are on `feat/m05-office-delta`
 
 ## Proof lessons (read before any run)
 
-1. Barks and pool lines never reach `drain`. Read them from `window.__test.combat.barkLog()` or `window.npcWorldBubbles.log`; note the log index before and after a step.
+1. Barks and pool lines never reach `drain`. Read barks from `window.__test.combat.barkLog()` or `window.npcWorldBubbles.log`, and voiced pool lines from `window.npcChatterVoice.log`; note the log index before and after a step.
 2. `setGlobal` re-emits a same value. A global passes on a false-to-true change; a same-value re-emit is harmless, never require exactly one event.
 3. `window.npcNeedsSystem.world.npcPos(id)` returns WORLD px, not room-local. Measure drift from the NPC's world spawn (record it first).
 4. The approach cell snaps to the 8 px grid, so allow about 6 px between the cell and the NPC's centre. HOME_EPS is 12.
@@ -111,7 +111,7 @@ Numbers pass while the picture can fail (the m04 failure), so this run ends in a
 - **R2a** One real punch on `owen_gallagher` (not a KO). Then walk out into the corridor and keep moving. Pass: he does not follow through the door and walks back to his desk (record `pos` every 5 s for 60 s). He fights back: walk away at once.
 - **R2b** Pass: `qdc_staff_struck` false to true; HaX holds the "Leave QDC's staff alone" text exactly once. Shot `hax_text.png`.
 - **R2c** Force thirst 5 on Owen after the hit. Pass: no `npc_use_started:owen_mug` for 5 real minutes (`offWhen qdc_staff_struck`).
-- **R2d** Pass: `qdc_staff_upset` is still false, and the break-room pools still speak (walk into the break room, read `barkLog()` and `npcWorldBubbles.log` for a chatter line from Thandiwe, Niamh or Bernadette within 3 minutes).
+- **R2d** Pass: `qdc_staff_upset` is still false, and the break-room pools still speak (pool lines are pair chats at the espresso machine, so force two of them urgent with `needs.set('thandiwe_moyo','caffeine',5)` and `needs.set('bernadette_lyons','caffeine',5)`, walk into the break room, and read `window.npcChatterVoice.log` for a line within 30 s; barkLog and npcWorldBubbles.log stay empty for pool lines; Sonnet check, games 24614, 24622).
 
 ## Run R3 (Haiku): Patricia and Halloran
 
