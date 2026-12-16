@@ -490,7 +490,7 @@ test('kit chain: mapping fields, barks, step-away and arrival rules (plan 4.5)',
     assert.ok(maps.filter((x) => x.m.eventPattern === 'episode_step_away' && !x.m.setGlobal).every((x) => x.host && x.m.onceOnly === true && opensTask(x.m) && !x.m.bark), where('other step-away mappings are host-only, once, and open a task (unlockTask, or unlockAim whose first task is that task) only'));
     assert.deepEqual(Object.keys(steps[0].m.setGlobal), [outG], where('step-away sets only the out global'));
     // every staff mapping listens on the out global, a kit_ global, or a chain event, with the out global in its condition
-    const chainEvents = /^(npc_returned_post|workstation_owner_\w+|npc_use_failed|conversation_closed|game_loaded|npc_arrived:[\w]+|npc_use_started:[\w]+)/;
+    const chainEvents = /^(npc_returned_post|workstation_owner_\w+|npc_use_failed|conversation_closed|game_loaded|npc_arrived:[\w]+|npc_use_started:[\w]+|npc_used:kit_sofa)/;
     for (const { m, who } of staffMaps.filter((x) => !episodeBark(x) && !isPreAttackCue(x.m, sc))) {
       const ev = m.eventPattern;
       // ca12d_desk_started: the reception desk's start global (D2); Julian is held at his desk while it runs

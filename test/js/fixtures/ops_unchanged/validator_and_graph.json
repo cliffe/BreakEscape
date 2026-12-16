@@ -3221,7 +3221,7 @@
       "graphHtmlHash": "651a960a79a052f66b24188b7dca91baa70f5625b8d23b66739d843b6ab389b2"
     },
     "ca12_visitor_tailgater": {
-      "sourceHash": "f93d75f643bf0343a599494ff415d8b8b36528db06ce4c07d2e276c14f88a2af",
+      "sourceHash": "06708e1b4a143706dfc7869cbed74a53e422d0ba2322de00f0e7ba15049fff11",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/ca12_visitor_tailgater/scenario.json.erb",
@@ -3302,7 +3302,7 @@
         "26. 💡 SUGGESTION: global 'kit_attack_done' is set (/rooms/training_room/npcs[0]/eventMappings[3]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
         "27. 💡 SUGGESTION: global 'ca12_door_cue' is set (/rooms/training_room/npcs[0]/eventMappings[25]/setGlobal) but nothing reads it: no condition, skipIfGlobal, global_variable_changed mapping, credit or music condition, objective field or ink VAR read mentions it. Either use it (gate a line, a credit or a hub choice on it) or drop the setter so it doesn't look like it matters (m05 mission_priority, m08 witness_heard).",
         "",
-        "ℹ Office-life sync budget (V8): workstation globals 3/24; office-life onceOnly mappings 2/10; small keys 5/64",
+        "ℹ Office-life sync budget (V8): workstation globals 3/24; office-life onceOnly mappings 3/10; small keys 6/64",
         "",
         "⚠️ Found 1 missing recommended field(s):",
         "",
