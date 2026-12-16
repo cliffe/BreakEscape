@@ -1182,7 +1182,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "onceOnly": true,
               "completeTask": "investigate_compromised_services",
               "setGlobal": { "erlang_guide_offered": true },
-              "sendTimedMessage": { "delay": 2000, "message": "That backdoor shell is already root: pull the charge-ceiling override from /root. The job card names the high port their Erlang/OTP SSH daemon listens on. Guide on request.", "skipIfGlobal": "flag_erlang_rce_submitted" }
+              "sendTimedMessage": { "delay": 2000, "message": "The job card names the high port their Erlang/OTP SSH daemon listens on. Guide on request. That backdoor shell is root: the /root override is a flag too.", "skipIfGlobal": "flag_erlang_rce_submitted" }
             },
             <%# 2026-11-20 redesign: the file-drop (FTP) stage already gives an
                 unauthenticated root shell, so there is no escalation step and no sudo
@@ -1453,10 +1453,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "condition": "globalVars.voltage_neutralised !== true && globalVars.anomaly_detected === true",
               "onceOnly": true
             },
-            <%# Blind run A (M3): the HUD clock starts here, and nothing said what it
-                counts down to; a player who had asked HaX earlier remembered "about
-                half an hour". This names the clock and what zero does. Nightshade's
-                briefing line ("I'll tell you how much time we actually have") pays off. %>
+            <%# Silent since the friction trim: the lights texts (attack_mechanism_known) name the clock and what zero does. %>
             {
               "eventPattern": "objective_aim_completed:map_the_attack",
               "condition": "globalVars.voltage_neutralised !== true && globalVars.attack_prevented !== true && globalVars.hydrogen_alarm !== true && globalVars.racks_vented !== true",

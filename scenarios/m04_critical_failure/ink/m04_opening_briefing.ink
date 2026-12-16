@@ -91,7 +91,7 @@ Agent HaX: Don't go in hoping to talk him round. He knows exactly what happens t
 
 Agent HaX: Cipher holds Battery Hall 1. Relay walks Hall 2. Static stays with Voltage in the plant room.
 
-Agent HaX: You don't have to fight all of them. Your cover and the cloner in your kit will get you further than your fists. If they make you, you're cleared to.
+Agent HaX: You don't have to fight them all. Your cover and the cloner in your kit will get you further. If they make you, you're cleared to.
 
 -> briefing_hub
 

@@ -53,7 +53,7 @@ Every other briefing line is word for word as on main (only moved between knots,
 
 | file:line | Old (main) | New |
 |---|---|---|
-| :94 (site topic) | "You don't have to fight all of them. Your cover and that cloner will get you past more than your fists will. If they make you, you're cleared to." (main :164) | "You don't have to fight all of them. Your cover and the cloner in your kit will get you further than your fists. If they make you, you're cleared to." |
+| :94 (site topic) | "You don't have to fight all of them. Your cover and that cloner will get you past more than your fists will. If they make you, you're cleared to." (main :164) | "You don't have to fight them all. Your cover and the cloner in your kit will get you further. If they make you, you're cleared to." |
 | :139 (orders) | "Credentials are in your kit. Find Robert Vance. He runs the site, and he's on shift." (main :195) | "Find Robert Vance. He runs the site and knows its systems, but he doesn't know about ENTROPY. Read him before you tell him anything." |
 | :141 (orders) | "So. Get in on the regulator cover. Find Vance, then get Nightshade his reading in Hall 1." (main :268) | "Then get Nightshade his reading in Hall 1." |
 | :151 (orders) | "Voltage has his hand on the trigger. The shutdown only holds once he's dealt with." (main :248), and "Whatever force it takes to stop that trigger. But I want Voltage breathing. He knows things." (main :166) | "Voltage has his hand on the trigger, and the shutdown only holds once he's dealt with. I want him breathing. He knows things." |
