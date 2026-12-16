@@ -20,8 +20,8 @@ Line numbers are in the new files. Globals, tags, knots and gates are unchanged.
 | m10_ghost_phone.ink:155 | Ghost | You turned me down once. I'm holding the stair lock from the duty desk. | You turned me down at St. Catherine's, so this isn't a deal. I want nothing from you. |
 | m10_ghost_phone.ink:156 | Ghost | (new) | I'm not in the bunker. I'm logged in to their duty desk from outside, and I control the Gallery Stair lock. |
 | m10_ghost_phone.ink:157 | Ghost | Vos buys for Zero Day. Zero Day wants the hospitals. | Pieter Vos is in the gallery to collect Zero Day's early copy of the database at four. |
-| m10_ghost_phone.ink:158 | Ghost | (new) | Zero Day sold me St. Catherine's. They'll sell every hospital hole in that copy to anyone who pays. |
-| m10_ghost_phone.ink:159 | Ghost | (new) | I hit one hospital with what they sold me. I won't help them sell the rest. |
+| m10_ghost_phone.ink:158 | Ghost | (new) | Zero Day sold me St. Catherine's, and they'll sell every hospital hole in that copy to anyone who pays. |
+| m10_ghost_phone.ink:159 | Ghost | (new) | I took down one hospital. I won't help them sell the rest. |
 | m10_ghost_phone.ink:161 | Ghost | (new, ghost_gift card) | I can open the stair now. You already have Fonoti's name. |
 | m10_ghost_phone.ink:163 | Ghost | I can open it now, and tell you who carries the card for the outer lock. | I can open the stair now, and tell you which guard carries the card for the outer lock. |
 | m10_ghost_phone.ink:165 | Ghost | My hand's on that door in the log, and I can't take it back. | The stair lock records whose login opens it. Mine would be the first trace of me anyone has. |

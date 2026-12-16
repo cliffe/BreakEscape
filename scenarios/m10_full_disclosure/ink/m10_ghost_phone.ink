@@ -155,8 +155,8 @@ I'm not selling. A clean exit, for once.
 You turned me down at St. Catherine's, so this isn't a deal. I want nothing from you.
 I'm not in the bunker. I'm logged in to their duty desk from outside, and I control the Gallery Stair lock.
 Pieter Vos is in the gallery to collect Zero Day's early copy of the database at four.
-Zero Day sold me St. Catherine's. They'll sell every hospital hole in that copy to anyone who pays.
-I hit one hospital with what they sold me. I won't help them sell the rest.
+Zero Day sold me St. Catherine's, and they'll sell every hospital hole in that copy to anyone who pays.
+I took down one hospital. I won't help them sell the rest.
 {ghost_gift == "card":
     I can open the stair now. You already have Fonoti's name.
 - else:
