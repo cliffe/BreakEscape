@@ -268,19 +268,23 @@
   tp_room("Tap pick")
   rc_tp_slip_under_1{"Slip under Wrona"}
   rc_tp_slip_lone_2{"Lone slip"}
-  rc_npc_kwame_pair_3("Kwame Pair")
-  rc_npc_oduya_pair_4("Oduya Pair")
-  rc_npc_wrona_slip_5("Wrona Slip")
+  rc_tp_prop_a_3{"Prop A"}
+  rc_tp_prop_b_4{"Prop B"}
+  rc_npc_kwame_pair_5("Kwame Pair")
+  rc_npc_oduya_pair_6("Oduya Pair")
+  rc_npc_wrona_slip_7("Wrona Slip")
 
   tp_room --> rc_tp_slip_under_1
   tp_room --> rc_tp_slip_lone_2
-  tp_room --> rc_npc_kwame_pair_3
-  tp_room --> rc_npc_oduya_pair_4
-  tp_room --> rc_npc_wrona_slip_5
+  tp_room --> rc_tp_prop_a_3
+  tp_room --> rc_tp_prop_b_4
+  tp_room --> rc_npc_kwame_pair_5
+  tp_room --> rc_npc_oduya_pair_6
+  tp_room --> rc_npc_wrona_slip_7
 
   class tp_room room
-  class rc_tp_slip_under_1,rc_tp_slip_lone_2 item
-  class rc_npc_kwame_pair_3,rc_npc_oduya_pair_4,rc_npc_wrona_slip_5 npc
+  class rc_tp_slip_under_1,rc_tp_slip_lone_2,rc_tp_prop_a_3,rc_tp_prop_b_4 item
+  class rc_npc_kwame_pair_5,rc_npc_oduya_pair_6,rc_npc_wrona_slip_7 npc
   class node_start start`
     };
     const rendered = {};

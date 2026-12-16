@@ -179,6 +179,10 @@ export function tapPickList(candidates, farObjects, farOthers = []) {
     // NPC only near the tap, or covered by it there, leaves the list (code review R2 m1)
     const pointedAt = list.some(c => c && c.isObject && !c.isChair && c.onObjectPixels);
     let kept = pointedAt ? list.filter(c => !(c && c.isNpc && !c.underTap)) : list;
+    // Rule F (B4b re-tap): the same tap also drops other objects that are not under it, so a till
+    // slip or a PC opens alone and not with the briefcase, keyboard or a shut door beside it. Objects
+    // and doors under the tap still ask.
+    if (pointedAt) kept = kept.filter(c => !(c && (c.isObject || c.kind === 'door') && !c.underTap && !c.onObjectPixels));
     // The mirror rule: a tap on an NPC's figure is for her, and a small prop that is only near the
     // tap (inside its slop, or its empty box) leaves the list. A prop on its own pixels stays, so a
     // tap on both still asks (slice 8: the barman and the kettle in front of him).
