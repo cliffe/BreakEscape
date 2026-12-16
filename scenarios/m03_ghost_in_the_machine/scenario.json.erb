@@ -224,6 +224,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           { "text": "THE NEXT HOSPITAL: somewhere on the 214-site survey, still running St. Catherine's build", "style": "warning", "condition": "globalVars.danny_named_sites !== true && globalVars.next_site_sold !== true" },
           { "text": "TERRY MOTT, NIGHT GUARD: KNOCKED OUT ON SHIFT", "style": "warning", "condition": "globalVars.guard_knocked_out === true" },
           { "text": "FFION REES, WHITEHAT RECEPTION: KNOCKED OUT AT HER OWN DESK", "style": "warning", "condition": "globalVars.receptionist_ko === true" },
+          { "text": "FFION REES, WHITEHAT RECEPTION: STRUCK AT HER OWN DESK", "style": "warning", "condition": "globalVars.receptionist_attacked === true && globalVars.receptionist_ko !== true" },
           { "text": "WHITEHAT STAFF: SOMEONE STRUCK BY DAY", "style": "warning", "condition": "globalVars.wh_staff_attacked === true && !globalVars.zainab_ko && !globalVars.yusuf_ko" },
           { "text": "WHITEHAT STAFF: WATCHED RECEPTION BEING KNOCKED OUT BY DAY", "style": "warning", "condition": "globalVars.wh_staff_witnessed === true" },
           { "text": "ZAINAB HUSSAIN AND YUSUF DEMIR, WHITEHAT STAFF: KNOCKED OUT BY DAY", "style": "warning", "condition": "globalVars.zainab_ko === true && globalVars.yusuf_ko === true" },
@@ -613,6 +614,9 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
   },
 
   "lighting": { "enabled": true, "defaultMode": "on" },
+<%# Room tone (office_life/PLAN.md 3.2): only the server room takes a profile. The engine has no night variant, so the day offices stay unmapped. %>
+  "roomTone": true,
+  "roomToneTypes": { "room_zds_servers": "server" },
   "rooms": {
     "reception_lobby": {
       "type": "room_zds_reception",
@@ -883,8 +887,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
 <%# Slice 5 spoken lines (DIALOGUE_SAMPLE.md, clips 1 to 8 and 17 to 27). Exchanges are heard once; each gate keeps them to the afternoon with all three staff on their feet. %>
           "chatterCooldownMin": 2,
           "chatter": {
-            "coffee": ["Bench room's full again. Sofa it is.", "Van's in for its MOT. Day on the sofa.", "Milk's off again. Who buys the milk?", "Cardiff traffic's worse than Leeds."],
-            "cooler": ["Eight years in vans. I live on water.", "The cups have walked off again.", "Locked my screen. Old habit, that.", "Last site had no signal at all."]
+            "coffee": { "lines": ["Bench room's full again. Sofa it is.", "Van's in for its MOT. Day on the sofa.", "Milk's off again. Who buys the milk?", "Cardiff traffic's worse than Leeds."], "requireGlobal": { "wh_staff_upset": false } },
+            "cooler": { "lines": ["Eight years in vans. I live on water.", "The cups have walked off again.", "Locked my screen. Old habit, that.", "Last site had no signal at all."], "requireGlobal": { "wh_staff_upset": false } }
           },
           "exchanges": [
             { "with": "yusuf_demir", "knot": "ex_open_door", "requireGlobal": { "wh_staff_upset": false, "receptionist_ko": false, "zainab_ko": false, "yusuf_ko": false } },
@@ -928,8 +932,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
 <%# Slice 5 spoken lines (DIALOGUE_SAMPLE.md, clips 9 to 16 and 48). His exchanges are owned by Zainab. %>
           "chatterCooldownMin": 2,
           "chatter": {
-            "coffee": ["Client's stuck on the M4. Again.", "Is there any proper coffee left?", "Strong, no sugar. Like my passwords.", "Report's due Friday. It's Thursday."],
-            "cooler": ["Back-to-back calls all morning.", "This cooler wants a service.", "Patching on a Thursday. Brave.", "Bluebirds won, I'm told."]
+            "coffee": { "lines": ["Client's stuck on the M4. Again.", "Is there any proper coffee left?", "Strong, no sugar. Like my passwords.", "Report's due Friday. It's Thursday."], "requireGlobal": { "wh_staff_upset": false } },
+            "cooler": { "lines": ["Back-to-back calls all morning.", "This cooler wants a service.", "Patching on a Thursday. Brave.", "Bluebirds won, I'm told."], "requireGlobal": { "wh_staff_upset": false } }
           },
           "needs": {
             "caffeine": { "initial": 55, "decayPerMin": 5, "urgentAt": 35, "jitterPct": 10 },
@@ -1604,6 +1608,20 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "value === true && globalVars.usb_seen === true && globalVars.directive_decoded !== true",
               "onceOnly": true,
               "skipTask": "decode_directive"
+            },
+            {
+              "_comment": "Office-life alignment (office_life/PLAN.md 4.1): any hit on Ffion, day or night, is recorded for the credits and gets one HaX text. Appended last (index rule).",
+              "eventPattern": "npc_attacked:ffion_rees",
+              "onceOnly": true,
+              "setGlobal": { "receptionist_attacked": true },
+              "sendTimedMessage": { "delay": 2500, "message": "Hands off the receptionist. She's a bystander." }
+            },
+            {
+              "_comment": "Office-life alignment (office_life/PLAN.md 4.1): by day the staff see it, so a hit on Ffion short of a knock-out upsets them as a day KO does. No text of its own. Appended last (index rule).",
+              "eventPattern": "npc_attacked:ffion_rees",
+              "condition": "globalVars.mission_phase !== 'act2_infiltration'",
+              "onceOnly": true,
+              "setGlobal": { "wh_staff_upset": true }
             }
           ]
         },
@@ -2764,6 +2782,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     "guard_detection_count": 0,
     "guard_knocked_out": false,
     "receptionist_ko": false,
+    "receptionist_attacked": false,
     "receptionist_ko_day": false,
     "victoria_ko": false,
     "victoria_fate": "",
