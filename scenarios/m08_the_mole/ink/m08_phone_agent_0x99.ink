@@ -97,7 +97,7 @@ So I'm going to be very professional tonight. Bear with me.
 // source as well as the door, as the Director's reading does.
 // Alignment C3 (K5): the audit-off-me reply is stale once he's down.
 // Design C1 (D1): or the Director punched and left standing.
-+ { (netherton_ko or netherton_hostile) and found_badge_audit and (found_timeline or found_access_logs_hint or found_access_logs) and not mole_identified } [I can name the leak.]
++ { (netherton_ko or netherton_hostile) and found_badge_audit and (found_timeline or found_access_logs_hint) and not mole_identified } [I can name the leak.]
     #place_call:hax_read_1
     -> DONE
 + { mole_identified and not fate_decided and not asked_really } [It's really Nightshade.]
@@ -125,7 +125,7 @@ So I'm going to be very professional tonight. Bear with me.
         {netherton_ko:He's on his floor|He won't hear it from you now}, so it's me you read it to.
         Read the door log, not the faces. The door audits are in the Security Archives.
     // PASS 5 (alignment C3, K2): the KO reading needs a clock source too.
-    - (netherton_ko or netherton_hostile) and not (found_timeline or found_access_logs_hint or found_access_logs):
+    - (netherton_ko or netherton_hostile) and not (found_timeline or found_access_logs_hint):
         You've got the door. Now the clock: when was the plan opened? My timeline's on the break-room table.
     - netherton_ko or netherton_hostile:
         {netherton_ko:He's on his floor|He won't hear it from you now}, so it's me you read it to.
@@ -133,7 +133,7 @@ So I'm going to be very professional tonight. Bear with me.
     - not found_badge_audit:
         A name he can stand behind, and you haven't got one yet.
         Read the door log, not the faces. The door audits are in the Security Archives.
-    - not (found_timeline or found_access_logs_hint or found_access_logs):
+    - not (found_timeline or found_access_logs_hint):
         You've got the door. Now you need the clock: when was the plan opened? My timeline's on the break-room table.
     // Design C1 (D1): both lab-door men down or hostile skips the confirmation, as in his audit_case.
     - not (vector_audit_confirmed or nightshade_audit_confirmed or ((vector_ko or vector_hostile) and (nightshade_ko or nightshade_hostile))):

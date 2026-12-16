@@ -29,8 +29,9 @@
 # (svc-planning) on the box; the relay printout shows it after flag 4. SecGen system_name for the
 # target is `safetynet_gitlist_server`. Four flags; the fallback strings below are placeholders
 # for standalone/dev render -- the real per-build flags arrive via vm_context in
-# Hacktivity mode. FLAG ORDER against flags_by_vm['safetynet_gitlist_server'] STILL NEEDS
-# VERIFICATION against a real build (see PASS2_IMPROVEMENTS.md, "Unverified").
+# Hacktivity mode. FLAG ORDER is verified against real builds (sets 919 and 929, 20 Nov
+# audit): 1 exposure (README), 2 stashed credential (repo history), 3 account home drop,
+# 4 root. The placeholders below follow that order.
 #
 # ROOM LAYOUT (grid units; door sides verified by predict_door_sides.py):
 #
@@ -177,7 +178,7 @@ backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Pack
   ],
 
   "flags": {
-    "safetynet_gitlist_server": <%= vm_flags_json('safetynet_gitlist_server', ['flag{gitlist_argument_injection}', 'flag{stashed_credentials_recovered}', 'flag{home_directory_access}', 'flag{root_via_sudo_apt}']) %>
+    "safetynet_gitlist_server": <%= vm_flags_json('safetynet_gitlist_server', ['flag{gitlist_exposed_readme}', 'flag{stashed_credentials_recovered}', 'flag{home_directory_access}', 'flag{root_via_sudo_apt}']) %>
   },
 
   "narrator": {
@@ -870,19 +871,19 @@ CREDITS
       "Root. Cryptography Lab terminal 03, forty-seven minutes, for our threat database. The Director read the door audit against it himself. It's Nightshade. I trained with him."],
      ["globalVars.named_on_evidence !== true && globalVars.mole_identified !== true && globalVars.netherton_ko === true && globalVars.found_badge_audit !== true",
       { "found_access_logs" => true, "database_theft_understood" => true }, nil,
-      "Root. A terminal and a time, no face: Cryptography Lab terminal 03, D-2 10:38, forty-seven minutes. The Director's down, and a login isn't a person. Get the door audit from the archives and read it to me."],
+      "Root. A terminal and a length of time, no face: Cryptography Lab terminal 03, forty-seven minutes. The Director's down, and a login isn't a person. Get the door audit from the archives and read it to me."],
      ["globalVars.named_on_evidence !== true && globalVars.mole_identified !== true && globalVars.netherton_ko === true && globalVars.found_badge_audit === true",
       { "found_access_logs" => true, "database_theft_understood" => true }, nil,
-      "Root. A terminal and a time, no face: Cryptography Lab terminal 03, D-2 10:38, forty-seven minutes. The Director's down, so read me the door audit instead. Call me when you've got it."],
+      "Root. A terminal and a length of time, no face: Cryptography Lab terminal 03, forty-seven minutes. The Director's down, so read me the door audit instead. Call me when you've got it."],
      ["globalVars.named_on_evidence !== true && globalVars.mole_identified !== true && globalVars.netherton_hostile === true && globalVars.netherton_ko !== true && globalVars.found_badge_audit !== true",
       { "found_access_logs" => true, "database_theft_understood" => true }, nil,
-      "Root. A terminal and a time, no face: Cryptography Lab terminal 03, D-2 10:38, forty-seven minutes. The Director won't hear it from you now. Get the door audit from the archives and read it to me."],
+      "Root. A terminal and a length of time, no face: Cryptography Lab terminal 03, forty-seven minutes. The Director won't hear it from you now. Get the door audit from the archives and read it to me."],
      ["globalVars.named_on_evidence !== true && globalVars.mole_identified !== true && globalVars.netherton_hostile === true && globalVars.netherton_ko !== true && globalVars.found_badge_audit === true",
       { "found_access_logs" => true, "database_theft_understood" => true }, nil,
-      "Root. A terminal and a time, no face: Cryptography Lab terminal 03, D-2 10:38, forty-seven minutes. The Director won't hear it from you now, so read me the door audit instead. Call me when you've got it."],
+      "Root. A terminal and a length of time, no face: Cryptography Lab terminal 03, forty-seven minutes. The Director won't hear it from you now, so read me the door audit instead. Call me when you've got it."],
      ["globalVars.named_on_evidence !== true && globalVars.mole_identified !== true && globalVars.audit_closed !== true && globalVars.netherton_ko !== true && globalVars.netherton_hostile !== true",
       { "found_access_logs" => true, "database_theft_understood" => true }, nil,
-      "Root. A terminal and a time, no face: Cryptography Lab terminal 03, D-2 10:38, forty-seven minutes. The root file says it was for our threat database. Who was behind that lab door?"]
+      "Root. A terminal and a length of time, no face: Cryptography Lab terminal 03, forty-seven minutes. The root file says it was for our threat database. Who was behind that lab door?"]
    ].each do |cond, sets, task, msg| %>
             {
               "eventPattern": "global_variable_changed:flag4_submitted",
@@ -2142,7 +2143,7 @@ CREDITS
           "observations": "Secure relay for submitting recovered evidence back to Director Netherton. Everything you pull off the repository server goes through here.",
           "acceptsVms": ["safetynet_gitlist_server"],
           "acceptsVmLabels": { "safetynet_gitlist_server": "SAFETYNET's code server" },
-          "flags": <%= flags_for_vm('safetynet_gitlist_server', ['flag{gitlist_argument_injection}', 'flag{stashed_credentials_recovered}', 'flag{home_directory_access}', 'flag{root_via_sudo_apt}']) %>,
+          "flags": <%= flags_for_vm('safetynet_gitlist_server', ['flag{gitlist_exposed_readme}', 'flag{stashed_credentials_recovered}', 'flag{home_directory_access}', 'flag{root_via_sudo_apt}']) %>,
 <%# flagRewards is INDEX-PARALLEL to flags -- one reward per flag, in order.
     set_global is forwarded to the client untouched. emit_event is NOT usable
     here. The narrative globals (found_gitlist_vuln, found_leaked_creds,
@@ -2159,7 +2160,7 @@ CREDITS
           ]
         },
         {
-          "_comment": "R20 (VM weave): the box produces no object the player holds, so the relay prints a copy of what goes back through it. It fills in as the VM chain lands: flag 3 shows the outbox header (addressed to the Architect, signed with ENTROPY's alias, the login still unnamed), flag 4 shows the root-readable auth line that puts the real account name to it. This is the one point where the account is shown: the game names it nowhere else. Strings reconciled with the m08 VM (SecGen, 2026-10-23): single account svc-planning (login = mail sender = log user), ENTROPY alias deep_state_drop, planning file pnw_contingency.enc on the mission_planning share, 47 minutes, Cryptography Lab terminal 03. First-match-wins, so the flag-4 variant precedes flag-3.",
+          "_comment": "R20 (VM weave): the box produces no object the player holds, so the relay prints a copy of what goes back through it. It fills in as the VM chain lands: flag 3 shows the outbox header (addressed to the Architect, sent under ENTROPY's alias; the VM mail itself also carries the account, and the flag-1 README already names it), flag 4 shows the root-readable auth line that ties the account to a terminal and a time. The account is not a person: only the door audit names one (VM e2e M3, 16 Dec). Strings reconciled with the m08 VM (SecGen, 2026-10-23): single account svc-planning (login = mail sender = log user), ENTROPY alias deep_state_drop, planning file pnw_contingency.enc on the mission_planning share, 47 minutes, Cryptography Lab terminal 03. First-match-wins, so the flag-4 variant precedes flag-3.",
           "type": "notes",
           "id": "relay_printout",
           "position": { "x": 4.9, "y": 8.4 },
@@ -2172,7 +2173,7 @@ CREDITS
           "text": "RELAY PRINTOUT\n\nThe relay prints a copy of whatever goes back through it. Tray's empty so far. Nothing has gone through.",
           "textVariants": [
             { "condition": "globalVars.flag4_submitted", "value": "RELAY PRINTOUT -- full chain\n\nFrom the drop in the account's home (opened with the intercept's seal):\n  To:   architect@entropy.onion\n  From: deep_state_drop\n  'Package delivered.'\n\nFrom the auth log (root dropped the redaction):\n  USER svc-planning  OPEN pnw_contingency.enc  DURATION 00:47:00\n  SOURCE Cryptography Lab terminal 03\n\nThe outbox and the log are the one account: svc-planning. Send log: sender login identified. See root logs." },
-            { "condition": "globalVars.flag3_submitted", "value": "RELAY PRINTOUT -- so far\n\nFrom the drop in the account's home (opened with the intercept's seal):\n  To:   architect@entropy.onion\n  From: deep_state_drop\n  'Package delivered.'\n\nThat sender is the handle ENTROPY stripped off the Portland intercept. Sender login not shown in the outbox. Root needed to read the send log." }
+            { "condition": "globalVars.flag3_submitted", "value": "RELAY PRINTOUT -- so far\n\nFrom the drop in the account's home (opened with the intercept's seal):\n  To:   architect@entropy.onion\n  From: deep_state_drop\n  'Package delivered.'\n\nThat sender is the handle ENTROPY stripped off the Portland intercept. The outbox carries the alias. Root is what ties the account to a terminal and a time: root needed to read the send log." }
           ],
           "puzzle_graph_role": "clue"
         },
