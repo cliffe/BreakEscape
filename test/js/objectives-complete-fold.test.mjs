@@ -143,13 +143,43 @@ test('CA: unlocks raised in a row still merge into one toast', async () => {
     assert.match(toasts[0].message, /^2 new tasks/);
 });
 
-test('non-CA (m01-m10): toasts stay synchronous and separate, two chimes', async () => {
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+test('non-CA (m01-m10): the first toast is synchronous, the rest follow in raise order, two chimes', async () => {
     const m = manager({ ca: false });
+    m._doneToastGapMs = 5;
     server(m, ['t1']); toasts.length = 0; sounds.length = 0;
     server(m, ['t2']);
-    assert.deepEqual(toasts.map((t) => t.title), ['Task Complete', 'Objective Complete!', 'Mission Updated'], 'shown at once, no microtask wait');
+    assert.deepEqual(toasts.map((t) => t.title), [], 'the queue is busy with t1, so t2 waits its turn');
+    await wait(60);
+    assert.deepEqual(toasts.map((t) => t.title), ['Task Complete', 'Objective Complete!', 'Mission Updated'], 'raise order, never the aim before its task');
     assert.equal(toasts[0].message, '✓ Do t2');
     assert.equal(toasts[1].message, '🏆 Aim A');
+    assert.equal(sounds.length, 2, 'a chime when each completion toast shows');
+});
+
+test('non-CA: an idle queue shows the first toast at once', () => {
+    const m = manager({ ca: false });
+    server(m, ['t1']);
+    assert.deepEqual(toasts.map((t) => t.title), ['Task Complete']);
+    assert.equal(sounds.length, 1);
+});
+
+test('non-CA: a waiting task toast keeps the aim completion behind it, chimes as each shows', async () => {
+    const m = manager({ ca: false, aims: [
+        { aimId: 'a', title: 'Aim A', status: 'active', order: 0, tasks: [task('t1'), task('t2')] },
+    ] });
+    m._doneToastGapMs = 30;
+    server(m, ['t1']);                       // shows now, queue busy for 30 ms
+    toasts.length = 0; sounds.length = 0;
+    server(m, ['t2']);                       // t2 waits; its aim completion must queue behind it
+    assert.deepEqual(toasts.map((t) => t.title), []);
+    assert.equal(sounds.length, 0, 'no chime until the toast shows');
+    await wait(45);
+    assert.deepEqual(toasts.map((t) => t.title), ['Task Complete'], 'the aim has not jumped the queue');
+    assert.equal(sounds.length, 1);
+    await wait(40);
+    assert.deepEqual(toasts.map((t) => t.title), ['Task Complete', 'Objective Complete!']);
     assert.equal(sounds.length, 2);
 });
 

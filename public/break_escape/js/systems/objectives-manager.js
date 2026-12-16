@@ -42,6 +42,9 @@ function aimToastIsClosedWithGap(aim) {
   return !!(aimClosedBySkip(aim) || (window.gameScenario?.closedToastOnSkip === true && skippedGap));
 }
 
+// How long a task-complete toast holds the line before the next one shows (its 5 s plus a beat).
+const TASK_DONE_TOAST_GAP_MS = 5400;
+
 export class ObjectivesManager {
   constructor(eventDispatcher) {
     this.eventDispatcher = eventDispatcher;
@@ -2704,27 +2707,63 @@ export class ObjectivesManager {
     }
   }
 
+  /**
+   * Desktop objective toasts (task complete, aim complete, new aim, unlocks) show one at a time, in
+   * the order they were raised: the first at once when the queue is idle, each next one after the
+   * current one has had its 5 s on screen. Several tasks closing in quick succession (m09: one per
+   * event) used to stack on top of each other, and a queue for task toasts alone let "Objective
+   * Complete!" jump ahead of the task that completed it. Phone fold lines never come through here:
+   * they are lines in a list, not overlapping popups, so they show at once. Works with a bare `this`
+   * (callers invoke it that way). The chime belongs in `show`, so it plays when the toast does.
+   */
+  queueDesktopToast(show) {
+    if (!this._doneToasts) this._doneToasts = { waiting: [], busy: false };
+    const q = this._doneToasts;
+    q.waiting.push(show);
+    if (q.busy) return;
+    const next = () => {
+      const s = q.waiting.shift();
+      if (!s) { q.busy = false; return; }
+      q.busy = true;
+      s();
+      const timer = setTimeout(next, this._doneToastGapMs ?? TASK_DONE_TOAST_GAP_MS);   // the override is for tests
+      timer?.unref?.();
+    };
+    next();
+  }
+
+  /**
+   * Show a desktop toast. A task toast always goes through the ordered queue. Any other objective
+   * toast shows at once unless a task toast is still waiting, in which case it waits behind it so it
+   * cannot show first ("Objective Complete!" before the task that completed it). Cyber awareness
+   * episodes merge and order their own toasts in flushToastQueue, so only their task toasts wait.
+   */
+  showDesktopToast(show, alwaysQueue = false) {
+    const waiting = this._doneToasts?.waiting?.length > 0;
+    if (!alwaysQueue && (!waiting || ObjectivesManager.prototype.isEpisodeToastQueue.call(this))) { show(); return; }
+    ObjectivesManager.prototype.queueDesktopToast.call(this, show);
+  }
+
   showTaskCompleteNotification(task) {
     this.flushUnlockToasts?.();   // optional: callers may invoke these with a bare `this`
-    if (window.playUISound) {
-      window.playUISound('objective_complete');
-    }
     // A phone: the pill blinks and the task's full text shows as a short line in the notify lane,
     // wrapping as it needs, with no title over it (review R1 M2)
     // A task can carry its own completion line (completionText) so the toast says what was done,
     // not the instruction again (ca16 R5: "Task Complete" repeated the long instruction).
     const doneText = (typeof task.completionText === 'string' && task.completionText) ? task.completionText : task.title;
     if (window.objectivesPanel?.foldToast?.('Done', doneText)) {
+      if (window.playUISound) window.playUISound('objective_complete');
       window.gameAlert?.(`✓ ${doneText}`, 'success', '', 5000, { brief: true, overEpisode: true });
       return;
     }
-    if (window.gameAlert) {
+    ObjectivesManager.prototype.showDesktopToast.call(this, () => {
+      if (window.playUISound) window.playUISound('objective_complete');
       // overEpisode: an episode kiosk stays open for the whole episode, so a hold until it closes put
       // a Write-half tick about ten minutes late (ca07 blind run, 07-p3)
-      window.gameAlert(`✓ ${doneText}`, 'success', 'Task Complete', 5000, { overEpisode: true });
-    }
+      window.gameAlert?.(`✓ ${doneText}`, 'success', 'Task Complete', 5000, { overEpisode: true });
+    }, true);
   }
-  
+
   /**
    * Unlock toasts raised in the same synchronous run (an eventMapping with several
    * unlockTask ids, an ink line with several #unlock_task tags) merge into one toast.
@@ -2849,9 +2888,9 @@ export class ObjectivesManager {
       // "Optional: " in a title repeats the headline when every task is optional
       const names = tasks.slice(0, MAX_LISTED).map(t => allOptional ? String(t.title).replace(/^Optional:\s*/i, '') : t.title).join(', ');
       const more = tasks.length > MAX_LISTED ? ` and ${tasks.length - MAX_LISTED} more` : '';
-      window.gameAlert(`${headline}: ${names}${more}`, 'info', 'Objective Updated', 5000, {
+      ObjectivesManager.prototype.showDesktopToast.call(this, () => window.gameAlert(`${headline}: ${names}${more}`, 'info', 'Objective Updated', 5000, {
         staleIf: () => !tasks.some(t => t.status === 'active'),
-      });
+      }));
     }
   }
 
@@ -2862,9 +2901,9 @@ export class ObjectivesManager {
     // A phone: the pill blinks and its count and sheet show the new task (H1 option A)
     if (window.objectivesPanel?.foldToast?.('New task', task.title)) return;
     if (window.gameAlert) {
-      window.gameAlert(`New Task: ${task.title}`, 'info', 'Objective Updated', 5000, {
+      ObjectivesManager.prototype.showDesktopToast.call(this, () => window.gameAlert(`New Task: ${task.title}`, 'info', 'Objective Updated', 5000, {
         staleIf: () => task.status !== 'active',
-      });
+      }));
     }
   }
   
@@ -2877,20 +2916,19 @@ export class ObjectivesManager {
         window.gameAlert?.(`Aim closed: ${aim.title}`, 'info', '', 5000, { brief: true, overEpisode: true });
         return;
       }
-      window.gameAlert?.(`${aim.title} (a task was skipped)`, 'info', 'Objective Closed', 5000, { overEpisode: true });
+      ObjectivesManager.prototype.showDesktopToast.call(this, () => window.gameAlert?.(`${aim.title} (a task was skipped)`, 'info', 'Objective Closed', 5000, { overEpisode: true }));
       return;
-    }
-    if (window.playUISound) {
-      window.playUISound('objective_complete');
     }
     // A phone: as for a task, a short line (the pill moves on to the next aim)
     if (window.objectivesPanel?.foldToast?.('Aim complete', aim.title)) {
+      if (window.playUISound) window.playUISound('objective_complete');
       window.gameAlert?.(`🏆 ${aim.title}`, 'success', '', 5000, { brief: true, overEpisode: true });
       return;
     }
-    if (window.gameAlert) {
-      window.gameAlert(`🏆 ${aim.title}`, 'success', 'Objective Complete!', 5000, { overEpisode: true });
-    }
+    ObjectivesManager.prototype.showDesktopToast.call(this, () => {
+      if (window.playUISound) window.playUISound('objective_complete');
+      window.gameAlert?.(`🏆 ${aim.title}`, 'success', 'Objective Complete!', 5000, { overEpisode: true });
+    });
   }
   
   showAimUnlockedNotification(aim) {
@@ -2899,13 +2937,13 @@ export class ObjectivesManager {
     // A phone: the pill blinks and its line shows the new aim (H1 option A)
     if (window.objectivesPanel?.foldToast?.('New aim', aim.title)) return;
     if (window.gameAlert) {
-      window.gameAlert(`New Objective: ${aim.title}`, 'info', 'Mission Updated', 5000, {
+      ObjectivesManager.prototype.showDesktopToast.call(this, () => window.gameAlert(`New Objective: ${aim.title}`, 'info', 'Mission Updated', 5000, {
         // Stale once the aim is done, or while its last open task is completing: the aim
         // stays active for one server round trip after that task leaves 'active'. An aim
         // with no active task for another reason (later tasks still locked) stays fresh.
         staleIf: () => aim.status !== 'active'
           || (aim.tasks.some(t => t.status === 'completing') && !aim.tasks.some(t => t.status === 'active')),
-      });
+      }));
     }
   }
   

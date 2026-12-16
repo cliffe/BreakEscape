@@ -28,6 +28,7 @@ function manager() {
     window.breakEscapeConfig = {};
     toasts.length = 0;
     const m = new ObjectivesManager({ on() {}, emit() {} });
+    m._doneToastGapMs = 0;   // task toasts queue one at a time; no wait in tests
     m.initialize([
         { aimId: 'wireless', title: 'Wireless (optional)', status: 'active', order: 0,
           tasks: [task('wireless_harvest'), task('opt_key', { optional: true }), task('opt_account', { optional: true })] }
@@ -35,6 +36,7 @@ function manager() {
     return m;
 }
 
+const drain = async () => { for (let i = 0; i < 8; i++) await new Promise((r) => setTimeout(r, 0)); };
 const count = (needle) => toasts.filter((t) => t.includes(needle)).length;
 
 test('the second harvest page completing the same task adds no toast for it', async () => {
@@ -43,6 +45,7 @@ test('the second harvest page completing the same task adds no toast for it', as
     await m.completeTask('opt_key');
     await m.completeTask('wireless_harvest');
     await m.completeTask('opt_account');
+    await drain();
     assert.equal(count('wireless_harvest'), 1);
     assert.equal(count('Wireless (optional)'), 1, 'the aim toast fires once');
     assert.equal(count('opt_key'), 1);

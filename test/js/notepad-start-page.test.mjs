@@ -1,4 +1,4 @@
-// The notepad opens on a note added since it was last looked at (UX devices R1, shot 04:
+// The notepad opens on the first note added since it was last looked at (UX devices R1, shot 04:
 // a fact just noted was on page 3 while the notepad opened on page 1), else on the page last
 // shown. notepadStartIndex is cut out of notes-minigame.js (the rest needs Phaser).
 // Run with: node --test test/js/notepad-start-page.test.mjs
@@ -17,9 +17,10 @@ const mod = await import('data:text/javascript,' + encodeURIComponent(src.slice(
 const { notepadStartIndex, notepadMemoryFor } = mod;
 const notes = (n) => Array.from({ length: n }, (_, i) => ({ id: i }));
 
-test('a note added since the notepad was last shown: open on the newest', () => {
-    assert.equal(notepadStartIndex(notes(3), { seenCount: 2, lastIndex: 0 }), 2);
-    assert.equal(notepadStartIndex(notes(3), { seenCount: 0, lastIndex: 0 }), 2, 'never opened (or after a reload)');
+test('a note added since the notepad was last shown: open on the first unread one', () => {
+    assert.equal(notepadStartIndex(notes(3), { seenCount: 2, lastIndex: 0 }), 2, 'one new note: that note');
+    assert.equal(notepadStartIndex(notes(5), { seenCount: 2, lastIndex: 0 }), 2, 'three new: the oldest, none skipped');
+    assert.equal(notepadStartIndex(notes(3), { seenCount: 0, lastIndex: 0 }), 0, 'never opened (or after a reload): page 1');
 });
 
 test('nothing new: the page last shown, clamped to the list', () => {

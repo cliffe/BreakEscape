@@ -93,6 +93,7 @@ function choiceCtx({ taken, ringerCall = { id: 'c1' } }) {
         playMessageSent() { calls.sent++; },
         _askEndingBeforeChoice: async () => { calls.ask++; return taken; },
         _exitRingerCall(opts) { calls.exit.push(opts); },
+        _setEndingChoicesAside(i) { calls.aside = i; },
     };
     return { self, calls, container };
 }
@@ -122,6 +123,7 @@ test('handleChoice, text thread (no ringerCall), Keep going: stays open with the
     assert.equal(calls.exit.length, 0);
     assert.equal(calls.make, 0);
     assert.notEqual(container.innerHTML, '');
+    assert.equal(calls.aside, 0, 'the asked choice steps aside');
     assert.equal(self.isConversationActive, true);
 });
 test('handleChoice, taken false (overlay gone): neither hangs up nor takes the choice', async () => {
@@ -146,4 +148,30 @@ test('_exitRingerCall({closePhone}) marks _noReopen, and the ringer adapter repo
     assert.equal(other._noReopen, undefined, 'any other end leaves the reopen alone');
     const dom = readFileSync(join(here, '../../public/break_escape/js/minigames/phone-chat/phone-ringer-dom.js'), 'utf8');
     assert.match(dom, /noReopen: ending\._noReopen === true/);
+});
+
+// "Keep going" on a text thread: the ending question's own choice steps aside (m09).
+const aside = src.match(/\n    _setEndingChoicesAside\(([^)]*)\) \{\n([\s\S]*?)\n    \}\n/);
+assert.ok(aside, '_setEndingChoicesAside found');
+function fakeButtons(n) {
+    const b = Array.from({ length: n }, () => ({ hidden: false, focused: false, focus() { this.focused = true; } }));
+    b.list = b;
+    return { choicesContainer: { querySelectorAll: () => b } , b };
+}
+const setAside = new Function(`return function (${aside[1]}) {\n${aside[2]}\n};`)();
+test('keep going hides the asked choice and focuses the next one', () => {
+    const { choicesContainer, b } = fakeButtons(2);
+    setAside.call({ ui: { elements: { choicesContainer } } }, 0);
+    assert.equal(b[0].hidden, true);
+    assert.equal(b[1].hidden, false);
+    assert.equal(b[1].focused, true);
+});
+test('keep going on a lone choice leaves it showing', () => {
+    const { choicesContainer, b } = fakeButtons(1);
+    setAside.call({ ui: { elements: { choicesContainer } } }, 0);
+    assert.equal(b[0].hidden, false);
+});
+test('handleChoice sets the choice aside for a text thread only, and ignores a hidden button', () => {
+    assert.match(src, /this\._exitRingerCall\(\{ closePhone: true \}\);\s*\} else \{\s*this\._setEndingChoicesAside\(choiceIndex\);/);
+    assert.match(src, /if \(!choiceButton \|\| choiceButton\.hidden\) \{/);
 });
