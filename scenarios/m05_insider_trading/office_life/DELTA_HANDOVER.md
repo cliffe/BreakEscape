@@ -1,28 +1,36 @@
 # m05 office life: delta pass handover
 
-Branch `feat/m05-office-delta`, worktree `.claude/worktrees/m05-office`, base main `4fac7e4f53`. Brief: `tmp/handover/missions/briefs/m05_office_delta_plan_opus55.md` (main tree). Plan phase only; a Sonnet agent builds from `DELTA_PLAN.md`.
+Branch `feat/m05-office-delta`, worktree `.claude/worktrees/m05-office`, base main `4fac7e4f53` (main merge: already up to date). Plan `DELTA_PLAN.md` (three review rounds clean). Live recipe `DELTA_PROOF_RECIPE.md`.
 
-## Status
+## Status: slices A, B, C built and gated; D (live runs) not started
 
-- Stage: plan written (`DELTA_PLAN.md`), measurements in `DELTA_MEASURE_R1.md` (Owen's mug passes on placement 2 of 6; Lisa's and Niamh's trips still pass). Plan review R1 (opus55) next.
-- Validator on the base: 0 errors, 57 warnings (four V4 warnings: lisa_park, thandiwe_moyo, niamh_doherty, bernadette_lyons).
-- V1 office summary on the base differs from `v1_summary_build.txt`: bernadette_lyons is new (caffeine, tidy; 4 chatter, 1 exchange); torres_seen added (walks); Niamh and Thandiwe now show chatter 8 and exchanges 4 and 3.
+Commits (oldest first): 7920f6cb32 slice A (room tone, pool gates, `qdc_staff_struck`, HaX text, credits line); e3bc382550 slice B (Owen's at-post mug, leashes); f5a236b039 combat stats golden and m05 graph; dd8e5ba455 slice C (upset lines, route r74, tests, tail-offset fixes); plus the recipe and this handover commit.
 
-## Owner calls
+Built:
+- A: top-level `roomTone` and `roomToneTypes` (break kitchen, open office quiet_office, server room and vault server); global `qdc_staff_struck`; credits line "QDC STAFF: STRUCK, ON YOUR ACCOUNT" and `!qdc_staff_struck` on the two "Nobody ... hurt" lines; five HaX mappings appended LAST (three `npc_attacked`, `global_variable_changed:qdc_staff_upset` setter, `qdc_staff_struck` text 2500 ms); five chatter pools gated `requireGlobal qdc_staff_upset false`.
+- B: Owen `needsHome owen_mug`, thirst need (45, 4/min, urgent 35), `needsRooms`, `swivel false`, leash; leash on Halloran, Patricia, Lisa; object `owen_mug` (`dirty_mugs1`, 5.75, 4.406, elevation 32).
+- C: `upset` knots in the Thandiwe, Niamh and Bernadette ink (guard `{qdc_staff_upset and not hub_quiet}`), compiled json; `route.js` gained `bernadette`; new route `r74_staff_struck_upset_lines.json`; `test/js/m05-office-delta-credits.test.mjs` (11 tests); tail offsets in three older m05 tests shifted by 5.
 
-None yet.
+## Gates (final run)
 
-## Next agent: start here (handover at the context limit, 16 Dec)
+- compile-ink m05: 13 compiled, 0 failed.
+- validator: 0 errors, 59 warnings (57 base + 1 objective wiring for the two onceOnly mappings on `qdc_staff_upset` + 1 V4 for Owen). Only new info line: Owen thirst T1 2.5 min.
+- ink routes: 1183 routes, 0 failed before r74; r74 run alone, all expectations met.
+- mapping drift: 0 failures.
+- `node --test test/js/m05*.test.mjs`: all pass (office-delta-credits 11, ashworth-suspect 16, blind-fixes 8, data-centre-nudge 6, plain-bugs 7, act1_wiring 11, documents 6, vault_walkin 18); also validator-office-life 42, dusting-candidate-count 7, person-chat-reload-resume 19, m04-m05-handoff 5.
+- positions diff: only `owen_mug` added (against a base render, since `positions_base.txt` is stale).
+- dialoguelint on the three inks: no findings. Combat stats golden regenerated (four new fighters). No Ruby touched, so no rubocop.
+- `lock_key_diff.rb` against `baseline_locks.json` is NOT empty: `find_entropy_pamphlet` and `find_upload_schedule` changed type and some edges changed. This comes from the December story rework; the baseline is November's. Not caused by this delta.
 
-Done: base checks, gap list (DELTA_PLAN.md section 0), live measure R1 (games 24495, 24496, 24497, 24501, 24505; server 448456 on :3872 stopped; no drivers left), plan written and committed. Not done: plan reviews. Run them per the brief: R1 on the opus55 agent type (no model override), then Sonnet deltas; stop at the first clean round, R3 at most. Reviewers return findings in their reply; save them as DELTA_REVIEW_R<n>.md, revise DELTA_PLAN.md (standalone, no review references), commit each round by explicit path.
+## Left to do
 
-Calls taken (reviewers may challenge):
-- Owen gets the at-post mug (thirst, measured); Patricia gets only a leash.
-- Room tone: break kitchen, open office quiet_office, server room and data centre server; the rest unmapped.
-- One new global qdc_staff_struck (any hit on Owen, Patricia, Halloran, or break-room trouble), one HaX text, one credits line; qdc_staff_upset keeps its break-room meaning. Owen's mug offWhen is qdc_staff_struck.
-- Three new voiced upset lines (Thandiwe, Niamh, Bernadette), not Lisa (story ink).
-- torres_seen is probed, not changed; disableAttacks only if the probe shows a break.
+1. Dialogue review of the three upset lines, then voicing (owner: any voicing is fine, `tts-audio`). The HaX text "Leave QDC's staff alone. They've done nothing to you." is text only, not voiced.
+2. V6: the stored `v6_office_lines_base.txt` reads 0 clips (wrong). Re-run `app:break_escape:tts:office_lines` for m05 on the base, overwrite it, record count N here: N = ____ . After voicing: N + 3, 0 uncached. The build session could not run it (no DB runs).
+3. Slice D: runs R1, RM, R2 to R8, then W, per `DELTA_PROOF_RECIPE.md`. Rails tests mentioning m05 (`relay_give_requires_test.rb`, `relay_reload_items_test.rb`, `biometric_requires_sample_test.rb`, `avatar_unlocks_test.rb`) were not run (no DB runs); they reference ids and mappings, not changed text.
+4. Build review rounds, then docs: a pointer atop the November `HANDOVER.md` and `PLAN.md`; STORY_FACTS.md section 4 "Ambient staff" and section 6 "Staff harmed".
 
-Things to check in R1 that I did not verify at source: that an ink VAR qdc_staff_upset syncs as the heard_ex_* vars do; the V8 count after five HaX mappings; whether leashing Patricia/Halloran changes their combat stats golden or game-over Story offer in a way the story dislikes; the exact base V6 office-line count.
+## Owner notes
 
-Not acted on: Lisa's ink has no upset reaction; Owen's, Patricia's and Halloran's ink do not react to a hit (HaX text and credits cover it).
+- Lisa has no upset knot (story ink). Owen, Patricia and Halloran ink do not react to a hit (HaX text and credits cover it).
+- Halloran's V1 summary row shows `leash=-` because the summary prints a leash only when `needsRooms` is set; the leash is in the data.
+- If RM fails twice, drop 2.1 (see the recipe's Fallback); validator then reads 58 warnings.
