@@ -48,16 +48,27 @@ compile-ink m04, validator (regenerate and commit dungeon graph if changed), dia
 
 ## 1. Briefing
 
-(to do)
+Done (8176283b31). Briefing went from 14 choice screens to at most 5 (2 minimum): a three-topic once-only hub (threat, site, Zero Day directive), shared orders, and a required stance choice that sets `promised_voltage_alive`. Prose 97 to 46 lines. Dropped VARs `combat_ready`, `knows_full_threat`, `knows_entropy_cell`, `asked_timeline`, `asked_cover` (nothing else read them). Tagdiff: `blackout_named` moved to `site_explanation`, `promised_voltage_alive` moved to `orders`, speaker tags moved with their knots, `#exit_conversation` unchanged. New spoken lines are listed in DELTA_SPOKEN_LINES.md.
 
 ## 2. HaX texts
 
-(to do)
+Done (93e03da314, 4c4c11b351). 14 texts dropped (message only; every mapping and setGlobal kept, so no index moved; drift check 0 failures), 3 merged, lights texts extended, plus skips: Voltage KO text skipped once ESD is authorised, all-flags text delayed 2500 to 12000 ms, Static hostile text skipped after the plant-door warning (new global `plant_door_warned`, set by the three plant-door `door_unlocked` mappings). Measured count in a live run not taken (no browser runs).
 
 ## 3. Stale "Gate first" toast
 
-(to do)
+Done. `"skipIfGlobal": "guard_admitted"` added to the "Gate first" timedMessage.
 
 ## 4. Ending overlay lists the call-in
 
-(to do)
+Done. `"endingCheck": false` added to task `call_in_after_sweep`.
+
+## Deviations from the plan
+
+1. Knot `critical_mass_explanation` renamed `site_explanation` (it now covers the whole site topic).
+2. Crew-hint, workshop, FTP/Erlang and the three lights texts were shortened to fit the 30-word dialoguelint cap (crew hint drops "till six" and the longer klaxon wording).
+3. Routes r36 to r40: `maxRun` raised 9 to 11, because the cold open in `start` is now 11 lines with no choice.
+4. Static hostile text keys on a new `plant_door_warned` global.
+
+## Tests and gates
+
+Routes r1, r20, r25, r36-r40 re-picked for the hub. `m04-brief-text`, `m04-documents`, `m04-side-npcs` tests updated. Gates: compile-ink 14/0 failed; validator 0 errors; dialoguelint 0 ERROR (2 pre-existing blank-reentry CHECKs); loopcheck clean; run-ink-routes 1185 routes, 0 failed; mapping drift 0 failures; `node --test test/js/m04*.test.mjs` 152/152; dungeon graph unchanged.
