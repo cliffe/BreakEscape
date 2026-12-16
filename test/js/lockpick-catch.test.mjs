@@ -125,6 +125,40 @@ test('the hold does not outlive its catcher: a new NPC set-up decides afresh', (
     assert.equal(d.emitted.length, 0);
 });
 
+// First-catch hint (eh_lodge proxy-log routes fix 5): the first stopped pick of a game
+// says once, in plain narrator text, that someone is watching and to wait. No answer.
+test('first catch shows one narrator hint; a second catch is silent', async () => {
+    const { resetCatchHint, CATCH_HINT } = await import(catchUrl);
+    resetCatchHint();
+    const shown = [];
+    window.gameAlert = (...args) => shown.push(args);
+    setup();
+    const a = { scenarioData: { id: 'bag_a' }, roomId: 'checkpoint' };
+    const b = { scenarioData: { id: 'bag_b' }, roomId: 'checkpoint' };
+    assert.equal(catchLockpickInView(a)?.id, 'guard');
+    assert.equal(shown.length, 1);
+    assert.equal(shown[0][0], CATCH_HINT);
+    assert.match(CATCH_HINT, /watching/i);
+    assert.match(CATCH_HINT, /look away/i);
+    assert.equal(catchLockpickInView(b)?.id, 'guard');
+    assert.equal(shown.length, 1);
+    delete window.gameAlert;
+});
+
+test('no hint when nobody catches the pick, and the hint is not spent by it', async () => {
+    const { resetCatchHint } = await import(catchUrl);
+    resetCatchHint();
+    const shown = [];
+    window.gameAlert = (...args) => shown.push(args);
+    setup({ guardRoom: 'elsewhere' });
+    assert.equal(catchLockpickInView(door), null);
+    assert.equal(shown.length, 0);
+    setup();
+    assert.equal(catchLockpickInView({ doorProperties: { roomId: 'checkpoint', connectedRoom: 'x' } })?.id, 'guard');
+    assert.equal(shown.length, 1);
+    delete window.gameAlert;
+});
+
 // m02 Gary: his catch is conditioned on which lock is picked (data.lockable.scenarioData.id).
 test('a catch conditioned on the lock only fires for that lock; the other pick goes ahead', () => {
     const d = setup();

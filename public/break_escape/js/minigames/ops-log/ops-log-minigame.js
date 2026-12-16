@@ -83,7 +83,7 @@ export class OpsLogMinigame extends MinigameScene {
         // global per log source (ops_flag_burned:<sourceId>) keeps it through a reload; it needs the source id.
         const sourceId = typeof data.logSource === 'string' ? data.logSource.trim() : '';
         // Without an anomaly row id there is no right answer to judge, so a flag could only ever burn: no burn then.
-        this._burnKey = this._flaggable && this._anomalyId && data.burnOnWrongFlag === true && sourceId ?`${BURN_GLOBAL_PREFIX}${sourceId}` : null;
+        this._burnKey = this._flaggable && this._anomalyId && data.burnOnWrongFlag === true && sourceId ? `${BURN_GLOBAL_PREFIX}${sourceId}` : null;
         this._burnMessage = typeof data.burnMessage === 'string' && data.burnMessage.trim() && data.burnMessage.length <= 160
             ? data.burnMessage.trim() : DEFAULT_BURN_MESSAGE;
         this._burned = !!this._burnKey && window.gameState?.globalVariables?.[this._burnKey] === true;

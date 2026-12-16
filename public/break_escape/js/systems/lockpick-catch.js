@@ -21,6 +21,18 @@ import KeyCutCalculator from '../utils/key-cut-calculator.js';
 export const CATCH_HOLD_MS = 1000;
 const recentCatches = new WeakMap();
 
+// The first catch of a game gets one plain line about the mechanic (never the answer):
+// a watcher stops the pick, and looking away is the way round. Narrator text, shown as a
+// toast; no NPC speaks it. Once per game (the page loads one game), then silent.
+export const CATCH_HINT = "Someone's watching. Wait until they look away.";
+let catchHintShown = false;
+export function resetCatchHint() { catchHintShown = false; }
+function showCatchHintOnce() {
+    if (catchHintShown) return;
+    catchHintShown = true;
+    try { window.gameAlert?.(CATCH_HINT, 'info', '', 6000); } catch { /* a toast must never undo the catch */ }
+}
+
 export function catchLockpickInView(lockable, { beforeEmit } = {}) {
     const now = Date.now();
     const npcManager = window.npcManager;
@@ -53,6 +65,7 @@ export function catchLockpickInView(lockable, { beforeEmit } = {}) {
         lockable,
         timestamp: Date.now()
     });
+    showCatchHintOnce();
     return npc;
 }
 
