@@ -64,14 +64,16 @@ test('timerSpot: no side room and no room below: above the frame', () => {
   assert.ok(s.top + SIZE.height < frame.top);
 });
 
-test('timerSpot: the compact full-width phone (390x844): above its frame, in the strip over the header', () => {
-  const frame = B(0, 80, 390, 844);
-  const titles = [B(0, 84, 390, 130), B(344, 90, 380, 124)];
-  const controls = [B(8, 790, 330, 836), B(336, 790, 384, 836)];
-  const s = timerSpot({ vw: 390, vh: 844, size: { width: 300, height: 56 }, home: { left: 45, top: 92 }, frame, titles, controls });
-  assert.equal(s.name, 'above');
-  for (const r of [...titles, ...controls]) assert.ok(!hit(s, { width: 300, height: 56 }, r));
-  assert.ok(s.top >= 0 && s.top + 56 <= 80);
+test('timerSpot: the compact full-width phone (390x844, live frame and 170x84 timer): no room above, so the bottom strip', () => {
+  // Measured live: the phone box is 0,64 to 390,764 and the timer is 170x84, so the 64 px above the frame is too small
+  const size = { width: 170, height: 84 };
+  const frame = B(0, 64, 390, 764);
+  const titles = [B(0, 68, 390, 114), B(344, 74, 380, 108)];
+  const controls = [B(8, 700, 330, 744), B(336, 700, 384, 744)];
+  const s = timerSpot({ vw: 390, vh: 844, size, home: { left: 110, top: 92 }, frame, titles, controls });
+  assert.equal(s.name, 'bottom');
+  for (const r of [...titles, ...controls]) assert.ok(!hit(s, size, r));
+  assert.ok(s.top + size.height <= 844);
 });
 
 test('timerSpot: a full-height frame leaves only the fallback: the top strip while the header sits lower', () => {
