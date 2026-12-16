@@ -207,6 +207,10 @@ export class NPCPathfindingManager {
         this.worldGridBounds = null; // {minX, minY, cols, rows, step}
         this.gridSeq         = 0;    // bumped each time rebuildWorldGrid installs a new grid
         this._worldGridDebugGraphics = null;
+        // Room preload (ROOM_PRELOAD_PLAN 4.3): while a batch of previews builds, rebuild
+        // requests only set a flag; flushRebuilds runs one rebuild when the batch ends.
+        this._deferDepth = 0;
+        this._rebuildPending = false;
 
         // East/West doors use a teleport mechanism and sit inside the wall geometry,
         // so they are blocked by wall physics bodies even when open.  We track each
@@ -477,11 +481,27 @@ export class NPCPathfindingManager {
         return { grid, bounds };
     }
 
+    /** Start (or nest) a batch: rebuildWorldGrid only records that a rebuild is wanted. */
+    deferRebuilds() {
+        this._deferDepth += 1;
+    }
+
+    /** End a batch (call in `finally`); at depth zero with a rebuild wanted, run exactly one. */
+    flushRebuilds() {
+        if (this._deferDepth === 0) return;
+        this._deferDepth -= 1;
+        if (this._deferDepth === 0 && this._rebuildPending) {
+            this._rebuildPending = false;
+            this.rebuildWorldGrid();
+        }
+    }
+
     /**
      * (Re)build the unified world-level EasyStar grid from all physics bodies.
      * Called automatically at the end of initializeRoomPathfinding().
      */
     rebuildWorldGrid() {
+        if (this._deferDepth > 0) { this._rebuildPending = true; return; }
         const built = this.buildWorldGrid({ skipSeated: true });
         if (!built) return;
         const { grid, bounds } = built;

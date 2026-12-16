@@ -81,6 +81,7 @@ import { pcSessions } from '../systems/pc-sessions.js';  // Sign-in PC sessions 
 import { networkLinks } from '../systems/network-links.js';  // Footholds and the jack (slice 9.3a; sets window.networkLinks)
 import { wifiPanel } from '../systems/wifi-panel.js';  // Wi-Fi panel rows and portal (ca20 E1; sets window.wifiPanel)
 import { plantHiding } from '../systems/plant-hiding.js';  // Hide a device in any plant (plant-hiding plan; sets window.plantHiding)
+import '../systems/room-preload.js';  // Room preload planner and loader helpers (off by default; sets window.roomPreload; no caller wired yet)
 import '../systems/dispensers.js';  // Coffee, water and fridge dispensers (no imports; sets window.dispensers)
 import { applyPanelHideNote } from '../ui/objectives-panel-hide-note.js';  // Hide a panel built while an ending overlay is up
 import { installPostitMarks } from '../systems/postit-marks.js';  // Sticky note picture on sign-in PCs (slice 9.1, 5.3)

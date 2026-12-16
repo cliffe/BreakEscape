@@ -1008,6 +1008,12 @@ const roomLoadsInFlight = new Map();
 
 // Function to load a room lazily via API endpoint
 async function loadRoom(roomId, opts = {}) {
+    if (opts.preview) {
+        // Room preload (systems/room-preload.js): off unless the switch says on; a preview is
+        // always speculative (quiet 403, never reported as an error)
+        if (!window.roomPreload?.enabled?.()) return;
+        opts = { ...opts, speculative: true };
+    }
     if (window.rooms && window.rooms[roomId]) {
         console.log(`Room ${roomId} is already loaded, skipping reload`);
         return;
@@ -1015,14 +1021,18 @@ async function loadRoom(roomId, opts = {}) {
     const pending = roomLoadsInFlight.get(roomId);
     if (pending) {
         if (opts.speculative || !pending.speculative) return pending.load;
+        // A player load that meets a preview waits for it (below) and never fetches twice
         // The player's load joined a speculative one, which may end quietly (a 403 it was
         // allowed to swallow, a skip). Wait for it, then make the player's own request.
         try { await pending.load; } catch (e) { /* the player's own load reports its own */ }
-        if (window.rooms && window.rooms[roomId]) return;
+        if (window.rooms && window.rooms[roomId]) {
+            if (pending.preview) window.roomDormancy?.wakeForPlayer?.(roomId);
+            return;
+        }
         return loadRoom(roomId, opts);
     }
     const load = loadRoomOnce(roomId, opts);
-    roomLoadsInFlight.set(roomId, { load, speculative: !!opts.speculative });
+    roomLoadsInFlight.set(roomId, { load, speculative: !!opts.speculative, preview: !!opts.preview });
     try {
         return await load;
     } finally {
@@ -1030,7 +1040,7 @@ async function loadRoom(roomId, opts = {}) {
     }
 }
 
-async function loadRoomOnce(roomId, { speculative = false } = {}) {
+async function loadRoomOnce(roomId, { speculative = false, preview = false } = {}) {
     const position = window.roomPositions[roomId];
 
     if (!position) {
@@ -1045,8 +1055,13 @@ async function loadRoomOnce(roomId, { speculative = false } = {}) {
     }
 
     let roomData;
+    let promoted = false;
 
     // Check if roomData is cached (from unlock API response)
+    if (preview && roomDataCache.has(roomId)) {
+        // The unlock answer already carries this room; the player's own load will use it
+        return;
+    }
     if (roomDataCache.has(roomId)) {
         console.log(`✅ Using cached room data for ${roomId} (from unlock response)`);
         roomData = roomDataCache.get(roomId);
@@ -1060,14 +1075,14 @@ async function loadRoomOnce(roomId, { speculative = false } = {}) {
                 scenario: window.gameScenario,
                 rooms: window.rooms
             });
-            if (known || roomRefusals.has(roomId)) {
+            if (known || (preview ? window.roomPreload.isRefused(roomId) : roomRefusals.has(roomId))) {
                 console.log(`Room ${roomId} is not open yet, not requesting it`);
                 return;
             }
         }
         console.log(`Lazy loading room from API: ${roomId}`);
         // Read before the request: an unlock that lands while it is in flight makes a 403 stale
-        const refusalGen = roomRefusals.generation(roomId);
+        const refusalGen = preview ? window.roomPreload.reachGeneration() : roomRefusals.generation(roomId);
 
         try {
             // Fetch room data from server endpoint
@@ -1077,9 +1092,17 @@ async function loadRoomOnce(roomId, { speculative = false } = {}) {
                 return;
             }
 
-            const response = await fetch(`/break_escape/games/${gameId}/room/${roomId}`);
+            const url = preview
+                ? `/break_escape/games/${gameId}/room/${roomId}?preview=1${window.roomPreload.forced() ? '&preload=1' : ''}`
+                : `/break_escape/games/${gameId}/room/${roomId}`;
+            const response = await fetch(url);
 
             if (!response.ok) {
+                if (preview && response.status === 403) {
+                    // Its own memo, keyed on the reach generation: asked again once a room wakes or unlocks
+                    window.roomPreload.noteRefusal(roomId, refusalGen);
+                    return;
+                }
                 if (speculative && response.status === 403) {
                     // "Not yet": the server's answer for a room not open to the player. Asked for again
                     // after it is unlocked (the unlock answer carries the room data).
@@ -1092,6 +1115,7 @@ async function loadRoomOnce(roomId, { speculative = false } = {}) {
 
             const data = await response.json();
             roomData = data.room;
+            promoted = data.promoted === true;
 
             if (!roomData) {
                 console.error(`No room data returned for ${roomId}`);
@@ -1105,6 +1129,20 @@ async function loadRoomOnce(roomId, { speculative = false } = {}) {
         }
     }
 
+    // Room preview (paced build, ROOM_PRELOAD_R3 M2/m8). One build per idle callback, never while a
+    // player load is in flight. The flags go in roomPreload's sets (rooms[id] does not exist yet,
+    // and createRoom returns early when it does); roomDormancy.beginBuild (S3a) comes before the
+    // room's NPCs register, so their timers and listeners start dormant.
+    let releaseSlot = null;
+    if (preview) {
+        window.roomPreload.notePayload(roomId, roomData);
+        const playerLoading = () => [...roomLoadsInFlight.values()].some(e => !e.speculative);
+        releaseSlot = await window.roomPreload.acquireBuildSlot(playerLoading);
+        if (window.rooms && window.rooms[roomId]) { releaseSlot(); return; }
+        window.roomPreload.beginPreview(roomId, { promoted });
+        window.roomDormancy?.beginBuild?.(roomId);
+    }
+    try {
     // Load NPCs BEFORE creating room visuals
     // This ensures NPCs are registered before room objects/sprites are created
     if (window.npcLazyLoader && roomData) {
@@ -1137,7 +1175,24 @@ async function loadRoomOnce(roomId, { speculative = false } = {}) {
     // Reveal (make visible) but do NOT mark as discovered
     // The room will only be marked as "discovered" when the player
     // actually enters it via door transition
-    revealRoom(roomId);
+    if (preview) {
+        window.roomPreload.copyFlags(roomId, window.rooms?.[roomId]);
+        // The whole reveal body runs, but the player's current room is untouched
+        revealRoom(roomId, { setCurrent: false });
+        window.roomDormancy?.endBuild?.(roomId);
+        window.roomPreload.endPreview(roomId);
+    } else {
+        revealRoom(roomId);
+    }
+    } catch (error) {
+        if (preview) {
+            window.roomDormancy?.endBuild?.(roomId);
+            if (!window.rooms?.[roomId]) window.roomPreload.abandonPreview(roomId);
+        }
+        throw error;
+    } finally {
+        if (releaseSlot) releaseSlot();
+    }
 }
 
 export function initializeRooms(gameInstance) {
@@ -3514,7 +3569,7 @@ export function showRevealedObject(obj) {
     console.log(`Revealed object on global ${obj.revealOnGlobal}: ${obj.objectId}`);
 }
 
-export function revealRoom(roomId) {
+export function revealRoom(roomId, { setCurrent = true } = {}) {
     // IMPORTANT: revealRoom() makes graphics VISIBLE but does NOT mark as DISCOVERED
     // 
     // "Revealed" = graphics are loaded and visible (for rendering/performance)
@@ -3578,7 +3633,7 @@ export function revealRoom(roomId) {
         // via door transition. This allows revealRoom() to be used for preloading/visibility
         // without affecting the "first visit" detection for NPC events.
     }
-    currentRoom = roomId;
+    if (setCurrent) currentRoom = roomId;
 }
 
 export function updatePlayerRoom() {
