@@ -1834,8 +1834,6 @@ module ValidateNpcNeeds
     end
   end
 
-  # A target in another room may be unloaded when needed (rooms load lazily and the
-  # system only sees loaded rooms); behind a locked room it may be unreachable.
   # Carry lever: a dropped item an NPC is interested in is only noticed and delivered if a receptacle
   # for its tag is among the objects the needs system can see. Mirrors the runtime: the system reads
   # world.listObjects(), which covers loaded rooms only (npc-needs.js listObjects ~5943-5960), and
@@ -1850,6 +1848,8 @@ module ValidateNpcNeeds
     issues << "⚠️ WARNING: #{where} interest '#{tag}': no receptacle accepting it in a room loaded with them (#{rooms.join(', ')}); found only in #{found.join(', ')}. Dropped items will be ignored until that room is loaded."
   end
 
+  # A target in another room may be unloaded when needed (rooms load lazily and the
+  # system only sees loaded rooms); behind a locked room it may be unreachable.
   def self.room_warnings(json, where, what, target, home_room, issues, known = false)
     return if target.room.nil? || target.room == home_room
 
