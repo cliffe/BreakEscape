@@ -1,0 +1,19 @@
+{
+"steps": [
+{ "note": "R49: flag 4 is a clock source. The box's root log carries the open and close times (VM M2 option b), so with the door audit read and no timeline or log excerpt, the Director does not ask for a clock: he sends the player to the two men on the lab door. The reading is still the player's." },
+{ "talk": "briefing" },
+{ "set": { "briefing_played": true } },
+{ "talk": "netherton", "picks": ["Say it", "I'm ready"] },
+{ "read": "password_sticky_note" },
+{ "pickup": "printed_server_badge" },
+{ "enter": "server_room" },
+{ "flag": 1 }, { "flag": 2 }, { "flag": 3 }, { "flag": 4 },
+{ "expect": { "found_access_logs": true, "found_timeline": false, "found_access_logs_hint": false, "mole_identified": false } },
+{ "said": ["opened 10:38, closed 11:25 UTC, and no name on it"], "notSaid": ["It's Nightshade"] },
+{ "enter": "security_archives" },
+{ "read": "badge_audit_printout" },
+{ "talk": "netherton", "picks": ["About the door audit", "I'm ready"] },
+{ "said": ["Take it to Vector and Nightshade, the two men on that lab door"], "notSaid": ["Bring me a clock"] },
+{ "maxRun": 9 }
+]
+}
