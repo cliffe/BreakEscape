@@ -352,7 +352,7 @@
           "name": "Mail relay cabinet",
           "id": "t_lodge_relay_cabinet",
           "position": {
-            "x": 2.0,
+            "x": 2.3,
             "y": 2.6
           },
           "sprite": "comms_cabinet1",
@@ -546,6 +546,18 @@
             "y": 4.91
           },
           "sprite": "qr_card",
+          "takeable": false,
+          "observations": "Test object."
+        },
+        {
+          "type": "kettle",
+          "name": "Kettle",
+          "id": "t_lodge_foyer_kettle",
+          "position": {
+            "x": 8.5,
+            "y": 4.5
+          },
+          "sprite": "kettle1",
           "takeable": false,
           "observations": "Test object."
         }
@@ -1141,7 +1153,7 @@
           "name": "Forum printout",
           "id": "t_lodge_item_60",
           "position": {
-            "x": 4.5,
+            "x": 5.0,
             "y": 3.3
           },
           "takeable": false,
@@ -1152,7 +1164,7 @@
           "name": "Directory printout",
           "id": "t_lodge_item_61",
           "position": {
-            "x": 5.9,
+            "x": 6.3,
             "y": 3.3
           },
           "takeable": false,
@@ -1278,8 +1290,9 @@
           "name": "Forum admin PC",
           "id": "t_lodge_forum_pc",
           "position": {
-            "x": 1.8,
-            "y": 3.6
+            "x": 6.15,
+            "y": 4.13,
+            "elevation": 24
           },
           "sprite": "pc4",
           "takeable": false,
@@ -1314,8 +1327,9 @@
           "name": "Siobhan's PC",
           "id": "t_lodge_siobhan_pc",
           "position": {
-            "x": 3.2,
-            "y": 2.06
+            "x": 3.94,
+            "y": 2.0,
+            "elevation": 20
           },
           "takeable": false,
           "observations": "Test object."
@@ -1325,8 +1339,9 @@
           "name": "Siobhan's keyboard",
           "id": "t_lodge_siobhan_dock",
           "position": {
-            "x": 4.5,
-            "y": 2.5
+            "x": 3.75,
+            "y": 2.78,
+            "elevation": 4
           },
           "sprite": "keyboard2",
           "takeable": false,
@@ -1349,9 +1364,33 @@
           "name": "Booking sheet",
           "id": "t_lodge_booking_sheet",
           "position": {
-            "x": 6.3,
-            "y": 4.2
+            "x": 3.1,
+            "y": 2.78
           },
+          "takeable": false,
+          "observations": "Test object."
+        },
+        {
+          "type": "kettle",
+          "name": "Kettle",
+          "id": "t_lodge_office_kettle",
+          "position": {
+            "x": 6.3,
+            "y": 4.85
+          },
+          "sprite": "kettle1",
+          "takeable": false,
+          "observations": "Test object."
+        },
+        {
+          "type": "notes",
+          "name": "Sticky note",
+          "id": "t_lodge_siobhan_postit",
+          "position": {
+            "x": 5.06,
+            "y": 2.78
+          },
+          "sprite": "notes",
           "takeable": false,
           "observations": "Test object."
         },
@@ -1822,6 +1861,50 @@
               "intensity": 0.5,
               "effect": "pulse"
             }
+          ]
+        },
+        "fog": {
+          "color": "#8fb0a8",
+          "alpha": 0.1,
+          "speed": 3,
+          "direction": 0,
+          "rects": [
+            [
+              1.4,
+              3.9,
+              14.2,
+              4.6
+            ]
+          ]
+        },
+        "shimmer": {
+          "color": "#a8e8d0",
+          "alpha": 0.25,
+          "rects": [
+            [
+              8.2,
+              5.8,
+              3.6,
+              1.1
+            ],
+            [
+              12.1,
+              6.45,
+              4.9,
+              0.4
+            ],
+            [
+              16.75,
+              3.1,
+              0.5,
+              3.6
+            ],
+            [
+              17.0,
+              2.8,
+              4.0,
+              0.45
+            ]
           ]
         },
         "variants": [
