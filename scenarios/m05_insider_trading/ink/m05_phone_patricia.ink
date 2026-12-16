@@ -334,13 +334,13 @@ Ruth. Why?
 + {has_motive()} [Money. He's hiding how much he owes.]
     {
     - (found_manifest or flag3_submitted) and not door_log_reasoned:
-        That's why he might. It isn't proof. A badge number isn't a name. Bring me the upload schedule, or tie that badge to him.
+        That's why he might, but it isn't proof. A badge number isn't a name, so tie that badge to him or bring me the upload schedule.
     - else:
-        That's why he might. It isn't proof he did. Show me it leaving the building. It goes out from the data centre's upload terminal.
+        That's why he might, but it isn't proof he did. Show me it leaving the building, through the data centre's upload terminal.
     }
     -> phone_partial_naming
 + {has_exfil()} [The staging traces back to him.]
-    That's how. I need why. People don't do this for nothing. His office and his file are where I'd look.
+    That's how, but I need why. I'd look in his office and his file.
     -> phone_partial_naming
 + [He's the cryptography lead. He'd know how.]
     ~ torres_reason_guessed = true
