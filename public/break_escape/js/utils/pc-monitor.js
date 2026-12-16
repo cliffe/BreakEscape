@@ -78,6 +78,16 @@ export function pcPostitButtonHtml() {
         + `<span class="pc-postit-label"><span>${first}</span> <span>${second}</span></span>`;
 }
 
+/** The chin button's label once the note is in the Notepad (shorter than the label above, so it fits the same room). */
+export const PC_POSTIT_ADDED_LABEL = 'Added to notepad';
+
+/** The chin button's inner HTML after the add: the same icon and two-span layout, the "added" wording. */
+export function pcPostitAddedHtml() {
+    const [first, second] = [PC_POSTIT_ADDED_LABEL.slice(0, 5), PC_POSTIT_ADDED_LABEL.slice(6)];
+    return `<img src="/break_escape/assets/icons/notes.png" alt="Notepad" class="icon-small notepad-btn-icon"> `
+        + `<span class="pc-postit-label"><span>${first}</span> <span>${second}</span></span>`;
+}
+
 /** The room left between the note's bottom and the bezel's outline. */
 export const PC_POSTIT_CLEAR = 2;
 

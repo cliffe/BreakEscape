@@ -132,6 +132,10 @@ export class SocialOverlayScene extends MinigameScene {
     closeResult() { return this.gameResult ?? {}; }
 
     requestClose() {
+        // The overlay's own Close and Esc are the player's close, as the framework's X and
+        // Esc are (closeByPlayer): without the mark a PC desktop that opened this overlay
+        // took the close for a forced one and stayed shut
+        this.closedByPlayer = true;
         if (this.closeMode === 'abort') this.abort();
         else this.close();
     }

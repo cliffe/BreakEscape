@@ -1,0 +1,113 @@
+// "Add Postit to notepad" on a PC login screen (eh/pc-return-friction, F2). It used to open
+// the Notes minigame, which displaced the login (nothing ever brought it back). It now adds the
+// note to the Notepad and leaves the login open, with the button reading "Added to notepad".
+// The real password-minigame.js and base-minigame.js run against jsdom.
+// Run with: node test/js/password-postit-stays.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { JSDOM } from 'jsdom';
+
+for (const k of ['log', 'info', 'debug', 'warn']) console[k] = () => {};
+
+const here = dirname(fileURLToPath(import.meta.url));
+const js = join(here, '../../public/break_escape/js');
+const dir = mkdtempSync(join(tmpdir(), 'password-postit-'));
+process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
+writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
+const put = (rel, text) => { mkdirSync(dirname(join(dir, rel)), { recursive: true }); writeFileSync(join(dir, rel), text); };
+const copy = (rel) => put(rel, readFileSync(join(js, rel), 'utf8'));
+put('config.js', 'export const ASSETS_PATH = "/break_escape/assets";\n');
+put('utils/helpers.js', 'export function makeDraggable() {}\n');
+put('utils/display-dashes.js', 'export function displayDashes(s) { return s; }\n');
+copy('utils/escape-html.js');
+copy('utils/lock-scope-refusal.js');
+copy('utils/dispense-on-unlock.js');
+copy('minigames/container/container-item-image.js');
+copy('utils/computer-keywords.js');
+copy('utils/pc-monitor.js');
+copy('utils/npc-headshot.js');
+copy('utils/author-html.js');
+copy('minigames/framework/base-minigame.js');
+copy('utils/remote-host-text.js');
+copy('minigames/password/password-minigame.js');
+
+const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
+globalThis.window = dom.window;
+globalThis.document = dom.window.document;
+const { PasswordMinigame } = await import(pathToFileURL(join(dir, 'minigames/password/password-minigame.js')));
+const { PC_POSTIT_BUTTON_LABEL, PC_POSTIT_ADDED_LABEL } = await import(pathToFileURL(join(dir, 'utils/pc-monitor.js')));
+
+const NOTE = 'Sam: sokafor / [code]';
+let ended, notes, notesOpened;
+
+function open({ picker = 'accounts' } = {}) {
+    ended = []; notes = []; notesOpened = 0;
+    document.body.innerHTML = '<div id="mg"></div>';
+    window.MinigameFramework = { currentMinigame: null, endMinigame: (success, result) => ended.push([success, result]) };
+    window.gameAlert = () => {};
+    window.playUISound = () => {};
+    window.pcSessions = { signIn: async () => ({ ok: false }) };
+    window.addNote = (title, text, important) => { const n = { title, text, important }; notes.push(n); return n; };
+    window.startNotesMinigame = () => { notesOpened += 1; };
+    const mg = new PasswordMinigame(document.getElementById('mg'), {
+        title: 'Hot desk PC', lockable: { scenarioData: { id: 'hot_desk' } }, type: 'item',
+        signIn: { pcId: 'hot_desk', pcName: 'Hot desk PC', picker, tiles: [{ username: 'sokafor', displayName: 'Sam Okafor', portrait: null, avatar: null }], current: null },
+        postitNote: NOTE, showPostit: true
+    });
+    window.MinigameFramework.currentMinigame = mg;
+    mg.init();
+    mg.start();
+    return mg;
+}
+const btn = () => document.getElementById('minigame-notebook-postit');
+
+test('the button adds the note to the Notepad and leaves the login open', () => {
+    const mg = open();
+    assert.ok(btn(), 'the button is on the login screen');
+    assert.match(btn().textContent.replace(/\s+/g, ' '), new RegExp(PC_POSTIT_BUTTON_LABEL));
+    btn().click();
+    assert.equal(notes.length, 1, 'one note added');
+    assert.equal(notes[0].title, 'Postit Note - Hot desk PC');
+    assert.ok(notes[0].text.includes(NOTE), 'the post-it text is in it');
+    assert.equal(notesOpened, 0, 'the Notes minigame did not open');
+    assert.equal(mg.gameState.isActive, true, 'the login is still active');
+    assert.equal(ended.length, 0, 'nothing ended the minigame');
+    assert.ok(document.getElementById('password-field') || document.querySelector('.signin-tile'), 'the login screen is still drawn');
+});
+
+test('the confirmation shows on the button: "Added to notepad", disabled, and it adds once', () => {
+    const mg = open();
+    btn().click();
+    assert.match(btn().textContent.replace(/\s+/g, ' '), new RegExp(PC_POSTIT_ADDED_LABEL));
+    assert.equal(btn().disabled, true);
+    assert.equal(btn().getAttribute('aria-label'), 'Added to notepad');
+    btn().click();
+    mg.addPostitToNotebook(); // a direct second call is ignored too
+    assert.equal(notes.length, 1, 'no second copy');
+});
+
+test('a rebuilt sign-in view keeps the "added" state', () => {
+    const mg = open();
+    btn().click();
+    mg.postitAdded = true;
+    // choosing a tile rebuilds the controls row in some views
+    document.querySelector('.signin-tile')?.click();
+    assert.ok(!btn() || btn().disabled === true, 'never offers the add again');
+});
+
+test('with no Notepad, it says so and stays open', () => {
+    const mg = open();
+    window.addNote = undefined;
+    btn().click();
+    assert.equal(mg.gameState.isActive, true);
+    assert.equal(notesOpened, 0);
+    assert.equal(mg.postitAdded, undefined, 'not marked added');
+});
+
+test('the added label is shorter than the add label, so it fits the same chin room', () => {
+    assert.ok(PC_POSTIT_ADDED_LABEL.length < PC_POSTIT_BUTTON_LABEL.length);
+});

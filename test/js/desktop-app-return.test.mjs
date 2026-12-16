@@ -1,0 +1,250 @@
+// An app opened from a PC desktop closes back to that desktop (eh/pc-return-friction, F1).
+// Live finding: lodge_foyer front_desk_pc, sign in, open Mail, press the mail window's X, and the
+// whole PC closed. The social overlays (mail client, OSINT browser, intel board and the rest) end
+// through requestClose(), which never marked the close as the player's own, so the desktop's
+// armed return took it for a forced close and let it go. Also: a PC desktop with no sign-in
+// (an unlocked one) armed no return at all.
+// The real container-minigame.js, base-minigame.js and social-overlay.js run against jsdom.
+// Run with: node test/js/desktop-app-return.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { JSDOM } from 'jsdom';
+
+for (const k of ['log', 'info', 'debug', 'warn', 'error']) console[k] = () => {};
+
+const here = dirname(fileURLToPath(import.meta.url));
+const js = join(here, '../../public/break_escape/js');
+const dir = mkdtempSync(join(tmpdir(), 'desktop-app-return-'));
+process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
+writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
+const put = (rel, text) => { mkdirSync(dirname(join(dir, rel)), { recursive: true }); writeFileSync(join(dir, rel), text); };
+const copy = (rel) => put(rel, readFileSync(join(js, rel), 'utf8'));
+put('utils/helpers.js', 'export function makeDraggable() {}\n');
+put('utils/display-dashes.js', 'export function displayDashes(s) { return s; }\n');
+put('ui/modal-stack.js', 'export function openModalCount() { return 0; }\n');
+copy('utils/escape-html.js');
+copy('utils/more-below.js');
+copy('utils/computer-keywords.js');
+copy('utils/pc-monitor.js');
+copy('utils/npc-headshot.js');
+copy('utils/pc-taskbar.js');
+copy('utils/author-html.js');
+copy('utils/remote-host-text.js');
+copy('utils/compromise-bolt.js');
+copy('utils/sync-before-fetch.js');
+put('utils/conditional-text.js', 'export function resolveObjectField(o, f, d) { return (o && o[f] != null) ? o[f] : d; }\n');
+put('systems/inventory.js',
+    'export const adds = [];\n' +
+    'export async function addToInventory(sprite) { adds.push(sprite); return { ok: true, reason: "added" }; }\n' +
+    'export function removeFromInventory() {}\n' +
+    'export function inventoryImageKey(d) { return (typeof d?.sprite === "string" && d.sprite) || d?.type; }\n');
+for (const rel of ['minigames/container/container-item-image.js', 'minigames/framework/base-minigame.js',
+    'minigames/framework/social-overlay.js',
+    'minigames/container/container-minigame.js', 'minigames/container/cached-accounts-panel.js', 'minigames/network-view/ops-model.js', 'systems/pc-sessions.js', 'systems/mfa-client.js', 'systems/helpdesk-client.js',
+    'minigames/framework/minigame-manager.js']) copy(rel);
+
+const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
+globalThis.window = dom.window;
+globalThis.document = dom.window.document;
+const imp = (rel) => import(pathToFileURL(join(dir, rel)));
+const { ContainerMinigame, networkReturnArmed, disarmNetworkReturn } = await imp('minigames/container/container-minigame.js');
+const { PcSessions } = await imp('systems/pc-sessions.js');
+const { MinigameScene } = await imp('minigames/framework/base-minigame.js');
+const { SocialOverlayScene } = await imp('minigames/framework/social-overlay.js');
+
+const settle = async (n = 4) => { for (let i = 0; i < n; i++) await new Promise(r => setTimeout(r, 0)); };
+
+// Stand-ins for the apps: a social overlay (the mail client's base) in either close mode, and a
+// plain framework minigame (the ops log's base) whose X is the framework's closeByPlayer
+class MailLike extends SocialOverlayScene {
+    constructor(container, params) { super(container, params); this.sent = !!params.sent; }
+    get closeMode() { return this.sent ? 'close' : 'abort'; }
+    init() {}
+}
+class PlainApp extends MinigameScene {
+    init() {}
+}
+
+const MAIL = { id: 'mail_app', type: 'mail_terminal', name: 'Mail', takeable: false };
+const OPS = { id: 'ops_app', type: 'ops_log_terminal', name: 'Mail link log', takeable: false };
+const ANSWERS = {
+    signed_pc: { contents: [MAIL, OPS], session: { npcId: 'sam', username: 'sokafor', via: 'password' } },
+    plain_pc: { contents: [MAIL, OPS] }
+};
+
+let started, interactions;
+
+function setup() {
+    started = []; interactions = [];
+    document.body.innerHTML = '';
+    disarmNetworkReturn();
+    window.pendingContainerReturn = null;
+    window.pendingTextFileReturn = null;
+    window.breakEscapeConfig = { gameId: 9 };
+    window.inventory = { items: [] };
+    const listeners = new Map();
+    window.eventDispatcher = {
+        emit: (n, d) => { [...(listeners.get(n) || [])].forEach(fn => fn(d)); },
+        on: (n, fn) => { if (!listeners.has(n)) listeners.set(n, new Set()); listeners.get(n).add(fn); },
+        off: (n, fn) => listeners.get(n)?.delete(fn)
+    };
+    window.gameAlert = () => {};
+    window.playUISound = () => {};
+    window.ApiClient = { unlock: async () => ({ success: true }), login: async () => ({ success: true }), logout: async () => ({ success: true }) };
+    window.fetch = globalThis.fetch = async (url) => {
+        const id = decodeURIComponent(url.split('/container/')[1].split('?')[0]);
+        const body = ANSWERS[id];
+        return { ok: !!body, status: body ? 200 : 404, statusText: body ? 'OK' : 'Not Found', json: async () => JSON.parse(JSON.stringify(body || { error: 'Container not found' })) };
+    };
+    window.pcSessions = new PcSessions();
+    const classes = { container: ContainerMinigame, 'mail-like': MailLike, 'plain-app': PlainApp };
+    window.MinigameFramework = {
+        currentMinigame: null,
+        mainGameScene: {},
+        startMinigame(type, container, params) {
+            if (this.currentMinigame) this.endMinigame(false, null);
+            started.push([type, params]);
+            const el = document.createElement('div');
+            document.body.appendChild(el);
+            const m = new classes[type](el, params);
+            m._sceneType = type;
+            this.currentMinigame = m;
+            m.init();
+            m.start();
+            return m;
+        },
+        endMinigame(success, result) {
+            const m = this.currentMinigame;
+            if (!m || m._ending) return;
+            m._ending = true;
+            m.cleanup();
+            m.params?.onComplete?.(success, result);
+            if (this.currentMinigame === m) this.currentMinigame = null;
+            m.container?.remove?.();
+        }
+    };
+    window.startContainerMinigame = (item, contents, takeable, desktop, npcOptions, extra) =>
+        window.MinigameFramework.startMinigame('container', null, { title: item.scenarioData.name, containerItem: item, contents, isTakeable: takeable, desktopMode: desktop, cancelText: 'Close', showCancel: true, fromReturn: !!extra?.fromReturn, focusReturn: extra?.focusReturn || null });
+}
+
+const current = () => window.MinigameFramework.currentMinigame;
+const SIGNED = () => ({ scenarioData: { id: 'signed_pc', name: 'Front desk PC', type: 'pc', lockType: 'login', locked: true } });
+const PLAIN = () => ({ scenarioData: { id: 'plain_pc', name: 'Reception PC', type: 'pc', locked: false } });
+
+async function openDesktop(kind) {
+    let desk;
+    if (kind === 'signed') {
+        await window.pcSessions.signIn('signed_pc', 'sokafor', 'x');
+        desk = SIGNED();
+    } else {
+        desk = PLAIN();
+    }
+    window.startContainerMinigame(desk, null, false, true);
+    await settle();
+    assert.equal(current()._sceneType, 'container', 'the desktop is open');
+    return desk;
+}
+
+// A desktop icon opens its app: the real handleInteractiveItem hands over to the app (the
+// main game's handler stands in for it here and starts the stand-in)
+function openApp(item, type, params = {}) {
+    window.handleObjectInteraction = (sprite) => {
+        interactions.push(sprite);
+        window.MinigameFramework.startMinigame(type, null, params);
+    };
+    current().handleInteractiveItem({ ...item }, null);
+    assert.equal(current()._sceneType, type, 'the app is open');
+}
+
+for (const kind of ['signed', 'plain']) {
+    const label = kind === 'signed' ? 'a sign-in desktop' : 'an unlocked desktop';
+
+    test(`${label}: the mail window's X (nothing sent) comes back to the desktop`, async () => {
+        setup();
+        const desk = await openDesktop(kind);
+        openApp(MAIL, 'mail-like');
+        assert.equal(networkReturnArmed(), true, 'the desktop armed its return');
+        current().requestClose();
+        await settle();
+        assert.equal(current()?._sceneType, 'container', 'the desktop is back');
+        assert.equal(current().containerItem, desk);
+        assert.equal(window.pendingContainerReturn, null, 'the return is spent');
+        assert.equal(networkReturnArmed(), false);
+    });
+
+    test(`${label}: the mail window's X after a send also comes back, without the grace wait`, async () => {
+        setup();
+        await openDesktop(kind);
+        openApp(MAIL, 'mail-like', { sent: true });
+        current().requestClose(); // closeMode 'close': complete(true)
+        await settle(); // a few ticks, far short of NETWORK_RETURN_GRACE_MS
+        assert.equal(current()?._sceneType, 'container', 'the desktop is back at once');
+    });
+
+    test(`${label}: Esc inside the mail window is the same as its X`, async () => {
+        setup();
+        await openDesktop(kind);
+        openApp(MAIL, 'mail-like');
+        document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+        await settle();
+        assert.equal(current()?._sceneType, 'container', 'back on the desktop, not in the world');
+    });
+
+    test(`${label}: a framework app (the ops log) closes back through the shell X`, async () => {
+        setup();
+        await openDesktop(kind);
+        openApp(OPS, 'plain-app');
+        current().closeByPlayer();
+        await settle();
+        assert.equal(current()?._sceneType, 'container');
+    });
+
+    test(`${label}: a forced close of the app (a hit) stays in the world`, async () => {
+        setup();
+        await openDesktop(kind);
+        openApp(MAIL, 'mail-like');
+        current().complete(false); // not requestClose: nothing the player did
+        await settle();
+        assert.equal(current(), null, 'the world');
+        assert.equal(window.pendingContainerReturn, null, 'no stale return');
+        assert.equal(networkReturnArmed(), false);
+    });
+
+    test(`${label}: the desktop's own X closes the whole PC, and nothing is left armed`, async () => {
+        setup();
+        await openDesktop(kind);
+        openApp(MAIL, 'mail-like');
+        current().requestClose();
+        await settle();
+        assert.equal(current()._sceneType, 'container');
+        current().closeByPlayer(); // the desktop's X
+        await settle();
+        assert.equal(current(), null, 'the world');
+        assert.equal(window.pendingContainerReturn, null);
+        assert.equal(networkReturnArmed(), false);
+    });
+
+    test(`${label}: Esc on the desktop closes the whole PC`, async () => {
+        setup();
+        await openDesktop(kind);
+        document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+        await settle();
+        assert.equal(current(), null, 'the world');
+    });
+}
+
+test('a social overlay marks its own Close as the player\'s close', () => {
+    setup();
+    const el = document.createElement('div');
+    document.body.appendChild(el);
+    const m = new MailLike(el, {});
+    window.MinigameFramework.currentMinigame = m;
+    m.start();
+    assert.equal(m.closedByPlayer, undefined);
+    m.requestClose();
+    assert.equal(m.closedByPlayer, true);
+});

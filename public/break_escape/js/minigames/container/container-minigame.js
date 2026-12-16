@@ -268,7 +268,10 @@ export function armNetworkReturn(state, { playerCloseOnly = false } = {}) {
             if (window.pendingContainerReturn === state) window.pendingContainerReturn = null;
             return;
         }
-        scheduleNetworkReturnCheck(data?.success === true ? NETWORK_RETURN_GRACE_MS : 0);
+        // A success the player closed themselves (a mail client with something sent, whose X
+        // ends it with success) opens nothing after it: the desktop comes back at once
+        const ownClose = window.MinigameFramework?.currentMinigame?.closedByPlayer === true;
+        scheduleNetworkReturnCheck(data?.success === true && !(playerCloseOnly && ownClose) ? NETWORK_RETURN_GRACE_MS : 0);
     };
     networkReturn = { handler, dispatcher, state, timer: null };
     if (dispatcher && typeof dispatcher.on === 'function') {
@@ -2722,7 +2725,9 @@ export class ContainerMinigame extends MinigameScene {
         // own close of the lock screen (its X or Esc) comes back to the desktop it was opened
         // from, as a share's Close does (UX slice 2a R2). A forced close (a hit, too many
         // wrong passwords) stays in the world.
-        const fromLoginDesktop = !fromNetwork && !!this.loginPcId && this.desktopMode;
+        // Any other PC desktop (an unlocked one, a tablet) gets the same return: an app opened
+        // from a desktop closes back to it, and only the desktop's own X or Esc closes the PC.
+        const fromLoginDesktop = !fromNetwork && !!this.desktopMode && !this.shareFolder;
         const armReturn = this.mode !== 'npc' && item.type !== 'text_file'
             && (fromNetwork || fromLoginDesktop);
         if (armReturn && fromLoginDesktop) containerState.loginDesktopReturn = true;
