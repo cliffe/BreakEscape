@@ -34,3 +34,19 @@ Full record: `tmp/handover/missions/m05_office_delta/sonnet_check/RESULT.md` (ma
 - **R6b-3: PASS.** Game 24598: after one real punch on Thandiwe (`qdc_staff_upset` and `qdc_staff_struck` true) and the server-room trip, Bernadette's talk is one line, "I know what you did. Keep your distance, love.", and closes. With her and Niamh at caffeine 5 for 45 s: no `npc_exchange_heard`, no `npc_use_started`, `heard_ex_late_again` false.
 - **Note:** `fireOnlyWhenLoaded` (her main_corridor mapping, line 2230) is read only by the schema and validator; no runtime code under `public/break_escape/js` uses it. Harmless here.
 - **R6c:** still not run.
+
+## R6c (16 Dec, Haiku live driver, fresh game, no flags)
+
+Game 24609 (only game created in this run). Keyless server from the worktree on port 3878, puma PID 3651360 (stopped). Session driver PID 3661598 (closed). Session log: `tmp/handover/missions/m05_office_delta/runs_r6c/session_24609.jsonl`. Throttled to 20 fps, fixed steps on. Mission confirmed by scenario name "Break escape" and room `break_room`.
+
+- **R6c-0 pre-state: PASS.** `torres_sighted` read false before the walk into `main_corridor`.
+- **R6c-1 where he is: recorded.** On entry `torres_seen` read world (231, -23). About 5 s later he was at (224, -32) and did not move again. `roomContents('main_corridor')` gives room position (224, -63) with `visible:false`. The 31 px gap between the two reads is the feet offset.
+- **R6c-2 approach and real punch on a mid-walk target: NOT CHECKED.** He moved only in the first seconds after entry, before my first poll, and I did not read his `visible` flag then. Later he sat still and hidden through about 6 minutes of polling. `moveToNear('torres_seen')` returned `unknown-entity`, so no punch was thrown. Player HP stayed 100.
+- **R6c-3 position every 5 s for 60 s: not run as written.** Two watches (40 s at 1 s, then 60 s at 2 s) showed no change from (224, -32), hidden, in `main_corridor`.
+- **R6c-4 chase out of main_corridor: pass (not observed).** He did not leave the room because he did not move after entry.
+- **R6c-5 finishes walkOut: NOT CHECKED.** No walk out was seen. He is hidden in place.
+- **R6c-6 `torres_sighted` true: PASS on the change.** False on entry, true by the first read 5 s later. He was seen moving in that window. The cause is not identified, because the event log for that window was cleared by an earlier drain.
+- **R6c-7 knocked out, HP: NOT CHECKED.** No punch was possible. His last reading was HP 100/100, `hostile:false`, `ko:false`.
+- **Re-entry check: no reappearance.** I left to `reception_lobby` and re-entered. A 60 s watch showed him still hidden and still at (224, -32).
+
+R6c verdict: NOT CHECKED. Finding for the build side: after the first sighting, `torres_seen` is hidden and cannot be approached, so the punch and KO checks cannot run. Needs a look at what makes him visible again (walk-in and walk-out triggers, and whether `visible` drops at the end of walkOut).
