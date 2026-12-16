@@ -1,0 +1,17 @@
+{"steps":[
+{"note": "R50 (m06 VM retest, game 127). F1: Kemal's FCA (cover held) option is offered only while the fund is NOT found; with the fund found the stand-off set is the only one, and HaX says so. F2: the phone hub shows its plain close ('I'm good for now.') and the recap on first view, with and without the call-in; the call-in (the ending exit) appears on first view once ready_to_extract is set."},
+{"set": {"briefing_played": true, "guard_resolved": true, "exchange_infiltrated": true}},
+{"room": "executive_wing"},
+{"talk": "minder", "knot": "on_sighted", "picks": ["Wrong floor"]},
+{"said": ["The FCA does not come up here.", "compliance file has my name on it", "Wrong floor"], "notSaid": ["Show him the casualty line"]},
+{"expect": {"minder_passed": false}},
+{"talk": "phone", "picks": []},
+{"said": ["Remind me where we are.", "I'm good for now."], "notSaid": ["I'm done here. Bring me in."]},
+{"set": {"found_architects_fund": true}},
+{"talk": "minder", "knot": "on_sighted", "picks": ["Back off down the corridor"]},
+{"said": ["Your badge is on the door log.", "Show him the casualty line", "Back off down the corridor"], "notSaid": ["compliance file has my name on it", "The FCA. Routine"]},
+{"set": {"ready_to_extract": true}},
+{"talk": "phone", "picks": []},
+{"said": ["I'm done here. Bring me in.", "Remind me where we are.", "I'm good for now."]},
+{"maxRun": 9}
+]}
