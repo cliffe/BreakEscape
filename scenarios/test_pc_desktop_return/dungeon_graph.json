@@ -4,7 +4,7 @@
   "nodes": [
     {
       "id": "lock_pcret_pin_folder",
-      "label": "Locked folder<br/>PIN lock",
+      "label": "Locked folder.zip<br/>PIN lock",
       "kind": "lock",
       "optional": false
     },

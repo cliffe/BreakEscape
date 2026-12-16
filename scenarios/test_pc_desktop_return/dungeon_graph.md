@@ -69,7 +69,7 @@ flowchart TD
   node_start(("▶"))
   node_start --> pc_bay
 
-  lock_pcret_pin_folder["Locked folder<br/>PIN lock"]
+  lock_pcret_pin_folder["Locked folder.zip<br/>PIN lock"]
   lock_pcret_pc_signin["PC B (sign-in desktop)<br/>Sign-in"]
   signin_pcret_sam{"Sam Okafor sign-in<br/>(sokafor)"}
   pc_bay("PC bay")
@@ -138,7 +138,7 @@ flowchart TD
   node_start(("▶"))
   node_start --> pc_bay
 
-  lock_pcret_pin_folder["Locked folder<br/>PIN lock"]
+  lock_pcret_pin_folder["Locked folder.zip<br/>PIN lock"]
   lock_pcret_pc_signin["PC B (sign-in desktop)<br/>Sign-in"]
   signin_pcret_sam{"Sam Okafor sign-in<br/>(sokafor)"}
   pc_bay("PC bay")
@@ -217,7 +217,7 @@ flowchart TD
   rc_pcret_pc_open_1[["PC A (open desktop)"]]
   rc_pcret_mail_2{"Mail"}
   rc_pcret_a_file_3{"Readme.txt"}
-  rc_pcret_pin_folder_4[["Locked folder"]]
+  rc_pcret_pin_folder_4[["Locked folder.zip"]]
   rc_pcret_folder_note_5{"Folder note"}
   rc_pcret_pin_sticky_6{"Sticky note: PIN"}
   rc_pcret_sign_a_7{"Sign: PC A"}

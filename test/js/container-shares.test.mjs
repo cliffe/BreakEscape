@@ -970,6 +970,22 @@ test('fix2: an unlocked desktop folder closes back to its desktop only on the pl
     assert.equal(current(), null, 'the bezel X closes the whole PC');
 });
 
+test('fix2: the share window\'s post-it add speaks in its own message line, not a toast', async () => {
+    setup();
+    const said = []; const toasts = [];
+    window.announceNoteAdded = (n) => { toasts.push(n); return true; };
+    window.addNote = () => ({ read: false });
+    const fake = {
+        pcMonitor: null, shareFolder: null, postitAdded: false,
+        containerItem: { scenarioData: { name: 'Desk', postitNote: 'a note' } },
+        contents: [],
+        showMessage: (t, kind) => said.push([t, kind])
+    };
+    ContainerMinigame.prototype.addPostitToNotebook.call(fake);
+    assert.deepEqual(said, [['Added "Postit Note - Desk" to your notes.', 'success']]);
+    assert.equal(toasts.length, 0, 'no toast: it would wait for the window to close');
+});
+
 test('fix2: showMessage is a polite status line for screen readers', async () => {
     setup();
     await openLocalDesk();
