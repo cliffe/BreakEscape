@@ -1028,13 +1028,14 @@ async function loadRoom(roomId, opts = {}) {
         if (opts.speculative || !pending.speculative) return pending.load;
         // A player load that meets a preview waits for it (below) and never fetches twice; the
         // preview moves to the head of the build queue so the door is not held for an idle callback
-        if (pending.preview) window.roomPreload?.promoteBuild?.(roomId);
+        // Only the player's own join jumps the queue (S2 R2 n5); an NPC opener waits its turn
+        if (pending.preview) window.roomPreload?.promoteBuild?.(roomId, { byPlayer: !opts.byNpc });
         // The player's load joined a speculative one, which may end quietly (a 403 it was
         // allowed to swallow, a skip). Wait for it, then make the player's own request.
         try { await pending.load; } catch (e) { /* the player's own load reports its own */ }
         const built = window.rooms && window.rooms[roomId];
         if (built && !built.buildFailed) {
-            if (pending.preview) window.roomDormancy?.wakeForPlayer?.(roomId);
+            if (pending.preview) window.roomDormancy?.wakeOnLoad?.(roomId, { by: opts.byNpc ? 'npc' : 'player' });
             return;
         }
         if (built) discardFailedRoom(roomId);
@@ -1165,9 +1166,20 @@ async function loadRoomOnce(roomId, { speculative = false, preview = false } = {
         rp.notePayload(roomId, roomData);
         const fetchAt = performance.now();
         try { await window.npcLazyLoader?.prefetchForRoom?.(roomId, roomData); } catch (e) { /* logged by the loader */ }
+        // S2 R2 n3: a failed prefetch is retried here, outside the slot. If it still did not land,
+        // skip the preview (a door open loads the room normally) rather than wait on the network
+        // inside the build slot.
+        if (window.npcLazyLoader?.prefetchIncomplete?.(roomData)) {
+            try { await window.npcLazyLoader.prefetchForRoom(roomId, roomData); } catch (e) { /* logged */ }
+            if (window.npcLazyLoader.prefetchIncomplete(roomData)) {
+                console.warn(`Room preview ${roomId} skipped: its NPC stories did not prefetch`);
+                return;
+            }
+        }
         rp.noteFetchMs(roomId, performance.now() - fetchAt);
         releaseSlot = await rp.acquireBuildSlot(playerLoading, roomId);
         slotAt = performance.now();
+        if (releaseSlot.stale) { releaseSlot = null; return; }   // the game was reset while waiting (n4)
     }
     try {
     if (preview) {
@@ -1194,6 +1206,7 @@ async function loadRoomOnce(roomId, { speculative = false, preview = false } = {
         give();
         releaseSlot = await rp.acquireBuildSlot(playerLoading, roomId);
         slotAt = performance.now();
+        if (releaseSlot.stale) { releaseSlot = null; return; }
         if (window.rooms && window.rooms[roomId]) return;
     }
 
@@ -1250,6 +1263,7 @@ export function initializeRooms(gameInstance) {
     rooms = {};
     window.rooms = rooms; // Ensure window.rooms references the same object
     window.doorGates?.reset?.(); // gate doors belong to the previous scenario's sprites
+    window.roomDormancy?.reset?.();
     window.roomPreload?.reset?.(); // room preload: forget the last game and read the switch once, now the scenario is set
     currentRoom = '';
     currentPlayerRoom = '';
@@ -2333,6 +2347,7 @@ function releaseOutdoorJoinGuards() {
 // A failed load retries with backoff (1, 2, 4, 8, then every 15 s) and again whenever the player bumps the
 // join guard, so the player is never left at an invisible bar for good.
 function openOutdoorJoinsFor(roomId, { immediate = false } = {}) {
+    if (window.roomDormancy?.isDormant?.(roomId)) return;   // a dormant room opens nothing (S3b wakes it first)
     const cfg = rooms[roomId]?.outdoor;
     if (!cfg) return;
     cfg.joins.forEach(join => {
@@ -2410,7 +2425,10 @@ export function createRoom(roomId, roomData, position) {
 
         // An object the server serves unlocked meets its unlock_object task (reload heal). Here, not in
         // loadRoomOnce, because the boot room (core/game.js) reaches createRoom without the loader.
-        try { window.objectivesManager?.reconcileRoomObjects?.(roomData); } catch (error) { console.warn('Objects reconcile failed:', error); }
+        // A dormant preview build must not post unlock_object: roomDormancy runs it at wake instead.
+        if (!window.roomDormancy?.deferReconcile?.(roomId, roomData)) {
+            try { window.objectivesManager?.reconcileRoomObjects?.(roomData); } catch (error) { console.warn('Objects reconcile failed:', error); }
+        }
         const gameScenario = window.gameScenario;
 
         // Build a set of item types that are in startItemsInInventory

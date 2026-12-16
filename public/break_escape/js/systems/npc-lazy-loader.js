@@ -75,6 +75,11 @@ export default class NPCLazyLoader {
     return this.prefetching.get(roomId);
   }
 
+  /** True when a story this room's NPCs name is not cached yet (a prefetch failed or was evicted). */
+  prefetchIncomplete(roomData) {
+    return (roomData?.npcs || []).some(npc => npc.storyPath && !this.storyCache.has(npc.storyPath));
+  }
+
   async _prefetch(roomId, roomData) {
     // Separate NPCs with and without story paths
     const npcsWithStories = roomData.npcs.filter(npc => npc.storyPath && !this.storyCache.has(npc.storyPath));

@@ -439,7 +439,12 @@ export default class NPCManager {
 
     // Timed messages and conversations are scheduled once per NPC; a
     // re-registration would otherwise queue (and deliver) a second copy.
-    if (!existingEntry && entry.timedMessages && Array.isArray(entry.timedMessages)) {
+    // A room built for preload is dormant: its timers start at the room's first wake, which keeps the
+    // timing a phone NPC had before preload (room preload S3a, S2 R1 m9). Not held: phone-chat contact
+    // lists and the phone NPCs themselves stay awake; only these timers wait.
+    const timerHeld = !existingEntry && window.roomDormancy?.isNpcHeld?.(entry) === true;
+    const startTimers = () => {
+    if (entry.timedMessages && Array.isArray(entry.timedMessages)) {
       entry.timedMessages.forEach((msg, msgIndex) => {
         this.scheduleTimedMessage({
           id: `npc:${realId}:${msgIndex}`,
@@ -455,7 +460,7 @@ export default class NPCManager {
     }
 
     // Schedule timed conversations if any are defined
-    if (!existingEntry && entry.timedConversation) {
+    if (entry.timedConversation) {
       this.scheduleTimedConversation({
         npcId: realId,
         targetKnot: entry.timedConversation.targetKnot,
@@ -476,7 +481,16 @@ export default class NPCManager {
       });
       console.log(`[NPCManager] Scheduled timed conversation for ${realId} to knot: ${entry.timedConversation.targetKnot}`);
     }
-    
+    };
+    if (timerHeld) {
+      if (!this._heldTimers) this._heldTimers = new Map();
+      const list = this._heldTimers.get(entry.roomId) || [];
+      list.push(startTimers);
+      this._heldTimers.set(entry.roomId, list);
+    } else if (!existingEntry) {
+      startTimers();
+    }
+
     return entry;
   }
 
@@ -501,6 +515,8 @@ export default class NPCManager {
     for (const npc of this.npcs.values()) {
       // NPC must be in the specified room and be a 'person' type NPC
       if (!roomIds.includes(npc.roomId) || npc.npcType !== 'person') continue;
+      // A dormant (previewed) room's NPCs see nothing (room preload plan 15)
+      if (window.roomDormancy?.isNpcDormant?.(npc.id)) continue;
       
       // Hidden or KO'd NPCs see nothing
       if (window.npcHostileSystem?.isNPCKO?.(npc.id)) continue;
@@ -1874,6 +1890,64 @@ export default class NPCManager {
     }, delayMs));
   }
 
+  /**
+   * Room preload dormancy. Keys that make the NPC act in the world (talk, bark, call, walk, open a
+   * minigame, the ending) are held; everything else is state and applies at once. A delayed state
+   * effect is therefore never held: its timer fires into here and the state part runs. Held
+   * agency is queued per NPC (latest per mapping) with `once` not consumed, and replayed through
+   * the normal path by onRoomWoken. `actions[]` is treated as state. Returns true when this call
+   * is fully handled here.
+   */
+  _holdForDormancy(npcId, eventPattern, config, eventData, reaction) {
+    if (!window.roomDormancy?.isNpcDormant?.(npcId)) return false;
+    const agency = ['knot', 'bark', 'conversationMode', 'ring', 'openMinigame', 'walkIn', 'walkOut', 'endingCheck', 'navigateToPlayer'];
+    const state = ['setGlobal', 'completeTask', 'skipTask', 'unlockTask', 'unlockAim', 'unlockDoor', 'closeDoor', 'setVisible',
+      'needs', 'patrolOverride', 'actions', 'emitEvent', 'addCapture', 'changeStoryPath', 'sendTimedMessage', 'sendEmail',
+      'setPatrolSpeed', 'setDwellMultiplier'];
+    const has = (k) => config[k] !== undefined && config[k] !== null && config[k] !== false;
+    const heldKeys = agency.filter(has);
+    if (!heldKeys.length) return false;
+    const stateKeys = state.filter(has);
+    if (stateKeys.length) {
+      // Mixed mapping: the state half runs now (and consumes onceOnly as it always did); the agency half waits
+      const stateConfig = { ...config };
+      for (const k of heldKeys) stateConfig[k] = (k === 'endingCheck' ? false : undefined);
+      this._handleEventMapping(npcId, eventPattern, stateConfig, { ...(eventData || {}), _heldStateRun: true }, reaction);
+    }
+    const replay = { ...config, handlerIndex: `${config.handlerIndex}:wake`, once: false, cooldown: 0, delayMs: 0, maxTriggers: undefined };
+    if (stateKeys.length) for (const k of stateKeys) replay[k] = (k === 'emitEventData' ? {} : (k === 'actions' ? null : undefined));
+    if (!this._dormantHeld) this._dormantHeld = new Map();
+    const perNpc = this._dormantHeld.get(npcId) || new Map();
+    perNpc.set(`${eventPattern}:${config.handlerIndex}`, { eventPattern, config: replay, eventData, reaction });
+    this._dormantHeld.set(npcId, perNpc);
+    return true;
+  }
+
+  /** A room woke: replay what its NPCs held and start the timers that waited for it. */
+  onRoomWoken(roomId) {
+    const timers = this._heldTimers?.get(roomId);
+    if (timers) {
+      this._heldTimers.delete(roomId);
+      for (const start of timers) { try { start(); } catch (e) { console.error('[NPCManager] held timer failed:', e); } }
+    }
+    // startHostile NPCs of this room turn hostile now, the way a first reveal does
+    for (const [npcId, behavior] of window.npcBehaviorManager?.behaviors || []) {
+      if (!behavior?._startHostileOnReveal || this.getNPC(npcId)?.roomId !== roomId) continue;
+      if (behavior.sprite?.visible === false) continue;   // still hidden: the reveal path arms it
+      behavior._startHostileOnReveal = false;
+      if (!window.npcHostileSystem?.isNPCKO?.(npcId)) behavior.setHostile?.(true);
+    }
+    if (!this._dormantHeld) return;
+    for (const [npcId, held] of [...this._dormantHeld]) {
+      if (this.getNPC(npcId)?.roomId !== roomId) continue;
+      this._dormantHeld.delete(npcId);
+      for (const ev of held.values()) {
+        try { this._handleEventMapping(npcId, ev.eventPattern, ev.config, ev.eventData, ev.reaction); }
+        catch (e) { console.error(`[NPCManager] replay of ${ev.eventPattern} for ${npcId} failed:`, e); }
+      }
+    }
+  }
+
   // Handle when a mapped event fires
   _handleEventMapping(npcId, eventPattern, config, eventData, reaction = null) {
     console.log(`🎯 Event triggered: ${eventPattern} for NPC: ${npcId}`, eventData);
@@ -1891,6 +1965,10 @@ export default class NPCManager {
       console.log(`⏭️ Skipping ${eventPattern} for ${npcId}: caught by ${eventData.npcId}`);
       return;
     }
+
+    // A dormant (previewed) room's NPC takes state effects now and holds anything the player could
+    // see or hear until its room wakes (room preload plan 15)
+    if (!eventData?._heldStateRun && this._holdForDormancy(npcId, eventPattern, config, eventData, reaction)) return;
 
     // Check if event should be handled (once-only, maxTriggers, cooldown, condition).
     // A confirmed ending re-run (eventData._endingConfirmed, set below) bypasses this: the
@@ -4335,7 +4413,8 @@ export default class NPCManager {
       }
       
       // Hidden and knocked-out NPCs draw no cone or sight circle (7.1j)
-      const suppressed = losVisualSuppressed(npc, window.npcHostileSystem?.isNPCKO?.(npc.id) === true)
+      const suppressed = window.roomDormancy?.isNpcDormant?.(npc.id) === true   // a previewed room draws no cones
+        || losVisualSuppressed(npc, window.npcHostileSystem?.isNPCKO?.(npc.id) === true)
         // and NPCs in another room, unless hostile (m06 R5)
         || losVisualOutOfRoom(npc, this._losPlayerRoom, window.npcHostileSystem?.isNPCHostile?.(npc.id) === true);
       // and NPCs whose only lockpick catch can't fire any more (m08 E9); not in debug show-all

@@ -138,15 +138,17 @@ export function createPacer({ isBusy = () => false, schedule, now = () => Date.n
     const waiting = [];
     let held = false;
     let armed = false;
+    let gen = 0;            // bumped by reset(): a release from before it must not free a later hold
     const stats = { builds: 0, buildMs: [], longestMs: 0, deferredForPlayer: 0, byRoom: {}, fetchMs: {} };
 
     function grant() {
         const entry = waiting.shift();
         held = true;
         const t0 = now();
+        const myGen = gen;
         let released = false;   // a stale release must not free a later build's hold
         entry.resolve(() => {
-            if (released || !held) return;
+            if (released || !held || myGen !== gen) return;
             released = true;
             held = false;
             const ms = now() - t0;
@@ -188,6 +190,22 @@ export function createPacer({ isBusy = () => false, schedule, now = () => Date.n
             waiting.unshift(entry);
             kick();
             return true;
+        },
+        /**
+         * New game (S2 R2 n4): free the slot and let every waiter go with a stale release, so a
+         * preview from the old game never builds into the new game's rooms. The waiter checks
+         * `release.stale` and returns without building.
+         */
+        reset() {
+            gen += 1;
+            held = false;
+            armed = false;
+            const dropped = waiting.splice(0);
+            for (const e of dropped) {
+                const rel = () => {};
+                rel.stale = true;
+                e.resolve(rel);
+            }
         },
         get pending() { return waiting.length; },
         get held() { return held; }
@@ -248,6 +266,7 @@ export function createRoomPreload({ win = (typeof window !== 'undefined' ? windo
         memo = createReachMemo();
         for (const set of [previewing, dormant, unpromoted, urgent, failed]) set.clear();
         costs.clear();
+        pacer.reset();
         timing.firstRequestAt = null; timing.lastPreviewAt = null; timing.previews = 0;
         pacer.stats.byRoom = {}; pacer.stats.fetchMs = {};
         running = null;
@@ -265,8 +284,16 @@ export function createRoomPreload({ win = (typeof window !== 'undefined' ? windo
         noteRefusal: (roomId, at) => memo.note(roomId, at),
         isRefused: (roomId) => memo.has(roomId),
         acquireBuildSlot: (isBusy, roomId) => pacer.acquire(isBusy, roomId, { urgent: urgent.has(roomId) }),
-        /** A player load joined this room's preview: build it next, without the idle wait. */
-        promoteBuild(roomId) { urgent.add(roomId); return pacer.promote(roomId); },
+        /**
+         * A player load joined this room's preview: build it next, without the idle wait or the busy
+         * check. Only the player's own join may do this (S2 R2 n5): an NPC opening a door passes
+         * `{ byPlayer: false }` and keeps its place in the queue, so it never preempts a transition.
+         */
+        promoteBuild(roomId, { byPlayer = true } = {}) {
+            if (!byPlayer) return false;
+            urgent.add(roomId);
+            return pacer.promote(roomId);
+        },
         isUrgent: (roomId) => urgent.has(roomId),
         pacerStats: () => pacer.stats,
         slotHeld: () => pacer.held,
@@ -357,7 +384,7 @@ export function createRoomPreload({ win = (typeof window !== 'undefined' ? windo
                                 continue;
                             }
                             asked += 1;
-                            if (win.rooms?.[next]) { done.push(next); cost += api.costOf(next); }
+                            if (win.rooms?.[next] && !win.rooms[next].buildFailed && !failed.has(next)) { done.push(next); cost += api.costOf(next); }
                             else if (memo.has(next)) { refused.add(next); asked -= 1; }
                         }
                         if (!rerun || myEpoch !== epoch) break;

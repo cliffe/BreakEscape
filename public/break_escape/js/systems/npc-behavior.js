@@ -340,6 +340,7 @@ export class NPCBehaviorManager {
 
         this._tickStartWhen();
         for (const [npcId, behavior] of this.behaviors) {
+            if (window.roomDormancy?.isNpcDormant?.(npcId)) continue;   // a previewed room does not move or patrol
             behavior.update(time, delta, playerPos);
         }
         // NPC walk-in/walk-out (systems/npc-walk.js installs it). A hidden NPC's update
@@ -750,7 +751,8 @@ export class NPCBehavior {
                 }
             }
         } else if (this.config.hostile.startHostile) {
-            if (this.sprite?.visible === false) {
+            if (this.sprite?.visible === false || window.roomDormancy?.isNpcDormant?.(this.npcId)) {
+                // (A dormant room's NPC waits for its wake the same way; onRoomWoken arms it.)
                 // Hidden at creation (initiallyHidden or a mapping): hostile only once shown, so
                 // it neither cues the fight music nor counts as a live hostile while unseen
                 this._startHostileOnReveal = true;

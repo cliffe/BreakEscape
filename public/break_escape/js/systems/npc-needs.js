@@ -1140,7 +1140,7 @@ export class NPCNeedsSystem {
             const p = this.world.npcPos(id);
             if (!p || p.roomId !== pos.roomId || Math.hypot(p.x - pos.x, p.y - pos.y) > r + 0.5) continue;
             const st = this.world.npcStatus(id) || {};
-            if (st.ko || st.hostile || st.hidden) continue;
+            if (st.ko || st.hostile || st.hidden || st.dormant) continue;
             if (this._avoids(s, t)) continue;
             out.push(t);
         }
@@ -1323,6 +1323,7 @@ export class NPCNeedsSystem {
         if (this._openHandles.size || this._gridWake) this._tickOpenHandles();
         if (this._mutterWaits.length) this._tickMutterWaits();
         for (const id of [...this.states.keys()].sort()) {
+            if (this._dormantNpc(id)) continue;   // parked until its room wakes (isAvailable also blocks it)
             try {
                 this._tickNpc(this.states.get(id));
             } catch (e) {
@@ -1357,6 +1358,7 @@ export class NPCNeedsSystem {
         const out = [];
         // radius: the earshot the line was said with, so whoever could hear it looks round (round 7)
         const add = (npcId, until, radius) => {
+            if (this._dormantNpc(npcId)) return;   // a previewed room's speaker is not heard
             const p = this.world.npcPos(npcId);
             if (p) out.push({ npcId, roomId: p.roomId ?? null, x: p.x, y: p.y, until, radius: radius || OVERHEAR_RADIUS });
         };
@@ -1394,7 +1396,7 @@ export class NPCNeedsSystem {
     isAvailable(npcId) {
         if (!this.world.npcPos(npcId)) return false;
         const status = this.world.npcStatus(npcId) || {};
-        return !(status.ko || status.hostile || status.hidden);
+        return !(status.ko || status.hostile || status.hidden || status.dormant);
     }
 
     /** Drop the per-tick object list and reachability answers (something in the world changed). */
@@ -1422,6 +1424,15 @@ export class NPCNeedsSystem {
             if (!this._knownRooms.has(id)) { this._knownRooms.add(id); fresh.push(id); }
         }
         if (fresh.length) this._onRoomsLoaded(fresh.sort());
+    }
+
+    _dormantNpc(npcId) { return this.world.npcStatus?.(npcId)?.dormant === true; }
+
+    /** A previewed room woke (room-dormancy.js): its NPCs were blocked as unavailable; retry what they parked. */
+    onRoomWoken() {
+        this._clearBackoffs();
+        this._wakeParked();
+        this._worldChanged();
     }
 
     _onRoomsLoaded(roomIds) {
@@ -2151,7 +2162,7 @@ export class NPCNeedsSystem {
             if (!p) continue;
             if (p.roomId && obj.roomId && p.roomId !== obj.roomId) continue;
             const st = this.world.npcStatus(id) || {};
-            if (st.hidden || st.ko) continue;
+            if (st.hidden || st.ko || st.dormant) continue;
             if (!cellDone) { cell = this.world.approachCell(obj); cellDone = true; }
             if (cell && Math.hypot(p.x - cell.x, p.y - cell.y) <= r * 32 + 0.5) return id;
         }
@@ -5141,7 +5152,7 @@ export class NPCNeedsSystem {
         if (s.call || s.blocked || s.scriptSuspended || !s.atPost || s.mode === 'frozen') return false;
         if (this.world.inChatWith(s.npcId)) return false;
         const st = this.world.npcStatus(s.npcId) || {};
-        if (st.ko || st.hostile || st.hidden) return false;
+        if (st.ko || st.hostile || st.hidden || st.dormant) return false;
         if (s.mode === 'idle' || s.mode === 'returning') return true;   // returning at its post: the own-desk tick
         // Access 9.2 C (review R1 m5): an owner on its own phone (a `self` job) does not answer its
         // desk phone; a colleague is claimed or it rings out (NPC_NEEDS_SYSTEM.md 5.10)
@@ -5183,7 +5194,7 @@ export class NPCNeedsSystem {
             const pos = this.world.npcPos(id);
             if (!pos || pos.roomId !== phone.roomId || (s.home?.roomId && s.home.roomId !== phone.roomId)) continue;
             const st = this.world.npcStatus(id) || {};
-            if (st.ko || st.hostile || st.hidden) continue;
+            if (st.ko || st.hostile || st.hidden || st.dormant) continue;
             if (owner && this._avoids(s, owner)) continue;
             if (!this._reachable(s, phone)) continue;
             const d = Math.hypot(pos.x - phone.x, pos.y - phone.y);
@@ -5316,7 +5327,7 @@ export class NPCNeedsSystem {
             const c = this._calls.get(id);
             const s = this.states.get(c.speakerId);
             const st = this.world.npcStatus(c.speakerId) || {};
-            if (!s || st.ko || st.hostile || st.hidden || s.scriptSuspended || s.blocked
+            if (!s || st.ko || st.hostile || st.hidden || st.dormant || s.scriptSuspended || s.blocked
                 || (c.kind === 'colleague' && !(s.job?.phone && s.job.targetId === id))) { this._hangUp(c, 'unavailable'); continue; }
             if (this.world.inChatWith(c.speakerId)) { this._hangUp(c, 'player'); continue; }
             if (c.current && this.clockMs >= c.current.until) c.current = null;
@@ -5555,6 +5566,7 @@ export class NPCNeedsSystem {
                 if (this._usingObj(this.states.get(id), oid)) { user = this.states.get(id); break; }
             }
             if (!user || !this._compatible(user, front)) continue;   // queue in silence
+            if (this._dormantNpc(user.npcId) || this._dormantNpc(front.npcId)) continue;   // a previewed room is silent
             const seq = this._chatSeq++;
             const first = this.roll(`${user.npcId}+${front.npcId}`, `chat:${oid}:${seq}:first`) < 0.5 ? user.npcId : front.npcId;
             this._chats.set(oid, {
@@ -5920,7 +5932,9 @@ export function createEngineWorld() {
             return {
                 ko: !!hs?.isNPCKO?.(id),
                 hostile: !!hs?.isNPCHostile?.(id),
-                hidden: !b?.sprite?.body?.enable
+                hidden: !b?.sprite?.body?.enable,
+                // A previewed room's NPC is parked, not hidden: its sprite and body are as they were (room preload)
+                dormant: W().roomDormancy?.isNpcDormant?.(id) === true
             };
         },
         inChatWith(id) {
@@ -6222,7 +6236,7 @@ export function createEngineWorld() {
                     repeat = typeof res.repeat === 'boolean' ? res.repeat : res.alreadyUnlocked === true;
                 }
                 if (typeof W().loadRoom !== 'function') return settle(false, 'no_door');
-                await W().loadRoom(roomId);
+                await W().loadRoom(roomId, { byNpc: true });
                 if (!W().rooms?.[roomId]) return settle(false, 'open_refused');
                 await new Promise(r => setTimeout(r, 300));
                 if (repeat) h.repeat = true;

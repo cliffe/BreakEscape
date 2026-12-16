@@ -81,7 +81,8 @@ import { pcSessions } from '../systems/pc-sessions.js';  // Sign-in PC sessions 
 import { networkLinks } from '../systems/network-links.js';  // Footholds and the jack (slice 9.3a; sets window.networkLinks)
 import { wifiPanel } from '../systems/wifi-panel.js';  // Wi-Fi panel rows and portal (ca20 E1; sets window.wifiPanel)
 import { plantHiding } from '../systems/plant-hiding.js';  // Hide a device in any plant (plant-hiding plan; sets window.plantHiding)
-import '../systems/room-preload.js';  // Room preload planner and loader helpers (off by default; sets window.roomPreload; no caller wired yet)
+import '../systems/room-preload.js';  // Room preload planner and loader helpers (off by default; sets window.roomPreload)
+import '../systems/room-dormancy.js';  // Dormant preview rooms: camera filter, wake seams (sets window.roomDormancy; S3a)
 import '../systems/dispensers.js';  // Coffee, water and fridge dispensers (no imports; sets window.dispensers)
 import { applyPanelHideNote } from '../ui/objectives-panel-hide-note.js';  // Hide a panel built while an ending overlay is up
 import { installPostitMarks } from '../systems/postit-marks.js';  // Sticky note picture on sign-in PCs (slice 9.1, 5.3)
@@ -3013,6 +3014,13 @@ export async function create() {
             startRoom: gameScenario.startRoom
         });
         console.log('📢 Emitted game_loaded event');
+    }
+
+    // Room preload: build the rooms joined to this one by unlocked doors, dormant, one at a time.
+    // Off unless the scenario or ?preload=1 turns it on, so every other game is unchanged.
+    if (window.roomPreload?.enabled?.() && typeof window.loadRoom === 'function') {
+        window.roomPreload.previewFrom([startRoomId], { load: (id) => window.loadRoom(id, { preview: true }) })
+            .catch((e) => console.error('Room preload plan failed:', e));
     }
 
     // [Phase 5] Initialize scenario timer UI (countdown widget for event timers)

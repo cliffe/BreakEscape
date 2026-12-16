@@ -714,6 +714,8 @@ export default class PhoneChatUI {
         } else {
             // Get all NPCs (convert Map to array)
             npcs = Array.from(this.npcManager.npcs.values());
+            // The all-contacts list leaves out people in a previewed room (room preload)
+            if (!(this.allowedNpcIds && this.allowedNpcIds.length > 0)) npcs = npcs.filter(n => !window.roomDormancy?.isNpcDormant?.(n.id));
         }
         
         // Filter to only allowed NPCs if npcIds was specified
