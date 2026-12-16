@@ -53,10 +53,10 @@ VAR badge_cloned = false
 // Local to this NPC (persisted with his ink state, commit 1de257bb).
 VAR audit_reply = 0
 VAR access_offered = false
-// PASS 5 (alignment B1, Option B): the box gives a terminal and a time, not a
-// name. Naming is required and comes through the door-audit check here. Synced
+// PASS 5 (alignment B1, Option B): the box gives a terminal and a duration, not a
+// name or a clock time. Naming is required and comes through the door-audit check here. Synced
 // scenario globals:
-VAR found_access_logs = false // set by the flag-4 mappings: the box's minute and terminal
+VAR found_access_logs = false // set by the flag-4 mappings: the box's terminal and duration
 VAR named_before_box = false // named on the audit before flag 4 (credits, debrief)
 VAR named_by_director = false // Synced scenario global: two wrong names after flag 4: he reads it himself
 VAR nightshade_tipped_off = false // Synced scenario global: two wrong names before flag 4: he takes it over, and it gets noticed
@@ -272,8 +272,10 @@ Director Magnus Netherton: Whatever you are carrying, Agent, I did not see it.
     Director Magnus Netherton: Doors keep their own records. Bring me the door's.
     -> back
 }
-// The box's minute stands in for the timeline (step 1).
-{ not (found_timeline or found_access_logs_hint or found_access_logs):
+// The clock comes from a source the game owns: HaX's timeline or the printed
+// log excerpt. The box's root log carries a terminal and a duration, no clock
+// time (VM e2e M2, 16 Dec), so found_access_logs no longer counts as a clock.
+{ not (found_timeline or found_access_logs_hint):
     Director Magnus Netherton: You've brought me a door. Bring me a clock. When was the plan opened? Agent HaX is keeping a timeline in the break room.
     -> back
 }
@@ -392,7 +394,7 @@ Director Magnus Netherton: Then give me the name.
 { audit_closed:
     { named_by_director:
         Director Magnus Netherton: Enough. Give it to me. #set_global:audit_closed:true
-        Narrator: He reads the audit against the box's minute himself. It takes him less than a minute. #set_global:named_by_director:true #set_global:mole_identified:true #complete_task:name_the_mole
+        Narrator: He reads the audit against the box's log himself. It takes him less than a minute. #set_global:named_by_director:true #set_global:mole_identified:true #complete_task:name_the_mole
         Director Magnus Netherton: Nightshade. I should not have had to read that for you, Agent.
         { not suite_code_found and not found_nightshade_profile:
             Director Magnus Netherton: The suite code is in my safe, with Dr Okafor's evaluation. Read hers before you face him.

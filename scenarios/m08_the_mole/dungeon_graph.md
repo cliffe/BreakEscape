@@ -2,7 +2,7 @@
 
 # m08_the_mole — Scenario Graph Reference
 
-Nine days ago four ENTROPY operations went live inside the same minute, and the ones nobody could reach cost lives. Since that night you have known why. An intercept pulled off the wire was timestamped before the deployment order was ever written, which means ENTROPY did not guess where SAFETYNET would send you. Somebody told them. The leak was not the operation. The leak was the agent. Director Netherton has pulled you back to the Citadel, SAFETYNET's own headquarters, and has a short list. Whoever it is was behind the Crypto Lab door for the whole time the plan file was open. One person on it has been feeding the people who got your colleagues killed. Find the mole. Do it quietly: the moment they know you are looking, they are gone.
+Nine days ago four ENTROPY operations went live inside the same minute, and the ones nobody could reach cost lives. Since that night you have known why. An intercept pulled off the wire was timestamped before the deployment order was ever written, which means ENTROPY did not guess where SAFETYNET would send you. Somebody told them. The leak was not the operation. The leak was the agent. Director Netherton has pulled you back to the Citadel, SAFETYNET's own headquarters, and has a short list. One person on it has been feeding the people who got your colleagues killed. Whoever it is was behind the Crypto Lab door for the whole time the plan file was open. Find the mole. Do it quietly: the moment they know you are looking, they are gone.
 
 ## Scenario Statistics
 

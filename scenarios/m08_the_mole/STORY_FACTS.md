@@ -141,7 +141,7 @@ She knows all three suspects personally ("I trained with him", "We did survival 
 | "It's really Nightshade." | mole_identified, not fate_decided, not asked_really | `hax:hub` |
 | "Why isn't he in the interrogation room yet?" | mole_identified and not all_flags_submitted | `hax:hub` |
 | VM hints, one per stage | each gated on the stage's found_ global (gitlist, leaked creds, architect comms, access logs); the intercept key line differs if found_drop_seal | `hax:hub` |
-| Flag messages (texts) | after flags 1 to 3, a hint each. After flag 4: "Root. A terminal and a time, no face... Who was behind that lab door?" (if Director up and not already named); other text variants for Director down, hostile, or already named. All in `sc` flag4_submitted mappings | `sc` agent_0x99 eventMappings |
+| Flag messages (texts) | after flags 1 to 3, a hint each. After flag 4: "Root. A terminal and a length of time, no face... Who was behind that lab door?" (if Director up and not already named); other text variants for Director down, hostile, or already named. All in `sc` flag4_submitted mappings | `sc` agent_0x99 eventMappings |
 | Director KO message | npc_ko:director_netherton | `sc` agent_0x99 |
 
 She says nothing of Okafor and never gives the safe number.
@@ -215,7 +215,7 @@ Main lobby (ATHENA, badge printer); Director's office north of the lobby (safe);
 - Where the clues come from: all three arrive together from the Badge Audit Printout in the Security Archives. Trigger `t_m08_door_audit` fires once on found_badge_audit and grants the three facts, so reading the printout in place also fills the board. The archives passphrase is in the break room, so the board stays empty until the player has been there.
 - Profile `in_the_window` ("The leak": behind the Crypto Lab door for the whole time the plan file was open), rule: holds `lab_1015_1143`. Solution: Nightshade `in_the_window`; Vector and Phantom none. guiltyCount 1.
 - `earlyCollapse` (maxGuilty 1, minOpen 0): the opening rooms hold all three rows by design, so the board may be full early. The rows are raw times; the board never shows the minute the plan opened or a conclusion.
-- The decision rests on a clock the board does not carry. The player holds each row against the plan window, 10:38 to 11:25 UTC, taken from HaX's Leak Timeline in the break room (found_timeline) or from the server access log (found_access_logs_hint, or the box's logs after flag 4). Only Nightshade's row spans it.
+- The decision rests on a clock the board does not carry. The player holds each row against the plan window, 10:38 to 11:25 UTC, taken from HaX's Leak Timeline in the break room (found_timeline) or from the printed Server Access Log excerpt in the server room (found_access_logs_hint). The box's root log gives a terminal and a duration but no clock time, so flag 4 (found_access_logs) is not a clock source in the ink gates (VM e2e M2, 16 Dec). Only Nightshade's row spans it.
 - Verdicts: report only, any time, shown at once, knockouts "fight", closeBeat "story". Reports go through Netherton (`neth:audit_report`) or HaX (`hax_read_1`); the engine refuses a second report on the same name. The ladder is the server's deduction_wrong_calls (declared 0 in `sc`): the first wrong name warns, the second closes. The board closes from `#verdict_close` in `neth:audit_right` and `hax_read_right`, from trigger `t_m08_named_by_director` (the Director reads Nightshade himself), and from the debrief backstop if nothing closed it earlier. A close with nobody reported grades Vector and Phantom right_clear and Nightshade missed_guilty.
 - Suspects' dossier flags (`suspect_dossiers`): decided M8-Q5 = c, 14 Dec. Vector's flag was vague and is now as concrete as Nightshade's: "works odd hours, nights only, screen locked at all times. Signs hardware tokens out of the annex cabinet at night, reason left blank. Project not on any roster." Each fact is true to his innocent story (`vec:audit_beat` token from the cabinet; `vec:asked_project` locked screen and key schedule; project sheet and token slip in his locker; vetting query). It names no lab entry and no minute, so the door audit still decides. Nightshade's and Phantom's flags unchanged. The Director's instinct option is unchanged.
 
@@ -253,7 +253,7 @@ Main lobby (ATHENA, badge printer); Director's office north of the lobby (safe);
 `conf:lock_in` sets tomb_gamma_location_known only for the leash (first payment, delivered by `conf:gamma_asked`). An arrest without the question plays `conf:gamma_withheld` (two plain lines: the address stays with him, Tomb Gamma is a name in the file) and ends "named, not located", as does the KO route. m09 reads both values (m09 sc ~428-429, two HaX texts); m10 does not read it.
 
 ### Naming route (credits)
-Named from the audit before root / against the box's minute / not on the first reading; two wrong names (the Director read it); read to HaX with the Director down or refusing.
+Named from the audit before root / against the box's log / not on the first reading; two wrong names (the Director read it); read to HaX with the Director down or refusing.
 
 ### Others
 Suspect lines per accusation, apology, KO or hostile; recovered items; debrief stance (defended or owned); Architect line on tomb_gamma_location_known.

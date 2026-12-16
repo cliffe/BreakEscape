@@ -22,6 +22,7 @@
 { "read": "password_sticky_note" },
 { "enter": "security_archives" },
 { "read": "badge_audit_printout" },
+{ "set": { "found_timeline": true } },
 { "enter": "server_room" },
 { "flag": 1 }, { "flag": 2 }, { "flag": 3 }, { "flag": 4 },
 { "expect": { "mole_identified": false } },
