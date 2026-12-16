@@ -45,6 +45,38 @@ def layer(room, name):
     return next(x for x in room["layers"] if x["name"] == name)
 
 
+TAP_RADIUS = 32      # core/game.js gatherInteractablesNearClick: TAP_SLOP = TILE_SIZE
+# A stand-in's tap zone: the opaque figure plus the engine's 2 px slop (tap-pick.js NPC_FIGURE_SLOP_PX). The four bar
+# sprites' first 80 px frame (fix4/figure_bbox.py) is opaque at x -15..+9 and y -25..+30 about the position point
+# (the nurse's bag and hair give -15), so the zone is x -17..+11, y -27..+32.
+FIG_X0, FIG_X1 = -17, 11
+FIG_TOP = 27
+FIG_FEET = 32
+
+
+def bar_tap_conflicts(sprite_boxes, crowd):
+    """Fix 4. The engine's rule (core/game.js gatherInteractablesNearClick, tapHits): an object joins the menu for a
+    tap at T when T is inside the object's sprite bounds (top left at its position, origin 0,0) or within 32 px
+    (TILE_SIZE) of the object's x,y, which is that same top-left corner, not its centre. An NPC is listed when T is
+    inside her sprite bounds or within 32 px of her position point, and she is "under the tap" on her figure. So a
+    tap anywhere on a stand-in's body must stay out of every tappable object's bounds and more than 32 px from its
+    top-left corner. Returns (who, object id, reason) for every tap-zone point that breaks that: the nearest
+    point of the zone (the figure with its 2 px slop, head to feet) is what is measured."""
+    bad = []
+    for who, _name, _sprite, (x, y) in crowd:
+        px, py = x * 32, y * 32
+        zx0, zx1, zy0, zy1 = px + FIG_X0, px + FIG_X1, py - FIG_TOP, py + FIG_FEET
+        for oid, ox, oy, ow, oh in sprite_boxes:
+            # the nearest point of the zone to the object's top-left corner
+            nx, ny = min(max(ox, zx0), zx1), min(max(oy, zy0), zy1)
+            corner = ((nx - ox) ** 2 + (ny - oy) ** 2) ** 0.5
+            if corner <= TAP_RADIUS:
+                bad.append((who, oid, f"zone within {corner:.1f} px of the object's origin"))
+            if zx0 <= ox + ow and ox <= zx1 and zy0 <= oy + oh and oy <= zy1:
+                bad.append((who, oid, "zone overlaps the object's bounds"))
+    return bad
+
+
 class ArtBuilders(unittest.TestCase):
     def test_every_room_has_an_art_entry(self):
         self.assertEqual(set(L.ART), set(fields()["rooms"]))
@@ -1027,8 +1059,10 @@ class A9BarOfficeCloak(unittest.TestCase):
         col = self._col("lodge_bar")
         self.assertEqual(set(T.BAR_CROWD_INK), {w for w, _n, _s, _p in T.BAR_CROWD})
         # fix 3: Hargreaves left the bar (four figure boxes are all the floor holds), so there is no bar_hargreaves ink
-        self.assertEqual(set(T.BAR_CROWD_INK), {"gwen", "menon", "quayle", "secretary"})
-        self.assertFalse((ROOT / "scenarios/test_eh_lodge_art/ink/bar_hargreaves.json").exists())
+        # fix 4: only one stand-in clears the engine's 32 px gather rule (bar_tap_conflicts), so Quayle alone stays
+        self.assertEqual(set(T.BAR_CROWD_INK), {"quayle"})
+        for gone in ("hargreaves", "gwen", "menon", "secretary"):
+            self.assertFalse((ROOT / f"scenarios/test_eh_lodge_art/ink/bar_{gone}.json").exists(), gone)
         for who, path in T.BAR_CROWD_INK.items():
             self.assertTrue((ROOT / path).exists(), who)
         f = fields()["rooms"]["lodge_bar"]
@@ -1044,7 +1078,15 @@ class A9BarOfficeCloak(unittest.TestCase):
             w, h = self._size_path(path)
             sprite_boxes.append((o["id"], pos["x"] * 32, pos["y"] * 32, w, h))
         self.assertEqual(len(sprite_boxes), 15)
-        homes = {n["id"]: (n["position"]["x"] * 32, n["position"]["y"] * 32) for n in f["npcs"]}
+        # Fix 4: a real tap on a stand-in opened a chooser with a nearby prop (Quayle and Oduya's briefcase, run3a; the
+        # secretary and Wrona's duffel, R3 M1). The engine gathers every object within 32 px of the tap point.
+        self.assertEqual(bar_tap_conflicts(sprite_boxes, T.BAR_CROWD), [])
+        # the old fix-3 positions must still be caught (Quayle by the briefcase, the secretary by the duffel)
+        old = [("quayle", "", "", (1.55, 6.1)), ("secretary", "", "", (7.7, 5.3))]
+        caught = {(w, o) for w, o, _r in bar_tap_conflicts(sprite_boxes, old)}
+        self.assertIn(("quayle", "lodge_oduya_briefcase"), caught)
+        self.assertIn(("secretary", "lodge_wrona_duffel"), caught)
+        homes ={n["id"]: (n["position"]["x"] * 32, n["position"]["y"] * 32) for n in f["npcs"]}
         lanes = [(32, 64, 60, 54), (260, 64, 60, 54)]
         # Fix 2 (M1): everything is measured at the FEET (position y + 26, the engine's BODY_DY), not at the
         # position point: the first A9 build checked the point, so Gwen and Menon's feet sat at y 276, in the rows

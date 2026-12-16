@@ -149,10 +149,12 @@ BAR_CROWD = [
     # A search of the whole floor (H/work/A9/fix3/feasible.py) found room for four such figures at most, not five, so
     # Hargreaves leaves the bar (he stays in the hall). Feet (px): gwen (49.6,173.2) quayle (49.6,221.2)
     # menon (214.4,246.8) secretary (246.4,195.6).
-    ("gwen", "Gwen Pryce", "female_office_worker_v2", (1.55, 4.6)),
-    ("quayle", "Prof. Harriet Quayle", "female_scientist_v2", (1.55, 6.1)),
-    ("menon", "Ravi Menon", "male_nerd_v2", (6.7, 6.9)),
-    ("secretary", "Siobhan Doyle", "female_nurse1_v2", (7.7, 5.3)),
+    # Fix 4: a tap on a person must open that person. The engine lists every object whose top-left corner is within
+    # 32 px of the tap (core/game.js gatherInteractablesNearClick), so a stand-in's whole tap zone (figure plus 2 px
+    # slop) must be more than 32 px from all 15 bar objects. H/work/A9/fix4/feasible4.py: only x 9.2..9.45 (y 6.1..6.95)
+    # passes, room for one figure at 48 px spacing. Gwen, Menon and the secretary leave the bar (their ink is gone;
+    # Gwen/Menon/secretary stay in the hall). Feet (px): quayle (297.6,226.8).
+    ("quayle", "Prof. Harriet Quayle", "female_scientist_v2", (9.3, 6.5)),
 ]
 BAR_CROWD_INK = {who: f"scenarios/test_eh_lodge_art/ink/bar_{who}.json" for who, *_ in BAR_CROWD}
 
