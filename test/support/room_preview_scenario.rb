@@ -3,7 +3,9 @@
 # Scenario fixtures for the room preload server tests (ROOM_PRELOAD_PLAN 8.1, slice S1).
 #
 # `chain`: office (start) -> corridor -> annexe -> far, three lockless hops. Off the corridor sit
-# `store` (locked, key) with `beyond` behind it, and `stepper` (a lockless room with a secondStep).
+# `store` (locked, key) with `beyond` behind it, and `stepper` (a lockless room with a secondStep that is not a real step kind) and `keystep` (a locked room
+# with a real `push` secondStep). `ward` (opt in with `ward: true`) is a lockless room off the
+# office, for the route-room tests.
 # `lodge`: the eh_lodge shape. The foyer's door toward the porch carries a gate (openFor empty, as
 # in scenarios/eh_lodge), so the foyer cannot preview the porch, while the porch can preview the
 # foyer. The quay is the start room and joins the porch outdoors, so it names no connection to it.
@@ -13,7 +15,7 @@ module RoomPreviewScenario
   MUG = { 'type' => 'dirty_mugs1', 'id' => 'office_mugs', 'name' => 'Abandoned Mugs',
           'takeable' => true, 'needsTag' => 'dirty_mugs', 'position' => { 'x' => 4, 'y' => 7 } }.freeze
 
-  def chain(opt_in: true)
+  def chain(opt_in: true, ward: false)
     scenario = {
       'scenario_brief' => 'Room preview probe',
       'startRoom' => 'office',
@@ -28,7 +30,8 @@ module RoomPreviewScenario
         },
         'corridor' => {
           'type' => 'room_office',
-          'connections' => { 'west' => 'office', 'east' => 'annexe', 'north' => 'store', 'south' => 'stepper' },
+          'connections' => { 'west' => 'office', 'east' => 'annexe', 'north' => 'store', 'south' => 'stepper',
+                             'up' => 'keystep' },
           'objects' => [
             { 'type' => 'notes', 'id' => 'corridor_board', 'name' => 'Board', 'observations' => 'CORRIDOR_TEXT_OK' },
             { 'type' => 'safe', 'id' => 'corridor_safe', 'name' => 'Safe', 'locked' => true, 'lockType' => 'pin',
@@ -65,6 +68,13 @@ module RoomPreviewScenario
           'objects' => [{ 'type' => 'notes', 'id' => 'beyond_note', 'name' => 'Beyond Note', 'observations' => 'BEYOND_TEXT_SECRET' }],
           'npcs' => []
         },
+        'keystep' => {
+          'type' => 'room_office', 'locked' => true, 'lockType' => 'key', 'requires' => 'step_key',
+          'secondStep' => { 'kind' => 'push', 'owner' => 'pat' },
+          'connections' => { 'down' => 'corridor' },
+          'objects' => [{ 'type' => 'notes', 'id' => 'keystep_note', 'name' => 'Keystep Note', 'observations' => 'KEYSTEP_TEXT_SECRET' }],
+          'npcs' => []
+        },
         'stepper' => {
           'type' => 'room_office', 'secondStep' => { 'kind' => 'npc', 'owner' => 'pat' },
           'connections' => { 'north' => 'corridor' },
@@ -74,6 +84,45 @@ module RoomPreviewScenario
       }
     }
     scenario['roomPreload'] = true if opt_in
+    if ward
+      scenario['rooms']['office']['connections']['north'] = 'ward'
+      scenario['rooms']['ward'] = {
+        'type' => 'room_office', 'connections' => { 'south' => 'office' },
+        'objects' => [MUG.merge('id' => 'ward_mugs', 'name' => 'Ward Mugs')], 'npcs' => []
+      }
+    end
+    scenario
+  end
+
+  # A lockless room `gated` whose door from the office carries a gate naming pat (a gated route-room
+  # split, as lab_physical_pentest has), but which the corridor reaches with no gate: previewable from
+  # a reached corridor, and an NPC unlock for it must still record the route room. The scenario
+  # holds an rfid_cloner so the gate splits.
+  def with_gated_room(scenario)
+    office = scenario['rooms']['office']
+    office['connections']['northwest'] = 'gated'
+    office['doors'] = [{ 'connectedRoom' => 'gated', 'direction' => 'northwest',
+                         'gate' => { 'openFor' => ['pat'], 'openRadius' => 64, 'playerMayPassIf' => 'never_set' } }]
+    office['npcs'].first['unlockable'] = ['gated']
+    scenario['rooms']['corridor']['connections']['northeast'] = 'gated'
+    scenario['rooms']['gated'] = {
+      'type' => 'room_office', 'connections' => { 'southeast' => 'office', 'southwest' => 'corridor' },
+      'objects' => [{ 'type' => 'notes', 'id' => 'gated_note', 'name' => 'Gated Note', 'observations' => 'GATED_TEXT_OK' }],
+      'npcs' => []
+    }
+    scenario['rooms']['far']['objects'] << { 'type' => 'rfid_cloner', 'id' => 'far_cloner', 'name' => 'Cloner', 'takeable' => true }
+    scenario
+  end
+
+  # A sign-in PC in the corridor with a `known` picker, and an account holder (lee) in the annexe:
+  # the tile for lee shows only once he has been met.
+  def with_login_picker(scenario)
+    scenario['rooms']['corridor']['objects'] << {
+      'type' => 'pc', 'id' => 'corridor_pc', 'name' => 'Corridor PC', 'locked' => true, 'lockType' => 'login',
+      'loginPicker' => 'known', 'contents' => []
+    }
+    lee = scenario['rooms']['annexe']['npcs'].find { |n| n['id'] == 'lee' }
+    lee['creds'] = { 'username' => 'lee_l', 'password' => 'fixture-only-pw' }
     scenario
   end
 

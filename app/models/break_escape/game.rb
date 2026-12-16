@@ -706,7 +706,7 @@ module BreakEscape
     # Room preload (docs: ROOM_PRELOAD_PLAN 3.1, R3 M1 and m6). True when a read-only preview of
     # this room may be served: the scenario opted in (`roomPreload: true`, or `override` for a
     # non-production ?preload=1 proof, passed by the controller), the room exists, has no
-    # secondStep, and a walk reaches a room the player has reached durably. Pure and derived on
+    # secondStep (unless already reached), and a walk reaches a room the player has reached durably. Pure and derived on
     # every call; nothing is stored. A room already reached is previewable (a preload must not
     # record encounters, which the normal GET would).
     #
@@ -718,8 +718,8 @@ module BreakEscape
     def previewable_room?(room_id, override: false)
       return false unless room_preload_enabled?(override)
       return false unless room_id.is_a?(String) && room_data(room_id).is_a?(Hash)
-      return false if room_second_step?(room_id)
       return true if room_reached_durably?(room_id)
+      return false if room_second_step?(room_id)
 
       seen = Set[room_id]
       queue = [room_id]
@@ -1925,7 +1925,7 @@ module BreakEscape
 
     # Pick up: the NPC carries the object. The object must be carriable, the NPC a
     # needs NPC, and the object really in from_room now (the controller has already
-    # checked from_room is unlocked). Writes the npcCarry entry and removes the
+    # checked from_room is unlocked, or previewable under roomPreload). Writes the npcCarry entry and removes the
     # object from its origin room, so it leaves that room and is served in the NPC's
     # itemsHeld. Idempotent: a repeat for the same npc/item is a no-op success; a
     # second item while already carrying is refused.
@@ -2001,7 +2001,7 @@ module BreakEscape
     # Put down: the NPC sets the carried object down in to_room at position. Confirms
     # the NPC really carries item_id, builds the object from the scenario definition
     # (the client supplies only position), adds it to to_room, and clears the carry
-    # entry. The controller has checked to_room is unlocked; reachability from the
+    # entry. The controller has checked to_room is unlocked, or previewable under roomPreload; reachability from the
     # pick-up room is checked here. Idempotent: a repeat does not add the item twice.
     def put_down_carried!(to_room, npc_id, item_id, position = nil)
       return false unless to_room.is_a?(String) && npc_id.is_a?(String) && item_id.is_a?(String)
@@ -2118,7 +2118,7 @@ module BreakEscape
 
     # A carried object is set down in the room it was picked up from or a room
     # adjacent to it (the needs system only walks it to a neighbouring room). The
-    # controller has already required to_room unlocked. The object is server-built
+    # controller has already required to_room unlocked, or previewable under roomPreload. The object is server-built
     # from the scenario definition and is ordinary dressing, so this bound only
     # stops a client naming a far room.
     def put_down_room_reachable?(from_room, to_room)

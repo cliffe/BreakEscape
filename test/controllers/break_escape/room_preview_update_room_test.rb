@@ -11,14 +11,19 @@ module BreakEscape
       s = RoomPreviewScenario.chain(opt_in: opt_in)
       s['rooms']['corridor']['objects'] << RoomPreviewScenario::MUG.merge('id' => 'corridor_mugs', 'name' => 'Corridor Mugs')
       s['rooms']['annexe']['objects'] << RoomPreviewScenario::MUG.merge('id' => 'annexe_mugs', 'name' => 'Annexe Mugs')
+      # needsTag dressing whose only disqualifier is its lock, and its unlocked twin as the control
+      s['rooms']['corridor']['objects'] << { 'type' => 'safe', 'id' => 'locked_crate', 'name' => 'Locked Crate',
+                                             'needsTag' => 'dirty_mugs', 'locked' => true }
+      s['rooms']['corridor']['objects'] << { 'type' => 'safe', 'id' => 'open_crate', 'name' => 'Open Crate',
+                                             'needsTag' => 'dirty_mugs' }
       s
     end
 
-    def build(opt_in: true)
+    def build(opt_in: true, state: {}, scenario: nil)
       @game = create_access_game(
         mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
-        scenario: scenario(opt_in: opt_in),
-        player_state: { 'currentRoom' => 'office', 'unlockedRooms' => %w[office] }
+        scenario: scenario || scenario(opt_in: opt_in),
+        player_state: { 'currentRoom' => 'office', 'unlockedRooms' => %w[office] }.merge(state)
       )
     end
 
@@ -45,9 +50,41 @@ module BreakEscape
       assert_response :unprocessable_entity, 'lee has no needs block'
       act('carry_object', 'annexe', { npcId: 'pat', itemId: 'annexe_mugs' })
       assert_response :unprocessable_entity, 'annexe is two rooms from pat'
-      act('carry_object', 'corridor', { npcId: 'pat', itemId: 'corridor_safe' })
-      assert_response :unprocessable_entity, 'a locked container is not carriable'
       assert_nil @game.reload.player_state['npcCarry']&.dig('pat')
+    end
+
+    test 'a locked needsTag container is not carriable, and its unlocked twin is (so the lock is the reason)' do
+      build
+      assert @game.carriable_object_index.key?('open_crate'), 'control: the twin is in the carry index'
+      refute @game.carriable_object_index.key?('locked_crate'), 'the lock alone keeps it out of the index'
+      act('carry_object', 'corridor', { npcId: 'pat', itemId: 'locked_crate' })
+      assert_response :unprocessable_entity
+      assert_nil @game.reload.player_state.dig('npcCarry', 'pat')
+      act('carry_object', 'corridor', { npcId: 'pat', itemId: 'open_crate' })
+      assert_response :success
+      assert_equal 'open_crate', @game.reload.player_state.dig('npcCarry', 'pat', 'itemId')
+    end
+
+    test 'an unearned route room does not admit carry or put-down; the same room as a plain neighbour does' do
+      route = RoomPreviewScenario.chain(ward: true)
+      build(scenario: route, state: { 'npcRouteRooms' => %w[ward] })
+      before = snapshot
+      act('carry_object', 'ward', { npcId: 'pat', itemId: 'ward_mugs' })
+      assert_response :forbidden, 'a served-but-gated route room keeps its contents gated'
+      act('put_down_object', 'ward', { npcId: 'pat', itemId: 'office_mugs' })
+      assert_response :forbidden
+      assert_equal before, snapshot
+
+      build(scenario: route) # control: same fixture, not a route room, an adjacent previewed room
+      act('carry_object', 'ward', { npcId: 'pat', itemId: 'ward_mugs' })
+      assert_response :success
+      assert_equal 'ward_mugs', @game.reload.player_state.dig('npcCarry', 'pat', 'itemId')
+    end
+
+    test 'an unlocked ordinary room still admits carry without the preview walk' do
+      build(opt_in: false, state: { 'unlockedRooms' => %w[office corridor] })
+      act('carry_object', 'corridor', { npcId: 'pat', itemId: 'corridor_mugs' })
+      assert_response :success, 'room_unlocked? alone admits it on an opted-out scenario'
     end
 
     test 'put_down_object into an adjacent previewed room is admitted; two rooms from the pick-up is refused' do
@@ -91,7 +128,7 @@ module BreakEscape
 
     test 'a room that is not previewable is 403 for carry and put down, as today' do
       build
-      %w[store beyond stepper].each do |room|
+      %w[store beyond stepper keystep].each do |room|
         act('carry_object', room, { npcId: 'pat', itemId: 'office_mugs' })
         assert_response :forbidden, room
         act('put_down_object', room, { npcId: 'pat', itemId: 'office_mugs' })

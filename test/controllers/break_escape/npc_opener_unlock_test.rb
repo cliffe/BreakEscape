@@ -6,11 +6,11 @@ module BreakEscape
   class NpcOpenerUnlockTest < ActionDispatch::IntegrationTest
     include Engine.routes.url_helpers
 
-    def build(opt_in: true, unlocked: %w[office])
+    def build(opt_in: true, unlocked: %w[office], state: {}, scenario: nil)
       create_access_game(
         mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
-        scenario: RoomPreviewScenario.chain(opt_in: opt_in),
-        player_state: { 'currentRoom' => 'office', 'unlockedRooms' => unlocked }
+        scenario: scenario || RoomPreviewScenario.chain(opt_in: opt_in, ward: state.key?('npcRouteRooms')),
+        player_state: { 'currentRoom' => 'office', 'unlockedRooms' => unlocked }.merge(state)
       )
     end
 
@@ -49,13 +49,62 @@ module BreakEscape
 
     test 'refused where the room is not previewable: falls through to today and answers as today' do
       game = build
-      %w[store beyond stepper].each do |room|
+      # beyond is lockless but behind a lock; stepper and keystep carry a secondStep. store is
+      # locked, so the locked check refuses it first (see the next test); it is not asked of previewable_room?.
+      %w[beyond stepper].each do |room|
         open_door(game, room, opener: 'npc', npcId: 'pat')
         assert_response :unprocessable_entity, room
         refute JSON.parse(response.body).key?('preview'), room
-        assert_equal 'not_reachable', JSON.parse(response.body)['reason'] if room != 'store'
+        assert_equal 'not_reachable', JSON.parse(response.body)['reason'], room
       end
       refute_includes game.reload.player_state['unlockedRooms'], 'beyond'
+    end
+
+    test 'a locked room never enters the opener branch: refused as today, even when its neighbour is reached' do
+      game = build(unlocked: %w[office corridor])
+      %w[store keystep].each do |room|
+        open_door(game, room, opener: 'npc', npcId: 'pat')
+        assert_response :unprocessable_entity, room
+        refute JSON.parse(response.body).key?('preview'), room
+      end
+      refute_includes game.reload.player_state['unlockedRooms'], 'store'
+    end
+
+    test 'a lockless route room is left to today path: the opener changes nothing about the answer' do
+      scenario = RoomPreviewScenario.chain(ward: true)
+      state = { 'npcRouteRooms' => %w[ward] }
+      game = build(scenario: scenario, unlocked: %w[office], state: state)
+      assert game.previewable_room?('ward'), 'precondition: a route room is reached, so previewable'
+
+      open_door(game, 'ward', opener: 'npc', npcId: 'pat')
+      with_opener = [response.status, JSON.parse(response.body)]
+      refute with_opener[1].key?('preview'), 'a route room is never answered as a preview'
+
+      twin = build(scenario: scenario, unlocked: %w[office], state: state)
+      open_door(twin, 'ward')
+      assert_equal [response.status, JSON.parse(response.body)], with_opener, 'same as the request without the flag'
+      assert_equal game.reload.player_state['unlockedRooms'], twin.reload.player_state['unlockedRooms']
+    end
+
+    test 'the opener needs method unlocked: with method npc the gated route-room split still records the room' do
+      scenario = RoomPreviewScenario.with_gated_room(RoomPreviewScenario.chain)
+      game = build(scenario: scenario, unlocked: %w[office corridor], state: { 'encounteredNPCs' => %w[pat] })
+      assert game.previewable_room?('gated'), 'precondition: the corridor previews the gated room'
+      assert game.gated_route_room?('pat', 'gated'), 'precondition: pat opens it by the gated split'
+
+      post unlock_game_url(game), params: { targetType: 'door', targetId: 'gated', attempt: 'pat', method: 'npc',
+                                            opener: 'npc', npcId: 'pat' }, as: :json
+      assert_response :success, response.body
+      refute JSON.parse(response.body).key?('preview'), 'method npc is not the opener path'
+      st = game.reload.player_state
+      assert_includes Array(st['npcRouteRooms']), 'gated', 'the slip-in is recorded'
+      refute_includes Array(st['unlockedRooms']), 'gated'
+
+      # control: the same room with method unlocked and the opener flag is a preview and records nothing
+      twin = build(scenario: scenario, unlocked: %w[office corridor], state: { 'encounteredNPCs' => %w[pat] })
+      open_door(twin, 'gated', opener: 'npc', npcId: 'pat')
+      assert_equal true, JSON.parse(response.body)['preview']
+      assert_empty Array(twin.reload.player_state['npcRouteRooms'])
     end
 
     test 'default off: the opener flag does nothing on a scenario without roomPreload' do
