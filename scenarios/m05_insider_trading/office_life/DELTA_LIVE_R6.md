@@ -22,6 +22,10 @@ Fun and friction noticed:
 
 Handover: R6c and R8 not run. Game ids to check: 24579, 24582, 24585 (all listed in games.txt).
 
+## Rerun (16 Dec 2026, Haiku live driver)
+
+- **R6c (torres_seen, fresh game, no flags): NOT CHECKED.** Not run in this pass. The driver reached its handover limit after R4 and R8 (games 24601 and 24608, see `DELTA_LIVE_R4.md` and `DELTA_LIVE_R8.md`). R6c needs a new game with `torres_sighted` read false first, a walk into `main_corridor`, and a hit on `torres_seen` mid-walk. Left for the next driver. R6a and R6b were not part of this rerun.
+
 ## Sonnet check (16 Dec)
 
 Full record: `tmp/handover/missions/m05_office_delta/sonnet_check/RESULT.md` (main checkout). Server port 3872, PID 3019302 (stopped). Games 24591, 24596, 24598 for this file (24602 to 24604 are R5).
