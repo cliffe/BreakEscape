@@ -932,6 +932,8 @@ test('R3 m5: after an archive unlock, closing it and then the Notes does not reo
     window.MinigameFramework.endMinigame(false, null);
     await settle();
     assert.equal(current()?.containerItem?.scenarioData?.id, 'sam_pc', 'the desktop is back');
+    assert.ok(icon('Scanned-Inbox'), 'the desktop view is drawn (its icons), not the sign-in screen');
+    assert.equal(current().desktopMode, true);
     assert.equal(window.pendingContainerReturn, null, 'and nothing is left pending');
     // the desktop closes (a forced close), then the Notes, opened and closed later from the world
     window.MinigameFramework.endMinigame(false, null);
