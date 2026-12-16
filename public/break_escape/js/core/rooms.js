@@ -1014,30 +1014,51 @@ async function loadRoom(roomId, opts = {}) {
         if (!window.roomPreload?.enabled?.()) return;
         opts = { ...opts, speculative: true };
     }
-    if (window.rooms && window.rooms[roomId]) {
-        console.log(`Room ${roomId} is already loaded, skipping reload`);
-        return;
+    const existing = window.rooms && window.rooms[roomId];
+    if (existing) {
+        // A preview build that threw part-way left a half-built room: a normal load starts again
+        if (existing.buildFailed && !opts.preview) discardFailedRoom(roomId);
+        else {
+            console.log(`Room ${roomId} is already loaded, skipping reload`);
+            return;
+        }
     }
     const pending = roomLoadsInFlight.get(roomId);
     if (pending) {
         if (opts.speculative || !pending.speculative) return pending.load;
-        // A player load that meets a preview waits for it (below) and never fetches twice
+        // A player load that meets a preview waits for it (below) and never fetches twice; the
+        // preview moves to the head of the build queue so the door is not held for an idle callback
+        if (pending.preview) window.roomPreload?.promoteBuild?.(roomId);
         // The player's load joined a speculative one, which may end quietly (a 403 it was
         // allowed to swallow, a skip). Wait for it, then make the player's own request.
         try { await pending.load; } catch (e) { /* the player's own load reports its own */ }
-        if (window.rooms && window.rooms[roomId]) {
+        const built = window.rooms && window.rooms[roomId];
+        if (built && !built.buildFailed) {
             if (pending.preview) window.roomDormancy?.wakeForPlayer?.(roomId);
             return;
         }
+        if (built) discardFailedRoom(roomId);
         return loadRoom(roomId, opts);
     }
-    const load = loadRoomOnce(roomId, opts);
+    // A preview never rejects: a failed build is logged and marked, and the plan goes on
+    const load = opts.preview
+        ? loadRoomOnce(roomId, opts).catch((e) => { console.error(`Room preview ${roomId} failed:`, e); })
+        : loadRoomOnce(roomId, opts);
     roomLoadsInFlight.set(roomId, { load, speculative: !!opts.speculative, preview: !!opts.preview });
     try {
         return await load;
     } finally {
         if (roomLoadsInFlight.get(roomId)?.load === load) roomLoadsInFlight.delete(roomId);
     }
+}
+
+// Drop a room a preview build left half-built, so a normal load can build it again. S3a supplies
+// roomDormancy.discardRoom to take its sprites down.
+function discardFailedRoom(roomId) {
+    console.error(`Room ${roomId} was left half-built by a failed preview; loading it again`);
+    window.roomDormancy?.discardRoom?.(roomId);
+    delete window.rooms[roomId];
+    window.roomPreload?.abandonPreview?.(roomId);
 }
 
 async function loadRoomOnce(roomId, { speculative = false, preview = false } = {}) {
@@ -1129,20 +1150,31 @@ async function loadRoomOnce(roomId, { speculative = false, preview = false } = {
         }
     }
 
-    // Room preview (paced build, ROOM_PRELOAD_R3 M2/m8). One build per idle callback, never while a
+    // Room preview (paced build, ROOM_PRELOAD_R3 M2/m8). Stage A runs outside the build slot: the
+    // NPCs' ink stories and textures are fetched first. Inside the slot only register, create, sync
+    // and reveal run (cache hits and synchronous work), one build per idle callback, never while a
     // player load is in flight. The flags go in roomPreload's sets (rooms[id] does not exist yet,
     // and createRoom returns early when it does); roomDormancy.beginBuild (S3a) comes before the
     // room's NPCs register, so their timers and listeners start dormant.
     let releaseSlot = null;
+    let slotAt = 0;
+    let inSlotMs = 0;
+    const rp = window.roomPreload;
+    const playerLoading = () => !rp?.isUrgent?.(roomId) && [...roomLoadsInFlight.values()].some(e => !e.speculative);
     if (preview) {
-        window.roomPreload.notePayload(roomId, roomData);
-        const playerLoading = () => [...roomLoadsInFlight.values()].some(e => !e.speculative);
-        releaseSlot = await window.roomPreload.acquireBuildSlot(playerLoading);
-        if (window.rooms && window.rooms[roomId]) { releaseSlot(); return; }
-        window.roomPreload.beginPreview(roomId, { promoted });
-        window.roomDormancy?.beginBuild?.(roomId);
+        rp.notePayload(roomId, roomData);
+        const fetchAt = performance.now();
+        try { await window.npcLazyLoader?.prefetchForRoom?.(roomId, roomData); } catch (e) { /* logged by the loader */ }
+        rp.noteFetchMs(roomId, performance.now() - fetchAt);
+        releaseSlot = await rp.acquireBuildSlot(playerLoading, roomId);
+        slotAt = performance.now();
     }
     try {
+    if (preview) {
+        if (window.rooms && window.rooms[roomId]) return;
+        rp.beginPreview(roomId, { promoted });
+        window.roomDormancy?.beginBuild?.(roomId);
+    }
     // Load NPCs BEFORE creating room visuals
     // This ensures NPCs are registered before room objects/sprites are created
     if (window.npcLazyLoader && roomData) {
@@ -1152,6 +1184,17 @@ async function loadRoomOnce(roomId, { speculative = false, preview = false } = {
             console.error(`Failed to load NPCs for room ${roomId}:`, error);
             // Continue with room creation even if NPC loading fails
         }
+    }
+
+    if (preview && playerLoading()) {
+        // A player load started since the slot was granted: give the slot back and wait for another
+        inSlotMs += performance.now() - slotAt;
+        const give = releaseSlot;
+        releaseSlot = null;
+        give();
+        releaseSlot = await rp.acquireBuildSlot(playerLoading, roomId);
+        slotAt = performance.now();
+        if (window.rooms && window.rooms[roomId]) return;
     }
 
     createRoom(roomId, roomData, position);
@@ -1176,22 +1219,27 @@ async function loadRoomOnce(roomId, { speculative = false, preview = false } = {
     // The room will only be marked as "discovered" when the player
     // actually enters it via door transition
     if (preview) {
-        window.roomPreload.copyFlags(roomId, window.rooms?.[roomId]);
+        rp.copyFlags(roomId, window.rooms?.[roomId]);
         // The whole reveal body runs, but the player's current room is untouched
         revealRoom(roomId, { setCurrent: false });
         window.roomDormancy?.endBuild?.(roomId);
-        window.roomPreload.endPreview(roomId);
+        rp.endPreview(roomId);
     } else {
         revealRoom(roomId);
     }
     } catch (error) {
         if (preview) {
-            window.roomDormancy?.endBuild?.(roomId);
-            if (!window.rooms?.[roomId]) window.roomPreload.abandonPreview(roomId);
+            try { window.roomDormancy?.endBuild?.(roomId); } catch (e) { /* the build already failed */ }
+            // A room that exists but was not finished is marked, so a joining player loads it again
+            if (window.rooms?.[roomId]) rp.markFailed(roomId, window.rooms[roomId]);
+            else rp.abandonPreview(roomId);
         }
         throw error;
     } finally {
-        if (releaseSlot) releaseSlot();
+        if (releaseSlot) {
+            if (preview) rp.noteBuildMs(roomId, inSlotMs + performance.now() - slotAt);
+            releaseSlot();
+        }
     }
 }
 
@@ -1202,6 +1250,7 @@ export function initializeRooms(gameInstance) {
     rooms = {};
     window.rooms = rooms; // Ensure window.rooms references the same object
     window.doorGates?.reset?.(); // gate doors belong to the previous scenario's sprites
+    window.roomPreload?.reset?.(); // room preload: forget the last game and read the switch once, now the scenario is set
     currentRoom = '';
     currentPlayerRoom = '';
     window.currentPlayerRoom = '';

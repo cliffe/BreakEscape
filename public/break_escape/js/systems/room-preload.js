@@ -9,7 +9,8 @@
  * only core/game.js imports it. Core files (rooms.js) reach it as `window.roomPreload?.`, so test
  * harnesses that copy rooms.js need no copy-list change.
  *
- * S2 wires no callers: nothing calls `previewFrom` at boot yet. Dormancy (the camera filter) is S3a;
+ * S2 wires no callers: nothing calls `previewFrom` at boot yet. Callers must check
+ * `window.roomPreload?.enabled?.()`: the object is always installed (plan 4.1 said not even installed). Dormancy (the camera filter) is S3a;
  * `window.roomDormancy?.beginBuild/endBuild` are the seams rooms.js calls (beginBuild before the
  * room's NPCs register, ROOM_PRELOAD_R3 M2).
  */
@@ -19,46 +20,80 @@ export const COST_CAP = 160;       // soft cap read from payloads as they arrive
 export const IDLE_TIMEOUT_MS = 250;
 export const IDLE_FALLBACK_MS = 50;
 
-/** ?nopreload=1, then ?preload=1, then scenario.roomPreload === true, else off. */
-export function resolveEnabled(search, scenario) {
+/**
+ * ?nopreload=1, then ?preload=1, then scenario.roomPreload === true, else off. The URL switch only
+ * counts when `overrideAllowed` (the server honours it outside production only, S2 R1 m7).
+ */
+export function resolveEnabled(search, scenario, overrideAllowed = true) {
     const q = new URLSearchParams(search || '');
     if (q.get('nopreload') === '1') return false;
-    if (q.get('preload') === '1') return true;
+    if (overrideAllowed && q.get('preload') === '1') return true;
     return scenario?.roomPreload === true;
 }
 
 /** True when preview requests should carry preload=1 (the non-production server override). */
-export function resolveForced(search) {
+export function resolveForced(search, overrideAllowed = true) {
     const q = new URLSearchParams(search || '');
-    return q.get('nopreload') !== '1' && q.get('preload') === '1';
+    return overrideAllowed && q.get('nopreload') !== '1' && q.get('preload') === '1';
 }
 
-function neighbours(room) {
-    const out = [];
-    const conn = room?.connections;
-    if (!conn || typeof conn !== 'object') return out;
-    for (const v of Object.values(conn)) {
-        if (Array.isArray(v)) out.push(...v);
-        else if (typeof v === 'string') out.push(v);
+/** Undirected adjacency over scenario.rooms: the server follows a connection from either end. */
+function adjacency(scenario) {
+    const rooms = scenario?.rooms || {};
+    const adj = new Map();
+    const link = (a, b) => {
+        if (!adj.has(a)) adj.set(a, new Set());
+        adj.get(a).add(b);
+    };
+    for (const [id, room] of Object.entries(rooms)) {
+        const conn = room?.connections;
+        if (!conn || typeof conn !== 'object') continue;
+        for (const v of Object.values(conn)) {
+            for (const other of (Array.isArray(v) ? v : [v])) {
+                if (typeof other !== 'string' || !rooms[other]) continue;
+                link(id, other);
+                link(other, id);
+            }
+        }
     }
-    return out;
+    return adj;
 }
 
-/** A room the client could ask to preview: in the scenario, not locked, no second step. */
-function previewable(scenario, id) {
+/**
+ * A room the client could ask to preview: in the scenario, no second step, and not locked unless
+ * the server has reported it open (`open`: the unlock answer, unlockedRooms, an unlocked door).
+ */
+function previewable(scenario, id, open) {
     const r = scenario?.rooms?.[id];
     if (!r || typeof r !== 'object') return false;
-    return r.locked !== true && !r.secondStep;
+    if (r.secondStep) return false;
+    return r.locked !== true || !!open?.has?.(id);
+}
+
+/** Rooms the client knows to be open: gameState.unlockedRooms and rooms with an unlocked door to them. */
+export function openRoomsFrom(win) {
+    const open = new Set(win?.gameState?.unlockedRooms || []);
+    for (const r of Object.values(win?.rooms || {})) {
+        for (const d of (r && r.doorSprites) || []) {
+            const p = d?.doorProperties;
+            if (p?.connectedRoom && p.locked === false) open.add(p.connectedRoom);
+        }
+    }
+    return open;
 }
 
 /**
  * Rooms to preview, nearest first, ties by room id, at most `cap`. Breadth-first from every awake
- * room over unlocked, step-free rooms (the server is the authority and may still refuse one, for a
- * gate the bootstrap does not show). Rooms already loaded are walked through but not returned.
+ * room, following connections both ways, over rooms that are not locked (unless `open` says the
+ * server reported them open) and have no second step. The client cannot see gates (the bootstrap
+ * drops doors[]), so the server may still refuse a room: `refused` rooms are walls, and nothing
+ * only reachable through them is planned. Rooms already loaded are walked through but not
+ * returned; `skip` rooms are walked through and not returned either.
  */
-export function planPreview(fromRoomIds, scenario, loadedRooms, { cap = ROOM_CAP } = {}) {
+export function planPreview(fromRoomIds, scenario, loadedRooms, { cap = ROOM_CAP, refused, open, skip } = {}) {
     const loaded = loadedRooms || {};
     const isLoaded = (id) => (loaded instanceof Set ? loaded.has(id) : Object.prototype.hasOwnProperty.call(loaded, id));
+    const adj = adjacency(scenario);
     const dist = new Map();
     let frontier = [];
     for (const id of [...new Set(fromRoomIds || [])].sort()) {
@@ -67,8 +102,8 @@ export function planPreview(fromRoomIds, scenario, loadedRooms, { cap = ROOM_CAP
     while (frontier.length) {
         const next = [];
         for (const id of frontier) {
-            for (const other of neighbours(scenario?.rooms?.[id])) {
-                if (dist.has(other) || !previewable(scenario, other)) continue;
+            for (const other of adj.get(id) || []) {
+                if (dist.has(other) || refused?.has?.(other) || !previewable(scenario, other, open)) continue;
                 dist.set(other, dist.get(id) + 1);
                 next.push(other);
             }
@@ -76,7 +111,7 @@ export function planPreview(fromRoomIds, scenario, loadedRooms, { cap = ROOM_CAP
         frontier = next;
     }
     const out = [...dist.entries()]
-        .filter(([id, d]) => d > 0 && !isLoaded(id))
+        .filter(([id, d]) => d > 0 && !isLoaded(id) && !skip?.has?.(id))
         .sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0))
         .map(([id]) => id);
     return out.slice(0, cap);
@@ -91,7 +126,9 @@ export function roomCost(roomData) {
 
 /**
  * Build slots: one build at a time, one per idle callback, never while a player load is in flight.
- * `acquire()` resolves to a release function. Injectable clocks and scheduler for tests.
+ * `acquire(busy, roomId)` resolves to a release function. A promoted room (a player joined its
+ * preview) goes to the head of the queue and is granted on the next microtask once the slot is
+ * free, with no idle wait and no busy check. Injectable clocks and scheduler for tests.
  */
 export function createPacer({ isBusy = () => false, schedule, now = () => Date.now() } = {}) {
     const sched = schedule || ((fn) => {
@@ -101,8 +138,27 @@ export function createPacer({ isBusy = () => false, schedule, now = () => Date.n
     const waiting = [];
     let held = false;
     let armed = false;
-    const stats = { builds: 0, buildMs: [], longestMs: 0, deferredForPlayer: 0 };
+    const stats = { builds: 0, buildMs: [], longestMs: 0, deferredForPlayer: 0, byRoom: {}, fetchMs: {} };
 
+    function grant() {
+        const entry = waiting.shift();
+        held = true;
+        const t0 = now();
+        let released = false;   // a stale release must not free a later build's hold
+        entry.resolve(() => {
+            if (released || !held) return;
+            released = true;
+            held = false;
+            const ms = now() - t0;
+            stats.builds += 1;
+            stats.buildMs.push(ms);
+            if (ms > stats.longestMs) stats.longestMs = ms;
+            if (waiting[0]?.urgent) kick(); else arm();
+        });
+    }
+    function kick() {
+        queueMicrotask(() => { if (!held && waiting[0]?.urgent) grant(); });
+    }
     function arm() {
         if (armed || held || !waiting.length) return;
         armed = true;
@@ -110,24 +166,29 @@ export function createPacer({ isBusy = () => false, schedule, now = () => Date.n
             armed = false;
             if (held || !waiting.length) return;
             const next = waiting[0];
-            if (isBusy() || next.isBusy?.()) { stats.deferredForPlayer += 1; arm(); return; }
-            held = true;
-            const grant = waiting.shift().resolve;
-            const t0 = now();
-            grant(() => {
-                if (!held) return;
-                held = false;
-                const ms = now() - t0;
-                stats.builds += 1;
-                stats.buildMs.push(ms);
-                if (ms > stats.longestMs) stats.longestMs = ms;
-                arm();
-            });
+            if (!next.urgent && (isBusy() || next.isBusy?.())) { stats.deferredForPlayer += 1; arm(); return; }
+            grant();
         });
     }
     return {
         stats,
-        acquire(busy) { return new Promise((resolve) => { waiting.push({ resolve, isBusy: busy }); arm(); }); },
+        acquire(busy, roomId, { urgent = false } = {}) {
+            return new Promise((resolve) => {
+                const entry = { resolve, isBusy: busy, roomId, urgent };
+                if (urgent) waiting.unshift(entry); else waiting.push(entry);
+                if (urgent) kick(); else arm();
+            });
+        },
+        /** Move a waiting room to the head of the queue; true if it was waiting. */
+        promote(roomId) {
+            const i = waiting.findIndex(e => e.roomId === roomId);
+            if (i < 0) return false;
+            const [entry] = waiting.splice(i, 1);
+            entry.urgent = true;
+            waiting.unshift(entry);
+            kick();
+            return true;
+        },
         get pending() { return waiting.length; },
         get held() { return held; }
     };
@@ -155,34 +216,63 @@ export function createReachMemo() {
 /** Build the API object. Everything stateful lives inside, so tests make a fresh one. */
 export function createRoomPreload({ win = (typeof window !== 'undefined' ? window : {}), pacerOptions } = {}) {
     let cfg = null;
-    const memo = createReachMemo();
+    let memo = createReachMemo();
     const previewing = new Set();   // M2: flags live here until the room is built, then are copied
     const dormant = new Set();
     const unpromoted = new Set();
+    const urgent = new Set();       // a player joined this room's preview (S2 R1 m3)
+    const failed = new Set();       // a build threw part-way (S2 R1 m2)
     const costs = new Map();
     const timing = { firstRequestAt: null, lastPreviewAt: null, previews: 0 };
     let running = null;
+    let rerun = null;               // start rooms asked for while a run was in progress (m5)
+    let epoch = 0;
 
     const pacer = createPacer(pacerOptions || {});
 
-    function init({ search, scenario } = {}) {
+    /** The URL switch counts only where the server honours it: outside production (testBridge). */
+    const overrideAllowed = () => win.breakEscapeConfig?.testBridge === true;
+
+    function init({ search, scenario, overrideAllowed: allowed } = {}) {
         const s = search !== undefined ? search : (win.location?.search || '');
         const sc = scenario !== undefined ? scenario : win.gameScenario;
-        cfg = { enabled: resolveEnabled(s, sc), forced: resolveForced(s) };
+        const ok = allowed !== undefined ? allowed : overrideAllowed();
+        cfg = { enabled: resolveEnabled(s, sc, ok), forced: resolveForced(s, ok) };
         return cfg;
     }
     const read = () => cfg || init();
 
+    /** A new game or scenario: forget everything and read the switch again (initializeRooms calls it). */
+    function reset() {
+        epoch += 1;
+        memo = createReachMemo();
+        for (const set of [previewing, dormant, unpromoted, urgent, failed]) set.clear();
+        costs.clear();
+        timing.firstRequestAt = null; timing.lastPreviewAt = null; timing.previews = 0;
+        pacer.stats.byRoom = {}; pacer.stats.fetchMs = {};
+        running = null;
+        rerun = null;
+        return init();
+    }
+
     const api = {
         init,
+        reset,
         enabled: () => read().enabled,
         forced: () => read().forced,
         reachGeneration: () => memo.generation(),
         bumpReach: () => memo.bump(),
         noteRefusal: (roomId, at) => memo.note(roomId, at),
         isRefused: (roomId) => memo.has(roomId),
-        acquireBuildSlot: (isBusy) => pacer.acquire(isBusy),
+        acquireBuildSlot: (isBusy, roomId) => pacer.acquire(isBusy, roomId, { urgent: urgent.has(roomId) }),
+        /** A player load joined this room's preview: build it next, without the idle wait. */
+        promoteBuild(roomId) { urgent.add(roomId); return pacer.promote(roomId); },
+        isUrgent: (roomId) => urgent.has(roomId),
         pacerStats: () => pacer.stats,
+        slotHeld: () => pacer.held,
+        /** In-slot (main-thread) milliseconds for one room, and the network milliseconds before it. */
+        noteBuildMs(roomId, ms) { pacer.stats.byRoom[roomId] = ms; },
+        noteFetchMs(roomId, ms) { pacer.stats.fetchMs[roomId] = ms; },
         timing,
         planPreview,
         roomCost,
@@ -209,7 +299,15 @@ export function createRoomPreload({ win = (typeof window !== 'undefined' ? windo
             previewing.delete(roomId);
             dormant.delete(roomId);
             unpromoted.delete(roomId);
+            urgent.delete(roomId);
         },
+        /** A build threw after rooms[id] existed: the room is half-built and must not be woken. */
+        markFailed(roomId, room) {
+            failed.add(roomId);
+            if (room) room.buildFailed = true;
+            api.endPreview(roomId);
+        },
+        isFailed: (roomId) => failed.has(roomId),
         /** Wake and promotion (S3a/S3b call these). */
         clearDormant(roomId) { dormant.delete(roomId); },
         clearUnpromoted(roomId) { unpromoted.delete(roomId); },
@@ -222,32 +320,58 @@ export function createRoomPreload({ win = (typeof window !== 'undefined' ? windo
         /**
          * Plan from `fromRoomIds` and load each room with `load(id)` (the caller passes
          * loadRoom(id, { preview: true })), one at a time, nearest first. Stops once the running
-         * cost reaches COST_CAP; the room that crosses it is kept. Path-grid rebuilds are batched.
-         * Does nothing when preload is off. Single-flight.
+         * cost reaches COST_CAP; the room that crosses it is kept. A room the server refuses is a
+         * wall: the list is re-planned without it, so nothing only reachable through it is asked for.
+         * A throw in one room is logged and the plan goes on. Path-grid rebuilds that previews cause
+         * are batched. A call made while a run is in progress queues a rerun from the merged start
+         * rooms. Does nothing when preload is off.
          */
-        previewFrom(fromRoomIds, { scenario = win.gameScenario, loadedRooms = win.rooms, load, pathfinding = win.pathfindingManager, costCap = COST_CAP, cap = ROOM_CAP } = {}) {
+        previewFrom(fromRoomIds, { scenario = win.gameScenario, load, pathfinding = win.pathfindingManager, costCap = COST_CAP, cap = ROOM_CAP } = {}) {
             if (!read().enabled || typeof load !== 'function') return Promise.resolve({ planned: [], loaded: [], cost: 0 });
-            if (running) return running;
-            const ids = planPreview(fromRoomIds, scenario, loadedRooms, { cap });
-            running = (async () => {
-                const done = [];
-                let cost = 0;
+            if (running) {
+                rerun = new Set([...(rerun || []), ...(fromRoomIds || [])]);
+                return running;
+            }
+            const myEpoch = epoch;
+            const planned = [];
+            const done = [];
+            let cost = 0;
+            const starts = new Set(fromRoomIds || []);
+            const thisRun = (async () => {
+                await null; // `running` is set before the first load starts, so a call made from inside one joins
                 pathfinding?.deferRebuilds?.();
                 try {
-                    for (const id of ids) {
-                        if (cost >= costCap) break;
-                        if (loadedRooms && loadedRooms[id]) continue;
-                        await load(id);
-                        cost += api.costOf(id);
-                        if (loadedRooms?.[id]) done.push(id);
+                    for (;;) {
+                        const refused = new Set();
+                        const attempted = new Set();
+                        let asked = 0;
+                        while (asked < cap && cost < costCap && myEpoch === epoch) {
+                            const next = planPreview([...starts], scenario, win.rooms, { cap: 1, refused, skip: attempted, open: openRoomsFrom(win) })[0];
+                            if (next === undefined) break;
+                            attempted.add(next);
+                            planned.push(next);
+                            try {
+                                await load(next);
+                            } catch (e) {
+                                console.error(`Room preload: ${next} failed to build:`, e);
+                                continue;
+                            }
+                            asked += 1;
+                            if (win.rooms?.[next]) { done.push(next); cost += api.costOf(next); }
+                            else if (memo.has(next)) { refused.add(next); asked -= 1; }
+                        }
+                        if (!rerun || myEpoch !== epoch) break;
+                        for (const id of rerun) starts.add(id);
+                        rerun = null;
                     }
                 } finally {
                     pathfinding?.flushRebuilds?.();
-                    running = null;
+                    if (myEpoch === epoch) running = null;
                 }
-                return { planned: ids, loaded: done, cost };
+                return { planned, loaded: done, cost };
             })();
-            return running;
+            running = thisRun;
+            return thisRun;
         }
     };
     return api;

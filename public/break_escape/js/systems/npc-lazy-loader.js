@@ -55,9 +55,27 @@ export default class NPCLazyLoader {
     }
   }
 
-  async _loadNPCsForRoom(roomId, roomData) {
-    console.log(`📦 Loading ${roomData.npcs.length} NPCs for room ${roomId}`);
-    
+  /**
+   * Warm what loadNPCsForRoom reads (ink stories, character textures) without registering anyone,
+   * so a later loadNPCsForRoom has nothing left to wait for. Room preload fetches here, outside
+   * its build slot. Never throws; shares an in-flight prefetch of the same room.
+   * @param {string} roomId
+   * @param {object} roomData
+   * @returns {Promise<void>}
+   */
+  async prefetchForRoom(roomId, roomData) {
+    if (this.loadedRooms.has(roomId) || !roomData?.npcs?.length) return;
+    this.prefetching = this.prefetching || new Map();
+    if (!this.prefetching.has(roomId)) {
+      const p = this._prefetch(roomId, roomData).catch(err => {
+        console.error(`Prefetch for room ${roomId} failed: ${err.message}`);
+      }).finally(() => this.prefetching.delete(roomId));
+      this.prefetching.set(roomId, p);
+    }
+    return this.prefetching.get(roomId);
+  }
+
+  async _prefetch(roomId, roomData) {
     // Separate NPCs with and without story paths
     const npcsWithStories = roomData.npcs.filter(npc => npc.storyPath && !this.storyCache.has(npc.storyPath));
     const npcsWithoutStories = roomData.npcs.filter(npc => !npc.storyPath);
@@ -93,6 +111,12 @@ export default class NPCLazyLoader {
       : Promise.resolve();
 
     await Promise.all([...storyPromises, texturePromise]);
+  }
+
+  async _loadNPCsForRoom(roomId, roomData) {
+    console.log(`📦 Loading ${roomData.npcs.length} NPCs for room ${roomId}`);
+    // A prefetch of this room may be in flight: share it rather than fetching twice
+    await (this.prefetching?.get(roomId) || this._prefetch(roomId, roomData));
     
     // Register NPCs (synchronous now that stories are cached)
     for (const npcDef of roomData.npcs) {

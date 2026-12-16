@@ -165,6 +165,21 @@ module BreakEscape
       refute_includes Array(state(game)['unlockedRooms']), 'secure_area'
     end
 
+    # Explicit, not derived from the model's own answer (S1 R2 m1): the gated room is refused, and at
+    # least one room really answers, so the loop above cannot pass by refusing everything.
+    test 'preview with preload=1: secure_area is a 403 with no preview key, and some room answers 200' do
+      game = lab_game
+      get "/break_escape/games/#{game.id}/room/secure_area", params: { preview: 1, preload: 1 }, as: :json
+      assert_response :forbidden
+      refute response.parsed_body.key?('preview')
+
+      statuses = game.scenario_data['rooms'].keys.map do |room|
+        get "/break_escape/games/#{game.id}/room/#{room}", params: { preview: 1, preload: 1 }, as: :json
+        response.status
+      end
+      assert_includes statuses, 200, 'at least one room is previewable'
+    end
+
     test 'after Len route the gated room previews as a route room, unpromoted, and the preview writes nothing' do
       game = lab_game('inventory' => [vest_item])
       post wear_game_url(game), params: { item_id: 'kit_hivis_vest', worn: true }, as: :json
