@@ -1,0 +1,21 @@
+{
+  "key": "31b2efff92c6bdc45965018111ec1dad",
+  "npc": "ghost_phone",
+  "text": "The stair lock records whose login opens it. Mine would be the first trace of me anyone has.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-16",
+  "recorded_at": "2026-12-16T23:12:22Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/31b2efff92c6bdc45965018111ec1dad.mp3",
+    "clean_md5": "a761a7cfab1312c817a64f719ca446f9",
+    "baked_md5": "fbdcbc65ee135ea4ad3ebac223bec4e0",
+    "baked": "2026-12-16"
+  }
+}

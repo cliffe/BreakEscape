@@ -1,0 +1,21 @@
+{
+  "key": "0a97c69b58a06daf0e15d06f1261077f",
+  "npc": "ghost_phone",
+  "text": "I'm not in the bunker. I'm logged in to their duty desk from outside, and I control the Gallery Stair lock.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-16",
+  "recorded_at": "2026-12-16T23:11:56Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/0a97c69b58a06daf0e15d06f1261077f.mp3",
+    "clean_md5": "fb122a0b841dff439e6d2c9caeaa325e",
+    "baked_md5": "10d71fa844e3f7026d565505936539c2",
+    "baked": "2026-12-16"
+  }
+}
