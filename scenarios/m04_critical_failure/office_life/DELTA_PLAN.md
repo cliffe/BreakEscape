@@ -38,7 +38,7 @@ No NPC moves who did not move before. The only new movement is Vance's sip, whic
 ### Gaps against the current standard
 
 1. Room tone unset: `officePresets: true` at `:630`, no `roomTone` / `roomToneTypes` (3.2).
-2. D78/D84: Vance, the one holding NPC with a desk post, has no at-post need (m02 `gary_mug`, m03 `ffion_mug`) (2.1). A punched Vance runs on `defaultNpc` stats (`test/fixtures/combat_stats_golden.json`: `chaseAcrossRooms: false`), so he stays in the ops office without a leash (2.2).
+2. D78/D84: Vance, the one holding NPC with a desk post, has no at-post need (m02 `gary_mug`, m03 `ffion_mug`) (2.1). A punched Vance is an unleashed bystander and may follow the player out of the ops office; that is base behaviour, kept on purpose (2.2).
 3. Story re-check: no line to change (below). Two stale comments on the kettle gate (3.3).
 4. Pool gates (V12): both pools are plain lists (6.1).
 5. Attack reactions: `npc_attacked` on Ibrahim, Joanne and Vance (`:1545`-`:1547`) only sets `aes_staff_off`. No own global, no HaX text, no credits trace short of a KO (4.1, 4.2).
@@ -109,7 +109,7 @@ Fallback: if no desk cell puts the approach inside `HOME_EPS`, or any walk shows
 
 ### 2.2 Vance: no leash
 
-Vance gets no `behavior.hostile` block. Any such block sets `bystander` false (`hostile-config.js:52`, `:151`) and turns him into an authored fighter (poise, guard, difficulty-scaled damage, the game-over Story offer), which would change the live Vance KO route (`robert_vance_ko`, his keycard drop, the "knocked down" credit, the KO closer). A leash is not needed to keep him at post: a punched bystander runs on `defaultNpc` stats with `chaseAcrossRooms: false` (`test/fixtures/combat_stats_golden.json`), so he cannot leave the ops office. Run C2 checks that live. No golden changes.
+Vance gets no `behavior.hostile` block. Any such block sets `bystander` false (`hostile-config.js:52`, `:151`) and turns him into an authored fighter (poise, guard, difficulty-scaled damage, the game-over Story offer), which would change the live Vance KO route (`robert_vance_ko`, his keycard drop, the "knocked down" credit, the KO closer). Without a leash, a punched bystander follows the player through doors while in aggro distance (`npc-behavior.js:1269`-`:1279`; `npc-chase-leash.js:3`-`:5`; `hostile-config.js:77`-`:82`: unleashed NPCs ignore `chaseRange` and `chaseAcrossRooms`). That is the base behaviour and it stays: his keycard leaves him only through his talk route or a KO (which drops it, unchanged), and a hit already closes the friendly route's office life (`aes_staff_off`). Run C2 records where he goes as an observation, not a pass/fail. No golden changes.
 
 ### 2.3 The night crew
 
@@ -277,7 +277,7 @@ Write them into `office_life/DELTA_PROOF_RECIPE.md`, with `tmp/handover/missions
 
 **Run C1 (hit Ibrahim).** C1.1 punch Ibrahim once (no KO): `office_staff_attacked` false to true, `aes_staff_off` true, HaX thread (`window.npcManager.getConversationHistory('agent_0x99')`) holds the 4.1 text once. C1.2 punch Joanne too: no second text. C1.3 neither leaves reception/ops (leash). C1.4 both pools silent for 3 min (barkLog shows no pool line).
 
-**Run C2 (hit Vance).** C2.1 punch Vance once: `robert_vance_attacked` false to true, 4.2 text once. C2.2 the player leaves to reception and waits 30 s: Vance never enters another room, keycard still held. C2.3 mug stops (`aes_staff_off`): no sip in 10 min.
+**Run C2 (hit Vance).** C2.1 punch Vance once: `robert_vance_attacked` false to true, 4.2 text once. C2.2 (observation) the player leaves to reception and waits 60 s: record whether Vance follows, where he ends up, and that he still holds the keycard; after he calms, record whether he returns to post. C2.3 mug stops (`aes_staff_off`): no sip in 10 min.
 
 **Run C3 (punch the crew).** C3.1 punch Sam in Hall 2: HP unchanged, not hostile, `night_crew_struck` false to true, 4.3 text once. C3.2 punch Gareth: no second text. C3.3 sound the alarm through Vance (existing route): the crew still walk out.
 
