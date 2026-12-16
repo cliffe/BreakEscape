@@ -2,7 +2,13 @@
 
 Branch `feat/m03-office-life`, worktree `.claude/worktrees/m03-office`, base main `5b10c7ab1f`. Plan phase only; a Sonnet agent builds from `PLAN.md`. Brief: `tmp/handover/missions/briefs/m03_office_plan_opus55.md` (main checkout).
 
-## Status (2026-12-16, third agent): R1 settled, PLAN.md rewritten, plan review R2 next
+## Status (2026-12-16, build agent): slices A and B built, static gates green, live proof recipe written
+
+Built from PLAN.md in order. Commits: `e55a426693` (slice A: server-room tone, four chatter pool gates, `receptionist_attacked`, HaX text and `wh_staff_upset` mappings appended last at HaX indexes 83 and 84, credits "STRUCK" line), `e21efa7d7b` (slice B: Ffion's `needsHome`/`needsRooms`/`swivel`/thirst need, `behavior.hostile.leash`, `ffion_mug`), `c1a6f2529c` (m03 dungeon graph html and md regenerated, `combat_stats_golden.json` regenerated because Ffion moved from `defaultNpcs` to `hostile` with the default numbers, `m03-phase2-s2-mappings.test.mjs` HaX count 16 to 18). Then STORY_FACTS.md (row for `receptionist_attacked`, row 236 widened, one office-life note) and `PROOF_RECIPE.md`.
+
+Static gates on the branch: validator 0 errors, 15 warnings (13 base, plus V4 on Ffion as planned, plus one new wiring warning: the two `npc_attacked:ffion_rees` mappings can pass together, which is intended; the plan counted 13 plus V4 only); lock and key diff empty; positions diff: only `ffion_mug` added; V1 summary: only Ffion changed (needs thirst, leash rooms, post `ffion_mug`); validator info lines: only the Ffion thirst line added; V6 34 clips, 0 uncached; ink compile 10 files, 0 failed; ink routes 1183, 0 failed; `check_mapping_index_drift.rb main` 0 failures (Ffion's seven mappings keep indexes 0 to 6); node tests on the m03, validator-office-life, combat-stats-golden, room-position-golden and ending-checks files pass. `tools/validate_office_life.rb` named in the brief does not exist; the script is `scripts/validate_office_life.rb` (V1 to V9 run through `scripts/validate_scenario.rb`). Live checks 10.2 to 10.6 not run: see `PROOF_RECIPE.md`. Next: a Haiku proof run from the recipe (port 3862), Sonnet checks its claims, write `LIVE_TRIPS.md`, `LIVE_FFION.md`, `LIVE_ATTACK.md`, `LIVE_TONE.md`, then the build review rounds (R1 on opus55). Rails-side tests (`tts_line_extractor_barks_test`, Rails goldens) were grepped, not run: they assert bark text only and V6 passed; the train check covers them.
+
+### Earlier status (third agent): R1 settled, PLAN.md rewritten, plan review R2 next
 
 R1 (B0/M3/m4) is settled; see "R1 outcomes" at the end. Measurements in `MEASURE_R1.md` (`d3745516c7`, Sonnet, port 3860, games 24422 to 24425, server and drivers stopped). `PLAN.md` is rewritten standalone with the measured numbers. Next: Sonnet delta R2 on the PLAN.md diff since `96900ff94b` plus `REVIEW_R1.md`; stop at the first clean round, R3 at most; then the build.
 
