@@ -2808,7 +2808,8 @@ export class ContainerMinigame extends MinigameScene {
             content: notebookContent,
             observations: notebookObservations,
             button: document.getElementById('minigame-notebook-postit'),
-            pcMonitor: !!this.pcMonitor
+            pcMonitor: !!this.pcMonitor,
+            say: (text) => this.showMessage(text, 'success')   // a toast would wait for this window to close
         });
         if (!done.ok) {
             this.showMessage(done.reason === 'unavailable' ? 'Notepad not available' : 'Could not add the note', 'error');

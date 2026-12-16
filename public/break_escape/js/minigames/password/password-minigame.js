@@ -1597,7 +1597,14 @@ export class PasswordMinigame extends MinigameScene {
             content: notebookContent,
             observations: notebookObservations,
             button: this.postitButton(),
-            pcMonitor: !!this.pcMonitor
+            pcMonitor: !!this.pcMonitor,
+            // a toast would wait for this screen to close; a screen with no message line throws, so the helper toasts
+            say: (text) => {
+                const live = (el) => !!el && el.isConnected !== false;
+                if (live(this.signInMessageEl)) this.setSignInMessage(text, 'success');
+                else if (live(this.passwordMessageEl)) this.showScreenMessage(text, { kind: 'success' });
+                else throw new Error('no message line');
+            }
         });
         if (!done.ok) {
             this.showFailure(done.reason === 'unavailable' ? "Notepad not available" : "Could not add the note", false, 2000);

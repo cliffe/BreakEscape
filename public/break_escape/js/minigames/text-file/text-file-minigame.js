@@ -525,7 +525,8 @@ export class TextFileMinigame extends MinigameScene {
             title, content, observations,
             button: this.gameContainer?.querySelector?.('#minigame-notebook-postit')
                 || document.getElementById('minigame-notebook-postit'),
-            pcMonitor: !!this.pcMonitor
+            pcMonitor: !!this.pcMonitor,
+            say: (text) => this.notify(text, true)   // a toast would wait for this window to close
         });
         if (!done.ok) {
             this.showFailure(done.reason === 'unavailable' ? "Notepad not available" : "Could not add the note", false, 2000);

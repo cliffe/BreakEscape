@@ -188,8 +188,8 @@ for (const kind of ['signed', 'plain']) {
         current().requestClose();
         await settle();
         assert.equal(current()?._sceneType, 'container', 'the desktop is back');
-        assert.equal(current().containerItem, desk);
-        assert.equal(window.pendingContainerReturn, null, 'the return is spent');
+        assert.ok(current()?.containerItem === desk, 'the desktop reopened is the one left');
+        assert.ok(window.pendingContainerReturn === null, 'the return is spent');
         assert.equal(networkReturnArmed(), false);
     });
 
@@ -226,8 +226,8 @@ for (const kind of ['signed', 'plain']) {
         openApp(MAIL, 'mail-like');
         current().complete(false); // not requestClose: nothing the player did
         await settle();
-        assert.equal(current(), null, 'the world');
-        assert.equal(window.pendingContainerReturn, null, 'no stale return');
+        assert.ok(current() === null, 'the world');
+        assert.ok(window.pendingContainerReturn === null, 'no stale return');
         assert.equal(networkReturnArmed(), false);
     });
 
@@ -240,8 +240,8 @@ for (const kind of ['signed', 'plain']) {
         assert.equal(current()._sceneType, 'container');
         current().closeByPlayer(); // the desktop's X
         await settle();
-        assert.equal(current(), null, 'the world');
-        assert.equal(window.pendingContainerReturn, null);
+        assert.ok(current() === null, 'the world');
+        assert.ok(window.pendingContainerReturn === null, 'the return is spent');
         assert.equal(networkReturnArmed(), false);
     });
 
@@ -250,7 +250,7 @@ for (const kind of ['signed', 'plain']) {
         await openDesktop(kind);
         document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
         await settle();
-        assert.equal(current(), null, 'the world');
+        assert.ok(current() === null, 'the world');
     });
 }
 
@@ -280,7 +280,7 @@ for (const kind of ['signed', 'plain']) {
         current().markSuccessPending(); // success decided, the hold is running
         current().closeByPlayer(); // the lock screen's X or Esc commits the success
         await settle();
-        assert.equal(current(), null, 'no reopen yet: the folder this unlock opens may be on its way');
+        assert.ok(current() === null, 'no reopen yet: the folder this unlock opens may be on its way');
         assert.equal(networkReturnArmed(), true, 'still armed for the grace');
         // The unlock's folder opens inside the grace: it is not displaced by the desktop
         window.startContainerMinigame({ scenarioData: { id: 'plain_pc', name: 'Folder', type: 'pc', locked: false } }, null, false, true);
@@ -304,7 +304,7 @@ for (const kind of ['signed', 'plain']) {
         openApp(MAIL, 'mail-like', { sent: true });
         current().close(); // the app finished on its own (a mail sent), not the player's X
         await settle();
-        assert.equal(current(), null, 'the grace is running: an ink, phone or reward may follow');
+        assert.ok(current() === null, 'the grace is running: an ink, phone or reward may follow');
         assert.equal(networkReturnArmed(), true);
         window.MinigameFramework.startMinigame('plain-app', null, {}); // the follow-up opens inside the grace
         await settle();
@@ -339,7 +339,7 @@ for (const kind of ['signed', 'plain']) {
         window.handleObjectInteraction = (sprite) => { interactions.push(sprite); window.openModalCount = () => 1; }; // gameDisplay opens a dialog, no minigame
         current().handleInteractiveItem({ ...MAIL, readable: true }, null);
         await settle();
-        assert.equal(current(), null, 'no desktop behind the dialog');
+        assert.ok(current() === null, 'no desktop behind the dialog');
         assert.equal(networkReturnArmed(), true, 'the dialog\'s hand-back still owns the return');
     });
 

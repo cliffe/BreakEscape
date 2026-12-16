@@ -88,19 +88,30 @@ export function pcPostitAddedHtml() {
         + `<span class="pc-postit-label"><span>${first}</span> <span>${second}</span></span>`;
 }
 
+/** The chin button's label when the Notepad already held the note (a second add, or a note read earlier). */
+export const PC_POSTIT_ALREADY_LABEL = 'Already in notepad';
+
+/** The chin button's inner HTML for a note the Notepad already held: the added layout, the "already" wording. */
+export function pcPostitAlreadyHtml() {
+    const [first, second] = [PC_POSTIT_ALREADY_LABEL.slice(0, 7), PC_POSTIT_ALREADY_LABEL.slice(8)];
+    return `<img src="/break_escape/assets/icons/notes.png" alt="Notepad" class="icon-small notepad-btn-icon"> `
+        + `<span class="pc-postit-label"><span>${first}</span> <span>${second}</span></span>`;
+}
+
 /**
- * The post-it button once its note is in the Notepad: "Added to notepad", disabled, said
- * to a screen reader. Safe to call again after the screen was rebuilt (the new button gets
- * the same look). A null button does nothing.
+ * The post-it button once its note is in the Notepad: "Added to notepad" (or "Already in
+ * notepad" when the Notepad held it before, already = true), disabled, said to a screen
+ * reader. Safe to call again after the screen was rebuilt (the new button gets the same
+ * look). A null button does nothing.
  */
-export function markPostitButtonAdded(btn, pcMonitor = false) {
+export function markPostitButtonAdded(btn, pcMonitor = false, already = false) {
     if (!btn) return;
-    btn.innerHTML = pcMonitor
-        ? pcPostitAddedHtml()
-        : '<img src="/break_escape/assets/icons/notes.png" alt="Notepad" class="icon-small notepad-btn-icon"> Added to Notepad';
+    const icon = '<img src="/break_escape/assets/icons/notes.png" alt="Notepad" class="icon-small notepad-btn-icon">';
+    if (already) btn.innerHTML = pcMonitor ? pcPostitAlreadyHtml() : `${icon} Already in Notepad`;
+    else btn.innerHTML = pcMonitor ? pcPostitAddedHtml() : `${icon} Added to Notepad`;
     btn.disabled = true;
     btn.setAttribute('aria-disabled', 'true');
-    btn.setAttribute('aria-label', 'Added to notepad');
+    btn.setAttribute('aria-label', already ? 'Already in notepad' : 'Added to notepad');
 }
 
 /**
@@ -108,9 +119,17 @@ export function markPostitButtonAdded(btn, pcMonitor = false) {
  * VM terminal): the note goes straight into the Notepad and the screen stays open, as the
  * Notes minigame opened here displaced it. addNote keeps one note for the same title and
  * body, so the body carries no date. The note is announced once, when it is new.
- *   -> { ok: true, note } or { ok: false, reason: 'unavailable' | 'error' }
+ *
+ * Where the cue shows: an info toast waits until the open screen closes (every minigame holds
+ * them, and a feedback toast held over 15 s is dropped), so a new note would say nothing while
+ * the PC stays open. `say(text)` is the screen's own in-window line (its message row); with it
+ * the line is the cue and no late toast follows. Without it (a screen with no such line) the
+ * toast is raised as before. A note the Notepad already held says "Already in your notes."
+ * the same way and gives the button the "Already in notepad" wording, never silence.
+ *   -> { ok: true, note, added } (added: false when the note was already there)
+ *      or { ok: false, reason: 'unavailable' | 'error' }
  */
-export function addPostitInPlace({ title, content, observations = '', button = null, pcMonitor = false }) {
+export function addPostitInPlace({ title, content, observations = '', button = null, pcMonitor = false, say = null }) {
     if (typeof window === 'undefined' || typeof window.addNote !== 'function') {
         return { ok: false, reason: 'unavailable' };
     }
@@ -122,11 +141,20 @@ export function addPostitInPlace({ title, content, observations = '', button = n
         console.error('post-it add failed:', err);
         return { ok: false, reason: 'error' };
     }
+    // addNote hands back the held note (marked read) for a duplicate: only a new one is "added"
+    const added = !(note && note.read === true);
+    let said = false;
+    if (note && typeof say === 'function') {
+        try {
+            say(added ? `Added "${title || 'Note'}" to your notes.` : 'Already in your notes.');
+            said = true;
+        } catch (err) { /* the line is a courtesy; fall back to the toast below */ }
+    }
     try {
-        if (note && note.read !== true) window.announceNoteAdded?.(title);
+        if (note && added && !said) window.announceNoteAdded?.(title);
     } catch (err) { /* the announcement is a courtesy */ }
-    markPostitButtonAdded(button, pcMonitor);
-    return { ok: true, note };
+    markPostitButtonAdded(button, pcMonitor, !added);
+    return { ok: true, note, added };
 }
 
 /** The room left between the note's bottom and the bezel's outline. */
