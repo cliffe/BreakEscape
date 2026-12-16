@@ -57,6 +57,8 @@ const CHARACTERS = '/break_escape/assets/characters/';
 // The neutral 32x32 pixel-art silhouette for a person with no headshot (social profiles and posts).
 const PLACEHOLDER = '/break_escape/assets/social/friendface_placeholder.png';
 const NOTHING = 'Nothing here you can use.';
+/** How long a carried note stays on screen before the call comes back, long enough to read why. */
+const CARRY_SHOW_MS = 2600;
 const HINT_ID = 'ob-hint-add';
 
 function h(tag, props = {}, ...kids) {
@@ -1089,7 +1091,10 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         if (options.length !== 1) return;
         this._carrying = true;
         this._showNoteToast(`Already in your notes: ${options[0].label}`);
-        const t = setTimeout(() => { if (!this._answered && this._carrying) this._finishAnswer(answer, options[0]); }, 900);
+        // The banner line says why the call is about to come back (the toast alone was too small and brief to read)
+        const hintEl = this.container.querySelector?.('.ob-answer-hint');
+        if (hintEl) hintEl.textContent = `Your notes already answer this: ${options[0].label}. Using that, back to the call…`;
+        const t = setTimeout(() => { if (!this._answered && this._carrying) this._finishAnswer(answer, options[0]); }, CARRY_SHOW_MS);
         t?.unref?.();
         this._carryTimer = t;
     }

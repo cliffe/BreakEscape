@@ -323,9 +323,51 @@ test('carry notes: exactly one held note that fills the blank is used when the q
     await settle();
     assert.equal(s._carrying, true);
     assert.match(document.body.textContent, /Already in your notes: Finance/);
+    assert.match(s.container.querySelector('.ob-answer-hint').textContent, /Your notes already answer this: Finance/, 'the banner line says why the call is coming back');
     await new Promise((r) => setTimeout(r, 1000));
+    assert.equal(s._answered, undefined, 'still on screen after 1 s: long enough to read');
+    assert.deepEqual(returnTo.params.blanks, {});
+    await new Promise((r) => setTimeout(r, 1800));
     assert.deepEqual(returnTo.params.blanks, { team: { value: 'finance', label: 'Finance' } });
     assert.equal(s._answered, true);
+});
+
+test('two look-ups in a row: pin the first, the repeat of the same question is carried and shown, another blank is not', async () => {
+    // First look-up: pin the answer (the fact becomes a held note)
+    const first = ret();
+    const s1 = open({ answer: { blank: 'team', question: 'Which team?', callId: 'c1' }, returnTo: first });
+    await settle();
+    click(s1, 'row_pierce');
+    await settle();
+    assert.deepEqual(first.params.blanks, { team: { value: 'finance', label: 'Finance' } });
+    assert.equal(window.gameState.globalVariables.se_intel_pierce_role, true);
+    // "One second..." again on the SAME question (the phone's _startLookup builds a fresh returnTo each time)
+    const { mg, events } = lookupHarness();
+    assert.equal(mg._startLookup(['lookup:team|Which team?']), true);
+    mg.params.suspended = false;
+    assert.equal(mg._startLookup(['lookup:team|Which team?']), true, 'a second look-up opens a second time');
+    assert.equal(events.filter((e) => e[0] === 'start').length, 2);
+    globalThis.window = domWindow;
+    const second = ret();
+    const held = Object.fromEntries(Object.entries(window.gameState.globalVariables));
+    const s2 = open({ answer: { blank: 'team', question: 'Which team?', callId: 'c1' }, returnTo: second }, { held: ['pierce_role'] });
+    assert.ok(Object.keys(held).length > 0);
+    await settle();
+    assert.equal(s2._carrying, true, 'the browser opens and carries the pinned note');
+    assert.ok(document.body.querySelector('.ob-note-toast'), 'the carry line is on screen');
+    assert.equal(document.body.querySelector('.ob-root') !== null, true, 'the browser is still up');
+    await new Promise((r) => setTimeout(r, 2000));
+    assert.equal(s2._answered, undefined, 'still up two seconds in');
+    await new Promise((r) => setTimeout(r, 900));
+    assert.deepEqual(second.params.blanks, { team: { value: 'finance', label: 'Finance' } });
+    // A different blank the held note does not answer: no carry, the browser stays open
+    const third = ret();
+    const s3 = open({ answer: { blank: 'manager', question: 'Who is your manager?', callId: 'c1' }, returnTo: third }, { held: ['pierce_role'] });
+    await settle();
+    await new Promise((r) => setTimeout(r, 2900));
+    assert.notEqual(s3._carrying, true);
+    assert.equal(s3._answered, undefined);
+    assert.deepEqual(third.params.blanks, {});
 });
 
 test('carry notes: two different held values for the blank are left to the player', async () => {
