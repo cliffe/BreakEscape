@@ -369,3 +369,6 @@ Add `window.__test.advanceScenarioClock(ms)` in `systems/test-bridge/`. It would
 
 ## Keylogger capture log: identical rows repeat (EH lodge, rule F proof, 16 Dec)
 The keylogger capture view lists each identical row again instead of collapsing repeats into one row with a count, so a short session fills the panel with copies. Collapse consecutive identical rows and show "×N".
+
+## Sloped door styles: require side.cutClearCols (EH lodge, sd2 topper review, 16 Dec)
+`doors.js` buildWallCut reads the resolved style's `doorParts(style, 'side').cutClearCols` and falls back to `sd2CutClearCols()`. Today only sd2 and eh_lodge_sd2 are sloped, and both clear columns 22-29, so the fallback is harmless. When a second sloped style with different leaf art arrives, drop the sd2 fallback or have the validator require `side.cutClearCols` on every sloped style, so the new style cannot quietly cut sd2's columns.
