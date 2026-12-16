@@ -123,10 +123,10 @@ EAST_WALL_MOVES = {"lodge_key_safe": (9.2, 5.4), "lodge_hall_jack": (9.3, 4.1)}
 HALL_CROWD = [
     ("gwen", "Gwen Pryce", "female_office_worker_v2", (2.38, 7.12)),     # display case, west of it
     ("oduya", "Delphine Oduya", "female_blowse_v2", (2.2, 3.9)),       # west wall, clear of the clock and laptop
-    ("wrona", "Tomasz Wrona", "male_security_guard_v2", (6.38, 2.88)),   # back of the hall, reachable from the aisle
-    ("quayle", "Prof. Harriet Quayle", "female_scientist_v2", (8.75, 4.0)),  # east side, clear of the jack and flight case
-    ("hargreaves", "Mei Lin Hargreaves", "female_telecom_v2", (4.88, 7.12)),   # aisle, south of the AV table
-    ("secretary", "Siobhan Doyle", "female_nurse1_v2", (5.75, 7.12)),          # aisle
+    ("wrona", "Tomasz Wrona", "male_security_guard_v2", (5.6, 2.88)),   # back of the hall, reachable from the aisle
+    ("quayle", "Prof. Harriet Quayle", "female_scientist_v2", (7.5, 7.3)),  # south of the side table, clear of the bag and flight case
+    ("hargreaves", "Mei Lin Hargreaves", "female_telecom_v2", (4.9, 7.12)),   # aisle, south of the AV table
+    ("secretary", "Siobhan Doyle", "female_nurse1_v2", (6.1, 7.12)),          # aisle
 ]
 # A8 diag: every stand-in has a one-line story so a tap opens a talk, not a "No story path" warning.
 HALL_CROWD_INK = {who: f"scenarios/test_eh_lodge_art/ink/hall_{who}.json"
