@@ -85,7 +85,7 @@ function isSlopedStyleSpec(spec) {
  * Decide, once per doorway, whether a side door whose style is sloped may draw sloped. Returns the decision.
  * `doorInfo` is one calculateDoorPositionsForRoom entry of `roomId`.
  */
-function slopedDecisionFor(roomId, doorInfo, tint) {
+function slopedDecisionFor(roomId, doorInfo, tint, style) {
     const { x, y, direction, connectedRoom } = doorInfo;
     const key = `${Math.round(x)}|${Math.round(y)}`;
     const known = slopedDecisions.get(key);
@@ -93,7 +93,7 @@ function slopedDecisionFor(roomId, doorInfo, tint) {
     const ds = window.DoorStyles;
     const ownerId = direction === 'west' ? roomId : connectedRoom;
     const otherId = ownerId === roomId ? connectedRoom : roomId;
-    const decision = { sloped: false, ownerId, otherId, x, y, tint, rule: 0, reason: '' };
+    const decision = { sloped: false, ownerId, otherId, x, y, tint, style, rule: 0, reason: '' };
     slopedDecisions.set(key, decision);
     if (!ds?.slopedEligible) { decision.reason = 'no door-style catalogue'; return decision; }
     const sc = window.gameScenario;
@@ -194,7 +194,10 @@ function buildWallCut(decision) {
         }
         const profile = cutProfile();
         // Door columns are cut down to the profile; columns the art does not cover are cleared whole (no wood patch)
-        for (const r of ds.wallCutClearRects(profile, 96)) ctx.clearRect(...r);
+        // cutClearCols (sd2: the wall topper stripe, X22-29) are cleared whole so room_a's stripe shows below the square.
+        // They come from the resolved style's side; sd2's own only when that style has none.
+        const clearCols = ds.doorParts(decision.style, 'side')?.cutClearCols || ds.sd2CutClearCols();
+        for (const r of ds.wallCutClearRects(profile, 96, clearCols)) ctx.clearRect(...r);
         tex.refresh?.();
     } catch (e) {
         gameRef.textures.remove?.(key);
@@ -841,7 +844,7 @@ export function createDoorSpritesForRoom(roomId, position, fullRoomData = null) 
         // A sloped (sd2) side door that fails a rule draws flat: the fallback is the default style, same tint
         let sloped = false;
         if ((direction === 'east' || direction === 'west') && doorAxisParts.kind === 'sloped') {
-            sloped = slopedDecisionFor(roomId, doorInfo, doorAxisParts.tint).sloped;
+            sloped = slopedDecisionFor(roomId, doorInfo, doorAxisParts.tint, doorAxisParts.style).sloped;
             if (!sloped) {
                 doorStyleSpec = { style: 'default', tint: doorAxisParts.tint };
                 doorAxisParts = partsFor(doorStyleSpec, 'side');
