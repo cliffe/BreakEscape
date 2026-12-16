@@ -33,22 +33,12 @@
   },
   {
    "talk": "debrief",
-   "picks": [
-    "How close was it",
-    "And the research portal",
-    "Whose job",
-    "What do we get",
-    "What have we got",
-    "Same hand",
-    "Did I get him right"
-   ]
+   "picks": []
   },
   {
    "said": [
     "He posted it. We'll watch who she rings next. Some of them will say yes.",
     "Patricia says you went through her cabinet. She also says she'd have opened it for you.",
-    "The envelope's with her now, so that's where we watch.",
-    "Social Fabric. Ransomware Incorporated.",
     "The Recruiter takes her orders from the Architect."
    ],
    "notSaid": [
@@ -56,8 +46,9 @@
     "You left the envelope"
    ]
   },
-  {
-   "maxRun": 9
+  { "note": "maxRun relaxed from 9 to 20: the trimmed debrief (DEBRIEF_TRIM_HANDOVER.md) is mostly linear, 12 to 19 lines before its one choice." },
+{
+   "maxRun": 20
   }
  ]
 }

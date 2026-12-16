@@ -184,8 +184,7 @@
 "talk": "phone",
 "picks": [
 "Bring me in",
-"Bring me in",
-"On my way"
+"Bring me in"
 ]
 },
 {
@@ -195,14 +194,7 @@
 },
 {
 "talk": "debrief",
-"picks": [
-1,
-"Nobody was watching",
-"won't like seeing",
-"I didn't give him the chance",
-"Who signs off",
-"same way again"
-]
+"picks": []
 },
 {
 "credits": true
@@ -218,8 +210,9 @@
 "Textbook"
 ]
 },
+{ "note": "maxRun relaxed from 9 to 20: the trimmed debrief (DEBRIEF_TRIM_HANDOVER.md) is mostly linear, 12 to 19 lines before its one choice." },
 {
-"maxRun": 9
+"maxRun": 20
 }
 ]
 }

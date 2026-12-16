@@ -1,0 +1,63 @@
+{
+ "steps": [
+  {
+   "note": "R78 (debrief trim): arrest with cooperation: He talked to you before the police arrived. Typical state, one fate, one pass with no picks. The trimmed debrief is the fate, the upload bar, the lesson, the Recruiter reckoning and the hook; no run is long."
+  },
+  {
+   "set": {
+    "found_medical_bills": true,
+    "found_door_log": true,
+    "found_incident_log": true,
+    "found_torres_journal": true,
+    "found_upload_schedule": true,
+    "found_manifest": true,
+    "flag3_submitted": true,
+    "flag4_submitted": true,
+    "knows_full_stakes": true,
+    "recruiter_deal_offered": true,
+    "recruiter_deal_decided": true,
+    "found_pipeline_list": true,
+    "final_choice": "arrest",
+    "elena_treatment_funded": true
+   }
+  },
+  {
+   "talk": "debrief",
+   "picks": []
+  },
+  {
+   "said": [
+    "SAFETYNET headquarters, Thursday",
+    "You built enough to move",
+    "Every locked door in that building",
+    "In the logs, that looks exactly like an insider",
+    "The Recruiter takes her orders from the Architect",
+    "Somebody pays the Architect, too. Next, we follow the money.",
+    "That's everything.",
+    "He talked to you before the police arrived.",
+    "She starts on Monday, and we're paying",
+    "less than a double agent"
+   ],
+   "notSaid": [
+    "For the training file",
+    "And the research portal",
+    "Whose job was it",
+    "Let's go through it",
+    "Did I get him right",
+    "Social Fabric",
+    "Go home. Take the rest",
+    "You turned him.",
+    "She has months, maybe."
+   ]
+  },
+  {
+   "expect": {
+    "debrief_played": true,
+    "recruiter_deal_confessed": false
+   }
+  },
+  {
+   "maxRun": 16
+  }
+ ]
+}

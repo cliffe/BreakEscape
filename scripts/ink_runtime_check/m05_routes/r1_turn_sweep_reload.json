@@ -347,8 +347,7 @@
 "reload": "page",
 "picks": [
 "Bring me in",
-"Bring me in",
-"On my way"
+"Bring me in"
 ]
 },
 { "notSaid": ["envelope under the terminal keyboard"] },
@@ -371,22 +370,14 @@
 },
 {
 "talk": "debrief",
-"picks": [
-0,
-"And the research portal",
-"Whose job",
-"What do we get out of it",
-"What have we got",
-"Same hand",
-"Did I get him right"
-]
+"picks": []
 },
 {
 "expect": {
 "debrief_played": true
 }
 },
-{ "said": ["ninety-seven per cent", "Task Force Null's wall", "Old software with a known flaw nobody had patched"], "notSaid": ["before the server did", "East of England"] },
+{ "said": ["ninety-seven per cent"], "notSaid": ["before the server did", "East of England"] },
 {
 "backstops": {
 "expect": [
@@ -410,8 +401,9 @@
 "ROTATION WINDOW"
 ]
 },
+{ "note": "maxRun relaxed from 9 to 20: the trimmed debrief (DEBRIEF_TRIM_HANDOVER.md) is mostly linear, 12 to 19 lines before its one choice." },
 {
-"maxRun": 9
+"maxRun": 20
 }
 ]
 }

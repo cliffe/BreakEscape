@@ -206,8 +206,7 @@
    "talk": "phone",
    "picks": [
     "Bring me in",
-    "Bring me in",
-    "On my way"
+    "Bring me in"
    ]
   },
   {
@@ -217,27 +216,17 @@
   },
   {
    "talk": "debrief",
-   "picks": [
-    0,
-    "And the research portal",
-    "Whose job",
-    "I didn't give him the chance",
-    "Same hand",
-    "Did I get him right"
-   ]
+   "picks": []
   },
   {
-   "said": [
-    "Old software with a known flaw nobody had patched",
-    "Old software with a known flaw nobody had patched",
-    "[choice] I didn't give him the chance"
-   ],
+   "said": [],
    "notSaid": [
     "[choice] He came at me"
    ]
   },
-  {
-   "maxRun": 9
+  { "note": "maxRun relaxed from 9 to 20: the trimmed debrief (DEBRIEF_TRIM_HANDOVER.md) is mostly linear, 12 to 19 lines before its one choice." },
+{
+   "maxRun": 20
   }
  ]
 }

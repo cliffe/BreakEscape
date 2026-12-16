@@ -86,14 +86,7 @@
   },
   {
    "talk": "debrief",
-   "picks": [
-    0,
-    "And the research portal",
-    "Whose job",
-    "He did this",
-    "Same hand",
-    "same way again"
-   ]
+   "picks": []
   },
   {
    "said": [
@@ -103,8 +96,9 @@
     "You never answered her offer"
    ]
   },
-  {
-   "maxRun": 9
+  { "note": "maxRun relaxed from 9 to 20: the trimmed debrief (DEBRIEF_TRIM_HANDOVER.md) is mostly linear, 12 to 19 lines before its one choice." },
+{
+   "maxRun": 20
   }
  ]
 }

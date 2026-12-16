@@ -38,18 +38,12 @@
 },
 {
 "talk": "debrief",
-"picks": [
-0,
-"And the research portal",
-"Whose job",
-"He came at me",
-"Same hand",
-"Did I get him right"
-]
+"picks": []
 },
-{ "said": ["For the training file: money.", "Hours. Two in the morning, week after week", "An approach.", "And a boss who told Security", "Halloran had the same recruiter", "You had him before the server did", "You never answered her offer", "David Torres is dead", "You know the answer to that.", "The job got done. I'm still deciding about the rest."], "notSaid": ["One more thing.", "Cold, maybe", "I trust your judgement", "slow way"] },
+{ "said": ["Patricia Morgan spent the night in hospital", "Owen Gallagher has a concussion", "Every locked door in that building", "David Torres is dead", "pathologist thinks twenty minutes", "You never answered her offer"], "notSaid": ["For the training file", "You had him before the server did", "One more thing.", "Cold, maybe", "I trust your judgement", "slow way", "And the research portal"] },
+{ "note": "maxRun relaxed from 9 to 20: the trimmed debrief (DEBRIEF_TRIM_HANDOVER.md) is mostly linear, 12 to 19 lines before its one choice." },
 {
-"maxRun": 9
+"maxRun": 20
 }
 ]
 }
