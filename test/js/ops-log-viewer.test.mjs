@@ -635,7 +635,7 @@ test('wiring: scene registered, texture and screen glow set, API call shape, sch
     assert.match(read('systems/lighting.js'), /\|log_filter_terminal\|ops_log_terminal\|/);
     const schemas = JSON.parse(readFileSync(join(here, '../../scripts/minigame-data-schemas.json'), 'utf8'));
     assert.deepEqual(schemas.ops_log_terminal.required, ['logSource']);
-    assert.deepEqual(schemas.ops_log_terminal.optional, ['anomaly', 'flagActionLabel', 'flagCue', 'instructionText', 'flagActions', 'completionActions']);
+    assert.deepEqual(schemas.ops_log_terminal.optional, ['anomaly', 'flagActionLabel', 'flagCue', 'instructionText', 'flagActions', 'completionActions', 'burnOnWrongFlag', 'burnMessage']);
     assert.equal(schemas.ops_log_terminal.optional.includes('title'), false, 'the title is the source\'s, from the server (m12)');
     assert.deepEqual(schemas.log_filter_terminal, {
         required: ['logEntries'],
@@ -698,8 +698,12 @@ test('flag: the control appears only with an anomaly, and only on a selected row
     bodyRows(plain)[0].click();
     assert.equal(flagBtn(plain, 'flag'), undefined, 'a reader without an anomaly shows no flag control');
     const m = await openFlaggable();
-    assert.equal(flagBtn(m, 'flag'), undefined, 'no row selected, no control');
+    assert.ok(flagBtn(m, 'flag'), 'no row selected: the control is on show');
+    assert.equal(flagBtn(m, 'flag').attrs.disabled, 'disabled', 'but disabled');
+    assert.equal(flagNote(m).textContent, 'Select a row first');
     bodyRows(m)[0].click();
+    assert.notEqual(flagBtn(m, 'flag').attrs.disabled, 'disabled', 'a selected row enables it');
+    assert.equal(flagNote(m), null, 'the hint goes');
     assert.equal(flagBtn(m, 'flag').textContent, 'FLAG AS ANOMALY');
     const custom = await openFlaggable({ data: { flagActionLabel: 'Report this entry' } });
     bodyRows(custom)[1].click();
@@ -863,7 +867,7 @@ test('flag: the status bar cue is on by default; flagCue: false opts out; an aut
     hooks();
     const cue = (m) => root(m).querySelector('[data-ops-log="instruction"]');
     const m = await openFlaggable({ data: { flagActionLabel: 'FLAG SWIPE' } });
-    assert.equal(cue(m).textContent, "Select the entry that doesn't fit, then press FLAG SWIPE.", 'default on');
+    assert.equal(cue(m).textContent, "Click the row that doesn't fit, then press FLAG SWIPE.", 'default on, starts "Click the row"');
     assert.ok(!/s2/.test(cue(m).textContent), 'it does not say which row');
     const off = await openFlaggable({ data: { flagActionLabel: 'FLAG SWIPE', flagCue: false } });
     assert.equal(cue(off), null, 'flagCue: false builds no instruction element');
@@ -872,5 +876,96 @@ test('flag: the status bar cue is on by default; flagCue: false opts out; an aut
     const plain = await open({ answers: [answer(rowsWithAnomaly())] });
     await settle();
     assert.equal(cue(plain), null, 'no flag target, no instruction element');
+    unhook();
+});
+
+// ---- always-visible FLAG, and the opt-in burn on a wrong CONFIRM ----
+
+test('flag: FLAG is on show and disabled before any row is picked, enabled by a pick, and reachable by keyboard', async () => {
+    hooks();
+    const m = await openFlaggable();
+    const b = flagBtn(m, 'flag');
+    assert.ok(b && b.attrs.disabled === 'disabled' && b.disabled === true);
+    b.click();
+    assert.ok(flagBtn(m, 'flag-confirm') === undefined, 'a click on the disabled control does nothing');
+    bodyRows(m)[0].fire('keydown', { key: 'Enter' });
+    assert.notEqual(flagBtn(m, 'flag').attrs.disabled, 'disabled', 'Enter on a row enables it; it is a native button, so Tab reaches it');
+    assert.equal(flagBtn(m, 'flag').tag, 'button');
+    unhook();
+});
+
+test('flag: a log without an anomaly still shows no FLAG at all', async () => {
+    hooks();
+    clearOpsLogCache();
+    const plain = await open({ answers: [answer(rowsWithAnomaly())] });
+    await settle();
+    assert.equal(flagBtn(plain, 'flag'), undefined);
+    unhook();
+});
+
+const BURN = { logSource: 'members_proxy', burnOnWrongFlag: true };
+const burnPick = (m, i) => { bodyRows(m)[i].click(); flagBtn(m, 'flag').click(); flagBtn(m, 'flag-confirm').click(); };
+
+test('burn on: a wrong CONFIRM burns the flag, grants nothing, sets one global, shows the default message', async () => {
+    hooks();
+    const m = await openFlaggable({ data: BURN });
+    burnPick(m, 0);
+    assert.equal(flagBtn(m, 'flag'), undefined, 'no FLAG control after a burn');
+    assert.equal(flagBtn(m, 'flag-confirm'), undefined);
+    assert.equal(flagNote(m).textContent, 'Flagging is locked after a wrong flag.');
+    assert.equal(flagNote(m).attrs['data-state'], 'burned');
+    assert.deepEqual(set, [['ops_flag_burned:members_proxy', true]], 'one global, nothing from flagActions');
+    assert.deepEqual(done, [], 'no task completes');
+    assert.deepEqual(flaggedIds(m), []);
+    unhook();
+});
+
+test('burn on: burnMessage is the source\'s own text; the burn survives a reopen (the reload path) and shows no usable FLAG', async () => {
+    hooks();
+    const m = await openFlaggable({ data: { ...BURN, burnMessage: 'Wrong row. Custom line.' } });
+    burnPick(m, 1 - 1);
+    m.cleanup();
+    // The saved global comes back on reload: a fresh viewer reads it
+    const again = await openFlaggable({ data: { ...BURN, burnMessage: 'Wrong row. Custom line.' } });
+    assert.equal(flagBtn(again, 'flag'), undefined);
+    assert.equal(flagNote(again).textContent, 'Wrong row. Custom line.');
+    bodyRows(again)[1].click();
+    assert.equal(flagBtn(again, 'flag'), undefined, 'still none with a row selected');
+    assert.equal(flagNote(again).textContent, 'Wrong row. Custom line.');
+    unhook();
+    // And from a stored global alone, with no earlier session
+    hooks({ 'ops_flag_burned:members_proxy': true });
+    const fresh = await openFlaggable({ data: BURN });
+    assert.equal(flagBtn(fresh, 'flag'), undefined);
+    assert.equal(flagNote(fresh).textContent, 'Flagging is locked after a wrong flag.');
+    unhook();
+});
+
+test('burn on: another source is not burned, and a right flag is unchanged', async () => {
+    hooks({ 'ops_flag_burned:members_proxy': true });
+    const other = await openFlaggable({ data: { logSource: 'other_log', burnOnWrongFlag: true } });
+    bodyRows(other)[0].click();
+    assert.ok(flagBtn(other, 'flag'));
+    unhook();
+    hooks();
+    const m = await openFlaggable({ data: BURN });
+    pick(m, 1);
+    assert.deepEqual(flaggedIds(m), ['s2']);
+    assert.deepEqual(set, [['found_night_swipe', true]], 'no burn global on a right flag');
+    assert.deepEqual(done, ['t_log']);
+    unhook();
+});
+
+test('burn off by default: a wrong CONFIRM is a free retry and sets no global', async () => {
+    hooks();
+    const m = await openFlaggable({ data: { logSource: 'members_proxy' } });
+    pick(m, 0);
+    assert.equal(flagNote(m).textContent, 'NOT THIS ONE');
+    assert.ok(flagBtn(m, 'flag'), 'it can be tried again');
+    assert.deepEqual(set, []);
+    const off = await openFlaggable({ data: { ...BURN, burnOnWrongFlag: false } });
+    pick(off, 0);
+    assert.equal(flagNote(off).textContent, 'NOT THIS ONE');
+    assert.deepEqual(set, []);
     unhook();
 });
