@@ -1,0 +1,21 @@
+{
+  "key": "5cf12364f681879a320e3a683ecfaebf",
+  "npc": "ghost_phone",
+  "text": "Pieter Vos is in the gallery to collect Zero Day's early copy of the database at four.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-16",
+  "recorded_at": "2026-12-16T23:12:01Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/5cf12364f681879a320e3a683ecfaebf.mp3",
+    "clean_md5": "a59bebcf90b51fa3da9d8633560412ca",
+    "baked_md5": "6c22974f6573b6b0de9bc04ebb8e7fc5",
+    "baked": "2026-12-16"
+  }
+}

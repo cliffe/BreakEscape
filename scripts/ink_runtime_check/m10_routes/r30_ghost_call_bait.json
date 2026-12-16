@@ -13,11 +13,12 @@
   },
   {
    "said": [
-    "Then watch. Five buyers, and not one of them knows you're in the room.",
-    "It goes at four. Enjoy the view."
+    "Then watch. None of the five buyers knows you're in the bunker.",
+    "It goes at four."
    ],
    "notSaid": [
-    "No. I'd rather not leave on that."
+    "No. I'd rather not leave on that.",
+    "Enjoy the view."
    ]
   },
   {

@@ -55,7 +55,7 @@ Prereqs: dialogue signed off (rule 1); `GEMINI_API_KEY` set; ink compiled (`bin/
    ```bash
    bin/rails "app:break_escape:tts:wasted[<scenario>]" 2>&1 | grep -v warning:
    ```
-   The header reads `N of M sidecar clips are not requested (E lines expected)`. Done when N is 0 and clips = E. (It prints to stderr; a leading blank line is normal.) Anything listed is a clip nothing will request: narration voiced as the host, a fragment, an old take. Check a sample by eye, then clear them with the prune task (see "Prune old audio"): `APPLY=1 bin/rails app:break_escape:tts:prune_cache[<scenario>]` moves each orphan and its sidecar to `tmp/tts_pruned/<date>/<scenario>/` with a `manifest.json`, and you stage the removal from `tts_cache/`. If a clip needs removing by hand, move it and its sidecar into `tmp/delete/` (gitignored) and stage the removal; never `git rm` or `rm` it.
+   The header reads `N of M sidecar clips are not requested (E lines expected)`. Done when N is 0 and clips = E. (It prints to stderr; a leading blank line is normal.) Anything listed is a clip nothing will request: narration voiced as the host, a fragment, an old take. Check a sample by eye, then clear them with the prune task (see "Prune old audio"): `APPLY=1 CERTAIN_ONLY=1 bin/rails app:break_escape:tts:prune_cache[<scenario>]` moves each certain orphan and its sidecar to `tmp/tts_pruned/<date>/<scenario>/` with a `manifest.json`, and you stage the removal from `tts_cache/`. If a clip needs removing by hand, move it and its sidecar into `tmp/delete/` (gitignored) and stage the removal; never `git rm` or `rm` it.
 4. **Verify the audio.** No clip under ~0.8 s or over 60 s (ffprobe); no leftover `.*.pcm`, `.*.mp3`, `*.tmp`. Transcribe five clips with the most style-heavy prompts (`gemini-3.8-flash` `generateContent` with inline audio) and confirm the text matches and the style prompt isn't spoken.
 5. **Let the user listen.** Make `tmp/tts_comparison/<scenario>_new/` with readable symlinks (`NNN_<npc>_<first-words>.mp3`, from the sidecars, ordered by mtime) and point them at it. List any clip where the transcript differed from the text.
 6. **Commit** the mission's voice/ink changes and `tts_cache/<scenario>/` together (rule 5): `git add -A tts_cache/<scenario>` plus the scenario/ink files *you* changed. Other sessions may have uncommitted edits in the same folders: stage only your hunks (build the staged file from `HEAD` if a file is mixed) and never sweep their files in. For a baked FX speaker (rule 11) bake first and commit `clean/` too. Don't push unless asked.
@@ -72,9 +72,11 @@ A style edit re-keys every line that NPC speaks. Get the wording right on sample
 ## Prune old audio
 
 ```bash
-bin/rails app:break_escape:tts:prune_cache[<scenario>]            # dry run
-APPLY=1 bin/rails app:break_escape:tts:prune_cache[<scenario>]    # move orphans to tmp/tts_pruned/<date>/
+bin/rails app:break_escape:tts:prune_cache[<scenario>]                        # dry run
+APPLY=1 CERTAIN_ONLY=1 bin/rails app:break_escape:tts:prune_cache[<scenario>]  # move certain orphans to tmp/tts_pruned/<date>/
 ```
+
+Use `CERTAIN_ONLY=1` by default. The dry run marks orphans two ways: `ORPH!` means the clip's sidecar names its text and no current line matches it, so it is safe to move; `orph` means there is no sidecar (often a 2.5-era clip, see rule 6), so the pruner is guessing. Plain `APPLY=1` moves both kinds. Check every `orph` entry by hand (play it, or find its text in the ink) before you ever run plain `APPLY=1`; on 16 Dec it moved 5 live 2.5 clips that had to be restored.
 
 `prune_cache` keeps any clip whose text matches a line in *any* of the scenario's voices and counts 2.5 clips under their old key as matched; `wasted` is stricter (exact speaker and voice, current model only). Use `wasted` to catch wrong-voice clips, `prune_cache` to clear clips for lines that no longer exist. Respect rule 6 before pruning 2.5 clips. Prefer moving to deleting; deleting committed clips doesn't shrink history.
 
