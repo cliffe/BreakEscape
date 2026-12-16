@@ -141,7 +141,7 @@ She knows all three suspects personally ("I trained with him", "We did survival 
 | "It's really Nightshade." | mole_identified, not fate_decided, not asked_really | `hax:hub` |
 | "Why isn't he in the interrogation room yet?" | mole_identified and not all_flags_submitted | `hax:hub` |
 | VM hints, one per stage | each gated on the stage's found_ global (gitlist, leaked creds, architect comms, access logs); the intercept key line differs if found_drop_seal | `hax:hub` |
-| Flag messages (texts) | after flags 1 to 3, a hint each. After flag 4: "Root. A terminal and a length of time, no face... Who was behind that lab door?" (if Director up and not already named); other text variants for Director down, hostile, or already named. All in `sc` flag4_submitted mappings | `sc` agent_0x99 eventMappings |
+| Flag messages (texts) | after flags 1 to 3, a hint each. After flag 4: "Root. Cryptography Lab terminal 03, forty-seven minutes, and no name on it... Who was behind that lab door?" (if Director up and not already named); other text variants for Director down, hostile, or already named. All in `sc` flag4_submitted mappings | `sc` agent_0x99 eventMappings |
 | Director KO message | npc_ko:director_netherton | `sc` agent_0x99 |
 
 She says nothing of Okafor and never gives the safe number.
