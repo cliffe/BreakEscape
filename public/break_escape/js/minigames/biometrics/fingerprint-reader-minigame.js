@@ -254,7 +254,8 @@ export class FingerprintReaderMinigame extends MinigameScene {
             window.playUISound?.('confirm');
             if (!holdToast) {
                 window.gameAlert?.(`You unlocked the ${this.lockType} with ${sample.ownerName || sample.owner}'s fingerprint.`,
-                    'success', 'Biometric Unlock Successful', 5000);
+                    'success', 'Biometric Unlock Successful', 5000,
+                    { kind: 'feedback', itemId: this.lockable?.scenarioData?.id ?? this.lockable?.id ?? null });
             }
             this.after(prefersReducedMotion() ? 0 : ACCEPT_CLOSE_MS, () => {
                 // A container opens itself 500 ms after the unlock: toasts raised in between (the

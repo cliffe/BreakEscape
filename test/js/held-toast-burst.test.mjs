@@ -19,7 +19,7 @@ const notifSrc = readFileSync(join(js, 'systems/notifications.js'), 'utf8')
     .split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
     .split("'../ui/modal-stack.js'").join(`'${dataUrl('export const registerModal = () => () => {};')}'`)
     .split("'../utils/overlay-open.js'").join(`'${dataUrl(overlaySrc)}'`);
-const { showNotification, dropAgedFeedback, collapseHeldNotifications, isFeedbackToast, FEEDBACK_MAX_HELD_MS, dropHeldUnlockFeedback } = await import(dataUrl(notifSrc));
+const { showNotification, dropAgedFeedback, collapseHeldNotifications, isFeedbackToast, FEEDBACK_MAX_HELD_MS, dropHeldUnlockFeedback, isQueuedDuplicate } = await import(dataUrl(notifSrc));
 
 const entry = (title, type = 'success', options = {}, heldAt = 0) => {
     const e = [`msg ${title}`, type, title, 5000, false, options];
@@ -66,6 +66,36 @@ test('fix 6 R3: reopening an unlocked item drops a held unlock reaction, and onl
     // unlock-system.js asks for it whenever it sees an item that is already unlocked
     const src = readFileSync(join(js, 'systems/unlock-system.js'), 'utf8');
     assert.equal(src.split('window.dropHeldUnlockFeedback?.(lockable?.scenarioData?.id').length - 1, 2, 'both already-unlocked branches of handleUnlock');
+});
+
+test('fix 8 R1: every unlock toast of every kind is tagged, so a reopen drops it', () => {
+    const tagged = (title, itemId) => entry(title, 'success', { kind: 'feedback', itemId }, 0);
+    // A held password toast for the reopened item goes; another item's survives, whatever the kind
+    for (const title of ['Password Accepted', 'Biometric Unlock Successful', 'Access Granted', 'Lockpicking', 'Lock Picked', 'Unlock Successful']) {
+        const q = [tagged(title, 'folderA'), tagged(title, 'folderB')];
+        assert.equal(dropHeldUnlockFeedback(q, 'folderA'), 1, title);
+        assert.deepEqual(q.map((e) => e[5].itemId), ['folderB'], title);
+    }
+    // Every raise of one of those titles in the unlock paths carries the same id expression the drop uses
+    const idExpr = /itemId: (this\.)?lockable\?\.scenarioData\?\.id \?\? (this\.)?lockable\?\.id \?\? null/;
+    const titlesRe = /'(PIN Accepted|Password Accepted|Unlock Successful|Lockpicking|Lock Picked|Access Granted|Biometric Unlock Successful)'/;
+    let seen = 0;
+    for (const file of ['systems/unlock-system.js', 'systems/minigame-starters.js', 'minigames/biometrics/fingerprint-reader-minigame.js']) {
+        const src = readFileSync(join(js, file), 'utf8');
+        for (const m of src.matchAll(/gameAlert\??\.?\(([\s\S]*?)\);/g)) {
+            const args = m[1];
+            if (!titlesRe.test(args) || !/'success'/.test(args)) continue;
+            assert.match(args, idExpr, `${file}: ${args.slice(0, 60)}`);
+            seen++;
+        }
+    }
+    assert.ok(seen >= 14, `found the unlock toast sites (${seen})`);
+});
+
+test('fix 8 R5: two held toasts with the same words for different items are not duplicates', () => {
+    const q = [entry('Correct PIN!', 'success', { kind: 'feedback', itemId: 'a' }, 0)];
+    assert.equal(isQueuedDuplicate(q, 'msg Correct PIN!', 'success', 'Correct PIN!', { kind: 'feedback', itemId: 'b' }), false);
+    assert.equal(isQueuedDuplicate(q, 'msg Correct PIN!', 'success', 'Correct PIN!', { kind: 'feedback', itemId: 'a' }), true);
 });
 
 test('four toasts or fewer pass unchanged', () => {
@@ -306,7 +336,7 @@ test('m3: call-site tags: gifts and mid-chat lines are not feedback, the notes l
     for (const l of lineWith('systems/npc-game-bridge.js', "'Note Added'")) assert.doesNotMatch(l, /kind: 'feedback'/, 'NPC note gift');
     for (const l of lineWith('minigames/person-chat/person-chat-conversation.js', "'Access Granted'")) assert.doesNotMatch(l, /kind: 'feedback'/, 'mid-chat door');
     for (const l of lineWith('systems/interactions.js', 'added to inventory. You can now use it to pick locks.')) assert.doesNotMatch(l, /kind: 'feedback'/, 'lockpick line');
-    assert.ok(lineWith('systems/unlock-system.js', "'Access Granted', 3000").some((l) => l.includes("late ? {} : { kind: 'feedback', immediate: true }")), 'late RFID line is untagged, early one tagged');
+    assert.ok(lineWith('systems/unlock-system.js', "'Access Granted', 3000").some((l) => l.includes("late ? {} : { kind: 'feedback', immediate: true,")), 'late RFID line is untagged, early one tagged');
     const notes = lineWith('minigames/notes/notes-minigame.js', "'Note added to inventory'");
     assert.ok(notes.length >= 2 && notes.every((l) => /kind: 'feedback'/.test(l)), 'both notes-minigame lines tagged');
 });

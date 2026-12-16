@@ -84,7 +84,7 @@ export function startLockpickingMinigame(lockable, scene, difficulty = 'medium',
         const success = Math.random() < 0.6; // 60% chance
         setTimeout(() => {
             if (success) {
-                window.gameAlert('Successfully picked the lock!', 'success', 'Lock Picked', 2000, { kind: 'feedback' });
+                window.gameAlert('Successfully picked the lock!', 'success', 'Lock Picked', 2000, { kind: 'feedback', itemId: lockable?.scenarioData?.id ?? lockable?.id ?? null });
                 callback(true);
             } else {
                 // A real failed attempt: the caller (unlock-system.js) shows the one toast
@@ -238,9 +238,9 @@ export function startLockpickingMinigame(lockable, scene, difficulty = 'medium',
                 if (!gated) {
                     window.expectContainerAfterUnlock?.(lockable);
                     if (usedKey) {
-                        window.gameAlert('Successfully unlocked with the correct key!', 'success', 'Unlock Successful', 4000, { kind: 'feedback' });
+                        window.gameAlert('Successfully unlocked with the correct key!', 'success', 'Unlock Successful', 4000, { kind: 'feedback', itemId: lockable?.scenarioData?.id ?? lockable?.id ?? null });
                     } else {
-                        window.gameAlert('Successfully picked the lock!', 'success', 'Lockpicking', 4000, { kind: 'feedback' });
+                        window.gameAlert('Successfully picked the lock!', 'success', 'Lockpicking', 4000, { kind: 'feedback', itemId: lockable?.scenarioData?.id ?? lockable?.id ?? null });
                     }
                 }
                 callback(true, { method: usedKey ? 'key' : 'lockpick' });
@@ -265,7 +265,7 @@ export function startKeySelectionMinigame(lockable, type, playerKeys, requiredKe
         // Fallback to simple key selection
         const correctKey = playerKeys.find(key => window.lockRef(key.scenarioData) === requiredKeyId);
         if (correctKey) {
-            window.gameAlert(`You used the ${correctKey.scenarioData.name} to unlock the ${type}.`, 'success', 'Unlock Successful', 4000, { kind: 'feedback' });
+            window.gameAlert(`You used the ${correctKey.scenarioData.name} to unlock the ${type}.`, 'success', 'Unlock Successful', 4000, { kind: 'feedback', itemId: lockable?.scenarioData?.id ?? lockable?.id ?? null });
             if (unlockTargetCallback) {
                 unlockTargetCallback(lockable, type, lockable.layer);
             }
@@ -494,7 +494,7 @@ export function startKeySelectionMinigame(lockable, type, playerKeys, requiredKe
                     || window.gameScenario?.rooms?.[lockable?.doorProperties?.connectedRoom]?.secondStep);
                 if (!gated) {
                     window.expectContainerAfterUnlock?.(lockable, type);
-                    window.gameAlert(successMsg, 'success', 'Unlock Successful', 4000, { kind: 'feedback' });
+                    window.gameAlert(successMsg, 'success', 'Unlock Successful', 4000, { kind: 'feedback', itemId: lockable?.scenarioData?.id ?? lockable?.id ?? null });
                 }
                 // Small delay to ensure minigame cleanup completes before room loading
                 if (unlockTargetCallback) {
@@ -652,7 +652,7 @@ export function startPasswordMinigame(lockable, type, correctPassword, callback,
         const passwordInput = prompt(`Enter password:`);
         if (passwordInput === correctPassword) {
             console.log('PASSWORD SUCCESS (fallback)');
-            window.gameAlert(`Correct password! The ${type} is now unlocked.`, 'success', 'Password Accepted', 4000, { kind: 'feedback' });
+            window.gameAlert(`Correct password! The ${type} is now unlocked.`, 'success', 'Password Accepted', 4000, { kind: 'feedback', itemId: lockable?.scenarioData?.id ?? lockable?.id ?? null });
             callback(true);
         } else if (passwordInput !== null) {
             console.log('PASSWORD FAIL (fallback)');
@@ -694,7 +694,7 @@ export function startPasswordMinigame(lockable, type, correctPassword, callback,
             if (success) {
                 console.log('PASSWORD MINIGAME SUCCESS');
                 window.expectContainerAfterUnlock?.(lockable, type);
-                window.gameAlert(`Correct password! The ${type} is now unlocked.`, 'success', 'Password Accepted', 4000, { kind: 'feedback' });
+                window.gameAlert(`Correct password! The ${type} is now unlocked.`, 'success', 'Password Accepted', 4000, { kind: 'feedback', itemId: lockable?.scenarioData?.id ?? lockable?.id ?? null });
                 callback(true, result); // Pass result with serverResponse
             } else {
                 console.log('PASSWORD MINIGAME FAILED');

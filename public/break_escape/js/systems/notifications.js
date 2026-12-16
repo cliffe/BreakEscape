@@ -378,7 +378,8 @@ function sameRenderMode(a, b) {
 export function isQueuedDuplicate(queue, message, type, title, options = {}) {
     const mode = toastRenderMode(options);
     return queue.some((q) => q[0] === message && q[1] === type && q[2] === title
-        && sameRenderMode(toastRenderMode(q[5]), mode));
+        && sameRenderMode(toastRenderMode(q[5]), mode)
+        && (q[5]?.itemId ?? null) === (options?.itemId ?? null));
 }
 
 export function holdRecentNotifications(now = Date.now(), { dismissStale = true } = {}) {
@@ -391,7 +392,7 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
     // A toast raised over a chat (options.overChat) is meant to be read there: the chat opening a
     // moment later neither pulls it back nor dismisses it
     const pulled = pickRecentHoldable(shown, now).filter((e) => e.overChat !== true);
-    pulled.forEach(({ el, message, type, title, duration, html, verbatim, whole, brief, immediate, action, staleIf, kind, foldCount, hint, keep, overEpisode, low }) => {
+    pulled.forEach(({ el, message, type, title, duration, html, verbatim, whole, brief, immediate, action, staleIf, kind, itemId, foldCount, hint, keep, overEpisode, low }) => {
         el._toast.pulled = true;
         if (el.parentNode) el.parentNode.removeChild(el);
         // seen = true: already on screen once, so it is replayed once and never pulled again
@@ -399,6 +400,7 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
         pushHeld([message, type, title, duration, true, {
             html: html === true, verbatim: verbatim === true,
             ...(kind === 'feedback' ? { kind } : {}),
+            ...(itemId !== null && itemId !== undefined ? { itemId } : {}),
             ...(foldCount > 0 ? { foldCount, low: true } : (low === true ? { low } : {})),
             whole: whole === true, brief: brief === true, immediate: immediate === true,
             ...(hint === true ? { hint } : {}), ...(keep === true ? { keep } : {}),
@@ -469,7 +471,7 @@ export function showNotification(message, type = 'info', title = '', duration = 
         if (isQueuedDuplicate(heldNotifications, message, type, title, options)) {
             // repeating the same action restarts the 15 s clock of the held copy
             heldNotifications.forEach((q) => {
-                if (q[0] === message && q[1] === type && q[2] === title) q.heldAt = Date.now();
+                if (q[0] === message && q[1] === type && q[2] === title && (q[5]?.itemId ?? null) === (options?.itemId ?? null)) q.heldAt = Date.now();
             });
             return null;
         }
@@ -1282,6 +1284,7 @@ function renderNotification(message, type, title, duration, seen = false, option
         overChat: options?.overChat === true, action: action || null,
         staleIf: typeof options?.staleIf === 'function' ? options.staleIf : null,
         kind: options?.kind === 'feedback' ? 'feedback' : null,
+        itemId: options?.itemId ?? null,
         hint: options?.hint === true, keep: options?.keep === true, overEpisode: options?.overEpisode === true,
         foldCount: options?.foldCount > 0 ? options.foldCount : null };
     // Marks the toast for hud-lanes, which steps the others aside for it as for a brief one (no styling)
