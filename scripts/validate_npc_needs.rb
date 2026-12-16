@@ -1845,7 +1845,7 @@ module ValidateNpcNeeds
     return if accepters.any? { |t| t.room.nil? || rooms.include?(t.room) }
 
     found = accepters.map(&:room).compact.uniq
-    issues << "⚠️ WARNING: #{where} interest '#{tag}': no receptacle accepting it in a room loaded with them (#{rooms.join(', ')}); found only in #{found.join(', ')}. Dropped items will be ignored until that room is loaded."
+    issues << "⚠️ WARNING: #{where} interest '#{tag}': no receptacle accepting it in a room loaded with them (#{rooms.join(', ')}); found only in #{found.join(', ')}. Dropped items may be ignored if that room has not been visited yet (fine if every route from the start passes through it)."
   end
 
   # A target in another room may be unloaded when needed (rooms load lazily and the
