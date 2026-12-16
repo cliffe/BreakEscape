@@ -1186,3 +1186,13 @@ test('B4c E: an NPC figure under the tap keeps an object on its own pixels and d
     const kettle = { label: 'Kettle', isObject: true, underTap: true, onObjectPixels: true, onObjectNear: true };
     assert.deepEqual(tapPickList([kwame, oduya, kettle], []).map(x => x.label), ['Kwame', 'Kettle']);
 });
+
+test('B4c E follow-up: a leaving NPC under the tap does not make E drop the standing NPC whose frame holds it; the kettle that is not on its pixels is not left alone', () => {
+    // NPC A walks away with the tap on her figure; NPC B stands, the tap only in her frame box; a kettle in
+    // reach near the tap, not on its pixels. game.js then runs withoutLeavingNpcsIfObjects on the list.
+    const a = { label: 'A', isNpc: true, underTap: true, leavingNpc: true };
+    const b = { label: 'B', isNpc: true, underTap: false, inBounds: true };
+    const kettle = { label: 'Kettle', isObject: true, underTap: false, onObjectPixels: false, onObjectNear: false };
+    const finalList = withoutLeavingNpcsIfObjects(withoutChairsIfOthers(tapPickList([a, b, kettle], [])));
+    assert.deepEqual(finalList.map(x => x.label), ['B', 'Kettle'], 'a chooser of B and the kettle, never the kettle alone');
+});

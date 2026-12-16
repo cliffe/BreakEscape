@@ -190,8 +190,10 @@ export function tapPickList(candidates, farObjects, farOthers = []) {
         kept = kept.filter(c => !propOff(c));
     }
     // Two people close together: a tap on one figure that only falls inside the other's empty 80 px
-    // frame box is for the figure it is on (B4c E). Both figures under the tap still ask.
-    if (kept.some(c => c && c.isNpc && c.underTap) && kept.some(c => c && c.isNpc && !c.underTap)) {
+    // frame box is for the figure it is on (B4c E). Both figures under the tap still ask. A leaving
+    // NPC gives way (the rule above), so her figure does not drop the standing one: the leaving NPC
+    // goes later (withoutLeavingNpcsIfObjects) and the standing one would be lost with her.
+    if (kept.some(c => c && c.isNpc && c.underTap && !c.leavingNpc) && kept.some(c => c && c.isNpc && !c.underTap)) {
         kept = kept.filter(c => !(c && c.isNpc && !c.underTap));
     }
     if (!far.length && !others.length) return kept;
