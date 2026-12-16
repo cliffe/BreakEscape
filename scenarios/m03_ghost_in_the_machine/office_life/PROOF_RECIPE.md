@@ -18,12 +18,12 @@ Each run does section 0 and the "Common reads" first. Output folder for both: `t
 5. First commands in every session, in this order:
    1. `{"cmd":"eval","fn":"() => window.__test.throttleFps(20)"}` (fixed steps stay on; never set `fixedStep=false`). The needs clock then runs 1.00 needs-minute per real minute (MEASURE_R1.md A).
    2. Dismiss the tutorial prompt: click "No, I'll figure it out" (`{"cmd":"mg","action":"clickText","args":["No, I'll figure it out"]}`), or start with `{"cmd":"bootstrap","tutorial":"decline","resume":"new"}`.
-   3. `{"cmd":"dismissBlockingUi"}` to clear the HaX person-chat and any popup. Repeat until `{"cmd":"brief"}` shows no blocking UI and no active minigame.
+   3. Clear the HaX person-chat and any popup: `{"cmd":"bootstrap","tutorial":"decline","resume":"new","autoBrief":true}` (briefing choices do not matter here), or `{"cmd":"dismiss","label":"<button text>"}` for a named button. Repeat until `{"cmd":"brief"}` shows no blocking UI and no active minigame.
    4. Before any cooler or main-hallway check: `{"cmd":"eval","fn":"() => window.__test.enterRoom('main_hallway')"}` once (the hallway loads lazily; without it the cooler parks as `no_source`), then walk back with `{"cmd":"enter","room":"reception_lobby"}`.
 6. `eval` takes an **arrow-function string**: `{"cmd":"eval","fn":"() => <expression>"}`. A bare expression fails silently. Async work: `"async () => { ... return x; }"`.
 7. Night seed (Run A section 3.6 and 6, Run B sections 4.7 and 5): `new-game.sh m03_ghost_in_the_machine --unlock server_room --unlock conference_room_01 --set mission_phase=act2_infiltration --set clone_call_done=true --complete-task clone_rfid_card`. `--unlock` takes the room id (`new-game.rb:133`), so the two rooms are open for walking. Seeding does not replay `unlockAim`: after seeding, read `() => window.gameState.globalVariables.mission_phase` and stop if it is not `act2_infiltration`. Day games need no flags.
 8. Events: `{"cmd":"drain"}` returns and clears the bridge's event log (drain at your own steps and keep what you need). **Event names carry an NPC-id or object suffix**: `npc_left_post:zainab_hussain`, `npc_returned_post:zainab_hussain`, `npc_use_started:ffion_mug`, `global_variable_changed:wh_staff_upset`, `room_tone_started:server_room`. Match with `startsWith` or a regex, never equality on the bare name. The log keeps earlier events, so note the time before each step and ignore older entries.
-9. Real punches only: `window.__test.combat.punch()` presses F (one jab per call), after walking next to the NPC with `window.__test.moveToNear('<npcId>')`. Never `debugKO`, `control('...','hit')` or a set-global shortcut. A parked player must not stand in a door lane (the sofa's east end, `moveTo(165,232)`, is clear).
+9. The first hit on an NPC is always a real punch: `window.__test.combat.punch()` presses F (one jab per call), after walking next to the NPC with `window.__test.moveToNear('<npcId>')`; confirm `combat.hp('<npcId>')` dropped. That hit is what turns the NPC hostile and fires the reaction wiring. To finish a KO after it, do not keep punching (Run B 1 took about 55 jabs for 10 HP against a moving NPC): call `() => window.npcHostileSystem.damageNPC('<npcId>', window.__test.combat.hp('<npcId>').hp)`, which is the same call a landed punch makes (`player-combat.js:1149`). Check the shape of `combat.hp()` once and adapt the field name. Never `debugKO`, `control('...','hit')` or a set-global shortcut. A parked player must not stand in a door lane (the sofa's east end, `moveTo(165,232)`, is clear).
 10. Screenshots: `{"cmd":"screenshot","path":"<out>/shots/<name>.png"}`. Shots named below are required.
 
 Common reads (put them in one helper file in the output folder):
@@ -32,7 +32,7 @@ Common reads (put them in one helper file in the output folder):
 - `ffionMode` = `() => window.__test.needs.state('ffion_rees').mode` (also `levels`, `job`); needs log `window.__test.needs.log()`.
 - Sips = log entries `npc_use_started:ffion_mug`; leaving the post = `npc_left_post:ffion_rees`.
 - HaX phone thread (the real reader): `() => window.npcManager.getConversationHistory('agent_0x99').map(m => ({ type: m.type, text: m.text }))` (`npc-manager.js:838`). Barks and timed texts may be missing from it; if the text you expect is not listed, open the phone UI (`{"cmd":"openInventoryItem","item":"phone"}`, then the HaX contact via `mg clickText`) and take the shot `hax_text.png` instead. The shot is required for every HaX text check below whether or not the history shows it.
-- Talk to an NPC: `{"cmd":"converse","id":"<npcId>","choices":[...]}` after a real approach (`moveToNear`). Plan note: open every talk with a real tap or approach from the front, not a helper that skips reach. `converse` stops at an unnamed choice; close the conversation (`{"cmd":"dismissBlockingUi"}`) before moving on.
+- Talk to an NPC: `{"cmd":"converse","id":"<npcId>","choices":[...]}` after a real approach (`moveToNear`). Plan note: open every talk with a real tap or approach from the front, not a helper that skips reach. `converse` stops at an unnamed choice; close the conversation (`{"cmd":"dismiss","label":"<its close button>"}` or Escape via `{"cmd":"pressKey","key":"Escape"}`) before moving on.
 
 ---
 
@@ -55,7 +55,7 @@ Common reads (put them in one helper file in the output folder):
 
 **3.6 Night (night-seeded game, section 0 step 7).** Pass: the night charger bark plays (a `bark` entry in `drain` or visible bark text from `ffion_rees`), the NO-21 hide fires once her night answer is given (her sprite hidden, `needs.state('ffion_rees').mode` not `using`), and no `npc_use_started:ffion_mug` appears while she is hidden over 3 minutes. Shot `night_reception.png`.
 
-**3.7 Day KO (fresh day game, real punches).** Knock her out in reception: `combat.punch()` once per call with `window.__test.combat.hp('ffion_rees')` read after each, until `ko`. Pass: `receptionist_ko` true; her badge and card can be picked up where she fell, in `reception_lobby` (`() => window.__test.roomContents('reception_lobby')` lists them); no `npc_use_started:ffion_mug` for 10 minutes afterwards.
+**3.7 Day KO (fresh day game, real punches).** Knock her out in reception: one real `combat.punch()` that lands, then finish the KO with `damageNPC` as in setup 9. Pass: `receptionist_ko` true; her badge and card can be picked up where she fell, in `reception_lobby` (`() => window.__test.roomContents('reception_lobby')` lists them); no `npc_use_started:ffion_mug` for 10 minutes afterwards.
 
 **3.8 `wh_staff_upset` stops the mug (fresh day game).** Hit Zainab once with a real punch (4.1 step 1 below). Pass: `wh_staff_upset` true, no `npc_use_started:ffion_mug` over 10 minutes with thirst forced to 5 at the start.
 
@@ -75,16 +75,16 @@ Write the result to `<out>/LIVE_WALK.md`.
 
 # RUN B: sections 4 and 5
 
-## 4. Slice 10.4: attack probe (real punches, one fresh game per step)
+## 4. Slice 10.4: attack probe (first hit a real punch, KO finished as in setup 9; one fresh game per step)
 
 Every step: real `combat.punch()` presses from next to the NPC, one per call, re-reading `combat.hp(<npcId>)`. Before the hit, `wh_staff_upset` is false (read it); after, record every item below. "Quiet after" means for 3 real minutes after the hit: no `npc_chatted`, no exchange line, no new `npc_use_started` for `reception_coffee`, `hallway_cooler` or `ffion_mug`.
 
-1. Zainab seated at her laptop: one hit, check; then punch until KO, check `zainab_ko`.
+1. Zainab seated at her laptop: one real hit, check; then finish the KO as in setup 9, check `zainab_ko`.
 2. Zainab on the way to the cooler (force thirst 5 after setting caffeine to 100; call `enterRoom('main_hallway')` first; poll until she is in the north doorway of reception with `needs.state` mode walking): one hit.
-3. Yusuf at the coffee machine in phase `using` (force caffeine 5, poll for `using`): punch until KO.
+3. Yusuf at the coffee machine in phase `using` (force caffeine 5, poll for `using`): one real hit, then finish the KO as in setup 9.
 4. Ffion hit **once**, not knocked out: stop after the first landed hit (`combat.hp('ffion_rees')` dropped, `ko` false).
 5. Zainab and Yusuf mid-exchange at the coffee machine (force both caffeine low together, wait for an exchange line, or settle for both at the machine): hit one.
-6. Ffion's leash. Hit her once by day. **Her fight keeps her in reception; the 3-minute quiet window cannot start until she gives up.** Walk into `main_hallway` (`enter` with room `main_hallway`): that is where her leash gives up. Wait there, then return to `reception_lobby`. Pass: she did not follow through the door; within 60 s of your return she is within 12 px of spawn. Then, in a fresh game, punch her until KO in reception and confirm the badge and card are on the floor in `reception_lobby` (as 3.7). The same walk-out applies to step 4: do it after the 4.4 reads, then start the quiet window.
+6. Ffion's leash. Hit her once by day. **Her fight keeps her in reception; the 3-minute quiet window cannot start until she gives up.** Walk into `main_hallway` (`enter` with room `main_hallway`): that is where her leash gives up. Wait there, then return to `reception_lobby`. Pass: she did not follow through the door; within 60 s of your return she is within 12 px of spawn. Then, in a fresh game, land one real punch in reception and finish the KO as in setup 9 and confirm the badge and card are on the floor in `reception_lobby` (as 3.7). The same walk-out applies to step 4: do it after the 4.4 reads, then start the quiet window.
 7. Night run (night-seeded game, section 0 step 7): hit Ffion once after the night turn. Pass: `receptionist_attacked` true, the HaX text once, `wh_staff_upset` still false.
 
 For steps 1 to 5 pass: `wh_staff_upset` true and written once (`global_variable_changed:wh_staff_upset` appears once in `drain`); both stations and the mug off, quiet after; Zainab's and Yusuf's talk opens on the upset variant (open one with `converse` and take `upset_talk.png` for step 1); nobody chases out of `reception_lobby` and `main_hallway`; after a reload (as in 3.9) the state is kept (`wh_staff_upset` still true, stations still off 30 s later). HaX "Leave the staff alone" appears once for steps 1, 2, 3 and 5 and not for step 4: read the thread with the HaX phone-thread reader in "Common reads", and take `hax_text.png` for each step you check.
