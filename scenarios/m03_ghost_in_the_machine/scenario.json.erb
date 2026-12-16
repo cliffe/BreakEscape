@@ -699,6 +699,19 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             { "condition": "globalVars.zainab_laptop_screen_locked", "value": "Zainab's laptop. The screen's locked: a login box over a photo of the Yorkshire Dales." },
             { "condition": "globalVars.zainab_laptop_owner_away", "value": "Zainab's laptop, open and unlocked on her calendar and the team chat.\n\nTHIS WEEK\nMon: Newport. Collect test laptops from client.\nTue: Swansea. Return loan kit, sign off.\nWed: Bristol. Site visit, set up test kit.\nThu: Bench room full again. Sofa.\nFri: Cardiff Bay. New client, kit drop.\n\nPINNED, from V. Sterling:\nReminder: client data stays on client kit. Nothing comes back on our own laptops. No exceptions.\n\nZainab, to Team:\nAnyone know who the after-hours lot are? Their pizza boxes are in the recycling every morning.\n\n(No replies.)" }
           ]
+        },
+<%# Office life alignment (office_life/PLAN.md 2.1): Ffion's own mug, her at-post thirst source. dirty_mugs1 is not in
+    DRINKABLE_CUPS, so the player cannot drink it. Position, elevation 16 and useFrom were measured (MEASURE_R1.md B):
+    the approach cell lands 4.08 px from her body centre (HOME_EPS 12), so a sip never walks her off her post.
+    Keep the elevation: without it the sprite-edge branch runs and the cell lands outside HOME_EPS. Private to her. %>
+        {
+          "type": "dirty_mugs1", "id": "ffion_mug", "name": "Ffion's Mugs", "takeable": false,
+          "position": { "x": 6.55, "y": 2.7, "elevation": 16 },
+          "observations": "Ffion's mugs. Builder's tea, every one of them gone cold.",
+          "private": true, "owner": ["ffion_rees"],
+          "offWhen": "wh_staff_upset",
+          "affordance": { "satisfies": "thirst", "restores": 30, "useSeconds": 4, "capacity": 1,
+                          "useSound": "drink_gulp", "seat": "stand", "useFrom": { "dx": 0.716, "dy": 1.98 } }
         }
       ],
       "npcs": [
@@ -774,6 +787,14 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "storyPath": "scenarios/m03_ghost_in_the_machine/ink/m03_npc_ffion_rees.json",
           "currentKnot": "start",
           "globalVarOnKO": "receptionist_ko",
+<%# Office life alignment (office_life/PLAN.md 2.1, 2.2): an at-post-only thirst need met by her own mug on the counter
+    (the m02 gary_mug pattern; thirst, not caffeine, so she never walks to the coffee station or the cooler), and a
+    chase leash so a hit Ffion fights in reception or not at all. Fields sit before eventMappings: her seven mapping indexes stay 0 to 6. %>
+          "needsHome": "ffion_mug",
+          "needsRooms": ["reception_lobby"],
+          "swivel": false,
+          "needs": { "thirst": { "initial": 45, "decayPerMin": 4, "urgentAt": 35 } },
+          "behavior": { "hostile": { "leash": true } },
           "puzzle_graph_actions": [
             { "id": "clone_reception_badge_talk", "label": "Talk to her and clone her staff badge", "unlocks_aim": "act1_gain_access" }
           ],
