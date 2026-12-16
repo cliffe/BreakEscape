@@ -105,7 +105,7 @@ The build placed the mug at an estimate, no browser was used: `position` (6.25, 
 ## Run C2 (Haiku): hit Vance (fresh game, ops office)
 
 - **C2.1** Before: `robert_vance_attacked` false. One real punch on `robert_vance` (no KO). Pass: false to true; HaX holds "Hands off Vance. We need the facility manager on our side, not on the floor." once. Shot `hax_text.png`.
-- **C2.2** Observation, not a pass or fail: walk to reception, wait 60 s, record whether he follows, where he ends up (`vancePos` every 5 s), that his keycard is still his (try the existing talk route if he lets you), and that `vance_card_cloned` is unchanged. After he calms record whether he returns to spawn.
+- **C2.2** (rewritten 16 Dec: a hit Vance chases across rooms and KOs the player in about 20 s, game 24538) After the C2.1 punch, walk away and record `vancePos` every 5 s until the KO (or 60 s). Record the time to KO. Press Respawn. Then record every 5 s for 60 s: Vance's position, whether he is still hostile, and whether he returns to spawn. Pass (mission still finishable after the hit): once he is not hostile, the existing talk route opens, and the clone route sets `vance_card_cloned` false to true. If he stays hostile for more than 120 s after respawn, or talk will not open, FAIL and report the exact state (`robert_vance_attacked`, hostile, HP, position).
 - **C2.3** (only if the mug exists) force thirst 5 on Vance after the hit. Pass: no `npc_use_started:vance_mug` over 10 minutes (`aes_staff_off` is true).
 
 ## Run C3 (Haiku): punch the night crew (fresh game seeded to reach hall 2: `--unlock` the halls' room ids from the validator's room list; report if a door stays locked, do not force it)
