@@ -2163,6 +2163,9 @@
               "y": 5.4
             },
             "observations": "A flight case of AV cables beside the desk. It has a small brass lock.",
+            "routeFacts": [
+              "lodge_menon_m"
+            ],
             "sprite": "bag3",
             "locked": true,
             "lockType": "key",
@@ -2193,6 +2196,15 @@
                 "readable": true,
                 "addToNotes": false,
                 "text": "OFFICE RACK, label sheet.\n\nforum01: the members' forum.\ndoorctl01: the door cards.\nBoth sit on the office LAN."
+              },
+              {
+                "type": "notes",
+                "id": "lodge_item_66",
+                "name": "Printed message",
+                "takeable": true,
+                "readable": true,
+                "addToNotes": false,
+                "text": "A printed copy of a committee message addressed to Ravi Menon. It is about tonight's rite time."
               }
             ]
           },
@@ -3085,6 +3097,9 @@
               "y": 6.25
             },
             "observations": "A duffel beside a bar stool.",
+            "routeFacts": [
+              "lodge_wrona_m"
+            ],
             "sprite": "bag7",
             "locked": true,
             "lockType": "key",
@@ -7118,6 +7133,12 @@
                 "id": "t_lodge_pq_proxy_log",
                 "place": "the mail link log on the front-desk PC",
                 "room": "lodge_foyer"
+              },
+              {
+                "via": "trigger",
+                "id": "t_lodge_pq_menon_m_notice",
+                "place": "the printed message in Menon's flight case",
+                "room": "lodge_hall"
               }
             ]
           }
@@ -7268,6 +7289,12 @@
                 "id": "t_lodge_pq_proxy_log",
                 "place": "the mail link log on the front-desk PC",
                 "room": "lodge_foyer"
+              },
+              {
+                "via": "trigger",
+                "id": "t_lodge_pq_wrona_m_thermos",
+                "place": "the spare thermos in Wrona's duffel",
+                "room": "lodge_bar"
               }
             ]
           }
@@ -7480,6 +7507,13 @@
           "subject": "ded_l_menon",
           "source": "ask_about",
           "leadFor": "lodge_menon_w"
+        },
+        "lodge_lead_menon_notice": {
+          "text": "Ravi keeps a printed committee message in his flight case.",
+          "label": "Menon: his flight case",
+          "subject": "ded_l_menon",
+          "source": "ask_about",
+          "leadFor": "lodge_menon_m"
         },
         "lodge_lead_oduya_sleeve": {
           "text": "Delphine has an old sheet of paper in a plastic sleeve in her briefcase.",
@@ -10292,6 +10326,7 @@
       "se_intel_lodge_lead_quayle_reader": false,
       "se_intel_lodge_lead_menon_keys": false,
       "se_intel_lodge_lead_menon_laptop": false,
+      "se_intel_lodge_lead_menon_notice": false,
       "se_intel_lodge_lead_oduya_sleeve": false,
       "se_intel_lodge_lead_oduya_phone": false,
       "se_intel_lodge_lead_wrona_duffel": false,
@@ -10389,39 +10424,39 @@
       "ded_l_secretary_caught_at": 0,
       "ded_l_secretary_menon_refused": false,
       "ded_l_secretary_oduya_refused": false,
-      "lodge_ask_quayle_menon": 1047,
-      "lodge_ask_quayle_oduya": 5055,
-      "lodge_ask_quayle_wrona": 2826,
-      "lodge_ask_quayle_hargreaves": 4510,
-      "lodge_ask_menon_quayle": 1363,
-      "lodge_ask_menon_oduya": 536,
-      "lodge_ask_menon_wrona": 4641,
-      "lodge_ask_menon_hargreaves": 1746,
-      "lodge_ask_oduya_quayle": 2316,
-      "lodge_ask_oduya_menon": 2012,
-      "lodge_ask_oduya_wrona": 5824,
-      "lodge_ask_oduya_hargreaves": 1657,
-      "lodge_ask_wrona_quayle": 2367,
-      "lodge_ask_wrona_menon": 3353,
-      "lodge_ask_wrona_oduya": 434,
-      "lodge_ask_wrona_hargreaves": 5987,
-      "lodge_ask_hargreaves_quayle": 4220,
-      "lodge_ask_hargreaves_menon": 2254,
-      "lodge_ask_hargreaves_oduya": 5765,
-      "lodge_ask_hargreaves_wrona": 1985,
-      "lodge_push_quayle_show": 32,
-      "lodge_push_quayle_gossip": 66,
-      "lodge_push_hargreaves_show": 77,
-      "lodge_push_hargreaves_gossip": 93,
-      "lodge_push_menon_show": 35,
-      "lodge_push_menon_gossip": 89,
-      "lodge_push_oduya_show": 42,
-      "lodge_push_oduya_gossip": 25,
-      "lodge_push_wrona_show": 51,
-      "lodge_push_wrona_gossip": 5,
-      "lodge_push_steward_witness": 10,
-      "lodge_push_secretary_menon": 42,
-      "lodge_push_secretary_oduya": 94,
+      "lodge_ask_quayle_menon": 5986,
+      "lodge_ask_quayle_oduya": 890,
+      "lodge_ask_quayle_wrona": 4926,
+      "lodge_ask_quayle_hargreaves": 34,
+      "lodge_ask_menon_quayle": 2248,
+      "lodge_ask_menon_oduya": 2200,
+      "lodge_ask_menon_wrona": 899,
+      "lodge_ask_menon_hargreaves": 4253,
+      "lodge_ask_oduya_quayle": 3531,
+      "lodge_ask_oduya_menon": 5679,
+      "lodge_ask_oduya_wrona": 4,
+      "lodge_ask_oduya_hargreaves": 1628,
+      "lodge_ask_wrona_quayle": 5940,
+      "lodge_ask_wrona_menon": 1279,
+      "lodge_ask_wrona_oduya": 1472,
+      "lodge_ask_wrona_hargreaves": 1341,
+      "lodge_ask_hargreaves_quayle": 727,
+      "lodge_ask_hargreaves_menon": 2834,
+      "lodge_ask_hargreaves_oduya": 2393,
+      "lodge_ask_hargreaves_wrona": 395,
+      "lodge_push_quayle_show": 14,
+      "lodge_push_quayle_gossip": 67,
+      "lodge_push_hargreaves_show": 7,
+      "lodge_push_hargreaves_gossip": 24,
+      "lodge_push_menon_show": 88,
+      "lodge_push_menon_gossip": 6,
+      "lodge_push_oduya_show": 10,
+      "lodge_push_oduya_gossip": 64,
+      "lodge_push_wrona_show": 94,
+      "lodge_push_wrona_gossip": 6,
+      "lodge_push_steward_witness": 30,
+      "lodge_push_secretary_menon": 22,
+      "lodge_push_secretary_oduya": 68,
       "lodge_nar_cool": false,
       "lodge_nar_cold": false,
       "lodge_nar_burned": false,
@@ -10956,6 +10991,36 @@
               "lodge_wrona_m",
               "lodge_hargreaves_m"
             ]
+          }
+        ]
+      },
+      {
+        "id": "t_lodge_pq_wrona_m_thermos",
+        "_why": "Second route to the same M cell as the mail link log (every cell needs two routes): the spare thermos in his duffel, the object the ask-about duffel lead points at. Same fact, no more.",
+        "on": "item_picked_up:notes",
+        "where": {
+          "itemId": "lodge_item_11"
+        },
+        "once": true,
+        "actions": [
+          {
+            "type": "grant_fact",
+            "fact": "lodge_wrona_m"
+          }
+        ]
+      },
+      {
+        "id": "t_lodge_pq_menon_m_notice",
+        "_why": "Second route to the same M cell as the mail link log: the printed committee message in his flight case, the object the ask-about flight-case lead points at. Same fact, no more.",
+        "on": "item_picked_up:notes",
+        "where": {
+          "itemId": "lodge_item_66"
+        },
+        "once": true,
+        "actions": [
+          {
+            "type": "grant_fact",
+            "fact": "lodge_menon_m"
           }
         ]
       },
@@ -17337,6 +17402,13 @@
                 "leadFor": "lodge_menon_w",
                 "subject": "ded_l_menon"
               },
+              "lodge_lead_menon_notice": {
+                "text": "Ravi keeps a printed committee message in his flight case.",
+                "label": "Menon: his flight case",
+                "source": "ask_about",
+                "leadFor": "lodge_menon_m",
+                "subject": "ded_l_menon"
+              },
               "lodge_lead_oduya_sleeve": {
                 "text": "Delphine has an old sheet of paper in a plastic sleeve in her briefcase.",
                 "label": "Oduya: her briefcase",
@@ -18048,6 +18120,34 @@
                 {
                   "type": "grant_facts",
                   "facts": [],
+                  "route": 0
+                }
+              ]
+            },
+            {
+              "id": "t_lodge_pq_wrona_m_thermos",
+              "on": "item_picked_up:notes",
+              "once": true,
+              "where": {
+                "itemId": "lodge_item_11"
+              },
+              "actions": [
+                {
+                  "type": "grant_fact",
+                  "route": 0
+                }
+              ]
+            },
+            {
+              "id": "t_lodge_pq_menon_m_notice",
+              "on": "item_picked_up:notes",
+              "once": true,
+              "where": {
+                "itemId": "lodge_item_66"
+              },
+              "actions": [
+                {
+                  "type": "grant_fact",
                   "route": 0
                 }
               ]
@@ -21809,16 +21909,16 @@
             "ded_l_wrona_recovered": false,
             "deduction_wrong_calls": 0,
             "lodge_alarm_firm_seen": false,
-            "lodge_ask_menon_oduya": 536,
-            "lodge_ask_menon_wrona": 4641,
-            "lodge_ask_oduya_menon": 2012,
-            "lodge_ask_oduya_wrona": 5824,
-            "lodge_ask_wrona_menon": 3353,
-            "lodge_ask_wrona_oduya": 434,
+            "lodge_ask_menon_oduya": 2200,
+            "lodge_ask_menon_wrona": 899,
+            "lodge_ask_oduya_menon": 5679,
+            "lodge_ask_oduya_wrona": 4,
+            "lodge_ask_wrona_menon": 1279,
+            "lodge_ask_wrona_oduya": 1472,
             "lodge_desk_code_given": false,
-            "lodge_push_menon_show": 35,
-            "lodge_push_oduya_show": 42,
-            "lodge_push_wrona_show": 51,
+            "lodge_push_menon_show": 88,
+            "lodge_push_oduya_show": 10,
+            "lodge_push_wrona_show": 94,
             "lodge_vestry_log_done": false,
             "pq_ded_l_barman_ready": false,
             "pq_ded_l_barman_taken": false,
@@ -21843,18 +21943,18 @@
             "ded_l_quayle_recovered": false,
             "ded_l_secretary_burned": false,
             "ded_l_steward_caught_n": 0,
-            "lodge_ask_menon_quayle": 1363,
-            "lodge_ask_oduya_quayle": 2316,
-            "lodge_ask_quayle_menon": 1047,
-            "lodge_ask_quayle_oduya": 5055,
-            "lodge_ask_quayle_wrona": 2826,
-            "lodge_ask_wrona_quayle": 2367,
+            "lodge_ask_menon_quayle": 2248,
+            "lodge_ask_oduya_quayle": 3531,
+            "lodge_ask_quayle_menon": 5986,
+            "lodge_ask_quayle_oduya": 890,
+            "lodge_ask_quayle_wrona": 4926,
+            "lodge_ask_wrona_quayle": 5940,
             "lodge_away_ded_l_menon": false,
             "lodge_away_ded_l_oduya": false,
             "lodge_away_ded_l_wrona": false,
             "lodge_lure_aside_shown": false,
             "lodge_pair_office_said": false,
-            "lodge_push_quayle_show": 32,
+            "lodge_push_quayle_show": 14,
             "lodge_siobhan_dock_set": false,
             "pq_ded_l_barman_handed": false,
             "pq_ded_l_menon_refused": "",
@@ -21891,9 +21991,9 @@
             "lodge_lure_gossip_heard": false,
             "lodge_pair_library_said": false,
             "lodge_portal_hargreaves": false,
-            "lodge_push_menon_gossip": 89,
-            "lodge_push_oduya_gossip": 25,
-            "lodge_push_wrona_gossip": 5,
+            "lodge_push_menon_gossip": 6,
+            "lodge_push_oduya_gossip": 64,
+            "lodge_push_wrona_gossip": 6,
             "pq_ded_l_barman_refused": "",
             "pq_ded_l_menon_revealed": false,
             "pq_ded_l_oduya_revealed": false,
@@ -21912,7 +22012,7 @@
             "ded_l_oduya_show_refused": false,
             "ded_l_secretary_caught_n": 0,
             "ded_l_wrona_show_refused": false,
-            "lodge_push_quayle_gossip": 66,
+            "lodge_push_quayle_gossip": 67,
             "pq_ded_l_barman_revealed": false,
             "pq_ded_l_hargreaves_seen": false,
             "pq_ded_l_quayle_revealed": false,
@@ -21943,25 +22043,25 @@
             "ded_l_quayle_cascade_heard": false,
             "ded_l_wrona_gossip_refused": false,
             "helpdesk_lodge_desk_result": "",
-            "lodge_ask_hargreaves_menon": 2254,
-            "lodge_ask_hargreaves_oduya": 5765,
-            "lodge_ask_hargreaves_wrona": 1985,
-            "lodge_ask_menon_hargreaves": 1746,
-            "lodge_ask_oduya_hargreaves": 1657,
-            "lodge_ask_wrona_hargreaves": 5987,
+            "lodge_ask_hargreaves_menon": 2834,
+            "lodge_ask_hargreaves_oduya": 2393,
+            "lodge_ask_hargreaves_wrona": 395,
+            "lodge_ask_menon_hargreaves": 4253,
+            "lodge_ask_oduya_hargreaves": 1628,
+            "lodge_ask_wrona_hargreaves": 1341,
             "lodge_away_ded_l_secretary": false,
-            "lodge_push_hargreaves_show": 77,
-            "lodge_push_secretary_menon": 42,
-            "lodge_push_secretary_oduya": 94,
-            "lodge_push_steward_witness": 10,
+            "lodge_push_hargreaves_show": 7,
+            "lodge_push_secretary_menon": 22,
+            "lodge_push_secretary_oduya": 68,
+            "lodge_push_steward_witness": 30,
             "pq_ded_l_hargreaves_beaten": false,
             "pq_ded_l_hargreaves_handed": false,
             "pq_ded_l_secretary_refused": "",
             "se_intel_lodge_oduya_trade": false,
             "ded_l_quayle_gossip_refused": false,
             "ded_l_steward_cascade_heard": false,
-            "lodge_ask_hargreaves_quayle": 4220,
-            "lodge_ask_quayle_hargreaves": 4510,
+            "lodge_ask_hargreaves_quayle": 727,
+            "lodge_ask_quayle_hargreaves": 34,
             "lodge_away_ded_l_hargreaves": false,
             "lodge_lure_collector_landed": false,
             "pq_ded_l_hargreaves_refused": "",
@@ -21971,7 +22071,7 @@
             "se_intel_lodge_hargreaves_m": false,
             "se_intel_lodge_hargreaves_o": false,
             "se_intel_lodge_hargreaves_w": false,
-            "lodge_push_hargreaves_gossip": 93,
+            "lodge_push_hargreaves_gossip": 24,
             "pq_ded_l_hargreaves_revealed": false,
             "se_intel_lodge_quayle_have_3": false,
             "ded_l_hargreaves_show_refused": false,
@@ -21996,6 +22096,7 @@
             "se_intel_lodge_lead_quayle_ring": false,
             "se_intel_lodge_lead_wrona_bench": false,
             "se_intel_lodge_lead_menon_laptop": false,
+            "se_intel_lodge_lead_menon_notice": false,
             "se_intel_lodge_lead_oduya_sleeve": false,
             "se_intel_lodge_lead_wrona_duffel": false,
             "se_intel_lodge_lead_quayle_reader": false,
@@ -23996,6 +24097,7 @@
                 "difficulty": "easy",
                 "observations": "A flight case of AV cables beside the desk. It has a small brass lock.",
                 "hasContents": true,
+                "routeObject": true,
                 "referenced": true
               },
               {
@@ -24689,6 +24791,7 @@
                 "difficulty": "easy",
                 "observations": "A duffel beside a bar stool.",
                 "hasContents": true,
+                "routeObject": true,
                 "referenced": true
               },
               {
@@ -29909,6 +30012,13 @@
                 "leadFor": "lodge_menon_w",
                 "subject": "ded_l_menon"
               },
+              "lodge_lead_menon_notice": {
+                "text": "Ravi keeps a printed committee message in his flight case.",
+                "label": "Menon: his flight case",
+                "source": "ask_about",
+                "leadFor": "lodge_menon_m",
+                "subject": "ded_l_menon"
+              },
               "lodge_lead_oduya_sleeve": {
                 "text": "Delphine has an old sheet of paper in a plastic sleeve in her briefcase.",
                 "label": "Oduya: her briefcase",
@@ -30620,6 +30730,34 @@
                 {
                   "type": "grant_facts",
                   "facts": [],
+                  "route": 0
+                }
+              ]
+            },
+            {
+              "id": "t_lodge_pq_wrona_m_thermos",
+              "on": "item_picked_up:notes",
+              "once": true,
+              "where": {
+                "itemId": "lodge_item_11"
+              },
+              "actions": [
+                {
+                  "type": "grant_fact",
+                  "route": 0
+                }
+              ]
+            },
+            {
+              "id": "t_lodge_pq_menon_m_notice",
+              "on": "item_picked_up:notes",
+              "once": true,
+              "where": {
+                "itemId": "lodge_item_66"
+              },
+              "actions": [
+                {
+                  "type": "grant_fact",
                   "route": 0
                 }
               ]
@@ -34381,16 +34519,16 @@
             "ded_l_wrona_recovered": false,
             "deduction_wrong_calls": 0,
             "lodge_alarm_firm_seen": false,
-            "lodge_ask_menon_oduya": 536,
-            "lodge_ask_menon_wrona": 4641,
-            "lodge_ask_oduya_menon": 2012,
-            "lodge_ask_oduya_wrona": 5824,
-            "lodge_ask_wrona_menon": 3353,
-            "lodge_ask_wrona_oduya": 434,
+            "lodge_ask_menon_oduya": 2200,
+            "lodge_ask_menon_wrona": 899,
+            "lodge_ask_oduya_menon": 5679,
+            "lodge_ask_oduya_wrona": 4,
+            "lodge_ask_wrona_menon": 1279,
+            "lodge_ask_wrona_oduya": 1472,
             "lodge_desk_code_given": false,
-            "lodge_push_menon_show": 35,
-            "lodge_push_oduya_show": 42,
-            "lodge_push_wrona_show": 51,
+            "lodge_push_menon_show": 88,
+            "lodge_push_oduya_show": 10,
+            "lodge_push_wrona_show": 94,
             "lodge_vestry_log_done": false,
             "pq_ded_l_barman_ready": false,
             "pq_ded_l_barman_taken": false,
@@ -34415,18 +34553,18 @@
             "ded_l_quayle_recovered": false,
             "ded_l_secretary_burned": false,
             "ded_l_steward_caught_n": 0,
-            "lodge_ask_menon_quayle": 1363,
-            "lodge_ask_oduya_quayle": 2316,
-            "lodge_ask_quayle_menon": 1047,
-            "lodge_ask_quayle_oduya": 5055,
-            "lodge_ask_quayle_wrona": 2826,
-            "lodge_ask_wrona_quayle": 2367,
+            "lodge_ask_menon_quayle": 2248,
+            "lodge_ask_oduya_quayle": 3531,
+            "lodge_ask_quayle_menon": 5986,
+            "lodge_ask_quayle_oduya": 890,
+            "lodge_ask_quayle_wrona": 4926,
+            "lodge_ask_wrona_quayle": 5940,
             "lodge_away_ded_l_menon": false,
             "lodge_away_ded_l_oduya": false,
             "lodge_away_ded_l_wrona": false,
             "lodge_lure_aside_shown": false,
             "lodge_pair_office_said": false,
-            "lodge_push_quayle_show": 32,
+            "lodge_push_quayle_show": 14,
             "lodge_siobhan_dock_set": false,
             "pq_ded_l_barman_handed": false,
             "pq_ded_l_menon_refused": "",
@@ -34463,9 +34601,9 @@
             "lodge_lure_gossip_heard": false,
             "lodge_pair_library_said": false,
             "lodge_portal_hargreaves": false,
-            "lodge_push_menon_gossip": 89,
-            "lodge_push_oduya_gossip": 25,
-            "lodge_push_wrona_gossip": 5,
+            "lodge_push_menon_gossip": 6,
+            "lodge_push_oduya_gossip": 64,
+            "lodge_push_wrona_gossip": 6,
             "pq_ded_l_barman_refused": "",
             "pq_ded_l_menon_revealed": false,
             "pq_ded_l_oduya_revealed": false,
@@ -34484,7 +34622,7 @@
             "ded_l_oduya_show_refused": false,
             "ded_l_secretary_caught_n": 0,
             "ded_l_wrona_show_refused": false,
-            "lodge_push_quayle_gossip": 66,
+            "lodge_push_quayle_gossip": 67,
             "pq_ded_l_barman_revealed": false,
             "pq_ded_l_hargreaves_seen": false,
             "pq_ded_l_quayle_revealed": false,
@@ -34515,25 +34653,25 @@
             "ded_l_quayle_cascade_heard": false,
             "ded_l_wrona_gossip_refused": false,
             "helpdesk_lodge_desk_result": "",
-            "lodge_ask_hargreaves_menon": 2254,
-            "lodge_ask_hargreaves_oduya": 5765,
-            "lodge_ask_hargreaves_wrona": 1985,
-            "lodge_ask_menon_hargreaves": 1746,
-            "lodge_ask_oduya_hargreaves": 1657,
-            "lodge_ask_wrona_hargreaves": 5987,
+            "lodge_ask_hargreaves_menon": 2834,
+            "lodge_ask_hargreaves_oduya": 2393,
+            "lodge_ask_hargreaves_wrona": 395,
+            "lodge_ask_menon_hargreaves": 4253,
+            "lodge_ask_oduya_hargreaves": 1628,
+            "lodge_ask_wrona_hargreaves": 1341,
             "lodge_away_ded_l_secretary": false,
-            "lodge_push_hargreaves_show": 77,
-            "lodge_push_secretary_menon": 42,
-            "lodge_push_secretary_oduya": 94,
-            "lodge_push_steward_witness": 10,
+            "lodge_push_hargreaves_show": 7,
+            "lodge_push_secretary_menon": 22,
+            "lodge_push_secretary_oduya": 68,
+            "lodge_push_steward_witness": 30,
             "pq_ded_l_hargreaves_beaten": false,
             "pq_ded_l_hargreaves_handed": false,
             "pq_ded_l_secretary_refused": "",
             "se_intel_lodge_oduya_trade": false,
             "ded_l_quayle_gossip_refused": false,
             "ded_l_steward_cascade_heard": false,
-            "lodge_ask_hargreaves_quayle": 4220,
-            "lodge_ask_quayle_hargreaves": 4510,
+            "lodge_ask_hargreaves_quayle": 727,
+            "lodge_ask_quayle_hargreaves": 34,
             "lodge_away_ded_l_hargreaves": false,
             "lodge_lure_collector_landed": false,
             "pq_ded_l_hargreaves_refused": "",
@@ -34543,7 +34681,7 @@
             "se_intel_lodge_hargreaves_m": false,
             "se_intel_lodge_hargreaves_o": false,
             "se_intel_lodge_hargreaves_w": false,
-            "lodge_push_hargreaves_gossip": 93,
+            "lodge_push_hargreaves_gossip": 24,
             "pq_ded_l_hargreaves_revealed": false,
             "se_intel_lodge_quayle_have_3": false,
             "ded_l_hargreaves_show_refused": false,
@@ -34568,6 +34706,7 @@
             "se_intel_lodge_lead_quayle_ring": false,
             "se_intel_lodge_lead_wrona_bench": false,
             "se_intel_lodge_lead_menon_laptop": false,
+            "se_intel_lodge_lead_menon_notice": false,
             "se_intel_lodge_lead_oduya_sleeve": false,
             "se_intel_lodge_lead_wrona_duffel": false,
             "se_intel_lodge_lead_quayle_reader": false,
