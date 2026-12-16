@@ -4,7 +4,7 @@
   "description": "A courier carried the Architect's order to a records archive in Helena, Montana: burn Helena before the Publication. Get inside after hours while the director feeds a shredder box by box, take the restricted series before it is ash, and follow the paper to the man who signed it. The Season 1 finale begins.",
   "difficulty_level": 3,
   "secgen_scenario": "break_escape/safetynet/m09_digital_archaeology.xml",
-  "_vm_wire": "VM-WIRE: secgen_scenario points at the SecGen scenario (two targets, catalogue_server and tomb_beta_server, plus the Kali attack_vm). Fixed on both sides: the catalogue login on the duty-desk slip (catalogsvc), and Tomb Beta's enrolment-site port 8016 in the BETA binder (2026-11-11). Flag values are generated at build (F9: confirm the two hostnames and per-machine flag numbering off the built VM).",
+  "_vm_wire": "VM-WIRE: secgen_scenario points at the SecGen scenario (two targets, catalogue_server and tomb_beta_server, plus the Kali attack_vm). Fixed on both sides: the catalogue login on the duty-desk slip (catalogsvc), and Tomb Beta's enrolment-site port 8016 in the BETA binder (2026-11-11). Flag values are generated at build. The hostnames and per-machine flag numbering were confirmed against the built VM (live-verified 2026-11-11).",
   "collection": "season_1",
   "lab_sheet_url": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/m09-digital-archaeology/",
   "ui_theme": "spy",
@@ -203,7 +203,7 @@
       "Twelve exports: the Recruiter's sale, the tape pulled, WREN named or shortlisted, the confession answer, the notice, Nightshade's file, the Reading, the bin, the legacy files, the Alpha annotations"
     ]
   },
-  "developmentStatus": "Stage 9 build (placeholders; VM not wired)",
+  "developmentStatus": "Stage 9 build (VM wired and live-verified 2026-11-11)",
   "version": "0.1.0",
   "estimated_duration_minutes": 85,
   "lastUpdated": "2026-10-21"

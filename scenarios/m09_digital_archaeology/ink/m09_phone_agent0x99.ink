@@ -263,9 +263,10 @@ The catalogue keeps something else live. Their ledger.
     ~ flag1_to_hub = true
 -
 Her card's on a reel at her hip. You've done this before.
-I've sent you one catalogue line that doesn't fit: the salvage cage, in the archive's own code.
+I've picked out one line that doesn't fit: the salvage cage, in the archive's own code.
 // Scenario design R3 m2: name Act 3's target where the line is handed over.
-The catalogue calls what's in there Tomb Beta. It's still drawing power, and nobody's scheduled it for anything.
+// VM e2e M3: the SecGen index file has no such entry; the line is the game's own, so HaX says she picked it out.
+That line names what's in there as Tomb Beta. It's still drawing power, and nobody's scheduled it for anything.
 ~ flag1_read_done = true
 // m1 R2: a scenario global so Nightshade's close-mapping ring keys on the card line
 // having played, not on flag1_read_heard (set on this knot's first line). A player who
@@ -652,7 +653,8 @@ Officially it's Netherton's call. If you send it, don't clear it with me first.
 That job on his box still copies to Tomb Gamma. It's the Publication.
 He's giving it away. At oh-six-hundred it starts going out, city by city.
 // Playtest R1 C-m-5: the question is hers, in the same bubble.
-There's a release key on here that sends it everywhere in the same minute. He means to use it.
+// VM e2e M2: the mirror-job file on the box holds no release key or estimate; they are his own papers (the drop printer), so HaX no longer says "on here".
+He can release it everywhere in the same minute, by hand. He means to use it.
 He'll call it full disclosure.
 // NP1 m11: the three single-answer screens (Isn't it / who first / how many) are one run
 // of HaX's lines now; the only choice left is the realisation one below. Every fact kept.
@@ -661,9 +663,11 @@ He'll call it full disclosure.
 It isn't. Full disclosure is one researcher publishing one flaw, in full, to everyone. Usually because the vendor stopped answering.
 His notice was the coordinated kind: vendor first, time to fix it, then the public. This is every weapon we hold, handed out at once.
 The cells get it first. Oh-four-hundred, UTC. Two hours ahead of everyone else.
-And his defences at Tomb Gamma are on here. Every one of them built from an entry in the stolen database.
+// VM e2e M1: the box holds a list of his defences grouped by sector, with the flaws we logged and never reported. No addresses or doors.
+And a list of his defences at Tomb Gamma is on here, sector by sector.
+Every one built from an entry in the stolen database, and the flaws we logged and never reported.
 Analysis guessed hundreds dead. They guessed low.
-His own estimate: one thousand one hundred to two thousand six hundred in the first month. He's signed it.
+His own estimate, in his papers: one thousand one hundred to two thousand six hundred in the first month. He's signed it.
 {m06_minder_walked:
     Kemal Aydin walked out on a smaller number than this.
 }
@@ -745,7 +749,7 @@ Nobody's called me that since the course. It's HaX. #delivery: a beat's pause af
 tesseract_line: Your agent is in my building tonight. I know their name, and the doors here will open for it.
 tesseract_line: I saw to that.
 tesseract_line: I'm taking my box back, Ninety-nine.
-tesseract_line: When the count reaches nought, Tomb Beta is mine again. The full list of my defences goes with it, every address and every door.
+tesseract_line: When the count reaches nought, Tomb Beta is mine again. The full list of my defences goes with it, sector by sector.
 tesseract_line: You'll see the count. Try to be quick. #set_global:tesseract_call_done:true
 He's wiping it over the archive's uplink, not from the box. Root can't stop that, so pull the uplink.
 It's in the server closet, east of the open stacks. Go.
@@ -1090,7 +1094,7 @@ Sent. He'll read it tonight.
 - salvage_opened:
     Flag three. Find out whose box that is. And bring Nightshade's file from the plan cabinet in the restricted cage.
 - tape_room_entered:
-    The keypad on the salvage cage. The catalogue line I sent you is in their cipher. The key's on the wall by it.
+    The keypad on the salvage cage. The line I picked out for you is in their cipher. The key's on the wall by it.
 // Scenario design R1 n2: once the card is in hand, the safe row is stale.
 - deck_choice_made and tape_card_held:
     Sorensen's card is in your hand. The tape room's north of the restricted stacks.

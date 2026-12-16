@@ -140,7 +140,7 @@ Organisations: SAFETYNET, Task Force Null, Analysis; ENTROPY (the Architect, the
 | WREN pool | one of four (briefing team); two on the placing sheet | `rec:tape_choice` "One of four. Two, if that firm's boxes say so." |
 | Series LI tapes | 212 reels; 97 kept if the wipe is halted | `sc` credits "97 of 212" |
 | Tomb Beta wipe | 90 s, counted from the [Understood.] tap; the lead is in the server closet | `sc` timer `beta_wipe`; `hax:tesseract_call` |
-| Defences list | Tesseract's full list of Gamma defences (every address and door); HaX read only a summary aloud in `hour_read`; a cut puts the full list in the Notepad (`beta_defences_list`, "Tomb Beta: full defences list"); the lead's hint is "You pull the lead. The wipe stops, and Tomb Beta's full defences list is saved." | `hax:hour_read`; `sc` server_closet lead |
+| Defences list | Tesseract's full list of Gamma defences (grouped by sector, with the weaknesses SAFETYNET logged and did not report; no addresses or doors, VM e2e M1); HaX read only a summary aloud in `hour_read`; a cut puts the full list in the Notepad (`beta_defences_list`, "Tomb Beta: full defences list"); the lead's hint is "You pull the lead. The wipe stops, and Tomb Beta's full defences list is saved." | `hax:hour_read`; `sc` server_closet lead |
 | Arrests | 03:00 UTC day 13, an hour before the cells (04:00) and three before the Publication (06:00) | `closing:hub` |
 | Tesseract's staff login | stayed live seven years after he left; every leaver's account checked before Monday | `closing:spine` |
 | Publication | cells 04:00 UTC, public 06:00 UTC day 13 | `hax:hour_read` |
