@@ -63,6 +63,11 @@
 # mktemp folders (name-XXXXXX) in these roots untouched for N days.
 #CLEAN_TMPDIR_ROOTS=
 #CLEAN_TMPDIR_DAYS=2
+# System temp folders for the tmpdirs category only: /tmp and/or /var/tmp, nothing
+# else (any other value stops the run). There a folder must also be owned by this
+# user and is never claude-* (Claude session folders); the mktemp name, mode 700,
+# age and busy checks still apply. Never a safe-rm root.
+#CLEAN_SYSTMP_ROOTS=/tmp
 # Extra paths no root may be, contain or lie inside (space separated).
 #CLEAN_PROTECT_EXTRA=
 # CLEAN_OWN_SCRATCH is read from the environment only (a value here is ignored), so

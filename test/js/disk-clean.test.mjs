@@ -524,3 +524,43 @@ test('R3 minor 3 and 4: trailing slash on a symlink; checkout deeper than a chil
   assert.match(r.stdout, /git checkout/);
   assert.ok(existsSync(`${root}/c/d/e/.git`));
 });
+
+test('CLEAN_SYSTMP_ROOTS: only /tmp or /var/tmp; tmpdirs there takes own mktemp folders, never claude-*, fresh or non-700 ones; not a safe-rm root', (ctx) => {
+  const t = build();
+  const made = [];
+  const mkv = (name, mode, seconds) => {
+    const p = join('/var/tmp', name);
+    mkdirSync(p); writeFileSync(join(p, 'f'), 'x'); chmodSync(p, mode);
+    if (seconds) age(p, seconds);
+    made.push(p);
+    return p;
+  };
+  ctx.after(() => { rmSync(t.T, { recursive: true, force: true }); for (const p of made) rmSync(p, { recursive: true, force: true }); });
+  const sfx = () => Math.random().toString(36).slice(2, 7).toUpperCase() + '9';
+  const old = mkv(`dctest-${sfx()}`, 0o700, 5 * DAY);
+  const claude = mkv(`claude-${sfx()}`, 0o700, 5 * DAY);
+  const fresh = mkv(`dctest-${sfx()}`, 0o700, 0);
+  const open = mkv(`dctest-${sfx()}`, 0o755, 5 * DAY);
+
+  for (const bad of ['/data', '/', t.T, '/tmp/x', '/var', 'tmp']) {
+    const r = run2(t, 'disk-clean.sh', ['--category', 'tmpdirs'], { CLEAN_SYSTMP_ROOTS: bad });
+    assert.equal(r.status, 2, `${bad}\n${r.stdout}${r.stderr}`);
+    assert.doesNotMatch(r.stdout, /WOULD|REMOVED/);
+  }
+
+  const dry = run2(t, 'disk-clean.sh', ['--category', 'tmpdirs'], { CLEAN_SYSTMP_ROOTS: '/var/tmp' });
+  assert.equal(dry.status, 0, dry.stdout + dry.stderr);
+  assert.ok(dry.stdout.includes(`WOULD rm`) && dry.stdout.includes(old), dry.stdout);
+  for (const p of [claude, fresh, open]) assert.ok(!dry.stdout.includes(p), `${p} listed:\n${dry.stdout}`);
+  for (const p of made) assert.ok(existsSync(p), `dry run removed ${p}`);
+
+  // a system temp root is not a safe-rm root
+  const rm = run2(t, 'safe-rm.sh', ['--dry-run', old], { CLEAN_SYSTMP_ROOTS: '/var/tmp' });
+  assert.notEqual(rm.status, 0);
+  assert.doesNotMatch(rm.stdout, /WOULD rm/);
+
+  const ap = run2(t, 'disk-clean.sh', ['--apply', '--category', 'tmpdirs'], { CLEAN_SYSTMP_ROOTS: '/var/tmp' });
+  assert.equal(ap.status, 0, ap.stdout + ap.stderr);
+  assert.ok(!existsSync(old), ap.stdout);
+  for (const p of [claude, fresh, open]) assert.ok(existsSync(p), `${p} removed:\n${ap.stdout}`);
+});

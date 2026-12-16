@@ -18,7 +18,9 @@
 #              CLEAN_TRAIN_DAYS, always keeping the newest CLEAN_TRAIN_KEEP_NEWEST
 #   scratch    anything in CLEAN_SCRATCH_ROOTS untouched for CLEAN_SCRATCH_DAYS
 #   tmpdirs    mktemp-named folders (name-XXXXXX) in CLEAN_TMPDIR_ROOTS untouched
-#              for CLEAN_TMPDIR_DAYS
+#              for CLEAN_TMPDIR_DAYS; also in CLEAN_SYSTMP_ROOTS (/tmp or /var/tmp
+#              only), where a folder must also be owned by this user and never
+#              claude-* (Claude session folders)
 # --if-low only acts when a volume it covers is at least PCT full (default
 # CLEAN_LOW_PCT), for a cron job or hook. A volume is covered when a configured
 # root or any registered worktree except the main checkout is on it, so a full / does
@@ -54,7 +56,7 @@ now=$(date +%s)
 clean_read_cwds
 
 # Volumes this run covers.
-vols=$(for p in $(sed 1d <<<"$CLEAN_WORKTREES") $CLEAN_TRAIN_ROOTS $CLEAN_SCRATCH_ROOTS $CLEAN_TMPDIR_ROOTS; do
+vols=$(for p in $(sed 1d <<<"$CLEAN_WORKTREES") $CLEAN_TRAIN_ROOTS $CLEAN_SCRATCH_ROOTS $CLEAN_TMPDIR_ROOTS $CLEAN_SYSTMP_RESOLVED; do
   [ -e "$p" ] && clean_vol "$p"; done | sort -u)
 dfline() { df -Pk -- "$1" | awk 'NR==2{print $3, $4, $5}'; }   # used avail pct%
 
@@ -161,13 +163,19 @@ cat_scratch() {
 }
 
 cat_tmpdirs() {
-  local root d n suf
+  local root d n suf sys me
+  me=$(id -u)
   shopt -s nullglob
-  for root in $CLEAN_TMPDIR_ROOTS; do
+  for root in $CLEAN_TMPDIR_ROOTS $(printf 'sys:%s ' $CLEAN_SYSTMP_RESOLVED); do
+    sys=; case "$root" in sys:*) sys=1; root=${root#sys:};; esac
     [ -d "$root" ] || { echo "SKIP      tmpdir root $root (missing)"; continue; }
     for d in "$root"/*-??????; do
-      [ -d "$d" ] || continue
+      [ -d "$d" ] && [ ! -L "$d" ] || continue
       n=${d##*/}; suf=${n##*-}
+      if [ -n "$sys" ]; then
+        case "$n" in claude-*|.*) continue;; esac          # Claude session folders, hidden ones
+        [ "$(stat -c %u -- "$d")" = "$me" ] || continue   # only this user's own temp folders
+      fi
       # mktemp suffixes: 6 letters/digits with at least one capital or digit
       [[ $suf =~ ^[A-Za-z0-9]{6}$ && $suf =~ [A-Z0-9] ]] || continue
       [ "$(stat -c %a -- "$d")" = 700 ] || continue   # mktemp -d makes mode 700

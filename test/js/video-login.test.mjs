@@ -28,6 +28,7 @@ test('parseArgs defaults and values', () => {
 
 test('parseArgs rejects missing email, unknown flags and a password argument', () => {
   assert.throws(() => parseArgs([]), /--email/);
+  assert.throws(() => parseArgs(['--email', 'agent']), /expects the full email/);
   assert.throws(() => parseArgs(['--email']), /needs a value/);
   assert.throws(() => parseArgs(['--email', 'a', '--bogus']), /unknown/);
   assert.throws(() => parseArgs(['--email', 'a', '--password', PW]), /PLAYTEST_PASSWORD/);

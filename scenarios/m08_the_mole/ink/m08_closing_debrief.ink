@@ -149,7 +149,7 @@ Director Magnus Netherton: Say it, Agent. I would rather hear it than watch you 
     { named_before_box:
         Director Magnus Netherton: You named him to me before the box did, on something I could put in front of a lawyer. You read the clock, not the face.
     - else:
-        Director Magnus Netherton: The box gave me a login. You gave me the man at the keyboard, off a door log. You read the clock, not the face.
+        Director Magnus Netherton: The box gave me the times. You gave me the man at the keyboard, off a door log. You read the clock, not the face.
     }
     { audit_misread:
         Director Magnus Netherton: Not on the first reading. I noticed.

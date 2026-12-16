@@ -443,3 +443,24 @@ test('delta chip fades after a short time and clears on drift', async () => {
     assert.ok(!chip.classList.contains('doom-delta--show'), 'next (drift) change clears the stale chip');
   } finally { mock.timers.reset(); }
 });
+
+// R1 m5: a timer that hud-lanes moved off an open panel is measured at its CSS spot, not where it was put
+test('the bar measures the timer where the CSS puts it while hud-lanes has it moved away, and leaves the placement as it was', async () => {
+  const r = rig(); await r.ui.ready;
+  const t = r.doc.getElementById('scenario-timer-display');
+  t.setAttribute('data-hud-away', 'right');
+  t.style.left = '1000px'; t.style.top = '400px'; t.style.transform = 'none';
+  const seen = [];
+  const proto = r.win.Element.prototype;
+  const orig = proto.getBoundingClientRect;
+  proto.getBoundingClientRect = function () {
+    if (this.id === 'scenario-timer-display') seen.push([this.style.left, this.style.top, this.style.transform]);
+    return orig.call(this);
+  };
+  r.win.dispatchEvent(new r.win.Event('resize'));
+  await new Promise(res => setTimeout(res, 120));
+  assert.ok(seen.length >= 1, 'the bar measured the timer');
+  assert.deepEqual(seen[0], ['', '', ''], 'measured with the inline placement cleared');
+  assert.deepEqual([t.style.left, t.style.top, t.style.transform], ['1000px', '400px', 'none'], 'placement put back');
+  r.ui.destroy();
+});
