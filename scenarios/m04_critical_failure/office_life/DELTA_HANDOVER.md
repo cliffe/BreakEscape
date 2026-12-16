@@ -2,6 +2,19 @@
 
 Branch `feat/m04-office-delta`, worktree `.claude/worktrees/m04-office`, base main `4fac7e4f53`. Brief: `tmp/handover/missions/briefs/m04_office_delta_plan_opus55.md` (main checkout). Scope: a DELTA plan to the m02/m03 standard after the December story rework. Not a rebuild. Plan phase only; a Sonnet agent builds.
 
+## Status (agent 3, Sonnet build): BUILT; live proof pending
+
+Commit `7ad961e63f` (scenario, STORY_FACTS, regenerated dungeon_graph.html/.md, `test/js/m04-office-delta-credits.test.mjs`, one assertion update in `m04-side-npcs.test.mjs`), then the recipe and docs commit. Built in plan order: Vance's at-post mug (2.1), room tone for `room_aes_control` and `room_aes_plant` (3.2), pool gates on Ibrahim and Joanne (6.1), globals `office_staff_attacked`, `robert_vance_attacked`, `night_crew_struck`, nine HaX mappings appended last (4.1 to 4.3), `koImmune` on `dee_tied`, `gareth_price`, `dee_bay`, `sam_whitlock`, three credits lines, stale kettle-gate comments fixed (3.3). The `ex_not_on_the_rota` line was already fixed, docs only.
+
+Gates: ink compile 14 ok, 0 failed; validator 0 errors, 41 warnings (base 37 + 1 expected V4 for Vance + 3 "two onceOnly handlers on the same event pair" notes for `npc_attacked:ibrahim_diallo`, `joanne_pell`, `robert_vance`; plan-dictated, the existing mapping sets `aes_staff_off`, the new one sets the new global); `check_mapping_index_drift.rb main` 0 failures; `run-ink-routes.sh` 1183 routes, 0 failed; credits test 8/8; affected m04 node tests 216 pass after the assertion fix; room-position and combat-stats goldens unchanged and passing. Golden grep: only `m04-side-npcs.test.mjs` needed an edit (it asserted every mapping after the Relay-down one was `door_unlocked`); no Rails golden matches. `dungeon_graph.json` unchanged (lock/key structure the same).
+
+Deviations and open points:
+- Mug position (6.25, 4.94), `useFrom` (-1.484, 1.844) is an ESTIMATE from the room tmj (no browser allowed). Run M in `DELTA_PROOF_RECIPE.md` measures it; the drop rule applies.
+- V6 (`rake app:break_escape:tts:office_lines`) not run (needs rails and the DB). No spoken lines changed, so nothing new to voice.
+- Story stream: Vance's ink does not react to a non-KO hit; Gareth Price's voice (Schedar) is shared with the guard.
+
+Files: `DELTA_PROOF_RECIPE.md` (runs M, A1, A2, B, C1, C2, C3, T, W), `DELTA_SPOKEN_LINES.md`. Live records go to `DELTA_LIVE_<run>.md`.
+
 ## Status (agent 2): DONE. DELTA_PLAN.md reviewed clean at R3; ready for the Sonnet builder
 
 Agent 2 checked the open items: room maps unchanged since 5 Dec (empty git log); `E1_PROBE_PASSED` still false (V4 stays a warning); November open items all landed (L8 `8eab4897a6`, KO playthrough `e9de2be1a1`, voicing 30 clips 0 uncached by the rake task, the rota line already reads "I'm on nobody's list."); kettle gate change is `7b2d86a8c7` (18 Nov), kept, comments fixed. Validator on base: 0 errors, 37 warnings. New gap found: the S2 crew are punchable with no KO trace (plan 2.3/4.3, koImmune). R1 (opus55): 0 B / 3 M / 7 m, all taken (`DELTA_REVIEW_R1.md`); Vance leash dropped. R2 (Sonnet delta): 0 B / 1 M / 0 m, taken (`DELTA_REVIEW_R2.md`): a hit Vance may chase, kept as base behaviour. R3 (Sonnet delta): 0 B / 0 M / 1 m, clean, minor taken (`DELTA_REVIEW_R3.md`). Story-stream notes: Vance's ink does not react to a non-KO hit; Gareth Price's voice (Schedar, `sc:2769`) is the security guard's voice too.
