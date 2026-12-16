@@ -1900,25 +1900,48 @@ export default class NPCManager {
    */
   _holdForDormancy(npcId, eventPattern, config, eventData, reaction) {
     if (!window.roomDormancy?.isNpcDormant?.(npcId)) return false;
-    const agency = ['knot', 'bark', 'conversationMode', 'ring', 'openMinigame', 'walkIn', 'walkOut', 'endingCheck', 'navigateToPlayer'];
-    const state = ['setGlobal', 'completeTask', 'skipTask', 'unlockTask', 'unlockAim', 'unlockDoor', 'closeDoor', 'setVisible',
-      'needs', 'patrolOverride', 'actions', 'emitEvent', 'addCapture', 'changeStoryPath', 'sendTimedMessage', 'sendEmail',
-      'setPatrolSpeed', 'setDwellMultiplier'];
+    // askCue (the toast and marker) and message (a bark's text) are presentation too. targetKnot is
+    // folded into `knot` by _buildMappingConfig, so it is held with `knot` (it moves the NPC's current knot).
+    const agency = ['knot', 'bark', 'message', 'askCue', 'conversationMode', 'ring', 'openMinigame', 'walkIn', 'walkOut', 'endingCheck', 'navigateToPlayer'];
+    // State keys that are no-ops when run a second time (same value, task already done, door already open).
+    // A reload before wake can run a mixed mapping's state half again, so only these may sit beside held agency.
+    const idempotent = ['setGlobal', 'completeTask', 'skipTask', 'unlockTask', 'unlockAim', 'unlockDoor', 'closeDoor', 'setVisible',
+      'patrolOverride', 'setPatrolSpeed', 'setDwellMultiplier'];
+    const repeating = ['needs', 'actions', 'emitEvent', 'addCapture', 'changeStoryPath', 'sendTimedMessage', 'sendEmail'];
     const has = (k) => config[k] !== undefined && config[k] !== null && config[k] !== false;
     const heldKeys = agency.filter(has);
     if (!heldKeys.length) return false;
-    const stateKeys = state.filter(has);
-    if (stateKeys.length) {
-      // Mixed mapping: the state half runs now (and consumes onceOnly as it always did); the agency half waits
+    // Only a mapping that would really fire is held (spent, cooldown, maxTriggers and condition are judged now,
+    // so a finished once-only opener is never queued and replayed). The normal path then logs the skip.
+    if (!this._mappingWouldFire(npcId, eventPattern, config, eventData).fire) return false;
+    const stateKeys = idempotent.filter(has);
+    const repeatKeys = repeating.filter(has);
+    if (repeatKeys.length) {
+      // Not idempotent (a second run would send, emit or add twice): kept as before, the state half runs through
+      // the normal bookkeeping and the agency half is held. A reload before wake loses that opener (reported, S3a R1 M3).
+      console.warn(`[NPCManager] ${npcId} ${eventPattern}: mixed mapping with non-idempotent keys (${repeatKeys.join(', ')}) held in the old way`);
       const stateConfig = { ...config };
       for (const k of heldKeys) stateConfig[k] = (k === 'endingCheck' ? false : undefined);
-      this._handleEventMapping(npcId, eventPattern, stateConfig, { ...(eventData || {}), _heldStateRun: true }, reaction);
+      this._handleEventMapping(npcId, eventPattern, stateConfig, { ...(eventData || {}), _heldStateRun: false }, reaction);
+    } else if (stateKeys.length) {
+      // Mixed mapping: the state half runs now and leaves no trace in triggeredEvents (its once flag is not
+      // consumed or persisted); the agency half waits and consumes the original key when it runs at wake.
+      const stateConfig = { ...config };
+      for (const k of heldKeys) stateConfig[k] = (k === 'endingCheck' ? false : undefined);
+      this._handleEventMapping(npcId, eventPattern, stateConfig, { ...(eventData || {}), _heldStateRun: true });
     }
-    const replay = { ...config, handlerIndex: `${config.handlerIndex}:wake`, once: false, cooldown: 0, delayMs: 0, maxTriggers: undefined };
-    if (stateKeys.length) for (const k of stateKeys) replay[k] = (k === 'emitEventData' ? {} : (k === 'actions' ? null : undefined));
+    // The replay keeps the original key, onceOnly, cooldown, maxTriggers and delay: it goes through the
+    // normal path at wake, so it is consumed and persisted exactly once, when it actually runs.
+    const replay = { ...config };
+    // The legacy mixed path above already counted this key in triggeredEvents, so its replay runs under its own key
+    if (repeatKeys.length) Object.assign(replay, { handlerIndex: `${config.handlerIndex}:wake`, once: false, cooldown: 0, delayMs: 0, maxTriggers: undefined });
+    if (stateKeys.length || repeatKeys.length) {
+      for (const k of [...stateKeys, ...repeatKeys]) replay[k] = (k === 'actions' ? null : undefined);
+      replay.emitEventData = {};
+    }
     if (!this._dormantHeld) this._dormantHeld = new Map();
     const perNpc = this._dormantHeld.get(npcId) || new Map();
-    perNpc.set(`${eventPattern}:${config.handlerIndex}`, { eventPattern, config: replay, eventData, reaction });
+    perNpc.set(`${eventPattern}:${config.handlerIndex}`, { eventPattern, config: replay, eventData: { ...(eventData || {}), _heldStateRun: false }, reaction });
     this._dormantHeld.set(npcId, perNpc);
     return true;
   }
@@ -1932,6 +1955,13 @@ export default class NPCManager {
     }
     // startHostile NPCs of this room turn hostile now, the way a first reveal does
     for (const [npcId, behavior] of window.npcBehaviorManager?.behaviors || []) {
+      if (behavior?._announceRestoredOnWake && this.getNPC(npcId)?.roomId === roomId) {
+        // A hostile restored from a save, built while its room slept: its bar and music come now
+        behavior._announceRestoredOnWake = false;
+        if (behavior.sprite?.visible !== false) window.npcHostileSystem?.announceRestoredHostile?.(npcId, behavior.config?.hostile, behavior);
+        else window.npcManager?.recordNpcVisibility?.(npcId, false);
+        continue;
+      }
       if (!behavior?._startHostileOnReveal || this.getNPC(npcId)?.roomId !== roomId) continue;
       if (behavior.sprite?.visible === false) continue;   // still hidden: the reveal path arms it
       behavior._startHostileOnReveal = false;
@@ -1942,10 +1972,20 @@ export default class NPCManager {
       if (this.getNPC(npcId)?.roomId !== roomId) continue;
       this._dormantHeld.delete(npcId);
       for (const ev of held.values()) {
-        try { this._handleEventMapping(npcId, ev.eventPattern, ev.config, ev.eventData, ev.reaction); }
-        catch (e) { console.error(`[NPCManager] replay of ${ev.eventPattern} for ${npcId} failed:`, e); }
+        try {
+          // A scripted pause ("two seconds later the guard walks in") counts from wake: the same
+          // delayed path a live event takes, so the key, onceOnly and the delay are all the original's
+          if (ev.config.delayMs > 0) this._scheduleDelayedMapping(npcId, ev.eventPattern, ev.config, ev.eventData);
+          else this._handleEventMapping(npcId, ev.eventPattern, ev.config, ev.eventData, ev.reaction);
+        } catch (e) { console.error(`[NPCManager] replay of ${ev.eventPattern} for ${npcId} failed:`, e); }
       }
     }
+  }
+
+  /** Forget everything held for a dormant room (a new game or a scene restart): nothing replays from the last run (S3a R1 m8). */
+  clearDormancyHolds() {
+    this._heldTimers?.clear?.();
+    this._dormantHeld?.clear?.();
   }
 
   // Handle when a mapped event fires
@@ -1974,7 +2014,12 @@ export default class NPCManager {
     // A confirmed ending re-run (eventData._endingConfirmed, set below) bypasses this: the
     // player already agreed to the ending, so the handler must run even though it has been
     // marked triggered to stop the warning asking twice.
-    const check = this._mappingWouldFire(npcId, eventPattern, config, eventData);
+    // The state half of a held mixed mapping was judged by _holdForDormancy and leaves no mark: its
+    // once, cooldown and count belong to the agency half, which consumes them when it runs at wake.
+    const stateOnly = eventData?._heldStateRun === true;
+    const check = stateOnly
+      ? { fire: true, eventKey: `${npcId}:${eventPattern}:${config.handlerIndex}`, triggered: { count: 0, lastTime: 0 }, now: Date.now() }
+      : this._mappingWouldFire(npcId, eventPattern, config, eventData);
     if (!check.fire && !eventData?._endingConfirmed) {
       console.log(`⏭️ Skipping ${eventPattern} for ${npcId}: ${check.reason}`, eventData);
       return;
@@ -2066,7 +2111,7 @@ export default class NPCManager {
     if ((config.once || config.maxTriggers) && ((!opensConversation && !opensMinigame) || isRing) && !deferWalk) triggered.persist = true;
     // The ask-cue restore mapping is never saved (it runs again at every load, so its count would only grow)
     if (config.askCueQuiet && eventPattern === 'game_loaded') { triggered.persist = false; triggered.noPersist = true; }
-    this.triggeredEvents.set(eventKey, triggered);
+    if (!stateOnly) this.triggeredEvents.set(eventKey, triggered);
     const persistOnClose = (config.once || config.maxTriggers) && opensConversation && !isRing
       ? () => this._persistTriggerOnClose(npcId, eventKey)
       : () => {};

@@ -1426,7 +1426,12 @@ export class NPCNeedsSystem {
         if (fresh.length) this._onRoomsLoaded(fresh.sort());
     }
 
-    _dormantNpc(npcId) { return this.world.npcStatus?.(npcId)?.dormant === true; }
+    // The live world answers from room-dormancy directly (empty set: a Set.size test, no status object built);
+    // a stub world without npcDormant falls back to npcStatus (S3a R1 m10)
+    _dormantNpc(npcId) {
+        if (typeof this.world.npcDormant === 'function') return this.world.npcDormant(npcId) === true;
+        return this.world.npcStatus?.(npcId)?.dormant === true;
+    }
 
     /** A previewed room woke (room-dormancy.js): its NPCs were blocked as unavailable; retry what they parked. */
     onRoomWoken() {
@@ -5926,6 +5931,7 @@ export function createEngineWorld() {
             const c = sp.body.center;
             return { x: c.x, y: c.y, roomId: b.roomId };
         },
+        npcDormant(id) { return W().roomDormancy?.isNpcDormant?.(id) === true; },
         npcStatus(id) {
             const b = behaviour(id);
             const hs = W().npcHostileSystem;

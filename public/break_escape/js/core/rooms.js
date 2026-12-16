@@ -1182,6 +1182,11 @@ async function loadRoomOnce(roomId, { speculative = false, preview = false } = {
         if (releaseSlot.stale) { releaseSlot = null; return; }   // the game was reset while waiting (n4)
     }
     try {
+    // An early return after beginBuild must leave nothing dormant or building behind (S3a R1 M6)
+    const giveUpPreview = () => {
+        window.roomDormancy?.abort?.(roomId);
+        rp.abandonPreview(roomId);
+    };
     if (preview) {
         if (window.rooms && window.rooms[roomId]) return;
         rp.beginPreview(roomId, { promoted });
@@ -1206,8 +1211,8 @@ async function loadRoomOnce(roomId, { speculative = false, preview = false } = {
         give();
         releaseSlot = await rp.acquireBuildSlot(playerLoading, roomId);
         slotAt = performance.now();
-        if (releaseSlot.stale) { releaseSlot = null; return; }
-        if (window.rooms && window.rooms[roomId]) return;
+        if (releaseSlot.stale) { releaseSlot = null; giveUpPreview(); return; }
+        if (window.rooms && window.rooms[roomId]) { giveUpPreview(); return; }
     }
 
     createRoom(roomId, roomData, position);
@@ -1242,10 +1247,12 @@ async function loadRoomOnce(roomId, { speculative = false, preview = false } = {
     }
     } catch (error) {
         if (preview) {
-            try { window.roomDormancy?.endBuild?.(roomId); } catch (e) { /* the build already failed */ }
-            // A room that exists but was not finished is marked, so a joining player loads it again
+            // Marked first: endBuild sees buildFailed and takes the half-built room down instead of waking it.
+            // A room that exists but was not finished stays in rooms[] marked, so a joining player loads it again.
             if (window.rooms?.[roomId]) rp.markFailed(roomId, window.rooms[roomId]);
             else rp.abandonPreview(roomId);
+            try { window.roomDormancy?.endBuild?.(roomId); } catch (e) { /* the build already failed */ }
+            try { window.roomDormancy?.abort?.(roomId); } catch (e) { /* nothing left to clear */ }
         }
         throw error;
     } finally {

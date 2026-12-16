@@ -1351,6 +1351,23 @@ export class LightingSystem {
     this.rooms.set(roomId, state);
   }
 
+  /**
+   * Forget a room's lighting state and free what it owns (room preload: a discarded preview is built
+   * again, and registerRoom ignores a room it already holds, so the stale entry would keep the old
+   * room's destroyed sprites and the rebuilt room would never light). Returns true if a state existed.
+   */
+  unregisterRoom(roomId) {
+    const state = this.rooms.get(roomId);
+    if (!state) return false;
+    if (state.offTimer) { clearTimeout(state.offTimer); state.offTimer = null; }
+    try { this.destroyAtmosphere(state); } catch (e) { /* sprites already gone */ }
+    for (const e of state.emitters || []) {
+      try { e.glow?.destroy(); e.leds?.forEach(l => l.img.destroy()); e.flames?.forEach(f => f.img.destroy()); } catch (err) { /* already destroyed */ }
+    }
+    this.rooms.delete(roomId);
+    return true;
+  }
+
   /** Derive a room's lighting state from its (resolved) config. */
   configureRoom(state, room, cfg) {
     const litAmbient = parseColor(cfg.ambient, parseColor(this.config.ambient, DEFAULT_LIT_AMBIENT));

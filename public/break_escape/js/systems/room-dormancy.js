@@ -133,7 +133,10 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
         }
         const rid = ownerRoom(obj.x, obj.y);
         if (!rid || !dormant.has(rid)) return false;
-        if (kept && kept.length && nearAny(kept, obj.x, obj.y)) return false;
+        // Door parts ride with a kept door; anything the player could click does not (S3a R1 m3, partial:
+        // non-clickable overlays near a door are still kept until door parts carry an explicit tag)
+        const clickable = !!obj.scenarioData || !!obj.interactable || obj.input?.enabled === true;
+        if (kept && kept.length && !clickable && nearAny(kept, obj.x, obj.y)) return false;
         return hide(obj, rid);
     }
 
@@ -198,17 +201,27 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
      */
     function endBuild(roomId) {
         if (!building.has(roomId)) return false;
-        building.delete(roomId);
         const room = rooms()[roomId];
-        if (!room || room.buildFailed) { adopted.get(roomId)?.clear?.(); return false; }
+        if (!room || room.buildFailed) {
+            // A failed build (rooms.js marks it before calling here) leaves nothing dormant, building or
+            // pending: a half-built room's sprites come down, and a normal load of the room starts clean (M6)
+            discardRoom(roomId);
+            return false;
+        }
+        building.delete(roomId);
         const shouldWake = pendingWake.has(roomId) || openDoorToAwake(roomId);
         if (shouldWake) {
             pendingWake.delete(roomId);
             dormant.delete(roomId);
+            delete room.dormant;
             win.roomPreload?.clearDormant?.(roomId);
             win.roomPreload?.bumpReach?.();
+            // Objects the addedtoscene queue hid during the build come back
+            reevaluate();
             if (deferredReconcile.has(roomId)) runReconcile(roomId);
-            win.npcManager?.onRoomWoken?.(roomId);
+            stats.woken += 1;
+            try { win.npcManager?.onRoomWoken?.(roomId, { by: 'door' }); } catch (e) { console.error('onRoomWoken failed:', e); }
+            try { win.npcNeedsSystem?.onRoomWoken?.(roomId); } catch (e) { console.error('needs onRoomWoken failed:', e); }
             return true;
         }
         room.dormant = true;
@@ -251,7 +264,7 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
         stats.woken += 1;
         try { win.npcManager?.onRoomWoken?.(roomId, { by }); } catch (e) { console.error('onRoomWoken failed:', e); }
         try { win.npcNeedsSystem?.onRoomWoken?.(roomId); } catch (e) { console.error('needs onRoomWoken failed:', e); }
-        try { win.lightingSystem?.onRoomWoken?.(roomId); } catch (e) { /* optional */ }
+        // No lighting hook: lighting keeps its state machine while a room sleeps (plan 5.2), so there is nothing to catch up
         return true;
     }
     /** A load joined this room's preview (rooms.js). `by` is 'player' or 'npc'. */
@@ -272,6 +285,12 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
         for (const [obj, rec] of filtered) if (rec.room === roomId) doomed.add(obj);
         const sc = scene();
         const colliders = sc?.physics?.world?.colliders;
+        // A door sprite that held a shared doorway gives it back to a live twin in another room, before it is destroyed
+        const others = { ...rooms() };
+        delete others[roomId];
+        for (const d of room?.doorSprites || []) {
+            try { win.restoreSuppressedTwin?.(d, others); } catch (e) { /* optional */ }
+        }
         for (const obj of doomed) {
             if (!obj) continue;
             filtered.delete(obj);
@@ -291,16 +310,35 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
         return doomed.size;
     }
 
+    /**
+     * A preview build gave up before or without finishing (the room was loaded some other way while it waited,
+     * or the game was reset): leave no trace of the attempt. Nothing is destroyed; a room that exists keeps
+     * its objects, and anything the queue hid for this room is shown again.
+     */
+    function abort(roomId) {
+        building.delete(roomId);
+        dormant.delete(roomId);
+        pendingWake.delete(roomId);
+        deferredReconcile.delete(roomId);
+        adopted.delete(roomId);
+        const room = rooms()[roomId];
+        if (room) delete room.dormant;
+        win.roomPreload?.clearDormant?.(roomId);
+        reevaluate();
+    }
+
     function reset() {
         dormant.clear(); building.clear(); pendingWake.clear(); deferredReconcile.clear();
         adopted.clear(); filtered.clear(); queue.length = 0;
+        // Held openers and timers of the last run must not replay into the next one (S3a R1 m8)
+        try { win.npcManager?.clearDormancyHolds?.(); } catch (e) { /* optional */ }
         stats = { sweeps: 0, hidden: 0, woken: 0, sweepMs: 0 };
     }
 
     return {
         isDormant, isBuilding, isNpcDormant, isNpcHeld, isAwake,
         dormantRooms: () => [...dormant],
-        beginBuild, endBuild, adopt, wake, wakeOnLoad, requestWake, discardRoom, deferReconcile,
+        beginBuild, endBuild, adopt, wake, wakeOnLoad, requestWake, discardRoom, abort, deferReconcile,
         sweep, reset,
         isFiltered: (obj) => filtered.has(obj),
         stats: () => ({ ...stats, filtered: filtered.size, dormant: dormant.size })

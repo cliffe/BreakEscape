@@ -293,6 +293,17 @@ export class NPCPathfindingManager {
     }
 
     /**
+     * Forget a room's patrol bounds (room preload: a discarded preview is built again, and its
+     * sprites are gone). Schedules a world-grid rebuild so the grid stops carrying the old
+     * room's blockers. Returns true if the room was registered.
+     */
+    removeRoom(roomId) {
+        const had = this.roomBounds.delete(roomId);
+        if (had) { try { this.requestRebuild({ fromPreview: false }); } catch (e) { /* no scene yet */ } }
+        return had;
+    }
+
+    /**
      * Random patrol target inside the room's patrol bounds (2 tiles in from
      * each edge), on the unified world grid so the target is a cell every
      * other route can reach. A random tile centre that lands on a blocked

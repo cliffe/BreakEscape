@@ -689,6 +689,34 @@ export function claimDoorwayVisual(sprite) {
     return 'suppressed';
 }
 
+/**
+ * A door sprite that held a shared doorway is being destroyed (room preload: a discarded half-built
+ * room). Drop its registry entry and give the doorway back to a live twin the claim had suppressed,
+ * so the awake room's door is not left invisible. Returns the restored twin, or null.
+ */
+export function restoreSuppressedTwin(sprite, rooms = (typeof window !== 'undefined' ? window.rooms : null)) {
+    const props = sprite?.doorProperties;
+    if (!props) return null;
+    const key = sharedDoorwayKey(props);
+    const entry = doorwayVisuals.get(key);
+    if (!entry || entry.sprite !== sprite) return null;
+    doorwayVisuals.delete(key);
+    for (const r of Object.values(rooms || {})) {
+        for (const d of r?.doorSprites || []) {
+            if (d === sprite || !d?.doorProperties || !d.visualSuppressed || !spriteIsLive(d)) continue;
+            if (sharedDoorwayKey(d.doorProperties) !== key) continue;
+            d.visualSuppressed = false;
+            d.setAlpha?.(1);
+            d.setVisible?.(true);
+            if (d.doorProperties.open) d.sdBacking?.setVisible?.(true);
+            doorwayVisuals.set(key, { ownerRoomId: d.doorProperties.direction === 'west' ? d.doorProperties.roomId : d.doorProperties.connectedRoom, sprite: d, owns: d.doorProperties.direction === 'west', parts: [d] });
+            return d;
+        }
+    }
+    return null;
+}
+if (typeof window !== 'undefined') window.restoreSuppressedTwin = restoreSuppressedTwin;
+
 // ---------------------------------------------------------------------------------------------
 // Backing under an open side door (eh/side-door-backing). createRoom cuts every non-sloped layer at a side
 // doorway, the floor too (removeTilesUnderDoor), and the open frames of door_side_sheet_32 (2 to 4) are partly

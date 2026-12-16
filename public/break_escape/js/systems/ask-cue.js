@@ -156,6 +156,8 @@ export class AskCue {
 
     /** Is the ask perceivable at this NPC right now? */
     perceivable(npcId) {
+        // A previewed room's NPC is hidden by the camera filter but still "on camera": not perceivable (room preload)
+        if (win().roomDormancy?.isNpcDormant?.(npcId)) return false;
         let facts = null;
         try { facts = win().npcWorldBubbles?.viewFacts?.(npcId) || null; } catch (e) { facts = null; }
         if (!facts) return !win().MinigameFramework?.currentMinigame;
@@ -164,6 +166,7 @@ export class AskCue {
 
     /** Is the colleague in view (on camera or in the player's room), whatever panel is open? */
     inView(npcId) {
+        if (win().roomDormancy?.isNpcDormant?.(npcId)) return false;
         let facts = null;
         try { facts = win().npcWorldBubbles?.viewFacts?.(npcId) || null; } catch (e) { facts = null; }
         return askInView(facts);

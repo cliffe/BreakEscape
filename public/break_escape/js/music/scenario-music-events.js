@@ -229,6 +229,7 @@ function anyHostilesAlive() {
     for (const npc of npcs) {
         const npcId = npc.id;
         if (window.npcManager.isHiddenByMapping?.(npcId)) continue;
+        if (window.roomDormancy?.isNpcDormant?.(npcId)) continue;   // a previewed room's NPC is no live threat until it wakes
         if (
             window.npcHostileSystem.isNPCHostile(npcId) &&
             !window.npcHostileSystem.isNPCKO(npcId)

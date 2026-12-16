@@ -559,7 +559,8 @@ export class NPCBehaviorManager {
         // A startHostile NPC created hidden turns hostile on its first reveal, so the one
         // npc_hostile_state_changed fires with it on screen (see the NPCBehavior constructor)
         // (a KO'd pending NPC stays down: clear the flag either way)
-        if (visible && behavior._startHostileOnReveal) {
+        // (In a dormant room the flag stays set: NPCManager.onRoomWoken arms it at wake.)
+        if (visible && behavior._startHostileOnReveal && !window.roomDormancy?.isNpcDormant?.(npcId)) {
             behavior._startHostileOnReveal = false;
             if (!window.npcHostileSystem?.isNPCKO?.(npcId)) behavior.setHostile(true);
         }
@@ -741,7 +742,12 @@ export class NPCBehavior {
                     // A hostile a mapping hid can't attack: announce it when it is revealed
                     // (setNPCVisible), not now, or the fight music would start for nobody
                     // (or whose sprite starts hidden, a restored initiallyHidden hostile)
-                    if (this.sprite?.visible !== false) {
+                    if (window.roomDormancy?.isNpcDormant?.(npcId)) {
+                        // A previewed room's guard is not a live threat until its room wakes: no health bar,
+                        // no fight music (anyHostilesAlive skips it too). NPCManager.onRoomWoken announces it.
+                        // Not recorded as hidden: that would be saved and would outlive the wake.
+                        this._announceRestoredOnWake = true;
+                    } else if (this.sprite?.visible !== false) {
                         window.npcHostileSystem.announceRestoredHostile?.(npcId, this.config.hostile, this);
                     } else {
                         // Counted and announced must agree: until the reveal it neither counts

@@ -230,3 +230,52 @@ test('n1: previewFrom does not count a build-failed room as done', async () => {
     const out = await rp.previewFrom(['hub'], { load: async (id) => { win.rooms[id] = { buildFailed: true }; } });
     assert.deepEqual(out.loaded, []);
 });
+
+// ---- S3a R1 fixes (M6, M7) ----
+
+test('M6: a failed preview build leaves nothing dormant, and a normal load afterwards is awake and visible', () => {
+    const { win, add } = world();
+    const d = createRoomDormancy({ win });
+    win.npcManager.npcs.set('val', { id: 'val', roomId: 'b', npcType: 'person' });
+    d.beginBuild('b');
+    const inB = add({ x: 150, y: 50 });
+    win.rooms.b.buildFailed = true;
+    assert.equal(d.endBuild('b'), false, 'a failed build is not parked');
+    assert.equal(d.isDormant('b'), false);
+    assert.equal(d.isBuilding('b'), false);
+    assert.equal(d.isNpcDormant('val'), false, 'its NPCs are awake');
+    assert.equal(win.rooms.b.dormant, undefined);
+    // a normal load of the same room afterwards: a fresh room record, built and left awake
+    win.rooms.b = { position: { x: 100, y: 0 }, layers: {}, objects: {}, doorSprites: [] };
+    const fresh = add({ x: 160, y: 60 });
+    assert.equal(fresh.cameraFilter, 0, 'visible');
+    assert.equal(d.isNpcDormant('val'), false);
+    assert.equal(inB.cameraFilter, 0, 'the failed build was never filtered');
+});
+
+test('M6: abort on an early return clears building and dormant for the room', () => {
+    const { win } = world();
+    const d = createRoomDormancy({ win });
+    d.beginBuild('b');
+    assert.equal(d.isBuilding('b'), true);
+    d.abort('b');
+    assert.equal(d.isBuilding('b'), false);
+    assert.equal(d.isDormant('b'), false);
+    assert.ok(win.roomPreload.cleared.includes('b'), 'the preview record is cleared');
+});
+
+test('M7: discardRoom calls pathfinding.removeRoom and lighting.unregisterRoom, and gives shared doors back to a twin', () => {
+    const { win, add } = world();
+    const calls = [];
+    win.pathfindingManager = { removeRoom: (id) => calls.push(['path', id]) };
+    win.lightingSystem = { unregisterRoom: (id) => calls.push(['light', id]) };
+    win.restoreSuppressedTwin = (sprite, others) => calls.push(['twin', sprite.tag, Object.keys(others).sort().join(',')]);
+    const d = createRoomDormancy({ win });
+    d.beginBuild('b');
+    const door = add({ x: 150, y: 50, tag: 'door-b' });
+    win.rooms.b.doorSprites = [door];
+    d.endBuild('b');
+    d.discardRoom('b');
+    assert.equal(door.destroyed, true);
+    assert.deepEqual(calls, [['twin', 'door-b', 'a'], ['path', 'b'], ['light', 'b']], 'twin restored before destroy, with the room itself left out');
+});
