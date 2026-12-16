@@ -81,10 +81,6 @@ ENTROPY Operative 'Cipher': Wrong night to come looking.
 === cipher_standoff ===
 ENTROPY Operative 'Cipher': So what happens now?
 
-* [Walk out. Leave the handset.]
-    ENTROPY Operative 'Cipher': Can't do that.
-    -> cipher_refuses
-
 * [Whatever Voltage told you this was, the racks vent hydrogen. People die.]
     -> cipher_doubt
 
