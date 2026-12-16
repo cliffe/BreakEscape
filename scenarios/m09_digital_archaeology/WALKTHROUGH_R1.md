@@ -87,7 +87,7 @@ Cold start means no m01-m08 imports: no Victoria code, Noor not warned, no branc
 | Item | Fact | Pointer |
 |---|---|---|
 | Start | The tap on "[Understood.]" at the end of Tesseract's call sets `beta_wipe_started`. Not at the ring, not at his first line. | `hax:tesseract_call` |
-| Clock | 90 s, HUD label "TOMB BETA WIPING", `showCountdown`. No condition and no wait for idle: the count runs through chats, room changes and a knock-out. | `sc` timer `beta_wipe` |
+| Clock | 120 s, HUD label "TOMB BETA WIPING", `showCountdown`. No condition and no wait for idle: the count runs through chats, room changes and a knock-out. | `sc` timer `beta_wipe` |
 | Goal | The **Tomb Beta Uplink** (a cable) in the **server closet**, east of the open stacks. It is revealed by `beta_wipe_started`, so it is not there before. | `sc` object `beta_uplink_lead` |
 | Route from the flag station | salvage cage, tape room, restricted stacks, reading room, open stacks, server closet. | graph room links |
 | Win | Interact with the lead before nought: hint "You pull the lead. The wipe stops, and Tomb Beta's full defences list is saved." A Notepad item "Tomb Beta: full defences list" (`beta_defences_list`) is given and `beta_uplink_cut` is set; the timer cancels. | lead `triggerOnInteract` (hint, give_item, set_global) |
@@ -105,7 +105,7 @@ How it differs from the legacy interviews wipe:
 |---|---|---|
 | Who | Tesseract, over the archive's uplink | Jesse Tran, at the degausser |
 | What | Tomb Beta's full defences list | Series LI, 212 reels (97 kept if halted) |
-| Clock | 90 s HUD count from the tap | None. Done "behind" the player; optional |
+| Clock | 120 s HUD count from the tap | None. Done "behind" the player; optional |
 | Where | The Tomb Beta Uplink lead in the server closet | The **Legacy Interviews Wipe Console** in the server closet; talk to Tran |
 | Stop | Pull the lead | Show Tran the letters (needs `cage_bin` letters), or knock him out |
 | Task | none | `stop_the_tape_wipe` (optional) |
@@ -288,8 +288,8 @@ M-01, m-02, m-03, m-12 (the screen is "Drop Terminal Screen"). The aim 1 rename 
 ## Browser checks still owed
 
 1. Hatch clone from a tile at the counter.
-2. A reload in the middle of the 90 s count (F-1).
-3. The lead is clickable from the closet door tile and the route from the flag station fits in 90 s at walking pace; a knock-out respawn costs the time of a trip back.
+2. A reload in the middle of the 120 s count (F-1).
+3. The lead is clickable from the closet door tile and the route from the flag station fits in 120 s at walking pace; a knock-out respawn costs the time of a trip back.
 4. The warned-ending overlay on "Bring me in", and "Give me a minute, sir." then a room entry reopening the debrief.
 5. The credits after a miss (card line "wiped on his word") and after a cut (no card line, credits line).
 6. Timed run against the 35 to 60 minute target once the VMs are built.
