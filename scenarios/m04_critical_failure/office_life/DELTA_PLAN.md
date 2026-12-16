@@ -25,7 +25,7 @@ Room maps: `git log --since=2026-12-05 -- public/break_escape/assets/rooms/room_
 
 | NPC | Room | Class | Needs | Change in this delta |
 |---|---|---|---|---|
-| `robert_vance` | ops office | holding (`itemsHeld` keycard, `rfidCard`), pinned by text ("I can't leave the desk") | none | at-post mug (2.1), leash (2.2), hit reaction (4.2) |
+| `robert_vance` | ops office | holding (`itemsHeld` keycard, `rfidCard`), pinned by text ("I can't leave the desk") | none | at-post mug (2.1), hit reaction (4.2); no leash (2.2) |
 | `security_guard` | reception | holding the gate, LOS witness | none | none; his hit already has the `guard_hostile` flow |
 | `ibrahim_diallo`, `joanne_pell` | reception / ops | ambient (free) | thirst, caffeine | pool gates (6.1), hit reaction (4.1) |
 | `gareth_price`, `dee_bay`, `sam_whitlock` | Hall 2, bay 2B | plot-located (story rework S2, `c5311a97bb`): walk out on `crew_warned`, hidden on vent, Dee swap | none | `koImmune` plus a hit reaction (4.3) |
@@ -38,7 +38,7 @@ No NPC moves who did not move before. The only new movement is Vance's sip, whic
 ### Gaps against the current standard
 
 1. Room tone unset: `officePresets: true` at `:630`, no `roomTone` / `roomToneTypes` (3.2).
-2. D78/D84: Vance, the one holding NPC with a desk post, has no at-post need (m02 `gary_mug`, m03 `ffion_mug`), and no leash. A punched Vance runs on `defaultNpc` stats (`test/fixtures/combat_stats_golden.json`: chaseRange 400, `leash: false`, attackDamage 10), so he can chase the player out of the ops office with the keycard still held (2.1, 2.2).
+2. D78/D84: Vance, the one holding NPC with a desk post, has no at-post need (m02 `gary_mug`, m03 `ffion_mug`) (2.1). A punched Vance runs on `defaultNpc` stats (`test/fixtures/combat_stats_golden.json`: `chaseAcrossRooms: false`), so he stays in the ops office without a leash (2.2).
 3. Story re-check: no line to change (below). Two stale comments on the kettle gate (3.3).
 4. Pool gates (V12): both pools are plain lists (6.1).
 5. Attack reactions: `npc_attacked` on Ibrahim, Joanne and Vance (`:1545`-`:1547`) only sets `aes_staff_off`. No own global, no HaX text, no credits trace short of a KO (4.1, 4.2).
@@ -64,7 +64,7 @@ No existing spoken line changes, so nothing is re-voiced.
 
 ## 1. Aim and tier
 
-Tier stays as built. The lock and key structure does not move. No new rooms, art, spoken (voiced) lines, or player levers. New: one at-post object, three globals, four written HaX texts (phone texts, not voiced), three credits lines (text, not voiced), `koImmune` on four crew records, a leash on Vance, room tone on four room types, gates on two pools. `mission.json` stays `"playtest": "not_ready"`.
+Tier stays as built. The lock and key structure does not move. No new rooms, art, spoken (voiced) lines, or player levers. New: one at-post object, three globals, three written HaX texts (phone texts, not voiced), three credits lines (text, not voiced), `koImmune` on four crew records, room tone on two room types, gates on two pools. `mission.json` stays `"playtest": "not_ready"`.
 
 ## 2. People
 
@@ -103,19 +103,13 @@ Placement is measured live before slice B (10.1, run M): the mug sprite sits on 
 
 Cadence: first sip about 2.5 min after the ops office loads, then every 7.5 min, about 4 s each (pose `drink`). `offWhen: "aes_staff_off"` stops the mug after any trouble or the evacuation, which also covers a hit on Vance (4.2).
 
-Why it is safe for a holding NPC: protection three (at post, `SKILL.md`, "at-post needs") is the only one that counts; he never leaves `HOME_EPS`, never `patrolOverride`. Talk mid-sip and the RFID clone mid-sip are proved live (10.3).
+Why it is safe for a holding NPC: this is a deliberate, logged exception to the story-safe rule that bars holding NPCs from needs keys (`SKILL.md:246`), on the m02 `gary_mug` / m03 `ffion_mug` precedent (m03 `PLAN.md:124`): one need, one private source in reach, no trips. He never leaves `HOME_EPS` and gets no `patrolOverride`. The build log records the exception. Talk mid-sip and the RFID clone mid-sip are proved live (10.3).
 
 Fallback: if no desk cell puts the approach inside `HOME_EPS`, or any walk shows in run M or run B, re-measure once; if it still fails, drop 2.1 entirely (no object, no needs block). Nothing else depends on it.
 
-### 2.2 Vance's chase leash
+### 2.2 Vance: no leash
 
-On `robert_vance`, add:
-
-```
-"behavior": { "hostile": { "chaseSpeed": 100, "attackDamage": 4, "pauseToAttack": true, "leash": true } },
-```
-
-The same block as Ibrahim and Joanne (`:1716`), so a hit Vance swings back about every 2 s by design but stays in the ops office with his keycard. Side effect: he moves from `defaultNpcs` to `hostile` in `test/fixtures/combat_stats_golden.json`; regenerate it on purpose with `tools/combat-stats-dump.mjs --write` and commit with the slice.
+Vance gets no `behavior.hostile` block. Any such block sets `bystander` false (`hostile-config.js:52`, `:151`) and turns him into an authored fighter (poise, guard, difficulty-scaled damage, the game-over Story offer), which would change the live Vance KO route (`robert_vance_ko`, his keycard drop, the "knocked down" credit, the KO closer). A leash is not needed to keep him at post: a punched bystander runs on `defaultNpc` stats with `chaseAcrossRooms: false` (`test/fixtures/combat_stats_golden.json`), so he cannot leave the ops office. Run C2 checks that live. No golden changes.
 
 ### 2.3 The night crew
 
@@ -141,17 +135,15 @@ Top level, next to `"officePresets": true` (`:630`):
 "roomTone": true,
 "roomToneTypes": {
   "room_aes_control": "server",
-  "room_aes_hall1": "server",
-  "room_aes_hall2": "server",
   "room_aes_plant": "server"
 },
 ```
 
-`server` is the only machine-room profile in `public/break_escape/js/data/room-tones.json` (bed `server_room_ventilation`, level 0.6, no typing). It suits the SCADA room, the two battery halls (rack cooling) and the plant room. Reception, ops office, security office, workshop and dock stay unmapped: it is 04:05 and the engine has no night variant, so the office beds (typing, copier, phones) would be wrong, as m03 decided for its office rooms. Beds don't bleed into neighbours. `roomTone: true` also turns on station `startSound` / `outputSound`, so the kettle's `kettle_boil` now plays when the pair use it (checked in 10.5).
+`server` is the only machine-room profile in `public/break_escape/js/data/room-tones.json` (bed `server_room_ventilation`, level 0.6, no typing). It suits the SCADA room and the plant room. The battery halls already set their own `ambientSound` `server_room_ventilation` (`:2298`, `:2572`), and a room's own loop wins over a profile (`ambient-choice.js:31`-`:32`), so mapping them would change nothing; they stay unmapped. Reception, ops office, security office, workshop and dock stay unmapped: it is 04:05 and the engine has no night variant, so the office beds (typing, copier, phones) would be wrong, as m03 decided for its office rooms. Profile beds don't bleed into neighbours; the halls' own loops still bleed at door level as on the base (0.125 with the door open, 0.01 shut). `roomTone: true` also turns on station `startSound` / `outputSound` (`npc-office-visuals.js:335`-`:341`), so the kettle's `kettle_boil` now plays when the pair use it (checked in run T).
 
 ### 3.3 Kettle gate: keep, fix comments
 
-The fourth kettle mapping (`:1544`, `guard_admitted` opens `ops_kettle_off`) and Ibrahim's first mapping (`:1736`, caffeine 20 after 12 s) came in `7b2d86a8c7` (18 Nov, "early pair kettle break on guard admission"), after the November plan and before build reviews R3 and R4 and live proofs 7 to 9, which ran on it. Keep it: it puts the pair's walk to the kettle where the player sees it on the way in. The November reason for a late kettle (PLAN 2.7, Vance's meeting and the clone stay private) is now covered by a live check instead (10.3, steps B3 and B4: talk to Vance and clone his card with the pair at the kettle).
+The fourth kettle mapping (`:1544`, `guard_admitted` opens `ops_kettle_off`) and Ibrahim's first mapping (`:1736`, caffeine 20 after 12 s) came in `7b2d86a8c7` (18 Nov, "early pair kettle break on guard admission"), after the November plan and before build reviews R3 and R4 and live proofs 7 to 9, which ran on it. Keep it: it puts the pair's walk to the kettle where the player sees it on the way in. The November reason for a late kettle (PLAN 2.7, Vance's meeting and the clone stay private) is now covered by a live check instead (run B, steps B3 and B4: talk to Vance and clone his card with the pair at the kettle).
 
 Fix the stale comments (ERB comments only, no JSON change):
 - `:1537`-`:1540`: "opens once Vance is met and his card is in hand" becomes "opens when the guard admits the player (`7b2d86a8c7`), or once Vance is met and his card is in hand".
@@ -164,12 +156,12 @@ Ibrahim's `:1736` mapping sits at index 0 (it was inserted, not appended, on 18 
 
 ### 4.1 A hit on Ibrahim or Joanne counts
 
-New global `office_staff_attacked`, declared `false` after `"joanne_ko": false` (`:3574`). Three mappings appended last on `agent_0x99` (after its current last entry, never mid-list):
+New global `office_staff_attacked`, declared `false` after `"joanne_ko": false` (`:3574`). Three mappings appended last on `agent_0x99`, after its current last entry at `:1578` (the third `door_unlocked` plant-room warning). The office block at `:1537`-`:1553` is not the end of the list; never insert there.
 
 ```
 { "_comment": "m04 office delta 4.1: a hit on the off-rota pair, short of a KO, is recorded.", "eventPattern": "npc_attacked:ibrahim_diallo", "onceOnly": true, "setGlobal": { "office_staff_attacked": true } },
 { "_comment": "m04 office delta 4.1", "eventPattern": "npc_attacked:joanne_pell", "onceOnly": true, "setGlobal": { "office_staff_attacked": true } },
-{ "_comment": "m04 office delta 4.1: one text, whoever was hit first.", "eventPattern": "global_variable_changed:office_staff_attacked", "condition": "value === true", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "Leave Ibrahim and Joanne alone. They're off the rota and know nothing about tonight." } }
+{ "_comment": "m04 office delta 4.1: one text, whoever was hit first.", "eventPattern": "global_variable_changed:office_staff_attacked", "condition": "value === true", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "Those two aren't on tonight's rota and they aren't ENTROPY. Leave them be." } }
 ```
 
 The existing `:1545`/`:1546` mappings stay (they set `aes_staff_off`). `npc_attacked` fires before `npc_ko` (`player-combat.js:50`-`:77`). The second `setGlobal` re-emits `global_variable_changed` with the same value; the text mapping is `onceOnly`, so it sends once.
@@ -187,10 +179,10 @@ A KO keeps "OFFICE STAFF: hurt, and that's on you" only.
 New global `robert_vance_attacked`, declared `false` after `"robert_vance_ko": false` (`:3456`). One mapping appended last on `agent_0x99`, after 4.1's:
 
 ```
-{ "_comment": "m04 office delta 4.2: a hit on Vance, short of a KO, is recorded.", "eventPattern": "npc_attacked:robert_vance", "onceOnly": true, "setGlobal": { "robert_vance_attacked": true }, "sendTimedMessage": { "delay": 2500, "message": "Hands off Vance. We need the site manager on our side, not on the floor." } }
+{ "_comment": "m04 office delta 4.2: a hit on Vance, short of a KO, is recorded.", "eventPattern": "npc_attacked:robert_vance", "onceOnly": true, "setGlobal": { "robert_vance_attacked": true }, "sendTimedMessage": { "delay": 2500, "message": "Hands off Vance. We need the facility manager on our side, not on the floor." } }
 ```
 
-The text names no puzzle step and no later story beat (the alarm stays for HaX's anomaly text, STORY_FACTS section 4). Existing `:1547` stays.
+The text names no puzzle step and no later story beat (the alarm stays for HaX's anomaly text, STORY_FACTS section 4). "Facility manager" is HaX's word for him (STORY_FACTS section 3). The 4.1 text names nobody and claims only what HaX knows: the rota and the cell. The 4.3 text does not say "night crew", because the player can punch them before HaX has heard of the crew (her crew text follows `anomaly_detected`, STORY_FACTS section 4). Existing `:1547` stays.
 
 Credits, after `:252`:
 
@@ -209,7 +201,7 @@ New global `night_crew_struck`, declared `false` after `"crew_hurt": false` (`:3
 { "_comment": "m04 office delta 4.3", "eventPattern": "npc_shrugged_off:dee_bay", "onceOnly": true, "setGlobal": { "night_crew_struck": true } },
 { "_comment": "m04 office delta 4.3", "eventPattern": "npc_shrugged_off:sam_whitlock", "onceOnly": true, "setGlobal": { "night_crew_struck": true } },
 { "_comment": "m04 office delta 4.3", "eventPattern": "npc_shrugged_off:dee_tied", "onceOnly": true, "setGlobal": { "night_crew_struck": true } },
-{ "_comment": "m04 office delta 4.3: one text.", "eventPattern": "global_variable_changed:night_crew_struck", "condition": "value === true", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "That's the night crew. They're the people we came here to protect." } }
+{ "_comment": "m04 office delta 4.3: one text.", "eventPattern": "global_variable_changed:night_crew_struck", "condition": "value === true", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "Those are site workers, not ENTROPY. Keep your hands off them." } }
 ```
 
 Credits, after the new 4.1 line:
@@ -242,7 +234,7 @@ Unchanged (already gated). No new voiced line.
 
 ### 6.3 New written text
 
-Three HaX phone texts (4.1, 4.2, 4.3) and three credits lines. None is voiced. Each is plain, gives no code or step, and names only people the player has seen.
+Three HaX phone texts (4.1, 4.2, 4.3) and three credits lines. None is voiced. Each is plain, gives no code or step, and claims only what HaX knows at that point (STORY_FACTS section 1, rule 1).
 
 ## 7. Sync budget
 
@@ -250,11 +242,11 @@ Three new boolean globals (`office_staff_attacked`, `robert_vance_attacked`, `ni
 
 ## 8. Field names
 
-All existing: `needsHome`, `needsRooms`, `swivel`, `needs`, `private`, `owner`, `offWhen`, `affordance`, `behavior.hostile.leash`, `koImmune`, `roomTone`, `roomToneTypes`, pool `requireGlobal`, `npc_shrugged_off:<id>`. No engine change.
+All existing: `needsHome` (object-id string form, `npc-needs.js:4604`-`:4610`), `needsRooms`, `swivel`, `needs`, `private`, `owner`, `offWhen`, `affordance`, `koImmune`, `roomTone`, `roomToneTypes`, pool `requireGlobal`, `npc_shrugged_off:<id>`. No engine change.
 
 ## 9. Costs and approvals
 
-No art, no voicing, no engine work. One golden regenerated on purpose (2.2). No owner calls.
+No art, no voicing, no engine work, no golden change. No owner calls.
 
 ## 10. Test plan
 
@@ -263,12 +255,13 @@ No art, no voicing, no engine work. One golden regenerated on purpose (2.2). No 
 - Validator (`scripts/validate_scenario.rb ... --campaign --office-summary`): 0 errors. Warnings 37 on the base, plus one expected V4 for Vance (a needs NPC that can be attacked); any other new warning must be explained in the build log.
 - Lock/key diff against `office_life/baseline_locks.json`: empty.
 - Positions diff: only `vance_mug`.
-- V1 summary diff: Vance gains `needs=thirst`, `fights`; the four crew records lose `attackable` (or show koImmune); nothing else.
+- V1 summary diff: Vance gains `needs=thirst`; the four crew records may lose `attackable`; nothing else.
 - V6: `rake app:break_escape:tts:office_lines`: 30 clips, 0 uncached.
 - `ruby tools/check_mapping_index_drift.rb main`: 0 failures; HaX's new nine are last.
 - `tools/run-ink-routes.sh` (scenario text edited): 0 failed.
-- `combat_stats_golden.json` diff: only Vance moved to `hostile`, and the four crew show `koImmune`.
-- Grep `test/js` and `test/` for the edited ids (`robert_vance`, `gareth_price`, `dee_bay`, `sam_whitlock`, `dee_tied`, HaX mapping counts) and update counts that move.
+- `combat_stats_golden.json`: no diff (`tools/combat-stats-dump.mjs` has no `koImmune` field; Vance gets no hostile block).
+- Grep `test/js` and `test/` (including the Rails goldens, since credits text changes) for the edited ids and texts (`robert_vance`, `gareth_price`, `dee_bay`, `sam_whitlock`, `dee_tied`, HaX mapping counts). Known hits: `test/js/m04-crew-records.test.mjs`, `test/js/m04-side-npcs.test.mjs` (counts filtered HaX mappings; should hold), `test/js/m04-vance-call.test.mjs`. Update counts that move.
+- New node test `test/js/m04-office-delta-credits.test.mjs`: evaluate the three new credits conditions and the unchanged `:233`, `:234`, `:240`, `:252` against tables of globals (only a hit; hit then KO; KO only; crew struck; Vance hit; none), asserting which lines show. Add any new static import to the harness copy lists.
 
 ### 10.2 Live proof runs
 
@@ -278,29 +271,27 @@ Write them into `office_life/DELTA_PROOF_RECIPE.md`, with `tmp/handover/missions
 
 **Run A1 (Vance's mug).** A1.1 force thirst 5 (`window.__test.needs.set('robert_vance','thirst',5)`): he sips within 10 s, `job.phase` reaches `using`, drift from spawn at most 2 px. A1.2 untouched for 10 min after first entering the ops office: at least one sip, drift at most 2 px, `returning` under 1 s allowed. A1.3 reload mid-sip: he is at post after reload.
 
-**Run A2 (Vance talk and clone).** A2.1 talk mid-sip (poll until `job.phase === 'using'`, then `converse` with a real tap from the front): the dialogue opens, he is within 12 px of spawn within 10 s of closing. A2.2 RFID clone mid-sip: the clone completes (the card-cloned global or item as the existing route expects). A2.3 the key route is unchanged: his keycard is given by the existing talk route.
+**Run A2 (Vance talk and clone).** A2.1 talk mid-sip (poll until `job.phase === 'using'`, then `converse` with a real tap from the front): the dialogue opens, he is within 12 px of spawn within 10 s of closing. A2.2 RFID clone mid-sip: the clone completes (`vance_card_cloned` false to true). A2.3 the key route is unchanged: his keycard is given by the existing talk route.
 
 **Run B (kettle pair during Vance).** B1 admit through the guard; within 60 s the pair reach the ops kettle (`ops_kettle_off` false). B2 note the pair's cells at the kettle against Vance's talk spot: neither stands on the cell the player uses to talk to Vance. B3 talk to Vance with the pair at the kettle: dialogue opens and closes normally; no pair bark shows over the dialogue. B4 clone his card with the pair present: clone completes.
 
 **Run C1 (hit Ibrahim).** C1.1 punch Ibrahim once (no KO): `office_staff_attacked` false to true, `aes_staff_off` true, HaX thread (`window.npcManager.getConversationHistory('agent_0x99')`) holds the 4.1 text once. C1.2 punch Joanne too: no second text. C1.3 neither leaves reception/ops (leash). C1.4 both pools silent for 3 min (barkLog shows no pool line).
 
-**Run C2 (hit Vance).** C2.1 punch Vance once: `robert_vance_attacked` false to true, 4.2 text once. C2.2 he swings back but stays in the ops office for 30 s (leash), keycard still held. C2.3 mug stops (`aes_staff_off`): no sip in 10 min.
+**Run C2 (hit Vance).** C2.1 punch Vance once: `robert_vance_attacked` false to true, 4.2 text once. C2.2 the player leaves to reception and waits 30 s: Vance never enters another room, keycard still held. C2.3 mug stops (`aes_staff_off`): no sip in 10 min.
 
 **Run C3 (punch the crew).** C3.1 punch Sam in Hall 2: HP unchanged, not hostile, `night_crew_struck` false to true, 4.3 text once. C3.2 punch Gareth: no second text. C3.3 sound the alarm through Vance (existing route): the crew still walk out.
 
-**Run D (credits).** Seed and reach credits through the real ending (or `window.endingCheck.openOptional()` as m03 did): D1 with only C1 done: the 4.1 credits line shows, "OFFICE STAFF: hurt" does not. D2 with Ibrahim KO'd after a hit: only "OFFICE STAFF: hurt". D3 with C2 and C3 done: both new lines show; "ALL THIRTEEN ON SITE WALKED OUT" still shows on a prevented attack with no KO.
+**Run T (room tone).** T1 SCADA room and plant room: the `server_room_ventilation` profile bed plays (read `window.soundManager`). T2 reception, ops office, workshop, security, dock: no profile bed (a hall's own loop may bleed through an open door, as on the base). T3 the kettle's `kettle_boil` plays when the pair use it, and does not drown dialogue.
 
-**Run T (room tone).** T1 SCADA room, Hall 1, Hall 2, plant room: the `server_room_ventilation` bed plays (read `window.soundManager`). T2 reception, ops office, workshop, security, dock: no bed. T3 the kettle's `kettle_boil` plays when the pair use it, and does not drown dialogue.
-
-**Run W (Sonnet walkthrough, briefing to credits).** One full play through the default route with no hits: nothing blocks or reorders; the mug, kettle pair and tone show; the ending warns before the debrief; credits show no new warning line.
+**Run W (Sonnet walkthrough, briefing to credits).** One full play through the default route: nothing blocks or reorders; the mug, kettle pair and tone show; the ending warns before the debrief. One punch on Ibrahim (no KO) early on, so the credits are checked live once: the 4.1 credits line shows, "OFFICE STAFF: hurt" does not, and no other new warning line shows. Credits only run after `conversation_closed:agent_0x99_debrief` (`:213`), so this is the only live credits check; the rest is the node test.
 
 Record each run in `office_life/DELTA_LIVE_<run>.md` and commit it.
 
 ## 11. Staged implementation
 
-- **Slice A (data):** 3.2 room tone, 3.3 comments, 6.1 pool gates, 4.1 to 4.3 globals, HaX mappings and credits lines, 2.3 `koImmune`. Static checks (10.1). Commit.
-- **Run M**, then **slice B (Vance):** 2.1 mug and needs, 2.2 leash, golden regenerate. Static checks. Commit.
-- **Slice C (live):** runs A1, A2, B, C1, C2, C3, D, T in that order, then W. Commit each record.
+- **Slice A (data):** 3.2 room tone, 3.3 comments, 6.1 pool gates, 4.1 to 4.3 globals, HaX mappings and credits lines, 2.3 `koImmune`, the credits node test. In the same commit, STORY_FACTS section 8 rows for the three globals and section 6 rows for the three credits lines (its rule 1). Static checks (10.1). Commit.
+- **Run M**, then **slice B (Vance):** 2.1 mug and needs. Static checks. Commit.
+- **Slice C (live):** runs A1, A2, B, C1, C2, C3, T in that order, then W. Commit each record.
 - **Build reviews:** R1 on opus55, later rounds as Sonnet deltas, stop at the first clean round.
 - **Docs (section 12).**
 
@@ -310,6 +301,6 @@ Fallback for 2.1 as stated there. If `koImmune` turns out to stop the S2 Dee swa
 
 - `office_life/DELTA_HANDOVER.md`: status, commits, results, notes for the story stream.
 - November `office_life/HANDOVER.md`: add a short header that points to `DELTA_HANDOVER.md` and records that the November open items landed (L8 `8eab4897a6`, KO playthrough `e9de2be1a1`, voicing 30/30 cached). Do not rewrite the rest.
-- `STORY_FACTS.md`: section 3 rows for Gareth Price, Dee Okafor and Sam Whitlock (night crew, bay 2B; voices Schedar, Sulafat, Achird); section 8 rows for the three new globals; section 9 item 9 marked fixed ("I'm on nobody's list."). Section 1's own rules for edits apply.
+- `STORY_FACTS.md` (beyond slice A's rows): section 3 rows for Gareth Price, Dee Okafor and Sam Whitlock (night crew, bay 2B); section 9 item 9 marked fixed ("I'm on nobody's list."). Section 1's own rules for edits apply.
 - Regenerate and commit m04's dungeon graph; restore any other scenario's regenerated graph.
 - Keep `mission.json` at `"playtest": "not_ready"`.
