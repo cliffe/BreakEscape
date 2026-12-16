@@ -75,8 +75,7 @@
 .lpb-case,
 .lpb-score-btn,
 .lpb-attach-btn,
-.lpb-inspect-btn,
-.lpb-root .cc-button {
+.lpb-inspect-btn {
     min-height: 44px;
     padding: 8px 14px;
     cursor: pointer;
@@ -382,7 +381,6 @@
 .lpb-link-btn[disabled] { opacity: 0.6; cursor: default; }
 
 .lpb-closing-card { margin-top: 14px; }
-.lpb-closing-card .cc-button { border-color: #2f7d4f; }
 .lpb-done-btn { margin-top: 12px; border-color: var(--ui-accent, #ffcc44); }
 
 /* ── choice panel ── */
