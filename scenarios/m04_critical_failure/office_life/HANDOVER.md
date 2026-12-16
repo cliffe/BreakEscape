@@ -1,5 +1,8 @@
 # m04 office life: build-phase handover (after R3 and the dialogue review)
 
+> December update: the delta pass is in `DELTA_HANDOVER.md` (plan `DELTA_PLAN.md`). November's open items have landed: L8 Restart `8eab4897a6`, the KO-route playthrough `e9de2be1a1`, voicing of all 30 clips (cached). The text below is the November record and is not rewritten.
+
+
 Branch `build/ol-m04`, worktree `.claude/worktrees/p-ol-m04`, head ff6d8e6b0 (main merged in, 18 November) when last updated. Keyless server on :3097, puma PID 2162290, started from this worktree. Stop it by that PID when the live work is done.
 
 ## Done this session

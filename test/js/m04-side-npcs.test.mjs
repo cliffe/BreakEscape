@@ -117,7 +117,12 @@ test('blackout text: the hunt line needs Relay not defeated; a defeated Relay ge
     assert.match(down.condition, /operative_relay_defeated === true/);
     // F1 (post-rework playtest) appended three plant-door warnings after it.
     const idx = hax.eventMappings.indexOf(down);
-    assert.ok(hax.eventMappings.slice(idx + 1).every(m => m.eventPattern === 'door_unlocked'));
+    // The office delta (4.1 to 4.3) then appended nine mappings after the door warnings.
+    const after = hax.eventMappings.slice(idx + 1);
+    assert.ok(after.slice(0, 3).every(m => m.eventPattern === 'door_unlocked'));
+    const delta = after.slice(3);
+    assert.equal(delta.length, 9);
+    assert.ok(delta.every(m => /^m04 office delta/.test(m._comment || '')));
     assert.ok(down.sendTimedMessage.message.split(/\s+/).length <= 25);
     assert.equal(down.setGlobal.blackout_on, true);
 });

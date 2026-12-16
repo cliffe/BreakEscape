@@ -82,9 +82,12 @@ Pronouns: "text" = in player-visible text; "style" = voice style, gender field o
 | Voltage ("Voltage (Critical Mass)") | Critical Mass field lieutenant, "Blackout's field lead"; former grid engineer, mid-forties, Johannesburg | he (text) | plant room, at the bench | in person | Alnilam |
 | Ibrahim Diallo | Office IT support lead, 40s; off the rota | he (style: gender field) | reception / ops office | in person; barks; exchanges | Sadaltager |
 | Joanne Pell | Training and inductions coordinator, late 40s, Leicester; calls the player "duck", "love" | she (style: gender field) | reception | in person; barks; exchanges | Zephyr |
+| Gareth Price ("Gareth") | Night-shift foreman of the Hall 2 crew, 50s, Cardiff; punchable but `koImmune` (office delta) | he (style: gender field) | Battery Hall 2, bay 2B | in person; walks out on `crew_warned` | Schedar (shared with the security guard, a story-stream note) |
+| Dee Okafor ("Dee") | Module-swap technician, 30s, Croydon with a light Nigerian inflection; two records: `dee_bay` in Hall 2, `dee_tied` in the SCADA room after the Dee swap (`crew_hurt`); both `koImmune` | she (style: gender field) | Battery Hall 2, then SCADA room | in person; one bark | Sulafat |
+| Sam Whitlock ("Sam") | Module-swap technician, 20s, Nottingham; `koImmune` | he (style: gender field) | Battery Hall 2, bay 2B | in person; two barks; walks out on `crew_warned` | Achird |
 | Narrator | Scene directions | n/a | n/a | n/a | Algenib |
 
-Unseen: Dr James Mercer, "Blackout", leads Critical Mass and signs the casualty models (`brief`); The Architect (no name, no pronoun in text; Voltage: "You'll never find him" uses he); Loom (Social Fabric contact, recipient of Voltage's log and the safehouse card); the nine night crew and their foreman; Victoria Sterling and Danny Foster (m03 imports, briefing and debrief only).
+Unseen: Dr James Mercer, "Blackout", leads Critical Mass and signs the casualty models (`brief`); The Architect (no name, no pronoun in text; Voltage: "You'll never find him" uses he); Loom (Social Fabric contact, recipient of Voltage's log and the safehouse card); the other six night crew; Victoria Sterling and Danny Foster (m03 imports, briefing and debrief only).
 
 ## 4. What each character knows, and when
 
@@ -176,6 +179,9 @@ The mission always reaches the debrief; no timer ends the run (`sc` timers comme
 | Vent, crew out | casualties_occurred | credits "CASUALTIES: two on the dropped feed. Hall 2 was empty when it went"; `closing` "Two on the feed before the grid caught up. It could have been fifty." |
 | Vent on the early-alarm clock | vented_by_alarm_clock | `closing` "Your alarm started his clock. Bank B and two on the feed are what it cost." |
 | Anyone on site knocked out | *_ko | credits "EVERYONE ON SITE GOT OUT ALIVE: not all of them on their own feet"; office staff: "OFFICE STAFF: hurt, and that's on you" |
+| Ibrahim or Joanne hit, not knocked out | office_staff_attacked (and aes_staff_off) | credits "OFFICE STAFF: struck by us, and they'll remember it" (hidden once either is knocked out); HaX text "Those two aren't on tonight's rota" |
+| Vance hit, not knocked out | robert_vance_attacked (and aes_staff_off) | credits "ROBERT VANCE: struck in his own office, by us" (hidden once he is knocked out); HaX text "Hands off Vance" |
+| A night crew member punched (they are `koImmune`: no damage, no KO) | night_crew_struck | credits "NIGHT CREW: one of them took a swing from us"; HaX text "Those are site workers, not ENTROPY"; "ALL THIRTEEN ON SITE WALKED OUT" still holds |
 
 ### Voltage
 | Route | Needs | Globals | Stated in |
@@ -226,6 +232,9 @@ Arrest needs `operative_static_defeated`: a player who talked Static aside canno
 | cell_alerted | Cipher's radio call got out | `cipher` ink assignment (synced by the engine observer) | `relay` |
 | blackout_named | Player has heard Blackout's name | `brief`, `volt`, `closing`, marked layout pickup | credits |
 | disclosure_choice | full / quiet / partial | `closing` | credits |
+| office_staff_attacked | Ibrahim or Joanne was hit (set on the first hit, short of a KO or not) | mappings on `npc_attacked:ibrahim_diallo` / `joanne_pell` (HaX, appended last) | credits, HaX text |
+| robert_vance_attacked | Vance was hit | mapping on `npc_attacked:robert_vance` (HaX, appended last) | credits, HaX text |
+| night_crew_struck | A night crew member (gareth_price, dee_bay, sam_whitlock, dee_tied) was punched and shrugged it off | mappings on `npc_shrugged_off:<id>` (HaX, appended last) | credits, HaX text |
 
 Ink variables that are declared in `globalVariables` sync to the game state on assignment without a `#set_global` tag (`public/break_escape/js/systems/npc-conversation-state.js`, observeGlobalVariableChanges).
 
@@ -241,7 +250,7 @@ Exported to m05: voltage_captured, voltage_escaped, casualties_occurred, disclos
 6. **Eleven vs thirteen. REFUTED as different memberships; one residual.** Voltage's eleven ("the duty engineer, and the man on the gate") and the credits comment's eleven (Vance and the gate guard) are the same people: the duty engineer is Vance (`sc` layout map "Duty engineer's round... (R. Vance)"). Thirteen adds Ibrahim and Joanne, who are off the rota; the debrief says "two of them not on anyone's list". Residual: `mj` description "Eleven people are on site" is an out-of-world line and is wrong now that office staff are on site; HaX's "Eleven people on site" (`brief`) is her rota figure. Suggest: `mj` "Thirteen people are on site" or "eleven on the rota".
 7. **Vent at 14 min vs T+12m. CONFIRMED, comment only.** `vphone` comment "racks vent (T+12m, likely mid-finale)" is stale; the timer is 840000 ms (14 min) and `volt` comments say 14. Not player-facing. Suggest: fix the comment.
 8. **Relay's "midnight" vs the 22:00-06:00 shift. REFUTED.** `vance:vance_crew_offer` "Your contractor wanted the halls clear from midnight. I said no." Relay is repeating OptiGrid's request, which Vance refused. A player who meets Relay before Vance hears it without that context; optional polish only.
-9. **Joanne "Nobody knows I'm in". CONFIRMED.** `ibrahim:ex_not_on_the_rota` "Inductions today. Nobody knows I'm in." vs `joanne` "Robert said I could use the sofa." and `ibrahim:ex_stay_out_of_the_halls` "Robert says keep out of the halls." Suggest: "I'm not on anyone's list." (matches the debrief).
+9. **Joanne "Nobody knows I'm in". FIXED IN GAME (November R4 rewording; the line now reads "Inductions today. I'm on nobody's list.", cached).** Was CONFIRMED. `ibrahim:ex_not_on_the_rota` "Inductions today. Nobody knows I'm in." vs `joanne` "Robert said I could use the sofa." and `ibrahim:ex_stay_out_of_the_halls` "Robert says keep out of the halls." Suggest: "I'm not on anyone's list." (matches the debrief).
 10. **Cloned card name vs "Level 2 workshop card". CONFIRMED, cosmetic.** One card, three names: RFID card "Workshop Card Level 2" (the card_cloned mapping matches this exact name, so do not rename it without the mapping), dropped item "Workshop Keycard (Level 2)", HaX's "Workshop Keycard (relayed copy)". All open the same lock. Suggest: align the player-visible names only if the mapping condition changes with them.
 11. **Ink globals "synced" without #set_global. REFUTED.** `cipher` and `relay` assign `cell_alerted` and `cipher_walked` with `~` only; both are declared in `sc` globalVariables, and the engine's observer writes any declared global to the game state on assignment (`npc-conversation-state.js` observeGlobalVariableChanges), so the `global_variable_changed:cipher_walked` mapping fires. Not proven live in this pass.
 12. **crew_warned vs crew_warned_early. REFUTED.** Two globals: `crew_warned` (Vance's ink and phone, #set_global) is what every character reads; `crew_warned_early` is added by a mapping when the alarm comes before the mapping and only starts the longer timer pair and the debrief's "It started your clock early".

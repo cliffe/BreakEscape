@@ -238,6 +238,9 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           { "text": "CASUALTIES: the Hall 2 night crew, and the dropped feed", "style": "warning", "condition": "globalVars.crew_lost" },
           { "text": "CASUALTIES: two on the dropped feed. Hall 2 was empty when it went", "style": "warning", "condition": "globalVars.casualties_occurred && !globalVars.crew_lost" },
           { "text": "OFFICE STAFF: hurt, and that's on you", "style": "warning", "condition": "globalVars.ibrahim_ko || globalVars.joanne_ko" },
+          <%# m04 office delta 4.1 and 4.3: a hit short of a KO, and a punch on the night crew. %>
+          { "text": "OFFICE STAFF: struck by us, and they'll remember it", "style": "warning", "condition": "globalVars.office_staff_attacked && !globalVars.ibrahim_ko && !globalVars.joanne_ko" },
+          { "text": "NIGHT CREW: one of them took a swing from us", "style": "warning", "condition": "globalVars.night_crew_struck" },
           { "text": "" },
           { "text": "── DECISIONS ──", "style": "section-header" },
           <%# Post-rework playtest F11: the banner names Blackout only once the player has met the name. %>
@@ -248,8 +251,9 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           <%# Blind m04: the debrief says he had the alarm on his desk when he was told and it was never sounded; the credits agree. %>
           { "text": "ROBERT VANCE: told the truth, but the evacuation alarm stayed on his desk", "style": "entry", "condition": "globalVars.vance_is_ally && !globalVars.crew_warned && !globalVars.crew_lost && !globalVars.robert_vance_ko && globalVars.attack_prevented" },
           { "text": "ROBERT VANCE: never told, the cover held all night", "style": "entry", "condition": "globalVars.vance_spoken && !globalVars.vance_is_ally && !globalVars.robert_vance_ko" },
-          { "text": "ROBERT VANCE: never met, you went round him", "style": "entry", "condition": "!globalVars.vance_spoken && !globalVars.vance_is_ally && !globalVars.robert_vance_ko" },
+          { "text": "ROBERT VANCE: never met, you went round him", "style": "entry", "condition": "!globalVars.vance_spoken && !globalVars.vance_is_ally && !globalVars.robert_vance_ko && !globalVars.robert_vance_attacked" },
           { "text": "ROBERT VANCE: knocked down in his own office, by us", "style": "warning", "condition": "globalVars.robert_vance_ko" },
+          { "text": "ROBERT VANCE: struck in his own office, by us", "style": "warning", "condition": "globalVars.robert_vance_attacked && !globalVars.robert_vance_ko" },
           { "text": "GATE GUARD: knocked out at his own desk, doing his job by the book", "style": "warning", "condition": "globalVars.security_guard_ko" },
           { "text": "CIPHER: walked off the job when you told him about the night crew", "style": "entry", "condition": "globalVars.cipher_walked" },
           { "text": "STATIC: stood aside, and left with Voltage", "style": "entry", "condition": "globalVars.static_left && !globalVars.static_left_alone" },
@@ -628,6 +632,12 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
   "lighting": { "enabled": true, "defaultMode": "on", "ambient": "#b8bfce" },
 <%# Office life (office_life/PLAN.md): reception cooler, ops-office kettle and the two off-roster office staff. %>
   "officePresets": true,
+<%# m04 office delta 3.2: machine-room bed for the SCADA room and the plant room only. The halls set their own loop; the office rooms stay unmapped at 04:05. %>
+  "roomTone": true,
+  "roomToneTypes": {
+    "room_aes_control": "server",
+    "room_aes_plant": "server"
+  },
   "ttsPregenerateChatter": true,
   "rooms": {
     "main_entrance": {
@@ -1536,7 +1546,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             },
 <%# Office life (PLAN.md 2.7, 2.11): the kettle gate and the trouble and evacuation switches for the two
                 off-roster office staff. Appended last so no saved onceOnly index moves. ops_kettle_off starts true and
-                opens once Vance is met and his card is in hand; aes_staff_off closes it again and keeps both machines
+                opens when the guard admits the player (7b2d86a8c7), or once Vance is met and his card is in hand; aes_staff_off closes it again and keeps both machines
                 off for the night; aes_staff_evacuated hides the pair on the next room entry. No || here. %>
             { "eventPattern": "global_variable_changed:vance_met", "condition": "value === true && globalVars.vance_provided_keycard === true && !globalVars.aes_staff_off", "onceOnly": true, "setGlobal": { "ops_kettle_off": false } },
             { "eventPattern": "global_variable_changed:vance_provided_keycard", "condition": "value === true && globalVars.vance_met === true && !globalVars.aes_staff_off", "onceOnly": true, "setGlobal": { "ops_kettle_off": false } },
@@ -1573,9 +1583,19 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             { "_comment": "m04 S2-05c: Dee swap, HaX text (not voiced, 19 words).", "eventPattern": "global_variable_changed:crew_hurt", "condition": "value === true", "onceOnly": true, "sendTimedMessage": { "delay": 2000, "message": "Gareth's on the ops line. One of his crew, Dee, went to find the lights and didn't come back." } },
             { "_comment": "m04 S3-46: how the player can sound the alarm (not voiced, 21 words); follows the crew hint text.", "eventPattern": "global_variable_changed:crew_hint_texted", "condition": "value === true && globalVars.crew_warned !== true && globalVars.robert_vance_ko !== true && globalVars.racks_vented !== true && globalVars.attack_prevented !== true", "onceOnly": true, "sendTimedMessage": { "delay": 40000, "skipIfGlobal": "crew_warned", "message": "The halls' alarm is the ops-desk klaxon. The call points run through the BMS panel they own, and they'd see it." } },
             { "_comment": "m04 S7-24: alerted, but Relay is already down: the blackout text without the hunt (not voiced, 20 words).", "eventPattern": "global_variable_changed:attack_mechanism_known", "condition": "value === true && globalVars.voltage_neutralised !== true && globalVars.cell_alert_1 === true && globalVars.operative_relay_defeated === true", "onceOnly": true, "setGlobal": { "blackout_on": true }, "sendTimedMessage": { "delay": 10000, "message": "Lights are gone in both halls. Voltage saw you on his server. Relay is down, so nobody is hunting you.", "skipIfGlobal": "attack_prevented" } },
-            { "_comment": "Post-rework playtest F1: warn before the plant door opens onto a two-on-one. Appended last (index rule). Static is always inside; Relay is only a threat while she is up and the cell is alerted. Not voiced (phone text).", "eventPattern": "door_unlocked", "condition": "data.connectedRoom === 'plant_room' && globalVars.operative_static_defeated !== true && globalVars.cell_alert_1 === true && globalVars.operative_relay_defeated !== true", "onceOnly": true, "sendTimedMessage": { "delay": 1200, "message": "Static's inside, and Relay will be on your back before you reach the laptop. Two at once. Hold Q to block. Don't go in hurt." } },
-            { "_comment": "Post-rework playtest F1: the same warning for the unalerted case. Static only. Appended last (index rule).", "eventPattern": "door_unlocked", "condition": "data.connectedRoom === 'plant_room' && globalVars.operative_static_defeated !== true && globalVars.cell_alert_1 !== true", "onceOnly": true, "sendTimedMessage": { "delay": 1200, "message": "Static's inside with Voltage, and he'll fight if you push. Hold Q to block, and don't go in hurt if you can help it." } },
-            { "_comment": "Post-rework playtest F1: alerted, but Relay is already down. Static only. Appended last (index rule). No parentheses in conditions.", "eventPattern": "door_unlocked", "condition": "data.connectedRoom === 'plant_room' && globalVars.operative_static_defeated !== true && globalVars.cell_alert_1 === true && globalVars.operative_relay_defeated === true", "onceOnly": true, "sendTimedMessage": { "delay": 1200, "message": "Static's inside with Voltage, and he'll fight if you push. Hold Q to block, and don't go in hurt if you can help it." } }
+            { "_comment": "Post-rework playtest F1: warn before the plant door opens onto a two-on-one. Appended last (index rule). Static is always inside; Relay is only a threat while she is up and the cell is alerted. Not voiced (phone text).", "eventPattern": "door_unlocked", "condition": "data.connectedRoom === 'plant_room' && globalVars.operative_static_defeated !== true && globalVars.cell_alert_1 === true && globalVars.operative_relay_defeated !== true", "onceOnly": true, "sendTimedMessage": { "delay": 1200, "message": "Static's inside, and Relay is still hunting you. Hold Q to block. Don't go in hurt: there's a first aid kit in the workshop." } },
+            { "_comment": "Post-rework playtest F1: the same warning for the unalerted case. Static only. Appended last (index rule).", "eventPattern": "door_unlocked", "condition": "data.connectedRoom === 'plant_room' && globalVars.operative_static_defeated !== true && globalVars.cell_alert_1 !== true", "onceOnly": true, "sendTimedMessage": { "delay": 1200, "message": "Static's inside with Voltage, and he'll fight if you push. Hold Q to block. Don't go in hurt: there's a first aid kit in the workshop." } },
+            { "_comment": "Post-rework playtest F1: alerted, but Relay is already down. Static only. Appended last (index rule). No parentheses in conditions.", "eventPattern": "door_unlocked", "condition": "data.connectedRoom === 'plant_room' && globalVars.operative_static_defeated !== true && globalVars.cell_alert_1 === true && globalVars.operative_relay_defeated === true", "onceOnly": true, "sendTimedMessage": { "delay": 1200, "message": "Static's inside with Voltage, and he'll fight if you push. Hold Q to block. Don't go in hurt: there's a first aid kit in the workshop." } },
+            <%# m04 office delta 4.1 to 4.3, appended last (index rule). A hit short of a KO on the off-rota pair, on Vance, and a punch on the koImmune night crew each set one global and send one HaX text (phone texts, not voiced). %>
+            { "_comment": "m04 office delta 4.1: a hit on the off-rota pair, short of a KO, is recorded.", "eventPattern": "npc_attacked:ibrahim_diallo", "onceOnly": true, "setGlobal": { "office_staff_attacked": true } },
+            { "_comment": "m04 office delta 4.1", "eventPattern": "npc_attacked:joanne_pell", "onceOnly": true, "setGlobal": { "office_staff_attacked": true } },
+            { "_comment": "m04 office delta 4.1: one text, whoever was hit first.", "eventPattern": "global_variable_changed:office_staff_attacked", "condition": "value === true", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "Those two aren't on tonight's rota and they aren't ENTROPY. Leave them be. Walk out of the room and they'll stop swinging." } },
+            { "_comment": "m04 office delta 4.2: a hit on Vance, short of a KO, is recorded.", "eventPattern": "npc_attacked:robert_vance", "onceOnly": true, "setGlobal": { "robert_vance_attacked": true }, "sendTimedMessage": { "delay": 2500, "message": "Hands off Vance. We need the facility manager on our side, not on the floor." } },
+            { "_comment": "m04 office delta 4.3: the crew are koImmune; a punch on any of them is recorded.", "eventPattern": "npc_shrugged_off:gareth_price", "onceOnly": true, "setGlobal": { "night_crew_struck": true } },
+            { "_comment": "m04 office delta 4.3", "eventPattern": "npc_shrugged_off:dee_bay", "onceOnly": true, "setGlobal": { "night_crew_struck": true } },
+            { "_comment": "m04 office delta 4.3", "eventPattern": "npc_shrugged_off:sam_whitlock", "onceOnly": true, "setGlobal": { "night_crew_struck": true } },
+            { "_comment": "m04 office delta 4.3", "eventPattern": "npc_shrugged_off:dee_tied", "onceOnly": true, "setGlobal": { "night_crew_struck": true } },
+            { "_comment": "m04 office delta 4.3: one text.", "eventPattern": "global_variable_changed:night_crew_struck", "condition": "value === true", "onceOnly": true, "sendTimedMessage": { "delay": 2500, "message": "Those are site workers, not ENTROPY. Keep your hands off them." } }
           ]
         },
         {
@@ -1719,7 +1739,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           "needsCompany": { "groups": ["aes_office"] },
           "chatterCooldownMin": 2,
           "chatter": {
-            "coffee": ["Two sugars, and don't tell anyone.", "This kettle is older than my car.", "Is there any milk that isn't sour?", "These desktops take an age to image.", "Third cup, imaging's at forty per cent."]
+            "coffee": { "lines": ["Two sugars, and don't tell anyone.", "This kettle is older than my car.", "Is there any milk that isn't sour?", "These desktops take an age to image.", "Third cup, imaging's at forty per cent."], "requireGlobal": { "aes_staff_off": false } }
           },
 <%# Exchanges (office_life/SPOKEN_LINES.md): read in order, the first unheard one whose gates hold plays when the pair
     meet at the kettle with the first line's speaker in earshot. The knots are in his ink; his storyPath is required. %>
@@ -1736,7 +1756,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             { "eventPattern": "global_variable_changed:guard_admitted", "condition": "value === true && !globalVars.aes_staff_off && !globalVars.ibrahim_ko", "delayMs": 12000, "onceOnly": true, "needs": { "set": { "caffeine": 20 } } },
             { "eventPattern": "room_entered:operations_office", "condition": "data.previousRoom !== 'main_entrance' && !globalVars.ops_kettle_off", "delayMs": 2000, "cooldown": 150000, "needs": { "set": { "caffeine": 20 } } },
             { "eventPattern": "global_variable_changed:crew_warned", "condition": "value === true && !globalVars.ibrahim_ko", "onceOnly": true, "bark": "Alarm. Right, leave the desktops, we're going." },
-            { "eventPattern": "global_variable_changed:aes_staff_off", "condition": "value === true && !globalVars.crew_warned && !globalVars.ibrahim_ko", "onceOnly": true, "bark": "Right. I'm touching nothing till somebody tells me what that was." },
+            { "eventPattern": "global_variable_changed:aes_staff_off", "condition": "value === true && !globalVars.crew_warned && !globalVars.ibrahim_ko && !globalVars.office_staff_attacked", "barkDelay": 1500, "onceOnly": true, "bark": "Right. I'm touching nothing till somebody tells me what that was." },
             { "eventPattern": "room_entered:*", "condition": "globalVars.aes_staff_evacuated === true", "onceOnly": true, "setVisible": false }
           ]
         },
@@ -1762,7 +1782,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           "needsCompany": { "groups": ["aes_office"] },
           "chatterCooldownMin": 2,
           "chatter": {
-            "coffee": ["Proper brew, none of that cooler stuff.", "Who leaves teabags in the sink?", "Who's moved my mug again, duck?", "I'll be needing another one of these.", "Is that the last of the biscuits?"]
+            "coffee": { "lines": ["Proper brew, none of that cooler stuff.", "Who leaves teabags in the sink?", "Who's moved my mug again, duck?", "I'll be needing another one of these.", "Is that the last of the biscuits?"], "requireGlobal": { "aes_staff_off": false } }
           },
           "needs": {
             "thirst": { "initial": 90, "decayPerMin": 1.5, "urgentAt": 30, "jitterPct": 15 },
@@ -1772,7 +1792,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
             { "eventPattern": "room_entered:main_entrance", "condition": "data.previousRoom === 'operations_office' && !globalVars.aes_staff_off", "delayMs": 2000, "cooldown": 150000, "needs": { "set": { "thirst": 20 } } },
             { "eventPattern": "npc_use_started:ops_kettle", "condition": "data.npcId === 'ibrahim_diallo' && !globalVars.ops_kettle_off", "cooldown": 150000, "needs": { "set": { "caffeine": 20 } } },
             { "eventPattern": "global_variable_changed:crew_warned", "condition": "value === true && !globalVars.joanne_ko", "onceOnly": true, "bark": "That's the alarm. Coats on, out we go." },
-            { "eventPattern": "global_variable_changed:aes_staff_off", "condition": "value === true && !globalVars.crew_warned && !globalVars.joanne_ko", "onceOnly": true, "bark": "Nobody's inducting anyone this morning, are they?" },
+            { "eventPattern": "global_variable_changed:aes_staff_off", "condition": "value === true && !globalVars.crew_warned && !globalVars.joanne_ko && !globalVars.office_staff_attacked", "barkDelay": 1500, "onceOnly": true, "bark": "Nobody's inducting anyone this morning, are they?" },
             { "eventPattern": "room_entered:*", "condition": "globalVars.aes_staff_evacuated === true", "onceOnly": true, "setVisible": false }
           ]
         }
@@ -1848,6 +1868,9 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           },
           "globalVarOnKO": "robert_vance_ko",
           "taskOnKO": "meet_robert_vance",
+<%# Office life delta 2.1 DROPPED (DELTA_HANDOVER.md): no at-post mug and no needs block. The mug drew as a cluster of
+    mugs on the floor by his empty chair while he stood mid-room; seating him is unsafe (sofa leaves a 14 px gap in front
+    of the chair, so no front talk cell). The desk's own mug is room-map dressing. Vance stays a plain post NPC. %>
           "rfidCard": {
             "card_id": "facility_keycard_level1",
             "rfid_protocol": "EM4100",
@@ -1909,7 +1932,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           "text": "MEMORANDUM\n\nFROM: Regional Infrastructure Budget Office\nTO: All Storage Sites\nRE: Budget Reductions\n\nAll sites must reduce operational budgets by 12%. Priority: keep export availability up. Deferrable: OT security upgrades, contractor oversight.\n\nVance's handwritten note: 'How am I supposed to keep the OT network safe with these cuts?'",
           "observations": "Budget memo explaining the security gaps ENTROPY exploited"
         },
-<%# Office life (PLAN.md 2.7, 3): the ops-office kettle. Off until Vance is met and his card is in hand (ops_kettle_off). %>
+<%# Office life (PLAN.md 2.7, 3): the ops-office kettle. ops_kettle_off starts true and opens when the guard admits the player (7b2d86a8c7), or once Vance is met and his card is in hand. %>
         {
           "type": "kettle",
           "id": "ops_kettle",
@@ -1970,6 +1993,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           "storyPath": "scenarios/m04_critical_failure/ink/m04_npc_dee_okafor.json",
           "currentKnot": "start",
           "behavior": { "initiallyHidden": true },
+          "koImmune": true,
           "eventMappings": [
             { "_comment": "m04 S2-05b: the Dee swap, show half. Chained on the global, never by re-testing the hunt. She is not hostile, so this is a plain show.", "eventPattern": "global_variable_changed:crew_hurt", "condition": "value === true", "onceOnly": true, "setVisible": true },
             { "_comment": "m04 S2-08: freed, she walks out to the ops office and is hidden.", "eventPattern": "global_variable_changed:dee_freed", "condition": "value === true", "onceOnly": true, "walkOut": { "to": "operations_office" } },
@@ -2107,6 +2131,15 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
               "description": "Erlang/OTP SSH foothold evidence submitted - unauthenticated remote code execution proven"
             }
           ]
+        },
+<%# m04 office delta W3 balance: one heal before Static. A takeable first_aid_kit1 heals 40 by type (consumables.js); pick it up, then use it from the inventory. The position is an estimate on the free floor between the bench and the tool case; the proof run checks it. HaX's plant-door texts point here. %>
+        {
+          "type": "first_aid_kit1",
+          "id": "workshop_first_aid_kit",
+          "name": "First Aid Kit",
+          "position": { "x": 5.8, "y": 8.3 },
+          "takeable": true,
+          "observations": "A green first aid kit from the workshop's safety station: dressings, cold packs, painkillers. Use it from your inventory if you get hurt."
         },
         {
           "type": "notes",
@@ -2775,6 +2808,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 10 },
           "storyPath": "scenarios/m04_critical_failure/ink/m04_npc_gareth_price.json",
           "currentKnot": "start",
+          "koImmune": true,
           "eventMappings": [
             { "_comment": "m04 S2-06a: the crew leave on the alarm, west through Hall 1.", "eventPattern": "global_variable_changed:crew_warned", "condition": "value === true", "onceOnly": true, "walkOut": { "to": "battery_hall_1" } },
             { "_comment": "m04 S2-07a: unwarned, the crew are behind the wall when Bank B vents.", "eventPattern": "global_variable_changed:racks_vented", "condition": "value === true && globalVars.crew_warned !== true", "onceOnly": true, "setVisible": false },
@@ -2794,6 +2828,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           "spriteVisemes": "assets/characters/ngozi_adeyemi_visemes.png",
           "avatar": "assets/characters/ngozi_adeyemi_headshot.png",
           "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 10 },
+          "koImmune": true,
           "eventMappings": [
             { "_comment": "m04 S2-02: one line when the player comes in (voiced, 3 words).", "eventPattern": "room_entered:battery_hall_2", "condition": "globalVars.crew_warned !== true && globalVars.crew_hurt !== true && globalVars.racks_vented !== true", "onceOnly": true, "barkDelay": 4500, "bark": "Mind the cables." },
             { "_comment": "m04 S2-05a: the Dee swap, hide half. Runs on the player's next room change that is not Hall 2 or the SCADA room, so she never vanishes on screen. The only setGlobal of crew_hurt in the scenario. Conditions are the global grammar, no parentheses.", "eventPattern": "room_entered", "condition": "data.roomId !== 'battery_hall_2' && data.roomId !== 'scada_control_room' && globalVars.dee_window_over === true && globalVars.relay_hunting === true && globalVars.crew_warned !== true && globalVars.crew_hurt !== true && globalVars.operative_relay_defeated !== true && globalVars.voltage_neutralised !== true", "onceOnly": true, "setVisible": false, "setGlobal": { "crew_hurt": true } },
@@ -2813,6 +2848,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
           "spriteSheet": "kofi_mensah",
           "avatar": "assets/characters/kofi_mensah_headshot.png",
           "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 10 },
+          "koImmune": true,
           "eventMappings": [
             { "_comment": "m04 S2-04: two barks when the player comes in (voiced, 8 and 5 words).", "eventPattern": "room_entered:battery_hall_2", "condition": "globalVars.crew_warned !== true && globalVars.racks_vented !== true", "onceOnly": true, "barkDelay": 2500, "bark": "Foreman says the hall's been sour all night." },
             { "_comment": "m04 S2-04", "eventPattern": "room_entered:battery_hall_2", "condition": "globalVars.crew_warned !== true && globalVars.racks_vented !== true", "onceOnly": true, "barkDelay": 7000, "bark": "Not my job to ask." },
@@ -3454,6 +3490,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
     "operative_static_defeated": false,
     "security_guard_ko": false,
     "robert_vance_ko": false,
+    "robert_vance_attacked": false,
     "voltage_captured": false,
     "voltage_escaped": false,
     "voltage_fight_started": false,
@@ -3564,7 +3601,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
         have cipher_engaged / static_engaged / guard_hostile / voltage_fight_started). %>
     "relay_engaged": false,
 
-    <%# Office life (PLAN.md 2.7, 2.12, 7): ops_kettle_off starts true and opens once Vance is met and his card is in hand;
+    <%# Office life (PLAN.md 2.7, 2.12, 7): ops_kettle_off starts true and opens when the guard admits the player (7b2d86a8c7), or once Vance is met and his card is in hand;
         aes_staff_off (trouble or evacuation) closes it and keeps the cooler off; aes_staff_evacuated hides the pair.
         ibrahim_ko / joanne_ko feed the credits and the debrief. heard_ex_* are set by the engine. %>
     "ops_kettle_off": true,
@@ -3572,6 +3609,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
     "aes_staff_evacuated": false,
     "ibrahim_ko": false,
     "joanne_ko": false,
+    "office_staff_attacked": false,
     "heard_ex_six_oclock": false,
     "heard_ex_not_on_the_rota": false,
     "heard_ex_stay_out_of_the_halls": false,
@@ -3588,6 +3626,7 @@ jump_server_ip = vm_ip_for.call('bms_jump_server', '192.168.100.10')
     "relay_hunting": false,
     "dee_window_over": false,
     "crew_hurt": false,
+    "night_crew_struck": false,
     "dee_freed": false,
     "vance_number_given": false,
     "vance_lied_escort": false,
