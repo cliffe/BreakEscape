@@ -171,7 +171,7 @@ Credits (read in order, not by index):
 - Add `&& !globalVars.qdc_staff_struck` to the conditions of "Nobody on staff hurt" (`:289`) and "Nobody else on staff hurt" (`:290`).
 - New line after `:294`:
 ```
-{ "text": "QDC STAFF: STRUCK, ON YOUR ACCOUNT", "style": "warning", "condition": "globalVars.qdc_staff_struck && !globalVars.patricia_ko && !globalVars.owen_ko && !globalVars.lisa_ko && !globalVars.halloran_ko && !globalVars.thandiwe_ko && !globalVars.niamh_ko && !globalVars.bernadette_ko" },
+{ "text": "QDC STAFF: struck, on your account", "style": "warning", "condition": "globalVars.qdc_staff_struck && !globalVars.patricia_ko && !globalVars.owen_ko && !globalVars.lisa_ko && !globalVars.halloran_ko && !globalVars.thandiwe_ko && !globalVars.niamh_ko && !globalVars.bernadette_ko" },
 ```
   A knock-out keeps its own line and no "STRUCK" line; the section never prints a bare heading (one of "Nobody...", "STRUCK" or a KO line always holds).
 
@@ -276,7 +276,7 @@ Keyless server from the worktree on a free port (not 3000, 3001, 3085, 3086, 309
 | R4 Break-room hit | (a) hit Niamh while seated: `qdc_staff_upset` and `qdc_staff_struck` true once each, HaX text once; (b) no `npc_chatted` and no exchange line for 3 min, stations off; (c) Thandiwe's talk opens on "Stay away from me, please." and exits |
 | R5 Pair mid-use | (a) Thandiwe and Niamh at the espresso in phase `using`: hit one; the other's next pool line does not play; (b) Lisa hit, not knocked out: leash holds in the break room, text once, a talk tap on Lisa gives the "past talking" toast, and Niamh's talk opens on her upset line and exits; a second talk with Niamh plays the upset line again, once, and exits (no loop inside one talk) |
 | R6 Evening and torres_seen | (a) fresh game, enter the server room with no trouble: Bernadette appears, `ex_late_again` plays once; (b) fresh game, hit Thandiwe before the server room, then enter it: Bernadette's talk opens on her upset line and exits, `ex_late_again` does not play; (c) fresh game, hit `torres_seen` mid-walk: record whether he chases, finishes `walkOut`, sets `torres_sighted`, and whether he can be knocked out (4.3) |
-| R7 Credits | Seed the ending through the bridge (with `--complete-task` for the main tasks, since `--set` does not replay `unlockAim`): (a) struck, no KO: "QDC STAFF: STRUCK, ON YOUR ACCOUNT", no "Nobody on staff hurt"; (b) Owen KO: the KO line, no "STRUCK"; (c) nobody touched: "Nobody on staff hurt" |
+| R7 Credits | Seed the ending through the bridge (with `--complete-task` for the main tasks, since `--set` does not replay `unlockAim`): (a) struck, no KO: "QDC STAFF: struck, on your account", no "Nobody on staff hurt"; (b) Owen KO: the KO line, no "STRUCK"; (c) nobody touched: "Nobody on staff hurt" |
 | R8 Room tone | (a) break room `room_tone_started` and `kitchen_tone` plays; (b) open office `office_ambient` low; (c) server room and data centre ventilation bed; (d) reception and corridor: no profile bed |
 
 ### 10.3 Sonnet walkthrough

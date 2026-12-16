@@ -1,4 +1,4 @@
-// m05 office delta (4.1): the "QDC STAFF: STRUCK, ON YOUR ACCOUNT" credits line, and the two
+// m05 office delta (4.1): the "QDC STAFF: struck, on your account" credits line, and the two
 // "Nobody (else) on staff hurt" lines it displaces, for every staff-harm route.
 // Run through the repo's own credits code: closing-sequence.js (imported as is) with the music-events
 // evaluator (evaluateCondition, cut out of scenario-music-events.js by source text, not retyped). The
@@ -47,16 +47,16 @@ const rows = (g) => {
     return found.sequence.map((l) => l.text);
 };
 
-const STRUCK = 'QDC STAFF: STRUCK, ON YOUR ACCOUNT';
+const STRUCK = 'QDC STAFF: struck, on your account';
 const NOBODY = 'Nobody on staff hurt';
 const NOBODY_ELSE = 'Nobody else on staff hurt';
 const KO_LINES = {
     patricia_ko: 'PATRICIA MORGAN: A&E, on your account',
     owen_ko: 'OWEN GALLAGHER: concussion, on your account',
     lisa_ko: 'LISA PARK: off work with a head injury',
-    thandiwe_ko: 'A MEMBER OF STAFF: HURT, ON YOUR ACCOUNT',
-    niamh_ko: 'A MEMBER OF STAFF: HURT, ON YOUR ACCOUNT',
-    bernadette_ko: 'A MEMBER OF STAFF: HURT, ON YOUR ACCOUNT',
+    thandiwe_ko: 'A MEMBER OF STAFF: hurt, on your account',
+    niamh_ko: 'A MEMBER OF STAFF: hurt, on your account',
+    bernadette_ko: 'A MEMBER OF STAFF: hurt, on your account',
     // Halloran's line depends on the fate; END is turn_double_agent.
     halloran_ko: 'DR RUTH HALLORAN: off work, her division one short',
 };
