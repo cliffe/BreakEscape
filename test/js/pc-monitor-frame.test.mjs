@@ -1799,14 +1799,15 @@ test('R4 m2: the reader measures its own note, so a resize keeps the chin; a sha
         const m = pcMonitorMetrics(800, 600, { postitHeight: 52 });
         assert.ok(m.bezel.chin > pcMonitorMetrics(800, 600).bezel.chin, 'the note needs a taller chin');
         assert.equal(document.querySelector('.pc-monitor').style.height, `${m.height}px`, 'the chin still holds the note at the new size');
-        // The reader's chin button notes the post-it and comes back to the file
+        // The reader's chin button adds the post-it in place: this file stays open, no Notes minigame
         let noted = null;
-        window.startNotesMinigame = (item, text) => { noted = { item, text }; };
+        window.addNote = (title, text) => { noted = { title, text }; return { title, text, read: false }; };
+        window.startNotesMinigame = () => { throw new Error('the Notes minigame must not open'); };
         document.getElementById('minigame-notebook-postit').click();
-        assert.equal(noted.item.scenarioData.name, 'Postit Note - Hot desk PC');
+        assert.equal(noted.title, 'Postit Note - Hot desk PC');
         assert.match(noted.text, /Sam: sokafor \/ x/);
-        assert.equal(window.pendingTextFileReturn?.pcScreen?.postitNote, 'Sam: sokafor / x', 'back to this file, note and all');
-        window.pendingTextFileReturn = null;
+        assert.equal(document.getElementById('minigame-notebook-postit').disabled, true, 'the button reads as added');
+        assert.equal(window.pendingTextFileReturn, null, 'no hand-over to the Notes minigame');
         mg.cleanup();
 
         // A share window opened from that PC's desktop
@@ -1824,7 +1825,7 @@ test('R4 m2: the reader measures its own note, so a resize keeps the chin; a sha
         assert.equal(share.pcScreenExtras().pcScreen.postitNote, 'Sam: sokafor / x', 'and a file opened from the share keeps it');
         noted = null;
         document.getElementById('minigame-notebook-postit').click();
-        assert.equal(noted.item.scenarioData.name, 'Postit Note - Hot desk PC');
+        assert.equal(noted.title, 'Postit Note - Hot desk PC');
         assert.doesNotMatch(noted.text, /CONTAINER CONTENTS/, 'the PC\'s note, not the share\'s file list');
         share.cleanup?.();
     } finally {
