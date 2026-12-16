@@ -81,7 +81,7 @@ test('Esc on a forced call does nothing; otherwise back from a thread, close fro
 test('phone-chat wiring: Esc, the back arrow and every story end honour disableClose', () => {
     const src = read('minigames/phone-chat/phone-chat-minigame.js');
     const keys = src.slice(src.indexOf('handleKeyPress(event)'), src.indexOf('async start()'));
-    assert.match(keys, /phoneEscapeAction\(this\.ui\.getCurrentView\(\), this\.params\)/);
+    assert.match(keys, /phoneEscapeAction\(this\.ui\?\.getCurrentView\?\.\(\), this\.params\)/);
     assert.match(src, /backButton\.style\.display = 'none'/);
     assert.match(src, /'click', \(\) => \{\s*\n\s*if \(phoneCloseLocked\(this\.params\)\) return;\s*\n\s*this\.closeConversation\(\);/);
     // Every "story is over without an exit tag" spot releases a forced call
