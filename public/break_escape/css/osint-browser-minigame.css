@@ -79,13 +79,37 @@
 
 .ob-case,
 .ob-props-open,
-.ob-props-close,
-.cc-button {
+.ob-props-close {
     min-width: 88px;
     min-height: 44px;
     font-family: 'GNF', monospace;
     cursor: pointer;
 }
+
+/* The "What is this?" disclosure (concept-card.js, shared with the landing-page builder): a text
+   link with a triangle marker, not a framed button. No frame, no radius; GNF; 44px tap height. */
+.cc-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    margin: 0;
+    padding: 0 4px;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    color: inherit; /* the card sits on dark chrome in one view and a light page in another */
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    text-align: left;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+}
+.cc-button::before { content: '\25B8'; text-decoration: none; display: inline-block; }
+.cc-button[aria-expanded="true"]::before { content: '\25BE'; }
+.cc-button:hover { filter: brightness(1.25); }
 
 .ob-answer {
     margin: 8px 14px 0;
