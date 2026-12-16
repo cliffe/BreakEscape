@@ -193,12 +193,6 @@ Gary</value>
             <input into="strings_to_encode">
               <value>ST. CATHERINE'S HOSPITAL - BACKUP AND RECOVERY PROCEDURES
 
-OFFLINE RECOVERY KEYS
-Location: Emergency escrow safe (physical security)
-Access: 4-digit PIN
-PIN: the hospital's founding year -- never changed, flagged at three audits
-Holder of record: IT Director
-
 RESTORE CATALOGUE
 Location: index published read-only on this box's FTP service
 Purpose: identifies the last clean snapshot. The recovery console will not

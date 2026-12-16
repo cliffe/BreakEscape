@@ -256,7 +256,7 @@ Gary Whitlock: And when the write-up says the administrator failed to maintain h
 }
 {not gary_box_said and not ghost_device_taken:
     ~ gary_box_said = true
-    Gary Whitlock: And that grey box over there isn't ours. It's been blinking since three.
+    Gary Whitlock: And that grey box over there isn't ours. It's been blinking since three tonight.
 }
 -> gary_news ->
 + {not gave_keycard} [I need into the server room. What's it going to take?]
@@ -474,7 +474,7 @@ Gary Whitlock: The backup box login's on that list. The vendor said never change
 
 Gary Whitlock: One more thing. Filing cabinet, behind you.
 
-Gary Whitlock: Every warning I sent and every answer I got. A year of it.
+Gary Whitlock: Every warning I sent and every answer I got. Six months of it.
 
 Gary Whitlock: It's locked, and I lost the key somewhere around 2022. That tells you how this department's resourced.
 
@@ -546,7 +546,11 @@ Gary Whitlock: If you can get into it, take the lot. Better your hands than the 
 
 + {gave_keycard} [I should get on.]
     {gary_trusts_player:
-        Gary Whitlock: Go on. And... thanks. For reading them.
+        {gary_evidence_recovered:
+            Gary Whitlock: Go on. And... thanks. For reading them.
+        - else:
+            Gary Whitlock: Go on. Mind how you go.
+        }
     - else:
         Gary Whitlock: Yeah.
     }
