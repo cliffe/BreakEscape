@@ -664,7 +664,8 @@ It isn't. Full disclosure is one researcher publishing one flaw, in full, to eve
 His notice was the coordinated kind: vendor first, time to fix it, then the public. This is every weapon we hold, handed out at once.
 The cells get it first. Oh-four-hundred, UTC. Two hours ahead of everyone else.
 // VM e2e M1: the box holds a list of his defences grouped by sector, with the flaws we logged and never reported. No addresses or doors.
-And a list of his defences at Tomb Gamma is on here, sector by sector. Every one built from an entry in the stolen database, and the flaws we logged and never reported.
+And a list of his defences at Tomb Gamma is on here, sector by sector.
+Every one built from an entry in the stolen database, and the flaws we logged and never reported.
 Analysis guessed hundreds dead. They guessed low.
 His own estimate, in his papers: one thousand one hundred to two thousand six hundred in the first month. He's signed it.
 {m06_minder_walked:
