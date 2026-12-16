@@ -217,7 +217,7 @@ Thandiwe Moyo: Stay away from me, please.
 #exit_conversation
 -> choices
 ```
-Do not end the knot with `-> DONE` (it breaks the never-ends structure) or with a bare `-> choices` without setting `hub_quiet` (the line loops). On a later talk `hub_quiet` is true and the existing quiet branch plays, as after a goodbye.
+Do not end the knot with `-> DONE` (it breaks the never-ends structure) or with a bare `-> choices` without setting `hub_quiet` (the line loops). After the exit tag the divert reaches the existing quiet branch, which resets `hub_quiet` to false and prints nothing (as after a goodbye). So every later talk starts at the guard again: the upset line plays once per talk, never twice inside one talk, and keeps playing for the rest of the game. That is intended: a staff member who has seen trouble says the same short brush-off each time.
 
 The three lines:
 - `m05_npc_thandiwe_moyo.ink`: `Thandiwe Moyo: Stay away from me, please.` The guard is the first line of `choices`.
@@ -269,10 +269,11 @@ Keyless server from the worktree on a free port (not 3000, 3001, 3085, 3086, 309
 | Run | Checks |
 |---|---|
 | R1 Owen's mug | (a) first natural sip within 4 real min of load, pose `drink`; (b) 10 min: drift at most 2 px, no `npc_left_post`, no walk; (c) RFID clone mid-sip completes; (d) a reload mid-sip puts him at post |
+| RM Owen's mug, picture | Numbers can pass while the picture fails, so this run needs shots, saved under `tmp/handover/missions/m05_office/` and looked at. (a) a shot of Owen at his post, idle, with the mug on the desk beside him; (b) a shot mid-sip (pose `drink`): the mug is on the desk surface (not on the floor, not under the desk), within about one body width of where he stands, and he is plainly at his desk; (c) the mug reads as Owen's, not a cluster of mugs on the floor next to an empty chair (the m04 failure). The art is the `dirty_mugs1` cluster on the desk's right end, overlapping the desk phone by design; that is accepted. If a shot shows the floor, a mug far from him, or a mug hidden under the desk, re-measure once (Fallback in section 11), and if that does not fix it drop 2.1. |
 | R2 Owen leash and trouble | (a) hit Owen once, run into the corridor: he does not follow through the door and walks back; (b) `qdc_staff_struck` false to true once, HaX text once; (c) no `npc_use_started:owen_mug` for 5 min after; (d) break-room pools still speak (`qdc_staff_upset` stays false) |
 | R3 Patricia and Halloran | (a) hit Patricia once: leash holds in her office, `qdc_staff_struck` true, text once; (b) fresh game, hit Halloran once: leash holds in the lab, text once; (c) knock Patricia out in her office: HaX relay still rings, items drop in her office |
 | R4 Break-room hit | (a) hit Niamh while seated: `qdc_staff_upset` and `qdc_staff_struck` true once each, HaX text once; (b) no `npc_chatted` and no exchange line for 3 min, stations off; (c) Thandiwe's talk opens on "Stay away from me, please." and exits |
-| R5 Pair mid-use | (a) Thandiwe and Niamh at the espresso in phase `using`: hit one; the other's next pool line does not play; (b) Lisa hit, not knocked out: leash holds in the break room, text once, a talk tap on Lisa gives the "past talking" toast, and Niamh's talk opens on her upset line and exits; a second talk with Niamh plays her quiet branch, not the upset line again |
+| R5 Pair mid-use | (a) Thandiwe and Niamh at the espresso in phase `using`: hit one; the other's next pool line does not play; (b) Lisa hit, not knocked out: leash holds in the break room, text once, a talk tap on Lisa gives the "past talking" toast, and Niamh's talk opens on her upset line and exits; a second talk with Niamh plays the upset line again, once, and exits (no loop inside one talk) |
 | R6 Evening and torres_seen | (a) fresh game, enter the server room with no trouble: Bernadette appears, `ex_late_again` plays once; (b) fresh game, hit Thandiwe before the server room, then enter it: Bernadette's talk opens on her upset line and exits, `ex_late_again` does not play; (c) fresh game, hit `torres_seen` mid-walk: record whether he chases, finishes `walkOut`, sets `torres_sighted`, and whether he can be knocked out (4.3) |
 | R7 Credits | Seed the ending through the bridge (with `--complete-task` for the main tasks, since `--set` does not replay `unlockAim`): (a) struck, no KO: "QDC STAFF: STRUCK, ON YOUR ACCOUNT", no "Nobody on staff hurt"; (b) Owen KO: the KO line, no "STRUCK"; (c) nobody touched: "Nobody on staff hurt" |
 | R8 Room tone | (a) break room `room_tone_started` and `kitchen_tone` plays; (b) open office `office_ambient` low; (c) server room and data centre ventilation bed; (d) reception and corridor: no profile bed |
@@ -284,7 +285,7 @@ One run from briefing to credits with office life on: Patricia, Owen (clone his 
 ## 11. Staged implementation
 
 1. Slice A (data): 3.2 room tone, 6.1 pool gates, 4.1 global, five HaX mappings and the credits changes. Static checks 10.1. Commit by explicit path.
-2. Slice B (people): 2.1 Owen's fields and `owen_mug` with the measured values, 2.2 leashes, the combat golden. Render the open office and look at the mug. Static checks. Commit.
+2. Slice B (people): 2.1 Owen's fields and `owen_mug` with the measured values, 2.2 leashes, the combat golden. Render the open office and look at the mug (the visual pass in 10.2 Run M repeats this live). Static checks. Commit.
 3. Slice C (lines): 6.2 three ink edits, compile, routes, dialogue review, voice. Commit inks, compiled JSON and audio by explicit path.
 4. Slice D (live): 10.2 runs R1 to R8, then 10.3. Fixes as follow-up commits.
 5. Build reviews per the skill: R1 on opus55, then Sonnet deltas; stop at the first clean round.
