@@ -178,7 +178,10 @@ TWIN_OBJECT_FILL = {
 TWIN_NPC_STORIES = {"ded_l_menon": "scenarios/test_eh_lodge_art/ink/menon.json",
                     "ded_l_barman": "scenarios/test_eh_lodge_art/ink/bar_kwame.json",
                     "ded_l_oduya": "scenarios/test_eh_lodge_art/ink/bar_oduya.json",
-                    "ded_l_wrona": "scenarios/test_eh_lodge_art/ink/bar_wrona.json"}
+                    "ded_l_wrona": "scenarios/test_eh_lodge_art/ink/bar_wrona.json",
+                    # fix 3 (proof P3): the office's Siobhan had no story, so a tap on her, her keyboard or the booking
+                    # sheet (the taps that open her) showed an Error card. Main's twin has the same gap.
+                    "ded_l_secretary": "scenarios/test_eh_lodge_art/ink/office_secretary.json"}
 
 
 def pre(s):
