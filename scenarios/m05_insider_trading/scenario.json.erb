@@ -2454,7 +2454,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "puzzle_graph_note": "PASS 4 fix 16: hangs the VM flag chain off the server room in the dungeon graph",
           "observations": "An admin workstation wired into the research network. You plug in your audit toolkit. QDC's Bludit research portal is somewhere on this subnet.",
           "hacktivityMode": <%= vm_context && vm_context['hacktivity_mode'] ? 'true' : 'false' %>,
-          "vm": <%= vm_object('attack_vm', {"id":5,"title":"kali","ip":"172.16.0.3","enable_console":true}) %>,
+          "vm": <%= vm_object('attack_vm', {"id":5,"title":"attack_vm","ip":"172.16.0.3","enable_console":true}) %>,
           "showPostit": true,
           "postitNote": "user: kali\npassword: kali"
         },
@@ -3179,7 +3179,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "puzzle_graph_role": "item",
           "takeable": true,
           "readable": true,
-          "text": "PROJECT HEISENBERG - PACKAGE CONTENTS\nStaged by: badge #4471\n\n- quantum-safe_key_material_v3.tar.gpg - lattice-based key exchange parameters, production candidate set\n- dispatch_network_rollout_schedule.xlsx - National Emergency-Services Dispatch Network (999 call routing), phased cutover dates by region including key-rotation windows\n- handover_note.txt - sloppy admin credential note from the research portal\n\nImpact assessment (ENTROPY copy):\n- Hold the dispatch network's key material through a rotation window\n- Force a degraded routing path for ambulance, fire and police dispatch\n- Retain the capability. Not for resale.\n\nProjected casualties: 30-45 excess civilian deaths, first rollout wave",
+          "text": "PROJECT HEISENBERG - PACKAGE CONTENTS\nStaged by: badge #4471\n\n- quantum-safe_key_material_v3.tar.gpg - lattice-based key exchange parameters, production candidate set\n- dispatch_network_rollout_schedule.xlsx - National Emergency-Services Dispatch Network (999 call routing), phased cutover dates by region including key-rotation windows\n- handover_note.txt - handover note from the research portal\n\nImpact assessment (ENTROPY copy):\n- Hold the dispatch network's key material through a rotation window\n- Force a degraded routing path for ambulance, fire and police dispatch\n- Retain the capability. Not for resale.\n\nProjected casualties: 30-45 excess civilian deaths, first rollout wave",
           "observations": "Manifest of what badge #4471 is staging for upload, with the projected casualties",
           "onRead": { "setVariable": { "found_manifest": true } }
         }

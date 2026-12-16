@@ -1,3 +1,5 @@
+> Superseded (16 Dec): written before the four-flag build. The bonus flag, credentials in the note and the manager-username arrangement it describes are gone. Current facts: STORY_FACTS.md and the SecGen XML.
+
 # m05 Insider Trading — SecGen/VM consistency review
 
 Reviewer: automated `mission-secgen-review` pass. Audience: the author.
