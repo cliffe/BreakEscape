@@ -1,0 +1,199 @@
+#!/usr/bin/env python3
+"""A9 bar, office and cloakroom props, all by script (0 generations).
+
+  python3 tools/eh_art/make_bar_office_cloak_props.py [--out-dir <dir>]
+
+Recoloured old catalogue sprites (same size and alpha, never resized): counter, back shelf, spirits rack, chairs,
+dartboard, filing cabinet, bookcase, low cupboard, settle, peg board. Repainted tables (A8 repaint_table): the three
+round bar tables, the secretary desk, the side table. Drawn: the two night windows' rain, the three hanging cloaks (one
+with its hood up: a closed cowl, no face), the boot rack. Square to the walls. Deterministic.
+"""
+import argparse
+import os
+import sys
+
+import numpy as np
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from make_vestry_library_shells import recolour_oak  # noqa: E402
+from make_foyer_hall_props import repaint_table, darken, _noise  # noqa: E402
+
+ROOT = os.path.join(HERE, "..", "..")
+OBJ = os.path.join(ROOT, "public", "break_escape", "assets", "objects")
+TBL = os.path.join(ROOT, "public", "break_escape", "assets", "tables")
+
+# key: (source sprite, folder, size, how)
+RECOLOURS = {
+    "eh_lodge_serving_counter": ("lodge_gb_bar_counter1", OBJ, (112, 30), 0.85),
+    "eh_lodge_back_shelf": ("lw_credenza1", OBJ, (64, 36), 0.85),
+    "eh_lodge_spirits_rack": ("drinks_cabinet1", OBJ, (44, 46), 0.8),
+    "eh_lodge_snug_chair_e": ("lw_chair_e1", OBJ, (17, 32), 0.8),
+    "eh_lodge_snug_chair_w": ("lw_chair_w1", OBJ, (17, 32), 0.8),
+    "eh_lodge_dartboard_old": ("uni_dartboard1", OBJ, (16, 16), 0.55),
+    "eh_lodge_filing_cabinet_oak": ("filing_cabinet", OBJ, (27, 54), 0.8),
+    "eh_lodge_bookcase_low": ("bookcase", OBJ, (43, 50), 0.8),
+    "eh_lodge_low_cupboard": ("lw_credenza1", OBJ, (64, 36), 0.8),
+    "eh_lodge_settle": ("lodge_gb_bench1", OBJ, (60, 31), 0.8),
+    "eh_lodge_peg_board": ("lodge_hook_board1", OBJ, (84, 14), 0.75),
+}
+TABLES = {   # repaint_table
+    "eh_lodge_round_table": ("cafe_table_round1", OBJ, (34, 31), 3),
+    "eh_lodge_secretary_desk": ("lodge_gb_wide_table1", OBJ, (116, 40), 7),
+    "eh_lodge_side_table": ("smalldesk2", TBL, (32, 41), 9),
+}
+
+
+def seat_oxblood(img):
+    """Chair seats: the lighter, red-leaning pixels of the recoloured chair go to dark oxblood."""
+    a = np.array(img).astype(int)
+    lum = a[:, :, :3].sum(axis=2) // 3
+    m = (a[:, :, 3] > 0) & (lum > 50)
+    a[m, 0] = np.minimum(255, a[m, 0] + 22)
+    a[m, 1] = np.maximum(0, a[m, 1] - 12)
+    a[m, 2] = np.maximum(0, a[m, 2] - 12)
+    return Image.fromarray(a.astype(np.uint8), "RGBA")
+
+
+def make_sash_window():
+    """40x40 night window: oak frame, black glass with a faint cold sheen and rain streaks, a cross of glazing bars,
+    a stone sill. Square to the wall."""
+    w = h = 40
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    px = im.load()
+    frame, lit, line = (74, 50, 32), (112, 80, 52), (14, 9, 6)
+    for y in range(h):
+        for x in range(w):
+            px[x, y] = line + (255,)
+    for y in range(1, h - 1):
+        for x in range(1, w - 1):
+            px[x, y] = frame + (255,)
+    for x in range(1, w - 1):
+        px[x, 1] = lit + (255,)
+    for y in range(1, h - 4):
+        px[1, y] = lit + (255,)
+    for y in range(36, 39):                                  # sill
+        for x in range(0, w):
+            px[x, y] = (96, 94, 92, 255) if y == 36 else (62, 60, 60, 255)
+    for y in range(5, 34):
+        for x in range(5, 35):
+            n = _noise(x, y, 4)
+            px[x, y] = (10 + max(0, n) // 3, 16 + max(0, n) // 2, 26 + max(0, n)) + (255,)
+    for y in range(5, 34):                                  # rain streaks
+        for x in (9, 14, 22, 27, 31):
+            if (y + x * 3) % 7 < 3:
+                px[x, y] = (46, 64, 88, 255)
+    for x in range(5, 35):                                   # glazing bars
+        px[x, 19] = px[x, 20] = frame + (255,)
+    for y in range(5, 34):
+        px[19, y] = px[20, y] = frame + (255,)
+    return im
+
+
+CLOAK = {"coal": ((22, 24, 28), (34, 38, 44), (12, 13, 16)),
+         "green": ((24, 32, 28), (36, 48, 42), (13, 18, 16)),
+         "brown": ((38, 28, 22), (54, 41, 32), (20, 15, 12))}
+
+
+def make_cloak(kind, hood=False):
+    """16x36 long hanging garment: a peg head at the top (iron), a narrow shoulder, cloth falling to the hem with two
+    folds and a lit left edge. hood=True: a closed cowl bunched over the pegs, wider and deeper, a darker fold line and
+    no opening, no face."""
+    w, h = 16, 36
+    base, lit, dark = CLOAK[kind]
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    px = im.load()
+    for y in range(h):
+        if hood and y < 9:
+            half = 3 + y // 2 if y < 5 else 5 + (y - 5) // 4
+        elif y < 3:
+            half = 3 + y
+        else:
+            half = 5 + min(2, (y - 3) // 12)
+        for x in range(8 - half, 8 + half):
+            if 0 <= x < w:
+                n = _noise(x, y, 7)
+                c = base
+                if x < 8 - half + 2:
+                    c = lit
+                if (x - 3) % 5 == 0 and y > 8:
+                    c = dark
+                px[x, y] = tuple(max(0, v + n // 4) for v in c) + (255,)
+    for y in range(h):                                        # outline
+        for x in range(w):
+            if px[x, y][3] and (x in (0, w - 1) or not px[x - 1, y][3] or not px[x + 1, y][3] or y in (h - 1,)):
+                px[x, y] = (8, 8, 10, 255)
+    if hood:
+        for x in range(4, 12):                                # a seam where the cowl folds, no opening
+            px[x, 6] = dark + (255,)
+    for x in (6, 7, 8, 9):                                    # peg head
+        px[x, 0] = (90, 90, 96, 255)
+        px[x, 1] = (60, 60, 66, 255)
+    return im
+
+
+def make_boot_rack():
+    """40x14 low oak tray on the floor with three pairs of dark boots seen from above, toes to the wall."""
+    w, h = 40, 14
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    px = im.load()
+    for y in range(h):
+        for x in range(w):
+            edge = x in (0, w - 1) or y in (0, h - 1)
+            px[x, y] = ((16, 11, 8) if edge else (58, 40, 28)) + (255,)
+    for i in range(3):
+        x0 = 4 + i * 12
+        for dx, col in ((0, (26, 22, 20)), (5, (30, 25, 22))):
+            for y in range(3, 12):
+                for x in range(x0 + dx, x0 + dx + 4):
+                    px[x, y] = col + (255,)
+            for x in range(x0 + dx, x0 + dx + 4):
+                px[x, 11] = (12, 10, 9, 255)
+            px[x0 + dx, 3] = (58, 48, 40, 255)
+    return im
+
+
+def tuned(img, mean):
+    """Scale RGB so the opaque mean luma is `mean` (tables 30-40)."""
+    a = np.array(img).astype(float)
+    m = a[:, :, 3] > 0
+    cur = (a[m][:, :3] @ np.array([0.299, 0.587, 0.114])).mean()
+    return darken(img, mean / cur) if cur else img
+
+
+def build_all():
+    out = {}
+    for key, (src, folder, size, mul) in RECOLOURS.items():
+        img = recolour_oak(os.path.join(folder, src + ".png"))
+        assert img.size == size, (key, img.size)
+        img = darken(img, mul)
+        if key.startswith("eh_lodge_snug_chair"):
+            img = seat_oxblood(img)
+        if key in ("eh_lodge_serving_counter", "eh_lodge_back_shelf", "eh_lodge_low_cupboard", "eh_lodge_settle"):
+            img = tuned(img, 34)
+        out[key] = img
+    for key, (src, folder, size, seed) in TABLES.items():
+        img = Image.open(os.path.join(folder, src + ".png")).convert("RGBA")
+        assert img.size == size, (key, img.size)
+        out[key] = repaint_table(recolour_oak(os.path.join(folder, src + ".png")), seed=seed)
+    out["eh_lodge_sash_window"] = make_sash_window()
+    out["eh_lodge_hanging_cloak_a"] = make_cloak("coal")
+    out["eh_lodge_hanging_cloak_b"] = make_cloak("brown")
+    out["eh_lodge_hanging_cloak_hooded"] = make_cloak("green", hood=True)
+    out["eh_lodge_boot_rack"] = make_boot_rack()
+    return out
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out-dir", default=OBJ)
+    a = ap.parse_args(argv)
+    for key, img in build_all().items():
+        path = os.path.join(a.out_dir, key + ".png")
+        img.save(path)
+        print("wrote", key, img.size)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
