@@ -128,13 +128,35 @@ HALL_CROWD = [
     ("gwen", "Gwen Pryce", "female_office_worker_v2", (2.38, 7.12)),     # display case, west of it
     ("oduya", "Delphine Oduya", "female_blowse_v2", (2.1, 5.5)),       # west column, south of the pew, clear of the clock and the west door lane
     ("wrona", "Tomasz Wrona", "male_security_guard_v2", (8.5, 3.3)),    # north-east, south of the east door lane and beside Menon; reached up the open east lane
-    ("quayle", "Prof. Harriet Quayle", "female_scientist_v2", (7.5, 7.3)),  # south of the side table, clear of the bag and flight case
-    ("hargreaves", "Mei Lin Hargreaves", "female_telecom_v2", (4.9, 7.12)),   # aisle, south of the AV table
-    ("secretary", "Siobhan Doyle", "female_nurse1_v2", (6.1, 7.12)),          # aisle
+    # A9 fix 3 (R2 M2): the three aisle stand-ins are 48 px apart, feet to feet (Hargreaves 3.9, secretary 5.4, Quayle
+    # 6.9 on y 7.18 so her figure box keeps 32 px from the bag tap), after the fix-2 move left Hargreaves and the
+    # secretary 28.8 px apart and a Hargreaves tap opened Quayle.
+    ("quayle", "Prof. Harriet Quayle", "female_scientist_v2", (6.9, 7.18)),  # feet < 256; south of the side table, clear of the bag and flight case
+    ("hargreaves", "Mei Lin Hargreaves", "female_telecom_v2", (3.9, 7.12)),   # aisle, south of the AV table
+    ("secretary", "Siobhan Doyle", "female_nurse1_v2", (5.4, 7.12)),          # aisle
 ]
 # A8 diag: every stand-in has a one-line story so a tap opens a talk, not a "No story path" warning.
 HALL_CROWD_INK = {who: f"scenarios/test_eh_lodge_art/ink/hall_{who}.json"
                   for who in ("gwen", "oduya", "wrona", "quayle", "hargreaves", "secretary")}
+
+# A9: the bar's crowd. Oduya and Wrona are the bar's own NPCs (home points in the lodge); these four are the other
+# suspects the H2 needs list sends to the bar. Static stand-ins in the open floor south of the tables and east of the
+# counter, hidden rows (y >= 256) and the two door lanes (W x32-92, E x260-320, y64-118) left clear. Ids t_bar_<who>.
+BAR_CROWD = [
+    # Fix 2 (M1/M2): positions are tile coordinates of the sprite's position point; the FEET are 26 px lower
+    # (engine BODY_DY), so every row is chosen by feet y (< 256, the cloakroom's back wall hides rows 256-320).
+    # Fix 3 (R2 M1): the rule is the A8 hall figure box (x +/-10, y p-56..p+12) against every object's sprite box.
+    # A search of the whole floor (H/work/A9/fix3/feasible.py) found room for four such figures at most, not five, so
+    # Hargreaves leaves the bar (he stays in the hall). Feet (px): gwen (49.6,173.2) quayle (49.6,221.2)
+    # menon (214.4,246.8) secretary (246.4,195.6).
+    # Fix 4: a tap on a person must open that person. The engine lists every object whose top-left corner is within
+    # 32 px of the tap (core/game.js gatherInteractablesNearClick), so a stand-in's whole tap zone (figure plus 2 px
+    # slop) must be more than 32 px from all 15 bar objects. H/work/A9/fix4/feasible4.py: only x 9.2..9.45 (y 6.1..6.95)
+    # passes, room for one figure at 48 px spacing. Gwen, Menon and the secretary leave the bar (their ink is gone;
+    # Gwen/Menon/secretary stay in the hall). Feet (px): quayle (297.6,234.0).
+    ("quayle", "Prof. Harriet Quayle", "female_scientist_v2", (9.3, 6.5)),
+]
+BAR_CROWD_INK = {who: f"scenarios/test_eh_lodge_art/ink/bar_{who}.json" for who, *_ in BAR_CROWD}
 
 # A8 fix (proof findings c, d, e): twin-only fill-ins so a real tap shows what the art test needs to see. The real
 # lodge's flight case and bag are locked containers and the Wi-Fi card is a readable note (scenario_grep masks their
@@ -153,7 +175,25 @@ TWIN_OBJECT_FILL = {
          "readable": True, "text": "Test contents: a receipt."}],
         "observations": "A laptop bag, zipped shut."},
 }
-TWIN_NPC_STORIES = {"ded_l_menon": "scenarios/test_eh_lodge_art/ink/menon.json"}
+# Fix 2: the bar's own three NPCs (barman Kwame, Oduya, Wrona) had no story in the twin, so a tap opened "Error | Skip".
+# The real ones carry real ink the twin cannot run (globals and external functions), so each gets a one-line test story.
+TWIN_NPC_STORIES = {"ded_l_menon": "scenarios/test_eh_lodge_art/ink/menon.json",
+                    "ded_l_barman": "scenarios/test_eh_lodge_art/ink/bar_kwame.json",
+                    "ded_l_oduya": "scenarios/test_eh_lodge_art/ink/bar_oduya.json",
+                    "ded_l_wrona": "scenarios/test_eh_lodge_art/ink/bar_wrona.json",
+                    # fix 3 (proof P3): the office's Siobhan had no story, so a tap on her, her keyboard or the booking
+                    # sheet (the taps that open her) showed an Error card. Main's twin has the same gap.
+                    "ded_l_secretary": "scenarios/test_eh_lodge_art/ink/office_secretary.json",
+                    # fix 5 (run4b): the foyer steward had no story, so a tap on him showed "Error | Failed to load conversation".
+                    "ded_l_steward": "scenarios/test_eh_lodge_art/ink/foyer_steward.json",
+                    # fix 5 step 4: every other twin NPC had no story either. Quayle and Hargreaves (the vestry pair) reuse
+                    # the hall stand-in lines; the undercroft's sixteen figures share one line.
+                    "ded_l_quayle": "scenarios/test_eh_lodge_art/ink/hall_quayle.json",
+                    "ded_l_hargreaves": "scenarios/test_eh_lodge_art/ink/hall_hargreaves.json",
+                    **{f"ded_l_{k}": "scenarios/test_eh_lodge_art/ink/undercroft_figure.json" for k in (
+                        "robed_doorman_1", "robed_doorman_2", "rite_quayle", "rite_menon", "rite_oduya", "rite_wrona",
+                        "rite_hargreaves", "deep_1", "deep_2", "deep_3", "manifest_dim", "manifest_waking",
+                        "manifest_risen", "manifest_stands", "dagon_add", "manifest_fed")}}
 
 
 def pre(s):
@@ -185,7 +225,7 @@ def room_type(spec, rid, types):
     return spec["type"]
 
 
-def build(types="old", moved=True, hall_crowd=True):
+def build(types="old", moved=True, hall_crowd=True, bar_crowd=True):
     import lodge_rooms
     f = lodge_fields()
     rooms, flags = {}, {}
@@ -238,6 +278,13 @@ def build(types="old", moved=True, hall_crowd=True):
                                  "spriteTalk": f"assets/characters/{sprite[:-3]}_talk.png",
                                  "spriteVisemes": f"assets/characters/{sprite[:-3]}_visemes.png"}
                                 for who, name, sprite, (x, y) in HALL_CROWD)
+        if art_type and rid == "lodge_bar" and bar_crowd:
+            room["npcs"].extend({"id": f"t_bar_{who}", "displayName": name, "npcType": "person", "spriteSheet": sprite,
+                                 "position": {"x": x, "y": y},
+                                 "storyPath": BAR_CROWD_INK[who], "currentKnot": "start",
+                                 "spriteTalk": f"assets/characters/{sprite[:-3]}_talk.png",
+                                 "spriteVisemes": f"assets/characters/{sprite[:-3]}_visemes.png"}
+                                for who, name, sprite, (x, y) in BAR_CROWD)
         rooms[pre(rid)] = room
     # A4: the porch's south 64 px sit under the quay's open join, and the engine gives that overlap to the quay's ambient
     # fill (lighting.js fillAreas). A different porch ambient shows as a darker rectangle across the join, so the two
@@ -296,10 +343,12 @@ def main(argv=None):
     ap.add_argument("--types", choices=("old", "art", "built"), default="old")
     ap.add_argument("--hall-crowd", action=argparse.BooleanOptionalAction, default=True,
                     help="static stand-ins for the six suspects in the art hall (default on)")
+    ap.add_argument("--bar-crowd", action=argparse.BooleanOptionalAction, default=True,
+                    help="static stand-ins for five suspects in the art bar (default on)")
     ap.add_argument("--unmoved", action="store_true", help="keep the lodge's own light positions")
     ap.add_argument("--out", default=os.path.join(ROOT, "scenarios", "test_eh_lodge_art"))
     a = ap.parse_args(argv)
-    sc = build(a.types, moved=not a.unmoved, hall_crowd=a.hall_crowd)
+    sc = build(a.types, moved=not a.unmoved, hall_crowd=a.hall_crowd, bar_crowd=a.bar_crowd)
     os.makedirs(a.out, exist_ok=True)
     with open(os.path.join(a.out, "scenario.json.erb"), "w") as fh:
         json.dump(sc, fh, indent=2)

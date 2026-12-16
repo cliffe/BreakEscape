@@ -141,6 +141,27 @@
    "foot": 29,
    "source": "measured"
   },
+  "eh_lodge_back_shelf": {
+   "foot": 9,
+   "source": "measured"
+  },
+  "eh_lodge_low_cupboard": {
+   "foot": 33,
+   "source": "measured"
+  },
+  "eh_lodge_serving_counter": {
+   "foot": 17,
+   "source": "measured"
+  },
+  "eh_lodge_settle": {
+   "foot": 4,
+   "floor": 30,
+   "x": [
+    1,
+    59
+   ],
+   "source": "measured"
+  },
   "lodge_gb_bar_counter1": {
    "foot": 16,
    "source": "measured"
@@ -244,6 +265,9 @@
   "eh_lodge_exec_desk_bare",
   "eh_lodge_reading_table_lamp",
   "lodge_gb_porter_desk1",
-  "eh_lodge_porter_desk"
+  "eh_lodge_porter_desk",
+  "eh_lodge_round_table",
+  "eh_lodge_secretary_desk",
+  "eh_lodge_side_table"
  ]
 }
