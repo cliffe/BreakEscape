@@ -20,6 +20,7 @@ Each entry: a short title, where it came from, the idea in two or three sentence
 
 ## Engine and UI
 
+- **Tap mapping ignores camera zoom** (door-tap diagnosis, B4, 16 Dec; S). `game.js` ~2633-2637 and ~2664-2665 use `scrollX + pointer.x`: only test drivers zoom the camera today (no player path calls camera `setZoom`; checked 16 Dec). Switch to `pointer.worldX`/`worldY` if any player-facing zoom is added. See `tmp/handover/eh-art/work/B4/DOORTAP_DIAG.md`.
 - **Credits: pause the cyber filler ticker while log credits run** (sis02 release-gate playtest, 12 Dec; S to M). The cyber theme's `logMessages` ticker (`public/break_escape/js/music/credits-theme.js:70-77`, `bond-visualiser.js:1890-1900`) interleaves generic lines such as EVIDENCE PRESERVED with the scenario's own credits, so they read as part of the report. Pause the tick while `logCredits` credits are running, or allow a per-scenario `logMessages` override. A flat section header always shows alone for about 3.5 s (450 ms fade plus 3000 ms hold), which is normal.
 
 - **Voice the ca03 defend-queue calls** (ca03 voiced call, AC0 2026-11-24; M). The attack half's call with Leila is now a voiced phone call (3538b7dfa). The defend half (`scenarios/ca03_helpdesk_reset_defend`) still shows its queued help-desk calls as text cards. Voicing them needs engine work so a queue card can play as a voiced call (caller voice, TTS lines, the same call UI), then the call lines voiced and their routes tested.
