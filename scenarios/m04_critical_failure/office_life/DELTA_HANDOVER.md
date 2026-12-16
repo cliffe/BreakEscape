@@ -1,0 +1,34 @@
+# m04 office life: delta pass handover
+
+Branch `feat/m04-office-delta`, worktree `.claude/worktrees/m04-office`, base main `4fac7e4f53`. Brief: `tmp/handover/missions/briefs/m04_office_delta_plan_opus55.md` (main checkout). Scope: a DELTA plan to the m02/m03 standard after the December story rework. Not a rebuild. Plan phase only; a Sonnet agent builds.
+
+## Status (handover 1: context limit reached during the read)
+
+Reading done; no `DELTA_PLAN.md` yet; no review rounds run. The next agent writes `DELTA_PLAN.md` from the findings below (use `scenarios/m03_ghost_in_the_machine/office_life/PLAN.md` as the section template, and its `PROOF_RECIPE.md` as the proof-run template), then runs R1 on opus55.
+
+Read so far: the brief; `tmp/handover/be0/AGENT_RULES_1212.md`; `tmp/handover/OFFICE_LIFE_SKILL_DIGEST.md` (main checkout, gitignored; the brief's `docs/` path does not exist); m03 `PLAN.md` and `PROOF_RECIPE.md`; m04 `office_life/PLAN.md` and `HANDOVER.md`; m04 `STORY_FACTS.md`; the office-life parts of `scenario.json.erb`. Not yet read: m03 `HANDOVER.md`; the m04 ink of the two newcomers; the new crew NPC records; the skill's SKILL.md sections on D78/D84 and V4/V12.
+
+## Findings so far (line numbers are `scenarios/m04_critical_failure/scenario.json.erb` on 4fac7e4f53)
+
+1. **Room tone: gap applies.** `officePresets: true` at `:630`, no `roomTone`/`roomToneTypes` anywhere. Room types: `room_aes_reception` (`:634`), `room_aes_ops` (`:1811`), `room_aes_control` (`:1926`), `room_aes_workshop` (`:2015`), `room_aes_security` (`:2176`), `room_aes_hall1` (`:2267`), `room_aes_hall2` (`:2515`), `room_aes_plant` (`:2871`), `room_aes_dock` (`:3154`). Candidates to weigh: `server` for SCADA/halls/plant, `reception` for reception, `office` for ops. Night setting (04:05): m03 kept office rooms unmapped at night; check `public/break_escape/js/data/room-tones.json` profiles before choosing.
+2. **Cast has changed since the November build.** Story rework S1/S2 (c5311a97bb, 14 Dec) added crew records and twins: `dee_tied` (`:1958`, SCADA room), `operative_cipher` (`:2307`), `operative_relay` (`:2580`), `relay_hunter` (`:2677`), `voltage_floor` (`:2734`), `gareth_price` (`:2765`), `dee_bay` (`:2786`), `sam_whitlock` (`:2807`), all in the halls; ink `m04_npc_gareth_price.ink`, `m04_npc_dee_okafor.ink`. STORY_FACTS section 3 does not list Gareth, Dee or Sam yet. They need a D78 class row each (expected: plot-located / cutscene-like crew, no needs). The November plan's section 2A cast table is stale.
+3. **Holding NPCs:** Vance holds `vance_level1_keycard`, pinned by "I can't leave the desk". An at-post need (m02 `gary_mug`, m03 `ffion_mug`) is possible only if a mug-type source sits within `HOME_EPS` of his post `{x:5,y:7}` (`:1826`) and is private to him; the guard is a LOS witness (no). Decide and measure; fallback is no change.
+4. **Kettle gate changed in the story rework.** `agent_0x99` now has a fourth kettle mapping at `:1544`: `guard_admitted` opens `ops_kettle_off` (no Vance or card condition), and Ibrahim has a new first mapping at `:1736` (`guard_admitted`, 12 s, caffeine 20). So the kettle opens as soon as the guard admits the player, which undoes the November reason (Vance's meeting and the clone stay private, November PLAN 2.7). The comment at `:1912` ("Off until Vance is met and his card is in hand") and the ERB comment at `:1537` are stale. Find the commit that added it (`git log -S'guard_admitted' -- scenarios/m04_critical_failure/scenario.json.erb`) and its reason before deciding; at least fix the comments and re-check that the pair at the kettle cannot stand in the clone talk spot.
+5. **Pool gates (V12): gap applies.** Both pools are plain lists (Ibrahim `:1722`, Joanne `:1765`, five lines each) with no `requireGlobal`. Stations use `offWhen` (`reception_cooler` `aes_staff_off` `:1804`; `ops_kettle` `ops_kettle_off` `:1919`). Gate both on `{ "aes_staff_off": false }` (declared `false` at `:3571`), as m03 6.1.
+6. **Attack reactions: gap applies.** `npc_attacked:ibrahim_diallo` / `joanne_pell` (`:1545`, `:1546`) only set `aes_staff_off`. No own global, no HaX text, no credits line short of a KO (credits `:240` reads only `ibrahim_ko || joanne_ko`). The non-struck partner barks (`:1739`, `:1775`). Add `office_staff_attacked` (or per-person globals), one HaX text once, a credits line conditioned `attacked && !ko`, appended last on `agent_0x99`. Run `tools/check_mapping_index_drift.rb main`. V4/E1 probe status still to read (`scripts/validate_office_life.rb` `E1_PROBE_PASSED`).
+7. **Story re-check (gap 3).** STORY_FACTS section 9 item 9 flags `ex_not_on_the_rota` "Inductions today. Nobody knows I'm in." against Joanne's "Robert said I could use the sofa"; suggested "I'm not on anyone's list." Check the ink at head (commit b7f562245f touched an Ibrahim exchange line) and the barks at `:1738`, `:1739`, `:1774`, `:1775` against STORY_FACTS section 4 ("Joanne has Robert's leave to use the sofa and his word to keep out of the halls"). A changed voiced line needs re-voicing (allowed without asking from 22 Nov, per memory).
+8. **Room maps (gap 6):** not yet checked. Run `git log --since=2026-12-05 --oneline -- public/break_escape/assets/rooms/room_aes_*`. m04 has no screen-lock habit (no workstation), so only trip times and the kettle and cooler cells matter if a map changed.
+9. **Docs (gap 7):** November `HANDOVER.md` is stale: branch `build/ol-m04`, open items from 18 Nov (KO-route playthrough, L8 Restart, voicing of 24 clips). Check which landed (git log for `ibrahim_diallo` TTS clips, `LIVE_PROOF_8.md`/`LIVE_PROOF_9.md`) and say so in the delta plan's docs section; do not overwrite the November files.
+
+## Lessons to put in the plan (from the brief)
+
+Small proof runs (2 to 4 checks each, Haiku) plus one Sonnet walkthrough; barks read from `window.__test.combat.barkLog()` or `window.npcWorldBubbles.log`, never `drain`; a pass needs one false-to-true change, not exactly one event; hit NPCs with `behavior.hostile` fight back about every 2 s, so leash; new eventMappings go last.
+
+## Files of this pass
+
+- `DELTA_HANDOVER.md` (this file)
+- `DELTA_PLAN.md`, `DELTA_REVIEW_R<n>.md` (to come)
+
+## Owner calls
+
+None found so far.
