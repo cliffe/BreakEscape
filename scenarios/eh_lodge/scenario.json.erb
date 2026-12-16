@@ -4971,7 +4971,7 @@ CREDITS
               "id": "t_lodge_pq_proxy_log",
               "place": "the mail link log on the front-desk PC",
               "room": "lodge_foyer",
-              "closedBy": ["ops_flag_burned:members_proxy"]
+              "closedBy": ["lodge_proxy_log_burned"]
             },
             {
               "via": "trigger",
@@ -5128,7 +5128,7 @@ CREDITS
               "id": "t_lodge_pq_proxy_log",
               "place": "the mail link log on the front-desk PC",
               "room": "lodge_foyer",
-              "closedBy": ["ops_flag_burned:members_proxy"]
+              "closedBy": ["lodge_proxy_log_burned"]
             },
             {
               "via": "trigger",
@@ -5258,7 +5258,7 @@ CREDITS
               "id": "t_lodge_pq_proxy_log",
               "place": "the mail link log on the front-desk PC",
               "room": "lodge_foyer",
-              "closedBy": ["ops_flag_burned:members_proxy"]
+              "closedBy": ["lodge_proxy_log_burned"]
             }
           ]
         }
@@ -8045,7 +8045,8 @@ CREDITS
     "lodge_away_ded_l_secretary": false,
     "lodge_away_ded_l_menon": false,
     "lodge_pair_office_said": false,
-    "ops_flag_burned:members_proxy": false
+    "ops_flag_burned:members_proxy": false,
+    "lodge_proxy_log_burned": false
   },
   "accountProfiles": {
     "lodge_portal_quayle": {
@@ -8338,8 +8339,17 @@ CREDITS
       "_why": "PQ 7c: the members_proxy log is the general M route; its dealt rows carry each member's value.",
       "on": "global_variable_changed:lodge_proxy_log_done",
       "where": { "value": true },
+      "condition": "!globalVars.lodge_proxy_log_burned",
       "once": true,
       "actions": [ { "type": "grant_facts", "facts": ["lodge_menon_m", "lodge_wrona_m", "lodge_hargreaves_m"] } ]
+    },
+    {
+      "id": "t_lodge_pq_proxy_log_burn",
+      "_why": "R1 m1: the proxy log's one-try burn (engine global ops_flag_burned:members_proxy, whose colon no trigger condition or DL7 gate can name) is copied to a plain global, so the three proxy-log routes can close on it (closedBy) and the grant above is gated on it.",
+      "on": "global_variable_changed:ops_flag_burned:members_proxy",
+      "where": { "value": true },
+      "once": true,
+      "actions": [ { "type": "set_global", "key": "lodge_proxy_log_burned", "value": true } ]
     },
     {
       "id": "t_lodge_pq_wrona_m_thermos",

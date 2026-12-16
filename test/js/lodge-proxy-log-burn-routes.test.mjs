@@ -16,7 +16,10 @@ assert.equal(r.status, 0, r.stderr);
 const sc = JSON.parse(r.stdout);
 const facts = sc.social.intelFacts;
 
-const BURN = 'ops_flag_burned:members_proxy';
+// The engine's burn global has a colon, which no trigger condition (strict grammar) or DL7 gate can name, so a trigger
+// copies it to a plain global and the routes close on that one.
+const ENGINE_BURN = 'ops_flag_burned:members_proxy';
+const BURN = 'lodge_proxy_log_burned';
 const PROXY_CELLS = ['lodge_menon_m', 'lodge_wrona_m', 'lodge_hargreaves_m'];
 const PROXY_TRIGGER = 't_lodge_pq_proxy_log';
 
@@ -36,10 +39,20 @@ test('the mail link log burns on a wrong flag, under the source name the closing
     const log = findObject('lodge_proxy_log');
     assert.ok(log, 'lodge_proxy_log exists');
     assert.equal(log.minigameData.burnOnWrongFlag, true);
-    assert.equal(`ops_flag_burned:${log.minigameData.logSource}`, BURN);
+    assert.equal(`ops_flag_burned:${log.minigameData.logSource}`, ENGINE_BURN);
     assert.equal(typeof log.minigameData.instructionText, 'string');
     assert.match(log.minigameData.instructionText, /wrong one locks the log/, 'the instruction warns it is one try');
+    assert.equal(sc.globalVariables[ENGINE_BURN], false, 'the engine burn global is declared, starting false');
     assert.equal(sc.globalVariables[BURN], false, 'the closing global is declared, starting false');
+});
+
+test('a trigger copies the engine burn to the plain global, and the grant is gated on it', () => {
+    const bridge = sc.triggers.find((t) => t.on === `global_variable_changed:${ENGINE_BURN}`);
+    assert.ok(bridge, 'a trigger listens for the engine burn global');
+    assert.deepEqual(bridge.where, { value: true });
+    assert.deepEqual(bridge.actions, [{ type: 'set_global', key: BURN, value: true }]);
+    const grant = sc.triggers.find((t) => t.id === PROXY_TRIGGER);
+    assert.equal(grant.condition, `!globalVars.${BURN}`, 'a burned log grants nothing');
 });
 
 test('each proxy-log route closes with the burn, and each of its cells keeps a route the burn cannot close', () => {
