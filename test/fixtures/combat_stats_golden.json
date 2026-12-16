@@ -6092,6 +6092,13 @@
     "zed_walker"
    ]
   },
+  "test_npc_gestures": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "kevin_park"
+   ]
+  },
   "test_npc_give_gates": {
    "fightDifficulty": "story",
    "hostile": {},
