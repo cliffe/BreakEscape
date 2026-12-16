@@ -2,9 +2,9 @@
 
 Branch `feat/m04-office-delta`, worktree `.claude/worktrees/m04-office`, base main `4fac7e4f53`. Brief: `tmp/handover/missions/briefs/m04_office_delta_plan_opus55.md` (main checkout). Scope: a DELTA plan to the m02/m03 standard after the December story rework. Not a rebuild. Plan phase only; a Sonnet agent builds.
 
-## Status (agent 2): DELTA_PLAN.md written, R1 on opus55 next
+## Status (agent 2): DONE. DELTA_PLAN.md reviewed clean at R3; ready for the Sonnet builder
 
-Agent 2 checked the open items: room maps unchanged since 5 Dec (empty git log); `E1_PROBE_PASSED` still false (V4 stays a warning); November open items all landed (L8 `8eab4897a6`, KO playthrough `e9de2be1a1`, voicing 30 clips 0 uncached by the rake task, the rota line already reads "I'm on nobody's list."); kettle gate change is `7b2d86a8c7` (18 Nov), kept, comments fixed. Validator on base: 0 errors, 37 warnings. New gap found: the S2 crew are punchable with no KO trace (plan 2.3/4.3, koImmune). R1 (opus55): 0 B / 3 M / 7 m, all taken (`DELTA_REVIEW_R1.md`); Vance leash dropped. R2 (Sonnet delta): 0 B / 1 M / 0 m, taken (`DELTA_REVIEW_R2.md`): a hit Vance may chase, kept as base behaviour. Story-stream notes: Vance's ink does not react to a non-KO hit; Gareth Price's voice (Schedar, `sc:2769`) is the security guard's voice too.
+Agent 2 checked the open items: room maps unchanged since 5 Dec (empty git log); `E1_PROBE_PASSED` still false (V4 stays a warning); November open items all landed (L8 `8eab4897a6`, KO playthrough `e9de2be1a1`, voicing 30 clips 0 uncached by the rake task, the rota line already reads "I'm on nobody's list."); kettle gate change is `7b2d86a8c7` (18 Nov), kept, comments fixed. Validator on base: 0 errors, 37 warnings. New gap found: the S2 crew are punchable with no KO trace (plan 2.3/4.3, koImmune). R1 (opus55): 0 B / 3 M / 7 m, all taken (`DELTA_REVIEW_R1.md`); Vance leash dropped. R2 (Sonnet delta): 0 B / 1 M / 0 m, taken (`DELTA_REVIEW_R2.md`): a hit Vance may chase, kept as base behaviour. R3 (Sonnet delta): 0 B / 0 M / 1 m, clean, minor taken (`DELTA_REVIEW_R3.md`). Story-stream notes: Vance's ink does not react to a non-KO hit; Gareth Price's voice (Schedar, `sc:2769`) is the security guard's voice too.
 
 ## Status (handover 1: context limit reached during the read)
 
