@@ -58,7 +58,7 @@ import { ScenarioTimerDispatcher } from '../ui/scenario-timer-dispatcher.js';  /
 import { GameClock } from '../systems/game-clock.js';  // Elapsed game time (resumes after a reload) and the in-game clock
 import { sightChallengeWatcher } from '../systems/npc-sight-challenge.js';  // Opt-in los.challengeOnSight guards
 import { createPendingGateWalk } from '../systems/pending-gate-walk.js';  // A far click on an open gate, re-checked in reach
-import { tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, createPendingTapUse, pixelHits, soleHit, overlapStandPoint, overlapRetryTarget, seatsGiveWay } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
+import { tapWorldPoint, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, createPendingTapUse, pixelHits, soleHit, overlapStandPoint, overlapRetryTarget, seatsGiveWay } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
 import { doorGates } from '../systems/door-gates.js';  // Gate doors: open for listed NPCs, hold, relock (sets window.doorGates)
 import '../systems/npc-sight-occlusion.js';  // Walls, doors and tall props block NPC sight (sets window.npcSightOcclusion)
 import { CommandBoardRecorder } from '../minigames/command-board/command-board-timeline.js';  // Board entries stamped as they happen
@@ -2634,7 +2634,7 @@ export async function create() {
         try {
             const sx = this.scale?.transformX ? this.scale.transformX(clientX) : clientX;
             const sy = this.scale?.transformY ? this.scale.transformY(clientY) : clientY;
-            const wx = this.cameras.main.scrollX + sx, wy = this.cameras.main.scrollY + sy;
+            const { x: wx, y: wy } = tapWorldPoint({ x: sx, y: sy }, this.cameras.main);
             // her figure under the tap (opaque pixels, the 2 px slop of a real tap), not just her frame box
             return findNPCsAtPosition(wx, wy).find((s) => opaqueNear(s, wx, wy, tapAlphaAt(this))) || null;
         } catch (e) { return null; }
@@ -2661,8 +2661,8 @@ export async function create() {
         if (swallowWorldPressAfterClose()) return;
 
         // Convert screen coordinates to world coordinates
-        const worldX = this.cameras.main.scrollX + pointer.x;
-        const worldY = this.cameras.main.scrollY + pointer.y;
+        // (the zoom term matters: scroll + pointer is only right at zoom 1, B4c D)
+        const { x: worldX, y: worldY } = tapWorldPoint(pointer, this.cameras.main);
         
         // Right-click punches towards the pointer (jab, jab, cross for clicks in
         // a row). Left click and touch always move or interact; touch players

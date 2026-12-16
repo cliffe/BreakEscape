@@ -30,6 +30,26 @@
 import { isGone } from '../utils/phaser-alive.js';
 
 /**
+ * The world point under a screen (pointer) point, allowing for camera zoom (B4c D). Phaser keeps
+ * scrollX as the top-left of the unzoomed view; a zoomed camera shows the world from
+ * scroll + (size - size/zoom)/2, so world = scroll + half + (point - half)/zoom. At zoom 1 this
+ * is scroll + point, which the tap path used at every zoom before.
+ *
+ * @param {{x:number,y:number}} pointer - the pointer in game (canvas) pixels
+ * @param {{scrollX:number,scrollY:number,zoom?:number,width?:number,height?:number}} camera
+ * @returns {{x:number,y:number}}
+ */
+export function tapWorldPoint(pointer, camera) {
+    const zoom = camera.zoom || 1;
+    const halfW = (camera.width || 0) / 2;
+    const halfH = (camera.height || 0) / 2;
+    return {
+        x: camera.scrollX + halfW + (pointer.x - halfW) / zoom,
+        y: camera.scrollY + halfH + (pointer.y - halfH) / zoom
+    };
+}
+
+/**
  * Whether the tap lands on an opaque pixel of the sprite's current frame, not only inside its
  * bounds. NPC frames are 80 px boxes with the figure in the middle, so "under the tap" for an
  * NPC means on the figure (code review R1 M1). The world point is turned into frame pixels
@@ -168,6 +188,11 @@ export function tapPickList(candidates, farObjects, farOthers = []) {
     const onFigure = kept.some(c => c && c.isNpc && c.underTap && !c.leavingNpc);
     if (onFigure && kept.some(propOff)) {
         kept = kept.filter(c => !propOff(c));
+    }
+    // Two people close together: a tap on one figure that only falls inside the other's empty 80 px
+    // frame box is for the figure it is on (B4c E). Both figures under the tap still ask.
+    if (kept.some(c => c && c.isNpc && c.underTap) && kept.some(c => c && c.isNpc && !c.underTap)) {
+        kept = kept.filter(c => !(c && c.isNpc && !c.underTap));
     }
     if (!far.length && !others.length) return kept;
     if (seatsGiveWay(kept, far.concat(others))) return [];
