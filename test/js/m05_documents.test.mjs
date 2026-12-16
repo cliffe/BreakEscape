@@ -66,12 +66,20 @@ test('vetting file: motive global only on open', { skip }, () => {
     assert.deepEqual(f.onRead, { setVariable: { found_vetting_file: true } });
 });
 
-test('leaflet task ticks only when leaflet and journal are both read', { skip }, () => {
+test('leaflet task: the pair adds the text only when both are read; the leaflet alone ticks it', { skip }, () => {
     const task = allTasks().find(t => t.taskId === 'find_entropy_pamphlet');
     assert.equal(task.type, 'custom');
     assert.equal(task.targetItemIds, undefined);
     const hax = npc('agent_0x99') || npcs.find(n => /0x99|hax/i.test(n.id));
-    const ms = hax.eventMappings.filter(m => m.completeTask === 'find_entropy_pamphlet');
+    const all = hax.eventMappings.filter(m => m.completeTask === 'find_entropy_pamphlet');
+    // W walkthrough finding 3: a third, bare mapping (appended last) ticks the task on the leaflet alone.
+    assert.equal(all.length, 3);
+    const bare = all.find(m => !m.sendTimedMessage);
+    assert.equal(bare.eventPattern, 'global_variable_changed:found_pamphlet');
+    assert.equal(bare.onceOnly, true);
+    assert.equal(fires(bare, { globalVars: { found_pamphlet: true }, value: true }), true);
+    assert.equal(hax.eventMappings.at(-1), bare);
+    const ms = all.filter(m => m.sendTimedMessage);
     assert.equal(ms.length, 2);
     const byPat = Object.fromEntries(ms.map(m => [m.eventPattern, m]));
     const p = byPat['global_variable_changed:found_pamphlet'], j = byPat['global_variable_changed:found_torres_journal'];
@@ -89,7 +97,7 @@ test('leaflet task ticks only when leaflet and journal are both read', { skip },
         assert.equal(m.sendTimedMessage.message, 'Same hand as his journal. He said yes months ago.');
     }
     assert.equal(scenario.globalVariables.pamphlet_journal_matched, false);
-    assert.equal(hax.eventMappings.at(-7).eventPattern, 'global_variable_changed:found_torres_journal', 'only the exposure ring and the five office-life struck mappings come later');
+    assert.equal(hax.eventMappings.at(-8).eventPattern, 'global_variable_changed:found_torres_journal', 'only the exposure ring, the five office-life struck mappings and the bare leaflet tick come later');
 });
 
 test('upload documents use role wording and no person', { skip }, () => {
