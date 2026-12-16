@@ -39,3 +39,19 @@ Findings 1 to 5 fixed. Findings 6 to 8 left (design call, a cost of a screen, a 
 - #4 closing:240: "One per cent from the whole lot." became "One per cent was all they were missing." Pinned in r80.
 - #5 closing:530: "in the same sentence" became "the first link we've had between them". Pinned in r77, r78.
 - #9 (found by dialoguelint, minor) ink/m05_npc_patricia_morgan.ink:547: the in-person "That's all I have for now." closed the chat with no reply (exit-no-reply). Added "Patricia Morgan: Then keep looking. Come back when you have the rest." Optional path only; the phone and HaX versions go back to a hub.
+
+## Round 2 (delta)
+
+Scope: 98d50fbac5..d51b630198. Result: 0 blocker, 0 major, 3 minor (2 noted, 1 fixed), all round 1 fixes confirmed.
+
+| # | Sev | Where | Item |
+|---|---|---|---|
+| R1 | ok | ink/m05_closing_debrief.ink:441 | New guard checked on every route into `public_exposure_path`: list found, offer made (any decision) goes to the reckoning at :464-480, which says "three of the forty-seven" once; no offer skips the reckoning and the ring line stands alone; accepted deal excluded from both. Pinned by r83 and r85. |
+| R2 | ok | ink/m05_phone_agent_0x99.ink:94-95, ink/m05_phone_patricia.ink:36-37 | VAR comments restored; "Synced scenario global" is back on `torres_reason_guessed`, `topic_taken` has its note, `why_retry` carries only its own. |
+| R3 | ok | ink/m05_closing_debrief.ink:240, :417, :530 | Rewordings read cleanly spoken; "were missing" does not repeat "never went" from the line before. r77, r78, r79, r80 pin the new text and ban the old. |
+| R4 | ok | ink/m05_npc_patricia_morgan.ink:548 | Reply precedes `~ hub_quiet` and `#exit_conversation`, so it is spoken before the chat closes; no orphan, no fact said. |
+| R5 | minor, left | ink/m05_closing_debrief.ink:339, :416 vs :470, :479 | With the list found, offer made and no deal, "the forty-seven" now first appears in the reckoning with no earlier count (arrest-silent, called-in, exposure with offer). The player has met the list in play, so it reads; not changed. |
+| R6 | minor, left | ink/m05_closing_debrief.ink:416 vs :470 | "can't tell which names she's already turned" then "reached three of the forty-seven": compatible (three known, the rest unknown), not contradictory. |
+| R7 | minor, fixed | scenario.json.erb:618-619 | Round 1 finding 8: comment now says extract_call completes `call_in_after_sweep` and extract_go sets `mission_complete`. Comment only. |
+
+Gates after the edit: compile-ink 0 failed; validator 0 errors; ink routes 1202, 0 failed; mapping drift 0.

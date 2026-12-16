@@ -615,8 +615,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
         },
         <%# Pass 5 A2 (m04 call_in_after_sweep pattern): the fate no longer opens the
             debrief. A HaX mapping on final_choice unlocks this task and texts
-            "sweep, then call me"; the phone hub's "Bring me in" (extract_go)
-            completes it and sets mission_complete, which opens the debrief.
+            "sweep, then call me"; the phone hub's "Bring me in" (extract_call
+            completes it; extract_go sets mission_complete), which opens the debrief.
             Optional, as in m03 and m04, so a missed unlock can never hold the aim. %>
         {
           "taskId": "call_in_after_sweep",
