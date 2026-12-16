@@ -5,7 +5,7 @@
 },
 {
 "talk": "briefing",
-"picks": ["Go ahead", "timeline", "expect a fight", "bring Voltage in alive", "What are my orders", "So this is the attack", "Got it"]
+"picks": ["What happens if it fires", "What are my orders", "bring Voltage in alive"]
 },
 {
 "expect": {"promised_voltage_alive": true}
