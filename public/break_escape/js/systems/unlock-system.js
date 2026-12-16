@@ -1954,6 +1954,15 @@ function containerPanelWillOpen(data) {
     return true;
 }
 
+// How long after a successful unlock the container opens. 500 ms lets the unlock message show
+// (aa53ce53ea); it is not needed to close the pad, whose onComplete runs after its cleanup. A
+// lock opened from a PC desktop (the sprite carries pcScreen) has nothing to wait for: the PC
+// closed to make room for the pad, so the 500 ms showed the bare room between pad and folder
+// (pc-return D1). The held unlock toast (expectPanelWithin) does not depend on this delay.
+export function containerOpenDelayMs(lockable) {
+    return lockable && lockable.pcScreen ? 0 : 500;
+}
+
 // opts.autoOpen false: an object with contents is unlocked and its contents kept, but the
 // container minigame is not launched (a late access-list yes, when the player may be
 // elsewhere or in another minigame: UX slice 3b R1 M1).
@@ -2030,7 +2039,7 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
                             window.handleContainerInteraction(lockable);
                         }
                     });
-                }, 500); // Small delay to ensure unlock message is shown
+                }, containerOpenDelayMs(lockable)); // Small delay to ensure unlock message is shown (none from a PC desktop)
 
                 return; // Return early to prevent automatic collection
             }
@@ -2067,8 +2076,8 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
                         console.log('Auto-launching container minigame after unlock');
                         window.handleContainerInteraction(lockable);
                     }
-                }, 500); // Small delay to ensure unlock message is shown
-                
+                }, containerOpenDelayMs(lockable)); // Small delay to ensure unlock message is shown (none from a PC desktop)
+
                 return; // Return early to prevent automatic collection
             }
         }
