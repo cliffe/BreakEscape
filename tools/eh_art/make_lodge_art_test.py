@@ -105,6 +105,12 @@ JOIN_LIGHTS = {
 }
 
 
+# A8 (EH1, 16 Dec): the foyer key safe and the hall jack are wall-mounted, so on the 11-wide art maps (east wall one
+# tile further out) they move one tile east, onto the new wall line. Position only, in the twin only: the real eh_lodge
+# erb moves in B4 (H/DOOR_DRIFT_FOR_58.md). Applied only when the room is on its art type.
+EAST_WALL_MOVES = {"lodge_key_safe": (9.2, 5.4), "lodge_hall_jack": (9.3, 4.1)}
+
+
 def pre(s):
     return PREFIX + s
 
@@ -167,6 +173,9 @@ def build(types="old", moved=True):
                 lg.setdefault("lights", []).extend(copy.deepcopy(l) for l in JOIN_LIGHTS[rid] if (l["x"], l["y"]) not in have)
         room["npcs"] = [{"id": pre(n["id"]), "displayName": n["name"], "npcType": "person", "spriteSheet": n["sprite"],
                          "position": n["position"]} for n in r.get("npcs", [])]
+        for o in r.get("objects", []):
+            if art_type and o["id"] in EAST_WALL_MOVES:
+                o["position"] = dict(o["position"], x=EAST_WALL_MOVES[o["id"]][0], y=EAST_WALL_MOVES[o["id"]][1])
         room["objects"] = [{k: v for k, v in {"type": o["type"], "name": o["name"], "id": pre(o["id"]),
                                                "position": o["position"], "sprite": o["sprite"], "takeable": False,
                                                "observations": "Test object."}.items() if v is not None}
