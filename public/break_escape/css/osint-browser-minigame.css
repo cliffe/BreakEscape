@@ -120,6 +120,13 @@
     font-family: var(--se-font-readable, inherit);
 }
 
+.ob-answer-hint {
+    margin: 4px 14px 0;
+    color: var(--ui-text-dim, #aab4c8);
+    font-family: var(--se-font-readable, inherit);
+    font-size: 0.85em;
+}
+
 .ob-address {
     display: flex;
     align-items: center;

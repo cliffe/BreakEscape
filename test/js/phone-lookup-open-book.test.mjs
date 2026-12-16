@@ -219,6 +219,7 @@ test('answer mode: banner pinned with textContent; right-slot fact writes the bl
     const banner = s.container.querySelector('.ob-answer');
     assert.equal(banner.textContent, 'Which team are you in? <b>x</b>');
     assert.equal(banner.querySelector('b'), null, 'no markup from the question');
+    assert.match(s.container.querySelector('.ob-answer-hint').textContent, /back to the call/);
     await settle();
     click(s, 'row_pierce');
     await settle();

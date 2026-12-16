@@ -241,12 +241,15 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         // Pinned while a call is on hold (textContent: the question is authored text)
         const banner = answer ? h('div', { class: 'ob-answer', role: 'note', 'data-answer-blank': answer.blank,
             text: answer.question || `On hold: find the ${answer.blank}.` }) : null;
+        // Says how this look-up ends: pinning the answer (or the X) goes straight back to the call
+        const bannerHint = answer ? h('div', { class: 'ob-answer-hint', role: 'note',
+            text: 'Pin the answer and you go straight back to the call. The X also goes back.' }) : null;
 
         // A route object's preview, or its held line (MCI J A): plain text from the starter
         const routeInfo = typeof this.params.routeInfo === 'string' && this.params.routeInfo
             ? h('div', { class: 'ob-route-info', role: 'note', 'data-route-info': '', text: this.params.routeInfo }) : null;
         this.root = h('div', { class: 'ob-root', tabindex: '-1' },
-            h('header', { class: 'ob-head' }, title, buttons), routeInfo, banner, address, this.strip, this.main, this.live, hint);
+            h('header', { class: 'ob-head' }, title, buttons), routeInfo, banner, bannerHint, address, this.strip, this.main, this.live, hint);
         this.gameContainer.appendChild(this.root);
         if (routeInfo) this.params.routeInfoBind?.(this.gameContainer);
     }
