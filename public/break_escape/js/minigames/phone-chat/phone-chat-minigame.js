@@ -1510,6 +1510,23 @@ export class PhoneChatMinigame extends MinigameScene {
     }
 
     /**
+     * "Keep going" on a text thread: the player has just said the mission is not over, so the
+     * question's own choice (Bring me in) steps aside and the conversation carries on with the
+     * others (Not yet), instead of showing the same ending question again. Hidden, not removed, so
+     * the buttons keep their index; the next choice set brings it back. A lone choice stays.
+     */
+    _setEndingChoicesAside(askedIndex) {
+        const box = this.ui?.elements?.choicesContainer;
+        const buttons = box?.querySelectorAll?.('.choice-button');
+        if (!buttons || buttons.length < 2) return;
+        const btn = buttons[askedIndex];
+        if (!btn) return;
+        btn.hidden = true;
+        const next = Array.from(buttons).find(b => !b.hidden);
+        next?.focus?.({ preventScroll: true });
+    }
+
+    /**
      * The "message sent" sound of a choice the player has taken. A text thread only: on the
      * call screen (a voiced call) the player is speaking, not sending, so it stays quiet.
      */
@@ -1571,7 +1588,7 @@ export class PhoneChatMinigame extends MinigameScene {
         // Get choice text before making choice
         const choices = this.ui.elements.choicesContainer.querySelectorAll('.choice-button');
         const choiceButton = choices[choiceIndex];
-        if (!choiceButton) {
+        if (!choiceButton || choiceButton.hidden) {
             console.error(`❌ Invalid choice index: ${choiceIndex}`);
             return;
         }
@@ -1592,6 +1609,8 @@ export class PhoneChatMinigame extends MinigameScene {
                     if (this.ui.elements.choicesContainer) this.ui.elements.choicesContainer.innerHTML = '';
                     this.isConversationActive = false;
                     this._exitRingerCall({ closePhone: true });
+                } else {
+                    this._setEndingChoicesAside(choiceIndex);
                 }
                 return;
             }

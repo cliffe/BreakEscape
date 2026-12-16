@@ -878,15 +878,17 @@ export function showMissionBrief() {
 const notepadMemory = { seenCount: 0, lastIndex: 0 };
 
 /**
- * The page the notepad opens on: the newest note when one was added since it was last
- * looked at (a fact just noted, shot 04 opened on page 1), else the page last shown.
+ * The page the notepad opens on: the first note added since it was last looked at (a fact just
+ * noted, shot 04 opened on page 1; with several new, the oldest unread one, so none is skipped
+ * and Next walks on to the rest), else the page last shown. The newest-first rule skipped
+ * earlier unread notes (m09 blind run).
  * Pure: notes is the notes list, memory { seenCount, lastIndex }.
  */
 export function notepadStartIndex(notes, memory = notepadMemory) {
     const count = Array.isArray(notes) ? notes.length : 0;
     if (count === 0) return 0;
     const seen = Number(memory?.seenCount) || 0;
-    if (count > seen) return count - 1;
+    if (count > seen) return Math.min(seen, count - 1);
     const last = Number(memory?.lastIndex) || 0;
     return last >= 0 && last < count ? last : 0;
 }

@@ -1006,10 +1006,10 @@ export class RFIDUIRenderer {
                 Object.keys(cardData.rfid_data.sectors).length : 0;
 
             if (keysKnown === 0) {
-                // No keys - suggest Darkside
-                action('> Darkside Attack (~30 sec)', () => this.minigame.startKeyAttack('darkside', cardData));
-                // Dictionary unlikely but allow try
-                action('  Dictionary Attack (unlikely)', () => this.minigame.startKeyAttack('dictionary', cardData), true);
+                // Same order and wording as the weak-defaults card: which attack fits is the
+                // lesson (the note above says when each works), so no label points at one.
+                action('> Dictionary Attack (instant)', () => this.minigame.startKeyAttack('dictionary', cardData));
+                action('  Darkside Attack (~30 sec)', () => this.minigame.startKeyAttack('darkside', cardData), true);
             } else if (keysKnown < 16) {
                 // Some keys - nested attack
                 action('> Nested Attack (~10 sec)', () => this.minigame.startKeyAttack('nested', cardData));
