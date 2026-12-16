@@ -88,6 +88,8 @@ VAR se_intel_lodge_lead_menon_keys = false // Synced scenario global
 VAR se_intel_lodge_menon_have_1 = false // Synced scenario global
 VAR se_intel_lodge_lead_menon_laptop = false // Synced scenario global
 VAR se_intel_lodge_menon_where = false // Synced scenario global
+VAR se_intel_lodge_lead_menon_notice = false // Synced scenario global
+VAR se_intel_lodge_menon_m = false // Synced scenario global
 VAR oduya_asked_wrona = false
 VAR lodge_ask_oduya_wrona = 0 // Synced scenario global (ask-about: this pair's value, 0..5999, rendered once per game)
 VAR ded_l_wrona_heard = false // Synced scenario global
@@ -486,7 +488,14 @@ Narrator: No more gossip from this one tonight. Word that you were asking will g
         -> oduya_ask_after
     }
 }
--> oduya_says_menon_laptop ->
+{ menon_lead_laptop_open():
+    ~ k -= 1
+    { k == 0:
+        -> oduya_says_menon_laptop ->
+        -> oduya_ask_after
+    }
+}
+-> oduya_says_menon_notice ->
 -> oduya_ask_after
 
 === oduya_says_menon_keys ===
@@ -497,6 +506,11 @@ Delphine Oduya: Ravi has a ring of keys in his laptop bag. They clink whenever h
 === oduya_says_menon_laptop ===
 Delphine Oduya: Ravi records the lectures on the AV laptop. He told me they go in the Society's archive. #grant_fact:lodge_lead_menon_laptop
 ~ se_intel_lodge_lead_menon_laptop = true
+->->
+
+=== oduya_says_menon_notice ===
+Delphine Oduya: Ravi has a printed committee message in his flight case. I saw it when he fetched a cable for the lectern. #grant_fact:lodge_lead_menon_notice
+~ se_intel_lodge_lead_menon_notice = true
 ->->
 
 === oduya_ask_fail_menon ===
@@ -613,12 +627,18 @@ Narrator: No more gossip from this one tonight. Word that you were asking will g
 === function menon_lead_laptop_open() ===
 ~ return not se_intel_lodge_lead_menon_laptop and (not se_intel_lodge_menon_where or not se_intel_lodge_menon_have_1)
 
+=== function menon_lead_notice_open() ===
+~ return not se_intel_lodge_lead_menon_notice and not se_intel_lodge_menon_m
+
 === function menon_leads_left() ===
 ~ temp n = 0
 { menon_lead_keys_open():
     ~ n += 1
 }
 { menon_lead_laptop_open():
+    ~ n += 1
+}
+{ menon_lead_notice_open():
     ~ n += 1
 }
 ~ return n

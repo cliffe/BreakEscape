@@ -1635,6 +1635,7 @@
           "takeable": false,
           "position": { "x": 8.6, "y": 5.4 },
           "observations": "A flight case of AV cables beside the desk. It has a small brass lock.",
+          "routeFacts": ["lodge_menon_m"],
           "sprite": "bag3",
           "locked": true,
           "lockType": "key",
@@ -1644,7 +1645,8 @@
           "difficulty": "easy",
           "contents": [
             { "type": "notes", "id": "lodge_item_64", "name": "Cable list", "takeable": true, "readable": true, "addToNotes": false, "text": "Ravi's cable list for the hall: two HDMI, one long XLR, the spare dock lead." },
-            { "type": "notes", "id": "lodge_item_65", "name": "Rack label sheet", "takeable": true, "readable": true, "addToNotes": false, "text": "OFFICE RACK, label sheet.\n\nforum01: the members' forum.\ndoorctl01: the door cards.\nBoth sit on the office LAN." }
+            { "type": "notes", "id": "lodge_item_65", "name": "Rack label sheet", "takeable": true, "readable": true, "addToNotes": false, "text": "OFFICE RACK, label sheet.\n\nforum01: the members' forum.\ndoorctl01: the door cards.\nBoth sit on the office LAN." },
+            { "type": "notes", "id": "lodge_item_66", "name": "Printed message", "takeable": true, "readable": true, "addToNotes": false, "text": "A printed copy of a committee message addressed to Ravi Menon. It is about tonight's rite time." }
           ]
         },
         {
@@ -2441,6 +2443,7 @@
             "y": 6.25
           },
           "observations": "A duffel beside a bar stool.",
+          "routeFacts": ["lodge_wrona_m"],
           "sprite": "bag7",
           "locked": true,
           "lockType": "key",
@@ -4966,6 +4969,12 @@ CREDITS
               "id": "t_lodge_pq_proxy_log",
               "place": "the mail link log on the front-desk PC",
               "room": "lodge_foyer"
+            },
+            {
+              "via": "trigger",
+              "id": "t_lodge_pq_menon_m_notice",
+              "place": "the printed message in Menon's flight case",
+              "room": "lodge_hall"
             }
           ]
         }
@@ -5116,6 +5125,12 @@ CREDITS
               "id": "t_lodge_pq_proxy_log",
               "place": "the mail link log on the front-desk PC",
               "room": "lodge_foyer"
+            },
+            {
+              "via": "trigger",
+              "id": "t_lodge_pq_wrona_m_thermos",
+              "place": "the spare thermos in Wrona's duffel",
+              "room": "lodge_bar"
             }
           ]
         }
@@ -5328,6 +5343,13 @@ CREDITS
         "subject": "ded_l_menon",
         "source": "ask_about",
         "leadFor": "lodge_menon_w"
+      },
+      "lodge_lead_menon_notice": {
+        "text": "Ravi keeps a printed committee message in his flight case.",
+        "label": "Menon: his flight case",
+        "subject": "ded_l_menon",
+        "source": "ask_about",
+        "leadFor": "lodge_menon_m"
       },
       "lodge_lead_oduya_sleeve": {
         "text": "Delphine has an old sheet of paper in a plastic sleeve in her briefcase.",
@@ -7826,6 +7848,7 @@ CREDITS
     "se_intel_lodge_lead_quayle_reader": false,
     "se_intel_lodge_lead_menon_keys": false,
     "se_intel_lodge_lead_menon_laptop": false,
+    "se_intel_lodge_lead_menon_notice": false,
     "se_intel_lodge_lead_oduya_sleeve": false,
     "se_intel_lodge_lead_oduya_phone": false,
     "se_intel_lodge_lead_wrona_duffel": false,
@@ -8311,6 +8334,22 @@ CREDITS
       "where": { "value": true },
       "once": true,
       "actions": [ { "type": "grant_facts", "facts": ["lodge_menon_m", "lodge_wrona_m", "lodge_hargreaves_m"] } ]
+    },
+    {
+      "id": "t_lodge_pq_wrona_m_thermos",
+      "_why": "Second route to the same M cell as the mail link log (every cell needs two routes): the spare thermos in his duffel, the object the ask-about duffel lead points at. Same fact, no more.",
+      "on": "item_picked_up:notes",
+      "where": { "itemId": "lodge_item_11" },
+      "once": true,
+      "actions": [ { "type": "grant_fact", "fact": "lodge_wrona_m" } ]
+    },
+    {
+      "id": "t_lodge_pq_menon_m_notice",
+      "_why": "Second route to the same M cell as the mail link log: the printed committee message in his flight case, the object the ask-about flight-case lead points at. Same fact, no more.",
+      "on": "item_picked_up:notes",
+      "where": { "itemId": "lodge_item_66" },
+      "once": true,
+      "actions": [ { "type": "grant_fact", "fact": "lodge_menon_m" } ]
     },
     {
       "id": "t_lodge_lure_quayle_1", "on": "item_dropped:lodge_lv_quayle_1", "where": { "into": { "present": false } }, "once": false,

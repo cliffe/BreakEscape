@@ -13,9 +13,9 @@ import { dirname, join } from 'node:path';
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const inkjs = createRequire(import.meta.url)(join(root, 'public/break_escape/assets/vendor/ink.js'));
 const NAMES = ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves'];
-const LEADS = { quayle: ['ring', 'reader'], menon: ['keys', 'laptop'], oduya: ['sleeve', 'phone'], wrona: ['duffel', 'bench'], hargreaves: ['copies', 'phone'] };
+const LEADS = { quayle: ['ring', 'reader'], menon: ['keys', 'laptop', 'notice'], oduya: ['sleeve', 'phone'], wrona: ['duffel', 'bench'], hargreaves: ['copies', 'phone'] };
 const TARGETS = {
-    quayle_ring: ['quayle_have_2'], quayle_reader: ['quayle_where'], menon_keys: ['menon_have_1'], menon_laptop: ['menon_where', 'menon_have_1'],
+    quayle_ring: ['quayle_have_2'], quayle_reader: ['quayle_where'], menon_keys: ['menon_have_1'], menon_laptop: ['menon_where', 'menon_have_1'], menon_notice: ['menon_m'],
     oduya_sleeve: ['oduya_have_1'], oduya_phone: ['oduya_where', 'oduya_have_1'], wrona_duffel: ['wrona_have_2'], wrona_bench: ['wrona_have_2'],
     hargreaves_copies: ['hargreaves_have_1'], hargreaves_phone: ['hargreaves_where', 'hargreaves_have_1'],
 };
@@ -111,21 +111,22 @@ test('the tell plays exactly once: after a first-ask success, not after the seco
 
 test('the pick: uniform over what is open, never a held lead, never a lead whose targets are all held', () => {
     for (const s of NAMES) for (const t of others(s)) {
-        const [a, b] = LEADS[t];
+        const L = LEADS[t];
         const win = (extra, j) => play(s, vars(s, { [`lodge_ask_${s}_${t}`]: val(1, j), ...extra }), `${s}_ask_${t}`);
-        assert.deepEqual(grantTags(win({}, 0)), [`lodge_lead_${t}_${a}`], `${s}->${t}: pick 0 is the first lead`);
-        assert.deepEqual(grantTags(win({}, 1)), [`lodge_lead_${t}_${b}`], `${s}->${t}: pick 1 is the second`);
-        assert.deepEqual(grantTags(win({}, 2)), [`lodge_lead_${t}_${a}`], `${s}->${t}: pick wraps`);
+        // The leads on offer, in order, given what is held: a lead is open unless it is held or all its targets are held.
+        const openLeads = (held) => L.filter((x) => !held[`se_intel_lodge_lead_${t}_${x}`] && !TARGETS[`${t}_${x}`].every((c) => held[`se_intel_lodge_${c}`]));
+        const want = (held, j) => { const o = openLeads(held); return [`lodge_lead_${t}_${o[j % o.length]}`]; };
+        for (let j = 0; j < 2 * L.length + 1; j++) assert.deepEqual(grantTags(win({}, j)), want({}, j), `${s}->${t}: pick ${j} is open lead ${j % L.length}`);
         // a held lead is never granted
-        for (let j = 0; j < 4; j++) {
-            assert.deepEqual(grantTags(win({ [`se_intel_lodge_lead_${t}_${a}`]: true }, j)), [`lodge_lead_${t}_${b}`]);
-            assert.deepEqual(grantTags(win({ [`se_intel_lodge_lead_${t}_${b}`]: true }, j)), [`lodge_lead_${t}_${a}`]);
+        for (const x of L) {
+            const held = { [`se_intel_lodge_lead_${t}_${x}`]: true };
+            for (let j = 0; j < 2 * L.length; j++) assert.deepEqual(grantTags(win(held, j)), want(held, j), `${s}->${t}: ${x} held`);
         }
         // a lead whose targets are all held is not on offer
-        for (const [x, y] of [[a, b], [b, a]]) {
+        for (const x of L) {
             const held = Object.fromEntries(TARGETS[`${t}_${x}`].map((c) => [`se_intel_lodge_${c}`, true]));
-            if (TARGETS[`${t}_${y}`].every((c) => held[`se_intel_lodge_${c}`])) continue; // both closed: covered below
-            for (let j = 0; j < 4; j++) assert.deepEqual(grantTags(win(held, j)), [`lodge_lead_${t}_${y}`], `${s}->${t}: ${x} targets held, only ${y}`);
+            if (openLeads(held).length === 0) continue; // every lead closed: covered below
+            for (let j = 0; j < 2 * L.length; j++) assert.deepEqual(grantTags(win(held, j)), want(held, j), `${s}->${t}: ${x} targets held`);
         }
     }
 });
@@ -225,11 +226,12 @@ test('every ask knot grants a lead tip only; no ask line carries doom_add; parit
         const src = inkSrc(s);
         const ask = src.slice(src.indexOf('// ---- Ask-about'));
         const grants = [...ask.matchAll(/#\s*grant_fact\s*:\s*(\w+)/g)].map((m) => m[1]);
-        assert.equal(grants.length, 8, `${s}: eight says knots`);
+        const says = s === 'menon' ? 8 : 9; // the other four speak of the subject with the third lead (menon's notice)
+        assert.equal(grants.length, says, `${s}: ${says} says knots`);
         for (const g of grants) assert.match(g, /^lodge_lead_(quayle|menon|oduya|wrona|hargreaves)_[a-z]+$/);
         assert.ok(!/doom_add/.test(ask));
         assert.equal((ask.match(new RegExp(`^=== ${s}_ask_fail_`, 'gm')) || []).length, 4);
-        assert.equal((ask.match(new RegExp(`^=== ${s}_says_`, 'gm')) || []).length, 8);
+        assert.equal((ask.match(new RegExp(`^=== ${s}_says_`, 'gm')) || []).length, says);
         assert.equal((ask.match(/#exit_conversation/g) || []).length, 4);
     }
 });
