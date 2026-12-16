@@ -1,0 +1,22 @@
+{
+ "steps": [
+  { "note": "Office-life delta 4.1 and 6.2: a hit on Niamh sets qdc_staff_upset then qdc_staff_struck, HaX sends one text; Thandiwe's talk opens on her upset line once per talk and exits; Bernadette (evening) likewise." },
+  { "set": { "briefing_played": true } },
+  { "talk": "thandiwe", "picks": [ "Just looking" ] },
+  { "said": [ "Can I help? I'm only the office manager." ], "notSaid": [ "Stay away from me" ] },
+  { "event": "npc_attacked:niamh_doherty", "data": { "npcId": "niamh_doherty" } },
+  { "expect": { "qdc_staff_upset": true, "qdc_staff_struck": true } },
+  { "talk": "thandiwe", "picks": [] },
+  { "said": [ "Stay away from me, please." ], "notSaid": [ "Can I help? I'm only the office manager." ] },
+  { "talk": "thandiwe", "picks": [] },
+  { "said": [ "Stay away from me, please." ] },
+  { "talk": "bernadette", "picks": [] },
+  { "said": [ "I heard what went on in here earlier. Keep away from me." ], "notSaid": [ "Just the bins" ] },
+  { "talk": "bernadette", "picks": [] },
+  { "said": [ "I heard what went on in here earlier. Keep away from me." ] },
+  { "talk": "niamh", "picks": [] },
+  { "said": [ "Don't come near me. I'm not joking." ], "notSaid": [ "Sorry, deadline" ] },
+  { "talk": "niamh", "picks": [] },
+  { "said": [ "Don't come near me. I'm not joking." ] }
+ ]
+}
