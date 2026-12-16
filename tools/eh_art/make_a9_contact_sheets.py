@@ -120,6 +120,13 @@ def main(argv):
         path = os.path.join(out_dir, rid.replace('t_', '') + '_old_new_2x.png')
         sheet.save(path)
         print('wrote', path, sheet.size)
+        if rid == 't_lodge_cloakroom':
+            # 4x close crops of the new map without overlays: the coat rail (hood-up cloak) and the west-lane floor grate
+            _, plain = render_map(new)
+            for label, box in (('cloak_rail', (112, 0, 240, 64)), ('west_lane_grate', (0, 56, 128, 128))):
+                crop = plain.crop(box)
+                crop.resize((crop.width * 4, crop.height * 4), Image.NEAREST).save(os.path.join(out_dir, label + '_4x.png'))
+                print('wrote', label + '_4x.png')
 
 
 if __name__ == '__main__':
