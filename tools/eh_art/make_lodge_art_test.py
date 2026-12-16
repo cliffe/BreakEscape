@@ -120,10 +120,14 @@ EAST_WALL_MOVES = {"lodge_key_safe": (9.2, 5.4), "lodge_hall_jack": (9.3, 4.1)}
 # stand-in body (18 px wide, feet box) must sit at hall-local y < 256, off the walls and off every collision box: the
 # first build put Wrona on the wall column and Hargreaves inside the AV table's collision, so both logged "Failed to
 # escape wall after 51 attempts". The aisle pair now stand south of the AV table (collision y 135-161).
+# A8 stand-in follow-up: Oduya and Wrona used to sit in the north pocket, which the AV table block and Menon's
+# avoid cells could seal off (a tap could not reach them). Oduya now stands in the west column south of the pew and Wrona in the north-east beside Menon, both reached by
+# a lane that stays open (a live tap behind the AV table walked into the table and hit the cup), and the test models
+# every other NPC's berth so a pocket sealed by an NPC fails it.
 HALL_CROWD = [
     ("gwen", "Gwen Pryce", "female_office_worker_v2", (2.38, 7.12)),     # display case, west of it
-    ("oduya", "Delphine Oduya", "female_blowse_v2", (2.2, 3.9)),       # west wall, clear of the clock and laptop
-    ("wrona", "Tomasz Wrona", "male_security_guard_v2", (5.6, 2.88)),   # back of the hall, reachable from the aisle
+    ("oduya", "Delphine Oduya", "female_blowse_v2", (2.1, 5.5)),       # west column, south of the pew, clear of the clock and the west door lane
+    ("wrona", "Tomasz Wrona", "male_security_guard_v2", (8.5, 3.3)),    # north-east, south of the east door lane and beside Menon; reached up the open east lane
     ("quayle", "Prof. Harriet Quayle", "female_scientist_v2", (7.5, 7.3)),  # south of the side table, clear of the bag and flight case
     ("hargreaves", "Mei Lin Hargreaves", "female_telecom_v2", (4.9, 7.12)),   # aisle, south of the AV table
     ("secretary", "Siobhan Doyle", "female_nurse1_v2", (6.1, 7.12)),          # aisle

@@ -626,6 +626,58 @@ class A8FoyerHall(unittest.TestCase):
                 dy = max(fig[1] - cy, 0, cy - (fig[1] + fig[3]))
                 self.assertGreaterEqual((dx * dx + dy * dy) ** 0.5, 32, (who, name))
 
+    def test_no_hall_stand_in_sits_in_a_pocket_sealed_by_another_npc(self):
+        """A8 follow-up: the engine keeps a berth round every movable NPC (2 cells either side, 1 above and below, on
+        the 8 px pathfinding grid), and the AV table and pew block the cells round them. A stand-in (or Menon, at
+        7.4, 3.4) must not seal another into a pocket: from the aisle every person must have a reachable cell within
+        40 px with a clear line to them, with every other NPC's berth treated as solid."""
+        sys.path.insert(0, str(ROOT / "tools" / "eh_art"))
+        import make_lodge_art_test as T
+        col = self._collisions("lodge_hall")
+
+        def cells(box, padx, pad_lo, pad_hi, py=0):
+            left, top, w, h = box
+            return (int(left // 8) - padx, int((top - py) // 8) - pad_lo,
+                    int((left + w - 1) // 8) + padx, int((top + h + py - 1) // 8) + pad_hi)
+
+        def clear(x1, y1, x2, y2):
+            for i in range(17):
+                x, y = x1 + (x2 - x1) * i / 16, y1 + (y2 - y1) * i / 16
+                if any(b[0] <= x <= b[0] + b[2] and b[1] <= y <= b[1] + b[3] for b in col):
+                    return False
+            return True
+
+        def reach(crowd, menon=(7.4, 3.4)):
+            people = {w: (x * 32, y * 32) for w, _n, _s, (x, y) in crowd}
+            people["menon"] = (menon[0] * 32, menon[1] * 32)
+            berth = {w: cells((px - 9, py - 5, 18, 10), 2, 1, 1) for w, (px, py) in people.items()}
+            solid = [cells(b, 1, 0, 0, 2) for b in col]
+
+            def blocked(cx, cy):
+                return (any(a <= cx <= c2 and b <= cy <= d for a, b, c2, d in solid)
+                        or any(a <= cx <= c2 and b <= cy <= d for a, b, c2, d in berth.values()))
+            start = (176 // 8, 240 // 8)
+            seen, todo = {start}, [start]
+            while todo:
+                cx, cy = todo.pop()
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    n = (cx + dx, cy + dy)
+                    if n in seen or not (6 <= n[0] <= 38 and 9 <= n[1] <= 31) or blocked(*n):
+                        continue
+                    seen.add(n)
+                    todo.append(n)
+            out = {}
+            for who, (gx, gy) in people.items():
+                out[who] = min((max(abs(cx * 8 + 4 - gx), abs(cy * 8 + 4 - gy)) for cx, cy in seen
+                                if clear(cx * 8 + 4, cy * 8 + 4, gx, gy)), default=1e9)
+            return out
+        for who, d in reach(T.HALL_CROWD).items():
+            self.assertLessEqual(d, 40, (who, "sealed in a pocket", d))
+        # the check bites: Wrona put back in the north pocket at the old spot beside a Quayle plugging the east lane
+        moved = {"wrona": (5.6, 2.88), "oduya": (2.2, 3.9), "quayle": (8.75, 4.0)}
+        old = [(w, n, sp, moved.get(w, p)) for w, n, sp, p in T.HALL_CROWD]
+        self.assertTrue(any(d > 40 for d in reach(old).values()), "old layout should read as sealed")
+
     def test_prop_boxes_do_not_cover_explicit_position_objects(self):
         """Fix M2: a prop (not a table, not wall-hung) must not cover an object the scenario places by x, y: the stick
         stand hid the key safe. Object boxes use the sprite size where known (key safe 32x43), 32x32 otherwise. Objects
