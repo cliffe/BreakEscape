@@ -624,8 +624,9 @@ class A8FoyerHall(unittest.TestCase):
         import make_lodge_art_test as T
         blocked = self._collisions("lodge_hall")
         for who, _name, _sprite, (x, y) in T.HALL_CROWD:
-            body = (x * 32 - 9, y * 32 - 5, 18, 10)
-            self.assertLess(body[1] + body[3], 256, who)
+            feet = y * 32 + 26     # the engine draws the feet 26 px below the position point (BODY_DY)
+            body = (x * 32 - 9, feet - 5, 18, 10)
+            self.assertLess(feet, 256, who)
             self.assertTrue(32 + 8 <= body[0] and body[0] + body[2] <= 320 - 8 and body[1] >= 64 + 8, (who, body))
             for c in blocked:
                 self.assertFalse(L._overlap(body, c), (who, body, c))
@@ -1026,25 +1027,34 @@ class A9BarOfficeCloak(unittest.TestCase):
                    if isinstance(o.get("position"), dict)]
         homes = {n["id"]: (n["position"]["x"] * 32, n["position"]["y"] * 32) for n in f["npcs"]}
         lanes = [(32, 64, 60, 54), (260, 64, 60, 54)]
+        # Fix 2 (M1): everything is measured at the FEET (position y + 26, the engine's BODY_DY), not at the
+        # position point: the first A9 build checked the point, so Gwen and Menon's feet sat at y 276, in the rows
+        # the cloakroom's back wall hides.
+        tap_cells = {"lodge_wrona_duffel", "lodge_cashup_slip", "lodge_menon_clicker", "lodge_siobhan_signin"}
         for who, _name, _sprite, (x, y) in T.BAR_CROWD:
-            px, py = x * 32, y * 32
+            px, py = x * 32, y * 32 + 26
             body = (px - 9, py - 5, 18, 10)
-            self.assertLess(body[1] + body[3], 256, who)
+            self.assertLess(py, 256, who)
             self.assertTrue(32 + 8 <= body[0] and body[0] + body[2] <= 352 - 32 - 8 and body[1] >= 64 + 8, (who, body))
             for c in col + lanes:
                 self.assertFalse(L._overlap(body, c), (who, body, c))
-            # distance from the stand-in's point to each object's 32x32 cell. The plan said 32 px, but the bar's 15
-            # objects leave almost no floor at that gap (a search of the free floor found one point), so it is 20 px
-            # and reported as a departure; the stand-ins also keep 32 px apart (below).
+            # Gap from the feet to each object's 32x32 cell. The brief wants 32 px; the bar's 15 objects leave one
+            # free point at 32 px and 34 at 24 px, so five stand-ins cannot all keep that. Measured departure: 16 px
+            # to any object, and 23 px to the four objects a player taps next to a stand-in (duffel, cash-up slip,
+            # clicker, sign-in sheet). The ids are matched by suffix so the test does not depend on the real ids.
             for oid, ox, oy in objects:
                 dx = max(ox - px, 0, px - (ox + 32))
                 dy = max(oy - py, 0, py - (oy + 32))
-                self.assertGreaterEqual((dx * dx + dy * dy) ** 0.5, 20, (who, oid))
+                dist = (dx * dx + dy * dy) ** 0.5
+                self.assertGreaterEqual(dist, 16, (who, oid))
+                if any(t.split("_", 1)[1] in oid for t in tap_cells):
+                    self.assertGreaterEqual(dist, 23, (who, oid, "tapped object"))
+            # 48 px (the engine's CAUGHT_RADIUS) from every other stand-in and every real bar NPC, feet to feet
             for w2, _n2, _s2, (x2, y2) in T.BAR_CROWD:
                 if w2 != who:
-                    self.assertGreaterEqual(max(abs(px - x2 * 32), abs(py - y2 * 32)), 32, (who, w2))
+                    self.assertGreaterEqual(((px - x2 * 32) ** 2 + (py - (y2 * 32 + 26)) ** 2) ** 0.5, 47.9, (who, w2))
             for hid, (hx, hy) in homes.items():
-                self.assertGreaterEqual(max(abs(px - hx), abs(py - hy)), 32, (who, hid))
+                self.assertGreaterEqual(((px - hx) ** 2 + (py - (hy + 26)) ** 2) ** 0.5, 47.9, (who, hid))
 
         def cells(box, padx, pad_lo, pad_hi, py=0):
             left, top, w, h = box
@@ -1058,8 +1068,8 @@ class A9BarOfficeCloak(unittest.TestCase):
                     return False
             return True
 
-        people = {w: (x * 32, y * 32) for w, _n, _s, (x, y) in T.BAR_CROWD}
-        people.update({k: v for k, v in homes.items()})
+        people = {w: (x * 32, y * 32 + 26) for w, _n, _s, (x, y) in T.BAR_CROWD}
+        people.update({k: (hx, hy + 26) for k, (hx, hy) in homes.items()})
         berth = {w: cells((px - 9, py - 5, 18, 10), 2, 1, 1) for w, (px, py) in people.items()}
         solid = [cells(b, 1, 0, 0, 2) for b in col]
 
@@ -1081,6 +1091,19 @@ class A9BarOfficeCloak(unittest.TestCase):
                 d = min((max(abs(cx * 8 + 4 - gx), abs(cy * 8 + 4 - gy)) for cx, cy in seen
                          if clear(cx * 8 + 4, cy * 8 + 4, gx, gy)), default=1e9)
                 self.assertLessEqual(d, 40, (who, start_px, "sealed in a pocket", d))
+
+    def test_real_bar_npcs_have_a_twin_story_so_a_tap_opens_a_talk(self):
+        """Fix 2: Kwame (ded_l_barman), Oduya and Wrona opened 'Error | Skip' in the twin. Each now has a one-line
+        test story (like menon.ink), the compiled json exists and the generated twin points at it."""
+        sys.path.insert(0, str(ROOT / "tools" / "eh_art"))
+        import make_lodge_art_test as T
+        for nid in ("ded_l_barman", "ded_l_oduya", "ded_l_wrona", "ded_l_menon"):
+            self.assertIn(nid, T.TWIN_NPC_STORIES)
+            self.assertTrue((ROOT / T.TWIN_NPC_STORIES[nid]).exists(), nid)
+            self.assertTrue((ROOT / T.TWIN_NPC_STORIES[nid].replace(".json", ".ink")).exists(), nid)
+        twin = (ROOT / "scenarios" / "test_eh_lodge_art" / "scenario.json.erb").read_text()
+        for nid in ("ded_l_barman", "ded_l_oduya", "ded_l_wrona"):
+            self.assertIn(T.TWIN_NPC_STORIES[nid], twin, nid)
 
     def test_wronas_tablet_is_reachable_from_the_east_lane_E4(self):
         """E4: the tablet (246, 86) sits on the back wall's east end; a 14x8 body from the east lane (296, 96) reaches

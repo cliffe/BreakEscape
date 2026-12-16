@@ -1,0 +1,1 @@
+{"inkVersion":21,"root":[[["done",{"#n":"g-0"}],null],"done",{"start":["#","^speaker:npc","/#","^What can I get you? The till is mine, the kettle is yours.","\n",{"->":"hub"},null],"hub":[["ev","str","^Carry on.","/str","/ev",{"*":".^.c-0","flg":4},{"c-0":["\n","#","^speaker:npc","/#","^Right you are.","\n","#","^exit_conversation","/#",{"->":"hub"},null]}],null]}],"listDefs":{}}

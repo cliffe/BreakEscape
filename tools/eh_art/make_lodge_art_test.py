@@ -128,9 +128,9 @@ HALL_CROWD = [
     ("gwen", "Gwen Pryce", "female_office_worker_v2", (2.38, 7.12)),     # display case, west of it
     ("oduya", "Delphine Oduya", "female_blowse_v2", (2.1, 5.5)),       # west column, south of the pew, clear of the clock and the west door lane
     ("wrona", "Tomasz Wrona", "male_security_guard_v2", (8.5, 3.3)),    # north-east, south of the east door lane and beside Menon; reached up the open east lane
-    ("quayle", "Prof. Harriet Quayle", "female_scientist_v2", (7.5, 7.3)),  # south of the side table, clear of the bag and flight case
-    ("hargreaves", "Mei Lin Hargreaves", "female_telecom_v2", (4.9, 7.12)),   # aisle, south of the AV table
-    ("secretary", "Siobhan Doyle", "female_nurse1_v2", (6.1, 7.12)),          # aisle
+    ("quayle", "Prof. Harriet Quayle", "female_scientist_v2", (6.65, 7.1)),  # (fix 2: feet < 256; 6.65 keeps 32 px from the bag tap) south of the side table, clear of the bag and flight case
+    ("hargreaves", "Mei Lin Hargreaves", "female_telecom_v2", (4.6, 7.12)),   # aisle, south of the AV table
+    ("secretary", "Siobhan Doyle", "female_nurse1_v2", (5.5, 7.12)),          # aisle
 ]
 # A8 diag: every stand-in has a one-line story so a tap opens a talk, not a "No story path" warning.
 HALL_CROWD_INK = {who: f"scenarios/test_eh_lodge_art/ink/hall_{who}.json"
@@ -140,11 +140,14 @@ HALL_CROWD_INK = {who: f"scenarios/test_eh_lodge_art/ink/hall_{who}.json"
 # suspects the H2 needs list sends to the bar. Static stand-ins in the open floor south of the tables and east of the
 # counter, hidden rows (y >= 256) and the two door lanes (W x32-92, E x260-320, y64-118) left clear. Ids t_bar_<who>.
 BAR_CROWD = [
-    ("gwen", "Gwen Pryce", "female_office_worker_v2", (1.8, 7.8)),
-    ("menon", "Ravi Menon", "male_nerd_v2", (6.2, 7.8)),
-    ("quayle", "Prof. Harriet Quayle", "female_scientist_v2", (9.4, 7.4)),
-    ("hargreaves", "Mei Lin Hargreaves", "female_telecom_v2", (9.4, 6.2)),
-    ("secretary", "Siobhan Doyle", "female_nurse1_v2", (7.4, 5.4)),
+    # Fix 2 (M1/M2): positions are tile coordinates of the sprite's position point; the FEET are 26 px lower
+    # (engine BODY_DY), so every row is chosen by feet y (< 256, the cloakroom's back wall hides rows 256-320).
+    # Feet (px): gwen (56,243.6) menon (160,243.6) quayle (300.8,243.6) hargreaves (300.8,195.6) secretary (232,176.4).
+    ("gwen", "Gwen Pryce", "female_office_worker_v2", (1.75, 6.8)),
+    ("menon", "Ravi Menon", "male_nerd_v2", (5.0, 6.8)),
+    ("quayle", "Prof. Harriet Quayle", "female_scientist_v2", (9.4, 6.8)),
+    ("hargreaves", "Mei Lin Hargreaves", "female_telecom_v2", (9.4, 5.3)),
+    ("secretary", "Siobhan Doyle", "female_nurse1_v2", (7.25, 4.7)),
 ]
 BAR_CROWD_INK = {who: f"scenarios/test_eh_lodge_art/ink/bar_{who}.json" for who, *_ in BAR_CROWD}
 
@@ -165,7 +168,12 @@ TWIN_OBJECT_FILL = {
          "readable": True, "text": "Test contents: a receipt."}],
         "observations": "A laptop bag, zipped shut."},
 }
-TWIN_NPC_STORIES = {"ded_l_menon": "scenarios/test_eh_lodge_art/ink/menon.json"}
+# Fix 2: the bar's own three NPCs (barman Kwame, Oduya, Wrona) had no story in the twin, so a tap opened "Error | Skip".
+# The real ones carry real ink the twin cannot run (globals and external functions), so each gets a one-line test story.
+TWIN_NPC_STORIES = {"ded_l_menon": "scenarios/test_eh_lodge_art/ink/menon.json",
+                    "ded_l_barman": "scenarios/test_eh_lodge_art/ink/bar_kwame.json",
+                    "ded_l_oduya": "scenarios/test_eh_lodge_art/ink/bar_oduya.json",
+                    "ded_l_wrona": "scenarios/test_eh_lodge_art/ink/bar_wrona.json"}
 
 
 def pre(s):

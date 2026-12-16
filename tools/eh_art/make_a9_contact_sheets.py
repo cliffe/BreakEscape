@@ -23,7 +23,7 @@ BODY_DY = 26
 SLOT_LAYERS = ('conditional_items', 'conditional_table_items')
 PROP_LAYERS = ('tables', 'items', 'table_items')
 
-ROOM_SETS = [('t_lodge_bar', 'room_lodge_bar', 'room_eh_lodge_bar'),
+ROOM_SETS = [('t_lodge_bar', 'room_lodge_bar', 'room_eh_lodge_taproom'),
              ('t_lodge_office', 'room_lodge_office', 'room_eh_lodge_office'),
              ('t_lodge_cloakroom', 'room_lodge_cloakroom', 'room_eh_lodge_cloakroom')]
 
