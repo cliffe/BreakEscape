@@ -2,9 +2,13 @@
 
 Branch `feat/m03-office-life`, worktree `.claude/worktrees/m03-office`, base main `5b10c7ab1f`. Plan phase only; a Sonnet agent builds from `PLAN.md`. Brief: `tmp/handover/missions/briefs/m03_office_plan_opus55.md` (main checkout).
 
-## Status (2026-12-16): stage 0 done, analysis started, PLAN.md not written
+## Status (2026-12-16, second agent): PLAN.md written, plan review R1 next
 
-First agent stopped at the context guard (reading load). Next agent: start from this note; do not re-read what is summarised here.
+`PLAN.md` is the standalone delta plan; its section 0 holds the analysis (cast classes, gaps checked on the base, story re-check, the lint decision). Gaps 3, 4 and 6 below were checked: story re-check found no contradiction; both stations carry `offWhen` and the plan adds pool gates anyway; room maps unchanged since 18 Nov but the needs engine moved, so trips are re-measured live. Extra gap found: a non-KO hit on Ffion set nothing (plan 4.1). Decided: Ffion gets an at-post thirst mug; room tone maps only the server room (no night variant in the engine); the ink:76 lint hit is a false positive, line kept, no re-voice.
+
+Plan reviews: see "Review rounds" below.
+
+(First agent's notes follow.)
 
 ### The key finding: m03 office life is already built and on main
 
@@ -34,7 +38,16 @@ First agent stopped at the context guard (reading load). Next agent: start from 
 2. Write `ANALYSIS.md` (short, delta) and `PLAN.md` (m02 section order; tier stays 2; lock/key diff expected empty).
 3. Plan review R1 on opus55, then Sonnet deltas; stop at the first clean round, R3 at most. Set `model` on every Agent call.
 
+## Review rounds
+
+| Round | Model | B/M/m | File |
+|---|---|---|---|
+| R1 | opus55 | pending | `REVIEW_R1.md` |
+
 ## Open owner calls
 
-- Whether to change the voiced line flagged by dialogue lint (`m03_npc_zainab_hussain.ink:76`); a change needs a re-voice yes.
-- Whether the brief's orchestrator knew m03 already has office life; this pass assumes "align to the current standard", not a rebuild.
+None blocking the build. Notes for the owner (not acted on):
+- The witnessed-KO HaX text "before anyone rings Sterling" has no in-world follow-through by day (`wh_staff_witnessed` feeds only the debrief and credits). A Sterling reaction would be a story change.
+- `E1_PROBE_PASSED` (`scripts/validate_office_life.rb:44`) is still false although `test_needs_attack` passed its beats; flipping it is a global validator call, so V4 stays a warning on every mission.
+- A time-of-day room tone (night variant) would let reception and the offices carry a day bed; engine idea.
+- Settled this pass: the ink:76 lint hit is a false positive (doubled refusal, no correcting half); line kept, no re-voice.
