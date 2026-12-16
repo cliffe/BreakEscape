@@ -51,3 +51,27 @@ Record: `tmp/handover/missions/m09_vmtest/proof/` (session logs, drains, shots).
 3. Wipe race: NOT RUN. The race game (24640) starts in salvage_cage with flags 1 to 4 seeded, but no Tesseract call rang. The call starts from the HaX support-hub knot (ink line ~745, `tesseract_call_started`), and the flag 4 seed did not trigger it. I reached the HaX thread hub (choices: "Ledger or stacks first?", "She's shredding Series R?", "Something else.") and stopped there. Without the call there is no `[Understood.]` tap, so no timer figures.
 
 Gotchas for the next driver: `scenario_grep` shows room ids as `room_m09_*` in validator output, but the engine ids are `reading_room`, `salvage_cage`, `tape_room`, `restricted_stacks`, `open_stacks`, `server_closet`, `sorensen_office`. The phone "Your Phone" opens the HaX thread by `clickText "Agent HaX"`, not the agent_0x99_handler key (that key is empty in m09). Canvas `clickCanvas` coordinates are offset from the screenshot by about (400, 327) in the crate minigame. The Recruiter chat did not end after about 16 choices; close it with `mg close` if it allows, and report that the session needed a fresh game.
+
+## Live proof leg 2
+
+Real browser, keyless server :3880, branch `fix/m09-vm-tester-items`. Record: `tmp/handover/missions/m09_vmtest/proof2/` in the main tree (session logs, event extracts, `walk.sh`). Games I created: 24645 (abandoned, flags set by `--set` only), 24647 (timer burned on a locked door), 24649 (clean race), 24652 (Recruiter, slow close), 24654 (Recruiter, fast close), 24655 (crate). Ids not in that list are peers'.
+
+### Why leg 1 never rang the call
+
+`--set` seeding does not replay event mappings, so seeding flag 4 never queues the Tesseract call. This is a seeding gap, not a player-facing hole. The real trigger chain: type flag 4 at the Tomb Beta Drop Link (with `identity_scene_done` already true); a HaX text arrives (`hour_read_texted`); open the HaX thread; choose "Understood."; `hour_read` runs and the voiced Tesseract call plays in the same chat; the lone `[Understood.]` tap sets `tesseract_call_closed` and `beta_wipe_started`, which starts the 120 s `beta_wipe` timer. Typing `<flag:2>` (harness token) is what the drop link accepts as flag 4. Seed route rooms with `--unlock` and `--give tape_room_keycard` or the tape room door (rfid) stops the walk.
+
+### A. Wipe race: PASS (game 24649)
+
+Game ms: `beta_wipe_started` 105826; tape_room 109177, restricted_stacks 113576, reading_room 116575, open_stacks 118181, server_closet 123258; `beta_uplink_cut` 124710. Lead pulled 18.9 s after the tap, about 101 s left of 120 (HUD `.scenario-timer-clock` read 02:00 at the tap, 01:43 on reaching the closet). Toast "You pull the lead. The wipe stops..." and `beta_wiped` stayed false. No KO, hostile or guard events on the route. The scripted walk has no hesitation, so 18.9 s is a floor, a little under the 20 to 60 s expected; well under the 90 s limit. The 90 s loss in leg 1 is not reproduced and its cause is not proven (most likely the driver). The call itself ran about 58 s in 24647 because of driver polling; the clock starts only at the tap.
+
+### B. Recruiter delay: PASS (games 24654, 24652)
+
+Fast close (24654): `ledger_read_heard` 18768, `conversation_closed:agent_0x99` 19141 (0.4 s later), `recruiter_call_started` 25365 (6.6 s after the read, 6.2 s after the close). Matches the 6 s delay. Slow close (24652): read 20200, chat held open about 9 s, closed 29156, call started 29911 (0.75 s after the close), so the delay waits out an open chat then rings. The Recruiter call ends normally: about 11 choices, last "On my way.", `conversation_closed:recruiter` at 150549. "Run the terms past me again" loops, which probably explains leg 1's "never ended". After the call I walked reading_room, restricted_stacks, tape_room, salvage_cage and back: no second `recruiter_call_started`, no second chat. Caveat: `in_cage` is not set by entering the room, so the cage-exit ring was not exercised on its own; the call had already started, which is what guards the other rings.
+
+### C. Crate, lockpick only: PASS, assisted (game 24655)
+
+No `beta_crate_key` in inventory; Lock Pick Kit present. `interact enrolment_crate` opened lockpicking (`keyMode:false`); `mg completeLockpick` returned `assisted:true`, `unlockApplied:true` (the dexterity minigame is not machine-playable, so this is an assisted pick, not a real one). Contents "Enrolment Binder, Tomb Beta"; reading it set `tomb_beta_login_found` at 33010 ms with the "Note Added" toast. The `director_safe` PIN was not solved or read. `tools/scenario_grep.rb` places `director_safe` at scenario.json.erb line 2290 with `contents` at 2302; its item ids are `the_reading`, `the_reading_last_page`, `master_schedule`, `tape_room_keycard`, `beta_crate_key`, so `beta_crate_key` is listed there. The next object, `rent_book`, starts at 2421.
+
+### Handover
+
+Nothing else open. Sessions closed, server stopped. Untracked `tools/playtest/m09_digital_archaeology-flags-game246xx.xml` files are harness output and are not committed.
