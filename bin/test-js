@@ -55,6 +55,20 @@ shift $((OPTIND - 1))
 
 if [ $# -gt 0 ]; then files=("$@"); else files=(test/js/*.test.mjs); fi
 
+# Longest files first. The default run schedules files in name order, so a 5 to 8 minute validator
+# test that sorts late starts late and the run waits on it alone at the end. tools/test-js-slow-first.txt
+# lists the slowest files (from the SLOW list this script prints); those start first, in that order,
+# then every other file in its usual order. Same files, same count, nothing skipped: only the start order
+# changes. A name in the list that no longer exists is ignored. Explicit file arguments keep their order.
+if [ $# -eq 0 ] && [ -f tools/test-js-slow-first.txt ]; then
+  ordered=(); declare -A _seen=()
+  while IFS= read -r n; do
+    [ -n "$n" ] && [ -f "test/js/$n" ] && [ -z "${_seen[$n]:-}" ] && { ordered+=("test/js/$n"); _seen[$n]=1; }
+  done < tools/test-js-slow-first.txt
+  for f in "${files[@]}"; do [ -z "${_seen[$(basename "$f")]:-}" ] && ordered+=("$f"); done
+  files=("${ordered[@]}")
+fi
+
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 export out
