@@ -123,7 +123,8 @@ export function voicedCallKnots(storyJson, startKnots, homeKnot) {
  * (`#exit_conversation`), like a resting "(Put the handset down.)" knot. That is a call that
  * finished, not a question the player left unanswered, so a mapping with `resume: true` must
  * not restore it: a new ring would open on the old call's last choice instead of its own knot.
- * Unknown shapes answer false (resume as before).
+ * A story moved to such a knot but not yet continued (the reset a reload mid-call leaves) counts
+ * too. Unknown shapes answer false (resume as before).
  * @param {string|Object} savedState - npc.storyState (the ink state JSON)
  * @param {Object} storyJson - the compiled story
  * @returns {boolean}
@@ -135,8 +136,21 @@ export function savedCallPositionFinished(savedState, storyJson) {
         const choices = flow?.currentChoices;
         const root = storyJson?.root;
         const named = Array.isArray(root) ? root[root.length - 1] : null;
-        if (!Array.isArray(choices) || !choices.length || !named || Array.isArray(named)) return false;
-        const knots = new Set(choices.map(c => knotName(c?.originalChoicePath || c?.targetPath)));
+        if (!Array.isArray(choices) || !named || Array.isArray(named)) return false;
+        let knots;
+        if (choices.length) {
+            knots = new Set(choices.map(c => knotName(c?.originalChoicePath || c?.targetPath)));
+        } else {
+            // No choices yet: a story moved to a knot but not continued, which is how a reload mid-call
+            // leaves the thread (PhoneChatConversation.resetToHome: goToKnot(home), saved unplayed). It
+            // rests at the top of that knot (the output stream still holds the last call's lines). Judge the knot it is parked on.
+            const threads = flow?.callstack?.threads;
+            const stack = Array.isArray(threads) && threads.length ? threads[threads.length - 1]?.callstack : null;
+            const top = Array.isArray(stack) && stack.length ? stack[stack.length - 1] : null;
+            const parked = knotName(top?.cPath);
+            if (!parked) return false;
+            knots = new Set([parked]);
+        }
         const containers = [];
         const collect = (node) => {
             if (Array.isArray(node)) node.forEach(collect);

@@ -70,6 +70,35 @@ test('a story parked on `start` of Victoria\'s line (only hangs up) is finished'
     assert.equal(savedCallPositionFinished(s.state.ToJson(), vic), true);
 });
 
+// A reload while the second call's menu is up: _resumeMidCallStory -> PhoneChatConversation.resetToHome
+// restores the saved story, calls goToKnot(home) and saves it WITHOUT continuing, so the saved story
+// rests at the top of `start` with no choices yet. That is still a finished call's end.
+function resetToHomeFrom(savedState, home = 'start') {
+    const story = new ink.Story(JSON.stringify(storyJson));
+    story.state.LoadJson(savedState);
+    story.ChoosePathString(home);
+    return story.state.ToJson();
+}
+function unplayedAt(knot) {
+    const story = new ink.Story(JSON.stringify(storyJson));
+    story.ChoosePathString(knot);
+    return story.state.ToJson();
+}
+
+test('a call reset to its home knot by a reload mid-menu (not yet continued) is a finished call', () => {
+    const midMenu = savedAt('ghost_hold');   // the second call's menu on screen
+    const reset = resetToHomeFrom(midMenu);
+    assert.deepEqual(JSON.parse(reset).flows.DEFAULT_FLOW.currentChoices, [], 'the reset story has no choices yet');
+    assert.equal(savedCallPositionFinished(reset, storyJson), true);
+});
+
+test('an unplayed finished-call knot is finished; an unplayed question or call knot is not', () => {
+    assert.equal(savedCallPositionFinished(unplayedAt('ghost_after'), storyJson), true);
+    assert.equal(savedCallPositionFinished(unplayedAt('ghost_hold'), storyJson), false);
+    assert.equal(savedCallPositionFinished(unplayedAt('ghost_call'), storyJson), false);
+    assert.equal(savedCallPositionFinished(unplayedAt('selling_menu'), storyJson), false);
+});
+
 test('missing, malformed or choiceless state answers false (resume as before)', () => {
     assert.equal(savedCallPositionFinished(null, storyJson), false);
     assert.equal(savedCallPositionFinished('not json', storyJson), false);
