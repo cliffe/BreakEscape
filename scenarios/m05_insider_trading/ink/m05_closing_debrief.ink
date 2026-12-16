@@ -236,11 +236,14 @@ Narrator: SAFETYNET headquarters, Thursday, nine o'clock. HaX has your report up
     Agent HaX: One region's did: when Security moved on Dr Halloran, he brought the upload forward. The Home Office is re-keying the East of England a month early.
 // Struggling run A (D1): Security's breaker stopped it, at 99.
 - torres_called_in:
-    Agent HaX: The final upload stopped at ninety-nine per cent, when the data-centre breaker went. The rotation windows were in the last of it, and they never went. Without them, what they have is a very expensive paperweight.
+    Agent HaX: The final upload stopped at ninety-nine per cent, when the data-centre breaker went. The rotation windows were in the last of it, and they never went.
+    Agent HaX: One per cent from the whole lot. Without it, what they have is a very expensive paperweight.
 - named_before_portal:
-    Agent HaX: The final upload stopped at ninety-one per cent. The rotation windows were in the last of it, and they never went. Without them, what they have is a very expensive paperweight.
+    Agent HaX: The final upload stopped at ninety-one per cent. The rotation windows were in the last of it, and they never went.
+    Agent HaX: Without those, what they have is a very expensive paperweight.
 - else:
-    Agent HaX: The final upload stopped at ninety-seven per cent. The rotation windows were in the last of it, and they never went. Without them, what they have is a very expensive paperweight.
+    Agent HaX: The final upload stopped at ninety-seven per cent. The rotation windows were in the last of it, and they never went.
+    Agent HaX: Without those, what they have is a very expensive paperweight.
 }
 
 -> the_night
@@ -345,10 +348,12 @@ Agent HaX: Twenty-three active placements. He's giving us the companies, and som
 Agent HaX: David Torres is dead.
 
 {patricia_ko:
-    Agent HaX: He hit his head on the rack when he went down. You killed the upload and walked out. Nobody found him until the cleaners came through, forty minutes later. The pathologist thinks twenty minutes would have been enough.
+    Agent HaX: He hit his head on the rack when he went down. You killed the upload and walked out. Nobody found him until the cleaners came through, forty minutes later.
 - else:
-    Agent HaX: He hit his head on the rack when he went down. You killed the upload and walked out. Nobody found him until Patricia went looking, forty minutes later. The pathologist thinks twenty minutes would have been enough.
+    Agent HaX: He hit his head on the rack when he went down. You killed the upload and walked out. Nobody found him until Patricia went looking, forty minutes later.
 }
+
+Agent HaX: The pathologist thinks twenty minutes would have been enough.
 
 Agent HaX: Elena Torres is a widow now, still fighting Stage 3 cancer. No treatment, no protection. Sofia is eleven. Miguel is eight.
 
@@ -443,7 +448,9 @@ Agent HaX: And David Torres is "The Quantum Traitor". Sofia and Miguel's classma
 
 // PASS 4: canon. SAFETYNET works on deniability; if it goes right, nobody
 // hears about it at all. This ending keeps its win and pays for it here.
-Agent HaX: And you did it as one of ours. When this goes right, nobody hears about us at all. Your consultant cover is burnt, and Netherton wants you in his office at two.
+Agent HaX: And you did it as one of ours. When this goes right, nobody hears about us at all.
+
+Agent HaX: Your consultant cover is burnt, and Netherton wants you in his office at two.
 
 -> recruiter_reckoning
 
