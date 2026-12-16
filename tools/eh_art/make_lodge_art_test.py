@@ -153,7 +153,7 @@ BAR_CROWD = [
     # 32 px of the tap (core/game.js gatherInteractablesNearClick), so a stand-in's whole tap zone (figure plus 2 px
     # slop) must be more than 32 px from all 15 bar objects. H/work/A9/fix4/feasible4.py: only x 9.2..9.45 (y 6.1..6.95)
     # passes, room for one figure at 48 px spacing. Gwen, Menon and the secretary leave the bar (their ink is gone;
-    # Gwen/Menon/secretary stay in the hall). Feet (px): quayle (297.6,226.8).
+    # Gwen/Menon/secretary stay in the hall). Feet (px): quayle (297.6,234.0).
     ("quayle", "Prof. Harriet Quayle", "female_scientist_v2", (9.3, 6.5)),
 ]
 BAR_CROWD_INK = {who: f"scenarios/test_eh_lodge_art/ink/bar_{who}.json" for who, *_ in BAR_CROWD}
