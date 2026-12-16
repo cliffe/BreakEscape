@@ -567,7 +567,29 @@
       ]
     },
     "lodge_foyer": {
-      "type": "room_lodge_foyer",
+      "type": "room_eh_lodge_foyer",
+      "doorStyle": "eh_lodge",
+      "lighting": {
+        "mode": "on",
+        "panels": false,
+        "ambient": "#6a6c8a",
+        "lights": [
+          {
+            "x": 3.0,
+            "y": 1.4,
+            "color": "#ffd9a0",
+            "radius": 100,
+            "intensity": 0.55
+          },
+          {
+            "x": 8.7,
+            "y": 1.4,
+            "color": "#ffd9a0",
+            "radius": 100,
+            "intensity": 0.55
+          }
+        ]
+      },
       "door_sign": "Foyer",
       "connections": {
         "north": "lodge_hall",
@@ -936,7 +958,7 @@
           "name": "Key safe",
           "takeable": false,
           "position": {
-            "x": 8.2,
+            "x": 9.2,
             "y": 5.4
           },
           "observations": "A small key safe on the wall.",
@@ -1199,7 +1221,7 @@
       ]
     },
     "lodge_hall": {
-      "type": "room_lodge_hall",
+      "type": "room_eh_lodge_hall",
       "doorStyle": { "style": "default", "tint": "#b8946a" },
       "lighting": {
         "ambient": "#b6b2b8",
@@ -1210,6 +1232,20 @@
             "color": "#4fbf9a",
             "radius": 120,
             "intensity": 0.75
+          },
+          {
+            "x": 2.5,
+            "y": 1.4,
+            "color": "#ffd9a0",
+            "radius": 70,
+            "intensity": 0.55
+          },
+          {
+            "x": 7.5,
+            "y": 1.4,
+            "color": "#ffd9a0",
+            "radius": 70,
+            "intensity": 0.55
           }
         ],
         "emitters": {
@@ -1405,7 +1441,7 @@
       ],
       "objects": [
         {
-          "type": "pc", "id": "lodge_hall_jack", "name": "Spare wall port", "sprite": "network_rack1", "position": { "x": 8.3, "y": 4.1 },
+          "type": "pc", "id": "lodge_hall_jack", "name": "Spare wall port", "sprite": "network_rack1", "position": { "x": 9.3, "y": 4.1 },
           "takeable": false, "networkJack": true, "network": "office_lan",
           "jackConfirm": "Plug the drop box into the spare port behind the signing table?", "plantedSprite": "pi_cluster1",
           "requiresItemHint": "A spare network port. Something small with a lead would fit.",
@@ -1697,7 +1733,7 @@
       ]
     },
     "lodge_bar": {
-      "type": "room_eh_lodge_bar",
+      "type": "room_eh_lodge_taproom",
       "lighting": {
         "ambient": "#d6d0c4",
         "lights": [
@@ -1714,6 +1750,20 @@
             "color": "#fff1d6",
             "radius": 100,
             "intensity": 0.4
+          },
+          {
+            "x": 2.8,
+            "y": 1.4,
+            "color": "#ffd9a0",
+            "radius": 70,
+            "intensity": 0.5
+          },
+          {
+            "x": 8.2,
+            "y": 1.4,
+            "color": "#ffd9a0",
+            "radius": 70,
+            "intensity": 0.5
           }
         ],
         "emitters": {
@@ -3145,7 +3195,7 @@
       ]
     },
     "lodge_office": {
-      "type": "room_lodge_office",
+      "type": "room_eh_lodge_office",
       "lighting": {
         "mode": "motion",
         "lights": [
@@ -3571,7 +3621,7 @@
     "lodge_cloakroom": {
       <%# T0: room_lodge_cloakroom (10x6, the stock archive's size, so the layout is unchanged). Every object claims its own slot (scripts/room_gen/lodge_rooms.py):
           the Umbrella and the Cane have their own sprites (lodge_gb_umbrella1, lodge_gb_cane1, stand-ins) so the favour items read as what they are. %>
-      "type": "room_lodge_cloakroom",
+      "type": "room_eh_lodge_cloakroom",
       <%# Lighting (lodge-light): one bare bulb on a motion sensor. Dark through the door; walking in switches it on with no tube strike
           (panels off). The bulb's pool comes in by variant on lodge_cloak_bulb (t_lodge_cloak_bulb, room_entered), because an extra light
           shows at 60% in a room that is off, and an unlit cloakroom with a glowing bulb would read wrong. %>
