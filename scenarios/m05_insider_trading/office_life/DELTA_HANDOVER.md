@@ -43,3 +43,17 @@ Built:
 - Upset lines (Thandiwe, Niamh, Bernadette) and the HaX text: kept as written; each fits the speaker's voice and is true on every route that sets `qdc_staff_upset` or `qdc_staff_struck` (all are player attacks on staff or a Lisa KO).
 - Credits lines changed to match the neighbouring warning lines (caps for the name, lower case after the colon): "QDC STAFF: struck, on your account" and "A MEMBER OF STAFF: hurt, on your account". Test pins updated. These are credits text, not voiced.
 - To voice: Thandiwe Moyo (knot upset) "Stay away from me, please."; Niamh Doherty (knot upset) "Don't come near me. I'm not joking."; Bernadette Lyons (knot upset) "I know what you did. Keep your distance, love." The HaX text and credits are not voiced.
+
+## Status 16 Dec: W leg 3 PASS (5/5)
+
+Latest live record: `DELTA_LIVE_W3.md` (games 24663, 24664; briefing fast lane, server badge and leaflet ticks, Patricia gate, warned ending, credits). Fix notes: `DELTA_HANDOVER_W_FIXES.md`; changed spoken lines: `DELTA_SPOKEN_LINES.md`. `STORY_FACTS.md` sections 2, 4 and 7 match the branch. The branch is ready for a train once the post-merge gates pass.
+
+## Open friction from W3 (follow-ups, not fixed)
+
+1. The debrief is about 40 text screens; offer a skip after the first two.
+2. The ending is confirmed three times (HaX warning texts, "Bring me in" / "On my way", then the "Before the mission ends" overlay).
+3. Suspect menu retry: a wrong reason (money first) costs three menu screens to try again.
+4. The Mission Brief popup and the tutorial prompt restack after the briefing fast lane (two more dismissals).
+5. Owen's clone is one click (RFID reads at 100%), so the Darkside step is gone; whether it is offered when he is idle was not tested.
+6. Torres opens the data-centre fight as a talk with no approach step; the player never sees the room first.
+7. Patricia's cloned-badge reaction only shows as her next opening line, so the cost is easy to miss.
