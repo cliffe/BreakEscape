@@ -770,7 +770,7 @@ BAR_PROPS = [
     {"key": "eh_lodge_snug_chair_e", "x": 173, "y_top": 208, "layer": "items", "base": 8, "inset": 3},
     {"key": "eh_lodge_snug_chair_w", "x": 225, "y_top": 208, "layer": "items", "base": 8, "inset": 3},
     {"key": "eh_lodge_dartboard_old", "x": 216, "y_top": 26, "layer": "items", "base": 0},
-    {"key": "eh_lodge_portrait", "x": 104, "y_top": 12, "layer": "items", "base": 0},
+    {"key": "eh_lodge_painting_sea", "x": 104, "y_top": 12, "layer": "items", "base": 0},
     {"key": "eh_lodge_caged_lantern", "x": 81, "y_top": 21, "layer": "items", "base": 0},
     {"key": "eh_lodge_caged_lantern", "x": 253, "y_top": 21, "layer": "items", "base": 0},
 ]
@@ -784,7 +784,7 @@ OFFICE_PROPS = [
     {"key": "eh_lodge_filing_cabinet_oak", "x": 258, "y_top": 132, "layer": "items", "base": 8, "inset": 2, "replaces": 17},
     {"key": "eh_lodge_bookcase_low", "x": 40, "y_top": 150, "layer": "items", "base": 6, "inset": 2, "replaces": 19},
     {"key": "eh_lodge_sash_window", "x": 40, "y_top": 16, "layer": "items", "base": 0},
-    {"key": "eh_lodge_portrait", "x": 160, "y_top": 12, "layer": "items", "base": 0},
+    {"key": "eh_lodge_painting_sea", "x": 160, "y_top": 12, "layer": "items", "base": 0},
 ]
 # Cloakroom props (A9). The peg board and three cloaks (one hooded, faceless, static, never tappable) hang on the back
 # wall clear of the lantern-free plaster; the shell's dark floor grating (x 36-92, y 70-110) lies in the W lane, flat, no
@@ -1041,6 +1041,7 @@ PROP_LOOKS = {
     "eh_lodge_filing_cabinet_oak": "tall narrow oak unit with small handles",
     "eh_lodge_bookcase_low": "low oak bookcase of ledgers, no labels",
     "eh_lodge_sash_window": "black night window with rain streaks",
+    "eh_lodge_painting_sea": "dim framed oil painting of a moonlit sea",
     "eh_lodge_peg_board": "dark oak plank with iron pegs",
     "eh_lodge_hanging_cloak_a": "long dark garment hanging from a peg",
     "eh_lodge_hanging_cloak_b": "long dark garment hanging from a peg",

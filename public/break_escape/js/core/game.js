@@ -1680,6 +1680,7 @@ export function preload() {
     this.load.image('eh_lodge_bookcase_low', 'objects/eh_lodge_bookcase_low.png'); // A9
     this.load.image('eh_lodge_sash_window', 'objects/eh_lodge_sash_window.png'); // A9
     this.load.image('eh_lodge_peg_board', 'objects/eh_lodge_peg_board.png'); // A9
+    this.load.image('eh_lodge_painting_sea', 'objects/eh_lodge_painting_sea.png'); // A9
     this.load.image('eh_lodge_hanging_cloak_a', 'objects/eh_lodge_hanging_cloak_a.png'); // A9
     this.load.image('eh_lodge_hanging_cloak_b', 'objects/eh_lodge_hanging_cloak_b.png'); // A9
     this.load.image('eh_lodge_hanging_cloak_hooded', 'objects/eh_lodge_hanging_cloak_hooded.png'); // A9

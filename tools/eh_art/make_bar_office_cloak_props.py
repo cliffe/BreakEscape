@@ -5,7 +5,8 @@
 
 Recoloured old catalogue sprites (same size and alpha, never resized): counter, back shelf, spirits rack, chairs,
 dartboard, filing cabinet, bookcase, low cupboard, settle, peg board. Repainted tables (A8 repaint_table): the three
-round bar tables, the secretary desk, the side table. Drawn: the two night windows' rain, the three hanging cloaks (one
+round bar tables, the secretary desk, the side table. Peg board: its four numbered tags are blanked. Drawn: the dim sea
+painting (bar and office), the two night windows' rain, the three hanging cloaks (one
 with its hood up: a closed cowl, no face), the boot rack. Square to the walls. Deterministic.
 """
 import argparse
@@ -207,7 +208,87 @@ def make_boot_rack():
     return im
 
 
-DESK_LUMA = 46                      # fix 2 minor 6: secretary desk mean luma (was ~37; tables 30-40 elsewhere)
+def blank_tags(img):
+    """Fix 2 minor 3: the old peg board carries four small tags, each with a dark digit 1-4. They read as cloakroom
+    tickets or a code, so every tag is repainted blank. A tag is a run of columns with a light (luma > 80) pixel in rows
+    3-7; its first column is clean (the digits sit inside a margin), so each row of the run is filled from that column."""
+    a = np.array(img)
+    lum = a[:, :, :3] @ np.array([0.299, 0.587, 0.114])
+    light = ((lum[3:8, :] > 80) & (a[3:8, :, 3] > 0)).any(axis=0)
+    x, w = 0, a.shape[1]
+    while x < w:
+        if not light[x]:
+            x += 1
+            continue
+        x1 = x
+        while x1 + 1 < w and light[x1 + 1]:
+            x1 += 1
+        for y in range(2, 8):
+            a[y, x:x1 + 1, :3] = a[y, x, :3]
+        x = x1 + 1
+    return Image.fromarray(a, "RGBA")
+
+
+PAINTING_W, PAINTING_H = 28, 34
+
+
+def make_sea_painting():
+    """Fix 2 minor 1: 28x34 dim oil painting for the bar and the office (the A8 portrait was near black and read as a
+    dark screen). Same lit oak frame as the A8 portrait, and a canvas of a pale night sea: a hazy sky, a low moon with a
+    halo, a horizon line, wave strokes and the moon's path on the water, a dark spit of land with one small hooded
+    figure on it, no face. Square to the wall. Scripted from the A8 portrait recipe, original, no generation."""
+    from make_foyer_hall_props import P
+    im = Image.new("RGBA", (PAINTING_W, PAINTING_H), (0, 0, 0, 0))
+    px = im.load()
+
+    def box(x0, y0, x1, y1, col):
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                px[x, y] = col + (255,)
+    box(0, 0, 27, 33, P["line"])
+    box(1, 1, 26, 32, P["frame"])
+    box(1, 1, 26, 2, P["lit"])
+    box(1, 1, 2, 32, P["lit"])
+    box(3, 3, 24, 30, P["inner"])
+    mx, my = 17, 9                                              # the moon
+    for y in range(4, 17):                                      # sky: a pale haze that deepens upwards
+        for x in range(4, 24):
+            t = (y - 4) / 12.0
+            n = _noise(x, y, 11) // 4
+            d = ((x - mx) ** 2 + (y - my) ** 2) ** 0.5
+            glow = max(0.0, 1.0 - d / 7.0) * 46
+            c = (34 + 34 * t + glow * 0.9, 46 + 36 * t + glow, 62 + 36 * t + glow * 0.9)
+            px[x, y] = tuple(int(min(255, max(0, v + n))) for v in c) + (255,)
+    for y in range(my - 2, my + 3):                             # the moon disc
+        for x in range(mx - 2, mx + 3):
+            if (x - mx) ** 2 + (y - my) ** 2 <= 5:
+                px[x, y] = (214, 218, 200, 255)
+    for x in range(4, 24):
+        px[x, 16] = (118, 138, 150, 255)                        # horizon
+    for y in range(17, 30):                                     # sea: pale near the horizon, darker below
+        for x in range(4, 24):
+            t = (y - 17) / 12.0
+            n = _noise(x, y, 13) // 4
+            c = (58 - 26 * t, 84 - 32 * t, 100 - 30 * t)
+            px[x, y] = tuple(int(max(0, v + n)) for v in c) + (255,)
+    for y in range(17, 30):                                     # wave strokes, longer towards the front
+        ln = 2 + (y - 17) // 4
+        for k in range(3):
+            x0 = 4 + (y * 7 + k * 8 + (y % 3) * 2) % 17
+            for x in range(x0, min(24, x0 + ln)):
+                px[x, y] = (122, 150, 162, 255) if (y + k) % 2 == 0 else (88, 114, 128, 255)
+    for y in range(17, 30):                                     # the moon's path on the water
+        for x in (mx - 1, mx, mx + 1):
+            if (y + x) % 2 == 0 or y < 21:
+                px[x, y] = (196, 204, 190, 255) if abs(x - mx) == 0 else (150, 166, 168, 255)
+    box(4, 25, 12, 29, (16, 20, 22))                            # a dark spit of land, bottom left
+    box(4, 24, 9, 24, (16, 20, 22))
+    box(7, 19, 9, 24, (8, 9, 11))                               # one small hooded figure standing on it
+    box(8, 18, 8, 18, (8, 9, 11))
+    return im
+
+
+DESK_LUMA = 46                     # fix 2 minor 6: secretary desk mean luma (was ~37; tables 30-40 elsewhere)
 COUNTER_FRONT_LUMA = 28            # fix 2 (M3): lifted from ~24
 COUNTER_TOP_ROWS = (1, 17)         # rows of the 112x30 counter sprite that are the top surface (row 0 and 17 outline)
 
@@ -238,7 +319,7 @@ def lift_counter_top(img, seed=5):
             else:
                 seam = rel % 7 == 0
                 grain = 4 if ((x // 9 + rel) % 5 == 0) else 0
-                c = tuple(max(0, v - (14 if seam else 0) + grain + n // 2) for v in (98, 69, 44))
+                c = tuple(max(0, v - (14 if seam else 0) + grain + n // 2) for v in (76, 53, 34))     # fix 2: top mean ~61 so every counter item (up to 99 luma) clears 25 luma
             a[y, x, :3] = [int(min(255, max(0, v))) for v in c]
     return Image.fromarray(a, "RGBA")
 
@@ -263,6 +344,8 @@ def build_all():
             img = tuned(img, 34)
         if key == "eh_lodge_serving_counter":
             img = lift_counter_top(img)
+        if key == "eh_lodge_peg_board":
+            img = blank_tags(img)
         out[key] = img
     for key, (src, folder, size, seed) in TABLES.items():
         img = Image.open(os.path.join(folder, src + ".png")).convert("RGBA")
@@ -271,6 +354,7 @@ def build_all():
         if key == "eh_lodge_secretary_desk":
             out[key] = tuned(out[key], DESK_LUMA)     # fix 2 minor 6: the desk read as near black beside the counter
     out["eh_lodge_sash_window"] = make_sash_window()
+    out["eh_lodge_painting_sea"] = make_sea_painting()
     out["eh_lodge_hanging_cloak_a"] = make_cloak("coal")
     out["eh_lodge_hanging_cloak_b"] = make_cloak("brown")
     out["eh_lodge_hanging_cloak_hooded"] = make_cloak("green", hood=True)

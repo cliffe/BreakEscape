@@ -58,6 +58,21 @@ def move_rug(a, dy=RUG_DY, dx=RUG_DX):
     return out
 
 
+SMUDGE_BOX = (93, 72, 320, 120)     # cloakroom: x0, y0, x1, y1 (end exclusive); the grate (x 36-92) stays outside it
+SMUDGE_SHIFT = 56                   # whole plank bands (8 px each) are copied from 56 px lower, so every seam row lines up
+
+
+def clean_smudge(a):
+    """Fix 2 minor 4: the PixelLab edit left a grey-green translucent wash over the cloakroom floor (about x 90-320,
+    y 72-113). The floor is 8 px plank bands with seams staggered band to band, and the haze cannot be told from a seam
+    by colour, so the six hazed bands (y 72-119) are replaced by the six clean bands 56 px lower (y 128-175), copied
+    as a contiguous run so the stagger stays. Pure pixel copy, same size, the grate (x 36-92) untouched."""
+    out = a.copy()
+    x0, y0, x1, y1 = SMUDGE_BOX
+    out[y0:y1, x0:x1] = a[y0 + SMUDGE_SHIFT:y1 + SMUDGE_SHIFT, x0:x1]
+    return out
+
+
 def build(name):
     src, h, mul = SPECS[name]
     img = Image.open(os.path.join(SRC, src)).convert("RGBA")
@@ -69,6 +84,8 @@ def build(name):
     a = floor_edge(a)
     out = widen_shell(Image.fromarray(a, "RGBA"), 10)
     assert out.size == (352, h)
+    if name == "cloakroom":
+        out = Image.fromarray(clean_smudge(np.array(out)), "RGBA")
     return out
 
 
@@ -78,7 +95,8 @@ def main(argv=None):
     a = ap.parse_args(argv)
     for name in SPECS:
         out = build(name)
-        path = os.path.join(a.out_dir, f"room_eh_lodge_{name}.png")
+        # fix 2 (B1): the A9 bar is the twin-only type room_eh_lodge_taproom; room_eh_lodge_bar stays the real lodge's
+        path = os.path.join(a.out_dir, f"room_eh_lodge_{'taproom' if name == 'bar' else name}.png")
         out.save(path)
         print("wrote", path, out.size)
 
