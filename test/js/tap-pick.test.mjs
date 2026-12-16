@@ -349,7 +349,7 @@ test('pending use: a menu or confirm opening on the way drops it (busy)', () => 
 // ── game.js and player.js wiring ──
 test('game.js: pointerdown builds the far lists with farUnderTap and the pick list with tapPickList', () => {
     const src = readFileSync(join(js, 'core/game.js'), 'utf8');
-    assert.match(src, /import \{ tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, createPendingTapUse, pixelHits, soleHit, overlapStandPoint, overlapRetryTarget, seatsGiveWay \} from '\.\.\/systems\/tap-pick\.js'/);
+    assert.match(src, /import \{ tapWorldPoint, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, createPendingTapUse, pixelHits, soleHit, overlapStandPoint, overlapRetryTarget, seatsGiveWay \} from '\.\.\/systems\/tap-pick\.js'/);
     assert.match(src, /const nearClick = gatherInteractablesNearClick\(worldX, worldY, tapObjectIds, tapTests\);/);
     assert.match(src, /tapPickList\(nearClick, farObjects, farNpcs\)/);
     assert.doesNotMatch(src, /farObjectCandidate/, 'no walk entries (overlap plan D5)');
@@ -373,6 +373,28 @@ test('player.js: keyboard walking drops a far tap\'s pending use (R2 M1)', () =>
     const src = readFileSync(join(js, 'core/player.js'), 'utf8');
     const k = src.slice(src.indexOf('function updatePlayerKeyboardMovement()'), src.indexOf('function updatePlayerKeyboardMovement()') + 300);
     assert.match(k, /window\.__clearPendingTapUse\?\.\(\);/);
+});
+
+test('player.js: the hold-walk screen-to-world mapping is tapWorldPoint\'s formula (the inline copy cannot drift)', () => {
+    const src = readFileSync(join(js, 'core/player.js'), 'utf8');
+    const at = src.indexOf('const holdCam = gameRef.cameras.main;');
+    assert.ok(at > 0, 'the hold-walk mapping block is where it was');
+    const block = src.slice(at, src.indexOf('playerPath = [];', at));
+    const stmts = block.replace(/\/\/[^\n]*/g, '').trim();
+    // Run the inline statements against cameras and pointers and compare with tapWorldPoint
+    const run = new Function('gameRef', 'pointer', stmts + '\nreturn { x: worldX, y: worldY };');
+    for (const cam of [
+        { scrollX: 100, scrollY: 50, width: 400, height: 300 },
+        { scrollX: 100, scrollY: 50, zoom: 1, width: 400, height: 300 },
+        { scrollX: 100, scrollY: 50, zoom: 2, width: 400, height: 300 },
+        { scrollX: -30, scrollY: 12.5, zoom: 0.5, width: 640, height: 480 },
+        { scrollX: 7, scrollY: 9, zoom: 1.5, width: 320, height: 240 }
+    ]) {
+        for (const pointer of [{ x: 0, y: 0 }, { x: 20, y: 30 }, { x: 240, y: 150 }, { x: 399, y: 299 }]) {
+            assert.deepEqual(run({ cameras: { main: cam } }, pointer), tapPickAll.tapWorldPoint(pointer, cam),
+                `zoom ${cam.zoom}, pointer ${pointer.x},${pointer.y}`);
+        }
+    }
 });
 
 // ── code review R2 ──
@@ -1148,4 +1170,51 @@ test('a tap on a visitor figure inside a staff frame: the visitor is the sole hi
     const far = farUnderTap({ npcsUnderTap: [staff, visitor] }, { inReach: (n) => n === staff, npcOnFigure: deps.npcOnFigure });
     assert.deepEqual(far.farNpcs, [visitor]);
     assert.deepEqual(tapPickList([{ label: 'Julian', isNpc: true, underTap: false }], [], far.farNpcs), [], 'Julian drops out; the handler walks to the visitor');
+});
+
+// ── B4c fixes D and E ──
+import * as tapPickAll from '../../public/break_escape/js/systems/tap-pick.js';
+
+test('B4c D: tapWorldPoint maps a screen point through scroll and zoom (zoom 1 is scroll plus the point)', () => {
+    const at = (cam, x, y) => tapPickAll.tapWorldPoint({ x, y }, cam);
+    assert.deepEqual(at({ scrollX: 100, scrollY: 50, width: 400, height: 300 }, 20, 30), { x: 120, y: 80 }, 'no zoom field: zoom 1');
+    assert.deepEqual(at({ scrollX: 100, scrollY: 50, zoom: 1, width: 400, height: 300 }, 20, 30), { x: 120, y: 80 });
+    // zoom 2: the screen centre is the world point scroll + half; a point 40 px right of centre is 20 world px right
+    assert.deepEqual(at({ scrollX: 100, scrollY: 50, zoom: 2, width: 400, height: 300 }, 240, 150), { x: 320, y: 200 });
+    assert.deepEqual(at({ scrollX: 100, scrollY: 50, zoom: 2, width: 400, height: 300 }, 0, 0), { x: 200, y: 125 }, 'the top-left corner shows scroll + half the hidden margin');
+    assert.deepEqual(at({ scrollX: 0, scrollY: 0, zoom: 0.5, width: 400, height: 300 }, 0, 0), { x: -200, y: -150 }, 'zoomed out');
+});
+
+test('B4c E: tapPickList drops an NPC whose frame box holds the tap when another NPC\'s figure is under it', () => {
+    const kwame = { label: 'Kwame', isNpc: true, underTap: true, inBounds: true };
+    const oduya = { label: 'Oduya', isNpc: true, underTap: false, inBounds: true };
+    assert.deepEqual(tapPickList([kwame, oduya], []).map(c => c.label), ['Kwame']);
+    assert.deepEqual(tapPickList([oduya, kwame], []).map(c => c.label), ['Kwame'], 'whatever the order');
+});
+
+test('B4c E: both figures under the tap still ask; neither under it still lists both; one NPC alone is kept', () => {
+    const a = { label: 'A', isNpc: true, underTap: true };
+    const b = { label: 'B', isNpc: true, underTap: true };
+    const c = { label: 'C', isNpc: true, underTap: false };
+    const d = { label: 'D', isNpc: true, underTap: false };
+    assert.deepEqual(tapPickList([a, b], []).map(x => x.label), ['A', 'B']);
+    assert.deepEqual(tapPickList([c, d], []).map(x => x.label), ['C', 'D']);
+    assert.deepEqual(tapPickList([c], []).map(x => x.label), ['C']);
+});
+
+test('B4c pointedAt + E together: an NPC figure under the tap keeps an object on its own pixels and drops the other NPC (passes on the pre-E code too, via pointedAt; guards both rules, not E alone)', () => {
+    const kwame = { label: 'Kwame', isNpc: true, underTap: true };
+    const oduya = { label: 'Oduya', isNpc: true, underTap: false };
+    const kettle = { label: 'Kettle', isObject: true, underTap: true, onObjectPixels: true, onObjectNear: true };
+    assert.deepEqual(tapPickList([kwame, oduya, kettle], []).map(x => x.label), ['Kwame', 'Kettle']);
+});
+
+test('B4c E follow-up: a leaving NPC under the tap does not make E drop the standing NPC whose frame holds it; the kettle that is not on its pixels is not left alone', () => {
+    // NPC A walks away with the tap on her figure; NPC B stands, the tap only in her frame box; a kettle in
+    // reach near the tap, not on its pixels. game.js then runs withoutLeavingNpcsIfObjects on the list.
+    const a = { label: 'A', isNpc: true, underTap: true, leavingNpc: true };
+    const b = { label: 'B', isNpc: true, underTap: false, inBounds: true };
+    const kettle = { label: 'Kettle', isObject: true, underTap: false, onObjectPixels: false, onObjectNear: false };
+    const finalList = withoutLeavingNpcsIfObjects(withoutChairsIfOthers(tapPickList([a, b, kettle], [])));
+    assert.deepEqual(finalList.map(x => x.label), ['B', 'Kettle'], 'a chooser of B and the kettle, never the kettle alone');
 });
