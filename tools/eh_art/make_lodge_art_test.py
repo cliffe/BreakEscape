@@ -183,7 +183,17 @@ TWIN_NPC_STORIES = {"ded_l_menon": "scenarios/test_eh_lodge_art/ink/menon.json",
                     "ded_l_wrona": "scenarios/test_eh_lodge_art/ink/bar_wrona.json",
                     # fix 3 (proof P3): the office's Siobhan had no story, so a tap on her, her keyboard or the booking
                     # sheet (the taps that open her) showed an Error card. Main's twin has the same gap.
-                    "ded_l_secretary": "scenarios/test_eh_lodge_art/ink/office_secretary.json"}
+                    "ded_l_secretary": "scenarios/test_eh_lodge_art/ink/office_secretary.json",
+                    # fix 5 (run4b): the foyer steward had no story, so a tap on him showed "Error | Failed to load conversation".
+                    "ded_l_steward": "scenarios/test_eh_lodge_art/ink/foyer_steward.json",
+                    # fix 5 step 4: every other twin NPC had no story either. Quayle and Hargreaves (the vestry pair) reuse
+                    # the hall stand-in lines; the undercroft's sixteen figures share one line.
+                    "ded_l_quayle": "scenarios/test_eh_lodge_art/ink/hall_quayle.json",
+                    "ded_l_hargreaves": "scenarios/test_eh_lodge_art/ink/hall_hargreaves.json",
+                    **{f"ded_l_{k}": "scenarios/test_eh_lodge_art/ink/undercroft_figure.json" for k in (
+                        "robed_doorman_1", "robed_doorman_2", "rite_quayle", "rite_menon", "rite_oduya", "rite_wrona",
+                        "rite_hargreaves", "deep_1", "deep_2", "deep_3", "manifest_dim", "manifest_waking",
+                        "manifest_risen", "manifest_stands", "dagon_add", "manifest_fed")}}
 
 
 def pre(s):

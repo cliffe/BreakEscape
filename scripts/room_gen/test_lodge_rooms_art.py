@@ -1300,12 +1300,12 @@ class A9BarOfficeCloak(unittest.TestCase):
         test story (like menon.ink), the compiled json exists and the generated twin points at it."""
         sys.path.insert(0, str(ROOT / "tools" / "eh_art"))
         import make_lodge_art_test as T
-        for nid in ("ded_l_barman", "ded_l_oduya", "ded_l_wrona", "ded_l_menon", "ded_l_secretary"):
+        for nid in ("ded_l_barman", "ded_l_oduya", "ded_l_wrona", "ded_l_menon", "ded_l_secretary", "ded_l_steward"):
             self.assertIn(nid, T.TWIN_NPC_STORIES)
             self.assertTrue((ROOT / T.TWIN_NPC_STORIES[nid]).exists(), nid)
             self.assertTrue((ROOT / T.TWIN_NPC_STORIES[nid].replace(".json", ".ink")).exists(), nid)
         twin = (ROOT / "scenarios" / "test_eh_lodge_art" / "scenario.json.erb").read_text()
-        for nid in ("ded_l_barman", "ded_l_oduya", "ded_l_wrona", "ded_l_secretary"):
+        for nid in ("ded_l_barman", "ded_l_oduya", "ded_l_wrona", "ded_l_secretary", "ded_l_steward"):
             self.assertIn(T.TWIN_NPC_STORIES[nid], twin, nid)
 
     def test_bar_west_lane_is_no_narrower_than_on_main_E7(self):
