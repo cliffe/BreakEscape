@@ -11,10 +11,10 @@ TEST: PC desktop return (eh/pc-return-friction). One room, two PCs, nothing to s
 | Story aims | 1 |
 | Total tasks | 1 (0 optional) |
 | VM flag challenges | 0 |
-| Physical locks | 2 |
+| Physical locks | 3 |
 | AND-gate convergences | 0 |
 | Rooms | 1 |
-| Puzzle graph nodes / edges | 4 / 4 |
+| Puzzle graph nodes / edges | 5 / 5 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -71,15 +71,17 @@ flowchart TD
 
   lock_pcret_pin_folder["Locked folder.zip<br/>PIN lock"]
   lock_pcret_pc_signin["PC B (sign-in desktop)<br/>Sign-in"]
+  lock_pcret_pc_c["PC C<br/>Password lock"]
   signin_pcret_sam{"Sam Okafor sign-in<br/>(sokafor)"}
   pc_bay("PC bay")
 
   pc_bay --> lock_pcret_pin_folder
   pc_bay --> lock_pcret_pc_signin
+  pc_bay --> lock_pcret_pc_c
   pc_bay --> signin_pcret_sam
   signin_pcret_sam --> lock_pcret_pc_signin
 
-  class lock_pcret_pin_folder,lock_pcret_pc_signin lock
+  class lock_pcret_pin_folder,lock_pcret_pc_signin,lock_pcret_pc_c lock
   class signin_pcret_sam key
   class pc_bay room
   class node_start start
@@ -140,16 +142,18 @@ flowchart TD
 
   lock_pcret_pin_folder["Locked folder.zip<br/>PIN lock"]
   lock_pcret_pc_signin["PC B (sign-in desktop)<br/>Sign-in"]
+  lock_pcret_pc_c["PC C<br/>Password lock"]
   signin_pcret_sam{"Sam Okafor sign-in<br/>(sokafor)"}
   pc_bay("PC bay")
   aim_pc_return_checks{{"Run the PC return checks"}}
 
   pc_bay --> lock_pcret_pin_folder
   pc_bay --> lock_pcret_pc_signin
+  pc_bay --> lock_pcret_pc_c
   pc_bay --> signin_pcret_sam
   signin_pcret_sam --> lock_pcret_pc_signin
 
-  class lock_pcret_pin_folder,lock_pcret_pc_signin lock
+  class lock_pcret_pin_folder,lock_pcret_pc_signin,lock_pcret_pc_c lock
   class signin_pcret_sam key
   class pc_bay room
   class aim_pc_return_checks aim
@@ -223,7 +227,10 @@ flowchart TD
   rc_pcret_sign_a_7{"Sign: PC A"}
   rc_pcret_pc_signin_8{"PC B (sign-in desktop)"}
   rc_pcret_sign_b_9{"Sign: PC B"}
-  rc_npc_sam_okafor_10("Sam Okafor")
+  rc_pcret_pc_c_10[["PC C"]]
+  rc_pcret_c_desk_notes_11{"Desk notes.txt"}
+  rc_pcret_sign_c_12{"Sign: PC C"}
+  rc_npc_sam_okafor_13("Sam Okafor")
 
   pc_bay --> rc_pcret_pc_open_1
   rc_pcret_pc_open_1 --> rc_pcret_mail_2
@@ -234,11 +241,14 @@ flowchart TD
   pc_bay --> rc_pcret_sign_a_7
   pc_bay --> rc_pcret_pc_signin_8
   pc_bay --> rc_pcret_sign_b_9
-  pc_bay --> rc_npc_sam_okafor_10
+  pc_bay --> rc_pcret_pc_c_10
+  rc_pcret_pc_c_10 --> rc_pcret_c_desk_notes_11
+  pc_bay --> rc_pcret_sign_c_12
+  pc_bay --> rc_npc_sam_okafor_13
 
   class pc_bay room
-  class rc_pcret_pc_open_1,rc_pcret_pin_folder_4 container
-  class rc_pcret_mail_2,rc_pcret_a_file_3,rc_pcret_folder_note_5,rc_pcret_pin_sticky_6,rc_pcret_sign_a_7,rc_pcret_pc_signin_8,rc_pcret_sign_b_9 item
-  class rc_npc_sam_okafor_10 npc
+  class rc_pcret_pc_open_1,rc_pcret_pin_folder_4,rc_pcret_pc_c_10 container
+  class rc_pcret_mail_2,rc_pcret_a_file_3,rc_pcret_folder_note_5,rc_pcret_pin_sticky_6,rc_pcret_sign_a_7,rc_pcret_pc_signin_8,rc_pcret_sign_b_9,rc_pcret_c_desk_notes_11,rc_pcret_sign_c_12 item
+  class rc_npc_sam_okafor_13 npc
   class node_start start
 ```

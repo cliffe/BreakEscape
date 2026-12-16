@@ -15,6 +15,12 @@
       "optional": false
     },
     {
+      "id": "lock_pcret_pc_c",
+      "label": "PC C<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "signin_pcret_sam",
       "label": "Sam Okafor sign-in<br/>(sokafor)",
       "kind": "key",
@@ -36,6 +42,11 @@
     {
       "from": "pc_bay",
       "to": "lock_pcret_pc_signin",
+      "soft": false
+    },
+    {
+      "from": "pc_bay",
+      "to": "lock_pcret_pc_c",
       "soft": false
     },
     {

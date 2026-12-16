@@ -185,6 +185,42 @@
           "addToNotes": false,
           "text": "PC B proves: (1) Add Postit adds the note in place (the sign-in stays open, the button reads Added to notepad, the screen says so at once). Press it again after a reopen: Already in notepad. (2) Signing in with the post-it's details opens the desktop. (3) Desk notes.txt opens and its X returns to the desktop.",
           "observations": "A sign by PC B."
+        },
+        {
+          "type": "pc",
+          "id": "pcret_pc_c",
+          "name": "PC C",
+          "position": { "x": 9, "y": 3 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "password",
+          "requires": "tstpcC7x9Kq2",
+          "postitNote": "tstpcC7x9Kq2",
+          "showPostit": true,
+          "observations": "A plain local sign-in PC with a post-it. The post-it holds only the password (a throwaway test value).",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "pcret_c_desk_notes",
+              "name": "Desk notes.txt",
+              "takeable": false,
+              "readable": true,
+              "text": "Desk notes for the PC C test. Nothing to find here.",
+              "observations": "The one file on PC C's desktop."
+            }
+          ]
+        },
+        {
+          "type": "notes1",
+          "id": "pcret_sign_c",
+          "name": "Sign: PC C",
+          "position": { "x": 9, "y": 4 },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "PC C proves a plain password sign-in: the post-it line is the only text under Postit Note, and signing in opens the desktop with one file, Desk notes.txt.",
+          "observations": "A sign by PC C."
         }
       ],
       "npcs": [
