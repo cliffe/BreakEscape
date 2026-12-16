@@ -13,10 +13,13 @@ mkdir -p tmp/handover/missions/m10_ghostcall/proof
 echo '{"m02_ghost_deal_refused": true, "m02_completed": true}' > tmp/handover/missions/m10_ghostcall/proof/imports.json
 tools/playtest/new-game.sh m10_full_disclosure \
   --imports=tmp/handover/missions/m10_ghostcall/proof/imports.json \
-  --start-room security_office --unlock security_office --unlock server_hall \
+  --start-room security_office --unlock security_office --unlock server_hall --unlock power_room \
+  --complete-task submit_flag_2 --complete-task submit_flag_3 \
   --set flag2_submitted=true --set flag3_submitted=true \
   --set gallery_shutter_cut=true
 ```
+
+Both `--complete-task` lines are required for the Gallery Stair check (step 12). The stair door has `npcUnlockRequires: submit_flag_2 and submit_flag_3`, and the server refuses HaX's unlock unless those tasks are completed in the stored state; the globals `flag2_submitted` and `flag3_submitted` alone do not complete them (live proof 3 seeded globals only, so the door stayed locked after a correct call). `--unlock power_room` is needed to walk from security_office to server_hall.
 
 The output's `IMPORTS=` line must show `m02_ghost_deal_refused=true`. If it shows false, stop: the seed is wrong, not the fix.
 
@@ -57,6 +60,12 @@ Finish
 10. Pick "Open it." (or in a second game "Keep your lock. HaX will open it.").
 11. PASS: after the pick Ghost speaks one line and a single "Got it." / "Understood." choice appears; pick it and the call ends. Globals: `ghost_second_done` true, `ghost_second` is "opened" (or "declined"); with "Open it." `lock_guard_known` is true and the line names who carries the code card. No ring again after another reload.
 12. Walk to server_hall and use the Gallery Stair door (server_hall to gallery). PASS: it opens (the unlock fires about 1.5 s after the flag). Before the call, the bark "Ghost's on your phone. Answer it." must appear on this door; after it, no bark.
+
+Case a (second game, same seed): reload at the first choice of the first call.
+
+13. Interact with the Duty Handset, and with the first menu ("I don't buy from people..." / "I didn't trust you...") showing, reload the page. PASS: the first call rings or reopens at that unanswered choice, not at the top and not on "(Put the handset down.)". Pick "I don't buy from people who hold hospitals.", then "Got it.". Then continue from step 2 (reload, banner, answer): the second call must still open on the `ghost_hold` menu.
+
+Case b (the reload at the menu, steps 5 to 7) must show the console line `the saved story is a finished call's end; opening at ghost_hold` when you answer from the banner. Its cause: a reload mid-call resets the thread to its home knot without continuing it (`_resumeMidCallStory` then `PhoneChatConversation.resetToHome`), and the fallback did not recognise that unplayed home position as a finished call (fixed in `savedCallPositionFinished`). Also check what a callback does after such a reload: the callback names its knot, so it should open on the menu too; if it shows only "(Put the handset down.)", report the console lines.
 
 Also check, once, the earlier state in the real report: after step 1 (first call ended) open Ghost's thread from the phone. It shows the quiet "(Put the handset down.)" and closes. That is unchanged and correct.
 
@@ -185,3 +194,10 @@ Observations:
 - Games: 24662 (driven, steps 1 to 5, then closed) and 24665 (driven, steps 1 to 12). Recorded in `tmp/handover/missions/m10_ghostcall/proof3/games.txt`.
 
 Next run: trace why the reload while the menu is up lands on `ghost_after` (the case b fix), and why `tg_story_lock_gallery` is not set after `ghost_second_done`. Then run case a and the steps 6 to 9 timing.
+
+
+### Diagnosis of live proof 3 (16 Dec 2026)
+
+Stair FAIL (game 24665): a seed artefact, not an engine bug. `tg_story_lock_gallery` is a phantom key by design (scenario.json.erb:23, :4093; the door opens only by HaX's `unlockDoor` mapping), so it is never set. The ghost_gate mappings (scenario.json.erb:2078-2084) are correct: `ghost_second_done` true with `gallery_base` true fires `unlockDoor: gallery`. The server then validates the NPC unlock against the door's `npcUnlockRequires` (`[{task: submit_flag_2}, {task: submit_flag_3}]`, scenario.json.erb:4094; app/models/break_escape/game.rb:5870-5881) and refuses it unless both tasks are completed in `objectivesState`. The seed set only the globals. Check with the real `BreakEscape::ServerEvidence`: globals only gives `met? == false` (unmet `task:submit_flag_2`, `task:submit_flag_3`); tasks completed gives `true`. A real run completes the tasks by submitting the flags. Fix: the seed above adds `--complete-task submit_flag_2` and `--complete-task submit_flag_3`.
+
+Case b FAIL (game 24662): a real bug. A reload while the call is open runs `_resumeCallState` (npc-manager.js, `_resumeMidCallStory`): the non-forced second call is gone after the reload, so the thread's saved story is moved to its home knot, `start`, with `PhoneChatConversation.resetToHome` (phone-chat-conversation.js:1590), which calls `goToKnot` and saves without continuing. The saved story therefore has no `currentChoices`. The banner answer opens with `resume: true` and `resumeKnot: ghost_hold`, and the earlier fix (`savedCallPositionFinished`) answered false for a story with no choices ("resume as before"), so the saved `start` was restored and showed only "(Put the handset down.)". Fix: `savedCallPositionFinished` now judges a choiceless story by the knot it is parked on (top of the saved callstack), so an unplayed home knot of exit-only choices counts as finished and the banner falls back to `ghost_hold`. Tests: test/js/phone-resume-finished-call.test.mjs ("a call reset to its home knot by a reload mid-menu..." and "an unplayed finished-call knot is finished..."). The callback-after-reload symptom is not explained by this path (a callback opens with an explicit knot) and is to be checked in the next live proof.
