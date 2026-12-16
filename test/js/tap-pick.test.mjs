@@ -513,6 +513,41 @@ test('tapPickList: an in-reach object on its own pixels drops in-reach NPCs not 
     assert.deepEqual(tapPickList([memo, thug], []), [memo], 'a hostile is dropped');
 });
 
+// ── Rule F (B4b re-tap): a tap on an object's own pixels drops other objects not under the tap ──
+const offTap = (label) => ({ label, isObject: true, underTap: false, onObjectPixels: false, onObjectNear: false, inBounds: false });
+const onTap = (label) => ({ label, isObject: true, underTap: true, onObjectPixels: true, onObjectNear: true, inBounds: true });
+
+test('tapPickList rule F: the till slip opens alone, the briefcase beside it drops (eh_lodge bar)', () => {
+    const slip = onTap('lodge_till_slip');
+    assert.deepEqual(tapPickList([slip, offTap('lodge_oduya_briefcase')], []).map(c => c.label), ['lodge_till_slip']);
+});
+
+test('tapPickList rule F: the briefcase opens alone, the phone beside it drops (eh_lodge bar)', () => {
+    const case_ = onTap('lodge_oduya_briefcase');
+    assert.deepEqual(tapPickList([offTap('lodge_oduya_phone'), case_], []).map(c => c.label), ['lodge_oduya_briefcase']);
+});
+
+test('tapPickList rule F: the PC opens alone, the keyboard and sticky note beside it drop (eh_lodge office)', () => {
+    const pc = onTap('lodge_siobhan_pc');
+    const list = [pc, offTap('lodge_siobhan_dock'), offTap('lodge_siobhan_postit')];
+    assert.deepEqual(tapPickList(list, []).map(c => c.label), ['lodge_siobhan_pc']);
+});
+
+test('tapPickList rule F guard: two objects both under the tap with overlapping sprites still ask', () => {
+    const a = onTap('pc');
+    const b = { ...onTap('keyboard'), onObjectPixels: false, onObjectNear: false };   // under the tap by its box
+    assert.deepEqual(tapPickList([a, b, offTap('mug')], []).map(c => c.label), ['pc', 'keyboard']);
+    const both = [onTap('pc'), onTap('keyboard')];
+    assert.deepEqual(tapPickList(both, []).map(c => c.label), ['pc', 'keyboard']);
+});
+
+test('tapPickList rule F near-miss: a tap on no object\'s pixels keeps today\'s list', () => {
+    const list = [{ ...offTap('mug'), onObjectPixels: false }, offTap('lamp'), { label: 'sarah', isNpc: true, underTap: false }];
+    assert.equal(tapPickList(list, []), list, 'the same array, nothing dropped');
+    const boxed = [{ ...onTap('pc'), onObjectPixels: false }, offTap('keyboard')];
+    assert.deepEqual(tapPickList(boxed, []).map(c => c.label), ['pc', 'keyboard']);
+});
+
 test('npcYieldTarget: names the object she gives way to (R2 n5)', () => {
     const sarah = { id: 'sarah', depth: 81 };
     const chair = { id: 'chair', depth: 95 }, board = { id: 'board', depth: 10 }, logBook = { id: 'log', depth: 90 };
