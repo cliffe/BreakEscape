@@ -41,11 +41,11 @@ test('timerSpot: the 400 px phone at 1400x1000 puts the timer beside it, on the 
 
 test('timerSpot: right blocked by the menu buttons, so the left side', () => {
   const frame = B(500, 20, 900, 940);
-  const keepOut = [B(1000, 8, 1390, 70)];
-  const s = timerSpot({ vw: 1400, vh: 1000, size: SIZE, home: { left: 550, top: 20 }, frame, keepOut });
+  const controls = [B(1000, 8, 1390, 70)];
+  const s = timerSpot({ vw: 1400, vh: 1000, size: SIZE, home: { left: 550, top: 20 }, frame, controls });
   assert.equal(s.name, 'left');
   assert.ok(s.left + SIZE.width < frame.left);
-  assert.ok(!hit(s, SIZE, keepOut[0]));
+  assert.ok(!hit(s, SIZE, controls[0]));
 });
 
 test('timerSpot: the 880 px terminal-themed phone leaves no side room, so below it', () => {
@@ -88,8 +88,8 @@ test('timerSpot: 390x667 with the top strip taken by the HUD row: the bottom str
   const size = { width: 300, height: 56 };
   const frame = B(0, 80, 390, 667);
   const titles = [B(0, 84, 390, 130)];
-  const keepOut = [B(8, 8, 200, 60), B(300, 8, 382, 60)];
-  const s = timerSpot({ vw: 390, vh: 667, size, home: { left: 45, top: 92 }, frame, titles, keepOut, controls: [B(8, 140, 380, 200)] });
+  const controls = [B(8, 8, 200, 60), B(300, 8, 382, 60), B(8, 140, 380, 200)];
+  const s = timerSpot({ vw: 390, vh: 667, size, home: { left: 45, top: 92 }, frame, titles, controls });
   assert.equal(s.name, 'bottom');
   assert.ok(s.top + size.height <= 667);
 });
@@ -117,9 +117,11 @@ test('toastSpot: a moved timer is a hard blocker: the lane is refused where it s
   assert.ok(s);
   assert.ok(!hit(s, { width: s.width, height: s.height }, timer), JSON.stringify(s));
   assert.notEqual(toastSpot({ ...args, timer: null }).name, 'moved', 'without the timer the lane is clear');
-  // Even the fallback rungs never cover it
-  const tight = toastSpot({ vw: 1400, vh: 200, lane, heightAt: () => 150, timer: B(0, 0, 1400, 200) });
+  // Nothing fits whole (190 px of 200): the last rung starts the block under the timer, cut at the bottom
+  const tight = toastSpot({ vw: 1400, vh: 200, lane, heightAt: () => 190, timer });
   assert.ok(tight);
+  assert.equal(tight.name, 'fallback');
+  assert.ok(!hit(tight, { width: tight.width, height: tight.maxHeight ?? tight.height }, timer), JSON.stringify(tight));
 });
 
 // ---- the layout pass, with a fake phone box (jsdom has no layout engine: boxes by hand)
@@ -191,16 +193,26 @@ test('pass: an open phone moves the timer beside it, off the header, Notepad and
   r.win.close();
 });
 
-test('pass: a timer placed away no longer pushes the top bar down; one at home does', () => {
+test('pass: a timer sent to a strip no longer pushes the top bar down; one beside the panel or at home does', () => {
   const r = rig();
-  r.phone();
+  const mg = r.phone();
+  mg.querySelector('.phone-messages-container').remove();   // no phone box: the fallback strip
+  r.doc.querySelector('.reply')._r = [510, 700, 890, 740];
   applyLanes(r.doc, r.win);
-  assert.equal(r.win.__hudLanes.measured.topBarBottom, 0, 'moved: not in the top bar');
-  r.doc.querySelector('.minigame-container').remove();
-  r.win.MinigameFramework.currentMinigame = null;
-  applyLanes(r.doc, r.win);
-  assert.equal(r.win.__hudLanes.measured.topBarBottom, 80, 'home: the top bar ends under the timer');
+  assert.ok(['top', 'bottom'].includes(r.win.__hudLanes.timerSpot.name));
+  assert.equal(r.win.__hudLanes.measured.topBarBottom, 0, 'strip: not in the top bar');
   r.win.close();
+  const r2 = rig();
+  r2.phone();
+  applyLanes(r2.doc, r2.win);
+  assert.equal(r2.win.__hudLanes.timerSpot.name, 'right');
+  assert.equal(r2.win.__hudLanes.measured.topBarBottom, 80, 'beside the panel it still sits in the top band');
+  assert.ok(r2.win.__hudLanes.lanes.notify.top >= 80, 'the notify lane starts under it, not behind it (R1 m2)');
+  r2.doc.querySelector('.minigame-container').remove();
+  r2.win.MinigameFramework.currentMinigame = null;
+  applyLanes(r2.doc, r2.win);
+  assert.equal(r2.win.__hudLanes.measured.topBarBottom, 80, 'home: the top bar ends under the timer');
+  r2.win.close();
 });
 
 test('pass: a panel that fills the screen (no phone box): the fallback strips, still clear of header, buttons and X', () => {
@@ -268,4 +280,155 @@ test('live path: opening the phone and closing it through the started layout mov
   assert.equal(r.timer.style.left, '');
   handle.stop();
   r.win.close();
+});
+
+// ---- R1 fixes
+
+// Counts the passes the started layout makes: __hudLanes is assigned once per pass
+function countPasses(win) {
+  const c = { n: 0 };
+  let v = win.__hudLanes;
+  Object.defineProperty(win, '__hudLanes', { configurable: true, get: () => v, set: (x) => { v = x; c.n++; } });
+  return c;
+}
+const wait = (ms) => new Promise(res => setTimeout(res, ms));
+
+async function relayoutsFromPanelChanges(timerDisplay) {
+  const r = rig();
+  if (timerDisplay) r.timer.style.display = timerDisplay;
+  const handle = startHudLanes(r.doc, r.win);
+  await wait(80);
+  const mg = r.phone();
+  r.win.hudLanesRelayout();
+  await wait(150);
+  const c = countPasses(r.win);
+  // The phone's thread changes inside the open panel, ten times over a second and a half
+  for (let i = 0; i < 10; i++) {
+    const m = r.doc.createElement('div');
+    m.className = 'message';
+    mg.appendChild(m);
+    await wait(150);
+  }
+  handle.stop();
+  r.win.close();
+  return c.n;
+}
+
+test('M1: a timer hidden with display:none (always in the page) adds no relayouts from changes inside an open panel', async () => {
+  const hidden = await relayoutsFromPanelChanges('none');
+  const shown = await relayoutsFromPanelChanges(null);
+  console.log(`# relayouts over 10 panel changes: timer hidden ${hidden}, timer shown ${shown}`);
+  assert.equal(hidden, 0, 'hidden timer: no panel observers');
+  assert.ok(shown >= 5, `a shown timer follows the panel (got ${shown})`);
+});
+
+test('M1: the timer going from hidden to shown while the panel is open starts the observers', async () => {
+  const r = rig();
+  r.timer.style.display = 'none';
+  const handle = startHudLanes(r.doc, r.win);
+  const mg = r.phone();
+  r.win.hudLanesRelayout();
+  await wait(150);
+  r.timer.style.display = '';
+  r.win.hudLanesRelayout();
+  await wait(150);
+  const c = countPasses(r.win);
+  const m = r.doc.createElement('div');
+  mg.appendChild(m);
+  await wait(300);
+  assert.ok(c.n >= 1, 'a change inside the panel re-places the timer');
+  handle.stop();
+  r.win.close();
+});
+
+test('m1: the incoming-call banner keeps clear of the moved timer (terminal phone, banner would take the bottom)', () => {
+  const r = rig(1400, 800);
+  const mg = r.phone();
+  // 880 px terminal phone: no room beside it, so the timer goes below it
+  mg.querySelector('.phone-messages-container')._r = [260, 20, 1140, 700];
+  mg.querySelector('.reply')._r = [300, 650, 1100, 690];
+  mg.querySelector('.minigame-header')._r = [260, 20, 1140, 64];
+  mg.querySelector('.minigame-close-button')._r = [1090, 24, 1130, 60];
+  mg.querySelector('.notepad')._r = [1000, 24, 1080, 60];
+  const layer = r.doc.createElement('div');
+  layer.id = 'phone-ring-layer';
+  layer._r = [550, 12, 850, 92];
+  const call = r.doc.createElement('div');
+  call.className = 'incoming-call';
+  call._r = [550, 12, 850, 92];
+  layer.appendChild(call);
+  r.doc.body.appendChild(layer);
+  applyLanes(r.doc, r.win);
+  const t = r.win.__hudLanes.timerSpot;
+  assert.equal(t.name, 'below');
+  const b = r.win.__hudLanes.ringSpot;
+  assert.ok(b && b.box, 'the banner is placed');
+  assert.ok(!(b.box.left < t.box.right && t.box.left < b.box.right && b.box.top < t.box.bottom && t.box.top < b.box.bottom),
+    `banner ${JSON.stringify(b.box)} covers timer ${JSON.stringify(t.box)}`);
+  r.win.close();
+});
+
+test('m3: HUD zoom 1.5 (a 450x90 timer) still clears the phone, header, Notepad and X', () => {
+  const size = { width: 450, height: 90 };
+  const frame = B(500, 20, 900, 940);
+  const titles = [B(500, 20, 900, 70), B(860, 28, 892, 62)];
+  const controls = [B(780, 28, 850, 62), B(510, 890, 890, 930)];
+  const s = timerSpot({ vw: 1400, vh: 1000, size, home: { left: 475, top: 20 }, frame, titles, controls });
+  assert.equal(s.name, 'right');
+  for (const r of [frame, ...titles, ...controls]) assert.ok(!hit(s, size, r), JSON.stringify(r));
+});
+
+test('m3: two clocks (a 120 px tall timer) beside a phone stay clear of every blocker', () => {
+  const size = { width: 300, height: 120 };
+  const frame = B(500, 20, 900, 940);
+  const titles = [B(500, 20, 900, 70)];
+  const s = timerSpot({ vw: 1400, vh: 1000, size, home: { left: 550, top: 20 }, frame, titles });
+  assert.notEqual(s.name, 'default');
+  for (const r of [frame, ...titles]) assert.ok(!hit(s, size, r));
+  assert.ok(s.left + size.width <= 1400 && s.top + size.height <= 1000);
+});
+
+test('m3: a resize from desktop to compact while the phone is open re-places the timer, clear of the header, Notepad and X', () => {
+  const r = rig();
+  const mg = r.phone();
+  applyLanes(r.doc, r.win);
+  assert.equal(r.win.__hudLanes.timerSpot.name, 'right');
+  // Now a 390x844 screen: the phone fills it
+  Object.defineProperty(r.win, 'innerWidth', { value: 390, configurable: true });
+  Object.defineProperty(r.win, 'innerHeight', { value: 844, configurable: true });
+  mg._r = [0, 0, 390, 844];
+  mg.querySelector('.minigame-game-container')._r = [0, 80, 390, 844];
+  mg.querySelector('.phone-messages-container')._r = [0, 80, 390, 844];
+  mg.querySelector('.minigame-header')._r = [0, 84, 390, 130];
+  mg.querySelector('.minigame-close-button')._r = [344, 90, 380, 124];
+  mg.querySelector('.notepad')._r = [270, 90, 336, 124];
+  mg.querySelector('.reply')._r = [8, 790, 330, 836];
+  applyLanes(r.doc, r.win);
+  const spot = r.win.__hudLanes.timerSpot;
+  assert.ok(spot, 'still placed');
+  const t = r.timer.getBoundingClientRect();
+  assert.ok(t.left >= 0 && t.right <= 390 && t.top >= 0 && t.bottom <= 844, 'on screen');
+  for (const sel of ['.minigame-header', '.minigame-close-button', '.notepad', '.reply']) {
+    const b = mg.querySelector(sel)._r;
+    assert.ok(!(t.left < b[2] && b[0] < t.right && t.top < b[3] && b[1] < t.bottom), `timer covers ${sel} at ${spot.name}`);
+  }
+  r.win.close();
+});
+
+test('m6: with no viewport height the spot is the CSS one, never an off-screen below', () => {
+  const s = timerSpot({ vw: 1400, vh: 0, size: SIZE, home: { left: 550, top: 20 }, frame: B(260, 20, 1140, 700), titles: [B(260, 20, 1140, 64)] });
+  assert.deepEqual(s, { name: 'default', top: 20, left: 550 });
+});
+
+test('m6: rows of a scrolling list are not blockers, and phone texts are', () => {
+  const size = { width: 300, height: 60 };
+  const frame = B(0, 80, 390, 667);
+  // A list row across the top strip would hide the top and bottom strips if counted
+  const rows = [{ ...B(0, 0, 390, 70), listRow: true }, { ...B(0, 600, 390, 667), listRow: true }];
+  const s = timerSpot({ vw: 390, vh: 667, size, home: { left: 45, top: 92 }, frame: B(0, 0, 390, 667), controls: rows, titles: [B(0, 84, 390, 130)] });
+  assert.equal(s.name, 'top');
+  // A phone text in the top strip: it is a blocker now
+  const withText = timerSpot({ vw: 390, vh: 667, size, home: { left: 45, top: 92 }, frame: B(0, 0, 390, 667), titles: [B(0, 84, 390, 130)], texts: [B(0, 0, 390, 70)] });
+  assert.notEqual(withText.name, 'top');
+  assert.ok(!hit(withText, size, B(0, 0, 390, 70)) || withText.name === 'default');
 });

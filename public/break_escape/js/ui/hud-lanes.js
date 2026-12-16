@@ -272,24 +272,26 @@ export function ringLayerSpot({ vw, vh = 0, size, titles = [], controls = [], fr
  * The timer stays above the chat container on purpose (the stakes stay visible), so it must not
  * sit on the panel's header, a button or the X. `home` is the box where the CSS puts it. Tried in
  * order, a place counting only when it fits the screen and clears every blocker:
- *   first, clear of the panel's whole `frame` as well as titles, controls and `keepOut` (the other
- *   top-bar pieces):  default (home), beside the frame (right, then left, at home's top),
- *   below the frame, above the frame;
- *   then clear of titles, controls and `keepOut` only (the frame is covered where it has to be):
+ *   first, clear of the panel's whole `frame` as well as titles, texts and controls:
+ *   default (home), beside the frame (right, then left, at home's top), below the frame, above
+ *   the frame;
+ *   then clear of titles, texts and controls only (the frame is covered where it has to be):
  *   default, the top strip, the bottom strip, both centred.
- * Nothing clear: default, where the CSS puts it. With no blockers at all it never moves.
+ * Controls that are rows of a scrolling list (`listRow`) are not blockers, as in toastSpot.
+ * Nothing clear: default, where the CSS puts it. With no blockers at all, or no viewport height
+ * (nothing to test a place against), it never moves.
  * @param {{vw:number, vh:number, size:{width:number,height:number}, home:{left:number,top:number},
- *          frame?:object|null, titles?:Array, controls?:Array, keepOut?:Array,
+ *          frame?:object|null, titles?:Array, texts?:Array, controls?:Array,
  *          edge?:number, margin?:number}} a
  * @returns {{name:'default'|'right'|'left'|'below'|'above'|'top'|'bottom', top:number, left:number}}
  */
-export function timerSpot({ vw, vh = 0, size, home, frame = null, titles = [], controls = [], keepOut = [],
+export function timerSpot({ vw, vh = 0, size, home, frame = null, titles = [], texts = [], controls = [],
   edge = TOAST_SPOT_EDGE, margin = 4 } = {}) {
   const w = Math.max(0, size?.width || 0);
   const h = Math.max(0, size?.height || 0);
   const dflt = { name: 'default', top: Math.round(home?.top ?? 0), left: Math.round(home?.left ?? 0) };
-  const parts = [...titles, ...controls];
-  if (!frame && !parts.length) return dflt;
+  const parts = [...titles, ...texts, ...controls.filter(c => !c.listRow)];
+  if ((!frame && !parts.length) || !(vh > 0)) return dflt;
   const fits = (l, t) => l >= 0 && l + w <= vw && t >= 0 && (!vh || t + h <= vh);
   const hits = (l, t, list) => list.some(r => l < r.right + margin && r.left < l + w + margin && t < r.bottom + margin && r.top < t + h + margin);
   const centre = Math.round((vw - w) / 2);
@@ -302,14 +304,14 @@ export function timerSpot({ vw, vh = 0, size, home, frame = null, titles = [], c
     }
     return null;
   };
-  const near = [...parts, ...keepOut];
+  const near = parts;
   const whole = frame ? [frame, ...near] : near;
   const first = [['default', dflt.left, dflt.top]];
   if (frame) {
     first.push(['right', frame.right + gap, dflt.top], ['left', frame.left - gap - w, dflt.top],
       ['below', dflt.left, frame.bottom + gap], ['above', dflt.left, frame.top - gap - h]);
   }
-  const second = [['default', dflt.left, dflt.top], ['top', centre, edge], ['bottom', centre, vh ? vh - h - edge : dflt.top]];
+  const second = [['default', dflt.left, dflt.top], ['top', centre, edge], ['bottom', centre, vh - h - edge]];
   return tryList(whole, first) || tryList(near, second) || dflt;
 }
 
@@ -596,7 +598,8 @@ export function measureHud(doc = document, win = window) {
   for (const sel of TOP_BAR) {
     const el = doc.querySelector(sel);
     // A countdown placed away from its CSS spot (placeTimer) no longer pushes the lanes down
-    if (sel === TIMER && el?.hasAttribute?.(TIMER_AWAY_ATTR)) continue;
+    // beside the panel (right or left, at home's top) it still sits in the top band, so it still counts (R1 m2)
+    if (sel === TIMER && el?.hasAttribute?.(TIMER_AWAY_ATTR) && !['right', 'left'].includes(el.getAttribute(TIMER_AWAY_ATTR))) continue;
     const r = shownRect(el);
     if (!r || r.top > vh / 2) continue;
     // Wide screens: the objectives panel is a column at the left, beside the notify lane, not above it
@@ -833,7 +836,7 @@ export function measureMinigame(doc, win, cursor = null) {
   return { titles, texts, xs, controls, canvases, frame };
 }
 
-function placeRingLayer(doc, win, lanes, measure) {
+function placeRingLayer(doc, win, lanes, measure, timerBox = null) {
   const layer = doc.getElementById('phone-ring-layer');
   if (!layer) return null;
   const clear = () => { for (const k of ['top', 'left', 'transform']) if (layer.style[k]) layer.style[k] = ''; };
@@ -843,7 +846,7 @@ function placeRingLayer(doc, win, lanes, measure) {
   clear();                                   // measure the banner where the CSS puts it
   const box = layer.getBoundingClientRect();
   const spot = ringLayerSpot({ vw: win.innerWidth, vh: win.innerHeight, size: { width: box.width, height: box.height },
-    titles: mg.titles, controls: mg.controls, frame: mg.frame, lane: lanes.notify });
+    titles: mg.titles, controls: timerBox ? [...mg.controls, timerBox] : mg.controls, frame: mg.frame, lane: lanes.notify });
   // The banner's box once placed, for the toasts to keep clear of
   spot.box = spot.name === 'default' ? boxOf(box)
     : { left: spot.left, top: spot.top, right: spot.left + box.width, bottom: spot.top + box.height };
@@ -877,12 +880,12 @@ function placeTimer(doc, win, measure, panelOpen) {
   // are not blockers.
   const ph = shownRect(doc.querySelector(PHONE_FRAME));
   const spot = timerSpot({ vw: win.innerWidth, vh: win.innerHeight, size: { width: box.width, height: box.height },
-    home: { left: box.left, top: box.top }, frame: ph ? boxOf(ph) : mg.frame, titles: mg.titles, controls: mg.controls });
+    home: { left: box.left, top: box.top }, frame: ph ? boxOf(ph) : mg.frame, titles: mg.titles, texts: mg.texts || [], controls: mg.controls });
   if (spot.name === 'default') return null;
   el.style.transform = 'none';
   setPx(el, 'top', spot.top);
   setPx(el, 'left', spot.left);
-  el.setAttribute(TIMER_AWAY_ATTR, '1');
+  el.setAttribute(TIMER_AWAY_ATTR, spot.name);
   return { ...spot, box: { left: spot.left, top: spot.top, right: spot.left + box.width, bottom: spot.top + box.height } };
 }
 
@@ -1327,7 +1330,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
     speech.style.overflow = 'hidden';
     speech.dataset.lane = 'message';
   }
-  const ringSpot = placeRingLayer(doc, win, lanes, measure);
+  const ringSpot = placeRingLayer(doc, win, lanes, measure, timerPlace?.box || null);
   const block = placeNotifyBlock(doc, win, lanes, measure, prevBlock, ringSpot, timerPlace);
   win.__hudLanes = { measured: m, lanes, boss, ringSpot, timerSpot: timerPlace, notifyAway: block.away, notifySpot: block.spot, toastSpot, pendingAnswers };
   return { measured: m, lanes, block };
@@ -1397,7 +1400,9 @@ export function startHudLanes(doc = document, win = window) {
     // Only while a toast or the banner shows over an open panel (review R1 n3): lane toasts with
     // nothing open do not attach observers to hidden scene DOM
     // The countdown counts too: it moves when what is inside the open panel moves
-    const timerUp = !!doc.querySelector(`${TIMER}:not(.hidden)`) && panelOpenIn(doc, win);
+    // The element is always in the page and is hidden by display:none, so it must be shown (R1 M1)
+    const tEl = doc.querySelector(TIMER);
+    const timerUp = !!tEl && !tEl.classList.contains('hidden') && !!shownRect(tEl) && panelOpenIn(doc, win);
     const up = timerUp || ((!!doc.querySelector('#phone-ring-layer .incoming-call') || !!doc.querySelector('#notification-container .notification'))
       && (panelOpenIn(doc, win) || !!doc.querySelector('#phone-ring-layer .incoming-call')));
     const want = up ? [...doc.querySelectorAll('.minigame-container'),
