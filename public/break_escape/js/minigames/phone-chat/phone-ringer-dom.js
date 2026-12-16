@@ -455,8 +455,11 @@ export function installPhoneRinger(win = window) {
                 started = fw().startMinigame('phone-chat', null, {
                     npcId: offer.npcId,
                     phoneId: npc.phoneId || 'player_phone',
-                    // resume: a re-ring of an unfinished call restores the saved story
+                    // resume: a re-ring of an unfinished call restores the saved story. The phone
+                    // falls back to resumeKnot when that story is parked on a finished call's end
+                    // (a second call must not open on the first call's last choice)
                     startKnot: (!outgoing && info.resume && npc.storyState) ? null : offer.knot,
+                    ...((!outgoing && info.resume && npc.storyState) ? { resume: true, resumeKnot: offer.knot } : {}),
                     title: npc.displayName || 'Phone',
                     theme: npc.phoneTheme,
                     disableClose: !!offer.disableClose,

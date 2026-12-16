@@ -118,6 +118,48 @@ export function voicedCallKnots(storyJson, startKnots, homeKnot) {
     return knots;
 }
 
+/**
+ * True when a saved story is parked on the end of a call: every choice it offers is a way out
+ * (`#exit_conversation`), like a resting "(Put the handset down.)" knot. That is a call that
+ * finished, not a question the player left unanswered, so a mapping with `resume: true` must
+ * not restore it: a new ring would open on the old call's last choice instead of its own knot.
+ * Unknown shapes answer false (resume as before).
+ * @param {string|Object} savedState - npc.storyState (the ink state JSON)
+ * @param {Object} storyJson - the compiled story
+ * @returns {boolean}
+ */
+export function savedCallPositionFinished(savedState, storyJson) {
+    try {
+        const state = typeof savedState === 'string' ? JSON.parse(savedState) : savedState;
+        const flow = state?.flows ? (state.flows[state.currentFlowName] || Object.values(state.flows)[0]) : state;
+        const choices = flow?.currentChoices;
+        const root = storyJson?.root;
+        const named = Array.isArray(root) ? root[root.length - 1] : null;
+        if (!Array.isArray(choices) || !choices.length || !named || Array.isArray(named)) return false;
+        const knots = new Set(choices.map(c => knotName(c?.originalChoicePath || c?.targetPath)));
+        const containers = [];
+        const collect = (node) => {
+            if (Array.isArray(node)) node.forEach(collect);
+            else if (node && typeof node === 'object') {
+                for (const [key, value] of Object.entries(node)) {
+                    if (/^c-\d+$/.test(key)) containers.push(value);
+                    if (value && typeof value === 'object') collect(value);
+                }
+            }
+        };
+        for (const knot of knots) {
+            if (!knot || !Array.isArray(named[knot])) return false;
+            containers.length = 0;
+            collect(named[knot]);
+            if (!containers.length) return false;
+            if (!containers.every(c => /"\^exit_conversation\s*"/.test(JSON.stringify(c)))) return false;
+        }
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+
 // person-chat-minigame.js stripSpeakerPrefix: a leftover "Two Words: " / "Three Word Name: "
 // prefix is not sent. The server's TtsLineExtractor::CLIENT_STRIP_PREFIX is the same pattern.
 const STRIP_SPEAKER_PREFIX = /^(?:[A-Z][a-z]+ ){1,2}[A-Z][a-z]+:\s/;
