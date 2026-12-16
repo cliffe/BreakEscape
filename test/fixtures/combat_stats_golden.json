@@ -1659,6 +1659,33 @@
   "m03_ghost_in_the_machine": {
    "fightDifficulty": "standard",
    "hostile": {
+    "ffion_rees": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 10,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    },
     "zainab_hussain": {
      "chaseSpeed": 145,
      "fleeSpeed": 180,
@@ -1748,7 +1775,6 @@
     "closing_debrief",
     "danny_foster",
     "director_netherton",
-    "ffion_rees",
     "night_transition",
     "victoria_sterling"
    ]

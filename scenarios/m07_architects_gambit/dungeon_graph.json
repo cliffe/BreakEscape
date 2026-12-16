@@ -135,6 +135,12 @@
       "optional": false
     },
     {
+      "id": "abandoned_operator_workstation",
+      "label": "Abandoned Operator Workstation",
+      "kind": "item",
+      "optional": false
+    },
+    {
       "id": "field_console_kali",
       "label": "Field Console (Kali)",
       "kind": "vm",
@@ -369,6 +375,16 @@
     {
       "from": "shift_handover_sheet",
       "to": "lock_badge_printer",
+      "soft": false
+    },
+    {
+      "from": "operations_floor",
+      "to": "abandoned_operator_workstation",
+      "soft": false
+    },
+    {
+      "from": "abandoned_operator_workstation",
+      "to": "door_scada_control",
       "soft": false
     },
     {
