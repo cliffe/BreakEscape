@@ -11,16 +11,16 @@
 # rooms, NPC ids, objects), texts/ (A3, B9, C7). Placeholder art, maps and
 # voices: ASSET_LIST.md.
 #
-# VM-WIRE (wired to the SecGen draft m09_digital_archaeology.xml; box not yet
-# built). The two archive servers are `catalogue_server` (story flags 1-2: the
+# VM-WIRE (wired to the SecGen scenario m09_digital_archaeology.xml; built and
+# live-verified 2026-11-11). The two archive servers are `catalogue_server` (story flags 1-2: the
 # catalogue index, then the Initiative's ledger) and `tomb_beta_server` (story
 # flags 3-4: the owner's credential, then full control of the server).
 # `attack_vm` is the Kali box both launchers open. Each machine numbers its own
 # flags from 1, so the targetFlags read catalogue_server-flag1/2 and
 # tomb_beta_server-flag1/2. The fallback flag strings below are dev
-# placeholders; the built box generates the real values (F9: confirm the two
-# hostnames, the flag values and the catalogue service account off the built
-# VM). Search this file for VM-WIRE.
+# placeholders; the built box generates the real values. The two hostnames and
+# the catalogue service account were confirmed against the built VM. Search
+# this file for VM-WIRE.
 #
 # ROOM LAYOUT (grid units, S5 §2; all ten connections single, no arrays):
 #
@@ -2688,7 +2688,7 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
           ],
           "text": "PRINTER READY. TRAY EMPTY.",
           "textVariants": [
-            { "condition": "globalVars.flag3_submitted", "value": "CATALOGUE ENTRY -- VULNERABILITY HOLDINGS\nRef: VH-2017-0312. Authentication bypass, Carrow Controls RM-4 remote-management module.\nDeployed at: grid battery sites, water treatment works, substations. Approx. 400 UK sites.\nVendor aware: no.\nDisposition: RETAIN. Operational value. Review 2019.\nBoard: OPS ✓ LEGAL ✓ TECH ✓ INT ✓ STRAT ......\n\nMEMO. To: Disposition Board. From: Chief Strategist. 14 March 2017. Re: VH-2017-0312.\nWe are holding a flaw in a Carrow controller because it may one day be useful to us. It will certainly one day be useful to someone else.\nFour hundred sites run this module. Their engineers cannot patch what nobody has told them about, and we cannot defend them from it, having chosen not to.\nI recommend notification to the vendor within thirty days. I have drafted the notice. I would rather send it than explain later why we didn't.\nA. Tesseract\n\nDRAFT, NOT SENT. 14 March 2017. To: Product Security, Carrow Controls. Re: RM-4 remote-management module.\nWe have found a flaw in the RM-4 module that lets an unauthenticated user on the management network issue control commands. A test case is attached for your engineers.\nWe will keep this confidential for ninety days from the date of this letter, or until a fix ships, whichever is sooner, so that your customers have time to patch. We are glad to help with testing.\nWith thanks,\nDr Adrian Tesseract, Chief Strategist" }
+            { "condition": "globalVars.flag3_submitted", "value": "CATALOGUE ENTRY -- VULNERABILITY HOLDINGS\nRef: VH-2017-0312. Authentication bypass, Carrow Controls RM-4 remote-management module.\nDeployed at: grid battery sites, water treatment works, substations. Approx. 400 UK sites.\nVendor aware: no.\nDisposition: RETAIN. Operational value. Review 2019.\nBoard: OPS ✓ LEGAL ✓ TECH ✓ INT ✓ STRAT withheld\n\nMEMO. To: Disposition Board. From: Chief Strategist. 14 March 2017. Re: VH-2017-0312.\nWe are holding a flaw in a Carrow controller because it may one day be useful to us. It will certainly one day be useful to someone else.\nFour hundred sites run this module. Their engineers cannot patch what nobody has told them about, and we cannot defend them from it, having chosen not to.\nI recommend notification to the vendor within thirty days. I have drafted the notice. I would rather send it than explain later why we didn't.\nA. Tesseract\n\nDRAFT, NOT SENT. 14 March 2017. To: Product Security, Carrow Controls. Re: RM-4 remote-management module.\nWe have found a flaw in the RM-4 module that lets an unauthenticated user on the management network issue control commands. A test case is attached for your engineers.\nWe will keep this confidential for ninety days from the date of this letter, or until a fix ships, whichever is sooner, so that your customers have time to patch. We are glad to help with testing.\nWith thanks,\nDr Adrian Tesseract, Chief Strategist" }
           ]
         },
         {
