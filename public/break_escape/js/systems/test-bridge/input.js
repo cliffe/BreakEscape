@@ -67,10 +67,27 @@ export function worldToClient(worldX, worldY) {
     const rect = canvas.getBoundingClientRect();
     const scaleX = rect.width / cam.width;
     const scaleY = rect.height / cam.height;
+    const p = worldToCamera(cam, worldX, worldY);
 
     return {
-        clientX: rect.left + (worldX - cam.scrollX) * scaleX,
-        clientY: rect.top + (worldY - cam.scrollY) * scaleY
+        clientX: rect.left + p.x * scaleX,
+        clientY: rect.top + p.y * scaleY
+    };
+}
+
+/**
+ * World point to game (canvas) pixels, allowing for camera zoom: the exact inverse of
+ * tapWorldPoint (systems/tap-pick.js), screen = (world - scroll - half) * zoom + half. At zoom 1
+ * this is world - scroll, as before (B4c follow-up).
+ */
+function worldToCamera(cam, worldX, worldY) {
+    const zoom = cam.zoom || 1;
+    if (zoom === 1) return { x: worldX - cam.scrollX, y: worldY - cam.scrollY };   // bit-identical to before
+    const halfW = (cam.width || 0) / 2;
+    const halfH = (cam.height || 0) / 2;
+    return {
+        x: (worldX - cam.scrollX - halfW) * zoom + halfW,
+        y: (worldY - cam.scrollY - halfH) * zoom + halfH
     };
 }
 
@@ -79,9 +96,8 @@ export function isWorldPointOnScreen(worldX, worldY) {
     const scene = getScene();
     if (!scene) return false;
     const cam = scene.cameras.main;
-    const sx = worldX - cam.scrollX;
-    const sy = worldY - cam.scrollY;
-    return sx >= 0 && sy >= 0 && sx <= cam.width && sy <= cam.height;
+    const p = worldToCamera(cam, worldX, worldY);
+    return p.x >= 0 && p.y >= 0 && p.x <= cam.width && p.y <= cam.height;
 }
 
 const KEY_CODES = {

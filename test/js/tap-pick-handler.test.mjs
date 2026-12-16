@@ -99,7 +99,7 @@ const STUBS = ['window', 'document', 'Phaser', 'player', 'playerIsMoving', 'pend
 // that measure through reachX/reachY so the overlap-walk logic is tested on its own geometry, not on the span
 const legacyOr = (fn, pos) => (s, v) => (s && s.topLeftReach ? s[pos] : fn(s, v));
 const IMPORTS = { isGone, swallowWorldPressAfterClose, openDoorwayWalkThrough, ...tapPick, ...reachMod, reachX: legacyOr(reachMod.reachX, 'x'), reachY: legacyOr(reachMod.reachY, 'y'), openHandIcon: menuIcons.openHandIcon, jabHandIcon: menuIcons.jabHandIcon, talkIcon: menuIcons.talkIcon };
-const IMPORT_NAMES = ['isGone', 'swallowWorldPressAfterClose', 'openDoorwayWalkThrough', 'tapPickList', 'farUnderTap', 'npcYieldsToObject', 'npcYieldTarget', 'opaqueAt', 'opaqueNear', 'objectStandPoint',
+const IMPORT_NAMES = ['tapWorldPoint', 'isGone', 'swallowWorldPressAfterClose', 'openDoorwayWalkThrough', 'tapPickList', 'farUnderTap', 'npcYieldsToObject', 'npcYieldTarget', 'opaqueAt', 'opaqueNear', 'objectStandPoint',
     'createPendingTapUse', 'aimX', 'reachX', 'reachY', 'withoutChairsIfOthers', 'takeablesBeforeChairs', 'npcGivesWay', 'objectIdOf',
     'withoutLeavingNpcsIfObjects', 'openHandIcon', 'jabHandIcon', 'talkIcon', 'pixelHits', 'soleHit', 'overlapStandPoint', 'overlapRetryTarget',
     'seatsGiveWay', 'occupantUnderTap', 'npcStandPoint', 'npcStandPointAllSides', 'sharedTwinYieldsToCurrentRoom'];
@@ -143,7 +143,7 @@ function npc(id, x, y, extra = {}) {
         shape: (lx, ly) => lx >= 30 && lx < 50 && ly >= 22 && ly < 62, ...extra });
 }
 
-function world({ player, objects = [], npcs = [], doors = [], hostile = [], ko = [], roomOf = () => 'r1', confirmOpen = false, inUse = {}, findStand = () => null }) {
+function world({ player, objects = [], npcs = [], doors = [], hostile = [], ko = [], roomOf = () => 'r1', confirmOpen = false, inUse = {}, findStand = () => null, camera = {} }) {
     const log = [];
     const sprites = new Map([...objects, ...npcs].map(s => [s.id, s]));
     const state = { menuOpen: false, moving: false };
@@ -192,7 +192,7 @@ function world({ player, objects = [], npcs = [], doors = [], hostile = [], ko =
         DOOR_INTERACTION_RANGE: 64, INTERACTION_RANGE: RANGE
     };
     const scene = {
-        cameras: { main: { scrollX: 0, scrollY: 0 } },
+        cameras: { main: { scrollX: 0, scrollY: 0, ...camera } },
         textures: { getPixelAlpha: (x, y, key) => (sprites.get(key)?.shape ? (sprites.get(key).shape(x, y) ? 255 : 0) : 255) }
     };
     const { handler, pendingTapUse, pendingNpcTalk, pendingDoorUse, pendingOverlapWalk, roomHasActiveHostile, inReachFrom, overlapStoppedShort, overlapReachSpan } = factory.call(scene, deps);
@@ -1907,4 +1907,113 @@ test('R2 m2 stand wiring: the walk start from the pathfinder steers the stand', 
     east.w.tap(...NPC_FIGURE);
     assert.ok(west.w.win.__npcStandAllSides.alt.x < 164, 'west start: west stand');
     assert.ok(east.w.win.__npcStandAllSides.alt.x > 164, 'east start: east stand');
+});
+
+// ── B4c: the tap-pick debug record lives behind the test bridge only ──
+// The bridge module pulls in browser-only imports, so cut its two real methods out of the source instead
+const bridgeSrc = readFileSync(join(js, 'systems/test-bridge/index.js'), 'utf8');
+const bridgeMethod = (name) => {
+    const at = bridgeSrc.indexOf(`\n    ${name}(`);
+    assert.ok(at >= 0, `the bridge defines ${name}`);
+    return bridgeSrc.slice(at + 1, blockEnd(bridgeSrc, bridgeSrc.indexOf('{', at)));
+};
+const makeBridge = () => new Function(`return { ${bridgeMethod('recordTapPick')}, ${bridgeMethod('lastTapPick')} };`)();
+
+test('tap pick record: with the bridge on, a tap fills lastTapPick with the candidates, flags, world point, camera and final list', () => {
+    const player = { x: 140, y: 80 };
+    const sarah = npc('sarah', 150, 60, { depth: 80 });
+    const log_ = sprite('signin_log', 145, 62, 12, 8, { depth: 95 });
+    const w = world({ player, objects: [log_], npcs: [sarah] });
+    const bridge = makeBridge();
+    w.win.__test = bridge;
+    assert.equal(bridge.lastTapPick(), null, 'nothing before a tap');
+    w.tap(150, 58);                              // her uncovered figure, near the log only
+    assert.deepEqual(w.log, ['talk:sarah']);
+    const rec = bridge.lastTapPick();
+    assert.ok(rec, 'the record is filled');
+    assert.equal(rec.worldX, 150);
+    assert.equal(rec.worldY, 58);
+    assert.equal(rec.pointerX, 150);
+    assert.equal(rec.scrollX, 0);
+    assert.equal(rec.zoom, 1);
+    const byId = Object.fromEntries(rec.candidates.map(c => [c.label, c]));
+    assert.equal(byId.sarah.isNpc, true);
+    assert.equal(byId.sarah.underTap, true);
+    assert.equal(byId.sarah.inBounds, true);
+    assert.equal(byId.sarah.leavingNpc, false);
+    assert.equal(byId.signin_log.isNpc, false);
+    assert.equal(byId.signin_log.onObjectNear, false);
+    assert.deepEqual(rec.shown, ['sarah']);
+    assert.deepEqual(rec.far, { objects: [], npcs: [] });
+});
+
+test('tap pick record: with the bridge off, a tap records nothing and still talks to her', () => {
+    const player = { x: 140, y: 80 };
+    const sarah = npc('sarah', 150, 60, { depth: 80 });
+    const log_ = sprite('signin_log', 145, 62, 12, 8, { depth: 95 });
+    const w = world({ player, objects: [log_], npcs: [sarah] });
+    assert.equal(w.win.__test, undefined);
+    w.tap(150, 58);
+    assert.deepEqual(w.log, ['talk:sarah']);
+    assert.equal(w.win.__test, undefined, 'no bridge, no global record');
+    assert.equal(Object.keys(w.win).some(k => /tappick/i.test(k)), false);
+    assert.equal(makeBridge().lastTapPick(), null, 'a fresh bridge starts empty');
+});
+
+// ── B4c fix D: the world point of a tap carries the camera zoom ──
+// Phaser keeps scroll as the top-left of the unzoomed view; a zoomed camera shows the world from
+// scroll + (size - size/zoom)/2, so a screen point maps to scroll + half + (point - half)/zoom.
+const zoomCam = (zoom, scrollX, scrollY, width = 400, height = 300) => ({ zoom, scrollX, scrollY, width, height });
+const screenOf = (cam, wx, wy) => [(wx - cam.scrollX - cam.width / 2) * cam.zoom + cam.width / 2, (wy - cam.scrollY - cam.height / 2) * cam.zoom + cam.height / 2];
+
+test('B4c D: at zoom 2 a tap on a small item lands on that item (the world point has the zoom term)', () => {
+    const player = { x: 250, y: 190 };
+    const slip = sprite('slip', 240, 160, 20, 20, { depth: 50 });
+    const camera = zoomCam(2, 100, 50);
+    const w = world({ player, objects: [slip], camera });
+    w.tap(...screenOf(camera, 250, 170));         // the middle of the slip
+    assert.deepEqual(w.log, ['use:slip']);
+});
+
+test('B4c D: at zoom 2 a tap on an NPC figure talks to her, and the bridge record shows the right world point', () => {
+    const player = { x: 150, y: 85 };
+    const sarah = npc('sarah', 150, 60, { depth: 80 });
+    const camera = zoomCam(2, 20, 10);
+    const w = world({ player, npcs: [sarah], camera });
+    const bridge = makeBridge();
+    w.win.__test = bridge;
+    w.tap(...screenOf(camera, 150, 58));
+    assert.deepEqual(w.log, ['talk:sarah']);
+    const rec = bridge.lastTapPick();
+    assert.ok(Math.abs(rec.worldX - 150) < 1e-9 && Math.abs(rec.worldY - 58) < 1e-9, `world point ${rec.worldX},${rec.worldY}`);
+    assert.equal(rec.zoom, 2);
+});
+
+test('B4c D: at zoom 1 the mapping is unchanged (scroll plus the pointer)', () => {
+    const player = { x: 250, y: 190 };
+    const slip = sprite('slip', 240, 160, 20, 20, { depth: 50 });
+    const camera = zoomCam(1, 100, 50);
+    const w = world({ player, objects: [slip], camera });
+    w.tap(150, 120);
+    assert.deepEqual(w.log, ['use:slip']);
+});
+
+// ── B4c fix E: two NPCs, one figure under the tap: the other's empty frame box is not a second choice ──
+test('B4c E: a tap on one NPC\'s figure inside another NPC\'s frame box talks to the first, no chooser', () => {
+    const player = { x: 162, y: 82 };
+    const kwame = npc('kwame', 150, 60, { depth: 80 });
+    const oduya = npc('oduya', 175, 60, { depth: 79 });   // her frame (135-215) covers the tap, her figure (165-185) does not
+    const w = world({ player, npcs: [kwame, oduya] });
+    w.tap(150, 60);
+    assert.deepEqual(w.log, ['talk:kwame']);
+});
+
+test('B4c E: a tap on both figures (overlapping bodies) still asks', () => {
+    const player = { x: 162, y: 82 };
+    const kwame = npc('kwame', 150, 60, { depth: 80 });
+    const oduya = npc('oduya', 165, 60, { depth: 79 });   // figures 140-160 and 155-175 overlap at 157
+    const w = world({ player, npcs: [kwame, oduya] });
+    w.tap(157, 60);
+    assert.equal(w.log.length, 1);
+    assert.match(w.log[0], /^menu:/);
 });

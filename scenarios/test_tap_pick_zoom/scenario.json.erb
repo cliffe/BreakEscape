@@ -1,0 +1,87 @@
+{
+  "scenario_id": "test_tap_pick_zoom",
+  "scenario_name": "Test: tap pick at zoom",
+  "scenario_brief": "Engine test for the tap pick (B4c): a tap must open what the player aimed at at any camera zoom. The scenario format has no starting zoom, so the driver sets the camera zoom (cameras.main.setZoom(2)). One room: Kwame and Oduya stand close with overlapping 80px frames (tap one torso, never a chooser; tap the overlap, either figure), Wrona stands on a small floor slip (tap her torso: her; tap the slip off her figure: the slip), and one lone slip stands away from everyone. Not a mission.",
+  "endGoal": "Engine test only.",
+  "startRoom": "tp_room",
+  "startPosition": {
+    "x": 8,
+    "y": 8
+  },
+  "rooms": {
+    "tp_room": {
+      "type": "room_lodge_undercroft",
+      "door_sign": "Tap pick",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "tp_kwame",
+          "displayName": "Kwame Pair",
+          "npcType": "person",
+          "position": {
+            "x": 4,
+            "y": 4
+          },
+          "spriteSheet": "ruth_adeyemi",
+          "storyPath": "scenarios/test_npc_tap_reach/ink/reach_npc.ink.json",
+          "currentKnot": "start",
+          "_comment": "Pair A: stands 1.1 tiles west of Oduya, frames overlap"
+        },
+        {
+          "id": "tp_oduya",
+          "displayName": "Oduya Pair",
+          "npcType": "person",
+          "position": {
+            "x": 5.1,
+            "y": 4
+          },
+          "spriteSheet": "tomasz",
+          "storyPath": "scenarios/test_npc_tap_reach/ink/reach_npc.ink.json",
+          "currentKnot": "start",
+          "_comment": "Pair B: a tap on Kwame's torso is inside her frame box but off her figure"
+        },
+        {
+          "id": "tp_wrona",
+          "displayName": "Wrona Slip",
+          "npcType": "person",
+          "position": {
+            "x": 9,
+            "y": 4
+          },
+          "spriteSheet": "male_office_worker_v2",
+          "storyPath": "scenarios/test_npc_tap_reach/ink/reach_npc.ink.json",
+          "currentKnot": "start",
+          "_comment": "Stands on tp_slip_under"
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "tp_slip_under",
+          "name": "Slip under Wrona",
+          "position": {
+            "x": 8.7,
+            "y": 3.9
+          },
+          "takeable": true,
+          "readable": true,
+          "text": "Test slip, nothing to read.",
+          "observations": "A slip on the floor where Wrona stands."
+        },
+        {
+          "type": "notes",
+          "id": "tp_slip_lone",
+          "name": "Lone slip",
+          "position": {
+            "x": 12,
+            "y": 6
+          },
+          "takeable": true,
+          "readable": true,
+          "text": "Test slip, nothing to read.",
+          "observations": "A slip on its own, away from everyone."
+        }
+      ]
+    }
+  }
+}
