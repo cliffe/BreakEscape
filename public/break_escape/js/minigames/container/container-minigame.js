@@ -2538,6 +2538,7 @@ export class ContainerMinigame extends MinigameScene {
         if (item.type === 'scada_historian' ||
             item.type === 'log_filter_terminal' ||
             item.type === 'ops_log_terminal' ||
+            item.type === 'mail_terminal' ||
             item.type === 'drug_library_terminal' ||
             item.minigameId) {
             return true;

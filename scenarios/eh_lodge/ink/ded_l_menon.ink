@@ -295,7 +295,7 @@ Ravi Menon: As for the vestry door at the bell, I saw somebody in a dark coat ne
 ~ se_intel_lodge_hs_menon_wrona_vestry = true
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true
-    Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
+    Narrator: Hearsay. Noted, unconfirmed.
 }
 -> menon_push_close
 

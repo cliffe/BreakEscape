@@ -293,7 +293,7 @@ Tomasz Wrona: Not on the forum myself, but Kwame pins the professor's posts behi
 Tomasz Wrona: A pilot reads everything twice. Habit.
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true
-    Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
+    Narrator: Hearsay. Noted, unconfirmed.
 }
 -> wrona_push_close
 

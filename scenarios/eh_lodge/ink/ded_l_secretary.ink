@@ -60,13 +60,32 @@ VAR pq_ded_l_secretary_refused = "" // client-written: "" when the hand-in lande
 === start ===
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
 { siobhan_met: -> hub }
-~ siobhan_met = true
 { lodge_desk_code_given:
     Siobhan Doyle: Saltgate's engineer, are you? I hope the loop test went well.
 }
 Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foyer. She'll point you.
-Siobhan Doyle: Since you're here. That shared forum login I keep on about. I'd like to know where it's actually being signed in from. Find that out for me? #set_global:pq_ded_l_secretary_taken:true
-{ ded_l_secretary_cascade_heard and not siobhan_cascade_noted and not ded_l_secretary_burned: -> hub }
+Siobhan Doyle: Since you're here. That shared forum login I keep on about. I'd like to know where it's actually being signed in from. Find that out for me?
+// A first meeting that follows a cascade goes straight to the greeting; the favour stays on offer in the topics.
+{ ded_l_secretary_cascade_heard and not siobhan_cascade_noted and not ded_l_secretary_burned:
+    ~ siobhan_met = true
+    -> hub
+}
+-> siobhan_offer
+
+=== siobhan_offer ===
+// Her own problem: a plain yes starts the quest and costs no goodwill. The members'-accounts refusal lives only on the
+// topics about other people's logins (siobhan_menon_price, siobhan_oduya_price).
++ [I'll look into it.]
+    ~ siobhan_met = true
+    -> siobhan_accept
++ [Not just now.]
+    ~ siobhan_met = true
+    Siobhan Doyle: Whenever you've a minute.
+    -> hub.topics
+
+=== siobhan_accept ===
+~ pq_ded_l_secretary_taken = true
+Siobhan Doyle: Would you? Thank you. The forum's sign-in log will say where it's being used from. Flag the sign-in that doesn't belong. #set_global:pq_ded_l_secretary_taken:true
 -> hub.topics
 
 === hub ===
@@ -148,6 +167,7 @@ Siobhan Doyle: Since you're here. That shared forum login I keep on about. I'd l
 + {not siobhan_talk_night} [Busy night for the office?] -> siobhan_talk_night
 + {not se_intel_lodge_hs_siobhan_menon_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_menon_refused} [Who moderates the forum?] -> siobhan_menon
 + {not se_intel_lodge_hs_siobhan_oduya_deepone and not ded_l_secretary_cold and not siobhan_went_cold and not ded_l_secretary_oduya_refused} [Does anyone share the forum login?] -> siobhan_oduya
++ {not pq_ded_l_secretary_taken} [About that forum login you mentioned.] -> siobhan_accept
 + [Can you reset someone's password?] -> siobhan_reset
 + [Where is the door controller?] -> siobhan_doorctl
 + {pq_ded_l_secretary_ready and not pq_ded_l_secretary_handed} [I found where the forum login is being used.] -> siobhan_hand_over
@@ -172,7 +192,7 @@ Siobhan Doyle: Ravi and the forum logins? I set them up for him myself, when it 
 Siobhan Doyle: A login should be boring. Nobody here picks a good one.
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true
-    Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
+    Narrator: Hearsay. Noted, unconfirmed.
 }
 -> siobhan_push_close
 
@@ -210,7 +230,7 @@ Siobhan Doyle: Delphine's name came up on the forum logins as well. Ravi has len
 Siobhan Doyle: A shared login means nobody knows who wrote what. That's exactly why we don't share them.
 { not lodge_nar_hs_heard:
     ~ lodge_nar_hs_heard = true
-    Narrator: That was only what you'd been told. Your casebook pencilled it in until you could check it.
+    Narrator: Hearsay. Noted, unconfirmed.
 }
 -> siobhan_push_close
 
@@ -304,7 +324,7 @@ Narrator: You tell Siobhan where the shared login is being signed in. #quest:ded
 { pq_ded_l_secretary_refused != "":
     -> siobhan_quest_refused
 }
-Siobhan Doyle: I knew it. One login, and look where it's walked. Thank you.
+Siobhan Doyle: The members' portal PC. I knew it. That login has no business on a members' machine. Thank you.
 Siobhan Doyle: I've set you up on the door controller. The door log in my office will open for you now.
 -> hub.topics
 

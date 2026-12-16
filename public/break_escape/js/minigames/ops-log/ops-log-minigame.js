@@ -180,7 +180,7 @@ export class OpsLogMinigame extends MinigameScene {
 
     // Posts the "rows were served" record once per reader and route per page load, after the first rows
     // land (personal quests, slice 2). Only a scenario that declares social.trackLogReads sends it, so
-    // the live lodge posts nothing. Fire and forget: the reader is marked done only when the server
+    // a scenario without the flag posts nothing. Fire and forget: the reader is marked done only when the server
     // accepted it, so a refused or dropped POST is tried again the next time rows arrive. A refusal
     // changes nothing on screen.
     _noteRead() {

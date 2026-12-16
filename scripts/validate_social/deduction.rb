@@ -4638,7 +4638,7 @@ module ValidateSocial
     ].freeze
     # A mail that is itself the lure (it reaches every member the same way) may carry its own subject words; the lectern is
     # the Codex prop itself, the same in every deal.
-    ROUTE_TEXT_ALLOWED_IN = { 'lodge_g_rite_time' => ['rite moved', '21:40'], 'lodge_codex_lectern' => ['codex'] }.freeze
+    ROUTE_TEXT_ALLOWED_IN = { 'lodge_g_rite_time' => ['rite moved', '21:40'], 'lodge_gw_rite_time' => ['rite moved', '21:40'], 'lodge_codex_lectern' => ['codex'] }.freeze
     ROUTE_TEXT_SKIP_KEYS = %w[id url type handle person logo kind via mailbox address time folder fact grants].freeze
 
     def self.dl51_banned(d)
