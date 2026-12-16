@@ -2838,7 +2838,9 @@ export class ContainerMinigame extends MinigameScene {
         console.log('Adding postit note to notebook:', this.containerItem.scenarioData.postitNote);
 
         // A share window on a PC notes that PC's post-it (R4 m2), without the share's file list
-        const sharesNote = this.pcMonitor && this.shareFolder;
+        // The desktop of a monitored PC files the same entry as its share window (one title, one
+        // body), so the Notepad dedupes the two and holds one page, not two (fix 6 R5)
+        const sharesNote = this.pcMonitor && (this.shareFolder || (this.desktopMode && !!this.monitorPostit()));
         const postitNote = sharesNote ? this.monitorPostit() : this.containerItem.scenarioData.postitNote;
         if (!postitNote || postitNote.trim() === '') {
             this.showMessage('No postit note to add.', 'error');

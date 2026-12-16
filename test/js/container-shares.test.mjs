@@ -1109,6 +1109,19 @@ test('fix2: the share window\'s post-it add speaks in its own message line, not 
     assert.equal(toasts.length, 0, 'no toast: it would wait for the window to close');
 });
 
+test('fix6 R5: a monitored PC\'s desktop and its share window file one and the same Notepad entry', () => {
+    setup();
+    const filed = [];
+    window.addNote = (title, text) => { filed.push([title, text]); return { read: false }; };
+    const pc = { name: 'PC B', showPostit: true, postitNote: 'a note' };
+    const base = { pcMonitor: {}, postitAdded: false, contents: [{ name: 'Archive' }], showMessage: () => {},
+        monitorName() { return pc.name; }, monitorPostit() { return pc.postitNote; } };
+    ContainerMinigame.prototype.addPostitToNotebook.call({ ...base, desktopMode: true, shareFolder: null, containerItem: { scenarioData: pc } });
+    ContainerMinigame.prototype.addPostitToNotebook.call({ ...base, desktopMode: false, shareFolder: true, containerItem: { scenarioData: { name: 'Share' } } });
+    assert.equal(filed.length, 2);
+    assert.deepEqual(filed[0], filed[1], 'same title and same text: addNote dedupes them into one page');
+});
+
 test('fix2: showMessage is a polite status line for screen readers', async () => {
     setup();
     await openLocalDesk();
