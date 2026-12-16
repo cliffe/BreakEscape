@@ -53,10 +53,16 @@ test('a non-feedback toast is kept whatever its age', () => {
 });
 
 test('fix 6 R3: reopening an unlocked item drops a held unlock reaction, and only those', () => {
-    const q = [fb('PIN Accepted'), fb('Note Added'), entry('Task Complete', 'success', {}, 0),
-        entry('PIN Accepted', 'success', {}, 0), fb('Unlock Successful')];
-    assert.equal(dropHeldUnlockFeedback(q), 2);
+    const tagged = (title, itemId) => entry(title, 'success', { kind: 'feedback', itemId }, 0);
+    const q = [tagged('PIN Accepted', 'pc1'), fb('Note Added'), entry('Task Complete', 'success', {}, 0),
+        entry('PIN Accepted', 'success', {}, 0), tagged('Unlock Successful', 'pc1')];
+    assert.equal(dropHeldUnlockFeedback(q, 'pc1'), 2);
     assert.deepEqual(q.map((e) => e[2]), ['Note Added', 'Task Complete', 'PIN Accepted']);
+    // fix 7 R3: a held unlock toast for another item survives, and so does an untagged one
+    const other = [tagged('PIN Accepted', 'safe2'), fb('PIN Accepted'), tagged('PIN Accepted', 'pc1')];
+    assert.equal(dropHeldUnlockFeedback(other, 'pc1'), 1);
+    assert.deepEqual(other.map((e) => e[5].itemId), ['safe2', undefined]);
+    assert.equal(dropHeldUnlockFeedback(other, null), 0, 'no item id: no drop');
     // unlock-system.js asks for it whenever it sees an item that is already unlocked
     const src = readFileSync(join(js, 'systems/unlock-system.js'), 'utf8');
     assert.equal(src.split('window.dropHeldUnlockFeedback?.()').length - 1, 2, 'both already-unlocked branches of handleUnlock');

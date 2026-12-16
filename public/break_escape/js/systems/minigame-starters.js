@@ -574,7 +574,7 @@ export function startPinMinigame(lockable, type, correctPin, callback) {
         const pinInput = prompt(`Enter PIN code:`);
         if (pinInput === correctPin) {
             console.log('PIN SUCCESS (fallback)');
-            window.gameAlert(`Correct PIN! The ${type} is now unlocked.`, 'success', 'PIN Accepted', 4000, { kind: 'feedback' });
+            window.gameAlert(`Correct PIN! The ${type} is now unlocked.`, 'success', 'PIN Accepted', 4000, { kind: 'feedback', itemId: lockable?.scenarioData?.id ?? lockable?.id ?? null });
             callback(true);
         } else if (pinInput !== null) {
             console.log('PIN FAIL (fallback)');
@@ -626,7 +626,8 @@ export function startPinMinigame(lockable, type, correctPin, callback) {
             if (success) {
                 console.log('PIN MINIGAME SUCCESS');
                 window.expectContainerAfterUnlock?.(lockable, type);
-                window.gameAlert(`Correct PIN! The ${type} is now unlocked.`, 'success', 'PIN Accepted', 4000, { kind: 'feedback' });
+                // itemId tags the toast, so reopening this item (and only this one) can drop it (fix 7 R3)
+                window.gameAlert(`Correct PIN! The ${type} is now unlocked.`, 'success', 'PIN Accepted', 4000, { kind: 'feedback', itemId: lockable?.scenarioData?.id ?? lockable?.id ?? null });
                 callback(true, result); // Pass result with serverResponse
             } else {
                 console.log('PIN MINIGAME FAILED');

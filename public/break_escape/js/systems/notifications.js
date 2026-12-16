@@ -128,7 +128,7 @@ if (typeof window !== 'undefined') {
     window.expectContainerAfterUnlock = expectContainerAfterUnlock;
     window.expectPanelWithin = expectPanelWithin;
     window.clearExpectedPanel = clearExpectedPanel;
-    window.dropHeldUnlockFeedback = () => dropHeldUnlockFeedback();
+    window.dropHeldUnlockFeedback = (itemId) => dropHeldUnlockFeedback(undefined, itemId);
     window.settleAfterPanelClose = settleAfterPanelClose;
 }
 
@@ -232,11 +232,16 @@ export const UNLOCK_FEEDBACK_TITLES = new Set([
     'Access Granted', 'Biometric Unlock Successful'
 ]);
 
-/** Drops held unlock feedback toasts (see UNLOCK_FEEDBACK_TITLES). Returns how many went. */
-export function dropHeldUnlockFeedback(queue = heldNotifications) {
+/**
+ * Drops the held unlock feedback toasts (see UNLOCK_FEEDBACK_TITLES) that belong to itemId, the item
+ * being reopened. A toast tagged for another item, or not tagged at all, stays. Returns how many went.
+ */
+export function dropHeldUnlockFeedback(queue = heldNotifications, itemId = null) {
     let dropped = 0;
+    if (itemId === null || itemId === undefined) return dropped;
     for (let i = queue.length - 1; i >= 0; i--) {
         if (!isFeedbackToast(queue[i][1], queue[i][5])) continue;
+        if (queue[i][5]?.itemId !== itemId) continue;
         if (UNLOCK_FEEDBACK_TITLES.has(queue[i][2])) { queue.splice(i, 1); dropped++; }
     }
     return dropped;

@@ -373,3 +373,41 @@ for (const kind of ['signed', 'plain']) {
         assert.equal(current()?._sceneType, 'container');
     });
 }
+
+// ---- fix 7 R1: the desktop is handed to the folder open, not guessed at with a fixed grace
+
+const FOLDER = { id: 'notes_folder', type: 'pc', name: 'Notes', takeable: false, hasContents: true, locked: false };
+
+test('fix 7 R1: a verify slower than the grace still lands the folder with its way back', async () => {
+    setup();
+    const desk = await openDesktop('plain');
+    let sprite = null;
+    window.handleObjectInteraction = (s) => { sprite = s; }; // the opener: verify is still running
+    current().handleInteractiveItem({ ...FOLDER }, null);
+    await settle();
+    assert.ok(sprite?.desktopBackFrom === desk, 'the opener request carries the desktop it came from');
+    assert.equal(typeof sprite.onOpenSettled, 'function');
+    await sleep(NETWORK_RETURN_GRACE_MS + 300); // a slow verify: past the old fixed grace
+    assert.ok(current() === null, 'the desktop is not reopened under the slow verify');
+    assert.equal(networkReturnArmed(), true, 'the safety net is still armed');
+    // the verify answers: the folder opens, handed the desktop
+    window.MinigameFramework.startMinigame('plain-app', null, {});
+    assert.equal(current()._sceneType, 'plain-app', 'the folder stays open');
+});
+
+test('fix 7 R1: a refused open returns to the desktop at once, with no wait', async () => {
+    setup();
+    const desk = await openDesktop('plain');
+    window.handleObjectInteraction = (s) => { setTimeout(() => s.onOpenSettled?.(), 0); }; // refused: nothing opens
+    current().handleInteractiveItem({ ...FOLDER }, null);
+    await settle(6);
+    assert.equal(current()?._sceneType, 'container', 'the desktop is back long before the grace');
+    assert.ok(current()?.containerItem === desk);
+});
+
+test('fix 7 R1: the opener wiring settles on refusal, failure and a finished open', () => {
+    const unlock = readFileSync(join(js, 'systems/unlock-system.js'), 'utf8');
+    assert.ok(unlock.split('lockable.onOpenSettled?.()').length - 1 >= 4, 'refused, failed and opened paths all settle');
+    const inter = readFileSync(join(js, 'systems/interactions.js'), 'utf8');
+    assert.ok(inter.includes('desktopBack: sprite.desktopBackFrom'), 'the container open passes the desktop on');
+});

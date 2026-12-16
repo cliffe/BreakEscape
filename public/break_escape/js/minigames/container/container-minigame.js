@@ -215,6 +215,11 @@ export function offWhenGlobals(pcData) {
  * it armed. Reopening clears pendingContainerReturn when it is still this hand-over's.
  */
 export const NETWORK_RETURN_GRACE_MS = 2500;
+// A folder opened from a plain local desktop carries its way back with it (the opener sprite's
+// desktopBackFrom), so no fixed wait decides whether it opened: the opener says when it has
+// settled (onOpenSettled: refused, failed or nothing to show) and the desktop returns at once.
+// This is only the net for a silent failure (a verify that never answers).
+export const NETWORK_RETURN_SAFETY_MS = 15000;
 let networkReturn = null; // { handler, dispatcher, state, timer }
 
 export function disarmNetworkReturn() {
@@ -274,7 +279,10 @@ export function armNetworkReturn(state, { playerCloseOnly = false } = {}) {
         // answer, a mail sent may be followed by a conversation, a phone or a reward.
         const cur = window.MinigameFramework?.currentMinigame;
         const noFollowUp = playerCloseOnly && cur?.playerCloseNoFollowUp === true && cur._successPending !== true;
-        scheduleNetworkReturnCheck(data?.success === true && !noFollowUp ? NETWORK_RETURN_GRACE_MS : 0);
+        // A hand-over that carries its way back (state.handedBack) waits for its opener's own
+        // "settled" call, not a fixed grace; the long net is only for a silent failure
+        const graceMs = state.handedBack === true ? NETWORK_RETURN_SAFETY_MS : NETWORK_RETURN_GRACE_MS;
+        scheduleNetworkReturnCheck(data?.success === true && !noFollowUp ? graceMs : 0);
     };
     networkReturn = { handler, dispatcher, state, timer: null };
     if (dispatcher && typeof dispatcher.on === 'function') {
@@ -2803,8 +2811,18 @@ export class ContainerMinigame extends MinigameScene {
         const armReturn = this.mode !== 'npc' && item.type !== 'text_file'
             && (fromNetwork || fromPcDesktop);
         if (armReturn && fromPcDesktop) containerState.pcDesktopReturn = true;
+        // The desktop a folder opened from here is handed, on the opener request itself, so a slow
+        // verify still lands the folder with its way back (fix 7 R1). Only a plain local desktop and
+        // a folder that is not a sign-in PC: the rest keep their own return (see init).
+        const folderLike = !!(item.hasContents || Array.isArray(item.contents));
+        const handedDesktop = armReturn && fromPcDesktop && folderLike && item.lockType !== 'login'
+            && isPlainLocalDesktop(this.containerItem) ? this.containerItem : null;
+        if (handedDesktop) {
+            containerState.handedBack = true;
+            desktopTakeable.set(handedDesktop, !!this.isTakeable);
+        }
         if (armReturn) armNetworkReturn(containerState, { playerCloseOnly: fromPcDesktop });
-        
+
         // Create a temporary sprite-like object for the main game handler
         const tempSprite = {
             scenarioData: item,
@@ -2813,7 +2831,16 @@ export class ContainerMinigame extends MinigameScene {
             ...this.childExtras(),
             ...this.pcScreenExtras()
         };
-        
+        if (handedDesktop) {
+            tempSprite.desktopBackFrom = handedDesktop;
+            // Called by the opener once its open attempt is over (refused, failed, or nothing
+            // opened): if the folder did not take over, the desktop comes back at once
+            tempSprite.onOpenSettled = () => {
+                if (!networkReturn || networkReturn.state !== containerState) return;
+                scheduleNetworkReturnCheck(0);
+            };
+        }
+
         // Delegate to main game's handler for viewing/reading items (notes, phone, files, etc.)
         if (window.handleObjectInteraction) {
             window.handleObjectInteraction(tempSprite);
@@ -2826,11 +2853,14 @@ export class ContainerMinigame extends MinigameScene {
         // close hands back to this desktop (interactions.js), so the screen stays shut behind it
         // An already-unlocked folder opens after a server verify (handleUnlock), so nothing is open
         // yet: a check at 0 would reopen the desktop first and the folder would then open without
-        // desktopBack (its last note landed in the room). Give it the grace; its init consumes
-        // the pending return. A refused open still comes back to the desktop after the grace.
-        const opensAfterVerify = item.locked !== true && !!(item.hasContents || Array.isArray(item.contents));
+        // desktopBack. A folder handed its desktop (desktopBackFrom) lands with its way back
+        // however long the verify takes, and a refused or failed open reopens the desktop at once
+        // through onOpenSettled; only a silent failure waits for the long net. Any other hand-over
+        // (a network screen) keeps the grace; its folder's init consumes the pending return.
+        const opensAfterVerify = item.locked !== true && folderLike;
         if (armReturn && !((window.openModalCount?.() || 0) > 0)) {
-            scheduleNetworkReturnCheck(opensAfterVerify ? NETWORK_RETURN_GRACE_MS : 0);
+            const waitMs = !opensAfterVerify ? 0 : (handedDesktop ? NETWORK_RETURN_SAFETY_MS : NETWORK_RETURN_GRACE_MS);
+            scheduleNetworkReturnCheck(waitMs);
         }
     }
 

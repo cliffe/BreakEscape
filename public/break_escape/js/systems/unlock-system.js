@@ -1132,16 +1132,20 @@ export function handleUnlock(lockable, type, opts = {}) {
     // SECURITY: If no lock requirements found, item is unlocked - verify with server
     if (!lockRequirements) {
         console.log('NO LOCK REQUIREMENTS FOUND - ITEM IS UNLOCKED, VERIFYING WITH SERVER');
-        window.dropHeldUnlockFeedback?.(); // a reopen is not an unlock: no late "PIN Accepted" (fix 6 R3)
+        window.dropHeldUnlockFeedback?.(lockable?.scenarioData?.id ?? lockable?.id ?? null); // a reopen is not an unlock: no late "PIN Accepted", this item only (fix 7 R3)
         notifyServerUnlock(lockable, type, 'unlocked').then(serverResponse => {
             if (serverResponse && serverResponse.success) {
                 unlockTarget(lockable, type, lockable.layer, serverResponse, { method: 'unlocked' });
-            } else if (!serverResponse?.secondStepCancelled) {  // S8c: a cancelled second step is silent
-                window.gameAlert('Access denied', 'error', 'Error', lockedHintDuration(lockable, 3000, 'Access denied'));
+            } else {
+                if (!serverResponse?.secondStepCancelled) {  // S8c: a cancelled second step is silent
+                    window.gameAlert('Access denied', 'error', 'Error', lockedHintDuration(lockable, 3000, 'Access denied'));
+                }
+                lockable.onOpenSettled?.(); // nothing will open: a desktop hand-over returns at once (fix 7 R1)
             }
         }).catch(error => {
             console.error('Server verification failed:', error);
             window.gameAlert('Failed to verify access', 'error', 'Error', 3000);
+            lockable.onOpenSettled?.();
         });
         return;
     }
@@ -1153,17 +1157,21 @@ export function handleUnlock(lockable, type, opts = {}) {
     // SECURITY: If client thinks door is unlocked, verify with server
     if (!isLocked) {
         console.log('CLIENT SEES UNLOCKED - VERIFYING WITH SERVER');
-        window.dropHeldUnlockFeedback?.(); // a reopen is not an unlock (fix 6 R3)
+        window.dropHeldUnlockFeedback?.(lockable?.scenarioData?.id ?? lockable?.id ?? null); // a reopen is not an unlock, this item only (fix 7 R3)
         // Call server to verify and grant access
         notifyServerUnlock(lockable, type, 'unlocked').then(serverResponse => {
             if (serverResponse && serverResponse.success) {
                 unlockTarget(lockable, type, lockable.layer, serverResponse, { method: 'unlocked' });
-            } else if (!serverResponse?.secondStepCancelled) {  // S8c: a cancelled second step is silent
-                window.gameAlert('Access denied', 'error', 'Error', lockedHintDuration(lockable, 3000, 'Access denied'));
+            } else {
+                if (!serverResponse?.secondStepCancelled) {  // S8c: a cancelled second step is silent
+                    window.gameAlert('Access denied', 'error', 'Error', lockedHintDuration(lockable, 3000, 'Access denied'));
+                }
+                lockable.onOpenSettled?.(); // fix 7 R1
             }
         }).catch(error => {
             console.error('Server verification failed:', error);
             window.gameAlert('Failed to verify access', 'error', 'Error', 3000);
+            lockable.onOpenSettled?.();
         });
         return;
     }
@@ -2033,14 +2041,14 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
                 // A "dispenses" container (a badge printer) hands its contents over at once; if that
                 // fails it falls back to the container screen, so nothing is ever stuck behind it
                 setTimeout(() => {
-                    afterContainerUnlock(lockable.scenarioData, {
+                    Promise.resolve(afterContainerUnlock(lockable.scenarioData, {
                         autoOpen,
                         openScreen: () => {
                             if (!window.handleContainerInteraction) return;
                             console.log('Auto-launching container minigame after unlock');
                             window.handleContainerInteraction(lockable);
                         }
-                    });
+                    })).then(() => lockable.onOpenSettled?.(), () => lockable.onOpenSettled?.()); // fix 7 R1: if nothing opened, a desktop hand-over returns at once
                 }, containerOpenDelayMs(lockable)); // Small delay to ensure unlock message is shown (none from a PC desktop)
 
                 return; // Return early to prevent automatic collection
@@ -2078,6 +2086,7 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
                         console.log('Auto-launching container minigame after unlock');
                         window.handleContainerInteraction(lockable);
                     }
+                    lockable.onOpenSettled?.(); // fix 7 R1
                 }, containerOpenDelayMs(lockable)); // Small delay to ensure unlock message is shown (none from a PC desktop)
 
                 return; // Return early to prevent automatic collection
