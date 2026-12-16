@@ -2,7 +2,11 @@
 
 Branch `feat/m03-office-life`, worktree `.claude/worktrees/m03-office`, base main `5b10c7ab1f`. Plan phase only; a Sonnet agent builds from `PLAN.md`. Brief: `tmp/handover/missions/briefs/m03_office_plan_opus55.md` (main checkout).
 
-## Status (2026-12-16, second agent): PLAN.md written, plan review R1 next
+## Status (2026-12-16, third agent): R1 settled, PLAN.md rewritten, plan review R2 next
+
+R1 (B0/M3/m4) is settled; see "R1 outcomes" at the end. Measurements in `MEASURE_R1.md` (`d3745516c7`, Sonnet, port 3860, games 24422 to 24425, server and drivers stopped). `PLAN.md` is rewritten standalone with the measured numbers. Next: Sonnet delta R2 on the PLAN.md diff since `96900ff94b` plus `REVIEW_R1.md`; stop at the first clean round, R3 at most; then the build.
+
+### Earlier status (second agent): PLAN.md written, plan review R1 next
 
 `PLAN.md` is the standalone delta plan; its section 0 holds the analysis (cast classes, gaps checked on the base, story re-check, the lint decision). Gaps 3, 4 and 6 below were checked: story re-check found no contradiction; both stations carry `offWhen` and the plan adds pool gates anyway; room maps unchanged since 18 Nov but the needs engine moved, so trips are re-measured live. Extra gap found: a non-KO hit on Ffion set nothing (plan 4.1). Decided: Ffion gets an at-post thirst mug; room tone maps only the server room (no night variant in the engine); the ink:76 lint hit is a false positive, line kept, no re-voice.
 
@@ -44,7 +48,8 @@ Next agent: (1) run plan review R1 on opus55 (fresh read-only reviewer; give it 
 
 | Round | Model | B/M/m | File |
 |---|---|---|---|
-| R1 | opus55 | pending | `REVIEW_R1.md` |
+| R1 | opus55 | B0 / M3 / m4, all settled | `REVIEW_R1.md`, measurements `MEASURE_R1.md` |
+| R2 | sonnet (delta) | pending | |
 
 ## Open owner calls
 
@@ -53,3 +58,15 @@ None blocking the build. Notes for the owner (not acted on):
 - `E1_PROBE_PASSED` (`scripts/validate_office_life.rb:44`) is still false although `test_needs_attack` passed its beats; flipping it is a global validator call, so V4 stays a warning on every mission.
 - A time-of-day room tone (night variant) would let reception and the offices carry a day bed; engine idea.
 - Settled this pass: the ink:76 lint hit is a false positive (doubled refusal, no correcting half); line kept, no re-voice.
+
+## R1 outcomes
+
+| Finding | Resolution (PLAN.md section) |
+|---|---|
+| M1 Ffion's thirst numbers; needs clock not measured | Measured 1.00 needs-min per real min, throttled and unthrottled. Thirst now 45/4/35: first sip measured at about 2.5 min, then every 7.5 min. 10.3 checks restated in real minutes (0 "The needs clock", 2.1, 10.3) |
+| M2 no hostile leash on Ffion | `behavior.hostile.leash: true`, default chaseRange as Zainab and Yusuf (neither sets one). No mapping index moves. Live check 10.4 step 6: she stops at the hallway door; KO and badge pickup in reception_lobby (2.2, 10.4) |
+| M3 mug placement not measured | Prototype-measured: `dirty_mugs1` (not drinkable, not on the reception Tiled map) at (6.55, 2.7) elevation 16, useFrom (0.716, 1.98), approach cell 4.08 px from her centre (useFrom branch; elevation 0 took the sprite-edge branch, 14.9 px off). Drift 0.43 px, no npc_left_post, sub-second at-post `returning` only. Check reworded to allow that; fallback kept: re-measure once, else drop 2.1 (2.1, 10.3, 11) |
+| m4 a hit short of a KO leaves no trace | New global `receptionist_attacked` (monotonic), HaX text "Hands off the receptionist. She's a bystander." (written, not voiced), credits line `receptionist_attacked && !receptionist_ko`; the day `wh_staff_upset` writer split into its own mapping; sync budget updated (4.1, 7) |
+| m5 thin room-tone check | 10.5 now asserts the server bed starts in server_room and not in main_hallway, no reception bed by day, the coffee startSound plays, no bed in other rooms at night; 3.2 says why `meeting` is not used (its bed is null) |
+| m6 mapping indexes | Ffion's seven mappings keep indexes 0 to 6; HaX's two new mappings go last; `check_mapping_index_drift.rb main` is a pass condition (4.1, 10.1) |
+| m7 no offWhen on ffion_mug | `offWhen: "wh_staff_upset"`; hidden, KO'd and hostile NPCs are not ticked for use (`isAvailable`); a night hit leaving her sipping later is accepted (2.1, 10.3 step 8) |
