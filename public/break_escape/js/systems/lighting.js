@@ -2404,16 +2404,18 @@ export class LightingSystem {
     const me = rectOf(all[roomId]);
     let pieces = [me];
     // A sheet 11, 16 or 21 tiles wide shares its last wall column with the room to its east, and that room
-    // alone lights it (R4 plan, section 4): its fill takes the column off this room's, so no ambient stripe
-    // shows across the doorway whichever room is darker.
+    // lights it (R4 plan, section 4): its fill takes the column off this room's, so no ambient stripe
+    // shows across the doorway whichever room is darker. Exception: an east room strictly north (see below).
     const mapCols = all[roomId].map.width ?? Math.round(me.w / TILE_SIZE);
     const stacked = mapCols % 5 === 1;
     for (const [otherId, other] of Object.entries(all)) {
       if (otherId === roomId || !other?.map) continue;
       const o = rectOf(other);
-      // any vertical overlap, the same rule as ownsPoint (utils/room-stacking.js), so fill and ownership agree
+      // any vertical overlap with an east room level with or south of this one. ownsPoint (utils/room-stacking.js)
+      // gives the column to the east room in every case; the fill does not, for the north case below.
       // An east room strictly north (o.y < me.y) is skipped here: the north room already gives the overlap up to the
-      // south room (the rule below), so taking it off this fill too would leave those cells in no fill (drawn white).
+      // south (west) room (the rule below), so taking it off this fill too would leave those cells in no fill (drawn
+      // white). The east room's tiles there are hidden by seamHideRows, so the tint matches what the player sees.
       if (stacked && o.x === me.x + me.w - TILE_SIZE && o.y >= me.y
           && Math.min(me.y + me.h, o.y + o.h) - Math.max(me.y, o.y) > 0) {
         pieces = pieces.flatMap(p => subtractRect(p, o)); // the east neighbour, not a north or south one

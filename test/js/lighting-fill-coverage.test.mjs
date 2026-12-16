@@ -101,6 +101,16 @@ test('an east room strictly north of a stacked room: every cell in exactly one f
     assert.deepEqual(badCells(spec({ a: [0, 0, 11, 10], b: [320, -288, 11, 10] })), []);
 });
 
+test('a taller east room strictly north that covers the whole shared column: every cell in exactly one fill, a lights the column', () => {
+    const rs = spec({ a: [0, 0, 11, 6], b: [320, -128, 11, 14] });   // b covers a's rows 0-192 completely
+    assert.deepEqual(badCells(rs), []);
+    const F = fills(rs);
+    for (const y of [16, 80, 176]) {
+        assert.equal(covers(F.a, 336, y), true, `a fills (336, ${y})`);
+        assert.equal(covers(F.b, 336, y), false, `b leaves (336, ${y})`);
+    }
+});
+
 test('plain north/south pairs: every cell in exactly one fill', () => {
     assert.deepEqual(badCells(spec({ n: [0, 0, 10, 10], s: [0, 256, 10, 10] })), []);
 });

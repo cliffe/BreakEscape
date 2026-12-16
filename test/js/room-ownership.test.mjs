@@ -2,6 +2,8 @@
 // last wall column with the room to their east, and the east room owns it. Covers utils/room-stacking.js
 // ownsPoint, the real core/rooms.js updatePlayerRoom (via window.roomOwnsPoint), interaction-walls roomIdAtFeet,
 // the npc-needs roomAt rule and lighting.js fillAreas. 10/15/20 wide rooms must answer exactly as before.
+// fillAreas follows ownsPoint except when the east room is strictly north: there the south (west) room keeps the
+// column, and the east room's tiles in it are hidden by seamHideRows.
 // Run with: node test/js/room-ownership.test.mjs
 import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
@@ -295,7 +297,7 @@ test('NPCBehavior.updateCurrentRoom: an NPC in the shared column is in the east 
     assert.equal(b.roomId, 'a', 'no hook: first match, as before');
 });
 
-// S3a review m2
+// strictly-north east room (lodge corner): fill and ownsPoint deliberately differ; pinned so no cell falls out of every fill
 test('lighting fillAreas: a stacked room keeps the overlap with a strictly north east room (that room gives it up; ownsPoint still says b)', () => {
     // b starts 288 px up, so it overlaps a's top 32 rows. b is strictly north, so b's fill gives the overlap to a (south-claim) and
     // a keeps it: ownsPoint still says b owns the tile, but the light is a's, so no cell falls out of every fill (lighting-fill-coverage.test.mjs)
