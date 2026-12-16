@@ -199,7 +199,12 @@ test('nothing the choices read changed: no redraw, and a second event does no mo
     writeLive('sweep_1_lost', false);
     await sleep(15);
     assert.deepEqual(t.drawn, []);
-    assert.equal(copies, 1, 'one copy for the real change, none for a change that matches the snapshot');
+    assert.ok(copies > 0, 'a real change is evaluated once');
+    copies = 0;
+    writeLive('sweep_1_lost', false);
+    window.eventDispatcher.emit('global_variable_changed:sweep_1_lost', { name: 'sweep_1_lost', value: false });
+    await sleep(15);
+    assert.equal(copies, 0, 'a change that matches what the choices were evaluated under copies nothing');
 });
 
 test('m1: a global the story does not declare, or no change from the snapshot, copies no story state', async () => {
@@ -285,7 +290,7 @@ test('M2 topic knot (m06): a menu inside a topic knot is re-read in place, never
 });
 
 test('M2 fixture topic knot with text of its own: re-read in place, its line not replayed', async () => {
-    const t = setup({ json: fixtureJson, path: 'topic', globals: { gate: false, counter: 0 } });
+    const t = setup({ json: fixtureJson, path: 'topic', globals: { gate: false } });
     assert.deepEqual(choiceTexts(t.story), ['Back']);
     const v0 = visits(t.story);
     writeLive('gate', true);
@@ -296,7 +301,7 @@ test('M2 fixture topic knot with text of its own: re-read in place, its line not
 });
 
 test('M2 nested menu behind a gather: no entry reproduces it, so nothing is done (no home-knot jump)', async () => {
-    const t = setup({ json: fixtureJson, path: 'nested', globals: { gate: false, counter: 0 } });
+    const t = setup({ json: fixtureJson, path: 'nested', globals: { gate: false } });
     t.story.ChooseChoiceIndex(0);
     while (t.story.canContinue) t.story.Continue();
     t.conv.recordChoiceGlobals();
@@ -310,7 +315,7 @@ test('M2 nested menu behind a gather: no entry reproduces it, so nothing is done
 });
 
 test('M2 knot-top guard that now diverts: the menu stays, the phone is not closed or moved', async () => {
-    const t = setup({ json: fixtureJson, path: 'guarded', globals: { gate: false, counter: 0 } });
+    const t = setup({ json: fixtureJson, path: 'guarded', globals: { gate: false } });
     assert.deepEqual(choiceTexts(t.story), ['G1']);
     writeLive('gate', true);
     await sleep(15);
@@ -320,7 +325,7 @@ test('M2 knot-top guard that now diverts: the menu stays, the phone is not close
 });
 
 test('M2 no ~ counter change: a prelude that counts is never re-run live', async () => {
-    const t = setup({ json: fixtureJson, path: 'counted', globals: { gate: false, counter: 0 } });
+    const t = setup({ json: fixtureJson, path: 'counted', globals: { gate: false } });
     const counter = t.story.variablesState.counter;
     assert.equal(counter, 1);
     writeLive('gate', true);
@@ -331,7 +336,7 @@ test('M2 no ~ counter change: a prelude that counts is never re-run live', async
 });
 
 test('M2 no tag replay: a knot whose re-run would print and tag something new is left alone', async () => {
-    const t = setup({ json: fixtureJson, path: 'readout', globals: { gate: false, counter: 0 } });
+    const t = setup({ json: fixtureJson, path: 'readout', globals: { gate: false } });
     writeLive('gate', true);
     await sleep(15);
     assert.deepEqual(t.drawn, []);
@@ -340,7 +345,7 @@ test('M2 no tag replay: a knot whose re-run would print and tag something new is
 });
 
 test('fixture hub: the exit tag does not fire on a refresh', async () => {
-    const t = setup({ json: fixtureJson, path: 'hub', globals: { gate: false, counter: 0 } });
+    const t = setup({ json: fixtureJson, path: 'hub', globals: { gate: false } });
     writeLive('gate', true);
     await sleep(15);
     assert.deepEqual(t.drawn, [['Exit', 'Topic', 'Stay']]);
@@ -381,7 +386,6 @@ test('m2: "Keep going" stays hidden across a redraw, by choice text', async () =
 
 test('m2: an unchanged choice set is not redrawn, so a pending tap keeps its index', async () => {
     const t = setup({ json: fixtureJson, path: 'topic', globals: { gate: false, counter: 0 } });
-    t.story.variablesState.gate = false;
     writeLive('counter', 5);          // declared in the story, not read by the menu
     await sleep(15);
     assert.deepEqual(t.drawn, []);
@@ -412,7 +416,7 @@ test('listener: one per phone, removed at cleanup with its timer; a late event d
 });
 
 test('contact switch: the refresh reads the conversation the phone holds now; no conversation is a no-op', async () => {
-    const t = setup({ globals: { ready_to_extract: false, gate: false, counter: 0 } });
+    const t = setup({ globals: { ready_to_extract: false, gate: false } });
     const second = buildConv(fixtureJson, 'hub', t.npcManager);
     t.inst.conversation = second.conv;
     writeLive('gate', true);

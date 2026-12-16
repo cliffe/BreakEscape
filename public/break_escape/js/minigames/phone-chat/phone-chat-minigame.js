@@ -1647,7 +1647,10 @@ export class PhoneChatMinigame extends MinigameScene {
         this._handlingChoice = true;
         try { await this.handleChoice(choiceIndex); } finally {
             this._handlingChoice = false;
-            if (this._choiceRefreshPending) this._queueChoiceRefresh?.(0);   // a change landed mid-choice
+            if (this._choiceRefreshPending) {          // a change landed mid-choice: now, not at the next retry
+                if (this._choiceWatchTimer) { clearTimeout(this._choiceWatchTimer); this._choiceWatchTimer = null; }
+                this._queueChoiceRefresh?.(0);
+            }
         }
     }
 
