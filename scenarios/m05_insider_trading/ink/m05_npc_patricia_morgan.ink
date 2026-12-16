@@ -27,6 +27,7 @@ VAR topic_company_politics = false
 VAR gave_vetting_file = false
 VAR first_meeting = true
 VAR hub_quiet = false
+VAR why_retry = false // Local: a partial answer was given in this reason menu, so the player may leave it
 VAR email_mentioned = false  // local (S4): she has mentioned the CEO's email, so the hub may ask for it
 VAR advice_given = false     // local (S4): the 'before I go in' advice, once
 VAR fate_noted = false   // Phase 4 dialogue C1 (D5-8): her reaction to Torres' fate, once
@@ -533,6 +534,7 @@ Patricia Morgan: Ruth. Why?
 - else:
     Patricia Morgan: David. What have you got?
 }
+~ why_retry = false
 -> torres_why
 
 // Round 3: one reason menu for every Torres naming without both halves.
@@ -542,6 +544,11 @@ Patricia Morgan: Ruth. Why?
 // PASS 5 R4-1: a person-chat closed on its choices re-runs this knot on reopen
 // (person-chat-minigame.js:525-537); never after the naming.
 {torres_identified: -> hub}
++ {why_retry} [That's all I have for now.]
+    ~ hub_quiet = true
+    #exit_conversation
+    -> hub
+
 + {found_door_log} [His own badge is on the server hallway those nights.]
     ~ patricia_influence -= 1
     #influence_decreased
@@ -554,7 +561,7 @@ Patricia Morgan: Ruth. Why?
     -> reason_wrong
 + {halloran_questioned} [Halloran puts him in her lab after hours, and the spare is the lab's.]
     Patricia Morgan: Her word, about her own badge. It's enough to look, not to act.
-    -> partial_naming
+    -> partial_retry
 + {found_door_log} [His badge comes in the front door six minutes before her spare. Every night.]
     -> log_reason_right
 + {has_motive()} [Money. He's hiding how much he owes.]
@@ -564,10 +571,10 @@ Patricia Morgan: Ruth. Why?
     - else:
         Patricia Morgan: That's why he might, but it isn't proof he did. Show me it leaving the building, through the data centre's upload terminal.
     }
-    -> partial_naming
+    -> partial_retry
 + {has_exfil()} [The staging traces back to him.]
     Patricia Morgan: That's how, but I need why. I'd look in his office and his file.
-    -> partial_naming
+    -> partial_retry
 + [He's the cryptography lead. He'd know how.]
     ~ patricia_influence -= 1
     #influence_decreased
@@ -629,6 +636,19 @@ Patricia Morgan: I sign that log off every Monday. I never once read the front d
     Patricia Morgan: It's enough to look in his office. I'll tell Owen you can have the spare.
 }
 -> hub
+
+// A partial answer in the reason menu does partial_naming's work, then the menu
+// comes back so the player can try the right reason, or leave with "That's all
+// I have for now." (DEBRIEF TRIM, part 3).
+=== partial_retry ===
+#speaker:patricia_morgan
+~ why_retry = true
+~ torres_suspected = true
+{not patricia_authorised_office and not office_card_obtained:
+    ~ patricia_authorised_office = true
+    Patricia Morgan: It's enough to look in his office. I'll tell Owen you can have the spare.
+}
+-> torres_why
 
 // Struggling run A (D3): the full case, stated by the player. Choices-only
 // knots (a reopened chat re-runs the knot that owns the saved choice). Each

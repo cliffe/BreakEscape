@@ -202,12 +202,11 @@ VAR door_log_reasoned_first = false // Synced scenario global (pass 5 R3-1): the
     ~ handler_trust = handler_trust - 10
 }
 #speaker:narrator
-// Phase 4 dialogue C1 (D5-1, B3): five player beats and a set of cuts keep
-// every run without a choice to nine lines or fewer (route driver maxRun).
+// DEBRIEF TRIM (office_life/DEBRIEF_TRIM_HANDOVER.md): the debrief is the fate, the
+// upload bar, who was hurt, one lesson, the Recruiter reckoning and the hook to m06.
+// Cut: bar reaction, the portal and fix-whose-job beats, the training-file sign list,
+// per-route flavour choices, the cells list and the closing reflection choices.
 Narrator: SAFETYNET headquarters, Thursday, nine o'clock. HaX has your report up on the screen.
-
-#speaker:agent_0x99
-Agent HaX: Let's go through it.
 
 -> mission_outcome_assessment
 
@@ -230,107 +229,28 @@ Agent HaX: Let's go through it.
     Agent HaX: You stopped the upload. The file behind it is thin. The police will get what we send them, and it won't be much.
 }
 
-{
-- found_stand_down_email:
-    Agent HaX: Patricia's copy of the CEO's email went to the Home Office review with everything else. Nobody signs off on a stand-down like that twice.
-// Phase 4 dialogue C2 (D5C2-13): the interview is only in the vetting file;
-// every player hears that Patricia was stopped (her ask_investigation, Owen).
-- found_vetting_file:
-    Agent HaX: QDC's readiness review passed. Nobody asked who cancelled Patricia's interview.
-- else:
-    Agent HaX: QDC's readiness review passed. Nobody asked who told Patricia to stop looking.
-}
-
-// PASS 4 fix 5: the briefing answer is a promise, checked against the night.
-// C2 (D5C2-7, D5C2-15): naming the wrong woman wasn't methodical, or reading the room.
-{player_approach == "cautious":
-    {
-    - halloran_accused:
-        Agent HaX: You said you'd be methodical. Most of the night, you were.
-    - case_strength() >= 6:
-        Agent HaX: You said you'd be methodical. You were.
-    - else:
-        Agent HaX: You said you'd be methodical. The file's thinner than that promise.
-    }
-}
-{player_approach == "aggressive":
-    {case_strength() >= 4:
-        Agent HaX: You said fast and direct. Fast, and the file still holds. That's harder than it looks.
-    - else:
-        Agent HaX: You said fast and direct. Fast, yes. The file paid for it.
-    }
-}
-{player_approach == "diplomatic":
-    {
-    - friendly_kos() > 0:
-        Agent HaX: You said you'd read the room. Then you put people in it on the floor.
-    - halloran_accused:
-        Agent HaX: You said you'd read the room. Most of the night, you did.
-    - else:
-        Agent HaX: You said you'd read the room. You did.
-    }
-}
-
 // PASS 5 (D1, D2): the bar in Torres' scene, and what a wrong accusation cost.
 {
 - halloran_accused:
     Agent HaX: The final upload stopped at ninety-nine per cent. Most of the rotation windows were in the last of it, and they never went.
-    Agent HaX: One region's did. When Security moved on Dr Halloran, he brought the upload forward, and its window went out before you got there.
-    Agent HaX: The Home Office is re-keying the East of England a month early.
+    Agent HaX: One region's did: when Security moved on Dr Halloran, he brought the upload forward. The Home Office is re-keying the East of England a month early.
 // Struggling run A (D1): Security's breaker stopped it, at 99.
 - torres_called_in:
-    Agent HaX: The final upload stopped at ninety-nine per cent, when the data-centre breaker went. The rotation windows were in the last of it, and they never went.
-    Agent HaX: One per cent from the whole lot. Without it, what they have is a very expensive paperweight.
+    Agent HaX: The final upload stopped at ninety-nine per cent, when the data-centre breaker went. The rotation windows were in the last of it, and they never went. Without them, what they have is a very expensive paperweight.
 - named_before_portal:
-    Agent HaX: The final upload stopped at ninety-one per cent. The key material left in pieces over six weeks. The rotation windows were in the last of it, and they never went.
-    Agent HaX: Without those, what they have is a very expensive paperweight.
+    Agent HaX: The final upload stopped at ninety-one per cent. The rotation windows were in the last of it, and they never went. Without them, what they have is a very expensive paperweight.
 - else:
-    Agent HaX: The final upload stopped at ninety-seven per cent. The key material left in pieces over six weeks. The rotation windows were in the last of it, and they never went.
-    Agent HaX: Without those, what they have is a very expensive paperweight.
+    Agent HaX: The final upload stopped at ninety-seven per cent. The rotation windows were in the last of it, and they never went. Without them, what they have is a very expensive paperweight.
 }
 
--> bar_reaction
-
-// Beat 1 (D5-1): a reaction to the bar, varied by route. Choices only.
-=== bar_reaction ===
-+ {halloran_accused} [That one's on me.]
-    Agent HaX: Yes. Dr Halloran will want to hear you say it.
-    -> the_night
-+ {halloran_accused} [How bad is the East of England?]
-    Agent HaX: A month of overtime for the Home Office. Nobody dies of it, because they moved first.
-    -> the_night
-+ {not halloran_accused} [How close was it?]
-    {
-    - torres_called_in:
-        Agent HaX: The breaker did what you couldn't.
-    - named_before_portal:
-        Agent HaX: Nine per cent to spare. You bought that yourself.
-    - else:
-        Agent HaX: Three per cent. I'd rather not do that again.
-    }
-    -> the_night
-+ {not halloran_accused} [Then it worked.]
-    Agent HaX: It worked. This time.
-    -> the_night
+-> the_night
 
 // ===========================================
-// HOW THE PLAYER GOT THERE (PASS 4 fix 5)
+// WHO WAS HURT, AND THE LESSON
 // ===========================================
 
 === the_night ===
 #speaker:agent_0x99
-
-// Blind m05 #3 cut four plain recap lines here (front-door times in the end, read past the
-// obvious line, Halloran told you whose spare, badge log in your kit): the player has just
-// done that reading, so they only repeated it. Do not reinstate them. The D1 early-naming
-// credit below is a choice-dependent payoff, so it stays (restored after review R1, M3).
-
-// PASS 5 (D1): the deduction paid off before the server confirmed it.
-// R2 (B1, B2), R3-1: only when it came from reading the log, first time
-// (a reason-menu answer before the naming, not the post-naming disclosure).
-{named_before_portal and door_log_reasoned_first and not torres_reason_guessed and not halloran_accused and not door_log_hinted:
-    Agent HaX: You had him before the server did. The research portal only showed a badge. You'd already put his name to it.
-}
 
 // PASS 4 (whodunnit): how the player read the badge log.
 {
@@ -366,76 +286,6 @@ Agent HaX: Every locked door in that building, you opened on someone else's trus
 
 Agent HaX: In the logs, that looks exactly like an insider. It's why nobody saw him.
 
-// Scenario design R1 (M2/U4): what the four flags exposed, at m04's "what
-// failed" level: no commands, versions or exploit mechanics. Needs checking
-// against SecGen by the user (D12).
-// Beat 2 (D5-1, D5-18): the portal, and the remedy handed to a person the
-// player has met. Owen's own words are "Budget cuts" and "nobody watches it
-// live" (m05_npc_owen_gallagher.ink, ask_security); the CEO's "clean file" is
-// Patricia's (ask_company_politics). The three-item fix line is gone.
-+ [And the research portal?]
-    Agent HaX: Old software with a known flaw nobody had patched, and an admin login in a lockbox whose code was Owen's badge number.
-+ [Nobody was watching the logs?]
-    Agent HaX: Owen was, when he wasn't fixing everything else. The portal was worse: old software nobody had patched, and an admin login whose code anyone could read off a swipe log.
--
-Agent HaX: Once you were in, one account was allowed to run far more than its job needed. That's how you reached the Architect's sign-off.
-+ [Whose job was it to fix that?]
-    Agent HaX: Owen's, on paper. One sysadmin, after the budget cuts. The CEO wanted a clean audit more than a safe one.
-+ [QDC won't like seeing that in my report.]
-    Agent HaX: The board won't. Owen might.
--
-// Beat 5 cut (D5-1): the header rides on the first sign found.
-~ temp header_said = false
-{indicators_found() > 0:
-    {found_medical_bills or found_vetting_file:
-        ~ header_said = true
-        Agent HaX: For the training file: money. Debts he didn't declare, and treatment no insurer would touch.
-    }
-    {found_door_log or found_incident_log:
-        {header_said:
-            // C2 (D5C2-2): the_night no longer recaps the log, so this is the first mention of it.
-            {found_door_log:
-                Agent HaX: Hours. Two in the morning, week after week, and nobody asked why.
-            - else:
-                Agent HaX: Hours. A cryptography badge in the server hallway near midnight, and nobody asked why.
-            }
-        - else:
-            {found_door_log:
-                Agent HaX: For the training file: hours. Two in the morning, week after week, and nobody asked why.
-            - else:
-                Agent HaX: For the training file: hours. A cryptography badge in the server hallway near midnight, and nobody asked why.
-            }
-        }
-        ~ header_said = true
-    }
-    {found_pamphlet:
-        {header_said:
-            Agent HaX: An approach. A recruiter's leaflet, with a deadline scribbled on the back.
-        - else:
-            Agent HaX: For the training file: an approach. A recruiter's leaflet, with a deadline scribbled on the back.
-        }
-        ~ header_said = true
-    }
-    {found_stand_down_email or found_vetting_file:
-        {header_said:
-            Agent HaX: And a boss who told Security to stop asking.
-        - else:
-            Agent HaX: For the training file: a boss who told Security to stop asking.
-        }
-    }
-    // Round 2 (m5): the lesson the two vetting files set up.
-    {found_halloran_vetting:
-        Agent HaX: Halloran had the same recruiter at her table in Zurich. She reported it, late. Torres never reported anything.
-    }
-    // Restraint praise: held the Ben lead and spent no name (or wrong reason) on anyone.
-    // Skipped when no Torres indicators were found (it sits inside indicators_found() > 0).
-    {ashworth_lead_texted and not ashworth_named and not torres_reason_guessed and not halloran_accused:
-        Agent HaX: You had a lead on Ben Ashworth, broke and on nights, and you never spent a name on him. That's the job.
-    }
-- else:
-    Agent HaX: You found him by what he did. Next time, look for the signs that come before.
-}
-
 -> torres_outcome
 
 // ===========================================
@@ -465,10 +315,7 @@ Agent HaX: Once you were in, one account was allowed to run far more than its jo
 }
 -> torres_arrested_no_treatment_path
 
-// ===========================================
 // PATH 1: TURNED
-// ===========================================
-
 === torres_turned_path ===
 #speaker:agent_0x99
 
@@ -481,111 +328,33 @@ Agent HaX: Elena starts the trial on Monday. We're paying, quietly, and if it ev
     Agent HaX: He posted it. We'll watch who she rings next. Some of them will say yes.
 }
 
-// Run-length cap (R12): the turned ending follows the longest "training file"
-// run, so a player beat sits here. The reply is the existing next line.
-+ [What do we get out of it?]
-    Agent HaX: In exchange, he gives us the Insider Threat Initiative from the inside.
--
-
-+ [What have we got from him so far?]
-    -> torres_intelligence_gained
-
-+ [Can we trust him?]
-    -> torres_trust_question
-
-=== torres_intelligence_gained ===
-#speaker:agent_0x99
-
 Agent HaX: Twenty-three active placements. He's giving us the companies, and some of the names.
 
 // PASS 4 fix 2: never claim the list if the player sold it.
 {
 - found_pipeline_list and not recruiter_deal_accepted and not envelope_posted:
     Agent HaX: And the forty-seven on that TalentStack list. We're getting to them before the Recruiter does.
-- recruiter_deal_accepted:
-    Agent HaX: He's met some of the Recruiter's other candidates. Not the list. We'll come back to that.
-- envelope_posted:
-    Agent HaX: He's met some of the Recruiter's other candidates. The envelope's with her now, so that's where we watch.
-- else:
-    // C2 (D5C2-10): the number only where the player has heard it.
-    Agent HaX: {recruiter_deal_offered: He's met some of the Recruiter's other candidates. Not all forty-seven, but it's a start.|He's met some of the Recruiter's other candidates. It's a start.}
 }
 
-Agent HaX: And how TalentStack actually works. The front, the payments, the approach.
-
 -> recruiter_reckoning
 
-=== torres_trust_question ===
-#speaker:agent_0x99
-
-Agent HaX: He's motivated. Elena's treatment depends on him.
-
-Agent HaX: And you got him early. Three months in, not three years. He still knows it was wrong. We can work with that.
-
-Agent HaX: If he wobbles, we'll know. That's the job now.
-
--> recruiter_reckoning
-
-// ===========================================
 // PATH 2: LEFT ON THE FLOOR
-// ===========================================
-
 === torres_killed_path ===
 #speaker:agent_0x99
 
 Agent HaX: David Torres is dead.
 
 {patricia_ko:
-    Agent HaX: He hit his head on the rack when he went down. You killed the upload and walked out. Nobody found him until the cleaners came through, forty minutes later.
+    Agent HaX: He hit his head on the rack when he went down. You killed the upload and walked out. Nobody found him until the cleaners came through, forty minutes later. The pathologist thinks twenty minutes would have been enough.
 - else:
-    Agent HaX: He hit his head on the rack when he went down. You killed the upload and walked out. Nobody found him until Patricia went looking, forty minutes later.
+    Agent HaX: He hit his head on the rack when he went down. You killed the upload and walked out. Nobody found him until Patricia went looking, forty minutes later. The pathologist thinks twenty minutes would have been enough.
 }
 
-Agent HaX: The pathologist thinks twenty minutes would have been enough.
-
-// Scenario design R1 (m2): only true if he turned on the player from the fight line.
-+ {torres_fight_offered} [He came at me. I did what the mission needed.]
-    -> torres_tactical_discussion
-
-+ {not torres_fight_offered} [I didn't give him the chance. The upload was running.]
-    -> torres_tactical_discussion
-
-+ [I should have stayed with him. I know.]
-    -> torres_weight_discussion
-
-=== torres_tactical_discussion ===
-#speaker:agent_0x99
-
-Agent HaX: The upload was the priority. Nobody will argue that.
-
-Agent HaX: But there was a gap between stopping it and walking away, and a man died in it. The review board will ask about that gap.
-
--> torres_family_impact
-
-=== torres_weight_discussion ===
-#speaker:agent_0x99
-
-Agent HaX: Yes. You should have.
-
-Agent HaX: He'd been ENTROPY's for three months. He was also a husband and a father. Both of those were true on the floor of that data centre.
-
--> torres_family_impact
-
-=== torres_family_impact ===
-#speaker:agent_0x99
-
-Agent HaX: Elena Torres is a widow now, still fighting Stage 3 cancer. No treatment, no protection.
-
-Agent HaX: Sofia is eleven. Miguel is eight.
-
-Agent HaX: And everything he knew about the Initiative died with him. We're mapping it the hard way now.
+Agent HaX: Elena Torres is a widow now, still fighting Stage 3 cancer. No treatment, no protection. Sofia is eleven. Miguel is eight.
 
 -> recruiter_reckoning
 
-// ===========================================
 // PATH 3: SUBDUED
-// ===========================================
-
 === torres_subdued_path ===
 #speaker:agent_0x99
 
@@ -608,22 +377,9 @@ Agent HaX: He woke up in hospital under police guard, angry, and he hasn't said 
 
 Agent HaX: Elena's treatment is unfunded. There's no deal to hang it on.
 
-// Scenario design R1 (m2): only true if he turned on the player from the fight line.
-+ {torres_fight_offered} [He chose to fight. I gave him the chance to step away.]
-    Agent HaX: You did. And now we're both living with what came after.
-    -> recruiter_reckoning
-+ {not torres_fight_offered} [I didn't give him the chance. The upload was running.]
-    Agent HaX: No. And he'll say so, if anyone ever asks him.
-    -> recruiter_reckoning
-+ [Is there any way back to a cooperation deal?]
-    Agent HaX: Not through us. He's in police hands now, and we don't get to walk into their interview rooms.
-    -> recruiter_reckoning
+-> recruiter_reckoning
 
-// ===========================================
 // PATH 3b: CALLED IN (struggling run A, D1)
-// The player backed off a hostile Torres and HaX sent Security.
-// ===========================================
-
 === torres_called_in_path ===
 #speaker:agent_0x99
 {patricia_ko:
@@ -633,17 +389,9 @@ Agent HaX: Elena's treatment is unfunded. There's no deal to hang it on.
 }
 Agent HaX: He hasn't said a word since. Nobody talked to him with the upload dead, so there was never a deal to offer.
 Agent HaX: Elena's treatment is unfunded. Sofia and Miguel have a father on remand.
-+ [I couldn't win that fight.]
-    Agent HaX: Then backing off was right. It cost us whatever he knew, and I'd still rather have you back.
-    -> campaign_impact_arrested_no_coop
-+ [He'd stopped listening. Talking was over.]
-    Agent HaX: Maybe. We'll never know what he'd have said with the upload dead and his hands empty.
-    -> campaign_impact_arrested_no_coop
+-> campaign_impact_arrested_no_coop
 
-// ===========================================
 // PATH 4: ARRESTED (no cooperation)
-// ===========================================
-
 === torres_arrested_no_treatment_path ===
 #speaker:agent_0x99
 
@@ -653,17 +401,9 @@ Agent HaX: Elena's treatment is unfunded. Sofia and Miguel have a father on rema
     Agent HaX: You held him and Patricia called the police. He hasn't said a word to them or to us.
 }
 
-Agent HaX: Our evidence reached them without our name on it. What a court gives him is out of our hands.
-
 Agent HaX: Elena's treatment is unfunded. She has months, maybe. Sofia and Miguel may watch that with their father on remand.
 
-+ [He did this. Actions have consequences.]
-    Agent HaX: They do. For everyone near him.
-    -> campaign_impact_arrested_no_coop
-
-+ [I did my job. The rest isn't my department.]
-    Agent HaX: That's what the review board will want to hear. I'm not sure I do.
-    -> campaign_impact_arrested_no_coop
+-> campaign_impact_arrested_no_coop
 
 === campaign_impact_arrested_no_coop ===
 #speaker:agent_0x99
@@ -676,10 +416,7 @@ Agent HaX: Elena's treatment is unfunded. She has months, maybe. Sofia and Migue
 
 -> recruiter_reckoning
 
-// ===========================================
 // PATH 5: ARRESTED (with cooperation)
-// ===========================================
-
 === torres_arrested_with_treatment_path ===
 #speaker:agent_0x99
 
@@ -687,21 +424,11 @@ Agent HaX: He talked to you before the police arrived. Everything he knows about
 
 Agent HaX: She starts on Monday, and we're paying. What happens to him is the court's business now. We couldn't promise him anything there, and you didn't.
 
-// Beat 3 (D5-1): the deal ending had no choice at all.
-+ [Will the court know he talked?]
-    Agent HaX: No. What he told us stays with us. The court sees him without it.
-+ [And the family?]
-    Agent HaX: Sofia and Miguel get their mother through this, and a father on remand. It's more than they had at eight o'clock last night.
--
-// C2 (D5C2-9): the line needs its subject after either reply.
 Agent HaX: What he gave us is less than a double agent would. A good deal more than nothing, and clean.
 
 -> recruiter_reckoning
 
-// ===========================================
 // PATH 6: PUBLIC EXPOSURE
-// ===========================================
-
 === public_exposure_path ===
 #speaker:agent_0x99
 
@@ -710,38 +437,14 @@ Agent HaX: You went public. The Initiative is front-page news, TalentStack's off
     Agent HaX: We rang the forty-seven on that list before the story broke. Most of them had never heard of ENTROPY. They have now.
 }
 
-Agent HaX: The twenty-three placements are blown. Their employers are running their own investigations.
-
-+ [It was the only way to make sure they can't rebuild it.]
-    Agent HaX: That part worked.
-    -> public_exposure_consequence
-
-+ [ENTROPY needed to see this cost them something.]
-    Agent HaX: It did. Not only them.
-    -> public_exposure_consequence
-
-=== public_exposure_consequence ===
-#speaker:agent_0x99
-
-Agent HaX: The Initiative is finished in this country, for now.
+Agent HaX: The twenty-three placements are blown. The Initiative is finished in this country, for now.
 
 Agent HaX: And David Torres is "The Quantum Traitor". Sofia and Miguel's classmates have seen their father's face on the news.
 
-Agent HaX: Elena is reading about it from a hospital bed.
-
 // PASS 4: canon. SAFETYNET works on deniability; if it goes right, nobody
 // hears about it at all. This ending keeps its win and pays for it here.
-Agent HaX: And you did it as one of ours. When this goes right, nobody hears about us at all. This week, three newspapers are asking who their source was.
+Agent HaX: And you did it as one of ours. When this goes right, nobody hears about us at all. Your consultant cover is burnt, and Netherton wants you in his office at two.
 
-// D5-1: a player beat here too, because the run from the exposure choice
-// through the Recruiter to the revelation came to ten. "Expect them to hit
-// back" is cut: future_implications says it ("We'll be watching for their reply").
-+ [Will it come back to SAFETYNET?]
-    Agent HaX: It already has. Your consultant cover is burnt, and Netherton wants you in his office at two.
-+ [It had to come out.]
-    Agent HaX: {handler_trust >= 60: You put the programme ahead of the man. I understand the logic.|It's a win for the file. His family paid for it.}
-    Agent HaX: Your consultant cover is burnt. Netherton wants you in his office at two.
--
 -> recruiter_reckoning
 
 // ===========================================
@@ -752,7 +455,7 @@ Agent HaX: And you did it as one of ours. When this goes right, nobody hears abo
 #speaker:agent_0x99
 
 {not recruiter_deal_offered:
-    -> entropy_revelation
+    -> future_implications
 }
 {not recruiter_deal_decided and not recruiter_deal_accepted:
     Agent HaX: And the Recruiter. You never answered her offer. She'll have taken the silence for a no by now.
@@ -761,7 +464,7 @@ Agent HaX: And you did it as one of ours. When this goes right, nobody hears abo
     - else:
         Agent HaX: We never found the list she was protecting. Her courier probably has it by now.
     }
-    -> entropy_revelation
+    -> future_implications
 }
 {not recruiter_deal_accepted:
     Agent HaX: And the Recruiter. She rang you, she made you an offer, and you turned her down.
@@ -770,7 +473,7 @@ Agent HaX: And you did it as one of ours. When this goes right, nobody hears abo
     - else:
         Agent HaX: We never found the list she was protecting. Her courier probably has it by now. Still, you didn't sell.
     }
-    -> entropy_revelation
+    -> future_implications
 }
 
 {recruiter_discussed:
@@ -798,122 +501,28 @@ Agent HaX: The phone logs show four minutes from a TalentStack number, once Torr
         Agent HaX: Whatever was in that envelope, it's with her courier now. That's on the record, and on you.
     }
     ~ handler_trust = handler_trust - 10
-    -> entropy_revelation
+    -> future_implications
 
 + [It was nothing. A sales pitch. I hung up.]
     Agent HaX: Four minutes is a long sales pitch.
     Agent HaX: I'll leave it there. For now.
     ~ handler_trust = handler_trust - 25
-    -> entropy_revelation
+    -> future_implications
 
 // ===========================================
-// ENTROPY REVELATION
-// ===========================================
-
-=== entropy_revelation ===
-#speaker:agent_0x99
-
-// PASS 5 (m7): the debrief needs all four flags, so the "never got the
-// authorisation" branch could not play and has gone.
-Agent HaX: The Architect's authorisation is the part I keep coming back to. A casualty projection, reviewed, and filed as an acceptable cost.
-
-// Beat 4 (D5-1): two stances on the same facts; convergent by design.
-+ [Same hand as the other cells?]
-    Agent HaX: The same hand.
-    -> cells
-+ [Who signs off on a number like that?]
-    Agent HaX: Someone who never has to hear the ambulance not come.
-    -> cells
-
-= cells
-Agent HaX: Social Fabric. Ransomware Incorporated. Zero Day Syndicate. Critical Mass. Now the Insider Threat Initiative.
-
-Agent HaX: The cells share suppliers, targets and a signature. The Architect runs them like a business.
-
-// S6: new fact, said once here.
-Agent HaX: The Recruiter takes her orders from the Architect. That's the first time we've had them in the same sentence.
-
-Agent HaX: And pays them like one. The Initiative got eight hundred and forty-seven thousand dollars for this job alone.
-
-// PASS 5 (A5): m04's Task Force Null, paid off. Promises nothing about m06.
-// R2 (m2): after the money, so "pays them like one" follows "a business".
-Agent HaX: The authorisation goes up on Task Force Null's wall, with every other directive we've pulled off a cell.
-
--> future_implications
-
-// ===========================================
-// FUTURE IMPLICATIONS & CLOSURE
+// THE HOOK AND CLOSURE
 // ===========================================
 
 === future_implications ===
 #speaker:agent_0x99
 
-{final_choice == "turn_double_agent":
-    Agent HaX: Torres is an asset now. We'll be leaning on him for months.
-}
-// C2 (D5C2-3): the lethal and no-deal paths have already said it.
-{final_choice == "combat_nonlethal":
-    Agent HaX: We'll map the Initiative the slow way. Harder, but doable.
-}
-{final_choice == "public_exposure":
-    Agent HaX: We'll be watching for their reply.
-}
-
 // C2 (D5C2-14): fewer money lines; sets up m06's "Every cell we have hit is
-// being paid by someone."
+// being paid by someone." The Architect's authorisation was read out in HaX's
+// topic_architect call, so the debrief does not repeat it.
+// S6: new fact, said once here (kept from the cells beat).
+Agent HaX: The Recruiter takes her orders from the Architect. That's the first time we've had them in the same sentence.
+
 Agent HaX: Somebody pays the Architect, too. Next, we follow the money.
-
-{final_choice == "turn_double_agent" or elena_treatment_funded:
-    Agent HaX: Torres knows where his came from. That's a thread we can pull.
-}
-
--> final_reflection
-
-=== final_reflection ===
-#speaker:agent_0x99
-
-// Beat 5 (D5-1, D5-21): the summing-up line is replaced by the player's own.
-+ [Did I get him right?]
-    Agent HaX: {final_choice == "combat_lethal": You know the answer to that.|Ask me in a year.}
-+ [I'd do it the same way again.]
-    Agent HaX: I know. I read the report.
--
-// C2 (D5C2-1): on the lethal ending the stance praise and the trust praise
-// would soften HaX's verdict, so that ending gets its own close.
-// C2 (D5C2-17): the 50-69 trust line said nothing; that band prints nothing.
-{
-- final_choice == "combat_lethal":
-    {confront_stance == "sympathetic":
-        Agent HaX: You went looking for the man underneath. Then you left him on the floor.
-    }
-    Agent HaX: The job got done. I'm still deciding about the rest.
-- else:
-    {confront_stance == "sympathetic":
-        Agent HaX: You went looking for the man underneath.
-    }
-    // Blind playtest m05 F5: "Cold" described the whole confrontation, but the stance is only the
-    // opening question. A player who then turned him (helped him) was not cold, so that ending skips it.
-    {confront_stance == "hardline" and final_choice != "turn_double_agent":
-        Agent HaX: You never let him hide behind his story. Cold, maybe. But you saw it clearly.
-    }
-    {
-    - handler_trust >= 70:
-        Agent HaX: I trust your judgement. Last night proved that.
-    - handler_trust < 50:
-        Agent HaX: The job got done. I'm still deciding about the rest.
-    }
-}
-
--> mission_end
-
-=== mission_end ===
-#speaker:agent_0x99
-
-Agent HaX: Go home. Take the rest of the day.
-
-{knows_full_stakes:
-    Agent HaX: The people who'd have waited too long for that ambulance will never know your name. But they're alive.
-}
 
 // The conclusion task completes HERE, at the end of the debrief, so the
 // bond_visualiser screen is raised after the player has heard it (m04 pattern).

@@ -33,7 +33,8 @@
 VAR player_name = "Agent 0x00"
 VAR torres_strain_heard = false // Synced scenario global (S4, new): the player has heard David is under strain at home
 VAR proof_given = false // Fixes round 3 (2026-10-17): local; the front-door reason completed the proof in phone_log_reason_right, so phone_case_why's right answer is the naming
-VAR topic_taken = false // Phone-calls M3: local; set true when a topic is taken on this call (reset at phone_call), so the hub's goodbye reads right after one
+VAR topic_taken = false
+VAR why_retry = false // Local: a partial answer was given in this reason menu, so the player may leave it // Phone-calls M3: local; set true when a topic is taken on this call (reset at phone_call), so the hub's goodbye reads right after one
 VAR patricia_ko = false
 VAR patricia_phone_available = false
 VAR torres_identified = false // Synced scenario global: Torres named on motive and exfil; also set by HaX (m05_phone_agent_0x99) and Patricia in person (m05_npc_patricia_morgan)
@@ -307,6 +308,7 @@ Ruth. Why?
 - else:
     David. What have you got?
 }
+~ why_retry = false
 -> phone_torres_why
 
 // Round 3: the shared reason menu (see m05_npc_patricia_morgan.ink,
@@ -316,6 +318,9 @@ Ruth. Why?
 // lint: call-knot
 {patricia_ko: -> no_answer}
 {torres_identified: -> hub}
++ {why_retry} [That's all I have for now.]
+    -> hub
+
 + {found_door_log} [His own badge is on the server hallway those nights.]
     ~ torres_reason_guessed = true
     Read it again. His badge never touches the server hallway. Hers does.
@@ -328,7 +333,7 @@ Ruth. Why?
     -> DONE
 + {halloran_questioned} [Halloran puts him in her lab after hours, and the spare is the lab's.]
     Her word, about her own badge. It's enough to look, not to act.
-    -> phone_partial_naming
+    -> phone_partial_retry
 + {found_door_log} [His badge comes in the front door six minutes before her spare. Every night.]
     -> phone_log_reason_right
 + {has_motive()} [Money. He's hiding how much he owes.]
@@ -338,10 +343,10 @@ Ruth. Why?
     - else:
         That's why he might, but it isn't proof he did. Show me it leaving the building, through the data centre's upload terminal.
     }
-    -> phone_partial_naming
+    -> phone_partial_retry
 + {has_exfil()} [The staging traces back to him.]
     That's how, but I need why. I'd look in his office and his file.
-    -> phone_partial_naming
+    -> phone_partial_retry
 + [He's the cryptography lead. He'd know how.]
     ~ torres_reason_guessed = true
     So would seven other people. That's not evidence either.
@@ -391,6 +396,19 @@ I sign that log off every Monday. I never once read the front door.
     It's enough to look in his office. I'll tell Owen you can have the spare.
 }
 -> hub
+
+// A partial answer does phone_partial_naming's work, then the reason menu comes
+// back (DEBRIEF TRIM, part 3): the right reason, or "That's all I have for now."
+=== phone_partial_retry ===
+// lint: call-knot
+~ why_retry = true
+~ torres_suspected = true
+~ topic_taken = true
+{not patricia_authorised_office and not office_card_obtained:
+    ~ patricia_authorised_office = true
+    It's enough to look in his office. I'll tell Owen you can have the spare.
+}
+-> phone_torres_why
 
 // Struggling run A (D3): the full case, stated by the player (see
 // m05_npc_patricia_morgan.ink, case_why). Choices-only knots that re-check
