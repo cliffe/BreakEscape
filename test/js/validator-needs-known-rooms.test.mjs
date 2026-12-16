@@ -233,3 +233,51 @@ test('the real scenario test_needs_open_room: 0 errors, no unknown-field warning
     assert.ok(!/target 'kitchen_fridge' is in room 'kitchen'.*unloaded/.test(r.stdout));
     assert.ok(/target 'pantry_fridge' is in room 'pantry'.*unloaded/.test(r.stdout), 'unlisted rooms still warn');
 });
+
+// Carry lever: the needs system sees loaded rooms only, so a carry interest needs a receptacle
+// (affordance.accepts the tag) in a room loaded with the NPC. Mirrors npc-needs.js listObjects and
+// _carryCandidate.
+const carryNoReceptacle = list => list.filter(s => /no receptacle accepting it in a room loaded with them/.test(s));
+const clicker = { id: 'av_clicker', type: 'key', droppable: true, needsTag: 'av_kit' };
+const cupboard = { id: 'av_cupboard', type: 'cupboard', affordance: { accepts: ['av_kit'] } };
+function carryWorld({ interests = { av_kit: 5 }, office = [], foyer = [] } = {}) {
+    return {
+        startRoom: 'office',
+        rooms: {
+            office: {
+                type: 'room_office', connections: { south: 'foyer' },
+                objects: [{ id: 'ann_pc', type: 'pc' }, clicker, ...office],
+                npcs: [{ id: 'ann', needsHome: 'ann_pc', ...(interests ? { interests } : { needs: { hunger: { decayPerMin: 30, urgentAt: 40 } } }) }],
+            },
+            foyer: { type: 'room_office', connections: { north: 'office' }, objects: foyer },
+        },
+    };
+}
+
+test('carry: the only receptacle is in another room -> warning naming both rooms', opts, () => {
+    const out = carryNoReceptacle(check(carryWorld({ foyer: [cupboard] })));
+    assert.equal(out.length, 1, out.join('\n'));
+    assert.match(out[0], /NPC 'ann' interest 'av_kit'/);
+    assert.match(out[0], /loaded with them \(office\); found only in foyer/);
+});
+
+test('carry: a receptacle in the NPC\'s room -> no warning', opts, () => {
+    assert.deepEqual(carryNoReceptacle(check(carryWorld({ office: [cupboard] }))), []);
+});
+
+test('carry: no needsTag interest -> no warning', opts, () => {
+    const w = carryWorld({ interests: null, foyer: [cupboard] });
+    assert.deepEqual(carryNoReceptacle(check(w)), []);
+});
+
+test('carry: two receptacles, one in the NPC\'s room -> no warning', opts, () => {
+    const w = carryWorld({ office: [cupboard], foyer: [{ ...cupboard, id: 'av_cupboard_2' }] });
+    assert.deepEqual(carryNoReceptacle(check(w)), []);
+});
+
+test('carry: needsHome room counts as loaded with the NPC', opts, () => {
+    const w = carryWorld({ foyer: [cupboard] });
+    delete w.rooms.office.npcs[0].needsHome;
+    w.rooms.office.npcs[0].needsHome = { room: 'foyer' };
+    assert.deepEqual(carryNoReceptacle(check(w)), []);
+});

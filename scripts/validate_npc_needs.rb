@@ -1568,6 +1568,7 @@ module ValidateNpcNeeds
         issues << "❌ ERROR: #{where} interest '#{tag}' has no object whose affordance.accepts includes '#{tag}'; a collected item would have nowhere to go."
       else
         accepters.each { |t| room_warnings(json, where, "interest '#{tag}' accepting object '#{t.id}'", t, home_room, issues) }
+        carry_receptacle_loaded(where, tag, accepters, [npc_room, home_room], issues)
       end
       next if items.empty?
 
@@ -1835,6 +1836,20 @@ module ValidateNpcNeeds
 
   # A target in another room may be unloaded when needed (rooms load lazily and the
   # system only sees loaded rooms); behind a locked room it may be unreachable.
+  # Carry lever: a dropped item an NPC is interested in is only noticed and delivered if a receptacle
+  # for its tag is among the objects the needs system can see. Mirrors the runtime: the system reads
+  # world.listObjects(), which covers loaded rooms only (npc-needs.js listObjects ~5943-5960), and
+  # _carryCandidate (~3536-3538) returns null when no loaded object has affordance.accepts including
+  # the tag. The NPC's own room (where it spawns) and its home room (needsHome object's room, or
+  # needsHome.room) are the rooms loaded with it; any other room may never have been loaded.
+  def self.carry_receptacle_loaded(where, tag, accepters, loaded_rooms, issues)
+    rooms = loaded_rooms.compact.uniq
+    return if accepters.any? { |t| t.room.nil? || rooms.include?(t.room) }
+
+    found = accepters.map(&:room).compact.uniq
+    issues << "⚠️ WARNING: #{where} interest '#{tag}': no receptacle accepting it in a room loaded with them (#{rooms.join(', ')}); found only in #{found.join(', ')}. Dropped items will be ignored until that room is loaded."
+  end
+
   def self.room_warnings(json, where, what, target, home_room, issues, known = false)
     return if target.room.nil? || target.room == home_room
 
