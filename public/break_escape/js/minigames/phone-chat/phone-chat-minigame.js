@@ -22,7 +22,7 @@ import { openModalCount } from '../../ui/modal-stack.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { escapeHtml } from '../../utils/escape-html.js';
 import { phoneCloseLocked, phoneEscapeAction, FORCED_CALL_END_CLOSE_MS, TERMINAL_CALL_END_READ_MS } from './phone-call-lock.js';
-import { isVoicedCall, threadSpeaks, phoneLineVoice, outcomeLineVoice, PhoneCallVoice, stepDeliveries, voicedCallKnots, callStartKnots, callHomeKnot } from './phone-call-voice.js';
+import { isVoicedCall, threadSpeaks, phoneLineVoice, outcomeLineVoice, PhoneCallVoice, stepDeliveries, voicedCallKnots, callStartKnots, callHomeKnot, savedCallPositionFinished } from './phone-call-voice.js';
 import TTSManager from '../../systems/tts-manager.js';
 import { deliveryFromTags } from '../../systems/tts-delivery.js';
 import { resolvePhoneApp, npcDmFields, profileLaunch } from './phone-app.js';
@@ -593,7 +593,7 @@ export class PhoneChatMinigame extends MinigameScene {
             explicitStartKnot = safeParams.startKnot;
             this._startKnotUsed = true;
         }
-        const targetKnot = explicitStartKnot || npc.currentKnot || 'start';
+        let targetKnot = explicitStartKnot || npc.currentKnot || 'start';
         
         // An explicit knot (an event-driven call, a text naming its knot) adds to the
         // thread; it doesn't wipe it. This used to drop every line that wasn't a timed
@@ -699,6 +699,17 @@ export class PhoneChatMinigame extends MinigameScene {
         // A saved state that no longer loads (the ink changed since it was saved)
         // falls through to a fresh start at the NPC's knot.
         let restored = false;
+        // A resumed call (resume: true) restores the saved story, unless that story is parked on
+        // the end of a call that already finished (every choice only hangs up): the new call then
+        // opens at its own knot, as a first call would. The old call's saved position would
+        // otherwise swallow it (m10 Ghost's second call opened on "(Put the handset down.)").
+        if (!explicitStartKnot && !this._startKnotUsed && this.params?.resume === true && this.params.resumeKnot
+            && (!this.params.npcId || this.params.npcId === npcId) && npc.storyState && savedCallPositionFinished(npc.storyState, this.conversation.storyJson)) {
+            explicitStartKnot = this.params.resumeKnot;
+            this._startKnotUsed = true;
+            targetKnot = explicitStartKnot;
+            console.log(`📱 ${npcId}: the saved story is a finished call's end; opening at ${explicitStartKnot}`);
+        }
         // An explicit knot (event call, a text naming its knot) still starts from the saved
         // story, so ink-local VARs and visit counts (once-only choices) carry over; it then
         // jumps to the knot below. A fresh story reset them (D2).

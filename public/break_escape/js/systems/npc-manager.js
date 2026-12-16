@@ -2734,6 +2734,8 @@ export default class NPCManager {
             // saved story and shows the choice the player left unanswered. With no saved
             // story yet it falls back to the knot, as a first ring.
             startKnot: (config.resume && npc.storyState) ? null : knotToUse,
+            // falls back to this knot when the saved story is parked on a finished call's end
+            ...((config.resume && npc.storyState) ? { resume: true, resumeKnot: knotToUse } : {}),
             title: npc.displayName || 'Phone',
             theme: npc.phoneTheme,
             disableClose: config.disableClose || false,
