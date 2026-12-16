@@ -70,5 +70,5 @@ See `README_scenario_design.md` ("How SecGen and Break Escape scenarios relate")
 ## Known mismatches
 
 - Transaction log discount line differs. SecGen says the 15% ENTROPY affiliate discount was "applied" (`m03_ghost_in_the_machine.xml:320`); the game's `operational_log_content` reads "all prices net of the 15% ENTROPY affiliate discount" (`scenario.json.erb:80`). The code comment at line 2208 calls the text verbatim.
-- Price list premium wording differs. SecGen still says the healthcare premium is "applied" on the 25,000 line (`m03_ghost_in_the_machine.xml:286`); the game's price list item now reads "40% premium included" on its own line (`scenario.json.erb:2202`, per `STORY_FACTS.md` NO-10).
-- FTP operator note differs. The game's "FTP Rehearsal Note" carries a quoted line telling people not to patch the build (`scenario.json.erb:2192`); the VM's root note has no such line (`m03_ghost_in_the_machine.xml:229-239`).
+
+The price list and the FTP operator note now match the VM word for word (VM e2e fix, 16 Dec). The game's Zero Day Price List item must stay equal to the decoded list at `m03_ghost_in_the_machine.xml:281-296`.
