@@ -124,7 +124,8 @@ module BreakEscape
       add(game, { 'type' => 'notes', 'id' => 'plain', 'name' => 'n' * 80 })
       assert_equal cut('Item is not takeable: ', 'n'), answer_message
       add(game, { 'type' => 'notes', 'id' => 'inner', 'name' => 'Inner' })
-      assert_equal cut('Container not unlocked: ', 'c'), answer_message
+      # fix 9: an item in a locked container is refused as an invented id (the id echoed is the type)
+      assert_equal 'Item not found in scenario: notes', answer_message
       add(game, { 'type' => 'notes', 'id' => 'held_note', 'name' => 'Held note' })
       assert_equal cut('NPC not encountered: ', 'z'), answer_message
       add(game, { 'type' => 'notes', 'id' => 'vault_note', 'name' => 'Vault note' })

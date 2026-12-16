@@ -109,7 +109,7 @@ test('callers set the expectation before the toast', () => {
     assert.match(branch, /'Lockpicking', 4000/, 'the pick toast follows the expectation');
     assert.match(branch, /'Unlock Successful', 4000/, 'so does the key toast');
     // The toasts carry the item id (fix 8), so the anchors include it
-    const tag = ", itemId: lockable?.scenarioData?.id ?? lockable?.id ?? null }";
+    const tag = ", itemId: lockItemId(lockable) }";
     for (const toast of [`'Unlock Successful', 4000, { kind: 'feedback'${tag});\n                }\n                // Small delay`, `'PIN Accepted', 4000, { kind: 'feedback'${tag});\n                callback(true, result)`, `'Password Accepted', 4000, { kind: 'feedback'${tag});\n                callback(true, result)`]) {
         const at = starters.indexOf(toast);
         assert.ok(at > 0, toast);

@@ -189,9 +189,47 @@ module BreakEscape
                    'secondStep' => { 'kind' => 'push', 'owner' => 'amy' },
                    'contents' => [folder('shelf', [note('dup', 'Gated copy')], 'locked' => false)] }]
       game = make_game(objects, %w[desk_pc open_a open_b shelf]) # gated_pc is not open
+      add(game, { 'type' => 'notes', 'id' => 'no_such_note' })
+      invented_body = response.body
       add(game, { 'type' => 'notes', 'id' => 'dup' })
       assert_response :unprocessable_entity, response.body
+      assert_equal invented_body, response.body # fix 9 m3: the refusal reads as an invented id
       assert_not_includes game.reload.player_state['inventory'].map { |i| i['name'] }, 'Gated copy'
+    end
+
+    # fix 9 R1 (review8 M1): a refusal for an item inside a container is the answer to an invented
+    # id, byte for byte, for every cause: the container's own lock, a not-takeable item behind a
+    # closed ancestor, and a not-takeable item in an open container.
+    def assert_refused_as_invented(game, id)
+      add(game, { 'type' => 'notes', 'id' => 'no_such_note' })
+      invented_status = response.status
+      invented_body = response.body
+      assert_equal 422, invented_status
+      add(game, { 'type' => 'notes', 'id' => id })
+      assert_equal invented_status, response.status
+      assert_equal invented_body, response.body
+      assert_not_includes stored_ids(game), id
+    end
+
+    test 'a note in a plain locked container refuses exactly as an invented id does' do
+      objects = [{ 'type' => 'safe', 'id' => 'wall_safe', 'name' => 'Wall safe', 'locked' => true, 'lockType' => 'pin',
+                   'requires' => '1234', 'contents' => [note('safe_note')] }]
+      assert_refused_as_invented(make_game(objects, []), 'safe_note')
+    end
+
+    test 'a non-takeable note under a locked ancestor refuses exactly as an invented id does' do
+      objects = [desk_pc([folder('mid', [folder('inner', [note('deep').merge('takeable' => false)], 'locked' => false)],
+                                 'locked' => true)])]
+      game = make_game(objects, %w[desk_pc inner])
+      assert_refused_as_invented(game, 'deep')
+      assert_not_includes response.body, 'not takeable'
+    end
+
+    test 'a non-takeable note in an open container refuses exactly as an invented id does' do
+      objects = [{ 'type' => 'safe', 'id' => 'open_safe', 'name' => 'Open safe', 'locked' => false,
+                   'contents' => [note('fixed_note', 'Fixed note').merge('takeable' => false)] }]
+      game = make_game(objects, %w[open_safe])
+      assert_refused_as_invented(game, 'fixed_note')
     end
 
     test "another game of the same player that unlocked the ancestor does not count" do

@@ -7,6 +7,7 @@ import {
 } from './fingerprint-reader-helpers.js';
 import { applyArtSlot } from './fingerprint-art.js';
 import { displayDashes } from '../../utils/display-dashes.js';
+import { lockItemId } from '../../utils/locked-hint.js';
 
 const THUMB_SIZE = 64;   // logical pixels; shown at 2x so the pixels stay square
 const THUMB_SCALE = 2;
@@ -255,7 +256,7 @@ export class FingerprintReaderMinigame extends MinigameScene {
             if (!holdToast) {
                 window.gameAlert?.(`You unlocked the ${this.lockType} with ${sample.ownerName || sample.owner}'s fingerprint.`,
                     'success', 'Biometric Unlock Successful', 5000,
-                    { kind: 'feedback', itemId: this.lockable?.scenarioData?.id ?? this.lockable?.id ?? null });
+                    { kind: 'feedback', itemId: lockItemId(this.lockable) });
             }
             this.after(prefersReducedMotion() ? 0 : ACCEPT_CLOSE_MS, () => {
                 // A container opens itself 500 ms after the unlock: toasts raised in between (the

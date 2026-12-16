@@ -4553,9 +4553,30 @@ module BreakEscape
       @collectible_location = location
       @collectible_item = found_item
 
+      # An item inside a container answers every refusal as an invented id (fix 9 R1): a closed
+      # ancestor, the container's own lock and a not-takeable item all read "Item not found", so a
+      # hand-built request cannot confirm that a hidden item exists or learn its name or folder.
+      in_container = location[:type] == 'container'
+      invented_msg = "Item not found in scenario: #{echo_cut(item_type)}"
+      if in_container
+        # A folder inside a locked folder: every locked container above it must be open too, so a
+        # note is never taken out of a lock its own folder does not show (fix 6 R2). Each ancestor
+        # must also be clear of a closed second step (fix 7 R2). Asked first, before the takeable
+        # check (fix 9 R1), and answered as for an invented id (fix 8 R2).
+        above_closed = Array(location[:ancestors]).any? do |above|
+          above_id = above['id'] || above['name']
+          above['locked'] && !@game.player_state['unlockedObjects'].include?(above_id)
+        end
+        if above_closed || @game.behind_closed_step?(location[:ancestors]) ||
+           !@game.player_state['unlockedObjects'].include?(location[:container_id])
+          Rails.logger.warn "[BreakEscape] #{invented_msg}"
+          return invented_msg
+        end
+      end
+
       # Check if item is takeable
       unless found_item['takeable']
-        error_msg = "Item is not takeable: #{echo_cut(found_item['name'])}"
+        error_msg = in_container ? invented_msg : "Item is not takeable: #{echo_cut(found_item['name'])}"
         Rails.logger.warn "[BreakEscape] #{error_msg}"
         return error_msg
       end
@@ -4563,25 +4584,6 @@ module BreakEscape
       # Check access based on location type
       if location[:type] == 'container'
         container_id = location[:container_id]
-        # A folder inside a locked folder: every locked container above it must be open too, so a
-        # note is never taken out of a lock its own folder does not show (fix 6 R2). Each ancestor
-        # must also be clear of a closed second step (fix 7 R2). Asked first, and answered as for an
-        # invented id (fix 8 R2): the refusal names no folder, so it neither confirms that the item
-        # exists nor discloses the id of a folder the player has not been shown.
-        above_closed = Array(location[:ancestors]).any? do |above|
-          above_id = above['id'] || above['name']
-          above['locked'] && !@game.player_state['unlockedObjects'].include?(above_id)
-        end
-        if above_closed || @game.behind_closed_step?(location[:ancestors])
-          error_msg = "Item not found in scenario: #{echo_cut(item_type)}"
-          Rails.logger.warn "[BreakEscape] #{error_msg}"
-          return error_msg
-        end
-        unless @game.player_state['unlockedObjects'].include?(container_id)
-          error_msg = "Container not unlocked: #{echo_cut(container_id)}"
-          Rails.logger.warn "[BreakEscape] #{error_msg}"
-          return error_msg
-        end
         # L1: a gated container in a room the player has not opened is refused as an invented id is, as the
         # unlock path refuses it (step_room_unreached?); an unlockedObjects entry alone does not reach it.
         resolved = @game.resolve_unlock_target(container_id)

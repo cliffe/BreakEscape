@@ -14,7 +14,7 @@ import { rooms } from '../core/rooms.js';
 import { unlockDoor } from './doors.js';
 import { startLockpickingMinigame, startKeySelectionMinigame, startPinMinigame, startPasswordMinigame, startRansomwareDisplayMinigame, startBackupRecoveryMinigame, startInfusionPumpMinigame } from './minigame-starters.js';
 import { playUISound } from './ui-sounds.js';
-import { appendLockedHint, appendRfidReaderCue, rfidReaderCueDuration, lockedHintDuration, showLockedHintToast, doorRefusalTitle } from '../utils/locked-hint.js';
+import { appendLockedHint, appendRfidReaderCue, rfidReaderCueDuration, lockedHintDuration, showLockedHintToast, doorRefusalTitle, lockItemId } from '../utils/locked-hint.js';
 import { startFingerprintReader } from '../minigames/biometrics/fingerprint-reader-minigame.js';
 import { applyBlePairEffects } from '../minigames/ble-scanner/ble-scanner-minigame.js';
 import { catchLockpickInView, anyKeyMightFitLock, lockKeyPinsOf } from './lockpick-catch.js';
@@ -1132,7 +1132,7 @@ export function handleUnlock(lockable, type, opts = {}) {
     // SECURITY: If no lock requirements found, item is unlocked - verify with server
     if (!lockRequirements) {
         console.log('NO LOCK REQUIREMENTS FOUND - ITEM IS UNLOCKED, VERIFYING WITH SERVER');
-        window.dropHeldUnlockFeedback?.(lockable?.scenarioData?.id ?? lockable?.id ?? null); // a reopen is not an unlock: no late "PIN Accepted", this item only (fix 7 R3)
+        window.dropHeldUnlockFeedback?.(lockItemId(lockable)); // a reopen is not an unlock: no late "PIN Accepted", this item only (fix 7 R3)
         notifyServerUnlock(lockable, type, 'unlocked').then(serverResponse => {
             if (serverResponse && serverResponse.success) {
                 unlockTarget(lockable, type, lockable.layer, serverResponse, { method: 'unlocked' });
@@ -1157,7 +1157,7 @@ export function handleUnlock(lockable, type, opts = {}) {
     // SECURITY: If client thinks door is unlocked, verify with server
     if (!isLocked) {
         console.log('CLIENT SEES UNLOCKED - VERIFYING WITH SERVER');
-        window.dropHeldUnlockFeedback?.(lockable?.scenarioData?.id ?? lockable?.id ?? null); // a reopen is not an unlock, this item only (fix 7 R3)
+        window.dropHeldUnlockFeedback?.(lockItemId(lockable)); // a reopen is not an unlock, this item only (fix 7 R3)
         // Call server to verify and grant access
         notifyServerUnlock(lockable, type, 'unlocked').then(serverResponse => {
             if (serverResponse && serverResponse.success) {
@@ -1305,7 +1305,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                     if (serverResponse?.success && lockHasSecondStep(lockable)) {
                         window.expectContainerAfterUnlock?.(lockable, type);
                         window.gameAlert(method === 'lockpick' ? 'Successfully picked the lock!' : 'Successfully unlocked with the correct key!',
-                            'success', 'Unlock Successful', 4000, { kind: 'feedback', itemId: lockable?.scenarioData?.id ?? lockable?.id ?? null });
+                            'success', 'Unlock Successful', 4000, { kind: 'feedback', itemId: lockItemId(lockable) });
                     }
                     unlockTarget(lockable, type, layer, serverResponse, { method });
                 };
@@ -1349,9 +1349,9 @@ export function handleUnlock(lockable, type, opts = {}) {
                         if (serverResponse?.success && lockHasSecondStep(lockable)) {
                             window.expectContainerAfterUnlock?.(lockable);
                             if (method === 'key') {
-                                window.gameAlert('Successfully unlocked with the correct key!', 'success', 'Unlock Successful', 4000, { kind: 'feedback', itemId: lockable?.scenarioData?.id ?? lockable?.id ?? null });
+                                window.gameAlert('Successfully unlocked with the correct key!', 'success', 'Unlock Successful', 4000, { kind: 'feedback', itemId: lockItemId(lockable) });
                             } else {
-                                window.gameAlert('Successfully picked the lock!', 'success', 'Lockpicking', 4000, { kind: 'feedback', itemId: lockable?.scenarioData?.id ?? lockable?.id ?? null });
+                                window.gameAlert('Successfully picked the lock!', 'success', 'Lockpicking', 4000, { kind: 'feedback', itemId: lockItemId(lockable) });
                             }
                         }
                         setTimeout(() => {
@@ -1517,7 +1517,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                     // S8c: on a gated lock the reader said only "Print accepted.": the unlock toast comes now.
                     // S10 too: a requiresSample lock says nothing until the server agrees.
                     if (serverResponse?.success && (lockHasSecondStep(lockable) || lockRequiresSample(lockable))) {
-                        window.gameAlert(`You unlocked the ${type}.`, 'success', 'Biometric Unlock Successful', 5000, { kind: 'feedback', itemId: lockable?.scenarioData?.id ?? lockable?.id ?? null });
+                        window.gameAlert(`You unlocked the ${type}.`, 'success', 'Biometric Unlock Successful', 5000, { kind: 'feedback', itemId: lockItemId(lockable) });
                     }
                     unlockTarget(lockable, type, lockable.layer, serverResponse);
                 });
@@ -1675,7 +1675,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                 }
                 playRfidUnlockSound();
                 unlockTarget(lockable, type, lockable.layer, response, { autoOpen: !late });
-                window.gameAlert(line, 'success', 'Access Granted', 3000, late ? {} : { kind: 'feedback', immediate: true, itemId: lockable?.scenarioData?.id ?? lockable?.id ?? null });
+                window.gameAlert(line, 'success', 'Access Granted', 3000, late ? {} : { kind: 'feedback', immediate: true, itemId: lockItemId(lockable) });
             };
 
             // The card copier's reader screen: tap a held card or emulate a saved one.
@@ -1711,7 +1711,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                         setTimeout(() => {
                             playRfidUnlockSound();
                             unlockTarget(lockable, type, lockable.layer, serverResponse);
-                            window.gameAlert(rfidOpenedLine(result, type), 'success', 'Access Granted', 3000, { kind: 'feedback', itemId: lockable?.scenarioData?.id ?? lockable?.id ?? null });
+                            window.gameAlert(rfidOpenedLine(result, type), 'success', 'Access Granted', 3000, { kind: 'feedback', itemId: lockItemId(lockable) });
                         }, 100);
                     }
                 };
@@ -1762,7 +1762,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                     if (serverResponse?.secondStepCancelled || (lockHasSecondStep(lockable) && !serverResponse?.success)) return;
                     playRfidUnlockSound();
                     unlockTarget(lockable, type, lockable.layer, serverResponse);
-                    window.gameAlert(`Door opened with ${cardName}`, 'success', 'Access Granted', 3000, { kind: 'feedback', immediate: true, itemId: lockable?.scenarioData?.id ?? lockable?.id ?? null });
+                    window.gameAlert(`Door opened with ${cardName}`, 'success', 'Access Granted', 3000, { kind: 'feedback', immediate: true, itemId: lockItemId(lockable) });
                 }).catch(error => {
                     console.error('RFID unlock failed:', error);
                     window.gameAlert('Access denied', 'error', doorRefusalTitle(lockable, 'Error'), lockedHintDuration(lockable, 3000, 'Access denied'));
