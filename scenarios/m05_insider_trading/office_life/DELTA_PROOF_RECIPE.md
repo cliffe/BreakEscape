@@ -133,7 +133,7 @@ Fresh game, seed `--unlock break_room` (room id; `room_qdc_break` is its type) a
 
 ## Run R6 (Haiku): evening and torres_seen
 
-- **R6a** Seed: `--unlock main_corridor --unlock break_room --unlock server_hallway --unlock server_room` (no `--start-room`: a main_corridor start left break-room NPC mappings unregistered and Bernadette never appeared, games 24579 and 24582). No evening flags are needed: entering `server_room` sets `server_room_entered` and reveals Bernadette in the same step. Read `qdc_staff_upset` false first. Walk `main_corridor` to `server_hallway` to `server_room`. Pass: Bernadette appears, `ex_late_again` plays once.
+- **R6a** Seed: `--unlock main_corridor --unlock break_room --unlock server_hallway --unlock server_room` (no `--start-room`: a main_corridor start left break-room NPC mappings unregistered and Bernadette never appeared, games 24579 and 24582). No evening flags are needed: entering `server_room` sets `server_room_entered` and reveals Bernadette in the same step. Read `qdc_staff_upset` false first. Walk through `break_room` (so its NPC mappings register), then `main_corridor` to `server_hallway` to `server_room`. Pass: Bernadette turns visible in `break_room` (her home; she never stands in the server room), and with her and Niamh at caffeine 5 `ex_late_again` plays once (Sonnet check, games 24596 and 24598).
 - **R6b** Same seed. Hit Thandiwe in the break room (real punch, `qdc_staff_upset` false to true), then go to the server room. Pass: Bernadette's talk opens on "I know what you did. Keep your distance, love." and closes; `ex_late_again` does not play.
 - **R6c** Fresh game, no flags (`torres_sighted` must read false first), walk into `main_corridor`; hit `torres_seen` mid-walk. Observation, then pass or fail: he does not chase out of the corridor; record whether he finishes `walkOut`, sets `torres_sighted`, and whether he can be knocked out (plan 4.3). Report positions every 5 s.
 
@@ -143,7 +143,7 @@ Seed the ending (the same for R7a to R7c): `tools/playtest/new-game.sh m05_insid
 - **R7a** `qdc_staff_struck` true by one real punch on Niamh, no KO: "QDC STAFF: struck, on your account" is shown and "Nobody on staff hurt" is not.
 - **R7b** Owen knocked out: the KO line is shown, no "STRUCK" line.
 - **R7c** Nobody touched: "Nobody on staff hurt" is shown, no "STRUCK" line.
-Each: the ending warns before the debrief and lets the player finish up; `conversation_closed:agent_0x99_debrief` starts the credits.
+Each: the ending warns before the debrief and lets the player finish up; "End the mission now" runs the narrator debrief (`closing_debrief_trigger`) and then the credits (no `conversation_closed:agent_0x99_debrief` event fires; R7 third try).
 
 ## Run R8 (Haiku): room tone
 

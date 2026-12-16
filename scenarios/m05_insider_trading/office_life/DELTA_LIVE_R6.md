@@ -21,3 +21,12 @@ Fun and friction noticed:
 - The seed warning (stranded NPC mappings) would hit any playtester who uses `--start-room` outside `reception_lobby`.
 
 Handover: R6c and R8 not run. Game ids to check: 24579, 24582, 24585 (all listed in games.txt).
+
+## Sonnet check (16 Dec)
+
+Full record: `tmp/handover/missions/m05_office_delta/sonnet_check/RESULT.md` (main checkout). Server port 3872, PID 3019302 (stopped). Games 24591, 24596, 24598 for this file (24602 to 24604 are R5).
+
+- **R6a: PASS on re-check; the Haiku FAIL was a wrong expectation.** Seed `--unlock main_corridor --unlock break_room --unlock server_hallway --unlock server_room`, no `--start-room`. Bernadette never stands in `server_room`: her home is `break_room` (scenario.json.erb:2213) and the reveal is `setVisible` on her own sprite. Game 24598: `visible:false` in `break_room` before the server room, `true` after `room_entered:server_room`. Game 24596: with Bernadette and Niamh at caffeine 5, `npc_exchange_heard:ex_late_again` and `heard_ex_late_again` fired once. If `break_room` is never loaded before the server room, her mappings are not registered (they register per room, `npc-lazy-loader.js:99-103`, `npc-manager.js:414`), so the reveal waits for the `room_entered:break_room` mapping (line 2229); game 24591 showed this path works. Recipe pass wording should read: Bernadette visible in `break_room`, `ex_late_again` once.
+- **R6b-3: PASS.** Game 24598: after one real punch on Thandiwe (`qdc_staff_upset` and `qdc_staff_struck` true) and the server-room trip, Bernadette's talk is one line, "I know what you did. Keep your distance, love.", and closes. With her and Niamh at caffeine 5 for 45 s: no `npc_exchange_heard`, no `npc_use_started`, `heard_ex_late_again` false.
+- **Note:** `fireOnlyWhenLoaded` (her main_corridor mapping, line 2230) is read only by the schema and validator; no runtime code under `public/break_escape/js` uses it. Harmless here.
+- **R6c:** still not run.

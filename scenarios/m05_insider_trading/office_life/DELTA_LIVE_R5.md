@@ -38,3 +38,11 @@ Seed: `--start-room break_room --unlock break_room`.
 | R5b HaX text once | PASS |
 | R5b Lisa talk tap toast | FAIL (person-chat opened, no toast; Lisa calm after Respawn) |
 | R5b Niamh upset line, once per talk | PASS |
+
+## Sonnet check (16 Dec)
+
+Full record: `tmp/handover/missions/m05_office_delta/sonnet_check/RESULT.md` (main checkout). Server port 3872, PID 3019302 (stopped). Games 24602 (R5b), 24603 and 24604 (R5a).
+
+- **R5b-1: PASS.** Game 24602, seed `--unlock main_corridor --unlock break_room`: `qdc_staff_struck` and `qdc_staff_upset` both false before the punch.
+- **R5b-4: PASS; the Haiku FAIL was the Respawn.** One real punch on `lisa_park` (hp 100 to 90, no KO, no Respawn), `qdc_staff_struck` true. `interact` on her while hostile: toast "She's past talking.", no person-chat, and the tap threw a punch (90 to 80). Code: `systems/interactions.js:990-994` and `:2543-2547`. After 25 s in the corridor she walked back to her post but stayed `hostile:true`: the leash only ends the chase. Hostiles go calm only through `resetHostilesForRespawn` (`systems/npc-hostile.js:255-300`) or the story, so the Haiku person-chat after a Respawn is intended. Side effect: Lisa stays hostile at her post for the rest of the run unless the player respawns.
+- **R5a: NOT CHECKED.** Two attempts (24603, 24604): both NPCs were `using` together, but the punch registered too late (it needs a second approach step at the same NPC) and the uses ended, or in 24604 the first approach went to the wrong NPC and no hit landed. Needs a driver that polls faster than 2 s with the player already beside the espresso machine.
