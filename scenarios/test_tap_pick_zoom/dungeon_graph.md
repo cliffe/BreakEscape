@@ -2,7 +2,7 @@
 
 # test_tap_pick_zoom — Scenario Graph Reference
 
-Engine test for the tap pick (B4c): a tap must open what the player aimed at at any camera zoom. The scenario format has no starting zoom, so the driver sets the camera zoom (cameras.main.setZoom(2)). One room: Kwame and Oduya stand close with overlapping 80px frames (tap one torso, never a chooser; tap the overlap, either figure), Wrona stands on a small floor slip (tap her torso: her; tap the slip off her figure: the slip), and one lone slip stands away from everyone. Not a mission.
+Engine test for the tap pick (B4c): a tap must open what the player aimed at at any camera zoom. The scenario format has no starting zoom, so the driver sets the camera zoom (cameras.main.setZoom(2)). One room: Kwame and Oduya stand close with overlapping 80px frames (tap one torso, never a chooser; tap the overlap, either figure), Wrona stands on a small floor slip (tap her torso: her; tap the slip off her figure: the slip), one lone slip stands away from everyone, and two props (tp_prop_a, tp_prop_b) sit close together for rule F (tap one on its pixels: it opens alone, the other does not join a chooser). Not a mission.
 
 ## Scenario Statistics
 
@@ -194,18 +194,22 @@ flowchart TD
   tp_room("Tap pick")
   rc_tp_slip_under_1{"Slip under Wrona"}
   rc_tp_slip_lone_2{"Lone slip"}
-  rc_npc_kwame_pair_3("Kwame Pair")
-  rc_npc_oduya_pair_4("Oduya Pair")
-  rc_npc_wrona_slip_5("Wrona Slip")
+  rc_tp_prop_a_3{"Prop A"}
+  rc_tp_prop_b_4{"Prop B"}
+  rc_npc_kwame_pair_5("Kwame Pair")
+  rc_npc_oduya_pair_6("Oduya Pair")
+  rc_npc_wrona_slip_7("Wrona Slip")
 
   tp_room --> rc_tp_slip_under_1
   tp_room --> rc_tp_slip_lone_2
-  tp_room --> rc_npc_kwame_pair_3
-  tp_room --> rc_npc_oduya_pair_4
-  tp_room --> rc_npc_wrona_slip_5
+  tp_room --> rc_tp_prop_a_3
+  tp_room --> rc_tp_prop_b_4
+  tp_room --> rc_npc_kwame_pair_5
+  tp_room --> rc_npc_oduya_pair_6
+  tp_room --> rc_npc_wrona_slip_7
 
   class tp_room room
-  class rc_tp_slip_under_1,rc_tp_slip_lone_2 item
-  class rc_npc_kwame_pair_3,rc_npc_oduya_pair_4,rc_npc_wrona_slip_5 npc
+  class rc_tp_slip_under_1,rc_tp_slip_lone_2,rc_tp_prop_a_3,rc_tp_prop_b_4 item
+  class rc_npc_kwame_pair_5,rc_npc_oduya_pair_6,rc_npc_wrona_slip_7 npc
   class node_start start
 ```

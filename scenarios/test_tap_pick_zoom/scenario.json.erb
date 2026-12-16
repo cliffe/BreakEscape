@@ -1,7 +1,7 @@
 {
   "scenario_id": "test_tap_pick_zoom",
   "scenario_name": "Test: tap pick at zoom",
-  "scenario_brief": "Engine test for the tap pick (B4c): a tap must open what the player aimed at at any camera zoom. The scenario format has no starting zoom, so the driver sets the camera zoom (cameras.main.setZoom(2)). One room: Kwame and Oduya stand close with overlapping 80px frames (tap one torso, never a chooser; tap the overlap, either figure), Wrona stands on a small floor slip (tap her torso: her; tap the slip off her figure: the slip), and one lone slip stands away from everyone. Not a mission.",
+  "scenario_brief": "Engine test for the tap pick (B4c): a tap must open what the player aimed at at any camera zoom. The scenario format has no starting zoom, so the driver sets the camera zoom (cameras.main.setZoom(2)). One room: Kwame and Oduya stand close with overlapping 80px frames (tap one torso, never a chooser; tap the overlap, either figure), Wrona stands on a small floor slip (tap her torso: her; tap the slip off her figure: the slip), one lone slip stands away from everyone, and two props (tp_prop_a, tp_prop_b) sit close together for rule F (tap one on its pixels: it opens alone, the other does not join a chooser). Not a mission.",
   "endGoal": "Engine test only.",
   "startRoom": "tp_room",
   "startPosition": {
@@ -80,6 +80,32 @@
           "readable": true,
           "text": "Test slip, nothing to read.",
           "observations": "A slip on its own, away from everyone."
+        },
+        {
+          "type": "notes",
+          "id": "tp_prop_a",
+          "name": "Prop A",
+          "position": {
+            "x": 6,
+            "y": 7
+          },
+          "takeable": true,
+          "readable": true,
+          "text": "Test prop A, nothing to read.",
+          "observations": "Rule F: one of two props close together. Tap its pixels: it opens alone."
+        },
+        {
+          "type": "notes",
+          "id": "tp_prop_b",
+          "name": "Prop B",
+          "position": {
+            "x": 6.6,
+            "y": 7
+          },
+          "takeable": true,
+          "readable": true,
+          "text": "Test prop B, nothing to read.",
+          "observations": "Rule F: the other of two props close together, in reach but off the tap."
         }
       ]
     }

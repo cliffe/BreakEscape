@@ -548,6 +548,15 @@ test('tapPickList rule F near-miss: a tap on no object\'s pixels keeps today\'s 
     assert.deepEqual(tapPickList(boxed, []).map(c => c.label), ['pc', 'keyboard']);
 });
 
+test('test_tap_pick_zoom declares the rule F pair: two props under a tile apart', () => {
+    const erb = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../../scenarios/test_tap_pick_zoom/scenario.json.erb'), 'utf8');
+    const sc = JSON.parse(erb);
+    const objs = sc.rooms.tp_room.objects;
+    const a = objs.find(o => o.id === 'tp_prop_a'), b = objs.find(o => o.id === 'tp_prop_b');
+    assert.ok(a && b, 'both props are declared');
+    assert.ok(Math.hypot(a.position.x - b.position.x, a.position.y - b.position.y) < 1, 'close together');
+});
+
 test('npcYieldTarget: names the object she gives way to (R2 n5)', () => {
     const sarah = { id: 'sarah', depth: 81 };
     const chair = { id: 'chair', depth: 95 }, board = { id: 'board', depth: 10 }, logBook = { id: 'log', depth: 90 };
