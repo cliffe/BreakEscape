@@ -2824,7 +2824,14 @@ export class ContainerMinigame extends MinigameScene {
         // Nothing opened (a key-locked folder without the key shows an alert): back at once
         // A readable shown in a dialog (readDisplay gameDisplay) is the exception: its own
         // close hands back to this desktop (interactions.js), so the screen stays shut behind it
-        if (armReturn && !((window.openModalCount?.() || 0) > 0)) scheduleNetworkReturnCheck(0);
+        // An already-unlocked folder opens after a server verify (handleUnlock), so nothing is open
+        // yet: a check at 0 would reopen the desktop first and the folder would then open without
+        // desktopBack (its last note landed in the room). Give it the grace; its init consumes
+        // the pending return. A refused open still comes back to the desktop after the grace.
+        const opensAfterVerify = item.locked !== true && !!(item.hasContents || Array.isArray(item.contents));
+        if (armReturn && !((window.openModalCount?.() || 0) > 0)) {
+            scheduleNetworkReturnCheck(opensAfterVerify ? NETWORK_RETURN_GRACE_MS : 0);
+        }
     }
 
     addPostitToNotebook() {

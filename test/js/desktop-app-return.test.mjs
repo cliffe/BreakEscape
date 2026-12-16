@@ -343,6 +343,27 @@ for (const kind of ['signed', 'plain']) {
         assert.equal(networkReturnArmed(), true, 'the dialog\'s hand-back still owns the return');
     });
 
+    test(`${label}: an unlocked folder that opens after its server verify keeps the desktop as its way back (fix 6 R1)`, async () => {
+        setup();
+        const desk = await openDesktop(kind);
+        const archive = { id: 'archive', name: 'Archive', type: 'folder', locked: false, hasContents: true, contents: [] };
+        const containersBefore = started.filter(s => s[0] === 'container').length;
+        // handleUnlock verifies an unlocked folder with the server first, so it opens a moment later
+        window.handleObjectInteraction = (sprite) => {
+            interactions.push(sprite);
+            setTimeout(() => window.MinigameFramework.startMinigame('container', null, {
+                title: 'Archive', containerItem: { scenarioData: archive }, contents: [], isTakeable: false, desktopMode: false
+            }), 30);
+        };
+        current().handleInteractiveItem({ ...archive }, null);
+        await settle(); // a few ticks: the old check at 0 ms reopened the desktop here
+        assert.equal(started.filter(s => s[0] === 'container').length, containersBefore,
+            'the desktop is not reopened while the folder is still on its way');
+        await new Promise(r => setTimeout(r, 60));
+        assert.equal(current()?.containerItem?.scenarioData?.id, 'archive', 'the folder opened');
+        assert.ok(current().desktopBack === desk, 'the folder remembers the desktop, so its last note goes back there');
+    });
+
     test(`${label}: with no dialog open, an item that opens nothing comes straight back`, async () => {
         setup();
         await openDesktop(kind);
