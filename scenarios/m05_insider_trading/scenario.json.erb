@@ -2090,6 +2090,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "currentKnot": "start",
           "globalVarOnKO": "lisa_ko",
           "taskOnKO": "talk_to_lisa",
+          "behavior": { "hostile": { "leash": true } },
 <%# Office life (PLAN.md 2A, D84 b): one fridge trip. Her single need is tea (decay 0.01, so it never
     falls by itself); two mappings set it low when the player is two rooms away, and only once she
     has been met (lisa_met), so a first meeting always finds her at her post. %>
@@ -2313,6 +2314,13 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "currentKnot": "start",
           "globalVarOnKO": "owen_ko",
           "taskOnKO": "talk_to_owen",
+<%# Office-life delta 2.1/2.2: an at-post mug (the owen_mug on his desk; he never leaves his post) and a leash so a
+    punched Owen gives up at the door and is knocked out in his own room. %>
+          "behavior": { "hostile": { "leash": true } },
+          "needsHome": "owen_mug",
+          "needsRooms": ["open_office_area"],
+          "swivel": false,
+          "needs": { "thirst": { "initial": 45, "decayPerMin": 4, "urgentAt": 35 } },
           "_comment": "PASS 3 P4: the server-hallway badge is cloned off his lanyard (rfidCard), not handed over. P5: the password note is his to give, after the player has seen the server-room door and brings Patricia's log or her authority.",
           "rfidCard": {
             "card_id": "employee_badge",
@@ -2360,6 +2368,21 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
         }
       ],
       "objects": [
+<%# Office-life delta (office_life/DELTA_PLAN.md 2.1, measured in DELTA_MEASURE_R1.md A): Owen's own mug cluster on the right
+    end of his desk. Elevation 32 so it draws above the desk (16 drew under it). Private to him; the cooler is out of his
+    needsRooms, so he sips here and never walks. %>
+        {
+          "type": "dirty_mugs1",
+          "id": "owen_mug",
+          "name": "Owen's Mugs",
+          "takeable": false,
+          "position": { "x": 5.75, "y": 4.406, "elevation": 32 },
+          "observations": "Owen's mugs. Most of them still half full.",
+          "private": true,
+          "owner": ["owen_gallagher"],
+          "offWhen": "qdc_staff_struck",
+          "affordance": { "satisfies": "thirst", "restores": 30, "useSeconds": 4, "capacity": 1, "useSound": "drink_gulp", "seat": "stand", "useFrom": { "dx": 0.016, "dy": -0.625 } }
+        },
         {
           "_comment": "D136 a (2026-11-18): the one piece of evidence that points at Ben Ashworth. Money and nights, nothing about the data. The badge log clears him (see ashworth_vetting_file). Reading it sets found_ashworth_notice; a latch mapping on HaX turns that into one text.",
           "type": "notes",
@@ -2654,7 +2677,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "storyPath": "scenarios/m05_insider_trading/ink/m05_npc_dr_halloran.json",
           "currentKnot": "start",
           "globalVarOnKO": "halloran_ko",
-          "taskOnKO": "talk_to_dr_halloran"
+          "taskOnKO": "talk_to_dr_halloran",
+          "behavior": { "hostile": { "leash": true } }
         }
       ],
       "objects": [
@@ -2721,6 +2745,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "currentKnot": "start",
           "globalVarOnKO": "patricia_ko",
           "taskOnKO": "meet_handler",
+          "behavior": { "hostile": { "leash": true } },
           "eventMappings": [
             {
               "_comment": "Story rework S1: picking her filing cabinet in her sight pulls her into a chat (npc-manager.js lockpick_used_in_view, person-chat only). The knot is written in S4.",
