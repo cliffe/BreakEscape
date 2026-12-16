@@ -39,6 +39,8 @@ VAR safehouse_card_decoded = false
 // Gates his debrief presence -- a man on the floor of his own operations office
 // does not stand and deliver closing remarks.
 VAR robert_vance_ko = false
+// Engine-owned; set true if the player punched Robert Vance (KO or not). Read only.
+VAR robert_vance_attacked = false
 
 // Office life: the two off-roster office staff (Ibrahim Diallo, Joanne Pell). Engine-owned, read only.
 // Not exported: no later mission reads them.
@@ -153,7 +155,7 @@ Agent, report.
 
 // Round 4 (review m5): the Vance and KO lines, shared by both openers (a tunnel).
 === debrief_people ===
-{vance_trust_level >= 70 and not robert_vance_ko:
+{vance_trust_level >= 70 and not robert_vance_ko and not robert_vance_attacked:
     {
     - crew_lost:
         Vance lost {crew_hurt:eight|nine} of his crew tonight. He hasn't said a word about you yet.
@@ -165,7 +167,7 @@ Agent, report.
 }
 // Phase 4 dialogue C2 (D6-1): the deaths land at the top on every crew-lost
 // route, not 25 lines later; the >=70 line above already says it there.
-{crew_lost and not (vance_trust_level >= 70 and not robert_vance_ko):
+{crew_lost and not (vance_trust_level >= 70 and not robert_vance_ko and not robert_vance_attacked):
     The night crew were still in Hall 2 when Bank B went. {crew_hurt:Eight|Nine} of them.
 }
 {robert_vance_ko:

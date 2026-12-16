@@ -43,10 +43,14 @@ Key format: tier:kind:call[:part]. Tiers: light (no tamper, one NPC Cold or one 
 - payoff:t_lodge_15@lodge_hargreaves_b: 1 hand(s) (static)
 - payoff:t_lodge_31@lodge_quayle_b: 1 hand(s) (static)
 - payoff:t_lodge_33@lodge_hargreaves_b: 1 hand(s) (static)
+- payoff:t_lodge_pq_menon_m_notice@lodge_menon_m: 1 hand(s) (static)
+- payoff:t_lodge_pq_wrona_m_thermos@lodge_wrona_m: 1 hand(s) (static)
 
 ## Payoff gaps (rule 1d)
 
 - route t_lodge_31 on quayle_b (cost 3): no payoff of its own; the cell is reachable at the same or lower cost through ded_l_quayle(1), t_lodge_coat_quayle(0)
+- route t_lodge_pq_menon_m_notice on menon_m (cost 3): no payoff of its own; the cell is reachable at the same or lower cost through t_lodge_pq_proxy_log(1)
+- route t_lodge_pq_wrona_m_thermos on wrona_m (cost 3): no payoff of its own; the cell is reachable at the same or lower cost through t_lodge_pq_proxy_log(1)
 - route t_lodge_15 on hargreaves_b (cost 3): no payoff of its own; the cell is reachable at the same or lower cost through t_lodge_33(3), ded_l_hargreaves(1), t_lodge_coat_hargreaves(0)
 - route t_lodge_33 on hargreaves_b (cost 3): no payoff of its own; the cell is reachable at the same or lower cost through t_lodge_15(3), ded_l_hargreaves(1), t_lodge_coat_hargreaves(0)
 

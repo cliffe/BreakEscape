@@ -644,6 +644,13 @@
       "type": ["number", "string"],
       "description": "Seed for the NPC needs system's per-NPC jitter RNG (systems/npc-needs.js). Default: the scenario name. Same seed and inputs give the same decision log."
     },
+    "catchHint": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "boolean", "enum": [false] }
+      ],
+      "description": "The one-off narrator toast shown the first time a watcher catches a lockpick (systems/lockpick-catch.js). Absent: the generic line. false: no toast. A string: that text replaces the line (plain text, never HTML)."
+    },
     "startItemsInInventory": {
       "type": "array",
       "description": "Items that start in player inventory",
