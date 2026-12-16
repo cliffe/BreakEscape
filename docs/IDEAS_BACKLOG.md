@@ -400,3 +400,7 @@ In m03, once Terry Mott is hostile (`guard_attacking`), the lockpick-catch mappi
 
 ## verify-run.rb reads only the standalone store (m03 VM retest, 16 Dec)
 `tools/playtest/verify-run.rb` reports "BOOTSTRAP ONLY" for Hacktivity games because it reads only the standalone store. Make it read the game's `player_state` too (read-only, no game-row edits).
+It also counted 0 flags submitted on the m05 VM retest (game 126, 16 Dec); same cause.
+
+## Narrow north-door lanes in four QDC room maps (m05 vault fix, 16 Dec)
+The north-door tiles of `room_qdc_break`, `room_qdc_lab`, `room_qdc_security` and `room_qdc_torres` leave only 4 to 10 px free against collision boxes, under the 18 px player body. m05 never uses those north doors, so nothing is blocked today, but a mission that reuses one of these maps with a north exit would wedge the player (as `room_qdc_servers` did before fix 95ff775627). Option: widen `test/js/room-door-approach-lane.test.mjs` from the five m05 rooms to every room map with a north door tile, so a reuse cannot regress, and trim the offending boxes. `room_qdc_vault` also reported a short lane; its figure was not recorded.
