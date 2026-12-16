@@ -206,6 +206,21 @@ test('EC1 (a): an opted-in, unfacilitated run shows the step-away panel in place
     assert.ok(!/cancel/i.test(q('.epr-body').textContent), 'no Cancel button');
 });
 
+test('required beat (ca10): the panel offers Go and no Skip; a beat without required keeps Skip', () => {
+    const beat = (extra = {}) => ({ id: 'found_stick', after: 'defend', event: 'episode_step_away', readyGlobal: 'kit_defend_done', doneGlobal: 'kit_fixture_done', resumeOnDone: true, ...extra });
+    const withBeat = (extra) => fullEpisode({ stepAway: undefined, stepAways: [beat(extra)] });
+    assert.equal(M.stepAwayBeats(withBeat({ required: true }))[0].required, true);
+    assert.equal(M.stepAwayBeats(withBeat())[0].required, false);
+    assert.equal(M.stepAwayBeats(withBeat({ required: 'yes' }))[0].required, false, 'only true counts');
+    playDefend(withBeat({ required: true }), { kit_fixture_done: false });
+    assert.ok(q('.epr-step-away'));
+    assert.ok(q('.epr-look-up'), 'Go stays');
+    assert.equal(q('.epr-carry-on'), null, 'no Straight to the debrief');
+    assert.ok(!q('.epr-body').textContent.includes('Straight to the debrief'));
+    playDefend(withBeat(), { kit_fixture_done: false });
+    assert.equal(q('.epr-carry-on').textContent, 'Straight to the debrief');
+});
+
 test('EC1 (a): strings.stepAway and strings.stepAwayHeading replace the panel copy', () => {
     const ep = fullEpisode({ strings: { stepAway: 'Look up; it takes about a minute and someone may ask you something.', stepAwayHeading: 'One moment' } });
     playDefend(ep);
