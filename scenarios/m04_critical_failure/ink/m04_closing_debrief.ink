@@ -373,13 +373,13 @@ Agent HaX: And the control room believed its own sensors. The honest ones weren'
 // by the user.
 // F7: two paragraphs, not four.
 Agent HaX: The remote-access service ran commands before it asked who was calling. The FTP service handed their plan to anyone who looked. Both come off the network.
-Agent HaX: And the file-transfer service stops running as root, so one slip doesn't hand over everything on the box.
+Agent HaX: And whatever has to stay up stops running as root, so one slip doesn't hand over the whole machine.
 Agent HaX: On site: encrypted cards, a second factor on the HV door, and a gauge in every hall that somebody reads.
 // VM weave fix R36 (m04): one beat naming the player's own access arc, at the
 // brief's level (no commands). Conclude requires all four flags, so this always
 // has the VM work behind it. VM e2e G2: the FTP stage gives root and both
 // documents; the foothold is a separate way back in (no escalation stage).
-Agent HaX: You ran their own way in back at them. A file service running as root gave you their plan and the charge-ceiling override. Then the second door they left themselves.
+Agent HaX: You used their own mistakes against them. Root through the file service got you the charge-ceiling override, and the backdoor they left for themselves got you back in.
 
 * {vance_spoken or vance_is_ally} [It goes in the report. Vance will want every line.]
     -> debrief_architect_revelation
