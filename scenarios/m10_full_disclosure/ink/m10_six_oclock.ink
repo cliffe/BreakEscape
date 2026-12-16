@@ -423,7 +423,7 @@ Narrator: Netherton comes down the line of vans with a tablet under his arm.
 // R36 (VM weave): HaX names the night's own technical arc once, for every ending that hears the numbers.
 { ending != "executed":
     agent_0x99: Our half, for the record. A hole in their own monitoring gave us their cameras, and the staging copy sat behind its own sign-in on that same box.
-    agent_0x99: Then out of the release container onto its host, and out of his jail onto his own box. His notice was sitting there unencrypted.
+    agent_0x99: Then out of the release container onto its host, and out of his sealed-off area onto his own box. His notice was sitting there unencrypted.
 }
 ->->
 
