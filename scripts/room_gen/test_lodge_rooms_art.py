@@ -50,7 +50,9 @@ class ArtBuilders(unittest.TestCase):
         self.assertEqual(set(L.ART), set(fields()["rooms"]))
         for rid, spec in L.ART.items():
             self.assertIn(spec["old"], L.BUILDERS, rid)
-            self.assertEqual(spec["type"], spec["old"].replace("room_lodge_", "room_eh_lodge_"))
+            # the A9 bar is the one twin-only type (room_eh_lodge_taproom): the real bar keeps room_eh_lodge_bar (B1)
+            want = "room_eh_lodge_taproom" if rid == "lodge_bar" else spec["old"].replace("room_lodge_", "room_eh_lodge_")
+            self.assertEqual(spec["type"], want)
 
     def test_slots_and_collisions_match_the_old_map_exactly(self):
         for rid, spec in L.ART.items():
@@ -89,7 +91,7 @@ class ArtBuilders(unittest.TestCase):
         self.assertEqual(set(regs), set(L.BUILDERS))
         self.assertFalse([k for k in regs if k.startswith("room_eh_lodge")])
         art = L.register_art(G)
-        self.assertEqual(set(art), {s["type"] for s in L.ART.values()})
+        self.assertEqual(set(art), {s["type"] for s in L.ART.values()} | {s["type"] for s in L.LEGACY_ART.values()})
         main_src = (ROOT / "scripts" / "generate_rooms.py").read_text()
         self.assertIn("art_builders = lodge_rooms.register_art", main_src)
         self.assertNotIn("builders.update(art_builders)", main_src)
@@ -150,6 +152,43 @@ class ArtBuilders(unittest.TestCase):
             self.assertEqual(len(ids), len(set(ids)))
 
 
+class RealBarUnchanged(unittest.TestCase):
+    """A9 fix 2, B1: the real eh_lodge erb's lodge_bar uses room_eh_lodge_bar. The A9 bar is the twin-only
+    room_eh_lodge_taproom, so the real lodge's bar map, tmj and loaders stay exactly as on main (409e5ad860)."""
+    MAIN = "409e5ad860"
+
+    def _git_show(self, path):
+        return subprocess.run(["git", "show", f"{self.MAIN}:{path}"], capture_output=True, check=True, cwd=ROOT).stdout
+
+    def test_the_real_erb_bar_type_is_not_the_a9_type(self):
+        real = fields()["rooms"]["lodge_bar"]["type"]
+        self.assertEqual(real, "room_eh_lodge_bar")
+        self.assertNotEqual(real, L.ART["lodge_bar"]["type"])
+        self.assertEqual(L.ART["lodge_bar"]["type"], "room_eh_lodge_taproom")
+        self.assertEqual(L.LEGACY_ART["lodge_bar"]["type"], real)
+
+    def test_no_other_real_room_uses_the_taproom_type(self):
+        self.assertFalse([k for k, r in fields()["rooms"].items() if r["type"] == "room_eh_lodge_taproom"])
+
+    def test_the_real_bar_map_files_equal_main(self):
+        for ext in ("json", "tmj"):
+            rel = f"public/break_escape/assets/rooms/room_eh_lodge_bar.{ext}"
+            self.assertEqual((ROOT / rel).read_bytes(), self._git_show(rel), rel)
+
+    def test_the_real_bar_map_is_rebuilt_exactly_from_the_legacy_spec(self):
+        room = L.build_art("room_lodge_bar", spec=L.LEGACY_ART["lodge_bar"])
+        self.assertEqual(room["width"], 11)
+        self.assertNotIn("eh_lodge_props", json.dumps([t["name"] for t in room["tilesets"]]))
+
+    def test_the_real_bar_has_no_a9_shell_and_game_js_loads_both_types(self):
+        self.assertFalse((ROOT / "public/break_escape/assets/tiles/rooms/room_eh_lodge_bar.png").exists())
+        js = (ROOT / "public/break_escape/js/core/game.js").read_text()
+        self.assertIn("'room_eh_lodge_bar', 'rooms/room_eh_lodge_bar.json'", js)
+        self.assertIn("'room_eh_lodge_taproom', 'rooms/room_eh_lodge_taproom.json'", js)
+        self.assertIn("'room_eh_lodge_taproom', 'tiles/rooms/room_eh_lodge_taproom.png'", js)
+        self.assertNotIn("'room_eh_lodge_bar', 'tiles/rooms/", js)
+
+
 class ShellAndProps(unittest.TestCase):
     """R1 fixes: fail loud on a missing shell, gid bases from the highest tile id, props off the landing, no
     collision sticking out of the art, no loose decor that looks like a pick-up."""
@@ -162,13 +201,11 @@ class ShellAndProps(unittest.TestCase):
 
     def test_a_room_without_a_shell_still_builds_on_the_old_sheet(self):
         import tempfile
-        saved = L.ART["lodge_bar"]
-        L.ART["lodge_bar"] = dict(saved, shell=None, props=[])
-        try:
-            with tempfile.TemporaryDirectory() as d:
-                self.assertEqual(L.build_art("room_lodge_bar", tiles_dir=d)["width"], 11)
-        finally:
-            L.ART["lodge_bar"] = saved
+        # the real bar's A5 spec (LEGACY_ART): no shell, no props, old decor kept
+        with tempfile.TemporaryDirectory() as d:
+            room = L.build_art("room_lodge_bar", tiles_dir=d, spec=L.LEGACY_ART["lodge_bar"])
+            self.assertEqual(room["width"], 11)
+            self.assertEqual(room["editorsettings"]["export"]["target"], "room_eh_lodge_bar.json")
 
     def test_since_a9_every_art_room_has_a_shell_and_the_bar_no_longer_keeps_old_decor(self):
         for rid, spec in L.ART.items():

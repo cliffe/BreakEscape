@@ -285,7 +285,8 @@ export function preload() {
     this.load.tilemapTiledJSON('room_eh_lodge_undercroft', 'rooms/room_eh_lodge_undercroft.json'); // A7 undercroft (art type, 21 wide, one 672x320 sheet)
     this.load.tilemapTiledJSON('room_eh_lodge_foyer', 'rooms/room_eh_lodge_foyer.json'); // A8 foyer (art type, 11 wide)
     this.load.tilemapTiledJSON('room_eh_lodge_hall', 'rooms/room_eh_lodge_hall.json'); // A8 hall (art type, 11 wide)
-    this.load.tilemapTiledJSON('room_eh_lodge_bar', 'rooms/room_eh_lodge_bar.json'); // A5 bar (art type, 11 wide; A9 new shell and props)
+    this.load.tilemapTiledJSON('room_eh_lodge_bar', 'rooms/room_eh_lodge_bar.json'); // A5 bar (art type, 11 wide, old decor kept)
+    this.load.tilemapTiledJSON('room_eh_lodge_taproom', 'rooms/room_eh_lodge_taproom.json'); // A9 bar (twin-only art type, 11 wide, new shell and props)
     this.load.tilemapTiledJSON('room_eh_lodge_office', 'rooms/room_eh_lodge_office.json'); // A9 office (art type, 11 wide)
     this.load.tilemapTiledJSON('room_eh_lodge_cloakroom', 'rooms/room_eh_lodge_cloakroom.json'); // A9 cloakroom (art type, 11x6)
     this.load.tilemapTiledJSON('room_eh_layer_shell', 'rooms/room_eh_layer_shell.json'); // test_eh_art_skeleton: layered-dressing test room (shell)
@@ -1663,7 +1664,7 @@ export function preload() {
     this.load.image('room_eh_lodge_undercroft', 'tiles/rooms/room_eh_lodge_undercroft.png'); // A7 undercroft shell sheet (672x320)
     this.load.image('room_eh_lodge_foyer', 'tiles/rooms/room_eh_lodge_foyer.png'); // A8 foyer shell sheet (352x320)
     this.load.image('room_eh_lodge_hall', 'tiles/rooms/room_eh_lodge_hall.png'); // A8 hall shell sheet (352x320)
-    this.load.image('room_eh_lodge_bar', 'tiles/rooms/room_eh_lodge_bar.png'); // A9 bar shell sheet (352x320)
+    this.load.image('room_eh_lodge_taproom', 'tiles/rooms/room_eh_lodge_taproom.png'); // A9 bar shell sheet (352x320), twin-only type
     this.load.image('room_eh_lodge_office', 'tiles/rooms/room_eh_lodge_office.png'); // A9 office shell sheet (352x320)
     this.load.image('room_eh_lodge_cloakroom', 'tiles/rooms/room_eh_lodge_cloakroom.png'); // A9 cloakroom shell sheet (352x192)
     this.load.image('eh_lodge_serving_counter', 'objects/eh_lodge_serving_counter.png'); // A9
