@@ -2,6 +2,10 @@
 
 Branch `feat/m04-office-delta`, worktree `.claude/worktrees/m04-office`, base main `4fac7e4f53`. Brief: `tmp/handover/missions/briefs/m04_office_delta_plan_opus55.md` (main checkout). Scope: a DELTA plan to the m02/m03 standard after the December story rework. Not a rebuild. Plan phase only; a Sonnet agent builds.
 
+## Status (agent 2): DELTA_PLAN.md written, R1 on opus55 next
+
+Agent 2 checked the open items: room maps unchanged since 5 Dec (empty git log); `E1_PROBE_PASSED` still false (V4 stays a warning); November open items all landed (L8 `8eab4897a6`, KO playthrough `e9de2be1a1`, voicing 30 clips 0 uncached by the rake task, the rota line already reads "I'm on nobody's list."); kettle gate change is `7b2d86a8c7` (18 Nov), kept, comments fixed. Validator on base: 0 errors, 37 warnings. New gap found: the S2 crew are punchable with no KO trace (plan 2.3/4.3, koImmune). Story-stream note: Vance's ink does not react to a non-KO hit.
+
 ## Status (handover 1: context limit reached during the read)
 
 Reading done; no `DELTA_PLAN.md` yet; no review rounds run. The next agent writes `DELTA_PLAN.md` from the findings below (use `scenarios/m03_ghost_in_the_machine/office_life/PLAN.md` as the section template, and its `PROOF_RECIPE.md` as the proof-run template), then runs R1 on opus55.
