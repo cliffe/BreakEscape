@@ -14,13 +14,13 @@
   {
    "said": [
     "You don't know me. Better that way.",
-    "Five buyers. One of them wants the hospitals.",
-    "If it sells, the release console can kill that share. It only does one.",
+    "Five buyers want it, and one will use it on hospitals.",
+    "If Ghost sells, the release console can kill that share. It can only kill one share tonight.",
     "No. I'd rather not leave on that.",
-    "My share stays where it is. A clean exit, for once."
+    "I'm not selling. A clean exit, for once."
    ],
    "notSaid": [
-    "Then watch. Five buyers, and not one of them knows you're in the room."
+    "Then watch. None of the five buyers knows you're in the bunker."
    ]
   },
   {

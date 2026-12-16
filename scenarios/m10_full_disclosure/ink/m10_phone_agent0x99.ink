@@ -653,7 +653,7 @@ The line into our vault is open from there. We left it open.
     - share_zero_day == "live":
         One share. Kill it or trace it.
     - (ghost_sale == "bait" or ghost_sale == "selling") and share_resale == "live":
-        The resale's live. I can kill it. One go.
+        Ghost's resale is live. I can kill it, and the console only does that once.
     - backdoor_channel_live and not backdoor_closed:
         No share left to touch. His backdoor's still open.
     - else:
