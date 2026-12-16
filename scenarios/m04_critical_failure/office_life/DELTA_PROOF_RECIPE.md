@@ -58,7 +58,7 @@ Output folder for all: `office_life/` in the worktree for the `DELTA_*` records 
 
 Common reads (put in one helper file in the output folder):
 
-- `vancePos` = `() => window.npcNeedsSystem.world.npcPos('robert_vance')`; spawn is grid (5,7) = (160, 224) px. drift = hypot(dx, dy).
+- `vancePos` = `() => window.npcNeedsSystem.world.npcPos('robert_vance')`; spawn is grid (5,7) = room-local (160, 224); `npcPos` returns WORLD px, so his home there reads (160, 480) (room offset y 256, Run M). Measure drift from (160, 480): drift = hypot(dx, dy).
 - `vanceState` = `() => window.__test.needs.state('robert_vance')` (`mode`, `levels`, `job`); needs log `window.__test.needs.log()`. A sip is a log entry `npc_use_started:vance_mug`; `job.phase === 'using'` marks it (mode reads `job`, never `using`).
 - HaX thread (the real reader): `() => window.npcManager.getConversationHistory('agent_0x99').map(m => ({ type: m.type, text: m.text }))`. If an expected text is missing, open the phone UI (`{"cmd":"openInventoryItem","item":"phone"}`, then the HaX contact via `mg clickText`) and take shot `hax_text.png`. The shot is required for every HaX text check.
 - Talk: `{"cmd":"converse","id":"<npcId>","choices":[...]}` after a real approach (`moveToNear`); open with a real tap from the front, not a helper that skips reach. Close before moving on (`{"cmd":"pressKey","key":"Escape"}`).
@@ -76,7 +76,7 @@ The build placed the mug at an estimate, no browser was used: `position` (6.25, 
 
 ## Run A1 (Haiku): Vance's mug (fresh game, ops office, nothing seeded beyond the unlock)
 
-- **A1.1** Force thirst: `window.__test.needs.set('robert_vance','thirst',5)`. Poll every 1 s. Pass: within 10 s `job.phase === 'using'` and `npc_use_started:vance_mug` in the needs log; max drift from (160, 224) at most 2 px over the whole sip (sample every 200 ms into `window.__mon`). Shot `vance_sip.png`.
+- **A1.1** Force thirst: `window.__test.needs.set('robert_vance','thirst',5)`. Poll every 1 s. Pass: within 10 s `job.phase === 'using'` and `npc_use_started:vance_mug` in the needs log; max drift from (160, 480) world at most 2 px over the whole sip (sample every 200 ms into `window.__mon`). Shot `vance_sip.png`.
 - **A1.2** Fresh game. Enter the ops office and leave everything alone for 10 real minutes (park the player at the ops door side, not in his talk spot; poll once a minute with short calls, no foreground `sleep` over 60 s). Pass: at least one `npc_use_started:vance_mug`, max drift at most 2 px, `mode === 'returning'` only for under 1 s in a row and while drift is under 12 px, no `npc_left_post:robert_vance`.
 - **A1.3** Fresh game. Force thirst 5, poll for `job.phase === 'using'`, then `{"cmd":"eval","fn":"() => { location.href = location.pathname + '?skip_resume=1'; }"}`, wait for `isReady`, re-enter the ops office. Pass: within 15 s he is within 12 px of spawn. (The Mission Brief popup reappearing and the start-room spawn are expected.)
 
