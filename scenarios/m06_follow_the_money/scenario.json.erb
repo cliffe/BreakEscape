@@ -546,17 +546,20 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
       "unlockCondition": { "aimCompleted": "map_financial_network" },
       "order": 4,
       "tasks": [
-        <%# PASS 3 P9: enter_room, not collect: a collect task would complete from
-            picking up a KO'd Irina's dropped badge. Pass 5 puzzle chains (m7): the
-            wing is behind the flag-3 PIN, not the fund, so a player with her dropped
-            badge can still enter it before the fund and reveal this aim while
-            "Map The Money" is open. Nothing breaks (HaX's wing text sends them back,
-            Satoshi defers the decision); the task list just reads out of order. %>
+        <%# m06 friction 2: collect_items, so the task completes when the badge is in hand
+            (Irina's, or HaX's relayed copy), not on entering the wing. It was enter_room
+            (PASS 3 P9) so a KO'd Irina's dropped badge could not reveal the aim early;
+            the cost now is that such a badge can show this aim while "Map The Money" is
+            open (cosmetic, the objectives panel marks it revealed early). A server
+            enter_room completion cannot be set by a mapping, so collect is the only way
+            to close it at pickup. access_satoshi_office skips it, so getting in without
+            the badge never leaves it open. %>
         {
           "taskId": "take_executive_badge",
-          "title": "Get through the executive wing door",
-          "type": "enter_room",
-          "targetRoom": "executive_wing",
+          "title": "Get the spare executive badge",
+          "type": "collect_items",
+          "targetItemIds": ["executive_access_badge", "relayed_executive_badge", "Executive Access Badge", "Executive Badge (relayed copy)"],
+          "targetCount": 1,
           "status": "active",
           "puzzle_graph_unlocks": "executive_wing"
         },
@@ -566,6 +569,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "type": "enter_room",
           "targetRoom": "satoshi_office",
           "status": "active",
+          "skipsOnComplete": ["take_executive_badge"],
           "onComplete": { "unlockAim": "resolve_the_fund" }
         },
         {
@@ -2286,7 +2290,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           },
           "globalVarOnKO": "trader_ko",
 <%# Bystander counter-hit (delta fix 1): 2, below the checkpoint guard's 3. Engine default is 10. %>
-          "behavior": { "hostile": { "leash": true, "attackDamage": 2 } },
+          "behavior": { "hostile": { "leash": true, "attackDamage": 2, "chaseRange": 120 } },
           "taskOnKO": "question_the_trader",
 <%# Office life (PLAN 2.5): Dani is free (no itemsHeld, no beat needs him at post). Post is his first-meeting
     tile. caffeine starts at 100 and decays slowly, so he is at post when first met; the two mapped breaks
@@ -2333,7 +2337,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           ],
           "globalVarOnKO": "lerato_ko",
 <%# Bystander counter-hit (delta fix 1): 2, below the checkpoint guard's 3. Engine default is 10. %>
-          "behavior": { "hostile": { "leash": true, "attackDamage": 2 } },
+          "behavior": { "hostile": { "leash": true, "attackDamage": 2, "chaseRange": 120 } },
           "seated": true,
           "needsHome": "lerato_desk",
           "needsRooms": ["trading_floor"],
@@ -2346,7 +2350,10 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           },
 <%# PLAN 2.6: one-way coupled break. Tomasz starting the floor coffee brings Lerato (never the other way round). %>
           "eventMappings": [
-            { "eventPattern": "npc_left_post:tomasz_wisniewski", "condition": "data.targetId === 'floor_coffee' && !globalVars.floor_staff_upset", "delayMs": 0, "cooldown": 150000, "needs": { "set": { "caffeine": 20 } } }
+            { "eventPattern": "npc_left_post:tomasz_wisniewski", "condition": "data.targetId === 'floor_coffee' && !globalVars.floor_staff_upset", "delayMs": 0, "cooldown": 150000, "needs": { "set": { "caffeine": 20 } } },
+<%# m06 friction 1: a hit on staff shuts the coffee machine, copier and fridge (offWhen floor_staff_upset) and the needs park is silent, so someone says why. Lerato speaks unless she was hit or is down; Tomasz covers when she cannot. Appended last (index rule); cooldown only, so a Restart that clears the upset can show it again. Needs dialogue review and voicing. %>
+            { "eventPattern": "global_variable_changed:floor_staff_upset", "condition": "value === true && !globalVars.lerato_struck && !globalVars.lerato_ko", "delayMs": 3000, "cooldown": 60000,
+              "bark": "The floor's too rattled for coffee. The machine and the copier are off until things calm down." }
           ],
           "observations": "A night floor coordinator at the end of the front row of desks, a desk phone at her elbow."
         },
@@ -2376,7 +2383,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           ],
           "globalVarOnKO": "tomasz_ko",
 <%# Bystander counter-hit (delta fix 1): 2, below the checkpoint guard's 3. Engine default is 10. %>
-          "behavior": { "hostile": { "leash": true, "attackDamage": 2 } },
+          "behavior": { "hostile": { "leash": true, "attackDamage": 2, "chaseRange": 120 } },
           "seated": true,
           "needsHome": "tomasz_laptop",
           "needsRooms": ["trading_floor"],
@@ -2394,7 +2401,12 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "eventMappings": [
             { "eventPattern": "conversation_closed:irina_volkova", "onceOnly": true, "condition": "!globalVars.floor_staff_upset", "needs": { "print": { "producer": "floor_copier", "forget": true } } },
 <%# PLAN 2.6: one-way coupled break. Dani starting the floor coffee brings Tomasz (never the other way round). %>
-            { "eventPattern": "npc_use_started:floor_coffee", "condition": "data.npcId === 'trader_npc' && !globalVars.floor_staff_upset", "delayMs": 2000, "cooldown": 120000, "needs": { "set": { "caffeine": 20 } } }
+            { "eventPattern": "npc_use_started:floor_coffee", "condition": "data.npcId === 'trader_npc' && !globalVars.floor_staff_upset", "delayMs": 2000, "cooldown": 120000, "needs": { "set": { "caffeine": 20 } } },
+<%# m06 friction 1: covers when Lerato is hit or down, so only one of the two speaks. Needs dialogue review and voicing. %>
+            { "eventPattern": "global_variable_changed:floor_staff_upset", "condition": "value === true && globalVars.lerato_struck === true && !globalVars.tomasz_struck && !globalVars.tomasz_ko", "delayMs": 3000, "cooldown": 60000,
+              "bark": "Nobody is making coffee now. The machine and the copier are off until the floor settles." },
+            { "eventPattern": "global_variable_changed:floor_staff_upset", "condition": "value === true && globalVars.lerato_ko === true && !globalVars.lerato_struck && !globalVars.tomasz_struck && !globalVars.tomasz_ko", "delayMs": 3000, "cooldown": 60000,
+              "bark": "Nobody is making coffee now. The machine and the copier are off until the floor settles." }
           ],
           "observations": "An evening app-support lead working a ticket queue on his laptop."
         }
@@ -2844,7 +2856,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "globalVarOnKO": "analyst_ko",
           "taskOnKO": "question_the_analyst",
 <%# Bystander counter-hit (delta fix 1): 2, below the checkpoint guard's 3. Engine default is 10. %>
-          "behavior": { "hostile": { "leash": true, "attackDamage": 2 } }
+          "behavior": { "hostile": { "leash": true, "attackDamage": 2, "chaseRange": 120 } }
         }
       ],
       "objects": [
