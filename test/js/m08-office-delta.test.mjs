@@ -98,7 +98,8 @@ const credits = () => all((o) => typeof o.text === 'string' && typeof o.conditio
 
 test('the five struck credits lines are present with their conditions', { skip }, () => {
     const watch = credits().filter((c) => c.text === 'THE NIGHT WATCH: Struck on duty, and left standing.');
-    assert.deepEqual(watch.map((c) => c.condition), [
+    // The credits array is reachable from more than one place in the rendered scenario: compare the distinct set.
+    assert.deepEqual([...new Set(watch.map((c) => c.condition))], [
         'globalVars.julian_hostile && !globalVars.julian_ko && !globalVars.agnieszka_ko',
         'globalVars.agnieszka_hostile && !globalVars.julian_hostile && !globalVars.julian_ko && !globalVars.agnieszka_ko']);
     for (const c of credits()) assert.ok(!/\|\||[()]/.test(c.condition), `route harness is &&-only: ${c.condition}`);
