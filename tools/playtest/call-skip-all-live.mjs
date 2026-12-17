@@ -130,11 +130,14 @@ async function walkToRoom(page, target) {
 const snap = (page) => page.evaluate(() => {
     const vis = el => { if (!el || el.hidden) return false; const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden' && el.offsetParent !== null; };
     const m = s => String(s || '').replace(/\b\d{4}\b/g, '[code]').trim();
-    const texts = [...document.querySelectorAll('#messages-container .message-bubble .message-text')].map(e => m(e.textContent));
+    // call screen: one .call-subtitle per line (CSS shows only the last once choices are up); chat: .message-text per bubble
+    const lineEls = [...document.querySelectorAll('#messages-container .call-subtitle-text, #messages-container .message-bubble .message-text')];
+    const texts = lineEls.map(e => m(e.textContent));
+    const visibleTexts = lineEls.filter(e => vis(e)).map(e => m(e.textContent).slice(0, 50));
     const hintEl = document.querySelector('.phone-voice-skip-hint');
     const els = (window.__els || []).filter(a => !a.paused && !a.ended && a.currentTime > 0 || (!a.paused && !a.ended));
     return {
-        n: texts.length, last: (texts[texts.length - 1] || '').slice(0, 70), all: texts.map(t => t.slice(0, 50)),
+        n: texts.length, last: (texts[texts.length - 1] || '').slice(0, 70), all: texts.map(t => t.slice(0, 50)), visible: visibleTexts,
         choices: [...document.querySelectorAll('#choices-container .choice-button')].map(b => m(b.textContent).slice(0, 50)),
         hint: vis(hintEl) ? m(hintEl.textContent) : null,
         playing: els.length > 0,
@@ -169,10 +172,10 @@ async function press(page, kind, label, { waitChoices = false, settle = 500, sho
         if (!pt) throw new Error('no message area to click');
         await page.mouse.click(pt.x, pt.y);
     }
-    const rec = { label, kind, at: rel(), before: { n: before.n, last: before.last, choices: before.choices.length, hint: before.hint, playing: before.playing }, postsBefore };
+    const rec = { label, kind, at: rel(), before: { n: before.n, last: before.last, visible: before.visible, choices: before.choices.length, hint: before.hint, playing: before.playing }, postsBefore };
     await sleep(settle);
     const after = await snap(page);
-    rec.after = { n: after.n, last: after.last, choices: after.choices.length, hint: after.hint, playing: after.playing };
+    rec.after = { n: after.n, last: after.last, visible: after.visible, choices: after.choices.length, hint: after.hint, playing: after.playing };
     rec.newLines = after.all.slice(before.n);
     rec.postsAfter = posts.length;
     if (shot) { await page.screenshot({ path: `${OUT}/shots/${shot}.png` }); rec.shot = `shots/${shot}.png`; }
