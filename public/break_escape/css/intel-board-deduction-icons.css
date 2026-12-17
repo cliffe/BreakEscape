@@ -541,7 +541,7 @@
 .ded-root .ded-legend-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .ded-root .ded-legend-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .ded-root .ded-legend-row .ded-slot-mini { display: inline-block; }
-.ded-root .ded-legend-slot { min-width: 48px; }
+.ded-root .ded-legend-slot { min-width: var(--ded-icon-size); }
 .ded-root .ded-legend-items { display: flex; flex-wrap: wrap; gap: 4px 12px; min-width: 0; }
 .ded-root .ded-legend-item { position: relative; display: inline-flex; align-items: center; gap: 4px; min-width: 0; }
 .ded-root .ded-legend-item .ded-badge { position: static; width: 16px; height: 16px; }
