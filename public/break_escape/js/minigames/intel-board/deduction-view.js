@@ -683,6 +683,8 @@ export class DeductionBoard {
         this.body = h('div', { class: 'ib-scroll ded-body pixel-scroll', tabindex: '0', role: 'region' });
         const head = h('header', { class: 'ib-head ded-head' }, this.title, this.progress, sc.buildCloseControl());
         this.moreCue = moreBelowCue();
+        // a click on the cue scrolls the board down one page, so the rows under the fold are reachable by mouse or tap
+        this.moreCue.addEventListener('click', () => { if (this.body) this.body.scrollBy({ top: Math.max(80, this.body.clientHeight - 60) }); });
         sc.root = h('div', { class: `ib-root ${DEDUCTION_ROOT_CLASS}`, tabindex: '-1', 'data-mode': 'deduction' }, head, this.live, this.body, this.moreCue);
         const skin = deductionSkin(this.social);
         if (skin) sc.root.setAttribute('data-skin', skin);
