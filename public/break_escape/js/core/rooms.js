@@ -1078,6 +1078,7 @@ async function loadRoomOnce(roomId, { speculative = false, preview = false } = {
 
     let roomData;
     let promoted = false;
+    let routeRoom = false;
 
     // Check if roomData is cached (from unlock API response)
     if (preview && roomDataCache.has(roomId)) {
@@ -1138,6 +1139,7 @@ async function loadRoomOnce(roomId, { speculative = false, preview = false } = {
             const data = await response.json();
             roomData = data.room;
             promoted = data.promoted === true;
+            routeRoom = data.routeRoom === true;
 
             if (!roomData) {
                 console.error(`No room data returned for ${roomId}`);
@@ -1238,12 +1240,22 @@ async function loadRoomOnce(roomId, { speculative = false, preview = false } = {
     // actually enters it via door transition
     if (preview) {
         rp.copyFlags(roomId, window.rooms?.[roomId]);
+        // A route room's access runs through its own path, so there is nothing for the first-entry handshake to confirm
+        if (routeRoom && window.rooms?.[roomId]) {
+            window.rooms[roomId].routeRoom = true;
+            delete window.rooms[roomId].unpromoted;
+            rp.clearUnpromoted(roomId);
+        }
         // The whole reveal body runs, but the player's current room is untouched
         revealRoom(roomId, { setCurrent: false });
         window.roomDormancy?.endBuild?.(roomId);
         rp.endPreview(roomId);
     } else {
         revealRoom(roomId);
+        // Built from a preview answer an NPC opener cached: the server has not promoted it, so first entry confirms it
+        if (window.roomPreload?.enabled?.() && window.roomPreload.isUnpromoted?.(roomId) && window.rooms?.[roomId]) {
+            window.rooms[roomId].unpromoted = true;
+        }
     }
     } catch (error) {
         if (preview) {
@@ -2195,6 +2207,8 @@ const outdoorLastAttempt = new Map();   // join key -> ms of the last attempt st
 const OUTDOOR_BUMP_RANGE = 10;          // px from a join guard that counts as bumping it
 
 function neighbourStateOf(id) {
+    // A dormant (preview) neighbour is not done: its guard stays until it wakes (room preload S3b)
+    if (window.roomDormancy?.isDormant?.(id) && rooms[id]?.buildComplete) return 'pending';
     return outdoorRoomsLib.joinNeighbourState(rooms[id] || (outdoorFailedRooms.has(id) ? { buildFailed: true } : null));
 }
 
@@ -2336,6 +2350,7 @@ function releaseOutdoorJoinGuards() {
         room.outdoor.joinGuards = guards.filter(entry => {
             // Only a finished build releases the guard (a half-built room would leave a hole into nothing)
             if (!rooms[entry.join.to]?.buildComplete) return true;
+            if (window.roomDormancy?.isDormant?.(entry.join.to)) return true;   // asleep: it would be an invisible floor
             const box = entry.box;
             if (box.outdoorCollider) { try { gameRef.physics.world.removeCollider(box.outdoorCollider); } catch (e) { /* already gone */ } }
             if (box.body) box.body.enable = false;
@@ -3751,6 +3766,13 @@ export function updatePlayerRoom() {
         return;
     }
 
+    // Room preload S3b: the first real entry to a previewed, unpromoted room waits for the server's yes (room-wake.js).
+    // currentPlayerRoom is not set meanwhile, so this tick repeats and room_entered fires once, after release
+    if (window.firstEntry) {
+        window.firstEntry.onLeave?.(previousRoom);
+        if (detectedRoom && window.firstEntry.holdEntry(detectedRoom)) return;
+    }
+
     currentPlayerRoom = detectedRoom;
     window.currentPlayerRoom = detectedRoom;
     // The last room the player stood in, kept while they are in a doorway or gap ('' above)
@@ -3847,7 +3869,8 @@ function recalculateAmbientVolume(playerRoom) {
     const choice = chooseAmbient({
         rooms: Object.entries(window.gameScenario.rooms), playerRoom, link, roomTone,
         profileFor: (id) => window.officeRoomTone?.profileFor?.(id) || null,
-        isLoaded: (key) => !!sm.sounds?.[key]
+        isLoaded: (key) => !!sm.sounds?.[key],
+        isDormant: (id) => window.roomDormancy?.isDormant?.(id) === true
     });
     if (roomTone) window.ambientChoice = { room: playerRoom, ...choice };
     if (choice.keep) return; // a north or south doorway: the bed carries on

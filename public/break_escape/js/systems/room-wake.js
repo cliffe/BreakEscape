@@ -1,0 +1,173 @@
+/**
+ * Room wake and first-entry handshake (room preload S3b, plan sections 3.4, 7 and 16).
+ *
+ * Wake: a dormant (preview) room comes alive when the player joins it, when a door between it and an awake room
+ * opens (by the player or an NPC), or when an NPC walks into it from an awake room. Wake only drops the camera
+ * filter and replays held work (room-dormancy.js owns that). Wake never comes from a dormant room.
+ *
+ * First entry: the first time the player really stands in a room that was previewed without the server having
+ * promoted it, the server is asked once. Each attempt has its own timeout (4 s), there is one retry, then a third
+ * attempt that is the ordinary player 'unlocked' door POST. The attempts are single-flight per room, a late answer
+ * is ignored, and `room_entered` fires once (rooms.js does not set currentPlayerRoom while a handshake is held, so
+ * its next per-frame tick fires it exactly once after release). If all three fail the player is let in anyway,
+ * `window.firstEntryFailed` is set, a warning is logged, and the next door crossing tries again.
+ *
+ * Everything here is inert unless `window.roomPreload.enabled()`: the core modules call it with optional chaining.
+ */
+
+const HANDSHAKE_TIMEOUT_MS = 4000;
+const ATTEMPTS = 3;
+
+export function createFirstEntry({ win = globalThis.window, timeoutMs = HANDSHAKE_TIMEOUT_MS, send, setT, clearT } = {}) {
+    const pending = new Map();      // roomId -> { cancelled }
+    const failedRooms = new Set();  // rooms that failed all attempts; cleared on the next door crossing
+    const stats = { attempts: 0, ok: 0, failed: 0, late: 0, skippedRoute: 0 };
+    const setTimer = setT || ((fn, ms) => setTimeout(fn, ms));
+    const clearTimer = clearT || ((h) => clearTimeout(h));
+    const preload = () => win.roomPreload;
+
+    // Default send: the normal player door handshake, to the room being entered (pseudo-door, as openOutdoorJoin does)
+    const doSend = send || ((roomId) => {
+        const api = win.ApiClient || win.APIClient;
+        return api.unlock('door', roomId, null, 'unlocked');
+    });
+
+    function attempt(roomId) {
+        stats.attempts += 1;
+        return new Promise((resolve) => {
+            let done = false;
+            const timer = setTimer(() => { if (!done) { done = true; resolve(null); } }, timeoutMs);
+            Promise.resolve().then(() => doSend(roomId)).then((resp) => {
+                if (done) { stats.late += 1; return; }   // a late answer after the timeout is ignored for this attempt
+                done = true; clearTimer(timer); resolve(resp || null);
+            }, () => {
+                if (done) return;
+                done = true; clearTimer(timer); resolve(null);
+            });
+        });
+    }
+
+    // A handshake answer counts when it is a real unlock (not a preview echo)
+    const confirmed = (resp) => !!resp && resp.success !== false && resp.preview !== true;
+
+    async function begin(roomId, rec) {
+        let ok = false;
+        for (let i = 0; i < ATTEMPTS && !ok; i++) {
+            const resp = await attempt(roomId);
+            if (confirmed(resp)) { ok = true; preload()?.noteHandshake?.(roomId, resp); }
+        }
+        if (ok) {
+            stats.ok += 1;
+            preload()?.clearUnpromoted?.(roomId);
+            const room = win.rooms?.[roomId];
+            if (room) delete room.unpromoted;
+        } else {
+            stats.failed += 1;
+            failedRooms.add(roomId);
+            win.firstEntryFailed = (win.firstEntryFailed || 0) + 1;
+            try { console.warn(`[room-preload] first-entry handshake for ${roomId} failed after ${ATTEMPTS} attempts; letting the player in`); } catch (e) { /* no console */ }
+        }
+        if (pending.get(roomId) === rec) pending.delete(roomId);
+    }
+
+    return {
+        /**
+         * Called by updatePlayerRoom for the room under the player's feet, before currentPlayerRoom is set.
+         * True means "hold: do not enter yet". The call repeats every frame, so it must be cheap.
+         */
+        holdEntry(roomId) {
+            if (!roomId) return false;
+            // Safety net: a room under the player's feet is never left filtered
+            if (win.roomDormancy?.isDormant?.(roomId)) win.roomDormancy.wake(roomId, { by: 'player' });
+            // The player moved on: a pending handshake for another room no longer holds anything
+            for (const [id, rec] of pending) if (id !== roomId) { rec.cancelled = true; }
+            if (!preload()?.enabled?.()) return false;
+            const room = win.rooms?.[roomId];
+            if (!room) return false;
+            if (room.routeRoom) { if (room.unpromoted) { stats.skippedRoute += 1; delete room.unpromoted; preload()?.clearUnpromoted?.(roomId); } return false; }
+            if (!room.unpromoted && !preload()?.isUnpromoted?.(roomId)) return false;
+            if (failedRooms.has(roomId)) return false;
+            const live = pending.get(roomId);
+            if (live) { live.cancelled = false; return true; }
+            const rec = { cancelled: false };
+            pending.set(roomId, rec);
+            begin(roomId, rec);
+            return true;
+        },
+        /** The player left `prev`: a failed handshake there tries again on the next crossing. */
+        onLeave(prev) {
+            if (!prev) return;
+            failedRooms.delete(prev);
+            const rec = pending.get(prev);
+            if (rec) rec.cancelled = true;
+        },
+        isAwaiting: (roomId) => pending.has(roomId) && !pending.get(roomId).cancelled,
+        pendingRooms: () => [...pending.keys()],
+        failedRooms: () => [...failedRooms],
+        stats: () => ({ ...stats }),
+        reset() { pending.clear(); failedRooms.clear(); }
+    };
+}
+
+export function createRoomWake({ win = globalThis.window } = {}) {
+    const dorm = () => win.roomDormancy;
+    const awake = (id) => !!id && dorm()?.isAwake?.(id) === true;
+    const enabled = () => win.roomPreload?.enabled?.() === true;
+    let installedOn = null;
+
+    /** A door between a and b opened: the dormant side wakes if the other side is awake. */
+    function onDoorOpened(ev) {
+        if (!enabled() || !ev) return;
+        const a = ev.roomId, b = ev.connectedRoom;
+        if (!a || !b) return;
+        if (awake(a) && dorm()?.isDormant?.(b)) dorm().wake(b, { by: 'door' });
+        else if (awake(b) && dorm()?.isDormant?.(a)) dorm().wake(a, { by: 'door' });
+    }
+
+    /** An NPC walked from an awake room into a dormant one. */
+    function onWalkerEntered(roomId, fromRoom) {
+        if (!enabled() || !roomId) return false;
+        if (!dorm()?.isDormant?.(roomId)) return false;
+        if (fromRoom && !dorm()?.isAwake?.(fromRoom)) return false;   // wake comes from awake rooms only
+        return dorm().wake(roomId, { by: 'walker' });
+    }
+
+    /**
+     * A room just woke (room-dormancy calls this from both wake sites): doors already open in it wake the far
+     * side, and the preview plan grows from it.
+     */
+    function afterWake(roomId) {
+        if (!enabled()) return;
+        // The room's authored bed may now bleed into the player's room (a dormant room made no sound)
+        try { win.refreshAmbient?.(); } catch (e) { /* sound is optional */ }
+        for (const d of win.rooms?.[roomId]?.doorSprites || []) {
+            const p = d?.doorProperties;
+            if (!p || !p.open) continue;
+            const other = p.roomId === roomId ? p.connectedRoom : p.roomId;
+            if (other && dorm()?.isDormant?.(other) && dorm()?.isAwake?.(roomId)) dorm().wake(other, { by: 'door' });
+        }
+        try {
+            if (typeof win.loadRoom === 'function') {
+                const p = win.roomPreload?.previewFrom?.([roomId], { load: (id) => win.loadRoom(id, { preview: true }) });
+                p?.catch?.((e) => console.error('Room preload plan failed:', e));
+            }
+        } catch (e) { console.error('afterWake preview failed:', e); }
+    }
+
+    function install() {
+        const d = win.eventDispatcher;
+        if (!d || installedOn === d || !enabled()) return false;
+        installedOn = d;
+        d.on?.('door_opened', onDoorOpened);
+        d.on?.('door_opened_by_npc', onDoorOpened);
+        d.on?.('outdoor_join_opened', onDoorOpened);
+        return true;
+    }
+
+    return { install, onDoorOpened, onWalkerEntered, afterWake };
+}
+
+if (typeof window !== 'undefined') {
+    window.roomWake = createRoomWake({ win: window });
+    window.firstEntry = createFirstEntry({ win: window });
+}

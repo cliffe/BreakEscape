@@ -1316,12 +1316,15 @@ async function handleDoorInteraction(doorSprite) {
  * unlockedRooms); a locked one is only asked for, and the server refuses it unless it is
  * already open to him. Never throws: the caller checks window.rooms[room].
  */
-async function loadRoomBehindDoor(doorSprite, room, { skipLoad = false } = {}) {
+async function loadRoomBehindDoor(doorSprite, room, { skipLoad = false, opener = null } = {}) {
     const out = { sent: false, response: null };
     if (doorSprite && doorSprite.doorProperties?.locked === false) {
         out.sent = true;
         try {
-            const resp = await notifyServerUnlock(doorSprite, 'door', 'unlocked');
+            // opener (room preload S3b): { opener: 'npc', npcId } when an NPC opens it, so the server may answer with a preview
+            const resp = opener
+                ? await notifyServerUnlock(doorSprite, 'door', 'unlocked', undefined, opener)
+                : await notifyServerUnlock(doorSprite, 'door', 'unlocked');
             out.response = resp || null;
             if (resp?.success && resp.roomData && window.roomDataCache && !window.rooms?.[room]) window.roomDataCache.set(room, resp.roomData);
         } catch (err) {
@@ -1349,10 +1352,15 @@ export async function openOutdoorJoin(roomId, join) {
     const pseudoDoor = { doorProperties: { roomId, connectedRoom: join.to, direction: join.side, locked: false } };
     // Already loaded and finished: nothing to do. Otherwise the handshake must be accepted and the room built;
     // a refused handshake, a failed fetch or a half-built room all answer false, so the caller retries and keeps its guard.
-    if (!window.rooms?.[join.to]?.buildComplete) {
-        const out = await loadRoomBehindDoor(pseudoDoor, join.to);
+    // A neighbour built dormant by room preload counts as not done: it is confirmed and woken here (S3b), so the guard
+    // is never released onto an invisible floor.
+    const dormantNeighbour = window.roomDormancy?.isDormant?.(join.to) === true;
+    if (!window.rooms?.[join.to]?.buildComplete || dormantNeighbour) {
+        const built = !!window.rooms?.[join.to]?.buildComplete;
+        const out = await loadRoomBehindDoor(pseudoDoor, join.to, { skipLoad: built });
         if (out?.sent && !out.response?.success) return false;
         if (!window.rooms?.[join.to]?.buildComplete) return false;
+        if (dormantNeighbour) window.roomDormancy.wake(join.to, { by: 'join' });
     }
     window.eventDispatcher?.emit?.('outdoor_join_opened', { roomId, connectedRoom: join.to, direction: join.side });
     return true;
@@ -1852,7 +1860,9 @@ export async function openRoomForNpc(doorSprite, npcId, { loadOnly = false } = {
     const run = (async () => {
         // 5. handshake, always, even for a loaded room
         // A refused handshake loads nothing: the room is loaded only after the server has granted it.
-        const pre = await loadRoomBehindDoor(doorSprite, room, { skipLoad: true });
+        // Preload on: say it is an NPC, so the server may answer with a preview and write nothing (downgrade-only)
+        const opener = window.roomPreload?.enabled?.() && npcId ? { opener: 'npc', npcId } : null;
+        const pre = await loadRoomBehindDoor(doorSprite, room, { skipLoad: true, opener });
         if (pre.sent && !pre.response?.success) return { ok: false, why: 'server' };
         if (!window.rooms?.[room] && window.loadRoom) {
             try { await window.loadRoom(room); } catch (err) { console.warn(`Failed to load room ${room}:`, err); }

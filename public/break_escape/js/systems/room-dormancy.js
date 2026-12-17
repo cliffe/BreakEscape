@@ -222,6 +222,7 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
             stats.woken += 1;
             try { win.npcManager?.onRoomWoken?.(roomId, { by: 'door' }); } catch (e) { console.error('onRoomWoken failed:', e); }
             try { win.npcNeedsSystem?.onRoomWoken?.(roomId); } catch (e) { console.error('needs onRoomWoken failed:', e); }
+            try { win.roomWake?.afterWake?.(roomId); } catch (e) { console.error('afterWake failed:', e); }
             return true;
         }
         room.dormant = true;
@@ -264,6 +265,7 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
         stats.woken += 1;
         try { win.npcManager?.onRoomWoken?.(roomId, { by }); } catch (e) { console.error('onRoomWoken failed:', e); }
         try { win.npcNeedsSystem?.onRoomWoken?.(roomId); } catch (e) { console.error('needs onRoomWoken failed:', e); }
+        try { win.roomWake?.afterWake?.(roomId); } catch (e) { console.error('afterWake failed:', e); }
         // No lighting hook: lighting keeps its state machine while a room sleeps (plan 5.2), so there is nothing to catch up
         return true;
     }

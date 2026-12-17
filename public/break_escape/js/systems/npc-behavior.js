@@ -1213,7 +1213,11 @@ export class NPCBehavior {
         }
         if (roomId === null || this.roomId === roomId) return;
         console.log(`🚪 [${this.npcId}] Moved from ${this.roomId} to ${roomId}`);
+        const fromRoom = this.roomId;
         this.roomId = roomId;
+        // Room preload S3b: a walker crossing from an awake room into a dormant one wakes it (no mid-path freeze).
+        // Wake comes from awake rooms only; a walker that is itself dormant is not moving at all
+        if (fromRoom && window.roomDormancy?.isDormant?.(roomId)) window.roomWake?.onWalkerEntered?.(roomId, fromRoom);
         // A route walker's room is where he is (sight checks, LOS read npc.roomId);
         // so is a walk-in/walk-out walker's (npc-walk.js sets this._walk)
         if (this._walk || (this.config?.patrol?.multiRoom && this.config.patrol.route?.length > 0)) {

@@ -1433,6 +1433,11 @@ export class NPCNeedsSystem {
         return this.world.npcStatus?.(npcId)?.dormant === true;
     }
 
+    /** A failed preview build removed this NPC (npc-manager discardRoomNpcs): drop its needs state; a fresh load registers it again. */
+    forgetNpc(npcId) {
+        this.states.delete(npcId);
+    }
+
     /** A previewed room woke (room-dormancy.js): its NPCs were blocked as unavailable; retry what they parked. */
     onRoomWoken() {
         this._clearBackoffs();
@@ -3334,6 +3339,8 @@ export class NPCNeedsSystem {
      * line would outlast it, so a line taken is always a line said.
      */
     _pickBark(s, topic, { waitForLock = false, ignoreCooldown = false, unheard = false, faint = false, maxMs = Infinity, icons: iconsFor = null } = {}) {
+        // A previewed room's NPC says nothing before its room wakes, and a skipped pick spends no bag line (S3b)
+        if (s && this._dormantNpc(s.npcId)) return null;
         const pool = chatterPool(topic, this._scenarioChatter(), this._rec(s).chatter, this._thoughtsOn(), this._holds);
         // M4: the next line passes over one said lately nearby (an echo), for the fit check and the draw
         const ready = !unheard && pool.lines.length && (ignoreCooldown || !(s.chatterQuietUntil > this.clockMs))
@@ -4952,6 +4959,8 @@ export class NPCNeedsSystem {
         for (const oid of [...this._chats.keys()].sort()) {
             const c = this._chats.get(oid);
             const A = this.states.get(c.a), B = this.states.get(c.b);
+            // A pair in a previewed room waits for the wake (S3b): no line, no exchange, no timer spent
+            if (this._dormantNpc(c.a) || this._dormantNpc(c.b)) continue;
             // Either one frozen in a conversation, gone, or finished: the pairing ends
             if (!this._usingObj(A, oid) || !(c.queue ? this._queuedFront(B, oid) : this._usingObj(B, oid))) { this._endChat(oid, c, 'pair_ended'); continue; }
             if (c.current && this.clockMs >= c.current.until) {

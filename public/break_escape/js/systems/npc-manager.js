@@ -496,6 +496,7 @@ export default class NPCManager {
     if (timerHeld) {
       if (!this._heldTimers) this._heldTimers = new Map();
       const list = this._heldTimers.get(entry.roomId) || [];
+      startTimers.npcId = realId;   // so a discard can start the timers of an NPC it keeps (phone NPCs)
       list.push(startTimers);
       this._heldTimers.set(entry.roomId, list);
     } else if (!existingEntry) {
@@ -1132,6 +1133,7 @@ export default class NPCManager {
         return;
       }
       pending.delete(check.eventKey);
+      this._delayedNow?.get(npcId)?.delete(check.eventKey);
       const token = this._removeDueMark(npcId, check.eventKey) ? this._makeReactionToken(npcId) : null;
       try {
         this._handleEventMapping(npcId, eventPattern, config, eventData, token);
@@ -1140,6 +1142,14 @@ export default class NPCManager {
       }
     };
     pending.set(check.eventKey, setTimeout(fire, config.delayMs));
+    // A failed preview build's discard runs this now instead of dropping it (S3a R3 m2): its state effects are never held
+    if (!this._delayedNow) this._delayedNow = new Map();
+    if (!this._delayedNow.has(npcId)) this._delayedNow.set(npcId, new Map());
+    this._delayedNow.get(npcId).set(check.eventKey, () => {
+      clearTimeout(pending.get(check.eventKey));
+      pending.delete(check.eventKey);
+      this._handleEventMapping(npcId, eventPattern, config, eventData, null);
+    });
     // A pending resume is lost on a reload: do not leave the NPC saved as held meanwhile (releaseSavedHold)
     if (config.needs === 'resume') window.npcNeedsSystem?.releaseSavedHold?.(npcId);
     const unseen = config.whenPerceivable && window.askCue && !window.askCue.perceivable(npcId);
@@ -1626,6 +1636,7 @@ export default class NPCManager {
 
   /** Cancel an NPC's pending delayMs mappings and barkDelay barks. */
   _cancelDelayedMappings(npcId) {
+    this._delayedNow?.delete(npcId);
     this._clearReactions(npcId, 'cancelled');
     const pending = this._delayedMappings.get(npcId);
     if (!pending) return;
@@ -2006,10 +2017,27 @@ export default class NPCManager {
    * that already ran in the preview keeps its onceOnly mark. Returns the NPC ids removed.
    */
   discardRoomNpcs(roomId) {
+    const runsAnyway = (n) => n?.npcType === 'phone' || n?.runWhilePreviewed === true || window.gameScenario?.runWhilePreviewed === true;
+    // R3 m1: a phone NPC (or a runWhilePreviewed one) is never dormant, so it survives its room's failed preview: it is not
+    // unregistered, and the timers held for it start now instead of being dropped
+    const keepIds = new Set([...this.npcs.entries()].filter(([, n]) => n?.roomId === roomId && runsAnyway(n)).map(([id]) => id));
+    const held = this._heldTimers?.get(roomId) || [];
     this._heldTimers?.delete(roomId);
-    const ids = [...this.npcs.entries()].filter(([, n]) => n?.roomId === roomId).map(([id]) => id);
+    for (const start of held) {
+      if (!start.npcId || !keepIds.has(start.npcId)) continue;
+      try { start(); } catch (e) { console.error('[NPCManager] kept timer failed:', e); }
+    }
+    const ids = [...this.npcs.entries()].filter(([id, n]) => n?.roomId === roomId && !keepIds.has(id)).map(([id]) => id);
     for (const id of ids) {
       this._dormantHeld?.delete(id);
+      // R3 m2: a delayMs state effect pending on the discarded NPC runs now (its agency half is held and dropped here)
+      for (const run of [...(this._delayedNow?.get(id)?.values() || [])]) {
+        try { run(); } catch (e) { console.error('[NPCManager] pending effect on discard failed:', e); }
+      }
+      this._dormantHeld?.delete(id);
+      // and its needs, hostile and seating state go with it, so a fresh load starts clean
+      try { window.npcNeedsSystem?.forgetNpc?.(id); } catch (e) { console.error('needs forget failed:', e); }
+      try { window.npcHostileSystem?.forgetNpc?.(id); } catch (e) { console.error('hostile forget failed:', e); }
       this._cancelDelayedMappings(id);
       window.npcBehaviorManager?.behaviors?.delete?.(id);
       this.unregisterNPC(id, { keepTriggers: true });

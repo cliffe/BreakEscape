@@ -338,6 +338,22 @@ export function createRoomPreload({ win = (typeof window !== 'undefined' ? windo
         /** Wake and promotion (S3a/S3b call these). */
         clearDormant(roomId) { dormant.delete(roomId); },
         clearUnpromoted(roomId) { unpromoted.delete(roomId); },
+        /**
+         * A server answer for a door to `roomId` (the player's handshake or an NPC opener, S3b). A preview answer
+         * leaves the room unpromoted; a real one clears it, and the cached unlock answer for the room goes stale
+         * (so the next load asks the server afresh instead of reusing the preview payload).
+         */
+        noteHandshake(roomId, resp) {
+            if (!roomId || !resp) return;
+            if (resp.preview === true) { if (resp.promoted !== true) unpromoted.add(roomId); return; }
+            if (resp.success === false) return;
+            unpromoted.delete(roomId);
+            try {
+                const r = win.rooms?.[roomId];
+                if (r) delete r.unpromoted;
+                win.roomDataCache?.delete?.(roomId);
+            } catch (e) { /* cache absent */ }
+        },
         isPreviewing: (roomId) => previewing.has(roomId),
         isDormant: (roomId) => dormant.has(roomId),
         isUnpromoted: (roomId) => unpromoted.has(roomId),

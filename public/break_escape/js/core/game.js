@@ -83,6 +83,7 @@ import { wifiPanel } from '../systems/wifi-panel.js';  // Wi-Fi panel rows and p
 import { plantHiding } from '../systems/plant-hiding.js';  // Hide a device in any plant (plant-hiding plan; sets window.plantHiding)
 import '../systems/room-preload.js';  // Room preload planner and loader helpers (off by default; sets window.roomPreload)
 import '../systems/room-dormancy.js';  // Dormant preview rooms: camera filter, wake seams (sets window.roomDormancy; S3a)
+import '../systems/room-wake.js';  // Wake triggers and the first-entry handshake (sets window.roomWake, window.firstEntry; S3b)
 import '../systems/dispensers.js';  // Coffee, water and fridge dispensers (no imports; sets window.dispensers)
 import { applyPanelHideNote } from '../ui/objectives-panel-hide-note.js';  // Hide a panel built while an ending overlay is up
 import { installPostitMarks } from '../systems/postit-marks.js';  // Sticky note picture on sign-in PCs (slice 9.1, 5.3)
@@ -3022,6 +3023,7 @@ export async function create() {
 
     // Room preload: build the rooms joined to this one by unlocked doors, dormant, one at a time.
     // Off unless the scenario or ?preload=1 turns it on, so every other game is unchanged.
+    window.roomWake?.install?.();   // wake on door open (S3b); does nothing unless preload is on
     if (window.roomPreload?.enabled?.() && typeof window.loadRoom === 'function') {
         window.roomPreload.previewFrom([startRoomId], { load: (id) => window.loadRoom(id, { preview: true }) })
             .catch((e) => console.error('Room preload plan failed:', e));
