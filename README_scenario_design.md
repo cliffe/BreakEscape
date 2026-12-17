@@ -1541,6 +1541,16 @@ Warnings: the room holds NPCs (opening it records them as met). Things to know w
 
 Demo and proof table: `scenarios/test_needs_open_room`. How it works: `docs/achitechture/NPC_NEEDS_SYSTEM.md` 5.11.
 
+### Who takes the dropped food (`lure` on a fridge)
+
+Food from a fridge (cake or pizza) is a droppable magnet. By default every hungry NPC in the room sees it, others hear by word of mouth, and whoever arrives first eats, so the player cannot tell who will come. To make it predictable, set the opt-in field on the fridge object:
+
+```json
+{ "type": "undercounter_fridge", "id": "bar_fridge", "lure": "nearest" }
+```
+
+With `"lure": "nearest"` the server stamps `magnet.lure` on the food it gives (`Dispensers.item_for`, `Dispensers.lure_for`, `lib/break_escape/dispensers.rb`). When that food is dropped, the NPCs in the drop's room that it would tempt are put in order of distance from the drop. The nearest is served first, the next after it has started eating, and so on until the servings run out (the usual two). Others still see the food but wait. Word of mouth is skipped, so an NPC in another room learns of it only by walking into the room. If someone ahead never comes, the order lifts after 45 seconds of needs clock (`LURE_HOLD_MS`) and the open scramble resumes. The order is client only and not saved, so after a reload the food behaves as it does without the field. Any other value, or no field, changes nothing. Every serve emits `magnet_serving:<food id>` with `npcId`, `magnetId` and `left`, so a mapping can name who ate. Tests: `test/js/npc-magnet.test.mjs`, `test/js/npc-news.test.mjs`, `test/unit/break_escape/dispensers_test.rb`, `test/controllers/break_escape/dispense_test.rb`.
+
 ### Container Objects
 
 Containers hold `contents` arrays of nested items. Every container with `contents` **must** declare `locked: true` or `locked: false`. The validator warns when any other container with contents has no `locked` key (the game reads a missing `locked` as a key lock), and when an unlocked, non-takeable container nested in another container's `contents` is not a `folder`, because its icon does nothing.

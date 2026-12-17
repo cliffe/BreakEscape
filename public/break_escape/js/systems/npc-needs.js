@@ -211,6 +211,8 @@ export const MAGNET_TEMPT = 30;
 /** Slice 18b-ii: magnet.newsRadius default (tiles), and how long an announce waits for the speech lock. */
 export const NEWS_RADIUS = 5;
 export const NEWS_WAIT_MS = 30000;
+/** magnet.lure "nearest": how long the nearest-first order holds, in needs-clock ms, before anyone who sees the food may go. */
+export const LURE_HOLD_MS = 45000;
 // Access slice 9.2 B: how long a mutter with lines waits for the speech lock before its picture
 // (long enough for a few start lines queued behind one fail line to each be said in words), and
 // the least time a mutter's bubble stays up, so a start line is on screen long enough to notice
@@ -303,13 +305,16 @@ export function magnetOf(aff) {
     const m = aff?.magnet;
     if (!m || typeof m !== 'object') return null;
     const num = (v, d, lo, hi) => { const n = Number(v); return Number.isFinite(n) ? clamp(n, lo, hi) : d; };
-    return {
+    const out = {
         tempt: num(m.tempt, MAGNET_TEMPT, 0, 95), servings: Math.floor(num(m.servings, 1, 0, 1000)), perPerson: Math.floor(num(m.perPerson, 1, 1, 1000)),
         // Slice 18b-ii: the scenario chatter pool a knower announces it from (null: picture only)
         // and the tiles within which the announce is heard
         announce: typeof m.announce === 'string' && m.announce ? m.announce : null,
         newsRadius: num(m.newsRadius, NEWS_RADIUS, 0, 50)
     };
+    // Opt-in lure (Dispensers::LURE_MODES): the key exists only when set, so a magnet without it is unchanged
+    if (m.lure === 'nearest') out.lure = 'nearest';
+    return out;
 }
 
 /** Pure (slice 22): revealOutput or a print command's producer as a list of ids (a string is a list of one). */
@@ -976,6 +981,8 @@ export class NPCNeedsSystem {
             const s = this.states.get(id);
             return m.satisfies.some(n => s.needs[n]) && !this._roomForbidden(s, o.roomId);
         });
+        m.lureOrder = cfg.lure ? this._lureOrder(o, m, reachable) : null;
+        m.lureUntil = m.lureOrder ? this.clockMs + LURE_HOLD_MS : 0;
         this._log(null, 'magnet_placed', { target: o.id, room: o.roomId, reachable, servings: m.servings });
         this._emit(`magnet_placed:${o.id}`, { magnetId: o.id, roomId: o.roomId ?? null, x: Math.round(o.x), y: Math.round(o.y), how: 'drop', reachable, servings: m.servings });
         if (!reachable.length) {
@@ -983,6 +990,44 @@ export class NPCNeedsSystem {
             this._emit(`magnet_unreachable:${o.id}`, { magnetId: o.id, roomId: o.roomId ?? null });
         }
         return true;
+    }
+
+    /**
+     * magnet.lure "nearest": who is served first. The NPCs in the drop's room that the food would
+     * tempt now (a need it satisfies at or below urgentAt + tempt), nearest the drop first, ties by
+     * id. Others see the food but wait their turn (_lureBlocked). Client only, not saved: a reload
+     * has no order and the magnet behaves as an unlured one.
+     */
+    _lureOrder(o, m, reachable) {
+        const band = m.cfg.tempt;
+        const rows = [];
+        for (const id of reachable) {
+            const s = this.states.get(id);
+            const p = this.world.npcPos(id);
+            if (!s || !p || p.roomId !== o.roomId) continue;
+            const st = this.world.npcStatus(id) || {};
+            if (st.ko || st.hostile || st.hidden) continue;
+            const hungry = m.satisfies.some(n => s.needs[n] && s.levels[n] <= Math.min(95, s.needs[n].urgentAt + band));
+            if (hungry) rows.push({ id, d: Math.hypot(p.x - o.x, p.y - o.y) });
+        }
+        return rows.sort((a, b) => a.d - b.d || (a.id < b.id ? -1 : 1)).map(r => r.id);
+    }
+
+    /**
+     * True while an NPC nearer the drop than `s` (or any of them, for one not in the order) has not
+     * yet had its serving. Lifts after LURE_HOLD_MS, or when the order is empty, so a nearer NPC
+     * that is busy cannot hold the food for ever.
+     */
+    _lureBlocked(s, id) {
+        const m = this._magnets.get(id);
+        const order = m?.lureOrder;
+        if (!order?.length || this.clockMs >= m.lureUntil) return false;
+        const i = order.indexOf(s.npcId);
+        const ahead = i < 0 ? order : order.slice(0, i);
+        return ahead.some(n => {
+            const t = this.states.get(n);
+            return t && (t.ate[id] || 0) < m.cfg.perPerson;
+        });
     }
 
     /** Find magnets among the loaded objects (a room load, a reload). Not counted as a tick's scan. */
@@ -1036,7 +1081,8 @@ export class NPCNeedsSystem {
     _magnetBarred(s, o) {
         if (!this._magnets.has(o.id)) return !!magnetOf(o.affordance);   // not yet seen by the registry
         return !s.knows.has(o.id) || !this._shownMagnets()?.has(o.id) || this._servingsLeft(o.id) <= 0
-            || (s.ate[o.id] || 0) >= this._magnets.get(o.id).cfg.perPerson;   // one slice each, urgent or not
+            || (s.ate[o.id] || 0) >= this._magnets.get(o.id).cfg.perPerson   // one slice each, urgent or not
+            || this._lureBlocked(s, o.id);   // lure "nearest": a nearer NPC is served first
     }
 
     /** Known, live magnets for a need; every look (tempted or urgent) skips those whose perPerson this NPC has had. */
@@ -1048,6 +1094,7 @@ export class NPCNeedsSystem {
             const m = this._magnets.get(id), o = shown?.get(id);
             if (!m || !o || m.servings <= 0 || !m.satisfies.includes(name)) continue;
             if ((s.ate[id] || 0) >= m.cfg.perPerson) continue;
+            if (m.lureOrder && this._lureBlocked(s, id)) continue;   // lure "nearest": wait for a nearer NPC
             out.push(o);
         }
         return out;
@@ -1109,6 +1156,7 @@ export class NPCNeedsSystem {
             if (s.announced.has(id)) continue;
             const m = this._magnets.get(id), o = shown?.get(id);
             if (!m || !o || m.servings <= 0 || o.roomId === pos.roomId) continue;
+            if (m.cfg.lure) continue;   // lure "nearest": no word of mouth, only sight in the room
             const hearers = this._newsHearers(s, pos, m);
             if (!hearers.length) continue;   // nobody would learn: no line, no picture, no TTS request
             const topic = m.cfg.announce || 'news';

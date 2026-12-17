@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { NPCNeedsSystem, NEEDS_TICK_MS, requiredGlobalsHold, magnetOf, MAGNET_TEMPT } from '../../public/break_escape/js/systems/npc-needs.js';
+import { NPCNeedsSystem, NEEDS_TICK_MS, requiredGlobalsHold, magnetOf, MAGNET_TEMPT, LURE_HOLD_MS } from '../../public/break_escape/js/systems/npc-needs.js';
 import { makeWorld } from './fixtures/needs-stub-world.mjs';
 
 const T = 32;
@@ -405,6 +405,72 @@ test('determinism: two runs with the same drop point give the same decision log'
     const a = run();
     assert.equal(a, run());
     assert.ok(a.includes('serving_taken'));
+});
+
+// ── lure "nearest" (opt-in, Dispensers::LURE_MODES) ────────────────────────
+
+// three hungry NPCs standing in the kitchen at 40, 100 and 200 px from a drop at (900, 300)
+const crowd = (magnet = {}, opts = {}) => office({
+    tom: { pos: { x: 700, y: 300 }, room: 'kitchen', rec: { needs: hunger(65) } },
+    amara: { pos: { x: 800, y: 300 }, room: 'kitchen', rec: { needs: hunger(65) } },
+    sanjay: { pos: { x: 880, y: 320 }, room: 'kitchen', rec: { needs: hunger(65) } }
+}, { objects: [cake({ roomId: null }, magnet)], ...opts });
+const goers = o => ['sanjay', 'amara', 'tom'].filter(id => o.sys.getState(id).job?.targetId === 'cake');
+
+test('magnetOf: the lure key exists only when set to "nearest"; other values and no field leave the block as it was', () => {
+    assert.deepEqual(magnetOf({ magnet: { lure: 'nearest' } }), { tempt: MAGNET_TEMPT, servings: 1, perPerson: 1, announce: null, newsRadius: 5, lure: 'nearest' });
+    assert.equal('lure' in magnetOf({ magnet: { lure: 'farthest' } }), false);
+    assert.equal('lure' in magnetOf({ magnet: {} }), false);
+});
+
+test('no lure field (unchanged): everyone who sees the drop goes at once, the first to arrive eats, and the serving event names the eater', () => {
+    const o = crowd();
+    o.drop();
+    o.ticks(1);
+    assert.deepEqual(goers(o), ['sanjay', 'amara', 'tom'], 'all three set off together');
+    o.arriveNow('tom');   // the farthest happens to arrive first
+    o.ticks(1);
+    assert.deepEqual(o.evs('serving_taken').map(e => e.npc), ['tom']);
+    assert.deepEqual(o.emitted('magnet_serving:cake').map(e => e.data), [{ npcId: 'tom', magnetId: 'cake', left: 1 }]);
+});
+
+test('lure nearest: only the NPC nearest the drop goes first; the next in distance follows once it has eaten; the farthest is left out when servings run out', () => {
+    const o = crowd({ lure: 'nearest' });
+    o.drop();
+    o.ticks(1);
+    assert.deepEqual(goers(o), ['sanjay'], 'the nearest alone');
+    assert.deepEqual(o.sys.getState('amara').job, null);
+    assert.deepEqual(o.evs('magnet_seen').map(e => e.npc).sort(), ['amara', 'sanjay', 'tom'], 'all still see it');
+    o.arriveNow('sanjay');
+    o.ticks(1);
+    assert.deepEqual(o.emitted('magnet_serving:cake').map(e => [e.data.npcId, e.data.left]), [['sanjay', 1]]);
+    o.ticks(1);
+    assert.deepEqual(goers(o), ['sanjay', 'amara'], 'now the second nearest; the farthest still waits');
+    o.arriveNow('amara');
+    o.ticks(1);
+    assert.deepEqual(o.emitted('magnet_serving:cake').map(e => e.data.npcId), ['sanjay', 'amara']);
+    o.ticks(2);
+    assert.equal(o.sys.getState('tom').job, null, 'no servings left: tom is not sent');
+    assert.equal(o.globals.cake_servings, 0);
+});
+
+test('lure nearest: a nearer NPC that never comes holds the food only LURE_HOLD_MS, then the others may go', () => {
+    const o = crowd({ lure: 'nearest' });
+    o.drop();
+    o.ticks(1);
+    assert.deepEqual(goers(o), ['sanjay']);
+    o.ticks(Math.floor(LURE_HOLD_MS / NEEDS_TICK_MS) - 20);
+    assert.deepEqual(goers(o).filter(id => id !== 'sanjay'), [], 'the others still held inside the window');
+    o.ticks(60);
+    assert.deepEqual(goers(o).filter(id => id !== 'sanjay'), ['amara', 'tom'], 'window over: the open scramble');
+});
+
+test('lure nearest: nobody in the room is hungry enough, so there is no order and nothing is held back', () => {
+    const o = office({ tom: { pos: { x: 700, y: 300 }, room: 'kitchen', rec: { needs: hunger(99) } } },
+        { objects: [cake({ roomId: null }, { lure: 'nearest' })] });
+    o.drop();
+    assert.equal(o.sys._magnets.get('cake').lureOrder.length, 0);
+    assert.equal(o.sys._lureBlocked(o.sys.states.get('tom'), 'cake'), false);
 });
 
 // ── validator ──────────────────────────────────────────────────────────────
