@@ -2523,7 +2523,8 @@ export class PhoneChatMinigame extends MinigameScene {
         const runs = [];   // settles when every tag of this line has finished (_runLineTags flushes then)
         try {
             if (fast.length > 0) {
-                const run = Promise.resolve(processGameActionTags(fast, ui, this._tagOptions(npcId, conversation)))
+                // settleTasks: the promise covers a complete_task's toast, so _runLineTags' flush catches it
+                const run = Promise.resolve(processGameActionTags(fast, ui, { ...this._tagOptions(npcId, conversation), settleTasks: true }))
                     .catch(err => console.error('❌ Error applying line tags:', err));
                 runs.push(run);
                 if (fast.some(isVerdictTag)) {
