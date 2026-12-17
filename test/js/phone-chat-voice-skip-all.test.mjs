@@ -38,6 +38,7 @@ const UI = uiMod.PhoneChatUI || uiMod.default;
 globalThis.__speaks = [];
 globalThis.__tagLog = [];
 globalThis.__played = [];
+globalThis.__orphans = [];
 const mgHeader = `
 const noop = () => {};
 class MinigameScene {
@@ -55,10 +56,11 @@ class PhoneCallVoice {
   get active() { return !!this._token; }
   speak(id, text) {
     globalThis.__speaks.push(text);
+    if (this._token && this._resolve) globalThis.__orphans.push(this._resolve);   // an old thread's clip left running
     const token = {}; this._token = token;
     // the clip is "requested" now (active from here, as the real class); it only plays after the fetch
     setTimeout(() => { if (this._token === token) globalThis.__played.push(text); }, globalThis.__fetchMs || 0);
-    return new Promise((resolve) => { this._resolve = resolve; this._t = setTimeout(() => this._end(), 5000); });
+    return new Promise((resolve) => { this._resolve = resolve; const t = setTimeout(() => { if (this._token === token) this._end(); }, 5000); this._t = t; });
   }
   _end() { clearTimeout(this._t); this._token = null; const r = this._resolve; this._resolve = null; if (r) r(); }
   skip() { if (!this._token) return; this._end(); }
@@ -101,7 +103,7 @@ function clock() {
 }
 
 function rig({ terminal = false, params = { voiced: true } } = {}) {
-    globalThis.__speaks = []; globalThis.__tagLog = []; globalThis.__played = []; globalThis.__overlay = null; globalThis.__fetchMs = 0;
+    globalThis.__speaks = []; globalThis.__tagLog = []; globalThis.__played = []; globalThis.__overlay = null; globalThis.__fetchMs = 0; globalThis.__orphans = [];
     document.body.innerHTML = '<div id="host"><div id="messages-container"></div><div id="choices-container"></div><div id="typing-indicator" style="display:none"></div></div>';
     const ui = Object.create(UI.prototype);
     ui.isTerminalTheme = terminal;
@@ -237,7 +239,9 @@ for (const terminal of [false, true]) {
             const done3 = r.mg._presentOutput(['Other one.', 'Other two.'], [], RESULT);
             await c.advance(r.ui.isTerminalTheme ? 4000 : 1100);
             assert.equal(r.mg._voiceSkipPresses, 0, 'the new thread starts at zero');
-            click();                       // skips the old clip; the old batch wakes and sees it is stale
+            click();                       // counts in the new thread, skipping its first clip
+            assert.equal(r.mg._voiceSkipPresses, 1);
+            globalThis.__orphans.splice(0).forEach((f) => f());   // the old thread's clip ends: its batch wakes, stale
             await c.advance(r.ui.isTerminalTheme ? 4000 : 1500);
             assert.equal(r.mg._voiceSkipPresses, 1, 'a stale batch end does not clear the new count');
             assert.equal(r.mg._skipAll, false, 'one press in the new thread is not skip-all');
@@ -288,7 +292,7 @@ test('M1: a speaking terminal that is not a voiced call keeps the old rule (pres
     try {
         r.mg._terminalSpeaks = () => true;
         const done = r.mg._presentOutput(LINES, [], RESULT);
-        await c.advance(300);
+        await c.advance(1100);
         assert.equal(globalThis.__speaks[0], 'Line one.', 'its first line speaks beside the typeout');
         click();                           // a click skips the clip only
         assert.equal(r.mg._callVoice.active, false);
@@ -362,10 +366,13 @@ test('m2: clicks on a link, a selection end, or the scrollbar do not count; a cl
         assert.equal(r.mg._voiceSkipPresses || 0, 0, 'click ending a selection ignored');
         sel.removeAllRanges();
         Object.defineProperty(box, 'clientWidth', { value: 300, configurable: true });
-        box.dispatchEvent(Object.assign(new window.MouseEvent('click', { bubbles: true }), { offsetX: 310, offsetY: 5 }));
+        const sb = new window.MouseEvent('click', { bubbles: true });
+        Object.defineProperty(sb, 'offsetX', { value: 310 }); Object.defineProperty(sb, 'offsetY', { value: 5 });
+        box.dispatchEvent(sb);
         assert.equal(r.mg._voiceSkipPresses || 0, 0, 'scrollbar click ignored');
         b.click();
         assert.equal(r.mg._voiceSkipPresses, 1, 'a click on a line counts');
+        await c.advance(1500);
         click(); await c.advance(50); await done;
     } finally { c.restore(); }
 });
