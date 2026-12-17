@@ -235,7 +235,7 @@ module BreakEscape
     # fix 10 (review9 m2): "Container not reached" stays as it was. A gated container the player
     # unlocked (it is in unlockedObjects) in a room they have not opened is still refused by name.
     test 'a take from an unlocked gated container in an unopened room answers Container not reached' do
-      vault = { 'type' => 'room_office', 'locked' => true, 'lockType' => 'pin', 'requires' => '9999', 'connections' => {},
+      vault = { 'type' => 'room_office', 'locked' => false, 'connections' => {},
                 'objects' => [{ 'type' => 'safe', 'id' => 'vault_safe', 'name' => 'Vault safe', 'locked' => false,
                                 'secondStep' => { 'kind' => 'push', 'owner' => 'amy' },
                                 'contents' => [note('vault_note')] }] }
