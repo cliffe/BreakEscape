@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Phone Call Line Tags",
+  "description": "Engine trial (E5): a phone call whose #complete_task fires with its own line and whose #set_global is already set when the choice is offered.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 2,
+  "test_type": "phone_call_line_tags",
+  "test_objective": "Task Complete toast appears with the 'Same hand.' line, not at call close; a global set before a choice is set when the choice shows"
+}

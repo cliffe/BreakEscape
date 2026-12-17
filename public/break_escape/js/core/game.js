@@ -2712,7 +2712,8 @@ export async function create() {
             npcOnPixels: npcOnFigure,
             hostile: (npc) => !!(npc.npcId && window.npcHostileSystem?.isNPCHostile?.(npc.npcId)),
             isSeat: (o) => !!window.seating?.isSeat(o),
-            sameRoom: sameRoomAsPlayer
+            sameRoom: sameRoomAsPlayer,
+            inReach: (o) => isObjectInInteractionRange(o)
         };
         // Every NPC whose frame holds the tap, nearest centre first
         const npcsUnderTap = findNPCsAtPosition(worldX, worldY);
@@ -3414,6 +3415,13 @@ if (typeof window !== 'undefined') {
     window.__pendingGateWalk = () => pendingGateWalk.get();
     // The test bridge's no-click moves drop it as a click does (scene pointerdown)
     window.__clearPendingGateWalk = () => pendingGateWalk.clear();
+    // A tap on a gate from inside its secured room opened it (doors.js 'exit' / 'leave'): walk him
+    // through to the far side in the same tap, as a tap on an open gate does
+    window.walkThroughOpenedGate = (door) => {
+        if (!window.player) return;
+        const through = doorGates.walkThroughTarget(door, playerFeet(window.player));
+        if (through) movePlayerToPoint(through.x, through.y);
+    };
 }
 
 // Face an in-reach object and use it (a tap, a pick from the menu, or a far tap's arrival)

@@ -184,7 +184,8 @@ function phoneUnderTest({ closeDuringChoice }) {
     };
     // handleChoice applies each line's tags through _applyLineTags (F16), which uses
     // partitionSlowTags and _pushSetGlobalsToStory
-    for (const name of ['_saveStoryStateFor', '_keepOutputAfterTeardown', '_tagOptions', '_applyLineTags', '_pushSetGlobalsToStory']) {
+    for (const name of ['_saveStoryStateFor', '_keepOutputAfterTeardown', '_tagOptions', '_applyLineTags', '_pushSetGlobalsToStory',
+        '_deferLineTags', '_fileLineTags', '_runLineTags', '_isGatedGiveTag']) {   // E5: presentation tags ride with their line
         const [p, b] = methodParts(phoneSrc, name);
         self[name] = new Function('processGameActionTags', 'partitionSlowTags', 'pushSetGlobalsToStory', `return function(${p.join(',')}) { ${b} }`)(processGameActionTags, partitionSlowTags, pushSetGlobalsToStory);
     }

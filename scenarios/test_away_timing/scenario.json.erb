@@ -1,0 +1,127 @@
+{
+  "scenario_brief": "TEST: Away timing and the return warning\n\nA throwaway engine test, nothing to solve. The owner at the desk is thirsty, so she walks to the coffee station on the far side of the room. awayTiming stretches her time away to 20 seconds and, 5 seconds before she turns for home, she says one line (npc_return_warning). That line is shown over an open lockpick minigame (overMinigame) when you are picking the filing cabinet, and is not sent when you wait in the annex to the north, out of earshot.",
+  "endGoal": "Engine test only.",
+  "startRoom": "test_room",
+  "startPosition": { "x": 5, "y": 6 },
+  "npcNeedsSeed": "test_away_timing",
+
+  "actionIcons": { "coffee_machine": "C", "caffeine": "C", "fallback": "*" },
+
+  "globalVariables": {
+    "away_owner": false
+  },
+
+  "startItemsInInventory": [
+    {
+      "type": "lockpick",
+      "id": "away_lockpick",
+      "name": "Lock Pick Set",
+      "takeable": true,
+      "observations": "Picks and a tension wrench."
+    }
+  ],
+
+  "objectives": [
+    {
+      "aimId": "engine_check",
+      "title": "Engine check",
+      "description": "Pick the cabinet while the owner is away.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "see_warning", "title": "Hear the owner's warning", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+
+  "rooms": {
+    "test_room": {
+      "type": "room_office",
+      "door_sign": "Test Room",
+      "connections": { "north": "annex" },
+      "objects": [
+        {
+          "type": "pc",
+          "id": "owner_pc",
+          "owner": "owner",
+          "name": "Owner's Desk PC",
+          "position": { "x": 2, "y": 2 },
+          "takeable": false,
+          "locked": false,
+          "workstation": true,
+          "observations": "A desk PC."
+        },
+        {
+          "type": "coffee_station1",
+          "id": "coffee_machine",
+          "name": "Coffee Station",
+          "position": { "x": 8, "y": 6 },
+          "takeable": false,
+          "observations": "A coffee station.",
+          "affordance": { "satisfies": "caffeine", "restores": 70, "useSeconds": 3 }
+        },
+        {
+          "type": "filing_cabinet",
+          "id": "owner_cabinet",
+          "name": "Filing Cabinet",
+          "position": { "x": 4, "y": 2 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "key",
+          "keyPins": [35, 50, 40, 55],
+          "difficulty": "easy",
+          "observations": "A locked filing cabinet beside the owner's desk."
+        }
+      ],
+      "npcs": [
+        {
+          "id": "owner",
+          "displayName": "Owner",
+          "npcType": "person",
+          "position": { "x": 2, "y": 4 },
+          "spriteSheet": "female_office_worker_v2",
+          "spriteTalk": "assets/characters/female_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/female_office_worker_visemes.png",
+          "storyPath": "scenarios/test_away_timing/ink/clerk.json",
+          "currentKnot": "start",
+          "voice": { "name": "Kore", "style": "Calm office worker.", "language": "en-GB" },
+          "behavior": { "facePlayer": true, "facePlayerDistance": 96 },
+          "needsHome": "owner_pc",
+          "awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 },
+          "needs": {
+            "caffeine": { "decayPerMin": 12, "urgentAt": 30, "initial": 38 }
+          },
+          "eventMappings": [
+            { "eventPattern": "npc_left_post:owner", "setGlobal": { "away_owner": true } },
+            { "eventPattern": "npc_returned_post:owner", "setGlobal": { "away_owner": false } },
+            {
+              "eventPattern": "npc_return_warning:owner",
+              "condition": "globalVars.away_owner === true",
+              "cooldown": 20000,
+              "overMinigame": true,
+              "bark": "Right, that's done. Back to my desk."
+            }
+          ]
+        }
+      ]
+    },
+    "annex": {
+      "type": "room_office",
+      "door_sign": "Annex",
+      "connections": { "south": "test_room" },
+      "objects": [
+        {
+          "type": "notes1",
+          "id": "annex_note",
+          "name": "Annex Note",
+          "position": { "x": 4, "y": 3 },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "text": "A quiet room, out of earshot of the main office.",
+          "observations": "A note pinned to the wall."
+        }
+      ]
+    }
+  }
+}

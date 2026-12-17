@@ -165,11 +165,17 @@ end
 
 # The three re-ring events for HaX's scenes (S4 §6 intro): leaving a room, a
 # reload, and closing her thread (the engine's "immediately", 500 ms).
-def hax_rerings(cond, knot, voiced:)
+#
+# forced: false is for a scene the player may leave (friction batch 2: the identity
+# scene). close_ring: false keeps the room-exit and close re-rings in their place (mapping
+# indexes) but never true: closing the call must not reopen it at once, and the thread
+# resumes it by hand (`start` routes a pending scene to identity_resume) or on a reload.
+def hax_rerings(cond, knot, voiced:, forced: true, close_ring: true)
+  never = close_ring ? "" : " && !globalVars.identity_scene_started"
   [
-    call_map("room_exited", cond, knot, voiced: voiced, cooldown0: true),
-    call_map("game_loaded", cond, knot, voiced: voiced, cooldown0: true),
-    call_map("conversation_closed:agent_0x99", cond, knot, voiced: voiced, cooldown0: true, delay: 500)
+    call_map("room_exited", cond + never, knot, voiced: voiced, forced: forced, cooldown0: true),
+    call_map("game_loaded", cond, knot, voiced: voiced, forced: forced, cooldown0: true),
+    call_map("conversation_closed:agent_0x99", cond + never, knot, voiced: voiced, forced: forced, cooldown0: true, delay: 500)
   ]
 end
 
@@ -279,9 +285,9 @@ hax_maps << text_map("global_variable_changed:cage_opened", "value === true && g
                      "She gets to it when you pass her for the cabinet, or leave the cage. She won't stop for asking.", msg_delay: 5000)
 hax_maps << { "eventPattern" => "global_variable_changed:nightshade_file_held", "condition" => "value === true && globalVars.cage_opened && !globalVars.legacy_clock_run", "onceOnly" => true, "setGlobal" => { "legacy_clock_run" => true } }
 hax_maps << { "eventPattern" => "room_exited", "condition" => "data.roomId === 'restricted_cage' && globalVars.cage_opened && !globalVars.legacy_clock_run", "setGlobal" => { "legacy_clock_run" => true } }
-hax_maps << text_map("room_entered:restricted_cage", nil, "That cabinet takes a print. She stamps everything.", delay: 2000)
+hax_maps << text_map("room_entered:restricted_cage", nil, "That cabinet takes a print. She stamps everything.", delay: 2000, msg_delay: 8000)
 # Teaching R2-m5: the biometric lesson, once the print has opened the cabinet.
-hax_maps << text_map("objective_task_completed:open_plan_cabinet", nil, "She can change a PIN tomorrow. She can't change her thumb, and she's left it on every stamp she owns.", delay: 2000)
+hax_maps << text_map("objective_task_completed:open_plan_cabinet", nil, "She can change a PIN tomorrow. She can't change her thumb, and she's left it on every stamp she owns.", delay: 2000, msg_delay: 8000)
 # Alignment R6 r6-1: not once the cage is open (she has left the hatch).
 hax_maps << text_map("room_entered", "globalVars.flag2_submitted && !globalVars.hatch_talked && !globalVars.cage_opened", "She's still feeding it.")
 
@@ -373,14 +379,16 @@ hax_maps << { "eventPattern" => "global_variable_changed:salvage_keypad_seen", "
 hax_maps << text_map("room_entered:salvage_cage", nil, "Field guide for his box is ready. Say the word.", set: { "tomb_beta_guide_offered" => true })
 
 # Flag 3 and the identity scene (S4 §4 row 9, §6.2). Voiced (F17/F20).
-hax_maps << call_map("global_variable_changed:flag3_submitted", "value === true && globalVars.nightshade_file_held && !globalVars.identity_scene_started", "identity_scene", delay: 2500, voiced: true)
+hax_maps << call_map("global_variable_changed:flag3_submitted", "value === true && globalVars.nightshade_file_held && !globalVars.identity_scene_started", "identity_scene", delay: 2500, voiced: true, forced: false)
 hax_maps << text_map("global_variable_changed:flag3_submitted", "value === true && !globalVars.nightshade_file_held", "Bring me Nightshade's file from the plan cabinet in the restricted cage, east of the restricted stacks. Then we say the name.", delay: 2500)
 # N1: on the file-after-flag-3 order the scene follows the comparison, not the pick-up.
-hax_maps << call_map("global_variable_changed:hand_matched", "value === true && globalVars.flag3_submitted && globalVars.nightshade_file_held && !globalVars.identity_scene_started", "identity_scene", delay: 1500, voiced: true)
-hax_maps << call_map("room_entered", "globalVars.flag3_submitted && globalVars.nightshade_file_held && !globalVars.hand_before_name && !globalVars.identity_scene_started", "identity_scene", voiced: true,
+hax_maps << call_map("global_variable_changed:hand_matched", "value === true && globalVars.flag3_submitted && globalVars.nightshade_file_held && !globalVars.identity_scene_started", "identity_scene", delay: 1500, voiced: true, forced: false)
+hax_maps << call_map("room_entered", "globalVars.flag3_submitted && globalVars.nightshade_file_held && !globalVars.hand_before_name && !globalVars.identity_scene_started", "identity_scene", voiced: true, forced: false,
                      comment: "First-ring backstop (S4 §5): room entry, which also fires on load.")
-hax_maps.concat(hax_rerings("globalVars.identity_scene_started && !globalVars.identity_scene_done", "identity_resume", voiced: true))
-hax_maps << call_map("global_variable_changed:flag4_submitted", "value === true && globalVars.identity_scene_started && !globalVars.identity_scene_done", "identity_resume", delay: 1500, voiced: true, cooldown0: true)
+# Friction batch 2: the scene can be left (X, back, Esc). It resumes on a reload, a flag 4 ring,
+# or by opening her thread; closing or leaving a room never reopens it.
+hax_maps.concat(hax_rerings("globalVars.identity_scene_started && !globalVars.identity_scene_done", "identity_resume", voiced: true, forced: false, close_ring: false))
+hax_maps << call_map("global_variable_changed:flag4_submitted", "value === true && globalVars.identity_scene_started && !globalVars.identity_scene_done", "identity_resume", delay: 1500, voiced: true, forced: false, cooldown0: true)
 
 # Flag 4 and the read (S4 §4 row 10, §6.3). Text, not voiced.
 hax_maps << read_text("global_variable_changed:flag4_submitted", "value === true && globalVars.identity_scene_done && !globalVars.hour_read_started && !globalVars.hour_read_texted", "hour_read", "The job on his box has a clock on it.", "hour_read_texted", skip: "hour_read_started", delay: 1500)
@@ -523,7 +531,7 @@ hax_maps << { "eventPattern" => "object_interacted", "condition" => "data.object
 hax_maps << text_map("item_unlocked", "data.itemId === 'plan_cabinet' && !globalVars.nightshade_file_held", "That's Nightshade's file in there. Open it and it's yours.", delay: 6500)
 # S1-4 follow-up: the task now completes when the file is taken, so the pointer above (kept for its index) can no longer fire; this one fires when the cabinet opens.
 hax_maps << text_map("item_unlocked", "data.itemId === 'plan_cabinet' && globalVars.sorensen_fate === 'left' && !globalVars.nightshade_file_held",
-                     "She won't stop for asking. Find something in that cabinet she never put on her list, and show her.", delay: 11000)
+                     "She won't stop for asking. Find something in that cabinet she never put on her list, and show her.", delay: 16000)
 # S4-10: HaX's word once the wipe race ends. Appended last (the server keys eventMappings by index).
 hax_maps << text_map("global_variable_changed:beta_uplink_cut", "value === true && !globalVars.beta_wiped",
                      "Got it. His full list stays with us. His notice is in our thread, to send or to hold. Netherton's landed. Tell me when you're ready to come in.", delay: 4000)
@@ -742,10 +750,10 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
             ] },
             { "name": "NOOR HADDAD", "clauses": [
               { "text": "Knocked down at her own desk.", "condition": "globalVars.noor_ko" },
-              { "text": "A witness in Great Falls. Not allowed to ring her father.", "condition": "globalVars.noor_told" },
+              { "text": "A witness in Great Falls.", "condition": "globalVars.noor_told" },
               { "text": "Warned in October. Held the last box back.", "condition": "globalVars.m05_found_pipeline_list && !globalVars.m05_recruiter_deal_accepted" },
               { "text": "Hit at her own desk. Went home anyway.", "condition": "globalVars.noor_struck" },
-              { "text": "Went home and rang her father. Still on a list." }
+              { "text": "Went home. Still on a list." }
             ] },
             { "name": "CODY OLD COYOTE", "clauses": [
               { "text": "Knocked down on his round.", "condition": "globalVars.old_coyote_ko" },
@@ -934,7 +942,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
         { "taskId": "enter_office", "title": "Get into Sorensen's office", "type": "enter_room", "targetRoom": "sorensen_office", "status": "active" },
         { "taskId": "open_the_safe", "title": "Open Sorensen's safe", "type": "unlock_object", "targetObject": "director_safe", "status": "active" },
         { "taskId": "take_the_reading", "title": "Take the file Sorensen quoted from", "type": "collect_items", "targetItemIds": ["the_reading"], "targetCount": 1, "showProgress": true, "status": "active" },
-        { "taskId": "take_tape_room_card", "title": "Take the tape room key card", "type": "collect_items", "targetItemIds": ["tape_room_keycard"], "targetCount": 1, "showProgress": true, "status": "active" },
+        { "taskId": "take_tape_room_card", "title": "Take the tape room key card", "type": "collect_items", "targetItemIds": ["tape_room_keycard"], "targetCount": 1, "showProgress": true, "status": "active", "onComplete": { "unlockAim": "take_tomb_beta" } },
         { "taskId": "find_the_deed", "title": "Find Tomb Gamma's deed and construction file", "type": "collect_items", "targetItemIds": ["lease_file"], "targetCount": 1, "showProgress": true, "status": "active" }
       ]
     },
@@ -944,7 +952,8 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
       "description": "Tomb Beta's last server is still running somewhere in the tape store, off the destruction schedule. Get to it, take it, and read what it's mirroring. When HaX has finished with it, her thread holds the rest: \"His notice\" and \"Bring me in\".",
       "status": "locked",
       "order": 4,
-      "unlockCondition": { "aimCompleted": "read_the_ledger" },
+      "_comment": "Friction item 8: opens when the tape room card is taken (tape_card_held, set on the keycard pickup; also unlockAim on that task), not with the ledger, so the list shows 8 open tasks after the ledger instead of 13. The tape room is behind that card (rfid), so no route reaches these tasks earlier.",
+      "unlockCondition": { "globalVariable": "tape_card_held" },
       "tasks": [
         { "taskId": "enter_tape_room", "title": "Get into the tape room", "type": "enter_room", "targetRoom": "tape_room", "status": "active" },
         { "taskId": "open_salvage_cage", "title": "Get through the salvage cage keypad", "type": "unlock_room", "targetRoom": "salvage_cage", "status": "active" },
@@ -1498,7 +1507,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
           "displayName": "Cody Old Coyote",
           "npcType": "person",
           "gender": "male",
-          "position": { "x": 5, "y": 7.5 },
+          "position": { "x": 10, "y": 7.5 },
           "spriteSheet": "cody_old_coyote",
           "spriteTalk": "assets/characters/cody_old_coyote_talk.png",
           "spriteVisemes": "assets/characters/cody_old_coyote_visemes.png",
@@ -1532,13 +1541,13 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
               "enabled": true,
               "pauseForPlayer": false,
               "waypoints": [
-                { "x": 5, "y": 7.5, "dwellTime": 2500 },
-                { "x": 8, "y": 7.5, "dwellTime": 1500 },
+                { "x": 10, "y": 7.5, "dwellTime": 2500 },
                 { "x": 12.5, "y": 7.5, "dwellTime": 1500 },
                 { "x": 12.5, "y": 4.5, "dwellTime": 3000 },
                 { "x": 12.5, "y": 7.5, "dwellTime": 1000 },
                 { "x": 17, "y": 7.5, "dwellTime": 3000 },
-                { "x": 8, "y": 7.5, "dwellTime": 1000 }
+                { "x": 8, "y": 7.5, "dwellTime": 1000 },
+                { "x": 5, "y": 7.5, "dwellTime": 2500 }
               ],
               "waypointMode": "sequential",
               "loop": true,
@@ -1553,7 +1562,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
             "challengeOnSight": {
               "cooldown": 20000,
               "rooms": ["open_stacks"],
-              "skipIfGlobal": ["old_coyote_told", "old_coyote_quiet", "beta_wipe_started"]
+              "skipIfGlobal": ["old_coyote_told", "old_coyote_quiet", "beta_wipe_started", "old_coyote_recheck_done"]
             }
           },
           "eventMappings": [
@@ -2033,7 +2042,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
           "hasFingerprint": true,
           "fingerprintOwner": "Margaret Sorensen",
           "fingerprintCandidates": ["Noor Haddad", "Jesse Tran", "Cody Old Coyote"],
-          "fingerprintDifficulty": "medium",
+          "fingerprintDifficulty": "easy",
           <%# Full-route playtest #16: a stamp's grained handle, not black glass (dusting-model.js surfaces); the magnetic wand lifts it. %>
           "fingerprintSurface": "textured",
           "puzzle_graph_role": "clue",
@@ -2314,6 +2323,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
           "lockType": "pin",
           "requires": "<%= safe_pin %>",
           "pinLength": 6,
+          "lockedHint": "Six digits. Everything in this office is dated.",
           "observations": "A floor safe with a six-digit keypad.",
           "puzzle_graph_role": "container",
           "puzzle_graph_unlocks": "tape_room",
@@ -2443,7 +2453,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
           "takeable": false,
           "readable": true,
           "readDisplay": "gameDisplay",
-          "observations": "A monthly ledger. Every page is headed with the same date.",
+          "observations": "A monthly ledger. Every page is headed with the same date. Six digits fit on a keypad.",
           "text": "RENT LEDGER -- SITE 2, MT. Lessee: Big Sky Holdings LLC. Lease start: 06/02/16\nDue / received / amount / remitter\n07/01/16 -- 06/29/16 -- $4,250.00 -- acct ending 4471\n08/01/16 -- 07/29/16 -- $4,250.00 -- acct ending 4471\nPaid early, every month since. Same account.",
           "onRead": { "setVariable": { "rent_ledger_read": true } },
           "puzzle_graph_role": "clue",
@@ -2645,7 +2655,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
       "door_sign": "Salvage -- Bay 12",
       "locked": true,
       "lockType": "password",
-      "passwordHint": "The coded line from flag one is in your Notepad, under \"Catalogue: salvage cage\". It is a Vigenere cipher. Stuck? Ask HaX about the keypad.",
+      "passwordHint": "The coded line from flag one is in your Notepad, under \"Catalogue: salvage cage\". It is a Vigenere cipher. Letter case counts. Stuck? Ask HaX about the keypad.",
       "showHint": true,
       "requires": "<%= salvage_code %>",
       "ambientSound": "server_room_ventilation",
@@ -2869,6 +2879,7 @@ rows = imports.map { |m, v, d| %Q(    { "from": "#{m}", "var": "#{v}", "default"
     "old_coyote_told": false,
     "old_coyote_cover_given": false,
     "old_coyote_quiet": false,
+    "old_coyote_recheck_done": false,
     "sorensen_fate": "left",
     "tran_outcome": "left",
     "reading_told_hax": false,

@@ -53,7 +53,7 @@ test('timers block: six timers, shape, fresh setGlobal key each, no repeat', () 
 });
 
 test('every new condition uses && only (no ||, no brackets)', () => {
-  const conds = [...timers.map((x) => x.condition), ...maps.slice(-17).map((m) => m.condition), ...kemal.eventMappings.slice(-2).map((m) => m.condition)].filter(Boolean);
+  const conds = [...timers.map((x) => x.condition), ...maps.slice(-29, -12).map((m) => m.condition), ...kemal.eventMappings.slice(-2).map((m) => m.condition)].filter(Boolean);
   assert.ok(conds.length >= 20);
   for (const c of conds) assert.ok(!/\|\||[()]/.test(c), c);
 });
@@ -69,7 +69,18 @@ test('HaX mappings: the S1-11 mapping is still the old tail; sweep mappings foll
     'global_variable_changed:assets_decided',
     'global_variable_changed:assets_seized', 'global_variable_changed:assets_seized', 'global_variable_changed:assets_seized',
     'global_variable_changed:tracer_matched_ransom', 'global_variable_changed:tracer_matched_zeroday', 'global_variable_changed:tracer_matched_social',
-    'room_entered:trading_floor']);
+    'room_entered:trading_floor',
+    // Office-life delta (DELTA_PLAN 4.1): twelve appended mappings.
+    'npc_attacked:trader_npc', 'npc_attacked:lerato_dlamini', 'npc_attacked:tomasz_wisniewski', 'npc_attacked:blockchain_analyst', 'npc_attacked:irina_volkova',
+    'global_variable_changed:staff_struck', 'global_variable_changed:irina_struck', 'global_variable_changed:irina_struck', 'global_variable_changed:irina_struck',
+    'global_variable_changed:assets_decided', 'npc_hostile_state_changed', 'npc_hostile_state_changed']);
+  const delta = tail.slice(18);
+  assert.equal(delta.length, 12);
+  for (const m of delta) assert.ok(!/\|\|/.test(m.condition || ''), m.condition);
+  assert.deepEqual(delta[11].setGlobal, { floor_staff_upset: false });
+  assert.deepEqual(delta[10].setGlobal, { trader_struck: false, lerato_struck: false, tomasz_struck: false, analyst_struck: false, irina_struck: false });
+  for (const m of delta.slice(0, 5)) { assert.equal(m.onceOnly, undefined); assert.equal(m.cooldown, 0); }
+  for (const m of delta.slice(5, 10)) assert.equal(m.onceOnly, true);
   assert.deepEqual(tail[2].setGlobal, { transfer_started: true });
   assert.equal(tail[2].onceOnly, false);
   assert.deepEqual(tail[10].setGlobal, { transfer_stopped: true });

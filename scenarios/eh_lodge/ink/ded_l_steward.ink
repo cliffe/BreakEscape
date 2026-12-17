@@ -61,6 +61,7 @@ VAR gwen_robes_noted = false
 VAR doom_threshold_stirs = false // Synced scenario global (c3r1 J1)
 VAR doom_threshold_robes = false // Synced scenario global (c3r1 J1)
 VAR pq_ded_l_steward_handed = false // server-written (hand-in landed)
+VAR gwen_ready_noted = false // the one-line acknowledgement once both steps are ticked and the hand-in is open
 VAR pq_ded_l_steward_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
 VAR pq_ded_l_steward_taken = false // ink-set at the quest ask (the casebook Quests row)
 VAR pq_ded_l_steward_refused = "" // client-written: "" when the hand-in landed, else the refusal code
@@ -81,6 +82,10 @@ Gwen Pryce: Oh, and, love. The office mailed me about a new card system for the 
 -> hub.topics
 
 === hub ===
+{ pq_ded_l_steward_ready and not pq_ded_l_steward_handed and not gwen_ready_noted:
+    ~ gwen_ready_noted = true
+    Gwen Pryce: You've read that cloakroom card mail, love. Come and tell me when you're ready.
+}
 { ded_hs_struck and not lodge_nar_hs_struck:
     ~ lodge_nar_hs_struck = true
     Narrator: What you'd been told didn't match what you'd found. Someone had been wrong, or lying.

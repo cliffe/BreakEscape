@@ -210,7 +210,7 @@ EPISODES = {
             'kiosk': ("A touch-screen kiosk showing Tomás Carvalho's inbox. Five emails and voicemails are waiting.",
              "A touch-screen kiosk showing Tomás Carvalho's inbox. Nothing left to do here."),
             'display': 'Executive impersonation: spot it',
-            'desc': "An awareness episode of about 8 minutes for executive assistants and PAs, on the defending side only. Sit in the PA's seat at Merrin & Sallow Architects, while the managing partner travels: work through emails and voicemails, including one in a copied voice, with the genuine ones mixed in. Each answer is explained, and reporting or checking when you're unsure is always fine.",
+            'desc': "An awareness episode of about 8 minutes for executive assistants and PAs, on the defending side only. Sit in the PA's seat at Merrin & Sallow Architects, while the managing partner travels: work through emails and voicemails, knowing a voice can be copied, with the genuine ones mixed in. Each answer is explained, and reporting or checking when you're unsure is always fine.",
             'minutes': 8,
             'ending': {'type': 'success', 'title': 'PA inbox done',
                        'body': "You've worked through all five messages; the debrief goes through each one."},
