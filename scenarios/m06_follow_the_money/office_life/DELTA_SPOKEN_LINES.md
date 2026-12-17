@@ -9,7 +9,7 @@ Built from `DELTA_PLAN.md` at branch `feat/m06-office-delta`. Not voiced yet: di
 | 1 | Lerato Dlamini | `ink/m06_npc_lerato.ink:27` (knot `upset`) | Stay back. I saw what you did. | No, new clip |
 | 2 | Tomasz Wisniewski | `ink/m06_npc_tomasz.ink:26` (knot `upset`) | Please keep away from me. | No, new clip |
 | 3 | Agent HaX | `phone:364` (knot `hub`, executive badge recap, third branch) | The spare executive badge was signed out to Volkova. She won't talk to you now. Ask me for a copy. | No, new clip (the `irina_ko` and `irina_taken` branches around it are unchanged text) |
-| 4 | Agent HaX | `phone:591` (knot `exec_reader_help`, new `found_architects_fund` branch) | Volkova had the spare on her. She won't talk to you now. Ask me for a copy. | No, new clip |
+| 4 | Agent HaX | `phone:591` (knot `exec_reader_help`, new `found_architects_fund` branch) | Volkova still has the spare on her. She won't talk to you now. Ask me for a copy. | No, new clip |
 
 Both upset openings play only after a hit on someone on the floor (`floor_staff_upset`). Lerato's plays after a hit on Dani, Tomasz or Irina; Tomasz's after a hit on Dani, Lerato or Irina.
 
@@ -30,9 +30,9 @@ All `sendTimedMessage` rows appended to HaX's `eventMappings` (the last twelve; 
 | Trigger | Text |
 |---|---|
 | `staff_struck` true | Leave HashChain's staff alone. They're not part of this. |
-| `irina_struck`, fate open, money not settled | You hit Volkova. She won't talk to you now. If you need her badge or wordlist, ask me for a copy. Her part is still open. |
-| `irina_struck`, fate open, money settled (R2 m3) | You hit Volkova. She won't talk to you now. If you need her badge or wordlist, ask me for a copy. Knocking her out settles her part. |
-| `irina_struck`, fate settled | You hit Volkova. She won't talk to you now. Her part is already settled. If you need her badge or wordlist, ask me for a copy. |
+| `irina_struck`, fate open, money not settled | You hit Volkova. She won't talk to you now. If you need her badge or wordlist, ask me for a copy. Her fate is still open. |
+| `irina_struck`, fate open, money settled (R2 m3) | You hit Volkova. She won't talk to you now. If you need her badge or wordlist, ask me for a copy. Knocking her out settles her fate. |
+| `irina_struck`, fate settled | You hit Volkova. She won't talk to you now. Her fate is already settled. If you need her badge or wordlist, ask me for a copy. |
 | `assets_decided`, Irina struck and undecided (R2 m1) | That's the money settled. Nobody has decided what happens to Volkova, and she won't talk while she's hostile. Knocking her out settles it. |
 
 The Irina texts carry `skipIfGlobal: irina_ko`; the nag twin carries `skipIfGlobal: irina_fate_decided`. The base nag ("That's the money settled. Volkova is still on the trading floor ...") gains `irina_struck !== true` and its text is unchanged.

@@ -43,9 +43,9 @@ NPC ids: Dani `trader_npc`, Lerato `lerato_dlamini`, Tomasz `tomasz_wisniewski`,
 
 HaX texts (exact, read against the thread):
 - staff: "Leave HashChain's staff alone. They're not part of this."
-- Irina, fate open: "You hit Volkova. She won't talk to you now. If you need her badge or wordlist, ask me for a copy. Her part is still open."
-- Irina, fate settled: "You hit Volkova. She won't talk to you now. Her part is already settled. If you need her badge or wordlist, ask me for a copy."
-- money settled, Irina hostile and open: the struck twin of "That's yours too", ending "Knocking her out settles her part."
+- Irina, fate open: "You hit Volkova. She won't talk to you now. If you need her badge or wordlist, ask me for a copy. Her fate is still open."
+- Irina, fate settled: "You hit Volkova. She won't talk to you now. Her fate is already settled. If you need her badge or wordlist, ask me for a copy."
+- money settled, Irina hostile and open: the struck twin of "That's yours too", ending "Knocking her out settles her fate."
 
 ## P1 Room tone (fresh game, no hits)
 
@@ -80,7 +80,7 @@ Seed none, except (f), (h) as noted. Walk to Irina's post on `trading_floor`.
 (c) Tap Irina to talk: the "past talking" toast shows (she is hostile). If she can in fact be talked to, report it; the plan's fallback is to drop "talking is off the table" and "won't talk" from the three texts.
 (d) Finish her KO on the floor (`damageNPC`, setup 11): her items drop on the trading floor (`roomContents('trading_floor')` lists the badge and wordlist), `meet_irina` completes, and no Irina HaX text is sent if the KO came before the 2.5 s text delay.
 (e) Relays, fresh game, after the hit and before any KO, keycard and wordlist not held: HaX's menu offers "I need her office badge." and "Send me Volkova's wordlist." and, with the fund found, "I need the executive badge she signed out." (seed the fund with `--set found_architects_fund=true` plus `--complete-task` for the main tasks that unlock it, setup 14); each sends the item; the recap and the exec-reader help read "She won't talk to you now. Ask me for a copy." and not "Ask her". "How do I play Volkova?" is not offered.
-(f) Seed `--set assets_decided=false`, hit her, then settle the money: the struck nag ("That's the money settled. ... Knocking her out settles her part.") sends once and the base "That's yours too" nag does not. (If the money cannot be settled in the run, set the global through `new-game.sh` before load on a second game and read the text at load.)
+(f) Seed `--set assets_decided=false`, hit her, then settle the money: the struck nag ("That's the money settled. ... Knocking her out settles her fate.") sends once and the base "That's yours too" nag does not. (If the money cannot be settled in the run, set the global through `new-game.sh` before load on a second game and read the text at load.)
 (g) Player knocked out by her: after Restart (or the respawn point, trading floor 4,3), she is calm or outside her chase and there is no KO loop (no second knock-out within 60 s without a new hit).
 (h) Hit a recruited or detained Irina (seed `irina_fate_decided=true` and `irina_arrested=true`): the "fate settled" text sends, not the "still open" one.
 (i) Restart after she knocks the player out: `irina_struck` and any other `*_struck` go back to false, `floor_staff_upset` goes false if nobody is down, her relays close again and a talk tap works; hit her again: `irina_struck` true again and no second HaX text.

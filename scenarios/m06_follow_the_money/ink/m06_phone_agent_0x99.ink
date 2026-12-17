@@ -588,7 +588,7 @@ That reader wants the spare executive badge, not the CTO one.
     - found_architects_fund and irina_taken:
         Volkova had the spare on her, and the police have her now. Ask me for a copy.
     - found_architects_fund:
-        Volkova had the spare on her. She won't talk to you now. Ask me for a copy.
+        Volkova still has the spare on her. She won't talk to you now. Ask me for a copy.
     - else:
         Volkova had the spare on her. Find the fund first, then you've a reason to chase it.
     }
