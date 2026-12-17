@@ -38,7 +38,7 @@
 { "tasks": { "name_the_mole": "completed" } },
 { "said": ["I'll put it in front of the Director myself. He won't take it from you tonight", "Whole chain's in, and it has a name"], "notSaid": ["when he can stand", "Security have walked him down"] },
 { "talk": "phone", "picks": ["It's really Nightshade", "Nothing right now"] },
-{ "said": ["Get in there. He's waiting at the table. I'll be fine"] },
+{ "said": ["Get the suite open first. He's waiting at the table. I'll be fine"] },
 { "read": "nightshade_personnel_record" },
 { "read": "interrogation_suite_code" },
 { "unlocked": ["confront_the_mole"] },
