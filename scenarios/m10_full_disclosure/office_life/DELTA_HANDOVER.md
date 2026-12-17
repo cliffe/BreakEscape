@@ -8,7 +8,15 @@ Plan: `scenarios/m10_full_disclosure/office_life/DELTA_PLAN.md`.
 
 - Round 0 (2026-12-17): plan written (Opus 5.5). No live measurement was needed (no map changed since the build, and m10 has no screen-lock thresholds).
 - R1 (Opus 5.5): 0 Blocker, 2 Major, 5 minor. All fixed in the plan (below). `DELTA_REVIEW_R1.md` holds the review.
-- Next: R2 as a Sonnet delta review of the fixes (stop at the first clean round, R3 at most). Then a Sonnet build from the plan's slices A to E, build reviews, live runs (plan 10.2) and the Sonnet walkthrough (10.3).
+- R2 (Sonnet): 0 Blocker, 1 Major, 2 minor, fixed at 3c4b48a692. R3 (c67378bf39): clean.
+- Build (Sonnet, 17 Dec): slices A to E built in the worktree. Commit `53d8f43d63` holds the scenario, ink, credits JSON and tests; a second commit holds the docs, `DELTA_SPOKEN_LINES.md` and `DELTA_PROOF_RECIPE.md`. Static gates: ink compile 33 files, 0 failed; validator 0 ERROR and 77 WARNING (the base's 77; the plan's expected 79 did not appear, see deviations); `check_mapping_index_drift.rb main` 0 failures; `run-ink-routes.sh` 1210 routes, 0 failed; node tests 12 new plus the rewritten `m10-ko-checkpoint` and the other m10 and validator tests all pass; `combat_stats_golden.json` unchanged (m10 entry identical, no `--write`); ops-unchanged for m10 passes unrecorded; `scripts/lock_key_diff.rb` shows the same 4 added graph edges (keypad_job_sheet and keypad_reset_slip, from the December story rework) that the base has, none from this delta; m10 dungeon graph regenerated with no diff.
+- Next: dialogue review of the three changed lines, voicing (`DELTA_SPOKEN_LINES.md`), build review, then the live runs A to H and the Sonnet walkthrough in `DELTA_PROOF_RECIPE.md`.
+
+## Deviations from the plan
+
+- Validator warning count is 77, not 79. The validator's CHECK 5 overlap test does not evaluate the `!== true` condition on the two struck setters, so it raises no warning for them. The warning set diffs empty against the base. Better than expected, so the setters stay non-once as planned (`m10-office-delta.test.mjs` pins that).
+- `credits_sections.json` holds Darren and Sofia under `safetynet` and `safetynet_join` only (`people`); `in_memory` has neither. The test checks those two keys plus that `in_memory` has no extra, and the ERB's own render check compares all three.
+- V1 office summary baseline `v1_summary_base.txt` predates Darren and Sofia (it lists 75 NPCs with no needs); the built tree lists 77. Darren and Sofia rows show `chatter=4 exchanges=3`, unchanged by this delta.
 
 ## R1 fixes now in the plan
 
