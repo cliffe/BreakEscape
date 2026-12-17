@@ -9,7 +9,7 @@
  * @module rfid-attacks
  */
 
-import { MIFARE_COMMON_KEYS, ATTACK_DURATIONS } from './rfid-protocols.js';
+import { MIFARE_COMMON_KEYS, ATTACK_DURATIONS, resolveDarksideDuration } from './rfid-protocols.js';
 
 export class MIFAREAttackManager {
     constructor() {
@@ -83,14 +83,16 @@ export class MIFAREAttackManager {
      * @param {string} uid - Card UID
      * @param {Function} progressCallback - Progress update callback
      * @param {string} protocol - Protocol name
+     * @param {Object} [cardData] - Card data; an optional `darksideMs` overrides the duration
      * @returns {Promise<Object>} {success, foundKeys, message}
      */
-    async startDarksideAttack(uid, progressCallback, protocol) {
+    async startDarksideAttack(uid, progressCallback, protocol, cardData) {
         console.log(`🔓 Darkside attack on ${uid}`);
 
-        // Weak defaults crack faster (10 sec vs 30 sec)
-        const duration = protocol === 'MIFARE_Classic_Weak_Defaults' ?
+        // Weak defaults crack faster (10 sec vs 30 sec); a card's darksideMs overrides either
+        const protocolDuration = protocol === 'MIFARE_Classic_Weak_Defaults' ?
             ATTACK_DURATIONS.darksideWeak : ATTACK_DURATIONS.darkside;
+        const duration = resolveDarksideDuration(cardData, protocolDuration);
 
         return new Promise((resolve) => {
             const attack = {
