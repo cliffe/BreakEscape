@@ -2564,6 +2564,7 @@ export class PhoneChatMinigame extends MinigameScene {
         if (!tags || tags.length === 0) return;
         this._applyLineTags(tags, npcId, conversation);
         window.flushHeldNotifications?.();
+        window.openLineToastWindow?.(6000);
         Promise.resolve(this._lastTagsDone).then(() => {
             if (this.conversation === conversation) window.flushHeldNotifications?.();
         });

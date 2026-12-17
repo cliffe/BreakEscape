@@ -76,3 +76,23 @@ test('person-chat flushes the hold as each block is shown and when a line\'s tag
     const phone = readFileSync(join(js, 'minigames/phone-chat/phone-chat-minigame.js'), 'utf8');
     assert.ok(phone.split('window.flushHeldNotifications?.()').length - 1 >= 3, '_runLineTags flushes before, after and once the tags settle');
 });
+
+// Live proof (test_phone_line_tags): complete_task raises its toast after a server round trip, once
+// the per-line flushes have run, so it was held until the call closed. A short window after a line's
+// tags lets info and success toasts raised in it show at once.
+test('line toast window: info and success toasts raised just after a line skip the hold, later ones do not', () => {
+    assert.equal(typeof mod.openLineToastWindow, 'function', 'exported');
+    assert.equal(typeof mod.inLineToastWindow, 'function', 'exported');
+    assert.equal(mod.inLineToastWindow('success', 1000), false, 'closed by default');
+    mod.openLineToastWindow(6000, 1000);
+    assert.equal(mod.inLineToastWindow('success', 2000), true);
+    assert.equal(mod.inLineToastWindow('info', 6999), true);
+    assert.equal(mod.inLineToastWindow('warning', 2000), false, 'only info and success');
+    assert.equal(mod.inLineToastWindow('success', 7001), false, 'closes');
+});
+
+test('showNotification lets a toast in the line window past the hold; phone-chat opens the window with the tags', () => {
+    assert.match(notifSrc, /inLineToastWindow\(type\)[\s\S]{0,200}renderNotification/);
+    const phone = readFileSync(join(js, 'minigames/phone-chat/phone-chat-minigame.js'), 'utf8');
+    assert.match(phone, /window\.openLineToastWindow\?\.\(/);
+});
