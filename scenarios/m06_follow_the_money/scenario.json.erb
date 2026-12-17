@@ -2353,7 +2353,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
             { "eventPattern": "npc_left_post:tomasz_wisniewski", "condition": "data.targetId === 'floor_coffee' && !globalVars.floor_staff_upset", "delayMs": 0, "cooldown": 150000, "needs": { "set": { "caffeine": 20 } } },
 <%# m06 friction 1: a hit on staff shuts the coffee machine, copier and fridge (offWhen floor_staff_upset) and the needs park is silent, so someone says why. Lerato speaks unless she was hit or is down; Tomasz covers when she cannot. Appended last (index rule); cooldown only, so a Restart that clears the upset can show it again. Needs dialogue review and voicing. %>
             { "eventPattern": "global_variable_changed:floor_staff_upset", "condition": "value === true && !globalVars.lerato_struck && !globalVars.lerato_ko", "delayMs": 3000, "cooldown": 60000,
-              "bark": "The floor's too rattled for coffee. The machine and the copier are off until things calm down." }
+              "bark": "Too rattled for coffee. The machine and copier are off for now." }
           ],
           "observations": "A night floor coordinator at the end of the front row of desks, a desk phone at her elbow."
         },
@@ -2404,9 +2404,9 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
             { "eventPattern": "npc_use_started:floor_coffee", "condition": "data.npcId === 'trader_npc' && !globalVars.floor_staff_upset", "delayMs": 2000, "cooldown": 120000, "needs": { "set": { "caffeine": 20 } } },
 <%# m06 friction 1: covers when Lerato is hit or down, so only one of the two speaks. Needs dialogue review and voicing. %>
             { "eventPattern": "global_variable_changed:floor_staff_upset", "condition": "value === true && globalVars.lerato_struck === true && !globalVars.tomasz_struck && !globalVars.tomasz_ko", "delayMs": 3000, "cooldown": 60000,
-              "bark": "Nobody is making coffee now. The machine and the copier are off until the floor settles." },
+              "bark": "No coffee for now. The machine and copier are off until things settle." },
             { "eventPattern": "global_variable_changed:floor_staff_upset", "condition": "value === true && globalVars.lerato_ko === true && !globalVars.lerato_struck && !globalVars.tomasz_struck && !globalVars.tomasz_ko", "delayMs": 3000, "cooldown": 60000,
-              "bark": "Nobody is making coffee now. The machine and the copier are off until the floor settles." }
+              "bark": "No coffee for now. The machine and copier are off until things settle." }
           ],
           "observations": "An evening app-support lead working a ticket queue on his laptop."
         }
