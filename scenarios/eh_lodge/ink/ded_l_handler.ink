@@ -60,15 +60,11 @@ VAR call_is_callback = false
     Nobody's badge was used. The sensor only saw the door move, and the bell rang with it. That's what you're there to find out.
 + [Go on.]
     Cultists, a sea god and a bar. I've had worse evenings. Here's what I know.
-- As far as the lodge knows, you're a hopeful new member.
-Five members are under suspicion. Your casebook lists the signs of a cultist, and what you've found on each.
-The staff aren't members. Leave them out of it.
+- As far as the lodge knows, you're a hopeful new member. Five are under suspicion. The staff aren't members. Leave them out of it.
 Members will ask for errands. Do one, and their file fills in. Do it for a cultist, and you've helped the rite.
-To accuse someone, hit them. You'll be asked to confirm first. Hit an honest member and the tide comes in fast.
-The tide comes in slowly. High water calls up Dagon. You've about an hour before the last bell, then they start without you. #delivery: slow, dry
-Three warnings on your tide gauge. The wave: robes on the stair. The eye: Dagon awake below. The skull: the rite's begun.
+To accuse someone, hit them; you'll confirm first. Hit an honest member and the tide rises fast. You've about an hour before the last bell. #delivery: slow, dry
 ~ eh_briefing_done = true
-Open your casebook, then go north through the porch into the foyer. The door bolts behind you, so finish outside first. Call me when ready. #set_global:eh_briefing_done:true
+Open your casebook, go north through the porch into the foyer. The door bolts behind you, so finish outside first. Call me when you're ready. #set_global:eh_briefing_done:true
 #exit_conversation
 -> DONE
 
@@ -88,7 +84,7 @@ To accuse someone, hit them. You'll be asked to confirm first. Hit an honest mem
 The tide comes in slowly. High water calls up Dagon. You've about an hour before the last bell, then they start without you.
 Three warnings on your tide gauge. The wave: robes on the stair. The eye: Dagon awake below. The skull: the rite's begun.
 ~ eh_briefing_done = true
-Open your casebook, then go north through the porch into the foyer. The door bolts behind you, so finish outside first. Call me when ready. #set_global:eh_briefing_done:true
+Open your casebook, go north through the porch into the foyer. The door bolts behind you, so finish outside first. Call me when you're ready. #set_global:eh_briefing_done:true
 -> hub
 
 === hub ===

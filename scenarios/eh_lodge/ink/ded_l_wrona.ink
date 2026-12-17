@@ -22,6 +22,7 @@ VAR wrona_tide_noted = false
 // Personal-quest (S7d): the server answers the hand-in through _handed / _revealed; the client writes _refused.
 // _beaten / _wronged are server-written at the accusation settle (a cultist -> beaten, else -> wronged).
 VAR pq_ded_l_wrona_handed = false
+VAR wrona_ready_noted = false // the one-line acknowledgement once both steps are ticked and the hand-in is open
 VAR pq_ded_l_wrona_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
 VAR pq_ded_l_wrona_early = false // Synced scenario global: the quest item is held but a step is still open (PQ S8 m2)
 VAR pq_ded_l_wrona_revealed = false
@@ -120,6 +121,10 @@ Tomasz Wrona: While you are here, a hand? My tablet is locked, case and all, and
 -> hub.topics
 
 === hub ===
+{ pq_ded_l_wrona_ready and not pq_ded_l_wrona_handed and not wrona_ready_noted and not wrona_done():
+    ~ wrona_ready_noted = true
+    Tomasz Wrona: So, you are into my tablet. Good. Tell me when you want to hand it over.
+}
 { ded_hs_struck and not lodge_nar_hs_struck:
     ~ lodge_nar_hs_struck = true
     Narrator: What you'd been told didn't match what you'd found. Someone had been wrong, or lying.

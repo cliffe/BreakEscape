@@ -29,6 +29,7 @@ EXTERNAL se_influence(delta, reason)
 VAR helpdesk_lodge_desk_result = "" // Synced scenario global (written by the browser when the lodge desk form closes)
 VAR quayle_login_noted = false
 VAR pq_ded_l_quayle_handed = false // server-written (hand-in landed)
+VAR quayle_ready_noted = false // the one-line acknowledgement once both steps are ticked and the hand-in is open
 VAR pq_ded_l_quayle_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
 VAR pq_ded_l_quayle_early = false // Synced scenario global: the quest item is held but a step is still open (PQ S8 m2)
 VAR pq_ded_l_quayle_revealed = false // server-written (role surfaces here only, after the public act)
@@ -133,6 +134,10 @@ Prof. Harriet Quayle: While you're here, a favour? My slides are locked on the l
 -> hub.topics
 
 === hub ===
+{ pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed and not quayle_ready_noted and not quayle_done():
+    ~ quayle_ready_noted = true
+    Harriet Quayle: You have my slides, and the helpdesk has reset my password. That's all I asked. Hand them over whenever you like.
+}
 { ded_hs_struck and not lodge_nar_hs_struck:
     ~ lodge_nar_hs_struck = true
     Narrator: What you'd been told didn't match what you'd found. Someone had been wrong, or lying.
