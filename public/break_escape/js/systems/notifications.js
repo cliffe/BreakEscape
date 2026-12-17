@@ -332,7 +332,12 @@ export function flushHeldEntries(queue, render, now = Date.now()) {
     dropStaleHeldNotifications(queue);
     dropAgedFeedback(queue, now);
     const list = collapseHeldNotifications(queue.splice(0));
-    list.forEach((args) => render(...args));
+    // A completion released with its line must not wait behind the two toasts that line also raised
+    // (Mission Updated, Objective Updated): it skips the waiting line, as action feedback does.
+    list.forEach((args) => {
+        const done = args[1] === 'success' && /\bComplete\b/.test(args[2] || '') && args[5]?.immediate !== true;
+        render(...(done ? [args[0], args[1], args[2], args[3], args[4], { ...(args[5] || {}), immediate: true }, ...args.slice(6)] : args));
+    });
     return list.length;
 }
 
