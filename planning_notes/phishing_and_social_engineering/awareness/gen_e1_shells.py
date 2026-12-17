@@ -490,6 +490,21 @@ def with_title_screen_name(sc, mission):
             (((k, v), ('titleScreenName', title)) if k == 'scenario_name' else ((k, v),))}
 
 
+# Student walkthrough links, copied from the shipped mission.json files. Emitted straight after 'collection';
+# scenarios not listed here carry no lab_sheet_url.
+LAB_SHEET_URLS = {
+    'ca01_invoice_fraud_defend': 'https://cliffe.github.io/HacktivityLabSheets/labs/cyber_aware/ca01-invoice-fraud/',
+}
+
+
+def with_lab_sheet_url(meta, mission):
+    url = LAB_SHEET_URLS.get(mission)
+    if url is None:
+        return meta
+    return {k2: v2 for k, v in meta.items() for k2, v2 in
+            (((k, v), ('lab_sheet_url', url)) if k == 'collection' else ((k, v),))}
+
+
 def main():
     out = awareness_deploy.required_out_dir('gen_e1_shells.py')
     built = [defend_only()] + [check(p, st) for p in ('ab', 'ba') for st in ('pre', 'post')]
@@ -502,6 +517,7 @@ def main():
             f.write('\n')
         meta = with_title_art(meta, mission)
         meta = awareness_deploy.with_result_fields(meta, sc)
+        meta = with_lab_sheet_url(meta, mission)
         with open(os.path.join(d, 'mission.json'), 'w') as f:
             json.dump(meta, f, indent=2, ensure_ascii=False)
             f.write('\n')
