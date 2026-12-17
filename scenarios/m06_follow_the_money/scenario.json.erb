@@ -2346,7 +2346,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           },
 <%# PLAN 2.6: one-way coupled break. Tomasz starting the floor coffee brings Lerato (never the other way round). %>
           "eventMappings": [
-            { "eventPattern": "npc_use_started:floor_coffee", "condition": "data.npcId === 'tomasz_wisniewski' && !globalVars.floor_staff_upset", "delayMs": 2000, "cooldown": 150000, "needs": { "set": { "caffeine": 20 } } }
+            { "eventPattern": "npc_left_post:tomasz_wisniewski", "condition": "data.targetId === 'floor_coffee' && !globalVars.floor_staff_upset", "delayMs": 0, "cooldown": 150000, "needs": { "set": { "caffeine": 20 } } }
           ],
           "observations": "A night floor coordinator at the end of the front row of desks, a desk phone at her elbow."
         },
@@ -2436,7 +2436,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "takeable": false,
           "offWhen": "floor_staff_upset",
           "observations": "A pod coffee machine, the mugs beside it still wet.",
-          "affordance": { "capacity": 2, "chatter": "coffee", "overhearRadius": 360, "queue": { "cells": [ { "dx": 2, "dy": 0 }, { "dx": 3, "dy": 0 } ] } }
+          "affordance": { "capacity": 2, "useSeconds": 16, "chatter": "coffee", "overhearRadius": 360, "queue": { "cells": [ { "dx": 2, "dy": 0 }, { "dx": 3, "dy": 0 } ] } }
         },
         {
           "type": "photocopier",
