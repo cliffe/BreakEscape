@@ -125,7 +125,8 @@ function keyLineEl(line, S, extraClass = '') {
 
 /** A header icon's words: "<label>: <found> of <count>", then "all found" and "a mark" when they apply. */
 function supplyName(sp, ib, S, withMark = false) {
-    return `${fillString(S.supplyCount, { label: sp.alt, found: sp.found, count: sp.count })}${sp.allFound ? `, ${ib.labels.allFound}` : ''}${withMark && sp.marked ? `, ${S.supplyMarkedWord}` : ''}`;
+    // a kind with no declared count (eh_lodge) has no "0 of 0" to report: its caption is just its words
+    return `${sp.count > 0 ? fillString(S.supplyCount, { label: sp.alt, found: sp.found, count: sp.count }) : sp.alt}${sp.allFound ? `, ${ib.labels.allFound}` : ''}${withMark && sp.marked ? `, ${S.supplyMarkedWord}` : ''}`;
 }
 
 // With `pick` ({ st, rerender }) a header icon is a button: a tap pins its words as a caption under the column heads (a second tap,

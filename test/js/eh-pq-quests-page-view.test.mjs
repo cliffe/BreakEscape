@@ -212,6 +212,7 @@ test('legend on: a visible legend, tappable header icons that pin a caption, and
     click(btns[0]);
     const cap = scene.container.querySelector('[data-control="supply-caption"]');
     assert.ok(cap && cap.textContent.length > 2);
+    assert.ok(!/ 0 of 0/.test(cap.textContent), 'a kind with no declared count does not say "0 of 0"');
     assert.equal(cap.querySelector('[data-control="supplypop-close"]').textContent, 'X');
     assert.equal(scene.container.querySelector('.ded-colhead [data-control="supply-tip"]').getAttribute('aria-expanded'), 'true');
     click(scene.container.querySelector('.ded-colhead [data-control="supply-tip"]')); // a second tap closes it
