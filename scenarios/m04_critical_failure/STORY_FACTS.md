@@ -174,7 +174,7 @@ The mission always reaches the debrief; no timer ends the run (`sc` timers comme
 | State | Globals | Stated in |
 |---|---|---|
 | Alarm sounded, no vent | crew_warned | credits "NIGHT CREW: out of Hall 2 on Vance's alarm, and the cell heard it too"; `closing` "Thirteen people walked out" |
-| No alarm, no vent | none | `closing` "The nine on the night crew... went home at six", then the unwarned near miss: ally "You never asked him to sound it", otherwise "Nobody told them to get out"; both "Much slower to that button and they'd have been in Hall 2 when Bank B went" |
+| No alarm, no vent | none | `closing` "The nine on the night crew... went home at six", then the unwarned near miss: ally "You never asked him to sound it", otherwise "Nobody told them to get out"; both "Any later on that button and they'd have been in Hall 2 when Bank B went" |
 | Vent with crew in Hall 2 | crew_lost, casualties_occurred | credits "CASUALTIES: the Hall 2 night crew, and the dropped feed"; `closing` "Nine in Hall 2, and two more on the feed" |
 | Vent, crew out | casualties_occurred | credits "CASUALTIES: two on the dropped feed. Hall 2 was empty when it went"; `closing` "Two on the feed before the grid caught up. It could have been fifty." |
 | Vent on the early-alarm clock | vented_by_alarm_clock | `closing` "Your alarm started his clock. Bank B and two on the feed are what it cost." |
