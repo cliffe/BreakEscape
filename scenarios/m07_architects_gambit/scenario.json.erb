@@ -1697,7 +1697,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "door_unlock_attempt",
               "condition": "data.connectedRoom === 'scada_control' && !globalVars.scada_password_found && !globalVars.scada_door_reached",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "That door's on a password. Elena in the server hall knows it, and their listener leaks it once you put its flag through the relay." }
+              "sendTimedMessage": { "delay": 1500, "message": "That door's on a password. Elena in the server hall knows it, and the listener on the attack host leaks it too." }
             }
           ],
           "itemsHeld": [
