@@ -241,7 +241,7 @@ Tomasz Wrona: The sea is strange tonight. Flat as a plate, and the gulls won't s
     ~ se_influence(5, "talk")
 }
 Tomasz Wrona: My pipe, yes. Gwen won't have it indoors, so I smoke on the terrace by the old sea steps, like a criminal.
-Tomasz Wrona: My tin is in my coat in the cloakroom, which is the worst place for it. Never mind.
+Tomasz Wrona: My tin is in my coat pocket, and the coat stays on my back. Cloakrooms lose things.
 -> hub.topics
 
 === wrona_show ===
