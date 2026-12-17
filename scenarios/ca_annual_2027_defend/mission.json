@@ -1,7 +1,7 @@
 {
   "display_name": "Year-end review: spot it",
   "playtest": "draft",
-  "description": "An awareness edition of about 10 minutes for all staff, on the defending side only. A mixed run of the year's messages across email, calls, a voicemail, a text, a sign-in prompt and a web page, from three companies. In the Annual refresher course, the final check follows it. Each answer is explained, and reporting when you're unsure is always fine and never marked down.",
+  "description": "An awareness edition of about 10 minutes for all staff, on the defending side only. Work through a mixed run of the year's messages from several companies, across email, a sign-in prompt, calls, a web page, a text and a voicemail, deciding how to handle each and what stood out. In the Annual refresher course, the final check follows it. Each answer is explained, and reporting when you're unsure is always fine.",
   "difficulty_level": 1,
   "scoring": "completion",
   "resultGlobal": "episode_core_17_annual_2027_defend_defend_percent",
