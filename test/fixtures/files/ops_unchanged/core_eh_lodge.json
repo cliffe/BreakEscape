@@ -3107,7 +3107,7 @@
               "x": 7.62,
               "y": 6.25
             },
-            "observations": "A duffel beside a bar stool.",
+            "observations": "Wrona's duffel. He keeps it at his feet.",
             "routeFacts": [
               "lodge_wrona_m"
             ],
@@ -24858,7 +24858,7 @@
                 },
                 "takeable": false,
                 "difficulty": "easy",
-                "observations": "A duffel beside a bar stool.",
+                "observations": "Wrona's duffel. He keeps it at his feet.",
                 "hasContents": true,
                 "routeObject": true,
                 "referenced": true
