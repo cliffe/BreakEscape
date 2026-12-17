@@ -22,15 +22,21 @@ VAR hub_quiet = false
 
 === challenge ===
 ~ coyote_challenges += 1
-{coyote_challenges == 1:
+// Friction item 7: the recheck (a sighting after a cover was given) happens once per game.
+// old_coyote_recheck_done is a persistent global in his skipIfGlobal, so a reload, which
+// clears the sighting cooldown, cannot bring "Still auditing?" back.
+{coyote_challenges == 1 and not old_coyote_cover_given:
     Cody Old Coyote: Hold on, sis, I'll call you back. Hey. Building's closed. Who let you in? #delivery: first sentence into the phone, then sharper, to a stranger
 - else:
     {
     - coyote_cover == "auditor":
+        #set_global:old_coyote_recheck_done:true
         Cody Old Coyote: Still auditing?
     - coyote_cover == "contractor":
+        #set_global:old_coyote_recheck_done:true
         Cody Old Coyote: Still fixing the shredder?
     - else:
+        #set_global:old_coyote_recheck_done:true
         Cody Old Coyote: You again.
     }
 }
