@@ -775,7 +775,7 @@ Stair's open. Workshop floor's below you.
     Sterling's still on the line. She has something on Vos.
 }
 Netherton sweeps the whole place at six. Whoever you leave standing up there, he collects.
-Up the stair, along the walkway, the lock's at the far end. He's jamming me.
+Up the stair, along the walkway, the lock's at the far end. He'll jam me in there.
 You're on your own for one room. I'll be at the door.
 -> hax_close_und
 
