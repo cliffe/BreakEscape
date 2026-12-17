@@ -2,14 +2,22 @@
 // shown over an open minigame instead of being held until it closes. Without the flag every bark is
 // held exactly as before. Used for the eh_lodge owner's return warning (npc_return_warning).
 // Run with: node --test test/js/bark-over-minigame.test.mjs
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { JSDOM } from 'jsdom';
 
-for (const k of ['log', 'info', 'debug', 'warn']) console[k] = () => {};
+// Globals this file sets are put back afterwards (the console too)
+const savedGlobals = {};
+for (const k of ['window', 'document', 'requestAnimationFrame', 'AudioContext']) savedGlobals[k] = Object.getOwnPropertyDescriptor(globalThis, k);
+const savedConsole = {};
+for (const k of ['log', 'info', 'debug', 'warn']) { savedConsole[k] = console[k]; console[k] = () => {}; }
+after(() => {
+    for (const [k, d] of Object.entries(savedGlobals)) { if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; }
+    for (const [k, f] of Object.entries(savedConsole)) console[k] = f;
+});
 const here = dirname(fileURLToPath(import.meta.url));
 const js = join(here, '../../public/break_escape/js');
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
@@ -72,4 +80,6 @@ test('npc-manager passes the flag only when a mapping sets it true, and the lane
     assert.match(mgr, /config\.overMinigame === true \? \{ overMinigame: true \} : \{\}/);
     const css = readFileSync(join(js, '../css/npc-barks.css'), 'utf8');
     assert.match(css, /minigame-holds-barks :is\(#npc-bark-container, #npc-speech-container\):has\(\.npc-bark--over-minigame\)\s*\{\s*z-index: 2002 !important/);
+    // m8: older barks in the lifted lane stay hidden
+    assert.match(css, /:has\(\.npc-bark--over-minigame\) > \.npc-bark:not\(\.npc-bark--over-minigame\)\s*\{\s*visibility: hidden/);
 });

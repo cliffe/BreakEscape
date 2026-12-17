@@ -55,6 +55,12 @@ body.minigame-holds-barks :is(#npc-bark-container, #npc-speech-container):has(.n
   z-index: 2002 !important;
 }
 
+/* The lane is lifted for the one line only: barks already showing when the minigame opened (sent
+   under it, D5) stay out of sight while it is up, and sit under the minigame again afterwards. */
+body.minigame-holds-barks :is(#npc-bark-container, #npc-speech-container):has(.npc-bark--over-minigame) > .npc-bark:not(.npc-bark--over-minigame) {
+  visibility: hidden;
+}
+
 /* An open dialog or modal (tutorial, confirm, pause menu, preferences, the ending)
    keeps both bark lanes under it, so a line never covers its buttons and a phone text never
    takes a tap meant for them (review R1 M1). New barks wait for it to close (npc-barks.js);

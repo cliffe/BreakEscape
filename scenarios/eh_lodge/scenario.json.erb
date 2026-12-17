@@ -1442,9 +1442,10 @@
             {
               "_comment": "Catch window: awayTiming.warnLeadSeconds before Menon turns for home the engine emits npc_return_warning; this is what he says. overMinigame shows it over an open lockpick. Appended last so mapping indices stay stable.",
               "eventPattern": "npc_return_warning:ded_l_menon",
-              "cooldown": 0,
+              "condition": "globalVars.lodge_away_ded_l_menon",
+              "cooldown": 20000,
               "overMinigame": true,
-              "bark": "Right, that's sorted. Back to my bag."
+              "bark": "Right. Back to my bag."
             }
           ]
         }
