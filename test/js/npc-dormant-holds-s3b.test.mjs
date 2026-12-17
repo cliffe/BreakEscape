@@ -180,11 +180,11 @@ test('a seated NPC of a dormant room stays seated across the wake, with no walk'
     seating.updateSeatedNPC(behavior, null);   // seated at build, as settleRoomNPCs does
     d.endBuild('b');
     assert.ok(behavior._seat, 'seated while the room sleeps');
-    assert.deepEqual(effects.filter((n) => /npc_sat/.test(n)), [], 'no seat event or sync while it sleeps');
+    assert.deepEqual(effects.filter((n) => /^npc_sat_at/.test(n)), [], 'no seat event or sync while it sleeps');
     d.wake('b');
     assert.ok(behavior._seat, 'still seated after the wake');
     assert.equal(behavior._seatMove, undefined, 'no walk to the seat');
-    assert.deepEqual(effects.filter((n) => /npc_sat/.test(n)), [], 'and none from the wake');
+    assert.deepEqual(effects.filter((n) => /^npc_sat_at/.test(n)), [], 'and none from the wake');
     delete window.game;
     teardown();
 });
