@@ -1002,15 +1002,22 @@ export class NPCNeedsSystem {
         const band = m.cfg.tempt;
         const rows = [];
         for (const id of reachable) {
-            const s = this.states.get(id);
-            const p = this.world.npcPos(id);
-            if (!s || !p || p.roomId !== o.roomId) continue;
-            const st = this.world.npcStatus(id) || {};
-            if (st.ko || st.hostile || st.hidden) continue;
-            const hungry = m.satisfies.some(n => s.needs[n] && s.levels[n] <= Math.min(95, s.needs[n].urgentAt + band));
-            if (hungry) rows.push({ id, d: Math.hypot(p.x - o.x, p.y - o.y) });
+            const p = this._lureMemberPos(id, o, m);
+            if (p) rows.push({ id, d: Math.hypot(p.x - o.x, p.y - o.y) });
         }
         return rows.sort((a, b) => a.d - b.d || (a.id < b.id ? -1 : 1)).map(r => r.id);
+    }
+
+    /** The NPC's position when it is a live lure member now (in the drop's room, in the band, not KO'd, hostile or hidden), else null. */
+    _lureMemberPos(id, o, m) {
+        const s = this.states.get(id);
+        const p = this.world.npcPos(id);
+        if (!s || !p || p.roomId !== o.roomId) return null;
+        const st = this.world.npcStatus(id) || {};
+        if (st.ko || st.hostile || st.hidden) return null;
+        const band = m.cfg.tempt;
+        const hungry = m.satisfies.some(n => s.needs[n] && s.levels[n] <= Math.min(95, s.needs[n].urgentAt + band));
+        return hungry ? p : null;
     }
 
     /**
@@ -1024,10 +1031,25 @@ export class NPCNeedsSystem {
         if (!order?.length || this.clockMs >= m.lureUntil) return false;
         const i = order.indexOf(s.npcId);
         const ahead = i < 0 ? order : order.slice(0, i);
+        const o = this.world.getObject(id);
         return ahead.some(n => {
             const t = this.states.get(n);
-            return t && (t.ate[id] || 0) < m.cfg.perPerson;
+            // a member who is full, has left the room, or is KO'd, hostile or hidden will not come
+            return t && (t.ate[id] || 0) < m.cfg.perPerson && !!o && !!this._lureMemberPos(n, o, m);
         });
+    }
+
+    /** True when a lured magnet this NPC knows and could use is held back for a nearer NPC: it waits, it does not park. */
+    _lureWaiting(s, need) {
+        if (!s.knows.size) return false;
+        const shown = this._shownMagnets();
+        for (const id of s.knows) {
+            const m = this._magnets.get(id);
+            if (!m || !m.lureOrder || !shown?.has(id) || m.servings <= 0 || !m.satisfies.includes(need)) continue;
+            if ((s.ate[id] || 0) >= m.cfg.perPerson) continue;
+            if (this._lureBlocked(s, id)) return true;
+        }
+        return false;
     }
 
     /** Find magnets among the loaded objects (a room load, a reload). Not counted as a tick's scan. */
@@ -1219,7 +1241,7 @@ export class NPCNeedsSystem {
         this.world.setGlobal(m.key, m.servings);
         this._worldChanged();
         this._log(s.npcId, 'serving_taken', { target: id, left: m.servings });
-        this._emit(`magnet_serving:${id}`, { npcId: s.npcId, magnetId: id, left: m.servings });
+        this._emit(`magnet_serving:${id}`, { npcId: s.npcId, magnetId: id, left: m.servings, ...(m.cfg.lure ? { lure: m.cfg.lure } : {}) });
         return true;
     }
 
@@ -2238,6 +2260,7 @@ export class NPCNeedsSystem {
             if (!this._free(s, o)) busy = true;
         }
         if (busy) return null;
+        if (need && this._lureWaiting(s, need)) return null;   // lure "nearest": waits for its turn, never parks
         return rejected || { reason: 'no_source' };
     }
 
