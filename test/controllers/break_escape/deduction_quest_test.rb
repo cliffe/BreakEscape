@@ -299,6 +299,32 @@ module BreakEscape
       assert_not_includes view.to_json, 'quest_reveal'
     end
 
+    test 'step labels are public, step kind and id stay private, whoever is dealt the circle' do
+      label = ->(i) { "Step label #{i}" }
+      mutate = lambda do |ded, _s|
+        ded['quests'].each_value do |q|
+          q['steps'].each_with_index { |st, i| st['label'] = label.call(i) }
+        end
+      end
+      %w[A B].each do |fx|
+        game = game_for(fixture: fx, extra: { 'inventory' => [] }, mutate: mutate)
+        [game.deduction_public_view(game.deduction_config), game.deduction_client_case].each do |view|
+          view['quests'].each_value do |q|
+            assert_equal [label.call(0), label.call(1)], q['stepLabels'], "fixture #{fx}: labels sent"
+            assert_empty q.keys - DeductionCase::PUBLIC_QUEST_KEYS, "fixture #{fx}: only public keys"
+          end
+          json = view['quests'].to_json
+          %w[pq_laptop pq_case pq_ross_talked pq_door_log pq_tablet].each { |id| assert_not_includes json, id, "#{id} stays private" }
+          %w[kind signed_in unlocked log_read].each { |k| assert_not_includes json, "\"#{k}\"", k }
+        end
+      end
+    end
+
+    test 'a quest with no step labels sends no stepLabels' do
+      game = game_for
+      game.deduction_public_view(game.deduction_config)['quests'].each_value { |q| assert_not q.key?('stepLabels') }
+    end
+
     test 'favour stays unchanged for a case without quests' do
       s = DeductionCaseScenario.scenario
       assert_nil s.dig('social', 'deduction', 'quests')
