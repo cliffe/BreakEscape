@@ -2285,7 +2285,8 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
             "grumble": { "lines": ["Seriously? Not tonight.", "I'll sulk at my desk, then."], "requireGlobal": { "floor_staff_upset": false } }
           },
           "globalVarOnKO": "trader_ko",
-          "behavior": { "hostile": { "leash": true } },
+<%# Bystander counter-hit (delta fix 1): 2, below the checkpoint guard's 3. Engine default is 10. %>
+          "behavior": { "hostile": { "leash": true, "attackDamage": 2 } },
           "taskOnKO": "question_the_trader",
 <%# Office life (PLAN 2.5): Dani is free (no itemsHeld, no beat needs him at post). Post is his first-meeting
     tile. caffeine starts at 100 and decays slowly, so he is at post when first met; the two mapped breaks
@@ -2331,12 +2332,15 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
             { "with": "tomasz_wisniewski", "knot": "ex_floor_after_satoshi", "requireGlobal": { "monitoring_enabled": true, "irina_taken": true, "floor_staff_ko": false, "floor_staff_upset": false } }
           ],
           "globalVarOnKO": "lerato_ko",
-          "behavior": { "hostile": { "leash": true } },
+<%# Bystander counter-hit (delta fix 1): 2, below the checkpoint guard's 3. Engine default is 10. %>
+          "behavior": { "hostile": { "leash": true, "attackDamage": 2 } },
           "seated": true,
           "needsHome": "lerato_desk",
           "needsRooms": ["trading_floor"],
           "needsCompany": { "groups": ["late_floor"] },
+<%# Delta fix 1: a work need on her own desk (satisfies work) so seated work plays the typing loop. %>
           "needs": {
+            "work": { "initial": 58, "decayPerMin": 20, "urgentAt": 55, "jitterPct": 20 },
             "caffeine": { "initial": 70, "decayPerMin": 8, "urgentAt": 40, "jitterPct": 20 },
             "hunger": { "initial": 75, "decayPerMin": 6, "urgentAt": 40, "jitterPct": 20 }
           },
@@ -2371,12 +2375,15 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
             { "with": "trader_npc", "knot": "ex_dani_tomasz_late_shift", "requireGlobal": { "irina_arrested": false, "floor_staff_ko": false, "floor_staff_upset": false } }
           ],
           "globalVarOnKO": "tomasz_ko",
-          "behavior": { "hostile": { "leash": true } },
+<%# Bystander counter-hit (delta fix 1): 2, below the checkpoint guard's 3. Engine default is 10. %>
+          "behavior": { "hostile": { "leash": true, "attackDamage": 2 } },
           "seated": true,
           "needsHome": "tomasz_laptop",
           "needsRooms": ["trading_floor"],
           "needsCompany": { "groups": ["late_floor"] },
+<%# Delta fix 1: a work need on his own laptop (satisfies work) so seated work plays the typing loop. %>
           "needs": {
+            "work": { "initial": 62, "decayPerMin": 20, "urgentAt": 55, "jitterPct": 20 },
             "caffeine": { "initial": 65, "decayPerMin": 8, "urgentAt": 40, "jitterPct": 20 },
             "hunger": { "initial": 80, "decayPerMin": 6, "urgentAt": 40, "jitterPct": 20 }
           },
@@ -2410,7 +2417,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "id": "lerato_desk",
           "name": "Lerato's Desk",
           "takeable": false,
-          "affordance": { "useFrom": { "dx": 0, "dy": 2 } },
+          "affordance": { "satisfies": "work", "restores": 40, "useSeconds": 40, "useFrom": { "dx": 0, "dy": 2 } },
           "observations": "A trading-floor desk with a desk phone and a mug ring on the blotter."
         },
 <% 6.times do |n| %>
@@ -2466,7 +2473,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
             { "condition": "globalVars.tomasz_laptop_owner_away", "value": "OVERNIGHT APP SUPPORT QUEUE\n\nQueue: quiet. Two tickets open.\n\n1. App crashes on launch after the last update. Waiting on the app engineer.\n2. Notification arrives twice. Low priority.\n\nCaller waiting on line two. Marked: call back." }
           ],
           "observations": "A laptop open on a support ticket queue.",
-          "affordance": { "useFrom": { "dx": 0, "dy": 1 } }
+          "affordance": { "satisfies": "work", "restores": 40, "useSeconds": 40, "useFrom": { "dx": 0, "dy": 1 } }
         },
 <%# Slice 4: Lerato's desk phone and the spare phone that rings it (PLAN 3.1, 4 L2). Both base type phone, no
     position, so they claim the Tiled phones in order (phone1 at 7.6,3.6 then phone3 at 7.6,5.2). %>
