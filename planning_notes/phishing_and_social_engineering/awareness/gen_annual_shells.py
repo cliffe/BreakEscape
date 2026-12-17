@@ -373,7 +373,7 @@ CFG = {
     'kiosk': ('A touch-screen kiosk with eight messages from across the year, waiting to be checked.',
               'A touch-screen kiosk with the year in review. Episode finished.'),
     'display': 'Year-end review: spot it',
-    'desc': "An awareness edition of about 10 minutes for all staff, on the defending side only. Work through a mixed run of the year's messages from several companies, across email, a sign-in prompt, calls, a web page, a text and a voicemail, deciding how to handle each and what stood out. In the Annual refresher course, the final check follows it. Each answer is explained, and reporting when you're unsure is always fine.",
+    'desc': "An awareness edition of about 10 minutes for all staff, on the defending side only. A mixed run of the year's messages across email, calls, a voicemail, a text, a sign-in prompt and a web page, from three companies. In the Annual refresher course, the final check follows it. Each answer is explained, and reporting when you're unsure is always fine and never marked down.",
     'minutes': 10,
     'conclusion': ('Year in review done', "You've worked through the year's messages. The debrief goes through each one."),
 }
@@ -416,7 +416,6 @@ def main():
         f.write('\n')
     meta = with_title_art(meta, mission)
     meta = awareness_deploy.with_result_fields(meta, sc)
-    meta = awareness_deploy.with_lab_sheet_url(meta, mission)
     with open(os.path.join(d, 'mission.json'), 'w') as f:
         json.dump(meta, f, indent=2, ensure_ascii=False)
         f.write('\n')
