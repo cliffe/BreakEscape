@@ -2843,7 +2843,8 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "currentKnot": "start",
           "globalVarOnKO": "analyst_ko",
           "taskOnKO": "question_the_analyst",
-          "behavior": { "hostile": { "leash": true } }
+<%# Bystander counter-hit (delta fix 1): 2, below the checkpoint guard's 3. Engine default is 10. %>
+          "behavior": { "hostile": { "leash": true, "attackDamage": 2 } }
         }
       ],
       "objects": [
