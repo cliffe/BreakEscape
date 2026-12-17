@@ -220,7 +220,7 @@
    "picks": [
     "Where do I stand",
     "Right",
-    "Bring me in",
+    "Call me",
     "Nothing right now"
    ]
   },
@@ -251,7 +251,7 @@
   {
    "talk": "phone",
    "picks": [
-    "Bring me in",
+    "Call me",
     "Not yet",
     "Nothing right now"
    ]
