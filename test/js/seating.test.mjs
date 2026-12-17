@@ -2364,7 +2364,7 @@ test('R2 m3: unseatNPC pushes a loose swivel chair back, never a fixed one', () 
 function unseatRig(state) {
     const rig = labSeatRig(204);
     const chair = Object.assign(swivel('chair-white-1-rotate', 3), { x: 196, y: 156, width: 16, height: 26, depth: 190, active: true,
-        objectId: 'duty_chair', scene: { textures: { exists: () => false } } });
+        objectId: 'duty_chair', scaleX: 1, scaleY: 1, displayOriginX: 0, displayOriginY: 0, scene: { textures: { exists: () => false } } });
     chair.body = { enable: true, immovable: false, offset: { x: 0, y: 18 }, width: 16, height: 8, velocity: { x: 0, y: 0 },
         x: 196, y: 176, setVelocity(x, y) { this.velocity.x = x; this.velocity.y = y; }, reset() {} };
     window.rooms = { open_plan: { objects: { duty_chair: chair } } };
