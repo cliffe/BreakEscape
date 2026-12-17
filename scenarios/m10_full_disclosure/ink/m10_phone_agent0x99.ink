@@ -759,8 +759,8 @@ Stair's open. Workshop floor's below you.
 -> hax_close_way
 
 // OT §4.4, arc §6.3 item 8 and §6.5. Named gallery_open_call: the contract's
-// "gallery_open" is also a global, and ink rejects the clash. disableClose: true, lines only, so a
-// re-open replays it. The warnings she owes, then the sweep line and the next
+// "gallery_open" is also a global, and ink rejects the clash. Rung, not forced (x and End call are
+// available), lines only, so a re-open replays it. The warnings she owes, then the sweep line and the next
 // door, unless Malhotra's relay is gone: then static after the warnings.
 === gallery_open_call ===
 // lint: call-knot
@@ -778,8 +778,7 @@ Stair's open. Workshop floor's below you.
     Sterling's still on the line. She has something on Vos.
 }
 Netherton sweeps the whole place at six. Whoever you leave standing up there, he collects.
-Up the stair, along the walkway, the lock's at the far end. He'll jam me in there.
-You're on your own for one room. I'll be at the door.
+Stair, walkway, lock at the far end. The gallery jams my signal, so for one room you're on your own.
 -> hax_close_und
 
 // The by-hand cut (CONTRACT §1.6), HaX's voice. Her own guarded resume knot:
