@@ -756,9 +756,12 @@
 
 /* Voiced call, one skip press counted: says a second press skips to the choices. Pixel font, 2px border, no radius. */
 .phone-voice-skip-hint {
+    /* Top of the call screen, under the ON CALL bar: clear of the caption (live proof 2 found it covering caption line 2 at bottom right). */
     position: absolute;
-    right: 14px;
-    bottom: 10px;
+    top: 96px;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
     z-index: 101;
     padding: 2px 8px;
     background: #000;
@@ -768,7 +771,7 @@
     font-size: 16px;
     line-height: 1.2;
     letter-spacing: 0.05em;
-    text-align: right;
+    text-align: center;
     pointer-events: none;
     -webkit-font-smoothing: none;
     font-smooth: never;
