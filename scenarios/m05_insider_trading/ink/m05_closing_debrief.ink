@@ -233,7 +233,7 @@ Narrator: SAFETYNET headquarters, Thursday, nine o'clock. HaX has your report up
 {
 - halloran_accused:
     Agent HaX: The final upload stopped at ninety-nine per cent. Most of the rotation windows were in the last of it, and they never went.
-    Agent HaX: One region's did: when Security moved on Dr Halloran, he brought the upload forward. The Home Office is re-keying the East of England a month early.
+    Agent HaX: One region's window did go. When Security moved on Dr Halloran, he brought the upload forward. The Home Office is re-keying the East of England a month early.
 // Struggling run A (D1): Security's breaker stopped it, at 99.
 - torres_called_in:
     Agent HaX: The final upload stopped at ninety-nine per cent, when the data-centre breaker went. The rotation windows were in the last of it, and they never went.
