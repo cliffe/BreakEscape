@@ -3661,7 +3661,7 @@ def room_aes_dock():
 # room_ceo are untouched. Coordinates: x = left edge, y = feet.
 # ---------------------------------------------------------------------------
 
-def _trading_desk(r, x, feet, monitors, extras=(), chairs=True, chair="chair-grey-4", chair_dx=(12, 44)):
+def _trading_desk(r, x, feet, monitors, extras=(), chairs=True, chair="chair-grey-4"):
     """A steel trading desk (zds_desk1, 78x39) with its monitors and clutter on it
     (name, x_frac, surface_frac; the first in `monitors` is placed first, so a
     scenario pc claims it), and two mesh chairs seen from behind, tucked in at the
@@ -3674,8 +3674,8 @@ def _trading_desk(r, x, feet, monitors, extras=(), chairs=True, chair="chair-gre
         r.on(d, name, xf, sf, layer=layer[0] if layer else "table_items")
     if chairs:
         dy = 12 if chair in ("chair-grey-4", "chair-darkgray-1") else 18
-        for cdx in chair_dx:
-            r.item(chair, float(x + cdx), float(feet + dy))
+        r.item(chair, float(x + 12), float(feet + dy))
+        r.item(chair, float(x + 44), float(feet + dy))
     return d
 
 
@@ -3706,20 +3706,20 @@ def room_hce_trading():
     # is the Trading Workstation
     _trading_desk(r, 180, 138, [("pc10", 0.36, 0.42), ("pc6", 0.76, 0.42)],   # pc10 clear of Irina's tap frame (c2 TR-2)
                   [("phone1", 0.95, 0.40), ("coffee_cups1", 0.06, 0.38)])
-    # the east chair sits 8 px west (x 72, as the desk below): at x 80 its body closed the lane mouth for
-    # the walk grid, so Tomasz's seat walk snapped to a cell behind the desk edge and he stood stuck
-    # after his coffee trip (m06 delta diag)
     _trading_desk(r, 36, 138, [("pc8", 0.24, 0.40), ("pc11", 0.56, 0.40), ("laptop1", 0.86, 0.44)],
-                  [("energy_cans1", 0.04, 0.30)], chair_dx=(12, 36))
+                  [("energy_cans1", 0.04, 0.30)])
     _trading_desk(r, 36, 190, [("pc6", 0.28, 0.42), ("pc8", 0.66, 0.40)],
                   [("notes3", 0.92, 0.42, "conditional_table_items"), ("office-misc-headphones", 0.06, 0.34)])
     _trading_desk(r, 180, 190, [("pc11", 0.24, 0.40), ("pc6", 0.62, 0.42)],
                   [("phone3", 0.92, 0.40), ("office-misc-cup", 0.04, 0.34)])
     # the head trader's six-screen station closes the east bank (cycle 2, TR-1)
     r.table("hce_trading_station1", 194.0, 246.0, kind="objects")   # x 194-254: 8 px further from the trader (c5 walk F3)
-    # bins at the desk ends on the aisle side
-    r.item("bin1", 116.0, 138.0)
-    r.item("bin4", 116.0, 190.0)                     # (not at the east desks: the trader stands at x 144-176)
+    # bins at the desk ends on the aisle side. They sit by each desk's outer corner (bin1 top-level with the
+    # back row, bin4 just below the front row), not in the lane between the rows: a seated worker's walk
+    # in and out of the chairs runs along that lane (y 246-233 world) and brushed the bins' physics bodies
+    # (Tomasz walk_stuck, m06 delta diag)
+    r.item("bin1", 116.0, 118.0)
+    r.item("bin4", 116.0, 209.0)                     # (not at the east desks: the trader stands at x 144-176)
     # the west bank's third row is the coffee and print point
     r.item("photocopier1", 36.0, 244.0)
     r.item("coffee_station1", 74.0, 242.0)
