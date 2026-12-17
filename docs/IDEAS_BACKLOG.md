@@ -410,3 +410,6 @@ The north-door tiles of `room_qdc_break`, `room_qdc_lab`, `room_qdc_security` an
 
 ## Hung-up forced story calls leave nothing to call back (MI1 m10, 17 Dec)
 When the player ends a forced story call early (End call, back arrow, X), the engine treats it as their own hang-up, not a missed call, so no Call back appears. If the call's choice is still owed, the story can stall until a reload (m10 Ghost, fixed per scenario with a `call` entry, as m05 return_contact does). Engine option: a forced call whose required knot did not finish always leaves a callback on that contact.
+
+## Container note viewer (eh_lodge playtest leg 3, 17 Dec 2026)
+Container note viewer: read several notes from one container without closing each viewer (eh_lodge playtest leg 3, 17 Dec 2026). No "take all" or read-all exists in `container-minigame.js` today.
