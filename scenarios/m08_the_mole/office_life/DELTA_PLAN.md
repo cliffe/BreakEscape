@@ -60,13 +60,13 @@ No NPC is free. Nobody gets a new need.
 ## 1. Aim and tier
 
 Tier stays (room tone, one bark, a two-person relief watch on the ops floor). m08 is a frightened, still building at night; a busier office would add apparent suspects (November `HANDOVER.md` findings 1 to 5, still true). Changes:
-- leashes on eight story and witness fighters, so copy that says where a fight ends is true (2.2);
+- leashes on eight story and witness fighters, with a 96 px chase range for Vector and the analyst, so copy that says where a fight ends is true (2.2);
 - a hit on any bystander is latched, gets one HaX text if it has none, and leaves a credits line (4.1);
 - a fight on the ops floor silences the watch (4.2);
 - one upset line for the analyst (6.2);
 - live checks (10).
 
-The lock and key structure does not move. No new rooms, NPCs or objects. One new voiced line, one HaX text (written, not voiced), five credits lines. VM flags stay required. `mission.json` stays `"playtest": "not_ready"`.
+The lock and key structure does not move. No new rooms, NPCs or objects. One new voiced line, two HaX text mappings carrying one message (written, not voiced), five credits lines. VM flags stay required. `mission.json` stays `"playtest": "not_ready"`.
 
 ## 2. People
 
@@ -78,13 +78,15 @@ The lock and key structure does not move. No new rooms, NPCs or objects. One new
 
 ### 2.2 Leashes
 
-Add `"leash": true` to the existing `behavior.hostile` object of each NPC below, as the first key, keeping every other key as it is. No `chaseRange`: the default comes from `combat-config.js:99` (400 px); `chaseAcrossRooms` stays false, so a leashed NPC also gives up when the player leaves its room, and walks back to its post (`npc-chase-leash.js`).
+Add `"leash": true` to the existing `behavior.hostile` object of each NPC below, as the first key, keeping every other key as it is. `chaseAcrossRooms` stays false, so a leashed NPC gives up when the player leaves its room and walks back to its post (`npc-chase-leash.js`). A leashed NPC without `chaseRange` uses the default from `combat-config.js:99` (400 px), which covers a whole 320 px room, so inside its own room it never gives up. That suits the Director, the three suspects in their own rooms and the break-room agent, whose rooms hold no one else to protect.
+
+Vector and the analyst share the ops floor with the relief watch, so each also gets `"chaseRange": 96` as the second key, as Julian and Agnieszka have. Without it, a leashed Vector (aggro 160 px by default) would follow the player across the floor to the analyst's desk (about 119 px from his post) and to the cooler. With it, he stays within 96 px of his post, and the analyst's desk is outside his reach. The analyst gets the same 96 px so a punched analyst does not chase to the cooler. Julian's and Agnieszka's own 96 px is unchanged. Julian and Agnieszka stand 48 px apart, so a fight with one is within reach of the other's post.
 
 | NPC | Hostile block now |
 |---|---|
 | `director_netherton` | `:1558` |
-| `agent_vector` | `:1752` |
-| `background_analyst` | `:1807` |
+| `agent_vector` | `:1752` (also `chaseRange: 96`) |
+| `background_analyst` | `:1807` (also `chaseRange: 96`) |
 | `agent_phantom` | `:2015` |
 | `agent_nightshade` | `:2297` |
 | `background_agent` | `:2610` |
@@ -95,7 +97,7 @@ ATHENA and HaX never close in (`aggroDistance: 1`), so their leash changes nothi
 
 What the leash fixes, all copy already shipped: "He's slower and stays in his office" (`:1055`, `:1061`); the Director's keycard drops in his office on a KO, where the credits line "picked up off his office floor" (`:273`) and HaX's KO relay expect it; the KO and struck credits that name a room (`:242` to `:292`). A punched NPC stays hostile as before; m08 never calms hostility (comment `:1001` to `:1003`), so the leash closes no route.
 
-Combat golden: `test/fixtures/combat_stats_golden.json` lists m08 fighters. Regenerate it the way m03 did for Ffion, and check the diff shows only `leash` on these eight.
+Combat golden: `test/fixtures/combat_stats_golden.json` lists m08 fighters. Regenerate it with `node tools/combat-stats-dump.mjs --write` (the way m03 did for Ffion) and check the diff shows only the eight `leash` flips plus `chaseRange` 96 on `agent_vector` and `background_analyst`.
 
 ### 2.3 Everyone else
 
@@ -121,23 +123,28 @@ Latches, the same set-and-clear pair m08 uses for the Director (`:1029` to `:104
             { "eventPattern": "npc_hostile_state_changed", "condition": "data.npcId === '<%= id %>' && data.isHostile === false && data.reset === true", "cooldown": 0, "setGlobal": { "<%= latch %>": false } },
 <% end %>
 ```
-Then one text for the watch, who have none:
+Then one text for the watch, who have none. Mapping conditions accept only `&&`-joined terms (`safeEvaluateCondition`, `npc-manager.js`; the scenario's own comment at `:1146` says the same), so "either officer" is two mappings, one per officer. Each is `onceOnly` and is blocked when the other officer's latch is already set, so the pair send one text between them whichever is hit first. They go after the ten latch mappings:
 ```
-            { "_comment": "Office-life delta 4.1: the watch get one text between them. Written, not voiced.",
+            { "_comment": "Office-life delta 4.1: the watch get one text between them, from whichever officer is hit first. Written, not voiced.",
               "eventPattern": "npc_hostile_state_changed",
-              "condition": "(data.npcId === 'julian_sallow' || data.npcId === 'agnieszka_duda') && data.isHostile === true && data.restored !== true",
+              "condition": "data.npcId === 'julian_sallow' && data.isHostile === true && data.restored !== true && globalVars.agnieszka_hostile !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1000, "message": "That's the night watch. They're no part of this. They won't follow you off the floor: leave them be." } },
+            { "eventPattern": "npc_hostile_state_changed",
+              "condition": "data.npcId === 'agnieszka_duda' && data.isHostile === true && data.restored !== true && globalVars.julian_hostile !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 1000, "message": "That's the night watch. They're no part of this. They won't follow you off the floor: leave them be." } },
 ```
 - The text is true at any point after the pair appear (they do not exist before the audit) and claims no tip-off. A KO still sends the existing tip-off text (`:1277` to `:1290`), which comes after this one.
 - The analyst, the off-duty agent, ATHENA and HaX already get texts from `:1042` to `:1083`; no second text.
+- The other officer's latch is read, not the officer's own, so the order of the latch mappings and the text mappings in one event does not matter.
 - Mind the comma after the last existing entry (`:1328`) and none after the new last entry.
 
 Credits, in `m08_credits` (`:224` to `:302`), "ON THE RECORD" section. Each goes directly after the matching KO line; credits are read in order, not by index:
 ```
 { "text": "A JUNIOR ANALYST: Struck at her desk, and left standing.", "style": "warning", "condition": "globalVars.analyst_hostile && !globalVars.analyst_ko" },
 { "text": "AN OFF-DUTY AGENT: Struck in the break room, and left standing. A witness, not a suspect.", "style": "warning", "condition": "globalVars.offduty_agent_hostile && !globalVars.offduty_agent_ko" },
-{ "text": "THE NIGHT WATCH: Struck at the duty desk, and left standing.", "style": "warning", "condition": "(globalVars.julian_hostile || globalVars.agnieszka_hostile) && !globalVars.julian_ko && !globalVars.agnieszka_ko" },
+{ "text": "THE NIGHT WATCH: Struck on duty, and left standing.", "style": "warning", "condition": "(globalVars.julian_hostile || globalVars.agnieszka_hostile) && !globalVars.julian_ko && !globalVars.agnieszka_ko" },
 { "text": "ATHENA: Her reception avatar, struck. She logged it.", "style": "warning", "condition": "globalVars.athena_hostile && !globalVars.athena_ko" },
 { "text": "AGENT HAX: Struck by her own agent in the break room.", "style": "warning", "condition": "globalVars.hax_hostile && !globalVars.hax_ko" },
 ```
@@ -153,6 +160,7 @@ Two more HaX mappings, appended after 4.1's:
               "eventPattern": "global_variable_changed:vector_hostile", "condition": "value === true", "onceOnly": true, "setGlobal": { "ops_watch_upset": true } },
             { "eventPattern": "global_variable_changed:analyst_hostile", "condition": "value === true", "onceOnly": true, "setGlobal": { "ops_watch_upset": true } }
 ```
+- Between them, 4.2 and the base mappings cover every fight on the ops floor: a hit on either officer (base), a KO of an officer, the analyst or Vector (base), a hit on Vector or on the analyst (these two). Each of the two fires on its latch going true, so one hit is enough.
 - `ops_watch_upset` is never cleared (as built). A fight before the audit means the watch arrive already upset: they open on "Not now, Agent" / "I've nothing to say to you", the bark stays off and the pools are silent. That matches what `vector_ko` already does.
 - The cooler stays on (`offWhen` is `ops_watch_ko`); trips run silently, as the November build chose.
 - `setGlobal` re-emits `global_variable_changed` even when the value does not change. Tests require one false-to-true change of `ops_watch_upset`, not exactly one event.
@@ -169,7 +177,7 @@ Unchanged (gap 3, gap 4).
 
 ### 6.2 The analyst's upset line (one new voiced line)
 
-`m08_background_analyst.ink` declares `VAR ops_watch_upset = false` (synced from the scenario global before the first Continue, `npc-conversation-state.js:503` to `:521`). Her ink never reaches DONE (`back` sets `hub_quiet`, the exit returns to `hub`). The guard goes on the first line of `hub` and the knot follows the m05 shape:
+`m08_background_analyst.ink` does not declare `ops_watch_upset` today (its header says "No globals"), and a scenario global syncs only into a declared `VAR` (`npc-conversation-state.js:503` to `:521`, before the first Continue). The builder adds `VAR ops_watch_upset = false` beside `hub_quiet` and `met`, and updates the header comment (no longer "No globals": it reads `ops_watch_upset`). Her ink never reaches DONE (`back` sets `hub_quiet`, the exit returns to `hub`). The guard goes on the first line of `hub` and the knot follows the m05 shape:
 ```
 === hub ===
 { ops_watch_upset and not hub_quiet: -> upset }
@@ -188,7 +196,7 @@ Junior Analyst: I saw that. I'm not saying a word to anyone. Please, just go.
 
 ## 7. Sync budget
 
-Five new booleans, false to true and back only on a Restart reset. Thirteen new HaX mappings: ten latch mappings, one text, two upset setters. `npc_hostile_state_changed` and `global_variable_changed` are not office-life events, so V8 office-life onceOnly mappings stays 2/10. Nothing new in `player_state`.
+Five new booleans, false to true and back only on a Restart reset. Fourteen new HaX mappings: ten latch mappings, two watch texts (one per officer), two upset setters. `npc_hostile_state_changed` and `global_variable_changed` are not office-life events, so V8 office-life onceOnly mappings stays 2/10. Nothing new in `player_state`.
 
 ## 8. Field names
 
@@ -209,8 +217,8 @@ All existing: `behavior.hostile.leash`, mapping `eventPattern`, `condition`, `co
 - Commit the regenerated m08 dungeon graph. Leave other scenarios' regenerated graphs unstaged; never `git checkout` them.
 - Compile the analyst ink; `tools/run-ink-routes.sh` for m08; dialoguelint on the new line and the HaX text.
 - **Mapping indexes, a pass condition:** every NPC's existing `eventMappings` keep their indexes; HaX's new mappings are its last entries; `ruby tools/check_mapping_index_drift.rb main` passes.
-- New node test `test/js/m08-office-delta.test.mjs` (render the scenario through the validator path, never rails runner): `behavior.hostile.leash === true` on the eight NPCs in 2.2 and not on `nightshade_confrontation`; the five globals declared false; HaX's last thirteen mappings are the 4.1 and 4.2 entries in order; the five credits lines present with their conditions; the analyst ink compiles with the `upset` knot.
-- Grep `test/js` and `test/` for the eight NPC ids, `ops_watch_upset`, the edited credits and `m08_background_analyst`; run the hits (the m08 tests listed by `grep -rln m08_the_mole test/`); regenerate the combat golden (2.2); check Rails goldens for m08 scenario text. Add any new static import to each harness copy list.
+- New node test `test/js/m08-office-delta.test.mjs` (render the scenario through the validator path, never rails runner): `behavior.hostile.leash === true` on the eight NPCs in 2.2 and not on `nightshade_confrontation`; the five globals declared false; HaX's last fourteen mappings are the 4.1 and 4.2 entries in order (ten latches, two watch texts, two setters); each watch-text condition contains no `||` or parentheses; the five credits lines present with their conditions; the analyst ink compiles with the `upset` knot.
+- Grep `test/js` and `test/` for the eight NPC ids, `ops_watch_upset`, the edited credits and `m08_background_analyst`; run the hits (the m08 tests listed by `grep -rln m08_the_mole test/`); regenerate the combat golden (2.2: `node tools/combat-stats-dump.mjs --write`); check Rails goldens for m08 scenario text. Add any new static import to each harness copy list.
 
 ### 10.2 Live proof: small runs
 
@@ -218,10 +226,10 @@ Keyless server from the worktree on port 3903, PID recorded, killed by PID. Fres
 
 | Run | Checks |
 |---|---|
-| R1 Director leash | (a) hit the Director once, walk into the lobby: he stops at or before the door and walks back to (6.8, 6.2) within 3 px; (b) HaX's "stays in his office" text arrives once; (c) knock him out in his office: the keycard drops inside `director_office` bounds, HaX's KO relay rings |
+| R1 Director leash | (a) hit the Director once, walk into the lobby: he stops at or before the door and walks back to (6.8, 6.2) to within 12 px (a home return stops inside 12 px, `npc-behavior.js:4016`); (b) HaX's "stays in his office" text arrives once; (c) knock him out in his office: the keycard drops inside `director_office` bounds, HaX's KO relay rings |
 | R2 Suspect leashes | (a) hit Vector, leave the ops floor by the lobby door: he does not cross it; (b) fresh game, the same for Nightshade from the crypto lab; (c) fresh game, the same for Phantom from intel. Record each NPC's return position |
-| R3 Watch struck | Seed the audit. (a) hit Julian once, leave the floor: `julian_hostile` false to true once, HaX's watch text once, Agnieszka's next talk opens "I've nothing to say to you."; (b) no cooler line or exchange in `barkLog` for 3 min while both still trip to the cooler |
-| R4 Fight on the floor | Seed the audit. (a) hit Vector only: `ops_watch_upset` false to true once; (b) 3 min with the watch in earshot: no pool line, no exchange; (c) the analyst's talk opens on "I saw that..." and exits; a second talk plays it once more and exits (no loop inside one talk) |
+| R3 Watch struck | Seed the audit. (a) hit Julian once and leave the floor: `julian_hostile` false to true once, HaX's watch text once. Wait until Julian is back at his seat, then talk to Agnieszka from the side away from Julian (they sit 48 px apart and Julian's leash is 96 px): her talk opens "I've nothing to say to you."; (b) after the hit, 7 min with the player in earshot of the cooler: no pool line and no exchange in `barkLog`. Both officers cannot trip together here (a hostile officer is skipped by the needs system, `npc-needs.js:1143`, `:5151`), and Agnieszka's own thirst takes about 6.4 min to come due, so 7 min covers one full trip by her alone; record whether she goes, not as a pass condition |
+| R4 Fight on the floor | Seed the audit. (a) hit Vector only: `ops_watch_upset` false to true once; (b) wait outside Vector's aggro radius (160 px from his post) and in earshot of the cooler for 3 min: no pool line, no exchange. Policy for the run: the driver holds block with `window.__test.combat.block(true)` whenever it stands inside Vector's aggro radius, and records health after each check; (c) the analyst's desk is about 119 px from Vector's post, outside his 96 px chase range, so a talk there is safe. The first talk plays her opener (she has not met the player); the second opens on "I saw that..." and exits; a third plays it once more and exits (no loop inside one talk). If she was already met, the first talk opens on it. Note for testers: a Restart reset clears `vector_hostile` and `analyst_hostile` while `ops_watch_upset` stays true, as built; do not log that as a fault |
 | R5 Bystanders | (a) hit the off-duty agent: he stays in the break room, the locker-catch mapping does not fire on a later pick in view (existing `offduty_agent_hostile` gate); (b) fresh game, hit ATHENA: she does not approach or deal damage in 20 s, `athena_hostile` true; (c) fresh game, hit HaX in person: the same, `hax_hostile` true |
 | R6 Credits | Seed the ending through the bridge (`--complete-task` for the main tasks; `--set` does not replay `unlockAim`): (a) analyst and Julian struck, no KO: the analyst and night-watch struck lines, no KO lines; (b) Julian KO and Agnieszka struck: only the night-duty KO line for the watch; (c) nobody touched: none of the five lines |
 | R7 Watch unchanged | No trouble, audit seeded: Julian's bark once, a cooler trip with a pool line, `ex_relief_handover` once (the base behaviour holds after the leashes and new mappings) |
@@ -236,7 +244,7 @@ One run from briefing to credits with office life on: the Director's brief, the 
 2. Slice B (line): 6.2 ink edit, compile, routes, dialogue review, voice. Commit the ink, its compiled JSON and the audio by explicit path.
 3. Slice C (live): 10.2 runs R1 to R7, then 10.3. Fixes as follow-up commits.
 4. Build reviews per the skill: R1 on opus55, then Sonnet deltas; stop at the first clean round.
-5. Docs: a pointer at the top of the November `HANDOVER.md` and `PLAN.md` to the DELTA files. `STORY_FACTS.md` section 4 "ATHENA, Junior Analyst, Julian, Agnieszka": the `ex_the_suite` gate (also `all_flags_submitted`), the watch text, the analyst's upset line; section 6 "Others": the five struck credits lines; section 8: the five new globals. Walkthrough and lab sheet do not change.
+5. Docs: a pointer at the top of the November `HANDOVER.md` and `PLAN.md` to the DELTA files. `STORY_FACTS.md` section 4 "ATHENA, Junior Analyst, Julian, Agnieszka": the `ex_the_suite` gate (also `all_flags_submitted`), the watch text, the analyst's upset line; section 6 "Others": the five struck credits lines; line 196 (`ex_the_suite` needs `all_flags_submitted` as well as `mole_identified`) and the `ops_watch_upset` row near line 300, whose causes become: a hit on an officer, a KO of an officer, the analyst or Vector, a hit on Vector or on the analyst (never cleared); section 8: the five new globals. Walkthrough and lab sheet do not change.
 
 **Fallback.** If a leash makes any story fight unwinnable or lets a KO happen outside the NPC's room (R1, R2), drop the leash on that NPC only and record it; if it is the Director, also change HaX's "stays in his office" texts (`:1055`, `:1061`) to drop that claim.
 
