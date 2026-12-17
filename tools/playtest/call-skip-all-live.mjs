@@ -202,11 +202,14 @@ async function runM10(page, kind) {
         for (const id of Object.keys(window.gameScenario.rooms)) {
             try {
                 const res = await fetch(`/break_escape/games/${g}/room/${id}`);
-                if (res.ok && (await res.text()).includes('"id":"duty_handset"')) return id;
+                const txt = res.ok ? await res.text() : '';
+                (window.__roomStatus = window.__roomStatus || {})[id] = res.status;
+                if (/"id"\s*:\s*"duty_handset"/.test(txt)) return id;
             } catch (e) { /* next room */ }
         }
         return null;
     }, gid);
+    report.roomStatus = await page.evaluate(() => window.__roomStatus);
     report.handsetRoom = room;
     if (!room) throw new Error('duty_handset not found in any room');
     report.path = await walkToRoom(page, room);
