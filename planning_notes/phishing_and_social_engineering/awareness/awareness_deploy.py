@@ -174,3 +174,41 @@ def with_result_fields(meta, scenario):
     if 'resultGlobal' not in out:  # meta had no 'scoring' key
         out.update(rf)
     return out
+
+
+# Student walkthrough links for the shells the later generators write (the first two generators keep
+# their own tables for ca01, ca02 and ca04). Copied from the shipped mission.json files; a shell not
+# listed here carries no lab_sheet_url. Emitted straight after 'collection', as the older tables do.
+_LAB_BASE = 'https://cliffe.github.io/HacktivityLabSheets/labs/cyber_aware/'
+LAB_SHEET_URLS = {
+    'ca00_first_play': _LAB_BASE + 'ca00-first-play/',
+    'ca03_helpdesk_reset_defend': _LAB_BASE + 'ca03-helpdesk-reset/',
+    'ca05_signin_pages_defend': _LAB_BASE + 'ca05-signin-pages/',
+    'ca06_texts_and_qr_defend': _LAB_BASE + 'ca06-texts-and-qr/',
+    'ca07_voice_ceo_defend': _LAB_BASE + 'ca07-voice-ceo/',
+    'ca08_after_the_click_defend': _LAB_BASE + 'ca08-after-the-click/',
+    'ca09_passwords_defend': _LAB_BASE + 'ca09-passwords/',
+    'ca10_downloads_and_fake_checks_defend': _LAB_BASE + 'ca10-downloads-and-fake-checks/',
+    'ca11_misdirected_data_defend': _LAB_BASE + 'ca11-misdirected-data/',
+    'ca14_social_media_defend': _LAB_BASE + 'ca14-social-media/',
+    'ca15_shadow_it_defend': _LAB_BASE + 'ca15-shadow-it/',
+    'ca16_insider_risk_defend': _LAB_BASE + 'ca16-insider-risk/',
+    'ca17_acceptable_use_defend': _LAB_BASE + 'ca17-acceptable-use/',
+    'ca18_credential_attacks_at_scale_defend': _LAB_BASE + 'ca18-credential-attacks-at-scale/',
+    'ca19_malware_and_updates_defend': _LAB_BASE + 'ca19-malware-and-updates/',
+    'ca20_remote_and_mobile_working_defend': _LAB_BASE + 'ca20-remote-and-mobile-working/',
+    'ca_annual_2027_defend': _LAB_BASE + 'ca-annual-2027-defend/',
+}
+
+
+def with_lab_sheet_url(meta, mission):
+    """Return meta with lab_sheet_url inserted right after 'collection' (no-op for an unlisted shell)."""
+    url = LAB_SHEET_URLS.get(mission)
+    if url is None or 'lab_sheet_url' in meta:
+        return meta
+    out = {}
+    for k, v in meta.items():
+        out[k] = v
+        if k == 'collection':
+            out['lab_sheet_url'] = url
+    return out
