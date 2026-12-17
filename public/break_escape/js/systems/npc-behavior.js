@@ -343,7 +343,10 @@ export class NPCBehaviorManager {
 
         this._tickStartWhen();
         for (const [npcId, behavior] of this.behaviors) {
-            if (window.roomDormancy?.isNpcDormant?.(npcId)) continue;   // a previewed room does not move or patrol
+            // A previewed room does not move or patrol. A walk-in walker that spawned in such a room is the
+            // actor, not an occupant (plan 6): it must tick to reach the door, and the door it opens wakes the room.
+            // Without this it stood frozen until the player opened that door (m05 torres_seen, proof-103 run 10).
+            if (window.roomDormancy?.isNpcDormant?.(npcId) && !(behavior._walk && !behavior._walk.done)) continue;
             behavior.update(time, delta, playerPos);
         }
         // NPC walk-in/walk-out (systems/npc-walk.js installs it). A hidden NPC's update
