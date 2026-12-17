@@ -159,6 +159,12 @@
       "optional": false
     },
     {
+      "id": "control_room_door_code_elena",
+      "label": "Control Room Door Code (Elena)",
+      "kind": "item",
+      "optional": false
+    },
+    {
       "id": "action_question_elena",
       "label": "Get the SCADA control room password from Elena",
       "kind": "action",
@@ -405,6 +411,16 @@
     {
       "from": "server_room",
       "to": "npc_elena_rodriguez",
+      "soft": false
+    },
+    {
+      "from": "npc_elena_rodriguez",
+      "to": "control_room_door_code_elena",
+      "soft": false
+    },
+    {
+      "from": "control_room_door_code_elena",
+      "to": "door_scada_control",
       "soft": false
     },
     {

@@ -1,0 +1,8 @@
+{
+ "steps": [
+  { "note": "R78 (m07 hints live proof, friction 1): with the feeders reclosed (breakers_lost false) the sign-off keeps the original line." },
+  { "set": { "grid_saved": true, "flag4_submitted": true, "cascade_armed": true, "breakers_lost": false } },
+  { "talk": "architect", "knot": "sign_off", "picks": [0] },
+  { "said": ["You saved eight point four million people."], "notSaid": ["Twelve substations are still dark"] }
+ ]
+}
