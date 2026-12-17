@@ -1685,6 +1685,7 @@ export default class NPCManager {
         askCueAwayMs: Number(mapping.askCueAwayMs) > 0 ? Number(mapping.askCueAwayMs) : 0,  // how long away counts as walked away (0: the default)
         askCueAwayPx: Number(mapping.askCueAwayPx) > 0 ? Number(mapping.askCueAwayPx) : 0,  // how far (px) counts as walked away (0: the default 256)
         barkDelay: Number(mapping.barkDelay) > 0 ? Number(mapping.barkDelay) : 0,  // ms: the bark alone waits this long (_delayBark)
+        overMinigame: mapping.overMinigame === true,   // a bark shown over an open minigame instead of held (npc-barks.js)
         maxTriggers: mapping.maxTriggers,  // Add max trigger limit
         conversationMode: mapping.conversationMode,  // Add conversation mode (e.g., 'person-chat')
         changeStoryPath: mapping.changeStoryPath,  // Change the NPC's story file
@@ -2396,7 +2397,10 @@ export default class NPCManager {
           stillValid,
           eventPattern,
           followUp: answered?.followUp || null,
-          dueReaction: reaction || undefined
+          dueReaction: reaction || undefined,
+          // Opt-in per mapping: a warning the player must see while a minigame is open (the owner
+          // coming back), shown over it instead of held until it closes. Absent: held, as ever.
+          ...(config.overMinigame === true ? { overMinigame: true } : {})
         });
       };
 
