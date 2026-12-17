@@ -1443,9 +1443,9 @@ scada_password = "CascadeWindow19"
             },
 <% end %>
             {
-              "_comment": "Blind m07 minor 3: the abort console prints a take-able confirmation, and the countdown stopping was the only sign it had worked. HaX says so the moment the abort lands. Two rows, disjoint on countdown_expired.",
+              "_comment": "RETIRED (condition false; replaced by the two rows appended last, split on breakers_lost). Blind m07 minor 3: the abort console prints a take-able confirmation, and the countdown stopping was the only sign it had worked. HaX says so the moment the abort lands. Two rows, disjoint on countdown_expired.",
               "eventPattern": "global_variable_changed:grid_saved",
-              "condition": "value === true && !globalVars.countdown_expired",
+              "condition": "false",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 900, "message": "Abort accepted. The sequence is cancelled and the breakers are holding. You stopped it." }
             },
@@ -1737,6 +1737,20 @@ scada_password = "CascadeWindow19"
               "condition": "value === true && !globalVars.mercer_sabotage_reversed && !globalVars.breakers_lost",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 500, "message": "Thirty seconds on the feeders. The panel is in the SCADA room." }
+            },
+            {
+              "_comment": "Abort confirmation, feeders kept (appended last; replaces the retired grid_saved row above). Same text as before. Disjoint from the next row on breakers_lost.",
+              "eventPattern": "global_variable_changed:grid_saved",
+              "condition": "value === true && !globalVars.countdown_expired && !globalVars.breakers_lost",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. The sequence is cancelled and the breakers are holding. You stopped it." }
+            },
+            {
+              "_comment": "Abort confirmation, feeders lost (appended last): twelve substations are dark, so do not say the breakers are holding.",
+              "eventPattern": "global_variable_changed:grid_saved",
+              "condition": "value === true && !globalVars.countdown_expired && globalVars.breakers_lost === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. The sequence is cancelled and 135 of 147 substations are holding. The twelve on Mercer's feeders stay dark for two hours. That cost is real." }
             }
           ],
           "itemsHeld": [
@@ -2720,6 +2734,10 @@ scada_password = "CascadeWindow19"
                 {
                   "condition": "globalVars.countdown_expired",
                   "value": "PACIFIC NORTHWEST REGIONAL GRID CONTROL\nAUTOMATED SEQUENCE -- ABORT ACCEPTED\n\nSTEP 01 SEATTLE METRO\nEXECUTED (breakers open)\n\nSTEP 02 PORTLAND\nCANCELLED\n\nSTEP 03 OREGON\nCANCELLED\n\nSTEP 04 NORTHERN CAL\nCANCELLED\n\nOriginating host no longer reachable on the control VLAN.\nAbort authorised from the relay. Seattle restoration: manual,\nsubstation by substation. Crews dispatched."
+                },
+                {
+                  "condition": "globalVars.breakers_lost && !globalVars.countdown_expired",
+                  "value": "PACIFIC NORTHWEST REGIONAL GRID CONTROL\nAUTOMATED SEQUENCE -- ABORT ACCEPTED\n\nSCHEDULED STEPS NOT YET EXECUTED\nCANCELLED\n\nBREAKER STATE\n135 OF 147 SUBSTATIONS HOLDING\n12 SUBSTATIONS OPEN (FEEDERS NOT RECLOSED)\nDARK ABOUT 2 HOURS, CREWS RECLOSING BY HAND\n\nOriginating host no longer reachable on the control VLAN.\nAbort authorised from the relay."
                 }
               ]
             }
