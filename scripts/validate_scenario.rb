@@ -10,6 +10,7 @@
 
 require 'erb'
 require 'json'
+require 'strscan'
 require 'optparse'
 
 # Scenario, ink and schema files are UTF-8. Read them so whatever the shell's locale: under
@@ -20,6 +21,7 @@ require 'pathname'
 require 'set'
 require 'base64'
 require 'open3'
+require 'etc'
 require_relative 'validator_report'
 require_relative 'server_owned_globals' # scenario_server_owned_globals, carry_over_import_name, doom and lure names
 require_relative 'validate_social'
@@ -132,63 +134,27 @@ end
 # before JSON.parse key-collision overwrite semantics hide them.
 def top_level_key_counts(json_text)
   counts = Hash.new(0)
-  i = 0
   depth = 0
+  scanner = StringScanner.new(json_text)
 
-  while i < json_text.length
-    ch = json_text[i]
+  # Jump from one quote or brace to the next. A string is read whole (a backslash takes the next
+  # character with it); an unterminated one ends the scan, as the character-by-character reader did.
+  until scanner.eos?
+    break unless scanner.skip_until(/["{}]/)
+    ch = scanner.string.getbyte(scanner.pos - 1)
 
-    if ch == '"'
-      key_text, next_idx = read_json_string(json_text, i)
-
-      if depth == 1
-        j = next_idx
-        j += 1 while j < json_text.length && json_text[j].match?(/\s/)
-        counts[key_text] += 1 if j < json_text.length && json_text[j] == ':'
-      end
-
-      i = next_idx
-      next
-    end
-
-    if ch == '{'
+    if ch == 34 # '"'
+      key_text = scanner.scan(/(?:[^"\\]++|\\.)*+/m)
+      break unless scanner.skip(/"/)
+      counts[key_text] += 1 if depth == 1 && scanner.match?(/\s*:/)
+    elsif ch == 123 # '{'
       depth += 1
-    elsif ch == '}'
-      depth -= 1 if depth > 0
+    elsif depth > 0 # '}'
+      depth -= 1
     end
-
-    i += 1
   end
 
   counts
-end
-
-def read_json_string(json_text, start_idx)
-  out = +' '
-  out.clear
-  i = start_idx + 1
-  escaped = false
-
-  while i < json_text.length
-    ch = json_text[i]
-
-    if escaped
-      out << ch
-      escaped = false
-    elsif ch == '\\'
-      out << ch
-      escaped = true
-    elsif ch == '"'
-      return [out, i + 1]
-    else
-      out << ch
-    end
-
-    i += 1
-  end
-
-  # Unterminated string: return what we captured so caller can continue safely.
-  [out, i]
 end
 
 def check_duplicate_show_scenario_brief(rendered_json)
@@ -1916,6 +1882,50 @@ def check_speaker_id_name_clashes(json_data)
   end
 end
 
+# Compiles every distinct source .ink that check_ink_files will compile, a few at a time, so the
+# inklecate start-up cost overlaps. Returns { [ink path, json path] => { tmp:, output:, status: } };
+# a compile that could not be started is left out and check_ink_files runs it in line as before.
+def prefetch_ink_compiles(entries, base_dir)
+  inklecate_bin = File.join(base_dir, 'bin', 'inklecate')
+  jobs = {}
+  entries.each do |entry|
+    story_path = entry[:storyPath]
+    next if story_path.start_with?('ink/') || !story_path.start_with?('scenarios/')
+
+    full_json_path = File.join(base_dir, story_path.sub(/\.ink$/, '.json'))
+    full_ink_path = File.join(base_dir, story_path.sub(/\.json$/, '.ink'))
+    next unless File.exist?(full_ink_path)
+
+    jobs[[full_ink_path, full_json_path]] ||= "#{full_json_path}.tmp-#{Process.pid}-#{rand(1 << 32).to_s(16)}"
+  end
+
+  results = {}
+  return results if jobs.empty?
+
+  queue = Queue.new
+  jobs.each { |key, tmp| queue << [key, tmp] }
+  lock = Mutex.new
+  workers = Array.new([jobs.size, [Etc.nprocessors, 6].min].min) do
+    Thread.new do
+      loop do
+        key, tmp = begin
+          queue.pop(true)
+        rescue ThreadError
+          break
+        end
+        begin
+          output, st = Open3.capture2e(inklecate_bin, '-o', tmp, key[0])
+          lock.synchronize { results[key] = { tmp: tmp, output: output, status: st.exitstatus } }
+        rescue StandardError
+          File.delete(tmp) if File.exist?(tmp)
+        end
+      end
+    end
+  end
+  workers.each(&:join)
+  results
+end
+
 def check_ink_files(json_data, base_dir, scenario_dir = nil)
   issues = []
   ink_files_to_check = Set.new
@@ -1942,6 +1952,8 @@ def check_ink_files(json_data, base_dir, scenario_dir = nil)
   end
 
   # Check each ink file
+  ink_prefetch = prefetch_ink_compiles(ink_files_to_check, base_dir)
+  ink_outcomes = {}
   ink_files_to_check.each do |entry|
     story_path = entry[:storyPath]
     npc_path = entry[:path]
@@ -1972,28 +1984,47 @@ def check_ink_files(json_data, base_dir, scenario_dir = nil)
       # Each run compiles to its own temp file and renames it into place, so validator runs in
       # parallel (a merge batch, shared ink such as scenarios/ink/helper-npc.ink) never read a
       # half-written JSON file. The rename is atomic on one file system.
-      tmp_json_path = "#{full_json_path}.tmp-#{Process.pid}-#{rand(1 << 32).to_s(16)}"
-      begin
-        output = `"#{inklecate_bin}" -o "#{tmp_json_path}" "#{full_ink_path}" 2>&1`
-        status = $?.exitstatus
-
-        if status != 0 || output.include?('ERROR') || output.include?('error')
-          issues << "❌ ERROR: '#{npc_path}' references ink file '#{source_ink_path}' which fails to compile:\n#{output.strip}"
-        elsif !File.exist?(tmp_json_path)
-          issues << "❌ ERROR: '#{npc_path}' references ink file '#{source_ink_path}' — compiled but output file was not created"
-        else
-          # Verify the output is valid JSON before it replaces the old file
-          begin
-            JSON.parse(File.read(tmp_json_path))
-            File.rename(tmp_json_path, full_json_path)
-          rescue JSON::ParserError => e
-            issues << "❌ ERROR: '#{npc_path}' compiled ink file produced invalid JSON: #{e.message}"
+      # The compiles ran up front in parallel (prefetch_ink_compiles); an ink file shared by several
+      # NPCs is compiled once and its outcome reported against each of them.
+      compile_key = [full_ink_path, full_json_path]
+      if (replay = ink_outcomes[compile_key])
+        issues.concat(replay.call(npc_path))
+      else
+        outcome = []
+        prefetched = ink_prefetch[compile_key]
+        tmp_json_path = prefetched ? prefetched[:tmp] : "#{full_json_path}.tmp-#{Process.pid}-#{rand(1 << 32).to_s(16)}"
+        begin
+          if prefetched
+            output = prefetched[:output]
+            status = prefetched[:status]
+          else
+            output = `"#{inklecate_bin}" -o "#{tmp_json_path}" "#{full_ink_path}" 2>&1`
+            status = $?.exitstatus
           end
+
+          if status != 0 || output.include?('ERROR') || output.include?('error')
+            outcome << ->(who) { "❌ ERROR: '#{who}' references ink file '#{source_ink_path}' which fails to compile:\n#{output.strip}" }
+          elsif !File.exist?(tmp_json_path)
+            outcome << ->(who) { "❌ ERROR: '#{who}' references ink file '#{source_ink_path}' — compiled but output file was not created" }
+          else
+            # Verify the output is valid JSON before it replaces the old file
+            begin
+              JSON.parse(File.read(tmp_json_path))
+              File.rename(tmp_json_path, full_json_path)
+            rescue JSON::ParserError => e
+              message = e.message
+              outcome << ->(who) { "❌ ERROR: '#{who}' compiled ink file produced invalid JSON: #{message}" }
+            end
+          end
+        rescue => e
+          message = e.message
+          outcome << ->(who) { "❌ ERROR: '#{who}' references ink file '#{source_ink_path}' but compilation failed: #{message}" }
+        ensure
+          File.delete(tmp_json_path) if File.exist?(tmp_json_path)
         end
-      rescue => e
-        issues << "❌ ERROR: '#{npc_path}' references ink file '#{source_ink_path}' but compilation failed: #{e.message}"
-      ensure
-        File.delete(tmp_json_path) if File.exist?(tmp_json_path)
+        replay = ->(who) { outcome.map { |m| m.call(who) } }
+        ink_outcomes[compile_key] = replay
+        issues.concat(replay.call(npc_path))
       end
 
       begin
