@@ -8,6 +8,7 @@
   "stage": "episode",
   "secgen_scenario": null,
   "collection": "training",
+  "lab_sheet_url": "https://cliffe.github.io/HacktivityLabSheets/labs/cyber_aware/ca20-remote-and-mobile-working/",
   "ui_theme": "general",
   "title_art": "title_art/ca20_remote_and_mobile_working.jpg",
   "title_style": "ca",
