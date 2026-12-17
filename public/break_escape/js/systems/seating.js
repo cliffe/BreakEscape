@@ -1536,6 +1536,22 @@ export function seatWalkWaypoints(path, from, ref, { near = 4 } = {}) {
     return out;
 }
 
+const SEAT_GOAL_LOS_RADIUS = 4; // grid cells (8 px each) searched for a cell with a clear line to the spot
+
+/**
+ * The grid cell a routed seat walk paths to before its last straight leg to the work spot `ref`.
+ */
+export function seatWalkGoal(pm, ref, boxClear) {
+    const find = pm.findNearestWalkableWorldCell?.bind(pm);
+    if (!find) return null;
+    // The grid keeps a body's clearance round a desk, so the nearest open cell can be past the
+    // end of the desk's front strip, and the last straight leg from it clips the strip corner
+    // (m06 Tomasz after coffee: walk_stuck x4, seat_gave_up). Prefer the nearest cell with a
+    // clear straight line to the spot; the plain nearest cell is the fallback.
+    return find(ref.x, ref.y, SEAT_GOAL_LOS_RADIUS, { avoidSeated: true, accept: c => seatWalkClear(boxClear, c, ref) })
+        || find(ref.x, ref.y, 2, { avoidSeated: true }) || null;
+}
+
 /**
  * A grid route for a seat walk whose straight line is blocked (Tom in test_needs_sims caught a
  * desk corner with his body edge and stood for a minute: SIMS_TIDY_LOG.md item 3), or null for
@@ -1548,7 +1564,7 @@ function planSeatWalk(behavior, chair, from, ref) {
     const pm = window.pathfindingManager;
     const pf = pm?.worldPathfinder;
     if (!pm?.findWorldPath || !pf || !pm.worldGridBounds) return null;
-    const goal = pm.findNearestWalkableWorldCell?.(ref.x, ref.y, 2, { avoidSeated: true }) || ref;
+    const goal = seatWalkGoal(pm, ref, (x, y) => walkBoxClear(scene, x, y, { ignore })) || ref;
     const canSync = !!(pf.enableSync && pf.disableSync);
     let path = null;
     if (canSync) pf.enableSync();
@@ -1742,6 +1758,8 @@ export function seatNPC(behavior, chair, opts = {}) {
     // A needs NPC back at its post takes the place nearest its stand cell, not nearest the feet it
     // arrived on; if that place is taken the nearest free one is still the fallback
     const placeIdx = takePlace(chair, seat, behavior.npcId, opts.standAt || standFeet);
+    // The first chair a needs NPC sits on is its own: a later fetch goes for it first
+    if (opts.needsStop && !behavior._ownChairId) behavior._ownChairId = chair.objectId || chair.texture?.key;
     behavior._seat = { chair, seat, facing, saved, place: placeIdx, homeFacing: facing, facePlayer: opts.facePlayer !== false,
                        needsStop: opts.needsStop || null,
                        // needs seats: stand back up where the NPC works from
@@ -2181,6 +2199,51 @@ export const SEAT_GIVE_UP_EXPIRIES = 3;
 // A chair another NPC fetched this recently (needs clock) is theirs: two chairless fetchers at
 // nearby posts do not take one chair back and forth on their retries (code review R1, m6)
 export const FETCH_CLAIM_MS = 60000;
+// A fetch still on its way to the chair that has not moved this long (wall clock) is going nowhere
+// (the grab cell has no path: m06 Tomasz stood 45 s): it drops that chair and picks another
+export const FETCH_STALL_MS = 3000;
+
+const chairKey = c => c?.objectId || c?.texture?.key;
+
+/** The cell an NPC walks to to take hold of a chair whose foot is `foot`: just in front of it, on the grid. */
+export function fetchGrabCell(pm, foot) {
+    return pm?.findNearestWalkableWorldCell?.(foot.x, foot.y + 12, 2) || { x: foot.x, y: foot.y + 12 };
+}
+
+/**
+ * Whether the grid has a path from `from` to the grab cell `grab`. True when it cannot say (no
+ * grid yet, or a search that does not answer at once), so a missing grid changes nothing.
+ */
+export function fetchGrabReachable(pm, from, grab) {
+    if (!pm?.findWorldPath || !pm.worldGridBounds || !pm.worldPathfinder) return true;
+    const step = pm.worldGridBounds.step || 8;
+    if (Math.hypot(grab.x - from.x, grab.y - from.y) < step) return true;
+    const pf = pm.worldPathfinder;
+    const canSync = !!(pf.enableSync && pf.disableSync);
+    let path;
+    if (canSync) pf.enableSync();
+    try {
+        pm.findWorldPath(from.x, from.y, grab.x, grab.y, p => { path = p; }, false);
+    } catch (e) {
+        return true;
+    } finally {
+        if (canSync) pf.disableSync();
+    }
+    if (path === undefined) return true;
+    return !!path?.length;
+}
+
+/**
+ * The chair a standing NPC fetches from `cands` (nearest first, already swivel / free / in range):
+ * not one on its bad list, not one another NPC claimed lately, not one whose grab cell has no
+ * path (`reachable(c)`); its own last chair first when it passes.
+ */
+export function pickFetchChair(cands, behavior, now, reachable) {
+    const bad = behavior._fetchBadChairs;
+    const ok = cands.filter(c => !bad?.has(chairKey(c.obj)) && !chairClaimedByOther(c.obj, behavior.npcId, now));
+    const own = behavior._ownChairId ? ok.find(c => chairKey(c.obj) === behavior._ownChairId && reachable(c)) : null;
+    return own || ok.find(c => reachable(c)) || null;
+}
 
 /** Where a needs NPC is parked: { key, targetId } or null while it's on the move. */
 export function needsStop(ns) {
@@ -2608,9 +2671,12 @@ function updateNeedsSeat(behavior, ns, playerPos) {
     // A retry fetches only at the post and at most once per fetch timeout (Tom in test_needs_sims stood
     // for good after his first fetch failed; OFFICE_LIFE_STUCK_RETURN.md round 5)
     if (pref !== 'fetch' || (retry && !postFetchRetryDue(stop, behavior._fetchTriedAt, now))) return false;
-    const fetchable = chairsNear(behavior.roomId, feet.x, feet.y, FETCH_RANGE)
-        .filter(c => c.seat.kind === 'swivel' && c.obj.body && !isFixed(c.obj) && free(c)
-            && !chairClaimedByOther(c.obj, behavior.npcId, now))[0];
+    const pm = window.pathfindingManager;
+    const here = bodyFeet(sprite);
+    const fetchable = pickFetchChair(
+        chairsNear(behavior.roomId, feet.x, feet.y, FETCH_RANGE)
+            .filter(c => c.seat.kind === 'swivel' && c.obj.body && !isFixed(c.obj) && free(c)),
+        behavior, now, c => fetchGrabReachable(pm, here, fetchGrabCell(pm, bodyFeet(c.obj))));
     if (!fetchable) return false; // work standing
     if (retry) {
         if (!postRetryAllowed('fetch', behavior._fetchRetries)) return giveUp();
@@ -2646,14 +2712,16 @@ export function tuckIn(chair, seat, facing, { glide = false } = {}) {
 }
 
 /** Walk to a swivel chair, roll it back to `spot`, sit on it. */
-function startFetch(behavior, chair, spot, toward, stopKey) {
+export function startFetch(behavior, chair, spot, toward, stopKey) {
     if (isFixed(chair)) return;   // a fixed chair is never fetched
     const foot = bodyFeet(chair);
+    const me = behavior.sprite ? bodyFeet(behavior.sprite) : { x: 0, y: 0 };
     behavior._fetch = { chair, spot: { x: spot.x, y: spot.y }, toward, stopKey, phase: 'to_chair',
-                        until: Date.now() + FETCH_TIMEOUT_MS, issued: false };
+                        until: Date.now() + FETCH_TIMEOUT_MS, issued: false,
+                        lastX: me.x, lastY: me.y, movedAt: Date.now() };
     chair.seatedBy = behavior.npcId; // reserved
     const pm = window.pathfindingManager;
-    const grab = pm?.findNearestWalkableWorldCell?.(foot.x, foot.y + 12, 2) || { x: foot.x, y: foot.y + 12 };
+    const grab = fetchGrabCell(pm, foot);
     moveNeeds(behavior, grab.x, grab.y);
     seatLog(behavior, 'fetch_start', { chair: chair.objectId || chair.texture?.key, cx: Math.round(foot.x), cy: Math.round(foot.y) });
     window.eventDispatcher?.emit?.('npc_fetching_chair', { npcId: behavior.npcId, objectId: chair.objectId });
@@ -2683,7 +2751,7 @@ export function cancelFetch(behavior, reason = 'cancelled') {
     if (behavior?._fetch) endFetch(behavior, false, reason);
 }
 
-function advanceFetch(behavior, ns, stop) {
+export function advanceFetch(behavior, ns, stop) {
     const f = behavior._fetch;
     const status = window.npcNeedsSystem?.world?.npcStatus?.(behavior.npcId) || {};
     // The work ended (or the NPC was called away) while fetching: leave the chair where it is
@@ -2697,7 +2765,19 @@ function advanceFetch(behavior, ns, stop) {
     const arrived = f.issued && !behavior._goToStayDest && !behavior.isMoving;
     const feet = bodyFeet(behavior.sprite);
     if (f.phase === 'to_chair') {
-        if (!arrived) return false;
+        if (!arrived) {
+            // Not moving towards the chair: its grab cell has no path (goToAndStay did nothing). Give
+            // this chair up now rather than at the 15 s timeout, and do not pick it again.
+            const now = Date.now();
+            if (Math.hypot(feet.x - f.lastX, feet.y - f.lastY) > 2) {
+                f.lastX = feet.x; f.lastY = feet.y; f.movedAt = now;
+            } else if (now - f.movedAt >= FETCH_STALL_MS) {
+                (behavior._fetchBadChairs ||= new Set()).add(chairKey(f.chair));
+                if (behavior._goToStayDest) behavior.cancelMove?.();
+                endFetch(behavior, false, 'no_path');
+            }
+            return false;
+        }
         f.phase = 'pushing';
         if (f.chair.body) { f.chair.body.setVelocity(0, 0); f.chair.body.enable = false; }
         moveNeeds(behavior, f.spot.x, f.spot.y);

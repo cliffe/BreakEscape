@@ -125,11 +125,20 @@ Director Magnus Netherton: The cells get it at four, two hours early, as pay for
 {m08_completed and not neth_vector_present():
     Director Magnus Netherton: Vector declined. He said you would know why.
 }
+// Friction 2: the costing is a detail, opt-in; the player who wants to move says so.
 + [Has he costed it?]
-    Director Magnus Netherton: He signed the figure himself. Eleven hundred to twenty-six hundred dead if the key is pressed. City by city, fewer and slower. Still hundreds.
-- {m07_completed and m07_debrief_stance == "hardened":
+    -> briefing_costed
++ [Understood.]
+    -> briefing_definition
+
+=== briefing_costed ===
+Director Magnus Netherton: He signed the figure himself. Eleven hundred to twenty-six hundred dead if the key is pressed. City by city, fewer and slower. Still hundreds.
+{m07_completed and m07_debrief_stance == "hardened":
     Director Magnus Netherton: The Council approved the raid on those numbers. You asked for them. You have them.
 }
+-> briefing_definition
+
+=== briefing_definition ===
 // Educational R1 E-M1: full disclosure is publishing to everyone; a silent vendor is the usual reason, not the definition.
 Director Magnus Netherton: Full disclosure is one researcher, one flaw, published to everyone, usually after the vendor stops answering. This is every weapon we hold, handed out at once.
 -> briefing_invite
@@ -147,7 +156,6 @@ agent_0x99: He says the door will open for 0x00, and we needn't hurry.
 + [It's a trap.]
 + [He wants me in there.]
 - Director Magnus Netherton: Very probably. We are going in anyway, because the alternative is six o'clock.
-Director Magnus Netherton: The handbook has a chapter on raids by invitation. It is one page long. It says don't.
 -> briefing_objection
 
 // C1 (MC §4), a stance written on the pick.

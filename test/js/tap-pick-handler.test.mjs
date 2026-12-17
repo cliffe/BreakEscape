@@ -2017,3 +2017,24 @@ test('B4c E: a tap on both figures (overlapping bodies) still asks', () => {
     assert.equal(w.log.length, 1);
     assert.match(w.log[0], /^menu:/);
 });
+
+// ── far NPC: the walk ends at her, never at a prop beside the stop (m08 Julian, console side) ──
+test('far NPC arrival: a tap on the empty part of a far NPC\'s frame over a far prop\'s transparent box walks to the NPC and talks to her, not the prop', () => {
+    const player = { x: 300, y: 200 };
+    const julian = npc('julian', 150, 60, { depth: 80 });
+    const console_ = sprite('console', 100, 20, 40, 40, { depth: 90, shape: () => false });   // its box holds the tap, its pixels do not
+    const w = world({ player, objects: [console_], npcs: [julian] });
+    w.tap(115, 30);                              // in his frame (110-190), off his figure (140-160), inside the console's box
+    assert.equal(w.pendingTapUse.get(), null, 'the prop is not armed for use on arrival');
+    assert.equal(w.pendingNpcTalk.get()?.obj, julian, 'his talk is armed on arrival');
+    assert.ok(walkedTo(w.log));
+});
+
+test('far NPC arrival: the same tap with the prop in reach still goes to the prop (empty part of her frame over it)', () => {
+    const player = { x: 120, y: 60 };
+    const julian = npc('julian', 150, 60, { depth: 80 });
+    const console_ = sprite('console', 100, 20, 40, 40, { depth: 90, shape: () => false });
+    const w = world({ player, objects: [console_], npcs: [julian] });
+    w.tap(115, 30);
+    assert.ok(!w.log.some(l => l.startsWith('walk')), w.log.join());
+});

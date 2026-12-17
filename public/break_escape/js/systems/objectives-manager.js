@@ -717,9 +717,11 @@ export class ObjectivesManager {
     
     // NPC conversation completion (via ink tag)
     this.eventDispatcher.on('task_completed_by_npc', (data) => {
-      this.completeTask(data.taskId);
+      // A caller may pass `waits` to learn when the completion (and its toast) has finished
+      const done = this.completeTask(data.taskId);
+      if (Array.isArray(data.waits)) data.waits.push(done);
     });
-    
+
     // Flag submission — kept for other listeners (NPC eventMappings, music system, etc.)
     // Task completion is handled by flag_tasks_updated below, not here.
     this.eventDispatcher.on('flag_submitted', (data) => {

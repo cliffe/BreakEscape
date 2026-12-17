@@ -1419,6 +1419,7 @@ export default class PhoneChatConversation {
         // Accumulate all intro messages and game action tags until we hit choices or end
         const allMessages = [];
         const allTags = [];
+        const allTagLines = [];     // parallel to allTags: the index of the line each tag follows (E5)
         const allNoteTags = [];     // parallel to allMessages: the step's tags on its last line (A1 R1 M1)
         for (let guard = 0; guard < 500; guard++) {
             const result = tempConversation.continue();
@@ -1427,6 +1428,8 @@ export default class PhoneChatConversation {
             allNoteTags.push(...PhoneChatConversation.lastLineTags(stepLines.length, result.tags));
             if (result.tags && result.tags.length > 0) {
                 allTags.push(...result.tags);
+                // E5: the line each tag goes with (the step's last line; -1 = no line yet)
+                allTags.forEach((t, k) => { if (allTagLines[k] === undefined) allTagLines[k] = allMessages.length - 1; });
                 // The game applies these on first open, but a later line of this dry run
                 // must already see them (F16), so mirror them into the temp story only
                 PhoneChatConversation.mirrorSetGlobalTags(tempConversation.engine?.story, result.tags);
@@ -1484,7 +1487,10 @@ export default class PhoneChatConversation {
                 npc.deferredGlobalsBase = base;
             }
         }
-        if (allTags.length > 0) npc.deferredTags = allTags;
+        if (allTags.length > 0) {
+            npc.deferredTags = allTags;
+            npc.deferredTagLines = allTagLines;   // memory only: after a reload the tags all run at open
+        }
 
         console.log(`📝 Preloaded ${allMessages.length} intro message(s) for ${npc.id}`);
         return allMessages.length;

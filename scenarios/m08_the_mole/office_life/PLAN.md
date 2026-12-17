@@ -1,5 +1,7 @@
 # m08 The Mole: office life, the relief watch (plan)
 
+> November plan, before the December story rework. The later pass (leashes, struck latches, the analyst's upset line) is in `DELTA_PLAN.md`; status in `DELTA_HANDOVER.md`.
+
 Base: main `a27a2f2dd`. Scenario `scenarios/m08_the_mole/scenario.json.erb` (SCN). Rendered JSON: 9 rooms, 12 NPC records, start room `main_lobby`, `npcThoughts: false` (SCN:179), so no thought icons or picture chat: every window reads from movement, barks and sounds.
 
 What m08 has now: `roomTone` with `roomToneTypes` for seven rooms (SCN:610) and one once-only, voiced analyst bark on first entering the ops floor, "Nobody's said a word on this floor for an hour. I counted." (SCN:1732). No NPC has needs, chatter or exchanges, and no machine is declared. A blind playtest waited 90 s in the Crypto Lab and over 35 minutes of game time saw no NPC move.

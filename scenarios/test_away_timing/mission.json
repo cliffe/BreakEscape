@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Away timing and return warning",
+  "description": "Throwaway engine test for NPC awayTiming (a stretched time away and a warning line before the turn for home) and for overMinigame barks (shown over an open lockpick minigame). Nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 3,
+  "test_type": "npc_needs",
+  "test_objective": "Prove the warning shows over an open lockpick minigame inside the 20 second window, and is not sent when the player is in another room"
+}
