@@ -8,6 +8,7 @@
   "stage": "episode",
   "secgen_scenario": null,
   "collection": "training",
+  "lab_sheet_url": "https://cliffe.github.io/HacktivityLabSheets/labs/cyber_aware/ca01-invoice-fraud/",
   "ui_theme": "general",
   "title_art": "title_art/ca01_invoice_fraud.jpg",
   "title_style": "ca",

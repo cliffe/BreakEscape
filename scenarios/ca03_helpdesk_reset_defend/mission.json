@@ -8,6 +8,7 @@
   "stage": "episode",
   "secgen_scenario": null,
   "collection": "training",
+  "lab_sheet_url": "https://cliffe.github.io/HacktivityLabSheets/labs/cyber_aware/ca03-helpdesk-reset/",
   "ui_theme": "general",
   "title_art": "title_art/ca03_helpdesk_reset.jpg",
   "title_style": "ca",

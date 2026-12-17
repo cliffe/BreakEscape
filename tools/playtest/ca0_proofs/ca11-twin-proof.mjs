@@ -80,7 +80,7 @@ const cTalk = async npc => {
 
 await hook();
 const t0 = await cTalk('tomasz_wisniewski'); await shot('00_tomasz_welcome');
-const welcomeRe = /You're covering the Care Laundry desk inbox\. Some of it is routine, some needs the data protection lead, and one is a fake\. Handle the routine ones yourself\./;
+const welcomeRe = /You're covering the Care Laundry desk inbox\. Most of it is routine and yours to handle, and some needs me\./;
 step('1-tomasz-welcome', { ok: t0.lines.some(l => welcomeRe.test(l.text || '')), lines: t0.lines.slice(0, 6) });
 await openKiosk(); step('2-kiosk', { text: await txt(), btns: await btns() }); await shot('01_kiosk');
 await click('.epr-start'); await click('.epr-launch'); // practice: send Monday's figures again
