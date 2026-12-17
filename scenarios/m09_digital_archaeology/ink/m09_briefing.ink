@@ -81,6 +81,15 @@ Director Magnus Netherton: HaX. The wall.
 -> the_wall
 
 === the_wall ===
+// Friction batch 2: the recital is opt-in (it was ~14 skips before the first choice).
+// HaX's one line says it is the short version; the player takes the cards or moves on.
+hax_voice: One card for every operation against ENTROPY. The short version.
++ [Go through the cards.]
+    -> wall_cards
++ [I know the wall. Go on.]
+    -> last_two
+
+=== wall_cards ===
 // Beat 5, SA §10.1. One fixed line per card per value. When five or more of
 // m01-m08 are unplayed (M-11, C-1), the unplayed m01, m02, m03 and m06 cards
 // share one line at the end; m04, m05, m07 and m08 always keep theirs.
@@ -112,7 +121,6 @@ Director Magnus Netherton: HaX. The wall.
 }
 ~ temp shorten = unplayed >= 5
 // Stage 8 SC 3: "this year" dropped (m01-m03 ran in 2024).
-hax_voice: One card for every operation against ENTROPY. The short version.
 
 // m01 Viral Dynamics. "" with m01_completed is Derek knocked out before he chose (an arrest).
 {
@@ -255,6 +263,9 @@ Narrator: She walks the wall fast, like someone who has rehearsed it.
 { shorten:
     hax_voice: The rest are files you can read on the plane.
 }
+-> last_two
+
+=== last_two ===
 // The two names: HaX doesn't read them (row 100).
 Narrator: The last two cards have a photograph each and nothing written under them. HaX stops in front of them.
 // R3 I-5: one player beat in the long run to the first choice.
