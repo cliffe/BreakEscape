@@ -121,6 +121,7 @@ VAR reading_told_hax_asked = false
 // Puzzle chains R1 P1: the keypad topic in three tiers (was a boolean,
 // keypad_topic_asked).
 VAR keypad_topic_asks = 0
+VAR safe_topic_asks = 0   // friction item 1: the opt-in floor safe topic's layers
 VAR confession_heard = false
 // Shadows for topics that write a global by tag and return to the hub: a
 // #set_global reaches this story only after ink has built the next choice
@@ -192,7 +193,7 @@ Night guard. Twenty-four. Not ours, not theirs. Don't hurt him.
 }
 // Playtest R1 A-M4: both replies say where the way in is.
 + [The front desk. I'll pick it.]
-    Good. It's the west door. That's the front desk, and nowhere near his torch.
+    Good. The front desk is the door in this room's west wall, and nowhere near his torch.
 + [The north door. I'll time his round.]
     It's up on the north side, in the corner. His torch crosses the far end of the floor. Go when it's gone.
 -
@@ -371,7 +372,7 @@ I've told the Director. He'll say nothing to them. Neither will you.
 We count what we lost after the job. Not now.
 // On the last line, so a player who closes early still gets hub topic 7.
 #set_global:afterwards_heard:true
-Sorensen's office is the west door off the restricted stacks.
+Sorensen's office is through the west door of the restricted stacks.
 // Final playtest: the thread closed ~3 ms after the last line, so the call
 // ends on a one-word reply (m01/m05 pattern) and the line can be read.
 + [Understood.]
@@ -866,6 +867,19 @@ It's in the server closet, east of the open stacks. Go.
     - else:
         ROT13 moved every letter thirteen places. This moves each letter by the next letter of the key.
         Vigenère Decode, on your workstation. Key: the salvage bay's word. Capitals in, capitals out.
+    }
+    -> support_hub
+// 5b. The floor safe (friction item 1), opt-in layers. Form only: never a digit,
+// and the deduction (which date, which paperwork) stays with the player.
++ {deck_choice_made and not tape_card_held and not tape_room_entered} [The floor safe.]
+    ~ safe_topic_asks = safe_topic_asks + 1
+    {
+    - safe_topic_asks == 1:
+        Six digits on the keypad. Everything in her office is dated.
+    - safe_topic_asks == 2:
+        Look for paperwork where one date turns up again and again. People use the dates they live by.
+    - else:
+        Month first, as printed on the page, and no slashes. The rest is yours.
     }
     -> support_hub
 // 6. The tape room's card.
