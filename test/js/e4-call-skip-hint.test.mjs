@@ -90,9 +90,12 @@ test('e4d: not shown on a choice screen', () => {
     assert.equal(hint().hidden, true, 'hidden while choices are up');
     ui.setCallSpeaking(true);
     assert.equal(hint().hidden, true, 'a clip over choices (outcome line) does not bring it back');
+    // a pick starts the next batch: the reset disarms, so only the next clip brings it back
     b.remove();
-    ui.syncSkipHint();
-    assert.equal(hint().hidden, true, 'choices gone, no clip armed since: quiet');
+    ui.setVoiceSkipHint(false);
+    assert.equal(hint().hidden, true, 'choices gone and nothing playing: quiet');
+    ui.setCallSpeaking(true);
+    assert.equal(hint().hidden, false, 'the next batch shows it again');
 });
 
 test('e4e: hidden under an overlay panel', () => {

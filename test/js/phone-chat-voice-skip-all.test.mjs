@@ -392,6 +392,7 @@ test('m3: first counted press shows the hint on the call screen; it goes on skip
         assert.equal(hint().hidden, true, 'hint gone once skip-all engages');
         await c.advance(50); await done;
         // and at the end of a batch with one press only
+        r.ui.elements.choicesContainer.innerHTML = '';   // a pick clears the first batch's choices
         const done2 = r.mg._presentOutput(['A.', 'B.'], [], RESULT);
         await c.advance(1100); click();
         assert.equal(hint().hidden, false);
