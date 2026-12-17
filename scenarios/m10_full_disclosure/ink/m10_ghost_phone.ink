@@ -10,9 +10,11 @@ VAR ghost_l_owned = false    // broken branch: the player has owned the broken d
 
 === start ===
 // While the stair call is owed (same condition as the thread's Call button in scenario.json.erb:
-// answered then hung up, or the ring missed) the lone option rings Ghost back; otherwise one way out.
-+ {flag3_submitted and m02_ghost_deal_refused and ghost_call_done and not ghost_second_done and not gallery_open and not hax_jammed} [(Ring Ghost back.)]
-    -> ghost_hold
+// answered then hung up, or the ring missed) the lone option says to press Call; otherwise one way out.
+// Both options keep #exit_conversation: savedCallPositionFinished needs every choice here to hang up.
++ {flag3_submitted and m02_ghost_deal_refused and ghost_call_done and not ghost_second_done and not gallery_open and not hax_jammed} [(Put the handset down. Press Call to ring Ghost again.)]
+    #exit_conversation #close_phone
+    -> start
 + {not (flag3_submitted and m02_ghost_deal_refused and ghost_call_done and not ghost_second_done and not gallery_open and not hax_jammed)} [(Put the handset down.)]
     #exit_conversation #close_phone
     -> start
