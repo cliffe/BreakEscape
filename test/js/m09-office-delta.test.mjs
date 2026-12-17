@@ -128,9 +128,9 @@ test('credits clause order: Noor KO, told, warned, struck, default; Coyote KO, t
         return found[0].clauses.map((c) => c.text);
     };
     assert.deepEqual(person('NOOR HADDAD'), [
-        'Knocked down at her own desk.', 'A witness in Great Falls. Not allowed to ring her father.',
+        'Knocked down at her own desk.', 'A witness in Great Falls.',
         'Warned in October. Held the last box back.', 'Hit at her own desk. Went home anyway.',
-        'Went home and rang her father. Still on a list.']);
+        'Went home. Still on a list.']);
     assert.deepEqual(person('CODY OLD COYOTE'), [
         'Knocked down on his round.', 'Sat out the night in his truck.',
         'Hit on his shift. Finished it anyway.', 'Walked his round. Saw nothing.']);
@@ -140,10 +140,10 @@ test('credits first-match: exactly one Noor line and one Coyote line in every st
     const WARNED = { m05_found_pipeline_list: true, m05_recruiter_deal_accepted: false };
     const NOOR = {
         ko: 'NOOR HADDAD: Knocked down at her own desk.',
-        told: 'NOOR HADDAD: A witness in Great Falls. Not allowed to ring her father.',
+        told: 'NOOR HADDAD: A witness in Great Falls.',
         warned: 'NOOR HADDAD: Warned in October. Held the last box back.',
         struck: 'NOOR HADDAD: Hit at her own desk. Went home anyway.',
-        dflt: 'NOOR HADDAD: Went home and rang her father. Still on a list.',
+        dflt: 'NOOR HADDAD: Went home. Still on a list.',
     };
     const cases = [
         [{}, 'dflt'], [{ noor_struck: true }, 'struck'], [{ noor_struck: true, noor_told: true }, 'told'],
