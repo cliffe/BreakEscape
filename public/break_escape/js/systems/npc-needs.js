@@ -89,6 +89,7 @@ export const CHAT_BASE_MS = 2500;
 export const CHAT_PER_CHAR_MS = 50;
 export const CHAT_MAX_MS = 4000;
 export const CHAT_GAP_MS = 500;
+const WARN_MIN_LEAD_MS = 1000;   // awayTiming: a return warning with less than this left cannot be acted on
 export const OVERHEAR_RADIUS = 160;   // px, five tiles: npc_chatted `overheard`
 export const CHAT_LINE_MAX = 40;      // characters; the validator enforces it
 // SIMS-5 design R2 M4: two speakers drawing from one scenario pool keep separate bags, so the
@@ -3719,6 +3720,11 @@ export class NPCNeedsSystem {
                 expectedAwayMs: this._expectedAwayMs(s), ...this._playerProximity(id),
                 ...(left.length ? { leftBehind: left } : {})
             });
+        } else if (!s.atPost) {
+            // A new job started while the NPC is still away (a chained errand, a retarget, a trip
+            // after a script move): a new leave for awayTiming, so it gets its own warning and stretch
+            s.leftAtMs = this.clockMs;
+            s.warnedLeave = false;
         }
         this._moveForPhase(s);
     }
@@ -3785,12 +3791,13 @@ export class NPCNeedsSystem {
         const canRoute = typeof this.world.routeLength === 'function';
         const avoid = canRoute ? this._avoidRooms(s) : [];
         const opts = avoid.length ? { avoidRooms: avoid } : undefined;
-        let dist = 0;
+        let dist = 0, distThere = 0;
         for (let i = 1; i < legs.length; i++) {
             const a = legs[i - 1], b = legs[i];
             let leg = null;
             if (canRoute) { const r = this.world.routeLength(a, b, opts); if (Number.isFinite(r) && r > 0) leg = r; }
             dist += leg != null ? leg : Math.hypot(b.x - a.x, b.y - a.y);
+            if (i < legs.length - 1) distThere = dist;   // every leg but the walk home
         }
         const speed = Math.max(1, Number(this.world.speedFor(s.npcId)) || 80);
         const secs = Number(t.o.affordance?.useSeconds);
@@ -3804,7 +3811,12 @@ export class NPCNeedsSystem {
             const cap = Math.max(1, Number(t.o.affordance?.capacity) || 1);
             waitMs = Math.ceil(place / cap) * useMs;
         }
-        return Math.round(dist / speed * 1000 + useMs + waitMs);
+        // awayTiming.minSeconds: the leave lasts at least that long before the turn for home
+        // (the dwell is stretched in _awayDwellMs), so the estimate counts the stretch too
+        const minAway = s.awayTiming?.minMs && !job.errand && this._isAwayLeave(job) ? s.awayTiming.minMs : 0;
+        if (!minAway) return Math.round(dist / speed * 1000 + useMs + waitMs);
+        const untilTurn = Math.max(distThere / speed * 1000 + useMs + waitMs, minAway);
+        return Math.round(untilTurn + (dist - distThere) / speed * 1000);
     }
 
     /**
@@ -3941,7 +3953,7 @@ export class NPCNeedsSystem {
         // with `gone`; one eating finishes at once (its serving was taken at the start)
         if (job.magnet) {
             const live = !!this._shownMagnets()?.has(job.targetId);
-            if (job.phase === 'using' && !live) { this._log(id, 'magnet_left', { target: job.targetId }); this._completeJob(s); return; }
+            if (job.phase === 'using' && !live) { this._log(id, 'magnet_left', { target: job.targetId }); this._warnReturn(s); this._completeJob(s); return; }
             if ((job.phase === 'goto_target' || job.phase === 'queued') && (!live || this._servingsLeft(job.targetId) <= 0)) { this._turnBack(s, 'gone'); return; }
         }
         // Slice 14: someone avoided turned up at the target while on the way or in its queue
@@ -4035,8 +4047,30 @@ export class NPCNeedsSystem {
      */
     _awayDwellMs(s, dwellMs) {
         const t = s.awayTiming;
-        if (!t?.minMs || s.atPost || s.job?.kind === 'visit' || s.job?.phone) return dwellMs;
+        if (!t?.minMs || s.atPost || !this._isAwayLeave(s.job)) return dwellMs;
         return Math.max(dwellMs, t.minMs - (this.clockMs - s.leftAtMs));
+    }
+
+    /**
+     * The jobs awayTiming covers: a need use or a lure carry (an item the player put down, taken to
+     * its target). Not a visit, a phone answer, a borrowed colleague PC, a queued use or a carry
+     * that delivers to a post (an errand): those would hold shared objects for other NPCs.
+     */
+    _isAwayLeave(job) {
+        if (!job || job.borrowed || job.phone || job.errand || job.queue) return false;
+        return (job.kind === 'use' && !!job.need) || (job.kind === 'carry' && !!job.itemId);
+    }
+
+    /** Whether the player could act on a return warning now: within earshot of the NPC, or at its post. */
+    _warnAudible(s) {
+        const w = this.world;
+        if (typeof w.playerHears !== 'function' && typeof w.playerAtPost !== 'function') return true;   // no layout: no gate
+        if (typeof w.playerHears === 'function' && (w.playerHears(s.npcId, OVERHEAR_RADIUS * 2) || {}).overheard) return true;
+        if (typeof w.playerAtPost === 'function' && s.home?.objectId) {
+            const p = w.playerAtPost(s.npcId, s.home) || {};
+            return !!p.inMinigame || (Number.isFinite(p.distance) && p.distance <= OVERHEAR_RADIUS * 2);
+        }
+        return false;
     }
 
     /**
@@ -4047,12 +4081,22 @@ export class NPCNeedsSystem {
      */
     _warnReturn(s) {
         const t = s.awayTiming, job = s.job;
-        if (!t?.warnLeadMs || s.warnedLeave || s.atPost || !job || job.kind === 'visit' || job.phone) return;
-        if (!Number.isFinite(job.useUntil) || job.useUntil - this.clockMs > t.warnLeadMs) return;
+        if (!t?.warnLeadMs || s.warnedLeave || s.atPost || !this._isAwayLeave(job)) return;
+        if (!Number.isFinite(job.useUntil)) return;
+        const leadMs = Math.round(job.useUntil - this.clockMs);
+        if (leadMs > t.warnLeadMs) return;
+        // A dwell cut short (a call or exchange ended, a magnet gone) leaves less than the lead; with
+        // less than a second left a warning cannot be acted on, so it is dropped rather than sent late
+        if (leadMs < Math.min(WARN_MIN_LEAD_MS, t.warnLeadMs)) { s.warnedLeave = true; return; }
+        // Only a player who could hear him, or is at his post, gets it; out of earshot it is tried again
+        // next tick while time remains, so walking into earshot inside the lead still earns a (shorter) warning
+        if (!this._warnAudible(s)) return;
         s.warnedLeave = true;
-        const leadMs = Math.max(0, Math.round(job.useUntil - this.clockMs));
         this._log(s.npcId, 'return_warning', { target: job.targetId, leadMs });
-        this.world.emit(`npc_return_warning:${s.npcId}`, { npcId: s.npcId, objectId: job.targetId, leadMs, awayMs: Math.round(this.clockMs - s.leftAtMs) });
+        this.world.emit(`npc_return_warning:${s.npcId}`, {
+            npcId: s.npcId, objectId: job.targetId, leadMs, awayMs: Math.round(this.clockMs - s.leftAtMs),
+            roomId: this.world.npcPos(s.npcId)?.roomId ?? null, ...this._playerProximity(s.npcId)
+        });
     }
 
     _completeJob(s) {

@@ -108,3 +108,153 @@ test('warning only: a 14 s dwell warns at 9 s and the timing is otherwise unchan
     const w = first['npc_return_warning:clerk'] - first['npc_left_post:clerk'];
     assert.ok(w > 0 && w < 14000, `warned ${w} ms after leaving`);
 });
+
+// ── round 3: chained errands, hearing, cut-short dwells, scope, expectedAwayMs ──
+
+function twoNeedOffice(awayTiming) {
+    const o = office(awayTiming);
+    o.npcs.clerk.rec.needs.water = { decayPerMin: 5, urgentAt: 30, initial: 32, jitterPct: 0 };
+    o.objects.push({ id: 'cooler', x: 320, y: 120, affordance: { satisfies: 'water', restores: 70, useSeconds: 10 } });
+    return o;
+}
+
+function drive(world, awayTiming, { minutes = 6, hook } = {}) {
+    const w = makeWorld(world);
+    const sys = new NPCNeedsSystem(w.world, { seed: 1, manualClock: true });
+    w.attach(sys);
+    sys.registerAll();
+    hook?.(w, sys);
+    const all = [];
+    let seen = 0;
+    for (let t = 0; t < minutes * 60000; t += NEEDS_TICK_MS) {
+        sys.step(NEEDS_TICK_MS);
+        for (; seen < w.calls.emits.length; seen++) all.push({ name: w.calls.emits[seen].name, at: sys.clockMs, data: w.calls.emits[seen].data });
+    }
+    return { w, sys, all };
+}
+
+test('M1: a chained second errand (no stop at the post between) gets its own warning', () => {
+    // The stub world walks home in one tick, so make the chain by hand: first errand warned, then he
+    // is "returning" (away, not at the post) when a second need turns urgent and selection starts it.
+    const w = makeWorld(twoNeedOffice({ minSeconds: 20, warnLeadSeconds: 5 }));
+    const sys = new NPCNeedsSystem(w.world, { seed: 1, manualClock: true });
+    w.attach(sys); sys.registerAll();
+    const s = sys.states.get('clerk');
+    const warns = () => w.calls.emits.filter(e => e.name === 'npc_return_warning:clerk');
+    let t = 0;
+    for (; t < 240000 && warns().length === 0; t += NEEDS_TICK_MS) sys.step(NEEDS_TICK_MS);
+    assert.equal(warns().length, 1, 'the first errand warned');
+    assert.equal(s.warnedLeave, true);
+    sys._abortJob(s, 'superseded', { cancel: false });   // the first errand ends ...
+    s.mode = 'returning';                                 // ... and he is on the way home, away from the post
+    assert.equal(s.atPost, false);
+    s.levels.water = 5;                                   // a second need turns urgent on the way
+    const leavesBefore = w.calls.emits.filter(e => e.name === 'npc_left_post:clerk').length;
+    for (let i = 0; i < 100 && warns().length < 2; i++) sys.step(NEEDS_TICK_MS * 4);
+    assert.equal(w.calls.emits.filter(e => e.name === 'npc_left_post:clerk').length, leavesBefore, 'no second npc_left_post: it never reached the post');
+    assert.equal(warns().length, 2, 'the chained errand got its own warning');
+    assert.equal(warns()[1].data.objectId, 'cooler');
+});
+
+test('M1: a new job started while still away resets the warned flag and the leave clock', () => {
+    const { sys } = drive(office({ minSeconds: 20, warnLeadSeconds: 5 }), null, { minutes: 0.2 });
+    const s = sys.states.get('clerk');
+    s.atPost = false; s.warnedLeave = true; s.leftAtMs = 1;
+    s.job = { kind: 'use', need: 'caffeine', targetId: 'coffee_machine', phase: 'goto_target' };
+    sys._leavePost(s);
+    assert.equal(s.warnedLeave, false);
+    assert.equal(s.leftAtMs, sys.clockMs);
+});
+
+test('M2: out of earshot and away from the post, no warning is sent', () => {
+    const { all } = drive(office({ minSeconds: 20, warnLeadSeconds: 5 }), null, {
+        minutes: 3,
+        hook: (w) => { w.world.playerHears = () => ({ overheard: false }); w.world.playerAtPost = () => ({ distance: 9999, inMinigame: false }); }
+    });
+    assert.ok(all.some(e => e.name === 'npc_left_post:clerk'), 'he leaves');
+    assert.equal(all.filter(e => e.name === 'npc_return_warning:clerk').length, 0);
+});
+
+test('M2: heard, or at the post with a minigame open, the warning is sent with proximity and room data', () => {
+    for (const hook of [
+        (w) => { w.world.playerHears = () => ({ overheard: true }); w.world.playerAtPost = () => ({ distance: 9999 }); },
+        (w) => { w.world.playerHears = () => ({ overheard: false }); w.world.playerAtPost = () => ({ distance: 9999, inMinigame: true }); }
+    ]) {
+        const { all } = drive(office({ minSeconds: 20, warnLeadSeconds: 5 }), null, { minutes: 4, hook });
+        const warn = all.find(e => e.name === 'npc_return_warning:clerk');
+        assert.ok(warn, 'warned');
+        assert.ok('playerNearby' in warn.data && 'playerDistance' in warn.data && 'roomId' in warn.data);
+    }
+});
+
+test('M2: a player who walks into earshot inside the lead still gets a (shorter) warning', () => {
+    let near = false;
+    const w = makeWorld(office({ minSeconds: 20, warnLeadSeconds: 5 }));
+    w.world.playerHears = () => ({ overheard: near });
+    const sys = new NPCNeedsSystem(w.world, { seed: 1, manualClock: true });
+    w.attach(sys); sys.registerAll();
+    let warn = null, left = null;
+    for (let t = 0; t < 240000 && !warn; t += NEEDS_TICK_MS) {
+        sys.step(NEEDS_TICK_MS);
+        const s = sys.states.get('clerk');
+        if (s.job?.phase === 'using' && s.job.useUntil - sys.clockMs <= 2500) near = true;   // arrives with 2.5 s to go
+        warn = w.calls.emits.find(e => e.name === 'npc_return_warning:clerk') || null;
+        left ??= w.calls.emits.find(e => e.name === 'npc_left_post:clerk');
+    }
+    assert.ok(warn, 'warned once in earshot');
+    assert.ok(warn.data.leadMs <= 2500 && warn.data.leadMs >= 1000, `lead ${warn.data.leadMs}`);
+});
+
+test('m2: a cut-short dwell warns with the lead it has, or not at all when under a second is left', () => {
+    for (const [leftMs, expectWarn] of [[2000, true], [300, false]]) {
+        const w = makeWorld(office({ minSeconds: 20, warnLeadSeconds: 5 }));
+        const sys = new NPCNeedsSystem(w.world, { seed: 1, manualClock: true });
+        w.attach(sys); sys.registerAll();
+        for (let t = 0; t < 240000; t += NEEDS_TICK_MS) {
+            sys.step(NEEDS_TICK_MS);
+            const s = sys.states.get('clerk');
+            if (s.job?.phase === 'using') { s.job.useUntil = sys.clockMs + leftMs; break; }
+        }
+        for (let t = 0; t < 5000; t += NEEDS_TICK_MS) sys.step(NEEDS_TICK_MS);
+        const warns = w.calls.emits.filter(e => e.name === 'npc_return_warning:clerk');
+        assert.equal(warns.length, expectWarn ? 1 : 0, `left ${leftMs} ms`);
+        if (expectWarn) assert.ok(warns[0].data.leadMs <= leftMs && warns[0].data.leadMs >= leftMs - NEEDS_TICK_MS);
+    }
+});
+
+test('m1/m6: a leave aborted by unavailability (KO) sends no warning afterwards', () => {
+    const w = makeWorld(office({ minSeconds: 20, warnLeadSeconds: 5 }));
+    const sys = new NPCNeedsSystem(w.world, { seed: 1, manualClock: true });
+    w.attach(sys); sys.registerAll();
+    for (let t = 0; t < 240000; t += NEEDS_TICK_MS) {
+        sys.step(NEEDS_TICK_MS);
+        if (sys.states.get('clerk').job?.phase === 'using') { sys._abortJob(sys.states.get('clerk'), 'unavailable', { cancel: true }); break; }
+    }
+    for (let t = 0; t < 10000; t += NEEDS_TICK_MS) sys.step(NEEDS_TICK_MS);
+    assert.equal(w.calls.emits.filter(e => e.name === 'npc_return_warning:clerk').length, 0);
+});
+
+test('m5: the stretch and the warning skip borrowed PCs, errand carries, queued uses and visits', () => {
+    const { sys } = drive(office({ minSeconds: 20, warnLeadSeconds: 5 }), null, { minutes: 0.1 });
+    const s = sys.states.get('clerk');
+    s.atPost = false; s.leftAtMs = sys.clockMs;
+    for (const job of [
+        { kind: 'use', need: 'caffeine', borrowed: true }, { kind: 'carry', itemId: 'x', errand: true },
+        { kind: 'use', need: 'caffeine', queue: true }, { kind: 'visit' }, { kind: 'use', need: null, phone: true }
+    ]) {
+        s.job = job;
+        assert.equal(sys._isAwayLeave(job), false, JSON.stringify(job));
+        assert.equal(sys._awayDwellMs(s, 14000), 14000, JSON.stringify(job));
+    }
+    s.job = { kind: 'use', need: 'caffeine' };
+    assert.equal(sys._awayDwellMs(s, 14000), 20000);
+    s.job = { kind: 'carry', itemId: 'adaptor' };
+    assert.equal(sys._isAwayLeave(s.job), true);
+});
+
+test('m4: expectedAwayMs on npc_left_post counts the stretch', () => {
+    const left = (at) => drive(office(at), null, { minutes: 3 }).all.find(e => e.name === 'npc_left_post:clerk').data.expectedAwayMs;
+    const plain = left(undefined), stretched = left({ minSeconds: 20, warnLeadSeconds: 5 });
+    assert.ok(stretched >= 20000, `stretched ${stretched}`);
+    assert.ok(stretched > plain, `plain ${plain}`);
+});
