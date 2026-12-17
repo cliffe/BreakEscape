@@ -19,9 +19,9 @@ Helena, Montana, after hours. Last night a courier carried the Architect's order
 
 ## Critical Path
 
-3 hops through story aims — minimum mandatory sequence to reach mission completion:
+4 hops through story aims — minimum mandatory sequence to reach mission completion:
 
-**Get In And Reach The Catalogue Server → Read The Initiative's Ledger → Take Tomb Beta's Server → Report To Netherton**
+**Get In And Reach The Catalogue Server → Read The Initiative's Ledger → Search The Director's Office → Take Tomb Beta's Server → Report To Netherton**
 
 ## How to Read These Diagrams
 
@@ -258,11 +258,11 @@ flowchart TD
   aim_get_in -.-> aim_restricted_series
   aim_get_in -.-> aim_read_the_ledger
   aim_read_the_ledger -.-> aim_search_the_office
-  aim_read_the_ledger -.-> aim_take_tomb_beta
+  aim_search_the_office -.-> aim_take_tomb_beta
   aim_take_tomb_beta -.-> aim_report_in
 
-  class aim_get_in,aim_read_the_ledger,aim_take_tomb_beta,aim_report_in critical
-  class aim_restricted_series,aim_search_the_office aim
+  class aim_get_in,aim_read_the_ledger,aim_search_the_office,aim_take_tomb_beta,aim_report_in critical
+  class aim_restricted_series aim
 ```
 
 ## Story + Puzzle (Integrated)
@@ -442,7 +442,7 @@ flowchart TD
   aim_get_in -.-> aim_restricted_series
   aim_get_in -.-> aim_read_the_ledger
   aim_read_the_ledger -.-> aim_search_the_office
-  aim_read_the_ledger -.-> aim_take_tomb_beta
+  aim_search_the_office -.-> aim_take_tomb_beta
   aim_take_tomb_beta -.-> aim_report_in
   vmfl_submit_catalogue_flag -.-> aim_get_in
   door_restricted_stacks -.-> aim_restricted_series
@@ -461,8 +461,8 @@ flowchart TD
   class field_laptop,field_kit_link,vmch_submit_catalogue_flag,vmch_submit_ledger_flag,vmch_submit_owner_flag,vmch_submit_control_flag vm
   class andgate1 gate
   class vmfl_submit_catalogue_flag,vmfl_submit_ledger_flag,vmfl_submit_owner_flag,vmfl_submit_control_flag flag
-  class aim_get_in,aim_read_the_ledger,aim_take_tomb_beta,aim_report_in critical
-  class aim_restricted_series,aim_search_the_office aim
+  class aim_get_in,aim_read_the_ledger,aim_search_the_office,aim_take_tomb_beta,aim_report_in critical
+  class aim_restricted_series aim
 
   classDef optional stroke-dasharray:5 2
   class placement_record_hl2015_0477,harwick_lowe_dead_files,key_ring_dock_office,rent_ledger,crate_stencilled_beta optional
