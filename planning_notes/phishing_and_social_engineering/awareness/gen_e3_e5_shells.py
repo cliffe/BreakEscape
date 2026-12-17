@@ -145,7 +145,7 @@ EPISODES = {
             'kiosk': ("A touch-screen kiosk showing the Quayholt service desk queue. Three calls are waiting, and a phone beside it shows a sign-in prompt.",
              'A touch-screen kiosk showing the Quayholt service desk queue. Episode finished.'),
             'display': 'Help desk password resets: spot it',
-            'desc': "An awareness episode of about 9 minutes for anyone who answers a phone at work, on the defending side only. Sit in the service desk seat at Quayholt Insurance: three callers want a password reset or remote access, and a sign-in prompt turns up on your own phone. Each answer is explained, and ringing back when you're unsure is always fine and never marked down.",
+            'desc': "An awareness episode of about 9 minutes for anyone who answers a phone at work, on the defending side only. Sit in the service desk seat at Quayholt Insurance: callers want a password reset or remote access, and a sign-in prompt turns up on your own phone. Each answer is explained, and ringing back when you're unsure is always fine.",
             'minutes': 9,
             # caepfix ca03: hidden voice records for the ring-back answers (e3/defend_ring_npcs.json,
             # m09 hax_voice pattern; their lines are speaker-prefixed lines in Darren's ink) and the
@@ -196,7 +196,7 @@ EPISODES = {
             'kiosk': ('A touch-screen kiosk with five web pages open, each reached from a link in a Quayholt inbox.',
              'A touch-screen kiosk with five web pages open, each reached from a link in a Quayholt inbox. You have checked them all.'),
             'display': 'Fake sign-in pages: spot it',
-            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Five web pages from links in an inbox at Quayholt Insurance: some are the real sign-in, some were built to collect passwords. Each answer is explained, and reporting when you're unsure is always fine and never marked down.",
+            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Check the web pages behind links in an inbox at Quayholt Insurance, with genuine sign-in pages mixed in. Each answer is explained, and reporting when you're unsure is always fine.",
             'minutes': 8,
             'ending': ('Sign-in pages checked', "That's all five pages finished. The debrief goes through each one."),
         },
