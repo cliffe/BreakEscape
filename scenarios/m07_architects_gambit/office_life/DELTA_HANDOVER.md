@@ -26,5 +26,7 @@ Branch: feat/m07-office-delta (worktree .claude/worktrees/m07-office-delta), bas
 ## Owner calls
 - None.
 
-## Next step
-- Plan review R1 (opus55).
+## Next step (handover at the context limit, 17 Dec, plan commit fc3e49f4df)
+- Plan review R1 on opus55 (agent type opus55, no model override): give it DELTA_PLAN.md, the brief's gap list and aims, and the files it cites (scenario.json.erb lines in section 0, both ambient inks, STORY_FACTS.md, npc-chase-leash.js, hostile-config.js, npc-needs.js:347-405, room-tones.json, m05 DELTA_PLAN.md as the pattern). Ask it to check especially: the leash call on Hollis/Park/Mercer (fight balance, Hollis patrol resume), Elena becoming a fighter, the cascade_armed gate, the Elena credits conditions, and the room-tone picks. It returns findings in its reply; save them as DELTA_REVIEW_R1.md, fix the plan (rewrite, no review references), commit.
+- Then R2 as a Sonnet delta; stop at the first clean round, R3 at most.
+- Gotcha: the validator regenerates every scenario's dungeon_graph.*; restore the non-m07 ones before committing (I restored all of them after the base run; nothing generated is staged).
