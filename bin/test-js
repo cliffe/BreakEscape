@@ -76,6 +76,8 @@ export mem_mb
 
 tmp=$(node -p 'require("os").tmpdir()' 2>/dev/null || echo /tmp)
 export tmp
+# The validator compiles ink in parallel; with -j 8 test files spawning it, keep each to 2 compiles.
+export BE_VALIDATOR_INK_JOBS="${BE_VALIDATOR_INK_JOBS:-2}"
 
 run_one() {
   ulimit -c 0 2>/dev/null

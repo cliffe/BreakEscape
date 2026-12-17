@@ -1905,7 +1905,11 @@ def prefetch_ink_compiles(entries, base_dir)
   queue = Queue.new
   jobs.each { |key, tmp| queue << [key, tmp] }
   lock = Mutex.new
-  workers = Array.new([jobs.size, [Etc.nprocessors, 6].min].min) do
+  # BE_VALIDATOR_INK_JOBS caps the parallel compiles. bin/test-js sets it to 2: it already runs
+  # several validators at once, and 6 inklecate processes each would overload a loaded machine.
+  cap = ENV['BE_VALIDATOR_INK_JOBS'].to_i
+  cap = [Etc.nprocessors, 6].min unless cap.positive?
+  workers = Array.new([jobs.size, cap].min) do
     Thread.new do
       loop do
         key, tmp = begin
