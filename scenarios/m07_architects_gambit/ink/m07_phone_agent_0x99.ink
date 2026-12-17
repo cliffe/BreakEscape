@@ -19,6 +19,7 @@ VAR elena_ko = false
 VAR hollis_ko = false
 VAR mercer_ko = false
 VAR grid_saved = false
+VAR breakers_lost = false // Synced scenario global: the feeder clock ran out (S7); a lost run reads as lost
 VAR endgame_clear = false // Synced scenario global (S7): grid held and any Mercer sabotage resolved; opens "Bring me in"
 VAR report_progress_done = false // S7: the once-only "Where do I stand?" answer after grid_saved has been given
 VAR countdown_expired = false
@@ -155,7 +156,11 @@ The team's logged for {team_assignment == "fracture": Fracture, Washington|{team
     -> hub
 + [What's the clock?]
     {grid_saved:
-        No clock now. The abort's in and the grid's holding.
+        {breakers_lost:
+            No clock now. The abort's in, but twelve substations went dark first and they're still down. The other hundred and thirty-five are lit.
+        - else:
+            No clock now. The abort's in and the grid's holding.
+        }
     - else:
         // PASS 5 scenario design r1 (D2): the clock can run out; say what's
         // left. Root already in means the abort is already through.
@@ -395,13 +400,28 @@ Meltdown. Passed up and confirmed.
 - grid_saved and debrief_requested and flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted:
     It's done. Netherton's waiting. Next door you go through, he's on the link.
 - grid_saved and flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted:
-    It's done. The grid's holding. Sweep what you want, then tell me to bring you in.
+    {breakers_lost:
+        It's done, but not clean. Twelve substations went dark and they're still down. The other hundred and thirty-five are lit.
+        Sweep what you want, then tell me to bring you in.
+    - else:
+        It's done. The grid's holding. Sweep what you want, then tell me to bring you in.
+    }
 // PASS 5 design r2 (N2b): once the debrief is requested (Bring me in, or the
 // fallback timer) "Bring me in" is gone and the debrief opens on the last flag.
 - grid_saved and debrief_requested:
-    Grid's held. Put the rest of what you took through the relay and he's on straight after.
+    {breakers_lost:
+        The abort's in. Twelve substations are still down, the other hundred and thirty-five are lit.
+        Put the rest of what you took through the relay and he's on straight after.
+    - else:
+        Grid's held. Put the rest of what you took through the relay and he's on straight after.
+    }
 - grid_saved:
-    Grid's held. Some of what you took off their host hasn't gone through the relay. Submit the rest, then call me.
+    {breakers_lost:
+        The abort's in. Twelve substations are still down, the other hundred and thirty-five are lit.
+        Some of what you took off their host hasn't gone through the relay. Submit the rest, then call me.
+    - else:
+        Grid's held. Some of what you took off their host hasn't gone through the relay. Submit the rest, then call me.
+    }
 - not server_hall_reached:
     {
     - badge_obtained:
@@ -440,6 +460,14 @@ Meltdown. Passed up and confirmed.
 // PASS 5 design r2 (N2a, browser O2): not after the abort. The plant aim says
 // the building is the police's once the debrief is called, and the sweep line
 // already offers the rest of the building.
+{server_hall_reached and not scada_door_reached and not scada_password_found and not flag2_submitted and not grid_saved and not debrief_requested:
+    The control room door, north of the server hall, is on a password.
+    {elena_outcome == "fled" or elena_ko:
+        Elena can't help now, but the listener on the attack host leaks it.
+    - else:
+        Elena in the server hall has it, and the listener on the attack host leaks it too.
+    }
+}
 {not vault_entered and server_hall_reached and not grid_saved and not debrief_requested:
     The plant's south of the server hall, if you want to see how they got in. That part's optional.
 }
@@ -459,11 +487,13 @@ Meltdown. Passed up and confirmed.
 === password_line ===
 {
 - elena_outcome == "turned":
-    Elena gave you the password.
+    Elena gave you the password. It's in your notes.
 - scada_password_found:
     The password's in the listener capture in your inventory.
+- elena_outcome == "fled" or elena_ko:
+    Elena can't help now, but the listener on the attack host leaks it.
 - else:
-    Elena knows the password, and their listener gives it out.
+    Elena knows the password, and the listener on the attack host leaks it.
 }
 ->->
 
