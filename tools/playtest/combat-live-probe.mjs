@@ -105,6 +105,7 @@ const exe = process.env.PLAYWRIGHT_EXEC || join(cache, shell,
 const hash = (() => { try { return execFileSync('git', ['-C', root, 'rev-parse', '--short', 'HEAD']).toString().trim(); } catch { return null; } })();
 const browser = await chromium.launch({ headless: true, executablePath: exe, args: ['--autoplay-policy=no-user-gesture-required'] });
 let page = null;
+const ttsRequests = [];
 let cdp = null;
 let lastThrottle = null;
 let playerHpSet = null;
@@ -130,6 +131,7 @@ async function openGame() {
   page = await browser.newPage(touch ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : { viewport: { width: 1200, height: 800 } });
   cdp = touch ? await page.context().newCDPSession(page) : null;
   pageError = null;
+  page.on('request', (rq) => { if (rq.method() === 'POST' && /\/tts(\b|\/|\?|$)/.test(new URL(rq.url()).pathname)) { try { ttsRequests.push({ at: Date.now(), body: String(rq.postData() || '').slice(0, 160) }); } catch (e) { ttsRequests.push({ at: Date.now(), body: '?' }); } } });   // round 3c: TTS requests, to prove a hidden variant never voices
   page.on('pageerror', (e) => { console.error('page error:', e.message.slice(0, 200)); if (!pageError) pageError = e.message.slice(0, 200); });
   await page.addInitScript(() => { try { localStorage.setItem('tutorial_declined', 'true'); } catch (e) {} });
   // Story is set before the game loads (the dial applies on room entry, never mid-room): display-settings reads this at import
@@ -595,6 +597,7 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
     if (shotPrefix) {
       if (s.parried > shotParried && !shots.parry) { shots.parry = true; await page.screenshot({ path: `${shotPrefix}-parry-${policy}.png` }); }
       shotParried = s.parried;
+      if (!shots.bark && (await page.evaluate(() => (window.__test.combat.barkLog?.() ?? []).length).catch(() => 0)) > 0) { shots.bark = true; await page.screenshot({ path: `${shotPrefix}-bark-${policy}.png` }); }   // round 3c: the windup bark on screen
       if (s.strainLit >= 2 && !shots.pips) { shots.pips = true; await page.screenshot({ path: `${shotPrefix}-pips-${policy}.png` }); }
     }
     if (s.attacking && !wasSeen) res.swingsSeen++;
@@ -618,6 +621,7 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
     const lg = await page.evaluate(() => window.__ring ? { windups: window.__ring.windups, waves: window.__ring.waves } : null);
     if (lg) { lg.windups = ringBank.windups.concat(lg.windups); lg.waves = ringBank.waves.concat(lg.waves); Object.assign(res, tallyRings(lg.windups, lg.waves)); res.ringLog = lg.windups.map((w) => ({ npcId: w.npcId, ring: w.ring, stepped: w.stepped })); res.waveLog = lg.waves.map((w) => ({ npcId: w.npcId, ring: w.ring, outcome: w.outcome, px: w.px ?? null, py: w.py ?? null, cx: w.cx ?? null, cy: w.cy ?? null })); }
     res.phaseEvents = bankEvents(eventBank.phaseEvents, await page.evaluate(() => window.__test.combat.phaseEvents?.() ?? null).catch(() => null));
+    res.ttsRequests = ttsRequests.slice();
     res.barkLog = bankEvents(eventBank.barkLog, await page.evaluate(() => window.__test.combat.barkLog?.() ?? null).catch(() => null));
   }
   if (grpIds) {
