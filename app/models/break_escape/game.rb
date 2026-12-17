@@ -717,6 +717,37 @@ module BreakEscape
     # porch from the foyer nor the foyer from the porch previews.
     def previewable_room?(room_id, override: false)
       return false unless room_preload_enabled?(override)
+
+      open_room_reached_by_walk?(room_id)
+    end
+
+    # A room on the multiRoom patrol route of an NPC, which the scenario leaves open and a walk
+    # from a durably reached room can reach (the same walk and gate rules as a preview, without
+    # the roomPreload switch). The route NPC's own early fetch of its next room (validateMultiRoomRoute)
+    # is served read-only for it: nothing is unlocked, recorded or tracked, so the room is not
+    # earned and a locked, gated, secondStep or unreached room is still refused.
+    def npc_route_serve_room?(room_id)
+      return false unless room_id.is_a?(String) && room_data(room_id).is_a?(Hash)
+      return false if room_data(room_id)['locked'] && !room_unlocked?(room_id)
+
+      rooms = scenario_data['rooms']
+      on_route = rooms.each_value.any? do |room|
+        next false unless room.is_a?(Hash)
+
+        Array(room['npcs']).any? do |npc|
+          next false unless npc.is_a?(Hash)
+          next false if AccessIdentities.account_only?(npc) # S5c: an account walks no route
+
+          patrol = npc.dig('behavior', 'patrol')
+          next false unless patrol.is_a?(Hash) && patrol['multiRoom'] == true && patrol['route'].is_a?(Array)
+
+          patrol['route'].any? { |seg| seg.is_a?(Hash) && seg['room'] == room_id }
+        end
+      end
+      on_route && open_room_reached_by_walk?(room_id)
+    end
+
+    def open_room_reached_by_walk?(room_id)
       return false unless room_id.is_a?(String) && room_data(room_id).is_a?(Hash)
       return true if room_reached_durably?(room_id)
       return false if room_second_step?(room_id)

@@ -1025,7 +1025,16 @@ async function loadRoom(roomId, opts = {}) {
     }
     const pending = roomLoadsInFlight.get(roomId);
     if (pending) {
-        if (opts.speculative || !pending.speculative) return pending.load;
+        if (opts.speculative || !pending.speculative) {
+            if (!opts.preview || pending.preview || opts.retriedPreview) return pending.load;
+            // A preview that joined a plain speculative load (a route NPC's early fetch) shares its
+            // answer; if that load ended with no room built (a quiet 403 it was allowed to swallow),
+            // the preview asks once for itself, so a room the planner reaches is not lost to the race.
+            return pending.load.catch(() => {}).then(() => {
+                if (window.rooms && window.rooms[roomId]) return;
+                return loadRoom(roomId, { ...opts, retriedPreview: true });
+            });
+        }
         // A player load that meets a preview waits for it (below) and never fetches twice; the
         // preview moves to the head of the build queue so the door is not held for an idle callback
         // Only the player's own join jumps the queue (S2 R2 n5); an NPC opener waits its turn

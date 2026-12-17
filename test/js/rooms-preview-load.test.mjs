@@ -300,3 +300,43 @@ test('a normal load is unchanged: reveal is called with the room id only and no 
     assert.equal(h.win.rooms.vault.dormant, undefined);
     assert.ok(!h.calls.order.some(s => s.includes('Build')));
 });
+
+test('S5: a preview that joined a plain speculative load which ended 403 retries once as a preview', async () => {
+    const h = build();
+    const baseFetch = globalThis.fetch;
+    let releasePlain;
+    globalThis.fetch = (url) => {
+        if (url.includes('preview=1')) return baseFetch(url);
+        h.calls.fetch.push(url);
+        return new Promise((r) => { releasePlain = () => r({ ok: false, status: 403, statusText: 'Forbidden' }); });
+    };
+    const plain = h.loadRoom('kitchen', { speculative: true });          // the route NPC's early fetch
+    await new Promise(r => setTimeout(r, 5));
+    const preview = h.loadRoom('kitchen', { preview: true });           // the planner meets it in flight
+    await new Promise(r => setTimeout(r, 5));
+    releasePlain();
+    await silent(() => Promise.all([plain, preview]));
+    assert.deepEqual(h.calls.fetch, ['/break_escape/games/9/room/kitchen', '/break_escape/games/9/room/kitchen?preview=1&preload=1']);
+    assert.equal(h.win.rooms.kitchen.dormant, true, 'built as a dormant preview');
+    assert.equal(h.roomLoadsInFlight.size, 0);
+});
+
+test('S5: the retry happens once; a preview that is refused too ends quietly with nothing built', async () => {
+    const h = build();
+    let fetches = 0;
+    globalThis.fetch = async () => { fetches++; return { ok: false, status: 403, statusText: 'Forbidden' }; };
+    const plain = h.loadRoom('kitchen', { speculative: true });
+    const preview = h.loadRoom('kitchen', { preview: true });
+    await silent(() => Promise.all([plain, preview]));
+    assert.equal(fetches, 2, 'one plain, one preview retry, no more');
+    assert.equal(h.win.rooms.kitchen, undefined);
+});
+
+test('S5: a preview that joins a plain load which built the room leaves it alone (no second fetch)', async () => {
+    const h = build();
+    const plain = h.loadRoom('kitchen', { speculative: true });
+    const preview = h.loadRoom('kitchen', { preview: true });
+    await silent(() => Promise.all([plain, preview]));
+    assert.equal(h.calls.fetch.length, 1);
+    assert.ok(h.win.rooms.kitchen);
+});

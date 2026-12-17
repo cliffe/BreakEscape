@@ -659,6 +659,18 @@ module BreakEscape
           return render json: answer
         end
 
+        # A room on an NPC's multiRoom patrol route that the scenario leaves open, next to a reached
+        # room (npc_route_serve_room?): the route NPC's early fetch, so it can walk there. Served
+        # read-only, as a preview is: no unlockedRooms write, no save, no encounter tracking, so the
+        # player has not earned the room and the door still takes its own unlock.
+        if !(is_start_room || is_unlocked || is_world_room || is_route_room) && @game.npc_route_serve_room?(room_id)
+          room_data = @game.filtered_room_data(room_id)
+          return render_error("Room not found: #{room_id}", :not_found) unless room_data
+
+          annotate_station_submission_status!(room_data, room_id)
+          return render json: { room_id: room_id, room: room_data }
+        end
+
         unless is_start_room || is_unlocked || is_world_room || is_route_room
           return render_error("Room not accessible: #{room_id}", :forbidden)
         end

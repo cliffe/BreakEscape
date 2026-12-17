@@ -179,6 +179,9 @@ app/models/break_escape/game.rb#npc_card_definition_for:
 app/models/break_escape/game.rb#npc_in_room?:
   action: skip
   why: an account is never in a room
+app/models/break_escape/game.rb#npc_route_serve_room?:
+  action: skip
+  why: an account-only NPC walks no route, so it names no route room to serve
 app/models/break_escape/game.rb#ops_account_as:
   action: keep
   why: reads accounts or an authored record; an account-only account is an account

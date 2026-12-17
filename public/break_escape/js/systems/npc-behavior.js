@@ -1093,8 +1093,10 @@ export class NPCBehavior {
                         console.log(`🔒 Not pre-loading locked route room ${roomId} (its route action loads it)`);
                         continue;
                     }
-                    // Pre-load the room if not already loaded
-                    window.loadRoom(roomId, { speculative: true }).catch(err => {
+                    // Pre-load the room if not already loaded. With room preload on, the route room
+                    // is built as a dormant preview like any other (a plain load would build it live)
+                    const loadOpts = window.roomPreload?.enabled?.() ? { preview: true } : { speculative: true };
+                    window.loadRoom(roomId, loadOpts).catch(err => {
                         console.warn(`⚠️ Failed to pre-load room ${roomId}:`, err);
                     });
                 }
