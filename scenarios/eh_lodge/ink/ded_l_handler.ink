@@ -112,7 +112,7 @@ Hold on. Checking the board. #report_in:
     -> hub.choices
 }
 { pq_all_revealed:
-    That's all of them. Go and look.
+    That's all of them. Close this line and the rite starts.
     ~ rite_call = rite_call + 1
     -> END
 }
@@ -128,7 +128,7 @@ Checking the board. #report_in:
     -> hub.choices
 }
 { pq_all_revealed:
-    All five are unmasked. Opening the way down. Go when you're ready, and not before.
+    That's every cultist unmasked. Close this line and the rite starts.
     ~ rite_call = rite_call + 1
     -> END
 }
