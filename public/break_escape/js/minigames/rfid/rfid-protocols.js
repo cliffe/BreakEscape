@@ -102,6 +102,25 @@ export const ATTACK_DURATIONS = {
   dictionary: 0       // Instant
 };
 
+/** Bounds for a per-card Darkside duration override (ms). */
+export const DARKSIDE_MS_MIN = 3000;
+export const DARKSIDE_MS_MAX = 120000;
+
+/**
+ * Resolve the Darkside duration for a card.
+ * A card may carry an optional `darksideMs` (number of milliseconds) that replaces the
+ * protocol default. Absent or invalid values (non-number, NaN, Infinity, <= 0) keep the
+ * default; valid values clamp to DARKSIDE_MS_MIN..DARKSIDE_MS_MAX.
+ * @param {Object} cardData - Card data (may be undefined)
+ * @param {number} defaultMs - Protocol default duration
+ * @returns {number} Duration in milliseconds
+ */
+export function resolveDarksideDuration(cardData, defaultMs) {
+  const v = cardData ? cardData.darksideMs : undefined;
+  if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0) return defaultMs;
+  return Math.min(DARKSIDE_MS_MAX, Math.max(DARKSIDE_MS_MIN, v));
+}
+
 /**
  * Get protocol information by protocol name
  * @param {string} protocol - Protocol name

@@ -216,13 +216,34 @@ module BreakEscape
       nil
     end
 
+    # The values a scenario dispenser's opt-in `lure` field may take. "nearest": food this
+    # dispenser gives, once dropped, goes to the hungry NPC nearest the drop first, and word of
+    # mouth about it is skipped (npc-needs.js, magnet.lure). No field, or any other value, keeps
+    # the open scramble (everyone who sees it goes, the first to arrive eats).
+    LURE_MODES = %w[nearest].freeze
+
     # The item this kind gives now: a fresh copy of the one choice, or a random one of several.
-    def item_for(kind, rng: self.rng)
+    # `lure` (a LURE_MODES value from the dispenser object) is stamped on the item's magnet block;
+    # with nil, or a food with no magnet, the item is exactly as without the argument.
+    def item_for(kind, rng: self.rng, lure: nil)
       choices = DISPENSED_ITEMS[kind]
       return nil unless choices
 
       pick = choices.length == 1 ? choices.first : choices[rng.rand(choices.length)]
-      pick.merge('takeable' => true, 'consumable' => true, 'dispensed' => true, 'dispensedFrom' => kind)
+      item = pick.merge('takeable' => true, 'consumable' => true, 'dispensed' => true, 'dispensedFrom' => kind)
+      return item unless LURE_MODES.include?(lure) && item.dig('affordance', 'magnet').is_a?(Hash)
+
+      magnet = item['affordance']['magnet'].merge('lure' => lure)
+      item.merge('affordance' => item['affordance'].merge('magnet' => magnet))
+    end
+
+    # The lure mode a scenario room object dispenser sets ("nearest"), or nil. Only a scenario
+    # object can set it (decor has no fields), and only a LURE_MODES value counts.
+    def lure_for(scenario, dispenser_id)
+      return nil unless valid_id?(dispenser_id) && scenario.is_a?(Hash) && scenario['rooms'].is_a?(Hash)
+
+      mode = HidingSpots.find_object(scenario, dispenser_id)&.dig(:object, 'lure')
+      LURE_MODES.include?(mode) ? mode : nil
     end
 
     # Whether the inventory already holds this kind's item.

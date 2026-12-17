@@ -1358,7 +1358,13 @@ export class RFIDUIRenderer {
         }
 
         if (percentage) {
-            percentage.textContent = `${Math.floor(data.progress)}%`;
+            // Percentage, plus whole seconds left when the attack reports its duration
+            // (a card's darksideMs shortens it, so the player sees the real wait)
+            let text = `${Math.floor(data.progress)}%`;
+            if (Number.isFinite(data.duration) && Number.isFinite(data.elapsed) && data.progress < 100) {
+                text += `  ${Math.max(1, Math.ceil((data.duration - data.elapsed) / 1000))}s`;
+            }
+            percentage.textContent = text;
         }
 
         this.updateSectorGrid('attack-sector-grid', this.sectorsKnownFrom(data));
