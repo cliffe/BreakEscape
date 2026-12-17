@@ -39,7 +39,7 @@ VAR hub_quiet = false
             Tomasz Wiśniewski: There's a little left at the kiosk. Finish that first, then come and find me.
         }
     - else:
-        Tomasz Wiśniewski: You're covering the Care Laundry desk inbox. Most of it is routine and yours to handle, some needs me, and one is a fake.
+        Tomasz Wiśniewski: You're covering the Care Laundry desk inbox. Most of it is routine and yours to handle, and some needs me.
     }
 }
 + [Thanks, Tomasz.]
