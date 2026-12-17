@@ -117,6 +117,34 @@ module BreakEscape
       assert_nil Dispensers.item_for('beer')
     end
 
+    test 'item_for with lure nearest stamps the magnet block of the food; without it, or with another value or kind, the item is unchanged' do
+      plain = Dispensers.item_for('fridge', rng: StubRng.new(1))
+      assert_equal({ 'tempt' => 60, 'servings' => 2, 'perPerson' => 1 }, plain.dig('affordance', 'magnet'))
+      assert_equal plain, Dispensers.item_for('fridge', rng: StubRng.new(1), lure: nil)
+      assert_equal plain, Dispensers.item_for('fridge', rng: StubRng.new(1), lure: 'farthest')
+
+      lured = Dispensers.item_for('fridge', rng: StubRng.new(1), lure: 'nearest')
+      assert_equal({ 'tempt' => 60, 'servings' => 2, 'perPerson' => 1, 'lure' => 'nearest' }, lured.dig('affordance', 'magnet'))
+      assert_equal plain.except('affordance'), lured.except('affordance'), 'only the magnet block differs'
+      assert_equal 'nearest', Dispensers.item_for('fridge', rng: StubRng.new(0), lure: 'nearest').dig('affordance', 'magnet', 'lure'), 'cake too'
+      assert_nil Dispensers.item_for('fridge', rng: StubRng.new(1)).dig('affordance', 'magnet', 'lure'), 'the shared table is not mutated'
+      assert_equal Dispensers.item_for('coffee'), Dispensers.item_for('coffee', lure: 'nearest'), 'a drink has no magnet to lure with'
+    end
+
+    test 'lure_for reads only a scenario object field, and only a known value' do
+      scen = { 'rooms' => { 'kitchen' => { 'type' => 'room_lw_kitchen', 'objects' => [
+        { 'id' => 'lured', 'type' => 'fridge', 'lure' => 'nearest' },
+        { 'id' => 'odd', 'type' => 'fridge', 'lure' => 'farthest' },
+        { 'id' => 'plain', 'type' => 'fridge' }
+      ] } } }
+      assert_equal 'nearest', Dispensers.lure_for(scen, 'lured')
+      assert_nil Dispensers.lure_for(scen, 'odd')
+      assert_nil Dispensers.lure_for(scen, 'plain')
+      assert_nil Dispensers.lure_for(scen, 'missing')
+      assert_nil Dispensers.lure_for(scen, 'bad id!')
+      assert_nil Dispensers.lure_for(nil, 'lured')
+    end
+
     test 'a seeded rng gives both fridge items over a few picks' do
       Dispensers.rng = Random.new(1234)
       types = Array.new(20) { Dispensers.item_for('fridge')['type'] }.uniq.sort
