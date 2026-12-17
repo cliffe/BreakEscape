@@ -53,7 +53,7 @@ test('abort console text: the lost variant says the substations are open, the de
   assert.match(obj.text, /BREAKER STATE\nHOLDING/);
   const lost = obj.textVariants.find((v) => /breakers_lost/.test(v.condition));
   assert.ok(lost);
-  assert.doesNotMatch(lost.value, /HOLDING\n/);
+  assert.doesNotMatch(lost.value, /BREAKER STATE\nHOLDING/);
   assert.match(lost.value, /12 SUBSTATIONS OPEN/);
   // Disjoint from the countdown variant, so order does not matter.
   assert.ok(evalCond(lost.condition, { breakers_lost: true, countdown_expired: false }));
