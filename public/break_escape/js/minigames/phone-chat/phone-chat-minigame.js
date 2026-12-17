@@ -1673,11 +1673,18 @@ export class PhoneChatMinigame extends MinigameScene {
     async _speakPreloadedOpening(messages) {
         const run = this._typeoutRun;
         const opening = this._openingRun = (this._openingRun || 0) + 1;   // _stopOpening (a choice) bumps it
-        for (const msg of messages) {
-            if (!this.isConversationActive || run !== this._typeoutRun || opening !== this._openingRun) return;
-            if (msg.type !== 'npc') continue;
-            try { await this._speakCallLine(msg, msg.text, { preloaded: true, delivery: deliveryFromTags(msg.deliveryTags) }); }
-            catch (e) { console.warn('⚠️ opening line voice failed:', e?.message); return; }
+        try {
+            for (const msg of messages) {
+                if (!this.isConversationActive || run !== this._typeoutRun || opening !== this._openingRun) return;
+                if (msg.type !== 'npc') continue;
+                try { await this._speakCallLine(msg, msg.text, { preloaded: true, delivery: deliveryFromTags(msg.deliveryTags) }); }
+                catch (e) { console.warn('⚠️ opening line voice failed:', e?.message); return; }
+            }
+        } finally {
+            // The opening is not a batch, so nothing else ends its skip state: with the opening over and the
+            // choices up, "skip to the choices" must go. Only if this opening is still the live one (a choice,
+            // a close or a swap already reset or replaced the state).
+            if (opening === this._openingRun && run === this._typeoutRun) this._resetSkip();
         }
     }
 
@@ -1809,7 +1816,6 @@ export class PhoneChatMinigame extends MinigameScene {
         const INTER_MESSAGE_MS = 400;
         const delay = ms => this._pace(ms);
         const batch = this._beginBatch();
-        this._stopOpening();   // a voiced call's opening clips end with the choice (they would play inside the reply)
 
         // A choice taken while the first-open typeout still runs: the rest of the opening appears
         // at once and its clip stops, then the reply follows. No line is lost and two typewriters
@@ -1852,6 +1858,10 @@ export class PhoneChatMinigame extends MinigameScene {
             }
             if (!taken) return;
         }
+
+        // The choice is taken: a voiced call's opening clips end with it (they would play inside the reply).
+        // After the invalid-index and "kept" returns above, so a choice not taken leaves the opening playing.
+        this._stopOpening();
 
         console.log(`👆 Player chose: ${choiceText}`);
 

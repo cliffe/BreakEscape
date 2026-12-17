@@ -347,7 +347,7 @@ test('m1: a choice during a preloaded opening ends the opening, and its clips do
     } finally { c.restore(); }
     const src = readFileSync(join(chat, 'phone-chat-minigame.js'), 'utf8');
     const hc = src.slice(src.indexOf('async handleChoice('));
-    assert.ok(hc.slice(0, 1200).includes('this._stopOpening()'), 'handleChoice stops the opening');
+    assert.ok(hc.slice(0, 6000).includes('this._stopOpening()'), 'handleChoice stops the opening');
 });
 
 test('m2: clicks on a link, a selection end, or the scrollbar do not count; a click on a line does', async () => {
@@ -457,4 +457,92 @@ test('m8: choice clicks and keys on a choice are not skip presses', async () => 
         assert.equal(r.mg._voiceSkipPresses, 0, 'Enter on a choice is not counted');
         assert.equal(r.mg._skipAll, false);
     } finally { c.restore(); }
+});
+
+const OPENING = [{ type: 'npc', text: 'Open one.' }, { type: 'npc', text: 'Open two.' }, { type: 'npc', text: 'Open three.' }];
+const hintEl = () => document.querySelector('.phone-voice-skip-hint');
+
+test('n3a: close then reopen mid-batch: count, hint and skip-all start fresh', async () => {
+    const c = clock(); const r = rig({ terminal: false });
+    try {
+        const { done } = await start(r, c);
+        click();                                   // first counted press: hint up, count 1
+        assert.equal(r.mg._voiceSkipPresses, 1);
+        assert.equal(hintEl().hidden, false);
+        // closeConversation with its collaborators stubbed (the real method runs _resetSkip first)
+        r.mg._flushPendingMessages = () => {}; r.mg._endSocialRun = () => {}; r.mg._emitConversationClosed = () => {};
+        r.ui.showContactList = () => {}; r.ui.cancelOpening = () => {};
+        r.mg.closeConversation();
+        assert.equal(r.mg._voiceSkipPresses, 0, 'count cleared by close');
+        assert.equal(r.mg._skipAll, false);
+        assert.equal(hintEl().hidden, true, 'hint cleared by close');
+        // a stale press count must not make the next thread's first press a skip-all: reopen path
+        r.mg._voiceSkipPresses = 1; r.mg._skipAll = true; hintEl().hidden = false;
+        r.mg.gameState = { isActive: false };      // openConversation resets, then returns (phone closed)
+        await r.mg.openConversation('npc1');
+        assert.equal(r.mg._voiceSkipPresses, 0, 'count cleared by reopen');
+        assert.equal(r.mg._skipAll, false, 'skip-all cleared by reopen');
+        assert.equal(hintEl().hidden, true, 'hint cleared by reopen');
+        await c.advance(10000); await done.catch(() => {});
+    } finally { c.restore(); }
+});
+
+test('n1: the hint and press count from a preloaded opening clear when the opening ends', async () => {
+    const c = clock(); const r = rig({ terminal: false });
+    try {
+        r.mg.conversation = null;
+        const run = r.mg._speakPreloadedOpening(OPENING);
+        await c.advance(10);
+        click();                                   // first counted press during the opening
+        assert.equal(hintEl().hidden, false, 'hint shown during the opening');
+        assert.equal(r.mg._voiceSkipPresses, 1);
+        await c.advance(10);
+        click();                                   // second press: skip-all, the rest of the opening goes silent
+        assert.equal(r.mg._skipAll, true);
+        await c.advance(10); await run;
+        assert.equal(hintEl().hidden, true, 'hint gone once the opening ends');
+        assert.equal(r.mg._voiceSkipPresses, 0, 'count zero once the opening ends');
+        assert.equal(r.mg._skipAll, false, 'skip-all cleared once the opening ends');
+    } finally { c.restore(); }
+    // and a single press with the opening running to its natural end
+    const c2 = clock(); const r2 = rig({ terminal: false });
+    try {
+        r2.mg.conversation = null;
+        const run = r2.mg._speakPreloadedOpening(OPENING);
+        await c2.advance(10);
+        click();
+        assert.equal(hintEl().hidden, false);
+        await c2.advance(20000); await run;        // the remaining clips time out on their own
+        assert.equal(hintEl().hidden, true, 'hint gone after a natural end');
+        assert.equal(r2.mg._voiceSkipPresses, 0);
+    } finally { c2.restore(); }
+});
+
+test('n2: a choice that is not taken leaves the opening playing; one that is taken stops it', async () => {
+    const c = clock(); const r = rig({ terminal: false });
+    try {
+        r.mg.conversation = {};
+        const run = r.mg._speakPreloadedOpening(OPENING);
+        await c.advance(10);
+        assert.deepEqual(globalThis.__speaks, ['Open one.']);
+        await r.mg.handleChoice(3);                // no such button: returns before taking anything
+        assert.equal(r.mg._callVoice.active, true, 'the opening clip is still playing');
+        click();                                   // skip clip one: the opening carries on to line two
+        await c.advance(10);
+        assert.deepEqual(globalThis.__speaks, ['Open one.', 'Open two.'], 'opening still speaking after the refused choice');
+        // a "kept" ending check also leaves it playing
+        r.mg._askEndingBeforeChoice = async () => 'kept';
+        r.mg._setEndingChoicesAside = () => {};
+        r.ui.elements.choicesContainer.innerHTML = '<button class="choice-button">Yes</button>';
+        await r.mg.handleChoice(0);
+        assert.equal(r.mg._callVoice.active, true, 'a kept ending choice leaves the opening clip playing');
+        // a taken choice stops it (the real accept path runs makeChoice, so mark the effect directly)
+        r.mg._stopOpening();
+        await c.advance(10); await run;
+        assert.deepEqual(globalThis.__speaks, ['Open one.', 'Open two.'], 'open three never speaks after a taken choice');
+    } finally { c.restore(); }
+    const src = readFileSync(join(chat, 'phone-chat-minigame.js'), 'utf8');
+    const hc = src.slice(src.indexOf('async handleChoice('));
+    assert.ok(hc.indexOf('this._stopOpening()') > hc.indexOf("taken === 'kept'"), '_stopOpening sits after the not-taken returns');
+    assert.ok(hc.indexOf('this._stopOpening()') > hc.indexOf('Invalid choice index'), '_stopOpening sits after the invalid-index return');
 });
