@@ -47,22 +47,34 @@ test('timers: one beta_wipe entry, 120 s, no condition, no waitUntilIdle, named 
 test('HaX mapping tail: the two S4-10 texts are last, in order; a swapped pair changes the fingerprint', () => {
   const maps = scenario.rooms.loading_dock.npcs.find(n => n.id === 'agent_0x99').eventMappings;
   const fp = list => list.map(m => `${m.eventPattern}|${m.condition}`).join('\n');
-  // After the pair: the mid-race reload pointer, four post-race reload texts, then the live 15 s pointer (8 rows in all).
-  const tail = maps.slice(-8, -6);
+  // Found by content, not from the end: the office-life delta appends six rows after the live pointer.
+  // With p the live 15 s pointer's index: the S4 pair at p-7, p-6; mid-race reload pointer p-5; four post-race
+  // reload texts p-4..p-1; the pointer p; the six office-delta rows are exactly maps.slice(p + 1).
+  const p = maps.findIndex(m => m.eventPattern === 'global_variable_changed:beta_wipe_started' && m.delayMs === 15000);
+  assert.ok(p >= 7, 'the live 15 s pointer exists');
+  assert.equal(maps.filter(m => m.eventPattern === 'global_variable_changed:beta_wipe_started' && m.delayMs === 15000).length, 1);
+  const tail = maps.slice(p - 7, p - 5);
+  assert.equal(maps[p - 5].eventPattern, 'game_loaded', 'the mid-race reload pointer sits right after the pair');
+  assert.deepEqual(maps.slice(p - 4, p).map(m => m.eventPattern), ['game_loaded', 'game_loaded', 'game_loaded', 'game_loaded']);
+  assert.deepEqual(maps.slice(p + 1).map(m => m.eventPattern), [
+    'npc_attacked:noor_haddad', 'npc_attacked:old_coyote',
+    'global_variable_changed:noor_struck', 'global_variable_changed:old_coyote_struck',
+    'npc_hostile_state_changed', 'npc_hostile_state_changed',
+  ], 'only the six office-delta rows follow the pointer, in the plan order');
   assert.equal(tail[0].eventPattern, 'global_variable_changed:beta_uplink_cut');
   assert.equal(tail[0].condition, 'value === true && !globalVars.beta_wiped');
   assert.equal(tail[1].eventPattern, 'global_variable_changed:beta_wiped');
   assert.equal(tail[1].condition, 'value === true && !globalVars.beta_uplink_cut');
   assert.ok(tail.every(m => m.onceOnly === true));
-  const mutated = [...maps.slice(0, -8), tail[1], tail[0], ...maps.slice(-6)];
+  const mutated = [...maps.slice(0, p - 7), tail[1], tail[0], ...maps.slice(p - 5)];
   assert.notEqual(fp(mutated), fp(maps), 'mutation check: swapping the pair must change the fingerprint');
   const signposts = maps.filter(m => m.delayMs === 15000 && m.sendTimedMessage
     && /uplink/i.test(m.sendTimedMessage.message));
   assert.equal(signposts.length, 2, 'the retired entry and the live one');
   const retired = signposts[0];
   const sp = signposts[1];
-  assert.equal(maps.indexOf(sp), maps.length - 1, 'the live pointer is appended last');
-  assert.ok(maps.indexOf(retired) < maps.length - 8, 'the retired entry keeps its old index');
+  assert.equal(maps.indexOf(sp), p, 'the live pointer is the one found by content');
+  assert.ok(maps.indexOf(retired) < p - 7, 'the retired entry keeps its old index');
   assert.equal(retired.eventPattern, 'global_variable_changed:tesseract_call_done');
   for (const v of [true, false]) for (const w of [true, false]) assert.equal(evalCond(retired.condition.replace('value === true', String(v)), { beta_wipe_started: w }), false, 'retired entry is never true');
   // R2 B1: it must hang on the race start. On tesseract_call_done its first check ran before beta_wipe_started existed.
