@@ -19,6 +19,7 @@ VAR elena_ko = false
 VAR hollis_ko = false
 VAR mercer_ko = false
 VAR grid_saved = false
+VAR breakers_lost = false // Synced scenario global: the feeder clock ran out (S7); a lost run reads as lost
 VAR endgame_clear = false // Synced scenario global (S7): grid held and any Mercer sabotage resolved; opens "Bring me in"
 VAR report_progress_done = false // S7: the once-only "Where do I stand?" answer after grid_saved has been given
 VAR countdown_expired = false
@@ -155,7 +156,11 @@ The team's logged for {team_assignment == "fracture": Fracture, Washington|{team
     -> hub
 + [What's the clock?]
     {grid_saved:
-        No clock now. The abort's in and the grid's holding.
+        {breakers_lost:
+            No clock now. The abort's in, but twelve substations went dark first and they're still down. The other hundred and thirty-five are lit.
+        - else:
+            No clock now. The abort's in and the grid's holding.
+        }
     - else:
         // PASS 5 scenario design r1 (D2): the clock can run out; say what's
         // left. Root already in means the abort is already through.
@@ -395,7 +400,12 @@ Meltdown. Passed up and confirmed.
 - grid_saved and debrief_requested and flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted:
     It's done. Netherton's waiting. Next door you go through, he's on the link.
 - grid_saved and flag1_submitted and flag2_submitted and flag3_submitted and flag4_submitted:
-    It's done. The grid's holding. Sweep what you want, then tell me to bring you in.
+    {breakers_lost:
+        It's done, but not clean. Twelve substations went dark and they're still down. The other hundred and thirty-five are lit.
+        Sweep what you want, then tell me to bring you in.
+    - else:
+        It's done. The grid's holding. Sweep what you want, then tell me to bring you in.
+    }
 // PASS 5 design r2 (N2b): once the debrief is requested (Bring me in, or the
 // fallback timer) "Bring me in" is gone and the debrief opens on the last flag.
 - grid_saved and debrief_requested:

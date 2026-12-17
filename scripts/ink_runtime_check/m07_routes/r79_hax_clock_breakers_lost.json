@@ -1,0 +1,6 @@
+{ "steps": [
+ { "note": "R79 (m07 grid lines): HaX's clock answer after the abort admits the twelve dark substations when the breakers are lost." },
+ { "set": { "grid_saved": true, "breakers_lost": true } },
+ { "talk": "phone", "knot": "first_call_committed_choices", "picks": ["What's the clock?"] },
+ { "said": ["No clock now. The abort's in, but twelve substations went dark first"], "notSaid": ["the grid's holding"] }
+]}
