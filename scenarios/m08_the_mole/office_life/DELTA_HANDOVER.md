@@ -9,9 +9,11 @@ Scope: DELTA plan to the current m02/m03 standard after the December story rewor
 
 - R1 fixes applied: all nine findings are in DELTA_PLAN.md (watch text split into two `&&`-only mappings, HaX mapping count 14; `VAR ops_watch_upset` added to the analyst ink; `chaseRange` 96 for Vector and the analyst; live runs R1/R3/R4 reworked; credits wording; STORY_FACTS :196/:300 in the docs slice; golden command spelled out). Plan text is standalone, no review references.
 
+- Round 2: Sonnet delta review done, DELTA_REVIEW_R2.md (d56f22b2e7): B=0 M=1 m=4.
+- R2 fixes applied: the analyst's upset guard is now the default at the top of `start` (with `~ met = true`), the `hub` guard kept for later talks; R4(c) rewritten with a first-ever-talk check and a new R4(d) for the hub path; R3(b) states the 5.1 to 7.7 min thirst window and waits 9 min; R4(b) uses the 96 px chase range and flags the cooler-earshot spot for live verification; R1(a) units fixed; Restart credits note in 4.1, node-test assertion on the setter/clearer pairs in 10.1, R6(d) Restart run. Plan text is standalone.
+
 ## Next steps for a fresh agent
-1. R2 as a Sonnet delta review (agent general-purpose, model sonnet) on the changed sections only: 2.2, 4.1, 4.2, 6.2, 7, 10.1, 10.2 (R1, R3, R4), 11. Stop at the first clean round, R3 at most.
-2. Final report per the brief (DONE/BLOCKED, hashes, plan path, rounds and counts, owner calls).
+1. R3 as a Sonnet delta review (agent general-purpose, model sonnet) on the changed sections only: 4.1, 6.2, 10.1, 10.2 (R1, R3, R4, R6). This is the last round; then the final report per the brief (DONE/BLOCKED, hashes, plan path, rounds and counts, owner calls).
 - Scenario digest (gitignored): tmp/m08_delta/SCENARIO_DIGEST.md in this worktree.
 
 ## Live branches touching m08
