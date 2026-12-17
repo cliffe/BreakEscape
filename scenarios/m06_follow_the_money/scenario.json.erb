@@ -268,21 +268,28 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           { "text": "DR. IRINA VOLKOVA: Detained, collected by the police with the laundering evidence", "style": "entry", "condition": "globalVars.irina_arrested && !globalVars.irina_ko" },
           { "text": "DR. IRINA VOLKOVA: Detained, then knocked down; carried out by the police", "style": "entry", "condition": "globalVars.irina_arrested && globalVars.irina_ko" },
           { "text": "DR. IRINA VOLKOVA: Knocked down on the trading floor before her part was settled", "style": "entry", "condition": "globalVars.irina_ko && !globalVars.irina_recruited && !globalVars.irina_arrested" },
+          <%# Office-life delta (DELTA_PLAN 4.2): a hit that did not knock her down. Prints beside her fate line; the fate line is what she settled, this is what the player did. %>
+          { "text": "DR. IRINA VOLKOVA: Hit, though not knocked down", "style": "entry", "condition": "globalVars.irina_struck && !globalVars.irina_ko" },
           { "text": "'SATOSHI NAKAMOTO II': Detained, handed to the police",       "style": "entry",   "condition": "!globalVars.satoshi_ko" },
           { "text": "'SATOSHI NAKAMOTO II': Knocked out in his own office, handed to the police", "style": "entry", "condition": "globalVars.satoshi_ko" },
           <%# PASS 4 fix 17: the specific credit needs the conversation the task names
               (trader_heard_out comes from the task-completed mapping on HaX; analyst_walked_through
               from Priya's graph conversation, pass-4 dialogue playtest); a player who only
               said hello, or only asked the method, gets the neutral line. %>
-          { "text": "DANI OKONKWO (TRADER): Flagged the wallets first, left alone", "style": "entry",   "condition": "globalVars.trader_heard_out && !globalVars.trader_ko" },
-          { "text": "DANI OKONKWO (TRADER): Kept his head down, left alone", "style": "entry",   "condition": "globalVars.trader_spoken && !globalVars.trader_heard_out && !globalVars.trader_ko" },
+          { "text": "DANI OKONKWO (TRADER): Flagged the wallets first, left alone", "style": "entry",   "condition": "globalVars.trader_heard_out && !globalVars.trader_ko && !globalVars.trader_struck" },
+          { "text": "DANI OKONKWO (TRADER): Kept his head down, left alone", "style": "entry",   "condition": "globalVars.trader_spoken && !globalVars.trader_heard_out && !globalVars.trader_ko && !globalVars.trader_struck" },
           { "text": "DANI OKONKWO (TRADER): Knocked out; had done nothing wrong", "style": "entry",   "condition": "globalVars.trader_ko" },
+          <%# Office-life delta (DELTA_PLAN 4.2): struck, not knocked out. %>
+          { "text": "DANI OKONKWO (TRADER): Struck; had done nothing wrong", "style": "entry", "condition": "globalVars.trader_struck && !globalVars.trader_ko" },
           <%# Office life (PLAN 2.8): the two late-desk extras, same shape as the trader and analyst lines. %>
           { "text": "LERATO DLAMINI (FLOOR COORDINATOR): Knocked out; had done nothing wrong", "style": "entry", "condition": "globalVars.lerato_ko" },
+          { "text": "LERATO DLAMINI (FLOOR COORDINATOR): Struck; had done nothing wrong", "style": "entry", "condition": "globalVars.lerato_struck && !globalVars.lerato_ko" },
           { "text": "TOMASZ WISNIEWSKI (APP SUPPORT): Knocked out; had done nothing wrong", "style": "entry", "condition": "globalVars.tomasz_ko" },
-          { "text": "PRIYA RAGHAVAN (ANALYST): Drew the graph, left alone",       "style": "entry",   "condition": "globalVars.analyst_walked_through && !globalVars.analyst_ko" },
-          { "text": "PRIYA RAGHAVAN (ANALYST): Never knew what her graph proved, left alone", "style": "entry", "condition": "globalVars.analyst_spoken && !globalVars.analyst_walked_through && !globalVars.analyst_ko" },
+          { "text": "TOMASZ WISNIEWSKI (APP SUPPORT): Struck; had done nothing wrong", "style": "entry", "condition": "globalVars.tomasz_struck && !globalVars.tomasz_ko" },
+          { "text": "PRIYA RAGHAVAN (ANALYST): Drew the graph, left alone",       "style": "entry",   "condition": "globalVars.analyst_walked_through && !globalVars.analyst_ko && !globalVars.analyst_struck" },
+          { "text": "PRIYA RAGHAVAN (ANALYST): Never knew what her graph proved, left alone", "style": "entry", "condition": "globalVars.analyst_spoken && !globalVars.analyst_walked_through && !globalVars.analyst_ko && !globalVars.analyst_struck" },
           { "text": "PRIYA RAGHAVAN (ANALYST): Knocked out; had done nothing wrong", "style": "entry", "condition": "globalVars.analyst_ko" },
+          { "text": "PRIYA RAGHAVAN (ANALYST): Struck; had done nothing wrong", "style": "entry", "condition": "globalVars.analyst_struck && !globalVars.analyst_ko" },
           <%# Pass 5 A5: Satoshi's minder in the executive wing. %>
           <%# Round 2 (R2-m7): mutually exclusive; KO, then hostile, then talked past,
               then turned back once, then never seen. %>
@@ -293,7 +300,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           { "text": "KEMAL AYDIN (MINDER): Never saw you come up the corridor", "style": "entry", "condition": "globalVars.satoshi_confronted && !globalVars.minder_challenged && !globalVars.minder_passed && !globalVars.minder_hostile && !globalVars.minder_ko" },
           { "text": "KEMAL AYDIN (MINDER): Knocked out outside his boss's door", "style": "entry", "condition": "globalVars.minder_ko" },
           { "text": "KEMAL AYDIN (MINDER): Went for you; you got past him anyway", "style": "entry", "condition": "globalVars.minder_hostile && !globalVars.minder_ko" },
-          { "text": "STAFF: no further notes on file", "style": "entry", "_comment": "Release audit: fallback so this section never prints a bare heading; true only when no line above holds.", "condition": "!(globalVars.guard_waved_through && !globalVars.guard_ko) && !(globalVars.guard_ko) && !(globalVars.guard_resolved && !globalVars.guard_waved_through && !globalVars.guard_ko && !globalVars.guard_caught) && !(globalVars.guard_resolved && !globalVars.guard_waved_through && !globalVars.guard_ko && globalVars.guard_caught) && !(globalVars.irina_recruited && !globalVars.irina_ko) && !(globalVars.irina_recruited && globalVars.irina_ko) && !(globalVars.irina_arrested && !globalVars.irina_ko) && !(globalVars.irina_arrested && globalVars.irina_ko) && !(globalVars.irina_ko && !globalVars.irina_recruited && !globalVars.irina_arrested) && !(!globalVars.satoshi_ko) && !(globalVars.satoshi_ko) && !(globalVars.trader_heard_out && !globalVars.trader_ko) && !(globalVars.trader_spoken && !globalVars.trader_heard_out && !globalVars.trader_ko) && !(globalVars.trader_ko) && !(globalVars.lerato_ko) && !(globalVars.tomasz_ko) && !(globalVars.analyst_walked_through && !globalVars.analyst_ko) && !(globalVars.analyst_spoken && !globalVars.analyst_walked_through && !globalVars.analyst_ko) && !(globalVars.analyst_ko) && !(globalVars.minder_walked && !globalVars.minder_hostile && !globalVars.minder_ko) && !(globalVars.minder_passed && !globalVars.minder_vouched && !globalVars.minder_hostile && !globalVars.minder_ko) && !(globalVars.minder_vouched && !globalVars.minder_hostile && !globalVars.minder_ko) && !(globalVars.minder_challenged && !globalVars.minder_passed && !globalVars.minder_walked && !globalVars.minder_hostile && !globalVars.minder_ko) && !(globalVars.satoshi_confronted && !globalVars.minder_challenged && !globalVars.minder_passed && !globalVars.minder_hostile && !globalVars.minder_ko) && !(globalVars.minder_ko) && !(globalVars.minder_hostile && !globalVars.minder_ko)" },
+          { "text": "STAFF: no further notes on file", "style": "entry", "_comment": "Release audit: fallback so this section never prints a bare heading; true only when no line above holds.", "condition": "!(globalVars.guard_waved_through && !globalVars.guard_ko) && !(globalVars.guard_ko) && !(globalVars.guard_resolved && !globalVars.guard_waved_through && !globalVars.guard_ko && !globalVars.guard_caught) && !(globalVars.guard_resolved && !globalVars.guard_waved_through && !globalVars.guard_ko && globalVars.guard_caught) && !(globalVars.irina_recruited && !globalVars.irina_ko) && !(globalVars.irina_recruited && globalVars.irina_ko) && !(globalVars.irina_arrested && !globalVars.irina_ko) && !(globalVars.irina_arrested && globalVars.irina_ko) && !(globalVars.irina_ko && !globalVars.irina_recruited && !globalVars.irina_arrested) && !(!globalVars.satoshi_ko) && !(globalVars.satoshi_ko) && !(globalVars.trader_heard_out && !globalVars.trader_ko) && !(globalVars.trader_spoken && !globalVars.trader_heard_out && !globalVars.trader_ko) && !(globalVars.trader_ko) && !(globalVars.lerato_ko) && !(globalVars.tomasz_ko) && !(globalVars.analyst_walked_through && !globalVars.analyst_ko) && !(globalVars.analyst_spoken && !globalVars.analyst_walked_through && !globalVars.analyst_ko) && !(globalVars.analyst_ko) && !(globalVars.minder_walked && !globalVars.minder_hostile && !globalVars.minder_ko) && !(globalVars.minder_passed && !globalVars.minder_vouched && !globalVars.minder_hostile && !globalVars.minder_ko) && !(globalVars.minder_vouched && !globalVars.minder_hostile && !globalVars.minder_ko) && !(globalVars.minder_challenged && !globalVars.minder_passed && !globalVars.minder_walked && !globalVars.minder_hostile && !globalVars.minder_ko) && !(globalVars.satoshi_confronted && !globalVars.minder_challenged && !globalVars.minder_passed && !globalVars.minder_hostile && !globalVars.minder_ko) && !(globalVars.minder_ko) && !(globalVars.minder_hostile && !globalVars.minder_ko) && !(globalVars.irina_struck && !globalVars.irina_ko) && !(globalVars.trader_struck && !globalVars.trader_ko) && !(globalVars.lerato_struck && !globalVars.lerato_ko) && !(globalVars.tomasz_struck && !globalVars.tomasz_ko) && !(globalVars.analyst_struck && !globalVars.analyst_ko)" },
           { "text": "" },
           <%# Pass 5 A3: the cover's weight. %>
           { "text": "FCA COVER: held all night", "style": "entry", "condition": "!globalVars.cover_strained" },
@@ -683,6 +690,9 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
   "npcThoughts": false,
   <%# Office life (office_life/PLAN.md section 3): presets for the trading floor machines. %>
   "officePresets": true,
+  <%# Office-life delta (DELTA_PLAN 3.2): room tone for four rooms; the rest are carried by the music. %>
+  "roomTone": true,
+  "roomToneTypes": { "room_hce_trading": "office", "room_hce_lab": "it", "room_hce_servers": "server", "room_hce_vault": "server" },
   "ttsPregenerateChatter": true,
   "startRoom": "reception_lobby",
   "combat": { "respawnCheckpoint": { "room": "trading_floor", "x": 4, "y": 3, "whenGlobal": "ko_floor_passed" } },
@@ -808,6 +818,13 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
     "lerato_ko": false,
     "tomasz_ko": false,
     "floor_staff_ko": false,
+    "trader_struck": false,
+    "analyst_struck": false,
+    "lerato_struck": false,
+    "tomasz_struck": false,
+    "irina_struck": false,
+    "floor_staff_upset": false,
+    "staff_struck": false,
     "tomasz_laptop_owner_away": false,
     "tomasz_laptop_screen_locked": false,
     "tomasz_laptop_accessed": false,
@@ -1502,7 +1519,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
             },
             {
               "eventPattern": "global_variable_changed:assets_decided",
-              "condition": "value === true && globalVars.irina_fate_decided !== true",
+              "condition": "value === true && globalVars.irina_fate_decided !== true && globalVars.irina_struck !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "That's the money settled. Volkova is still on the trading floor and nobody has decided what happens to her. That's yours too.", "skipIfGlobal": "irina_fate_decided" }
             },
@@ -1788,10 +1805,11 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
 <%# Office life (PLAN 2.8, 2.9): the trouble global, appended after the loop so no saved once index moves.
     Cooldown only, never onceOnly. Nothing here writes cover_strained: the KO loop above still does that for
     Dani and Irina. %>
-            { "eventPattern": "npc_ko:trader_npc", "setGlobal": { "floor_staff_ko": true } },
-            { "eventPattern": "npc_ko:irina_volkova", "setGlobal": { "floor_staff_ko": true } },
-            { "eventPattern": "npc_ko:lerato_dlamini", "setGlobal": { "floor_staff_ko": true } },
-            { "eventPattern": "npc_ko:tomasz_wisniewski", "setGlobal": { "floor_staff_ko": true } },
+            <%# Office-life delta (DELTA_PLAN 4.1): a KO also sets floor_staff_upset, so the floor's single switch covers every KO the old one did, including an NPC that was already hostile (no npc_attacked event). %>
+            { "eventPattern": "npc_ko:trader_npc", "setGlobal": { "floor_staff_ko": true, "floor_staff_upset": true } },
+            { "eventPattern": "npc_ko:irina_volkova", "setGlobal": { "floor_staff_ko": true, "floor_staff_upset": true } },
+            { "eventPattern": "npc_ko:lerato_dlamini", "setGlobal": { "floor_staff_ko": true, "floor_staff_upset": true } },
+            { "eventPattern": "npc_ko:tomasz_wisniewski", "setGlobal": { "floor_staff_ko": true, "floor_staff_upset": true } },
             { "eventPattern": "item_unlocked", "condition": "data.itemId === 'executive_safe' && !globalVars.executive_safe_opened", "onceOnly": true, "setGlobal": { "executive_safe_opened": true } },
 <%# Safe opened, file left: its own timed line, appended after everything so no saved once index moves. The loop variant above now holds back for it. %>
 <% triggers.each do |pat| %>
@@ -1924,7 +1942,48 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
               "eventPattern": "room_entered:trading_floor",
               "onceOnly": true,
               "setGlobal": { "ko_floor_passed": true }
-            }
+            },
+            <%# ---------------------------------------------------------------
+                Office-life delta (office_life/DELTA_PLAN.md 4.1). A hit short of a
+                KO is recorded. Twelve mappings, appended last (the server keys
+                mappings by index). Precedent for the reset clears: this file's own
+                satoshi_minder npc_hostile_state_changed rows (data.isHostile === false
+                && data.reset === true); m03, m04 and m10 use the same shape.
+                Setters carry no onceOnly (a second hit after a Restart sets the
+                global again); the text rows stay onceOnly. --------------------------------------------------------------- %>
+            { "_comment": "Office-life delta 4.1: a hit short of a KO is recorded. Appended last (index rule).",
+              "eventPattern": "npc_attacked:trader_npc", "cooldown": 0, "condition": "globalVars.trader_struck !== true",
+              "setGlobal": { "trader_struck": true, "floor_staff_upset": true, "staff_struck": true } },
+            { "eventPattern": "npc_attacked:lerato_dlamini", "cooldown": 0, "condition": "globalVars.lerato_struck !== true",
+              "setGlobal": { "lerato_struck": true, "floor_staff_upset": true, "staff_struck": true } },
+            { "eventPattern": "npc_attacked:tomasz_wisniewski", "cooldown": 0, "condition": "globalVars.tomasz_struck !== true",
+              "setGlobal": { "tomasz_struck": true, "floor_staff_upset": true, "staff_struck": true } },
+            { "eventPattern": "npc_attacked:blockchain_analyst", "cooldown": 0, "condition": "globalVars.analyst_struck !== true",
+              "setGlobal": { "analyst_struck": true, "staff_struck": true } },
+            { "_comment": "Office-life delta 4.1: Irina is not staff in the credits sense, but the floor sees the hit.",
+              "eventPattern": "npc_attacked:irina_volkova", "cooldown": 0, "condition": "globalVars.irina_struck !== true",
+              "setGlobal": { "irina_struck": true, "floor_staff_upset": true } },
+            { "_comment": "Office-life delta 4.1: one text for any hit on staff. Written, not voiced.",
+              "eventPattern": "global_variable_changed:staff_struck", "condition": "value === true", "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "Leave HashChain's staff alone. They're not part of this." } },
+            { "_comment": "Office-life delta 4.1: hit while her fate is open and the money is not yet settled. Copies wording is conditional on what the relay menu offers (R2 m4). Written, not voiced.",
+              "eventPattern": "global_variable_changed:irina_struck", "condition": "value === true && globalVars.irina_fate_decided !== true && globalVars.assets_decided !== true", "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "You hit Volkova. She won't talk to you now. If you need her badge or wordlist, ask me for a copy. Her part is still open.", "skipIfGlobal": "irina_ko" } },
+            { "_comment": "Office-life delta 4.1 (R2 m3): hit while her fate is open and the money is already settled, so the nag will not fire. Names the next step. Written, not voiced.",
+              "eventPattern": "global_variable_changed:irina_struck", "condition": "value === true && globalVars.irina_fate_decided !== true && globalVars.assets_decided === true", "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "You hit Volkova. She won't talk to you now. If you need her badge or wordlist, ask me for a copy. Knocking her out settles her part.", "skipIfGlobal": "irina_ko" } },
+            { "_comment": "Office-life delta 4.1: hit after she was recruited or detained.",
+              "eventPattern": "global_variable_changed:irina_struck", "condition": "value === true && globalVars.irina_fate_decided === true", "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "You hit Volkova. She won't talk to you now. Her part is already settled. If you need her badge or wordlist, ask me for a copy.", "skipIfGlobal": "irina_ko" } },
+            { "_comment": "Office-life delta 4.1: the money is settled and a hostile Irina is still undecided. The base nag (global_variable_changed:assets_decided, 'That's yours too') gains irina_struck !== true; this is its struck twin (R2 m1 wording).",
+              "eventPattern": "global_variable_changed:assets_decided", "condition": "value === true && globalVars.irina_fate_decided !== true && globalVars.irina_struck === true", "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "That's the money settled. Nobody has decided what happens to Volkova, and she won't talk while she's hostile. Knocking her out settles it.", "skipIfGlobal": "irina_fate_decided" } },
+            { "_comment": "Office-life delta 4.1: a Restart (the player's knock-out respawn) calms every hostile NPC that is not knocked out, so their struck records clear with it. A later hit sets them again. Appended last (index rule).",
+              "eventPattern": "npc_hostile_state_changed", "cooldown": 0, "condition": "data.isHostile === false && data.reset === true",
+              "setGlobal": { "trader_struck": false, "lerato_struck": false, "tomasz_struck": false, "analyst_struck": false, "irina_struck": false } },
+            { "_comment": "Office-life delta 4.1: the floor goes back to normal after a Restart unless one of the four is still down.",
+              "eventPattern": "npc_hostile_state_changed", "cooldown": 0, "condition": "data.isHostile === false && data.reset === true && !globalVars.floor_staff_ko",
+              "setGlobal": { "floor_staff_upset": false } }
           ]
         },
         {
@@ -2138,6 +2197,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "currentKnot": "start",
           "globalVarOnKO": "irina_ko",
           "taskOnKO": "meet_irina",
+          "behavior": { "hostile": { "leash": true } },
           "rfidCard": {
             "card_id": "cto_badge",
             "rfid_protocol": "EM4100",
@@ -2221,8 +2281,8 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
 <%# Office life (PLAN 6): Dani's coffee and grumble pools. Lines in office_life/SPOKEN_LINES.md. %>
           "chatterCooldownMin": 2,
           "chatter": {
-            "coffee": { "lines": ["Another one. Don't tell my mum.", "Charts won't watch themselves.", "Is it decaf? Tell me it's not decaf.", "Asia's about to open. Need this.", "I can see in colour again."], "overhearRadius": 360 },
-            "grumble": ["Seriously? Not tonight.", "I'll sulk at my desk, then."]
+            "coffee": { "lines": ["Another one. Don't tell my mum.", "Charts won't watch themselves.", "Is it decaf? Tell me it's not decaf.", "Asia's about to open. Need this.", "I can see in colour again."], "overhearRadius": 360, "requireGlobal": { "floor_staff_upset": false } },
+            "grumble": { "lines": ["Seriously? Not tonight.", "I'll sulk at my desk, then."], "requireGlobal": { "floor_staff_upset": false } }
           },
           "globalVarOnKO": "trader_ko",
           "behavior": { "hostile": { "leash": true } },
@@ -2236,8 +2296,8 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "needsCompany": { "groups": ["late_floor"] },
           "needs": { "caffeine": { "initial": 100, "decayPerMin": 0.2, "urgentAt": 30, "jitterPct": 20 } },
           "eventMappings": [
-            { "eventPattern": "conversation_closed:trader_npc", "onceOnly": true, "delayMs": 2000, "condition": "!globalVars.floor_staff_ko", "needs": { "set": { "caffeine": 20 } } },
-            { "eventPattern": "room_entered:trading_floor", "delayMs": 2000, "cooldown": 240000, "condition": "globalVars.trader_spoken && !globalVars.floor_staff_ko", "needs": { "set": { "caffeine": 20 } } }
+            { "eventPattern": "conversation_closed:trader_npc", "onceOnly": true, "delayMs": 2000, "condition": "!globalVars.floor_staff_upset", "needs": { "set": { "caffeine": 20 } } },
+            { "eventPattern": "room_entered:trading_floor", "delayMs": 2000, "cooldown": 240000, "condition": "globalVars.trader_spoken && !globalVars.floor_staff_upset", "needs": { "set": { "caffeine": 20 } } }
           ]
         },
 <%# Office life (PLAN 2.3, 2.4): two late-desk extras from the awareness cast. Posts are the pc6 desk and the
@@ -2260,14 +2320,15 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
 <%# Slice 5 (PLAN 6): pools and two exchanges on Lerato (the lower id). Lines in office_life/SPOKEN_LINES.md. %>
           "chatterCooldownMin": 2,
           "chatter": {
-            "coffee": { "lines": ["Rota says I'm on until the sun's up.", "Somebody has to answer the phones.", "Black, strong, no conversation.", "Who keeps taking my blue mug?", "If the phones go, I run."], "overhearRadius": 360 },
-            "grumble": ["Well, that's no use to anyone.", "Brilliant. Just brilliant."],
-            "phone": ["Trading floor, Lerato speaking.", "Yes, I can see the problem. One moment.", "Thank you for calling. Goodnight."]
+            "coffee": { "lines": ["Rota says I'm on until the sun's up.", "Somebody has to answer the phones.", "Black, strong, no conversation.", "Who keeps taking my blue mug?", "If the phones go, I run."], "overhearRadius": 360, "requireGlobal": { "floor_staff_upset": false } },
+            "grumble": { "lines": ["Well, that's no use to anyone.", "Brilliant. Just brilliant."], "requireGlobal": { "floor_staff_upset": false } },
+            "phone": { "lines": ["Trading floor, Lerato speaking.", "Yes, I can see the problem. One moment.", "Thank you for calling. Goodnight."], "requireGlobal": { "floor_staff_upset": false } }
           },
           "exchanges": [
-            { "with": "tomasz_wisniewski", "knot": "ex_floor_after_irina", "requireGlobal": { "irina_taken": true, "floor_staff_ko": false } },
-            { "with": "tomasz_wisniewski", "knot": "ex_floor_after_seizure", "requireGlobal": { "assets_seized": true, "floor_staff_ko": false } },
-            { "with": "tomasz_wisniewski", "knot": "ex_floor_after_satoshi", "requireGlobal": { "monitoring_enabled": true, "floor_staff_ko": false } }
+            { "with": "tomasz_wisniewski", "knot": "ex_floor_after_irina", "requireGlobal": { "irina_taken": true, "floor_staff_ko": false, "floor_staff_upset": false } },
+            { "with": "tomasz_wisniewski", "knot": "ex_floor_after_seizure", "requireGlobal": { "assets_seized": true, "floor_staff_ko": false, "floor_staff_upset": false } },
+            <%# Office-life delta 6.3: the lines presume police already came for Irina (the detained route, irina_taken), so the gate adds irina_taken. %>
+            { "with": "tomasz_wisniewski", "knot": "ex_floor_after_satoshi", "requireGlobal": { "monitoring_enabled": true, "irina_taken": true, "floor_staff_ko": false, "floor_staff_upset": false } }
           ],
           "globalVarOnKO": "lerato_ko",
           "behavior": { "hostile": { "leash": true } },
@@ -2281,7 +2342,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           },
 <%# PLAN 2.6: one-way coupled break. Tomasz starting the floor coffee brings Lerato (never the other way round). %>
           "eventMappings": [
-            { "eventPattern": "npc_use_started:floor_coffee", "condition": "data.npcId === 'tomasz_wisniewski' && !globalVars.floor_staff_ko", "delayMs": 2000, "cooldown": 150000, "needs": { "set": { "caffeine": 20 } } }
+            { "eventPattern": "npc_use_started:floor_coffee", "condition": "data.npcId === 'tomasz_wisniewski' && !globalVars.floor_staff_upset", "delayMs": 2000, "cooldown": 150000, "needs": { "set": { "caffeine": 20 } } }
           ],
           "observations": "A night floor coordinator at the end of the front row of desks, a desk phone at her elbow."
         },
@@ -2302,12 +2363,12 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
 <%# Slice 5 (PLAN 6): pools and exchange 1 (with Dani; the knot is in Tomasz's ink). %>
           "chatterCooldownMin": 2,
           "chatter": {
-            "coffee": { "lines": ["Tea would be kinder, but coffee works.", "Many years of nights. Still tired.", "One more ticket, then I sit down.", "Someone left a mug. Mine, I think.", "The app crashes, I drink. Simple."], "overhearRadius": 360 },
-            "grumble": ["Not to worry. Later, perhaps.", "A pity. I will try again."],
-            "phone_message": ["Lerato is away. May I take a message?", "I will tell her you called.", "She will ring you back shortly."]
+            "coffee": { "lines": ["Tea would be kinder, but coffee works.", "Many years of nights. Still tired.", "One more ticket, then I sit down.", "Someone left a mug. Mine, I think.", "The app crashes, I drink. Simple."], "overhearRadius": 360, "requireGlobal": { "floor_staff_upset": false } },
+            "grumble": { "lines": ["Not to worry. Later, perhaps.", "A pity. I will try again."], "requireGlobal": { "floor_staff_upset": false } },
+            "phone_message": { "lines": ["Lerato is away. May I take a message?", "I will tell her you called.", "She will ring you back shortly."], "requireGlobal": { "floor_staff_upset": false } }
           },
           "exchanges": [
-            { "with": "trader_npc", "knot": "ex_dani_tomasz_late_shift", "requireGlobal": { "irina_arrested": false, "floor_staff_ko": false } }
+            { "with": "trader_npc", "knot": "ex_dani_tomasz_late_shift", "requireGlobal": { "irina_arrested": false, "floor_staff_ko": false, "floor_staff_upset": false } }
           ],
           "globalVarOnKO": "tomasz_ko",
           "behavior": { "hostile": { "leash": true } },
@@ -2324,9 +2385,9 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "answersPhones": true,
           "habits": { "screen": { "lockChance": 0.2, "lockIfAwayOverSeconds": 22 } },
           "eventMappings": [
-            { "eventPattern": "conversation_closed:irina_volkova", "onceOnly": true, "condition": "!globalVars.floor_staff_ko", "needs": { "print": { "producer": "floor_copier", "forget": true } } },
+            { "eventPattern": "conversation_closed:irina_volkova", "onceOnly": true, "condition": "!globalVars.floor_staff_upset", "needs": { "print": { "producer": "floor_copier", "forget": true } } },
 <%# PLAN 2.6: one-way coupled break. Dani starting the floor coffee brings Tomasz (never the other way round). %>
-            { "eventPattern": "npc_use_started:floor_coffee", "condition": "data.npcId === 'trader_npc' && !globalVars.floor_staff_ko", "delayMs": 2000, "cooldown": 120000, "needs": { "set": { "caffeine": 20 } } }
+            { "eventPattern": "npc_use_started:floor_coffee", "condition": "data.npcId === 'trader_npc' && !globalVars.floor_staff_upset", "delayMs": 2000, "cooldown": 120000, "needs": { "set": { "caffeine": 20 } } }
           ],
           "observations": "An evening app-support lead working a ticket queue on his laptop."
         }
@@ -2366,7 +2427,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "id": "floor_coffee",
           "name": "Floor Coffee Machine",
           "takeable": false,
-          "offWhen": "floor_staff_ko",
+          "offWhen": "floor_staff_upset",
           "observations": "A pod coffee machine, the mugs beside it still wet.",
           "affordance": { "capacity": 2, "chatter": "coffee", "overhearRadius": 360, "queue": { "cells": [ { "dx": 2, "dy": 0 }, { "dx": 3, "dy": 0 } ] } }
         },
@@ -2376,7 +2437,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "name": "Floor Photocopier",
           "takeable": false,
           "observations": "A busy photocopier, the tray warm.",
-          "offWhen": "floor_staff_ko"
+          "offWhen": "floor_staff_upset"
         },
         {
           "type": "mini_fridge",
@@ -2385,7 +2446,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "name": "Floor Mini Fridge",
           "takeable": false,
           "observations": "A small fridge with a shelf of lunch boxes.",
-          "offWhen": "floor_staff_ko",
+          "offWhen": "floor_staff_upset",
           "affordance": { "useFrom": { "dx": 1, "dy": 0 } }
         },
         {
@@ -2774,7 +2835,8 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "storyPath": "scenarios/m06_follow_the_money/ink/m06_npc_analyst.json",
           "currentKnot": "start",
           "globalVarOnKO": "analyst_ko",
-          "taskOnKO": "question_the_analyst"
+          "taskOnKO": "question_the_analyst",
+          "behavior": { "hostile": { "leash": true } }
         }
       ],
       "objects": [

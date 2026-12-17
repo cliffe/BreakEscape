@@ -89,6 +89,7 @@ VAR reacted_network = false
 VAR cover_strained = false        // A3: the floor has a reason to ring the FCA
 VAR guard_ko = false              // Dialogue C1 (D6-33): synced; the first call knows the guard went down
 VAR irina_taken = false           // A4: a detained Irina has been collected
+VAR irina_struck = false          // Synced scenario global (office-life delta 4.3): the player hit Irina; a Restart clears it
 VAR ready_to_extract = false      // A1: both decisions and all four flags in (HaX's mappings)
 VAR start_debrief_cutscene = false // Synced scenario global (A1): set by extract_go; opens the debrief
 VAR lockpick_guide_offered = false
@@ -186,7 +187,7 @@ Everything after that is joining up the cells' money.
 + {fund_debrief_available and not reacted_fund} [I've found The Architect's Fund.]
     #place_call:on_architects_fund_discovered
     -> DONE
-+ {(irina_ko or irina_taken) and found_architects_fund and not irina_exec_badge_given and has_keycard} [I need the executive badge she signed out.]
++ {(irina_ko or irina_taken or irina_struck) and found_architects_fund and not irina_exec_badge_given and has_keycard} [I need the executive badge she signed out.]
     -> relay_exec_badge
 
 // PASS 4 fix 1: sticky, graded nudges for the custody-console puzzle.
@@ -208,9 +209,9 @@ Everything after that is joining up the cells' money.
     -> exec_reader_help
 
 // PASS 3 P9: relayed copies, on request, only for what isn't picked up yet.
-+ {(irina_ko or irina_taken) and not irina_badge_obtained and not irina_badge_cloned and has_keycard} [I need her office badge.]
++ {(irina_ko or irina_taken or irina_struck) and not irina_badge_obtained and not irina_badge_cloned and has_keycard} [I need her office badge.]
     -> relay_cto_badge
-+ {(irina_ko or irina_taken) and not found_password_lists and has_text_file} [Send me Volkova's wordlist.]
++ {(irina_ko or irina_taken or irina_struck) and not found_password_lists and has_text_file} [Send me Volkova's wordlist.]
     -> relay_wordlist
 
 // Field guides (Pass 5 minor): one choice, offered while any guide the player
@@ -224,7 +225,7 @@ Everything after that is joining up the cells' money.
 + {not password_hint_given and not flag1_submitted} [Any tips on their passwords?]
     -> password_help
 // Pass 5 minor: stays on offer until her part is settled.
-+ {not irina_ko and not irina_fate_decided} [How do I play Volkova?]
++ {not irina_ko and not irina_fate_decided and not irina_struck} [How do I play Volkova?]
     -> irina_guidance
 
 // m06 S5: opt-in pointer for the optional safe; says where to look, never the number.
@@ -314,7 +315,7 @@ Try the other way first.
     There's an IT checklist on the checkpoint noticeboard. It has their house rule for door passphrases.
 }
 {not found_password_lists and not server_room_entered:
-    {irina_ko:
+    {irina_ko or irina_struck:
         Volkova kept a wordlist of what people here pick. Ask and I'll send a copy.
     - else:
         Volkova keeps a wordlist of what people here actually pick. Get it from her.
@@ -353,11 +354,14 @@ Try the other way first.
     Get the vault account before you go upstairs. It's the last box on the backend, and it holds the release authorisations for the cold wallets.
 }
 {found_architects_fund and not irina_exec_badge_given:
-    {irina_ko or irina_taken:
-        {irina_ko:
+    {irina_ko or irina_taken or irina_struck:
+        {
+        - irina_ko:
         The spare executive badge was signed out to Volkova. Check where she went down, or ask me for a copy.
-    - else:
+    - irina_taken:
         The spare executive badge was signed out to Volkova, and the police have her now. Ask me for a copy.
+    - else:
+        The spare executive badge was signed out to Volkova. She won't talk to you now. Ask me for a copy.
     }
     - else:
         Volkova has the spare executive badge. She's on the trading floor. The wing is east of the data centre.
@@ -577,12 +581,14 @@ Three things: the email on Volkova's desk, Priya's margin notes, and the press c
 === exec_reader_help ===
 #speaker:agent_0x99
 That reader wants the spare executive badge, not the CTO one.
-{irina_ko or irina_taken:
+{irina_ko or irina_taken or irina_struck:
     {
     - found_architects_fund and irina_ko:
         Volkova had the spare on her. Check where she went down, or ask me for a copy.
-    - found_architects_fund:
+    - found_architects_fund and irina_taken:
         Volkova had the spare on her, and the police have her now. Ask me for a copy.
+    - found_architects_fund:
+        Volkova had the spare on her. She won't talk to you now. Ask me for a copy.
     - else:
         Volkova had the spare on her. Find the fund first, then you've a reason to chase it.
     }
