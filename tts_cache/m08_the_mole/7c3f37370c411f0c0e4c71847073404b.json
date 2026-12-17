@@ -1,0 +1,13 @@
+{
+  "key": "7c3f37370c411f0c0e4c71847073404b",
+  "npc": "narrator",
+  "text": "The disposition screen is waiting, and so is Nightshade. Once it is entered, the case closes.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, careful. A building full of people who have stopped trusting each other, and one of them is guilty.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m08_the_mole",
+  "source": "generate",
+  "generated": "2026-12-17",
+  "recorded_at": "2026-12-17T06:24:46Z"
+}
