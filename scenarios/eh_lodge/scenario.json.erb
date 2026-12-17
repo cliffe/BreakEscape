@@ -449,6 +449,37 @@
                 "delay": 4000,
                 "message": "The last bell's gone. They're starting without you. Go below when you're ready."
               }
+            },
+            {
+              "_why": "Fridge lure: the bar fridge's food goes to the hungry member nearest the drop (lure nearest), so the handler says plainly who took a slice. One mapping per eater (the condition cannot name a dynamic NPC). Each fires only when the serve carries data.lure === 'nearest' (set only on food from a lure fridge), so unlured food never produces the line. Appended last.",
+              "eventPattern": "magnet_serving:*",
+              "condition": "data.lure === 'nearest' && data.npcId === 'ded_l_quayle'",
+              "sendTimedMessage": { "delay": 800, "message": "Quayle took a slice." }
+            },
+            {
+              "eventPattern": "magnet_serving:*",
+              "condition": "data.lure === 'nearest' && data.npcId === 'ded_l_menon'",
+              "sendTimedMessage": { "delay": 800, "message": "Menon took a slice." }
+            },
+            {
+              "eventPattern": "magnet_serving:*",
+              "condition": "data.lure === 'nearest' && data.npcId === 'ded_l_oduya'",
+              "sendTimedMessage": { "delay": 800, "message": "Oduya took a slice." }
+            },
+            {
+              "eventPattern": "magnet_serving:*",
+              "condition": "data.lure === 'nearest' && data.npcId === 'ded_l_wrona'",
+              "sendTimedMessage": { "delay": 800, "message": "Wrona took a slice." }
+            },
+            {
+              "eventPattern": "magnet_serving:*",
+              "condition": "data.lure === 'nearest' && data.npcId === 'ded_l_hargreaves'",
+              "sendTimedMessage": { "delay": 800, "message": "Hargreaves took a slice." }
+            },
+            {
+              "eventPattern": "magnet_serving:*",
+              "condition": "data.lure === 'nearest' && data.npcId === 'ded_l_secretary'",
+              "sendTimedMessage": { "delay": 800, "message": "Doyle at the desk took a slice." }
             }
           ]
         },
@@ -1518,7 +1549,7 @@
           "name": "Signing table",
           "takeable": false,
           "position": "as-type:lw_credenza",
-          "observations": "A table laid for signing.",
+          "observations": "Two pens, a blotter and a ribbon-bound register. Someone has squared everything to the table's edge, as if for an inspection.",
           "sprite": "lw_credenza1",
           "affordance": {
             "accepts": [
@@ -1537,7 +1568,7 @@
           "name": "Society display case",
           "takeable": false,
           "position": "as-type:display_case",
-          "observations": "The Society's display case.",
+          "observations": "Old brass and yellowed cards under glass. The lamp inside hums, and your reflection hangs over the exhibits like a second visitor.",
           "sprite": "display_case3",
           "affordance": {
             "accepts": [
@@ -1556,7 +1587,7 @@
           "name": "Pilots' tide clock",
           "takeable": false,
           "position": "as-type:lodge_gb_longcase",
-          "observations": "The pilots' tide clock on the west wall.",
+          "observations": "A tall clock with a tide dial instead of hours. Its pendulum ticks slowly, and the damp seems to cling to the case.",
           "sprite": "lodge_gb_longcase1",
           "affordance": {
             "accepts": [
@@ -2206,6 +2237,7 @@
           "id": "lodge_bar_fridge",
           "name": "Bar fridge",
           "takeable": false,
+          "lure": "nearest",
           "position": {
             "x": 6.44,
             "y": 2.22
@@ -3770,6 +3802,7 @@
             "anomaly": {"rowId": "s2"},
             "flagActionLabel": "Flag it",
             "instructionText": "Select the row that does not fit, press Flag it, then press CONFIRM.",
+            "flaggedNote": "Saved as a lead. That print opened the vestry door when it should not have.",
             "flagCue": true,
             "flagActions": [
               {
@@ -3813,6 +3846,7 @@
           "takeable": false,
           "position": "as-type:lodge_robing_chest",
           "observations": "A chest of officers' robes.",
+          "emptyText": "Only empty hangers now. The one robe here is already in your notes.",
           "sprite": "lodge_robing_chest1",
           "locked": false,
           "contents": [

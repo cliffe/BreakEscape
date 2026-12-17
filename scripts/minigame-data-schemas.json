@@ -74,7 +74,8 @@
       "flagActions",
       "completionActions",
       "burnOnWrongFlag",
-      "burnMessage"
+      "burnMessage",
+      "flaggedNote"
     ]
   },
   "log_filter_terminal": {

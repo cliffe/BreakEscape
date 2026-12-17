@@ -50,7 +50,9 @@ module BreakEscape
             'type' => 'room_lw_kitchen', 'connections' => { 'south' => 'office' },
             'objects' => [
               { 'type' => 'notes', 'id' => 'kitchen_fridge', 'name' => 'Fridge and rota', 'sprite' => 'qdc_fridge1',
-                'takeable' => false, 'readable' => true, 'text' => 'Rota' }
+                'takeable' => false, 'readable' => true, 'text' => 'Rota' },
+              { 'type' => 'fridge', 'id' => 'lure_fridge', 'name' => 'Lure fridge', 'takeable' => false, 'lure' => 'nearest' },
+              { 'type' => 'fridge', 'id' => 'odd_lure_fridge', 'name' => 'Odd fridge', 'takeable' => false, 'lure' => 'farthest' }
             ]
           },
           # room_lw_front_desk.json places water_cooler1 as Tiled object 92; never reached here
@@ -389,6 +391,30 @@ module BreakEscape
 
     def room_added(room = 'kitchen')
       @game.reload.player_state.dig('room_states', room, 'objects_added') || []
+    end
+
+    # Opt-in lure: a fridge object with "lure": "nearest" stamps magnet.lure on its food, and the
+    # dropped copy keeps it; a fridge without the field (or with any other value) gives food exactly
+    # as before
+    test 'a fridge with lure nearest gives food whose magnet carries the lure, and the dropped copy keeps it' do
+      Dispensers.rng = StubRng.new(1)
+      pizza = dispense('lure_fridge')['added'].first
+      assert_equal 'pizza_boxes1', pizza['type']
+      assert_equal({ 'tempt' => 60, 'servings' => 2, 'perPerson' => 1, 'lure' => 'nearest' }, pizza.dig('affordance', 'magnet'))
+      drop_food('dispensed_food__drop_lure1')
+      assert_response :success
+      copy = room_added.find { |o| o['id'] == 'dispensed_food__drop_lure1' }
+      assert_equal 'nearest', copy.dig('affordance', 'magnet', 'lure')
+      assert_equal({ 'tempt' => 60, 'servings' => 2, 'perPerson' => 1 }, Dispensers::DISPENSED_ITEMS['fridge'].last.dig('affordance', 'magnet'), 'the shared table is not mutated')
+    end
+
+    test 'a fridge with no lure field, or an unknown lure value, gives the same food as always' do
+      Dispensers.rng = StubRng.new(1, 1)
+      plain = dispense('kitchen_fridge')['added'].first
+      assert_equal({ 'tempt' => 60, 'servings' => 2, 'perPerson' => 1 }, plain.dig('affordance', 'magnet'))
+      remove('dispensed_food')
+      odd = dispense('odd_lure_fridge')['added'].first
+      assert_equal({ 'tempt' => 60, 'servings' => 2, 'perPerson' => 1 }, odd.dig('affordance', 'magnet'))
     end
 
     test 'fridge food comes droppable with the magnet numbers of the placed cake and pizza' do
