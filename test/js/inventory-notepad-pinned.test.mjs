@@ -2,17 +2,26 @@
 // and left out of the scrolling slots, so the snapped windows never carry it off screen.
 // Run with: node --test test/js/inventory-notepad-pinned.test.mjs
 import './helpers/phaser-alive-fs.mjs';
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, mkdtempSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
-import { tmpdir } from 'node:os';
 
-for (const k of ['log', 'info', 'debug']) console[k] = () => {};
+// Globals this file sets are put back afterwards (the console too)
+const savedGlobals = {};
+for (const k of ['window', 'document']) savedGlobals[k] = Object.getOwnPropertyDescriptor(globalThis, k);
+const savedConsole = {};
+for (const k of ['log', 'info', 'debug']) { savedConsole[k] = console[k]; console[k] = () => {}; }
+after(() => {
+    for (const [k, d] of Object.entries(savedGlobals)) { if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; }
+    for (const [k, f] of Object.entries(savedConsole)) console[k] = f;
+});
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape');
 const js = join(root, 'js');
-const dir = mkdtempSync(join(tmpdir(), 'inventory-notepad-pinned-'));
+// scratch module copies go beside this test (gitignored tmp/), not in the OS temp directory
+const scratchRoot = join(dirname(fileURLToPath(import.meta.url)), '../../tmp');
+const dir = mkdtempSync(join(scratchRoot, 'inventory-notepad-pinned-'));
 const stub = (out, c) => writeFileSync(join(dir, out), c);
 stub('rooms-stub.mjs', 'export const rooms = {};');
 stub('ink-stub.mjs', 'export default class InkEngine {}');
