@@ -754,6 +754,30 @@
     display: none;
 }
 
+/* Voiced call, one skip press counted: says a second press skips to the choices. Pixel font, 2px border, no radius. */
+.phone-voice-skip-hint {
+    position: absolute;
+    right: 14px;
+    bottom: 10px;
+    z-index: 101;
+    padding: 2px 8px;
+    background: #000;
+    border: 2px solid rgba(0, 255, 65, 0.6);
+    color: #00ff41;
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    line-height: 1.2;
+    letter-spacing: 0.05em;
+    text-align: right;
+    pointer-events: none;
+    -webkit-font-smoothing: none;
+    font-smooth: never;
+}
+
+.phone-voice-skip-hint[hidden] {
+    display: none;
+}
+
 /* Messages: strip bubbles, left-aligned text */
 .phone-terminal-theme .messages-container {
     background: #000;
