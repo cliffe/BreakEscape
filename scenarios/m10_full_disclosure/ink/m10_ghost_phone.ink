@@ -9,7 +9,13 @@ INCLUDE m10_carryover_vars.ink
 VAR ghost_l_owned = false    // broken branch: the player has owned the broken deal
 
 === start ===
-+ [(Put the handset down.)]
+// While the stair call is owed (same condition as the thread's Call button in scenario.json.erb:
+// answered then hung up, or the ring missed) the lone option says to press Call; otherwise one way out.
+// Both options keep #exit_conversation: savedCallPositionFinished needs every choice here to hang up.
++ {flag3_submitted and m02_ghost_deal_refused and ghost_call_done and not ghost_second_done and not gallery_open and not hax_jammed} [(Put the handset down. Press Call to ring Ghost again.)]
+    #exit_conversation #close_phone
+    -> start
++ {not (flag3_submitted and m02_ghost_deal_refused and ghost_call_done and not ghost_second_done and not gallery_open and not hax_jammed)} [(Put the handset down.)]
     #exit_conversation #close_phone
     -> start
 
@@ -142,8 +148,9 @@ I'm not selling. A clean exit, for once.
 // Ghost's second call (S5 G4t). Rings once flag 3 is in, the player turned Ghost
 // down in m02 and the first call is done. Plain-talk pass (16 Dec): Ghost says they
 // are outside the bunker, why they help (Zero Day sold them St. Catherine's), what
-// they control and what opening costs them. No door-log wording from Ghost. Targets this knot with resume and
-// disableClose (a call cannot be closed mid-menu). What each option gives and
+// they control and what opening costs them. No door-log wording from Ghost. Targets this knot with resume;
+// the ring is not forced, so the player can hang up before the menu. The Ghost NPC's `call` entry
+// (scenario.json.erb) keeps a Call button on the thread until the done flag is set. What each option gives and
 // costs is spoken before the pick. Both options write the done flag and the
 // string; only "Open it. I'll take your help." writes lock_guard_known and tells who has the card.
 // ---------------------------------------------------------------

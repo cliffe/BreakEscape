@@ -2511,6 +2511,8 @@ end
           "avatar": "assets/npc/avatars/npc_hacker.png",
           "storyPath": "scenarios/m10_full_disclosure/ink/m10_ghost_phone.json",
           "currentKnot": "start",
+<%# m10-stair: the second call is a ring the player may hang up after answering (End call leaves no Missed call and no Call back), and no mapping rings it again until a reload. This entry gives Ghost's thread a Call button for as long as the stair call is owed, so the player can always ring Ghost and get the menu. Hidden once it is answered, the stair is open or HaX is jammed. %>
+          "call": { "knot": "ghost_hold", "when": "globalVars.flag3_submitted === true && globalVars.m02_ghost_deal_refused === true && globalVars.ghost_call_done === true && !globalVars.ghost_second_done && !globalVars.gallery_open && !globalVars.hax_jammed", "unavailable": "hidden" },
           "voice": <%= voice.(:ghost) %>,
           "itemsHeld": [
             { "type": "notes", "id": "ghost_cupboard_code", "name": "Records cupboard: Ghost's code", "takeable": true, "readable": true, "text": "<%= cupboard_pin %>", "puzzle_graph_role": "clue", "puzzle_graph_unlocks": "lock_records_cupboard", "puzzle_graph_optional": true },
@@ -2522,7 +2524,9 @@ end
             <%# Alignment R3-m3: Ghost's last texts (T-47 to T-54) are cut; six_oclock's phone_beat carries them. %>
 <%# S5 G4 (06_s5_gallery): after an m02 refusal Ghost rings back to hold the stair lock when flag 3 goes in. A forced, resumable call; the ring may be ignored, and ghost_second_done stops it re-ringing. The game_loaded twin re-rings after a reload while it is unanswered. No onceOnly: an ignored ring must be able to ring again. Appended last so no saved once index moves. %>
             { "eventPattern": "global_variable_changed:flag3_submitted", "condition": "value === true && globalVars.m02_ghost_deal_refused === true && globalVars.ghost_call_done === true && !globalVars.ghost_second_done && !globalVars.hax_jammed && !globalVars.mercer_fighting", "conversationMode": "phone-chat", "targetKnot": "ghost_hold", "ring": true, "resume": true, "delayMs": 1500 },
-            { "eventPattern": "game_loaded", "condition": "globalVars.flag3_submitted === true && globalVars.m02_ghost_deal_refused === true && globalVars.ghost_call_done === true && !globalVars.ghost_second_done && !globalVars.hax_jammed && !globalVars.mercer_fighting", "conversationMode": "phone-chat", "targetKnot": "ghost_hold", "ring": true, "resume": true, "delayMs": 6000 }
+            { "eventPattern": "game_loaded", "condition": "globalVars.flag3_submitted === true && globalVars.m02_ghost_deal_refused === true && globalVars.ghost_call_done === true && !globalVars.ghost_second_done && !globalVars.hax_jammed && !globalVars.mercer_fighting", "conversationMode": "phone-chat", "targetKnot": "ghost_hold", "ring": true, "resume": true, "delayMs": 6000 },
+<%# m10-stair: flag 3 landed during the Mercer fight, so the flag-3 ring above was skipped. Ring once the fight ends (the same wait as HaX's gallery_open_call). Same guards as the other two, plus !gallery_open. A reload while fighting is covered by this mapping when the fight ends; a reload after it by the game_loaded twin. Appended last. %>
+            { "eventPattern": "global_variable_changed:mercer_fighting", "condition": "value === false && globalVars.flag3_submitted === true && globalVars.m02_ghost_deal_refused === true && globalVars.ghost_call_done === true && !globalVars.ghost_second_done && !globalVars.gallery_open && !globalVars.hax_jammed", "conversationMode": "phone-chat", "targetKnot": "ghost_hold", "ring": true, "resume": true, "delayMs": 1500 }
           ]
         },
         {

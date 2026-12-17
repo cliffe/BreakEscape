@@ -133,6 +133,9 @@ VAR hax_suspect = ""
     The core. His box first. The access code's beside his terminal.
 - gallery_open:
     Up the stair. The lock's at the end.
+// Stair rung (m10-stair): flags 2 and 3 and the cut are in, but after an m02 refusal Ghost holds the Gallery Stair lock until their second call is done; without this rung the hatch rung below goes stale.
+- flag3_submitted and gallery_shutter_cut and not gallery_open and m02_ghost_deal_refused and not ghost_second_done:
+    Ghost holds the Gallery Stair lock. Hear them out.
 // Dialogue R3 n8: the pull waiting, whatever else is done.
 - cut_step == 2 and not gallery_shutter_cut:
     Third from the left in the power room. Go and pull it.
