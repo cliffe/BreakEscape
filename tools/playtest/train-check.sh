@@ -37,6 +37,13 @@
 #      (shifts once-only keys) is RED; skipped with the corpus (mapdrift.txt; MAPDRIFT_BASE overrides main)
 #   4c. tools/run-ink-routes.sh: every scripts/ink_runtime_check/m*_routes/*.json with its route.js;
 #      any failing route is RED; skipped with the corpus (ink_routes.txt)
+# Steps 4, 4b and 4c need neither the server nor the test database (plain ruby and node on the worktree
+# files, no network), so they run as one background chain (4, then 4b, then 4c) beside the JS step 2, and
+# their results are reported in the same order and with the same lines as before. The validator's ink
+# compile writes to a temp file and renames it into place (atomic, same bytes on a clean tree), and 201
+# JS tests already run the validator in parallel with each other, so this adds no new kind of race. If
+# MemAvailable is under TRAIN_CHECK_OVERLAP_MIN_MB (default 6144) when JS would start, or
+# TRAIN_CHECK_OVERLAP=0, they run serially after smoke as before, and the summary's "overlap:" line says so.
 # and writes <outdir>/summary.txt. It kills only the server it started. It never touches ports 3000,
 # 3085 or 3086 and runs no db: task.
 # Env: PLAYWRIGHT_CHROMIUM_EXECUTABLE (default: the chrome-headless-shell in $HOME/.cache/ms-playwright),
@@ -147,6 +154,10 @@ cleanup() {
   if [ -n "${SHELLX_PID:-}" ] && kill -0 "$SHELLX_PID" 2>/dev/null; then kill "$SHELLX_PID" 2>/dev/null || true; fi
   if [ -n "${RUBOCOP_PID:-}" ] && kill -0 "$RUBOCOP_PID" 2>/dev/null; then kill "$RUBOCOP_PID" 2>/dev/null || true; fi
   if [ -n "${OPENED_PID:-}" ] && kill -0 "$OPENED_PID" 2>/dev/null; then kill "$OPENED_PID" 2>/dev/null || true; fi
+  if [ -n "${CHAIN_PID:-}" ] && kill -0 "$CHAIN_PID" 2>/dev/null; then
+    for _c in $(pgrep -P "$CHAIN_PID" 2>/dev/null); do kill "$_c" 2>/dev/null || true; done
+    kill "$CHAIN_PID" 2>/dev/null || true
+  fi
   if [ -n "$SERVER_PID" ] && kill -0 "$SERVER_PID" 2>/dev/null; then
     kill "$SERVER_PID" 2>/dev/null
     for _ in 1 2 3 4 5 6 7 8 9 10; do kill -0 "$SERVER_PID" 2>/dev/null || break; sleep 1; done
@@ -295,16 +306,56 @@ if [ "${TRAIN_CHECK_SKIP_RAILS:-0}" != 1 ] && [ -f "$OPENED_TEST" ]; then
   OPENED_PID=$!
 fi
 
+# ---- steps 4, 4b, 4c: run (files only; results are reported further down, in the original order) ----
+run_corpus() {
+  rm -f "$OUT/corpus_fails.txt"
+  # $OUT travels as $2, never spliced into the command string.
+  ls scenarios/*/scenario.json.erb | xargs -P 3 -I{} bash -c '
+    f="$1"; out="$2"; d=$(basename "$(dirname "$f")")
+    LANG=C.UTF-8 "$TC_RUBY" scripts/validate_scenario.rb "$f" --no-graph > "$out/v_$d.txt" 2>&1 || echo "FAIL $f" >> "$out/corpus_fails.txt"
+  ' _ {} "$OUT"
+}
+run_mapdrift() {
+  LANG=C.UTF-8 "$TC_RUBY" tools/check_mapping_index_drift.rb "${MAPDRIFT_BASE:-main}" > "$OUT/mapdrift.txt" 2>&1
+  echo $? > "$OUT/mapdrift.rc"
+}
+run_ink_routes() {
+  tools/run-ink-routes.sh "$WT" > "$OUT/ink_routes.txt" 2>&1
+  echo $? > "$OUT/ink_routes.rc"
+}
+# Memory: MemAvailable in MB (0 if unreadable, which falls back to serial).
+mem_avail_mb() { awk '/^MemAvailable:/ { printf "%d", $2 / 1024; f = 1 } END { if (!f) print 0 }' /proc/meminfo 2>/dev/null; }
+# Starts the background chain beside the JS step unless memory is low or overlap is switched off.
+CHAIN_PID=""; OVERLAP=0
+start_chain_if_safe() {
+  [ "${TRAIN_CHECK_SKIP_CORPUS:-0}" = 1 ] && return 0
+  local avail min; avail="$(mem_avail_mb)"; min="${TRAIN_CHECK_OVERLAP_MIN_MB:-6144}"
+  if [ "${TRAIN_CHECK_OVERLAP:-1}" = 0 ]; then
+    echo "overlap: serial (TRAIN_CHECK_OVERLAP=0; MemAvailable ${avail} MB)" >> "$SUM"; return 0
+  fi
+  if [ "$avail" -lt "$min" ]; then
+    echo "overlap: serial (MemAvailable ${avail} MB is under ${min} MB)" >> "$SUM"; return 0
+  fi
+  echo "overlap: corpus, mapdrift and ink-routes run beside js (MemAvailable ${avail} MB, floor ${min} MB)" >> "$SUM"
+  rm -f "$OUT/mapdrift.rc" "$OUT/ink_routes.rc"
+  ( run_corpus; run_mapdrift; run_ink_routes ) &
+  CHAIN_PID=$!; OVERLAP=1
+}
+# A step's files were not produced if the chain died: wait, then the reporting below reads the files as usual.
+join_chain() { if [ "$OVERLAP" = 1 ]; then wait "$CHAIN_PID" 2>/dev/null; CHAIN_PID=""; fi; }
+
 # ---- 2. JS ----
 if [ "${TRAIN_CHECK_SKIP_JS:-0}" = 1 ]; then
   echo "js SKIPPED" >> "$SUM"; SKIPPED+=(js)
+  start_chain_if_safe
 else
   # Own temp dir: a shared /tmp clean-up removed bin/test-js's mktemp folder mid-run (T237, exit 143).
   # It must sit in plain /tmp, not under $OUT: disk-clean.sh refuses roots inside a Claude scratchpad or under $HOME,
   # so disk-clean.test.mjs fails when OUT is in either. Removed on exit (trap), path recorded in the summary.
   JS_TMP="$(mktemp -d "${TRAIN_CHECK_TMP_BASE:-/tmp}/be-train-js.XXXXXX")"
   echo "js tmpdir: $JS_TMP" >> "$SUM"
-  TMPDIR="$JS_TMP" MERGE_BATCH=1 SHELL_X_SEPARATE=1 bin/test-js -j "${TRAIN_CHECK_JS_JOBS:-8}" > "$OUT/js.txt" 2>&1; rc=$?
+  start_chain_if_safe
+  TMPDIR="$JS_TMP" TEST_JS_TIMINGS="$OUT/js_timings.tsv" MERGE_BATCH=1 SHELL_X_SEPARATE=1 bin/test-js -j "${TRAIN_CHECK_JS_JOBS:-8}" > "$OUT/js.txt" 2>&1; rc=$?
   echo "js exit $rc: $(grep -E '^Files: ' "$OUT/js.txt" | tail -1)" >> "$SUM"
   grep -E '^Failed: ' "$OUT/js.txt" >> "$SUM" || true
   [ "$rc" -ne 0 ] && RED+=("js exit $rc")
@@ -352,16 +403,11 @@ else
   echo "opened-scan FAILED: $OPENED_TEST is missing" >> "$SUM"; RED+=("opened-scan test file missing")
 fi
 
-# ---- 4. validator corpus (three at a time) ----
+# ---- 4. validator corpus (three at a time; ran beside JS when overlap is on) ----
 if [ "${TRAIN_CHECK_SKIP_CORPUS:-0}" = 1 ]; then
   echo "corpus SKIPPED" >> "$SUM"; SKIPPED+=(corpus)
 else
-  rm -f "$OUT/corpus_fails.txt"
-  # $OUT travels as $2, never spliced into the command string.
-  ls scenarios/*/scenario.json.erb | xargs -P 3 -I{} bash -c '
-    f="$1"; out="$2"; d=$(basename "$(dirname "$f")")
-    LANG=C.UTF-8 "$TC_RUBY" scripts/validate_scenario.rb "$f" --no-graph > "$out/v_$d.txt" 2>&1 || echo "FAIL $f" >> "$out/corpus_fails.txt"
-  ' _ {} "$OUT"
+  if [ "$OVERLAP" = 1 ]; then join_chain; else run_corpus; fi
   cf=0; [ -f "$OUT/corpus_fails.txt" ] && cf=$(wc -l < "$OUT/corpus_fails.txt")
   echo "corpus fails $cf of $(ls scenarios/*/scenario.json.erb | wc -l)" >> "$SUM"
   [ -f "$OUT/corpus_fails.txt" ] && sort "$OUT/corpus_fails.txt" >> "$SUM"
@@ -383,8 +429,8 @@ fi
 if [ "${TRAIN_CHECK_SKIP_CORPUS:-0}" = 1 ]; then
   echo "mapdrift SKIPPED" >> "$SUM"; SKIPPED+=(mapdrift)
 else
-  LANG=C.UTF-8 "$TC_RUBY" tools/check_mapping_index_drift.rb "${MAPDRIFT_BASE:-main}" > "$OUT/mapdrift.txt" 2>&1; rc=$?
-  echo "mapdrift exit $rc: $(tail -1 "$OUT/mapdrift.txt")" >> "$SUM"
+  if [ "$OVERLAP" = 1 ]; then rc="$(cat "$OUT/mapdrift.rc" 2>/dev/null || echo 99)"; else run_mapdrift; rc="$(cat "$OUT/mapdrift.rc" 2>/dev/null || echo 99)"; fi
+  echo "mapdrift exit $rc: $(tail -1 "$OUT/mapdrift.txt" 2>/dev/null)" >> "$SUM"
   [ "$rc" -ne 0 ] && RED+=("mapdrift exit $rc (see mapdrift.txt; append new eventMappings, never insert before existing ones)")
 fi
 
@@ -392,7 +438,8 @@ fi
 if [ "${TRAIN_CHECK_SKIP_CORPUS:-0}" = 1 ]; then
   echo "ink-routes SKIPPED" >> "$SUM"; SKIPPED+=(ink-routes)
 else
-  tools/run-ink-routes.sh "$WT" > "$OUT/ink_routes.txt" 2>&1; rc=$?
+  if [ "$OVERLAP" != 1 ]; then run_ink_routes; fi
+  rc="$(cat "$OUT/ink_routes.rc" 2>/dev/null || echo 99)"
   echo "$(grep -E '^ink-routes exit ' "$OUT/ink_routes.txt" | tail -1 || true)" >> "$SUM"
   grep -E '^  failing: ' "$OUT/ink_routes.txt" >> "$SUM" || true
   [ "$rc" -ne 0 ] && RED+=("ink-routes exit $rc (see ink_routes.txt)")
