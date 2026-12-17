@@ -8,6 +8,7 @@
   "stage": "episode",
   "secgen_scenario": null,
   "collection": "training",
+  "lab_sheet_url": "https://cliffe.github.io/HacktivityLabSheets/labs/cyber_aware/ca06-texts-and-qr/",
   "ui_theme": "general",
   "title_art": "title_art/ca06_texts_and_qr.jpg",
   "title_style": "ca",
