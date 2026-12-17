@@ -97,9 +97,12 @@ test('every Dreamer tier has a boss bar, kept damage and its line', () => {
     }
 });
 
-test('HP pins: dim 85 (full start), then 105, 130, 125 (Dagon round 3e: careful-run pacing, melee damage up so a masher loses)', () => {
-    assert.deepEqual([hostileOf('dim').maxHP, hostileOf('dim').startHP], [85, undefined]);
-    assert.deepEqual(['waking', 'risen', 'stands'].map((t) => hostileOf(t).maxHP), [105, 130, 125]);
+test('HP pins: dim 100 (full start), then 120, 125, 140 (Dagon round 4: blockChip lets melee damage rise so a masher loses)', () => {
+    assert.deepEqual([hostileOf('dim').maxHP, hostileOf('dim').startHP], [100, undefined]);
+    assert.deepEqual(['waking', 'risen', 'stands'].map((t) => hostileOf(t).maxHP), [120, 125, 140]);
+    assert.deepEqual(TIERS.map((t) => hostileOf(t).blockChip), [2, 2, 3, 3], 'a blocked hit lets only a few HP through, whatever the swing damage');
+    const stands = hostileOf('stands');
+    assert.ok(stands.phases.at(-1).set.attackDamage >= stands.attackDamage, 'stands phase 3 is never weaker than phase 1');
     for (const t of TIERS) for (const p of hostileOf(t).phases || []) assert.ok(!('maxHP' in p.set) && !('startHP' in p.set), `${t}: a phase never sets HP`);
 });
 
@@ -113,10 +116,10 @@ test('the phase tables: fractions, patches and the story entry per tier', () => 
         [0.33, { windupScale: 0.8, recoveryMs: 1400, areaAttack: { cooldownMs: 6000 } }]]);
     assert.deepEqual(phases('stands'), [
         [0.66, { guardReactivity: 0.8 }],
-        [0.33, { tint: '#7fd03a', windupScale: 0.75, recoveryMs: 1400, attackDamage: 23, areaAttack: { cooldownMs: 6000 } }]]);
+        [0.33, { tint: '#7fd03a', windupScale: 0.75, recoveryMs: 1400, attackDamage: 45, areaAttack: { cooldownMs: 6000 } }]]);
     assert.deepEqual(['waking', 'risen', 'stands'].map((t) => [hostileOf(t).fightStyle, hostileOf(t).guardBreakAt, hostileOf(t).guardReactivity]),
         [['guarded', 50, 0], ['guarded', 80, 0], ['guarded', 160, 0.55]]);   // 11 Dec: stands phase 1 reactivity 0.4 -> 0.55 (BE0, D2 mash tune)
-    assert.deepEqual(['waking', 'risen', 'stands'].map((t) => [hostileOf(t).areaAttack.damage, hostileOf(t).areaAttack.cooldownMs]), [[12, 9000], [12, 7000], [15, 6000]]);
+    assert.deepEqual(['waking', 'risen', 'stands'].map((t) => [hostileOf(t).areaAttack.damage, hostileOf(t).areaAttack.cooldownMs]), [[12, 9000], [8, 7000], [15, 6000]]);
     // The story entry: a brawler with lighter rings, ring damage round(x0.6) and cooldown +2000.
     for (const [t, dmg, cd] of [['waking', 7, 11000], ['risen', 7, 9000], ['stands', 9, 8000]]) {
         const s = hostileOf(t).byDifficulty.story;
