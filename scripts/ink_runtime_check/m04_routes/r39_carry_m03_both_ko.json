@@ -11,10 +11,9 @@
   {
    "talk": "briefing",
    "picks": [
-    "Go ahead",
+    "Is this part of something bigger?",
     "I've got what I need",
-    "So this is the attack",
-    "Got it. I'm on my way"
+    "Stop the trigger"
    ]
   },
   {
@@ -72,7 +71,7 @@
    ]
   },
   {
-   "maxRun": 9
+   "maxRun": 11
   }
  ]
 }

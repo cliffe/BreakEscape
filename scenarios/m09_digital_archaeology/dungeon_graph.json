@@ -297,6 +297,12 @@
       "optional": false
     },
     {
+      "id": "padlock_key_crate_beta",
+      "label": "Padlock Key, Crate BETA",
+      "kind": "key",
+      "optional": false
+    },
+    {
       "id": "floor_safe",
       "label": "Floor Safe",
       "kind": "item",
@@ -638,6 +644,16 @@
     {
       "from": "key_card_tape_store",
       "to": "door_tape_room",
+      "soft": false
+    },
+    {
+      "from": "lock_director_safe",
+      "to": "padlock_key_crate_beta",
+      "soft": false
+    },
+    {
+      "from": "padlock_key_crate_beta",
+      "to": "lock_enrolment_crate",
       "soft": false
     },
     {

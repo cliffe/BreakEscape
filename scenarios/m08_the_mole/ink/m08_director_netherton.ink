@@ -53,6 +53,8 @@ VAR badge_cloned = false
 // Local to this NPC (persisted with his ink state, commit 1de257bb).
 VAR audit_reply = 0
 VAR access_offered = false
+// The sign-off has been shown once. A reopen at its choice goes to the hub, not a replay.
+VAR clone_signed_off = false
 // PASS 5 (alignment B1, Option B): the box gives a terminal and the open and close
 // times, not a name. Naming is required and comes through the door-audit check here. Synced
 // scenario globals:
@@ -242,8 +244,10 @@ Narrator: He does not look down.
     Narrator: The cloner did not get a clean read. He has not moved.
     -> back
 }
+{ clone_signed_off: -> hub }
 Director Magnus Netherton: The server room is east of the operations floor. The archives take a passphrase, and the suite takes a code from my safe.
 Director Magnus Netherton: Whatever you are carrying, Agent, I did not see it.
+~ clone_signed_off = true
 + [Understood, Director.]
     Director Magnus Netherton: Go.
     #exit_conversation

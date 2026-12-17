@@ -2092,6 +2092,10 @@ module ValidateSocial
           issues << err("#{at}.holdDebrief must be true or false") unless [true, false].include?(b['holdDebrief'])
           issues << warn_("#{at}.holdDebrief is set but #{defend ? 'resumeOnDone is not true' : 'the beat is not after defend'}; the debrief hold only applies to a post-defend resumeOnDone beat, so it has no effect") if b['holdDebrief'] == true && !(defend && b['resumeOnDone'] == true)
         end
+        if b.key?('required')
+          issues << err("#{at}.required must be true or false") unless [true, false].include?(b['required'])
+          issues << warn_("#{at}.required is set on a beat that is not after defend; only the post-defend card has a Skip button to remove, so it has no effect") if b['required'] == true && !defend
+        end
         pre = b['strings'] || (defend ? 'stepAway' : 'worldBeat')
         strings = ep['strings'].is_a?(Hash) ? ep['strings'] : {}
         issues.concat(slip_beat_checks(at, b, pre, strings, defend))

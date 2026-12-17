@@ -91,18 +91,34 @@ Agent HaX: Quantum Dynamics Corporation, on a science park outside Cambridge. Qu
 
 Agent HaX: Someone on the inside is stealing the keys.
 
+// Briefing trim (DELTA_LIVE_W row 1: about 9 choice screens before "Send me in").
+// The essentials come first, on every route: what is at stake and the one next
+// step. Everything else is opt-in from briefing_hub, and every opt-in screen
+// offers "I'm ready. Send me in." The deployment knot carries the time, the
+// phone and the drop-site lines, so the fast lane still hears them.
+~ knows_full_stakes = true
+Agent HaX: They're the keys to the 999 dispatch network. If the last of them gets out, thirty to forty-five people die in the first wave.
+
+Agent HaX: Owen Gallagher in IT holds the spare cards, so he's your first lead. Find the insider, and bring me a name with proof.
+
+-> briefing_hub
+
+=== briefing_hub ===
+#speaker:agent_0x99
+
 + [What's the damage so far?]
     ~ handler_trust += 5
     -> damage_assessment
 
-+ [How much time do we have?]
-    -> timeline_urgency
-
-+ [I'm ready. Give me the objectives.]
-    ~ handler_trust += 10
-    ~ player_approach = "direct"
-    Agent HaX: Straight to it.
++ [Walk me through the objectives.]
     -> mission_objectives
+
++ [What's my cover?]
+    -> cover_story
+
++ [I'm ready. Send me in.]
+    ~ handler_trust += 10
+    -> deployment
 
 === damage_assessment ===
 #speaker:agent_0x99
@@ -121,20 +137,8 @@ Agent HaX: Seventy-three per cent of the package is already staged to go. The re
 + [Walk me through the objectives.]
     -> mission_objectives
 
-=== timeline_urgency ===
-#speaker:agent_0x99
-
-Agent HaX: The final upload goes within four hours.
-
-Agent HaX: Once ENTROPY has the full package, they keep it and use it. Nobody's selling this on.
-
-~ knows_full_stakes = true
-
-+ [What do they want it for?]
-    -> buyers_and_stakes
-
-+ [Understood. What do you need from me?]
-    -> mission_objectives
++ [I'm ready. Send me in.]
+    -> deployment
 
 === stolen_data_details ===
 #speaker:agent_0x99
@@ -152,6 +156,9 @@ Agent HaX: Everything ENTROPY needs to own the dispatch network the day it goes 
 + [Walk me through the objectives.]
     -> mission_objectives
 
++ [I'm ready. Send me in.]
+    -> deployment
+
 === buyers_and_stakes ===
 #speaker:agent_0x99
 
@@ -161,11 +168,8 @@ Agent HaX: Hold the keys during a rotation window and you can force the network 
 
 Agent HaX: Every ambulance, fire and police call through it runs six to eleven minutes slower.
 
-{not knows_full_stakes:
-    ~ knows_full_stakes = true
-}
-
-Agent HaX: Early modelling: thirty to forty-five excess civilian deaths in the first rollout wave.
+// Briefing trim: the toll itself is said in the essentials; this is where it comes from.
+Agent HaX: That's how early modelling gets to thirty to forty-five deaths in the first rollout wave.
 
 Agent HaX: Cardiac arrests, strokes, structure fires, the calls where minutes decide it.
 
@@ -175,6 +179,9 @@ Agent HaX: Cardiac arrests, strokes, structure fires, the calls where minutes de
 
 + [What's the mission?]
     -> mission_objectives
+
++ [I'm ready. Send me in.]
+    -> deployment
 
 // ===========================================
 // MISSION OBJECTIVES
@@ -202,6 +209,9 @@ Agent HaX: Two. Build the case. Enough for the police to act on when we pass it 
 + [And the third?]
     -> third_objective
 
++ [I'm ready. Send me in.]
+    -> deployment
+
 === turning_explanation ===
 #speaker:agent_0x99
 
@@ -224,6 +234,9 @@ Agent HaX: Turn this insider and we start on the names.
 + [What if the insider won't cooperate?]
     -> non_cooperation
 
++ [I'm ready. Send me in.]
+    -> deployment
+
 === third_objective ===
 #speaker:agent_0x99
 ~ third_told = true
@@ -235,6 +248,9 @@ Agent HaX: Three. Stop the final upload. The rotation windows are in that last p
 
 + [Tell me about turning the insider.]
     -> turning_explanation
+
++ [I'm ready. Send me in.]
+    -> deployment
 
 === non_cooperation ===
 #speaker:agent_0x99
@@ -259,6 +275,9 @@ Agent HaX: Whoever it is, ENTROPY found them before we did. Keep that in mind wh
     ~ player_approach = "aggressive"
     -> cover_story
 
++ [I'm ready. Send me in.]
+    -> deployment
+
 // ===========================================
 // COVER STORY & ENTRY
 // ===========================================
@@ -282,25 +301,31 @@ Agent HaX: She'll get you in. The CEO would rather none of it was happening, and
 + [What can SAFETYNET give me on site?]
     -> resources_briefing
 
++ [I'm ready. Send me in.]
+    -> deployment
+
 === npc_briefing ===
 #speaker:agent_0x99
 
 Agent HaX: Dr Ruth Halloran leads the cryptography team. Brilliant scientist, protective of her people.
 
-Agent HaX: Owen Gallagher, IT. He holds the spare cards and the server-room password, and he logs who gets them.
+Agent HaX: Owen in IT also holds the server-room password, and he logs who gets it.
 
 Agent HaX: Lisa Park in marketing notices things. Office gossip, mostly. Some of it useful.
 
 + [And on site? What can you give me?]
     -> resources_briefing
 
-+ [I'm ready.]
++ [Anything else?]
     -> mission_approach
+
++ [I'm ready. Send me in.]
+    -> deployment
 
 === resources_briefing ===
 #speaker:agent_0x99
 
-Agent HaX: We can't get you a staff badge, so you'll be borrowing access on site. Owen in IT is your best bet.
+Agent HaX: We can't get you a staff badge, so you'll be borrowing access on site.
 
 Agent HaX: There's a drop-site terminal in the server room. Secure channel for whatever you pull off their systems.
 
@@ -312,6 +337,9 @@ Agent HaX: Their research portal runs Bludit. Whatever the insider is staging go
 
 + [I'll work out how it's getting out.]
     -> mission_approach
+
++ [I'm ready. Send me in.]
+    -> deployment
 
 // ===========================================
 // MISSION APPROACH - CRITICAL CHOICE
@@ -345,14 +373,8 @@ Agent HaX: Last thing. How are you going to play it?
 === final_instructions ===
 #speaker:agent_0x99
 
-// Playtest round: every route hears the toll once, here. D004: a route that skipped
-// the damage briefing hears what the toll is the toll of.
-{not knows_full_stakes:
-    Agent HaX: It's the keys to the 999 dispatch network.
-}
-~ knows_full_stakes = true
-Agent HaX: Thirty to forty-five lives ride on that upload. Keep the number with you.
-
+// Briefing trim: the toll is said once, in the essentials at the start; the phone
+// and drop-site lines moved to deployment so the fast lane hears them too.
 {player_approach == "cautious":
     Agent HaX: Just watch the clock while you're at it.
 }
@@ -362,10 +384,6 @@ Agent HaX: Thirty to forty-five lives ride on that upload. Keep the number with 
 {player_approach == "diplomatic":
     Agent HaX: The insider might surprise you. Be ready for that.
 }
-
-Agent HaX: I'm on the phone throughout. Call with what you find.
-
-Agent HaX: Anything you pull off their research server goes in the drop-site terminal in the server room.
 
 + [Any last advice?]
     -> last_advice
@@ -392,6 +410,10 @@ Agent HaX: Good luck, Agent.
 Agent HaX: Quantum Dynamics. Wednesday afternoon, half past four.
 
 Agent HaX: The final upload goes tonight. You have four hours.
+
+Agent HaX: I'm on the phone throughout. Call with what you find.
+
+Agent HaX: Anything you pull off their research server goes in the drop-site terminal in the server room.
 
 // PASS 2: player_approach, knows_full_stakes and handler_trust are scenario
 // globals, so every `~` assignment above already reached gameState through

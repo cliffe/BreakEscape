@@ -46,7 +46,8 @@ m02: 6 transcripts to 872 KB. If your recorder writes other prefixes, adjust the
 
 One reviewer cannot read all routes: m02's first Opus reviewer stopped at its context limit with three of six routes only partly read (their Ghost lines and key beats). So:
 
-- **Split by route group** from the start. Reviewer 1 reads the brisk route and the two main full routes whole and the others by diff; Reviewer 2 takes the remaining routes whole, starting from reviewer 1's "Not covered" list. Two to three reviewers, each given a scope and a "Not covered" list.
+- **One reviewer per route** (owner, 16 Dec). Each reads one condensed route whole and scores every row except 3 (agency) and Coherence for that route. A reviewer holding several routes skims the later ones, and a long context mostly of other routes costs input without adding judgement. Each report also lists every choice the player made on the route and what visibly changed after it (quote and time), for the synthesis pass.
+- **One synthesis reviewer** per mission reads only the per-route reports plus a diff of the routes where they split. It scores row 3 (agency: did a choice change what the player saw?) and Coherence across routes, evens out the scoring between reviewers, and writes the mission's row in the grading table. Its input is small (the reports, not the transcripts).
 - **A separate reviewer for branches no route played** (the confrontation that was not recorded, the ending the scripts did not reach, a choice taken only by one persona). It reads the ink and the mappings, and marks each finding "from ink, not played" so the orchestrator knows to prove it live.
 - Opus-routed model for round 1, Sonnet for deltas after a clean round (SKILL.md "Model routing"). Findings are pinned by `[mm:ss]` and route, with quoted text.
 - Read-only. Output in `reviews/PX_REVIEW_R<n>.md` (and `R<n>B` for the second part) in `tmp/handover/<m>_dialogue/`.
@@ -65,9 +66,16 @@ Score each route 1 to 5 (5 = no fault a player would notice; 1 = breaks the expe
 | 6 | No riddles | Plain meaning in every NPC line and instruction (P14). List teasers by quote. |
 | 7 | Always progressing | After every interaction, does the player know one next step, and did the story move? Flag any moment with two or three next steps at once, a pointer that arrives after the player has already done the thing, or no pointer at all. |
 | 8 | Ending warning | Does the "before the mission ends" prompt arrive at the right moment, once, with nothing the player can still click under it that contradicts it? |
+| 9 | Motivation | For each NPC who tells the player something, is it clear why they tell it, now, and what they want from it? Flag help with no reason given, and a reason that does not fit what the player knows of the character (STORY_FACTS.md and earlier missions). |
+| 10 | Natural voice | Does each character sound like a person in their job and situation, distinct from the others? Flag stilted, over-compressed or written-sounding lines (P-patterns, L1 to L14) by quote. |
+| 11 | Antagonist acts, with consequences | Does the antagonist do things in the world during play (not only in briefings or debrief), and does each act have a consequence the player sees or has to deal with? Rows 4 and 5 ask whether the threat is felt; this asks whether it acts and costs something. |
 | - | Coherence | Narrator, NPCs and screens agree (outcome × route × voice). |
 
-Add rows the mission needs (m02 added Coherence). Natural register and clues-stay-deducible are covered by L1 to L14 and rule 3; cite them in findings rather than scoring them again.
+Add rows the mission needs (m02 added Coherence). Clues-stay-deducible is covered by rule 3; cite it in findings rather than scoring it again.
+
+### Grading across missions
+
+From 16 Dec every campaign mission is graded on the full scorecard, including missions whose story rework was done before Phase 4b existed (m03 to m10 had phases 1 to 3 only; m01 had none). Old phase-1 transcripts predate the reworks: record fresh routes. Each mission's synthesis row (rows 1 to 11 and Coherence, the lowest route score per row, with B/M/m/t) goes into one cross-mission grading table, kept as an artifact with its source in `tmp/handover/<stream>/artifacts/`.
 
 The report then gives counts as B / M / m / t (blockers, majors, minors, trivial), a findings list, and a "Not covered" list. Each finding says what the player saw (quote and time), why it hurts, and a fix with the file. A fix that is really an owner call is marked so. m02's first pass: B0 M7 m13 t5, then B0 M4 m8 t2 for the routes the first reviewer missed.
 

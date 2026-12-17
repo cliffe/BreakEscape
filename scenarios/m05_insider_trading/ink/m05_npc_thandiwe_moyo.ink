@@ -12,10 +12,14 @@
 // Skips the opener once after a goodbye, so the line printed behind the exit tag is not shown (m03 pattern).
 VAR hub_quiet = false
 
+// Synced scenario global (office-life delta 6.2): trouble in the break room. The engine copies it in before the first line.
+VAR qdc_staff_upset = false
+
 === start ===
 -> choices
 
 === choices ===
+{qdc_staff_upset and not hub_quiet: -> upset}
 {hub_quiet:
     ~ hub_quiet = false
 - else:
@@ -29,6 +33,13 @@ VAR hub_quiet = false
     -> goodbye
 + [I'll leave you to it.]
     -> goodbye
+
+// After trouble in the break room: one brush-off per talk. hub_quiet keeps the divert back to choices silent.
+=== upset ===
+Thandiwe Moyo: Stay away from me, please.
+~ hub_quiet = true
+#exit_conversation
+-> choices
 
 === goodbye ===
 Thandiwe Moyo: Thanks. These parcels won't chase themselves.

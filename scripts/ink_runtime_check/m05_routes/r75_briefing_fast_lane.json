@@ -1,0 +1,45 @@
+{
+ "imports": {},
+ "steps": [
+  {
+   "note": "Briefing trim (DELTA_LIVE_W row 1): the shortest path to 'Send me in' is two choice screens (Netherton's stance, then HaX's hub) and still says the stakes and the one next step."
+  },
+  {
+   "talk": "briefing",
+   "picks": [
+    "find out who sold",
+    "Send me in"
+   ]
+  },
+  {
+   "said": [
+    "keys to the 999 dispatch network",
+    "thirty to forty-five people die",
+    "Owen Gallagher in IT holds the spare cards, so he's your first lead",
+    "bring me a name with proof",
+    "You have four hours",
+    "drop-site terminal in the server room",
+    "I'm on the phone throughout",
+    "Patricia Morgan's expecting you. Go."
+   ],
+   "notSaid": [
+    "Last thing. How are you going to play it?",
+    "Keep the number with you"
+   ]
+  },
+  {
+   "expect": {
+    "knows_full_stakes": true,
+    "handler_trust": 60
+   }
+  },
+  {
+   "tasks": {
+    "receive_mission_briefing": "completed"
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
