@@ -564,6 +564,14 @@ rec_maps << call_map("room_exited", "data.nextRoom !== 'restricted_cage' && #{re
 rec_maps << call_map("game_loaded", re2, "resume_name", voiced: true, cooldown0: true)
 rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === 'double_crossed'",
                      "You took the name and something off my deck. I said I'd know. Your team's plane is still in the air.")
+# VM tester item 3: rings (a) and (c) hang on room events only, so a ledger read in HaX's thread while the player is
+# already outside the cage (the usual case) waited for the next room entry, then 15 s more. These two ring on the
+# state change itself (either order of ledger_read_heard and cage_opened), appended last. The delay waits out the
+# open chat and re-checks ring_c, so the first mapping to fire wins and the other finds recruiter_call_started set.
+rec_maps << call_map("global_variable_changed:ledger_read_heard", "value === true && #{ring_c}", "call", delay: 6000, voiced: true, once: true,
+                     comment: "Ring (d): the ledger read lands while the player is already outside the cage.")
+rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #{ring_c}", "call", delay: 6000, voiced: true, once: true,
+                     comment: "Ring (e): the cage opens after the ledger was read.")
 %>
 {
   "scenario_brief": "Helena, Montana, after hours. Last night a courier carried the Architect's order to Mountain States Records & Retention: burn Helena before the Publication. SAFETYNET read it and let it go on. Tonight the archive's director is feeding a shredder box by box, and somewhere in her stacks is the paper ENTROPY can't afford to keep. Get in, open the archive's catalogue server and take what the shredder hasn't reached. Task Force Null follows you to Montana tonight, and Director Netherton wants a name he can say in court.",
@@ -2391,6 +2399,18 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
               "observations": "A key card on a lanyard. The tag says TAPE STORE.",
               "puzzle_graph_role": "key",
               "puzzle_graph_unlocks": "tape_room"
+            },
+            {
+              "_comment": "VM tester item 2: the BETA crate was lockpick-only, so a route that never picked it never read the binder (the Tomb Beta enrolment site address). A padlock key in the director's safe, which every route opens for the tape room card, is the diegetic second way in. Lockpicking still works. Same pins as the crate lock.",
+              "type": "key",
+              "id": "beta_crate_key",
+              "name": "Padlock Key, Crate BETA",
+              "takeable": true,
+              "opens_lock": "beta_crate",
+              "keyPins": [40, 30, 50, 35],
+              "observations": "A small brass padlock key on a paper tag, stencilled BETA in the same hand as the schedule.",
+              "puzzle_graph_role": "key",
+              "puzzle_graph_unlocks": "enrolment_crate"
             }
           ]
         },
@@ -2712,7 +2732,7 @@ rec_maps << text_map("room_entered:tape_room", "globalVars.recruiter_offer === '
           ]
         },
         {
-          "_comment": "S5 §3.10: the enrolment binders in a picked crate (optional). Lockpick only by design: no key exists, so the validator's 'nothing can open it' warning is expected.",
+          "_comment": "S5 §3.10: the enrolment binders in a padlocked crate (optional). Two ways in: lockpick, or the BETA padlock key from the director's safe (beta_crate_key, VM tester item 2). The binder carries the Tomb Beta enrolment site address, a VM shortcut that HaX's flag-3 steer points at.",
           "type": "safe",
           "id": "enrolment_crate",
           "name": "Crate, Stencilled BETA",
@@ -2796,7 +2816,7 @@ rows = imports.map { |m, v, d| %Q(    { "from": "#{m}", "var": "#{v}", "default"
       "_comment": "S4-5 Tomb Beta wipe race. Starts when the player taps Understood on Tesseract's call (beta_wipe_started); pulling the uplink cancels it. No condition and no waitUntilIdle, so the count runs through chats.",
       "id": "beta_wipe",
       "label": "TOMB BETA WIPING",
-      "delayMs": 90000,
+      "delayMs": 120000,
       "startOnGlobal": "beta_wipe_started",
       "cancelOnGlobal": "beta_uplink_cut",
       "setGlobal": { "beta_wiped": true },

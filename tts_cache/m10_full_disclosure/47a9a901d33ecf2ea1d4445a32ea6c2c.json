@@ -1,0 +1,21 @@
+{
+  "key": "47a9a901d33ecf2ea1d4445a32ea6c2c",
+  "npc": "ghost_phone",
+  "text": "I have a share of that database, two hours before the release. Five buyers want it, and one will use it on hospitals.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-16",
+  "recorded_at": "2026-12-16T23:11:27Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/47a9a901d33ecf2ea1d4445a32ea6c2c.mp3",
+    "clean_md5": "3409ce6d33a2176f70cb63f11faed33b",
+    "baked_md5": "d9446535a44dc153844d7fd36995a96e",
+    "baked": "2026-12-16"
+  }
+}

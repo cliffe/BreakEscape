@@ -1,0 +1,21 @@
+{
+  "key": "dd527f0abf1183449e30b3d725e22f69",
+  "npc": "ghost_phone",
+  "text": "Done. The stair's open, and Fonoti still has the card.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-16",
+  "recorded_at": "2026-12-16T23:12:36Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/dd527f0abf1183449e30b3d725e22f69.mp3",
+    "clean_md5": "f8fdcdc0d002cd824afaa25a87b358be",
+    "baked_md5": "e49cdadde39694afcbe0422af16fa489",
+    "baked": "2026-12-16"
+  }
+}

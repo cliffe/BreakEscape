@@ -1,0 +1,21 @@
+{
+  "key": "3435342843e2a82b5b8f6b1cf88e93fd",
+  "npc": "ghost_phone",
+  "text": "Zero Day sold me St. Catherine's, and they'll sell every hospital hole in that copy to anyone who pays.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-16",
+  "recorded_at": "2026-12-16T23:12:05Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/3435342843e2a82b5b8f6b1cf88e93fd.mp3",
+    "clean_md5": "84a4216c940469bca7906232b65507d5",
+    "baked_md5": "7ae6e78779d09c3e59adcd3feb9df65d",
+    "baked": "2026-12-16"
+  }
+}

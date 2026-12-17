@@ -29,11 +29,11 @@ const findAll = (node, pred, out = []) => {
 const byId = (id, key) => findAll(scenario.rooms, n => n.id === id && (key ? key in n : true))[0];
 const evalCond = (cond, globalVars) => new Function('globalVars', `return (${cond});`)(globalVars);
 
-test('timers: one beta_wipe entry, 90 s, no condition, no waitUntilIdle, named globals declared', () => {
+test('timers: one beta_wipe entry, 120 s, no condition, no waitUntilIdle, named globals declared', () => {
   const t = scenario.timers.filter(x => x.id === 'beta_wipe');
   assert.equal(t.length, 1);
   const w = t[0];
-  assert.equal(w.delayMs, 90000);
+  assert.equal(w.delayMs, 120000);
   assert.equal(w.startOnGlobal, 'beta_wipe_started');
   assert.equal(w.cancelOnGlobal, 'beta_uplink_cut');
   assert.deepEqual(w.setGlobal, { beta_wiped: true });

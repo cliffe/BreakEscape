@@ -1,6 +1,6 @@
 {"steps":[
 {"note":"R1 (pass 5 alignment): the quiet route. Regulator cover at the gate, Vance brought in and his card copied, the dial read, then Vance sounds the evacuation (decision 1). The clock starts on the alarm, before the attack is mapped. Relay's card cloned mid-talk, Static talked past, Voltage given the button stance (offered only now the case is made), ESD, a sweep, a turned-down call-in, a page reload, then 'Bring me in' (A4). Relay turned hostile when she caught the clone, so the call-in first says why it waits and the player takes the 'well clear' way out (final check F1). Credits: ALL ELEVEN, NIGHT CREW out, VOLTAGE ESCAPED."},
-{"talk":"briefing","picks":["Go ahead","Critical Mass. What do we know","What else","I've got what I need","So this is the attack","Got it. I'm on my way"]},
+{"talk":"briefing","picks":["Who's running it on site","I've got what I need","Stop the trigger"]},
 {"set":{"briefing_played":true}},
 {"talk":"guard","picks":["Grid-safety regulator","Where do I find"]},
 {"expect":{"guard_admitted":true}},

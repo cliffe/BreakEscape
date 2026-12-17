@@ -15,10 +15,14 @@ VAR heard_ex_late_again = false
 // Skips the opener once after a goodbye, so the line printed behind the exit tag is not shown (m03 pattern).
 VAR hub_quiet = false
 
+// Synced scenario global (office-life delta 6.2): trouble earlier in the day. The engine copies it in before the first line.
+VAR qdc_staff_upset = false
+
 === start ===
 -> choices
 
 === choices ===
+{qdc_staff_upset and not hub_quiet: -> upset}
 {hub_quiet:
     ~ hub_quiet = false
 - else:
@@ -26,6 +30,14 @@ VAR hub_quiet = false
 }
 + [Carry on, I'll stay out of your way.]
     -> goodbye
+
+// True on every route: the hit may have been before she arrived or after, in this room or in the corridor, so the line
+// names no place and no time. One line per talk.
+=== upset ===
+Bernadette Lyons: I know what you did. Keep your distance, love.
+~ hub_quiet = true
+#exit_conversation
+-> choices
 
 === goodbye ===
 Bernadette Lyons: Right you are. Mind how you go.

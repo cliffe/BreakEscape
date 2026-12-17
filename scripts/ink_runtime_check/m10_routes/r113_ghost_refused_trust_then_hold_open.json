@@ -1,0 +1,86 @@
+{
+ "imports": {
+  "m02_ghost_deal_refused": true
+ },
+ "steps": [
+  {
+   "note": "Refused route end to end (plain-talk pass): Ghost's first call, answered 'I didn't trust you' (Fonoti named, card gift), then the second call after flag 3. ghost_hold uses the card variant (no second naming) and 'Open it.' writes the globals. No 'log' wording from Ghost, so nothing reads as Ghost being the insider."
+  },
+  {
+   "talk": "ghost",
+   "knot": "ghost_call",
+   "picks": [
+    "I didn't trust you to keep it.",
+    "Understood."
+   ]
+  },
+  {
+   "said": [
+    "I hoped it would be you leading the raid.",
+    "The one at the lock end is Fonoti.",
+    "He'll want to be off shift, so tell him that and he'll hand it over.",
+    "Don't thank me. I'm doing it for the hospitals, not for you."
+   ]
+  },
+  {
+   "expect": {
+    "ghost_call_done": true,
+    "ghost_gift": "card",
+    "ghost_answer": "trust",
+    "lock_guard_known": true,
+    "ghost_sale": "stopped"
+   }
+  },
+  {
+   "set": {
+    "flag3_submitted": true
+   }
+  },
+  {
+   "talk": "ghost",
+   "knot": "ghost_hold",
+   "picks": [
+    "Open it. I'll take your help.",
+    "Got it."
+   ]
+  },
+  {
+   "said": [
+    "You turned me down at St. Catherine's, so this isn't a deal. I want nothing from you.",
+    "I'm not in the bunker.",
+    "Zero Day sold me St. Catherine's, and they'll sell every hospital hole",
+    "I can open the stair now. You already have Fonoti's name.",
+    "Mine would be the first trace of me anyone has.",
+    "Or I log off, and HaX opens the stair from her end.",
+    "Done. The stair's open, and Fonoti still has the card."
+   ],
+   "notSaid": [
+    "tell you which guard carries the card",
+    "you get no name from me",
+    "in the log",
+    "door"
+   ]
+  },
+  {
+   "expect": {
+    "ghost_second": "opened",
+    "ghost_second_done": true,
+    "lock_guard_known": true,
+    "ghost_gift": "card"
+   }
+  },
+  {
+   "maxRun": 9
+  },
+  {
+   "talk": "ghost",
+   "knot": "ghost_hold",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "You turned me down at St. Catherine's"
+   ]
+  }
+ ]
+}

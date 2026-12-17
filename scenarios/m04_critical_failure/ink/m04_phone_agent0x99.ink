@@ -12,6 +12,8 @@ VAR call_is_callback = false
 VAR server_room_reached = false
 VAR attack_mechanism_known = false
 VAR voltage_priority_discussed = false
+// Synced scenario global: set by the opening briefing's stance choice (friction trim R1 m5).
+VAR promised_voltage_alive = false
 // Pass 5 A5: synced (declared in globalVariables), so the workshop advice
 // retires across a reload.
 VAR server_room_advice_given = false
@@ -962,6 +964,12 @@ That's where he is, and where this ends.
 #speaker:agent_0x99
 
 ~ voltage_priority_discussed = true
+
+// Friction trim R1 (m5): the briefing already asked for the stance, so do not ask twice.
+{promised_voltage_alive:
+    You said alive. Hold to it if he lets you.
+    -> capture_attempt_acknowledged
+}
 
 Listen. Voltage is worth more to us in a cell than in the wind.
 

@@ -110,9 +110,9 @@ const hax = findAll(SC.rooms, n => n.id === 'agent_0x99' && n.eventMappings)[0];
 const blackout = hax.eventMappings.filter(m => m.eventPattern === 'global_variable_changed:attack_mechanism_known' && m.sendTimedMessage && /Lights are gone/.test(m.sendTimedMessage.message));
 test('blackout text: the hunt line needs Relay not defeated; a defeated Relay gets a no-hunt line, after it only the F1 door warnings', () => {
     assert.equal(blackout.length, 3);
-    const hunt = blackout.find(m => /looking for you/.test(m.sendTimedMessage.message));
+    const hunt = blackout.find(m => /hunting you\./.test(m.sendTimedMessage.message));
     assert.match(hunt.condition, /operative_relay_defeated !== true/);
-    const down = blackout.find(m => /Relay is down/.test(m.sendTimedMessage.message));
+    const down = blackout.find(m => /Relay's down/.test(m.sendTimedMessage.message));
     assert.match(down.condition, /cell_alert_1 === true/);
     assert.match(down.condition, /operative_relay_defeated === true/);
     // F1 (post-rework playtest) appended three plant-door warnings after it.
@@ -123,6 +123,6 @@ test('blackout text: the hunt line needs Relay not defeated; a defeated Relay ge
     const delta = after.slice(3);
     assert.equal(delta.length, 9);
     assert.ok(delta.every(m => /^m04 office delta/.test(m._comment || '')));
-    assert.ok(down.sendTimedMessage.message.split(/\s+/).length <= 25);
+    assert.ok(down.sendTimedMessage.message.split(/\s+/).length <= 30);
     assert.equal(down.setGlobal.blackout_on, true);
 });

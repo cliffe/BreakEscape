@@ -417,7 +417,7 @@ Story globals from MC §10 and the machinery from S4 §5. "Scenario" means stage
 | `identity_scene_started`, `identity_scene_done`, `identity_name_said` | bool | A1 `identity_scene` | A1; C6 (`identity_scene_done`) |
 | `hour_read_started`, `hour_read_done`, `hour_read_choice_reached` | bool | A1 `hour_read` | A1 |
 | `tesseract_call_started`, `tesseract_call_done` | bool | A1 `tesseract_call` | A1 |
-| `beta_wipe_started` | bool | set by ink `#set_global` in the `[Understood.]` body of HX `tesseract_call` (S4; batch timing: never on a Tesseract line); the `beta_wipe` timer `startOnGlobal`, so the 90 s count starts at the tap | A1, C2 (S4) |
+| `beta_wipe_started` | bool | set by ink `#set_global` in the `[Understood.]` body of HX `tesseract_call` (S4; batch timing: never on a Tesseract line); the `beta_wipe` timer `startOnGlobal`, so the 120 s count starts at the tap | A1, C2 (S4) |
 | `beta_uplink_cut` | bool | scenario: `set_global` in `beta_uplink_lead`'s `triggerOnInteract` (S4); the `beta_wipe` timer's `cancelOnGlobal`; read by HX status rows, HaX text, rack/credits/card, CD `the_hour` | A1, C2 (S4) |
 | `beta_wiped` | bool | scenario timer `setGlobal` (S4-5, wipe race lost); read by HX status rows, HaX text, rack and printout variants, credits, card, CD `the_hour` | A1, C2 (S4). **Exported** (bare name; the importer prefixes `m09_`, `carry_over.rb:12-13`). |
 | `alpha_clip_played` | bool | C6 | none in ink; credits (ELSEWHERE, TOMB ALPHA). **Exported** (m10 reads `m09_<name>`; FINALE_ARC §3.4). |

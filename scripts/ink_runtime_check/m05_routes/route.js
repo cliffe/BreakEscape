@@ -40,9 +40,9 @@ const MISSION = 'scenarios/m05_insider_trading';
 const DIR = path.join(REPO, MISSION, 'ink');
 const FILES = { briefing: 'm05_insider_trading_opening', phone: 'm05_phone_agent_0x99', recruiter: 'm05_phone_recruiter',
   patricia_phone: 'm05_phone_patricia', patricia: 'm05_npc_patricia_morgan', owen: 'm05_npc_owen_gallagher',
-  halloran: 'm05_npc_dr_halloran', lisa: 'm05_npc_lisa_park', niamh: 'm05_npc_niamh_doherty', thandiwe: 'm05_npc_thandiwe_moyo', torres: 'm05_torres_confrontation', debrief: 'm05_closing_debrief' };
+  halloran: 'm05_npc_dr_halloran', lisa: 'm05_npc_lisa_park', niamh: 'm05_npc_niamh_doherty', thandiwe: 'm05_npc_thandiwe_moyo', bernadette: 'm05_npc_bernadette_lyons', torres: 'm05_torres_confrontation', debrief: 'm05_closing_debrief' };
 const NPC_OF = { briefing: 'opening_briefing', phone: 'agent_0x99_handler', recruiter: 'recruiter', patricia_phone: 'patricia_phone',
-  patricia: 'patricia_morgan', owen: 'owen_gallagher', halloran: 'dr_halloran', lisa: 'lisa_park', niamh: 'niamh_doherty', thandiwe: 'thandiwe_moyo', torres: 'david_torres',
+  patricia: 'patricia_morgan', owen: 'owen_gallagher', halloran: 'dr_halloran', lisa: 'lisa_park', niamh: 'niamh_doherty', thandiwe: 'thandiwe_moyo', bernadette: 'bernadette_lyons', torres: 'david_torres',
   debrief: 'closing_debrief_trigger' };
 
 // ---- render the scenario (validator stubs: no VM context) ----

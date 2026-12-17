@@ -631,6 +631,8 @@ export class EpisodeRunnerMinigame extends SocialOverlayScene {
         panel.classList.add('epr-step-away');
         this._beatTagAndTime(panel, beat, true);
         this._lookUpButton(panel, beat);
+        // a required beat is the practice scene itself: Go only, no way round it to the debrief
+        if (beat?.required) return;
         const skip = s[`${beat ? beat.strings : 'stepAway'}Skip`];
         this._button(panel, isStr(skip) ? skip : STEP_AWAY_COPY.carryOn, () => this._carryOn(beat), 'epr-carry-on aw-button-secondary');
     }

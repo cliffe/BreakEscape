@@ -1,6 +1,6 @@
 {"steps":[
 {"note":"R43 (round 2, 2026-10-17, user: Lisa vaguer). Lisa's tin is for 'someone on the crypto team' and she won't name him. The David topics stay shut until the player has the vetting files or a suspicion; then she confirms it. With the log, Halloran asked and the files in hand, HaX ties Lisa's tin to the files without naming anyone or giving the front-door method."},
-{"talk":"briefing","picks":["find out who sold","damage so far","Who's this going to","What's the mission","And the third","my cover","Who else will I meet","I'm ready","Methodically","Any last advice"]},
+{"talk":"briefing","picks":["find out who sold","damage so far","Who's this going to","What's the mission","And the third","my cover","Who else will I meet","Anything else","Methodically","Any last advice"]},
 {"set":{"briefing_played":true}},
 {"talk":"lisa","picks":["collection tin","Which one of them","That's all, thanks"]},
 {"said":["Someone on the crypto team","I said don't ask","Patricia keeps files"],"notSaid":["David","David Torres","Elena"]},

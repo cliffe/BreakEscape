@@ -1,0 +1,21 @@
+{
+  "key": "3cf7a56356f146f10ead912214db15a0",
+  "npc": "ghost_phone",
+  "text": "Done. The stair's open. Fonoti, the guard at the outer lock, carries the code card.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-16",
+  "recorded_at": "2026-12-16T23:12:40Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/3cf7a56356f146f10ead912214db15a0.mp3",
+    "clean_md5": "0a8a016e057eee76d8e98e6c0f709756",
+    "baked_md5": "521eb7d158fda351ef77150147cabe80",
+    "baked": "2026-12-16"
+  }
+}

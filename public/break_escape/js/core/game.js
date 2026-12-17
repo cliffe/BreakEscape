@@ -2359,6 +2359,8 @@ export async function create() {
                         mgr.registerBehavior(id, sprite, npc?.behavior || {});
                     }
                 }
+                // The start room won the race: its NPCs get their first seat check now (a no-op until the needs system is up)
+                for (const rid of Object.keys(window.rooms || {})) window.seating?.settleRoomNPCs?.(rid);
                 // NPC needs (npc-needs.js): only NPCs with a needs/interests block are touched
                 import('../systems/item-drop.js').catch(e => console.error('❌ item-drop failed to load', e));
                 // Affordance presets (office-presets.js, slice 4): installed first, and its table
@@ -2372,6 +2374,8 @@ export async function create() {
                 return presetsReady.then(() => import('../systems/npc-needs.js')).then(needs => {
                     needs.installNpcNeeds();
                     console.log('✅ NPC needs system initialised');
+                    // Rooms built before the needs system came up: seat their NPCs now, in this task, not at the first tick
+                    for (const rid of Object.keys(window.rooms || {})) window.seating?.settleRoomNPCs?.(rid);
                     // Access slice 9.2 (5.4): the report queue, and the frustration the server holds.
                     // Synchronous, in the same task as the install, so no tick runs before either
                     // exists: a start-room NPC's first fail is queued, and a reload's hold is applied

@@ -4617,6 +4617,13 @@ export class NPCNeedsSystem {
         s.homeRetryAt = this.tickCount + HOME_RETRY_TICKS;
     }
 
+    /** Resolve an NPC's home now (a room has just been built round it) instead of at the next tick. */
+    settleHome(npcId) {
+        const s = this.states.get(npcId);
+        const pos = this.world.npcPos(npcId);
+        if (s && pos && (!s.home || s.home.provisional)) this._updateHome(s, pos);
+    }
+
     _resolveHome(s, pos) {
         const rec = this.world.getNpc(s.npcId) || {};
         const h = rec.needsHome;

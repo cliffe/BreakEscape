@@ -1,0 +1,13 @@
+{
+  "key": "f157a4800802094dd93213c2510b92f8",
+  "npc": "niamh_doherty",
+  "text": "Don't come near me. I'm not joking.",
+  "voice": "Leda",
+  "style": "Quantum Dynamics' internal communications officer, in her mid 20s, bright, quick and a little wry. Speak with a consistent Northern Irish accent from Belfast throughout, with no shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-16",
+  "recorded_at": "2026-12-16T20:48:01Z"
+}
