@@ -529,7 +529,7 @@
 /* quest step names (optional step.label): a tick-box and the words, one line each under the want */
 .ded-root .ded-qsteps { list-style: none; margin: 2px 0 0; padding: 0; }
 .ded-root .ded-qstep { display: flex; gap: 6px; align-items: baseline; }
-.ded-root .ded-qstep-mark { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; flex: 0 0 auto; box-sizing: border-box; border: 2px solid var(--ded-edge); line-height: 1; font-size: 12px; }
+.ded-root .ded-qstep-mark { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: 0 0 auto; box-sizing: border-box; border: 2px solid var(--ded-edge); line-height: 1; font-size: 16px; }
 .ded-root .ded-qstep.is-on { opacity: 0.75; }
 .ded-root .ded-qstep.is-on .ded-qstep-mark { border-color: var(--ded-accent); }
 /* casebook legend (opt-in) and the tappable header icons */
