@@ -120,7 +120,7 @@ Cover = what the character believes the player is.
 - Flagged the wallets in his daily report; "She said she's on it" †. Irina "stressed lately ... won't say what" (transcript). Reacts to Irina's news once per change †.
 
 ### Lerato and Tomasz
-- Ambient; know nothing of the operation †. Lerato's exchanges after Irina is taken ("Nobody has told us a thing.") and after the seizure ("My phone hasn't stopped all night.") †.
+- Ambient; know nothing of the operation †. Lerato's exchanges after Irina is taken ("Nobody has told us a thing.") and after the seizure ("Ten minutes and this phone won't stop.") †. Her exchange after Satoshi (`ex_floor_after_satoshi`, "More police ... Again") plays only on the detained route: its gate needs `monitoring_enabled` and `irina_taken` (office-life delta 6.3). After a hit on anyone on the floor the pools and exchanges go silent, the machines switch off, and a talk to Lerato or Tomasz opens on one upset line ("Stay back. I saw what you did." / "Please keep away from me.") then exits.
 
 ### The Architect (document author)
 - Email to Irina: "Phase 2 Funding Appreciation"; "Phase 3 approaches; funding distribution in 72 hours"; $500,000 (BTC) to her on completion; P.S. on the CEO's safe (transcript). Knows Irina by name.
@@ -181,7 +181,7 @@ In custody after KO or a fight; walked out, not in custody, after the casualty l
 `cover_strained`: debrief "HashChain rang the FCA, and that might cost us the next job"; credits "strained; somebody at HashChain rang the FCA"; FCA letter "The FCA wants to know who was using its name tonight". Held: "Only Satoshi thought to check" (if Satoshi spoke) or "Nobody at HashChain thought to ring the FCA".
 
 ### Staff KOs
-Okonkwo, Raghavan, the guard: "None of them were in on it." Lerato and Tomasz KOs appear in credits only †.
+Okonkwo, Raghavan, the guard: "None of them were in on it." Lerato and Tomasz KOs appear in credits only †. A hit short of a KO (office-life delta): credits "Struck; had done nothing wrong" for Dani, Lerato, Tomasz and Priya (and "left alone" is withheld for Dani and Priya); Irina gets "Hit, though not knocked down" beside her fate line. HaX sends one text for any hit on staff ("Leave HashChain's staff alone ...") and three for a hit on Irina (fate open, fate open with the money settled, fate settled). Struck records clear on a Restart, so a calmed NPC reads "left alone" again.
 
 ### Architect identity
 Safe file taken: Tesseract, "Our chief strategist, once". Safe opened, file left: "You opened Satoshi's safe and left the file in it". Safe shut: "You left Satoshi's safe shut." (`debrief:identity_missing`; `phone:extract_call`; `sc` call-in variants).
@@ -211,6 +211,9 @@ Safe file taken: Tesseract, "Our chief strategist, once". Safe opened, file left
 | `cover_strained` | Someone at HashChain has rung (or will ring) the FCA | `sc`: Irina's first close if suspicious; guard caught; guard KO; Dani, Priya or Irina KO; second console strike | phone, Irina, Kemal, Satoshi, debrief, credits |
 | `irina_ko` | Irina knocked out | `sc` `globalVarOnKO` on irina_volkova | phone, Priya, Dani, Kemal, Satoshi, debrief |
 | `irina_taken` | Detained Irina collected by police | `sc` room_entered loop on every room but the trading floor, once `irina_arrested` and not KO'd | phone relays, Dani, Lerato, debrief |
+| `trader_struck`, `lerato_struck`, `tomasz_struck`, `analyst_struck`, `irina_struck` | The player hit that NPC and did not (yet) knock them out. False to true on `npc_attacked`; back to false on a Restart (`npc_hostile_state_changed` with `reset`) | `sc` HaX mappings appended last (office-life delta 4.1) | credits, phone ink (`irina_struck`: relays open, "How do I play Volkova?" hidden), HaX texts |
+| `floor_staff_upset` | Someone on the floor was hit or knocked out; the floor goes quiet | `sc` HaX: the four floor `npc_attacked` mappings, Irina's, and the four floor `npc_ko` mappings; cleared on a Restart only while `floor_staff_ko` is false | floor pools, exchanges, machines `offWhen`, mapped breaks, Lerato and Tomasz upset openings |
+| `staff_struck` | A staff member (not Irina) was hit; latches one HaX text | `sc` HaX `npc_attacked` mappings for Dani, Lerato, Tomasz, Priya | HaX text only; never cleared |
 | `assets_seized` | Fund frozen | ink only: `boss:seize_assets`, `phone:satoshi_ko_choice` | debrief, Satoshi, Lerato, credits, m07 export |
 | `monitoring_enabled` | Fund left running, tagged | ink only: `boss:enable_monitoring`, `phone:satoshi_ko_choice` | debrief, Satoshi, credits, m07 export |
 | `executive_safe_opened` | Safe opened (file maybe left) | `sc` item_unlocked on executive_safe | debrief, phone, Irina, call-in text |
