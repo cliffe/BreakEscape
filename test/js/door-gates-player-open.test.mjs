@@ -173,5 +173,5 @@ test('doors.js asks openToPlayer before the gate refusal toast and the door_gate
     const server = d.indexOf("serverResponse = await notifyServerUnlock(doorSprite, 'door', 'rfid');");
     assert.ok(server > 0 && server < granted, 'a presented clone is checked by the server before the gate opens');
     assert.match(d, /if \(playerHoldsRfidCredentialFor\(requires\)\) \{/);
-    assert.match(d, /const outcome = window\.doorGates\?\.clickOutcome\?\.\(gateGroup, \{\s*holdsCredential: false, connectedRoom: props\.connectedRoom\s*\}\) \|\| 'denied';/);
+    assert.match(d, /const outcome = window\.doorGates\?\.clickOutcome\?\.\(gateGroup, \{\s*holdsCredential: false, connectedRoom: props\.connectedRoom, untilArrival: preLoaded\s*\}\) \|\| 'denied';/);
 });
