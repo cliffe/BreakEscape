@@ -50,6 +50,7 @@ VAR server_password_obtained = false
 VAR torres_sighted = false       // Synced scenario global (S4): the player has seen David in the server hallway
 VAR owen_named_torres = false    // Synced scenario global (S4): Owen has named the man in the hallway
 VAR owen_knows_cover = false     // Synced scenario global (S4): the player told Owen what they are really doing
+VAR has_rfid_cloner = false     // Engine-synced from the player's inventory when the chat opens: the lean is offered only to a player who carries the cloner
 VAR owen_logged_clone = false    // Synced scenario global (S4): Owen logged the badge clone
 VAR owen_clone_decided = false   // Synced scenario global (S4): the clone debrief has been answered
 VAR escalation_fired = false     // Synced scenario global (S4): the research share started pushing early
@@ -174,7 +175,7 @@ Owen Gallagher: I thought it was remote work at first. It's too tidy for that. S
 + {not topic_security} [Where are the security gaps?]
     -> ask_security
 
-+ {not server_badge_obtained} [(Lean over his log screen, close enough for the cloner to reach his lanyard.)]
++ {has_rfid_cloner and not server_badge_obtained} [(Lean over his log screen, close enough for the cloner to reach his lanyard.)]
     -> owen_clone
 
 + {(server_door_seen or it_notice_read) and not server_password_obtained and not password_handed} [The server room wants a password.]
@@ -308,7 +309,7 @@ Narrator: He keeps scrolling.
     Owen Gallagher: I have to log that. Unless you tell me what you're actually doing here.
 - else:
     #speaker:narrator
-    Narrator: The cloner didn't get a clean read.
+    Narrator: You closed the cloner before the copy was saved. Lean over again if you want another go.
 }
 + {server_badge_obtained and not owen_clone_decided} [Log it. I'd do the same in your job.]
     ~ owen_logged_clone = true

@@ -70,7 +70,7 @@ test('PA-M3: low-influence Halloran points at Owen\'s own badge, not at Owen han
 
 test('PA-M3: Owen\'s clone option is open to anyone without the hallway badge, whatever Halloran thinks', () => {
     const owen = src('m05_npc_owen_gallagher');
-    assert.match(owen, /^\+ \{not server_badge_obtained\} \[\(Lean over his log screen[^\n]*\n\s*-> owen_clone/m);
+    assert.match(owen, /^\+ \{has_rfid_cloner and not server_badge_obtained\} \[\(Lean over his log screen[^\n]*\n\s*-> owen_clone/m);
 });
 
 test('R1-m2: Owen\'s lethal fate line does not say Torres\'s badge went into the vault (the vault is print-only)', () => {

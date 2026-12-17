@@ -380,7 +380,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
         },
         {
           "taskId": "obtain_server_badge",
-          "title": "Get a badge the server-hallway reader accepts",
+          "_comment": "Ticks when the player reaches server_hallway, by any route (clone, spare badge, relayed badge, tailgate). The engine completes an enter_room task on room entry; no eventMapping completes it, because the server refuses enter_room until the room is reached (422 Room not reached) and the client then showed a false Sync Pending warning. The three badge mappings only set server_badge_obtained.",
+          "title": "Get through the server-hallway badge reader",
           "type": "enter_room",
           "targetRoom": "server_hallway",
           "status": "active"
@@ -1146,8 +1147,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "eventPattern": "card_cloned",
               "condition": "data.cardName === 'Staff Badge - O. Gallagher'",
               "onceOnly": true,
-              "setGlobal": { "server_badge_obtained": true },
-              "completeTask": "obtain_server_badge"
+              "setGlobal": { "server_badge_obtained": true }
             },
 <%# PASS 3 (implementation review minor 6): the CEO email counts when taken, not only when read. %>
 <% %w[ceo_stand_down_copy ceo_stand_down_email].each do |id| %>
@@ -1171,8 +1171,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "eventPattern": "item_picked_up:keycard",
               "condition": "data.itemId === 'research_lab_badge'",
               "onceOnly": true,
-              "setGlobal": { "spare_badge_taken": true, "server_badge_obtained": true },
-              "completeTask": "obtain_server_badge"
+              "setGlobal": { "spare_badge_taken": true, "server_badge_obtained": true }
             },
 <% %w[relayed_server_badge].each do |id| %>
             {
@@ -1180,8 +1179,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "eventPattern": "item_picked_up:keycard",
               "condition": "data.itemId === '<%= id %>'",
               "onceOnly": true,
-              "setGlobal": { "server_badge_obtained": true },
-              "completeTask": "obtain_server_badge"
+              "setGlobal": { "server_badge_obtained": true }
             },
 <% end %>
 <% %w[torres_office_keycard relayed_torres_office_card].each do |id| %>
