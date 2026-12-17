@@ -552,8 +552,8 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
             the cost now is that such a badge can show this aim while "Map The Money" is
             open (cosmetic, the objectives panel marks it revealed early). A server
             enter_room completion cannot be set by a mapping, so collect is the only way
-            to close it at pickup. access_satoshi_office skips it, so getting in without
-            the badge never leaves it open. %>
+            to close it at pickup. Optional (not skipsOnComplete, an E-A1 key m01-m10 must
+            not use), so getting in without the badge never holds the aim open. %>
         {
           "taskId": "take_executive_badge",
           "title": "Get the spare executive badge",
@@ -561,6 +561,7 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "targetItemIds": ["executive_access_badge", "relayed_executive_badge", "Executive Access Badge", "Executive Badge (relayed copy)"],
           "targetCount": 1,
           "status": "active",
+          "optional": true,
           "puzzle_graph_unlocks": "executive_wing"
         },
         {
@@ -569,7 +570,6 @@ architects_fund_document = "THE ARCHITECT'S FUND - STRATEGIC ALLOCATION\n\nCUSTO
           "type": "enter_room",
           "targetRoom": "satoshi_office",
           "status": "active",
-          "skipsOnComplete": ["take_executive_badge"],
           "onComplete": { "unlockAim": "resolve_the_fund" }
         },
         {

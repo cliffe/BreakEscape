@@ -44,7 +44,8 @@ test('item 2: take_executive_badge completes on pickup, not on room entry', () =
   assert.equal(t.type, 'collect_items');
   assert.equal(t.status, 'active');
   for (const id of ['executive_access_badge', 'relayed_executive_badge']) assert.ok(t.targetItemIds.includes(id), id);
-  assert.ok(task('access_satoshi_office').skipsOnComplete.includes('take_executive_badge'), 'no dead task if the player gets in without it');
+  assert.equal(task('take_executive_badge').optional, true, 'no dead task if the player gets in without it');
+  assert.equal(task('access_satoshi_office').skipsOnComplete, undefined, 'no E-A1 key in m01-m10');
 });
 
 test('item 3: staff and the analyst give up a chase within a short range', () => {
