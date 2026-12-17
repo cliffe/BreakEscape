@@ -118,6 +118,7 @@ option only while a matching item is present (section 5.2).
 | `needsSpeed` | Walk speed for needs moves (px/s). Default `behavior.patrol.speed`, else 80 |
 | `needsRooms` | Room leash, allow list: the only rooms this NPC's needs use objects in or walk through. The home room is always allowed. Fixed per NPC (no global conditions) |
 | `needsAvoidRooms` | Room leash, deny list: rooms its needs never use or cross, even as a short cut; it goes round or waits. May not list the home room |
+| `awayTiming` | `{minSeconds, warnLeadSeconds}`: a real leave lasts at least `minSeconds`; `npc_return_warning:<id>` fires `warnLeadSeconds` before the return (5.12) |
 
 **Room leash and private objects (slice 2a, built 2026-11-06).** Room field `needsPrivateTo: [npcIds]`
 keeps every other NPC's needs out of a room (someone's office). Object fields
@@ -1048,6 +1049,18 @@ After the wrapper's 25 s cap the handle stays `refused`/`timeout`, but if `doors
 - `room_entered` and `room_discovered` stay player-only. After a reload the door is shut again (the server already holds the room in `unlockedRooms`, so the next open is a plain repeat handshake, and the player's own click still emits `door_unlocked`). Playtesters should not report an NPC-opened door closing on reload.
 
 **Test hook.** `window.__test.doors` (`holdNpcOpen`, `heldAt`, `releaseNpcOpen`; `docs/test-bridge.md`) parks an NPC's open after the handshake with the door still shut.
+
+### 5.12 Away timing and the return warning (`awayTiming`)
+
+Opt-in per NPC: `"awayTiming": { "minSeconds": 0-120, "warnLeadSeconds": 0-60 }` (schema: `scripts/scenario-schema.json`). Absent, the timing is unchanged.
+
+- **Dwell.** `normaliseAwayTiming` reads the field; `_awayDwellMs` stretches the dwell at the target so a real leave (`_isAwayLeave`: the NPC left its post for a source in another room) lasts at least `minSeconds`. It never shortens a dwell.
+- **Warning.** `warnLeadSeconds` before the NPC turns for home, `_warnReturn` emits `npc_return_warning:<npcId>` once per leave with `{npcId, objectId, leadMs, awayMs, roomId, proximity}` and logs `return_warning`. A lead under 1 s is dropped.
+- **Audibility.** `_warnAudible` lets the warning out only when the player is within 2x the overhear radius (320 px), is at the post, or has a minigame open at the post (`playerAtPost` reports `inMinigame`). A player in another room gets no event, so no bark.
+- **Showing it.** Map the event to a bark with `"overMinigame": true`; the bark gets class `npc-bark--over-minigame` and shows over an open lockpick or container minigame instead of being held until it closes. Give the mapping a `condition` on a global set by `npc_left_post` and cleared by `npc_returned_post`: held barks are re-checked with `stillValid()` at drain time (`bark-release-policy.js` `pruneHeldBarks`), so a late warning is dropped once the NPC is back.
+- **Log order for a leave:** `windup`, `arrival`, `using`, `return_warning`, `used`, `return_resumed`, `returned_post`.
+
+Demo and live proof: `scenarios/test_away_timing` (20 s leave, 5 s lead; lockpick minigame on the owner's cabinet). Tests: `test/js/eh-lodge-menon-warning-still-valid.test.mjs`.
 
 ## 6. General drop action (exists)
 

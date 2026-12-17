@@ -193,7 +193,8 @@ Gates for the opening and the case beats are in section 2 (order of play 10 to 1
 ### ATHENA, Junior Analyst, Julian, Agnieszka
 
 - ATHENA will not read the personnel file; says the Director "signs his service number on every printout he requests" (`athena`).
-- Julian and Agnieszka: no clue and no task. They appear on found_badge_audit (`sc` setVisible). Chatter pool "cooler", gated on ops_watch_upset false. Three once-only exchanges, played by the needs system when the pair meet at the cooler with the player in earshot (`relief` header): `ex_relief_handover` (no story gate, only ops_watch_upset false and neither officer KO), `ex_lock_it` (also flag4_submitted), `ex_the_suite` (also mole_identified). When ops_watch_upset, `julian_start` says "Not now, Agent" and `agnieszka_start` says "I've nothing to say to you."
+- Julian and Agnieszka: no clue and no task. They appear on found_badge_audit (`sc` setVisible). Chatter pool "cooler", gated on ops_watch_upset false. Three once-only exchanges, played by the needs system when the pair meet at the cooler with the player in earshot (`relief` header): `ex_relief_handover` (no story gate, only ops_watch_upset false and neither officer KO), `ex_lock_it` (also flag4_submitted), `ex_the_suite` (also mole_identified and all_flags_submitted). When ops_watch_upset, `julian_start` says "Not now, Agent" and `agnieszka_start` says "I've nothing to say to you."
+- Office-life delta (`office_life/DELTA_PLAN.md`): a hit on either officer (short of a KO) sets `julian_hostile` or `agnieszka_hostile`, and HaX texts once, between them, "That's the night watch. They're no part of this. They won't follow you off the floor: leave them be." (no tip-off claim; a KO still sends the tip-off text). The Junior Analyst, while ops_watch_upset, opens on one line, "I saw that. I'm not saying a word to anyone. Please, just go." and exits (first talk or a later one); it replaces her opener under trouble. Eight fighters are leashed (Director, Vector, Phantom, Nightshade, analyst, off-duty agent, ATHENA, HaX in person), so a fight ends in the room it started in; Vector and the analyst give up after 96 px.
 
 ### Who learns that the player is looking (tip-off)
 
@@ -258,6 +259,8 @@ Named from the audit before root / against the box's log / not on the first read
 ### Others
 Suspect lines per accusation, apology, KO or hostile; recovered items; debrief stance (defended or owned); Architect line on tomb_gamma_location_known.
 
+Struck-and-left-standing lines (office-life delta), each printed when the NPC's latch is set and the KO global is not: "A JUNIOR ANALYST: Struck at her desk, and left standing." (analyst_hostile), "AN OFF-DUTY AGENT: Struck in the break room, and left standing. A witness, not a suspect." (offduty_agent_hostile), "THE NIGHT WATCH: Struck on duty, and left standing." (julian_hostile or agnieszka_hostile, neither officer KO; two disjoint &&-only lines, one prints), "ATHENA: Her reception avatar, struck. She logged it." (athena_hostile), "AGENT HAX: Struck by her own agent in the break room." (hax_hostile). A Restart reset clears the latches, so the struck line goes; ops_watch_upset stays true.
+
 ## 7. Choices and consequences
 
 | Choice | Globals | Read by |
@@ -297,7 +300,8 @@ Suspect lines per accusation, apology, KO or hostile; recovered items; debrief s
 | locker_breach_logged | witness saw a locker pick; HaX warned; starts the 240 s timer | `sc` locker_seen_picked mapping | `sc` timer mapping only (last mapping in HaX's list) |
 | breach_logged | HaX warned on server-room entry; starts the 240 s timer | `sc` server_room_entered mapping | `sc` timer mapping only (no ink VAR) |
 | asked_recruit | player asked how he was recruited | `conf` reply (`#set_global`) | `conf`, `debrief` |
-| ops_watch_upset | relief watch was struck | `sc` npc_attacked, KO mappings | `relief` |
+| ops_watch_upset | trouble on the ops floor: a hit on an officer, a KO of an officer, the analyst or Vector, a hit on Vector or on the analyst (never cleared) | `sc` npc_attacked, KO mappings, and the delta setters on vector_hostile / analyst_hostile | `relief`; the analyst's ink (`upset`) |
+| julian_hostile / agnieszka_hostile / analyst_hostile / athena_hostile / hax_hostile | the bystander was hit and left standing (cleared by a Restart reset) | `sc` HaX npc_hostile_state_changed latch mappings (appended last) | credits "struck" lines; the HaX watch text; the vector/analyst upset setters |
 
 ## 9. Open inconsistencies
 

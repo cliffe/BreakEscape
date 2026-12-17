@@ -780,11 +780,9 @@ export class PhoneChatMinigame extends MinigameScene {
 
             // Process any game action tags that were collected during preload but deferred
             // until the player actually opens the conversation (e.g. complete_task, set_global)
-            if (npc.deferredTags && npc.deferredTags.length > 0) {
-                console.log(`📋 Processing ${npc.deferredTags.length} deferred tag(s) for ${npc.id}:`, npc.deferredTags);
-                processGameActionTags(npc.deferredTags, this.ui, this._tagOptions(npc.id, this.conversation));
-                npc.deferredTags = null;
-            }
+            // (E5: a voiced opening keeps the presentation ones for _speakPreloadedOpening, which runs each after its line)
+            this._runOpeningTags(npc, npcId,
+                conversationHistory.every(msg => msg.preloaded) && npc.voiced === true && isVoicedCall(this.params) && !this._pretext?.resuming);
 
             // The player has now opened the thread: record its position and ink flags
             // (first_contact etc.), so a reload resumes here rather than at the intro
@@ -892,6 +890,9 @@ export class PhoneChatMinigame extends MinigameScene {
         const accumulatedTags = [];
         // One entry per message: the step's #delivery: note on the last line the tag ends (2.8)
         const accumulatedDeliveries = [];
+        // E5: presentation tags wait for their line (see _deferLineTags); index = message index
+        const lineTags = {};
+        const laterTags = () => Object.keys(lineTags).map(Number).sort((a, b) => a - b).flatMap(k => lineTags[k]);
         let lastResult = null;
 
         // Keep reading lines until we get choices or the story ends
@@ -921,12 +922,13 @@ export class PhoneChatMinigame extends MinigameScene {
             // A #verdict line holds the story until the answer is in. The phone may close
             // during that wait: the dead conversation must not keep reading lines.
             if (result.tags && result.tags.length > 0) {
-                const wait = this._applyLineTags(result.tags, npcId, conversation);
+                const runNow = this._fileLineTags(lineTags, result.tags, accumulatedMessages.length, npcId);
+                const wait = runNow.length > 0 ? this._applyLineTags(runNow, npcId, conversation) : null;
                 if (wait) {
                     // A gated give the server refused takes its line out (server trust S8 follow-up)
                     this._withholdIfUndelivered(await wait, stepLines.length, accumulatedMessages, accumulatedDeliveries);
                     if (this.conversation !== conversation) {
-                        this._keepOutputAfterTeardown(npcId, conversation, accumulatedMessages, []);
+                        this._keepOutputAfterTeardown(npcId, conversation, accumulatedMessages, laterTags());
                         return;
                     }
                 }
@@ -959,13 +961,14 @@ export class PhoneChatMinigame extends MinigameScene {
         console.log('🏷️ Accumulated tags:', accumulatedTags);
         console.log('📝 Messages detail:', accumulatedMessages);
 
-        // The tags have run line by line above, so they are not passed on again
+        // The tags that ink reads ran line by line above, so they are not passed on again; the
+        // presentation ones (lineTags) run in _presentOutput as their line is shown
         if (this.conversation !== conversation) {
-            this._keepOutputAfterTeardown(npcId, conversation, accumulatedMessages, []);
+            this._keepOutputAfterTeardown(npcId, conversation, accumulatedMessages, laterTags());
             return;
         }
 
-        await this._presentOutput(accumulatedMessages, accumulatedTags, lastResult, { tagsApplied: true, deliveries: accumulatedDeliveries });
+        await this._presentOutput(accumulatedMessages, accumulatedTags, lastResult, { tagsApplied: true, deliveries: accumulatedDeliveries, lineTags });
     }
 
     /**
@@ -980,15 +983,22 @@ export class PhoneChatMinigame extends MinigameScene {
      * @param {Array<string|null>} [opts.deliveries] - the #delivery: note for each message
      *   (same order), spoken with the line on a voiced call; never shown
      */
-    async _presentOutput(accumulatedMessages, accumulatedTags, lastResult, { tagsApplied = false, deliveries = null } = {}) {
+    async _presentOutput(accumulatedMessages, accumulatedTags, lastResult, { tagsApplied = false, deliveries = null, lineTags = null } = {}) {
         const TYPING_DELAY_MS  = 1000;
         const INTER_MESSAGE_MS = 400;
         const delay = ms => this._pace(ms);
         const batch = this._beginBatch();
+        // E5: the tags that go with a line run when it has been shown (see _deferLineTags).
+        // laterTags(from) is every filed tag from that line on, for a batch cut short.
+        const npcId = this.currentNPCId;
+        const conversation = this.conversation;
+        let filed = lineTags || {};
+        const laterTags = (from = 0) => Object.keys(filed).map(Number).filter(k => k >= from).sort((a, b) => a - b).flatMap(k => filed[k]);
 
         // If story has ended with no messages, end conversation immediately (unless the step places a
         // call: #place_call is checked once the lines have shown, before the story-end checks)
         if (lastResult.hasEnded && accumulatedMessages.length === 0 && !placeCallFromTags(accumulatedTags).found) {
+            this._applyLineTags(laterTags(), npcId, conversation);
             console.log('🏁 Conversation ended');
             if (this._finishPretextCall()) return;
             this._notifyConversationEnded();
@@ -1021,6 +1031,9 @@ export class PhoneChatMinigame extends MinigameScene {
         // mid-typeout, _flushPendingMessages() keeps it (see there). Set before the tags,
         // since a tag can close the phone (a cutscene's set_global, m06 N-6-1).
         if (await this._endingKeptGoing?.(accumulatedTags)) {
+            // The lines go; the tags always ran (as the story was read), so they still do
+            this._applyLineTags(laterTags(), npcId, conversation);
+            filed = {};
             accumulatedMessages = [];
             // The tags go too on a ringer call, so a #exit_conversation beside the #ending_check
             // does not hang up the call the player chose to stay on. A text thread keeps them (R2 m2).
@@ -1045,11 +1058,17 @@ export class PhoneChatMinigame extends MinigameScene {
         // Display accumulated NPC messages one at a time with typing indicator.
         for (let i = 0; i < accumulatedMessages.length; i++) {
             const message = accumulatedMessages[i];
-            if (!message.trim()) continue;
-            if (!(await this._showStoryLine(message, this._scaledPause(TYPING_DELAY_MS), deliveries?.[i] || null))) { this._resetSkip(batch); return; }
+            if (!message.trim()) { this._runLineTags(filed[i], npcId, conversation); continue; }
+            if (!(await this._showStoryLine(message, this._scaledPause(TYPING_DELAY_MS), deliveries?.[i] || null))) {
+                this._applyLineTags(laterTags(i), npcId, conversation);   // closed: the unshown lines' tags still run
+                this._resetSkip(batch);
+                return;
+            }
             this._pendingNpcMessages.shift();
+            this._runLineTags(filed[i], npcId, conversation);   // E5: with its line
             if (i < accumulatedMessages.length - 1) await delay(this._scaledPause(INTER_MESSAGE_MS));
         }
+        this._runLineTags(laterTags(accumulatedMessages.length), npcId, conversation);   // a withheld line's tags
         this._resetSkip(batch);
         this._pendingNpcMessages = [];
 
@@ -1677,18 +1696,68 @@ export class PhoneChatMinigame extends MinigameScene {
     async _speakPreloadedOpening(messages) {
         const run = this._typeoutRun;
         const opening = this._openingRun = (this._openingRun || 0) + 1;   // _stopOpening (a choice) bumps it
+        const npcId = this.currentNPCId;
+        const conversation = this.conversation;
+        let lineNo = -1;   // index among the opening's lines, as the preload counted them
         try {
             for (const msg of messages) {
                 if (!this.isConversationActive || run !== this._typeoutRun || opening !== this._openingRun) return;
                 if (msg.type !== 'npc') continue;
+                lineNo++;
                 try { await this._speakCallLine(msg, msg.text, { preloaded: true, delivery: deliveryFromTags(msg.deliveryTags) }); }
                 catch (e) { console.warn('⚠️ opening line voice failed:', e?.message); return; }
+                // E5: the tags that go with this line (read at call open, see _runOpeningTags)
+                const tags = this._openingLineTags?.[lineNo];
+                if (tags) { delete this._openingLineTags[lineNo]; this._runLineTags(tags, npcId, conversation); }
             }
         } finally {
+            // A close or a choice cut the opening short: the tags of the lines not reached still run
+            const rest = Object.values(this._openingLineTags || {}).flat();
+            this._openingLineTags = null;
+            if (rest.length > 0) {
+                this._applyLineTags(rest, npcId, conversation);
+                window.flushHeldNotifications?.();
+            }
             // The opening is not a batch, so nothing else ends its skip state: with the opening over and the
             // choices up, "skip to the choices" must go. Only if this opening is still the live one (a choice,
             // a close or a swap already reset or replaced the state).
             if (opening === this._openingRun && run === this._typeoutRun) this._resetSkip();
+        }
+    }
+
+    /**
+     * E5: run a preload's deferred tags as the thread opens. State tags (set_global and the like) run
+     * now, so the choices see them. With a voiced opening the presentation tags (complete_task,
+     * unlock_aim, add_note ...) are filed under their line in _openingLineTags and run from
+     * _speakPreloadedOpening as that line is spoken. Without one (a thread that shows its lines
+     * at once, or tags with no saved line numbers after a reload) everything runs now, and the
+     * toasts the call held come out with the lines.
+     */
+    _runOpeningTags(npc, npcId, voicedOpening) {
+        const tags = npc.deferredTags;
+        const lines = npc.deferredTagLines;
+        npc.deferredTags = null;
+        npc.deferredTagLines = null;
+        if (!tags || tags.length === 0) return;
+        console.log(`📋 Processing ${tags.length} deferred tag(s) for ${npcId}:`, tags);
+        let runNow = tags;
+        this._openingLineTags = null;
+        if (voicedOpening && Array.isArray(lines) && lines.length === tags.length) {
+            runNow = [];
+            const filed = {};
+            tags.forEach((tag, i) => {
+                const { now, later } = this._deferLineTags([tag], npcId);
+                runNow.push(...now);
+                if (later.length === 0) return;
+                if (!(lines[i] >= 0)) { runNow.push(...later); return; }
+                filed[lines[i]] = [...(filed[lines[i]] || []), ...later];
+            });
+            if (Object.keys(filed).length > 0) this._openingLineTags = filed;
+        }
+        if (runNow.length > 0) {
+            const done = processGameActionTags(runNow, this.ui, this._tagOptions(npcId, this.conversation));
+            // Not a voiced opening: its lines are on screen already, so what the call held can show
+            if (!this._openingLineTags) Promise.resolve(done).then(() => window.flushHeldNotifications?.());
         }
     }
 
@@ -1904,6 +1973,9 @@ export class PhoneChatMinigame extends MinigameScene {
         const accumulatedMessages = [];
         const accumulatedTags = [];
         const accumulatedDeliveries = [];
+        // E5: presentation tags wait for their line (see _deferLineTags); index = message index
+        const lineTags = {};
+        const laterTags = (from = 0) => Object.keys(lineTags).map(Number).filter(k => k >= from).sort((a, b) => a - b).flatMap(k => lineTags[k]);
         let lastResult = firstResult;
 
         // Process the first result from makeChoice
@@ -1914,11 +1986,12 @@ export class PhoneChatMinigame extends MinigameScene {
         accumulatedMessages.push(...firstLines);
         accumulatedDeliveries.push(...stepDeliveries(firstLines.length, deliveryFromTags(firstResult.tags)));
         if (firstResult.tags && firstResult.tags.length > 0) {
-            const wait = this._applyLineTags(firstResult.tags, npcId, conversation);
+            const runNow = this._fileLineTags(lineTags, firstResult.tags, accumulatedMessages.length, npcId);
+            const wait = runNow.length > 0 ? this._applyLineTags(runNow, npcId, conversation) : null;
             if (wait) {
                 this._withholdIfUndelivered(await wait, firstLines.length, accumulatedMessages, accumulatedDeliveries);
                 if (this.conversation !== conversation) {
-                    this._keepOutputAfterTeardown(npcId, conversation, accumulatedMessages, []);
+                    this._keepOutputAfterTeardown(npcId, conversation, accumulatedMessages, laterTags());
                     return;
                 }
             }
@@ -1949,12 +2022,13 @@ export class PhoneChatMinigame extends MinigameScene {
             // A #verdict line holds the story until the answer is in. The phone may close
             // during that wait: the dead conversation must not keep reading lines.
             if (result.tags && result.tags.length > 0) {
-                const wait = this._applyLineTags(result.tags, npcId, conversation);
+                const runNow = this._fileLineTags(lineTags, result.tags, accumulatedMessages.length, npcId);
+                const wait = runNow.length > 0 ? this._applyLineTags(runNow, npcId, conversation) : null;
                 if (wait) {
                     // A gated give the server refused takes its line out (server trust S8 follow-up)
                     this._withholdIfUndelivered(await wait, stepLines.length, accumulatedMessages, accumulatedDeliveries);
                     if (this.conversation !== conversation) {
-                        this._keepOutputAfterTeardown(npcId, conversation, accumulatedMessages, []);
+                        this._keepOutputAfterTeardown(npcId, conversation, accumulatedMessages, laterTags());
                         return;
                     }
                 }
@@ -1967,7 +2041,7 @@ export class PhoneChatMinigame extends MinigameScene {
         }
 
         if (this.conversation !== conversation) {
-            this._keepOutputAfterTeardown(npcId, conversation, accumulatedMessages, []);
+            this._keepOutputAfterTeardown(npcId, conversation, accumulatedMessages, laterTags());
             return;
         }
 
@@ -1988,10 +2062,13 @@ export class PhoneChatMinigame extends MinigameScene {
         // A line tagged #ending_check that the player answers "Keep going" to says nothing
         // and starts nothing: its text, and any #exit_conversation with it, are dropped.
         if (await this._endingKeptGoing?.(accumulatedTags)) {
+            // Their text goes, but the tags were always applied (they ran as the story was read)
+            this._applyLineTags(laterTags(), npcId, conversation);
+            for (const k of Object.keys(lineTags)) delete lineTags[k];
             accumulatedMessages.length = 0;
             accumulatedTags.length = 0;
         }
-        if (this.conversation !== conversation) return;
+        if (this.conversation !== conversation) { this._applyLineTags(laterTags(), npcId, conversation); return; }
 
         this._pendingNpcMessages = accumulatedMessages.filter(m => m.trim()).map(m => m.trim());
 
@@ -2002,11 +2079,17 @@ export class PhoneChatMinigame extends MinigameScene {
         this._setRepliesCue(lastResult, accumulatedTags);
         for (let i = 0; i < accumulatedMessages.length; i++) {
             const message = accumulatedMessages[i];
-            if (!message.trim()) continue;
-            if (!(await this._showStoryLine(message, this._scaledPause(TYPING_DELAY_MS), accumulatedDeliveries[i] || null))) { this._resetSkip(batch); return; }
+            if (!message.trim()) { this._runLineTags(lineTags[i], npcId, conversation); continue; }
+            if (!(await this._showStoryLine(message, this._scaledPause(TYPING_DELAY_MS), accumulatedDeliveries[i] || null))) {
+                this._applyLineTags(laterTags(i), npcId, conversation);   // closed: the unshown lines' tags still run
+                this._resetSkip(batch);
+                return;
+            }
             this._pendingNpcMessages.shift();
+            this._runLineTags(lineTags[i], npcId, conversation);   // E5: with its line
             if (i < accumulatedMessages.length - 1) await delay(this._scaledPause(INTER_MESSAGE_MS));
         }
+        this._runLineTags(laterTags(accumulatedMessages.length), npcId, conversation);   // a withheld line's tags
         this._resetSkip(batch);
         this._pendingNpcMessages = [];
 
@@ -2441,10 +2524,13 @@ export class PhoneChatMinigame extends MinigameScene {
         // to { undelivered }; every other line returns at once, as before.
         let verdictWait = null;
         let giveWait = null;
+        const runs = [];   // settles when every tag of this line has finished (_runLineTags flushes then)
         try {
             if (fast.length > 0) {
-                const run = Promise.resolve(processGameActionTags(fast, ui, this._tagOptions(npcId, conversation)))
+                // settleTasks: the promise covers a complete_task's toast, so _runLineTags' flush catches it
+                const run = Promise.resolve(processGameActionTags(fast, ui, { ...this._tagOptions(npcId, conversation), settleTasks: true }))
                     .catch(err => console.error('❌ Error applying line tags:', err));
+                runs.push(run);
                 if (fast.some(isVerdictTag)) {
                     verdictWait = run.then(() => pushDeductionGlobalsToStory(conversation?.engine?.story));
                 }
@@ -2463,6 +2549,7 @@ export class PhoneChatMinigame extends MinigameScene {
             };
             const chained = (this._slowTagChain || Promise.resolve()).then(run);
             this._slowTagChain = chained.catch(err => console.error('❌ Error applying line tags:', err));
+            runs.push(this._slowTagChain);
             // A give the server gates (giveRequires) holds the line it sits on until the server has
             // answered: the line says the item was sent, so it is shown only if it was. Ungated gives
             // stay fire-and-forget, as before (later lines never wait on them).
@@ -2477,10 +2564,62 @@ export class PhoneChatMinigame extends MinigameScene {
                     .finally(hideWait);
             }
         }
+        this._lastTagsDone = Promise.all(runs);
         if (giveWait) {
             return verdictWait ? Promise.all([verdictWait, giveWait]).then(([, out]) => out) : giveWait;
         }
         return verdictWait;
+    }
+
+    /**
+     * E5: split one story step's tags into those that run as ink is read and those that run when
+     * the step's line is shown. A tag ink itself reads (#set_global, #verdict) or that decides
+     * whether the line is shown (a gated give) must not wait. A tag that tells the player something
+     * ("Task Complete", a new aim, an item, a note, an unlocked door) goes with its line: run while
+     * ink was read, it fired before the first line was typed and its toast, held behind the open
+     * call, came out about 190 s late (m09 HaX "Same hand.").
+     * @returns {{now: string[], later: string[]}}
+     */
+    _deferLineTags(tags, npcId) {
+        const now = [];
+        const later = [];
+        for (const tag of tags || []) {
+            const action = String(tag).trim().split(':')[0].trim().toLowerCase();
+            const shown = /^(complete_task|skip_task|unlock_task|unlock_aim|set_objective|add_note|reveal_secret|unlock_door)$/.test(action)
+                || (action === 'give_item' && !this._isGatedGiveTag(tag, npcId));
+            (shown ? later : now).push(tag);
+        }
+        return { now, later };
+    }
+
+    /**
+     * E5: file a step's deferred tags under its last line in `lineTags` (index into the batch's
+     * messages) and return the tags to run now. A step with no line before it has nothing to wait
+     * for, so all its tags run now.
+     */
+    _fileLineTags(lineTags, tags, messageCount, npcId) {
+        const { now, later } = this._deferLineTags(tags, npcId);
+        if (later.length === 0) return now;
+        if (messageCount === 0) return [...now, ...later];
+        const at = messageCount - 1;
+        lineTags[at] = [...(lineTags[at] || []), ...later];
+        return now;
+    }
+
+    /**
+     * E5: run the tags that went with a line that has just been shown, then release the toasts the
+     * open call is holding, so "Task Complete" arrives with the line. Flushed again once the tags
+     * finish, since a complete_task asks the server first.
+     */
+    _runLineTags(tags, npcId, conversation) {
+        // A line with no tags still releases what is held (an aim toast the task toast kept waiting)
+        window.flushHeldNotifications?.();
+        if (!tags || tags.length === 0) return;
+        this._applyLineTags(tags, npcId, conversation);
+        window.flushHeldNotifications?.();
+        Promise.resolve(this._lastTagsDone).then(() => {
+            if (this.conversation === conversation) window.flushHeldNotifications?.();
+        });
     }
 
     /** True for a #give_item tag whose item the NPC holds behind a server gate (giveRequires). */

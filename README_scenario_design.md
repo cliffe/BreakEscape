@@ -1541,6 +1541,29 @@ Warnings: the room holds NPCs (opening it records them as met). Things to know w
 
 Demo and proof table: `scenarios/test_needs_open_room`. How it works: `docs/achitechture/NPC_NEEDS_SYSTEM.md` 5.11.
 
+### Away timing and the return warning (`awayTiming`, `npc_return_warning`, `overMinigame`)
+
+An NPC with a need source in another room leaves its post to use it. To make the absence a window the player can plan around, give the NPC:
+
+```json
+"awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 }
+```
+
+- `minSeconds` (0 to 120): a real leave lasts at least this long. The NPC dwells at the source until the time is up, then walks home.
+- `warnLeadSeconds`: that many seconds before the NPC finishes, the game emits `npc_return_warning:<npcId>` with `{npcId, objectId, leadMs, awayMs, roomId, proximity}`. A lead under 1 s is dropped.
+- The warning is only emitted when the player could notice it: within twice the overhear radius (320 px) of the NPC, at its post, or with a minigame open at the post. A player in another room gets no warning.
+
+Hook a bark to it with an ordinary eventMapping. Add `"overMinigame": true` so the line shows on top of an open lockpicking or container minigame instead of waiting for it to close:
+
+```json
+{ "eventPattern": "npc_return_warning:owner",
+  "condition": "globalVars.away_owner === true",
+  "overMinigame": true, "cooldown": 20000,
+  "actions": [{ "type": "bark", "text": "Right, that's done. Back to my desk." }] }
+```
+
+Write the condition as a still-true check on a global that `npc_left_post` sets and `npc_returned_post` clears, so a held bark is dropped if the NPC is already back when it would play. Put the warning mapping last in the NPC's list (the server keys mappings by index). The validator errors on `overMinigame` for a phone NPC (its toast takes taps meant for the minigame) and warns when the mapping has no bark. Demo and proof: `scenarios/test_away_timing`.
+
 ### Container Objects
 
 Containers hold `contents` arrays of nested items. Every container with `contents` **must** declare `locked: true` or `locked: false`. The validator warns when any other container with contents has no `locked` key (the game reads a missing `locked` as a key lock), and when an unlocked, non-takeable container nested in another container's `contents` is not a `folder`, because its icon does nothing.

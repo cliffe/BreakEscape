@@ -17,6 +17,8 @@ VAR irina_news = 0
 // Confirm minors (m06): sub-menu siblings stay on the hub until taken, so a
 // one-shot branch is never lost. seen_* are set by the target knots.
 VAR seen_monero_talk = false
+VAR seen_reporting = false
+VAR seen_laundering = false
 VAR seen_focus = false
 VAR trader_flagged = false
 VAR seen_mixing = false
@@ -91,12 +93,7 @@ Dani Okonkwo: Mid-size exchange. Privacy coins, mostly. Monero, Zcash, that sort
 
 Dani Okonkwo: Fast, cheap, loads of volume. It's a tough market, to be fair.
 
-+ [Why focus on privacy coins?]
-    -> privacy_coin_focus
-
-+ [What's the daily volume?]
-    ~ topic_volume = true
-    -> volume_discussion
+-> hub
 
 // ===========================================
 // CONVERSATION HUB
@@ -118,11 +115,15 @@ Dani Okonkwo: Fast, cheap, loads of volume. It's a tough market, to be fair.
     ~ irina_news = 1
     Dani Okonkwo: She's just sitting there. Are you allowed to tell me what's going on? #delivery: barely above a whisper
 - else:
-    Dani Okonkwo: {&Anything else?|Go on, then.|What else?}
+    // No filler line here: each answer ends on its own line and the choices follow.
+    ~ hub_quiet = false
 }
 
 + {not topic_volume} [How much goes through here in a day?]
     -> volume_discussion
+
++ {topic_volume and not seen_reporting} [Is that Monero surge suspicious? Do you report it?]
+    -> reporting_discussion
 
 + {not seen_focus} [Why focus on privacy coins?]
     -> privacy_coin_focus
@@ -130,8 +131,11 @@ Dani Okonkwo: Fast, cheap, loads of volume. It's a tough market, to be fair.
 + {not seen_monero_talk} [Why is so much of this in Monero?]
     -> monero_discussion
 
-+ {seen_monero_talk and not trader_flagged} [Is this place being used to launder?]
++ {not seen_laundering} [Is this place being used to launder?]
     -> laundering_opinion
+
++ {seen_laundering and not trader_flagged} [You've noticed something, though.]
+    -> trader_suspicions
 
 + {seen_monero_talk and not seen_mixing} [How does the mixing work?]
     -> mixing_explanation
@@ -168,45 +172,19 @@ Dani Okonkwo: Fast, cheap, loads of volume. It's a tough market, to be fair.
 
 Dani Okonkwo: Eight, nine hundred million a day, dollar equivalent. Irina's kit holds up.
 
-Dani Okonkwo: Monero's most of it, and it's gone mad lately.
+Dani Okonkwo: Monero's most of it, and it's gone mad lately. Three, four times normal.
 
-+ [Mad how?]
-    -> monero_surge
-
-+ [Busy, then.]
-    Dani Okonkwo: Rammed. Everyone wants privacy coins this year.
-    -> hub
-
-=== monero_surge ===
-#speaker:trader
-
-Dani Okonkwo: Three, four times normal. Big wallets go Bitcoin to Monero, round the houses, back to Bitcoin.
-
-Dani Okonkwo: Textbook mixing. Legal and that. But... yeah.
-
-+ [Do you report that?]
-    -> reporting_discussion
-
-+ [Is that suspicious?]
-    -> suspicious_activity
-
-=== reporting_discussion ===
-#speaker:trader
-
-Dani Okonkwo: We flag everything. Irina looks at it and files reports when she has to.
-
-Dani Okonkwo: We're compliant. We're just also, like, private. That's the brand.
+Dani Okonkwo: Big wallets go Bitcoin to Monero, round the houses, back to Bitcoin. Textbook mixing. Legal and that. But... yeah.
 
 -> hub
 
-=== suspicious_activity ===
+=== reporting_discussion ===
 #speaker:trader
+~ seen_reporting = true
 
-Dani Okonkwo: Depends who's asking.
+Dani Okonkwo: Depends who's asking. Some people want privacy. Some want to hide money. From a chart they look the same.
 
-Dani Okonkwo: Some people want privacy. Some want to hide money. From a chart they look the same.
-
-Dani Okonkwo: That's your job, innit?
+Dani Okonkwo: We flag everything. Irina looks at it and files reports when she has to. We're compliant. We're just also, like, private. That's the brand.
 
 -> hub
 
@@ -223,11 +201,7 @@ Dani Okonkwo: Satoshi's thing. "Financial freedom through cryptography." It's on
 
 Dani Okonkwo: Pay who you like without the government watching. Privacy's a right, he says.
 
-+ [Sounds more like a religion than a business plan.]
-    -> ideology_response
-
-+ [Privacy also hides crime.]
-    -> illegal_activity_response
+-> hub
 
 === ideology_response ===
 #speaker:trader
@@ -262,34 +236,28 @@ Dani Okonkwo: Monero can't be traced. It's built that way.
 
 Dani Okonkwo: Bitcoin, you can follow a wallet. Monero, you can't. Great for privacy. Great for laundering too, I suppose.
 
-+ [Is this place being used to launder?]
-    -> laundering_opinion
-
-+ [How does the mixing work?]
-    -> mixing_explanation
+-> hub
 
 === laundering_opinion ===
 #speaker:trader
+~ seen_laundering = true
 
 Dani Okonkwo: I mean... I don't ask. I just place trades.
 
 Dani Okonkwo: Irina and Satoshi do compliance.
 
-+ [You've noticed something, though.]
-    -> trader_suspicions
-
-+ [Fair enough.]
-    -> hub
+-> hub
 
 === trader_suspicions ===
 #speaker:trader
 ~ trader_flagged = true
 // Review M1: this is the "flagged the wallets" conversation the task names.
-#complete_task:question_the_trader
+// The tag sits on the line that carries the substance (the wallets), so the task
+// counts as soon as it is heard, however the chat is closed afterwards.
 
 Dani Okonkwo: Between us? Some of it's weird. Big round sums going in late at night. Same wallets, like clockwork. #delivery: lowering his voice
 
-Dani Okonkwo: I put the wallet names in the daily report. It's on the desk. A few have got "ENTROPY" right there in the address.
+Dani Okonkwo: I put the wallet names in the daily report. It's on the desk. A few have got "ENTROPY" right there in the address. #complete_task:question_the_trader
 
 Dani Okonkwo: Flagged it to Irina. She said she's on it.
 
@@ -319,11 +287,7 @@ Dani Okonkwo: Irina's scary clever. Like, proper PhD.
 
 Dani Okonkwo: She wrote all our privacy stuff. Zero-knowledge proofs, homo-something encryption. Way over my head.
 
-+ [Does she take compliance seriously?]
-    -> irina_compliance
-
-+ [Do you get on with her?]
-    -> irina_impression
+-> hub
 
 === irina_compliance ===
 #speaker:trader

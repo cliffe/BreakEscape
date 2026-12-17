@@ -36,6 +36,7 @@ VAR kwame_lp_wrona = false
 VAR kwame_lp_hargreaves = false
 VAR kwame_lp_siobhan = false
 VAR kwame_met = false
+VAR kwame_ready_noted = false // the one-line thanks once both quest steps are ticked
 VAR kwame_till_asked = false
 VAR kwame_printout_asked = false
 VAR pq_ded_l_barman_handed = false // server-written (hand-in landed)
@@ -67,6 +68,10 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you, an
     Kwame Mensah: I told them. You pushed. #delivery: flat, not sorry
 - ded_l_barman_wary:
     Kwame Mensah: Back? I've glasses to polish, and they don't ask questions. #delivery: flat, cooler than before
+- pq_ded_l_barman_ready and not pq_ded_l_barman_handed and not kwame_ready_noted:
+    // Round 3: both steps are ticked (till open, float tallied), so he says thanks before the hand-in choice shows.
+    ~ kwame_ready_noted = true
+    Kwame Mensah: The till's open and the float tallies. Thank you. Tell me it's done and I'll hold up my end.
 - doom_threshold_robes and not kwame_robes_noted:
     ~ kwame_robes_noted = true
     Kwame Mensah: They've had the undercroft open all evening. I don't go down there. Nobody asks me to.

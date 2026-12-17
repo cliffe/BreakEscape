@@ -49,6 +49,7 @@ VAR doom_threshold_stirs = false // Synced scenario global (c3r1 J1)
 VAR lodge_desk_code_given = false // Synced scenario global: set on the desk line when the key-safe code is given (m7)
 VAR helpdesk_lodge_desk_result = "" // Synced scenario global (the browser writes it when the desk form closes: granted, refused, blocked)
 VAR pq_ded_l_secretary_handed = false // server-written (hand-in landed)
+VAR siobhan_ready_noted = false // the one-line acknowledgement once both steps are ticked and the hand-in is open
 VAR pq_ded_l_secretary_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
 VAR pq_ded_l_secretary_taken = false // ink-set at the quest ask (the casebook Quests row)
 VAR pq_ded_l_secretary_refused = "" // client-written: "" when the hand-in landed, else the refusal code
@@ -89,6 +90,10 @@ Siobhan Doyle: Would you? Thank you. The forum's sign-in log will say where it's
 -> hub.topics
 
 === hub ===
+{ pq_ded_l_secretary_ready and not pq_ded_l_secretary_handed and not siobhan_ready_noted:
+    ~ siobhan_ready_noted = true
+    Siobhan Doyle: You've found where that login is being used. Tell me when you're ready.
+}
 { ded_hs_struck and not lodge_nar_hs_struck:
     ~ lodge_nar_hs_struck = true
     Narrator: What you'd been told didn't match what you'd found. Someone had been wrong, or lying.

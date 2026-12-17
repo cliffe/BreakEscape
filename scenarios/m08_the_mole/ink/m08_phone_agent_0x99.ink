@@ -109,7 +109,7 @@ So I'm going to be very professional tonight. Bear with me.
         He told you once it'd be our badge somebody clones. You cloned the Netherton Keycard tonight.
     }
     // Design C1 (m4): true before the flags are in (the room is empty) and after a reload mid-scene.
-    {all_flags_submitted:Get in there. He's waiting at the table.|Finish the chain first.} I'll be fine. I'll be fine after.
+    {all_flags_submitted:{suite_code_found:Get in there.|Get the suite open first.} He's waiting at the table.|Finish the chain first.} I'll be fine. I'll be fine after.
     -> hub
 + { mole_identified and not all_flags_submitted } [Why isn't he in the interrogation room yet?]
     The Director wants all four flags through the relay first. Give Nightshade half a case and he'll take it apart.
@@ -150,9 +150,12 @@ So I'm going to be very professional tonight. Bear with me.
     -> hub
 // PASS 3 (P4, R2-m3, R3-m12): the suite is a keypad. M8-7 (12 Dec): no
 // suite question before the naming (the safe is ATHENA's topic until then);
-// after it, the method, until the code has been read aloud or the chain is in.
+// after it, the method, until the code has been read aloud (named_on_evidence)
+// or the card is taken (suite_code_found). all_flags_submitted is NOT a gate: a
+// player who named the mole after wrong calls never hears the code, so the
+// topic must stay open however the flags came in (live walkthrough, game 24989).
 // Phase 4 dialogue C1 (D8-22): retires once the fate is entered.
-+ { mole_identified and not named_on_evidence and not fate_decided and not suite_code_found and not all_flags_submitted } [How do I get into the interrogation suite?]
++ { mole_identified and not named_on_evidence and not fate_decided and not suite_code_found } [How do I get into the interrogation suite?]
     Keypad, south of the Crypto Lab. The code's in the Director's office safe.
     His safe opens on his service number. He signs it on every personnel printout, and there's one in the ops-floor tray.
     -> hub

@@ -59,13 +59,30 @@ test('trader: the complete_task tag fires on the flagged-wallets knot', () => {
     assert.ok(r.tags.some((t) => /complete_task:question_the_trader/.test(t)), 'task tag emitted');
 });
 
-test('trader: "Fair enough" does not lose the branch', () => {
+test('trader: the wallet tip is reachable in three picks and the tag rides the ENTROPY line', () => {
     const s = dani();
     pick(s, /standard audit/);
-    pick(s, /Monero/);
-    pick(s, /launder/);
-    pick(s, /Fair enough/);
-    assert.ok(has(s, /Is this place being used to launder/), 'still offered after Fair enough');
+    pick(s, /Is this place being used to launder/);
+    assert.ok(has(s, /You've noticed something/), 'tip stays on the hub after the launder answer');
+    s.ChooseChoiceIndex(s.currentChoices.findIndex((c) => /noticed something/.test(c.text)));
+    let tagged = null;
+    while (s.canContinue) {
+        const line = s.Continue();
+        if ((s.currentTags || []).some((t) => /complete_task:question_the_trader/.test(t))) tagged = line;
+    }
+    assert.ok(tagged && /ENTROPY/.test(tagged), 'task tag rides the ENTROPY line');
+    assert.ok(!has(s, /noticed something/), 'tip gone once heard');
+    assert.ok(has(s, /That's all, thanks/), 'sticky exit kept');
+});
+
+test('trader: single-answer topics return straight to the hub (no one-option sub-menus)', () => {
+    const s = dani();
+    pick(s, /What does this place actually do/);
+    pick(s, /How much goes through/);
+    assert.ok(has(s, /Is that Monero surge suspicious/), 'reporting question now on the hub');
+    pick(s, /Is that Monero surge suspicious/);
+    assert.ok(!has(s, /Is that Monero surge suspicious/), 'taken, gone');
+    assert.ok(has(s, /That's all, thanks/), 'sticky exit kept');
 });
 
 test('trader: the privacy-coin route does not hide the Monero question', () => {

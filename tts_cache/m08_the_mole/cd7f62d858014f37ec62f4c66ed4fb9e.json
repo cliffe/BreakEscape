@@ -1,0 +1,13 @@
+{
+  "key": "cd7f62d858014f37ec62f4c66ed4fb9e",
+  "npc": "background_analyst",
+  "text": "I saw that. I'm not saying a word to anyone. Please, just go.",
+  "voice": "Vindemiatrix",
+  "style": "A junior SAFETYNET analyst in her mid-twenties who has not slept, watching a mole hunt happen around her desk. British-Indian, from Leicester: a consistent East Midlands accent throughout -- do not shift to any other accent. Soft, slightly high pitch; quick, quiet pace. Nervy, oversharing out of stress.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m08_the_mole",
+  "source": "generate",
+  "generated": "2026-12-17",
+  "recorded_at": "2026-12-17T03:15:14Z"
+}
