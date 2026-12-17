@@ -44,7 +44,7 @@ VAR told_sheet = false
             Adaeze Okafor: Still here? I'm leaving, I promise.
         - else:
             Adaeze Okafor: Hello. I'm the grid scheduler, if you were looking for one.
-            Adaeze Okafor: Last of the load figures, then I'm out of here like everybody else.
+            Adaeze Okafor: Saving my work, then I'm out of here like everybody else.
             ~ met = true
         }
     }
