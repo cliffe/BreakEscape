@@ -196,7 +196,7 @@
 "picks": [
 "Where do I stand",
 "Right",
-"Bring me in",
+"Call me",
 "Nothing right now"
 ]
 },
@@ -237,9 +237,8 @@
 {
 "talk": "phone",
 "picks": [
-"Bring me in",
-"Bring me in",
-"On my way"
+"Call me",
+"Bring me in"
 ]
 },
 {
@@ -258,19 +257,11 @@
 },
 {
 "talk": "debrief",
-"picks": [
-1,
-"Nobody was watching",
-"won't like seeing",
-"And the family",
-"Who signs off",
-"same way again"
-]
+"picks": []
 },
 {
 "said": [
 "ninety-one per cent",
-"You had him before the server did",
 "talked to you before the police"
 ],
 "notSaid": [
@@ -293,8 +284,9 @@
 "ROTATION WINDOW"
 ]
 },
+{ "note": "maxRun relaxed from 9 to 20: the trimmed debrief (DEBRIEF_TRIM_HANDOVER.md) is mostly linear, 12 to 19 lines before its one choice." },
 {
-"maxRun": 9
+"maxRun": 20
 }
 ]
 }
