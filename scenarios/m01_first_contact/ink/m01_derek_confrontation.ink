@@ -318,7 +318,6 @@ Player: You calculated deaths like statistics. You don't get to lecture me about
 #hostile
 #speaker:derek
 #influence:-100
-#add_objective:defeat_derek_hostile
 
 If you want a fight, you'll get one. But you won't stop ENTROPY. You'll just prove we're right about the system.
 
@@ -330,7 +329,6 @@ Come on then!
 -> END
 
 === fight_outcome ===
-#complete_task:defeat_derek_hostile
 #event:hostile_npc_defeated:derek
 
 #speaker:derek
