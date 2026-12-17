@@ -16,7 +16,7 @@ for (let k = 0; k < 20; k++) {
   await L.page.evaluate(() => window.__test.minigame.continue?.()).catch(() => {});
   await sleep(700);
 }
-const want = "You're covering the Care Laundry desk inbox. Most of it is routine and yours to handle, some needs me, and one is a fake.";
+const want = "You're covering the Care Laundry desk inbox. Most of it is routine and yours to handle, and some needs me.";
 console.log('INTERACT', JSON.stringify(it)?.slice(0, 120));
 console.log('LINES', JSON.stringify(lines));
 console.log('WELCOME_MATCH', lines.some(l => l.includes(want)));
