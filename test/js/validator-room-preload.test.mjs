@@ -348,7 +348,10 @@ test('check_unheard_room_triggers: navigateToPlayer, walkIn and walkOut are judg
     // every key the README names as judged is in the list, and the list names nothing else
     const readme = readFileSync(join(root, 'README_scenario_design.md'), 'utf8');
     const line = readme.split('\n').find(l => l.includes('is still judged') && l.includes('check_unheard_room_triggers'));
-    const named = [...line.match(/A mapping that opens[^(]*\(([^)]*)\)/)[1].matchAll(/`([^`]+)`/g)].flatMap(m => m[1].split('/'));
+    assert.ok(line, 'README_scenario_design.md has no line naming check_unheard_room_triggers as "is still judged"');
+    const listMatch = line.match(/A mapping that opens[^(]*\(([^)]*)\)/);
+    assert.ok(listMatch, 'README "is still judged" line has no "A mapping that opens ... (keys)" list');
+    const named = [...listMatch[1].matchAll(/`([^`]+)`/g)].flatMap(m => m[1].split('/'));
     assert.deepEqual([...named].sort(), [...keys].sort());
 });
 

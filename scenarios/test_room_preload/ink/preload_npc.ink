@@ -9,6 +9,11 @@ Morning. Nothing to report.
 Someone set the ping off. I heard it from here.
 -> hub
 
+=== kim_timed ===
+# speaker:npc
+Oh, you found the kitchen. Kettle's on.
+-> hub
+
 === hub ===
 # speaker:npc
 Anything else?

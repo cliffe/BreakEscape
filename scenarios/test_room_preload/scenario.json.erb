@@ -5,7 +5,6 @@
   "endGoal": "Engine test only: walk office, kitchen, corridor, annexe.",
   "version": "1.0",
   "show_scenario_brief": "never",
-  "disableAttacks": true,
   "creditsTheme": "cyber",
   "roomPreload": true,
   "startRoom": "office",
@@ -62,6 +61,7 @@
         { "id": "kim", "displayName": "Kim", "npcType": "person", "position": { "x": 4, "y": 4 },
           "spriteSheet": "female_office_worker_v2", "spriteTalk": "assets/characters/len_talk.png",
           "storyPath": "scenarios/test_room_preload/ink/preload_npc.ink.json", "currentKnot": "start",
+          "timedConversation": { "delay": 5000, "targetKnot": "kim_timed" },
           "eventMappings": [
             { "eventPattern": "global_variable_changed:preload_ping", "condition": "data.value === true",
               "bark": "Was that the ping?", "setGlobal": { "kim_heard": true }, "onceOnly": true }
