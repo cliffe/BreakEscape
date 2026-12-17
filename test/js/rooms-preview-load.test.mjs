@@ -21,6 +21,7 @@ function build({ search = '?preload=1', status = 200, promoted = false, createRo
     const roomDataCache = new Map();
     const roomRefusals = createRefusalMemo();
     const roomLoadsInFlight = new Map();
+    const building = new Set();
     let currentRoom = 'hub';
     const win = {
         roomPositions: { kitchen: {}, vault: {}, porch: {} },
@@ -33,8 +34,10 @@ function build({ search = '?preload=1', status = 200, promoted = false, createRo
             loadNPCsForRoom: async (id) => { calls.order.push(`npcs:${id}:roomExists=${!!win.rooms[id]}`); if (npcLoad) await npcLoad(id); }
         },
         roomDormancy: {
-            beginBuild: (id) => { calls.order.push(`beginBuild:${id}`); if (beginBuild) beginBuild(id); },
-            endBuild: (id) => calls.order.push(`endBuild:${id}`),
+            beginBuild: (id) => { calls.order.push(`beginBuild:${id}`); building.add(id); if (beginBuild) beginBuild(id); },
+            endBuild: (id) => { calls.order.push(`endBuild:${id}`); building.delete(id); },
+            isBuilding: (id) => building.has(id),
+            abort: (id) => { calls.order.push(`abort:${id}`); building.delete(id); },
             wakeOnLoad: (id) => calls.order.push(`wake:${id}`)
         }
     };
@@ -142,6 +145,20 @@ test('m2: a throw in createRoom marks the half-built room, ends the build, relea
     assert.equal(h.win.roomPreload.slotHeld(), false);
     assert.equal(h.win.roomPreload.isFailed('kitchen'), true);
     assert.equal(h.win.roomPreload.isPreviewing('kitchen'), false);
+});
+
+test('S3a R2 N4: a throw in createRoom (build still open) aborts; a throw in endPreview after endBuild does not un-park the room', async () => {
+    const early = build({ createRoomImpl: (id, win) => { win.rooms[id] = { id }; throw new Error('half'); } });
+    await silent(() => early.loadRoom('kitchen', { preview: true }));
+    assert.ok(early.calls.order.includes('abort:kitchen'), 'a build that never finished is aborted as before');
+    const late = build();
+    const realEnd = late.win.roomPreload.endPreview;
+    late.win.roomPreload.endPreview = (id) => { realEnd(id); throw new Error('after endBuild'); };
+    await silent(() => late.loadRoom('kitchen', { preview: true }));
+    assert.ok(late.calls.order.includes('endBuild:kitchen'), 'endBuild had run');
+    assert.ok(!late.calls.order.includes('abort:kitchen'), 'abort would un-park the finished room, so it is not called');
+    assert.equal(late.win.rooms.kitchen.buildFailed, true, 'still marked, so a joining player loads it again');
+    assert.equal(late.win.roomPreload.slotHeld(), false);
 });
 
 test('m2: a throw before the room exists abandons the flags', async () => {

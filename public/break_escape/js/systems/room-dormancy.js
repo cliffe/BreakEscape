@@ -302,6 +302,8 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
         }
         try { win.pathfindingManager?.removeRoom?.(roomId); } catch (e) { /* optional */ }
         try { win.lightingSystem?.unregisterRoom?.(roomId); } catch (e) { /* optional */ }
+        // Its NPCs lost their sprites: forget their holds and registrations so a normal load starts them clean (R2 N3)
+        try { win.npcManager?.discardRoomNpcs?.(roomId); } catch (e) { /* optional */ }
         adopted.delete(roomId);
         dormant.delete(roomId);
         building.delete(roomId);
@@ -325,6 +327,9 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
         if (room) delete room.dormant;
         win.roomPreload?.clearDormant?.(roomId);
         reevaluate();
+        // The room is being loaded some other way, so its NPCs are awake: the timers and openers they held start
+        // now (a normal load finds them registered and would not start them itself, R2 N3). Nothing held: a no-op.
+        try { win.npcManager?.onRoomWoken?.(roomId, { by: 'abort' }); } catch (e) { console.error('onRoomWoken failed:', e); }
     }
 
     function reset() {

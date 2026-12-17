@@ -63,10 +63,68 @@ test('pathfinding.removeRoom drops the room bounds and asks for a rebuild', asyn
     const pm = Object.create(PM.prototype);
     let rebuilt = 0;
     pm.roomBounds = new Map([['b', { x: 0 }]]);
-    pm.requestRebuild = () => { rebuilt += 1; };
+    const asked = [];
+    pm.requestRebuild = (o) => { rebuilt += 1; asked.push(o); };
     assert.equal(pm.removeRoom('b'), true);
+    assert.deepEqual(asked, [{ fromPreview: true, later: true }], 'held, never an immediate rebuild (S3a R2 N5)');
     assert.equal(pm.roomBounds.has('b'), false);
     assert.equal(rebuilt, 1);
     assert.equal(pm.removeRoom('b'), false);
     assert.equal(rebuilt, 1, 'no rebuild for a room that was never registered');
+});
+
+test('S3a R2 N5: discards never rebuild the world grid synchronously (real requestRebuild)', async () => {
+    const mod = await import(pathToFileURL(join(js, 'systems/npc-pathfinding.js')).href);
+    const PM = mod.default || mod.NPCPathfindingManager || Object.values(mod).find(v => typeof v === 'function' && v.prototype?.removeRoom);
+    const mk = () => {
+        const pm = Object.create(PM.prototype);
+        pm.roomBounds = new Map([['a', {}], ['b', {}], ['c', {}]]);
+        pm._deferDepth = 0; pm._rebuildPending = false; pm._rebuildTimer = null; pm.rebuildWatchdogMs = 20;
+        pm.builds = 0;
+        pm.rebuildWorldGrid = function () { this._rebuildPending = false; this.builds += 1; };
+        return pm;
+    };
+    // No batch open: nothing runs inside the call; one rebuild follows from the watchdog, however many discards
+    const pm = mk();
+    pm.removeRoom('a'); pm.removeRoom('b');
+    assert.equal(pm.builds, 0, 'not in the discard call');
+    await new Promise(r => setTimeout(r, 60));
+    assert.equal(pm.builds, 1, 'one rebuild for both discards');
+    // Inside a preview batch: the discards join the batch's single flush
+    const pb = mk();
+    pb.deferRebuilds();
+    pb.removeRoom('a'); pb.removeRoom('b'); pb.removeRoom('c');
+    assert.equal(pb.builds, 0);
+    pb.flushRebuilds();
+    assert.equal(pb.builds, 1, 'exactly one at the flush');
+    // A player-load rebuild (fromPreview false) is still immediate: only discards are held
+    const pp = mk();
+    pp.requestRebuild({ fromPreview: false });
+    assert.equal(pp.builds, 1);
+});
+
+test('S3a R2 N7: a discarded door owner gives its twin the whole registration back, parts included', async () => {
+    const doors = await import(pathToFileURL(join(js, 'systems/doors.js')).href);
+    doors.doorwayVisuals.clear();
+    const props = (roomId, connectedRoom, direction) => ({ worldX: 96, worldY: 64, roomId, connectedRoom, direction, open: false });
+    const calls = [];
+    const mk = (p) => ({ doorProperties: p, active: true, scene: {}, setAlpha() {}, setVisible() { calls.push('v'); } });
+    const twin = mk(props('a', 'b', 'east'));            // the non-owner (east door of a), registered first
+    const extra = mk(props('a', 'b', 'east'));           // a second live part the claim held
+    const owner = mk(props('b', 'a', 'west'));           // the owner (west door of b), arrives later and takes over
+    assert.equal(doors.claimDoorwayVisual(twin), 'registered');
+    doors.doorwayVisuals.get(doors.sharedDoorwayKey(twin.doorProperties)).parts.push(extra);
+    assert.equal(doors.claimDoorwayVisual(owner), 'took-over');
+    assert.equal(twin.visualSuppressed, true);
+    const key = doors.sharedDoorwayKey(owner.doorProperties);
+    assert.equal(doors.doorwayVisuals.get(key).sprite, owner);
+    assert.equal(doors.restoreSuppressedTwin(owner, { a: { doorSprites: [twin] } }), twin);
+    const back = doors.doorwayVisuals.get(key);
+    assert.equal(back.sprite, twin);
+    assert.equal(back.owns, false, 'the twin is the non-owner: ownership is derived from its own direction');
+    assert.equal(back.ownerRoomId, 'b');
+    assert.deepEqual(back.parts, [twin, extra], 'its parts come back, not just the sprite');
+    assert.equal(twin.visualSuppressed, false);
+    assert.equal(twin.suppressedEntry, undefined);
+    doors.doorwayVisuals.clear();
 });

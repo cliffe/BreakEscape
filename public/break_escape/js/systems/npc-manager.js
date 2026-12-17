@@ -164,6 +164,17 @@ export default class NPCManager {
   static PHONE_SEQ_MAX = 1000000;
   // A delayMs mapping whose delay is up while a minigame is open checks again this often
   static DELAYED_MAPPING_RETRY_MS = 500;
+  // Room preload (plan 15): how _holdForDormancy sorts an eventMapping's keys while its NPC's room sleeps. The S4
+  // validator reads the same lists, so the two cannot drift.
+  //  agency: what the player could see or hear; held until wake.
+  //  idempotent: state keys a second run leaves unchanged; run at once, may sit beside held agency.
+  //  repeating: state keys a second run would repeat (send, emit, add twice).
+  static DORMANCY_KEYS = Object.freeze({
+    agency: Object.freeze(['knot', 'bark', 'message', 'askCue', 'conversationMode', 'ring', 'openMinigame', 'walkIn', 'walkOut', 'endingCheck', 'navigateToPlayer']),
+    idempotent: Object.freeze(['setGlobal', 'completeTask', 'skipTask', 'unlockTask', 'unlockAim', 'unlockDoor', 'closeDoor', 'setVisible',
+      'patrolOverride', 'setPatrolSpeed', 'setDwellMultiplier']),
+    repeating: Object.freeze(['needs', 'actions', 'emitEvent', 'addCapture', 'changeStoryPath', 'sendTimedMessage', 'sendEmail'])
+  });
   // An event-mapping conversation (phone call, person-chat, video call) opens this long
   // after its event, so whatever it closed has torn down; a scripted conversation queued
   // behind another checks this often whether it can open (_queueScriptedConversation)
@@ -1105,14 +1116,18 @@ export default class NPCManager {
         pending.set(check.eventKey, setTimeout(fire, NPCManager.DELAYED_MAPPING_RETRY_MS));
         return;
       }
+      // A dormant NPC (a previewed room nobody has entered) is never perceivable, so the two gates below would
+      // poll until wake and hold the mapping's state half with it. Skip them: _handleEventMapping runs the state
+      // effects on time and holds the agency half, which goes through the gates again at wake (plan 15 rule 1).
+      const dormant = window.roomDormancy?.isNpcDormant?.(npcId) === true;
       // An ask the player could not see or hear waits (no conversation open, the colleague on camera or in the room)
-      if (config.whenPerceivable && window.askCue && !window.askCue.perceivable(npcId)) {
+      if (!dormant && config.whenPerceivable && window.askCue && !window.askCue.perceivable(npcId)) {
         this._removeDueMark(npcId, check.eventKey);
         pending.set(check.eventKey, setTimeout(fire, NPCManager.DELAYED_MAPPING_RETRY_MS));
         return;
       }
       // whenInView: the second ask cue ignores an open panel but still needs the colleague in view or in the room
-      if (config.whenInView && window.askCue && !window.askCue.inView(npcId)) {
+      if (!dormant && config.whenInView && window.askCue && !window.askCue.inView(npcId)) {
         pending.set(check.eventKey, setTimeout(fire, NPCManager.DELAYED_MAPPING_RETRY_MS));
         return;
       }
@@ -1902,12 +1917,7 @@ export default class NPCManager {
     if (!window.roomDormancy?.isNpcDormant?.(npcId)) return false;
     // askCue (the toast and marker) and message (a bark's text) are presentation too. targetKnot is
     // folded into `knot` by _buildMappingConfig, so it is held with `knot` (it moves the NPC's current knot).
-    const agency = ['knot', 'bark', 'message', 'askCue', 'conversationMode', 'ring', 'openMinigame', 'walkIn', 'walkOut', 'endingCheck', 'navigateToPlayer'];
-    // State keys that are no-ops when run a second time (same value, task already done, door already open).
-    // A reload before wake can run a mixed mapping's state half again, so only these may sit beside held agency.
-    const idempotent = ['setGlobal', 'completeTask', 'skipTask', 'unlockTask', 'unlockAim', 'unlockDoor', 'closeDoor', 'setVisible',
-      'patrolOverride', 'setPatrolSpeed', 'setDwellMultiplier'];
-    const repeating = ['needs', 'actions', 'emitEvent', 'addCapture', 'changeStoryPath', 'sendTimedMessage', 'sendEmail'];
+    const { agency, idempotent, repeating } = NPCManager.DORMANCY_KEYS;
     const has = (k) => config[k] !== undefined && config[k] !== null && config[k] !== false;
     const heldKeys = agency.filter(has);
     if (!heldKeys.length) return false;
@@ -1933,6 +1943,13 @@ export default class NPCManager {
     // The replay keeps the original key, onceOnly, cooldown, maxTriggers and delay: it goes through the
     // normal path at wake, so it is consumed and persisted exactly once, when it actually runs.
     const replay = { ...config };
+    // A delayed mapping reaches here after its delay has already run (the listener waits first), so the replay
+    // does not wait it again: the pause counts once in total. A mapping that was gated on the player being able to
+    // notice it (whenPerceivable / whenInView) goes through those gates again at wake (S3a R2 N1, N2).
+    if (config.delayMs > 0) {
+      replay.delayMs = 0;
+      replay.regate = config.whenPerceivable === true || config.whenInView === true;
+    }
     // The legacy mixed path above already counted this key in triggeredEvents, so its replay runs under its own key
     if (repeatKeys.length) Object.assign(replay, { handlerIndex: `${config.handlerIndex}:wake`, once: false, cooldown: 0, delayMs: 0, maxTriggers: undefined });
     if (stateKeys.length || repeatKeys.length) {
@@ -1973,13 +1990,33 @@ export default class NPCManager {
       this._dormantHeld.delete(npcId);
       for (const ev of held.values()) {
         try {
-          // A scripted pause ("two seconds later the guard walks in") counts from wake: the same
-          // delayed path a live event takes, so the key, onceOnly and the delay are all the original's
-          if (ev.config.delayMs > 0) this._scheduleDelayedMapping(npcId, ev.eventPattern, ev.config, ev.eventData);
+          // The delay already ran before the hold, so it is not waited again. A mapping that was gated on the
+          // player noticing it goes back through the same delayed path (delay 0), which re-checks those gates
+          if (ev.config.regate) this._scheduleDelayedMapping(npcId, ev.eventPattern, ev.config, ev.eventData);
           else this._handleEventMapping(npcId, ev.eventPattern, ev.config, ev.eventData, ev.reaction);
         } catch (e) { console.error(`[NPCManager] replay of ${ev.eventPattern} for ${npcId} failed:`, e); }
       }
     }
+  }
+
+  /**
+   * A preview build of this room failed and its sprites were destroyed (S3a R2 N3). Forget what its NPCs held
+   * (timers, openers, pending delays), drop their behaviours (the sprites are gone) and unregister them, so a normal
+   * load registers them afresh and starts their timers as it always does. Their `triggeredEvents` stay: a state effect
+   * that already ran in the preview keeps its onceOnly mark. Returns the NPC ids removed.
+   */
+  discardRoomNpcs(roomId) {
+    this._heldTimers?.delete(roomId);
+    const ids = [...this.npcs.entries()].filter(([, n]) => n?.roomId === roomId).map(([id]) => id);
+    for (const id of ids) {
+      this._dormantHeld?.delete(id);
+      this._cancelDelayedMappings(id);
+      window.npcBehaviorManager?.behaviors?.delete?.(id);
+      this.unregisterNPC(id, { keepTriggers: true });
+    }
+    // The room's NPCs count as not loaded, so the next loadNPCsForRoom registers them
+    window.npcLazyLoader?.loadedRooms?.delete?.(roomId);
+    return ids;
   }
 
   /** Forget everything held for a dormant room (a new game or a scene restart): nothing replays from the last run (S3a R1 m8). */
@@ -4272,7 +4309,7 @@ export default class NPCManager {
    * OPTIMIZATION: Clean up event listeners for an NPC
    * Call this when removing an NPC or changing scenes
    */
-  unregisterNPC(npcId) {
+  unregisterNPC(npcId, { keepTriggers = false } = {}) {
     // A removed fighter's open wind-up and attack token go with it (combat slice 5)
     window.npcCombat?.cancelAttack?.(npcId, 'phase');
     window.npcCombat?.clearHold?.(npcId);
@@ -4301,8 +4338,10 @@ export default class NPCManager {
     // Keys are composite (`${npcId}:${eventPattern}:${handlerIndex}`), so a bare
     // delete(npcId) never matched anything — delete every key for this NPC.
     const npcEventPrefix = `${npcId}:`;
-    for (const key of this.triggeredEvents.keys()) {
-      if (key.startsWith(npcEventPrefix)) this.triggeredEvents.delete(key);
+    if (!keepTriggers) {
+      for (const key of this.triggeredEvents.keys()) {
+        if (key.startsWith(npcEventPrefix)) this.triggeredEvents.delete(key);
+      }
     }
 
     console.log(`[NPCManager] Unregistered NPC: ${npcId}`);

@@ -299,7 +299,9 @@ export class NPCPathfindingManager {
      */
     removeRoom(roomId) {
         const had = this.roomBounds.delete(roomId);
-        if (had) { try { this.requestRebuild({ fromPreview: false }); } catch (e) { /* no scene yet */ } }
+        // Held, never synchronous: inside a preview batch it joins the one flush; outside one it waits for the
+        // watchdog (or the next room's own rebuild, which covers it), so a discard costs no frame (S3a R2 N5)
+        if (had) { try { this.requestRebuild({ fromPreview: true, later: true }); } catch (e) { /* no scene yet */ } }
         return had;
     }
 
@@ -524,8 +526,9 @@ export class NPCPathfindingManager {
      * runs, with a watchdog so a stalled batch (a hung fetch) cannot leave the grid stale for long;
      * every other rebuild runs now.
      */
-    requestRebuild({ fromPreview = false } = {}) {
-        if (!(fromPreview && this._deferDepth > 0)) { this.rebuildWorldGrid(); return; }
+    requestRebuild({ fromPreview = false, later = false } = {}) {
+        // `later` holds the rebuild even with no batch open (it waits for the watchdog timer); preview-off callers never pass it
+        if (!(fromPreview && (this._deferDepth > 0 || later))) { this.rebuildWorldGrid(); return; }
         this._rebuildPending = true;
         if (this._rebuildTimer) return;
         this._rebuildTimer = setTimeout(() => {

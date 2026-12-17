@@ -222,7 +222,7 @@ if (typeof window !== 'undefined') window.startEndingReplayMusic = startEndingRe
  *
  * @returns {boolean}
  */
-function anyHostilesAlive() {
+export function anyHostilesAlive() {
     if (!window.npcManager || !window.npcHostileSystem) return false;
 
     const npcs = window.npcManager.getAllNPCs(); // Array of NPC objects

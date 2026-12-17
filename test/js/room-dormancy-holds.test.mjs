@@ -121,17 +121,13 @@ test('targetKnot, message and askCue mappings are held, not shown, in a dormant 
 
 test('askCue treats a dormant NPC as not perceivable (S3a R1 M4)', async () => {
     const { d } = setup();
-    const { default: askCue } = await import(pathToFileURL(join(sys, 'ask-cue.js')).href).then(mod => ({ default: mod }));
-    const fn = askCue.perceivable || askCue.default?.perceivable;
-    if (typeof fn === 'function') {
-        assert.equal(fn('val'), false, 'dormant, so not perceivable');
-        d.wake('b');
-        // awake falls through to the normal checks, which need a sprite; it must not be the dormancy guard that says no
-        assert.equal(window.roomDormancy.isNpcDormant('val'), false);
-    } else {
-        // perceivable is module-private: the dormancy flag it reads is the contract
-        assert.equal(d.isNpcDormant('val'), true);
-    }
+    const { AskCue } = await import(pathToFileURL(join(sys, 'ask-cue.js')).href);
+    assert.equal(typeof AskCue, 'function', 'the real class is reachable: the test cannot pass by skipping');
+    const cue = new AskCue();
+    assert.equal(cue.perceivable('val'), false, 'dormant, so not perceivable');
+    assert.equal(cue.inView('val'), false, 'dormant, so not in view');
+    d.wake('b');
+    assert.equal(cue.perceivable('val'), true, 'awake, no minigame open and no view facts: the same call now says yes');
     teardown();
 });
 
@@ -171,14 +167,14 @@ test('reset clears held mappings, so a restart replays nothing (S3a R1 m8)', () 
 });
 
 test('a restored hostile in a dormant room is not counted hostile until it wakes (S3a R1 M5)', async () => {
-    const { m, d, npc } = setup();
-    npc.hostile = { isHostile: true };
-    const { anyHostilesAlive } = await import(pathToFileURL(join(sys, '../music/scenario-music-events.js')).href).catch(() => ({}));
-    if (typeof anyHostilesAlive === 'function') {
-        assert.equal(anyHostilesAlive(), false, 'dormant hostile does not count');
-    } else {
-        assert.equal(d.isNpcDormant('val'), true, 'anyHostilesAlive reads this flag and skips');
-    }
+    const { d } = setup();
+    window.npcHostileSystem = { isNPCHostile: (id) => id === 'val', isNPCKO: () => false };
+    const { anyHostilesAlive } = await import(pathToFileURL(join(sys, '../music/scenario-music-events.js')).href);
+    assert.equal(typeof anyHostilesAlive, 'function', 'the real function is reachable: the test cannot pass by skipping');
+    assert.equal(anyHostilesAlive(), false, 'dormant hostile does not count');
+    d.wake('b');
+    assert.equal(anyHostilesAlive(), true, 'the same hostile counts once its room is awake');
+    delete window.npcHostileSystem;
     teardown();
 });
 
@@ -300,16 +296,31 @@ test('phone contact list leaves out dormant NPCs and lists them once awake (real
 
 test('lighting torches: a dormant room draws no beams and a dormant NPC none (real stampNpcTorches)', async () => {
     const { default: Lighting } = await import(pathToFileURL(join(sys, 'lighting.js')).href).then(mod => ({ default: mod.LightingSystem || mod.default }));
-    if (typeof Lighting?.prototype?.stampNpcTorches !== 'function') return;   // export shape differs: covered by the behaviour below
+    assert.equal(typeof Lighting?.prototype?.stampNpcTorches, 'function', 'the real method is reachable: the test cannot skip');
     const { d } = setup();
-    window.rooms.a.position = { x: 0, y: 0 };
     const inspected = [];
     const probe = Object.create(Lighting.prototype);
     probe.fillAreas = (id) => { inspected.push(id); return []; };
-    const npcs = new Map([['val', { id: 'val', roomId: 'b', behavior: { torch: true }, _sprite: { active: true, visible: true, x: 1, y: 1 } }]]);
-    window.npcManager.npcs = npcs;
-    try { probe.stampNpcTorches({}, () => {}, 0, 0, { roomId: 'b' }, 0, 0); } catch (e) { /* thin stub */ }
-    assert.deepEqual(inspected, [], 'dormant room: nothing even asked about the NPC');
+    const sprite = { active: true, visible: true, x: 1, y: 1 };
+    const stamp = (roomId) => {
+        inspected.length = 0;
+        // ambient 0x000000 is a dark room, so the torch strength is above its cut-off and the loop really runs
+        probe.stampNpcTorches({}, () => {}, 0, 0, { roomId }, 0x000000, 0);
+        return [...inspected];
+    };
+    // Positive control: an awake NPC in an awake room reaches the fill-area lookup
+    window.rooms.a = { position: { x: 0, y: 0 } };
+    window.npcManager.npcs = new Map([['amy', { id: 'amy', roomId: 'a', behavior: { torch: true }, _sprite: sprite }]]);
+    assert.deepEqual(stamp('a'), ['a'], 'control: the loop reaches the lookup for an awake NPC');
+    // A dormant NPC in an awake room's loop is skipped
+    window.npcManager.npcs = new Map([['val', { id: 'val', roomId: 'b', behavior: { torch: true }, _sprite: sprite }]]);
+    assert.deepEqual(stamp('a'), [], 'dormant NPC: not even asked about');
+    // A dormant room draws nothing, whoever stands in it
+    window.npcManager.npcs = new Map([['amy', { id: 'amy', roomId: 'b', behavior: { torch: true, runWhilePreviewed: true }, runWhilePreviewed: true, _sprite: sprite }]]);
+    assert.deepEqual(stamp('b'), [], 'dormant room: no beams');
+    d.wake('b');
+    window.npcManager.npcs = new Map([['val', { id: 'val', roomId: 'b', behavior: { torch: true }, _sprite: sprite }]]);
+    assert.deepEqual(stamp('b'), ['b'], 'after wake the same NPC and room reach the lookup');
     teardown();
 });
 

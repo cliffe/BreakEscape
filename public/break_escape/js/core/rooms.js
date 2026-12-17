@@ -1249,10 +1249,13 @@ async function loadRoomOnce(roomId, { speculative = false, preview = false } = {
         if (preview) {
             // Marked first: endBuild sees buildFailed and takes the half-built room down instead of waking it.
             // A room that exists but was not finished stays in rooms[] marked, so a joining player loads it again.
+            // A throw after endBuild ran (endPreview) leaves a finished room parked: abort would un-park it, so it
+            // only runs while the build was still open (S3a R2 N4)
+            const stillBuilding = window.roomDormancy?.isBuilding?.(roomId) === true;
             if (window.rooms?.[roomId]) rp.markFailed(roomId, window.rooms[roomId]);
             else rp.abandonPreview(roomId);
             try { window.roomDormancy?.endBuild?.(roomId); } catch (e) { /* the build already failed */ }
-            try { window.roomDormancy?.abort?.(roomId); } catch (e) { /* nothing left to clear */ }
+            if (stillBuilding) { try { window.roomDormancy?.abort?.(roomId); } catch (e) { /* nothing left to clear */ } }
         }
         throw error;
     } finally {

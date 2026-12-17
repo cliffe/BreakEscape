@@ -653,6 +653,13 @@ export function sharedDoorwayKey(props) {
 
 const spriteIsLive = (s) => !!s && s.active !== false && s.scene !== null;
 
+/** The registry entry a sprite holds for its doorway: the one definition claim and restore both write. */
+function doorwayEntryFor(sprite) {
+    const props = sprite.doorProperties;
+    const owns = props.direction === 'west';
+    return { ownerRoomId: owns ? props.roomId : props.connectedRoom, sprite, owns, parts: [sprite] };
+}
+
 function suppressDoorVisual(sprite) {
     if (!sprite) return;
     sprite.sdBacking?.setVisible?.(false);
@@ -676,13 +683,15 @@ export function claimDoorwayVisual(sprite) {
     const ownerRoomId = owns ? props.roomId : props.connectedRoom;
     const entry = doorwayVisuals.get(key);
     if (!entry || !spriteIsLive(entry.sprite)) {
-        doorwayVisuals.set(key, { ownerRoomId, sprite, owns, parts: [sprite] });
+        doorwayVisuals.set(key, doorwayEntryFor(sprite));
         return 'registered';
     }
     if (entry.sprite === sprite) return 'registered';
     if (owns && !entry.owns) {
         suppressDoorVisual(entry.sprite);
-        doorwayVisuals.set(key, { ownerRoomId, sprite, owns, parts: [sprite] });
+        // Kept so a discard of the new owner gives the twin back exactly what it held (restoreSuppressedTwin)
+        entry.sprite.suppressedEntry = entry;
+        doorwayVisuals.set(key, doorwayEntryFor(sprite));
         return 'took-over';
     }
     suppressDoorVisual(sprite);
@@ -709,7 +718,15 @@ export function restoreSuppressedTwin(sprite, rooms = (typeof window !== 'undefi
             d.setAlpha?.(1);
             d.setVisible?.(true);
             if (d.doorProperties.open) d.sdBacking?.setVisible?.(true);
-            doorwayVisuals.set(key, { ownerRoomId: d.doorProperties.direction === 'west' ? d.doorProperties.roomId : d.doorProperties.connectedRoom, sprite: d, owns: d.doorProperties.direction === 'west', parts: [d] });
+            // The twin's own registration comes back whole: what it held before it was suppressed (its live
+            // parts included), else the entry its claim would have made
+            const kept = d.suppressedEntry;
+            delete d.suppressedEntry;
+            const entry = doorwayEntryFor(d);
+            if (kept && kept.sprite === d && Array.isArray(kept.parts)) {
+                entry.parts = [d, ...kept.parts.filter(p => p !== d && spriteIsLive(p))];
+            }
+            doorwayVisuals.set(key, entry);
             return d;
         }
     }
