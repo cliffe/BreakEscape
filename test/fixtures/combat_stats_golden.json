@@ -6631,6 +6631,13 @@
     "timed_caller"
    ]
   },
+  "test_phone_line_tags": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "agent_0x99"
+   ]
+  },
   "test_phone_menu_lapse": {
    "fightDifficulty": "story",
    "hostile": {},

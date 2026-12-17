@@ -1506,6 +1506,8 @@ export class PersonChatMinigame extends MinigameScene {
                     result._stateTagsApplied ? splitReplyTags(result.tags).presentation : result.tags);
                 if (fast.length > 0) {
                     const run = processGameActionTags(fast, this.ui, this._tagOptions());
+                    // E5: a tag that asks the server first (complete_task) raises its toast after the line is up
+                    Promise.resolve(run).then(() => { if (!this._cleanedUp) window.flushHeldNotifications?.(); }, () => {});
                     // A #verdict's answer must be in the story before the next line is read (the call beat)
                     if (fast.some(isVerdictTag)) this._verdictWait = Promise.resolve(run).catch(() => {}).then(() => pushDeductionGlobalsToStory(this.inkEngine?.story));
                 }
@@ -1735,6 +1737,9 @@ export class PersonChatMinigame extends MinigameScene {
         if (this._cleanedUp) return;
         // The result whose lines are on screen; cleanup() looks one step past it
         this._displayInFlight = blockIndex >= blocks.length ? null : originalResult;
+        // E5: a toast the chat is holding (a "Task Complete" a line's tag raised) comes out with the
+        // line that follows it, not when the chat closes. The hold itself stays for everything else.
+        if (blockIndex < blocks.length) window.flushHeldNotifications?.();
         if (blockIndex >= blocks.length) {
             // If a jumpToKnot was deferred while dialogue was in progress, execute it now.
             if (this.pendingKnotJump) {
