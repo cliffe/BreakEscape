@@ -776,11 +776,9 @@ export class PhoneChatMinigame extends MinigameScene {
 
             // Process any game action tags that were collected during preload but deferred
             // until the player actually opens the conversation (e.g. complete_task, set_global)
-            if (npc.deferredTags && npc.deferredTags.length > 0) {
-                console.log(`📋 Processing ${npc.deferredTags.length} deferred tag(s) for ${npc.id}:`, npc.deferredTags);
-                processGameActionTags(npc.deferredTags, this.ui, this._tagOptions(npc.id, this.conversation));
-                npc.deferredTags = null;
-            }
+            // (E5: a voiced opening keeps the presentation ones for _speakPreloadedOpening, which runs each after its line)
+            this._runOpeningTags(npc, npcId,
+                conversationHistory.every(msg => msg.preloaded) && npc.voiced === true && isVoicedCall(this.params) && !this._pretext?.resuming);
 
             // The player has now opened the thread: record its position and ink flags
             // (first_contact etc.), so a reload resumes here rather than at the intro
@@ -1694,18 +1692,68 @@ export class PhoneChatMinigame extends MinigameScene {
     async _speakPreloadedOpening(messages) {
         const run = this._typeoutRun;
         const opening = this._openingRun = (this._openingRun || 0) + 1;   // _stopOpening (a choice) bumps it
+        const npcId = this.currentNPCId;
+        const conversation = this.conversation;
+        let lineNo = -1;   // index among the opening's lines, as the preload counted them
         try {
             for (const msg of messages) {
                 if (!this.isConversationActive || run !== this._typeoutRun || opening !== this._openingRun) return;
                 if (msg.type !== 'npc') continue;
+                lineNo++;
                 try { await this._speakCallLine(msg, msg.text, { preloaded: true, delivery: deliveryFromTags(msg.deliveryTags) }); }
                 catch (e) { console.warn('⚠️ opening line voice failed:', e?.message); return; }
+                // E5: the tags that go with this line (read at call open, see _runOpeningTags)
+                const tags = this._openingLineTags?.[lineNo];
+                if (tags) { delete this._openingLineTags[lineNo]; this._runLineTags(tags, npcId, conversation); }
             }
         } finally {
+            // A close or a choice cut the opening short: the tags of the lines not reached still run
+            const rest = Object.values(this._openingLineTags || {}).flat();
+            this._openingLineTags = null;
+            if (rest.length > 0) {
+                this._applyLineTags(rest, npcId, conversation);
+                window.flushHeldNotifications?.();
+            }
             // The opening is not a batch, so nothing else ends its skip state: with the opening over and the
             // choices up, "skip to the choices" must go. Only if this opening is still the live one (a choice,
             // a close or a swap already reset or replaced the state).
             if (opening === this._openingRun && run === this._typeoutRun) this._resetSkip();
+        }
+    }
+
+    /**
+     * E5: run a preload's deferred tags as the thread opens. State tags (set_global and the like) run
+     * now, so the choices see them. With a voiced opening the presentation tags (complete_task,
+     * unlock_aim, add_note ...) are filed under their line in _openingLineTags and run from
+     * _speakPreloadedOpening as that line is spoken. Without one (a thread that shows its lines
+     * at once, or tags with no saved line numbers after a reload) everything runs now, and the
+     * toasts the call held come out with the lines.
+     */
+    _runOpeningTags(npc, npcId, voicedOpening) {
+        const tags = npc.deferredTags;
+        const lines = npc.deferredTagLines;
+        npc.deferredTags = null;
+        npc.deferredTagLines = null;
+        if (!tags || tags.length === 0) return;
+        console.log(`📋 Processing ${tags.length} deferred tag(s) for ${npcId}:`, tags);
+        let runNow = tags;
+        this._openingLineTags = null;
+        if (voicedOpening && Array.isArray(lines) && lines.length === tags.length) {
+            runNow = [];
+            const filed = {};
+            tags.forEach((tag, i) => {
+                const { now, later } = this._deferLineTags([tag], npcId);
+                runNow.push(...now);
+                if (later.length === 0) return;
+                if (!(lines[i] >= 0)) { runNow.push(...later); return; }
+                filed[lines[i]] = [...(filed[lines[i]] || []), ...later];
+            });
+            if (Object.keys(filed).length > 0) this._openingLineTags = filed;
+        }
+        if (runNow.length > 0) {
+            const done = processGameActionTags(runNow, this.ui, this._tagOptions(npcId, this.conversation));
+            // Not a voiced opening: its lines are on screen already, so what the call held can show
+            if (!this._openingLineTags) Promise.resolve(done).then(() => window.flushHeldNotifications?.());
         }
     }
 
