@@ -491,6 +491,15 @@
   background: linear-gradient(to bottom, transparent 0 18px, #0a0d16 18px);
 }
 
+/* The Notepad is pinned beside the group (inventory.js sets the left offset), so a full
+   tray scrolls the other slots past it and it stays one tap away. It carries the strip's
+   own dark backing so the slots passing behind it do not show through. */
+[data-ui-theme] #inventory-container > .inventory-slot.tray-notepad-pinned {
+  position: sticky;
+  z-index: 3;
+  background-color: #0a0d16;
+}
+
 /* Slots scrolled under the group are hidden outright (inventory.js sets the class), so no
    icon overflow shows above or through it. */
 [data-ui-theme] #inventory-container > .inventory-slot.tray-under-hud {
