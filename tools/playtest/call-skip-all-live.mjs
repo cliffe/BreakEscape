@@ -197,7 +197,16 @@ async function clickChoice(page, idx = 0) {
 }
 
 async function runM10(page, kind) {
-    const room = await page.evaluate(() => { for (const [id, r] of Object.entries(window.gameScenario.rooms)) if (JSON.stringify(r).includes('"id":"duty_handset"')) return id; return null; });
+    // Room objects load lazily: ask the room endpoint (as the client does) which room holds the handset. Only the answer is kept.
+    const room = await page.evaluate(async (g) => {
+        for (const id of Object.keys(window.gameScenario.rooms)) {
+            try {
+                const res = await fetch(`/break_escape/games/${g}/room/${id}`);
+                if (res.ok && (await res.text()).includes('"id":"duty_handset"')) return id;
+            } catch (e) { /* next room */ }
+        }
+        return null;
+    }, gid);
     report.handsetRoom = room;
     if (!room) throw new Error('duty_handset not found in any room');
     report.path = await walkToRoom(page, room);
@@ -245,7 +254,12 @@ try {
     else if (CASE === 'm10mouse') await runM10(page, 'mouse');
     else if (CASE === 'm05ring') await runM05Ring(page);
     else if (CASE === 'textchat') await runTextChat(page);
-    else if (CASE === 'probe') report.rooms = await page.evaluate(() => Object.keys(window.gameScenario.rooms));
+    else if (CASE === 'probe') {
+        report.rooms = await page.evaluate(() => Object.keys(window.gameScenario.rooms));
+        report.current = await page.evaluate(() => window.__test.getState().room);
+        report.hasHandset = await page.evaluate(() => Object.keys(window.gameScenario.rooms).filter(id => { try { return JSON.stringify(window.__test.roomContents(id)).includes('duty_handset'); } catch (e) { return 'err'; } }));
+        report.roomKeys = await page.evaluate(() => Object.keys(window.gameScenario.rooms[window.__test.getState().room]));
+    }
     else report.notes.push(`unknown case ${CASE}`);
 } catch (e) {
     report.error = mask(String(e).slice(0, 500));
