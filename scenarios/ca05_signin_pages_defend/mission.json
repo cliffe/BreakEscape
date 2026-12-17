@@ -8,6 +8,7 @@
   "stage": "episode",
   "secgen_scenario": null,
   "collection": "training",
+  "lab_sheet_url": "https://cliffe.github.io/HacktivityLabSheets/labs/cyber_aware/ca05-signin-pages/",
   "ui_theme": "general",
   "title_art": "title_art/ca05_signin_pages.jpg",
   "title_style": "ca",
