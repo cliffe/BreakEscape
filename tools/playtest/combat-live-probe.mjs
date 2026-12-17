@@ -82,7 +82,8 @@ const seedJitter = (key) => { let h = 2166136261; for (const ch of String(key)) 
 const jit = () => { if (!jitterMs) return 0; jitState = (jitState + 0x6D2B79F5) >>> 0; let t = jitState; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); const u = ((t ^ (t >>> 14)) >>> 0) / 4294967296; return Math.round((u * 2 - 1) * jitterMs); };
 const traceFile = arg('trace', null);                  // write one row per loop (time, distance, phase, rest, push cooldown, keys) for the first fight of each cell
 const traceRows = [];
-const cueTraceFile = arg('cue-trace', null);           // write per-frame cue/landing rows (scene time, cue, time to landing, anim time scale) and every parry decision, for the first fight of each cell
+const reactOnWindup = arg('react-on', 'cue') === 'windup';  // careful/mixed: press Q a human latency after the windup telegraph starts, not after the white cue
+const cueTraceFile = arg('cue-trace', null);          // write per-frame cue/landing rows (scene time, cue, time to landing, anim time scale) and every parry decision, for the first fight of each cell
 const pool = readFileSync(gamesFile, 'utf8').split(/\s+/).filter(Boolean);
 const usedGames = [];
 
@@ -549,10 +550,12 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
       // Round 3 human timing: Q goes down about 250 ms (humanLatency, 250 +/- 100) after the attackTelegraph cue, not on rec.phase, and is held
       // through the landing (650 ms past the end of the phase). careful blocks every telegraphed swing; mixed blocks every other one (the 1st, 3rd, ...).
       // Between swings it throws jab, jab, cross; steps out of rings through the ringAvoiding branch above. res.blockPresses counts Q presses.
-      if (s.cue && s.recId !== null && s.recId !== cueRec) {
+      // Round 3b: --react-on windup reacts to the "!" telegraph that shows for the whole windup (about 1.1 s before the landing); the white cue is only
+      // the last 350 ms (the parry window), too short for a person to see and press a plain block. Latency is the same 250 +/- 100 ms either way.
+      if ((reactOnWindup ? s.phase === 'windup' : s.cue) && s.recId !== null && s.recId !== cueRec) {
         cueRec = s.recId; cueSwingN++;
         wantBlock = policy === 'careful' || cueSwingN % 2 === 1;
-        if (wantBlock) { const lat = humanLatency(run, s.recId); lats.push(Math.round(lat)); tapDueAt = (s.cueSeen ?? s.pn) + lat; }
+        if (wantBlock) { const lat = humanLatency(run, s.recId); lats.push(Math.round(lat)); tapDueAt = (reactOnWindup ? s.pn : (s.cueSeen ?? s.pn)) + lat; }
       }
       if (wantBlock && tapDueAt && !blocking && s.pn >= tapDueAt - 20) {
         tapDueAt = 0;
