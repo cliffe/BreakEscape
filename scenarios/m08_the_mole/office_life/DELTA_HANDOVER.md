@@ -12,8 +12,21 @@ Scope: DELTA plan to the current m02/m03 standard after the December story rewor
 - Round 2: Sonnet delta review done, DELTA_REVIEW_R2.md (d56f22b2e7): B=0 M=1 m=4.
 - R2 fixes applied: the analyst's upset guard is now the default at the top of `start` (with `~ met = true`), the `hub` guard kept for later talks; R4(c) rewritten with a first-ever-talk check and a new R4(d) for the hub path; R3(b) states the 5.1 to 7.7 min thirst window and waits 9 min; R4(b) uses the 96 px chase range and flags the cooler-earshot spot for live verification; R1(a) units fixed; Restart credits note in 4.1, node-test assertion on the setter/clearer pairs in 10.1, R6(d) Restart run. Plan text is standalone.
 
-## Next steps for a fresh agent
-1. R3 as a Sonnet delta review (agent general-purpose, model sonnet) on the changed sections only: 4.1, 6.2, 10.1, 10.2 (R1, R3, R4, R6). This is the last round; then the final report per the brief (DONE/BLOCKED, hashes, plan path, rounds and counts, owner calls).
+- Round 3: Sonnet delta review CLEAN (DELTA_REVIEW_R3.md, 0B 0M 0m). Plan final.
+
+## Build status (Sonnet build agent)
+- Slice A (data) and Slice B (ink) BUILT, not voiced, not live-proved. Eight leashes, five latch globals, fourteen HaX mappings appended last, five struck credits lines (the night-watch line is two disjoint `&&`-only lines), the analyst's `upset` knot.
+- Deviation from the plan: the night-watch credits line is two lines (julian_hostile; agnieszka_hostile and not julian_hostile), not one line with `||` and parentheses. The game's credits evaluator takes `||`, but `scripts/ink_runtime_check/m08_routes/route.js:97` fails any `||` or parenthesis. Same text, one prints.
+- Tests changed because of the plan: `test/js/m08-breach-tipoff.test.mjs` (locker-breach mapping is no longer HaX's last; offsets by the fourteen delta mappings), route `r19` (the off-duty "struck" line now prints), `test/fixtures/combat_stats_golden.json` (eight `leash` flips, two `chaseRange` 96). New: `test/js/m08-office-delta.test.mjs`. No ops-unchanged fixture exists for m08.
+- Validator: base 0 errors / 33 warnings; now 0 / 34. The extra warning is intended: two `onceOnly` mappings on `global_variable_changed:vector_hostile` (base index 69, delta setter at 113) can pass together. The existing HaX `npc_hostile_state_changed` onceOnly warning also lists two more indexes (the two watch texts).
+- `scripts/lock_key_diff.rb` is non-empty (7 removed, 7 added) on the base as well as now: `baseline_locks.json` predates the December renames. Not caused by this pass; the diff is identical before and after.
+- Written: `DELTA_SPOKEN_LINES.md` (one voiced line, the analyst's), `DELTA_PROOF_RECIPE.md` (P1 to P9, W), STORY_FACTS updates, pointers on top of `HANDOVER.md` and `PLAN.md`.
+
+## Next steps
+1. `npc-dialog-review` on the analyst's upset line, then voice it (tts-audio). Commit the clip by explicit path.
+2. Run `DELTA_PROOF_RECIPE.md` (P1 to P9 on Haiku, W on Sonnet), record in `DELTA_LIVE.md`; fixes as follow-up commits.
+3. Build reviews per the skill (R1 on opus55, Sonnet deltas).
+4. Dungeon graph: the validator regenerates m08's `dungeon_graph.*` on each run and they came out byte-identical (no lock or key change), so nothing to commit. Routes: `tools/run-ink-routes.sh .` 1210 routes, 0 failed.
 - Scenario digest (gitignored): tmp/m08_delta/SCENARIO_DIGEST.md in this worktree.
 
 ## Live branches touching m08
