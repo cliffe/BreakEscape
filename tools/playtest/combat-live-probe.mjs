@@ -339,6 +339,7 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
     let last = null;
     const frame = () => { const sp = spriteOf(); const ttl = nc.timeToLanding(id); const cue = !!window.attackTelegraph?.isCue?.(id);
       const ts = sp?.anims?.timeScale ?? null; const row = { k: 'f', now: sn(), ttl: ttl == null ? null : Math.round(ttl * 10) / 10, cue, ts, phase: nc.attackRecord(id)?.phase ?? null };
+      if (ttl != null && sp && window.player) { row.blk = pc.isBlocking === true; row.dir = window.player.lastDirection; row.dx = Math.round(sp.x - window.player.x); row.dy = Math.round(sp.y - window.player.y); }
       const key = `${row.cue}|${row.ts}|${row.phase}`; if (ttl != null || last !== null) { if (ev.length < 20000) ev.push(row); } last = ttl == null ? null : key; requestAnimationFrame(frame); };
     requestAnimationFrame(frame);
   }, npcId);
