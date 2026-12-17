@@ -20,7 +20,13 @@ VAR heard_ex_fp_door_open = false
 VAR darren_quiet = false
 VAR sofia_quiet = false
 
+// Office-life delta 6.3: the one scenario global this file reads. It stands alone (no INCLUDE), so it
+// declares it here; the engine syncs the scenario value into any story that declares the same VAR.
+// It turns true when a team member is knocked out or either extra is hit; both then speak an upset line.
+VAR fp_staff_upset = false
+
 === talk_darren ===
+{fp_staff_upset and not darren_quiet: -> darren_upset}
 {darren_quiet:
     ~ darren_quiet = false
 - else:
@@ -38,7 +44,16 @@ Darren Price: Shout if the lights go.
 #exit_conversation
 -> talk_darren
 
+// After trouble (a hit in the yard, or a team member down): one line, then out. The quiet flag
+// makes the divert back to talk_darren print nothing, so the line plays once per talk.
+=== darren_upset ===
+Darren Price: Not now. I'm keeping my head down till this is over.
+~ darren_quiet = true
+#exit_conversation
+-> talk_darren
+
 === talk_sofia ===
+{fp_staff_upset and not sofia_quiet: -> sofia_upset}
 {sofia_quiet:
     ~ sofia_quiet = false
 - else:
@@ -52,6 +67,12 @@ Darren Price: Shout if the lights go.
 
 === sofia_bye ===
 Sofia Marchetti: I'll keep a cup warm for you.
+~ sofia_quiet = true
+#exit_conversation
+-> talk_sofia
+
+=== sofia_upset ===
+Sofia Marchetti: The kettle's away. Best leave us to it.
 ~ sofia_quiet = true
 #exit_conversation
 -> talk_sofia

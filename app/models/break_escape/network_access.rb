@@ -1862,7 +1862,8 @@ module BreakEscape
       return unknown unless found
 
       locked = found[:path].find { |container| container['locked'] && !object_unlocked?(container['id']) }
-      return { error: "Container not unlocked: #{NetworkAccess.echo_cut(locked['id'])}" } if locked
+      # Fix 10: an item in a closed folder answers as an invented id, so a guessed id cannot confirm it.
+      return unknown if locked
 
       file = found[:object]
       return { error: "Item is not takeable: #{NetworkAccess.echo_cut(file['name'])}" } unless file['takeable']

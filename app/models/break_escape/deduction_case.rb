@@ -27,7 +27,7 @@ module BreakEscape
                      cultists gate gates tiers].freeze
     PUBLIC_STAKES_KEYS = %w[rigidity disclosure briefText scoreLine retry solvedTask].freeze
     PUBLIC_FAVOUR_KEYS = %w[unlockFact room item].freeze
-    PUBLIC_QUEST_KEYS = %w[title want unlockFact room item].freeze # personal quests (S4): the rest stays on the server
+    PUBLIC_QUEST_KEYS = %w[title want unlockFact room item stepLabels].freeze # personal quests (S4): the rest stays on the server
     PUBLIC_DEBRIEF_KEYS = %w[heading finishGoesOnLine finishEndsLine].freeze
 
     # The authored case, or nil (no case, or scenario_data not loaded on this row).
@@ -230,7 +230,15 @@ module BreakEscape
         view['favours'] = config['favours'].transform_values { |f| f.is_a?(Hash) ? f.slice(*PUBLIC_FAVOUR_KEYS).deep_dup : {} }
       end
       if config['quests'].is_a?(Hash)
-        view['quests'] = config['quests'].transform_values { |q| q.is_a?(Hash) ? q.slice(*PUBLIC_QUEST_KEYS).deep_dup : {} }
+        view['quests'] = config['quests'].transform_values do |q|
+          next {} unless q.is_a?(Hash)
+
+          pub = q.slice(*PUBLIC_QUEST_KEYS).deep_dup
+          # an optional plain-words label per step; the step's kind and id stay on the server
+          labels = Array(q['steps']).first(2).map { |st| st.is_a?(Hash) && st['label'].is_a?(String) ? st['label'] : '' }
+          pub['stepLabels'] = labels if labels.any?(&:present?)
+          pub
+        end
       end
       view['skeleton'] = deduction_skeleton
       view

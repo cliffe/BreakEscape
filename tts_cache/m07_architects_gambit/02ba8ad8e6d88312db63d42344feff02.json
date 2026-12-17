@@ -1,0 +1,13 @@
+{
+  "key": "02ba8ad8e6d88312db63d42344feff02",
+  "npc": "adaeze_okafor",
+  "text": "I'm not touching anything on this floor.",
+  "voice": "Gacrux",
+  "style": "The facility's grid scheduler, in her 40s, who balances the load against the contracts, warm and direct. Speak with a consistent General American accent with a light Nigerian inflection throughout, do not shift to any other accent.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-17",
+  "recorded_at": "2026-12-17T04:22:06Z"
+}

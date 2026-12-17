@@ -453,7 +453,7 @@ EPISODES = {
             'kiosk': ('A touch-screen kiosk set up as a Tarrowby work phone, with texts, notices and an email waiting.',
              'A touch-screen kiosk set up as a Tarrowby work phone. Nothing left to do here.'),
             'display': 'Texts and QR codes: spot it',
-            'desc': "An awareness episode of about 8 minutes for staff with a work phone, on the defending side only. Six items on a phone at Tarrowby Logistics: texts, printed notices with QR codes and an email. Some are real and some were built to trick you. Each answer is explained, and reporting when you're unsure is always fine and never marked down.",
+            'desc': "An awareness episode of about 8 minutes for staff with a work phone, on the defending side only. Go through a work phone at Tarrowby Logistics: texts, printed notices with QR codes and an email, with the genuine ones mixed in. Each answer is explained, and reporting when you're unsure is always fine.",
             'minutes': 8,
             'defendIntro': "Go through the work phone and decide what to do with each text, notice and email. On a notice, check where the code goes before you would scan it. There's no clock on you here; the whole job is one or two small habits.",
             'conclusion': ('Work phone done', "That's the work phone finished. The debrief goes through each item."),
@@ -485,7 +485,7 @@ EPISODES = {
             'kiosk': ("A touch-screen kiosk showing the finance office's phone and inbox, with voicemails and emails waiting.",
              "A touch-screen kiosk showing the finance office's phone and inbox. Nothing left to do here."),
             'display': 'Cloned voices and the CEO: spot it',
-            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Cover the finance office's phone and inbox at Brightwell Foods: three voicemails, one of them in a copied voice, and two emails. Each answer is explained, and ringing back when you're unsure is always fine and never marked down.",
+            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Cover the finance office's phone and inbox at Brightwell Foods, and decide what to do with each voicemail and email that has come in. Each answer is explained, and ringing back when you're unsure is always fine.",
             'minutes': 8,
             'defendIntro': "Go through the voicemails and emails and decide what to do with each one. Read each voicemail's transcript: what it asks you to do matters more than whose voice it is. Work through them at your own pace; it all comes back to ringing the person yourself.",
             'voicePanel': {
@@ -693,6 +693,7 @@ def main():
             f.write('\n')
         meta = with_title_art(meta, mission)
         meta = awareness_deploy.with_result_fields(meta, sc)
+        meta = awareness_deploy.with_lab_sheet_url(meta, mission)
         with open(os.path.join(d, 'mission.json'), 'w') as f:
             json.dump(meta, f, indent=2, ensure_ascii=False)
             f.write('\n')

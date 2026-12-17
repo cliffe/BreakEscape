@@ -40,7 +40,8 @@ module BreakEscape
       post inventory_game_url(game), params: { action_type: 'add', item: CABINET_EMAIL }, as: :json
 
       assert_response :unprocessable_entity
-      assert_match(/Container not unlocked/, response.parsed_body['message'])
+      # fix 9: the locked cabinet copy is refused as an invented id, not by naming the cabinet
+      assert_match(/Item not found in scenario/, response.parsed_body['message'])
     end
 
     test 'with no ids on either copy, naming the giving NPC finds the NPC copy first' do

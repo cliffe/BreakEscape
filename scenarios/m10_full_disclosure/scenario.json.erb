@@ -985,7 +985,11 @@ credits_fragment = JSON.parse(<<~'JSON')
               "style": "warning"
             },
             {
-              "text": "Field support. Kept the generator running till dawn."
+              "text": "Field support. Kept the lights on for the agent who went for him.",
+              "condition": "globalVars.fp_darren_struck === true"
+            },
+            {
+              "text": "Field support. Kept the generator running all night."
             }
           ]
         },
@@ -996,6 +1000,10 @@ credits_fragment = JSON.parse(<<~'JSON')
               "text": "Welfare. Knocked out by the agent she kept a cup warm for.",
               "condition": "globalVars.fp_sofia_ko === true",
               "style": "warning"
+            },
+            {
+              "text": "Welfare. Put the kettle away after the agent went for her.",
+              "condition": "globalVars.fp_sofia_struck === true"
             },
             {
               "text": "Welfare. Put the kettle away when the shouting started.",
@@ -1150,7 +1158,11 @@ credits_fragment = JSON.parse(<<~'JSON')
               "style": "warning"
             },
             {
-              "text": "Field support. Kept the generator running till dawn."
+              "text": "Field support. Kept the lights on for the agent who went for him.",
+              "condition": "globalVars.fp_darren_struck === true"
+            },
+            {
+              "text": "Field support. Kept the generator running all night."
             }
           ]
         },
@@ -1161,6 +1173,10 @@ credits_fragment = JSON.parse(<<~'JSON')
               "text": "Welfare. Knocked out by the agent she kept a cup warm for.",
               "condition": "globalVars.fp_sofia_ko === true",
               "style": "warning"
+            },
+            {
+              "text": "Welfare. Put the kettle away after the agent went for her.",
+              "condition": "globalVars.fp_sofia_struck === true"
             },
             {
               "text": "Welfare. Put the kettle away when the shouting started.",
@@ -1347,6 +1363,8 @@ end
   <%# KO wake tile (3.5, 3): 1.8+ tiles from quintero_pr (2, 4) and voltage_power (5, 4), clear of the west switchgear and the back-wall fixtures, 3.5 tiles from the west door. %>
   "combat": { "respawnCheckpoint": { "room": "power_room", "x": 3.5, "y": 3, "whenGlobal": "ko_power_passed" } },
   "officePresets": true,
+  "roomTone": true,
+  "roomToneTypes": { "room_m10_hall": "server", "room_m10_power": "server" },
   "lighting": { "enabled": true, "defaultMode": "on", "ambient": "#b8bfce" },
 
   <%# VM-WIRE: one entry per target machine; system_names are placeholders (header). %>
@@ -2087,7 +2105,14 @@ end
 <%# S5 G4 (06_s5_gallery): once the flags are in and the shutter is cut, if Ghost was refused in m02 and his second call is unanswered the stair is his to release, so point the player at the ringing phone. The cut term keeps it clear of the shutter bark above. Appended last so no saved once index moves. %>
             { "eventPattern": "door_unlock_attempt", "condition": "data.connectedRoom === 'gallery' && globalVars.flag2_submitted === true && globalVars.flag3_submitted === true && globalVars.gallery_shutter_cut === true && globalVars.m02_ghost_deal_refused === true && !globalVars.ghost_second_done", "bark": "Ghost's on your phone. Answer it." },
 <%# KO checkpoint: the fights sit on or past the power room, so a KO after the first entry wakes the player there (combat.respawnCheckpoint) instead of at the forward post. Appended last (the server keys mappings by index). HaX is always loaded, so the entry is seen from any room. %>
-            { "eventPattern": "room_entered:power_room", "onceOnly": true, "setGlobal": { "ko_power_passed": true } }
+            { "eventPattern": "room_entered:power_room", "onceOnly": true, "setGlobal": { "ko_power_passed": true } },
+<%# Office-life delta 4.1: a hit on the yard staff short of a knock-out. Each extra keeps their own struck global for the credits; HaX texts once, whoever was hit; a Restart calms them and clears the record. Appended last so no saved once index moves. %>
+            { "eventPattern": "npc_attacked:darren_price", "cooldown": 0, "condition": "globalVars.fp_darren_struck !== true", "setGlobal": { "fp_darren_struck": true } },
+            { "eventPattern": "npc_attacked:sofia_marchetti", "cooldown": 0, "condition": "globalVars.fp_sofia_struck !== true", "setGlobal": { "fp_sofia_struck": true } },
+            { "eventPattern": "global_variable_changed:fp_darren_struck", "condition": "value === true && !globalVars.fp_struck_said && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "fp_struck_said": true }, "sendTimedMessage": { "delay": 2500, "message": "Darren and Sofia are on our side. Leave them be.", "skipIfGlobal": "hax_jammed" } },
+            { "eventPattern": "global_variable_changed:fp_sofia_struck", "condition": "value === true && !globalVars.fp_struck_said && !globalVars.hax_jammed", "onceOnly": true, "setGlobal": { "fp_struck_said": true }, "sendTimedMessage": { "delay": 2500, "message": "Darren and Sofia are on our side. Leave them be.", "skipIfGlobal": "hax_jammed" } },
+            { "eventPattern": "npc_hostile_state_changed", "cooldown": 0, "condition": "data.npcId === 'darren_price' && data.isHostile === false && data.reset === true", "setGlobal": { "fp_darren_struck": false } },
+            { "eventPattern": "npc_hostile_state_changed", "cooldown": 0, "condition": "data.npcId === 'sofia_marchetti' && data.isHostile === false && data.reset === true", "setGlobal": { "fp_sofia_struck": false } }
           ]
         },
 <%# --- Nightshade (RL 2.1): the table on three branches, the van on the silent one. Each copy is its own NPC; all koImmune. door_branch(): shown = triple_agent && shown_file; unshown = triple_agent; arrested = arrested && !ko_before_fate; else silent. --- %>
@@ -2671,13 +2696,14 @@ end
           "needsCompany": { "groups": ["fp_support"] },
           "chatterCooldownMin": 2,
           "globalVarOnKO": "fp_darren_ko",
-          "behavior": { "hostile": { "leash": true, "chaseRange": 32 } },
+<%# Bystander counter-hit: 2, below the guards' 6 to 8. Engine default is 10. %>
+          "behavior": { "hostile": { "leash": true, "chaseRange": 32, "attackDamage": 2 } },
           "needs": { "caffeine": { "initial": 60, "decayPerMin": 3, "urgentAt": 30, "jitterPct": 10 } },
-          "chatter": { "kettle_fp": ["Fuel's good till dawn. Probably.", "Should've brought the big coat.", "Too cold for the laptops, never mind me.", "I've run the lamp off a spare battery."] },
+          "chatter": { "kettle_fp": { "lines": ["Fuel's good for the night. Probably.", "Should've brought the big coat.", "Too cold for the laptops, never mind me.", "I've run the lamp off a spare battery."], "requireGlobal": { "fp_staff_upset": false, "release_fired": false } } },
           "exchanges": [
             { "with": "sofia_marchetti", "knot": "ex_fp_kettle_on", "requireGlobal": { "fp_staff_upset": false, "split_started": false } },
             { "with": "sofia_marchetti", "knot": "ex_fp_radios", "requireGlobal": { "fp_staff_upset": false, "split_started": true, "breach_open": false } },
-            { "with": "sofia_marchetti", "knot": "ex_fp_door_open", "requireGlobal": { "fp_staff_upset": false, "breach_open": true, "closing_done": false } }
+            { "with": "sofia_marchetti", "knot": "ex_fp_door_open", "requireGlobal": { "fp_staff_upset": false, "breach_open": true, "closing_done": false, "release_fired": false } }
           ],
           "eventMappings": [
             <%= after_end_json.('forward_post') %>
@@ -2705,9 +2731,10 @@ end
           "needsCompany": { "groups": ["fp_support"] },
           "chatterCooldownMin": 2,
           "globalVarOnKO": "fp_sofia_ko",
-          "behavior": { "hostile": { "leash": true, "chaseRange": 32 } },
+<%# Bystander counter-hit: 2, below the guards' 6 to 8. Engine default is 10. %>
+          "behavior": { "hostile": { "leash": true, "chaseRange": 32, "attackDamage": 2 } },
           "needs": { "caffeine": { "initial": 90, "decayPerMin": 2.5, "urgentAt": 30, "jitterPct": 10 } },
-          "chatter": { "kettle_fp": ["Who's not had a cup yet?", "Both vans have their heaters on now.", "The kettle's the easy bit tonight.", "Soup's in the flask, if anyone wants it."] },
+          "chatter": { "kettle_fp": { "lines": ["Who's not had a cup yet?", "Both vans have their heaters on now.", "The kettle's the easy bit tonight.", "Soup's in the flask, if anyone wants it."], "requireGlobal": { "fp_staff_upset": false, "release_fired": false } } },
           "eventMappings": [
             <%= after_end_json.('forward_post') %>
             { "eventPattern": "npc_use_started:fp_kettle", "condition": "data.npcId === 'darren_price' && !globalVars.fp_staff_upset", "delayMs": 1500, "cooldown": 30000, "needs": { "set": { "caffeine": 20 } } }
@@ -4878,6 +4905,9 @@ m10_imports.keys.each { |from| import_rows << { 'from' => from, 'completed' => "
     "vector_ko": false,
     "phantom_ko": false,
     "fp_staff_upset": false,
+    "fp_darren_struck": false,
+    "fp_sofia_struck": false,
+    "fp_struck_said": false,
     "fp_darren_ko": false,
     "fp_sofia_ko": false,
     "heard_ex_fp_kettle_on": false,
