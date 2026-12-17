@@ -35,7 +35,9 @@ function findNpc(node, id) {
 
 const { text: RENDERED, json: S } = skip ? { text: '', json: {} } : render();
 const CREDITS = JSON.parse(readFileSync(join(root, 'scenarios/m10_full_disclosure/credits_sections.json'), 'utf8'));
-const hax = skip ? null : findNpc(S, 'agent_0x99');
+const haxFull = skip ? null : findNpc(S, 'agent_0x99');
+// m10 call friction appended two conversation_closed:ghost_phone rows after the office-delta rows; these tests look at the list without them.
+const hax = skip ? null : { ...haxFull, eventMappings: haxFull.eventMappings.filter((m, i, a) => !(i >= a.length - 2 && m.eventPattern === 'conversation_closed:ghost_phone')) };
 const darren = skip ? null : findNpc(S, 'darren_price');
 const sofia = skip ? null : findNpc(S, 'sofia_marchetti');
 

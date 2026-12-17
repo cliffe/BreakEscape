@@ -239,16 +239,25 @@ test('asante: after Wendell\'s call the corrected model earns one answer', () =>
     assert.ok(!texts(none).some((t) => /corrected figures/.test(t)));
 });
 
-test('tesseract: the loose-end line names the bench log when only that is missing', () => {
-    const s = new Story(load('tesseract'));
-    s.variablesState.whodunit_live = true; s.variablesState.clue_door_log = true; s.variablesState.clue_bench_log = false;
-    s.variablesState.casualty_sheet_read = true;
-    s.ChoosePathString('start');
-    const out = [];
-    for (let k = 0; k < 40 && (s.canContinue || s.currentChoices.length); k++) {
-        if (s.canContinue) out.push(s.Continue()); else break;
+test('tesseract: the loose-end line states its cost once, per missing log, and never nags', () => {
+    const run = (vars) => {
+        const s = new Story(load('tesseract'));
+        Object.assign(s.variablesState, { whodunit_live: true, backdoor_channel_live: false, casualty_sheet_read: false }, vars);
+        s.ChoosePathString('case');
+        const out = [];
+        for (let k = 0; k < 40 && s.canContinue; k++) out.push(s.Continue());
+        return out;
+    };
+    const bench = run({ clue_door_log: true, clue_bench_log: false });
+    assert.ok(bench.some((l) => /WREN's still unnamed\. The bench log's in the workshop, and the count keeps running while you read it\./.test(l)));
+    const door = run({ clue_door_log: false, clue_bench_log: false });
+    assert.ok(door.some((l) => /WREN's still unnamed\. The door log's in the security office, and the count keeps running while you go\./.test(l)));
+    for (const out of [bench, door, run({ clue_door_log: true, clue_bench_log: true })]) {
+        assert.ok(!out.some((l) => /We never read|You never read his sheet/.test(l)));
     }
-    assert.ok(!out.some((l) => /We never read the office's door log/.test(l)));
+    // The casualty sheet alone is no loose end: HaX names nothing.
+    const sheet = run({ whodunit_live: false, clue_door_log: true, clue_bench_log: true });
+    assert.ok(!sheet.some((l) => /agent_0x99:.*(never read|log's in)/.test(l)));
 });
 
 test('scenario: HaX first text names the hub; both PIN locks have a readable code in the world', () => {
