@@ -228,6 +228,13 @@ async function runM10(page, kind) {
     report.handsetRoom = room;
     if (!room) throw new Error('duty_handset not found in any room');
     report.path = await walkToRoom(page, room);
+    for (let i = 0; i < 90; i++) {   // an incoming call or chat from the room entry: let it run out first
+        const mg = await page.evaluate(() => window.__test.getState().activeMinigame?.id || null);
+        if (!mg) break;
+        if (i === 0) report.beforeInteractMinigame = mg;
+        await sleep(1000);
+    }
+    await clearOverlays(page);
     const postsBeforeCall = posts.length;
     const r = await page.evaluate(() => window.__test.interact('duty_handset', { timeoutMs: 20000 })).then(x => ({ ok: x.ok, reason: x.reason || null }));
     report.interact = r;
