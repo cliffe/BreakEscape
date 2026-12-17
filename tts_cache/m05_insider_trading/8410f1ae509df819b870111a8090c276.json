@@ -1,13 +1,13 @@
 {
-  "key": "ff0e42888e89c9fb62c19c7dc7d2c86e",
+  "key": "8410f1ae509df819b870111a8090c276",
   "npc": "narrator",
-  "text": "The cloner didn't get a clean read.",
+  "text": "You closed the cloner before the copy was saved. Lean over again if you want another go.",
   "voice": "Algenib",
   "style": "Cinematic noir detective voice over narrator.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m05_insider_trading",
   "source": "generate",
-  "generated": "2026-11-11",
-  "recorded_at": "2026-11-11T01:06:45Z"
+  "generated": "2026-12-17",
+  "recorded_at": "2026-12-17T00:58:45Z"
 }
