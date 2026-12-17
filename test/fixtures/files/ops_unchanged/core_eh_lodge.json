@@ -3997,7 +3997,7 @@
         "locked": true,
         "lockType": "rfid",
         "requires": "lodge_office_card",
-        "lockedHint": "This reader wants the office staff card. Siobhan's desk badge is a different card.",
+        "lockedHint": "This reader takes the office staff card, not a desk badge.",
         "connections": {
           "east": "lodge_foyer"
         },
@@ -15547,7 +15547,7 @@
               "lockType": "rfid",
               "requires": "lodge_office_card",
               "door_sign": "Secretary's office",
-              "lockedHint": "This reader wants the office staff card. Siobhan's desk badge is a different card.",
+              "lockedHint": "This reader takes the office staff card, not a desk badge.",
               "lighting": {
                 "mode": "motion",
                 "lights": [
@@ -25967,7 +25967,7 @@
             "lockType": "rfid",
             "requires": "lodge_office_card",
             "door_sign": "Secretary's office",
-            "lockedHint": "This reader wants the office staff card. Siobhan's desk badge is a different card.",
+            "lockedHint": "This reader takes the office staff card, not a desk badge.",
             "connections": {
               "east": "lodge_foyer"
             },
@@ -28185,7 +28185,7 @@
               "lockType": "rfid",
               "requires": "lodge_office_card",
               "door_sign": "Secretary's office",
-              "lockedHint": "This reader wants the office staff card. Siobhan's desk badge is a different card.",
+              "lockedHint": "This reader takes the office staff card, not a desk badge.",
               "lighting": {
                 "mode": "motion",
                 "lights": [
