@@ -66,7 +66,7 @@ function harness({ held, accept }) {
         }
     };
     const mg = {
-        _resetSkip() {}, _setBatchBudget() {}, _setRepliesCue() {}, _scaledPause: (ms) => ms, _pace: () => Promise.resolve(),
+        _resetSkip() {}, _beginBatch() { return 0; }, _stopOpening() {}, _setBatchBudget() {}, _setRepliesCue() {}, _scaledPause: (ms) => ms, _pace: () => Promise.resolve(),
         conversation: null, isConversationActive: true, currentNPCId: 'hax',
         npcManager: { getNPC: () => ({ id: 'hax', itemsHeld: held }) },
         presented: [], kept: [], typing: [],
