@@ -329,7 +329,7 @@ export function trayNotepadSlot(container) {
 /** The pinned Notepad's box (width plus margins, strip px); 0 when there is none. */
 function trayNotepadBox(container) {
     const np = trayNotepadSlot(container);
-    if (!np || !np.offsetWidth) return { w: 0, mL: 0 };
+    if (!np || !np.offsetWidth || typeof getComputedStyle !== 'function') return { w: 0, mL: 0 };
     const s = getComputedStyle(np);
     const mL = parseFloat(s.marginLeft) || 0;
     return { w: np.offsetWidth + mL + (parseFloat(s.marginRight) || 0), mL };
@@ -343,7 +343,7 @@ function trayPinnedRight(container) {
 /** Stick the Notepad just right of the group (the group's own sticky offset is its padding). */
 function trayPinNotepad(container) {
     const np = trayNotepadSlot(container);
-    if (!np) return;
+    if (!np || typeof getComputedStyle !== 'function') return;
     const pad = parseFloat(getComputedStyle(container).paddingLeft) || 0;
     np.classList.add(TRAY_NOTEPAD_PIN_CLASS);
     np.style.left = `${Math.max(0, trayGroupRight(container) - pad + trayNotepadBox(container).mL)}px`;
