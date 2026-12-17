@@ -346,7 +346,7 @@ TASK = 'complete_brief'
 META = {
     'display_name': 'Before you start: how this works',
     'playtest': 'draft',  # owner-set level (AGENTS.md); only the owner sets ready
-    'description': "A short brief shown before your first episode at Quayholt Insurance. It covers how the course works, that nothing real is asked for, what is recorded and who sees it, the habit to keep, and how to report. There is nothing to get wrong.",
+    'description': "A short introduction to the Cyber Aware course at Quayholt Insurance. Meet Anjali Rao and read the brief at the kiosk: how the course works, what is recorded and who sees it, and how to report. Then see what a stranger could piece together from a colleague's public posts. Nothing in it is real, and nothing real is asked for.",
     'organiser_note': "place this as the opening mission so a learner meets it before their first episode.",
     'difficulty_level': 1,
     'scoring': 'completion',
@@ -482,6 +482,7 @@ def main():
         f.write('\n')
     meta = with_title_art(meta, mission)
     meta = awareness_deploy.with_result_fields(meta, sc)
+    meta = awareness_deploy.with_lab_sheet_url(meta, mission)
     with open(os.path.join(d, 'mission.json'), 'w') as f:
         json.dump(meta, f, indent=2, ensure_ascii=False)
         f.write('\n')

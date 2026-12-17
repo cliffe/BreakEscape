@@ -88,7 +88,7 @@ function choiceCtx({ taken, ringerCall = { id: 'c1' } }) {
         conversation: { makeChoice() { calls.make++; return { text: '', tags: [], canContinue: false, choices: [] }; } },
         isConversationActive: true,
         params: { ringerCall },
-        _pace: () => Promise.resolve(), _resetSkip() {},
+        _pace: () => Promise.resolve(), _resetSkip() {}, _beginBatch() { return 0; }, _stopOpening() {},
         ui: { fastForwardOpening: () => false, elements: { choicesContainer: container }, addMessage() { calls.sent++; } },
         playMessageSent() { calls.sent++; },
         _askEndingBeforeChoice: async () => { calls.ask++; return taken; },

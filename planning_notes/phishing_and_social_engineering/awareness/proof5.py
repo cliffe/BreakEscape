@@ -35,7 +35,7 @@ AW_REL = 'planning_notes/phishing_and_social_engineering/awareness'
 EXPORT_PATHS = ['planning_notes/phishing_and_social_engineering', 'scenarios']
 
 GENERATORS = ['gen_core00_shell', 'gen_e1_shells', 'gen_e2_e4_shells',
-              'gen_e3_e5_shells', 'gen_e6_e7_shells', 'gen_e8_e17_shells']
+              'gen_e3_e5_shells', 'gen_e6_e7_shells', 'gen_e8_e17_shells', 'gen_annual_shells']
 
 # Known drift: HEAD holds hand-compacted one-line `verdict` objects in these shells' JSON files (and, for
 # ca12, a one-line `kind` object that a test reads: commit 610efa306), which a generator cannot write.

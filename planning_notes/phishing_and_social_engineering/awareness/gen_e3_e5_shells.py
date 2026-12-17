@@ -763,6 +763,7 @@ def main():
             f.write('\n')
         meta = with_title_art(meta, mission)
         meta = awareness_deploy.with_result_fields(meta, sc)
+        meta = awareness_deploy.with_lab_sheet_url(meta, mission)
         with open(os.path.join(d, 'mission.json'), 'w') as f:
             json.dump(meta, f, indent=2, ensure_ascii=False)
             f.write('\n')
