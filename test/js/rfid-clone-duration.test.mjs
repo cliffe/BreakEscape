@@ -85,3 +85,13 @@ test('weak-defaults protocol keeps its 10 s unless the card sets a value', async
     assert.equal((await durationFor({}, 'MIFARE_Classic_Weak_Defaults')).first, 10000);
     assert.equal((await durationFor({ darksideMs: 20000 }, 'MIFARE_Classic_Weak_Defaults')).first, 20000);
 });
+
+test('the #clone_keycard launch carries darksideMs from the NPC card through to the minigame', () => {
+    const code = readFileSync(src('minigames/helpers/chat-helpers.js'), 'utf8');
+    assert.match(code, /for \(const key of \[[^\]]*'darksideMs'[^\]]*\]\)/);
+});
+
+test('m09 sets 15 s on both copies of the stacks card (NPC rfidCard and its itemsHeld twin)', () => {
+    const erb = readFileSync(join(root, 'scenarios/m09_digital_archaeology/scenario.json.erb'), 'utf8');
+    assert.equal((erb.match(/"darksideMs": 15000/g) || []).length, 2);
+});
