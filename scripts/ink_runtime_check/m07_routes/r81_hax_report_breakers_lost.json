@@ -1,0 +1,6 @@
+{ "steps": [
+ { "note": "R81 (m07 grid lines): after all four flags with the breakers lost, Where do I stand? is plain about the twelve dark substations and gives one next step." },
+ { "set": { "grid_saved": true, "flag1_submitted": true, "flag2_submitted": true, "flag3_submitted": true, "flag4_submitted": true, "server_hall_reached": true, "inside_reached": true, "endgame_clear": true, "cascade_armed": true, "breakers_lost": true } },
+ { "talk": "phone", "knot": "hub", "picks": ["Where do I stand?"] },
+ { "said": ["It's done, but not clean. Twelve substations went dark and they're still down.", "Sweep what you want, then tell me to bring you in."], "notSaid": ["The grid's holding"] }
+]}

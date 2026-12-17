@@ -1,0 +1,8 @@
+{
+ "steps": [
+  { "note": "R77 (m07 hints live proof, friction 1): after flag 4 with the feeders lost, the Architect's sign-off admits the twelve dark substations and no longer says he saved eight point four million." },
+  { "set": { "grid_saved": true, "flag4_submitted": true, "cascade_armed": true, "breakers_lost": true } },
+  { "talk": "architect", "knot": "sign_off", "picks": [0] },
+  { "said": ["Twelve substations are still dark, and you can't take that back.", "The other hundred and thirty-five are lit because of you."], "notSaid": ["You saved eight point four million people."] }
+ ]
+}

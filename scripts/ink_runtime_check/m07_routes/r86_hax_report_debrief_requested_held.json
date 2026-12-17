@@ -1,0 +1,6 @@
+{ "steps": [
+ { "note": "R86 (m07 grid lines): debrief requested, a flag still unsent, breakers held; unchanged." },
+ { "set": { "grid_saved": true, "server_hall_reached": true, "inside_reached": true, "endgame_clear": true, "cascade_armed": true, "flag4_submitted": true, "flag1_submitted": true, "debrief_requested": true } },
+ { "talk": "phone", "knot": "hub", "picks": ["Where do I stand?"] },
+ { "said": ["Grid's held. Put the rest of what you took through the relay and he's on straight after."], "notSaid": ["twelve substations"] }
+]}
