@@ -76,3 +76,14 @@ test('person-chat flushes the hold as each block is shown and when a line\'s tag
     const phone = readFileSync(join(js, 'minigames/phone-chat/phone-chat-minigame.js'), 'utf8');
     assert.ok(phone.split('window.flushHeldNotifications?.()').length - 1 >= 3, '_runLineTags flushes before, after and once the tags settle');
 });
+
+// Live m09 (run 5): the line's Task Complete reached the screen with the flush, but two other toasts
+// (Mission Updated, Objective Updated) already filled the two places, so it sat in the waiting line for
+// 6.5 s. A completion released by a line flush skips that line, as the phone pill's finished-task toast does.
+test('flushHeldEntries lets a released completion skip the waiting line, and only a completion', () => {
+    const now = 1000;
+    const q = [entry('Objective Updated', 'info', {}, now), entry('Task Complete', 'success', { overEpisode: true }, now)];
+    const shown = [];
+    mod.flushHeldEntries(q, (...args) => shown.push([args[2], args[5]?.immediate === true]), now);
+    assert.deepEqual(shown, [['Objective Updated', false], ['Task Complete', true]]);
+});
