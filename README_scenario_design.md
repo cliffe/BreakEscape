@@ -1551,6 +1551,29 @@ Food from a fridge (cake or pizza) is a droppable magnet. By default every hungr
 
 With `"lure": "nearest"` the server stamps `magnet.lure` on the food it gives (`Dispensers.item_for`, `Dispensers.lure_for`, `lib/break_escape/dispensers.rb`). When that food is dropped, the NPCs in the drop's room that it would tempt are put in order of distance from the drop. The nearest is served first, the next after it has started eating, and so on until the servings run out (the usual two). Others still see the food but wait. Word of mouth is skipped, so an NPC in another room learns of it only by walking into the room. If someone ahead never comes, the order lifts after 45 seconds of needs clock (`LURE_HOLD_MS`) and the open scramble resumes. An NPC who is full, has left the room, or is KO'd, hostile or hidden does not hold the order, and an urgent NPC behind a nearer one waits for its turn instead of parking. The order is client only and not saved: after a reload the dropped copy keeps `affordance.magnet.lure`, so word of mouth stays off, but the order is lost and whoever sees the food goes at once. Any other value, or no field, changes nothing. Every serve emits `magnet_serving:<food id>` with `npcId`, `magnetId` and `left`, and `lure` (`"nearest"`) only for lured food, so a mapping can name who ate and use `data.lure === 'nearest'` to ignore food that was not lured. A `lure` value that is not `"nearest"` gets a validator warning. Tests: `test/js/npc-magnet.test.mjs`, `test/js/npc-news.test.mjs`, `test/unit/break_escape/dispensers_test.rb`, `test/controllers/break_escape/dispense_test.rb`.
 
+### Away timing and the return warning (`awayTiming`, `npc_return_warning`, `overMinigame`)
+
+An NPC with a need source in another room leaves its post to use it. To make the absence a window the player can plan around, give the NPC:
+
+```json
+"awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 }
+```
+
+- `minSeconds` (0 to 120): a real leave lasts at least this long. The NPC dwells at the source until the time is up, then walks home.
+- `warnLeadSeconds`: that many seconds before the NPC finishes, the game emits `npc_return_warning:<npcId>` with `{npcId, objectId, leadMs, awayMs, roomId, proximity}`. A lead under 1 s is dropped.
+- The warning is only emitted when the player could notice it: within twice the overhear radius (320 px) of the NPC, at its post, or with a minigame open at the post. A player in another room gets no warning.
+
+Hook a bark to it with an ordinary eventMapping. Add `"overMinigame": true` so the line shows on top of an open lockpicking or container minigame instead of waiting for it to close:
+
+```json
+{ "eventPattern": "npc_return_warning:owner",
+  "condition": "globalVars.away_owner === true",
+  "overMinigame": true, "cooldown": 20000,
+  "actions": [{ "type": "bark", "text": "Right, that's done. Back to my desk." }] }
+```
+
+Write the condition as a still-true check on a global that `npc_left_post` sets and `npc_returned_post` clears, so a held bark is dropped if the NPC is already back when it would play. Put the warning mapping last in the NPC's list (the server keys mappings by index). The validator errors on `overMinigame` for a phone NPC (its toast takes taps meant for the minigame) and warns when the mapping has no bark. Demo and proof: `scenarios/test_away_timing`.
+
 ### Container Objects
 
 Containers hold `contents` arrays of nested items. Every container with `contents` **must** declare `locked: true` or `locked: false`. The validator warns when any other container with contents has no `locked` key (the game reads a missing `locked` as a key lock), and when an unlocked, non-takeable container nested in another container's `contents` is not a `folder`, because its icon does nothing.

@@ -1544,6 +1544,16 @@ def check_unknown_fields(json_data)
             next if rid.is_a?(String) && json_data['rooms'].is_a?(Hash) && json_data['rooms'].key?(rid)
             warnings << "❌ ERROR: '#{mapping_path}/unlockDoor' names room #{rid.inspect}, which is not a room in this scenario."
           end
+          # overMinigame lifts a speech bark over an open minigame. A phone contact's toast takes taps
+          # (it opens the thread), so it would steal input from the minigame; without a bark there is nothing to lift
+          if mapping['overMinigame'] == true
+            if npc['npcType'] == 'phone'
+              warnings << "❌ ERROR: '#{mapping_path}/overMinigame' is on a phone NPC. Its toast takes taps meant for the minigame; use a person NPC."
+            end
+            unless mapping['bark'].is_a?(String) && !mapping['bark'].empty?
+              warnings << "⚠️ WARNING: '#{mapping_path}/overMinigame' has no bark, so there is nothing to show over the minigame."
+            end
+          end
         end
       end
     end

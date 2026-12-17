@@ -413,3 +413,6 @@ When the player ends a forced story call early (End call, back arrow, X), the en
 
 ## eh_lodge: clone Siobhan's card as a later errand (EH1, 17 Dec)
 Siobhan carries an rfidCard in eh_lodge, but the scenario has no cloner, so today the office door-log route is her PC's badge only. Her card is not dead data: the access loader copies it to creds.card, it gives her the implicit staff role, and rfid_identity_passes?, record_card_clone! and confirmable_clone_source all read it. A cloner trick on her (a pretext to get close, then a clone) fits the social engineering game. Possible later errand; not in round 4c.
+
+## Container note viewer (eh_lodge playtest leg 3, 17 Dec 2026)
+Container note viewer: read several notes from one container without closing each viewer (eh_lodge playtest leg 3, 17 Dec 2026). No "take all" or read-all exists in `container-minigame.js` today.

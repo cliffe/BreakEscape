@@ -286,6 +286,7 @@ export function trayHiddenUnderGroup(lefts, pinnedRight) {
 }
 
 export const TRAY_UNDER_CLASS = 'tray-under-hud';
+export const TRAY_NOTEPAD_PIN_CLASS = 'tray-notepad-pinned';
 
 /** Hide the slots scrolled under the portrait group; show the rest (all, while the tray fits). */
 function trayApplyClip(container, layout) {
@@ -306,7 +307,7 @@ function trayApplyClip(container, layout) {
  * The group's stuck right edge in the strip's own px, measured live (its width follows the
  * health style and --hud-zoom). Sticky with a left offset of -padding sits flush at 0.
  */
-function trayPinnedRight(container) {
+function trayGroupRight(container) {
     const group = container.querySelector(':scope > #player-hud-buttons');
     if (!group) return 0;
     const rect = container.getBoundingClientRect();
@@ -318,8 +319,43 @@ function trayPinnedRight(container) {
     return edge + w;
 }
 
+/** The Notepad's slot: pinned beside the portrait group so a full tray never scrolls it away. */
+export function trayNotepadSlot(container) {
+    if (typeof container?.querySelectorAll !== 'function') return null;
+    return [...container.querySelectorAll(':scope > .inventory-slot')]
+        .find(el => el.querySelector?.('.inventory-item')?.scenarioData?.type === 'notepad') || null;
+}
+
+/** The pinned Notepad's box (width plus margins, strip px); 0 when there is none. */
+function trayNotepadBox(container) {
+    const np = trayNotepadSlot(container);
+    if (!np || !np.offsetWidth || typeof getComputedStyle !== 'function') return { w: 0, mL: 0 };
+    const s = getComputedStyle(np);
+    const mL = parseFloat(s.marginLeft) || 0;
+    return { w: np.offsetWidth + mL + (parseFloat(s.marginRight) || 0), mL };
+}
+
+/** Everything that stays at the strip's left while slots scroll: the group, then the Notepad. */
+function trayPinnedRight(container) {
+    return trayGroupRight(container) + trayNotepadBox(container).w;
+}
+
+/** Stick the Notepad just right of the group (the group's own sticky offset is its padding). */
+function trayPinNotepad(container) {
+    const np = trayNotepadSlot(container);
+    if (!np || typeof getComputedStyle !== 'function') return;
+    const pad = parseFloat(getComputedStyle(container).paddingLeft) || 0;
+    // classList.add of a token already present still rewrites the class attribute and queues a
+    // mutation record; the tray's observer watches class, so guard it or the observer loops forever.
+    if (!np.classList.contains(TRAY_NOTEPAD_PIN_CLASS)) np.classList.add(TRAY_NOTEPAD_PIN_CLASS);
+    const left = `${Math.max(0, trayGroupRight(container) - pad + trayNotepadBox(container).mL)}px`;
+    if (np.style.left !== left) np.style.left = left;
+}
+
+/** The slots that scroll: every visible one except the pinned Notepad. */
 function trayVisibleSlots(container) {
-    return [...container.querySelectorAll(':scope > .inventory-slot')].filter(el => el.offsetWidth > 0);
+    const np = trayNotepadSlot(container);
+    return [...container.querySelectorAll(':scope > .inventory-slot')].filter(el => el !== np && el.offsetWidth > 0);
 }
 
 /** Measure the strip and work out its snapped layout (null where there is no layout to read). */
@@ -416,6 +452,7 @@ export function updateTrayOverflow() {
     if (typeof document === 'undefined') return null;
     const container = document.getElementById('inventory-container');
     if (!container) return null;
+    trayPinNotepad(container);
     let side = trayOverflowSide(container);
     const layout = trayMeasure(container);
     if (layout?.overflow) container.style.setProperty('--tray-gutter-px', `${layout.gutter}px`);
@@ -459,6 +496,7 @@ export function revealTraySlot(slot) {
     const container = slot?.parentElement;
     if (!container || container.id !== 'inventory-container') return;
     updateTrayOverflow();
+    if (slot === trayNotepadSlot(container)) return; // pinned: always in view
     const layout = trayMeasure(container);
     if (layout?.overflow) {
         const i = trayVisibleSlots(container).indexOf(slot);
@@ -487,7 +525,7 @@ export function revealTraySlot(slot) {
 }
 
 let trayOverflowWatched = null;
-function watchTrayOverflow(container) {
+export function watchTrayOverflow(container) {
     if (!container || trayOverflowWatched === container) return;
     trayOverflowWatched = container;
     container.addEventListener('scroll', () => updateTrayOverflow(), { passive: true });

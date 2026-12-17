@@ -369,6 +369,10 @@ export class GameMenu {
 
     _somethingElseOpen() {
         if (window.MinigameFramework?.currentMinigame) return true;
+        // modal-stack.js is the one list of open overlay dialogs (gameDisplay, gameConfirm, rite
+        // screen, interaction menu). It is read through window because this file is copied alone
+        // into node test harnesses. Anything registered there owns Escape.
+        if ((window.openModalCount?.() ?? 0) > 0) return true;
         const prefs = document.getElementById('player-preferences-modal');
         if (prefs && prefs.style.display && prefs.style.display !== 'none') return true;
         const active = document.activeElement;
