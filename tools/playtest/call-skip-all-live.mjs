@@ -42,7 +42,7 @@ const posts = [];
 
 async function openGame() {
     const browser = await chromium.launch({ headless: true, executablePath: EXEC, args: ['--autoplay-policy=no-user-gesture-required'] });
-    report.browserPid = browser.process()?.pid || null;
+    report.driverPid = process.pid;
     const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
     page.on('pageerror', e => report.pageErrors.push(mask(String(e).slice(0, 300))));
     page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) report.consoleErrors.push(mask(m.text().slice(0, 200))); });
