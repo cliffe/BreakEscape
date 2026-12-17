@@ -486,3 +486,39 @@ test('S5 R2 m2: in a preload game a walk preview queued behind planner previews 
         assert.equal(await p, expected, `preload ${on}`);
     }
 });
+
+// ── S5 R3 m1: the preview wait is bounded by what the player can see ─────────────────────
+
+// A preload-game walk whose far-room load never settles. Returns the fake time ensureLoaded spent waiting.
+async function stuckLoadWait(dir, opts) {
+    const w = world({ dockLoaded: false });
+    const b = w.addNpc('guard', { visible: dir === 'out' });
+    const env = w.manager._walkEnv;
+    env.preloadOn = () => true;
+    env.loadRoom = () => new Promise(() => {});
+    const t0 = env.now();
+    const p = dir === 'in' ? w.manager.walkNPCIn('guard', { from: 'dock', ...opts }) : w.manager.walkNPCOut('guard', { to: 'dock', ...opts });
+    for (let i = 0; i < 400; i++) await flush();
+    const waited = env.now() - t0;
+    return { w, b, p, waited };
+}
+
+test('S5 R3 m1: a walk-out (the NPC on screen) keeps the 3 s wait in a preload game', async () => {
+    const { waited } = await stuckLoadWait('out', {});
+    assert.ok(waited >= 3000 && waited <= 3200, `walk-out waited ${waited} ms`);
+});
+
+test('S5 R3 m1: a walk-in waits at most the walk\'s remaining time minus the margin, so the doorway fade can run', async () => {
+    const { w, b, p, waited } = await stuckLoadWait('in', { timeoutMs: 8000 });
+    assert.ok(waited >= 5900 && waited <= 6200, `walk-in waited ${waited} ms (8 s walk, 2 s margin)`);
+    b.arrive();
+    for (let i = 0; i < 20; i++) { await flush(); b.arrive(); }
+    assert.equal(await p, 'faded', 'ended by the doorway fade, not by the walk timeout');
+});
+
+test('S5 R3 m1: a walk-in with a long timeout still waits up to WALK_PREVIEW_WAIT_MS, and never less than the plain wait', async () => {
+    const long = await stuckLoadWait('in', { timeoutMs: 60000 });
+    assert.ok(long.waited >= 19900 && long.waited <= 20200, `long walk waited ${long.waited} ms`);
+    const short = await stuckLoadWait('in', { timeoutMs: 2000 });
+    assert.ok(short.waited >= 3000 && short.waited <= 3200, `short walk waited ${short.waited} ms`);
+});

@@ -1,8 +1,12 @@
-// The live failure on test_room_preload (EH1, b1c6ee16dd): wren (route office -> corridor) stayed in the
-// office; no preview request for the corridor was sent. This runs the real roomPreload planner, the sliced
-// core/rooms.js loadRoom and the real NPCBehavior together on that scenario's room graph (copied from
-// scenarios/test_room_preload/scenario.json.erb: office, kitchen, corridor, annexe_open, locked store,
-// gated vault_gated).
+// The suspected live failure on test_room_preload (EH1): wren (route office -> corridor) never got a corridor to walk
+// into. (A live check on 17 Dec showed he does walk: the "stayed in the office" reading of run 8 came from a scan of
+// rooms[*].npcSprites, which keeps listing him under his home room.) What this pins is who asks for the corridor.
+// REAL here: the roomPreload planner, the sliced core/rooms.js loadRoom and NPCBehavior's route registration.
+// STUBBED: createRoom, revealRoom, roomDormancy, npcLazyLoader and pathfinding; the NPC is an Object.create of
+// NPCBehavior with hand-set fields; the room graph is a copy of scenarios/test_room_preload (office, kitchen,
+// corridor, annexe_open, locked store, gated vault_gated), not read from the scenario file.
+// Every window.loadRoom call is recorded with whether the planner made it, so each test can tell wren's own route
+// ask apart from the planner's.
 // Run with: node test/js/route-room-preload-real-set.test.mjs
 import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
@@ -50,8 +54,10 @@ const ROUTE = [
 const PAYLOAD = { office: 0, kitchen: 2, corridor: 1, annexe_open: 24, vault_gated: 1 };
 
 // The game as it starts: roomPreload on, the office being built (its NPCs register before createRoom), then the planner
-function startGame({ order = 'register-first' } = {}) {
+function startGame() {
     const fetched = [];
+    const calls = [];                  // every window.loadRoom call: { id, opts, viaPlanner }
+    const planner = { on: false };
     const win = {
         gameScenario: { roomPreload: true, startRoom: 'office', rooms: JSON.parse(JSON.stringify(GRAPH)) },
         roomPositions: Object.fromEntries(Object.keys(GRAPH).map((id, i) => [id, { x: i * 400, y: 0 }])),
@@ -73,52 +79,64 @@ function startGame({ order = 'register-first' } = {}) {
     };
     const createRoom = (id) => { win.rooms[id] = { id, position: win.roomPositions[id] }; };
     const revealRoom = () => {};
-    const loadRoom = new Function('roomDataCache', 'createRoom', 'revealRoom', 'roomLoadsInFlight', 'roomRefusals', 'isKnownLocked',
+    const realLoadRoom = new Function('roomDataCache', 'createRoom', 'revealRoom', 'roomLoadsInFlight', 'roomRefusals', 'isKnownLocked',
         `${body}; return loadRoom;`)(new Map(), createRoom, revealRoom, new Map(), createRefusalMemo(), isKnownLocked);
-    win.loadRoom = loadRoom;
+    win.loadRoom = (id, opts) => { calls.push({ id, opts, viaPlanner: planner.on }); return realLoadRoom(id, opts); };
     createRoom('office');   // the start room, as loaded
     delete win.rooms.office;
     const b = Object.create(NPCBehavior.prototype);
     Object.assign(b, { npcId: 'wren', roomId: 'office', homeRoomId: 'office', _routeWait: null, _pendingRouteAction: null, _routeWallRooms: new Set(), currentPath: [], pathIndex: 0,
         sprite: { x: 0, y: 0, body: { center: { x: 0, y: 0 }, setVelocity() {} } }, playAnimation() {}, pathfindingManager: {} });
     const register = () => silently(() => b.parseConfig({ patrol: { enabled: true, multiRoom: true, pauseForPlayer: false, route: ROUTE } }));
-    const plan = () => win.roomPreload.previewFrom(['office'], { load: (id) => win.loadRoom(id, { preview: true }) });
-    return { win, b, fetched, register, plan, createRoom };
+    const plan = () => win.roomPreload.previewFrom(['office'], {
+        load: (id) => { planner.on = true; try { return win.loadRoom(id, { preview: true }); } finally { planner.on = false; } }
+    });
+    // wren's own asks for a room: loadRoom calls the planner did not make
+    const wrenAsks = (id) => calls.filter(c => c.id === id && !c.viaPlanner);
+    const plannerAsks = (id) => calls.filter(c => c.id === id && c.viaPlanner);
+    return { win, b, fetched, calls, register, plan, createRoom, wrenAsks, plannerAsks };
 }
 
-test('wren (office -> corridor) in the real room set: the corridor is requested as a preview and built dormant', async () => {
+test('wren alone (no planner has run): registering asks for the corridor as a preview, and it is built dormant', async () => {
     const g = startGame();
     await g.register();            // NPCs register while the office is being built
-    g.createRoom('office');         // then the office exists
-    await silently(() => g.plan());
     await silently(() => new Promise(r => setTimeout(r, 30)));
-    const corridorAsks = g.fetched.filter(u => u.includes('/room/corridor'));
-    assert.deepEqual(corridorAsks.map(u => u.includes('preview=1')), [true], `one preview ask for the corridor, got ${JSON.stringify(g.fetched)}`);
+    assert.deepEqual(g.wrenAsks('corridor').map(c => c.opts), [{ preview: true }], 'wren made one preview ask of his own');
+    assert.equal(g.plannerAsks('corridor').length, 0, 'the planner has not run');
+    assert.deepEqual(g.fetched.filter(u => u.includes('/room/corridor')).map(u => u.includes('preview=1')), [true]);
     assert.equal(g.win.rooms.corridor?.dormant, true, 'corridor built dormant');
     assert.equal(g.win.roomPreload.isDormant('corridor'), true);
+    // The planner then runs from the office: it reaches the corridor already built and does not fetch it again
+    g.createRoom('office');
+    await silently(() => g.plan());
+    await silently(() => new Promise(r => setTimeout(r, 30)));
+    assert.equal(g.fetched.filter(u => u.includes('/room/corridor')).length, 1, 'still one corridor request');
 });
 
-test('the planner running first (corridor, kitchen, annexe_open already dormant) does not shut out the route ask', async () => {
+test('the planner running first builds the corridor itself; wren registering late makes no ask and no second fetch', async () => {
     const g = startGame();
     g.createRoom('office');
     await silently(() => g.plan());
     await silently(() => new Promise(r => setTimeout(r, 30)));
-    // everything planned is built; wren registers late (a reload, or the NPC loads after the plan)
-    const before = g.fetched.length;
+    assert.ok(g.win.rooms.corridor, `the planner built the corridor (fetched ${JSON.stringify(g.fetched)})`);
+    assert.ok(g.plannerAsks('corridor').length >= 1, 'the planner asked for it');
+    const fetchedBefore = g.fetched.length;
     await g.register();
     await silently(() => new Promise(r => setTimeout(r, 30)));
-    assert.ok(g.win.rooms.corridor, `corridor is built (fetched ${JSON.stringify(g.fetched)})`);
-    assert.equal(g.fetched.length >= before, true);
+    assert.equal(g.wrenAsks('corridor').length, 0, 'the room exists, so wren does not ask');
+    assert.equal(g.fetched.length, fetchedBefore, 'nothing more is fetched');
 });
 
-test('wren registers while the office itself is loading through loadRoom (as in the game), then the planner runs', async () => {
+test('wren registers while the office itself is loading through loadRoom (as in the game): his own ask builds the corridor, the planner adds none', async () => {
     const g = startGame();
     g.win.npcLazyLoader.loadNPCsForRoom = async (id) => { if (id === 'office') await g.register(); };
-    const planDone = (async () => { await silently(() => g.win.loadRoom('office')); g.plan(); })();
-    await silently(() => planDone);
+    await silently(() => g.win.loadRoom('office'));
+    // Before the planner runs: only wren has asked, and he has asked once
+    assert.equal(g.plannerAsks('corridor').length, 0);
+    assert.equal(g.wrenAsks('corridor').length, 1, 'wren asked once, before any planning');
+    await silently(() => g.plan());
     await silently(() => new Promise(r => setTimeout(r, 60)));
-    const corridorAsks = g.fetched.filter(u => u.includes('/room/corridor'));
-    assert.equal(corridorAsks.length, 1, JSON.stringify(g.fetched));
+    assert.equal(g.fetched.filter(u => u.includes('/room/corridor')).length, 1, JSON.stringify(g.fetched));
     assert.ok(g.win.rooms.corridor, `corridor built; rooms: ${Object.keys(g.win.rooms)}`);
     assert.equal(g.win.roomPreload.isDormant('corridor'), true);
 });
