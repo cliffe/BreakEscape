@@ -1,0 +1,146 @@
+{
+  "scenario_id": "test_room_preload",
+  "scenario_name": "Test: Room preload",
+  "scenario_brief": "Engine test for room preload (ROOM_PRELOAD_PLAN sections 9 and 10). Start in the office. North is the kitchen and east is the corridor, then the annexe (a full room, for the frame-time check); both are open, so they preview, dormant, from the start. The store north of the corridor is locked (key in the kitchen). The vault south of the office is behind a gate that bars the player. Setting the ping (the switch in the office) is heard by kim in the kitchen (a bark and kim_heard) and ned in the corridor (a conversation opener and ned_heard), without a visit; sam in the store and the vault clerk never hear it. Nothing to solve.",
+  "endGoal": "Engine test only: walk office, kitchen, corridor, annexe.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "creditsTheme": "cyber",
+  "roomPreload": true,
+  "startRoom": "office",
+  "lighting": { "enabled": true, "defaultMode": "on" },
+  "player": {
+    "id": "player",
+    "displayName": "Tester",
+    "spriteSheet": "female_hacker_hood_v2",
+    "spriteTalk": "assets/characters/female_hacker_hood_talk.png",
+    "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 12 }
+  },
+  "globalVariables": {
+    "preload_ping": false,
+    "kim_heard": false,
+    "ned_heard": false,
+    "lee_heard": false,
+    "sam_heard": false,
+    "clerk_heard": false,
+    "preload_pass": false
+  },
+  "objectives": [
+    { "aimId": "walk", "title": "Walk the chain", "description": "Office, corridor, annexe. Nothing to solve.", "status": "active", "order": 0,
+      "tasks": [ { "taskId": "enter_annexe", "title": "Enter the annexe", "type": "enter_room", "targetRoom": "annexe_open", "status": "active" } ] }
+  ],
+  "startItemsInInventory": [],
+  "rooms": {
+    "office": {
+      "type": "room_office",
+      "door_sign": "Office",
+      "connections": { "north": "kitchen", "east": "corridor", "south": "vault_gated" },
+      "doors": [
+        { "connectedRoom": "vault_gated", "direction": "south",
+          "gate": { "openFor": ["vault_clerk"], "openRadius": 64, "holdMs": 2500, "playerMayPassIf": "preload_pass" } }
+      ],
+      "npcs": [],
+      "objects": [
+        { "type": "notes", "id": "ping_switch", "name": "Switch: the ping", "position": { "x": 3, "y": 3 },
+          "takeable": false, "readable": true, "interactable": true, "active": true,
+          "text": "Ping set.",
+          "triggerOnInteract": [ { "type": "set_global", "key": "preload_ping", "value": true } ],
+          "observations": "Click: sets preload_ping. kim and ned hear it from rooms the player has not visited; sam and the vault clerk do not." },
+        { "type": "notes", "id": "pass_switch", "name": "Switch: vault pass", "position": { "x": 6, "y": 3 },
+          "takeable": false, "readable": true, "interactable": true, "active": true,
+          "text": "Pass granted.",
+          "triggerOnInteract": [ { "type": "set_global", "key": "preload_pass", "value": true } ],
+          "observations": "Click: lets the player through the vault gate." }
+      ]
+    },
+    "kitchen": {
+      "type": "room_break",
+      "door_sign": "Kitchen",
+      "connections": { "south": "office" },
+      "npcs": [
+        { "id": "kim", "displayName": "Kim", "npcType": "person", "position": { "x": 4, "y": 4 },
+          "spriteSheet": "female_office_worker_v2", "spriteTalk": "assets/characters/len_talk.png",
+          "storyPath": "scenarios/test_room_preload/ink/preload_npc.ink.json", "currentKnot": "start",
+          "eventMappings": [
+            { "eventPattern": "global_variable_changed:preload_ping", "condition": "data.value === true",
+              "bark": "Was that the ping?", "setGlobal": { "kim_heard": true }, "onceOnly": true }
+          ] }
+      ],
+      "objects": [
+        { "type": "key", "id": "store_key", "name": "Store key", "position": { "x": 6, "y": 6 },
+          "takeable": true, "opens_lock": "store_key", "keyPins": [40, 60, 30, 50],
+          "observations": "A key tagged STORE." }
+      ]
+    },
+    "corridor": {
+      "type": "room_office",
+      "door_sign": "Corridor",
+      "connections": { "west": "office", "east": "annexe_open", "north": "store" },
+      "npcs": [
+        { "id": "ned", "displayName": "Ned", "npcType": "person", "position": { "x": 5, "y": 5 },
+          "spriteSheet": "male_office_worker_v2", "spriteTalk": "assets/characters/len_talk.png",
+          "storyPath": "scenarios/test_room_preload/ink/preload_npc.ink.json", "currentKnot": "start",
+          "eventMappings": [
+            { "eventPattern": "global_variable_changed:preload_ping", "condition": "data.value === true",
+              "conversationMode": "person-chat", "targetKnot": "ping_heard", "background": "assets/backgrounds/hq1.png",
+              "setGlobal": { "ned_heard": true }, "onceOnly": true, "fireOnlyWhenLoaded": true }
+          ] }
+      ],
+      "objects": []
+    },
+    "annexe_open": {
+      "type": "room_servers",
+      "door_sign": "Annexe",
+      "connections": { "west": "corridor" },
+      "npcs": [
+        { "id": "lee", "displayName": "Lee", "npcType": "person", "position": { "x": 7, "y": 8 },
+          "spriteSheet": "male_security_guard_v2", "spriteTalk": "assets/characters/len_talk.png",
+          "storyPath": "scenarios/test_room_preload/ink/preload_npc.ink.json", "currentKnot": "start",
+          "behavior": { "hostile": { "startHostile": true, "leash": true, "chaseRange": 110, "aggroDistance": 70 } },
+          "eventMappings": [
+            { "eventPattern": "global_variable_changed:preload_ping", "setGlobal": { "lee_heard": true }, "onceOnly": true }
+          ] }
+      ],
+      "objects": [
+<%= (0...24).map { |i| %Q|        { "type": "notes", "id": "load_note_#{i}", "name": "Log #{i + 1}", "position": { "x": #{(2 + (i % 6) * 1.2).round(1)}, "y": #{(2 + (i / 6) * 1.6).round(1)} }, "takeable": false, "readable": true, "interactable": true, "active": true, "observations": "A server log printout.", "text": "Log #{i + 1}: nothing of interest." }| }.join(",\n") %>
+      ]
+    },
+    "store": {
+      "type": "room_office",
+      "door_sign": "Store",
+      "connections": { "south": "corridor" },
+      "locked": true,
+      "lockType": "key",
+      "requires": "store_key",
+      "keyPins": [40, 60, 30, 50],
+      "npcs": [
+        { "id": "sam", "displayName": "Sam", "npcType": "person", "position": { "x": 4, "y": 4 },
+          "spriteSheet": "tomasz", "spriteTalk": "assets/characters/len_talk.png",
+          "storyPath": "scenarios/test_room_preload/ink/preload_npc.ink.json", "currentKnot": "start",
+          "eventMappings": [
+            { "eventPattern": "global_variable_changed:preload_ping", "setGlobal": { "sam_heard": true }, "onceOnly": true, "fireOnlyWhenLoaded": true }
+          ] }
+      ],
+      "objects": [
+        { "type": "notes", "id": "store_note", "name": "Stock sheet", "position": { "x": 6, "y": 6 },
+          "takeable": false, "readable": true, "interactable": true, "active": true,
+          "observations": "A stock sheet.", "text": "STORE-ONLY-TEXT: this must never reach the client before the store is unlocked." }
+      ]
+    },
+    "vault_gated": {
+      "type": "room_office",
+      "door_sign": "Vault",
+      "connections": { "north": "office" },
+      "npcs": [
+        { "id": "vault_clerk", "displayName": "Clerk", "npcType": "person", "position": { "x": 4, "y": 4 },
+          "spriteSheet": "ruth_adeyemi", "spriteTalk": "assets/characters/len_talk.png",
+          "storyPath": "scenarios/test_room_preload/ink/preload_npc.ink.json", "currentKnot": "start",
+          "eventMappings": [
+            { "eventPattern": "global_variable_changed:preload_ping", "setGlobal": { "clerk_heard": true }, "onceOnly": true, "fireOnlyWhenLoaded": true }
+          ] }
+      ],
+      "objects": []
+    }
+  }
+}
