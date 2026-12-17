@@ -728,9 +728,6 @@ Director Magnus Netherton: Breach. Go.
 - else:
     It's read your badge. They know you're in.
 }
-{m09_deck_pulled == "alpha_tapes" and not nightshade_tethered:
-    Tesseract said it on tape two. The best lock opens for the right name, and tonight the name was yours.
-}
 -> hax_close_way
 
 === inner_door_call ===
