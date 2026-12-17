@@ -25,6 +25,7 @@ VAR architect_t10_played = false
 VAR architect_t5_played = false
 VAR architect_t1_played = false
 VAR countdown_expired = false
+VAR breakers_lost = false // Synced scenario global: the feeder clock ran out (S7); read at the sign-off
 VAR grid_saved = false
 VAR abort_at_console = false // Blind playtest M1: the player opened the console after the abort
 VAR architect_contact = false
@@ -477,7 +478,12 @@ But the grid was never the point.
 {countdown_expired:
     You saved the rest of it. I'm not being sarcastic.
 - else:
-    You saved eight point four million people. I'm not being sarcastic.
+    {breakers_lost:
+        You stopped the sequence. Twelve substations are still dark, and you can't take that back.
+        The other hundred and thirty-five are lit because of you. I'm not being sarcastic.
+    - else:
+        You saved eight point four million people. I'm not being sarcastic.
+    }
 }
 
 // PASS 2 review minor 11: each branch names the two left unanswered.

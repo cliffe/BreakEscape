@@ -1,0 +1,13 @@
+{
+  "key": "d26a71ae8a12b79306c68e7ff7af2800",
+  "npc": "director_netherton",
+  "text": "That's wiping both, his and ours.",
+  "voice": "Charon",
+  "style": "Cinematic thriller. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried. SAFETYNET's director, running a raid from a folding table in the Montana cold; he does not raise his voice and he does not soften anything, and under the control this one is personal.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-17",
+  "recorded_at": "2026-12-17T05:48:35Z"
+}
