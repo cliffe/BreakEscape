@@ -2696,7 +2696,8 @@ end
           "needsCompany": { "groups": ["fp_support"] },
           "chatterCooldownMin": 2,
           "globalVarOnKO": "fp_darren_ko",
-          "behavior": { "hostile": { "leash": true, "chaseRange": 32 } },
+<%# Bystander counter-hit: 2, below the guards' 6 to 8. Engine default is 10. %>
+          "behavior": { "hostile": { "leash": true, "chaseRange": 32, "attackDamage": 2 } },
           "needs": { "caffeine": { "initial": 60, "decayPerMin": 3, "urgentAt": 30, "jitterPct": 10 } },
           "chatter": { "kettle_fp": { "lines": ["Fuel's good for the night. Probably.", "Should've brought the big coat.", "Too cold for the laptops, never mind me.", "I've run the lamp off a spare battery."], "requireGlobal": { "fp_staff_upset": false, "release_fired": false } } },
           "exchanges": [
@@ -2730,7 +2731,8 @@ end
           "needsCompany": { "groups": ["fp_support"] },
           "chatterCooldownMin": 2,
           "globalVarOnKO": "fp_sofia_ko",
-          "behavior": { "hostile": { "leash": true, "chaseRange": 32 } },
+<%# Bystander counter-hit: 2, below the guards' 6 to 8. Engine default is 10. %>
+          "behavior": { "hostile": { "leash": true, "chaseRange": 32, "attackDamage": 2 } },
           "needs": { "caffeine": { "initial": 90, "decayPerMin": 2.5, "urgentAt": 30, "jitterPct": 10 } },
           "chatter": { "kettle_fp": { "lines": ["Who's not had a cup yet?", "Both vans have their heaters on now.", "The kettle's the easy bit tonight.", "Soup's in the flask, if anyone wants it."], "requireGlobal": { "fp_staff_upset": false, "release_fired": false } } },
           "eventMappings": [
