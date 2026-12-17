@@ -320,6 +320,28 @@ function releaseHeldNotifications() {
     collapseHeldNotifications(heldNotifications.splice(0)).forEach((args) => renderNotification(...args));
 }
 
+/**
+ * Release a held queue now: drop what is stale or aged, fold a long queue, and render the rest in order.
+ * The queue is emptied. releaseHeldNotifications() does this once no panel is open; a chat calls it
+ * through flushHeldNotifications() each time a line is shown, so a toast raised by that line (a
+ * "Task Complete" tag on a phone call) arrives with the line instead of when the chat closes (E5).
+ * @returns {number} how many toasts were rendered
+ */
+export function flushHeldEntries(queue, render, now = Date.now()) {
+    if (!queue.length) return 0;
+    dropStaleHeldNotifications(queue);
+    dropAgedFeedback(queue, now);
+    const list = collapseHeldNotifications(queue.splice(0));
+    list.forEach((args) => render(...args));
+    return list.length;
+}
+
+/** Show every held toast now, with a chat still open. The hold itself stays: later toasts are held again. */
+export function flushHeldNotifications() {
+    return flushHeldEntries(heldNotifications, renderNotification);
+}
+if (typeof window !== 'undefined') window.flushHeldNotifications = flushHeldNotifications;
+
 // heldAt: toasts moved back from the waiting line or pulled back by a panel get a fresh clock, so
 // their 15 s restarts (harmless)
 function pushHeld(entry, heldAt = Date.now()) {

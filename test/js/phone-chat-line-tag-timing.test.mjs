@@ -78,6 +78,9 @@ function harness() {
     mg._pushSetGlobalsToStory = method('_pushSetGlobalsToStory', deps, false);
     mg._isGatedGiveTag = method('_isGatedGiveTag', deps, false);
     mg._withholdIfUndelivered = method('_withholdIfUndelivered', deps, false);
+    mg._deferLineTags = method('_deferLineTags', deps, false);
+    mg._fileLineTags = method('_fileLineTags', deps, false);
+    mg._runLineTags = method('_runLineTags', deps, false);
     mg.npcManager = { getNPC: () => ({ itemsHeld: [] }) };
     mg.continueStory = method('continueStory', deps);
     mg._presentOutput = method('_presentOutput', deps);
