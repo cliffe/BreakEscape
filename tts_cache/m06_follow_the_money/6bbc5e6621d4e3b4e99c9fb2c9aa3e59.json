@@ -1,0 +1,13 @@
+{
+  "key": "6bbc5e6621d4e3b4e99c9fb2c9aa3e59",
+  "npc": "agent_0x99_handler",
+  "text": "Volkova still has the spare on her. She won't talk to you now. Ask me for a copy.",
+  "voice": "Aoede",
+  "style": "Intelligence handler speaking over a secure phone line. Speak with a consistent British Received Pronunciation accent throughout — do not shift to any other accent. Use a steady, mid-range pitch. A seasoned professional who has done this a hundred times. Quick, clipped and businesslike because time is short, yet completely unflustered; the urgency is in the pace, never in the voice.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-17",
+  "recorded_at": "2026-12-17T03:20:26Z"
+}
