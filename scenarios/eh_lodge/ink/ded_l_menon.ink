@@ -386,7 +386,7 @@ Narrator: You hold out the stick. #quest:ded_l_menon
     -> menon_reveal
 }
 Ravi Menon: You're a wonder. Slide nine can judge me in peace now.
-Ravi Menon: I've unlocked my flight case, by the desk. Take what's useful.
+Ravi Menon: I've unlocked my flight case, by the desk. The rack label sheet in it says what runs on the office LAN. Take it.
 -> hub.topics
 
 === menon_quest_refused ===
