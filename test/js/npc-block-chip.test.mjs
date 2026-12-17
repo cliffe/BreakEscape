@@ -1,0 +1,37 @@
+// hostile.blockChip: an opt-in cap on what a blocked hit lets through, and the strain it adds.
+// No field: byte-identical to the old blockedDamage(damage, scale) and the full raw hit for strain.
+// Run with: bin/test-js test/js/npc-block-chip.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const { blockedHit, blockedDamage } = await import(pathToFileURL(join(here, '../../public/break_escape/js/systems/fight-styles.js')).href);
+const { strainGain } = await import(pathToFileURL(join(here, '../../public/break_escape/js/systems/parry.js')).href);
+
+test('no blockChip: same chip and same strain input as before, for every damage', () => {
+    for (const dmg of [1, 4, 10, 22, 36, 42, 80]) {
+        for (const chip of [undefined, null, 0, -3, 'x']) {
+            assert.deepEqual(blockedHit(dmg, 0.2, chip), { through: blockedDamage(dmg, 0.2), strainRaw: dmg });
+        }
+    }
+    assert.equal(blockedHit(22, 0.2).through, 4, 'the old value: 20% of 22 is 4');
+});
+
+test('blockChip caps the chip and the strain reads the hit that would chip exactly the cap', () => {
+    const r = blockedHit(42, 0.2, 5);
+    assert.equal(r.through, 5, 'uncapped would be 8');
+    assert.equal(r.strainRaw, 25, '5 / 0.2');
+    const cfg = { strainPerBlock: 10, strainDamageShare: 0.5 };
+    assert.ok(strainGain(r.strainRaw, cfg) < strainGain(42, cfg), 'less strain than the full hit');
+});
+
+test('blockChip never raises damage: a hit already under the cap is untouched', () => {
+    assert.deepEqual(blockedHit(22, 0.2, 10), { through: 4, strainRaw: 22 });
+    assert.deepEqual(blockedHit(22, 0.2, 4), { through: 4, strainRaw: 22 });
+});
+
+test('a zero scale (no chip at all) with a chip stays zero-safe', () => {
+    assert.deepEqual(blockedHit(30, 0, 5), blockedHit(30, 0));
+});

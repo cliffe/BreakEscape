@@ -13,7 +13,7 @@ import { animRemainingMs } from './parry.js';
 import { punishWindow, inWindow, nextChain } from './glancing-hits.js';
 import { AttackTokens, resolveMaxAttackers, holdDistance, holdSpot, inAnyRect } from './attack-tokens.js';
 import { hitStop, parryFeedback } from './combat-feedback.js';
-import { resolveFightStyle, npcIsGuarding, blockedDamage, facingCovers, resolvePoise, resolveStaggerMs, restAfterSwing, restJitterFactor, resolveGuardReactivity, resolveGuardBreakAt, seededUnit, shouldReactGuard, strainAfter } from './fight-styles.js';
+import { resolveFightStyle, npcIsGuarding, blockedDamage, blockedHit, facingCovers, resolvePoise, resolveStaggerMs, restAfterSwing, restJitterFactor, resolveGuardReactivity, resolveGuardBreakAt, seededUnit, shouldReactGuard, strainAfter } from './fight-styles.js';
 import { isGone } from '../utils/phaser-alive.js';
 
 const HOLD_FRESH_MS = 400;   // a waiter or a spot claim not renewed for this long is forgotten
@@ -1139,9 +1139,9 @@ export class NPCCombat {
     // The player's block (Q or the block button) takes a punch from the front
     const blocked = window.playerCombat?.isBlocking === true && covers;
     if (blocked) {
-      const through = blockedDamage(damageToDeal, COMBAT_CONFIG.block.damageScale);
+      const { through, strainRaw } = blockedHit(damageToDeal, COMBAT_CONFIG.block.damageScale, this.hostileConfigFor(npcId)?.blockChip);
       window.playerHealth.damage(through, attackerSource(npcId));
-      window.playerCombat.addStrain?.(damageToDeal);
+      window.playerCombat.addStrain?.(strainRaw);
       window.playerCombat.showBlockedHit?.(player, through);
       console.log(`🛡️ Player blocked ${npcId}: ${through} of ${damageToDeal} damage got through`);
       setOutcome('blocked');
