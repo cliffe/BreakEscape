@@ -101,6 +101,7 @@ Open your casebook first. Then go north from the quay, through the porch and int
 + [Nothing for now.] -> hub_wait
 + { any_public() } [Report in] -> report_in
 + { pq_seal or pq_last_bell or pq_wrong_ko_finale } [Go below] -> go_below
++ { not (pq_seal or pq_last_bell or pq_wrong_ko_finale) } [I'm ready to go below.] -> ready_below
 + [Where do I start?] -> tips
 + { not (tool_bags_text and tool_devices_text and tool_raffle_text and tool_vestry_text and tool_office_text) } [How does the kit work?] -> kit_menu
 
@@ -120,6 +121,22 @@ Hold on. Checking the board. #report_in:
     -> END
 }
 That's not all of them. Keep at it.
+-> hub.choices
+
+=== ready_below ===
+// Round 3: the "Tell your handler you're ready to go below" task is active from the start, so the thread offers the choice
+// while it is. It checks the board the way Report in does; nothing is opened until all five members are unmasked.
+Checking the board. #report_in:
+{ pq_report_failed:
+    The line's down. Try again.
+    -> hub.choices
+}
+{ pq_all_revealed:
+    All five are unmasked. Opening the way down. Go when you're ready, and not before.
+    ~ rite_call = rite_call + 1
+    -> END
+}
+Not yet. The board still has members you haven't settled. Keep at it, then tell me again.
 -> hub.choices
 
 === go_below ===
