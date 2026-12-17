@@ -736,6 +736,45 @@ module BreakEscape
       assert game.reload.player_state['inventory'].any? { |i| i['id'] == 'deed' }
     end
 
+    # fix 6 R2: a note two levels down (desk PC -> archive -> note) was "not found in scenario"
+    def nested_note_game(unlocked_objects)
+      game = create_game(unlocked_objects: unlocked_objects)
+      sd = game.scenario_data
+      sd['rooms']['lobby']['objects'] = [{
+        'type' => 'pc', 'id' => 'desk_pc', 'name' => 'Desk PC', 'locked' => false,
+        'contents' => [{ 'type' => 'folder', 'id' => 'archive', 'name' => 'Archive', 'locked' => true,
+                         'lockType' => 'pin', 'requires' => '1',
+                         'contents' => [{ 'type' => 'notes', 'id' => 'deep_note', 'name' => 'Deep note', 'takeable' => true }] }]
+      }]
+      game.scenario_data = sd
+      game.save!
+      game
+    end
+
+    test 'fix 6 R2: a note in an unlocked archive on a desk PC is takeable' do
+      game = nested_note_game(['archive'])
+      add(game, { 'type' => 'notes', 'id' => 'deep_note', 'name' => 'Deep note' })
+      assert_response :success, response.body
+      assert game.reload.player_state['inventory'].any? { |i| i['id'] == 'deep_note' }
+    end
+
+    test 'fix 6 R2: the same note is refused while its archive is locked, without saying what it holds' do
+      game = nested_note_game([])
+      add(game, { 'type' => 'notes', 'id' => 'deep_note', 'name' => 'Deep note' })
+      assert_response :unprocessable_entity
+      assert_not game.reload.player_state['inventory'].any? { |i| i['id'] == 'deep_note' }
+    end
+
+    test 'fix 6 R2: a locked desk PC above an unlocked archive still blocks the note' do
+      game = nested_note_game(['archive'])
+      sd = game.scenario_data
+      sd['rooms']['lobby']['objects'][0]['locked'] = true
+      game.scenario_data = sd
+      game.save!
+      add(game, { 'type' => 'notes', 'id' => 'deep_note', 'name' => 'Deep note' })
+      assert_response :unprocessable_entity
+    end
+
     def create_game(unlocked_objects: [], extra: {})
       scenario = extra.merge(
         'startRoom' => 'lobby',

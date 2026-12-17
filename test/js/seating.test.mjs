@@ -2359,6 +2359,57 @@ test('R2 m3: unseatNPC pushes a loose swivel chair back, never a fixed one', () 
     }
 });
 
+// A seated NPC who turns hostile (punched) stands at his stand spot, not on the seat centre, so the
+// 32 px home-return gate sees a real offset; a knocked-out sitter still stays where he sat (m08 P3a).
+function unseatRig(state) {
+    const rig = labSeatRig(204);
+    const chair = Object.assign(swivel('chair-white-1-rotate', 3), { x: 196, y: 156, width: 16, height: 26, depth: 190, active: true,
+        objectId: 'duty_chair', scaleX: 1, scaleY: 1, displayOriginX: 0, displayOriginY: 0, scene: { textures: { exists: () => false } } });
+    chair.body = { enable: true, immovable: false, offset: { x: 0, y: 18 }, width: 16, height: 8, velocity: { x: 0, y: 0 },
+        x: 196, y: 176, setVelocity(x, y) { this.velocity.x = x; this.velocity.y = y; }, reset() {} };
+    window.rooms = { open_plan: { objects: { duty_chair: chair } } };
+    Object.assign(rig.sprite.body, { setSize() {}, setOffset() {} });
+    rig.behavior._seat = { chair, seat: seating.seatSpec(chair), facing: 'east', homeFacing: 'east', place: 0, facePlayer: false,
+        saved: { none: false, immovable: false, chairImmovable: false, w: 20, h: 10, ox: 30, oy: 35 },
+        standAt: { x: 230, y: 172 } };
+    const prev = window.npcHostileSystem;
+    window.npcHostileSystem = { isNPCKO: () => !!state.ko };
+    if (state.hostile) rig.behavior.hostile = true;
+    const restore = rig.restore;
+    rig.restore = () => { window.npcHostileSystem = prev; restore(); };
+    return rig;
+}
+
+test('seated NPC turned hostile: unseat steps him to the stand spot (not left on the seat centre)', () => {
+    const rig = unseatRig({ hostile: true });
+    try {
+        seating.unseatNPC(rig.behavior);
+        assert.ok(rig.behavior._seatMove, 'a stand-spot step is under way');
+        assert.deepEqual(rig.behavior._seatMove.target, { x: 230, y: 172 });
+    } finally { rig.restore(); }
+    const inst = unseatRig({ hostile: true });
+    try {
+        seating.unseatNPC(inst.behavior, { instant: true });
+        assert.deepEqual([inst.sprite.x, inst.sprite.y], [230, 172], 'instant: lands on the stand spot');
+        assert.equal(inst.behavior._seatTried, true, 'and a hostile NPC does not sit back down');
+    } finally { inst.restore(); }
+});
+
+test('seated NPC knocked out: unseat leaves him where he sat', () => {
+    const rig = unseatRig({ ko: true });
+    try {
+        seating.unseatNPC(rig.behavior);
+        assert.equal(rig.behavior._seatMove, undefined, 'no step');
+    } finally { rig.restore(); }
+    const inst = unseatRig({ ko: true, hostile: true });
+    try {
+        seating.unseatNPC(inst.behavior, { instant: true });
+        assert.notDeepEqual([inst.sprite.x, inst.sprite.y], [230, 172]);
+        assert.equal(inst.sprite.x, 204, 'still on the seat centre x');
+        assert.ok(Number.isFinite(inst.sprite.y));
+    } finally { inst.restore(); }
+});
+
 test('R2 m3: a punch cone over a fixed chair calls no kick; over a loose one it does', async () => {
     const { PlayerCombat } = await import('../../public/break_escape/js/systems/player-combat.js');
     const saved = { player: window.player, chairs: window.chairs, rooms: window.rooms };

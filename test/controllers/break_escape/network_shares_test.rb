@@ -207,6 +207,23 @@ module BreakEscape
       assert_equal true, body['success'], body.inspect
     end
 
+    # fix 10b (mutation check): a take from a share folder that is still locked answers as an invented
+    # id even when the share is admitted, so a guessed id cannot confirm the file is there.
+    test 'a take from a locked folder in an admitted share answers exactly as an invented id' do
+      build_network_game
+      plant_office
+      sign_in('lena_pc', 'lfox', NS::LENA_PASSWORD, foothold: OFFICE)
+      add_item('text_file', 'no_such_item_x1', 'Nothing', source_resource_id: 'ledger_archive', transfer: 'copy')
+      invented = answer_for('no_such_item_x1')
+      add_item('text_file', 'yearend_report', NS::YEAREND_REPORT_NAME, source_resource_id: 'ledger_archive', transfer: 'copy')
+      assert_equal invented, answer_for('yearend_report')
+      assert_not_includes Array(state['inventory']).map { |i| i['id'] }, 'yearend_report'
+      unlock_object('ledger_yearend', 'pin', NS::YEAREND_PIN)
+      assert_response :success
+      body = add_item('text_file', 'yearend_report', NS::YEAREND_REPORT_NAME, source_resource_id: 'ledger_archive', transfer: 'copy')
+      assert_equal true, body['success'], body.inspect
+    end
+
     test 'POST /unlock with method unlocked on a share admitted to no source writes nothing' do
       build_network_game
       plant_office

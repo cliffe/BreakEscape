@@ -101,8 +101,13 @@ module BreakEscape
       get "/break_escape/games/#{@game.id}/container/jake_pc", as: :json
       assert_response :forbidden
       assert_no_secrets('/container/jake_pc signed out')
+      # a profile folder with no session is hidden: it answers as an invented id, status and body (fix 10)
+      get "/break_escape/games/#{@game.id}/container/no_such_folder", as: :json
+      assert_response :not_found
+      invented = response.body.sub('no_such_folder', 'X')
       get "/break_escape/games/#{@game.id}/container/jake_files_content_1", as: :json
-      assert_response :forbidden
+      assert_response :not_found
+      assert_equal invented, response.body.sub('jake_files_content_1', 'X')
       assert_no_secrets('/container/jake_files_content_1 signed out')
     end
 

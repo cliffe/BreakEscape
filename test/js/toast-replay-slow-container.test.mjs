@@ -59,7 +59,7 @@ put('systems/ui-sounds.js', 'export function playUISound() {}\n');
 put('minigames/biometrics/fingerprint-reader-minigame.js', 'export function startFingerprintReader() {}\n');
 put('minigames/ble-scanner/ble-scanner-minigame.js', 'export function applyBlePairEffects() {}\n');
 put('systems/lockpick-catch.js', 'export function catchLockpickInView() { return false; } export function anyKeyMightFitLock() { return true; } export function lockKeyPinsOf() { return undefined; }\n');
-put('utils/locked-hint.js', ['appendLockedHint', 'appendRfidReaderCue', 'rfidReaderCueDuration', 'lockedHintDuration', 'showLockedHintToast', 'doorRefusalTitle'].map((n) => `export function ${n}() {}`).join('\n'));
+put('utils/locked-hint.js', ['appendLockedHint', 'appendRfidReaderCue', 'rfidReaderCueDuration', 'lockedHintDuration', 'showLockedHintToast', 'doorRefusalTitle', 'lockItemId'].map((n) => `export function ${n}() {${n === 'lockItemId' ? ' return null;' : ''} }`).join('\n'));
 put('utils/lock-scope-refusal.js', 'export async function unlockWithRouteRoomRetry() { return {}; }\n');
 put('utils/remote-host-text.js', ['remoteOffMessage', 'notRespondingMessage', 'unreachableMessage'].map((n) => `export function ${n}() {}`).join('\n'));
 put('utils/display-dashes.js', 'export const displayDashes = (s) => s;\n');

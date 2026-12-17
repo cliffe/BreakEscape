@@ -1,0 +1,1 @@
+{"inkVersion":21,"root":[[["done",{"#n":"g-0"}],null],"done",{"start":[["#","^speaker:npc","/#","^Morning. I'm only here to keep the room looking lived in.","\n","ev","str","^Fair enough.","/str","/ev",{"*":".^.c-0","flg":4},{"c-0":["^ ","#","^exit_conversation","/#","\n","#","^speaker:npc","/#","^Cheers.","\n","end",null]}],null]}],"listDefs":{}}
