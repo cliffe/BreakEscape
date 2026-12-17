@@ -980,7 +980,7 @@ export class PhoneChatMinigame extends MinigameScene {
         const TYPING_DELAY_MS  = 1000;
         const INTER_MESSAGE_MS = 400;
         const delay = ms => this._pace(ms);
-        this._resetSkip();
+        const batch = this._beginBatch();
 
         // If story has ended with no messages, end conversation immediately (unless the step places a
         // call: #place_call is checked once the lines have shown, before the story-end checks)
@@ -1042,11 +1042,11 @@ export class PhoneChatMinigame extends MinigameScene {
         for (let i = 0; i < accumulatedMessages.length; i++) {
             const message = accumulatedMessages[i];
             if (!message.trim()) continue;
-            if (!(await this._showStoryLine(message, this._scaledPause(TYPING_DELAY_MS), deliveries?.[i] || null))) { this._resetSkip(); return; }
+            if (!(await this._showStoryLine(message, this._scaledPause(TYPING_DELAY_MS), deliveries?.[i] || null))) { this._resetSkip(batch); return; }
             this._pendingNpcMessages.shift();
             if (i < accumulatedMessages.length - 1) await delay(this._scaledPause(INTER_MESSAGE_MS));
         }
-        this._resetSkip();
+        this._resetSkip(batch);
         this._pendingNpcMessages = [];
 
         // #place_call: the thread dials (after the lines, before the exit and story-end checks)
@@ -1113,8 +1113,23 @@ export class PhoneChatMinigame extends MinigameScene {
         });
     }
 
-    _resetSkip() {
+    /**
+     * Start a batch of lines: clear the skip state and return the batch's token. A batch ends with
+     * _resetSkip(token); a stale batch (its thread closed or swapped, a newer batch running)
+     * holds an old token, so its reset does nothing (review R1 m5).
+     */
+    _beginBatch() {
+        this._resetSkip();
+        return this._skipBatch;
+    }
+
+    /** Clear the skip state. With a batch token, only when that batch is still the current one. */
+    _resetSkip(batch) {
+        if (batch !== undefined && batch !== this._skipBatch) return;
+        this._skipBatch = (this._skipBatch || 0) + 1;   // any older batch's token is stale from here
         this._skipAll = false;
+        this._voiceSkipPresses = 0;   // the voiced-call press count is per batch too
+        this.ui?.setVoiceSkipHint?.(false);
         this._paceWake?.();   // a wait left running by a closed thread ends now
         this.ui?.setInstantType?.(false);
         // A batch left early (thread closed or swapped) must not leave its typing rate or cue behind
@@ -1127,8 +1142,9 @@ export class PhoneChatMinigame extends MinigameScene {
      * a line types: the line finishes now. A press during the indicator or pause (or a later
      * one): skip-all, so the remaining lines appear whole with no waits and the choices come
      * at once. Returns true if it acted. Never touches audio itself: a voiced line speaks after
-     * its text. The click also skips a playing clip through the click-to-skip-voice handler on
-     * the same element, and _onSkipKey does the same for Space and Enter, so keys match clicks.
+     * its text. A click on a voiced thread also counts as a skip press through the voice click
+     * handler on the same element (_onVoiceClick, _onVoiceSkipPress), and _onSkipKey runs
+     * _onVoiceSkipPress for Space and Enter, so keys match clicks.
      */
     _onSkipPress() {
         if (!this.ui?.isTerminalTheme) return false;
@@ -1137,17 +1153,78 @@ export class PhoneChatMinigame extends MinigameScene {
             this.ui.skipTypewriter();
             return true;
         }
+        this._engageSkipAll();
+        return true;
+    }
+
+    /** Skip-all: no more waits, lines whole at once, and (voiced threads) no more clips. Lasts until _resetSkip. */
+    _engageSkipAll() {
         this._skipAll = true;
-        this.ui.setInstantType(true);
-        this.ui.skipTypewriter();
+        this.ui?.setVoiceSkipHint?.(false);
+        this.ui?.setInstantType?.(true);
+        this.ui?.skipTypewriter?.();
         this._paceWake?.();
+    }
+
+    /**
+     * Skip press (click on the thread, Space, Enter or a tap) on a voiced thread. A press counts
+     * when a clip is playing, or, off the terminal theme (which has its own wait handling in
+     * _onSkipPress), when it lands in the wait between two voiced lines. Within one batch of
+     * lines (from _presentOutput or handleChoice start to _resetSkip):
+     *   first counted press  - stops the clip (or ends the wait): the next line comes, as it always did.
+     *   second counted press - skip-all (_engageSkipAll): the clip stops and every remaining line of the
+     *                          batch is shown at once with no waits and no clips, then the choices appear.
+     * "Second" is any second counted press in the batch, however many lines apart. The count resets
+     * with _skipAll (a choice, a new thread, a close). The lines are still added to the thread and the
+     * history by _showStoryLine, and the batch's tags were run before the lines, so nothing is lost.
+     * @returns {boolean} true if the press did something
+     */
+    _onVoiceSkipPress() {
+        if (!isVoicedCall(this.params)) {
+            // A speaking terminal that is not a voiced call keeps its old rule: a press skips the clip
+            // only; skip-all there comes from _onSkipPress (the wait between lines) alone (review R1 M1)
+            if (!this._callVoice?.active) return false;
+            this._callVoice.skip();
+            return true;
+        }
+        if (this._skipAll) {
+            // already skipping everything: just make sure no clip is left playing
+            if (this._callVoice?.active) { this._callVoice.skip(); return true; }
+            return false;
+        }
+        const clip = !!this._callVoice?.active;
+        const waiting = !clip && !this.ui?.isTerminalTheme && !!this._paceWake;
+        if (!clip && !waiting) return false;
+        this._voiceSkipPresses = (this._voiceSkipPresses || 0) + 1;
+        if (this._voiceSkipPresses >= 2) this._engageSkipAll();
+        else this.ui?.setVoiceSkipHint?.(true);   // tell the player what a second press does
+        if (clip) this._callVoice.skip();
+        else this._paceWake?.();
         return true;
     }
 
     /**
-     * Space or Enter acts like a click on the thread: it stops a playing voice clip (when the
-     * call is voiced, in the terminal theme or on the call screen) and then runs the same skip
-     * press (terminal theme only). Ignored while the thread is not on top,
+     * A click on the thread counts as a skip press, except one on a link or control, one that ends a
+     * text selection, or one on the scrollbar (the container itself, past its content width).
+     * Off a voiced call it is the old plain click: skip the playing clip (review R1 m2).
+     */
+    _onVoiceClick(e) {
+        if (isVoicedCall(this.params)) {
+            const t = e?.target;
+            if (t?.closest?.('a, button, [role="button"]')) return;
+            const sel = globalThis.window?.getSelection?.();
+            if (sel && !sel.isCollapsed && String(sel).length) return;
+            const box = this.ui?.elements?.messagesContainer;
+            if (t && t === box && (e.offsetX > box.clientWidth || e.offsetY > box.clientHeight)) return;
+        }
+        this._onVoiceSkipPress();
+    }
+
+    /**
+     * Space or Enter acts like a click on the thread: it runs the voice skip press (_onVoiceSkipPress:
+     * stops a playing clip or ends the wait between voiced lines, and the second press in a batch
+     * is skip-all; on a voiced call, in the terminal theme or on the call screen) and then the
+     * terminal skip press (_onSkipPress, terminal theme only). Ignored while the thread is not on top,
      * with modifier keys held, on key repeat, or when focus is in a field or button. Swallows
      * the key only when it did something.
      */
@@ -1160,8 +1237,7 @@ export class PhoneChatMinigame extends MinigameScene {
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON' || t?.isContentEditable) return;
         const a = document.activeElement;
         if (a && a !== t && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable)) return;
-        const clip = !!this._callVoice?.active;
-        if (clip) this._callVoice.skip();   // as the click does on a voiced thread
+        const clip = this._onVoiceSkipPress();   // as the click does on a voiced thread
         if (this._onSkipPress() || clip) { e.preventDefault(); e.stopPropagation(); }
     }
 
@@ -1536,6 +1612,9 @@ export class PhoneChatMinigame extends MinigameScene {
      * @param {string} raw - the line as printed (its entry in _pendingNpcMessages)
      */
     async _speakCallLine(line, raw, { preloaded = false, delivery = null, together = false } = {}) {
+        // Skip-all (a second press in this batch): the line is on screen, no more clips. Voiced calls
+        // only: a speaking terminal keeps its old rule, where its skip-all left later clips playing.
+        if (this._skipAll && isVoicedCall(this.params)) return;
         // Only the call's own lines: a hub reply or text after the call stays silent (F20).
         // A preloaded opening came from a throwaway story, so it was never noted as one.
         if (!preloaded && this.conversation?.callKnots && !this.conversation.isCallLine(raw)) return;
@@ -1545,7 +1624,7 @@ export class PhoneChatMinigame extends MinigameScene {
         if (!voice) return;
         if (!this._callVoice) {
             this._callVoice = new PhoneCallVoice(new TTSManager());
-            this.addEventListener(this.ui.elements.messagesContainer, 'click', () => this._callVoice?.skip());
+            this.addEventListener(this.ui.elements.messagesContainer, 'click', (e) => this._onVoiceClick(e));
         }
         // The line is in the history now, so a close while it plays must not flush it
         // again. Off the pending list while it plays; back after, for the caller's shift.
@@ -1555,6 +1634,10 @@ export class PhoneChatMinigame extends MinigameScene {
         const mine = !together && pending && pending[0] === raw.trim() ? pending.shift() : null;
         const run = this._typeoutRun;
         await whenSessionOverlayClosed();
+        if (this._skipAll && isVoicedCall(this.params)) {   // skip-all engaged under the session overlay
+            if (mine !== null && run === this._typeoutRun && this._pendingNpcMessages === pending) pending.unshift(mine);
+            return;
+        }
         this.ui?.setCallSpeaking?.(true);
         try {
             await this._callVoice?.speak(voice.speakerId, voice.text, this.npcManager.getNPC(voice.speakerId)?.voice?.fx || null,
@@ -1589,12 +1672,27 @@ export class PhoneChatMinigame extends MinigameScene {
      */
     async _speakPreloadedOpening(messages) {
         const run = this._typeoutRun;
-        for (const msg of messages) {
-            if (!this.isConversationActive || run !== this._typeoutRun) return;
-            if (msg.type !== 'npc') continue;
-            try { await this._speakCallLine(msg, msg.text, { preloaded: true, delivery: deliveryFromTags(msg.deliveryTags) }); }
-            catch (e) { console.warn('⚠️ opening line voice failed:', e?.message); return; }
+        const opening = this._openingRun = (this._openingRun || 0) + 1;   // _stopOpening (a choice) bumps it
+        try {
+            for (const msg of messages) {
+                if (!this.isConversationActive || run !== this._typeoutRun || opening !== this._openingRun) return;
+                if (msg.type !== 'npc') continue;
+                try { await this._speakCallLine(msg, msg.text, { preloaded: true, delivery: deliveryFromTags(msg.deliveryTags) }); }
+                catch (e) { console.warn('⚠️ opening line voice failed:', e?.message); return; }
+            }
+        } finally {
+            // The opening is not a batch, so nothing else ends its skip state: with the opening over and the
+            // choices up, "skip to the choices" must go. Only if this opening is still the live one (a choice,
+            // a close or a swap already reset or replaced the state).
+            if (opening === this._openingRun && run === this._typeoutRun) this._resetSkip();
         }
+    }
+
+    /** A choice was taken: the preloaded opening speaks no more, and its clip in flight stops. */
+    _stopOpening() {
+        if (this._openingRun === undefined) return;
+        this._openingRun++;
+        if (this._callVoice?.active) this._callVoice.skip();
     }
 
     /**
@@ -1610,6 +1708,7 @@ export class PhoneChatMinigame extends MinigameScene {
             if (!voice) return;
             if (!this._callVoice) {
                 this._callVoice = new PhoneCallVoice(new TTSManager());
+                // Plain skip on purpose (review R1 m6): an outcome line is voiced after the batch, and not reachable as the first voice
                 this.addEventListener(this.ui.elements.messagesContainer, 'click', () => this._callVoice?.skip());
             }
             this.ui?.setCallSpeaking?.(true);
@@ -1716,7 +1815,7 @@ export class PhoneChatMinigame extends MinigameScene {
         const TYPING_DELAY_MS  = 1000;
         const INTER_MESSAGE_MS = 400;
         const delay = ms => this._pace(ms);
-        this._resetSkip();
+        const batch = this._beginBatch();
 
         // A choice taken while the first-open typeout still runs: the rest of the opening appears
         // at once and its clip stops, then the reply follows. No line is lost and two typewriters
@@ -1759,6 +1858,10 @@ export class PhoneChatMinigame extends MinigameScene {
             }
             if (!taken) return;
         }
+
+        // The choice is taken: a voiced call's opening clips end with it (they would play inside the reply).
+        // After the invalid-index and "kept" returns above, so a choice not taken leaves the opening playing.
+        this._stopOpening();
 
         console.log(`👆 Player chose: ${choiceText}`);
 
@@ -1896,11 +1999,11 @@ export class PhoneChatMinigame extends MinigameScene {
         for (let i = 0; i < accumulatedMessages.length; i++) {
             const message = accumulatedMessages[i];
             if (!message.trim()) continue;
-            if (!(await this._showStoryLine(message, this._scaledPause(TYPING_DELAY_MS), accumulatedDeliveries[i] || null))) { this._resetSkip(); return; }
+            if (!(await this._showStoryLine(message, this._scaledPause(TYPING_DELAY_MS), accumulatedDeliveries[i] || null))) { this._resetSkip(batch); return; }
             this._pendingNpcMessages.shift();
             if (i < accumulatedMessages.length - 1) await delay(this._scaledPause(INTER_MESSAGE_MS));
         }
-        this._resetSkip();
+        this._resetSkip(batch);
         this._pendingNpcMessages = [];
 
         // #place_call: the thread dials (after the lines, before the exit and story-end checks)

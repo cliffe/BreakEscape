@@ -88,7 +88,7 @@ function minigameForCall(spoken) {
     const mg = {
         params: { voiced: true }, currentNPCId: 'agent', isConversationActive: true, _typeoutRun: 1,
         _pendingNpcMessages: [], conversation: {}, ui: { elements: { messagesContainer: {} }, setCallSpeaking() {} },
-        addEventListener() {}
+        addEventListener() {}, _resetSkip() {}
     };
     mg._speakCallLine = method('_speakCallLine', deps);
     mg._speakPreloadedOpening = method('_speakPreloadedOpening', deps);
@@ -207,7 +207,7 @@ test('a reopened voiced call hands each fresh line\'s note to the line it types 
     const shown = [];
     const deps = { processGameActionTags() {}, deliveryFromTags };
     const mg = {
-        _resetSkip() {}, _setBatchBudget() {}, _setRepliesCue() {}, _scaledPause: (ms) => ms, _pace: () => Promise.resolve(),   // skip helpers (real ones need the browser timers)
+        _resetSkip() {}, _beginBatch() { return 0; }, _stopOpening() {}, _setBatchBudget() {}, _setRepliesCue() {}, _scaledPause: (ms) => ms, _pace: () => Promise.resolve(),   // skip helpers (real ones need the browser timers)
         currentNPCId: 'agent', isConversationActive: true, _pendingNpcMessages: [],
         ui: { showNotification() {}, addChoices() {} },
         async _showStoryLine(raw, delay, delivery) { shown.push({ raw, delivery }); return true; },

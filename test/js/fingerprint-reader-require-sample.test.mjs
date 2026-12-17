@@ -22,7 +22,8 @@ const stubs = {
     '../dusting/fingerprint-generator.js': dataUrl('export const generatePrint = () => ({}); export const drawPrint = () => {}; export const patternForOwner = () => "loop";'),
     './fingerprint-reader-helpers.js': abs('minigames/biometrics/fingerprint-reader-helpers.js'),
     './fingerprint-art.js': dataUrl('export const applyArtSlot = () => {};'),
-    '../../utils/display-dashes.js': dataUrl('export const displayDashes = (s) => s;')
+    '../../utils/display-dashes.js': dataUrl('export const displayDashes = (s) => s;'),
+    '../../utils/locked-hint.js': abs('utils/locked-hint.js')
 };
 let src = readFileSync(join(js, 'minigames/biometrics/fingerprint-reader-minigame.js'), 'utf8');
 for (const [spec, url] of Object.entries(stubs)) {

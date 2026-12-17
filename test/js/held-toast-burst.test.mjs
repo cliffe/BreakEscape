@@ -19,7 +19,7 @@ const notifSrc = readFileSync(join(js, 'systems/notifications.js'), 'utf8')
     .split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)
     .split("'../ui/modal-stack.js'").join(`'${dataUrl('export const registerModal = () => () => {};')}'`)
     .split("'../utils/overlay-open.js'").join(`'${dataUrl(overlaySrc)}'`);
-const { showNotification, dropAgedFeedback, collapseHeldNotifications, isFeedbackToast, FEEDBACK_MAX_HELD_MS } = await import(dataUrl(notifSrc));
+const { showNotification, dropAgedFeedback, collapseHeldNotifications, isFeedbackToast, FEEDBACK_MAX_HELD_MS, dropHeldUnlockFeedback, isQueuedDuplicate } = await import(dataUrl(notifSrc));
 
 const entry = (title, type = 'success', options = {}, heldAt = 0) => {
     const e = [`msg ${title}`, type, title, 5000, false, options];
@@ -50,6 +50,106 @@ test('a non-feedback toast is kept whatever its age', () => {
         entry('Locked', 'warning', { kind: 'feedback' }, 0), entry('Oops', 'error', {}, 0), fb('Old feedback', 0)];
     assert.equal(dropAgedFeedback(q, now), 1);
     assert.deepEqual(q.map((e) => e[2]), ['Task Complete', 'Objective Updated', 'Locked', 'Oops']);
+});
+
+test('fix 6 R3: reopening an unlocked item drops a held unlock reaction, and only those', () => {
+    const tagged = (title, itemId) => entry(title, 'success', { kind: 'feedback', itemId }, 0);
+    const q = [tagged('PIN Accepted', 'pc1'), fb('Note Added'), entry('Task Complete', 'success', {}, 0),
+        entry('PIN Accepted', 'success', {}, 0), tagged('Unlock Successful', 'pc1')];
+    assert.equal(dropHeldUnlockFeedback(q, 'pc1'), 2);
+    assert.deepEqual(q.map((e) => e[2]), ['Note Added', 'Task Complete', 'PIN Accepted']);
+    // fix 7 R3: a held unlock toast for another item survives, and so does an untagged one
+    const other = [tagged('PIN Accepted', 'safe2'), fb('PIN Accepted'), tagged('PIN Accepted', 'pc1')];
+    assert.equal(dropHeldUnlockFeedback(other, 'pc1'), 1);
+    assert.deepEqual(other.map((e) => e[5].itemId), ['safe2', undefined]);
+    assert.equal(dropHeldUnlockFeedback(other, null), 0, 'no item id: no drop');
+    // unlock-system.js asks for it whenever it sees an item that is already unlocked
+    const src = readFileSync(join(js, 'systems/unlock-system.js'), 'utf8');
+    assert.equal(src.split('window.dropHeldUnlockFeedback?.(lockItemId(lockable))').length - 1, 4, 'both already-unlocked branches of handleUnlock, plus the two container opening paths of unlockTarget (fix 10)');
+});
+
+test('fix 8 R1: every unlock toast of every kind is tagged, so a reopen drops it', () => {
+    const tagged = (title, itemId) => entry(title, 'success', { kind: 'feedback', itemId }, 0);
+    // A held password toast for the reopened item goes; another item's survives, whatever the kind
+    for (const title of ['Password Accepted', 'Biometric Unlock Successful', 'Access Granted', 'Lockpicking', 'Lock Picked', 'Unlock Successful']) {
+        const q = [tagged(title, 'folderA'), tagged(title, 'folderB')];
+        assert.equal(dropHeldUnlockFeedback(q, 'folderA'), 1, title);
+        assert.deepEqual(q.map((e) => e[5].itemId), ['folderB'], title);
+    }
+    // Every raise of one of those titles in the unlock paths carries the same id the drop uses (fix 9: one helper)
+    const idExpr = /itemId: lockItemId\((this\.)?lockable\)/;
+    const titlesRe = /'(PIN Accepted|Password Accepted|Unlock Successful|Lockpicking|Lock Picked|Access Granted|Biometric Unlock Successful)'/;
+    let seen = 0;
+    for (const file of ['systems/unlock-system.js', 'systems/minigame-starters.js', 'minigames/biometrics/fingerprint-reader-minigame.js']) {
+        const src = readFileSync(join(js, file), 'utf8');
+        for (const m of src.matchAll(/gameAlert\??\.?\(([\s\S]*?)\);/g)) {
+            const args = m[1];
+            if (!titlesRe.test(args) || !/'success'/.test(args)) continue;
+            assert.match(args, idExpr, `${file}: ${args.slice(0, 60)}`);
+            seen++;
+        }
+    }
+    assert.ok(seen >= 14, `found the unlock toast sites (${seen})`);
+});
+
+// fix 9 m1: a door sprite has no scenarioData id (doors.js sets only doorProperties), so its toasts
+// were tagged null and a reopen never dropped them. lockItemId keys the doorway instead.
+test('fix 9 m1: lockItemId keys objects by id and doors by doorway', async () => {
+    const { lockItemId } = await import(dataUrl(readFileSync(join(js, 'utils/locked-hint.js'), 'utf8')));
+    assert.equal(lockItemId({ scenarioData: { id: 'safe1' } }), 'safe1');
+    assert.equal(lockItemId({ id: 'keypad2' }), 'keypad2');
+    assert.equal(lockItemId({}), null);
+    assert.equal(lockItemId(null), null);
+    const doorA = { doorProperties: { roomId: 'lobby', connectedRoom: 'office', direction: 'north' } };
+    const doorB = { doorProperties: { roomId: 'lobby', connectedRoom: 'vault', direction: 'east' } };
+    assert.equal(lockItemId(doorA), 'door:lobby:office');
+    assert.notEqual(lockItemId(doorA), lockItemId(doorB));
+    // fix 10 n1: the far side of the same doorway (rooms swapped, opposite direction) keys the same
+    assert.equal(lockItemId(doorA), lockItemId({ doorProperties: { roomId: 'office', connectedRoom: 'lobby', direction: 'south' } }), 'both sides share one key');
+    assert.equal(lockItemId(doorA), lockItemId({ doorProperties: { ...doorA.doorProperties } }), 'the same doorway keys the same');
+});
+
+// fix 10 item 7: the desktop or container opening is the feedback. Source-level, as the 'both
+// already-unlocked branches' check above: both container opening paths drop this item's held
+// unlock toast just before handleContainerInteraction, and the door branch of unlockTarget does not.
+test('fix 10: unlockTarget drops the held unlock toast when it opens a desktop or container, not for a door', () => {
+    const src = readFileSync(join(js, 'systems/unlock-system.js'), 'utf8');
+    const drop = 'window.dropHeldUnlockFeedback?.(lockItemId(lockable))';
+    const start = src.indexOf('export function unlockTarget(');
+    const body = src.slice(start);
+    const doorEnd = body.indexOf('} else {\n        // Handle item unlocking');
+    assert.ok(doorEnd > 0, 'found the door/item split');
+    assert.equal(body.slice(0, doorEnd).includes(drop), false, 'a door unlock keeps its toast');
+    const opens = body.split('window.handleContainerInteraction(lockable);');
+    assert.equal(opens.length, 3, 'two container opening paths');
+    assert.ok(opens[0].slice(-400).includes(drop), 'desktop/container path 1 drops before it opens');
+    assert.ok(opens[1].slice(-400).includes(drop), 'path 2 drops before it opens');
+});
+
+test('fix 10: a held "Password Accepted" for the opened PC is dropped; a door toast and another item stay', () => {
+    const tagged = (title, itemId) => entry(title, 'success', { kind: 'feedback', itemId }, 0);
+    const q = [tagged('Password Accepted', 'pcC'), tagged('Access Granted', 'door:lobby:office'), tagged('PIN Accepted', 'safe9')];
+    assert.equal(dropHeldUnlockFeedback(q, 'pcC'), 1);
+    assert.deepEqual(q.map((e) => e[5].itemId), ['door:lobby:office', 'safe9']);
+});
+
+test('fix 9 m1: a held door "Access Granted" is dropped on the reopened door only; two doors are not duplicates', async () => {
+    const { lockItemId } = await import(dataUrl(readFileSync(join(js, 'utils/locked-hint.js'), 'utf8')));
+    const doorA = lockItemId({ doorProperties: { roomId: 'lobby', connectedRoom: 'office', direction: 'north' } });
+    const doorB = lockItemId({ doorProperties: { roomId: 'lobby', connectedRoom: 'vault', direction: 'east' } });
+    const tagged = (title, itemId) => entry(title, 'success', { kind: 'feedback', itemId }, 0);
+    const q = [tagged('Access Granted', doorA), tagged('Access Granted', doorB)];
+    assert.equal(dropHeldUnlockFeedback(q, doorA), 1);
+    assert.deepEqual(q.map((e) => e[5].itemId), [doorB], "the other door's toast survives");
+    const held = [tagged('Access Granted', doorA)];
+    assert.equal(isQueuedDuplicate(held, 'msg Access Granted', 'success', 'Access Granted', { kind: 'feedback', itemId: doorB }), false);
+    assert.equal(isQueuedDuplicate(held, 'msg Access Granted', 'success', 'Access Granted', { kind: 'feedback', itemId: doorA }), true);
+});
+
+test('fix 8 R5: two held toasts with the same words for different items are not duplicates', () => {
+    const q = [entry('Correct PIN!', 'success', { kind: 'feedback', itemId: 'a' }, 0)];
+    assert.equal(isQueuedDuplicate(q, 'msg Correct PIN!', 'success', 'Correct PIN!', { kind: 'feedback', itemId: 'b' }), false);
+    assert.equal(isQueuedDuplicate(q, 'msg Correct PIN!', 'success', 'Correct PIN!', { kind: 'feedback', itemId: 'a' }), true);
 });
 
 test('four toasts or fewer pass unchanged', () => {
@@ -290,7 +390,7 @@ test('m3: call-site tags: gifts and mid-chat lines are not feedback, the notes l
     for (const l of lineWith('systems/npc-game-bridge.js', "'Note Added'")) assert.doesNotMatch(l, /kind: 'feedback'/, 'NPC note gift');
     for (const l of lineWith('minigames/person-chat/person-chat-conversation.js', "'Access Granted'")) assert.doesNotMatch(l, /kind: 'feedback'/, 'mid-chat door');
     for (const l of lineWith('systems/interactions.js', 'added to inventory. You can now use it to pick locks.')) assert.doesNotMatch(l, /kind: 'feedback'/, 'lockpick line');
-    assert.ok(lineWith('systems/unlock-system.js', "'Access Granted', 3000").some((l) => l.includes("late ? {} : { kind: 'feedback', immediate: true }")), 'late RFID line is untagged, early one tagged');
+    assert.ok(lineWith('systems/unlock-system.js', "'Access Granted', 3000").some((l) => l.includes("late ? {} : { kind: 'feedback', immediate: true,")), 'late RFID line is untagged, early one tagged');
     const notes = lineWith('minigames/notes/notes-minigame.js', "'Note added to inventory'");
     assert.ok(notes.length >= 2 && notes.every((l) => /kind: 'feedback'/.test(l)), 'both notes-minigame lines tagged');
 });
