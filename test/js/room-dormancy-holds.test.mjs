@@ -103,7 +103,7 @@ test('a mapping that would not fire (spent, cooldown, maxTriggers, false conditi
     teardown();
 });
 
-test('targetKnot, message and askCue mappings are held, not shown, in a dormant room (S3a R1 M4)', () => {
+test('targetKnot and askCue mappings are held, not shown, in a dormant room (S3a R1 M4)', () => {
     const { m, d } = setup();
     const before = JSON.stringify(window.gameState.globalVariables);
     // _buildMappingConfig folds targetKnot into knot, so the held list sees it as knot
@@ -112,8 +112,9 @@ test('targetKnot, message and askCue mappings are held, not shown, in a dormant 
     assert.equal(JSON.stringify(window.gameState.globalVariables), before, 'no global changed');
     assert.equal(m._dormantHeld.get('val')?.size, 1, 'held');
     m._handleEventMapping('val', 'ev', { handlerIndex: 7, once: true, cooldown: 0, askCue: { text: 'hello?' } }, {});
+    // message is a dead key (the config builder never copies it), so it is not held (S4 R1 m5)
     m._handleEventMapping('val', 'ev', { handlerIndex: 8, once: true, cooldown: 0, message: 'psst' }, {});
-    assert.equal(m._dormantHeld.get('val')?.size, 3, 'all three held');
+    assert.equal(m._dormantHeld.get('val')?.size, 2, 'knot and askCue held; message is not a held key');
     d.wake('b');
     assert.equal(m._dormantHeld.get('val')?.size || 0, 0, 'replayed at wake');
     teardown();
