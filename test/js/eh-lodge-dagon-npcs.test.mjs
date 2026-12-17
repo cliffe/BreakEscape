@@ -152,18 +152,23 @@ test('the bark mappings are each tier\'s only mappings, each onceOnly, on the NP
         const n = tier(t);
         assert.equal(n.behavior.eventMappings, undefined, t);
         const ms = n.eventMappings || [];
-        assert.deepEqual(ms.map((m) => m.eventPattern), want[t].map((k) => `npc_phase:ded_l_manifest_${t}:${k}`), t);
+        // The phase barks, then the windup bark last (new mappings go last), scoped to this tier's own id so the
+        // three hidden variants do not bark too (the engine emits one bare hostile_area_windup for every NPC).
+        assert.deepEqual(ms.map((m) => m.eventPattern), [...want[t].map((k) => `npc_phase:ded_l_manifest_${t}:${k}`), 'hostile_area_windup'], t);
         for (const m of ms) {
             assert.equal(m.onceOnly, true, `${t} ${m.eventPattern}`);
-            assert.ok(typeof m.bark === 'string' && m.bark.length > 0 && Object.keys(m).every((k) => ['eventPattern', 'bark', 'onceOnly'].includes(k)), `${t} ${m.eventPattern}`);
+            const keys = m.eventPattern === 'hostile_area_windup' ? ['eventPattern', 'condition', 'bark', 'onceOnly'] : ['eventPattern', 'bark', 'onceOnly'];
+            assert.ok(typeof m.bark === 'string' && m.bark.length > 0 && Object.keys(m).every((k) => keys.includes(k)), `${t} ${m.eventPattern}`);
         }
+        const windup = ms.at(-1);
+        assert.equal(windup.condition, `data.npcId === 'ded_l_manifest_${t}'`, t);
     }
 });
 
 test('a phase entered exists: every mapping names a phase the tier has', () => {
     for (const t of ['waking', 'risen', 'stands']) {
         const count = H.phaseCount(hostileOf(t));
-        for (const m of tier(t).eventMappings) assert.ok(Number(m.eventPattern.split(':')[2]) <= count, `${t} ${m.eventPattern}`);
+        for (const m of tier(t).eventMappings.filter((x) => x.eventPattern.startsWith('npc_phase:'))) assert.ok(Number(m.eventPattern.split(':')[2]) <= count, `${t} ${m.eventPattern}`);
     }
 });
 
