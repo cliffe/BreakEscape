@@ -65,7 +65,7 @@ test('fix 6 R3: reopening an unlocked item drops a held unlock reaction, and onl
     assert.equal(dropHeldUnlockFeedback(other, null), 0, 'no item id: no drop');
     // unlock-system.js asks for it whenever it sees an item that is already unlocked
     const src = readFileSync(join(js, 'systems/unlock-system.js'), 'utf8');
-    assert.equal(src.split('window.dropHeldUnlockFeedback?.(lockItemId(lockable))').length - 1, 2, 'both already-unlocked branches of handleUnlock');
+    assert.equal(src.split('window.dropHeldUnlockFeedback?.(lockItemId(lockable))').length - 1, 4, 'both already-unlocked branches of handleUnlock, plus the two container opening paths of unlockTarget (fix 10)');
 });
 
 test('fix 8 R1: every unlock toast of every kind is tagged, so a reopen drops it', () => {
@@ -102,9 +102,35 @@ test('fix 9 m1: lockItemId keys objects by id and doors by doorway', async () =>
     assert.equal(lockItemId(null), null);
     const doorA = { doorProperties: { roomId: 'lobby', connectedRoom: 'office', direction: 'north' } };
     const doorB = { doorProperties: { roomId: 'lobby', connectedRoom: 'vault', direction: 'east' } };
-    assert.equal(lockItemId(doorA), 'door:lobby:office:north');
+    assert.equal(lockItemId(doorA), 'door:lobby:office');
     assert.notEqual(lockItemId(doorA), lockItemId(doorB));
+    // fix 10 n1: the far side of the same doorway (rooms swapped, opposite direction) keys the same
+    assert.equal(lockItemId(doorA), lockItemId({ doorProperties: { roomId: 'office', connectedRoom: 'lobby', direction: 'south' } }), 'both sides share one key');
     assert.equal(lockItemId(doorA), lockItemId({ doorProperties: { ...doorA.doorProperties } }), 'the same doorway keys the same');
+});
+
+// fix 10 item 7: the desktop or container opening is the feedback. Source-level, as the 'both
+// already-unlocked branches' check above: both container opening paths drop this item's held
+// unlock toast just before handleContainerInteraction, and the door branch of unlockTarget does not.
+test('fix 10: unlockTarget drops the held unlock toast when it opens a desktop or container, not for a door', () => {
+    const src = readFileSync(join(js, 'systems/unlock-system.js'), 'utf8');
+    const drop = 'window.dropHeldUnlockFeedback?.(lockItemId(lockable))';
+    const start = src.indexOf('export function unlockTarget(');
+    const body = src.slice(start);
+    const doorEnd = body.indexOf('} else {\n        // Handle item unlocking');
+    assert.ok(doorEnd > 0, 'found the door/item split');
+    assert.equal(body.slice(0, doorEnd).includes(drop), false, 'a door unlock keeps its toast');
+    const opens = body.split('window.handleContainerInteraction(lockable);');
+    assert.equal(opens.length, 3, 'two container opening paths');
+    assert.ok(opens[0].slice(-400).includes(drop), 'desktop/container path 1 drops before it opens');
+    assert.ok(opens[1].slice(-400).includes(drop), 'path 2 drops before it opens');
+});
+
+test('fix 10: a held "Password Accepted" for the opened PC is dropped; a door toast and another item stay', () => {
+    const tagged = (title, itemId) => entry(title, 'success', { kind: 'feedback', itemId }, 0);
+    const q = [tagged('Password Accepted', 'pcC'), tagged('Access Granted', 'door:lobby:office'), tagged('PIN Accepted', 'safe9')];
+    assert.equal(dropHeldUnlockFeedback(q, 'pcC'), 1);
+    assert.deepEqual(q.map((e) => e[5].itemId), ['door:lobby:office', 'safe9']);
 });
 
 test('fix 9 m1: a held door "Access Granted" is dropped on the reopened door only; two doors are not duplicates', async () => {

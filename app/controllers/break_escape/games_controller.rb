@@ -741,6 +741,12 @@ module BreakEscape
       # Check if container is unlocked (check multiple possible identifiers)
       is_unlocked = check_container_unlocked(container_id, container_data)
 
+      # Fix 10: a folder under a locked or closed ancestor answers as an invented id; a container
+      # the player can see in the room (nothing closed above it) keeps "not unlocked".
+      if container_under_closed_ancestor?(container_data)
+        return render_error("Container not found: #{echo_cut(container_id)}", :not_found)
+      end
+
       unless is_unlocked
         return render_error("Container not unlocked: #{echo_cut(container_id)}", :forbidden)
       end
@@ -3915,6 +3921,31 @@ module BreakEscape
         find_container_recursive(Array(@game.scenario_data['startItemsInInventory']), container_id)
     end
 
+    # Is a locked container, or one behind a closed second step, above this room container?
+    def container_under_closed_ancestor?(container_data)
+      above = nil
+      @game.scenario_data['rooms'].each_value do |room_data|
+        above = ancestors_above(room_data['objects'], container_data, [])
+        break if above
+      end
+      return false if above.blank?
+
+      unlocked = Array(@game.player_state['unlockedObjects'])
+      above.any? { |c| c['locked'] && !unlocked.include?(c['id'] || c['name']) } || @game.behind_closed_step?(above)
+    end
+
+    # The containers above `target` in an object tree, outermost first, or nil when it is not in it.
+    def ancestors_above(objects, target, above)
+      Array(objects).each do |obj|
+        next unless obj.is_a?(Hash)
+        return above if obj.equal?(target) || (target['id'].present? && obj['id'] == target['id'])
+
+        nested = ancestors_above(obj['contents'], target, above + [obj])
+        return nested if nested
+      end
+      nil
+    end
+
     def find_container_recursive(objects, container_id)
       return nil unless objects
 
@@ -4049,7 +4080,8 @@ module BreakEscape
         return :not_found unless @game.session_admits?(located[:scope])
         # Past that, such an object is still no desktop: only a room's sign-in PC is one
         return :unreachable if BreakEscape::Game.login_pc?(located[:object])
-        return :locked unless @game.path_unlocked?(located[:path] + [located[:object]])
+        return :not_found unless @game.path_unlocked?(located[:path])
+        return :locked unless @game.path_unlocked?([located[:object]])
 
         return nil
       end
@@ -4067,9 +4099,11 @@ module BreakEscape
         return :not_found
       end
 
-      unless @game.session_admits?(located[:scope]) && @game.path_unlocked?(located[:path] + [located[:object]])
-        return :locked
-      end
+      # Fix 10: another account's profile folder, and a folder under a closed ancestor, are refused
+      # as an invented id; only the folder's own lock keeps its "not unlocked".
+      return :not_found if located[:scope][:type] == 'profile' && !@game.session_admits?(located[:scope])
+      return :not_found unless @game.path_unlocked?(located[:path])
+      return :locked unless @game.session_admits?(located[:scope]) && @game.path_unlocked?([located[:object]])
       # Keyring K3c (K2 m4): a folder under a sign-in PC is judged by the route the request
       # names, as its desktop is. A named route must pass desktop_request_allowed?; a no-route
       # request at a relay session is refused (the holder's keyboard never reaches the shared
@@ -4679,13 +4713,15 @@ module BreakEscape
       return "Not signed in: #{echo_cut(source_pc_id)}" unless @game.session_identity(pc['id'])
 
       found = @game.find_login_item(pc) { |obj| BreakEscape::ItemIdentity.addressed_by?(obj, item_type, item_id, item_name) }
-      return "Item not found on this PC: #{echo_cut(item_type)}" unless found
+      invented_msg = "Item not found on this PC: #{echo_cut(item_type)}"
+      return invented_msg unless found
 
+      # Fix 10: another account's item and an item in a closed folder answer as an invented id.
       scope = found[:scope]
-      return "Not available to this session: #{echo_cut(item_type)}" unless @game.scope_admitted_by_session?(scope, pc['id'])
+      return invented_msg unless @game.scope_admitted_by_session?(scope, pc['id'])
 
       locked = found[:path].find { |container| container['locked'] && !@game.object_unlocked?(container['id']) }
-      return "Container not unlocked: #{echo_cut(locked['id'])}" if locked
+      return invented_msg if locked
 
       file = found[:object]
       return "Item is not takeable: #{echo_cut(file['name'])}" unless file['takeable']

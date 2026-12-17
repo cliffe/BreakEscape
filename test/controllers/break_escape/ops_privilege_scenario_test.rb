@@ -550,9 +550,14 @@ module BreakEscape
       assert_equal 'user', level
       assert_equal %w[uma_todo], desktop_ids
       body = folder
-      assert_response :forbidden, body.to_s
-      assert_equal 'Container not unlocked: olu_folder', body['error']
+      # fix 10: another account's profile folder answers as an invented id
+      assert_response :not_found, body.to_s
+      assert_equal 'Container not found: olu_folder', body['error']
       refute_includes response.body, 'olu_budget'
+      # byte for byte the answer for an invented id (status and body, bar the echoed id)
+      refused = [response.status, response.body.sub('olu_folder', 'X')]
+      get game_path('container/no_such_folder'), as: :json
+      assert_equal refused, [response.status, response.body.sub('no_such_folder', 'X')]
       assert_empty rows('admin_profile_read')
     end
 
@@ -615,8 +620,8 @@ module BreakEscape
       admin_in('store_pc')
       refute_includes desktop_ids('store_pc'), 'olu_notes'
       folder
-      assert_response :forbidden
-      assert_equal 'Container not unlocked: olu_folder', response.parsed_body['error']
+      assert_response :not_found
+      assert_equal 'Container not found: olu_folder', response.parsed_body['error']
     end
 
     # ---- beats 3 and 4: the keystroke device, keyboard and remote ---------------------------
@@ -879,8 +884,8 @@ module BreakEscape
       remove('kit_stick_a', 'bay_port')
       assert_response :unprocessable_entity
       folder
-      assert_response :forbidden
-      assert_equal 'Container not unlocked: olu_folder', response.parsed_body['error']
+      assert_response :not_found
+      assert_equal 'Container not found: olu_folder', response.parsed_body['error']
       assert_equal before, state.slice('sessions', 'plantedItems', 'footholds', 'inventory')
       assert_empty rows('usb_install_overridden')
       assert_empty rows('admin_profile_read')

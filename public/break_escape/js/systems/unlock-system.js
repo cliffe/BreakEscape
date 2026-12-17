@@ -2045,6 +2045,9 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
                         autoOpen,
                         openScreen: () => {
                             if (!window.handleContainerInteraction) return;
+                            // The desktop or container opening is the feedback: drop this item's held
+                            // "Password Accepted" so it is not replayed after the player closes it (fix 10)
+                            window.dropHeldUnlockFeedback?.(lockItemId(lockable));
                             console.log('Auto-launching container minigame after unlock');
                             window.handleContainerInteraction(lockable);
                         }
@@ -2083,6 +2086,7 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
                 if (autoOpen && window.handleContainerInteraction) window.expectPanelWithin?.(4000);
                 setTimeout(() => {
                     if (autoOpen && window.handleContainerInteraction) {
+                        window.dropHeldUnlockFeedback?.(lockItemId(lockable)); // the opening is the feedback (fix 10)
                         console.log('Auto-launching container minigame after unlock');
                         window.handleContainerInteraction(lockable);
                     }

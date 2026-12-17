@@ -232,6 +232,50 @@ module BreakEscape
       assert_refused_as_invented(game, 'fixed_note')
     end
 
+    # fix 10 (review9 m2): "Container not reached" stays as it was. A gated container the player
+    # unlocked (it is in unlockedObjects) in a room they have not opened is still refused by name.
+    test 'a take from an unlocked gated container in an unopened room answers Container not reached' do
+      vault = { 'type' => 'room_office', 'locked' => true, 'lockType' => 'pin', 'requires' => '9999', 'connections' => {},
+                'objects' => [{ 'type' => 'safe', 'id' => 'vault_safe', 'name' => 'Vault safe', 'locked' => false,
+                                'secondStep' => { 'kind' => 'push', 'owner' => 'amy' },
+                                'contents' => [note('vault_note')] }] }
+      game = make_game([], %w[vault_safe])
+      scenario = game.scenario_data.deep_dup
+      scenario['rooms']['vault'] = vault
+      game.update!(scenario_data: scenario)
+      add(game, { 'type' => 'notes', 'id' => 'vault_note' })
+      assert_response :unprocessable_entity
+      assert_equal 'Container not reached: vault_safe', JSON.parse(response.body)['message']
+      assert_not_includes stored_ids(game), 'vault_note'
+    end
+
+    # fix 10 (review9 m1): GET /container answers a folder under a closed ancestor as an invented id;
+    # a container the player can see in the room keeps its own "not unlocked".
+    def get_container(game, id)
+      get "/break_escape/games/#{game.id}/container/#{id}", as: :json
+      [response.status, response.body]
+    end
+
+    test 'GET container for a folder under a locked ancestor answers exactly as an invented id' do
+      game = make_game(three_levels, %w[desk_pc inner])
+      invented = get_container(game, 'no_such_folder')
+      assert_equal 404, invented.first
+      got = get_container(game, 'inner')
+      assert_equal invented.first, got.first
+      assert_equal invented.last.sub('no_such_folder', 'X'), got.last.sub('inner', 'X')
+      # once the ancestor is open the folder is served
+      opened = make_game(three_levels, %w[desk_pc inner mid])
+      assert_equal 200, get_container(opened, 'inner').first
+    end
+
+    test 'GET container for a locked container in the room keeps its not unlocked answer' do
+      objects = [{ 'type' => 'safe', 'id' => 'wall_safe', 'name' => 'Wall safe', 'locked' => true, 'lockType' => 'pin',
+                   'requires' => '1234', 'contents' => [note('safe_note')] }]
+      status, body = get_container(make_game(objects, []), 'wall_safe')
+      assert_equal 403, status
+      assert_equal 'Container not unlocked: wall_safe', JSON.parse(body)['error']
+    end
+
     test "another game of the same player that unlocked the ancestor does not count" do
       opened = make_game(three_levels, %w[desk_pc inner mid])
       closed = make_game(three_levels, %w[desk_pc inner])

@@ -177,9 +177,19 @@ module BreakEscape
       net_add.call('text_file', 'long_plain', 'n' * 80, source_pc_id: long_pc)
       assert_equal cut('Item is not takeable: ', 'n'), answer_message
       net_add.call('text_file', 'long_in', 'in.txt', source_pc_id: long_pc)
-      assert_equal cut('Container not unlocked: ', 'b'), answer_message
+      # fix 10: an item in a closed folder, and another account's item, answer as an invented id
+      assert_equal 'Item not found on this PC: text_file', answer_message
+      # fix 10: status and body match an invented id on the same path, for an item in a closed
+      # folder and for a profile item of another account
+      net_add.call('text_file', 'no_such_item', 'nothing', source_pc_id: long_pc)
+      invented_pc = [response.status, response.body]
+      net_add.call('text_file', 'long_in', 'in.txt', source_pc_id: long_pc)
+      assert_equal invented_pc, [response.status, response.body], 'closed folder item'
+      net_add.call('text_file', 'fin_note', 'Fin note', source_pc_id: long_pc)
+      assert_equal invented_pc, [response.status, response.body], 'other account item, type as the client sends it'
       net_add.call('u' * 80, 'fin_note', 'Fin note', source_pc_id: long_pc)
-      assert_equal cut('Not available to this session: ', 'u'), answer_message
+      assert_equal cut('Item not found on this PC: ', 'u'), answer_message
+      assert_equal invented_pc.first, response.status, 'other account item'
       net_add.call('text_file', 'long_ok', 'ok.txt', source_pc_id: long_pc, transfer: 'x' * 300)
       assert_equal cut('Invalid transfer: ', 'x'), answer_message
 
@@ -190,7 +200,10 @@ module BreakEscape
       net_add.call('text_file', 'share_plain', 'm' * 80, source_resource_id: 'scanned_inbox')
       assert_equal cut('Item is not takeable: ', 'm'), answer_message
       net_add.call('text_file', 'share_in', 'in.txt', source_resource_id: 'scanned_inbox')
-      assert_equal cut('Container not unlocked: ', 'e'), answer_message
+      assert_equal 'Item not found in scenario: text_file', answer_message
+      closed_share = [response.status, response.body]
+      net_add.call('text_file', 'no_such_item', 'nothing', source_resource_id: 'scanned_inbox')
+      assert_equal [response.status, response.body], closed_share, 'closed share folder item matches an invented id'
       net_add.call('text_file', 'inbox_letter', NetworkModelScenario::INBOX_LETTER_NAME, source_resource_id: 'scanned_inbox', transfer: 'x' * 300)
       assert_equal cut('Invalid transfer: ', 'x'), answer_message
     end

@@ -13,7 +13,7 @@ export function getLockedHint(lockable) {
  * The key an unlock toast is tagged with (options.itemId), so a reopen can drop that item's held
  * "PIN Accepted" and the burst folder keeps two items' toasts apart (pc-return fix 9). An object
  * carries scenarioData.id or an id of its own. A door sprite has neither (doors.js sets only
- * doorProperties), so it is keyed by the doorway: room, room beyond, direction. Null when the
+ * doorProperties), so it is keyed by the doorway: the two rooms, sorted, so either side of the door gives one key. Null when the
  * lockable names nothing, which dropHeldUnlockFeedback and the duplicate check treat as untagged.
  */
 export function lockItemId(lockable) {
@@ -21,7 +21,8 @@ export function lockItemId(lockable) {
     if (own !== null) return own;
     const door = lockable?.doorProperties;
     if (door && (door.roomId || door.connectedRoom)) {
-        return `door:${door.roomId ?? ''}:${door.connectedRoom ?? ''}:${door.direction ?? ''}`;
+        // The room pair is sorted and the direction dropped, so both sides of one doorway share a key.
+        return `door:${[door.roomId ?? '', door.connectedRoom ?? ''].sort().join(':')}`;
     }
     return null;
 }
