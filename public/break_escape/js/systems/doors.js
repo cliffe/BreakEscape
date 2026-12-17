@@ -1109,6 +1109,7 @@ async function handleDoorInteraction(doorSprite) {
         || window.doorGates?.groupAtPosition?.(props.worldX ?? doorSprite.x, props.worldY ?? doorSprite.y, props.direction)
         || null;
     let gateGroup = findGateGroup();
+    let preLoaded = false;     // this click loaded the far room (the gate registered just now)
     let preHandshake = null;   // the 'unlocked' handshake the pre-load below already sent (E1 R2 m3)
     // An unlocked, ungated doorway the player is opening: stamp it so an NPC that wants the same
     // door defers (openRoomForNpc step 3), and wait for an NPC already opening it. The wait is
@@ -1166,6 +1167,7 @@ async function handleDoorInteraction(doorSprite) {
             const pre = await preP;
             if (pre.sent) preHandshake = { response: pre.response };
             gateGroup = findGateGroup();
+            preLoaded = true;
         } finally {
             doorSprite._preLoadInFlight = false;
             if (opEntry && opEntry.preLoad === preP) opEntry.preLoad = null;
@@ -1180,7 +1182,7 @@ async function handleDoorInteraction(doorSprite) {
         // either ends the click, with no credential, request, toast or event. A player
         // outside gets 'pass' or 'denied', used below once the credential is answered.
         const outcome = window.doorGates?.clickOutcome?.(gateGroup, {
-            holdsCredential: false, connectedRoom: props.connectedRoom
+            holdsCredential: false, connectedRoom: props.connectedRoom, untilArrival: preLoaded
         }) || 'denied';
         if (outcome === 'inert_enter') {
             // Outside its live window the gate is an ordinary door from outside too. The room

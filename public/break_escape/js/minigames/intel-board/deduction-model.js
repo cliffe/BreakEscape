@@ -974,8 +974,10 @@ function isAccused(cv, s) {
  * by state, so nothing about a row moves when a member is revealed). Reads only public keys (title, want, room, item),
  * the player's own globals and the server's step ticks, which are the same whoever is in the circle.
  */
-function buildQuestsPage({ ded, g, cv, info, social, questSteps, doomView, itemsHeld }) {
+function buildQuestsPage({ ded, g, cv, info, social, questSteps, doomView, itemsHeld, closed, S }) {
     const Q = QUESTS_STRINGS;
+    // the case is over: the hand-in choice is gone, so no row may still say "Ready to hand over. You cannot take it back."
+    const over = closed === true;
     const people = peopleOf(social);
     const handedIds = Array.isArray(cv.quests) ? cv.quests : [];
     const steps = isObj(questSteps) ? questSteps : {};
@@ -989,7 +991,7 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, doomView, items
         const stamps = questStampsFor(s, g, cv);
         const done = t ? t.filter(Boolean).length : null;
         // a burned or accused member's hand-in is refused by the server, so the row reads closed (plan 4.5)
-        const shut = !handed && !stamps.length && (moodOf(g, s) === 'burned' || isAccused(cv, s));
+        const shut = !handed && !stamps.length && (moodOf(g, s) === 'burned' || isAccused(cv, s) || over);
         const itemOk = !(typeof q.item === 'string' && q.item) || (Array.isArray(itemsHeld) && itemsHeld.includes(q.item));
         let state = 'open';
         if (handed || stamps.length || shut) state = 'closed';
@@ -998,6 +1000,9 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, doomView, items
         rows.push({
             id: s, name: who.name || s, role: who.role || '', staff: !info[s], title: typeof q.title === 'string' ? q.title : '',
             want: typeof q.want === 'string' ? q.want : '', ticks: t, state,
+            // optional plain-words step names (scenario step.label via the public view); null when none is authored
+            stepLabels: Array.isArray(q.stepLabels) && q.stepLabels.some((x) => typeof x === 'string' && x.trim())
+                ? [0, 1].map((i) => (typeof q.stepLabels[i] === 'string' ? q.stepLabels[i].trim() : '')) : null,
             progress: handed ? Q.handed : done === null ? '' : done === 2 ? Q.stepsDone : done === 1 ? Q.stepsSome : Q.stepsNone,
             readyLine: state === 'ready' ? Q.ready : shut ? Q.closed : (!handed && !stamps.length && done === 2 ? Q.bring : null),
             stamps: stamps.map((id) => ({ id, word: stampWord[id] }))
@@ -1015,7 +1020,21 @@ function buildQuestsPage({ ded, g, cv, info, social, questSteps, doomView, items
         summary: readyN ? fillString(Q.summaryReady, { n: readyN }) : openN ? fillString(Q.summaryOpen, { n: openN }) : Q.heading,
         gateLine: gate ? fillString(Q.gate, { n, k: gate }) : null,
         below,
-        keyLines: [Q.keyOne, Q.keyTwo]
+        keyLines: [...(S && typeof S.keyMark === 'string' && S.keyMark ? [S.keyMark] : []), Q.keyOne, Q.keyTwo]
+    };
+}
+
+/**
+ * The casebook legend (opt-in: a case whose strings set legendHeading). One row per slot with the icons the slot can hold and
+ * their words, then the case's own one-line notes. It lists what each icon IS, from the authored clue labels, never whose.
+ * Null when the case sets no heading, so every other game draws nothing new.
+ */
+function legendOf(S, heads) {
+    if (!S || typeof S.legendHeading !== 'string' || !S.legendHeading.trim()) return null;
+    return {
+        heading: S.legendHeading,
+        rows: heads.map((hd) => ({ slot: hd.slot, icon: hd.icon, short: hd.short, label: hd.label, items: hd.supply.map((x) => ({ clue: x.clue, icon: x.icon, alt: x.alt, count: x.count, marked: x.marked })) })),
+        notes: [S.legendStar, S.legendMail, S.legendNew].filter((x) => typeof x === 'string' && x.trim())
     };
 }
 
@@ -1118,7 +1137,8 @@ function buildIconBoard(a) {
         readyAppears: ready !== null && session.readySeen !== true,
         keyHeading: S.keyHeading,
         keyLines,
-        quests: questsOn ? buildQuestsPage({ ded, g, cv, info, social: a.social, questSteps: a.questSteps, itemsHeld: a.itemsHeld, doomView: dv }) : null,
+        quests: questsOn ? buildQuestsPage({ ded, g, cv, info, social: a.social, questSteps: a.questSteps, itemsHeld: a.itemsHeld, doomView: dv, closed, S }) : null,
+        legend: legendOf(S, heads),
         heads,
         rows,
         full: fullRows,

@@ -1,0 +1,7 @@
+{ "steps": [
+ { "note": "R83 (m07 grid lines): flags missing after the abort with the feeders lost; HaX gives the plain lost line and one next step." },
+ { "set": { "breakers_lost": true } },
+ { "set": { "grid_saved": true, "server_hall_reached": true, "inside_reached": true, "endgame_clear": true, "cascade_armed": true, "flag4_submitted": true, "flag1_submitted": true } },
+ { "talk": "phone", "knot": "hub", "picks": ["Where do I stand?"] },
+ { "said": ["The abort's in. Twelve substations are still down, the other hundred and thirty-five are lit.", "Submit the rest, then call me."], "notSaid": ["Grid's held"] }
+]}
