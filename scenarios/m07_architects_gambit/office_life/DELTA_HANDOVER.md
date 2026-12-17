@@ -36,3 +36,11 @@ Branch: feat/m07-office-delta (worktree .claude/worktrees/m07-office-delta), bas
 - Elena: `leash`, `cower`, damage 2, chase 60, plus `fleeSpeed` 120 (m01 precedent; the default 180 outruns the player).
 - Credits: the struck line is "ELENA RODRIGUEZ: Struck at the rack" (no tail, so it is true after she has talked).
 - The cooler's room-tone sound claim was dropped: the cooler preset has no startSound or outputSound.
+
+## Build status (Sonnet build, 2026-12-17)
+- Built per DELTA_PLAN.md slices A and B and the ink edits of slice C (not voiced). Four R2 minors applied: m1 (Elena's block has no chaseSpeed; plan text corrected), m2 (pool line 2 is now "I'm not touching anything on this floor.", true with or without red), m3 (pool line 4 "I'm only saving my work now."; hub repeat opener "Still here? I'm leaving, I promise."), m4 (`elena_struck !== true` condition on the setting row).
+- Build commit `bc8d944de2`; follow-ups: combat golden, node test (`test/js/m07-office-delta.test.mjs`), `m07-ko-checkpoint.test.mjs` (HaX's server_room row is now fifth from last), STORY_FACTS and CONTRACT docs, DELTA_SPOKEN_LINES.md, DELTA_PROOF_RECIPE.md.
+- Gates: validator 0 errors, 35 warnings (baseline 35); `check_mapping_index_drift.rb main` 0 failures; ink compile 10 files, 0 failed; ink routes 1210 routes, 0 failed; node tests on affected files all pass (m07 set 196, plus 52 in the office-delta, ko-checkpoint, combat-golden and validator-office-life files); ops-unchanged validator passes without a re-record. `lock_key_diff.rb` is non-empty (13 lines) but identical to the base's output: `baseline_locks.json` predates the December story rework (confirm_mercer optional, reverse_breakers), so the structure is unchanged by this pass.
+- Coordinator check (struck guard only in `hub`): none. Both ambient inks' `start` is `-> hub` with no `hub_quiet` or `met` set first, so no change; recipe run R1b proves a fight then first-ever talk.
+- Not done: V6 office-lines count (needs rails task), live runs, voicing, dialogue review, build reviews, pointer notes at the top of the November HANDOVER.md and PLAN.md.
+- Next: dialogue review on DELTA_SPOKEN_LINES.md rows 1 to 5, voice and prune, then DELTA_PROOF_RECIPE.md runs, then build review R1.

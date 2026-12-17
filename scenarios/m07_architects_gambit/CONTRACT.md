@@ -350,6 +350,9 @@ and the debrief credits need him.
 to its latch and `taskOnKO` to the matching task. Ink treats a KO'd NPC's `*_resolved` / `*_outcome`
 string as `"ko"`.
 
+### Office-life globals (added 2026-12-17, office_life/DELTA_PLAN.md step 6)
+All bool, all declared `false`: `ops_staff_upset` (either operator struck), `ops_staff_gone` (the pair left on first entry to the generator room or control room), `adaeze_ko`, `gwen_ko` (their `globalVarOnKO`), `heard_ex_last_two`, `heard_ex_going_now` (set by the engine once each exchange was heard), and `elena_struck` (a hit on Elena short of a knock-out; HaX sets it, a Restart clears it).
+
 ### VM progress
 `flag1_submitted`, `flag2_submitted`, `flag3_submitted`, `flag4_submitted`,
 `found_coordination_traffic` — all bool, all written by `flagRewards` of type `set_global`.

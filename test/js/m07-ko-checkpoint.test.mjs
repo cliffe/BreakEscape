@@ -14,9 +14,10 @@ test('combat.respawnCheckpoint names the server room, gated by ko_servers_passed
   assert.ok(scenario.rooms[scenario.combat.respawnCheckpoint.room]);
 });
 
-test('room_entered:server_room is the tail of HaX\'s mappings (append-only), once only', { skip }, () => {
+test('room_entered:server_room sits before the four office-delta rows at the tail of HaX\'s mappings (append-only), once only', { skip }, () => {
   const maps = npcsOf(scenario).find((n) => n.id === 'agent_0x99').eventMappings;
-  const last = maps[maps.length - 1];
+  // The office-life delta (office_life/DELTA_PLAN.md 4.1) appended four rows after it.
+  const last = maps[maps.length - 5];
   assert.equal(last.eventPattern, 'room_entered:server_room');
   assert.equal(last.onceOnly, true);
   assert.deepEqual(last.setGlobal, { ko_servers_passed: true });
