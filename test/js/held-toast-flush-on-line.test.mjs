@@ -67,3 +67,12 @@ test('the chat code asks for a flush through window.flushHeldNotifications, and 
     assert.match(notifSrc, /window\.flushHeldNotifications = flushHeldNotifications/);
     assert.equal(typeof mod.flushHeldNotifications, 'function');
 });
+
+test('person-chat flushes the hold as each block is shown and when a line\'s tags settle; phone-chat flushes per line', () => {
+    const person = readFileSync(join(js, 'minigames/person-chat/person-chat-minigame.js'), 'utf8');
+    const body = person.slice(person.indexOf('async displayDialogueBlocksSequentially('));
+    assert.match(body.slice(0, 800), /if \(blockIndex < blocks\.length\) window\.flushHeldNotifications\?\.\(\)/);
+    assert.match(person, /Promise\.resolve\(run\)\.then\(\(\) => \{ if \(!this\._cleanedUp\) window\.flushHeldNotifications/);
+    const phone = readFileSync(join(js, 'minigames/phone-chat/phone-chat-minigame.js'), 'utf8');
+    assert.ok(phone.split('window.flushHeldNotifications?.()').length - 1 >= 3, '_runLineTags flushes before, after and once the tags settle');
+});
