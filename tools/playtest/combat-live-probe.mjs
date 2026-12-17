@@ -219,7 +219,7 @@ const look = (npcId) => page.evaluate((id) => {
   const st = window.npcHostileSystem?.getState?.(id);
   const rec = window.npcCombat?.attackRecord?.(id) || null;
   return {
-    px: pl.x, py: pl.y, nx: sp?.x ?? null, ny: sp?.y ?? null,
+    px: pl.x, py: pl.y, nx: sp?.x ?? null, ny: sp?.y ?? null, pdir: pl.lastDirection ?? null, pBlk: window.playerCombat?.isBlocking === true,
     // body centres, which the engine's ring reads (npcCentre, playerFeet); sprite x/y only as the fallback
     pcx: pl.body?.center?.x ?? pl.x, pcy: pl.body?.center?.y ?? pl.y, ncx: sp?.body?.center?.x ?? sp?.x ?? null, ncy: sp?.body?.center?.y ?? sp?.y ?? null,
     pHp: window.playerHealth?.getHP?.(), pKo: !!window.playerHealth?.isKO?.(),
@@ -352,6 +352,7 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
   const t0 = Date.now(); let startHp = first.pHp; engagedAtMs = null;
   const res = { npcId, policy, game: gid, sprite: first.sprite, stoppedBecause: 'duration', playerDamage: 0, punchesLanded: 0, swingsSeen: 0, timeToKoMs: null };
   // Dagon slice state: the current target (--retarget nearest), per-target time and damage, restarts (--restart-on-ko), the ring step-out in hand
+  let lastDiagRec = null;
   let target = npcId, lastPHp = first.pHp, lastSliceAt = t0, restarts = 0, bankedDamage = 0, ringSeen = 0, ringAct = null;
   const perTarget = {}, attemptLog = [], switches = [], ringBank = { windups: [], waves: [] }, eventBank = { phaseEvents: [], barkLog: [] };
   if (playerHpSet !== null) res.playerHpSet = playerHpSet;
@@ -418,6 +419,8 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
     if (lastNpcHp != null && s.nHp != null && s.nHp < lastNpcHp) { res.punchesLanded++; lastLandedAt = now; engagedAtMs = markEngaged(engagedAtMs, now, true); }
     lastNpcHp = s.nHp;
     const attacking = s.phase !== null;
+    // Block diagnosis (Dagon round 2): once per swing record, the facing, the vector the engine's cover test reads (sprite x/y minus player x/y) and whether the guard was up
+    if (attacking && s.recId !== null && s.recId !== lastDiagRec) { lastDiagRec = s.recId; (res.swingDiag ||= []).push({ rec: s.recId, phase: s.phase, t: now - t0, dir: s.pdir, dx: Math.round(s.nx - s.px), dy: Math.round(s.ny - s.py), guardUp: s.pBlk, q: qDown, dist: Math.round(Math.hypot(s.nx - s.px, s.ny - s.py)) }); }
     // Facing: a player arriving by the bridge's walk may face away. When adjacent with no hit landed for 1.5 s (and no swing to dodge), tap the arrow toward the NPC (a real key press) so the punches face it
     if (adj && !attacking && !held.size && now - lastLandedAt > 1500 && now >= nextFace && policy !== 'stand') {
       nextFace = now + 1500;
@@ -544,7 +547,9 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
     else if (policy === 'block-hold' || policy === 'block-combo') {
       // block-combo: the same, but a whole fresh jab, jab, cross after each block (the plan's block-then-combo; the combo credit makes the whole combo open)
       if (attacking && !blocking) { await blockDown(); blocking = true; }
-      if (blocking && !attacking && wasAttacking) { qUpAt = now + 100; }
+      // Round 2 fix: rec.phase goes null at the swing frame, before the landing (Dagon's swing ~500 ms), so a 100 ms hold dropped the guard
+      // before the hit and blocked 1 of 6. Keep the guard up 650 ms past the end of the windup phase.
+      if (blocking && !attacking && wasAttacking) { qUpAt = now + 650; }
       if (blocking && !attacking && qUpAt && now >= qUpAt) {
         await blockUp(); blocking = false; qUpAt = 0;
         comboLeft = policy === 'block-combo' ? 3 : 2; nextF = now + jit() + 100;
