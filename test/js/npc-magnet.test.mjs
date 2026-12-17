@@ -529,6 +529,10 @@ test('lure nearest: an NPC in another room is left out of the order, and equal d
     }, { objects: [cake({ roomId: null }, { lure: 'nearest' })] });
     o.drop();
     assert.deepEqual(o.sys._magnets.get('cake').lureOrder, ['abe', 'zed'], 'the hall NPC is out; the 100 px tie goes to abe');
+    // `reachable` arrives sorted by id, which hides the tie-break: feed it in reverse so only the id compare can fix the order
+    const m = o.sys._magnets.get('cake'), obj = o.w.world.getObject('cake');
+    assert.deepEqual(o.sys._lureOrder(obj, m, ['zed', 'abe']), ['abe', 'zed'], 'unsorted input, equal distance: id decides');
+    assert.deepEqual(o.sys._lureOrder(obj, m, ['abe', 'zed']), ['abe', 'zed']);
 });
 
 test('magnet_serving carries lure only for lured food', () => {
