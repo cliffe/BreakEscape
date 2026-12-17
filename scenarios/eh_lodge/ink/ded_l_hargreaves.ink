@@ -121,6 +121,7 @@ VAR se_intel_lodge_lead_wrona_bench = false // Synced scenario global
 ~ hargreaves_met = true
 Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined last month and I still can't find the toilets.
 Mei Lin Hargreaves: Actually, could you help? I've locked myself out of my phone. It's on charge on my desk in the library, and it has three years of photos on it. #set_global:pq_ded_l_hargreaves_taken:true
+Mei Lin Hargreaves: I always use a date that matters to me for the PIN, and I can't even remember which one.
 { ded_l_hargreaves_cascade_heard and not hargreaves_cascade_noted and not ded_l_hargreaves_burned: -> hub }
 { ded_l_hargreaves_heard and not hargreaves_heard_noted: -> hub }
 -> hub.topics

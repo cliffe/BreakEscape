@@ -20,11 +20,13 @@ VAR hub_quiet = false
 
 VAR owen_knows_cover = false // Synced scenario global (S4): the player told Owen what they are really doing; set by Owen
 VAR gossip_said = false // local (S4): the cover gossip has been said, once
+VAR qdc_staff_upset = false // Synced scenario global (office-life delta 6.2): trouble in the break room
 
 === start ===
 -> choices
 
 === choices ===
+{qdc_staff_upset and not hub_quiet: -> upset}
 {
 - hub_quiet:
     ~ hub_quiet = false
@@ -39,6 +41,13 @@ VAR gossip_said = false // local (S4): the cover gossip has been said, once
     -> goodbye
 + [Go on, I'll let you work.]
     -> goodbye
+
+// After trouble in the break room: one brush-off per talk. hub_quiet keeps the divert back to choices silent.
+=== upset ===
+Niamh Doherty: Don't come near me. I'm not joking.
+~ hub_quiet = true
+#exit_conversation
+-> choices
 
 === goodbye ===
 Niamh Doherty: I'll be here till late, sadly.

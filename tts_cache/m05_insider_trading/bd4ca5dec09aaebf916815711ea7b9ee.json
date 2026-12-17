@@ -1,0 +1,13 @@
+{
+  "key": "bd4ca5dec09aaebf916815711ea7b9ee",
+  "npc": "bernadette_lyons",
+  "text": "I know what you did. Keep your distance, love.",
+  "voice": "Callirrhoe",
+  "style": "Quantum Dynamics' evening cleaner, in her late 50s, dry, unhurried and kind. Speak with a consistent Dublin accent throughout, with no shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-16",
+  "recorded_at": "2026-12-16T20:48:05Z"
+}

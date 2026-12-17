@@ -1,0 +1,21 @@
+{
+  "key": "d42030de4e5c644c2061d5ac05230f03",
+  "npc": "ghost_phone",
+  "text": "I can open the stair now. You already have Fonoti's name.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-16",
+  "recorded_at": "2026-12-16T23:12:14Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/d42030de4e5c644c2061d5ac05230f03.mp3",
+    "clean_md5": "9c86dc3ac82e3ddb8acb4598807b3b1c",
+    "baked_md5": "5a5c2c5dcbb103709e2e89ef6cc619d4",
+    "baked": "2026-12-16"
+  }
+}

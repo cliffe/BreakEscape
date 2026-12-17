@@ -1,0 +1,21 @@
+{
+  "key": "054d1d7a537cf95e87930e3ac9a15d34",
+  "npc": "ghost_phone",
+  "text": "Then watch. None of the five buyers knows you're in the bunker.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-16",
+  "recorded_at": "2026-12-16T23:11:41Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/054d1d7a537cf95e87930e3ac9a15d34.mp3",
+    "clean_md5": "bdc490eebff65a386bb2f865dade8ff0",
+    "baked_md5": "7c4281d6e737709cdbae845a0e31d4ce",
+    "baked": "2026-12-16"
+  }
+}

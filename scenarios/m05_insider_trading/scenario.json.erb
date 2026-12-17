@@ -286,13 +286,14 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           { "text": "No further findings on file", "style": "entry", "_comment": "Release audit: fallback so this section never prints a bare heading; true only when no line above holds.", "condition": "!(globalVars.found_stand_down_email) && !(!globalVars.found_stand_down_email && globalVars.found_vetting_file) && !(!globalVars.found_stand_down_email && !globalVars.found_vetting_file)" },
           { "text": "" },
           { "text": "── QUANTUM DYNAMICS STAFF ──",                        "style": "section-header" },
-          { "text": "Nobody on staff hurt",                                "style": "entry", "_comment": "Engine regression 2026-10-16 (E4): not after a fight with Torres (torres_fought), KO or not.", "condition": "!globalVars.patricia_ko && !globalVars.owen_ko && !globalVars.lisa_ko && !globalVars.halloran_ko && !globalVars.thandiwe_ko && !globalVars.niamh_ko && !globalVars.bernadette_ko && !globalVars.torres_fought && globalVars.final_choice !== 'combat_lethal' && globalVars.final_choice !== 'combat_nonlethal'" },
-          { "text": "Nobody else on staff hurt",                           "style": "entry", "_comment": "Struggling run A (M2): Torres is staff, and a knockout put him on the floor; 'Nobody on staff hurt' after DAVID TORRES — DEAD contradicted itself.", "condition": "!globalVars.patricia_ko && !globalVars.owen_ko && !globalVars.lisa_ko && !globalVars.halloran_ko && !globalVars.thandiwe_ko && !globalVars.niamh_ko && !globalVars.bernadette_ko && (globalVars.torres_fought || globalVars.final_choice === 'combat_lethal' || globalVars.final_choice === 'combat_nonlethal')" },
+          { "text": "Nobody on staff hurt",                                "style": "entry", "_comment": "Engine regression 2026-10-16 (E4): not after a fight with Torres (torres_fought), KO or not.", "condition": "!globalVars.qdc_staff_struck && !globalVars.patricia_ko && !globalVars.owen_ko && !globalVars.lisa_ko && !globalVars.halloran_ko && !globalVars.thandiwe_ko && !globalVars.niamh_ko && !globalVars.bernadette_ko && !globalVars.torres_fought && globalVars.final_choice !== 'combat_lethal' && globalVars.final_choice !== 'combat_nonlethal'" },
+          { "text": "Nobody else on staff hurt",                           "style": "entry", "_comment": "Struggling run A (M2): Torres is staff, and a knockout put him on the floor; 'Nobody on staff hurt' after DAVID TORRES — DEAD contradicted itself.", "condition": "!globalVars.qdc_staff_struck && !globalVars.patricia_ko && !globalVars.owen_ko && !globalVars.lisa_ko && !globalVars.halloran_ko && !globalVars.thandiwe_ko && !globalVars.niamh_ko && !globalVars.bernadette_ko && (globalVars.torres_fought || globalVars.final_choice === 'combat_lethal' || globalVars.final_choice === 'combat_nonlethal')" },
           { "text": "PATRICIA MORGAN: A&E, on your account",               "style": "warning", "condition": "globalVars.patricia_ko" },
           { "text": "OWEN GALLAGHER: concussion, on your account",          "style": "warning", "condition": "globalVars.owen_ko" },
           { "text": "LISA PARK: off work with a head injury",              "style": "warning", "condition": "globalVars.lisa_ko" },
-          { "text": "A MEMBER OF STAFF: HURT, ON YOUR ACCOUNT",            "style": "warning", "condition": "globalVars.thandiwe_ko || globalVars.niamh_ko || globalVars.bernadette_ko" },
-          { "text": "DR RUTH HALLORAN: off work, her division one short",   "style": "warning", "condition": "globalVars.halloran_ko && globalVars.final_choice === 'turn_double_agent'" },
+          { "text": "A MEMBER OF STAFF: hurt, on your account",            "style": "warning", "condition": "globalVars.thandiwe_ko || globalVars.niamh_ko || globalVars.bernadette_ko" },
+          { "text": "QDC STAFF: struck, on your account",                  "style": "warning", "_comment": "Office-life delta 4.1: a hit short of a knockout. KO lines keep their own text.", "condition": "globalVars.qdc_staff_struck && !globalVars.patricia_ko && !globalVars.owen_ko && !globalVars.lisa_ko && !globalVars.halloran_ko && !globalVars.thandiwe_ko && !globalVars.niamh_ko && !globalVars.bernadette_ko" },
+          { "text": "DR RUTH HALLORAN: off work, her division one short",  "style": "warning", "condition": "globalVars.halloran_ko && globalVars.final_choice === 'turn_double_agent'" },
           { "text": "DR RUTH HALLORAN: off work, her division two short",   "style": "warning", "condition": "globalVars.halloran_ko && globalVars.final_choice !== 'turn_double_agent'" },
           { "text": "" },
           { "text": "The Architect remains at large...",                   "style": "warning" }
@@ -379,7 +380,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
         },
         {
           "taskId": "obtain_server_badge",
-          "title": "Get through the server-hallway reader",
+          "title": "Get a badge the server-hallway reader accepts",
           "type": "enter_room",
           "targetRoom": "server_hallway",
           "status": "active"
@@ -841,6 +842,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
     "torres_called_in": false,
     "heard_tin_story": false,
     "qdc_staff_upset": false,
+    "qdc_staff_struck": false,
     "heard_ex_whispering": false,
     "heard_ex_collection": false,
     "heard_ex_heading_home": false,
@@ -885,6 +887,9 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
   "lighting": { "enabled": true, "defaultMode": "on", "ambient": "#c6c4c8" },
 <%# Office life (office_life/PLAN.md): break room and corridor only. %>
   "officePresets": true,
+<%# Office-life delta 3.2: room tone beds. Unmapped rooms carry the music only. %>
+  "roomTone": true,
+  "roomToneTypes": { "room_qdc_break": "kitchen", "room_qdc_open": "quiet_office", "room_qdc_servers": "server", "room_qdc_vault": "server" },
   "timers": [
     {
       "_comment": "Story rework S3 (clone entry): readable text cannot branch, so the incident log's clone entry arrives as its own note, copied over by Patricia, once the player has chosen to log the clone. Only a timer, trigger or confirm action can run give_item (the validator checks), so a hidden timer (no showCountdown) starts on owen_logged_clone and waits for the player to be idle, so it never lands mid-chat.",
@@ -1141,7 +1146,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "eventPattern": "card_cloned",
               "condition": "data.cardName === 'Staff Badge - O. Gallagher'",
               "onceOnly": true,
-              "setGlobal": { "server_badge_obtained": true }
+              "setGlobal": { "server_badge_obtained": true },
+              "completeTask": "obtain_server_badge"
             },
 <%# PASS 3 (implementation review minor 6): the CEO email counts when taken, not only when read. %>
 <% %w[ceo_stand_down_copy ceo_stand_down_email].each do |id| %>
@@ -1165,7 +1171,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "eventPattern": "item_picked_up:keycard",
               "condition": "data.itemId === 'research_lab_badge'",
               "onceOnly": true,
-              "setGlobal": { "spare_badge_taken": true, "server_badge_obtained": true }
+              "setGlobal": { "spare_badge_taken": true, "server_badge_obtained": true },
+              "completeTask": "obtain_server_badge"
             },
 <% %w[relayed_server_badge].each do |id| %>
             {
@@ -1173,7 +1180,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "eventPattern": "item_picked_up:keycard",
               "condition": "data.itemId === '<%= id %>'",
               "onceOnly": true,
-              "setGlobal": { "server_badge_obtained": true }
+              "setGlobal": { "server_badge_obtained": true },
+              "completeTask": "obtain_server_badge"
             },
 <% end %>
 <% %w[torres_office_keycard relayed_torres_office_card].each do |id| %>
@@ -1716,7 +1724,16 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "targetKnot": "exposure_call",
               "ring": { "onMissed": "callback" },
               "cooldown": 0
-            }
+            },
+<%# Office-life delta (office_life/DELTA_PLAN.md 4.1): a hit on staff is recorded and HaX says one thing. Appended last (index rule). %>
+            { "eventPattern": "npc_attacked:owen_gallagher", "onceOnly": true, "setGlobal": { "qdc_staff_struck": true } },
+            { "eventPattern": "npc_attacked:patricia_morgan", "onceOnly": true, "setGlobal": { "qdc_staff_struck": true } },
+            { "eventPattern": "npc_attacked:dr_halloran", "onceOnly": true, "setGlobal": { "qdc_staff_struck": true } },
+            { "eventPattern": "global_variable_changed:qdc_staff_upset", "condition": "value === true", "onceOnly": true, "setGlobal": { "qdc_staff_struck": true } },
+            { "eventPattern": "global_variable_changed:qdc_staff_struck", "condition": "value === true", "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "Leave QDC's staff alone. They've done nothing to you." } },
+<%# W walkthrough finding 3: reading the leaflet ticks the task on its own; the pair above still adds the 'same hand' text when the journal is also read. Appended last (index rule). %>
+            { "eventPattern": "global_variable_changed:found_pamphlet", "condition": "value === true", "onceOnly": true, "completeTask": "find_entropy_pamphlet" }
           ]
         },
         {
@@ -2078,6 +2095,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "currentKnot": "start",
           "globalVarOnKO": "lisa_ko",
           "taskOnKO": "talk_to_lisa",
+          "behavior": { "hostile": { "leash": true } },
 <%# Office life (PLAN.md 2A, D84 b): one fridge trip. Her single need is tea (decay 0.01, so it never
     falls by itself); two mappings set it low when the player is two rooms away, and only once she
     has been met (lisa_met), so a first meeting always finds her at her post. %>
@@ -2115,8 +2133,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "needsCompany": { "groups": ["qdc_staff"] },
           "chatterCooldownMin": 2,
           "chatter": {
-            "coffee": ["Who keeps leaving the milk jug empty?", "I'll descale this tomorrow. Probably.", "Two sugars. It's been that sort of day.", "Not the good mugs, please."],
-            "cooler": ["My feet have given up.", "I've signed for four parcels today.", "Nearly home time.", "Facilities never fixed that blind."]
+            "coffee": { "lines": ["Who keeps leaving the milk jug empty?", "I'll descale this tomorrow. Probably.", "Two sugars. It's been that sort of day.", "Not the good mugs, please."], "requireGlobal": { "qdc_staff_upset": false } },
+            "cooler": { "lines": ["My feet have given up.", "I've signed for four parcels today.", "Nearly home time.", "Facilities never fixed that blind."], "requireGlobal": { "qdc_staff_upset": false } }
           },
           "needs": {
             "caffeine": { "initial": 55, "decayPerMin": 4, "urgentAt": 30, "jitterPct": 10 },
@@ -2153,8 +2171,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "needsCompany": { "groups": ["qdc_staff"] },
           "chatterCooldownMin": 2,
           "chatter": {
-            "coffee": ["This machine hates me personally.", "Oat milk's gone again.", "Third one today. Don't judge.", "Is it meant to make that noise?"],
-            "cooler": ["I'm hiding from my inbox.", "Everyone's very quiet today.", "Nearly there with this deadline.", "Tomorrow's all-staff won't write itself."]
+            "coffee": { "lines": ["This machine hates me personally.", "Oat milk's gone again.", "Third one today. Don't judge.", "Is it meant to make that noise?"], "requireGlobal": { "qdc_staff_upset": false } },
+            "cooler": { "lines": ["I'm hiding from my inbox.", "Everyone's very quiet today.", "Nearly there with this deadline.", "Tomorrow's all-staff won't write itself."], "requireGlobal": { "qdc_staff_upset": false } }
           },
 <%# Exchanges (office_life/SPOKEN_LINES.md): read in order, the first unheard one whose gates hold plays when
     the pair meet with the first line's speaker in earshot. The knots are in her ink. %>
@@ -2202,7 +2220,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "needsCompany": { "groups": ["qdc_staff"] },
           "chatterCooldownMin": 2,
           "chatter": {
-            "coffee": ["One cup, then I'm back on the hoover.", "Kettle's quicker, you know.", "Last floor before I'm done.", "Who leaves a teabag in the sink?"]
+            "coffee": { "lines": ["One cup, then I'm back on the hoover.", "Kettle's quicker, you know.", "Last floor before I'm done.", "Who leaves a teabag in the sink?"], "requireGlobal": { "qdc_staff_upset": false } }
           },
           "exchanges": [
             { "with": "niamh_doherty", "knot": "ex_late_again", "requireGlobal": { "qdc_staff_upset": false, "server_room_entered": true } }
@@ -2301,6 +2319,13 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "currentKnot": "start",
           "globalVarOnKO": "owen_ko",
           "taskOnKO": "talk_to_owen",
+<%# Office-life delta 2.1/2.2: an at-post mug (the owen_mug on his desk; he never leaves his post) and a leash so a
+    punched Owen gives up at the door and is knocked out in his own room. %>
+          "behavior": { "hostile": { "leash": true } },
+          "needsHome": "owen_mug",
+          "needsRooms": ["open_office_area"],
+          "swivel": false,
+          "needs": { "thirst": { "initial": 45, "decayPerMin": 4, "urgentAt": 35 } },
           "_comment": "PASS 3 P4: the server-hallway badge is cloned off his lanyard (rfidCard), not handed over. P5: the password note is his to give, after the player has seen the server-room door and brings Patricia's log or her authority.",
           "rfidCard": {
             "card_id": "employee_badge",
@@ -2348,6 +2373,28 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
         }
       ],
       "objects": [
+<%# Office-life delta (office_life/DELTA_PLAN.md 2.1, measured in DELTA_MEASURE_R1.md A): Owen's own mug, one single mug
+    (office-misc-cup, 11x11, body 8 px plus a 3 px handle) at the right end of his desk, right beside where he stands. The
+    desk slab runs to room x 198 and its top is y 139..155; the phone is 172..190 x 137..153, so the free strip is
+    x 190..198. Top-left room (189,143): body 189..197 (under 1 px of phone art), handle to 200, bottom 154 on the desk
+    front lip. Centre (194.5,148.5), about 20 px from Owen's body (192,128). useFrom is (body - centre)/32 so his approach
+    cell stays at (196,132). Elevation 32 so it draws above the desk (16 drew under it). Scenery only: takeable false and
+    consumable false (the cup sprites are drinkable by default; consumable false keeps the heal at 0), so the player can
+    look at it but never pick it up or drink it. Private to him; the cooler is out of his needsRooms, so he sips here and
+    never walks. %>
+        {
+          "type": "office-misc-cup",
+          "id": "owen_mug",
+          "name": "Owen's Mug",
+          "takeable": false,
+          "consumable": false,
+          "position": { "x": 5.90625, "y": 4.46875, "elevation": 32 },
+          "observations": "Owen's mug, full to the brim. It stays on his desk.",
+          "private": true,
+          "owner": ["owen_gallagher"],
+          "offWhen": "qdc_staff_struck",
+          "affordance": { "satisfies": "thirst", "restores": 30, "useSeconds": 4, "capacity": 1, "useSound": "drink_gulp", "seat": "stand", "useFrom": { "dx": -0.078125, "dy": -0.640625 } }
+        },
         {
           "_comment": "D136 a (2026-11-18): the one piece of evidence that points at Ben Ashworth. Money and nights, nothing about the data. The badge log clears him (see ashworth_vetting_file). Reading it sets found_ashworth_notice; a latch mapping on HaX turns that into one text.",
           "type": "notes",
@@ -2642,7 +2689,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "storyPath": "scenarios/m05_insider_trading/ink/m05_npc_dr_halloran.json",
           "currentKnot": "start",
           "globalVarOnKO": "halloran_ko",
-          "taskOnKO": "talk_to_dr_halloran"
+          "taskOnKO": "talk_to_dr_halloran",
+          "behavior": { "hostile": { "leash": true } }
         }
       ],
       "objects": [
@@ -2709,6 +2757,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "currentKnot": "start",
           "globalVarOnKO": "patricia_ko",
           "taskOnKO": "meet_handler",
+          "behavior": { "hostile": { "leash": true } },
           "eventMappings": [
             {
               "_comment": "Story rework S1: picking her filing cabinet in her sight pulls her into a chat (npc-manager.js lockpick_used_in_view, person-chat only). The knot is written in S4.",

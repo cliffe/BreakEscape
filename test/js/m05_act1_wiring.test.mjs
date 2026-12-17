@@ -102,7 +102,7 @@ test('escalation fires once on the first server_room entry and moves the clock b
     assert.equal(m.sendTimedMessage.message, "Owen's traffic says the upload's started early. Assume the last piece goes before half eight.");
     assert.ok(m.sendTimedMessage.message.split(/\s+/).length <= 25);
     assert.ok(!m.condition, 'tests nothing it sets');
-    assert.ok(i >= hax.length - 6, 'appended near the tail (S3 and the S6 exposure ring come later)');
+    assert.ok(i >= hax.length - 11, 'appended near the tail (S3, the S6 exposure ring and the five office-life struck mappings come later)');
     const anchors = scenario.gameClock.anchors;
     assert.equal(anchors.length, 6);
     const last = anchors[anchors.length - 1];

@@ -1,0 +1,21 @@
+{
+  "key": "665358699022df4d89bddc1b7a795fb9",
+  "npc": "ghost_phone",
+  "text": "He carries the code card. He'll want to be off shift, so tell him that and he'll hand it over.",
+  "voice": "Iapetus",
+  "style": "ENTROPY field operative. Deliberately unplaceable -- an educated English base with every regional marker sanded off, the way someone sounds when they have consciously trained their own accent out. Unhurried, precise, never raises the pitch. Speaks as though reading a conclusion they reached months ago and have no further doubts about.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m10_full_disclosure",
+  "source": "generate",
+  "generated": "2026-12-16",
+  "recorded_at": "2026-12-16T23:11:22Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/665358699022df4d89bddc1b7a795fb9.mp3",
+    "clean_md5": "e93aa3a397e7a7c717f4e2066d10e38a",
+    "baked_md5": "4187f84b328f95acdedb5b3c36837404",
+    "baked": "2026-12-16"
+  }
+}

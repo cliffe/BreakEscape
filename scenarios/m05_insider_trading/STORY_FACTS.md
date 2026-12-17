@@ -51,11 +51,11 @@ The phone clock starts "Wed 16:30" and runs at 2.5x real time (`sc` gameClock). 
 
 ### Order of play and triggers
 
-1. Briefing (Netherton, Nightshade, HaX). m04 carry-over changes Netherton's Task Force Null line (`m04_voltage_captured` / `m04_voltage_escaped`). Sets `player_approach`, `knows_full_stakes`, `knows_insider_profile`, `handler_trust`.
+1. Briefing (Netherton, Nightshade, HaX). Two forced choice screens: Netherton's opener ("Bought with what?" / "Then we find out who sold."), then HaX's hub, whose last option is "I'm ready. Send me in." Before the hub, on every route, HaX gives the stakes (the keys to the 999 dispatch network; if the last of them gets out, thirty to forty-five people die in the first wave) and the lead (Owen Gallagher in IT holds the spare cards; find the insider and bring a name with proof). Every other topic is opt-in and offers "I'm ready. Send me in."; "Send me in" ends with five short lines (time, four hours, phone, drop-site, "Patricia Morgan's expecting you"). m04 carry-over changes Netherton's Task Force Null line (`m04_voltage_captured` / `m04_voltage_escaped`). Sets `player_approach`, `knows_full_stakes`, `knows_insider_profile`, `handler_trust`.
 2. Reception, then Patricia's office: visitor badge, the security incident log on her desk (`found_incident_log`). Closing her chat makes her mobile available (`patricia_phone_available`).
-3. Owen (open-plan office): the 23:47 question opens the badge-reader log (`found_door_log`); the server-room password on a shown reason; his staff badge can be cloned for the server hallway.
-4. Lisa (break room): the collection tin, Elena, the children. Halloran (research lab): the spare, the Zurich alibi, her lab spare card. Ashworth's final notice in the open office. TalentStack leaflet in the break room.
-5. Naming. Patricia (or her phone, or HaX) takes a name and a reason, then the case (motive and proof). A wrong name or reason costs the call (`torres_reason_guessed`); naming Halloran suspends her (`halloran_accused`). A name plus the front-door reason gives `torres_suspected`; the full case gives `torres_identified`, `patricia_authorised_office`.
+3. Owen (open-plan office): the 23:47 question opens the badge-reader log (`found_door_log`); the server-room password on a shown reason; his staff badge can be cloned for the server hallway. Task `obtain_server_badge`, "Get a badge the server-hallway reader accepts", ticks on the clone save (`card_cloned`) or on picking up either badge, wherever the player is. Patricia's reaction to a cloned badge ("Owen logged a cloned badge. Yours, I assume. Next time, ask me first.") comes as her opening line on the next visit.
+4. Lisa (break room): the collection tin, Elena, the children. Halloran (research lab): the spare, the Zurich alibi, her lab spare card. Ashworth's final notice in the open office. TalentStack leaflet in the break room (under the coffee machine): reading it ticks `find_entropy_pamphlet` (`found_pamphlet`).
+5. Naming. Patricia (or her phone, or HaX) takes a name and a reason, then the case (motive and proof). A wrong name or reason costs the call (`torres_reason_guessed`); naming Halloran suspends her (`halloran_accused`). A name plus the front-door reason gives `torres_suspected`; the full case gives `torres_identified`, `patricia_authorised_office`. Patricia's gate names what is missing: on the motive reason ("Money. He's hiding how much he owes.") without proof she says "That's why he might, but it isn't proof. A badge number isn't a name. Tie it to him or bring me the upload schedule." (with the manifest read and the door-log pattern not yet reasoned; with other cases she asks to see it leave the data centre's upload terminal; with proof but no motive she asks for why). She accepts motive plus exfil proof, where exfil proof is `found_upload_schedule`, or (`found_manifest` or `flag3_submitted`) with `door_log_reasoned`. The transfer log (`found_transfer_log`) ticks `find_upload_schedule` but does not count as proof; the separate Upload Schedule note does.
 6. Torres's office (Owen's spare on Patricia's say-so): journal and medical bills in the briefcase; the mug carries his print for the vault.
 7. Server room: research portal VM, four flags; the IT lockbox holds the portal login (code: see scenario). Flag 4 is the Architect's sign-off; HaX rings (`architect_approval_confirmed`).
 8. After the naming, the Recruiter rings (7.5 s after a conversation closes).
@@ -89,7 +89,7 @@ Unseen: Elena Torres (wife; Stage 3 breast cancer; trial at a California oncolog
 Cover = what the character believes the player is.
 
 ### Agent HaX
-- Start: the insider is one of eight in the cryptography division ("QDC's security chief has it down to eight"); the upload goes within four hours; 73% is staged; ENTROPY's Initiative is "taking it and keeping it"; thirty to forty-five excess deaths in the first rollout wave; twenty-three active placements, forty-seven more targets. Warns: "don't take anyone's hunch for proof. Patricia's included." (`brief`)
+- Start: the insider is one of eight in the cryptography division ("QDC's security chief has it down to eight"); the upload goes within four hours; 73% is staged; ENTROPY's Initiative is "taking it and keeping it"; thirty to forty-five excess deaths in the first rollout wave; twenty-three active placements, forty-seven more targets. Warns: "don't take anyone's hunch for proof. Patricia's included." (`brief`) Says the stakes (999 dispatch, thirty to forty-five deaths in the first wave) and the Owen lead before the hub, on every route; the other briefing topics are opt-in.
 - Phone: the hint ladder (`hax:report_progress`) moves with the finds, from "Start with Patricia Morgan" to "You have both halves of the case". The method behind the badge log is held back until a wrong reason ("Look at who comes through the front door just before it" sets `door_log_hinted`).
 - Can take the naming herself (`hax:name_to_hax_who`, `hax_case_why`, `hax_named`).
 - Flag news per flag; flag 4 rings with the Architect's sign-off.
@@ -100,6 +100,7 @@ Cover = what the character believes the player is.
 - Start: the transfers (2-4 a.m.), 4.2 TB over six weeks, three weeks of looking, then the stand-down; the eight names. Takes the player as the consultant she called in.
 - Influence starts at 5; at 6 she confesses "I let a polite email stop me"; at 7 (and the email found) she offers it.
 - Gives the vetting files (Torres, Halloran, Ashworth) once the player has the door log, has questioned Halloran, or suspects Torres.
+- Refuses a name on motive alone, and says what is missing: "That's why he might, but it isn't proof. A badge number isn't a name. Tie it to him or bring me the upload schedule." Accepts a name with motive and exfil proof (`found_upload_schedule`, or manifest/flag 3 with `door_log_reasoned`); the front-door reason alone clears the proof half in one click.
 - Learns the front-door reason only from the player ("His badge comes in the front door six minutes before her spare"); "I sign that log off every Monday. I never once read the front door."
 - Ben: "Skint and on the overnight rota. That's a lead, not a case."; cleared on the log.
 - After the naming: "The vault's just logged his print. He's at the upload terminal." (fix/m05-plain-bugs 78dde228a4; the old "badge went through the hallway" line contradicted the case)
@@ -189,7 +190,7 @@ KO of Patricia, Owen, Lisa, Halloran or an ambient: one credit line each; handle
 
 | Choice | Globals | Read by |
 |---|---|---|
-| Briefing stance | player_approach, knows_full_stakes, handler_trust | `closing` |
+| Briefing stance (Netherton's opener, then the HaX hub; stakes are told on every route) | player_approach, knows_full_stakes, handler_trust | `closing` |
 | Name the wrong person or reason | torres_reason_guessed, halloran_accused, ashworth_named | Torres scene, upload %, `closing`, credits |
 | Front-door reason given before the naming | door_log_reasoned_first, named_before_portal | Torres "You're early", credits "NAMED ON THE EVIDENCE", `closing` |
 | Torres's fate | final_choice and section 6 globals | credits, `closing`, staff hubs, m06 (exported) |

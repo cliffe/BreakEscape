@@ -1,0 +1,38 @@
+{
+ "imports": {},
+ "steps": [
+  {
+   "note": "Briefing trim: a player who opts into depth can still leave from any opt-in screen. Damage, then the objectives, then out."
+  },
+  {
+   "talk": "briefing",
+   "picks": [
+    "Bought with what",
+    "damage so far",
+    "Walk me through the objectives",
+    "Send me in"
+   ]
+  },
+  {
+   "said": [
+    "Seventy-three per cent",
+    "Three things, then",
+    "Patricia Morgan's expecting you. Go."
+   ],
+   "notSaid": [
+    "Last thing. How are you going to play it?"
+   ]
+  },
+  {
+   "expect": {
+    "knows_full_stakes": true,
+    "handler_trust": 55
+   }
+  },
+  {
+   "tasks": {
+    "receive_mission_briefing": "completed"
+   }
+  }
+ ]
+}

@@ -558,10 +558,15 @@ Patricia Morgan: Ruth. Why?
 + {found_door_log} [His badge comes in the front door six minutes before her spare. Every night.]
     -> log_reason_right
 + {has_motive()} [Money. He's hiding how much he owes.]
-    Patricia Morgan: That's why he might. It isn't proof that he did. Show me it leaving the building.
+    {
+    - (found_manifest or flag3_submitted) and not door_log_reasoned:
+        Patricia Morgan: That's why he might, but it isn't proof. A badge number isn't a name. Tie it to him or bring me the upload schedule.
+    - else:
+        Patricia Morgan: That's why he might, but it isn't proof he did. Show me it leaving the building, through the data centre's upload terminal.
+    }
     -> partial_naming
 + {has_exfil()} [The staging traces back to him.]
-    Patricia Morgan: That's how. I need why. People don't do this for nothing.
+    Patricia Morgan: That's how, but I need why. I'd look in his office and his file.
     -> partial_naming
 + [He's the cryptography lead. He'd know how.]
     ~ patricia_influence -= 1

@@ -4,7 +4,7 @@
  },
  "steps": [
   {
-   "note": "Ghost's second call (S5 G4t), option B: Keep your lock, HaX will open it. Done flag and string are written, no guard tip, and the call does not repeat."
+   "note": "Ghost's second call (S5 G4t), option B: No, HaX can open it. Done flag and string are written, no guard tip, and the call does not repeat."
   },
   {
    "set": {
@@ -15,18 +15,18 @@
    "talk": "ghost",
    "knot": "ghost_hold",
    "picks": [
-    "Keep your lock",
+    "No. HaX can open it without you.",
     "Understood"
    ]
   },
   {
    "said": [
-    "I'm holding the stair lock from the duty desk.",
-    "HaX opens it her way. No name from me.",
-    "Your call. Then it's hers to open."
+    "I control the lock on the Gallery Stair.",
+    "Or I log off, HaX opens the stair from her end, and you get no name from me.",
+    "Your call. I'm logging off, and the stair is HaX's to open."
    ],
    "notSaid": [
-    "Fonoti carries the code card."
+    "carries the code card."
    ]
   },
   {
@@ -42,7 +42,10 @@
   {
    "talk": "ghost",
    "knot": "ghost_hold",
-   "picks": []
+   "picks": [],
+   "notSaid": [
+    "You turned me down at St. Catherine's"
+   ]
   },
   {
    "notSaid": [
