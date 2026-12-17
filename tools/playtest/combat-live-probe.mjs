@@ -82,11 +82,12 @@ const seedJitter = (key) => { let h = 2166136261; for (const ch of String(key)) 
 const jit = () => { if (!jitterMs) return 0; jitState = (jitState + 0x6D2B79F5) >>> 0; let t = jitState; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); const u = ((t ^ (t >>> 14)) >>> 0) / 4294967296; return Math.round((u * 2 - 1) * jitterMs); };
 const traceFile = arg('trace', null);                  // write one row per loop (time, distance, phase, rest, push cooldown, keys) for the first fight of each cell
 const traceRows = [];
-const cueTraceFile = arg('cue-trace', null);           // write per-frame cue/landing rows (scene time, cue, time to landing, anim time scale) and every parry decision, for the first fight of each cell
+const reactOnWindup = arg('react-on', 'cue') === 'windup';  // careful/mixed: press Q a human latency after the windup telegraph starts, not after the white cue
+const cueTraceFile = arg('cue-trace', null);          // write per-frame cue/landing rows (scene time, cue, time to landing, anim time scale) and every parry decision, for the first fight of each cell
 const pool = readFileSync(gamesFile, 'utf8').split(/\s+/).filter(Boolean);
 const usedGames = [];
 
-const KNOWN = ['block-combo', 'early-reply', 'mash', 'mash-approach', 'stand', 'block-hold', 'read', 'read-human', 'q-mash', 'q-mash-slow', 'q-mash-steady', 'guess-early', 'read-punch', 'q-hold', 'kite', 'retreat', 'combo'];
+const KNOWN = ['block-combo', 'early-reply', 'mash', 'mash-approach', 'stand', 'block-hold', 'read', 'read-human', 'q-mash', 'q-mash-slow', 'q-mash-steady', 'guess-early', 'read-punch', 'q-hold', 'careful', 'mixed', 'kite', 'retreat', 'combo'];
 const touch = process.argv.includes('--touch');       // 390x844 with touch: Q taps become CDP touchStart/touchEnd on the Block button
 const tapMs = Number(arg('tap-ms', '1800'));           // q-mash-steady period: the top lock step plus 50 ms (standard key 1750 + 50; story key 2625 + 50 = 2675)
 const shotPrefix = arg('shots', null);                 // screenshot prefix: first PARRY on screen, and the strain pips when two are lit
@@ -104,6 +105,7 @@ const exe = process.env.PLAYWRIGHT_EXEC || join(cache, shell,
 const hash = (() => { try { return execFileSync('git', ['-C', root, 'rev-parse', '--short', 'HEAD']).toString().trim(); } catch { return null; } })();
 const browser = await chromium.launch({ headless: true, executablePath: exe, args: ['--autoplay-policy=no-user-gesture-required'] });
 let page = null;
+const ttsRequests = [];
 let cdp = null;
 let lastThrottle = null;
 let playerHpSet = null;
@@ -129,6 +131,7 @@ async function openGame() {
   page = await browser.newPage(touch ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : { viewport: { width: 1200, height: 800 } });
   cdp = touch ? await page.context().newCDPSession(page) : null;
   pageError = null;
+  page.on('request', (rq) => { if (rq.method() === 'POST' && /\/tts(\b|\/|\?|$)/.test(new URL(rq.url()).pathname)) { try { ttsRequests.push({ at: Date.now(), body: String(rq.postData() || '').slice(0, 160) }); } catch (e) { ttsRequests.push({ at: Date.now(), body: '?' }); } } });   // round 3c: TTS requests, to prove a hidden variant never voices
   page.on('pageerror', (e) => { console.error('page error:', e.message.slice(0, 200)); if (!pageError) pageError = e.message.slice(0, 200); });
   await page.addInitScript(() => { try { localStorage.setItem('tutorial_declined', 'true'); } catch (e) {} });
   // Story is set before the game loads (the dial applies on room entry, never mid-room): display-settings reads this at import
@@ -219,7 +222,7 @@ const look = (npcId) => page.evaluate((id) => {
   const st = window.npcHostileSystem?.getState?.(id);
   const rec = window.npcCombat?.attackRecord?.(id) || null;
   return {
-    px: pl.x, py: pl.y, nx: sp?.x ?? null, ny: sp?.y ?? null,
+    px: pl.x, py: pl.y, nx: sp?.x ?? null, ny: sp?.y ?? null, pdir: pl.lastDirection ?? null, pBlk: window.playerCombat?.isBlocking === true,
     // body centres, which the engine's ring reads (npcCentre, playerFeet); sprite x/y only as the fallback
     pcx: pl.body?.center?.x ?? pl.x, pcy: pl.body?.center?.y ?? pl.y, ncx: sp?.body?.center?.x ?? sp?.x ?? null, ncy: sp?.body?.center?.y ?? sp?.y ?? null,
     pHp: window.playerHealth?.getHP?.(), pKo: !!window.playerHealth?.isKO?.(),
@@ -338,6 +341,7 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
     let last = null;
     const frame = () => { const sp = spriteOf(); const ttl = nc.timeToLanding(id); const cue = !!window.attackTelegraph?.isCue?.(id);
       const ts = sp?.anims?.timeScale ?? null; const row = { k: 'f', now: sn(), ttl: ttl == null ? null : Math.round(ttl * 10) / 10, cue, ts, phase: nc.attackRecord(id)?.phase ?? null };
+      if (ttl != null && sp && window.player) { row.blk = pc.isBlocking === true; row.dir = window.player.lastDirection; row.dx = Math.round(sp.x - window.player.x); row.dy = Math.round(sp.y - window.player.y); }
       const key = `${row.cue}|${row.ts}|${row.phase}`; if (ttl != null || last !== null) { if (ev.length < 20000) ev.push(row); } last = ttl == null ? null : key; requestAnimationFrame(frame); };
     requestAnimationFrame(frame);
   }, npcId);
@@ -352,12 +356,14 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
   const t0 = Date.now(); let startHp = first.pHp; engagedAtMs = null;
   const res = { npcId, policy, game: gid, sprite: first.sprite, stoppedBecause: 'duration', playerDamage: 0, punchesLanded: 0, swingsSeen: 0, timeToKoMs: null };
   // Dagon slice state: the current target (--retarget nearest), per-target time and damage, restarts (--restart-on-ko), the ring step-out in hand
+  let lastDiagRec = null;
   let target = npcId, lastPHp = first.pHp, lastSliceAt = t0, restarts = 0, bankedDamage = 0, ringSeen = 0, ringAct = null;
   const perTarget = {}, attemptLog = [], switches = [], ringBank = { windups: [], waves: [] }, eventBank = { phaseEvents: [], barkLog: [] };
   if (playerHpSet !== null) res.playerHpSet = playerHpSet;
   let kite = null, lastLandedAt = Date.now(), nextFace = 0; let adjacentMs = 0, lastTick = t0, lastNpcHp = first.nHp, adjacentSeen = false;
   const shots = {}; let shotParried = 0; let tapped = null, tapDueAt = 0, guessed = null; const lats = []; let wasSeen = false, blocking = false, qUpAt = 0, comboLeft = 0, nextF = 0, wasAttacking = false, recoveryAt = 0;
   const ADJ = 28;
+  let cueRec = null, cueSwingN = 0, wantBlock = false, blockPresses = 0; // careful and mixed: one block decision per telegraphed swing
   seedJitter(`${run}|${policy}|${npcId}|${usedGames.length}`);
   // --jitter-ms also starts the run at a seeded phase: no press before 0 to 2000 ms after the loop starts (the walk in counts towards it)
   // Only policies that gate their presses on nextF are shifted by this; stand and block-hold do not use it, so their runs do not vary.
@@ -418,6 +424,8 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
     if (lastNpcHp != null && s.nHp != null && s.nHp < lastNpcHp) { res.punchesLanded++; lastLandedAt = now; engagedAtMs = markEngaged(engagedAtMs, now, true); }
     lastNpcHp = s.nHp;
     const attacking = s.phase !== null;
+    // Block diagnosis (Dagon round 2): once per swing record, the facing, the vector the engine's cover test reads (sprite x/y minus player x/y) and whether the guard was up
+    if (attacking && s.recId !== null && s.recId !== lastDiagRec) { lastDiagRec = s.recId; (res.swingDiag ||= []).push({ rec: s.recId, phase: s.phase, t: now - t0, dir: s.pdir, dx: Math.round(s.nx - s.px), dy: Math.round(s.ny - s.py), guardUp: s.pBlk, q: qDown, dist: Math.round(Math.hypot(s.nx - s.px, s.ny - s.py)) }); }
     // Facing: a player arriving by the bridge's walk may face away. When adjacent with no hit landed for 1.5 s (and no swing to dodge), tap the arrow toward the NPC (a real key press) so the punches face it
     if (adj && !attacking && !held.size && now - lastLandedAt > 1500 && now >= nextFace && policy !== 'stand') {
       nextFace = now + 1500;
@@ -465,7 +473,7 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
 
     // walking: toward the NPC whenever out of reach (every policy walks in; stand then stands)
     // block-hold and read close to punch range (32 px) before they jab: an idle NPC at 35 to 40 px is inside 'adj' but outside the punch reach
-    const approaching = (policy === 'block-hold' || policy === 'block-combo' || policy === 'read' || policy === 'read-human' || policy === 'guess-early' || policy === 'read-punch' || policy === 'q-hold') ? dist > 32 : !adj;
+    const approaching = (policy === 'block-hold' || policy === 'block-combo' || policy === 'read' || policy === 'read-human' || policy === 'guess-early' || policy === 'read-punch' || policy === 'q-hold' || policy === 'careful' || policy === 'mixed') ? dist > 32 : !adj;
     if (policy === 'kite') {
       // Plan kite: step in, punch once, step out. After each punch (or whenever the NPC is winding up or swinging inside 70 px) retreat to
       // 70 px and wait out its swing and rest; step back in only once the NPC is idle and its rest is over, then punch once more.
@@ -541,10 +549,38 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
       if (adj && !blocking && !s.stunned) { await blockDown(); blocking = true; }
       if (s.stunned && !res.guardBrokeAt) { res.guardBrokeAt = { swingsStarted: (await page.evaluate((id) => window.npcCombat.outcomesFor(id), npcId)).started, strain: s.strain }; res.stoppedBecause = 'guard-break'; break; }
     }
+    else if (policy === 'careful' || policy === 'mixed') {
+      // Round 3 human timing: Q goes down about 250 ms (humanLatency, 250 +/- 100) after the attackTelegraph cue, not on rec.phase, and is held
+      // through the landing (650 ms past the end of the phase). careful blocks every telegraphed swing; mixed blocks every other one (the 1st, 3rd, ...).
+      // Between swings it throws jab, jab, cross; steps out of rings through the ringAvoiding branch above. res.blockPresses counts Q presses.
+      // Round 3b: --react-on windup reacts to the "!" telegraph that shows for the whole windup (about 1.1 s before the landing); the white cue is only
+      // the last 350 ms (the parry window), too short for a person to see and press a plain block. Latency is the same 250 +/- 100 ms either way.
+      if ((reactOnWindup ? s.phase === 'windup' : s.cue) && s.recId !== null && s.recId !== cueRec) {
+        cueRec = s.recId; cueSwingN++;
+        wantBlock = policy === 'careful' || cueSwingN % 2 === 1;
+        if (wantBlock) { const lat = humanLatency(run, s.recId); lats.push(Math.round(lat)); tapDueAt = (reactOnWindup ? s.pn : (s.cueSeen ?? s.pn)) + lat; }
+      }
+      if (wantBlock && tapDueAt && !blocking && s.pn >= tapDueAt - 20) {
+        tapDueAt = 0;
+        // Round 3: Dagon often stands 9 to 18 px away above or beside the player, who faces the way they last walked, and a block only covers the facing side.
+        // A human turns to the boss first: a real arrow tap toward it (70 ms) when the facing does not already include that side.
+        const fdx = s.nx - s.px, fdy = s.ny - s.py;
+        const side = Math.abs(fdx) >= Math.abs(fdy) ? (fdx > 0 ? 'right' : 'left') : (fdy > 0 ? 'down' : 'up');
+        if (!String(s.pdir || '').includes(side)) { const ak = { right: 'ArrowRight', left: 'ArrowLeft', down: 'ArrowDown', up: 'ArrowUp' }[side]; await page.keyboard.down(ak); await sleep(70); await page.keyboard.up(ak); }
+        await blockDown(); blocking = true; blockPresses++;
+      }
+      if (blocking && !attacking && wasAttacking) qUpAt = now + 650;
+      if (blocking && !attacking && qUpAt && now >= qUpAt) { await blockUp(); blocking = false; qUpAt = 0; comboLeft = 3; nextF = now + jit() + 100; }
+      if (!blocking && !attacking && adj && comboLeft > 0 && now >= nextF) { comboLeft--; nextF = now + jit() + 260; await pressF(); }
+      const stallOk2 = res.swingsSeen > 0 || now - t0 > 6000;
+      if (!blocking && !attacking && adj && comboLeft === 0 && now >= nextF && stallOk2) { nextF = now + jit() + 700; await pressF(); }
+    }
     else if (policy === 'block-hold' || policy === 'block-combo') {
       // block-combo: the same, but a whole fresh jab, jab, cross after each block (the plan's block-then-combo; the combo credit makes the whole combo open)
       if (attacking && !blocking) { await blockDown(); blocking = true; }
-      if (blocking && !attacking && wasAttacking) { qUpAt = now + 100; }
+      // Round 2 fix: rec.phase goes null at the swing frame, before the landing (Dagon's swing ~500 ms), so a 100 ms hold dropped the guard
+      // before the hit and blocked 1 of 6. Keep the guard up 650 ms past the end of the windup phase.
+      if (blocking && !attacking && wasAttacking) { qUpAt = now + 650; }
       if (blocking && !attacking && qUpAt && now >= qUpAt) {
         await blockUp(); blocking = false; qUpAt = 0;
         comboLeft = policy === 'block-combo' ? 3 : 2; nextF = now + jit() + 100;
@@ -561,6 +597,7 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
     if (shotPrefix) {
       if (s.parried > shotParried && !shots.parry) { shots.parry = true; await page.screenshot({ path: `${shotPrefix}-parry-${policy}.png` }); }
       shotParried = s.parried;
+      if (!shots.bark && (await page.evaluate(() => (window.__test.combat.barkLog?.() ?? []).length).catch(() => 0)) > 0) { shots.bark = true; await page.screenshot({ path: `${shotPrefix}-bark-${policy}.png` }); }   // round 3c: the windup bark on screen
       if (s.strainLit >= 2 && !shots.pips) { shots.pips = true; await page.screenshot({ path: `${shotPrefix}-pips-${policy}.png` }); }
     }
     if (s.attacking && !wasSeen) res.swingsSeen++;
@@ -572,6 +609,7 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
   await setHeld(new Set());
   if (blocking || qDown) await blockUp();
   if (lats.length) res.latenciesMs = lats;
+  if (policy === 'careful' || policy === 'mixed') { res.blockPresses = blockPresses; res.telegraphedSwings = cueSwingN; }
   const obs = await page.evaluate((id) => { const o = window.__test.combat.observeStop?.() || {}; return { fps: o.fps ?? null, frames: o.frames ?? null, rows: o.rows ?? null, counters: window.__test.combat.outcomes?.(id) ?? null }; }, npcId);
   const end = await look(target);
   res.playerDamage = bankedDamage + Math.max(0, (startHp ?? 0) - (end.pHp ?? 0));
@@ -583,6 +621,7 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
     const lg = await page.evaluate(() => window.__ring ? { windups: window.__ring.windups, waves: window.__ring.waves } : null);
     if (lg) { lg.windups = ringBank.windups.concat(lg.windups); lg.waves = ringBank.waves.concat(lg.waves); Object.assign(res, tallyRings(lg.windups, lg.waves)); res.ringLog = lg.windups.map((w) => ({ npcId: w.npcId, ring: w.ring, stepped: w.stepped })); res.waveLog = lg.waves.map((w) => ({ npcId: w.npcId, ring: w.ring, outcome: w.outcome, px: w.px ?? null, py: w.py ?? null, cx: w.cx ?? null, cy: w.cy ?? null })); }
     res.phaseEvents = bankEvents(eventBank.phaseEvents, await page.evaluate(() => window.__test.combat.phaseEvents?.() ?? null).catch(() => null));
+    res.ttsRequests = ttsRequests.slice();
     res.barkLog = bankEvents(eventBank.barkLog, await page.evaluate(() => window.__test.combat.barkLog?.() ?? null).catch(() => null));
   }
   if (grpIds) {
