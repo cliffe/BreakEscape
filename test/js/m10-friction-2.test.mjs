@@ -39,7 +39,9 @@ test('1: the workshop guard challenges only near the power-room door', () => {
     const block = ERB.slice(at, ERB.indexOf('"observations"', at));
     const m = /"challengeOnSight": (\{[^}]*\{[^}]*\}[^}]*\})/.exec(block) || /"challengeOnSight": (\{[^}]*\})/.exec(block);
     assert.ok(m, 'guard keeps a challengeOnSight entry');
-    assert.match(m[1], /"near": \{ "door": "power_room", "radius": 96 \}/);
+    // the door-near idea left the guard inert (door 200 px from his patrol, range 150), so the gate is the sheet
+    assert.match(m[1], /"requireGlobal": "casualty_sheet_read"/);
+    assert.doesNotMatch(m[1], /"near"/);
     assert.match(m[1], /"rooms": \["workshop_floor"\]/);
 });
 
