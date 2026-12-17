@@ -4,7 +4,8 @@
 // Room: operations_floor. Office-life extra (office_life/PLAN.md 2.8, 6).
 // Ambient: the grid scheduler, finishing her shift during the evacuation. No clue, no task,
 // nothing given. She takes the player for someone the utility sent in and leaves for good
-// once the server room is entered.
+// once the player first enters the generator room or the control room (a struck pair stays,
+// leashed, until then, and goes quiet).
 //
 // ex_last_two and ex_going_now are played by the needs system when she and Gwen meet at the
 // cooler with the player in earshot; they are never reached from her conversation. Her record
@@ -40,17 +41,17 @@ VAR told_sheet = false
         -> hub
     - else:
         {met:
-            Adaeze Okafor: Still here? I'm nearly done, I promise.
+            Adaeze Okafor: Still here? I'm leaving, I promise.
         - else:
-            Adaeze Okafor: Evening. I'm the grid scheduler, if you were looking for one.
-            Adaeze Okafor: Last of the load figures, then I'm out of here like everybody else.
+            Adaeze Okafor: Hello. I'm the grid scheduler, if you were looking for one.
+            Adaeze Okafor: Saving my work, then I'm out of here like everybody else.
             ~ met = true
         }
     }
 }
 + {not told_sheet} [Anything out here I should look at?]
     ~ told_sheet = true
-    Adaeze Okafor: The supervisor wrote his handover on paper when the screens went flaky. It's still on a desk out here.
+    Adaeze Okafor: The supervisor wrote her handover on paper when the screens went flaky. It's still on a desk out here.
     ~ hub_quiet = true
     -> hub
 + [Don't let me hold you up.]

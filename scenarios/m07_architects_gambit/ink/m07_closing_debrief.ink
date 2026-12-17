@@ -101,7 +101,11 @@ Director Magnus Netherton: Agent. Sit down. You have earned that much.
 === the_win ===
 
 {grid_saved and not countdown_expired:
-    Director Magnus Netherton: The sequence is terminated. All twenty-three transformers held. One hundred and forty-seven substations are carrying load.
+    {breakers_lost:
+        Director Magnus Netherton: The sequence is terminated. All twenty-three transformers held. One hundred and thirty-five substations are carrying load. Twelve are not.
+    - else:
+        Director Magnus Netherton: The sequence is terminated. All twenty-three transformers held. One hundred and forty-seven substations are carrying load.
+    }
     Director Magnus Netherton: The projection on my desk said two hundred and forty to three hundred and eighty-five dead. That number is now zero.
 - else:
     Director Magnus Netherton: The sequence was stopped. Late, and not tidily, but stopped.
