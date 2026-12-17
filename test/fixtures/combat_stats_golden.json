@@ -4965,6 +4965,13 @@
     "una"
    ]
   },
+  "test_away_timing": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "owner"
+   ]
+  },
   "test_b1_reactions": {
    "fightDifficulty": "story",
    "hostile": {},
