@@ -316,6 +316,7 @@ what they read and write it back with `#set_global`. **Nothing may be added with
 | `mercer_sabotage_started` | Mercer has begun opening breakers in the SCADA room |
 | `mercer_sabotage_reversed` | the player reclosed the feeders at the ESD panel |
 | `breakers_lost` | the sabotage clock ran out; a block of substations is dark about two hours |
+| `breakers_warned` | thirty seconds left on the breaker clock; HaX warns once (timer `mercer_breakers_warn`, 60 s) |
 | `endgame_clear` | the debrief may open (grid saved and any sabotage resolved) |
 | `report_progress_done` | HaX's once-only "where do I stand" answer after `grid_saved` has been given |
 
@@ -349,6 +350,9 @@ and the debrief credits need him.
 `hollis_ko`, `elena_ko`, `mercer_ko`, `park_ko` — all bool. WP2 wires each NPC's `globalVarOnKO`
 to its latch and `taskOnKO` to the matching task. Ink treats a KO'd NPC's `*_resolved` / `*_outcome`
 string as `"ko"`.
+
+### Office-life globals (added 2026-12-17, office_life/DELTA_PLAN.md step 6)
+All bool, all declared `false`: `ops_staff_upset` (either operator struck), `ops_staff_gone` (the pair left on first entry to the generator room or control room), `adaeze_ko`, `gwen_ko` (their `globalVarOnKO`), `heard_ex_last_two`, `heard_ex_going_now` (set by the engine once each exchange was heard), and `elena_struck` (a hit on Elena short of a knock-out; HaX sets it, a Restart clears it).
 
 ### VM progress
 `flag1_submitted`, `flag2_submitted`, `flag3_submitted`, `flag4_submitted`,

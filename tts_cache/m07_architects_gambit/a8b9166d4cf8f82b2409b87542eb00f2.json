@@ -1,13 +1,13 @@
 {
-  "key": "60906cdca6ae8bfccb5ff066fe387957",
+  "key": "a8b9166d4cf8f82b2409b87542eb00f2",
   "npc": "adaeze_okafor",
-  "text": "Evening. I'm the grid scheduler, if you were looking for one.",
+  "text": "I'm only saving my work now.",
   "voice": "Gacrux",
   "style": "The facility's grid scheduler, in her 40s, who balances the load against the contracts, warm and direct. Speak with a consistent General American accent with a light Nigerian inflection throughout, do not shift to any other accent.",
   "language": "en-US",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m07_architects_gambit",
   "source": "generate",
-  "generated": "2026-11-18",
-  "recorded_at": "2026-11-18T01:50:54Z"
+  "generated": "2026-12-17",
+  "recorded_at": "2026-12-17T04:22:09Z"
 }

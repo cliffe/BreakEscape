@@ -1,0 +1,21 @@
+{
+  "key": "c3efaf30e8441677dea75f54fc6bb727",
+  "npc": "the_architect",
+  "text": "The other hundred and thirty-five are lit because of you. I'm not being sarcastic.",
+  "voice": "Sadaltager",
+  "style": "ENTROPY's planner, a man in his sixties, on a handset he took without being invited. Deliberately unplaceable -- an educated, faintly mid-Atlantic English with every regional marker sanded off, which could be Western European or North American; keep it consistent throughout. Low pitch that never lifts; quiet, slow, deliberate pace with a lecturer's precision. Faintly amused. Nothing that happens tonight surprises him, including losing.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-17",
+  "recorded_at": "2026-12-17T06:25:04Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/c3efaf30e8441677dea75f54fc6bb727.mp3",
+    "clean_md5": "4f97150330c227ca329ba3024614f658",
+    "baked_md5": "6116dae9a8e9bd8bd861b5d5e0ef0fe0",
+    "baked": "2026-12-17"
+  }
+}

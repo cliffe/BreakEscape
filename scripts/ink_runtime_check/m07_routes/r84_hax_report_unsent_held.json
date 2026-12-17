@@ -1,0 +1,6 @@
+{ "steps": [
+ { "note": "R84 (m07 grid lines): flags missing after the abort with the breakers held; unchanged." },
+ { "set": { "grid_saved": true, "server_hall_reached": true, "inside_reached": true, "endgame_clear": true, "cascade_armed": true, "flag4_submitted": true, "flag1_submitted": true } },
+ { "talk": "phone", "knot": "hub", "picks": ["Where do I stand?"] },
+ { "said": ["Grid's held. Some of what you took off their host hasn't gone through the relay. Submit the rest, then call me."], "notSaid": ["twelve substations"] }
+]}
