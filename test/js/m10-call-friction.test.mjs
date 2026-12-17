@@ -44,7 +44,7 @@ test('the Ghost handset text is retired in place and re-sent on conversation_clo
     const old = maps.filter((l) => /That's Ghost on the handset/.test(l) && /"eventPattern": "object_interacted"/.test(l));
     assert.equal(old.length, 2);
     for (const l of old) assert.match(l, /"condition": "false"/);
-    const moved = maps.map((l, i) => [l, i]).filter(([l]) => /conversation_closed:ghost_phone/.test(l) && /That's Ghost on the handset/.test(l));
+    const moved = maps.map((l, i) => [l, i]).filter(([l]) => /conversation_closed:ghost_phone/.test(l) && /That was Ghost on the handset, after one last sale/.test(l));
     assert.equal(moved.length, 2);
     for (const [, i] of moved) assert.ok(i > maps.findIndex((l) => /npc_attacked:sofia_marchetti/.test(l)), 'after the office-life appends');
 });
