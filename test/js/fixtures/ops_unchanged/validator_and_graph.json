@@ -4903,7 +4903,7 @@
       "graphHtmlHash": "02177eb9ea4abf1f0a9f927ac60a56d70cea3ea12478bc8a885bb4444267294f"
     },
     "m01_first_contact": {
-      "sourceHash": "5fe8fd0943bc3c9b1535c29f8a612a733c6f6085ef365fa077452690df6fc502",
+      "sourceHash": "99238ad141be8f1f7f59bc489bba71c37cce755c7b05c77c7ce8dd2ded14ff8b",
       "validatorExit": 0,
       "validator": [
         "Validating scenario: <scenarios>/m01_first_contact/scenario.json.erb",
@@ -4948,7 +4948,7 @@
         "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:652  \"That's not me questioning it. That\"  | The report has a \"HEADER MISMATCH DETECTED\" flag. That's not...",
         "  you-after-choice (2):",
         "    CHECK <scenarios>/m01_first_contact/ink/m01_derek_confrontation.ink:308  choice is verbal; fold the words into the choice  | No lawyers. No trials. No platform for your twisted philosop...",
-        "    CHECK <scenarios>/m01_first_contact/ink/m01_derek_confrontation.ink:428  choice is verbal; fold the words into the choice  | Maybe. But they'll also see that SAFETYNET stopped you. That...",
+        "    CHECK <scenarios>/m01_first_contact/ink/m01_derek_confrontation.ink:426  choice is verbal; fold the words into the choice  | Maybe. But they'll also see that SAFETYNET stopped you. That...",
         "  inflated (2):",
         "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_kevin.ink:182  \"Let me know if you need anything\"  | Sure. Let me know if you need anything else.",
         "    WARN  <scenarios>/m01_first_contact/ink/m01_npc_sarah.ink:84  \"Let me know if you need anything\"  | Good luck with the audit! Let me know if you need anything.",
