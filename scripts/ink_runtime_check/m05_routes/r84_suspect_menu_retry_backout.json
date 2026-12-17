@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "R84 (debrief trim, part 3): the suspect menu is no longer one-shot. A partial reason (Halloran's word) gives Patricia's 'enough to look in his office' and the menu comes back; 'That's all I have for now.' backs out to the hub with no new line. A second visit takes the retry to the right reason (the badge log) and names him."
+   "note": "R84 (debrief trim, part 3): the suspect menu is no longer one-shot. A partial reason (Halloran's word) gives Patricia's 'enough to look in his office' and the menu comes back; 'That's all I have for now.' gets Patricia's 'Then keep looking. Come back when you have the rest.' and closes the conversation. A second visit takes the retry to the right reason (the badge log) and names him."
   },
   {
    "note": "R16 (round 4, R4-1; the reviewer's probe p3): Patricia in person parked on the reason menu (closed with its choices showing), Torres named with both halves on her phone, then back to Patricia in person. The reopen re-runs torres_why, whose new guard sends a named Torres straight to the hub: no reason menu, no 'David. Why?', no door_log_reasoned_first, so no early-naming reward."
@@ -86,7 +86,8 @@
   {
    "said": [
     "It's enough to look in his office. I'll tell Owen you can have the spare.",
-    "That's all I have for now"
+    "That's all I have for now",
+    "Then keep looking. Come back when you have the rest."
    ],
    "notSaid": [
     "Read it again",
