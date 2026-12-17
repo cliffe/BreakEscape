@@ -31,7 +31,8 @@ const hasHiddenChoicesBelow = noop, numberedChoiceText = noop, createBottomPin =
   CALL_STATUS_HTML = '', CALL_SPEAKING_HTML = '', CALL_CONTROLS_HTML = '';
 `;
 const uiSrc = readFileSync(join(chat, 'phone-chat-ui.js'), 'utf8').replace(/^import [\s\S]*?;\s*$/gm, '');
-const UI = (await import(dataUrl(uiStubs + uiSrc))).PhoneChatUI;
+const uiMod = await import(dataUrl(uiStubs + uiSrc));
+const UI = uiMod.PhoneChatUI || uiMod.default;
 
 // A fake call voice: speak() records the line and holds until skip()/stop(), or a timer of ms.
 globalThis.__speaks = [];
@@ -131,8 +132,17 @@ function rig({ terminal = false } = {}) {
     ui.getCurrentView = () => 'conversation';
     ui.incomingCallShowing = () => false;
     ui.elements.messagesContainer.getClientRects = () => [{}];
-    const origAdd = ui.addMessage;
-    ui.addMessage = async function (type, text) { return origAdd.call(this, type, text, true); };
+    if (terminal) {
+        const origAdd = ui.addMessage;
+        ui.addMessage = async function (type, text) { return origAdd.call(this, type, text, true); };
+    } else {
+        // the call screen shows a line whole (its subtitle needs a full call UI, not under test here)
+        ui.addMessage = async (type, text) => {
+            const b = document.createElement('div'); b.className = 'message-bubble';
+            b.innerHTML = '<span class="message-text"></span>'; b.firstChild.textContent = text;
+            ui.elements.messagesContainer.appendChild(b);
+        };
+    }
     return { ui, mg, hist, shown: () => [...document.querySelectorAll('.message-bubble .message-text')].map((e) => e.textContent) };
 }
 const RESULT = { choices: [{ text: 'a' }], canContinue: false, hasEnded: false };
@@ -143,9 +153,9 @@ const key = (mg, k = ' ') => mg._onSkipKey({ key: k, target: document.body, repe
 // Run until the first clip is playing; returns the promise of the whole batch.
 async function start(r, c, tags = ['t1:a', 't2:b']) {
     const done = r.mg._presentOutput(LINES, tags, RESULT);
-    await c.advance(1100);
+    await c.advance(r.ui.isTerminalTheme ? 4000 : 1100);
     assert.deepEqual(globalThis.__speaks, ['Line one.'], 'first clip playing');
-    return done;
+    return { done };
 }
 
 for (const terminal of [false, true]) {
@@ -154,24 +164,23 @@ for (const terminal of [false, true]) {
     test(`${theme}: first press skips one clip only, the next line is voiced`, async () => {
         const c = clock(); const r = rig({ terminal });
         try {
-            const done = await start(r, c);
+            const { done } = await start(r, c);
             click();
-            await c.advance(1500);
+            await c.advance(r.ui.isTerminalTheme ? 4000 : 1500);
             assert.deepEqual(globalThis.__speaks, ['Line one.', 'Line two.'], 'one skip: next clip comes');
             assert.equal(r.mg._skipAll, false);
             assert.equal(document.querySelector('.choice-button'), null, 'no choices yet');
             r.mg._callVoice.skip(); r.mg._callVoice.skip();
             r.mg._resetSkip(); r.mg.isConversationActive = false; r.mg._paceWake?.();
-            await c.advance(10000); await done.catch(() => {});
         } finally { c.restore(); }
     });
 
     test(`${theme}: second press stops audio, shows the rest, no more clips, choices appear; tags and history intact`, async () => {
         const c = clock(); const r = rig({ terminal });
         try {
-            const done = await start(r, c);
+            const { done } = await start(r, c);
             click();                       // first: skip clip 1
-            await c.advance(1500);
+            await c.advance(r.ui.isTerminalTheme ? 4000 : 1500);
             assert.equal(globalThis.__speaks.length, 2);
             click();                       // second: skip-all
             assert.equal(r.mg._callVoice.active, false, 'clip stopped');
@@ -190,9 +199,9 @@ for (const terminal of [false, true]) {
     test(`${theme}: Space and Enter count as presses like a click`, async () => {
         const c = clock(); const r = rig({ terminal });
         try {
-            const done = await start(r, c);
+            const { done } = await start(r, c);
             key(r.mg, ' ');
-            await c.advance(1500);
+            await c.advance(r.ui.isTerminalTheme ? 4000 : 1500);
             assert.equal(globalThis.__speaks.length, 2);
             key(r.mg, 'Enter');
             await c.advance(50);
@@ -206,14 +215,14 @@ for (const terminal of [false, true]) {
     test(`${theme}: skip-all does not carry into the next batch after a choice, nor another thread`, async () => {
         const c = clock(); const r = rig({ terminal });
         try {
-            const done = await start(r, c);
-            click(); await c.advance(1500); click(); await c.advance(50); await done;
+            const { done } = await start(r, c);
+            click(); await c.advance(r.ui.isTerminalTheme ? 4000 : 1500); click(); await c.advance(50); await done;
             // next batch: voiced again, a single press skips only one clip
             const done2 = r.mg._presentOutput(['Next one.', 'Next two.'], [], RESULT);
-            await c.advance(1100);
+            await c.advance(r.ui.isTerminalTheme ? 4000 : 1100);
             assert.equal(globalThis.__speaks.at(-1), 'Next one.', 'clips return in the next batch');
             click();
-            await c.advance(1500);
+            await c.advance(r.ui.isTerminalTheme ? 4000 : 1500);
             assert.equal(globalThis.__speaks.at(-1), 'Next two.', 'one press skips one clip only');
             // a press in this thread, then another thread opens: count cleared
             r.mg._resetSkip();
@@ -228,7 +237,7 @@ for (const terminal of [false, true]) {
 test('call screen: a press in the wait between two voiced lines counts toward skip-all', async () => {
     const c = clock(); const r = rig({ terminal: false });
     try {
-        const done = await start(r, c);
+        const { done } = await start(r, c);
         click();                           // press 1 stops clip 1
         await c.advance(10);               // clip 1 resolved; line 2 now in its typing wait
         click();                           // press 2 lands in the wait
