@@ -6787,6 +6787,7 @@
         },
         "needsSpeed": { "type": "number", "minimum": 1, "description": "NPC needs system: walk speed (px/s) for needs moves. Default behavior.patrol.speed, else 80." },
         "needsKnownRooms": { "type": "object", "additionalProperties": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }, "description": "NPC needs system, opening a closed room (NPC_UNLOADED_ROOM_PLAN): room id -> need names. When one of those needs would park as no_source and the room holds a satisfying object, the NPC walks to the room's door and opens it, as a player's click would, then goes in. Needs an unlocked, ungated room one door from the NPC's home or start room, and not an unlock_room target (the validator checks). Off when absent." },
+        "awayTiming": { "type": "object", "additionalProperties": false, "properties": { "minSeconds": { "type": "number", "minimum": 0, "maximum": 120, "description": "A real leave lasts at least this long before the NPC turns for home: the dwell at its target is stretched to reach it (never shortened). 0 or absent: no stretch." }, "warnLeadSeconds": { "type": "number", "minimum": 0, "maximum": 60, "description": "This long before the NPC turns for home, npc_return_warning:<npcId> is emitted once per leave; map it to a bark (with overMinigame) so the player is warned in time. 0 or absent: no warning." } }, "description": "NPC needs system, catch window (opt-in; absent keeps the default timing exactly): how long a leave lasts and when the player is warned the owner is coming back." },
         "needsRooms": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "NPC needs system, room leash (allow list): the only rooms this NPC's needs may use objects in or walk through; its home room (needsHome's) is always allowed. Fixed per NPC. Scripts and route patrols ignore it." },
         "needsAvoidRooms": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "NPC needs system, room leash (deny list): rooms this NPC's needs never use objects in or walk through, even as a short cut; it goes the long way or waits. The home room may not be listed. Fixed per NPC. Scripts and route patrols ignore it." },
         "maxQueue": { "type": "integer", "minimum": 0, "description": "NPC needs system, balking (OFFICE_LIFE_PLAN 10, slice 14): refuse to join a queue that already holds this many; the NPC tries another source, else parks the need (reason queue). 0 never queues. Unset: no limit." },
@@ -6926,6 +6927,10 @@
         "askCueQuiet": {
           "type": "boolean",
           "description": "Marker only, no toast. For a reload that restores an ask already announced."
+        },
+        "overMinigame": {
+          "type": "boolean",
+          "description": "With bark: show the line over an open minigame (lockpicking, a container) instead of holding it until the minigame closes. For a warning the player has to see in time, such as an owner about to come back (npc_return_warning). Absent: held, as for every other bark."
         },
         "fireOnlyWhenLoaded": {
           "type": "boolean",

@@ -1296,6 +1296,7 @@
             }
           ],
           "needsHome": "lodge_menon_bag",
+          "awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 },
           "needs": {
             "caffeine": {
               "decayPerMin": 8,
@@ -1437,6 +1438,13 @@
               "eventPattern": "npc_attacked:ded_l_menon",
               "onceOnly": true,
               "bark": "You think I'm one of them? I run the projector!"
+            },
+            {
+              "_comment": "Catch window: awayTiming.warnLeadSeconds before Menon turns for home the engine emits npc_return_warning; this is what he says. overMinigame shows it over an open lockpick. Appended last so mapping indices stay stable.",
+              "eventPattern": "npc_return_warning:ded_l_menon",
+              "cooldown": 0,
+              "overMinigame": true,
+              "bark": "Right, that's sorted. Back to my bag."
             }
           ]
         }

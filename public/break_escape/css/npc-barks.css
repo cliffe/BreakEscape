@@ -49,6 +49,12 @@ body.minigame-holds-barks #npc-speech-container {
   z-index: 1400 !important;
 }
 
+/* A bark a mapping marked overMinigame (the owner coming back while a lock is being picked) is
+   shown over the minigame: its lane goes above the minigames (1500) while it is up. */
+body.minigame-holds-barks :is(#npc-bark-container, #npc-speech-container):has(.npc-bark--over-minigame) {
+  z-index: 2002 !important;
+}
+
 /* An open dialog or modal (tutorial, confirm, pause menu, preferences, the ending)
    keeps both bark lanes under it, so a line never covers its buttons and a phone text never
    takes a tap meant for them (review R1 M1). New barks wait for it to close (npc-barks.js);

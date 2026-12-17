@@ -479,6 +479,24 @@ export function normaliseInterest(raw) {
     };
 }
 
+/**
+ * An NPC's optional `awayTiming` (opt-in, per NPC; absent keeps every default):
+ *   minSeconds        a real leave lasts at least this long before the NPC turns for home: its
+ *                     dwell at the target is stretched so that (time since it left the post) +
+ *                     dwell reaches it. Never shortens a dwell. 0 or absent: no stretch.
+ *   warnLeadSeconds   this long before the turn for home, `npc_return_warning:<npcId>` is emitted
+ *                     once per leave, so a scenario mapping can have the owner say something the
+ *                     player can act on. 0 or absent: no warning.
+ * Returns { minMs, warnLeadMs } or null when neither is set (so a bad value changes nothing).
+ */
+export function normaliseAwayTiming(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const min = Number(raw.minSeconds), lead = Number(raw.warnLeadSeconds);
+    const minMs = min > 0 ? clamp(min, 0, 120) * 1000 : 0;
+    const warnLeadMs = lead > 0 ? clamp(lead, 0, 60) * 1000 : 0;
+    return minMs || warnLeadMs ? { minMs, warnLeadMs } : null;
+}
+
 /** T1 (minutes to first urgent) and P (minutes between top-ups, without travel) for a need. */
 export function needTiming(need, restores = 100) {
     const n = normaliseNeed(need);
@@ -633,6 +651,9 @@ export class NPCNeedsSystem {
         if (rec.needsCompany && typeof rec.needsCompany === 'object') this._anyCompany = true;
         this.states.set(npcId, {
             npcId, needs, interests, levels, lastSatisfiedAt, rng, leash, knownRooms,
+            // awayTiming (normaliseAwayTiming): null for every NPC that does not author it. leftAtMs is
+            // the needs clock at the current leave; warnedLeave marks the return warning as sent.
+            awayTiming: normaliseAwayTiming(rec.awayTiming), leftAtMs: 0, warnedLeave: false,
             // Slice 17: need uses per object (salts a print hook's chance) and owned prints (salts the habit)
             useCounts: {},
             printCount: 0,
@@ -3689,6 +3710,8 @@ export class NPCNeedsSystem {
         if (s.atPost && !this._atOwnPost(s)) {
             s.atPost = false;
             s.caughtEmitted = false;
+            s.leftAtMs = this.clockMs;
+            s.warnedLeave = false;
             s.leaveCount++;
             const left = this._leaveItemsBehind(s);
             this._emit(`npc_left_post:${id}`, {
@@ -3987,7 +4010,7 @@ export class NPCNeedsSystem {
                 return;
             }
             const secs = job.socialDesk ? this._socialUseSeconds(s) : Number(obj?.affordance?.useSeconds);
-            job.useUntil = this.clockMs + (Number.isFinite(secs) ? clamp(secs, 0, 600) : 20) * 1000;
+            job.useUntil = this.clockMs + this._awayDwellMs(s, (Number.isFinite(secs) ? clamp(secs, 0, 600) : 20) * 1000);
             this._log(id, 'using', { need: job.need, target: job.targetId });
             // Slice 20: room tone's startSound. world.emit, not _emit: the per-tick object cache stays
             this.world.emit(`npc_use_started:${job.targetId}`, { npcId: id, objectId: job.targetId, need: job.need });
@@ -4000,8 +4023,36 @@ export class NPCNeedsSystem {
             if (obj) this._maybePair(s, obj);
             return;
         }
+        if (job.phase === 'using') this._warnReturn(s);
         // Slice 19: a colleague's answer ends with its call (tick rounding can carry a call past useUntil)
         if (job.phase === 'using' && this.clockMs >= job.useUntil && !(job.phone && s.call)) this._completeJob(s);
+    }
+
+    /**
+     * awayTiming.minSeconds: a dwell at a target away from the post, stretched so the leave lasts at
+     * least that long before the NPC turns for home. Unchanged for an NPC with no awayTiming, one at
+     * (or using) its own post, a visit, or a dwell already long enough.
+     */
+    _awayDwellMs(s, dwellMs) {
+        const t = s.awayTiming;
+        if (!t?.minMs || s.atPost || s.job?.kind === 'visit' || s.job?.phone) return dwellMs;
+        return Math.max(dwellMs, t.minMs - (this.clockMs - s.leftAtMs));
+    }
+
+    /**
+     * awayTiming.warnLeadSeconds: once per leave, when the dwell has this long left, emit
+     * npc_return_warning:<npcId> { npcId, objectId, leadMs, leftMs } (world.emit: it changes no
+     * world state). A dwell shorter than the lead warns on arrival. No time-based fallback for
+     * an unfinished dwell: it only reads job.useUntil.
+     */
+    _warnReturn(s) {
+        const t = s.awayTiming, job = s.job;
+        if (!t?.warnLeadMs || s.warnedLeave || s.atPost || !job || job.kind === 'visit' || job.phone) return;
+        if (!Number.isFinite(job.useUntil) || job.useUntil - this.clockMs > t.warnLeadMs) return;
+        s.warnedLeave = true;
+        const leadMs = Math.max(0, Math.round(job.useUntil - this.clockMs));
+        this._log(s.npcId, 'return_warning', { target: job.targetId, leadMs });
+        this.world.emit(`npc_return_warning:${s.npcId}`, { npcId: s.npcId, objectId: job.targetId, leadMs, awayMs: Math.round(this.clockMs - s.leftAtMs) });
     }
 
     _completeJob(s) {
