@@ -2712,7 +2712,8 @@ export async function create() {
             npcOnPixels: npcOnFigure,
             hostile: (npc) => !!(npc.npcId && window.npcHostileSystem?.isNPCHostile?.(npc.npcId)),
             isSeat: (o) => !!window.seating?.isSeat(o),
-            sameRoom: sameRoomAsPlayer
+            sameRoom: sameRoomAsPlayer,
+            inReach: (o) => isObjectInInteractionRange(o)
         };
         // Every NPC whose frame holds the tap, nearest centre first
         const npcsUnderTap = findNPCsAtPosition(worldX, worldY);
