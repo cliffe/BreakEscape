@@ -302,6 +302,56 @@ test('--preload-report runs from the validator and changes no exit code', { skip
     assert.ok(!base.stdout.includes('PRELOAD REPORT'));
 });
 
+test('--preload-report on the CLI prints a positive line, names only, and changes no exit code (S4 R2 m7)', { skip }, () => {
+    const d = map();
+    d.rooms.hall.npcs[0].eventMappings = [{ ...LASTING, setGlobal: { secret_flag: 'hunter2' }, fireOnlyWhenLoaded: true }];
+    delete d.roomPreload;   // the report runs without the flag: it is the check before opting in
+    const dir = mkdtempSync(join(tmpdir(), 'preload-report-'));
+    const file = join(dir, 'scenario.json.erb');
+    writeFileSync(file, JSON.stringify(d));
+    const run = (...extra) => spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), file, '--no-graph', '--skip-ink', ...extra], { encoding: 'utf8', env: PLAIN_RUBY_ENV });
+    const base = run();
+    const rep = run('--preload-report');
+    assert.equal(rep.status, base.status);
+    assert.match(rep.stdout, /PRELOAD REPORT: 1 fireOnlyWhenLoaded mapping/);
+    assert.match(rep.stdout, /NPC 'clerk' \(room 'hall'\) eventMappings\[0\] \(eventPattern global_variable_changed:g\): lasting keys setGlobal/);
+    assert.ok(!rep.stdout.includes('hunter2'), 'values are never printed');
+    assert.ok(!base.stdout.includes('PRELOAD REPORT'));
+});
+
+test('--preload-report leaves out the start room: its NPCs hear events today', { skip }, () => {
+    const d = map();
+    const m = { ...LASTING, fireOnlyWhenLoaded: true };
+    d.rooms.start.npcs = [{ id: 'greeter', npcType: 'person', eventMappings: [m] }];
+    d.rooms.hall.npcs[0].eventMappings = [m];
+    const lines = rubyJson('ValidateRoomPreload.preload_report(data)', d);
+    assert.equal(lines.length, 1, lines.join('\n'));
+    assert.match(lines[0], /NPC 'clerk' \(room 'hall'\)/);
+    assert.ok(!lines.join('').includes('greeter'));
+});
+
+test('self-bound: a wildcard is never skipped (npc_arrived:*, npc_left:*, room_entered:*, npc_used:* with another pin)', { skip }, () => {
+    for (const ev of ['npc_arrived:*', 'npc_left:*', 'room_entered:*']) {
+        assert.ok(ruleHits({ eventPattern: ev, ...SELF_BOUND_STATE }), ev);
+    }
+    assert.ok(ruleHits({ eventPattern: 'npc_used:*', condition: 'data.npcId === "greeter"', ...SELF_BOUND_STATE }), 'pin on another NPC');
+    assert.ok(ruleHits({ eventPattern: 'npc_used:*', ...SELF_BOUND_STATE }), 'no pin');
+    assert.ok(!ruleHits({ eventPattern: 'npc_used:*', condition: 'data.npcId === "clerk"', ...SELF_BOUND_STATE }), 'a self pin is the one skip');
+});
+
+test('check_unheard_room_triggers: navigateToPlayer, walkIn and walkOut are judged like the other openers (S4 R2 m1)', { skip }, () => {
+    const keys = rubyJson('ValidateRoomPreload::OPENER_KEYS', {});
+    for (const k of ['navigateToPlayer', 'walkIn', 'walkOut']) {
+        assert.ok(keys.includes(k), k);
+        assert.equal(unheard({ eventPattern: 'global_variable_changed:g', setGlobal: { a: true }, [k]: k === 'walkIn' ? { room: 'hall' } : true }).length, 1, k);
+    }
+    // every key the README names as judged is in the list, and the list names nothing else
+    const readme = readFileSync(join(root, 'README_scenario_design.md'), 'utf8');
+    const line = readme.split('\n').find(l => l.includes('is still judged') && l.includes('check_unheard_room_triggers'));
+    const named = [...line.match(/A mapping that opens[^(]*\(([^)]*)\)/)[1].matchAll(/`([^`]+)`/g)].flatMap(m => m[1].split('/'));
+    assert.deepEqual([...named].sort(), [...keys].sort());
+});
+
 test('flag off or absent: every rule is silent', { skip }, () => {
     const bad = scenario({ eventPattern: 'e', bark: 'x', emitEvent: {}, condition: 'globalVars.s', setGlobal: { s: 1 }, delayMs: 5, whenInView: true }, { runWhilePreviewed: 'yes' });
     delete bad.roomPreload;

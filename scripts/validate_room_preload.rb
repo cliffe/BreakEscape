@@ -154,8 +154,10 @@ module ValidateRoomPreload
   # Fields that only present (bark text, trigger bookkeeping): a missed mapping with nothing else harms nobody.
   # check_unheard_room_triggers reads the same list.
   PRESENTATION_ONLY_FIELDS = %w[eventPattern condition onceOnly maxTriggers cooldown fireOnlyWhenLoaded bark message barkDelay _comment].freeze
-  # Mapping keys that open a conversation or minigame. check_unheard_room_triggers keeps judging these under preload.
-  OPENER_KEYS = %w[knot targetKnot conversationMode ring openMinigame endingCheck].freeze
+  # Mapping keys that open a conversation or minigame or walk an NPC in, out or to the player: the agency keys that
+  # are held while a room sleeps and replayed at wake (plan section 15 rules 1-2), so the replay can come late or fail
+  # its condition. check_unheard_room_triggers keeps judging these under preload. The README lists the same keys.
+  OPENER_KEYS = %w[knot targetKnot conversationMode ring openMinigame endingCheck navigateToPlayer walkIn walkOut].freeze
 
   # Rooms the preload walk can reach from `seeds` over preview edges (game.rb preview_edge?, read from static
   # data): the far room is not `locked`, has no secondStep, and no door of either room of the edge carries a gate.

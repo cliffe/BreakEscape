@@ -6951,7 +6951,7 @@
         },
         "message": {
           "type": "string",
-          "description": "Alias for bark (legacy)"
+          "description": "Ignored by the engine: an event mapping does not read it. Use bark."
         },
         "barkDelay": {
           "type": "number",
