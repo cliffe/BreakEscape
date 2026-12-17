@@ -2511,6 +2511,8 @@ end
           "avatar": "assets/npc/avatars/npc_hacker.png",
           "storyPath": "scenarios/m10_full_disclosure/ink/m10_ghost_phone.json",
           "currentKnot": "start",
+<%# m10-stair: the second call is a ring the player may hang up after answering (End call leaves no Missed call and no Call back), and no mapping rings it again until a reload. This entry gives Ghost's thread a Call button for as long as the stair call is owed, so the player can always ring Ghost and get the menu. Hidden once it is answered, the stair is open or HaX is jammed. %>
+          "call": { "knot": "ghost_hold", "when": "globalVars.flag3_submitted === true && globalVars.m02_ghost_deal_refused === true && globalVars.ghost_call_done === true && !globalVars.ghost_second_done && !globalVars.gallery_open && !globalVars.hax_jammed", "unavailable": "hidden" },
           "voice": <%= voice.(:ghost) %>,
           "itemsHeld": [
             { "type": "notes", "id": "ghost_cupboard_code", "name": "Records cupboard: Ghost's code", "takeable": true, "readable": true, "text": "<%= cupboard_pin %>", "puzzle_graph_role": "clue", "puzzle_graph_unlocks": "lock_records_cupboard", "puzzle_graph_optional": true },
