@@ -271,6 +271,8 @@ Branch from `door_branch()`: shown, unshown, arrested, silent (silent has no sce
 | Guards | Farah (gallery, "till six", hostile if fought): "Who are you? This walkway's closed till six." | farah_guard first visit | `grd:farah` |
 | Minders | Van "warm"; "Quintero's not coming up. I've got the lock."; "Out. Follow the torches." | by room state; outer_lock_open; scorched | `min:start`, `min:end_rest` |
 | Darren, Sofia | Ambient only: kettle, radios, door open; never name the team, kit or sign-out | engine exchanges by clock | `fps:ex_fp_kettle_on`, `fps:ex_fp_radios`, `fps:ex_fp_door_open` |
+| Darren, Sofia (after trouble) | When `fp_staff_upset` (a hit on either, or a team member knocked out): Darren "Not now. I'm keeping my head down till this is over."; Sofia "The kettle's away. Best leave us to it." One line per talk, then the talk ends. A hit NPC turns hostile and is past talking, so after a hit on Darren only Sofia speaks, after a team KO both do. Kettle pool and exchanges stop on `fp_staff_upset`; pool and the door-open exchange also stop once `release_fired` | `fps:darren_upset`, `fps:sofia_upset` |
+| HaX (a hit on the yard staff) | "Darren and Sofia are on our side. Leave them be." Text, once per mission, 2.5 s after the first hit on either, not while jammed | `fp_darren_struck` or `fp_sofia_struck` goes true | `sc` HaX mapping |
 
 ### Victoria (`vic`, `vicl`), Vos (`vos`), Fonoti (`fon`)
 | Who | Gives away | Gate | Pointer |
@@ -374,6 +376,8 @@ Organisations: SAFETYNET, the Council, ENTROPY, Zero Day, Critical Mass, Social 
 ## 8. Story-state globals
 
 Exports: ending, database_outcome, sleeper_caught, wrong_accusation, head_start_out, partial_release, media_story_ran (`sc` exportGlobals). Key imports: m02_gary_protected, m02_exposed_hospital, m02_ghost_deal_*, m03_victoria_fate, m04_voltage_captured/escaped, m04_vance_is_ally, m04_static_left, m06_assets_seized, m06_monitoring_enabled, m07_team_redirected, m07_mercer_fate, m08_nightshade_triple_agent/arrested, m09_recruiter_offer, m09_recruiter_secret, m09_nightshade_shown_file, m09_hax_confession_answer, m09_memo_stance (`cv`). Setters in other missions not checked †.
+
+Yard-staff globals (office-life delta): `fp_staff_upset` (set by a hit on Darren or Sofia, or a KO of Arakawa, Vector, Phantom, Quintero or Kowalczyk; never cleared, not even by a Restart); `fp_darren_struck`, `fp_sofia_struck` (a hit short of a KO; set on every hit while false, cleared by a Restart, which calms the NPC); `fp_struck_said` (HaX's one text); `fp_darren_ko`, `fp_sofia_ko`. Credits clause order per extra, first match wins: KO, struck (Darren "Kept the lights on for the agent who went for him."; Sofia "Put the kettle away after the agent went for her."), upset (Sofia only, "Put the kettle away when the shouting started."), plain (Darren "Kept the generator running all night."; Sofia "Kept the kettle on all night."). The yard's clock is UTC (item 22): no dawn cues in these lines.
 
 ## 9. Open inconsistencies
 
