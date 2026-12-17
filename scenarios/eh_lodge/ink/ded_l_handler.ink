@@ -63,8 +63,7 @@ VAR call_is_callback = false
 - As far as the lodge knows, you're a hopeful new member. Five are under suspicion. The staff aren't members. Leave them out of it.
 Members will ask for errands. Do one, and their file fills in. Do it for a cultist, and you've helped the rite.
 To accuse someone, hit them; you'll confirm first. Hit an honest member and the tide rises fast. You've about an hour before the last bell. #delivery: slow, dry
-Your tide gauge: the wave means robed members are on the stair.
-The eye means Dagon is awake below, and the skull means the rite has started.
+Your tide gauge: the wave means robed members on the stair, the eye means Dagon is awake below, the skull means the rite has started.
 High water calls up Dagon.
 ~ eh_briefing_done = true
 Open your casebook, go north through the porch into the foyer. The door bolts behind you, so finish outside first. Call me when you're ready. #set_global:eh_briefing_done:true
@@ -85,8 +84,7 @@ The staff aren't members. Leave them out of it.
 Members will ask for errands. Do one, and their file fills in. Do it for a cultist, and you've helped the rite.
 To accuse someone, hit them. You'll be asked to confirm first. Hit an honest member and the tide comes in fast.
 The tide comes in slowly. High water calls up Dagon. You've about an hour before the last bell, then they start without you.
-Your tide gauge has three marks. The wave means robed members are on the stair.
-The eye means Dagon is awake below, and the skull means the rite has started.
+On your gauge, the wave means robed members on the stair, the eye means Dagon is awake below, the skull means the rite has started.
 ~ eh_briefing_done = true
 Open your casebook, go north through the porch into the foyer. The door bolts behind you, so finish outside first. Call me when you're ready. #set_global:eh_briefing_done:true
 -> hub
