@@ -148,14 +148,15 @@ function supplyEl(sp, ib, S, pick) {
 }
 
 /** The pinned caption of a tapped header icon, or null. */
-function supplyCaption(ib, st, S, rerender) {
+function supplyCaption(ib, st, S, rerender, inKey = false) {
     if (!st.supplyPop) return null;
+    const sfx = inKey ? '-key' : '';
     let found = null;
     for (const hd of ib.heads) for (const sp of hd.supply) if (sp.clue === st.supplyPop.clue) found = sp;
     if (!found) { st.supplyPop = null; return null; }
-    const x = h('button', { type: 'button', class: 'ded-btn ded-tilepop-close', 'data-control': 'supplypop-close', text: 'X', 'aria-label': S.goBack });
+    const x = h('button', { type: 'button', class: 'ded-btn ded-tilepop-close', 'data-control': `supplypop-close${sfx}`, text: 'X', 'aria-label': S.goBack });
     x.addEventListener('click', () => { st.supplyPop = null; rerender(); });
-    return h('div', { class: 'ded-tilepop ded-supplypop', role: 'status', 'data-control': 'supply-caption', 'data-clue': found.clue }, h('span', { class: 'ded-tilepop-text', text: supplyName(found, ib, S, true) }), x);
+    return h('div', { class: `ded-tilepop ded-supplypop${inKey ? ' ded-supplypop-key' : ''}`, role: 'status', 'data-control': `supply-caption${sfx}`, 'data-clue': found.clue }, h('span', { class: 'ded-tilepop-text', text: supplyName(found, ib, S, true) }), x);
 }
 
 /** The visible legend: per slot, its icons with their words (a star on the ones that are marks), then the case's own notes. */
@@ -206,6 +207,9 @@ function keySection(ib, st, handlers, rerender) {
             okIcon(hd.icon) ? pic(hd.icon, 'ded-slot-mini') : null, h('span', { class: 'ded-slot-short', text: hd.short }), hd.supply.map((x) => supplyEl(x, ib, S, ib.legend ? { st, rerender } : null))));
     }
     if (sup.childNodes.length) body.appendChild(sup);
+    // a phone hides the column heads, so the tapped icon's caption also sits under the sheet's icons (CSS shows one of the two)
+    const capKey = ib.legend ? supplyCaption(ib, st, S, rerender, true) : null;
+    if (capKey) body.appendChild(capKey);
     body.appendChild(close);
     sec.append(bar, body);
     if (ib.tip.enabled && st.tipOpen) {

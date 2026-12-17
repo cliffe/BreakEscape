@@ -478,6 +478,10 @@
 }
 .ded-root .ded-icons.ded-narrow .ded-key.is-open .ded-key-close { display: inline-flex; margin-top: 8px; }
 .ded-root .ded-icons.ded-narrow .ded-key-supply { display: block; }
+/* a tapped header icon's caption: under the column heads off a phone, under the sheet's icons on one (the heads are hidden there) */
+.ded-root .ded-supplypop-key { display: none; }
+.ded-root .ded-icons.ded-narrow .ded-supplypop-key { display: flex; position: static; margin: 8px 0; }
+.ded-root .ded-icons.ded-narrow .ded-supplypop:not(.ded-supplypop-key) { display: none; }
 .ded-root .ded-icons.ded-narrow .ded-key-supply-slot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 4px 0; }
 .ded-root .ded-icons.ded-narrow .ded-key-supply-slot .ded-slot-mini { display: inline-block; }
 .ded-root .ded-icons.ded-narrow .ded-cards.ded-cards-icons .ded-card { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
