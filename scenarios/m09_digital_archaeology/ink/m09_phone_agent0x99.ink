@@ -145,6 +145,10 @@ VAR hand_said_different_here = false
 // hour read's silent re-ring it is a text and for the Recruiter's scene (guard 2)
 // the ring waits for the next room exit.
 {
+// Friction batch 2: the identity scene can be left, so a thread opened by hand picks it up
+// where it stopped (the call's own re-rings no longer fire on a close).
+- identity_scene_started and not identity_scene_done:
+    -> identity_resume
 - hax_voiced_scene_pending():
     One moment. Something's come in.
     #exit_conversation
@@ -197,30 +201,33 @@ Night guard. Twenty-four. Not ours, not theirs. Don't hurt him.
 + [The north door. I'll time his round.]
     It's up on the north side, in the corner. His torch crosses the far end of the floor. Go when it's gone.
 -
-+ [Who else is inside?]
-    Margaret Sorensen runs the place. County clerk for twenty years before this.
--
-// Playtest R1 A-m1 and confirm run: the Tran warning is part of the same
-// line as the clerk and Tran, one fixed sentence pair per m01 branch, so no
-// empty chunk (a tag-only line or a block) comes between them and the close.
-// The done flag rides on that line.
-{
-- m01_completed and not m01_maya_ko:
-    #set_global:dock_done:true
-    A clerk's on tonight, and an IT contractor, Jesse Tran. Maya's list has a Tran on it.
-    // Scenario design R3 m1: the first job, said aloud.
-    Once you're in, use the laptop in the reading room and get me into their catalogue. It's how we find out what Sorensen's burning.
-- m01_maya_ko:
-    #set_global:dock_done:true
-    A clerk's on tonight, and an IT contractor, Jesse Tran. Maya Chen would have flagged him. We don't have Maya's names.
-    Once you're in, use the laptop in the reading room and get me into their catalogue. It's how we find out what Sorensen's burning.
-- else:
-    #set_global:dock_done:true
-    A clerk's on tonight, and an IT contractor, Jesse Tran. Viral Dynamics' staff files have a Tran in them.
-    Once you're in, use the laptop in the reading room and get me into their catalogue. It's how we find out what Sorensen's burning.
-}
+// Friction batch 2: the way in and the first job are said before any optional pick, so a
+// quick tap chain (or an auto-advance that takes the first choice) can't leave without them.
+// The done flag rides on the job line. Who is inside, and the Tran warning, are opt-in; the
+// hub's tran_warning topic still carries the warning.
+// Scenario design R3 m1: the first job, said aloud.
+#set_global:dock_done:true
+Once you're in, use the laptop in the reading room and get me into their catalogue. It's how we find out what Sorensen's burning.
+-> dock_more
+
+= dock_more
 // Final playtest: the thread closed ~3 ms after the last line, so the call
 // ends on a one-word reply (m01/m05 pattern) and the line can be read.
++ [Who else is inside?]
+    Margaret Sorensen runs the place. County clerk for twenty years before this.
+    // Playtest R1 A-m1 and confirm run: the Tran warning is one fixed sentence pair
+    // per m01 branch, in the same line as the clerk and Tran.
+    {
+    - m01_completed and not m01_maya_ko:
+        A clerk's on tonight, and an IT contractor, Jesse Tran. Maya's list has a Tran on it.
+    - m01_maya_ko:
+        A clerk's on tonight, and an IT contractor, Jesse Tran. Maya Chen would have flagged him. We don't have Maya's names.
+    - else:
+        A clerk's on tonight, and an IT contractor, Jesse Tran. Viral Dynamics' staff files have a Tran in them.
+    }
+    + + [On my way.]
+        #exit_conversation
+        -> DONE
 + [On my way.]
     #exit_conversation
     -> DONE
@@ -373,11 +380,10 @@ We count what we lost after the job. Not now.
 // On the last line, so a player who closes early still gets hub topic 7.
 #set_global:afterwards_heard:true
 Sorensen's office is through the west door of the restricted stacks.
-// Final playtest: the thread closed ~3 ms after the last line, so the call
-// ends on a one-word reply (m01/m05 pattern) and the line can be read.
+// Friction batch 2: this ends in the hub, not a close, so the topics (the floor safe
+// above all) show on the first reopen instead of the second. X closes the thread.
 + [Understood.]
-    #exit_conversation
-    -> DONE
+    -> support_hub
 
 // ================================================
 // DECK RESUME (voiced, forced; Recruiter re-ring 3)
@@ -573,7 +579,13 @@ Don't be kind about it. But thank you. #delivery: a beat's pause before the than
 - else:
     There's more on his box. A memo, and a vendor notice he never sent. Read them.
 }
--> albion
+// Friction batch 2: the notice detail is opt-in. The hub's "His notice." topic carries it
+// either way, and the call can end here.
++ [Tell me about the notice.]
+    -> albion
++ [Understood.]
+    #exit_conversation
+    -> DONE
 
 // Beat 3.4. The hub's notice topic has its own lines and never comes here.
 // Script edit R1 A-03/A-04/A-e/A-f: one controller line per form, no
