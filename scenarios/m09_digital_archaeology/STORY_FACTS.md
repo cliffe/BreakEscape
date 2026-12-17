@@ -175,7 +175,9 @@ Credits and closing card are in `sc` (music block, `debrief_closed` row). Debrie
 | Bins (`cage_bin`) | letters / derek_file / nightshade_copy | one saved, the others shredded | credits "Saved from the bins"; `closing:the_archive` Villanueva lines |
 | Sorensen | left / talked / ko | feeds all night / writes down every box / lawyer | credits; `closing:the_archive` |
 | Noor | ko / told / warned / met / never met | desk / Great Falls / went home / still on a list | `closing:the_archive` |
+| | struck (hit, not knocked out; credits only) | credits "Hit at her own desk. Went home anyway."; HaX text "Leave the staff alone, 0x00. They only work here."; clause order KO, told, warned in October, struck, default | credits; header `hax_maps` |
 | Old Coyote | ko / told / default | "Not this week" / truck / saw nothing | `closing:the_archive`; credits |
+| | struck (hit, not knocked out; credits only) | credits "Hit on his shift. Finished it anyway."; same HaX text (one per first hit of each person; the second can repeat it after a Restart); clause order KO, told, struck, default | credits; header `hax_maps` |
 | Tran | left / talked / ko | 212 wiped / walked out, 97 kept / custody, 97 kept | `sc` tape_side_console; credits; `closing:the_archive` |
 | Albion notice | sent / held | vendor fix, watch dark / sites still open | `hax:notice_ask`; `closing:notice`; credits |
 | Confession | should_have_told / same_in_your_place / afterwards | HaX's last line | `closing:spine` |
@@ -204,6 +206,8 @@ Credits and closing card are in `sc` (music block, `debrief_closed` row). Debrie
 |---|---|---|---|
 | `noor_ko` | Noor knocked down | `sc` noor_haddad `globalVarOnKO` | `closing`, credits |
 | `old_coyote_ko` | Old Coyote knocked down | `sc` old_coyote `globalVarOnKO` | `closing`, credits, patrol override |
+| `noor_struck` | Noor hit once, calm to hostile; cleared by a Restart | header `hax_maps` `npc_attacked:noor_haddad`; reset row on `npc_hostile_state_changed` | HaX text, credits (below KO, told, warned) |
+| `old_coyote_struck` | Old Coyote hit once, calm to hostile; cleared by a Restart | header `hax_maps` `npc_attacked:old_coyote`; reset row on `npc_hostile_state_changed` | HaX text, credits (below KO, told) |
 | `tran_outcome` | left / talked / ko | `tran` "Go." (talked); header `hax_maps` npc_ko:jesse_tran when not talked (ko) | console, credits, `closing`, `hax` |
 | `sorensen_fate` | left / talked / ko | `cage` talk-down; header `hax_maps` npc_ko:sorensen when not talked | `closing`, credits, ledger print |
 | `sleeper_named`, `sleeper_shortlist` | WREN named / two names known | `rec:answer`; `sc` hl_placing_sheet onRead | `closing`, card, `hax` |
