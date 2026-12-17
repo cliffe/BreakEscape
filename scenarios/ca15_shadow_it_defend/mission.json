@@ -8,6 +8,7 @@
   "stage": "episode",
   "secgen_scenario": null,
   "collection": "training",
+  "lab_sheet_url": "https://cliffe.github.io/HacktivityLabSheets/labs/cyber_aware/ca15-shadow-it/",
   "ui_theme": "general",
   "title_art": "title_art/ca15_shadow_it.jpg",
   "title_style": "ca",
