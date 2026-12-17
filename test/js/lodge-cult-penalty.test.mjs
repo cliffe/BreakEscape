@@ -207,7 +207,7 @@ test('the brief, the gauge and the handler say what the penalty is before the ch
     assert.equal(sc.doom.description, 'Knocking out the wrong person, and helping the circle, bring the tide in. Helping the honest and beating the circle push it back. Click the gauge for the marks.');
     assert.deepEqual(sc.doom.thresholds.map((t) => t.label), ['Wave: robes on the stair', 'Eye: Dagon will be awake below', 'Skull: the rite begins']);
     const handler = readFileSync(join(root, 'scenarios/eh_lodge/ink/ded_l_handler.ink'), 'utf8');
-    assert.equal(handler.split('Three warnings on your tide gauge. The wave: robes on the stair. The eye: Dagon awake below. The skull: the rite\'s begun.').length - 1, 1, 'in the text brief only (round 4a cut the call to three lines)');
+    assert.equal(handler.split('Your tide gauge has three marks. The wave means robed members are on the stair.\nThe eye means Dagon is awake below, and the skull means the rite has started.').length - 1, 1, 'in the text brief only (round 4a cut the call to three lines)');
 });
 
 // ---- the fed scene's clocks, on the real timer dispatcher ------------------------------------------------------------
