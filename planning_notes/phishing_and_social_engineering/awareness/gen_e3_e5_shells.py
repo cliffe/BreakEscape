@@ -196,7 +196,7 @@ EPISODES = {
             'kiosk': ('A touch-screen kiosk with five web pages open, each reached from a link in a Quayholt inbox.',
              'A touch-screen kiosk with five web pages open, each reached from a link in a Quayholt inbox. You have checked them all.'),
             'display': 'Fake sign-in pages: spot it',
-            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Check the web pages behind links in an inbox at Quayholt Insurance, with the genuine sign-in mixed in. Each answer is explained, and reporting when you're unsure is always fine.",
+            'desc': "An awareness episode of about 8 minutes for all staff, on the defending side only. Check the web pages behind links in an inbox at Quayholt Insurance, with genuine sign-in pages mixed in. Each answer is explained, and reporting when you're unsure is always fine.",
             'minutes': 8,
             'ending': ('Sign-in pages checked', "That's all five pages finished. The debrief goes through each one."),
         },
