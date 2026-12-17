@@ -33,15 +33,7 @@
   },
   {
    "talk": "debrief",
-   "picks": [
-    "How close was it",
-    "And the research portal",
-    "Whose job",
-    "Actions have consequences",
-    "She offered to keep me out",
-    "Same hand",
-    "Did I get him right"
-   ]
+   "picks": ["She offered to keep me out"]
   },
   {
    "said": [
@@ -53,8 +45,9 @@
     "right after you named him"
    ]
   },
-  {
-   "maxRun": 9
+  { "note": "maxRun relaxed from 9 to 20: the trimmed debrief (DEBRIEF_TRIM_HANDOVER.md) is mostly linear, 12 to 19 lines before its one choice." },
+{
+   "maxRun": 20
   }
  ]
 }

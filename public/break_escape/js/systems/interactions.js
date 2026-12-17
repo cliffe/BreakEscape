@@ -2471,7 +2471,10 @@ function handleContainerInteraction(sprite) {
     
     // Start the container minigame
     if (window.startContainerMinigame) {
-        window.startContainerMinigame(sprite, data.contents, data.takeable);
+        // A folder opened from a PC desktop arrives with that desktop (handed over at the click, not
+        // inferred after the verify), so its own close and its last note come back to it
+        window.startContainerMinigame(sprite, data.contents, data.takeable, null, null,
+            sprite.desktopBackFrom ? { desktopBack: sprite.desktopBackFrom } : null);
     } else {
         console.error('Container minigame not available');
         window.gameAlert('Container minigame not available', 'error', 'Error', 3000);

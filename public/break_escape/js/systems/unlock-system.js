@@ -14,7 +14,7 @@ import { rooms } from '../core/rooms.js';
 import { unlockDoor } from './doors.js';
 import { startLockpickingMinigame, startKeySelectionMinigame, startPinMinigame, startPasswordMinigame, startRansomwareDisplayMinigame, startBackupRecoveryMinigame, startInfusionPumpMinigame } from './minigame-starters.js';
 import { playUISound } from './ui-sounds.js';
-import { appendLockedHint, appendRfidReaderCue, rfidReaderCueDuration, lockedHintDuration, showLockedHintToast, doorRefusalTitle } from '../utils/locked-hint.js';
+import { appendLockedHint, appendRfidReaderCue, rfidReaderCueDuration, lockedHintDuration, showLockedHintToast, doorRefusalTitle, lockItemId } from '../utils/locked-hint.js';
 import { startFingerprintReader } from '../minigames/biometrics/fingerprint-reader-minigame.js';
 import { applyBlePairEffects } from '../minigames/ble-scanner/ble-scanner-minigame.js';
 import { catchLockpickInView, anyKeyMightFitLock, lockKeyPinsOf } from './lockpick-catch.js';
@@ -1139,15 +1139,20 @@ export function handleUnlock(lockable, type, opts = {}) {
     // SECURITY: If no lock requirements found, item is unlocked - verify with server
     if (!lockRequirements) {
         console.log('NO LOCK REQUIREMENTS FOUND - ITEM IS UNLOCKED, VERIFYING WITH SERVER');
+        window.dropHeldUnlockFeedback?.(lockItemId(lockable)); // a reopen is not an unlock: no late "PIN Accepted", this item only (fix 7 R3)
         notifyServerUnlock(lockable, type, 'unlocked').then(serverResponse => {
             if (serverResponse && serverResponse.success) {
                 unlockTarget(lockable, type, lockable.layer, serverResponse, { method: 'unlocked' });
-            } else if (!serverResponse?.secondStepCancelled) {  // S8c: a cancelled second step is silent
-                window.gameAlert('Access denied', 'error', 'Error', lockedHintDuration(lockable, 3000, 'Access denied'));
+            } else {
+                if (!serverResponse?.secondStepCancelled) {  // S8c: a cancelled second step is silent
+                    window.gameAlert('Access denied', 'error', 'Error', lockedHintDuration(lockable, 3000, 'Access denied'));
+                }
+                lockable.onOpenSettled?.(); // nothing will open: a desktop hand-over returns at once (fix 7 R1)
             }
         }).catch(error => {
             console.error('Server verification failed:', error);
             window.gameAlert('Failed to verify access', 'error', 'Error', 3000);
+            lockable.onOpenSettled?.();
         });
         return;
     }
@@ -1159,16 +1164,21 @@ export function handleUnlock(lockable, type, opts = {}) {
     // SECURITY: If client thinks door is unlocked, verify with server
     if (!isLocked) {
         console.log('CLIENT SEES UNLOCKED - VERIFYING WITH SERVER');
+        window.dropHeldUnlockFeedback?.(lockItemId(lockable)); // a reopen is not an unlock, this item only (fix 7 R3)
         // Call server to verify and grant access
         notifyServerUnlock(lockable, type, 'unlocked').then(serverResponse => {
             if (serverResponse && serverResponse.success) {
                 unlockTarget(lockable, type, lockable.layer, serverResponse, { method: 'unlocked' });
-            } else if (!serverResponse?.secondStepCancelled) {  // S8c: a cancelled second step is silent
-                window.gameAlert('Access denied', 'error', 'Error', lockedHintDuration(lockable, 3000, 'Access denied'));
+            } else {
+                if (!serverResponse?.secondStepCancelled) {  // S8c: a cancelled second step is silent
+                    window.gameAlert('Access denied', 'error', 'Error', lockedHintDuration(lockable, 3000, 'Access denied'));
+                }
+                lockable.onOpenSettled?.(); // fix 7 R1
             }
         }).catch(error => {
             console.error('Server verification failed:', error);
             window.gameAlert('Failed to verify access', 'error', 'Error', 3000);
+            lockable.onOpenSettled?.();
         });
         return;
     }
@@ -1302,7 +1312,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                     if (serverResponse?.success && lockHasSecondStep(lockable)) {
                         window.expectContainerAfterUnlock?.(lockable, type);
                         window.gameAlert(method === 'lockpick' ? 'Successfully picked the lock!' : 'Successfully unlocked with the correct key!',
-                            'success', 'Unlock Successful', 4000);
+                            'success', 'Unlock Successful', 4000, { kind: 'feedback', itemId: lockItemId(lockable) });
                     }
                     unlockTarget(lockable, type, layer, serverResponse, { method });
                 };
@@ -1346,9 +1356,9 @@ export function handleUnlock(lockable, type, opts = {}) {
                         if (serverResponse?.success && lockHasSecondStep(lockable)) {
                             window.expectContainerAfterUnlock?.(lockable);
                             if (method === 'key') {
-                                window.gameAlert('Successfully unlocked with the correct key!', 'success', 'Unlock Successful', 4000, { kind: 'feedback' });
+                                window.gameAlert('Successfully unlocked with the correct key!', 'success', 'Unlock Successful', 4000, { kind: 'feedback', itemId: lockItemId(lockable) });
                             } else {
-                                window.gameAlert('Successfully picked the lock!', 'success', 'Lockpicking', 4000, { kind: 'feedback' });
+                                window.gameAlert('Successfully picked the lock!', 'success', 'Lockpicking', 4000, { kind: 'feedback', itemId: lockItemId(lockable) });
                             }
                         }
                         setTimeout(() => {
@@ -1514,7 +1524,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                     // S8c: on a gated lock the reader said only "Print accepted.": the unlock toast comes now.
                     // S10 too: a requiresSample lock says nothing until the server agrees.
                     if (serverResponse?.success && (lockHasSecondStep(lockable) || lockRequiresSample(lockable))) {
-                        window.gameAlert(`You unlocked the ${type}.`, 'success', 'Biometric Unlock Successful', 5000, { kind: 'feedback' });
+                        window.gameAlert(`You unlocked the ${type}.`, 'success', 'Biometric Unlock Successful', 5000, { kind: 'feedback', itemId: lockItemId(lockable) });
                     }
                     unlockTarget(lockable, type, lockable.layer, serverResponse);
                 });
@@ -1672,7 +1682,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                 }
                 playRfidUnlockSound();
                 unlockTarget(lockable, type, lockable.layer, response, { autoOpen: !late });
-                window.gameAlert(line, 'success', 'Access Granted', 3000, late ? {} : { kind: 'feedback', immediate: true });
+                window.gameAlert(line, 'success', 'Access Granted', 3000, late ? {} : { kind: 'feedback', immediate: true, itemId: lockItemId(lockable) });
             };
 
             // The card copier's reader screen: tap a held card or emulate a saved one.
@@ -1708,7 +1718,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                         setTimeout(() => {
                             playRfidUnlockSound();
                             unlockTarget(lockable, type, lockable.layer, serverResponse);
-                            window.gameAlert(rfidOpenedLine(result, type), 'success', 'Access Granted', 3000, { kind: 'feedback' });
+                            window.gameAlert(rfidOpenedLine(result, type), 'success', 'Access Granted', 3000, { kind: 'feedback', itemId: lockItemId(lockable) });
                         }, 100);
                     }
                 };
@@ -1759,7 +1769,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                     if (serverResponse?.secondStepCancelled || (lockHasSecondStep(lockable) && !serverResponse?.success)) return;
                     playRfidUnlockSound();
                     unlockTarget(lockable, type, lockable.layer, serverResponse);
-                    window.gameAlert(`Door opened with ${cardName}`, 'success', 'Access Granted', 3000, { kind: 'feedback', immediate: true });
+                    window.gameAlert(`Door opened with ${cardName}`, 'success', 'Access Granted', 3000, { kind: 'feedback', immediate: true, itemId: lockItemId(lockable) });
                 }).catch(error => {
                     console.error('RFID unlock failed:', error);
                     window.gameAlert('Access denied', 'error', doorRefusalTitle(lockable, 'Error'), lockedHintDuration(lockable, 3000, 'Access denied'));
@@ -1961,6 +1971,15 @@ function containerPanelWillOpen(data) {
     return true;
 }
 
+// How long after a successful unlock the container opens. 500 ms lets the unlock message show
+// (aa53ce53ea); it is not needed to close the pad, whose onComplete runs after its cleanup. A
+// lock opened from a PC desktop (the sprite carries pcScreen) has nothing to wait for: the PC
+// closed to make room for the pad, so the 500 ms showed the bare room between pad and folder
+// (pc-return D1). The held unlock toast (expectPanelWithin) does not depend on this delay.
+export function containerOpenDelayMs(lockable) {
+    return lockable && lockable.pcScreen ? 0 : 500;
+}
+
 // opts.autoOpen false: an object with contents is unlocked and its contents kept, but the
 // container minigame is not launched (a late access-list yes, when the player may be
 // elsewhere or in another minigame: UX slice 3b R1 M1).
@@ -2029,15 +2048,18 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
                 // A "dispenses" container (a badge printer) hands its contents over at once; if that
                 // fails it falls back to the container screen, so nothing is ever stuck behind it
                 setTimeout(() => {
-                    afterContainerUnlock(lockable.scenarioData, {
+                    Promise.resolve(afterContainerUnlock(lockable.scenarioData, {
                         autoOpen,
                         openScreen: () => {
                             if (!window.handleContainerInteraction) return;
+                            // The desktop or container opening is the feedback: drop this item's held
+                            // "Password Accepted" so it is not replayed after the player closes it (fix 10)
+                            window.dropHeldUnlockFeedback?.(lockItemId(lockable));
                             console.log('Auto-launching container minigame after unlock');
                             window.handleContainerInteraction(lockable);
                         }
-                    });
-                }, 500); // Small delay to ensure unlock message is shown
+                    })).then(() => lockable.onOpenSettled?.(), () => lockable.onOpenSettled?.()); // fix 7 R1: if nothing opened, a desktop hand-over returns at once
+                }, containerOpenDelayMs(lockable)); // Small delay to ensure unlock message is shown (none from a PC desktop)
 
                 return; // Return early to prevent automatic collection
             }
@@ -2071,11 +2093,13 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
                 if (autoOpen && window.handleContainerInteraction) window.expectPanelWithin?.(4000);
                 setTimeout(() => {
                     if (autoOpen && window.handleContainerInteraction) {
+                        window.dropHeldUnlockFeedback?.(lockItemId(lockable)); // the opening is the feedback (fix 10)
                         console.log('Auto-launching container minigame after unlock');
                         window.handleContainerInteraction(lockable);
                     }
-                }, 500); // Small delay to ensure unlock message is shown
-                
+                    lockable.onOpenSettled?.(); // fix 7 R1
+                }, containerOpenDelayMs(lockable)); // Small delay to ensure unlock message is shown (none from a PC desktop)
+
                 return; // Return early to prevent automatic collection
             }
         }

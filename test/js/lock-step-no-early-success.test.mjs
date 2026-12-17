@@ -58,8 +58,8 @@ function arrowAt(src, marker, anchor) {
 const lockpickSrc = arrowAt(startersSrc, 'onComplete: (success, result) =>', "startMinigame('lockpicking'");
 const keySrc = arrowAt(startersSrc, 'onComplete: (success, result) =>', 'export function startKeySelectionMinigame');
 function lift(src, lockable, type, callback, unlockTarget) {
-    return new Function('lockable', 'type', 'callback', 'unlockTargetCallback', 'window',
-        `return (${src});`)(lockable, type, callback, unlockTarget, window);
+    return new Function('lockable', 'type', 'callback', 'unlockTargetCallback', 'window', 'lockItemId',
+        `return (${src});`)(lockable, type, callback, unlockTarget, window, () => null);
 }
 
 const objLock = (gated) => ({ scenarioData: { id: 'safe_1', name: 'Safe', ...(gated ? { secondStep: STEP } : {}) } });

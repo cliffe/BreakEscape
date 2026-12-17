@@ -1,0 +1,31 @@
+{
+ "imports": {
+  "m02_ghost_deal_refused": true
+ },
+ "steps": [
+  {
+   "note": "Ghost's thread after a hang-up or missed ring while the stair call is owed: the home knot's one option tells the player to press Call (no bare put-down beside the Call button); not-owed text must be absent."
+  },
+  {
+   "set": {
+    "flag3_submitted": true,
+    "ghost_call_done": true
+   }
+  },
+  {
+   "talk": "ghost",
+   "knot": "start",
+   "picks": [
+    "Press Call to ring Ghost again."
+   ]
+  },
+  {
+   "note": "hang-up only; call not replayed"
+  },
+  {
+   "notSaid": [
+    "You turned me down at St. Catherine's"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+{"steps":[
+{"note":"R70 (VM playtest 17 Dec): Relay's card cloned mid-standoff, then Relay knocked down. The hunter record's KO sets operative_relay_defeated with no relay call, so relay_card_sent stays false: the hub must not offer the re-send. The bay record's KO call must not give a duplicate or say the cloner caught the card."},
+{"set":{"briefing_played":true,"guard_admitted":true,"vance_met":true,"vance_spoken":true,"greeted":true,"has_keycard":true,"relay_card_cloned":true,"relay_card_received":false,"relay_card_sent":false}},
+{"ko":"relay_hunter"},
+{"set":{"operative_relay_defeated":true}},
+{"talk":"phone","picks":["Where do I stand"]},
+{"notSaid":["[choice] Relay's card never reached my kit"]},
+{"talk":"phone","knot":"on_relay_ko_card","picks":["Where do I stand"]},
+{"said":["You already have her card"],"notSaid":["Your cloner caught her card","[choice] Relay's card never reached my kit"]},
+{"expect":{"relay_card_sent":false}},
+{"note":"Control: without the clone, a KO whose give was refused still gets the re-send once the latch clears."},
+{"set":{"relay_card_cloned":false,"relay_card_sent":false}},
+{"talk":"phone","picks":["never reached my kit"]},
+{"said":["[choice] Relay's card never reached my kit","Sending the copy again"]},
+{"maxRun":9}
+]}

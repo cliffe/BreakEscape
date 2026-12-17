@@ -147,7 +147,7 @@ test('startLockpickingMinigame: the method the minigame reports reaches the call
     const make = (result) => {
         const toasts = []; const got = [];
         const w = { gameAlert: (m, k) => toasts.push([m, k]) };
-        new Function('window', 'lockable', 'callback', `return (${cb});`)(w, {}, (...a) => got.push(a))(true, result);
+        new Function('window', 'lockable', 'callback', 'lockItemId', `return (${cb});`)(w, {}, (...a) => got.push(a), () => null)(true, result);
         return { toasts, got };
     };
     const key = make({ method: 'key' });

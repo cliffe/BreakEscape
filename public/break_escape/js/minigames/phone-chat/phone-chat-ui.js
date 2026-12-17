@@ -33,6 +33,15 @@ export function skipHintText() {
     return 'Space, Enter or click to skip';
 }
 
+/** Shown on a voiced call after the first counted skip press: what a second press does. */
+export function voiceSkipAgainText() {
+    try {
+        const w = globalThis.window;
+        if (w?.matchMedia?.('(pointer: coarse)')?.matches || w?.matchMedia?.('(hover: none)')?.matches) return 'Tap again to skip to the choices';
+    } catch (e) { /* fall through */ }
+    return 'Press again to skip to the choices';
+}
+
 /** Terminal typing speed: 28 ms a character, but a whole batch of lines types in about 12 s at most (never under 10 ms a character). */
 export const TERMINAL_CHAR_DELAY_MS = 28;
 export const TERMINAL_BLOCK_MAX_MS = 12000;
@@ -1375,6 +1384,27 @@ export default class PhoneChatUI {
         hint.hidden = !(this.isTerminalTheme && this.currentView === 'conversation' && !choicesUp
             && !this._overlayOpen && !this._incomingCallPanel
             && (this.isTypewriting() || this._paceActive || this._clipPlaying));
+    }
+
+    /**
+     * Voiced call, one press counted: a small hint on the call screen saying a second press skips to
+     * the choices. Off again when the batch ends or skip-all engages. The terminal look has its own
+     * skip hint, so it gets none. Text goes in with textContent.
+     */
+    setVoiceSkipHint(on) {
+        const host = this.container?.querySelector?.('.phone-screen') || this.container;
+        if (!host) return;
+        let hint = host.querySelector('.phone-voice-skip-hint');
+        if (!on) { if (hint) hint.hidden = true; return; }
+        if (this.isTerminalTheme) return;
+        if (!hint) {
+            hint = document.createElement('div');
+            hint.className = 'phone-voice-skip-hint';
+            hint.setAttribute('aria-hidden', 'true');
+            host.appendChild(hint);
+        }
+        hint.textContent = voiceSkipAgainText();
+        hint.hidden = false;
     }
 
     /** Finish the line being typed at once. Returns true if there was one. */

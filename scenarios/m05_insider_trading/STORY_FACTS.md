@@ -60,7 +60,7 @@ The phone clock starts "Wed 16:30" and runs at 2.5x real time (`sc` gameClock). 
 7. Server room: research portal VM, four flags; the IT lockbox holds the portal login (code: see scenario). Flag 4 is the Architect's sign-off; HaX rings (`architect_approval_confirmed`).
 8. After the naming, the Recruiter rings (7.5 s after a conversation closes).
 9. Data centre (the key vault, Torres's print): transfer log, upload schedule, manifest, TalentStack envelope. Torres: turn, arrest, fight, or public exposure. Each stops the upload.
-10. Sweep, then HaX's "Bring me in" (all four flags and a fate) sets `mission_complete`; debrief; credits.
+10. Sweep, then HaX's extract call (all four flags and a fate) completes the call-in task on opening. The hub choice "I'm done here. Call me." places the call; one "Bring me in" choice in it carries the single ending warning (`#ending_check`) and sets `mission_complete`; debrief; credits. There is no confirm step.
 
 ## 3. Cast
 
@@ -94,7 +94,7 @@ Cover = what the character believes the player is.
 - Can take the naming herself (`hax:name_to_hax_who`, `hax_case_why`, `hax_named`).
 - Flag news per flag; flag 4 rings with the Architect's sign-off.
 - On KO of Patricia or Owen, relays copies of what they would have handed over.
-- Debrief: knows every outcome, the case strength, the Recruiter's offer (the player confesses or denies), ENTROPY's fee for the job.
+- Debrief (trimmed, about 15 screens typical): knows every outcome, the case strength, the upload percentage, the Recruiter's offer (the player confesses or denies), and that the Recruiter answers to the Architect. It no longer covers the portal logs, the vetting-file signs, Social Fabric or ENTROPY's fee.
 
 ### Patricia Morgan
 - Start: the transfers (2-4 a.m.), 4.2 TB over six weeks, three weeks of looking, then the stand-down; the eight names. Takes the player as the consultant she called in.
@@ -172,7 +172,7 @@ Projects: Project Heisenberg (QDC's key material); Operation Schrödinger (ENTRO
 | Arrest, silent | `torres:arrest_path` | torres_arrested | credits "said nothing"; `closing` "She has months, maybe."† |
 | Called in (player backs off) | `hax:call_in_security` | torres_called_in | credits "WALKED OUT BY SECURITY"; `closing` "You backed off and I called it in." |
 | Fight, then help | `torres:post_ko_choice` or `hax:post_ko_safety_net_choices` | torres_arrested | credits "DETAINED AFTER A FIGHT" / "AT THE TERMINAL"; `closing` "He woke up in hospital under police guard" |
-| Fight, walk away | same | none | credits "DEAD: left injured on the data-centre floor"; title "AT A COST"; `closing` "David Torres is dead." |
+| Fight, walk away | same | none | credits "DEAD: left injured on the data-centre floor"; title "AT A COST"; `closing` "David Torres is dead." (then the head-on-rack and widow lines) |
 | Public exposure | `torres:public_exposure_consequence` | entropy_program_exposed, torres_arrested | credits "EXPOSED"; `closing` "The Initiative is finished in this country, for now." (section 9, item 8) |
 
 Every route stops the upload (credits "OPERATION SCHRÖDINGER: STOPPED"; "CIVILIAN LIVES SAVED: 30-45").

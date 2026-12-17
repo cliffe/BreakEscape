@@ -229,9 +229,8 @@
 {
 "talk": "phone",
 "picks": [
-"Bring me in",
-"Bring me in",
-"On my way"
+"Call me",
+"Bring me in"
 ]
 },
 {
@@ -241,16 +240,9 @@
 },
 {
 "talk": "debrief",
-"picks": [
-0,
-"And the research portal",
-"Whose job",
-"He did this",
-"Same hand",
-"Did I get him right"
-]
+"picks": []
 },
-{ "said": ["ninety-nine per cent", "East of England", "spent hours suspended", "Most of the night, you were.", "told Patricia to stop looking", "so does TalentStack's recruiting"], "notSaid": ["ninety-seven", "before the server did", "slow way", "You said you'd be methodical. You were"] },
+{ "said": ["ninety-nine per cent", "East of England", "spent hours suspended", "so does TalentStack's recruiting"], "notSaid": ["ninety-seven", "before the server did", "slow way", "You said you'd be methodical. You were"] },
 {
 "credits": true
 },
@@ -265,8 +257,9 @@
 "BORROWED BADGE"
 ]
 },
+{ "note": "maxRun relaxed from 9 to 20: the trimmed debrief (DEBRIEF_TRIM_HANDOVER.md) is mostly linear, 12 to 19 lines before its one choice." },
 {
-"maxRun": 9
+"maxRun": 20
 }
 ]
 }

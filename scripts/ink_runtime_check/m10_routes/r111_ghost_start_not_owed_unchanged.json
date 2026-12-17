@@ -1,0 +1,27 @@
+{
+ "imports": {
+  "m02_ghost_deal_refused": true
+ },
+ "steps": [
+  {
+   "note": "Not owed (second call already resolved): the home knot is unchanged, one put-down option, no ring-back."
+  },
+  {
+   "set": {
+    "flag3_submitted": true,
+    "ghost_call_done": true,
+    "ghost_second_done": true
+   }
+  },
+  {
+   "talk": "ghost",
+   "knot": "start",
+   "picks": [
+    "Put the handset down."
+   ],
+   "notSaid": [
+    "You turned me down at St. Catherine's"
+   ]
+  }
+ ]
+}

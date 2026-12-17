@@ -128,6 +128,7 @@ if (typeof window !== 'undefined') {
     window.expectContainerAfterUnlock = expectContainerAfterUnlock;
     window.expectPanelWithin = expectPanelWithin;
     window.clearExpectedPanel = clearExpectedPanel;
+    window.dropHeldUnlockFeedback = (itemId) => dropHeldUnlockFeedback(undefined, itemId);
     window.settleAfterPanelClose = settleAfterPanelClose;
 }
 
@@ -223,6 +224,28 @@ export const FEEDBACK_MAX_HELD_MS = 15000;
 // until COLLAPSE_KEEP are left, into one "+N earlier updates (see Objectives)" info toast.
 export const COLLAPSE_LIMIT = 4;
 export const COLLAPSE_KEEP = 3;
+
+// The "it is now unlocked" reactions (PIN, password, key, pick, card, biometric). Reopening an item that
+// is already unlocked is not an unlock, so one still held from the first opening must not show late.
+export const UNLOCK_FEEDBACK_TITLES = new Set([
+    'PIN Accepted', 'Password Accepted', 'Unlock Successful', 'Lockpicking', 'Lock Picked',
+    'Access Granted', 'Biometric Unlock Successful'
+]);
+
+/**
+ * Drops the held unlock feedback toasts (see UNLOCK_FEEDBACK_TITLES) that belong to itemId, the item
+ * being reopened. A toast tagged for another item, or not tagged at all, stays. Returns how many went.
+ */
+export function dropHeldUnlockFeedback(queue = heldNotifications, itemId = null) {
+    let dropped = 0;
+    if (itemId === null || itemId === undefined) return dropped;
+    for (let i = queue.length - 1; i >= 0; i--) {
+        if (!isFeedbackToast(queue[i][1], queue[i][5])) continue;
+        if (queue[i][5]?.itemId !== itemId) continue;
+        if (UNLOCK_FEEDBACK_TITLES.has(queue[i][2])) { queue.splice(i, 1); dropped++; }
+    }
+    return dropped;
+}
 
 /** Drops held feedback toasts held longer than maxMs. Returns how many went. */
 export function dropAgedFeedback(queue, now = Date.now(), maxMs = FEEDBACK_MAX_HELD_MS) {
@@ -355,7 +378,8 @@ function sameRenderMode(a, b) {
 export function isQueuedDuplicate(queue, message, type, title, options = {}) {
     const mode = toastRenderMode(options);
     return queue.some((q) => q[0] === message && q[1] === type && q[2] === title
-        && sameRenderMode(toastRenderMode(q[5]), mode));
+        && sameRenderMode(toastRenderMode(q[5]), mode)
+        && (q[5]?.itemId ?? null) === (options?.itemId ?? null));
 }
 
 export function holdRecentNotifications(now = Date.now(), { dismissStale = true } = {}) {
@@ -368,7 +392,7 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
     // A toast raised over a chat (options.overChat) is meant to be read there: the chat opening a
     // moment later neither pulls it back nor dismisses it
     const pulled = pickRecentHoldable(shown, now).filter((e) => e.overChat !== true);
-    pulled.forEach(({ el, message, type, title, duration, html, verbatim, whole, brief, immediate, action, staleIf, kind, foldCount, hint, keep, overEpisode, low }) => {
+    pulled.forEach(({ el, message, type, title, duration, html, verbatim, whole, brief, immediate, action, staleIf, kind, itemId, foldCount, hint, keep, overEpisode, low }) => {
         el._toast.pulled = true;
         if (el.parentNode) el.parentNode.removeChild(el);
         // seen = true: already on screen once, so it is replayed once and never pulled again
@@ -376,6 +400,7 @@ export function holdRecentNotifications(now = Date.now(), { dismissStale = true 
         pushHeld([message, type, title, duration, true, {
             html: html === true, verbatim: verbatim === true,
             ...(kind === 'feedback' ? { kind } : {}),
+            ...(itemId !== null && itemId !== undefined ? { itemId } : {}),
             ...(foldCount > 0 ? { foldCount, low: true } : (low === true ? { low } : {})),
             whole: whole === true, brief: brief === true, immediate: immediate === true,
             ...(hint === true ? { hint } : {}), ...(keep === true ? { keep } : {}),
@@ -446,7 +471,7 @@ export function showNotification(message, type = 'info', title = '', duration = 
         if (isQueuedDuplicate(heldNotifications, message, type, title, options)) {
             // repeating the same action restarts the 15 s clock of the held copy
             heldNotifications.forEach((q) => {
-                if (q[0] === message && q[1] === type && q[2] === title) q.heldAt = Date.now();
+                if (q[0] === message && q[1] === type && q[2] === title && (q[5]?.itemId ?? null) === (options?.itemId ?? null)) q.heldAt = Date.now();
             });
             return null;
         }
@@ -1259,6 +1284,7 @@ function renderNotification(message, type, title, duration, seen = false, option
         overChat: options?.overChat === true, action: action || null,
         staleIf: typeof options?.staleIf === 'function' ? options.staleIf : null,
         kind: options?.kind === 'feedback' ? 'feedback' : null,
+        itemId: options?.itemId ?? null,
         hint: options?.hint === true, keep: options?.keep === true, overEpisode: options?.overEpisode === true,
         foldCount: options?.foldCount > 0 ? options.foldCount : null };
     // Marks the toast for hud-lanes, which steps the others aside for it as for a brief one (no styling)

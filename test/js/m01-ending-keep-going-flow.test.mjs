@@ -78,7 +78,7 @@ function callInstance(w) {
         conversation: { engine: eng, makeChoice() { log.made++; } },
         isConversationActive: true, gameState: { isActive: true },
         ui: { fastForwardOpening: () => false, elements: { choicesContainer: container } },
-        _pace: () => Promise.resolve(), _resetSkip() {}, playMessageSent() {},
+        _pace: () => Promise.resolve(), _resetSkip() {}, _beginBatch() { return 0; }, _stopOpening() {}, playMessageSent() {},
         saveStoryState() { log.saved++; }, _resetAfterRingerCall() { log.reset++; },
         complete(ok) { w.fw.endMinigame(ok); },
         handleChoice: lift('handleChoice'),

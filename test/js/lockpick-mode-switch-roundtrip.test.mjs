@@ -147,12 +147,12 @@ function runStarter(items, { keyMode } = {}) {
         },
     };
     const names = ['window', 'doesKeyMatchLock', 'generateKeyCutsForLock', 'PREDEFINED_LOCK_CONFIGS', 'KeyCutCalculator',
-        'catchLockpickInView', 'resolveObjectField', 'resolveObjectImageUrl', 'withLockedHint', 'lockedHintDuration',
+        'catchLockpickInView', 'resolveObjectField', 'resolveObjectImageUrl', 'withLockedHint', 'lockedHintDuration', 'lockItemId',
         'setTimeout', 'console'];
     const quiet = { log() {}, warn() {}, error() {} };
     const fn = new Function(...names, `${fnSrc}; return startKeySelectionMinigame;`)(
         win, () => false, () => [1, 2, 3], {}, { calculateCutDepthsRounded: (p) => p },
-        () => null, (o, f, d) => d, () => '', (m) => m, () => 4000, (f, ms) => { if (ms < 500) f(); }, quiet);
+        () => null, (o, f, d) => d, () => '', (m) => m, () => 4000, () => null, (f, ms) => { if (ms < 500) f(); }, quiet);
     const keys = items.filter(i => i.scenarioData.type === 'key');
     const lockable = { scenarioData: { requires: 'office_key' }, id: 'door1' };
     fn(lockable, 'door', keys, null, (l, t, layer, method) => posted.push(method));
@@ -681,9 +681,9 @@ test('R5: N mode switches, then a pick success: one "Successfully picked the loc
         const win = { gameAlert: (m) => toasts.push(m), expectContainerAfterUnlock() {}, minigameClosedByDamage: () => false };
         const quiet = { log() {}, warn() {}, error() {} };
         const timers = [];
-        const cb = new Function('window', 'console', 'notifyServerUnlock', 'unlockTarget', 'lockable', 'type', 'setTimeout',
-            `return (${pickCb});`)(win, quiet, async () => ({}), () => {}, {}, 'door', (f) => { timers.push(f); });
-        const onComplete = new Function('window', 'console', 'callback', 'lockable', `return (${pickOnComplete});`)(win, quiet, cb, {});
+        const cb = new Function('window', 'console', 'notifyServerUnlock', 'unlockTarget', 'lockable', 'type', 'setTimeout', 'lockItemId',
+            `return (${pickCb});`)(win, quiet, async () => ({}), () => {}, {}, 'door', (f) => { timers.push(f); }, () => null);
+        const onComplete = new Function('window', 'console', 'callback', 'lockable', 'lockItemId', `return (${pickOnComplete});`)(win, quiet, cb, {}, () => null);
         // what LockpickingMinigame.complete(true) reports for a pick in pick mode
         onComplete(true, { method: mg.keyMode ? 'key' : 'lockpick' });
         await new Promise(r => setImmediate(r));

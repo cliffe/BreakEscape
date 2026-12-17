@@ -31,16 +31,20 @@ function reflection(vars) {
     return out;
 }
 
-test('F5: a hardline opening still gets the cold line when Torres is arrested', () => {
-    assert.match(reflection({ confront_stance: 'hardline', final_choice: 'arrest' }), COLD);
-});
-
-test('F5: a hardline opening that ends in helping him does not', () => {
-    assert.doesNotMatch(reflection({ confront_stance: 'hardline', final_choice: 'turn_double_agent' }), COLD);
-});
-
-test('F5: a sympathetic opening never gets it', () => {
-    assert.doesNotMatch(reflection({ confront_stance: 'sympathetic', final_choice: 'arrest' }), COLD);
+test('F5: the trimmed debrief has no "cold" line for any stance or ending', () => {
+    for (const [stance, choice] of [['hardline', 'arrest'], ['hardline', 'turn_double_agent'], ['sympathetic', 'arrest']]) {
+        const s = new Story(json);
+        s.variablesState.confront_stance = stance;
+        s.variablesState.final_choice = choice;
+        s.ChoosePathString('the_night');
+        let out = '';
+        for (let i = 0; i < 40; i++) {
+            while (s.canContinue) out += s.Continue();
+            if (!s.currentChoices.length) break;
+            s.ChooseChoiceIndex(0);
+        }
+        assert.doesNotMatch(out, COLD);
+    }
 });
 
 test('F3: the vetting objective names Patricia as the source', () => {

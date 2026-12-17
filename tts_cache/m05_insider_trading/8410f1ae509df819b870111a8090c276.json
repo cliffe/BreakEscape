@@ -1,0 +1,13 @@
+{
+  "key": "8410f1ae509df819b870111a8090c276",
+  "npc": "narrator",
+  "text": "You closed the cloner before the copy was saved. Lean over again if you want another go.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-17",
+  "recorded_at": "2026-12-17T00:58:45Z"
+}

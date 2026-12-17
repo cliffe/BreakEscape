@@ -65,7 +65,7 @@ test('unlock-system.js is a thin caller of afterContainerUnlock, with the screen
     assert.match(src, /import \{ afterContainerUnlock \} from '..\/utils\/dispense-on-unlock.js'/);
     const a = src.indexOf('afterContainerUnlock(lockable.scenarioData');
     assert.ok(a > 0);
-    assert.match(src.slice(a, a + 500), /openScreen:[\s\S]*window\.handleContainerInteraction\(lockable\)/);
+    assert.match(src.slice(a, a + 900), /openScreen:[\s\S]*window\.handleContainerInteraction\(lockable\)/);
 });
 
 function screenCounter() { const c = { n: 0, open: () => { c.n++; } }; return c; }

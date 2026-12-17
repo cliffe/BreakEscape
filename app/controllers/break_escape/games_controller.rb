@@ -760,6 +760,12 @@ module BreakEscape
       # Check if container is unlocked (check multiple possible identifiers)
       is_unlocked = check_container_unlocked(container_id, container_data)
 
+      # Fix 10: a folder under a locked or closed ancestor answers as an invented id; a container
+      # the player can see in the room (nothing closed above it) keeps "not unlocked".
+      if container_under_closed_ancestor?(container_data)
+        return render_error("Container not found: #{echo_cut(container_id)}", :not_found)
+      end
+
       unless is_unlocked
         return render_error("Container not unlocked: #{echo_cut(container_id)}", :forbidden)
       end
@@ -3968,6 +3974,31 @@ module BreakEscape
         find_container_recursive(Array(@game.scenario_data['startItemsInInventory']), container_id)
     end
 
+    # Is a locked container, or one behind a closed second step, above this room container?
+    def container_under_closed_ancestor?(container_data)
+      above = nil
+      @game.scenario_data['rooms'].each_value do |room_data|
+        above = ancestors_above(room_data['objects'], container_data, [])
+        break if above
+      end
+      return false if above.blank?
+
+      unlocked = Array(@game.player_state['unlockedObjects'])
+      above.any? { |c| c['locked'] && !unlocked.include?(c['id'] || c['name']) } || @game.behind_closed_step?(above)
+    end
+
+    # The containers above `target` in an object tree, outermost first, or nil when it is not in it.
+    def ancestors_above(objects, target, above)
+      Array(objects).each do |obj|
+        next unless obj.is_a?(Hash)
+        return above if obj.equal?(target) || (target['id'].present? && obj['id'] == target['id'])
+
+        nested = ancestors_above(obj['contents'], target, above + [obj])
+        return nested if nested
+      end
+      nil
+    end
+
     def find_container_recursive(objects, container_id)
       return nil unless objects
 
@@ -4102,7 +4133,8 @@ module BreakEscape
         return :not_found unless @game.session_admits?(located[:scope])
         # Past that, such an object is still no desktop: only a room's sign-in PC is one
         return :unreachable if BreakEscape::Game.login_pc?(located[:object])
-        return :locked unless @game.path_unlocked?(located[:path] + [located[:object]])
+        return :not_found unless @game.path_unlocked?(located[:path])
+        return :locked unless @game.path_unlocked?([located[:object]])
 
         return nil
       end
@@ -4120,9 +4152,11 @@ module BreakEscape
         return :not_found
       end
 
-      unless @game.session_admits?(located[:scope]) && @game.path_unlocked?(located[:path] + [located[:object]])
-        return :locked
-      end
+      # Fix 10: another account's profile folder, and a folder under a closed ancestor, are refused
+      # as an invented id; only the folder's own lock keeps its "not unlocked".
+      return :not_found if located[:scope][:type] == 'profile' && !@game.session_admits?(located[:scope])
+      return :not_found unless @game.path_unlocked?(located[:path])
+      return :locked unless @game.session_admits?(located[:scope]) && @game.path_unlocked?([located[:object]])
       # Keyring K3c (K2 m4): a folder under a sign-in PC is judged by the route the request
       # names, as its desktop is. A named route must pass desktop_request_allowed?; a no-route
       # request at a relay session is refused (the holder's keyboard never reaches the shared
@@ -4319,6 +4353,7 @@ module BreakEscape
         item_copy = item.deep_dup
         @game.send(:filter_requires_and_contents_recursive, item_copy)
         @game.withhold_case_ties!(item_copy) # P10-S1: no cell tie in a container answer (deduction plan §4.1)
+        mark_opened_nested_item!(item_copy)
         item_copy
       end || []
 
@@ -4349,6 +4384,20 @@ module BreakEscape
         filtered_contents, BreakEscape::ScenarioSchema.at('#/definitions/item/properties/contents')
       )
       filtered_contents
+    end
+
+    # A locked folder or archive listed on a desktop (or in a folder) that the player has already
+    # opened is served open: the copy comes from the scenario, which says locked, so a reopened
+    # desktop asked for the PIN or password again (pc-return D2). Only a server-checked unlock
+    # writes unlockedObjects (a gated object only once its step is open), and a sign-in PC stays
+    # locked (its session opens it). Its contents were already withheld by the filter, so it
+    # stays marked hasContents and the client fetches them when it is opened.
+    def mark_opened_nested_item!(item_copy)
+      return unless item_copy.is_a?(Hash) && item_copy['locked'] == true
+      return if item_copy['lockType'] == 'login'
+      return unless item_copy['id'].present? && @game.object_unlocked?(item_copy['id'])
+
+      item_copy['locked'] = false
     end
 
     # Check if an item is already in the player's inventory (see ItemIdentity.held_in?)
@@ -4591,9 +4640,30 @@ module BreakEscape
       @collectible_location = location
       @collectible_item = found_item
 
+      # An item inside a container answers every refusal as an invented id (fix 9 R1): a closed
+      # ancestor, the container's own lock and a not-takeable item all read "Item not found", so a
+      # hand-built request cannot confirm that a hidden item exists or learn its name or folder.
+      in_container = location[:type] == 'container'
+      invented_msg = "Item not found in scenario: #{echo_cut(item_type)}"
+      if in_container
+        # A folder inside a locked folder: every locked container above it must be open too, so a
+        # note is never taken out of a lock its own folder does not show (fix 6 R2). Each ancestor
+        # must also be clear of a closed second step (fix 7 R2). Asked first, before the takeable
+        # check (fix 9 R1), and answered as for an invented id (fix 8 R2).
+        above_closed = Array(location[:ancestors]).any? do |above|
+          above_id = above['id'] || above['name']
+          above['locked'] && !@game.player_state['unlockedObjects'].include?(above_id)
+        end
+        if above_closed || @game.behind_closed_step?(location[:ancestors]) ||
+           !@game.player_state['unlockedObjects'].include?(location[:container_id])
+          Rails.logger.warn "[BreakEscape] #{invented_msg}"
+          return invented_msg
+        end
+      end
+
       # Check if item is takeable
       unless found_item['takeable']
-        error_msg = "Item is not takeable: #{echo_cut(found_item['name'])}"
+        error_msg = in_container ? invented_msg : "Item is not takeable: #{echo_cut(found_item['name'])}"
         Rails.logger.warn "[BreakEscape] #{error_msg}"
         return error_msg
       end
@@ -4601,11 +4671,6 @@ module BreakEscape
       # Check access based on location type
       if location[:type] == 'container'
         container_id = location[:container_id]
-        unless @game.player_state['unlockedObjects'].include?(container_id)
-          error_msg = "Container not unlocked: #{echo_cut(container_id)}"
-          Rails.logger.warn "[BreakEscape] #{error_msg}"
-          return error_msg
-        end
         # L1: a gated container in a room the player has not opened is refused as an invented id is, as the
         # unlock path refuses it (step_room_unreached?); an unlockedObjects entry alone does not reach it.
         resolved = @game.resolve_unlock_target(container_id)
@@ -4701,13 +4766,15 @@ module BreakEscape
       return "Not signed in: #{echo_cut(source_pc_id)}" unless @game.session_identity(pc['id'])
 
       found = @game.find_login_item(pc) { |obj| BreakEscape::ItemIdentity.addressed_by?(obj, item_type, item_id, item_name) }
-      return "Item not found on this PC: #{echo_cut(item_type)}" unless found
+      invented_msg = "Item not found on this PC: #{echo_cut(item_type)}"
+      return invented_msg unless found
 
+      # Fix 10: another account's item and an item in a closed folder answer as an invented id.
       scope = found[:scope]
-      return "Not available to this session: #{echo_cut(item_type)}" unless @game.scope_admitted_by_session?(scope, pc['id'])
+      return invented_msg unless @game.scope_admitted_by_session?(scope, pc['id'])
 
       locked = found[:path].find { |container| container['locked'] && !@game.object_unlocked?(container['id']) }
-      return "Container not unlocked: #{echo_cut(locked['id'])}" if locked
+      return invented_msg if locked
 
       file = found[:object]
       return "Item is not takeable: #{echo_cut(file['name'])}" unless file['takeable']
@@ -4856,12 +4923,12 @@ module BreakEscape
             return { item: obj, location: { type: 'room', room_id: room_id } }
           end
 
-          # Search nested contents in room objects. A sign-in PC's contents are reached
-          # only through its session (source_pc_id above), never here.
-          (BreakEscape::Game.login_pc?(obj) ? nil : obj['contents'])&.each do |content|
-            if matches.call(content)
-              return { item: content, location: { type: 'container', container_id: obj['id'] || obj['name'] } }
-            end
+          # Search the contents of room objects (one level here, as ever). A sign-in PC's contents
+          # are reached only through its session (source_pc_id above), never here. Folders inside
+          # a container are searched after everything at this level, in the deep pass below.
+          unless BreakEscape::Game.login_pc?(obj)
+            nested = find_in_nested_contents(obj, matches, [], max_level: 1)
+            return nested if nested
           end
 
           # Search flag-station itemsHeld (flag reward items)
@@ -4893,6 +4960,77 @@ module BreakEscape
         end
       end
 
+      # Last: a note in a folder inside a PC folder (a locked archive on a desk PC). The location
+      # names the folder it lies in, and the folders above it ride along as :ancestors so the main
+      # method can ask that each one is open (fix 6 R2). Breadth-first, and only after every
+      # level-1 place has been tried, so a takeable copy at depth 1 always wins (fix 7 R2). Depth is
+      # the outer loop and the room objects the inner one, so a depth-2 copy under a later object
+      # beats a depth-3 copy under an earlier one (fix 8 R3).
+      deep_objects = @game.scenario_data['rooms'].each_value.flat_map { |room_data| Array(room_data['objects']) }
+      deep_objects = deep_objects.select { |obj| obj.is_a?(Hash) && !BreakEscape::Game.login_pc?(obj) }
+      depth = 2
+      loop do
+        deeper = false
+        deep_objects.each do |obj|
+          nested = find_in_nested_contents(obj, matches, [], min_level: depth, max_level: depth)
+          return nested if nested
+
+          deeper ||= nested_folders_at?(obj, depth)
+        end
+        break unless deeper
+
+        depth += 1
+      end
+
+      nil
+    end
+
+    # True when a folder lies `steps` folders below the container (steps 1 = a folder directly in it),
+    # so the next depth has contents to read. A sign-in PC is never entered.
+    def nested_folders_at?(container, steps)
+      level = [container]
+      steps.times do
+        level = level.flat_map do |folder|
+          Array(folder['contents']).select do |content|
+            content.is_a?(Hash) && content['contents'].is_a?(Array) && !BreakEscape::Game.login_pc?(content)
+          end
+        end
+      end
+      level.any?
+    end
+
+    # Breadth-first search of a container's contents: each level is read in full before the next
+    # is entered, so a takeable item directly in the container always beats a copy deeper down.
+    # Returns a container location for the first match: container_id is the folder the item lies
+    # in; ancestors are the containers above it, the room object that started the search first.
+    # Level 1 is the container's own contents; only levels min_level..max_level are matched
+    # (nil max = no limit). A sign-in PC met on the way down is never entered (its contents are
+    # reached only through its session).
+    def find_in_nested_contents(container, matches, ancestors, min_level: 1, max_level: nil)
+      level = [[container, ancestors]]
+      depth = 1
+      until level.empty?
+        following = []
+        level.each do |folder, above|
+          Array(folder['contents']).each do |content|
+            next unless content.is_a?(Hash)
+
+            if depth >= min_level && matches.call(content)
+              return { item: content,
+                       location: { type: 'container', container_id: folder['id'] || folder['name'], ancestors: above } }
+            end
+
+            next unless content['contents'].is_a?(Array)
+            next if BreakEscape::Game.login_pc?(content)
+
+            following << [content, above + [folder]]
+          end
+        end
+        break if max_level && depth >= max_level
+
+        level = following
+        depth += 1
+      end
       nil
     end
 
