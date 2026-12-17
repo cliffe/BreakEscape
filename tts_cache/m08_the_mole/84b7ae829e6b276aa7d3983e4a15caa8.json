@@ -1,0 +1,13 @@
+{
+  "key": "84b7ae829e6b276aa7d3983e4a15caa8",
+  "npc": "narrator",
+  "text": "The disposition screen behind you takes one entry per detainee, and the Director will countersign it when he is back on his feet. Once it is entered, the case closes. If you have anything left to do in the building, finish it first.",
+  "voice": "Algenib",
+  "style": "Cinematic thriller narrator. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, unhurried, careful. A building full of people who have stopped trusting each other, and one of them is guilty.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m08_the_mole",
+  "source": "generate",
+  "generated": "2026-12-17",
+  "recorded_at": "2026-12-17T21:42:08Z"
+}
