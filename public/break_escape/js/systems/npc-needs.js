@@ -5828,11 +5828,22 @@ export function createEngineWorld() {
         if (out.desk && W().pcPolicy?.effectivePolicy?.(sd, W().gameScenario)?.social === 'blocked') out.socialBlocked = true;
         return out;
     };
+    // Room preload: a previewed (dormant) or half-built room is, for the needs system, a room that has
+    // not loaded yet. Every scan of window.rooms below goes through liveRooms(), so its objects and
+    // doors are invisible until the room wakes (then roomIds() shows it as a fresh load).
+    const liveRooms = () => {
+        const all = W().rooms || {};
+        const d = W().roomDormancy;
+        if (!(d && typeof d.isAwake === 'function')) return all;
+        const out = {};
+        for (const id of Object.keys(all)) if (d.isAwake(id) === true) out[id] = all[id];
+        return out;
+    };
     // A producer's reveal slots, by id, and the free test (loaded, not destroyed, active, global not
     // true, not held, placed or in the inventory)
     const slotsOf = (producerId) => {
         const slots = [];
-        const rooms = W().rooms || {};
+        const rooms = liveRooms();
         for (const roomId of Object.keys(rooms)) {
             const objs = rooms[roomId]?.objects || {};
             for (const k of Object.keys(objs)) {
@@ -5845,7 +5856,7 @@ export function createEngineWorld() {
     const freeSlot = ({ sp }) => !isGone(sp) && sp.active !== false && !globalTrue(globalOf(sp))
         && !sp._npcCarried && !sp._npcPlacedBy && !inInventory(sp);
     const findSprite = (id) => {
-        const rooms = W().rooms || {};
+        const rooms = liveRooms();
         for (const roomId of Object.keys(rooms)) {
             const objs = rooms[roomId]?.objects;
             if (!objs) continue;
@@ -5932,7 +5943,7 @@ export function createEngineWorld() {
         isVmActive: () => !!W().isVmContextActive?.(),
         npcIds: () => [...(W().npcManager?.npcs?.keys?.() || [])],
         // Loaded rooms; a new id is a room load (the needs system clears its select back-offs)
-        roomIds: () => Object.keys(W().rooms || {}),
+        roomIds: () => Object.keys(liveRooms()),
         // Room leash: a loaded room's needsPrivateTo (createRoom keeps it; the bootstrap scenario
         // strips room fields it does not list, so the scenario copy is only a fallback)
         roomPrivateTo(roomId) {
@@ -5978,7 +5989,7 @@ export function createEngineWorld() {
         },
         listObjects() {
             const out = [];
-            const rooms = W().rooms || {};
+            const rooms = liveRooms();
             const homes = socialHomes();
             for (const roomId of Object.keys(rooms).sort()) {
                 const objs = rooms[roomId]?.objects;
@@ -6099,7 +6110,7 @@ export function createEngineWorld() {
             const back = { north: [0, 1], south: [0, -1], east: [-1, 0], west: [1, 0] };
             const avoidRooms = opts?.avoidRooms || [];
             let best = null;
-            for (const [rid, room] of Object.entries(W().rooms || {})) {
+            for (const [rid, room] of Object.entries(liveRooms())) {
                 if (avoidRooms.includes(rid)) continue;   // the NPC may not stand on the door's near side (leash, private)
                 for (const sp of room?.doorSprites || []) {
                     const p = sp?.doorProperties;
@@ -6861,7 +6872,7 @@ export function createEngineWorld() {
         // could be shown now (not taken, not already shown, not in a hand or set down), by id.
         leftBehindItems(npcId) {
             const out = [];
-            const rooms = W().rooms || {};
+            const rooms = liveRooms();
             for (const roomId of Object.keys(rooms)) {
                 const objs = rooms[roomId]?.objects || {};
                 for (const k of Object.keys(objs)) {
@@ -6904,8 +6915,9 @@ export function createEngineWorld() {
         // needs state is fresh, so nobody does). Returns the ids stowed.
         stowRevealedSlots(roomIds) {
             const out = [];
+            const live = liveRooms();
             for (const roomId of roomIds || []) {
-                const objs = W().rooms?.[roomId]?.objects || {};
+                const objs = live[roomId]?.objects || {};
                 for (const k of Object.keys(objs)) {
                     const sp = objs[k];
                     if (!sp || !isSlot(sp) || sp._npcCarried || isGone(sp) || sp.active === false) continue;
