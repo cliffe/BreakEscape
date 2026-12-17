@@ -460,7 +460,8 @@ export default class NPCBarkSystem {
     // The CyberChef and lab-sheet popups aren't minigames; a bark covered the
     // workstation's operations list (m04 F7). They drain the queue on close.
     if (workstationPopupOpen()) return true;
-    if (window.MinigameFramework?.holdsBarks?.()) return true;
+    // A bark marked overMinigame (a mapping's opt-in) is shown over an open minigame, not held
+    if (window.MinigameFramework?.holdsBarks?.() && !payload?.overMinigame) return true;
     // A dialog or modal (tutorial prompt, confirm, pause menu, password, preferences): every
     // bark waits until it closes, as for a minigame (review R1 M1). _watchDialogHold drains.
     if (dialogLayerOpen()) return true;
@@ -717,7 +718,7 @@ export default class NPCBarkSystem {
 
     const el = document.createElement('div');
     el._continuation = payload.continuation === true;
-    el.className = `npc-bark ${speech ? 'npc-bark--speech' : 'npc-bark--phone'}`;
+    el.className = `npc-bark ${speech ? 'npc-bark--speech' : 'npc-bark--phone'}${payload.overMinigame ? ' npc-bark--over-minigame' : ''}`;
     el.dataset.source = speech ? 'speech' : 'phone';
 
     // The sender's face: an avatar the caller gave, else the character's own 32x32 headshot
