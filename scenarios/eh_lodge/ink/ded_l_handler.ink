@@ -112,12 +112,20 @@ Hold on. Checking the board. #report_in:
     -> hub.choices
 }
 { pq_all_revealed:
-    That's all of them. Close this line and the rite starts.
-    ~ rite_call = rite_call + 1
-    -> END
+    -> rite_ready
 }
 That's not all of them. Keep at it.
 -> hub.choices
+
+=== rite_ready ===
+// Both report_in and ready_below end here once all five are unmasked: the player picks when the rite starts.
+That's every cultist unmasked. Say when and the rite starts.
++ [Start the rite.]
+    ~ rite_call = rite_call + 1
+    -> END
++ [Not yet.]
+    Fine. Call me back when you're ready. #exit_conversation
+    -> hub
 
 === ready_below ===
 // Round 3: the "Tell your handler you're ready to go below" task is active from the start, so the thread offers the choice
@@ -128,9 +136,7 @@ Checking the board. #report_in:
     -> hub.choices
 }
 { pq_all_revealed:
-    That's every cultist unmasked. Close this line and the rite starts.
-    ~ rite_call = rite_call + 1
-    -> END
+    -> rite_ready
 }
 Not yet. The board still has members you haven't settled. Keep at it, then tell me again.
 -> hub.choices

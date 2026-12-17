@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "Report in, way 2: all five unmasked; rite_call bumps and the call ends"
+   "note": "Report in, way 2: all five unmasked; the player is asked, and Start the rite bumps rite_call and ends the call"
   },
   {
    "set": {
@@ -24,12 +24,15 @@
   {
    "talk": "handler",
    "picks": [
-    "Report in"
+    "Report in",
+    "Start the rite"
    ]
   },
   {
    "said": [
-    "That's all of them. Close this line and the rite starts"
+    "That's every cultist unmasked. Say when and the rite starts",
+    "[choice] Start the rite",
+    "[choice] Not yet"
    ]
   },
   {
