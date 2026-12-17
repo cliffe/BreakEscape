@@ -262,13 +262,61 @@ async function runM10(page, kind) {
 }
 
 async function runM05Ring(page) {
-    // Wait for the ringer (the seed fires it), answer with a real click, then two Space presses.
-    const ring = await page.waitForSelector('.phone-ringer, .phone-incoming-call, [class*="ring"]', { timeout: 120000 }).catch(() => null);
-    report.notes.push(ring ? 'ringer element found' : 'no ringer element within 120 s');
+    // m05 seed: --set torres_print_collected=true. The game_loaded twin rings the Recruiter (early_threat) ~6 s after load.
+    // Answer with a real click on the answer button, then two Space presses; take choices until the call ends.
+    const sel = '[aria-label^="Answer call from"]';
+    const ring = await page.waitForSelector(sel, { state: 'visible', timeout: 120000 }).catch(() => null);
+    report.notes.push(ring ? `answer button found at ${rel()} ms` : 'no answer button within 120 s');
+    if (!ring) return;
+    await sleep(800);
+    const pt = await page.evaluate((s) => { const b = document.querySelector(s); const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, sel);
+    const postsBeforeAnswer = posts.length;
+    await page.mouse.click(pt.x, pt.y);
+    const open = await waitFor(page, s => s.open && s.n > 0, 30000);
+    if (!open) throw new Error('the ringing call did not open after the answer click');
+    report.callOpenedAt = rel();
+    report.postsOnAnswer = posts.slice(postsBeforeAnswer).map(p => ({ t: p.t, npc: p.npc, len: p.len }));
+    report.closeButton = await page.evaluate(() => { const e = document.querySelector('.call-end-button, .minigame-close, .close-button'); return e ? { cls: e.className, shown: e.offsetParent !== null } : null; });
+    const ok = await twoPressBatch(page, 'key', 'ring', 'hint_m05ring');
+    if (!ok) return;
+    // finish the call normally: first choice each time until the phone closes (60 s per step, 8 steps)
+    let steps = 0;
+    for (; steps < 8; steps++) {
+        const s = await waitFor(page, s2 => s2.choices.length > 0 || !s2.open, 60000);
+        if (!s || !s.open) break;
+        report.notes.push(`ring step ${steps}: choices ${s.choices.length}`);
+        await clickChoice(page, 0);
+        await sleep(1500);
+        const lines = await waitFor(page, s2 => s2.choices.length > 0 || !s2.open, 60000);
+        if (!lines || !lines.open) break;
+    }
+    const end = await page.evaluate(() => window.__test.getState().activeMinigame?.id || null);
+    report.callEndedNormally = !end;
+    report.notes.push(`call finished: activeMinigame=${end}, steps=${steps}`);
 }
 
+// A non-voiced text chat: open the phone, open a thread by clicking its contact, press Space once while lines arrive.
 async function runTextChat(page) {
-    report.notes.push('textchat: not implemented in this branch of the driver run');
+    const opened = await page.evaluate(() => window.__test.openInventoryItem('phone', { timeoutMs: 15000 })).then(r => ({ ok: r.ok, reason: r.reason || null }));
+    report.notes.push(`phone open: ${JSON.stringify(opened)}`);
+    await sleep(1000);
+    report.contacts = await page.evaluate(() => [...document.querySelectorAll('.contact-item')].map(e => e.textContent.trim().replace(/\s+/g, ' ').slice(0, 60)));
+    const idx = await page.evaluate(() => [...document.querySelectorAll('.contact-item')].findIndex(e => /HaX/.test(e.textContent)));
+    if (idx < 0) throw new Error('no HaX contact in the list');
+    const pt = await page.evaluate((i) => { const r = document.querySelectorAll('.contact-item')[i].getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, idx);
+    await page.mouse.click(pt.x, pt.y);
+    await sleep(1500);
+    let s = await snap(page);
+    report.textThreadOpened = { n: s.n, choices: s.choices, hint: s.hint };
+    report.voicedPostsInThread = posts.length;
+    // Take the first choice with a real click when there is one, so lines arrive with pauses, then press Space once mid-batch.
+    if (s.choices.length) { await clickChoice(page, 0); await sleep(700); }
+    const before = await snap(page);
+    await press(page, 'key', 'text-press1', { settle: 800, shot: 'text_after_space' });
+    await sleep(3000);
+    const fin = await snap(page);
+    report.textFinal = { n: fin.n, choices: fin.choices.length, hint: fin.hint, playing: fin.playing, ttsPosts: posts.length };
+    report.notes.push(`text chat lines before press: ${before.n}, after settle: ${fin.n}`);
 }
 
 const { browser, page } = await openGame();
@@ -280,6 +328,7 @@ try {
     else if (CASE === 'm10mouse') await runM10(page, 'mouse');
     else if (CASE === 'm05ring') await runM05Ring(page);
     else if (CASE === 'textchat') await runTextChat(page);
+    else if (CASE === 'm05all') { await runM05Ring(page); await sleep(1500); await clearOverlays(page); await runTextChat(page); }
     else if (CASE === 'probe') {
         report.rooms = await page.evaluate(() => Object.keys(window.gameScenario.rooms));
         report.current = await page.evaluate(() => window.__test.getState().room);
