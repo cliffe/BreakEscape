@@ -80,6 +80,10 @@ export function createFirstEntry({ win = globalThis.window, timeoutMs = HANDSHAK
             if (room) delete room.unpromoted;
         } else if (rec.soft) {
             stats.softFailed = (stats.softFailed || 0) + 1;   // a 403 may have another cause: no block, no warning
+        } else if (rec.cancelled) {
+            // The player moved on while the attempts ran: onLeave already cleared the mark, and a late failure must not
+            // put it back (the next crossing would then skip its fresh handshake).
+            stats.cancelledFailed = (stats.cancelledFailed || 0) + 1;
         } else {
             stats.failed += 1;
             failedRooms.add(roomId);

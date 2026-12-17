@@ -5,7 +5,7 @@
 //   - room-wake.js: a 403 for a room the player is not in sends nothing and promotes nothing; a failed room
 //     stays failed until a re-run is confirmed.
 // Run with: node --test test/js/first-entry-wiring-s3b.test.mjs
-import test from 'node:test';
+import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -15,6 +15,15 @@ import { createFirstEntry } from '../../public/break_escape/js/systems/room-wake
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js/systems');
 const flush = async () => { for (let i = 0; i < 40; i++) await Promise.resolve(); };
 for (const k of ['log', 'info', 'debug', 'warn', 'error']) console[k] = () => {};
+
+// The tests set globalThis.window, .document and .fetch; put back what was there before each test so nothing leaks
+// into another test file that runs in the same process (S3b R3 m3).
+const saved = { window: globalThis.window, document: globalThis.document, fetch: globalThis.fetch };
+afterEach(() => {
+    for (const [k, v] of Object.entries(saved)) {
+        if (v === undefined) delete globalThis[k]; else globalThis[k] = v;
+    }
+});
 
 function sliceFn(src, from, to) {
     const a = src.indexOf(from);
@@ -95,7 +104,97 @@ test('wiring: a 403 on update_room calls firstEntry.onRefused with the roomId; a
     assert.deepEqual(refused, ['lab'], 'only a 403 asks for the re-run');
 });
 
+test('m3: every update_room call site reports a 403 with its own roomId (and a 200 reports nothing)', async () => {
+    const mod = await import('../../public/break_escape/js/systems/room-state-sync.js');
+    const sites = {
+        addItemToRoom: (r) => mod.addItemToRoom(r, { id: 'i1', type: 'note' }),
+        removeItemFromRoom: (r) => { mod.resetSentRemovals(); return mod.removeItemFromRoom(r, 'i1'); },
+        updateObjectState: (r) => mod.updateObjectState(r, 'o1', { a: 1 }),
+        updateNpcState: (r) => mod.updateNpcState(r, 'n1', { a: 1 }),
+        removeNpcFromScene: (r) => mod.removeNpcFromScene(r, 'n1'),
+        carryObject: (r) => mod.carryObject('n1', 'i1', r),
+        putDownObject: (r) => mod.putDownObject('n1', 'i1', r, { px: 1, py: 1 }),
+        consumeCarried: (r) => mod.consumeCarried('n1', 'i1', r),
+        koDropObject: (r) => mod.koDropObject('n1', 'i1', r, { px: 1, py: 1 }),
+        batchUpdateRoomState: (r) => mod.batchUpdateRoomState([{ type: 'update_object', roomId: r, objectId: 'o1', stateChanges: {} }])
+    };
+    for (const [name, call] of Object.entries(sites)) {
+        const refused = [];
+        globalThis.window = { breakEscapeConfig: { gameId: 1 }, firstEntry: { onRefused: (id) => refused.push(id) } };
+        globalThis.document = { querySelector: () => null };
+        let status = 403;
+        globalThis.fetch = async () => ({ status, ok: status < 400, json: async () => ({ success: status === 200 }) });
+        await call('room_a');
+        assert.deepEqual(refused, ['room_a'], `${name}: a 403 asks for the re-run`);
+        status = 200;
+        await call('room_b');
+        assert.deepEqual(refused, ['room_a'], `${name}: a 200 does not`);
+    }
+});
+
+// ---- the real createFirstEntry behind a real tap ---------------------------------------
+
+test('m3: a non-hostile tap on an NPC in a failed room starts a fresh handshake (real createFirstEntry)', async () => {
+    const calls = [];
+    const win = {
+        rooms: { x: { map: {} } },
+        currentPlayerRoom: 'hall',
+        roomDormancy: { isDormant: () => false, wake() {} },
+        roomPreload: { enabled: () => true, isUnpromoted: () => true, clearUnpromoted() {}, noteHandshake() {} }
+    };
+    win.rooms.x.unpromoted = true;
+    let ok = false;
+    const timers = [];
+    const fe = createFirstEntry({
+        win, send: (id) => { calls.push(id); return Promise.resolve(ok ? { success: true } : null); },
+        setT: (f, ms) => { timers.push({ f, ms }); return timers.length; }, clearT: () => {}, timeoutMs: 4000
+    });
+    // Fail the room: three null answers
+    fe.holdEntry('x');
+    await flush();
+    assert.equal(calls.length, 3);
+    assert.deepEqual(fe.failedRooms(), ['x']);
+    assert.equal(fe.holdEntry('x'), false, 'the player is let in');
+
+    // Now a real tap path: tryInteractWithNPC -> firstEntry.blocksSprite -> blocksInteraction -> begin
+    ok = true;
+    globalThis.window = {
+        player: { x: 0, y: 0 },
+        firstEntry: fe,
+        npcBehaviorManager: { getBehavior: () => ({ roomId: 'x' }) },
+        npcHostileSystem: { isNPCHostile: () => false },
+        playerCombat: { attack: () => { throw new Error('no punch for a friendly NPC'); } }
+    };
+    win.npcBehaviorManager = window.npcBehaviorManager;
+    const handled = [];
+    const fn = new Function('handleObjectInteraction', 'npcReachDistSq', 'getInteractionDistance', 'seatedNpcReachDistSq', 'INTERACTION_RANGE',
+        'interactionLineClear', 'showPastTalkingToast',
+        `${tryBody}; return tryInteractWithNPC;`)(
+        (s) => handled.push(s), (p, s, d) => d, () => 0, (p, s, d) => d, 32, () => true, () => {});
+    assert.equal(fn({ _isNPC: true, npcId: 'n1', x: 10, y: 10 }), false, 'blocked: no conversation on this tap');
+    assert.deepEqual(handled, []);
+    await flush();
+    assert.equal(calls.length, 4, 'the tap sent one fresh handshake request');
+    assert.deepEqual(fe.failedRooms(), [], 'confirmed: the failed mark is lifted');
+    assert.equal(fn({ _isNPC: true, npcId: 'n1', x: 10, y: 10 }), true, 'the next tap talks');
+});
+
 // ---- room-wake.js: M1 and m2 -------------------------------------------------------
+
+test('m3: a 403 re-run is dropped while currentPlayerRoom is null (doorway gap) or empty (before the first tick)', async () => {
+    for (const current of [null, '']) {
+        const calls = [];
+        const { fe, win, cleared } = world({ current, send: async (id) => { calls.push(id); return { success: true }; } });
+        assert.equal(win.currentPlayerRoom, current);
+        assert.equal(fe.onRefused('x'), false, `current ${JSON.stringify(current)}: no re-run`);
+        await flush();
+        assert.deepEqual(calls, []);
+        assert.deepEqual(cleared, []);
+        assert.deepEqual(fe.pendingRooms(), []);
+        win.currentPlayerRoom = 'x';
+        assert.equal(fe.onRefused('x'), true, 'once the player is in x, a 403 re-runs');
+    }
+});
 
 function world({ send, current = 'hall' } = {}) {
     const cleared = [];

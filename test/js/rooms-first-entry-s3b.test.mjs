@@ -4,7 +4,7 @@
 //     meanwhile, then room_entered fires exactly once;
 //   - loadRoomOnce's early returns after beginBuild (the N6 path) leave nothing dormant or building.
 // Run with: node --test test/js/rooms-first-entry-s3b.test.mjs
-import test from 'node:test';
+import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -13,6 +13,13 @@ import { createFirstEntry } from '../../public/break_escape/js/systems/room-wake
 import { createRoomDormancy } from '../../public/break_escape/js/systems/room-dormancy.js';
 
 for (const k of ['log', 'info', 'debug', 'warn', 'error']) console[k] = () => {};
+// Put back globalThis.window and .fetch after each test (S3b R3 m3).
+const saved = { window: globalThis.window, fetch: globalThis.fetch };
+afterEach(() => {
+    for (const [k, v] of Object.entries(saved)) {
+        if (v === undefined) delete globalThis[k]; else globalThis[k] = v;
+    }
+});
 const file = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js/core/rooms.js');
 const src = readFileSync(file, 'utf8');
 const flush = async () => { for (let i = 0; i < 40; i++) await Promise.resolve(); };

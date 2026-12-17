@@ -299,6 +299,19 @@ test('m1: a failed room is also retried by the next crossing (onLeave clears the
     assert.equal(fe.holdEntry('x'), true, 'the next crossing asks again');
 });
 
+test('R3 m1: a hard run cancelled by moving on does not mark the room failed when its last attempt fails late', async () => {
+    const { fe, m, win } = entryWorld({ send: () => new Promise(() => {}) });
+    fe.holdEntry('x'); await flush();
+    fe.onLeave('x');   // the player moves on: the record is cancelled while attempt 1 is in flight
+    for (let i = 0; i < 3; i++) { m.fire(i); await flush(); }
+    assert.equal(fe.stats().failed, 0, 'not counted as a failed first entry');
+    assert.equal(fe.stats().cancelledFailed, 1);
+    assert.deepEqual(fe.failedRooms(), [], 'no failed mark after the player has left');
+    assert.equal(win.firstEntryFailed, undefined);
+    assert.equal(fe.isAwaiting('x'), false);
+    assert.equal(fe.holdEntry('x'), true, 'the next entry gets a fresh handshake, not a free pass');
+});
+
 test('m1: a 403 on an update re-runs the handshake once per stay, and never blocks the room', async () => {
     const calls = [];
     const { fe, win } = entryWorld({ unpromoted: false, send: async (id) => { calls.push(id); return { success: false }; } });
