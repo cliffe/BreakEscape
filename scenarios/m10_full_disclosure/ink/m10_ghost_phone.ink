@@ -44,7 +44,7 @@ VAR ghost_l_owned = false    // broken branch: the player has owned the broken d
 === kept ===
 You kept your word. I keep mine. Nothing of mine is for sale tonight.
 One question, and then I'm gone for good. Did the board ever thank you?
-The cupboard on the west wall's yours when you've answered.
+Answer, and I'll give you the code for the cupboard on the west wall.
 + [No. That wasn't why.]
     ~ ghost_answer = "not_why"
     ~ ghost_call_done = true
@@ -76,7 +76,7 @@ You turned me down. Why?
     ~ ghost_call_done = true
     #give_item:notes:ghost_lock_code
     Then do this cleanly. Four digits, for the outer lock at the end of the gallery.
-    Don't thank me. It's not for you.
+    Don't thank me. I'm doing it for the hospitals, not for you.
     -> ghost_close_got
 + [I didn't trust you to keep it.]
     ~ ghost_answer = "trust"
@@ -84,8 +84,8 @@ You turned me down. Why?
     ~ lock_guard_known = true
     ~ ghost_call_done = true
     Then don't trust me. Check it yourself. The one at the lock end is Fonoti.
-    He carries the code card, and he'll want to be off shift.
-    Don't thank me. It's not for you.
+    He carries the code card. He'll want to be off shift, so tell him that and he'll hand it over.
+    Don't thank me. I'm doing it for the hospitals, not for you.
     -> ghost_close_und
 
 // ---------------------------------------------------------------
@@ -103,9 +103,9 @@ You turned me down. Why?
 - else:
     You don't know me. Better that way.
 }
-Two hours' head start on everything in that bunker. Five buyers. One of them wants the hospitals.
-It's my leaving fee. After tonight there's nobody here to find.
-agent_0x99: If it sells, the release console can kill that share. It only does one.
+I have a share of that database, two hours before the release. Five buyers want it, and one will use it on hospitals.
+It's my leaving fee. After tonight I'm gone, and nobody will find me.
+agent_0x99: If Ghost sells, the release console can kill that share. It can only kill one share tonight.
 -> selling_menu
 
 === selling_menu ===
@@ -122,8 +122,8 @@ agent_0x99: If it sells, the release console can kill that share. It only does o
 + [Sell it, then. I want to see who's buying.]
     ~ ghost_sale = "bait"
     ~ ghost_call_done = true
-    Then watch. Five buyers, and not one of them knows you're in the room.
-    It goes at four. Enjoy the view.
+    Then watch. None of the five buyers knows you're in the bunker.
+    It goes at four.
     -> ghost_close_und
 
 // Broken branch, before the player owns the deal: nothing moves.
@@ -135,39 +135,56 @@ Not from you. You don't get to ask me about hospitals.
 ~ ghost_sale = "stopped"
 ~ ghost_call_done = true
 No. I'd rather not leave on that. #delivery: a pause after the no
-My share stays where it is. A clean exit, for once.
+I'm not selling. A clean exit, for once.
 -> ghost_close_und
 
 // ---------------------------------------------------------------
-// Ghost's second call (S5 G4t). Rings once flag 3 is in, the player turned him
-// down in m02 and the first call is done. Targets this knot with resume and
+// Ghost's second call (S5 G4t). Rings once flag 3 is in, the player turned Ghost
+// down in m02 and the first call is done. Plain-talk pass (16 Dec): Ghost says they
+// are outside the bunker, why they help (Zero Day sold them St. Catherine's), what
+// they control and what opening costs them. No door-log wording from Ghost. Targets this knot with resume and
 // disableClose (a call cannot be closed mid-menu). What each option gives and
 // costs is spoken before the pick. Both options write the done flag and the
-// string; only "Open it." writes lock_guard_known and tells who has the card.
+// string; only "Open it. I'll take your help." writes lock_guard_known and tells who has the card.
 // ---------------------------------------------------------------
 === ghost_hold ===
 // lint: call-knot
 {ghost_second_done:
     -> ghost_after
 }
-You turned me down once. I'm holding the stair lock from the duty desk.
-Vos buys for Zero Day. Zero Day wants the hospitals.
-I can open it now, and tell you who carries the card for the outer lock.
-My hand's on that door in the log, and I can't take it back.
-Or you keep my desk out of it, and HaX opens it her way. No name from me.
+You turned me down at St. Catherine's, so this isn't a deal. I want nothing from you.
+I'm not in the bunker. I'm logged in to their duty desk from outside, and I control the lock on the Gallery Stair.
+Pieter Vos is in the gallery to collect Zero Day's early copy of the database at four.
+Zero Day sold me St. Catherine's, and they'll sell every hospital hole in that copy to anyone who pays.
+I took down one hospital. I won't help them sell the rest.
+{ghost_gift == "card":
+    I can open the stair now. You already have Fonoti's name.
+- else:
+    I can open the stair now, and tell you which guard carries the card for the outer lock.
+}
+The stair lock records whose login opens it. Mine would be the first trace of me anyone has.
+{ghost_gift == "card":
+    Or I log off, and HaX opens the stair from her end.
+- else:
+    Or I log off, HaX opens the stair from her end, and you get no name from me.
+}
 -> ghost_hold_menu
 
 === ghost_hold_menu ===
-+ [Open it.]
++ [Open it. I'll take your help.]
     ~ ghost_second = "opened"
     ~ ghost_second_done = true
     ~ lock_guard_known = true
-    Done. Fonoti carries the code card.
+    {ghost_gift == "card":
+        Done. The stair's open, and Fonoti still has the card.
+    - else:
+        Done. The stair's open. Fonoti, the guard at the outer lock, carries the code card.
+    }
     -> ghost_close_got
-+ [Keep your lock. HaX will open it.]
++ [No. HaX can open it without you.]
     ~ ghost_second = "declined"
     ~ ghost_second_done = true
-    Your call. Then it's hers to open.
+    Your call. I'm logging off, and the stair is HaX's to open.
     -> ghost_close_und
 
 // After the call: no text, one way out. The handset's mapping is gated on
