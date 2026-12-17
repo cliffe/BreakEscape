@@ -109,19 +109,20 @@ async function walkToRoom(page, target) {
     if (!path) throw new Error(`no room path to ${target}`);
     for (const hop of path) {
         let r = await page.evaluate((id) => window.__test.enterRoom(id, { timeoutMs: 45000 }), hop);
-        if (!r.ok && r.reason === 'blocked-by-minigame') {
-            // an incoming voiced call (HaX rings on entering a room): note its DOM once, let it run out, then retry
-            report.blockedBy = await page.evaluate(() => ({ mg: window.__test.getState().activeMinigame?.id || null,
-                classes: [...new Set([...document.querySelectorAll('.phone-screen *')].map(e => e.className).filter(c => typeof c === 'string' && c))].slice(0, 60) }));
-            for (let i = 0; i < 90; i++) {
-                const mg = await page.evaluate(() => window.__test.getState().activeMinigame?.id || null);
-                if (!mg) break;
-                await sleep(1000);
-            }
-            await clearOverlays(page);
+        for (let k = 0; k < 5 && !r.ok; k++) {
+            if (r.reason === 'blocked-by-minigame' || r.reason === 'minigame-active') {
+                // an incoming call or a guard's talk fires on entering a room: let a call run out (or clear a chat), then retry
+                report.blockedBy = (report.blockedBy || []).concat([`${hop}:${r.reason}`]);
+                for (let i = 0; i < 90; i++) {
+                    const mg = await page.evaluate(() => window.__test.getState().activeMinigame?.id || null);
+                    if (!mg || mg === 'person-chat') break;
+                    await sleep(1000);
+                }
+                await clearOverlays(page);
+            } else if (r.reason === 'did-not-cross') await sleep(1500);
+            else break;
             r = await page.evaluate((id) => window.__test.enterRoom(id, { timeoutMs: 45000 }), hop);
         }
-        for (let k = 0; k < 3 && !r.ok && r.reason === 'did-not-cross'; k++) { await sleep(1500); r = await page.evaluate((id) => window.__test.enterRoom(id, { timeoutMs: 45000 }), hop); }
         if (!r.ok) throw new Error(`enterRoom ${hop}: ${r.reason}`);
     }
     return path;
