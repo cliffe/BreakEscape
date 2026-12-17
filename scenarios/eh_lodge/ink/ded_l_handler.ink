@@ -68,7 +68,7 @@ To accuse someone, hit them. You'll be asked to confirm first. Hit an honest mem
 The tide comes in slowly. High water calls up Dagon. You've about an hour before the last bell, then they start without you. #delivery: slow, dry
 Three warnings on your tide gauge. The wave: robes on the stair. The eye: Dagon awake below. The skull: the rite's begun.
 ~ eh_briefing_done = true
-Open your casebook first. Then go north from the quay, through the porch and into the foyer. The foyer door bolts behind you, so finish up out here before you step in. Call me when you've heard enough. #set_global:eh_briefing_done:true
+Open your casebook, then go north through the porch into the foyer. The door bolts behind you, so finish outside first. Call me when ready. #set_global:eh_briefing_done:true
 #exit_conversation
 -> DONE
 
@@ -88,7 +88,7 @@ To accuse someone, hit them. You'll be asked to confirm first. Hit an honest mem
 The tide comes in slowly. High water calls up Dagon. You've about an hour before the last bell, then they start without you.
 Three warnings on your tide gauge. The wave: robes on the stair. The eye: Dagon awake below. The skull: the rite's begun.
 ~ eh_briefing_done = true
-Open your casebook first. Then go north from the quay, through the porch and into the foyer. The foyer door bolts behind you, so finish up out here before you step in. Call me when you've heard enough. #set_global:eh_briefing_done:true
+Open your casebook, then go north through the porch into the foyer. The door bolts behind you, so finish outside first. Call me when ready. #set_global:eh_briefing_done:true
 -> hub
 
 === hub ===
