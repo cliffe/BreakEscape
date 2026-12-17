@@ -14,7 +14,7 @@
 // what is done, whatever route got there, with the who-case as an aside
 // until he is named. The five guide offers are one "Send me a field guide."
 // choice. Once the fate is set the player sweeps the vault and calls in
-// ("I'm done here. Bring me in." -> extract_offer -> extract_go sets
+// ("I'm done here. Call me." -> extract_call -> extract_go sets
 // mission_complete, which opens the debrief). The Owen-KO relay no longer
 // hands over Torres' office card before anyone suspects him.
 // ===========================================
@@ -239,7 +239,7 @@ Someone in that building is feeding ENTROPY the keys to the 999 dispatch network
 #speaker:agent_0x99
 
 // A2: the way out once the fate is set. First, because it ends the mission.
-+ {final_choice != "" and not mission_complete} [I'm done here. Bring me in.]
++ {final_choice != "" and not mission_complete} [I'm done here. Call me.]
     #place_call:extract_call
     -> DONE
 

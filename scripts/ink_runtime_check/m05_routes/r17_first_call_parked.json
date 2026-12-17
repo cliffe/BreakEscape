@@ -1,7 +1,7 @@
 {
 "steps": [
 {
-"note": "R17 (round 4, N2; the reviewer's probe p4): HaX's first call left unanswered (phone closed on its choices); the night moves on (suspicion, a fate). The reopen lands on the hub, so 'I'm done here. Bring me in.' can be picked."
+"note": "R17 (round 4, N2; the reviewer's probe p4): HaX's first call left unanswered (phone closed on its choices); the night moves on (suspicion, a fate). The reopen lands on the hub, so 'I'm done here. Call me.' can be picked."
 },
 {
 "set": {
@@ -27,7 +27,7 @@
 {
 "talk": "phone",
 "picks": [
-"Bring me in"
+"Call me"
 ]
 },
 {

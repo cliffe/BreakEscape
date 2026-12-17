@@ -60,7 +60,7 @@ The phone clock starts "Wed 16:30" and runs at 2.5x real time (`sc` gameClock). 
 7. Server room: research portal VM, four flags; the IT lockbox holds the portal login (code: see scenario). Flag 4 is the Architect's sign-off; HaX rings (`architect_approval_confirmed`).
 8. After the naming, the Recruiter rings (7.5 s after a conversation closes).
 9. Data centre (the key vault, Torres's print): transfer log, upload schedule, manifest, TalentStack envelope. Torres: turn, arrest, fight, or public exposure. Each stops the upload.
-10. Sweep, then HaX's extract call (all four flags and a fate) completes the call-in task on opening. One "Bring me in" choice carries the single ending warning (`#ending_check`) and sets `mission_complete`; debrief; credits. There is no confirm step.
+10. Sweep, then HaX's extract call (all four flags and a fate) completes the call-in task on opening. The hub choice "I'm done here. Call me." places the call; one "Bring me in" choice in it carries the single ending warning (`#ending_check`) and sets `mission_complete`; debrief; credits. There is no confirm step.
 
 ## 3. Cast
 
