@@ -335,11 +335,15 @@ Director Magnus Netherton: Every figure you were briefed with came from material
 }
 
 // Phase 4 dialogue C1 (D7-1, beat 4): the player braces.
+// m07 friction: the long read-outs are opt-in. The short version keeps the toll and the
+// player's own outcome lines (the Agent HaX line on Trojan Horse), and cuts the detail.
 + [Read them, sir.]
-+ [I know what they were, sir.]
-    Director Magnus Netherton: You know the briefs. These are the results.
--
+    -> full_readout
++ [Just the figures, sir. I know the briefs.]
+    Director Magnus Netherton: The figures, then. The full read-outs are in the report.
+    -> short_readout
 
+= full_readout
 // Phase 4 dialogue C1 (D7-1, beat 5): a beat between read-outs, never after
 // the last one (meltdown is always last when it is dark).
 { team_assignment != "fracture":
@@ -355,10 +359,24 @@ Director Magnus Netherton: Every figure you were briefed with came from material
 { team_assignment != "meltdown":
     -> dark_meltdown ->
 }
+-> deaths
+
+= short_readout
+{ team_assignment != "fracture":
+    -> short_fracture ->
+}
+{ team_assignment != "trojan_horse":
+    -> short_trojan ->
+}
+{ team_assignment != "meltdown":
+    -> short_meltdown ->
+}
+-> deaths
 
 // PASS 2: sets up m08's "two of ours are dead at the sites the team could not reach".
 // Phase 4 dialogue C1 (D7-1, beat 6): the line is the reply to either choice,
 // so it can't add to the last read-out's run. The closing narrator line is cut.
+= deaths
 + [Is there more, sir?]
     Director Magnus Netherton: Two of our people died in those operations. Names withheld until the families are told.
 + [(Wait.)]
@@ -389,6 +407,23 @@ Director Magnus Netherton: Nine. The brief said ninety. The brief also said no p
 Director Magnus Netherton: On day nine, emergency dispatch in eleven counties starts dropping calls. Nobody will call it an attack for two more days.
 Director Magnus Netherton: Ninety to a hundred and sixty dead over the following month, spread thin enough that no single coroner sees a cluster.
 Director Magnus Netherton: Then the health record systems. Hospitals rebuild them from bare metal.
+-> trojan_tail ->
+->->
+
+= short_fracture
+Director Magnus Netherton: Operation Fracture, Washington. Every voter record in forty-three states is gone. The desk expects twenty to forty dead in the disorder this week.
+->->
+
+= short_trojan
+Director Magnus Netherton: Operation Trojan Horse, Austin. Forty-seven million systems took a signed backdoor. It wakes in nine days, not ninety, and the desk expects ninety to a hundred and sixty dead over the following month.
+-> trojan_tail ->
+->->
+
+= short_meltdown
+Director Magnus Netherton: Operation Meltdown. Ransomware in four thousand two hundred hospitals, and the desk projects eighty to a hundred and forty patients will not survive the week. It started tonight, on your clock.
+->->
+
+= trojan_tail
 // PASS 5 alignment r1 (M3): "You knew" only when the team could still have moved.
 {
 // PASS 5 puzzle chains r1 (C1)
