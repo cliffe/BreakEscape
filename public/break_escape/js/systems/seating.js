@@ -1770,8 +1770,8 @@ function resetNeedsSeatGate(behavior) {
 /**
  * Stand a seated NPC up: the standing body comes back where the seated block was, then it steps
  * to its stand spot (the work spot for a needs seat, else a box- and line-checked spot by the
- * chair) while a swivel chair rolls back (or tucks in to the desk, for a needs seat). A hostile
- * or knocked-out NPC doesn't step. A seat move under way (walking on) is dropped.
+ * chair) while a swivel chair rolls back (or tucks in to the desk, for a needs seat). A knocked-out
+ * NPC doesn't step (a hostile one does, and is still kept from sitting again). A seat move under way (walking on) is dropped.
  * opts.instant: no step and no chair push; the NPC lands on its stand spot at once (setNPCVisible
  * hides a sitter this way: a hidden body can't walk, and the chair must be free for others).
  */
@@ -1802,7 +1802,9 @@ export function unseatNPC(behavior, opts = {}) {
     if (opts.instant && needsStop) resetNeedsSeatGate(behavior);
     releasePlace(chair, seat, placeIdx);
     if (chair.body && saved.chairImmovable !== null) chair.body.immovable = saved.chairImmovable;
-    const halt = behavior.hostile || window.npcHostileSystem?.isNPCKO?.(behavior.npcId);
+    // Only a knocked-out NPC stays where it sat. A hostile one still steps to its stand spot: left on
+    // the seat centre it stood 31 px off its post for good (inside the 32 px home-return gate)
+    const halt = !!window.npcHostileSystem?.isNPCKO?.(behavior.npcId);
     let spot = null;
     if (sprite?.body) {
         const b = sprite.body;

@@ -6,7 +6,7 @@ import { escapeHtml } from '../../utils/escape-html.js';
 import { escapeHtmlKeepWords } from '../../utils/escape-html.js';
 import { lockScopeRefusal, lockScopeRefusalLine, unlockWithRouteRoomRetry } from '../../utils/lock-scope-refusal.js';
 import { isComputerType } from '../../utils/computer-keywords.js';
-import { mountPcMonitor, cssZoomOf, pcPostitButtonHtml } from '../../utils/pc-monitor.js';
+import { mountPcMonitor, cssZoomOf, pcPostitButtonHtml, addPostitInPlace, markPostitButtonAdded } from '../../utils/pc-monitor.js';
 import { headshotCandidates, headshotKeys, noteMissingHeadshot, npcRecordFor, headshotSourceFor, applyHeadshotBox, SILHOUETTE_URL,
     SHORT_PORTRAIT_PX, TILE_PORTRAIT_PX } from '../../utils/npc-headshot.js';
 // The shared remote-host strings and tag helpers (credential keyring plan 8.5, K0): one phrasing
@@ -1566,7 +1566,7 @@ export class PasswordMinigame extends MinigameScene {
     }
     
     addPostitToNotebook() {
-        if (!this.gameState.isActive) return;
+        if (!this.gameState.isActive || this.postitAdded) return;
 
         const postitNote = this.gameData.postitNote;
         if (!postitNote || postitNote.trim() === '') {
@@ -1585,56 +1585,43 @@ export class PasswordMinigame extends MinigameScene {
         let notebookContent = `Postit Note:\n${'-'.repeat(20)}\n\n${postitNote}`;
         notebookContent += `\n\n${'='.repeat(20)}\n`;
         notebookContent += `PASSWORD PROTECTED: ${deviceName}\n`;
-        notebookContent += `${'='.repeat(20)}\n`;
-        notebookContent += `Date: ${new Date().toLocaleString()}`;
-        
+        notebookContent += `${'='.repeat(20)}`;
+
         const notebookObservations = 'Postit note found during password entry.';
 
-        // Check if notes minigame is available
-        if (window.startNotesMinigame) {
-            // Store the password state globally so we can return to it
-            const passwordState = {
-                password: this.gameData.password,
-                passwordHint: this.gameData.passwordHint,
-                showHint: this.gameData.showHint,
-                showKeyboard: this.gameData.showKeyboard,
-                maxAttempts: this.gameData.maxAttempts,
-                attempts: this.gameData.attempts,
-                showPassword: this.gameData.showPassword,
-                postitNote: this.gameData.postitNote,
-                showPostit: this.gameData.showPostit,
-                capsLock: this.gameData.capsLock,
-                keyboardVisible: this.gameData.keyboardVisible,
-                params: this.params
-            };
-
-            window.pendingPasswordReturn = passwordState;
-
-            // Create a postit item for the notes minigame
-            const postitItem = {
-                scenarioData: {
-                    type: 'postit_note',
-                    name: notebookTitle,
-                    text: notebookContent,
-                    observations: notebookObservations,
-                    important: true
-                }
-            };
-
-            // Start notes minigame
-            window.startNotesMinigame(
-                postitItem,
-                notebookContent,
-                notebookObservations,
-                null,
-                false,
-                true // add to the Notepad (a filed item passes false)
-            );
-
-            this.showSuccess("Added postit note to notepad", false, 2000);
-        } else {
-            this.showFailure("Notepad not available", false, 2000);
+        // The note goes straight into the Notepad and this screen stays open: opening the Notes
+        // minigame here displaced the login, and nothing ever brought it back. The button says
+        // it is done and stops; the one Notes view is the Notepad's own button.
+        const done = addPostitInPlace({
+            title: notebookTitle,
+            content: notebookContent,
+            observations: notebookObservations,
+            button: this.postitButton(),
+            pcMonitor: !!this.pcMonitor,
+            // a toast would wait for this screen to close; a screen with no message line throws, so the helper toasts
+            say: (text) => {
+                const live = (el) => !!el && el.isConnected !== false;
+                if (live(this.signInMessageEl)) this.setSignInMessage(text, 'success');
+                else if (live(this.passwordMessageEl)) this.showScreenMessage(text, { kind: 'success' });
+                else throw new Error('no message line');
+            }
+        });
+        if (!done.ok) {
+            this.showFailure(done.reason === 'unavailable' ? "Notepad not available" : "Could not add the note", false, 2000);
+            return;
         }
+        this.postitAdded = true;
+    }
+
+    postitButton() {
+        return this.gameContainer?.querySelector?.('#minigame-notebook-postit')
+            || document.getElementById('minigame-notebook-postit');
+    }
+
+    /** The post-it button after the add: "Added to notepad", disabled, and announced to a screen reader. */
+    markPostitAdded() {
+        this.postitAdded = true;
+        markPostitButtonAdded(this.postitButton(), !!this.pcMonitor);
     }
     
     cleanup() {
@@ -1753,6 +1740,9 @@ export class PasswordMinigame extends MinigameScene {
             if (postit) makeDraggable(postit);
             const controls = this.gameData.hideNotepadButton ? null : this.ensureControlsRow();
             if (controls) {
+                // The controls row outlives a rebuilt sign-in view: drop the old button, so the
+                // new one is the only one (one id, and the one the "added" state is marked on)
+                controls.querySelector('#minigame-notebook-postit')?.remove();
                 const notebookBtn = document.createElement('button');
                 notebookBtn.className = 'minigame-button';
                 notebookBtn.id = 'minigame-notebook-postit';
@@ -1763,6 +1753,7 @@ export class PasswordMinigame extends MinigameScene {
                 }
                 controls.appendChild(notebookBtn);
                 this.addEventListener(notebookBtn, 'click', () => this.addPostitToNotebook());
+                if (this.postitAdded) this.markPostitAdded(); // the sign-in view was rebuilt after the add
             }
         }
 

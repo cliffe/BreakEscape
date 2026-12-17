@@ -172,7 +172,7 @@ EPISODES = {
             'kiosk': ('A touch-screen kiosk showing the Tarrowby recruitment inbox. Seven messages are waiting.',
              'A touch-screen kiosk showing the Tarrowby recruitment inbox. Nothing left to do here.'),
             'display': 'CV lures: spot it',
-            'desc': "An awareness episode of about 8 minutes for HR and recruitment staff, on the inbox side only. Cover the recruitment inbox at Tarrowby Logistics: seven messages, applications and CVs among them, some real and some built to trick you. Each answer is explained, and reporting when you're unsure is never a critical miss, though a genuine message reported scores a little less.",
+            'desc': "An awareness episode of about 8 minutes for HR and recruitment staff, on the defending side only. Cover the recruitment inbox at Tarrowby Logistics, where applications and CVs arrive among the genuine messages. Each answer is explained, and reporting when you're unsure is always fine.",
             'minutes': 8,
             'ending': {'type': 'success', 'title': 'Recruitment inbox done',
                        'body': "You've worked through all seven messages; the debrief goes through each one."},
@@ -210,7 +210,7 @@ EPISODES = {
             'kiosk': ("A touch-screen kiosk showing Tomás Carvalho's inbox. Five emails and voicemails are waiting.",
              "A touch-screen kiosk showing Tomás Carvalho's inbox. Nothing left to do here."),
             'display': 'Executive impersonation: spot it',
-            'desc': "An awareness episode of about 8 minutes for executive assistants and PAs, on the inbox side only. Sit in the PA's seat at Merrin & Sallow Architects, while the managing partner travels: five emails and voicemails, some real and some made to trick you, one in a copied voice. Each answer is explained, and reporting or checking when you're unsure is always fine and never marked down.",
+            'desc': "An awareness episode of about 8 minutes for executive assistants and PAs, on the defending side only. Sit in the PA's seat at Merrin & Sallow Architects, while the managing partner travels: work through emails and voicemails, including one in a copied voice, with the genuine ones mixed in. Each answer is explained, and reporting or checking when you're unsure is always fine.",
             'minutes': 8,
             'ending': {'type': 'success', 'title': 'PA inbox done',
                        'body': "You've worked through all five messages; the debrief goes through each one."},
@@ -742,6 +742,22 @@ def with_title_screen_name(sc, mission):
             (((k, v), ('titleScreenName', title)) if k == 'scenario_name' else ((k, v),))}
 
 
+# Student walkthrough links, copied from the shipped mission.json files. Emitted straight after 'collection';
+# scenarios not listed here carry no lab_sheet_url.
+LAB_SHEET_URLS = {
+    'ca02_cv_lures_defend': 'https://cliffe.github.io/HacktivityLabSheets/labs/cyber_aware/ca02-cv-lures/',
+    'ca04_exec_whaling_defend': 'https://cliffe.github.io/HacktivityLabSheets/labs/cyber_aware/ca04-exec-whaling/',
+}
+
+
+def with_lab_sheet_url(meta, mission):
+    url = LAB_SHEET_URLS.get(mission)
+    if url is None:
+        return meta
+    return {k2: v2 for k, v in meta.items() for k2, v2 in
+            (((k, v), ('lab_sheet_url', url)) if k == 'collection' else ((k, v),))}
+
+
 def main():
     out = awareness_deploy.required_out_dir('gen_e2_e4_shells.py')
     built = []
@@ -757,6 +773,7 @@ def main():
             f.write('\n')
         meta = with_title_art(meta, mission)
         meta = awareness_deploy.with_result_fields(meta, sc)
+        meta = with_lab_sheet_url(meta, mission)
         with open(os.path.join(d, 'mission.json'), 'w') as f:
             json.dump(meta, f, indent=2, ensure_ascii=False)
             f.write('\n')

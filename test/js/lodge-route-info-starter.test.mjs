@@ -26,7 +26,7 @@ const base = {
     '../utils/lock-titles.js': dataUrl(read('utils/lock-titles.js')),
     '../minigames/framework/social-overlay.js': dataUrl('export const socialOverlayParams = () => ({});'),
     './triage-starter.js': dataUrl('export const startInboxTriageMinigame = () => {};'),
-    '../utils/locked-hint.js': dataUrl('export const withLockedHint = (x) => x; export const lockedHintDuration = (l, ms) => ms; export const getLockedHint = () => "";'),
+    '../utils/locked-hint.js': dataUrl('export const withLockedHint = (x) => x; export const lockedHintDuration = (l, ms) => ms; export const getLockedHint = () => ""; export const lockItemId = () => null;'),
     '../utils/flag-wording.js': dataUrl('export const rejectionAlert = () => ({ message: "", title: "" });'),
     './episode-starter.js': dataUrl('export const startEpisodeRunner = () => {};'),
     './global-writer.js': dataUrl('export const writeGlobal = () => {};'),
