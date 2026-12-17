@@ -296,7 +296,9 @@ backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Pack
           { "text": "A NIGHT-DUTY OFFICER: Knocked down on the night watch. A witness to nothing.", "style": "warning", "condition": "globalVars.julian_ko && !globalVars.agnieszka_ko" },
           { "text": "A NIGHT-DUTY OFFICER: Knocked down on the night watch. A witness to nothing.", "style": "warning", "condition": "globalVars.agnieszka_ko && !globalVars.julian_ko" },
           { "text": "TWO NIGHT-DUTY OFFICERS: Both knocked down on the night watch.", "style": "warning", "condition": "globalVars.julian_ko && globalVars.agnieszka_ko" },
-          { "text": "THE NIGHT WATCH: Struck on duty, and left standing.", "style": "warning", "condition": "(globalVars.julian_hostile || globalVars.agnieszka_hostile) && !globalVars.julian_ko && !globalVars.agnieszka_ko" },
+          <%# Office-life delta: one line for either officer struck, as two disjoint &&-only conditions (the route harness takes no || or parentheses). %>
+          { "text": "THE NIGHT WATCH: Struck on duty, and left standing.", "style": "warning", "condition": "globalVars.julian_hostile && !globalVars.julian_ko && !globalVars.agnieszka_ko" },
+          { "text": "THE NIGHT WATCH: Struck on duty, and left standing.", "style": "warning", "condition": "globalVars.agnieszka_hostile && !globalVars.julian_hostile && !globalVars.julian_ko && !globalVars.agnieszka_ko" },
           { "text": "ATHENA: Her reception avatar, knocked flat. She logged it.", "style": "warning", "condition": "globalVars.athena_ko" },
           { "text": "ATHENA: Her reception avatar, struck. She logged it.", "style": "warning", "condition": "globalVars.athena_hostile && !globalVars.athena_ko" },
           { "text": "" },

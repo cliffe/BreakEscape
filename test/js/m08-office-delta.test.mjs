@@ -97,12 +97,15 @@ test('the new mappings are HaX last entries, after the locker-breach mapping', {
 const credits = () => all((o) => typeof o.text === 'string' && typeof o.condition === 'string' && /_hostile/.test(o.condition)).map(({ o }) => o);
 
 test('the five struck credits lines are present with their conditions', { skip }, () => {
+    const watch = credits().filter((c) => c.text === 'THE NIGHT WATCH: Struck on duty, and left standing.');
+    assert.deepEqual(watch.map((c) => c.condition), [
+        'globalVars.julian_hostile && !globalVars.julian_ko && !globalVars.agnieszka_ko',
+        'globalVars.agnieszka_hostile && !globalVars.julian_hostile && !globalVars.julian_ko && !globalVars.agnieszka_ko']);
+    for (const c of credits()) assert.ok(!/\|\||[()]/.test(c.condition), `route harness is &&-only: ${c.condition}`);
     const byText = Object.fromEntries(credits().map((c) => [c.text, c.condition]));
     assert.equal(byText['A JUNIOR ANALYST: Struck at her desk, and left standing.'], 'globalVars.analyst_hostile && !globalVars.analyst_ko');
     assert.equal(byText['AN OFF-DUTY AGENT: Struck in the break room, and left standing. A witness, not a suspect.'],
         'globalVars.offduty_agent_hostile && !globalVars.offduty_agent_ko');
-    assert.equal(byText['THE NIGHT WATCH: Struck on duty, and left standing.'],
-        '(globalVars.julian_hostile || globalVars.agnieszka_hostile) && !globalVars.julian_ko && !globalVars.agnieszka_ko');
     assert.equal(byText['ATHENA: Her reception avatar, struck. She logged it.'], 'globalVars.athena_hostile && !globalVars.athena_ko');
     assert.equal(byText['AGENT HAX: Struck by her own agent in the break room.'], 'globalVars.hax_hostile && !globalVars.hax_ko');
 });
