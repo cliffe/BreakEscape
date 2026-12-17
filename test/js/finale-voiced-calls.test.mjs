@@ -175,6 +175,7 @@ function fakeMinigame({ voiced, tts }) {
         _typeoutRun: 0,
         _pace: () => Promise.resolve(), _resetSkip() {},   // skip helpers (browser timers)
         _onVoiceSkipPress() { this._callVoice?.skip(); },   // the click handler's target; the count is in phone-chat-voice-skip-all.test.mjs
+        _onVoiceClick() { this._onVoiceSkipPress(); },
         _pendingNpcMessages: [],
         currentNPCId: HAX.id,
         npcManager: { getNPC: id => characters.get(id), npcs: characters },
