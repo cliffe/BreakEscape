@@ -8,6 +8,7 @@
   "stage": "episode",
   "secgen_scenario": null,
   "collection": "training",
+  "lab_sheet_url": "https://cliffe.github.io/HacktivityLabSheets/labs/cyber_aware/ca11-misdirected-data/",
   "ui_theme": "general",
   "title_art": "title_art/ca11_misdirected_data.jpg",
   "title_style": "ca",

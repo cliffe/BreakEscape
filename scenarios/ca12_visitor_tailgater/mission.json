@@ -9,6 +9,7 @@
   "stage": "episode",
   "secgen_scenario": null,
   "collection": "training",
+  "lab_sheet_url": "https://cliffe.github.io/HacktivityLabSheets/labs/cyber_aware/ca12-visitor-tailgater/",
   "ui_theme": "general",
   "title_art": "title_art/ca12_visitor_tailgater.jpg",
   "title_style": "ca",
