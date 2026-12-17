@@ -345,8 +345,11 @@ function trayPinNotepad(container) {
     const np = trayNotepadSlot(container);
     if (!np || typeof getComputedStyle !== 'function') return;
     const pad = parseFloat(getComputedStyle(container).paddingLeft) || 0;
-    np.classList.add(TRAY_NOTEPAD_PIN_CLASS);
-    np.style.left = `${Math.max(0, trayGroupRight(container) - pad + trayNotepadBox(container).mL)}px`;
+    // classList.add of a token already present still rewrites the class attribute and queues a
+    // mutation record; the tray's observer watches class, so guard it or the observer loops forever.
+    if (!np.classList.contains(TRAY_NOTEPAD_PIN_CLASS)) np.classList.add(TRAY_NOTEPAD_PIN_CLASS);
+    const left = `${Math.max(0, trayGroupRight(container) - pad + trayNotepadBox(container).mL)}px`;
+    if (np.style.left !== left) np.style.left = left;
 }
 
 /** The slots that scroll: every visible one except the pinned Notepad. */
@@ -522,7 +525,7 @@ export function revealTraySlot(slot) {
 }
 
 let trayOverflowWatched = null;
-function watchTrayOverflow(container) {
+export function watchTrayOverflow(container) {
     if (!container || trayOverflowWatched === container) return;
     trayOverflowWatched = container;
     container.addEventListener('scroll', () => updateTrayOverflow(), { passive: true });
