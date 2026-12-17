@@ -1130,6 +1130,7 @@ export function preload() {
     this.load.image('whiteboard2', 'objects/whiteboard2.png');
     this.load.image('key_cabinet1', 'objects/key_cabinet1.png');
     this.load.image('plaque1', 'objects/plaque1.png');
+    this.load.image('empty_spot1', 'objects/empty_spot1.png'); // transparent marker: a tap target over scenery drawn into the room art
     this.load.image('power_panel1', 'objects/power_panel1.png');
     this.load.image('health_poster1', 'objects/health_poster1.png');
     this.load.image('health_poster2', 'objects/health_poster2.png');
