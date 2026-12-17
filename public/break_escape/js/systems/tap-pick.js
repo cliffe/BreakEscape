@@ -497,7 +497,11 @@ export function npcYieldTarget(npc, objectsUnderTap, deps) {
     const objects = objectsUnderTap.filter(o => o && !isSeat(o) && sameRoom(o));
     if (!objects.length) return null;
     const onFigure = deps.npcOnPixels || deps.onPixels;
-    if (!onFigure(npc)) return objects[0];
+    // Off her figure, on the empty part of her frame: the object under the tap wins when its own pixels
+    // hold the tap or it is in reach (a small item is tapped with slop). A FAR object whose box only
+    // holds the tap is not a reason to walk to it: the player aimed at her, and the walk ended at the
+    // prop beside her (m08 Julian and the console). deps.inReach absent: every object counts, as before.
+    if (!onFigure(npc)) return objects.find(o => deps.onPixels(o) || (deps.inReach ? deps.inReach(o) : true)) || null;
     const npcDepth = npc.depth || 0;
     return objects.find(o => (o.depth || 0) > npcDepth && deps.onPixels(o)) || null;
 }
