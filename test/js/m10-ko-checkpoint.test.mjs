@@ -23,11 +23,16 @@ test('combat.respawnCheckpoint names the power room, gated by ko_power_passed', 
     assert.match(ERB, /"ko_power_passed": false,/);
 });
 
-test('the room_entered:power_room mapping is the tail of HaX\'s list (append-only), once only', () => {
+test('the room_entered:power_room mapping sits before the office-delta rows in HaX\'s list (append-only), once only', () => {
     const maps = npcMappings('agent_0x99');
-    const last = maps[maps.length - 1];
-    assert.match(last, /"eventPattern": "room_entered:power_room"/);
-    assert.match(last, /"onceOnly": true/);
-    assert.match(last, /"setGlobal": \{ "ko_power_passed": true \}/);
+    // Found by content: later deltas append after it (office-life delta 4.1 adds six rows).
+    const idx = maps.findIndex((l) => /"eventPattern": "room_entered:power_room"/.test(l) && /ko_power_passed/.test(l));
+    assert.ok(idx >= 0, 'ko_power_passed row present');
+    const row = maps[idx];
+    assert.match(row, /"onceOnly": true/);
+    assert.match(row, /"setGlobal": \{ "ko_power_passed": true \}/);
     assert.equal(maps.filter((l) => /ko_power_passed/.test(l)).length, 1);
+    // Append order: the six office-delta rows (struck setters, texts, clearers) come after it.
+    const firstDelta = maps.findIndex((l) => /fp_darren_struck|fp_sofia_struck/.test(l));
+    assert.ok(firstDelta > idx, 'office-delta rows are appended after the ko_power_passed row');
 });

@@ -98,7 +98,11 @@
             "style": "warning"
           },
           {
-            "text": "Field support. Kept the generator running till dawn."
+            "text": "Field support. Kept the lights on for the agent who went for him.",
+            "condition": "globalVars.fp_darren_struck === true"
+          },
+          {
+            "text": "Field support. Kept the generator running all night."
           }
         ]
       },
@@ -109,6 +113,10 @@
             "text": "Welfare. Knocked out by the agent she kept a cup warm for.",
             "condition": "globalVars.fp_sofia_ko === true",
             "style": "warning"
+          },
+          {
+            "text": "Welfare. Put the kettle away after the agent went for her.",
+            "condition": "globalVars.fp_sofia_struck === true"
           },
           {
             "text": "Welfare. Put the kettle away when the shouting started.",
@@ -263,7 +271,11 @@
             "style": "warning"
           },
           {
-            "text": "Field support. Kept the generator running till dawn."
+            "text": "Field support. Kept the lights on for the agent who went for him.",
+            "condition": "globalVars.fp_darren_struck === true"
+          },
+          {
+            "text": "Field support. Kept the generator running all night."
           }
         ]
       },
@@ -274,6 +286,10 @@
             "text": "Welfare. Knocked out by the agent she kept a cup warm for.",
             "condition": "globalVars.fp_sofia_ko === true",
             "style": "warning"
+          },
+          {
+            "text": "Welfare. Put the kettle away after the agent went for her.",
+            "condition": "globalVars.fp_sofia_struck === true"
           },
           {
             "text": "Welfare. Put the kettle away when the shouting started.",
