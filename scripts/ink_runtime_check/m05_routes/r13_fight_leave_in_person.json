@@ -220,7 +220,7 @@
    "picks": [
     "Where do I stand",
     "Right",
-    "Bring me in",
+    "Call me",
     "Nothing right now"
    ]
   },
@@ -251,7 +251,7 @@
   {
    "talk": "phone",
    "picks": [
-    "Bring me in",
+    "Call me",
     "Not yet",
     "Nothing right now"
    ]
@@ -267,9 +267,8 @@
   {
    "talk": "phone",
    "picks": [
-    "Bring me in",
-    "Bring me in",
-    "On my way"
+    "Call me",
+    "Bring me in"
    ]
   },
   {
@@ -279,14 +278,7 @@
   },
   {
    "talk": "debrief",
-   "picks": [
-    0,
-    "And the research portal",
-    "Whose job",
-    "I should have stayed",
-    "Same hand",
-    "Did I get him right"
-   ]
+   "picks": []
   },
   {
    "credits": true
@@ -297,8 +289,9 @@
     "DEAD: left injured"
    ]
   },
-  {
-   "maxRun": 9
+  { "note": "maxRun relaxed from 9 to 20: the trimmed debrief (DEBRIEF_TRIM_HANDOVER.md) is mostly linear, 12 to 19 lines before its one choice." },
+{
+   "maxRun": 20
   }
  ]
 }

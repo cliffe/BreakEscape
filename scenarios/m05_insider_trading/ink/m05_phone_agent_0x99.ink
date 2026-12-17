@@ -14,7 +14,7 @@
 // what is done, whatever route got there, with the who-case as an aside
 // until he is named. The five guide offers are one "Send me a field guide."
 // choice. Once the fate is set the player sweeps the vault and calls in
-// ("I'm done here. Bring me in." -> extract_offer -> extract_go sets
+// ("I'm done here. Call me." -> extract_call -> extract_go sets
 // mission_complete, which opens the debrief). The Owen-KO relay no longer
 // hands over Torres' office card before anyone suspects him.
 // ===========================================
@@ -92,6 +92,7 @@ VAR door_log_reasoned_first = false // Synced scenario global (pass 5 R3-1): the
 VAR torres_hostile = false // Synced scenario global (struggling run A, D1): Torres has turned on the player; set by the npc_hostile_state_changed mapping
 VAR torres_called_in = false // Synced scenario global (struggling run A, D1): the player backed off and HaX sent Security; set here only. Hides Torres; read by the debrief and credits
 VAR torres_reason_guessed = false // Synced scenario global (pass 5 R2 B2): a wrong reason or a wrong name was tried; also set by Patricia (m05_npc_patricia_morgan, m05_phone_patricia). Excludes the early-naming reward
+VAR why_retry = false // Local: a partial answer was given in this reason menu, so the player may leave it
 
 // Field-guide exposure flags. Each _offered is set by an eventMapping when
 // the player meets the thing the guide is about; each _hint_given is set
@@ -238,7 +239,7 @@ Someone in that building is feeding ENTROPY the keys to the 999 dispatch network
 #speaker:agent_0x99
 
 // A2: the way out once the fate is set. First, because it ends the mission.
-+ {final_choice != "" and not mission_complete} [I'm done here. Bring me in.]
++ {final_choice != "" and not mission_complete} [I'm done here. Call me.]
     #place_call:extract_call
     -> DONE
 
@@ -584,6 +585,7 @@ If she's the wrong name, the right one has just watched Security move. Be sure a
     - else:
         Why him?
     }
+    ~ why_retry = false
     -> hax_torres_why
 }
 
@@ -688,10 +690,28 @@ The spare's just gone through the hallway, and the vault's logged his print. He'
 }
 -> support_hub
 
+// A partial answer does hax_partial_naming's work, then the reason menu comes
+// back (DEBRIEF TRIM, part 3): the right reason, or "That's all I have for now."
+=== hax_partial_retry ===
+~ why_retry = true
+{owen_ko and not office_card_obtained and not owen_office_card_relayed:
+    ~ owen_office_card_relayed = true
+    #give_item:keycard:relayed_torres_office_card
+    That's enough to look in his office. Owen can't hand you the spare, so I've rebuilt it. It's in your kit.
+}
+~ torres_suspected = true
+{not owen_ko and not office_card_obtained:
+    That's enough to look in his office. I'll tell Owen you can have the spare.
+}
+-> hax_torres_why
+
 // Round 3: the shared reason menu (as Patricia's torres_why). Choices-only;
 // a wrong reason ends the call.
 === hax_torres_why ===
 {torres_identified: -> support_hub}
++ {why_retry} [That's all I have for now.]
+    -> support_hub
+
 + {found_door_log} [His own badge is on the server hallway those nights.]
     ~ torres_reason_guessed = true
     Read it again. His badge never touches the server hallway. Hers does.
@@ -704,15 +724,15 @@ The spare's just gone through the hallway, and the vault's logged his print. He'
     -> support_hub
 + {halloran_questioned} [Halloran puts him in her lab after hours, and the spare is the lab's.]
     Her word, about her own badge. Enough to look, not to act.
-    -> hax_partial_naming
+    -> hax_partial_retry
 + {found_door_log} [His badge comes in the front door six minutes before her spare. Every night.]
     -> hax_log_reason_right
 + {has_motive()} [Money. He's hiding how much he owes.]
     You've got why. I need proof it's leaving the building: the server room, the portal, the data centre.
-    -> hax_partial_naming
+    -> hax_partial_retry
 + {has_exfil()} [The staging traces back to him.]
     You can see it leaving, and it's his. Now find me why.
-    -> hax_partial_naming
+    -> hax_partial_retry
 + [He's the cryptography lead. He'd know how.]
     ~ torres_reason_guessed = true
     So would seven others. Not evidence.
@@ -1094,11 +1114,10 @@ Ask me what you want to ask.
     #exit_conversation
     -> DONE
 }
-{ extract_choices > 0:
-    QDC's people are nearly at the vault. Say when.
-- else:
-    Once you're out, QDC's own people go through that vault before ours do. Whatever you haven't read could walk.
-}
+// DEBRIEF TRIM: one ending warning. The call-in task completes as the call opens
+// (it is optional, so the ending check must not list it as open), and "Bring me in"
+// carries #ending_check itself, so the player is asked once, not twice.
+#complete_task:call_in_after_sweep
 {not found_pipeline_list:
     There's an envelope under the terminal keyboard nobody's opened.
 }
@@ -1108,14 +1127,15 @@ Ask me what you want to ask.
 {not found_manifest:
     The package manifest's still there.
 }
+{found_pipeline_list and found_upload_schedule and found_manifest:
+    You've read everything in that vault. Say when.
+}
 -> extract_choices
 
 === extract_choices ===
 // lint: call-knot
-+ [Bring me in.]
-    Front entrance. Walk like you work there.
-    #complete_task:call_in_after_sweep
-    -> extract_confirm
++ [Bring me in. #ending_check]
+    -> extract_go
 + [Not yet. I'm still looking.]
     // R2 (m5): left to die, he is still on the floor beside the desk.
     {final_choice == "combat_lethal":
@@ -1126,16 +1146,12 @@ Ask me what you want to ask.
     #exit_conversation
     -> DONE
 
-=== extract_confirm ===
-// lint: call-knot
-+ [On my way. #ending_check]
-    -> extract_go
-
 === extract_go ===
 // lint: call-knot
 #speaker:agent_0x99
 #set_global:mission_complete:true
 ~ mission_complete = true
+Front entrance. Walk like you work there.
 Thursday, nine o'clock. My office.
 #exit_conversation
 -> DONE
