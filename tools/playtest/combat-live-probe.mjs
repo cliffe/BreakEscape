@@ -554,7 +554,15 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
         wantBlock = policy === 'careful' || cueSwingN % 2 === 1;
         if (wantBlock) { const lat = humanLatency(run, s.recId); lats.push(Math.round(lat)); tapDueAt = (s.cueSeen ?? s.pn) + lat; }
       }
-      if (wantBlock && tapDueAt && !blocking && s.pn >= tapDueAt - 20) { tapDueAt = 0; await blockDown(); blocking = true; blockPresses++; }
+      if (wantBlock && tapDueAt && !blocking && s.pn >= tapDueAt - 20) {
+        tapDueAt = 0;
+        // Round 3: Dagon often stands 9 to 18 px away above or beside the player, who faces the way they last walked, and a block only covers the facing side.
+        // A human turns to the boss first: a real arrow tap toward it (70 ms) when the facing does not already include that side.
+        const fdx = s.nx - s.px, fdy = s.ny - s.py;
+        const side = Math.abs(fdx) >= Math.abs(fdy) ? (fdx > 0 ? 'right' : 'left') : (fdy > 0 ? 'down' : 'up');
+        if (!String(s.pdir || '').includes(side)) { const ak = { right: 'ArrowRight', left: 'ArrowLeft', down: 'ArrowDown', up: 'ArrowUp' }[side]; await page.keyboard.down(ak); await sleep(70); await page.keyboard.up(ak); }
+        await blockDown(); blocking = true; blockPresses++;
+      }
       if (blocking && !attacking && wasAttacking) qUpAt = now + 650;
       if (blocking && !attacking && qUpAt && now >= qUpAt) { await blockUp(); blocking = false; qUpAt = 0; comboLeft = 3; nextF = now + jit() + 100; }
       if (!blocking && !attacking && adj && comboLeft > 0 && now >= nextF) { comboLeft--; nextF = now + jit() + 260; await pressF(); }
