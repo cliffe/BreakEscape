@@ -415,12 +415,13 @@ Director Magnus Netherton: Operation Fracture, Washington. Every voter record in
 ->->
 
 = short_trojan
-Director Magnus Netherton: Operation Trojan Horse, Austin. Forty-seven million systems took a signed backdoor. It wakes in nine days, not ninety, and the desk expects ninety to a hundred and sixty dead over the following month.
+Director Magnus Netherton: Operation Trojan Horse, Austin. Forty-seven million systems took a signed backdoor. It wakes in nine days, not ninety.
+Director Magnus Netherton: The desk expects ninety to a hundred and sixty dead over the following month.
 -> trojan_tail ->
 ->->
 
 = short_meltdown
-Director Magnus Netherton: Operation Meltdown. Ransomware in four thousand two hundred hospitals, and the desk projects eighty to a hundred and forty patients will not survive the week. It started tonight, on your clock.
+Director Magnus Netherton: Operation Meltdown. Ransomware in four thousand two hundred hospitals. The desk projects eighty to a hundred and forty patients will not survive the week.
 ->->
 
 = trojan_tail
