@@ -1,7 +1,7 @@
 {
   "display_name": "Working away from the office",
   "playtest": "draft",
-  "description": "An awareness episode of about 15 minutes for staff who work away from the office. First you play the attacker, early one morning at a café, with a box that copies its Wi-Fi. Then you work a day on the road yourself, a train, the café, a hotel and a morning at home, making the everyday choices and seeing where each one led. Then you sort the safe public networks and sign-in pages from the look-alikes. Only that part is scored, and reporting when you're unsure is always fine and never marked down. No real network is joined and no real password is ever typed.",
+  "description": "An awareness episode of about 15 minutes for staff who work away from the office. First you play the attacker, early one morning at a café, with a box that copies its Wi-Fi. Then you work a day on the road yourself, making the everyday choices and seeing where each one led. Then you sort the real public networks, sign-in pages and lost-device messages from the look-alikes. Each answer is explained, and reporting when you're unsure is always fine. No real network is joined and no real password is ever typed.",
   "difficulty_level": 1,
   "endingCheck": false,
   "scoring": "completion",
