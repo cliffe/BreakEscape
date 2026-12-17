@@ -28,10 +28,15 @@ const walk = (o) => {
 if (scenario) walk(scenario);
 const owner = () => npcs.filter((n) => n.eventMappings.some((m) => (m.setGlobal && m.setGlobal.tipoff_source === 'breach')));
 
-test('exactly one NPC holds the breach tip-off mapping, and the warning and the timer sit just before the locker-breach timer (the last mapping)', { skip }, () => {
+// The office-life delta (office_life/DELTA_PLAN.md 4.1, 4.2) appended fourteen mappings after the
+// locker-breach timer (new mappings go last, so no index shifts). "The tail" below means the list without them.
+const DELTA_TAIL = 14;
+const tailless = (m) => m.slice(0, m.length - DELTA_TAIL);
+
+test('exactly one NPC holds the breach tip-off mapping, and the warning and the timer sit just before the locker-breach timer (the last pre-delta mapping)', { skip }, () => {
     const hosts = owner();
     assert.equal(hosts.length, 1);
-    const list = hosts[0].eventMappings;
+    const list = tailless(hosts[0].eventMappings);
     const last = list[list.length - 2];
     assert.equal(list[list.length - 1].setGlobal.tipoff_source, 'locker');
     assert.equal(last.setGlobal.tipoff_source, 'breach');
@@ -44,7 +49,7 @@ test('exactly one NPC holds the breach tip-off mapping, and the warning and the 
 });
 
 test('the warning names no locker and points at no evidence', { skip }, () => {
-    const warn = owner()[0].eventMappings.at(-3);
+    const warn = tailless(owner()[0].eventMappings).at(-3);
     const text = warn.sendTimedMessage.message;
     assert.ok(text.includes('ATHENA'));
     assert.ok(!/locker|holdall|go-bag|bag|stick|evidence/i.test(text), text);
@@ -52,7 +57,7 @@ test('the warning names no locker and points at no evidence', { skip }, () => {
 });
 
 test('the timer fires from the breach latch, after a window a player can beat, and only on the quiet path', { skip }, () => {
-    const m = owner()[0].eventMappings.at(-2);
+    const m = tailless(owner()[0].eventMappings).at(-2);
     assert.equal(m.delayMs, 240000);
     assert.equal(m.onceOnly, true);
     assert.equal(m.setGlobal.nightshade_tipped_off, true);
@@ -69,7 +74,7 @@ test('a locker pick seen by the witness follows the same rule: warning now, tip-
     assert.equal(warn.setGlobal.locker_breach_logged, true);
     assert.ok(!warn.setGlobal.nightshade_tipped_off, 'no instant tip-off');
     assert.ok(!warn.delayMs);
-    const timer = list.at(-1);
+    const timer = tailless(list).at(-1);
     assert.equal(timer.eventPattern, 'global_variable_changed:locker_breach_logged');
     assert.equal(timer.delayMs, 240000);
     assert.equal(timer.onceOnly, true);

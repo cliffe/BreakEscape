@@ -1,0 +1,13 @@
+{
+  "key": "be8bcdd92b331bfb1e73ea96044b6dd7",
+  "npc": "lerato_dlamini",
+  "text": "Stay back. I saw what you did.",
+  "voice": "Gacrux",
+  "style": "Night floor coordinator at a cryptocurrency exchange, in her 30s, confident and direct. Speak with a consistent South African accent from Durban throughout, and do not shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-17",
+  "recorded_at": "2026-12-17T03:20:01Z"
+}

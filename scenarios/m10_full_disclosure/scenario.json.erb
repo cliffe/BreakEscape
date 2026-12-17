@@ -3516,7 +3516,7 @@ not_tethered = '!globalVars.nightshade_tethered'
             "hostile": { "chaseSpeed": 130, "attackDamage": 10, "pauseToAttack": true },
             "patrol": { "enabled": true, "speed": 60, "waypoints": [{ "x": 2, "y": 8, "dwellTime": 2500 }, { "x": 7, "y": 8, "dwellTime": 2500 }], "loop": true, "pauseForPlayer": false }
           },
-          "los": { "enabled": true, "range": 150, "angle": 110, "visualize": true, "challengeOnSight": { "cooldown": 30000, "rooms": ["workshop_floor"] } },
+          "los": { "enabled": true, "range": 150, "angle": 110, "visualize": true, "challengeOnSight": { "cooldown": 30000, "rooms": ["workshop_floor"], "requireGlobal": "casualty_sheet_read" } },
           "eventMappings": [
             <%= after_end_json.('workshop_floor') %>
             { "eventPattern": "player_spotted:workshop_guard", "onceOnly": true, "conversationMode": "person-chat", "targetKnot": "workshop", "cooldown": 0 }

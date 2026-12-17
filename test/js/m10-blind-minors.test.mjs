@@ -64,7 +64,8 @@ test('m2: Arakawa\'s call no longer chains straight off the Netherton send-off',
 test('m3: the briefing offers no filler choice before each answer', () => {
     const DIR = read('ink/m10_director_netherton.json');
     assert.deepEqual(choicesAt(DIR, 'briefing'), ['Go on.']);
-    assert.deepEqual(choicesAt(DIR, 'briefing_stakes'), ['Has he costed it?']);
+    // friction 2: the costing is opt-in, so the pick is a real two-way choice
+    assert.deepEqual(choicesAt(DIR, 'briefing_stakes'), ['Has he costed it?', 'Understood.']);
     // two real options (one reply line they share), so the menu is never a lone click (R1 m5)
     assert.deepEqual(choicesAt(DIR, 'briefing_invite'), ["It's a trap.", 'He wants me in there.']);
     const team = choicesAt(DIR, 'briefing_team');

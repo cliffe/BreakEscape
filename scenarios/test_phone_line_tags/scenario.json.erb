@@ -1,0 +1,71 @@
+{
+  "scenario_brief": "TEST: Phone call line tags (E5)\n\nHaX calls two seconds in. Her second line completes a task and the 'Task Complete' toast must show with that line, not when the call closes. A global is set before the choice is offered.",
+  "endGoal": "Finish HaX's call.",
+  "startRoom": "test_room",
+
+  "globalVariables": {
+    "call_started": false,
+    "hand_matched": false,
+    "choice_seen": false
+  },
+
+  "objectives": [
+    {
+      "aimId": "finish_call",
+      "title": "Take the Call",
+      "description": "Hear HaX out.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "match_hand", "title": "Match the hand", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "name": "Your Phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": ["agent_0x99"],
+      "observations": "Your phone."
+    }
+  ],
+
+  "rooms": {
+    "test_room": {
+      "type": "room_office",
+      "door_sign": "Test Room",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "agent_0x99",
+          "displayName": "Agent HaX",
+          "npcType": "phone",
+          "storyPath": "scenarios/test_phone_line_tags/ink/hax_call.json",
+          "avatar": "assets/characters/agent_hax_headshot.png",
+          "phoneId": "player_phone",
+          "currentKnot": "hub",
+          "timedConversation": {
+            "delay": 2000,
+            "targetKnot": "line_call",
+            "waitForEvent": "game_loaded",
+            "disableClose": false
+          }
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "name": "Instructions",
+          "position": { "x": 2, "y": 2 },
+          "takeable": false,
+          "readable": true,
+          "text": "TEST: HaX calls. Watch for the Task Complete toast on 'Same hand.'; it must not wait for the call to close.",
+          "observations": "Test instructions."
+        }
+      ]
+    }
+  }
+}
