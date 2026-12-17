@@ -340,3 +340,10 @@ test('S5: a preview that joins a plain load which built the room leaves it alone
     assert.equal(h.calls.fetch.length, 1);
     assert.ok(h.win.rooms.kitchen);
 });
+
+test('S5: with preload off a speculative load makes one plain request and no preview request', async () => {
+    const h = build({ search: '' });
+    await silent(() => h.loadRoom('kitchen', { speculative: true }));
+    await silent(() => h.loadRoom('vault', { preview: true }));
+    assert.deepEqual(h.calls.fetch, ['/break_escape/games/9/room/kitchen']);
+});

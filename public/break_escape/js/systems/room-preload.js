@@ -357,6 +357,15 @@ export function createRoomPreload({ win = (typeof window !== 'undefined' ? windo
         isPreviewing: (roomId) => previewing.has(roomId),
         isDormant: (roomId) => dormant.has(roomId),
         isUnpromoted: (roomId) => unpromoted.has(roomId),
+        /**
+         * A route NPC's own preview ask (npc-behavior.js) sits outside previewFrom, so it checks the same caps:
+         * rooms held or being built under ROOM_CAP, summed payload cost under COST_CAP.
+         */
+        routeBudgetOpen() {
+            let cost = 0;
+            for (const c of costs.values()) cost += c;
+            return new Set([...dormant, ...previewing]).size < ROOM_CAP && cost < COST_CAP;
+        },
         notePayload(roomId, roomData) { costs.set(roomId, roomCost(roomData)); },
         costOf: (roomId) => costs.get(roomId) || 0,
 

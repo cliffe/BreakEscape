@@ -377,3 +377,16 @@ test('cost caps on real fixtures: test_access_work and test_eh_lodge_art truncat
     }
     void out;
 });
+
+test('S5: routeBudgetOpen closes at ROOM_CAP held rooms and at COST_CAP summed payload cost', () => {
+    const rp = createRoomPreload({ win: { location: { search: '?preload=1' } } });
+    assert.equal(rp.routeBudgetOpen(), true);
+    for (let i = 0; i < ROOM_CAP - 1; i++) rp.beginPreview(`r${i}`);
+    assert.equal(rp.routeBudgetOpen(), true);
+    rp.beginPreview('last');
+    assert.equal(rp.routeBudgetOpen(), false, 'ROOM_CAP rooms held');
+    const rp2 = createRoomPreload({ win: { location: { search: '?preload=1' } } });
+    rp2.notePayload('big', { objects: new Array(COST_CAP * 2).fill({}) });
+    assert.ok(rp2.costOf('big') >= COST_CAP);
+    assert.equal(rp2.routeBudgetOpen(), false, 'COST_CAP reached');
+});

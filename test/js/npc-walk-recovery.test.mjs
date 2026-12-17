@@ -448,3 +448,18 @@ test('walk-out that times out in view still fades and reports faded', async () =
     assert.equal(await p, 'faded');
     assert.deepEqual(w.fades, [0]);
 });
+
+test('S5 M2: ensureLoaded asks for a preview in a preload game, and for the plain speculative load with preload off', async () => {
+    for (const [on, expected] of [[true, { preview: true }], [false, { speculative: true }]]) {
+        const w = world({ dockLoaded: false });
+        const b = w.addNpc('guard');
+        const asked = [];
+        w.manager._walkEnv.preloadOn = () => on;
+        w.manager._walkEnv.loadRoom = (id, opts) => { asked.push([id, opts]); return Promise.resolve(); };
+        const p = w.manager.walkNPCIn('guard', { from: 'dock' });
+        for (let i = 0; i < 10; i++) await flush();
+        assert.deepEqual(asked[0], ['dock', expected], `preload ${on}`);
+        b.arrive();
+        assert.equal(await p, 'faded');
+    }
+});

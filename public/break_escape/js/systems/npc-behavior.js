@@ -30,6 +30,7 @@ import { resolveFightStyle, pickFleeHeading } from './fight-styles.js';
 import { isGone } from '../utils/phaser-alive.js';
 
 // A route walker plans his leg this long after swinging a shut door open: openDoor rebuilds the world grid 250 ms later.
+const ROUTE_ASK_LIMIT = 4;   // route-room preview asks per NPC (preload games), so a refused room is not asked for forever
 const ROUTE_LEAF_SETTLE_MS = 300;
 // A shut side door opens for a walker once he is this near its centre (he walks to the floor beside it first), so a
 // door never swings open across the room on its own
@@ -1008,6 +1009,38 @@ export class NPCBehavior {
     }
 
     /**
+     * Pre-load one route room. With room preload on it is a dormant preview (a plain load would build the room
+     * live, and the first-entry handshake would never run), counted against the planner's budget, and never
+     * asked from a dormant room (a preview must not cascade into more previews). With preload off it is the
+     * plain speculative load, as before. Returns true when a request was started.
+     */
+    _askRouteRoom(roomId) {
+        if (!window.loadRoom || (window.rooms && window.rooms[roomId])) return false;
+        const rp = window.roomPreload;
+        let opts = { speculative: true };
+        if (rp?.enabled?.()) {
+            if (rp.isDormant?.(this.roomId) || window.rooms?.[this.roomId]?.dormant) return false;
+            if (rp.routeBudgetOpen && !rp.routeBudgetOpen()) return false;
+            opts = { preview: true };
+            this._routeAskGen = rp.reachGeneration?.();
+            this._routeAsks = (this._routeAsks || 0) + 1;
+        }
+        window.loadRoom(roomId, opts).catch(err => {
+            console.warn(`⚠️ Failed to pre-load room ${roomId}:`, err);
+        });
+        return true;
+    }
+
+    /** Preload games only: ask again for a route room still missing once the reached set has grown (bounded). */
+    _reaskRouteRoom(roomId) {
+        const rp = window.roomPreload;
+        if (!rp?.enabled?.() || (this._routeAsks || 0) >= ROUTE_ASK_LIMIT) return false;
+        if (this._routeAskGen !== undefined && this._routeAskGen === rp.reachGeneration?.()) return false;
+        if (window.gameScenario?.rooms?.[roomId]?.locked) return false;
+        return this._askRouteRoom(roomId);
+    }
+
+    /**
      * Validate multi-room route configuration
      * Checks that all rooms exist and are properly connected
      * Pre-loads all route rooms for immediate access
@@ -1093,12 +1126,7 @@ export class NPCBehavior {
                         console.log(`🔒 Not pre-loading locked route room ${roomId} (its route action loads it)`);
                         continue;
                     }
-                    // Pre-load the room if not already loaded. With room preload on, the route room
-                    // is built as a dormant preview like any other (a plain load would build it live)
-                    const loadOpts = window.roomPreload?.enabled?.() ? { preview: true } : { speculative: true };
-                    window.loadRoom(roomId, loadOpts).catch(err => {
-                        console.warn(`⚠️ Failed to pre-load room ${roomId}:`, err);
-                    });
+                    this._askRouteRoom(roomId);
                 }
             }
 
@@ -3003,6 +3031,7 @@ export class NPCBehavior {
         // Never head into a room that isn't loaded (locked, no route action run yet)
         if (!window.rooms?.[nextSegment.room]) {
             console.warn(`⚠️ [${this.npcId}] Next route room ${nextSegment.room} not loaded, retrying in 2s`);
+            this._reaskRouteRoom(nextSegment.room);
             this._pathRetryAfter = this.clockNow() + 2000;
             this.patrolTarget = null;
             this.currentPath = [];
