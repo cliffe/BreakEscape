@@ -55,6 +55,20 @@ shift $((OPTIND - 1))
 
 if [ $# -gt 0 ]; then files=("$@"); else files=(test/js/*.test.mjs); fi
 
+# Longest files first. The default run schedules files in name order, so a 5 to 8 minute validator
+# test that sorts late starts late and the run waits on it alone at the end. tools/test-js-slow-first.txt
+# lists the slowest files (from the SLOW list this script prints); those start first, in that order,
+# then every other file in its usual order. Same files, same count, nothing skipped: only the start order
+# changes. A name in the list that no longer exists is ignored. Explicit file arguments keep their order.
+if [ $# -eq 0 ] && [ -f tools/test-js-slow-first.txt ]; then
+  ordered=(); declare -A _seen=()
+  while IFS= read -r n; do
+    [ -n "$n" ] && [ -f "test/js/$n" ] && [ -z "${_seen[$n]:-}" ] && { ordered+=("test/js/$n"); _seen[$n]=1; }
+  done < tools/test-js-slow-first.txt
+  for f in "${files[@]}"; do [ -z "${_seen[$(basename "$f")]:-}" ] && ordered+=("$f"); done
+  files=("${ordered[@]}")
+fi
+
 out=$(mktemp -d)
 trap 'rm -rf "$out"' EXIT
 export out
@@ -125,4 +139,26 @@ done
 
 echo
 echo "Files: $pass passed, $fail failed, ${#files[@]} total"
-if [ "$fail" -gt 0 ]; then printf 'Failed: %s\n' "${failed[*]}"; exit 1; fi
+if [ "$fail" -gt 0 ]; then printf 'Failed: %s\n' "${failed[*]}"; fi
+
+# Per-file wall time (seconds, retries included), slowest first. Printed after the Files/Failed lines
+# so those stay the greppable summary; every line starts "SLOW " or "TIMINGS ". TEST_JS_TIMINGS=<path>
+# also writes every file's "seconds<TAB>name" to that path. TEST_JS_SLOW_TOP sets the list length (25).
+slow_tmp="$out/.timings"
+for f in "${files[@]}"; do
+  b=$(basename "$f")
+  read -r _ secs <"$out/$b.status" 2>/dev/null || continue
+  printf '%s\t%s\n' "$secs" "$b"
+done | sort -t"$(printf '\t')" -k1,1nr -k2,2 >"$slow_tmp"
+[ -n "${TEST_JS_TIMINGS:-}" ] && cp "$slow_tmp" "$TEST_JS_TIMINGS" 2>/dev/null
+top=${TEST_JS_SLOW_TOP:-25}
+awk -F'\t' -v top="$top" '
+  { t += $1; if (NR <= top) { n++; s += $1; line[n] = $0 } }
+  END {
+    if (NR == 0) exit
+    printf "TIMINGS %d files, %d s of file time summed over all files (not wall: files run in parallel)\n", NR, t
+    printf "SLOW top %d files = %d s, %.0f%% of the summed file time\n", n, s, (t ? 100 * s / t : 0)
+    for (i = 1; i <= n; i++) { split(line[i], a, "\t"); printf "SLOW %5d s  %5.1f%%  %s\n", a[1], (t ? 100 * a[1] / t : 0), a[2] }
+  }' "$slow_tmp"
+[ "$fail" -gt 0 ] && exit 1
+exit 0
