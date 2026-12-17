@@ -2225,7 +2225,8 @@
                   "required": ["kind", "id"],
                   "properties": {
                     "kind": {"type": "string", "enum": ["signed_in", "helpdesk_reset", "capture", "cracked", "unlocked", "held", "log_read", "feed_fact", "talked"]},
-                    "id": {"type": "string", "minLength": 1}
+                    "id": {"type": "string", "minLength": 1},
+                    "label": {"type": "string", "minLength": 1, "maxLength": 60, "description": "Optional. The step's plain-words name in the casebook's Quests page (public). A step with no label shows only its tick."}
                   },
                   "additionalProperties": false
                 }
@@ -2351,7 +2352,13 @@
             "leafHas": {"type": "string", "minLength": 1, "description": "Icon board: the word before the found tile that broke a crossed \"no\" term in a result strip (default \"has\")"},
             "leafRuledOut": {"type": "string", "minLength": 1, "description": "Icon board: the accessible-name word for a crossed term in a result strip (default \"ruled out\")"},
             "leafNotFound": {"type": "string", "minLength": 1, "description": "Icon board: the accessible-name word for an unfound term in a result strip (default \"not found\")"},
-            "supplyCount": {"type": "string", "minLength": 1, "description": "Icon board: a header icon's accessible name; <label> is the clue label, <found> and <count> the pips (default \"<label>: <found> of <count>\")"}
+            "supplyCount": {"type": "string", "minLength": 1, "description": "Icon board: a header icon's accessible name; <label> is the clue label, <found> and <count> the pips (default \"<label>: <found> of <count>\")"},
+            "legendHeading": {"type": "string", "minLength": 1, "description": "Casebook legend (opt-in): the heading. Setting it turns the legend on; header icons also become tappable and pin a caption. The legend says what the symbols mean, never what a mark says about a member."},
+            "legendStar": {"type": "string", "minLength": 1, "description": "Casebook legend: one line on what the star means"},
+            "legendMail": {"type": "string", "minLength": 1, "description": "Casebook legend: one line on the mail slot (which result counts)"},
+            "legendNew": {"type": "string", "minLength": 1, "description": "Casebook legend: one line on what New means"},
+            "keyMark": {"type": "string", "minLength": 1, "description": "A quests case's signs panel: one line on what makes a find a mark (no values named)"},
+            "supplyMarkedWord": {"type": "string", "minLength": 1, "description": "Appended to a tapped header icon's caption when its clue is a mark (default \"a mark\")"}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
