@@ -232,9 +232,12 @@ module BreakEscape
       assert_refused_as_invented(game, 'fixed_note')
     end
 
-    # fix 10 (review9 m2): "Container not reached" stays as it was. A gated container the player
-    # unlocked (it is in unlockedObjects) in a room they have not opened is still refused by name.
-    test 'a take from an unlocked gated container in an unopened room answers Container not reached' do
+    # fix 10b: the "Container not reached" branch in validate_item_collectible is found (the lookup
+    # reaches the vault) but its text never leaves the server: lock_step_take_error_hidden? (a gated,
+    # shut container) and take_error_in_unreached_room? (a container in an unreached room) both
+    # rewrite the refusal to the invented-id answer, and the unlock path cannot open the step in an
+    # unreached room, so no request gets the named text. This pins what the server really answers.
+    test 'a take from an unlocked gated container in an unopened room answers exactly as an invented id does' do
       vault = { 'type' => 'room_office', 'locked' => false, 'connections' => {},
                 'objects' => [{ 'type' => 'safe', 'id' => 'vault_safe', 'name' => 'Vault safe', 'locked' => false,
                                 'secondStep' => { 'kind' => 'push', 'owner' => 'amy' },
@@ -243,9 +246,14 @@ module BreakEscape
       scenario = game.scenario_data.deep_dup
       scenario['rooms']['vault'] = vault
       game.update!(scenario_data: scenario)
+      add(game, { 'type' => 'notes', 'id' => 'no_such_note' })
+      invented_body = response.body
+      assert_equal 422, response.status
       add(game, { 'type' => 'notes', 'id' => 'vault_note' })
-      assert_response :unprocessable_entity
-      assert_equal 'Container not reached: vault_safe', JSON.parse(response.body)['message']
+      assert_equal 422, response.status
+      assert_equal invented_body, response.body
+      assert_not_includes response.body, 'vault'
+      assert_not_includes response.body, 'reached'
       assert_not_includes stored_ids(game), 'vault_note'
     end
 
