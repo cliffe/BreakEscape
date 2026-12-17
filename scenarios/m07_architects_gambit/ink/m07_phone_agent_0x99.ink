@@ -409,9 +409,19 @@ Meltdown. Passed up and confirmed.
 // PASS 5 design r2 (N2b): once the debrief is requested (Bring me in, or the
 // fallback timer) "Bring me in" is gone and the debrief opens on the last flag.
 - grid_saved and debrief_requested:
-    Grid's held. Put the rest of what you took through the relay and he's on straight after.
+    {breakers_lost:
+        The abort's in. Twelve substations are still down, the other hundred and thirty-five are lit.
+        Put the rest of what you took through the relay and he's on straight after.
+    - else:
+        Grid's held. Put the rest of what you took through the relay and he's on straight after.
+    }
 - grid_saved:
-    Grid's held. Some of what you took off their host hasn't gone through the relay. Submit the rest, then call me.
+    {breakers_lost:
+        The abort's in. Twelve substations are still down, the other hundred and thirty-five are lit.
+        Some of what you took off their host hasn't gone through the relay. Submit the rest, then call me.
+    - else:
+        Grid's held. Some of what you took off their host hasn't gone through the relay. Submit the rest, then call me.
+    }
 - not server_hall_reached:
     {
     - badge_obtained:
