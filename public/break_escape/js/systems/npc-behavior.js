@@ -3031,7 +3031,7 @@ export class NPCBehavior {
         // Never head into a room that isn't loaded (locked, no route action run yet)
         if (!window.rooms?.[nextSegment.room]) {
             console.warn(`⚠️ [${this.npcId}] Next route room ${nextSegment.room} not loaded, retrying in 2s`);
-            this._reaskRouteRoom(nextSegment.room);
+            this._reaskRouteRoom?.(nextSegment.room);   // optional: a few tests drive this method on a bare object
             this._pathRetryAfter = this.clockNow() + 2000;
             this.patrolTarget = null;
             this.currentPath = [];
