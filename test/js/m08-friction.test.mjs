@@ -55,6 +55,18 @@ test('HaX answers a decode once, with the next step, in the last two mappings', 
     assert.match(last[1].sendTimedMessage.message, /tell the Director/);
 });
 
+test('the analyst bark on entering operations_floor starts at least 2 s after Julian\'s bubble ends', { skip }, () => {
+    const pick = (id, re) => npcs.find((n) => n.id === id).eventMappings
+        .find((m) => m.eventPattern === 'room_entered:operations_floor' && re.test(m.bark || ''));
+    const julian = pick('julian_sallow', /Relief watch/);
+    const analyst = pick('background_analyst', /Nobody's said/);
+    // bark-lifetime.js: 3000 ms notice + 300 ms per word, floor 5 s
+    const words = julian.bark.trim().split(/\s+/).length;
+    const julianEnds = julian.delayMs + Math.max(5000, 3000 + words * 300);
+    assert.ok(analyst.delayMs >= julianEnds + 2000,
+        `analyst ${analyst.delayMs} ms must be >= ${julianEnds + 2000} ms`);
+});
+
 test('the fate choice offers a way back to the questions until the coordinates are known', () => {
     const ink = readFileSync(join(root, 'scenarios/m08_the_mole/ink/m08_nightshade_confrontation.ink'), 'utf8');
     assert.match(ink, /\+ \{ not tomb_gamma_location_known \} \[Wait\. There are things I haven't asked him yet\.\]/);
