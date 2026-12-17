@@ -1127,7 +1127,8 @@ export class NPCCombat {
 
     // A parry: a press made in the window before this real landing, with the NPC in front. No damage at all, no strain.
     const player = window.player;
-    const covers = facingCovers(player.lastDirection || 'down', npcSprite.x - player.x, npcSprite.y - player.y,
+    const covers = facingCovers(player.lastDirection || 'down', npcSprite.x - player.x,
+                                npcSprite.y + (npcSprite._reachDy || 0) - player.y, // 0 for 80px sprites; a tall sprite's centre sits above its feet
                                 COMBAT_CONFIG.block.coverHalfAngle);
     if (covers && window.playerCombat?.consumeParry?.(this.sceneNow(), { recId: rec?.id, sprite: npcSprite })) {
       this.resolveParry(npcId, npcSprite);
