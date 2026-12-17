@@ -491,8 +491,10 @@ def with_title_screen_name(sc, mission):
 
 
 # Student walkthrough links, copied from the shipped mission.json files. Emitted straight after 'collection';
-# scenarios not listed here carry no lab_sheet_url. No shipped E1 shell has one yet.
-LAB_SHEET_URLS = {}
+# scenarios not listed here carry no lab_sheet_url.
+LAB_SHEET_URLS = {
+    'ca01_invoice_fraud_defend': 'https://cliffe.github.io/HacktivityLabSheets/labs/cyber_aware/ca01-invoice-fraud/',
+}
 
 
 def with_lab_sheet_url(meta, mission):
