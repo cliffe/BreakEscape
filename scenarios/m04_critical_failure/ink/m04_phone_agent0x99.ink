@@ -165,8 +165,9 @@ EXTERNAL hostile_in_player_room(who)
     -> DONE
 
 // Server trust S9: the relayed card is gated on Relay's KO record. If that refused or the page reloaded, the card is still
-// with HaX, so ask again from here.
-+ {operative_relay_defeated and not relay_card_received and not relay_card_sent and has_keycard} [Relay's card never reached my kit. Can you send it again?]
+// with HaX, so ask again from here. VM playtest (17 Dec): not once the player has cloned her card. A clone
+// then a KO of the relay_hunter record sets operative_relay_defeated with no relay call, so this showed.
++ {operative_relay_defeated and not relay_card_cloned and not relay_card_received and not relay_card_sent and has_keycard} [Relay's card never reached my kit. Can you send it again?]
     -> resend_relay_card
 
 + {anomaly_detected and not anomaly_call_heard and not attack_prevented} [About the dial reading.]
@@ -640,6 +641,12 @@ Albion's grid is someone else's problem now.
 
 === on_relay_ko_card ===
 #speaker:agent_0x99
+// VM playtest (17 Dec): a card cloned mid-standoff already opens the workshop, so no duplicate give and no
+// "cloner caught her card" line. The latch is not set either: the re-ask is hidden by relay_card_cloned.
+{relay_card_cloned:
+    Relay's down. You already have her card.
+    -> support_hub
+}
 #give_item:keycard:relayed_workshop_keycard
 Relay's down. Your cloner caught her card as she went down. That's the workshop.
 // Blind run A (m4): this event call used to end on a lone "On it." menu. Later

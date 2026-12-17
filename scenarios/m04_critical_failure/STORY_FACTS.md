@@ -58,7 +58,7 @@ The phone clock starts at 04:05 and runs at real time (`sc` gameClock, rate 1). 
 2. Reception: the gate guard challenges on sight every 20 s until admitted (`guard_admitted`), or is knocked out.
 3. Operations office: Vance. Cover held, or the truth told (`vance_early_reveal`) and he becomes an ally (`vance_is_ally`). His Level 1 card can be cloned (`vance_card_cloned`); a spare is in the security locker.
 4. Hall 1: the wall dial reads 61°C, screens 28°C (`anomaly_detected`, task identify_scada_anomalies). HaX's crew text 30 s later (15 s after a clock start). Cipher holds Hall 1: fight, or talk him into walking (`cipher_walked`).
-5. Hall 2 (Level 1 card): Relay patrols with the only Level 2 card. Clone it mid-standoff (`relay_card_cloned`) or knock her down (card drops; HaX can relay a copy).
+5. Hall 2 (Level 1 card): Relay patrols with the only Level 2 card. Clone it mid-standoff (`relay_card_cloned`) or knock her down (card drops; HaX can relay a copy, never after a clone: `hax:on_relay_ko_card` says "You already have her card" and the re-send is hidden).
 6. Workshop (Level 2): the crew's tool case holds the fingerprint kit and the job card. Jump server: four VM flags. All four in completes map_the_attack: `attack_mechanism_known`, the HUD clock starts, Nightshade's "Bank B won't last till eight".
 7. At any point after the anomaly or the mapping, Vance (in person or by phone) can sound the evacuation (`crew_warned`; before the mapping also `crew_warned_early`).
 8. Plant room (Vance's print, lifted from the Hall 1 duty panel). Static challenges; Voltage at the bench. Fight (25 s race), arrest (needs Static down), "go for the button and let him run" (needs anomaly and mapping), or back off.
@@ -174,7 +174,7 @@ The mission always reaches the debrief; no timer ends the run (`sc` timers comme
 | State | Globals | Stated in |
 |---|---|---|
 | Alarm sounded, no vent | crew_warned | credits "NIGHT CREW: out of Hall 2 on Vance's alarm, and the cell heard it too"; `closing` "Thirteen people walked out" |
-| No alarm, no vent | none | `closing` "The nine on the night crew... went home at six" |
+| No alarm, no vent | none | `closing` "The nine on the night crew... went home at six", then the unwarned near miss: ally "You never asked him to sound it", otherwise "Nobody told them to get out" |
 | Vent with crew in Hall 2 | crew_lost, casualties_occurred | credits "CASUALTIES: the Hall 2 night crew, and the dropped feed"; `closing` "Nine in Hall 2, and two more on the feed" |
 | Vent, crew out | casualties_occurred | credits "CASUALTIES: two on the dropped feed. Hall 2 was empty when it went"; `closing` "Two on the feed before the grid caught up. It could have been fifty." |
 | Vent on the early-alarm clock | vented_by_alarm_clock | `closing` "Your alarm started his clock. Bank B and two on the feed are what it cost." |
