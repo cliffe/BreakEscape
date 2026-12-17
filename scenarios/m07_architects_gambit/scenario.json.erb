@@ -2202,7 +2202,8 @@ scada_password = "CascadeWindow19"
           "needsCompany": { "groups": ["ops_floor"] },
           "chatterCooldownMin": 2,
           "globalVarOnKO": "adaeze_ko",
-          "behavior": { "hostile": { "leash": true, "chaseRange": 200 } },
+<%# Bystander counter-hit: 2, below the guards' 3 and 4. Engine default is 10. %>
+          "behavior": { "hostile": { "leash": true, "chaseRange": 200, "attackDamage": 2 } },
           "needs": { "thirst": { "initial": 40, "decayPerMin": 10, "urgentAt": 30, "jitterPct": 10 } },
 <%# Delta 6.1/6.2: pool gated on no trouble and no cascade clock; lines 2 and 4 reworded so they read true with or without the red floor. %>
           "chatter": { "cooler": { "lines": ["Cold water again. Great.", "I'm not touching anything on this floor.", "Somebody fix that coffee machine.", "I'm only saving my work now."], "requireGlobal": { "ops_staff_upset": false, "cascade_armed": false } } },
@@ -2241,7 +2242,8 @@ scada_password = "CascadeWindow19"
           "needsCompany": { "groups": ["ops_floor"] },
           "chatterCooldownMin": 2,
           "globalVarOnKO": "gwen_ko",
-          "behavior": { "hostile": { "leash": true, "chaseRange": 200 } },
+<%# Bystander counter-hit: 2, below the guards' 3 and 4. Engine default is 10. %>
+          "behavior": { "hostile": { "leash": true, "chaseRange": 200, "attackDamage": 2 } },
           "needs": { "thirst": { "initial": 55, "decayPerMin": 8, "urgentAt": 30, "jitterPct": 10 } },
 <%# Delta 6.1: same gate as Adaeze's pool; the four lines are unchanged. %>
           "chatter": { "cooler": { "lines": ["Cooler's the only thing working.", "Plan's simple. Finish up, then out.", "Never seen this floor so quiet.", "Last glass, then I'm off."], "requireGlobal": { "ops_staff_upset": false, "cascade_armed": false } } },
