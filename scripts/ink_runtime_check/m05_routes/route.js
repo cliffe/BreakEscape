@@ -50,6 +50,8 @@ const NPC_OF = { briefing: 'opening_briefing', phone: 'agent_0x99_handler', recr
 const RUBY = `print BreakEscape::ScenarioBinding.render(File.read(ARGV[0]))`;
 const scenario = JSON.parse(execFileSync('ruby', ['-r', path.join(REPO, 'lib/break_escape/scenario_binding.rb'), '-e', RUBY, path.join(REPO, MISSION, 'scenario.json.erb')], { encoding: 'utf8' }));
 const G = Object.assign({}, scenario.globalVariables);
+// has_rfid_cloner mirrors the inventory (npc-conversation-state.js syncInventoryVariablesToStory): true while the start kit holds the cloner; {"set": {"has_rfid_cloner": false}} models a player without one.
+G.has_rfid_cloner = (scenario.startItemsInInventory || []).some(i => i.type === 'rfid_cloner');
 const MAPPINGS = []; const NPCS = {}; const ITEMS = {};
 function collectItems(node) {
   if (Array.isArray(node)) return node.forEach(collectItems);
