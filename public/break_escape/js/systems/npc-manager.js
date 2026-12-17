@@ -3265,7 +3265,8 @@ export default class NPCManager {
       .filter(m => m.triggerTime !== null && !m.delivered && elapsed >= m.triggerTime)
       .sort((a, b) => a.triggerTime - b.triggerTime);
     for (const message of due) {
-      if (this._lastTimedTextAt && now - this._lastTimedTextAt < gap) break;
+      const dropped = message.skipIfGlobal && this._skipGlobalSet(message.skipIfGlobal);
+      if (!dropped && this._lastTimedTextAt && now - this._lastTimedTextAt < gap) break;
       // false: the NPC isn't registered yet (its room loads after a reload); try next tick
       const result = this._deliverTimedMessage(message);
       if (result === false) continue;
