@@ -382,7 +382,8 @@ test('m3: first counted press shows the hint on the call screen; it goes on skip
     try {
         const { done } = await start(r, c);
         const hint = () => document.querySelector('.phone-voice-skip-hint');
-        assert.equal(hint(), null, 'no hint before a press');
+        assert.ok(hint() && !hint().hidden, 'E4: the plain skip hint is up from the first clip');
+        assert.notEqual(hint().textContent, 'Press again to skip to the choices');
         click();
         assert.ok(hint() && !hint().hidden, 'hint shown after the first press');
         assert.equal(hint().textContent, 'Press again to skip to the choices');
