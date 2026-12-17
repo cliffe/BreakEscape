@@ -545,6 +545,23 @@ end
 hax_maps << text_map("global_variable_changed:beta_wipe_started", "globalVars.beta_wipe_started === true && !globalVars.beta_uplink_cut && !globalVars.beta_wiped",
                      "Server closet. Find his uplink.", delay: 15000)
 
+# Office-life delta (office_life/DELTA_PLAN.md 4.1): a hit on the two archive staff is recorded,
+# with one HaX text whoever is hit first, and a Restart clears the record. Appended last (mapping indexes).
+hax_maps << { "eventPattern" => "npc_attacked:noor_haddad", "cooldown" => 0,
+              "condition" => "globalVars.noor_struck !== true", "setGlobal" => { "noor_struck" => true } }
+hax_maps << { "eventPattern" => "npc_attacked:old_coyote", "cooldown" => 0,
+              "condition" => "globalVars.old_coyote_struck !== true", "setGlobal" => { "old_coyote_struck" => true } }
+hax_maps << text_map("global_variable_changed:noor_struck", "value === true && !globalVars.old_coyote_struck",
+                     "Leave the staff alone, 0x00. They only work here.", msg_delay: 2500)
+hax_maps << text_map("global_variable_changed:old_coyote_struck", "value === true && !globalVars.noor_struck",
+                     "Leave the staff alone, 0x00. They only work here.", msg_delay: 2500)
+hax_maps << { "eventPattern" => "npc_hostile_state_changed", "cooldown" => 0,
+              "condition" => "data.npcId === 'noor_haddad' && data.isHostile === false && data.reset === true",
+              "setGlobal" => { "noor_struck" => false } }
+hax_maps << { "eventPattern" => "npc_hostile_state_changed", "cooldown" => 0,
+              "condition" => "data.npcId === 'old_coyote' && data.isHostile === false && data.reset === true",
+              "setGlobal" => { "old_coyote_struck" => false } }
+
 rec_maps = []
 rec_maps << { "eventPattern" => "room_entered:restricted_cage", "setGlobal" => { "in_cage" => true }, "cooldown" => 0 }
 rec_maps << { "eventPattern" => "room_exited", "condition" => "data.roomId === 'restricted_cage'", "setGlobal" => { "in_cage" => false }, "cooldown" => 0 }
@@ -727,11 +744,13 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
               { "text": "Knocked down at her own desk.", "condition": "globalVars.noor_ko" },
               { "text": "A witness in Great Falls. Not allowed to ring her father.", "condition": "globalVars.noor_told" },
               { "text": "Warned in October. Held the last box back.", "condition": "globalVars.m05_found_pipeline_list && !globalVars.m05_recruiter_deal_accepted" },
+              { "text": "Hit at her own desk. Went home anyway.", "condition": "globalVars.noor_struck" },
               { "text": "Went home and rang her father. Still on a list." }
             ] },
             { "name": "CODY OLD COYOTE", "clauses": [
               { "text": "Knocked down on his round.", "condition": "globalVars.old_coyote_ko" },
               { "text": "Sat out the night in his truck.", "condition": "globalVars.old_coyote_told" },
+              { "text": "Hit on his shift. Finished it anyway.", "condition": "globalVars.old_coyote_struck" },
               { "text": "Walked his round. Saw nothing." }
             ] },
             { "name": "JESSE TRAN", "clauses": [
@@ -1399,7 +1418,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
           ],
           "globalVarOnKO": "noor_ko",
           "taskOnKO": "meet_the_clerk",
-          "behavior": { "hostile": { "chaseSpeed": 70, "attackDamage": 3, "pauseToAttack": true } },
+          "behavior": { "hostile": { "chaseSpeed": 70, "attackDamage": 3, "pauseToAttack": true, "leash": true } },
           "eventMappings": [
             { "eventPattern": "global_variable_changed:noor_told", "condition": "value === true", "setVisible": false },
             { "eventPattern": "room_entered:front_desk", "condition": "globalVars.noor_told", "setVisible": false }
@@ -1508,7 +1527,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
           ],
           "behavior": {
             "facePlayer": false,
-            "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true },
+            "hostile": { "chaseSpeed": 90, "attackDamage": 4, "pauseToAttack": true, "leash": true },
             "patrol": {
               "enabled": true,
               "pauseForPlayer": false,
@@ -2070,7 +2089,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
           "currentKnot": "start",
           "behavior": {
             "facePlayer": false,
-            "hostile": { "chaseSpeed": 60, "attackDamage": 2, "pauseToAttack": true }
+            "hostile": { "chaseSpeed": 60, "attackDamage": 2, "pauseToAttack": true, "leash": true }
           },
           "itemsHeld": [
             {
@@ -2844,7 +2863,9 @@ rows = imports.map { |m, v, d| %Q(    { "from": "#{m}", "var": "#{v}", "default"
     "raid_team_answer": "",
     "noor_told": false,
     "noor_ko": false,
+    "noor_struck": false,
     "old_coyote_ko": false,
+    "old_coyote_struck": false,
     "old_coyote_told": false,
     "old_coyote_cover_given": false,
     "old_coyote_quiet": false,
