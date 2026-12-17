@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Locked log reader",
+  "description": "A door log terminal behind an rfid badge reader, with the matching badge on the floor. Tap the terminal without the badge for the refusal; pick the badge up, tap again, swipe, and the log opens. Nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 2,
+  "test_type": "ops_log",
+  "test_objective": "Prove a locked ops_log_terminal goes through the unlock flow (refusal without the badge, swipe with it) before its log rows are served"
+}
