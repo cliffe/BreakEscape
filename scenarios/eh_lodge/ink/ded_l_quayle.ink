@@ -413,7 +413,7 @@ Narrator: You hold out the slides. #quest:ded_l_quayle
 }
 Prof. Harriet Quayle: Thank you. That saves me a fraught five minutes at the lectern.
 // The gate tip (pq_ded_l_quayle_tool): a lead to check, not a verdict. Gwen is a witness, never one of the five suspects, so it holds in every deal.
-Prof. Harriet Quayle: One thing before you go. Watch the foyer desk. Gwen sees who goes down the vestry corridor, and she talks if you ask nicely.
+Prof. Harriet Quayle: Watch the foyer desk. Gwen sees who goes down the vestry corridor, and she talks if you ask nicely.
 -> hub.topics
 
 === quayle_quest_refused ===
