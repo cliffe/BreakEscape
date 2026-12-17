@@ -40,6 +40,7 @@ require_relative 'validate_wearable'
 require_relative 'validate_plant_hiding'
 require_relative 'validate_phone_calls'
 require_relative 'validate_cracking'
+require_relative 'validate_room_preload'
 require_relative '../lib/break_escape/scenario_schema'
 require_relative '../lib/break_escape/author_notes'
 require_relative '../lib/break_escape/schema_walk'
@@ -11457,6 +11458,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_owner_fields') { check_owner_fields(json_data) }
   run.call('check_wall_mounted') { check_wall_mounted(json_data) }
   run.call('check_unheard_room_triggers') { check_unheard_room_triggers(json_data, repo_root) }
+  run.call('check_room_preload') { check_room_preload(json_data) }
   habits_copy = nil
   habits_report = nil
   run.call('NpcHabits.expanded_copy') do

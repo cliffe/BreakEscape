@@ -81,6 +81,11 @@
       "default": false,
       "description": "Opt in to room preload: rooms the player has not entered are fetched read-only (GET room?preview=1) and built ahead of time, so NPCs that need them can act there whatever order the player walked in. Off by default; ?nopreload=1 forces it off and ?preload=1 forces it on (non-production proofs). Slice S2 adds the switch and loader only."
     },
+    "runWhilePreviewed": {
+      "type": "boolean",
+      "default": false,
+      "description": "Room preload: true applies runWhilePreviewed to every NPC of the scenario (none is held while its room is only previewed). Prefer the per-NPC flag. Without roomPreload it does nothing."
+    },
     "titleScreenName": {
       "type": "string",
       "maxLength": 80,
@@ -6132,6 +6137,10 @@
         "npcType": {
           "type": "string",
           "enum": ["person", "phone"]
+        },
+        "runWhilePreviewed": {
+          "type": "boolean",
+          "description": "Room preload (roomPreload: true): true keeps this NPC running while its room is only previewed (never dormant), so its mappings, barks and movement are not held until the player arrives. Off by default; phone NPCs are always exempt. Use it for patrols and scripted NPCs that must act wherever the player is. Without roomPreload it does nothing."
         },
         "position": {
           "type": "object",

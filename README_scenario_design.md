@@ -3137,6 +3137,28 @@ Ink (details and examples in `README_ink_best_practices.md`):
 - **Choices only quote what the player has heard.** A choice that answers or quotes a line the NPC hasn't said, or states something that didn't happen on this route, reads as a bug. *m03: "[The desk was empty when I came in. I signed myself in.]" on a route where the player never signed in; m04: Relay answered a reply nobody gave.* (review)
 - **A hub offers ten choices or fewer at once.** A knot's choice block (sticky, once-only and conditional choices all count) with more than ten crowds the screen and buries the topic that matters now. Order by relevance: topics that arrive later in the mission go first in the ink, so the newest, most relevant choices sit at the top (see m01's handler hub, `m01_phone_agent0x99.ink`, knot `support_hub`), and retire spent topics with a `not … _given` guard. *m02, m05 and m06 phone hubs reached 19-20 declared choices.* (lint: `crowded-hub`; a hub where almost every conditional choice is retired and the unconditional ones sit last, as in m01, passes)
 
+## Room preload (opt-in)
+
+Today a room loads when the player first reaches it, so an NPC there only starts listening and moving then (see "An NPC outside the start room only hears events once its room has loaded" above). `"roomPreload": true` at the top of the scenario changes that: rooms the player can reach without a lock or gate are fetched read-only and built ahead, hidden and asleep, so NPCs there are registered whatever order the player walks the map. It is **off by default**. A scenario without the flag behaves exactly as before, and the validator rules below stay silent for it. Setting it on a mission is a deliberate step that needs its own playtest.
+
+**Dormant rooms.** A previewed room is dormant until the player arrives, a door to it opens (the player's or an NPC's), or an NPC walks into it. Its NPCs are not seen, heard or listed meanwhile. The rules for what a dormant NPC does:
+
+- **Presentation and agency wait for the wake.** Movement, chatter, barks, conversation openers, `walkIn`/`walkOut`, `ring`, `askCue`, hostile arming and the like are held and run when the room wakes. A held mapping does not use up its `onceOnly`.
+- **State effects run on time.** `setGlobal`, `completeTask`, `unlockDoor`, `needs.set` and the other state keys run at once, and a `delayMs` state effect fires when its timer is up, whether or not the room is dormant. Doing what an NPC asked is never held back by where the player happens to be.
+- **Phone NPCs are never dormant.** Neither is an NPC with `"runWhilePreviewed": true` (set it on an NPC, or at the top level for all of them). Use it for a patrol or a scripted NPC that must act wherever the player is. It is for authors to choose; no existing mission has it.
+- **NPCs miss `game_loaded`** when they register after it, as lazily loaded NPCs do today.
+
+**Test switches.** `?preload=1` forces preload on and `?nopreload=1` forces it off for one page load. They only work when `breakEscapeConfig.testBridge` is true, which is outside production, so players cannot use them.
+
+**What to avoid** (the validator checks these only when `roomPreload` is true, for NPCs outside the start room that are not phone NPCs and have no `runWhilePreviewed`):
+
+- **ERROR `room_preload_mixed_mapping`:** one mapping that mixes an agency key (`knot`/`targetKnot`, `bark`, `message`, `askCue`, `conversationMode`, `ring`, `openMinigame`, `walkIn`, `walkOut`, `endingCheck`, `navigateToPlayer`) with a key that repeats if run twice (`needs`, `actions`, `emitEvent`, `addCapture`, `changeStoryPath`, `sendTimedMessage`, `sendEmail`). The state half runs before the room wakes and the agency half after, so a reload in between could run the repeating half twice. Split it into two mappings, or set `runWhilePreviewed`. The lists are read from `NPCManager.DORMANCY_KEYS` in `npc-manager.js`, so they cannot drift.
+- **WARNING `room_preload_self_condition`:** a mapping with an agency key whose `condition` reads a global that the same mapping's `setGlobal` sets. The global is already set when the held half replays, so the condition can fail. Gate it on a different global.
+- **WARNING `room_preload_delay_gate_state`:** `delayMs` together with `whenPerceivable` or `whenInView` and a state key. In a dormant room the state effect fires on time and does not wait for the player to see the NPC. Put the state key in its own mapping if it should wait.
+- **ERROR `room_preload_flag_shape`:** `runWhilePreviewed` that is not `true` or `false`.
+
+Route rooms (opened for the player by an NPC route) are only known at run time, so the validator checks NPCs in them like any other non-start room.
+
 ## Social-engineering: general mechanics
 
 The social-engineering systems were built for `lab_social_engineering` (the student lab) and are proved in `test_social_slice` (the engine test bed). Both are lab games: browser-only, no VMs, no combat (`"disableAttacks": true`) and fictional companies on `.example` hosts. Licence to Hack (m01–m10) uses none of them, and a scenario without a top-level `social` key is left exactly as it was: the influence service is installed only when `social.characters` has an entry, and the social lints run only when `social` exists.
