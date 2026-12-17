@@ -3,11 +3,12 @@
 Branch: feat/m09-office-delta (worktree .claude/worktrees/m09-office-delta), base main 93d73a95ee (branch head at plan time 3b1c0a8c4b, Train 985).
 
 ## Status
-- Round 0 (plan) done, 2026-12-17: `DELTA_PLAN.md` written. No reviews run (MI1 runs them). No build. No live measurer was needed (no trips, no screen-lock thresholds in m09).
+- Round 0 (plan) done, 2026-12-17: `DELTA_PLAN.md` written.
+- R1 (opus55) done: 0 Blocker, 2 Major, 5 minor (`DELTA_REVIEW_R1.md`). All seven fixed in the plan, checked against the cited code; the plan was rewritten to stand alone. Next: R2, a Sonnet delta review of the fixes (stop at the first clean round, R3 at most). No build yet. No live measurer was needed (no trips, no screen-lock thresholds in m09).
 - Base V1 summary saved: `delta_v1_summary_base.txt` (22 records). Validator on base: 0 errors, 31 warnings.
 
 ## The delta in one line
-Leashes for Noor, Old Coyote and Sorensen; `noor_struck` / `old_coyote_struck` with one HaX text and a credits clause each. Room tone, needs, pools, lines: no change (reasons in DELTA_PLAN 0, gaps 1 to 4).
+Leashes for Noor, Old Coyote and Sorensen; `noor_struck` / `old_coyote_struck` (set by a first hit, cleared on a Restart) with one HaX text and a credits clause each; six appended HaX mappings. Room tone, needs, pools, lines: no change (reasons in DELTA_PLAN 0, gaps 1 to 4).
 
 ## Calls taken (m04 to m10 rule; none needs the owner)
 1. No at-post mug for Noor: she stands mid-floor by the trolleys, the m04 `vance_mug` failure mode.
@@ -16,7 +17,17 @@ Leashes for Noor, Old Coyote and Sorensen; `noor_struck` / `old_coyote_struck` w
 4. Sorensen gets a leash but no "staff" text or clause: she is the antagonist and her KO already has HaX lines and a credit.
 5. HaX's text is written, not voiced (m05 precedent).
 
-## R1 should test hardest
+### New calls from the R1 fixes
+6. Restart follows the m07 `elena_struck` pattern: setters without `onceOnly` (cooldown 0, `!== true` condition), two reset rows on `npc_hostile_state_changed` (`reset === true`), six HaX rows in all. Why: a Restart calms both NPCs, and a stale true global would let the credits lie.
+7. Credits order: KO, told, (Noor) warned, struck, default. The struck clause never beats the m05 warned-in-October credit or a told line.
+8. Old Coyote's credit reads "Hit on his shift." (not "round"), because after `patrolOverride` he stands at a door, not on a round.
+9. `m09-s4-wipe-race.test.mjs` is rewritten by content, not position (plan 10.1), because six appended rows break its `slice(-8, -6)` and last-row checks.
+10. Live run B adds the override case and a sight-challenge check after the leash return; run E notes the leash only stops him at the doors. If the challenge opens, add `old_coyote_struck` to `challengeOnSight.skipIfGlobal`.
+
+## R2 should test hardest (new fixes first)
+- The six rows' order and conditions against `npc-hostile.js:257-300`, `player-combat.js:61-73` and `combat-events.js:4`; clause order against `closing-sequence.js:70-75`; the rewritten wipe-race tail check against `test/js/m09-s4-wipe-race.test.mjs:47-65`.
+
+## Questions R1 covered (kept for R3 if needed)
 - Old Coyote's leash on a patroller: does `leash: true` with `patrol` keep him in the open stacks and resume the round (engine `npc-behavior.js:1340`, `test_leash_patrol`)? Interplay with his `patrolOverride` after flag 1 and with the wipe race.
 - The two-text exclusivity (4.1): each text gated on the other global being false; confirm the ordering of setGlobal then `global_variable_changed` mapping evaluation cannot let both through on simultaneous hits.
 - Credits clause order and wording (first match, `closing-sequence.js:72`); whether "Went home anyway" / "Finished it anyway" claim anything untrue for a struck-then-hostile NPC.
@@ -25,7 +36,7 @@ Leashes for Noor, Old Coyote and Sorensen; `noor_struck` / `old_coyote_struck` w
 
 ## Assumptions not verified
 - `combat_stats_golden.json` resolves `leash` per NPC and needs regeneration (field present; diff not run).
-- `npc_attacked:<id>` fires on each punch for these NPCs (engine reference `player-combat.js:461` from the skill digest, not re-read).
+- Corrected: `npc_attacked:<id>` fires only on the punch that turns a calm NPC hostile (`player-combat.js:61-73`), so after a Restart reset the next hit fires it again.
 - Noor cannot be hit after `noor_told` (she is hidden) and cannot be told after a hit (hostile); not proved live.
 - HaX texts are readable in the phone log by the proof driver without `drain`.
 

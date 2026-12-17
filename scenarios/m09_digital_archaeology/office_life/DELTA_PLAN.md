@@ -49,10 +49,10 @@ No NPC is free.
 
 Tier 0 for people stays, with room tone. Aim: a punch on archive staff counts, and every holding NPC who is punched stays at their post. Changes:
 - leashes for Noor, Old Coyote and Sorensen (2.2);
-- a hit on Noor or Old Coyote is recorded, gets one HaX text and a credits clause (4.1);
+- a hit on Noor or Old Coyote is recorded (and cleared again by a Restart), gets one HaX text and a credits clause (4.1);
 - live checks (10).
 
-The lock and key structure does not move. No new rooms, NPCs, objects, ink or voiced lines. One HaX text (written, not voiced), two credits clauses. VM flags stay required. `mission.json` stays `"playtest": "not_ready"`.
+The lock and key structure does not move. No new rooms, NPCs, objects, ink or voiced lines. One HaX text (written, not voiced), two credits clauses, six HaX mappings. VM flags stay required. `mission.json` stays `"playtest": "not_ready"`.
 
 ## 2. People
 
@@ -64,10 +64,12 @@ See gap 2. No `needs`, `needsHome`, `needsRooms` or object.
 
 Add `"leash": true` inside the existing `behavior.hostile` object of:
 - `noor_haddad` (`:1402`): `{ "chaseSpeed": 70, "attackDamage": 3, "pauseToAttack": true, "leash": true }`
-- `old_coyote` (`:1511`): same addition. He is a single-room patroller, so the engine leashes him to his route (nearest waypoint, `npc-behavior.js:1340`), not his spawn; `test_leash_patrol` covers that engine path.
+- `old_coyote` (`:1511`): same addition. Two cases:
+  - On his normal round he is a single-room patroller, so the engine leashes him to his route (nearest waypoint, `npc-behavior.js:1340`), not his spawn; `test_leash_patrol` covers that engine path.
+  - After flag 1 on the `m01_maya_ko` branch (`:1548-1559`), `patrolOverride` sends him to the tile (3.5, 4.2). On arrival the engine sets `patrol.enabled = false` and `homePosition` to that tile (`npc-behavior.js:4284`, `:4299`), so a struck Coyote leashes as a stationary NPC and walks back to that tile beside the reading-room door, which is where the plot wants him. His credits clause (4.1) says "on his shift", which is true in both cases.
 - `sorensen` (`:2073`): same addition.
 
-No `chaseRange`; the default comes from `combat-config.js`. A leashed NPC gives up past that range or when the player leaves its room and walks home, so a knock-out happens in its own room, where the item drops and HaX's relays expect it. All three already have a `behavior.hostile` block, so none changes from bystander to fighter: guard, poise and damage are unchanged. `test/fixtures/combat_stats_golden.json` carries a `leash` field and entries for all three; regenerate it the way the golden test's header says and check that the only diff is `leash` false to true on these three.
+No `chaseRange`; the default comes from `combat-config.js` (400 px). A leashed NPC gives up past that range or when the player leaves its room and walks home, so a knock-out happens in its own room, where the item drops and HaX's relays expect it. Old Coyote's waypoints run from x 5 to 17 tiles, so 400 px from the nearest one covers the whole open stacks: in practice his leash only stops him at the doors. Compared with the base, where a struck Coyote follows into the server closet, the wipe race cannot get harder, and a race knock-out Restarts him calm (4.1). A chase inside the stacks during the race is not a regression. All three already have a `behavior.hostile` block, so none changes from bystander to fighter: guard, poise and damage are unchanged. `test/fixtures/combat_stats_golden.json` carries a `leash` field and entries for all three; regenerate it the way the golden test's header says and check that the only diff is `leash` false to true on these three.
 
 A punched NPC stays hostile (base behaviour): Noor's clone talk and Sorensen's cage talk close until a restart. The leash closes no route that was open before: Noor's card still drops on a knock-out (route A), and route B to the reading room does not need her.
 
@@ -87,30 +89,46 @@ No change. The positions diff against `positions_base.txt` must be identical.
 
 Two new globals, declared `false` beside `"noor_ko": false` and `"old_coyote_ko": false` (`:2846`, `:2847`): `"noor_struck": false`, `"old_coyote_struck": false`.
 
-Append four entries to the **end of `hax_maps`** in the ERB header: after the last `hax_maps <<` (the 15 s uplink pointer, `:545` to `:546`) and before `rec_maps = []` (`:548`). Never insert earlier: the server keys handlers by index. `text_map` (`:113`) sets `onceOnly` by default and puts the message in `sendTimedMessage`.
+Append six entries to the **end of `hax_maps`** in the ERB header: after the last `hax_maps <<` (the 15 s uplink pointer, `:545` to `:546`) and before `rec_maps = []` (`:548`). Never insert earlier: the server keys handlers by index. `text_map` (`:113`) sets `onceOnly` by default and puts the message in `sendTimedMessage`.
 
 ```ruby
 # Office-life delta (office_life/DELTA_PLAN.md 4.1): a hit on the two archive staff is recorded,
-# with one HaX text whoever is hit first. Appended last (mapping indexes).
-hax_maps << { "eventPattern" => "npc_attacked:noor_haddad", "onceOnly" => true, "setGlobal" => { "noor_struck" => true } }
-hax_maps << { "eventPattern" => "npc_attacked:old_coyote", "onceOnly" => true, "setGlobal" => { "old_coyote_struck" => true } }
+# with one HaX text whoever is hit first, and a Restart clears the record. Appended last (mapping indexes).
+hax_maps << { "eventPattern" => "npc_attacked:noor_haddad", "cooldown" => 0,
+              "condition" => "globalVars.noor_struck !== true", "setGlobal" => { "noor_struck" => true } }
+hax_maps << { "eventPattern" => "npc_attacked:old_coyote", "cooldown" => 0,
+              "condition" => "globalVars.old_coyote_struck !== true", "setGlobal" => { "old_coyote_struck" => true } }
 hax_maps << text_map("global_variable_changed:noor_struck", "value === true && !globalVars.old_coyote_struck",
                      "Leave the staff alone, 0x00. They only work here.", msg_delay: 2500)
 hax_maps << text_map("global_variable_changed:old_coyote_struck", "value === true && !globalVars.noor_struck",
                      "Leave the staff alone, 0x00. They only work here.", msg_delay: 2500)
+hax_maps << { "eventPattern" => "npc_hostile_state_changed", "cooldown" => 0,
+              "condition" => "data.npcId === 'noor_haddad' && data.isHostile === false && data.reset === true",
+              "setGlobal" => { "noor_struck" => false } }
+hax_maps << { "eventPattern" => "npc_hostile_state_changed", "cooldown" => 0,
+              "condition" => "data.npcId === 'old_coyote' && data.isHostile === false && data.reset === true",
+              "setGlobal" => { "old_coyote_struck" => false } }
 ```
 
-- One text for the mission: whichever global turns true first sends it; the other's condition then fails. Both texts are `onceOnly`.
+- **When `npc_attacked` fires.** Only on the punch that turns a calm NPC hostile (`player-combat.js:61-73`), not on every punch. The setters want exactly that first hit. After a Restart the NPC is calm again, so the next hit fires it again.
+- **Setters have no `onceOnly`** and `"cooldown": 0`, with a `!== true` condition, so they can set the global again after a Restart. The text rows keep `onceOnly`, so there is still one text per mission.
+- **Restart clears the record.** `resetHostilesForRespawn` (`npc-hostile.js:257-300`) turns every hostile, non-KO NPC calm and emits `npc_hostile_state_changed { npcId, isHostile: false, reset: true }` (event name from `combat-events.js:4`). Noor and Old Coyote can then be talked to again, so without the two reset rows a struck-then-told NPC would still read struck. A knocked-out NPC is skipped by the reset and stays struck, but the KO clause comes first in the credits. In m09 a Restart is common: a knock-out during the wipe race respawns the player in the loading dock (`STORY_FACTS.md` 7b).
+- **One text for the mission.** Whichever global turns true first sends it; the other's condition then fails. A false write (the reset rows) fails `value === true`. Noor and Old Coyote are in different rooms, so one punch cannot hit both, and each text's condition is read when its own `global_variable_changed` fires, after that global's setter, so a second hit's text finds the first global true.
 - `npc_attacked` fires before `npc_ko`, so a fight that ends in a knock-out sends this text first and the existing KO text ("She files deeds, 0x00." / "I asked you not to.") after it, as m02, m03 and m05 do.
-- eventMapping `setGlobal` re-emits `global_variable_changed` even when the value does not change; tests require one false-to-true change per global, not exactly one event.
-- HaX (`agent_0x99`) lives in the loading dock, which is always loaded, so the mappings hear hits in any room.
+- eventMapping `setGlobal` re-emits `global_variable_changed` even when the value does not change; tests require one false-to-true change per hit, not exactly one event.
+- HaX (`agent_0x99`) is a phone NPC in the loading dock (`:979`), which is always loaded, so the mappings hear hits and resets in any room.
 - Plain meaning, no riddle, true at any point in the night, names nobody.
 
-**Credits** (first matching clause wins, `closing-sequence.js:72`). Insert one clause in each list, directly after the KO clause:
-- Noor (after `:727`): `{ "text": "Hit at her own desk. Went home anyway.", "condition": "globalVars.noor_struck" }`
-- Old Coyote (after `:733`): `{ "text": "Hit on his round. Finished it anyway.", "condition": "globalVars.old_coyote_struck" }`
+**Credits** (first matching clause wins, `public/break_escape/js/music/closing-sequence.js:70-75`). The order in each list is: knock-out, told, (Noor only) warned, struck, default. Insert the struck clause directly above the default clause:
+- Noor (between `:729` and `:730`): `{ "text": "Hit at her own desk. Went home anyway.", "condition": "globalVars.noor_struck" }`
+- Old Coyote (between `:734` and `:735`): `{ "text": "Hit on his shift. Finished it anyway.", "condition": "globalVars.old_coyote_struck" }`
 
-A knock-out keeps its own clause (it comes first). A struck NPC is hostile and cannot be talked to, so `noor_told` / `old_coyote_told` cannot follow a hit; a told NPC is hidden and cannot be hit afterwards. Noor's warned-branch clause loses to the struck clause; that is intended (the hit is the newer fact). Run `npc-dialog-review` (credits and text only) on the three new strings before the hash; adjust wording there if it asks.
+Why this order:
+- A knock-out keeps its own clause (it comes first).
+- A told NPC's line wins whatever the order of events. After a Restart a struck NPC is calm and can be told (a witness in Great Falls, or Old Coyote in his truck), and "Went home anyway" would then be untrue.
+- Noor's warned-in-October clause (`:729`, the m05 carry-over) beats the struck clause. That clause pays off a choice made a mission earlier. A punch at the front desk is a smaller fact, and on the warned branch Noor hands over her card, so a hit there is unprovoked. Both lines still say she went home.
+
+Run `npc-dialog-review` (credits and text only) on the three new strings before the hash; adjust wording there if it asks.
 
 Debrief: no change. `closing:the_archive` keeps reading the KO globals only; a hit short of a knock-out is the credits clause and HaX's text.
 
@@ -124,7 +142,7 @@ None voiced. The HaX text is a written phone message (as m05's struck text). V6 
 
 ## 7. Sync budget
 
-Two new globals, boolean, false to true only, set by `onceOnly` mappings. Four new HaX mappings, none on office-life events, so V8 is unchanged. Nothing new in `player_state`.
+Two new globals, boolean. Each changes by a one-key delta per change (true on a first hit, false on a Restart), so nothing grows. Six new HaX mappings. `npc_attacked` and `npc_hostile_state_changed` are in `OFFICE_LIFE_EVENT_EXCLUSIONS` (`scripts/validate_office_life.rb:64-66`), so V8 is unchanged and the corpus test's m09 count of 0 (`validator-office-life.test.mjs:460-472`) holds. Nothing new in `player_state`.
 
 ## 8. Field names
 
@@ -141,10 +159,11 @@ No art, no voicing, no engine work. Owner calls: none (m04 to m10 rule; the reco
 - `ruby scripts/validate_scenario.rb scenarios/m09_digital_archaeology/scenario.json.erb --office-summary`: 0 errors, 31 warnings (the base's). The new mappings sit on events no other HaX mapping uses, so no new onceOnly-pair warning is expected; any new warning is a fault to explain. V1 against `delta_v1_summary_base.txt`: identical (the `leash=` column shows the needs leash only, so it stays `-`).
 - `ruby scripts/lock_key_diff.rb scenarios/m09_digital_archaeology/scenario.json.erb scenarios/m09_digital_archaeology/office_life/baseline_locks.json`: empty. Commit m09's regenerated dungeon graph only; restore any other scenario's graph.
 - Positions diff against `positions_base.txt`: identical.
-- **Mapping indexes, a pass condition:** every NPC's existing `eventMappings` keep their indexes; HaX's four new mappings are its last four; `ruby tools/check_mapping_index_drift.rb main` passes.
+- **Mapping indexes, a pass condition:** every NPC's existing `eventMappings` keep their indexes; HaX's six new mappings are its last six, in the 4.1 order; `ruby tools/check_mapping_index_drift.rb main` passes.
 - `tools/run-ink-routes.sh` for m09 (scenario text edit rule), all routes pass.
-- Grep `test/js` and `test/` for `noor_haddad`, `old_coyote`, `sorensen`, `noor_struck`, the credits strings "Knocked down at her own desk", "Knocked down on his round", "Walked his round", and any count of m09 HaX mappings or globals (the S0 wiring test, `m09-debrief-echoes`, `m09-e0-engine-probe`); run each hit. Check Rails goldens for m09 scenario text. Regenerate and check `combat_stats_golden.json` (2.2).
-- New unit test `test/js/m09-office-delta.test.mjs` (render the ERB the way the S0 wiring test does, plain Ruby): the three leashes are `true`; the two globals are declared `false`; HaX's last four mappings are the 4.1 entries in order; the two credits clauses sit directly after the KO clauses; Tran and Dillard have no `leash`. Add any new static import to the harness copy lists.
+- Grep `test/js` and `test/` for `noor_haddad`, `old_coyote`, `sorensen`, `noor_struck`, the credits strings "Knocked down at her own desk", "Knocked down on his round", "Walked his round", and any count of m09 HaX mappings or globals (the S0 wiring test, `m09-debrief-echoes`, `m09-e0-engine-probe`); run each hit. Run `test/js/m09-s4-wipe-race.test.mjs` before the hash: see the next bullet.
+- **`test/js/m09-s4-wipe-race.test.mjs:47-65` breaks on any HaX append.** It slices HaX's last 8 rows (`maps.slice(-8, -6)`) to find the S4-10 pair, rebuilds the list with `maps.slice(0, -8)` and `maps.slice(-6)` for its swap mutation check, asserts the live 15 s uplink pointer is `maps.length - 1`, and asserts the retired entry's index is below `maps.length - 8`. Six rows after the pointer fail all of these. The builder rewrites the tail check by content, not by position: find the pair by `eventPattern` (`global_variable_changed:beta_uplink_cut` then `global_variable_changed:beta_wiped`); find the live pointer as the row with `eventPattern` `global_variable_changed:beta_wipe_started` and delay 15000; assert the S4 pair and the post-race reload texts sit directly before it in their current order; assert the only rows after the pointer are the six office-delta rows, matched by `eventPattern` and index in the 4.1 order (`npc_attacked:noor_haddad`, `npc_attacked:old_coyote`, `global_variable_changed:noor_struck`, `global_variable_changed:old_coyote_struck`, then two `npc_hostile_state_changed`); build the swap mutation from the found indexes, not from `-8`/`-6`; keep the mutation check and the retired-entry index assertion (relative to the pointer's index). Check Rails goldens for m09 scenario text. Regenerate and check `combat_stats_golden.json` (2.2).
+- New unit test `test/js/m09-office-delta.test.mjs` (render the ERB the way the S0 wiring test does, plain Ruby): the three leashes are `true`; the two globals are declared `false`; HaX's last six mappings are the 4.1 entries in order (the two reset rows clear their own global only for `data.npcId` of that NPC with `isHostile === false` and `reset === true`, and do nothing for another NPC or for `reset` false; the setters do nothing when the global is already true); the credits clause order is KO, told, (Noor) warned, struck, default, and a node check of the first-match rule over these states picks exactly one line: untouched, struck, struck then told, struck then KO, warned, warned then struck, told, KO; Tran and Dillard have no `leash`. Add any new static import to the harness copy lists.
 - `bin/rubocop` on any touched Ruby file.
 
 ### 10.2 Live proof: small runs
@@ -153,11 +172,11 @@ Keyless server from the worktree on port 3904, PID recorded, killed by PID. Fres
 
 | Run | Checks |
 |---|---|
-| A Noor | Route A (lockpick the dock west door). (a) hit Noor once, walk back into the dock: she does not follow through the door and returns to within 16 px of (6.5, 5.5) tiles; (b) `noor_struck` false to true once, HaX text once, within 5 s; (c) re-enter and knock her out in `front_desk`: `noor_ko` true, the staff card drops in `front_desk`, "She files deeds, 0x00." arrives, no second struck text |
-| B Old Coyote | (a) answer his sight challenge with a cover (not truth), hit him once, step into the reading room or the dock: he does not follow through, and resumes his round within 20 s; (b) `old_coyote_struck` once, HaX text once; (c) fresh game: hit Noor first, then Coyote: exactly one struck text in the log, both globals true |
+| A Noor | Route A (lockpick the dock west door). (a) hit Noor once, walk back into the dock: she does not follow through the door and returns to within 16 px of (6.5, 5.5) tiles; (b) `noor_struck` false to true once, HaX text once, within 5 s; (c) re-enter and knock her out in `front_desk`: `noor_ko` true, the staff card drops in `front_desk`, "She files deeds, 0x00." arrives, no second struck text; (d) fresh game, Restart case: hit her (`noor_struck` true), get knocked out by her, choose Restart: `noor_struck` is false, she is calm and talkable, a second hit sets it true again and the HaX text does not repeat |
+| B Old Coyote | (a) answer his sight challenge with a cover (not truth), hit him once, step into the reading room or the dock: he does not follow through, and resumes his round within 20 s; (b) `old_coyote_struck` once, HaX text once; (c) fresh game: hit Noor first, then Coyote: exactly one struck text in the log, both globals true; (d) override case: seed the `m01_maya_ko` branch with flag 1 submitted and `tran_outcome` `left`, hit him at the (3.5, 4.2) door tile, leave: he walks back to that tile; (e) after the leash return, re-enter the open stacks with him in sight: only a chase, no `challenge` knot (if one opens, add `old_coyote_struck` to `challengeOnSight.skipIfGlobal` (`:1537`), which the reset rows also clear); (f) Restart case as in A(d) for `old_coyote_struck` |
 | C Sorensen | Sonnet, flags 1 and 2 seeded, real progress into the cage. (a) hit Sorensen once, step into `restricted_stacks`: she does not follow and returns to the feed; (b) no struck text and no struck global; (c) knock her out in the cage: `sorensen_fate` `ko`, her card drops in the cage, existing texts unchanged |
-| D Credits | Seed the ending through the bridge (`--complete-task` for the main tasks; `--set` does not replay `unlockAim`). (a) `noor_struck` only: Noor's line "Hit at her own desk. Went home anyway."; (b) `noor_struck` and `noor_ko`: the KO line; (c) `old_coyote_struck` only: "Hit on his round. Finished it anyway."; (d) nothing set: the default lines |
-| E Wipe race with a struck guard | Sonnet, flags 1 to 4 seeded. Hit Old Coyote before flag 3, then run the race from the salvage cage to the server closet: he does not leave the open stacks; record whether the leashed chase inside the stacks costs the race (observation, not pass/fail; the base has the same guard on the route) |
+| D Credits | Seed the ending through the bridge (`--complete-task` for the main tasks; `--set` does not replay `unlockAim`). (a) `noor_struck` only: Noor's line "Hit at her own desk. Went home anyway."; (b) `noor_struck` and `noor_ko`: the KO line; (c) `old_coyote_struck` only: "Hit on his shift. Finished it anyway."; (d) nothing set: the default lines; (e) `noor_struck` and `noor_told`: the told line; (f) `noor_struck` and the warned-in-October state: the warned line; (g) `old_coyote_struck` and `old_coyote_told`: the told line |
+| E Wipe race with a struck guard | Sonnet, flags 1 to 4 seeded. Hit Old Coyote before flag 3, then run the race from the salvage cage to the server closet: he does not leave the open stacks; record whether the leashed chase inside the stacks costs the race (observation, not pass/fail; the base has the same guard on the route, and the leash only stops him at the doors, so a chase inside the open stacks is not a regression). A race knock-out Restarts him calm and clears `old_coyote_struck` |
 
 ### 10.3 Sonnet walkthrough
 
@@ -165,7 +184,7 @@ One run from briefing to credits with the change in, no hits: route B, cage, Rec
 
 ## 11. Staged implementation
 
-1. Slice A: 4.1 globals, the four HaX mappings, the two credits clauses; 2.2 leashes; the combat golden; the new unit test. Static checks 10.1. Commit by explicit path, with no attribution lines.
+1. Slice A: 4.1 globals, the six HaX mappings, the two credits clauses; 2.2 leashes; the combat golden; the new unit test. Static checks 10.1. Commit by explicit path, with no attribution lines.
 2. `npc-dialog-review` on the three new strings (text and two clauses). Fix as a follow-up commit.
 3. Slice B (live): runs A to E, then 10.3. Fixes as follow-up commits.
 4. Build reviews per the skill: R1 on opus55, then Sonnet deltas; stop at the first clean round, R3 at most.
