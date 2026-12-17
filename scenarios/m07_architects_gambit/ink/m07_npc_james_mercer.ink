@@ -79,13 +79,11 @@ VAR hub_quiet = false
     Dr. James Mercer: You're early. Not by much.
 }
 
-Dr. James Mercer: James Mercer. I'd offer a hand, but you'd refuse it and we'd both be embarrassed.
+Dr. James Mercer: James Mercer. I'd offer a hand, but you'd refuse it.
 
 {countdown_expired:
-    Dr. James Mercer: You'll have noticed the schedule has passed its mark. It was never going to wait for a conversation.
+    Dr. James Mercer: The schedule has passed its mark. It was never going to wait for a conversation.
 }
-
-Dr. James Mercer: Sit if you like. You've walked a long way through my building.
 
 -> stance_gate
 
@@ -117,9 +115,7 @@ Dr. James Mercer: Sit if you like. You've walked a long way through my building.
     ~ stance_taken = true
     ~ mercer_stance = "condemned"
     #set_global:mercer_stance:condemned
-    Dr. James Mercer: Good. That's clean. I prefer it to the other thing.
-    Dr. James Mercer: The other thing is being told I don't really mean it. That underneath I'm frightened, or sorry.
-    Dr. James Mercer: It's insulting, and it wastes time.
+    Dr. James Mercer: Good. That's clean. I prefer it to being told I don't really mean it, that underneath I'm frightened, or sorry.
     -> back
 
 + [{grid_saved:I want to understand the reasoning. Talk me through it.|I want to understand the reasoning before I stop it. Talk me through it.}]
@@ -127,8 +123,7 @@ Dr. James Mercer: Sit if you like. You've walked a long way through my building.
     ~ mercer_stance = "reasoned"
     #set_global:mercer_stance:reasoned
     Dr. James Mercer: Then you're the first in eleven years.
-    Dr. James Mercer: Understanding it won't change it. I'd rather you didn't expect it to.
-    Dr. James Mercer: People come away thinking they've found the loose thread. There isn't one. I've looked.
+    Dr. James Mercer: Understanding it won't change it. People look for the loose thread. There isn't one. I've looked.
     -> back
 
 + [(Say nothing. Let him fill the silence.)]
@@ -136,7 +131,7 @@ Dr. James Mercer: Sit if you like. You've walked a long way through my building.
     ~ mercer_stance = "silent"
     #set_global:mercer_stance:silent
     Narrator: The display on the wall behind him hums. He waits as well.
-    Dr. James Mercer: All right. It's a decent technique. It won't work on me, but I'll take the invitation.
+    Dr. James Mercer: It's a decent technique. It won't work on me.
     Dr. James Mercer: I spent twenty years being listened to politely by people who had already decided. I know what silence in a room means.
     -> back
 
@@ -304,10 +299,7 @@ Dr. James Mercer: The lesson stands whether or not somebody else found it conven
     -> resolution_choices
 }
 // Phase 4 dialogue C1 (D7-28): the abort goes in from the relay once root is in; this chair takes none.
-Dr. James Mercer: End it how? This console can't abort the sequence, and the sequence doesn't care what happens to me.
-Dr. James Mercer: I built it that way so I couldn't be leaned on.
-
-Dr. James Mercer: You don't need me. That's the part everyone gets wrong. You need the host in the server hall.
+Dr. James Mercer: End it how? This console can't abort the sequence, and the sequence doesn't care what happens to me. You need the host in the server hall.
 
 {flag4_submitted:
     Dr. James Mercer: Which you appear to have reached. My job is gone from the schedule. Well done, genuinely.
@@ -326,14 +318,9 @@ Dr. James Mercer: So. Your decision, not mine.
 + {casualty_projection_found} [On the record, doctor. Your name, your page, your words.]
     -> ending_record
 
-// Blind run A fixes (M1): marked, with a warning line below.
-+ [Away from the console, or I put you on the floor. (Fight him.)]
-    -> ending_hostile
-
-+ [Go on. Walk out. You're not the emergency tonight.]
-    -> ending_walks
-
 // Blind A m3: offered only while a topic is left; otherwise the player can still leave.
+// m07 friction: the talk options come first and the fight is last, so pressing the first
+// option can never start a fight by accident.
 + {topics_left()} [Not yet. I've something else to ask you.]
     Dr. James Mercer: By all means.
     -> back
@@ -343,6 +330,13 @@ Dr. James Mercer: So. Your decision, not mine.
     ~ hub_quiet = true
     #exit_conversation
     -> hub
+
++ [Go on. Walk out. You're not the emergency tonight.]
+    -> ending_walks
+
+// Blind run A fixes (M1): marked, with a warning line below.
++ [Away from the console, or I put you on the floor. (Fight him.)]
+    -> ending_hostile
 
 === function topics_left() ===
 ~ return (not heard_the_lesson) or (not heard_the_numbers) or (elena_met and not heard_elena) or (casualty_projection_found and not showed_him_the_page) or (found_coordination_traffic and not mercer_told_diversion)

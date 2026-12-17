@@ -1,0 +1,13 @@
+{
+  "key": "30d29a1f89923ae09b76545779904c80",
+  "npc": "closing_debrief",
+  "text": "The figures, then. The full read-outs are in the report.",
+  "voice": "Charon",
+  "style": "SAFETYNET director reading a night that has already happened. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried even under a countdown. He does not raise his voice and he does not soften anything.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-17",
+  "recorded_at": "2026-12-17T21:57:40Z"
+}

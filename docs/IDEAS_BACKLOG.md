@@ -416,3 +416,15 @@ Siobhan carries an rfidCard in eh_lodge, but the scenario has no cloner, so toda
 
 ## Container note viewer (eh_lodge playtest leg 3, 17 Dec 2026)
 Container note viewer: read several notes from one container without closing each viewer (eh_lodge playtest leg 3, 17 Dec 2026). No "take all" or read-all exists in `container-minigame.js` today.
+
+## Tap on an away worker's seat opens their laptop (m06 tomasz_laptop, 17 Dec)
+When a seat's owner is away, the readable laptop on that desk can only be reached by walking to it; a tap on the empty seat does nothing. Let a tap on the seat open the laptop, so a mobile player does not hunt for the right pixel. Maybe walk-only is the right answer for some desks, so make it a per-seat flag.
+
+## decodeWatch reads only inventory workstations (m08 CyberChef station, 17 Dec)
+`decodeWatch` looks only at workstations the player carries. Reading fixtures in the room would let a station stay where the story put it. m08 made its CyberChef station takeable as a workaround, which lets the player carry a desk PC around.
+
+## No timed calm-down for struck NPCs (m06 Priya, 17 Dec)
+Once an NPC is struck, hostility ends only on KO or respawn; there is no timer that lets them stand down. m06 used `chaseRange: 120` to stop Priya following the player across the map. A per-NPC `calmAfter` seconds (out of sight, or no contact) would let a scripted hit end without a KO.
+
+## Ending test seeds need flag1..4_submitted as well (m08 proof, 17 Dec)
+Seeding `all_flags_submitted` alone does not run the ending: the ending code also reads `flag1_submitted` to `flag4_submitted`. A proof that seeds only the aggregate sees no credits. Make `all_flags_submitted` imply the four, or have new-game.rb `--set all_flags_submitted` set them too.
