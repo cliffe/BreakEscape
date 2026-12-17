@@ -303,6 +303,7 @@ test('m1: a 403 on an update re-runs the handshake once per stay, and never bloc
     const calls = [];
     const { fe, win } = entryWorld({ unpromoted: false, send: async (id) => { calls.push(id); return { success: false }; } });
     win.rooms.x.unpromoted = undefined;
+    win.currentPlayerRoom = 'x';   // M1: only the room the player is in re-runs
     assert.equal(fe.onRefused('x'), true);
     assert.equal(fe.blocksInteraction('x'), false, 'a 403-triggered re-run is soft: the player keeps using the room');
     await flush();
@@ -320,6 +321,7 @@ test('m1: a 403 on an update re-runs the handshake once per stay, and never bloc
 
 test('m1: a 403 re-run that is confirmed clears unpromoted', async () => {
     const { fe, win, cleared } = entryWorld({ send: async () => ({ success: true }) });
+    win.currentPlayerRoom = 'x';
     fe.onRefused('x');
     await flush();
     assert.deepEqual(cleared, ['x']);

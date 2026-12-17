@@ -74,6 +74,7 @@ export function createFirstEntry({ win = globalThis.window, timeoutMs = HANDSHAK
         }
         if (ok) {
             stats.ok += 1;
+            failedRooms.delete(roomId);   // only a confirmed answer lifts the block (a soft re-run that fails leaves it)
             preload()?.clearUnpromoted?.(roomId);
             const room = win.rooms?.[roomId];
             if (room) delete room.unpromoted;
@@ -148,14 +149,15 @@ export function createFirstEntry({ win = globalThis.window, timeoutMs = HANDSHAK
         },
         /**
          * The server answered 403 on an update in `roomId` (the room may not be promoted): run the handshake
-         * again, once per stay in the room.
+         * again, once per stay in the room, and only for the room the player is in.
          */
         onRefused(roomId) {
             if (!roomId || !preload()?.enabled?.()) return false;
             if (pending.has(roomId) || refusedOnce.has(roomId)) return false;
             if (win.rooms?.[roomId]?.routeRoom) return false;
+            // Only the room the player is in: a room woken by an NPC-opened door is not theirs to promote (order independence)
+            if (roomId !== win.currentPlayerRoom) return false;
             refusedOnce.add(roomId);
-            failedRooms.delete(roomId);
             const rec = { cancelled: false, soft: true };
             pending.set(roomId, rec);
             begin(roomId, rec);

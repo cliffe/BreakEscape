@@ -2530,9 +2530,6 @@ export function tryInteractWithNPC(npcSprite) {
         return false;
     }
 
-    // Room preload S3b: no talk in a room the server has not confirmed yet (never true with preload off)
-    if (window.firstEntry?.blocksSprite?.(npcSprite)) return false;
-
     // A person walking out (systems/npc-walk.js) is leaving: no talk, and no claim of one (a hostile one still gets the punch below). Every caller is the
     // player's own tap, pick or E (game.js, this file, the bench wrapper), so no scripted start is affected.
     if (npcSprite.npcId && !window.npcHostileSystem?.isNPCHostile?.(npcSprite.npcId) && window.npcBehaviorManager?.isWalkingOut?.(npcSprite.npcId)) return false;
@@ -2553,6 +2550,10 @@ export function tryInteractWithNPC(npcSprite) {
             }
             return true;
         }
+
+        // Room preload S3b: no talk in a room the server has not confirmed yet (never true with preload off).
+        // Below the hostile punch on purpose: combat is never held up by the handshake.
+        if (window.firstEntry?.blocksSprite?.(npcSprite)) return false;
 
         // Normal NPC interaction (conversation)
         handleObjectInteraction(npcSprite);
