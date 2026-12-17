@@ -234,12 +234,12 @@ Agent, report.
         // as the crew-lost route, so it needs no new audio.
         // VM playtest (17 Dec): the debrief never said the crew were left unwarned. This branch is
         // no vent and no crew_warned, so the crew sat in Hall 2 unwarned until the button went in.
-        // Stated once, as a near miss, not as an outcome.
+        // Stated once, as a near miss with no number, not as an outcome.
         {vance_is_ally and not robert_vance_ko:
             Agent HaX: Vance had the evacuation alarm on his desk all night.
-            Agent HaX: You never asked him to sound it. A few minutes slower to that button and they'd have been in Hall 2 when Bank B went.
+            Agent HaX: You never asked him to sound it. Much slower to that button and they'd have been in Hall 2 when Bank B went.
         - else:
-            Agent HaX: Nobody told them to get out. A few minutes slower to that button and they'd have been in Hall 2 when Bank B went.
+            Agent HaX: Nobody told them to get out. Much slower to that button and they'd have been in Hall 2 when Bank B went.
         }
     }
 }
