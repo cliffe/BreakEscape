@@ -197,7 +197,7 @@ async function clickChoice(page, idx = 0) {
 }
 
 async function runM10(page, kind) {
-    const room = await page.evaluate(() => { for (const [id, r] of Object.entries(window.gameScenario.rooms)) if ((r.objects || []).some(o => o.id === 'duty_handset')) return id; return null; });
+    const room = await page.evaluate(() => { for (const [id, r] of Object.entries(window.gameScenario.rooms)) if (JSON.stringify(r).includes('"id":"duty_handset"')) return id; return null; });
     report.handsetRoom = room;
     if (!room) throw new Error('duty_handset not found in any room');
     report.path = await walkToRoom(page, room);
@@ -240,7 +240,7 @@ const { browser, page } = await openGame();
 try {
     report.preClear = await clearOverlays(page);
     await page.evaluate(() => { try { window.__test.throttleFps(20); } catch (e) {} });
-    report.scenarioName = await page.evaluate(() => window.gameScenario?.scenarioName || document.title);
+    report.scenarioName = await page.evaluate(() => `${document.title} | ${(window.gameScenario?.scenario_name || window.gameScenario?.scenarioName || '')} | rooms: ${Object.keys(window.gameScenario.rooms).slice(0, 4).join(',')}`);
     if (CASE === 'm10keys') await runM10(page, 'key');
     else if (CASE === 'm10mouse') await runM10(page, 'mouse');
     else if (CASE === 'm05ring') await runM05Ring(page);
