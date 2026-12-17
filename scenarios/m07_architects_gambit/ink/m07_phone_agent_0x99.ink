@@ -442,7 +442,11 @@ Meltdown. Passed up and confirmed.
 // already offers the rest of the building.
 {server_hall_reached and not scada_door_reached and not scada_password_found and not flag2_submitted and not grid_saved and not debrief_requested:
     The control room door, north of the server hall, is on a password.
-    Elena in the server hall has it, and the listener on the attack host leaks it too.
+    {elena_outcome == "fled" or elena_ko:
+        Elena can't help now, but the listener on the attack host leaks it.
+    - else:
+        Elena in the server hall has it, and the listener on the attack host leaks it too.
+    }
 }
 {not vault_entered and server_hall_reached and not grid_saved and not debrief_requested:
     The plant's south of the server hall, if you want to see how they got in. That part's optional.
@@ -466,6 +470,8 @@ Meltdown. Passed up and confirmed.
     Elena gave you the password. It's in your notes.
 - scada_password_found:
     The password's in the listener capture in your inventory.
+- elena_outcome == "fled" or elena_ko:
+    Elena can't help now, but their listener gives it out.
 - else:
     Elena knows the password, and their listener gives it out.
 }

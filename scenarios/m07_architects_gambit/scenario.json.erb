@@ -1695,9 +1695,23 @@ scada_password = "CascadeWindow19"
             {
               "_comment": "m07 code hints (appended last, index rule): the first try at the control room password door before the player has the code. Points at the sources, never the value.",
               "eventPattern": "door_unlock_attempt",
-              "condition": "data.connectedRoom === 'scada_control' && !globalVars.scada_password_found && !globalVars.scada_door_reached",
+              "condition": "data.connectedRoom === 'scada_control' && !globalVars.scada_password_found && !globalVars.scada_door_reached && globalVars.elena_outcome !== 'fled' && !globalVars.elena_ko",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 1500, "message": "That door's on a password. Elena in the server hall knows it, and the listener on the attack host leaks it too." }
+            },
+            {
+              "_comment": "m07 code hints (appended last): same first try, but Elena has fled, so the pointer names only the listener. The validator allows no '||', so fled and KO are separate rows; onceOnly per row.",
+              "eventPattern": "door_unlock_attempt",
+              "condition": "data.connectedRoom === 'scada_control' && !globalVars.scada_password_found && !globalVars.scada_door_reached && globalVars.elena_outcome === 'fled'",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "message": "That door's on a password. Elena can't help now, but the listener on the attack host leaks it." }
+            },
+            {
+              "_comment": "m07 code hints (appended last): as above for Elena knocked out (not fled, so only one of the two rows fires).",
+              "eventPattern": "door_unlock_attempt",
+              "condition": "data.connectedRoom === 'scada_control' && !globalVars.scada_password_found && !globalVars.scada_door_reached && globalVars.elena_ko && globalVars.elena_outcome !== 'fled'",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "message": "That door's on a password. Elena can't help now, but the listener on the attack host leaks it." }
             }
           ],
           "itemsHeld": [
