@@ -48,3 +48,16 @@ None needed.
 ## Housekeeping notes
 - Validator runs regenerate dungeon graphs; leave other scenarios' graphs unstaged, commit only m06's.
 - Base validator: 0 errors, 43 warnings (V4 on Dani, Lerato, Tomasz; `E1_PROBE_PASSED` false).
+
+## Build status (Sonnet 5.5, 17 Dec)
+- Built: slices A to C. Commits on feat/m06-office-delta: cbf13852c5 (data, mappings, credits, pools, inks, sweep test), 975d2146eb (combat golden: Irina and Priya move into hostile with leash only), cb7ff81d23 (STORY_FACTS, DELTA_SPOKEN_LINES.md, story-documents tail window), then the recipe commit.
+- Static gates: validator 0 errors and 43 warnings (base 43; the onceOnly-overlap warnings now list the extra indices and the PERSONNEL credits suggestion grows from 29 to 34 entries, both from the new mappings and credits); ink compile 11/0; `check_mapping_index_drift.rb main` 3 scenarios 0 failures; `run-ink-routes.sh` 1210 routes 0 failed; affected node tests pass (m06-sweep, m06-confirm-minors, m06-story-documents, combat-stats-golden, phone-chat-live-global-refresh). Rails goldens and the Rails relay controller tests were not run (no m06 text goldens found; the controller tests use give/relay data, not the edited text).
+- m06 dungeon_graph files did not change.
+- Not done: slice D (live proof, `DELTA_PROOF_RECIPE.md` is ready), voicing the four new lines (`DELTA_SPOKEN_LINES.md`), `npc-dialog-review` on them, build reviews, and the pointer at the top of the November HANDOVER.md and PLAN.md (plan 11.6).
+
+## Deviations from DELTA_PLAN.md
+- Twelve appended mappings, not eleven: R2 m3 added a third `irina_struck` text (fate open with the money already settled, "Knocking her out settles her part.").
+- R2 m1: the `assets_decided` struck nag ends "Knocking her out settles it." in the plan; built as in the plan's m1 wording. R2 m4: the three Irina texts say "If you need her badge or wordlist, ask me for a copy." instead of the plan's longer wording, to pass the 30-word dialogue lint (two texts were 33 and 34 words).
+- R2 m5: the `elena_struck` citation was wrong; the scenario ERB comment now cites the file's own satoshi_minder rows plus m03, m04 and m10. DELTA_PLAN.md still carries the old citation and the eleven count.
+- `m06-story-documents.test.mjs` tail window widened from 20 to 32 (twelve more appended mappings); not in the plan's test list.
+- The phone recap uses the ink switch form (`{ - a: - b: - else: }`) because `{cond: - else:}` cannot take a third branch.
