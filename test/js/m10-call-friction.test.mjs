@@ -63,7 +63,7 @@ test('gallery_open_call is at most four NPC lines on every branch', () => {
         while (s.canContinue) { const t = s.Continue().trim(); if (t) lines.push(t); }
         // The head-start, Sterling and sweep lines are one thought each; the merged jam line is the last before the close.
         assert.ok(lines.length <= 4, `${JSON.stringify(st)}: ${lines.length} lines`);
-        if (!st.officer_out) assert.ok(lines.some((l) => /He'll jam me in there, so for one room you're on your own/.test(l)));
+        if (!st.officer_out) assert.ok(lines.some((l) => /The gallery jams my signal, so for one room you're on your own/.test(l)));
         assert.ok(!lines.some((l) => /I'll be at the door/.test(l)));
     }
 });

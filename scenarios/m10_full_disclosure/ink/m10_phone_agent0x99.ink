@@ -778,7 +778,7 @@ Stair's open. Workshop floor's below you.
     Sterling's still on the line. She has something on Vos.
 }
 Netherton sweeps the whole place at six. Whoever you leave standing up there, he collects.
-Stair, walkway, lock at the far end. He'll jam me in there, so for one room you're on your own.
+Stair, walkway, lock at the far end. The gallery jams my signal, so for one room you're on your own.
 -> hax_close_und
 
 // The by-hand cut (CONTRACT §1.6), HaX's voice. Her own guarded resume knot:
