@@ -440,6 +440,10 @@ Meltdown. Passed up and confirmed.
 // PASS 5 design r2 (N2a, browser O2): not after the abort. The plant aim says
 // the building is the police's once the debrief is called, and the sweep line
 // already offers the rest of the building.
+{server_hall_reached and not scada_door_reached and not scada_password_found and not flag2_submitted and not grid_saved and not debrief_requested:
+    The control room door, north of the server hall, is on a password.
+    Elena in the server hall has it, and their listener leaks it too.
+}
 {not vault_entered and server_hall_reached and not grid_saved and not debrief_requested:
     The plant's south of the server hall, if you want to see how they got in. That part's optional.
 }
@@ -459,7 +463,7 @@ Meltdown. Passed up and confirmed.
 === password_line ===
 {
 - elena_outcome == "turned":
-    Elena gave you the password.
+    Elena gave you the password. It's in your notes.
 - scada_password_found:
     The password's in the listener capture in your inventory.
 - else:

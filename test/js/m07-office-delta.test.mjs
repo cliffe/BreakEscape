@@ -44,7 +44,9 @@ test('room tone is on for the four mapped rooms', { skip }, () => {
 
 test('HaX\'s last four mappings are the delta rows, in order', { skip }, () => {
   const maps = npc('agent_0x99').eventMappings;
-  const [set, textE, textO, clear] = maps.slice(-4);
+  // m07 code hints appended one door-hint row after the delta rows.
+  const [set, textE, textO, clear] = maps.slice(-5, -1);
+  assert.equal(maps[maps.length - 1].eventPattern, 'door_unlock_attempt');
   assert.equal(set.eventPattern, 'npc_attacked:elena_rodriguez');
   assert.equal(set.condition, 'globalVars.elena_struck !== true');
   assert.equal(set.cooldown, 0);

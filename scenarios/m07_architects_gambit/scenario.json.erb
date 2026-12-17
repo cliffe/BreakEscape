@@ -1386,7 +1386,7 @@ scada_password = "CascadeWindow19"
               "condition": "!globalVars.badge_obtained",
               "onceOnly": true,
               "setGlobal": { "rfid_guide_offered": true },
-              "sendTimedMessage": { "delay": 9500, "message": "Server hall door, far side of this floor, wants a server-zone badge. Hollis has one. His desk's badge station prints them too, with its PIN. RFID guide?" }
+              "sendTimedMessage": { "delay": 9500, "message": "Server hall door, far side of this floor, wants a server-zone badge. Hollis has one. His badge station prints them; PIN's the audit date, on a sheet here. RFID guide?" }
             },
             {
               "_comment": "Lockpicking guide. PASS 2 playtest D7: now on entering the server hall (the keyed plant door is on its south wall), skipped if the player already has the key.",
@@ -1497,8 +1497,7 @@ scada_password = "CascadeWindow19"
               "condition": "data.itemId === 'printed_contractor_badge'",
               "onceOnly": true,
               "setGlobal": { "badge_obtained": true, "printed_badge_taken": true },
-              "_comment": "PASS 4 (design review fix 16): say the lesson once.",
-              "sendTimedMessage": { "delay": 1500, "message": "PIN set to the audit date, and the date's on a sheet in the next room. Anyone who reads the paperwork can print themselves a badge." }
+              "_comment": "m07 code hints: the PIN-and-sheet pointer used to be texted here, after the badge was already printed. It now rides on the ops-floor entry text and the badge station's description, before the PIN. Message removed; the mapping stays so later indexes keep their place."
             },
 <%# Office life: operations staff trouble (office_life/PLAN.md 2.7), appended after every existing mapping, outside every loop. %>
             { "eventPattern": "npc_attacked:adaeze_okafor", "onceOnly": true, "setGlobal": { "ops_staff_upset": true } },
@@ -1692,6 +1691,13 @@ scada_password = "CascadeWindow19"
               "condition": "data.npcId === 'elena_rodriguez' && data.isHostile === false && data.reset === true",
               "cooldown": 0,
               "setGlobal": { "elena_struck": false }
+            },
+            {
+              "_comment": "m07 code hints (appended last, index rule): the first try at the control room password door before the player has the code. Points at the sources, never the value.",
+              "eventPattern": "door_unlock_attempt",
+              "condition": "data.connectedRoom === 'scada_control' && !globalVars.scada_password_found && !globalVars.scada_door_reached",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "message": "That door's on a password. Elena in the server hall knows it, and their listener leaks it once you put its flag through the relay." }
             }
           ],
           "itemsHeld": [
@@ -2079,7 +2085,7 @@ scada_password = "CascadeWindow19"
           "requires": "<%= badge_pin %>",
           "dispenses": true,
           "difficulty": "easy",
-          "observations": "The contractor badge station behind the desk, still logged in as the day shift. It wants a four-digit PIN before it will encode anything. There is a badge already sitting in the output tray, printed and never collected.",
+          "observations": "The contractor badge station behind the desk, still logged in as the day shift. It wants a four-digit PIN before it will encode anything. The PIN is set to the audit date, which will be on the paperwork on the ops floor. There is a badge already sitting in the output tray, printed and never collected.",
           "observationVariants": [
             { "condition": "globalVars.printed_badge_taken", "value": "The contractor badge station behind the desk, still logged in as the day shift. The output tray is empty now. Whatever it printed is in your pocket." }
           ],
@@ -2434,6 +2440,20 @@ scada_password = "CascadeWindow19"
               "eventPattern": "room_entered:server_room",
               "condition": "globalVars.elena_outcome === 'fled'",
               "setVisible": false
+            }
+          ],
+          "itemsHeld": [
+            {
+              "_comment": "m07 code hints: Elena's spoken door code, kept where the player can read it again (#give_item:notes:scada_door_code on the lines where she says it). Same string as the ERB scada_password lock and the listener capture. Notes items, not #add_note, which the engine cannot use.",
+              "type": "notes",
+              "id": "scada_door_code",
+              "name": "Control Room Door Code (Elena)",
+              "takeable": true,
+              "readable": true,
+              "text": "Control room door, from Elena Rodriguez:\n\n<%= scada_password %>\n\nCapitals exactly as written. Vault keypad: the last four of the serial on the transfer switch plate.",
+              "observations": "What Elena told you, written down so you don't have to ask twice.",
+              "puzzle_graph_role": "clue",
+              "puzzle_graph_unlocks": ["scada_control"]
             }
           ]
         }
