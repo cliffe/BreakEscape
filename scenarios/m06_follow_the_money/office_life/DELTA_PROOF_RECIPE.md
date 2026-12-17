@@ -49,7 +49,7 @@ HaX texts (exact, read against the thread):
 
 ## P1 Room tone (fresh game, no hits)
 
-(a) Enter `trading_floor`: one `room_tone_started:trading_floor` in `drain`; `office_ambient` is playing at volume 1.0 (read `window.soundManager`; if the shape is unclear, report and rely on the event); typing sound while Lerato or Tomasz is seated.
+(a) Enter `trading_floor`: one `room_tone_started:trading_floor` in `drain`; `office_ambient` is playing at volume 1.0 (read `window.soundManager`; if the shape is unclear, report and rely on the event); typing sound while Lerato or Tomasz is seated and in a work job (fix 1: each now declares a `work` need served by their own desk, `lerato_desk` and `tomasz_laptop`, `satisfies: work`; read `window.officeTypists` or `needs.log()` for a `work` use in its `using` phase; the first one starts within about 30 s of game start; typing is silent between jobs, roughly a third of the time).
 (b) Enter `blockchain_lab`: `office_ambient` at 0.8; one `room_tone_started:blockchain_lab`.
 (c) Server room and data centre: ventilation bed, one `room_tone_started` each (server profile). Leave and re-enter: no second event (once per room).
 (d) Lobby and checkpoint: no `room_tone_started`, no profile bed.
@@ -57,7 +57,7 @@ Pass: each as written. Shot `tone_trading_floor.png`. Write `LIVE_P1.md`.
 
 ## P2 Floor hit (fresh game per check where stated)
 
-(a) Hit Lerato once with a real punch (setup 11), no KO. Pass: `lerato_struck`, `floor_staff_upset`, `staff_struck` each change false to true once (setup 10); the staff text appears once in the HaX thread; shot `hax_staff_text.png`; `floor_staff_ko` stays false; `irina_struck` stays false.
+(a) Hit Lerato once with a real punch (setup 11), no KO. Bystanders now jab back for 2 (fix 1: `attackDamage` 2 on Lerato, Tomasz and Dani, below the guard's 3; was the engine default 10), so a player standing still loses 2 HP per swing, not 10: read `npcInfo` for `attackDamage` 2 and check the player's HP after a few seconds. Pass: `lerato_struck`, `floor_staff_upset`, `staff_struck` each change false to true once (setup 10); the staff text appears once in the HaX thread; shot `hax_staff_text.png`; `floor_staff_ko` stays false; `irina_struck` stays false.
 (a2) Second fresh game: bring a floor NPC to a KO with no prior `npc_attacked` if one can be reached (a hostile after the deduction fight, or an influence threshold). If none can be reached, do a real first hit then finish the KO with `damageNPC` (setup 11) and read: `floor_staff_upset` true after the KO (the four `npc_ko` mappings set it), `floor_staff_ko` true, the three machines (`floor_coffee`, `floor_copier`, `floor_fridge`) off.
 (b) Fresh game, hit Lerato once, run to the checkpoint (`{"cmd":"enter","room":"security_checkpoint"}`). Pass: she does not follow through the door (read `window.npcNeedsSystem.world.npcPos('lerato_dlamini')` is not null and still on the floor's side) and walks back to her post.
 (c) Quiet for 3 real minutes after the hit (poll once a minute with short calls, no foreground sleep over 60 s): no new pool line or exchange line in `barkLog()` from the four floor NPCs, the three machines off (`offWhen` follows `floor_staff_upset`), and no needs-mapped break sends anyone to a machine (`needs.log()` shows no new coffee, copier or fridge job for Dani, Lerato or Tomasz).

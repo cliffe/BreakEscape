@@ -61,3 +61,12 @@ None needed.
 - R2 m5: the `elena_struck` citation was wrong; the scenario ERB comment now cites the file's own satoshi_minder rows plus m03, m04 and m10. DELTA_PLAN.md still carries the old citation and the eleven count.
 - `m06-story-documents.test.mjs` tail window widened from 20 to 32 (twelve more appended mappings); not in the plan's test list.
 - The phone recap uses the ink switch form (`{ - a: - b: - else: }`) because `{cond: - else:}` cannot take a third branch.
+
+## Fix 1 (Sonnet 5.5, 17 Dec): typing and bystander counter-damage
+- Live proof B found no typing on the trading floor (Lerato and Tomasz had no `work` need, so `isTyping` never held) and floor staff hitting back for the engine default 10. Commit 747c8e54bf plus the golden follow-up.
+- Lerato and Tomasz now declare `work` (initial 58 and 62, decayPerMin 20, urgentAt 55, jitterPct 20), and `lerato_desk` and `tomasz_laptop` carry `affordance.satisfies: work` (restores 40, useSeconds 40, `useFrom` kept). It is the m01 Fatima pattern, unjudged (no server work plan). Their post is the desk, so work is a seated use in place. No `offWhen` on the desks (it would make the player's PC read "off"); hostile and KO'd NPCs are skipped by the needs system, so an upset NPC does not type. The three machines still carry `offWhen: floor_staff_upset`.
+- Dani, Lerato and Tomasz: `hostile` is `{ leash: true, attackDamage: 2 }` (guard 3, m07 Elena jab 2). Irina (story) and Priya (lab) untouched. Golden `combat_stats_golden.json`: three NPCs, attackDamage and attackDamageResolved 10 to 2.
+- Node: `test/js/m06-office-fix1.test.mjs` (new), m06-*, combat-stats-golden, room-tone, seating, room-position-golden all pass. Validator 0 errors, 43 warnings. Mapping drift 0.
+- `lock_key_diff.rb` against `baseline_locks.json` prints the same two differences before and after this fix (server_room lock requirement hash and an `endingCheck` field on `call_in_after_sweep`): drift from the December story rework, not from this change; no new edge. The baseline predates it.
+- Not live-proved: typing and the 2-damage counter need a later browser run (P1(a), P2).
+
