@@ -170,7 +170,7 @@ export default class NPCManager {
   //  idempotent: state keys a second run leaves unchanged; run at once, may sit beside held agency.
   //  repeating: state keys a second run would repeat (send, emit, add twice).
   static DORMANCY_KEYS = Object.freeze({
-    agency: Object.freeze(['knot', 'bark', 'message', 'askCue', 'conversationMode', 'ring', 'openMinigame', 'walkIn', 'walkOut', 'endingCheck', 'navigateToPlayer']),
+    agency: Object.freeze(['knot', 'bark', 'askCue', 'conversationMode', 'ring', 'openMinigame', 'walkIn', 'walkOut', 'endingCheck', 'navigateToPlayer']),
     idempotent: Object.freeze(['setGlobal', 'completeTask', 'skipTask', 'unlockTask', 'unlockAim', 'unlockDoor', 'closeDoor', 'setVisible',
       'patrolOverride', 'setPatrolSpeed', 'setDwellMultiplier']),
     repeating: Object.freeze(['needs', 'actions', 'emitEvent', 'addCapture', 'changeStoryPath', 'sendTimedMessage', 'sendEmail'])
@@ -1926,7 +1926,8 @@ export default class NPCManager {
    */
   _holdForDormancy(npcId, eventPattern, config, eventData, reaction) {
     if (!window.roomDormancy?.isNpcDormant?.(npcId)) return false;
-    // askCue (the toast and marker) and message (a bark's text) are presentation too. targetKnot is
+    // askCue (the toast and marker) is presentation too. `message` is not listed: _buildMappingConfig never copies
+    // it into the config, so a mapping's `message` is a dead key and there is nothing to hold. targetKnot is
     // folded into `knot` by _buildMappingConfig, so it is held with `knot` (it moves the NPC's current knot).
     const { agency, idempotent, repeating } = NPCManager.DORMANCY_KEYS;
     const has = (k) => config[k] !== undefined && config[k] !== null && config[k] !== false;

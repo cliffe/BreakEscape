@@ -39,7 +39,13 @@ function scenario(mapping, npcExtra = {}, top = {}) {
 }
 const MIXED = { eventPattern: 'door_opened', bark: 'x', emitEvent: { name: 'done' } };
 
-test('DORMANCY_KEYS pin: the validator parses the constant the engine holds', { skip }, async () => {
+let managerPromise = null;
+function loadNpcManager() {
+    managerPromise ??= importNpcManager();
+    return managerPromise;
+}
+
+async function importNpcManager() {
     const dir = mkdtempSync(join(tmpdir(), 'dormancy-keys-'));
     const sys = join(root, 'public/break_escape/js/systems');
     writeFileSync(join(dir, 'npc-los.mjs'), readFileSync(join(sys, 'npc-los.js'), 'utf8'));
@@ -56,8 +62,48 @@ test('DORMANCY_KEYS pin: the validator parses the constant the engine holds', { 
     globalThis.AudioContext = function () { return anything(); };
     globalThis.Audio = function () { return anything(); };
     const { default: NPCManager } = await import(pathToFileURL(join(dir, 'npc-manager.mjs')).href);
+    return NPCManager;
+}
+
+test('DORMANCY_KEYS pin: the validator parses the constant the engine holds', { skip }, async () => {
+    const NPCManager = await loadNpcManager();
     const parsed = rubyJson('ValidateRoomPreload.dormancy_keys');
     assert.deepEqual(parsed, JSON.parse(JSON.stringify(NPCManager.DORMANCY_KEYS)));
+});
+
+// ROOM_PRELOAD_S4_R1 m5: a scenario key only counts as held if _buildMappingConfig really carries it into the config.
+// message is not held because the builder never copies it (a dead key), so it is not in DORMANCY_KEYS.
+test('DORMANCY_KEYS pin: every held key reaches the config, and the validator knows each alias', { skip }, async () => {
+    const NPCManager = await loadNpcManager();
+    const build = mapping => NPCManager.prototype._buildMappingConfig.call({}, mapping, 0);
+    const sentinels = ['sentinel', true, 5, { a: 1 }, [1]];
+    const base = build({});
+    // scenario key -> the config keys it changes, found by feeding the builder each key it reads from `mapping.`
+    const src = readFileSync(join(root, 'public/break_escape/js/systems/npc-manager.js'), 'utf8');
+    const body = src.slice(src.indexOf('  _buildMappingConfig('), src.indexOf('  _mappingWouldFire('));
+    const read = [...new Set([...body.matchAll(/\bmapping\.(\w+)/g)].map(m => m[1]))];
+    const lands = {};
+    for (const key of read) {
+        lands[key] = new Set();
+        for (const s of sentinels) {
+            const cfg = build({ [key]: s });
+            for (const c of Object.keys(cfg)) {
+                if (JSON.stringify(cfg[c]) !== JSON.stringify(base[c])) lands[key].add(c);
+            }
+        }
+    }
+    const { agency, idempotent, repeating } = NPCManager.DORMANCY_KEYS;
+    const held = [...agency, ...idempotent, ...repeating];
+    for (const k of held) {
+        const sources = read.filter(key => lands[key].has(k));
+        assert.ok(sources.length > 0, `'${k}' is in DORMANCY_KEYS but no mapping key reaches config.${k}`);
+    }
+    // scenario keys that land in a held config key under a different name must be the validator's AGENCY_ALIASES
+    const aliases = read.filter(key => [...lands[key]].some(c => held.includes(c) && c !== key) && !held.includes(key)).sort();
+    const known = rubyJson('ValidateRoomPreload::AGENCY_ALIASES');
+    assert.deepEqual(aliases, [...known].sort());
+    assert.ok(!held.includes('message'));
+    assert.ok(!read.includes('message'), 'if the builder starts reading mapping.message, hold it and put it back in DORMANCY_KEYS');
 });
 
 test('mixed mapping: ERROR for a previewable NPC, with the NPC and mapping named', { skip }, () => {
@@ -108,6 +154,152 @@ test('flag shape: ERROR for a non-boolean runWhilePreviewed, silent for a boolea
     assert.ok(has(out, '❌ ERROR: [room_preload_flag_shape] NPC \'clerk\''), out.join('\n'));
     assert.ok(has(issues(scenario({ eventPattern: 'e' }, {}, { runWhilePreviewed: 1 })), 'room_preload_flag_shape'));
     assert.ok(!has(issues(scenario({ eventPattern: 'e' }, { runWhilePreviewed: false })), 'room_preload_flag_shape'));
+});
+
+// ROOM_PRELOAD_S4_R1 M1: events that cannot fire while the NPC's own room sleeps
+const SELF_BOUND_STATE = { bark: 'x', emitEvent: { name: 'done' } };
+const ruleHits = (mapping, rule = 'room_preload_mixed_mapping') => has(issues(scenario(mapping)), rule);
+
+test('self-bound: room_entered of the NPC\'s own room is skipped, another room is not', { skip }, () => {
+    assert.ok(!ruleHits({ eventPattern: 'room_entered:annex', ...SELF_BOUND_STATE }));
+    assert.ok(ruleHits({ eventPattern: 'room_entered:lobby', ...SELF_BOUND_STATE }), 'the player enters the start room from outside it');
+    assert.ok(!ruleHits({ eventPattern: 'room_entered:annex', bark: 'x', condition: '!globalVars.s', setGlobal: { s: true } }, 'room_preload_self_condition'));
+    assert.ok(ruleHits({ eventPattern: 'room_entered:lobby', bark: 'x', condition: '!globalVars.s', setGlobal: { s: true } }, 'room_preload_self_condition'));
+});
+
+test('self-bound: npc_arrived and npc_left of the NPC itself are skipped, another NPC is not', { skip }, () => {
+    for (const ev of ['npc_arrived', 'npc_left']) {
+        assert.ok(!ruleHits({ eventPattern: `${ev}:clerk`, ...SELF_BOUND_STATE }), ev);
+        assert.ok(ruleHits({ eventPattern: `${ev}:greeter`, ...SELF_BOUND_STATE }), ev);
+    }
+    assert.ok(!ruleHits({ eventPattern: 'npc_arrived:clerk', delayMs: 100, whenInView: true, setGlobal: { a: true } }, 'room_preload_delay_gate_state'));
+    assert.ok(ruleHits({ eventPattern: 'npc_arrived:greeter', delayMs: 100, whenInView: true, setGlobal: { a: true } }, 'room_preload_delay_gate_state'));
+});
+
+test('self-bound: npc_used is skipped only when the condition pins the NPC itself', { skip }, () => {
+    const used = condition => ({ eventPattern: 'npc_used:drum', condition, ...SELF_BOUND_STATE });
+    assert.ok(!ruleHits(used('data.npcId === "clerk" && data.tag === "t"')));
+    assert.ok(!ruleHits(used("data.npcId == 'clerk'")));
+    assert.ok(ruleHits(used('data.npcId === "greeter"')), 'another NPC');
+    assert.ok(ruleHits(used('data.tag === "t"')), 'no pin');
+    assert.ok(ruleHits(used('data.npcId === "clerk" || data.tag === "t"')), 'an alternative lets others in');
+    assert.ok(ruleHits({ eventPattern: 'npc_used:drum', ...SELF_BOUND_STATE }), 'no condition');
+    assert.ok(ruleHits({ eventPattern: 'global_variable_changed:g', condition: 'data.npcId === "clerk"', ...SELF_BOUND_STATE }), 'pin on another event kind');
+});
+
+test('empty values count as present, as in the runtime', { skip }, () => {
+    assert.ok(ruleHits({ eventPattern: 'e', bark: 'x', actions: [] }));
+    assert.ok(ruleHits({ eventPattern: 'e', bark: 'x', needs: {} }));
+    assert.ok(ruleHits({ eventPattern: 'e', knot: '', emitEvent: { name: 'x' } }));
+    assert.ok(!ruleHits({ eventPattern: 'e', bark: 'x', actions: null }));
+    assert.ok(!ruleHits({ eventPattern: 'e', bark: 'x', actions: false }));
+});
+
+test('run_everywhere: WARNING for a top-level runWhilePreviewed true, silent for false or absent', { skip }, () => {
+    const m = { eventPattern: 'e', bark: 'x' };
+    const out = issues(scenario(m, {}, { runWhilePreviewed: true }));
+    assert.ok(has(out, '⚠️ WARNING: [room_preload_run_everywhere]'), out.join('\n'));
+    assert.ok(!has(issues(scenario(m, {}, { runWhilePreviewed: false })), 'room_preload_run_everywhere'));
+    assert.ok(!has(issues(scenario(m)), 'room_preload_run_everywhere'));
+    assert.ok(!has(issues(scenario(m, { runWhilePreviewed: true })), 'room_preload_run_everywhere'), 'a per-NPC flag is the intended use');
+    const off = scenario(m, {}, { runWhilePreviewed: true });
+    delete off.roomPreload;
+    assert.deepEqual(issues(off), []);
+});
+
+// ROOM_PRELOAD_S4_R1 M2: the start component, check_unheard_room_triggers, carry_receptacle_loaded, --preload-report
+function rubyScenario(expr, input) {
+    const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
+      data = JSON.parse(STDIN.read)
+      puts JSON.generate(${expr})`;
+    const r = spawnSync('ruby', ['-e', script], { input: JSON.stringify(input), encoding: 'utf8', env: PLAIN_RUBY_ENV });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout.trim().split('\n').pop());
+}
+// start -> hall -> vault: hall is open, vault is locked; cell is open but its door carries a gate; study has a secondStep
+function map(extra = {}) {
+    return {
+        startRoom: 'start',
+        roomPreload: true,
+        rooms: {
+            start: { connections: { east: 'hall', north: 'cell', south: 'study' }, doors: [{ connectedRoom: 'cell', gate: { openFor: [] } }], npcs: [] },
+            hall: { connections: { west: 'start', east: 'vault' }, npcs: [{ id: 'clerk', npcType: 'person', eventMappings: [] }] },
+            vault: { locked: true, connections: { west: 'hall' }, npcs: [] },
+            cell: { connections: { south: 'start' }, npcs: [] },
+            study: { secondStep: { x: 1 }, connections: { north: 'start' }, npcs: [] },
+            ...extra
+        }
+    };
+}
+
+test('start component: open, ungated rooms without a secondStep, from either side of a connection', { skip }, () => {
+    const comp = rubyJson('ValidateRoomPreload.start_component(data)', map());
+    assert.deepEqual([...comp].sort(), ['hall', 'start']);
+    const oneSided = map();
+    delete oneSided.rooms.hall.connections.west; // only the start room names the edge
+    assert.deepEqual([...rubyJson('ValidateRoomPreload.start_component(data)', oneSided)].sort(), ['hall', 'start']);
+    const gateOnFarSide = map();
+    gateOnFarSide.rooms.hall.doors = [{ connectedRoom: 'start', gate: {} }];
+    assert.deepEqual(rubyJson('ValidateRoomPreload.start_component(data)', gateOnFarSide), ['start']);
+});
+
+const LASTING = { eventPattern: 'global_variable_changed:g', setGlobal: { a: true } };
+const OPENER = { eventPattern: 'global_variable_changed:g', conversationMode: 'person-chat', targetKnot: 'k' };
+const unheard = (mapping, tweak = d => d) => {
+    const d = map();
+    d.rooms.hall.npcs[0].eventMappings = [mapping];
+    return rubyScenario('check_unheard_room_triggers(data, "/nonexistent")', tweak(d));
+};
+
+test('check_unheard_room_triggers: an opted-in start-component NPC passes state effects, openers are still judged', { skip }, () => {
+    assert.equal(unheard(LASTING).length, 0);
+    assert.equal(unheard(OPENER).length, 1, 'a conversation opener is still judged');
+    assert.equal(unheard({ ...LASTING, targetKnot: 'k' }).length, 1, 'state plus opener is judged');
+});
+
+test('check_unheard_room_triggers: no flag, or a room outside the component, keeps today\'s rule', { skip }, () => {
+    const noFlag = d => { delete d.roomPreload; return d; };
+    assert.equal(unheard(LASTING, noFlag).length, 1);
+    assert.equal(unheard(OPENER, noFlag).length, 1);
+    const behindLock = d => { d.rooms.vault.npcs = d.rooms.hall.npcs; d.rooms.hall.npcs = []; return d; };
+    assert.equal(unheard(LASTING, behindLock).length, 1, 'a locked room is not preloaded');
+});
+
+test('carry_receptacle_loaded: preload counts the preview component, and warns only behind a lock or gate', { skip }, () => {
+    const call = (json, rooms, accepterRoom) => rubyScenario(
+        `(i = []; ValidateNpcNeeds.carry_receptacle_loaded('w', 't', [ValidateNpcNeeds::Obj.new(id: 'r', room: '${accepterRoom}')], ${JSON.stringify(rooms)}, i, json: data); i)`, json);
+    assert.equal(call(map(), ['hall'], 'start').length, 0, 'the start room is in hall\'s component');
+    assert.equal(call(map(), ['hall'], 'vault').length, 1, 'a locked room');
+    assert.match(call(map(), ['hall'], 'vault')[0], /behind a lock or gate/);
+    assert.equal(call(map(), ['hall'], 'cell').length, 1, 'a gated room');
+    const off = map();
+    delete off.roomPreload;
+    assert.equal(call(off, ['hall'], 'start').length, 1, 'without the flag only the NPC room and home room are loaded');
+    assert.equal(call(off, ['hall'], 'hall').length, 0);
+});
+
+test('--preload-report lists fireOnlyWhenLoaded mappings with a lasting effect, names only', { skip }, () => {
+    const d = map();
+    d.rooms.hall.npcs[0].eventMappings = [
+        { ...LASTING, fireOnlyWhenLoaded: true },
+        { eventPattern: 'x', bark: 'hi', fireOnlyWhenLoaded: true },
+        { eventPattern: 'y', setGlobal: { b: 1 } }
+    ];
+    d.rooms.vault.npcs = [{ id: 'locked_npc', eventMappings: [{ ...LASTING, fireOnlyWhenLoaded: true }] }];
+    const lines = rubyJson('ValidateRoomPreload.preload_report(data)', d);
+    assert.equal(lines.length, 1, lines.join('\n'));
+    assert.match(lines[0], /NPC 'clerk' \(room 'hall'\) eventMappings\[0\] \(eventPattern global_variable_changed:g\): lasting keys setGlobal/);
+    d.rooms.hall.npcs[0].eventMappings[0].setGlobal = { secret: 'hunter2' };
+    assert.ok(!rubyJson('ValidateRoomPreload.preload_report(data)', d).join('').includes('hunter2'));
+});
+
+test('--preload-report runs from the validator and changes no exit code', { skip }, () => {
+    // the real m05 scenario has no fireOnlyWhenLoaded in its start component; the flag must print its header and exit as without
+    const base = spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), join(root, 'scenarios/m05_insider_trading/scenario.json.erb'), '--no-graph', '--skip-ink'], { encoding: 'utf8', env: PLAIN_RUBY_ENV });
+    const rep = spawnSync('ruby', [join(root, 'scripts/validate_scenario.rb'), join(root, 'scenarios/m05_insider_trading/scenario.json.erb'), '--no-graph', '--skip-ink', '--preload-report'], { encoding: 'utf8', env: PLAIN_RUBY_ENV });
+    assert.equal(rep.status, base.status);
+    assert.match(rep.stdout, /PRELOAD REPORT: \d+ fireOnlyWhenLoaded mapping/);
+    assert.ok(!base.stdout.includes('PRELOAD REPORT'));
 });
 
 test('flag off or absent: every rule is silent', { skip }, () => {
