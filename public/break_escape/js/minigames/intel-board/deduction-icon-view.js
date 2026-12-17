@@ -52,7 +52,7 @@ export function newIconState() {
     let words = false;
     try { words = window.localStorage.getItem(WORDS_KEY) === '1'; } catch (e) { words = false; }
     return {
-        words, keyOpen: false, infoOpen: false, tipOpen: false, tipShown: false, tilePop: null, rove: {},
+        words, keyOpen: false, infoOpen: false, tipOpen: false, tipShown: false, tilePop: null, supplyPop: null, rove: {},
         order: [], expanded: new Set(), announced: new Set(), fitsSig: {},
         session: { baseline: null, fullPulsed: false, readySeen: false }, rendered: false, tideLevel: null, passed: null, offTile: null
     };
@@ -67,6 +67,7 @@ export function closeIconLayers(st, refresh) {
     if (!st) return false;
     let done = false;
     if (st.tilePop) { st.tilePop = null; done = true; }
+    else if (st.supplyPop) { st.supplyPop = null; done = true; }
     else if (st.keyOpen) { st.keyOpen = false; done = true; }
     else if (st.infoOpen) { st.infoOpen = false; done = true; }
     else if (st.tipOpen) { st.tipOpen = false; done = true; }
@@ -122,14 +123,53 @@ function keyLineEl(line, S, extraClass = '') {
         alts);
 }
 
-function supplyEl(sp, ib, S) {
+/** A header icon's words: "<label>: <found> of <count>", then "all found" and "a mark" when they apply. */
+function supplyName(sp, ib, S, withMark = false) {
+    // a kind with no declared count (eh_lodge) has no "0 of 0" to report: its caption is just its words
+    return `${sp.count > 0 ? fillString(S.supplyCount, { label: sp.alt, found: sp.found, count: sp.count }) : sp.alt}${sp.allFound ? `, ${ib.labels.allFound}` : ''}${withMark && sp.marked ? `, ${S.supplyMarkedWord}` : ''}`;
+}
+
+// With `pick` ({ st, rerender }) a header icon is a button: a tap pins its words as a caption under the column heads (a second tap,
+// or its X, closes it). Without it (a case with no legend) the icon stays the plain image it always was.
+function supplyEl(sp, ib, S, pick) {
     const pips = h('span', { class: 'ded-pips', 'aria-hidden': 'true' });
     for (let i = 0; i < sp.count; i++) pips.appendChild(h('span', { class: i < sp.found ? 'ded-pip ded-pip-on' : 'ded-pip' }));
-    const name = `${fillString(S.supplyCount, { label: sp.alt, found: sp.found, count: sp.count })}${sp.allFound ? `, ${ib.labels.allFound}` : ''}`;
-    const it = h('span', { class: `ded-supply${sp.allFound ? ' ded-supply-done' : ''}`, role: 'img', 'aria-label': name, 'data-clue-icon': baseOf(sp.icon) },
-        glyph(sp.icon), pips, sp.allFound ? badgeImg('mark-tick', BASE) : null, sp.marked ? badgeImg('star', BASE) : null);
-    if (sp.marked) it.classList.add('ded-supply-marked');
-    return it;
+    const name = supplyName(sp, ib, S, !!pick);
+    const kids = [glyph(sp.icon), pips, sp.allFound ? badgeImg('mark-tick', BASE) : null, sp.marked ? badgeImg('star', BASE) : null];
+    const cls = `ded-supply${sp.allFound ? ' ded-supply-done' : ''}${sp.marked ? ' ded-supply-marked' : ''}`;
+    if (!pick) return h('span', { class: cls, role: 'img', 'aria-label': name, 'data-clue-icon': baseOf(sp.icon) }, ...kids);
+    const b = h('button', { type: 'button', class: `${cls} ded-supply-btn`, 'aria-label': name, 'aria-expanded': String(!!(pick.st.supplyPop && pick.st.supplyPop.clue === sp.clue)),
+        'data-clue-icon': baseOf(sp.icon), 'data-control': 'supply-tip', 'data-clue': sp.clue }, ...kids);
+    b.addEventListener('click', () => {
+        pick.st.supplyPop = pick.st.supplyPop && pick.st.supplyPop.clue === sp.clue ? null : { clue: sp.clue };
+        pick.rerender();
+    });
+    return b;
+}
+
+/** The pinned caption of a tapped header icon, or null. */
+function supplyCaption(ib, st, S, rerender, inKey = false) {
+    if (!st.supplyPop) return null;
+    const sfx = inKey ? '-key' : '';
+    let found = null;
+    for (const hd of ib.heads) for (const sp of hd.supply) if (sp.clue === st.supplyPop.clue) found = sp;
+    if (!found) { st.supplyPop = null; return null; }
+    const x = h('button', { type: 'button', class: 'ded-btn ded-tilepop-close', 'data-control': `supplypop-close${sfx}`, text: 'X', 'aria-label': S.goBack });
+    x.addEventListener('click', () => { st.supplyPop = null; rerender(); });
+    return h('div', { class: `ded-tilepop ded-supplypop${inKey ? ' ded-supplypop-key' : ''}`, role: 'status', 'data-control': `supply-caption${sfx}`, 'data-clue': found.clue }, h('span', { class: 'ded-tilepop-text', text: supplyName(found, ib, S, true) }), x);
+}
+
+/** The visible legend: per slot, its icons with their words (a star on the ones that are marks), then the case's own notes. */
+function legendEl(lg) {
+    const box = h('section', { class: 'ded-legend', 'data-control': 'legend', 'aria-label': lg.heading }, h('h4', { class: 'ded-h ded-legend-heading', text: lg.heading }));
+    const list = h('ul', { class: 'ded-legend-rows' });
+    for (const r of lg.rows) {
+        const items = r.items.map((it) => h('span', { class: `ded-legend-item${it.marked ? ' is-mark' : ''}` }, glyph(it.icon), h('span', { class: 'ded-legend-word', text: it.alt }), it.marked ? badgeImg('star', BASE) : null));
+        list.appendChild(h('li', { class: 'ded-legend-row', 'data-slot': r.slot }, okIcon(r.icon) ? pic(r.icon, 'ded-slot-mini') : null, h('span', { class: 'ded-legend-slot', text: r.short }), h('span', { class: 'ded-legend-items' }, items)));
+    }
+    box.appendChild(list);
+    for (const n of lg.notes) box.appendChild(h('p', { class: 'ded-line ded-legend-note', text: n }));
+    return box;
 }
 
 function keySection(ib, st, handlers, rerender) {
@@ -164,9 +204,12 @@ function keySection(ib, st, handlers, rerender) {
     for (const hd of ib.heads) {
         if (!hd.supply.length) continue;
         sup.appendChild(h('div', { class: 'ded-key-supply-slot', role: 'group', 'aria-label': hd.label },
-            okIcon(hd.icon) ? pic(hd.icon, 'ded-slot-mini') : null, h('span', { class: 'ded-slot-short', text: hd.short }), hd.supply.map((x) => supplyEl(x, ib, S))));
+            okIcon(hd.icon) ? pic(hd.icon, 'ded-slot-mini') : null, h('span', { class: 'ded-slot-short', text: hd.short }), hd.supply.map((x) => supplyEl(x, ib, S, ib.legend ? { st, rerender } : null))));
     }
     if (sup.childNodes.length) body.appendChild(sup);
+    // a phone hides the column heads, so the tapped icon's caption also sits under the sheet's icons (CSS shows one of the two)
+    const capKey = ib.legend ? supplyCaption(ib, st, S, rerender, true) : null;
+    if (capKey) body.appendChild(capKey);
     body.appendChild(close);
     sec.append(bar, body);
     if (ib.tip.enabled && st.tipOpen) {
@@ -381,6 +424,9 @@ function questsSection(q, handlers, st, rerender) {
             h('div', { class: 'ded-qbody' },
                 h('p', { class: 'ded-qname', text: r.name }),
                 h('p', { class: 'ded-line ded-qwant', text: r.want || r.title }),
+                r.stepLabels ? h('ul', { class: 'ded-qsteps' }, r.stepLabels.map((lbl, i) => (lbl ? h('li', { class: `ded-qstep${r.ticks && r.ticks[i] ? ' is-on' : ''}`, 'data-step': String(i) },
+                    h('span', { class: 'ded-qstep-mark', 'aria-hidden': 'true', text: r.ticks && r.ticks[i] ? 'x' : 'o' }), h('span', { class: 'ded-qstep-text', text: lbl }),
+                    h('span', { class: 'ded-sr', text: ` ${r.ticks && r.ticks[i] ? 'done' : 'to do'}` })) : null))) : null,
                 r.readyLine ? h('p', { class: 'ded-line ded-qready', text: r.readyLine }) : null),
             ticks,
             h('span', { class: 'ded-qstamps' }, r.stamps.map((x) => h('span', { class: `ded-qstamp ded-qstamp-${x.id}`, 'data-stamp': x.id, text: x.word }))));
@@ -566,6 +612,7 @@ export function renderIconBoard(root, model, handlers, st) {
     if (st.infoOpen) wrap.appendChild(infoPanel(model));
     const keySec = keySection(ib, st, handlers, rerender);
     wrap.appendChild(keySec);
+    if (ib.legend) wrap.appendChild(legendEl(ib.legend));
     if (ib.quests) wrap.appendChild(questsSection(ib.quests, handlers, st, rerender));
 
     const board = h('div', { class: 'ded-board', style: `--ded-cols: ${gridCols}` });
@@ -573,10 +620,12 @@ export function renderIconBoard(root, model, handlers, st) {
     for (const hd of ib.heads) {
         heads.appendChild(h('div', { class: `ded-colhead${hd.allFound ? ' ded-colhead-done' : ''}`, role: 'group', 'aria-label': hd.label, 'data-slot': hd.slot },
             h('div', { class: 'ded-colhead-top' }, okIcon(hd.icon) ? pic(hd.icon, 'ded-slot-ic') : null, h('span', { class: 'ded-slot-short', text: hd.short })),
-            h('div', { class: 'ded-supply-row' }, hd.supply.map((x) => supplyEl(x, ib, S)))));
+            h('div', { class: 'ded-supply-row' }, hd.supply.map((x) => supplyEl(x, ib, S, ib.legend ? { st, rerender } : null)))));
     }
     heads.appendChild(h('span', { class: 'ded-colhead-gap' }));
     board.appendChild(heads);
+    const cap = ib.legend ? supplyCaption(ib, st, S, rerender) : null;
+    if (cap) board.appendChild(cap);
 
     const fitLines = new Set();
     const list = h('ul', { class: 'ded-cards ded-cards-icons' });

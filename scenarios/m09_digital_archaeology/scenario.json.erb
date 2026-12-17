@@ -742,10 +742,10 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
             ] },
             { "name": "NOOR HADDAD", "clauses": [
               { "text": "Knocked down at her own desk.", "condition": "globalVars.noor_ko" },
-              { "text": "A witness in Great Falls. Not allowed to ring her father.", "condition": "globalVars.noor_told" },
+              { "text": "A witness in Great Falls.", "condition": "globalVars.noor_told" },
               { "text": "Warned in October. Held the last box back.", "condition": "globalVars.m05_found_pipeline_list && !globalVars.m05_recruiter_deal_accepted" },
               { "text": "Hit at her own desk. Went home anyway.", "condition": "globalVars.noor_struck" },
-              { "text": "Went home and rang her father. Still on a list." }
+              { "text": "Went home. Still on a list." }
             ] },
             { "name": "CODY OLD COYOTE", "clauses": [
               { "text": "Knocked down on his round.", "condition": "globalVars.old_coyote_ko" },
@@ -934,7 +934,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
         { "taskId": "enter_office", "title": "Get into Sorensen's office", "type": "enter_room", "targetRoom": "sorensen_office", "status": "active" },
         { "taskId": "open_the_safe", "title": "Open Sorensen's safe", "type": "unlock_object", "targetObject": "director_safe", "status": "active" },
         { "taskId": "take_the_reading", "title": "Take the file Sorensen quoted from", "type": "collect_items", "targetItemIds": ["the_reading"], "targetCount": 1, "showProgress": true, "status": "active" },
-        { "taskId": "take_tape_room_card", "title": "Take the tape room key card", "type": "collect_items", "targetItemIds": ["tape_room_keycard"], "targetCount": 1, "showProgress": true, "status": "active" },
+        { "taskId": "take_tape_room_card", "title": "Take the tape room key card", "type": "collect_items", "targetItemIds": ["tape_room_keycard"], "targetCount": 1, "showProgress": true, "status": "active", "onComplete": { "unlockAim": "take_tomb_beta" } },
         { "taskId": "find_the_deed", "title": "Find Tomb Gamma's deed and construction file", "type": "collect_items", "targetItemIds": ["lease_file"], "targetCount": 1, "showProgress": true, "status": "active" }
       ]
     },
@@ -944,7 +944,8 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
       "description": "Tomb Beta's last server is still running somewhere in the tape store, off the destruction schedule. Get to it, take it, and read what it's mirroring. When HaX has finished with it, her thread holds the rest: \"His notice\" and \"Bring me in\".",
       "status": "locked",
       "order": 4,
-      "unlockCondition": { "aimCompleted": "read_the_ledger" },
+      "_comment": "Friction item 8: opens when the tape room card is taken (tape_card_held, set on the keycard pickup; also unlockAim on that task), not with the ledger, so the list shows 8 open tasks after the ledger instead of 13. The tape room is behind that card (rfid), so no route reaches these tasks earlier.",
+      "unlockCondition": { "globalVariable": "tape_card_held" },
       "tasks": [
         { "taskId": "enter_tape_room", "title": "Get into the tape room", "type": "enter_room", "targetRoom": "tape_room", "status": "active" },
         { "taskId": "open_salvage_cage", "title": "Get through the salvage cage keypad", "type": "unlock_room", "targetRoom": "salvage_cage", "status": "active" },
@@ -1498,7 +1499,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
           "displayName": "Cody Old Coyote",
           "npcType": "person",
           "gender": "male",
-          "position": { "x": 5, "y": 7.5 },
+          "position": { "x": 10, "y": 7.5 },
           "spriteSheet": "cody_old_coyote",
           "spriteTalk": "assets/characters/cody_old_coyote_talk.png",
           "spriteVisemes": "assets/characters/cody_old_coyote_visemes.png",
@@ -1532,13 +1533,13 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
               "enabled": true,
               "pauseForPlayer": false,
               "waypoints": [
-                { "x": 5, "y": 7.5, "dwellTime": 2500 },
-                { "x": 8, "y": 7.5, "dwellTime": 1500 },
+                { "x": 10, "y": 7.5, "dwellTime": 2500 },
                 { "x": 12.5, "y": 7.5, "dwellTime": 1500 },
                 { "x": 12.5, "y": 4.5, "dwellTime": 3000 },
                 { "x": 12.5, "y": 7.5, "dwellTime": 1000 },
                 { "x": 17, "y": 7.5, "dwellTime": 3000 },
-                { "x": 8, "y": 7.5, "dwellTime": 1000 }
+                { "x": 8, "y": 7.5, "dwellTime": 1000 },
+                { "x": 5, "y": 7.5, "dwellTime": 2500 }
               ],
               "waypointMode": "sequential",
               "loop": true,
@@ -1553,7 +1554,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
             "challengeOnSight": {
               "cooldown": 20000,
               "rooms": ["open_stacks"],
-              "skipIfGlobal": ["old_coyote_told", "old_coyote_quiet", "beta_wipe_started"]
+              "skipIfGlobal": ["old_coyote_told", "old_coyote_quiet", "beta_wipe_started", "old_coyote_recheck_done"]
             }
           },
           "eventMappings": [
@@ -2033,7 +2034,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
           "hasFingerprint": true,
           "fingerprintOwner": "Margaret Sorensen",
           "fingerprintCandidates": ["Noor Haddad", "Jesse Tran", "Cody Old Coyote"],
-          "fingerprintDifficulty": "medium",
+          "fingerprintDifficulty": "easy",
           <%# Full-route playtest #16: a stamp's grained handle, not black glass (dusting-model.js surfaces); the magnetic wand lifts it. %>
           "fingerprintSurface": "textured",
           "puzzle_graph_role": "clue",
@@ -2314,6 +2315,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
           "lockType": "pin",
           "requires": "<%= safe_pin %>",
           "pinLength": 6,
+          "lockedHint": "Six digits. Everything in this office is dated.",
           "observations": "A floor safe with a six-digit keypad.",
           "puzzle_graph_role": "container",
           "puzzle_graph_unlocks": "tape_room",
@@ -2443,7 +2445,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
           "takeable": false,
           "readable": true,
           "readDisplay": "gameDisplay",
-          "observations": "A monthly ledger. Every page is headed with the same date.",
+          "observations": "A monthly ledger. Every page is headed with the same date. Six digits fit on a keypad.",
           "text": "RENT LEDGER -- SITE 2, MT. Lessee: Big Sky Holdings LLC. Lease start: 06/02/16\nDue / received / amount / remitter\n07/01/16 -- 06/29/16 -- $4,250.00 -- acct ending 4471\n08/01/16 -- 07/29/16 -- $4,250.00 -- acct ending 4471\nPaid early, every month since. Same account.",
           "onRead": { "setVariable": { "rent_ledger_read": true } },
           "puzzle_graph_role": "clue",
@@ -2645,7 +2647,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
       "door_sign": "Salvage -- Bay 12",
       "locked": true,
       "lockType": "password",
-      "passwordHint": "The coded line from flag one is in your Notepad, under \"Catalogue: salvage cage\". It is a Vigenere cipher. Stuck? Ask HaX about the keypad.",
+      "passwordHint": "The coded line from flag one is in your Notepad, under \"Catalogue: salvage cage\". It is a Vigenere cipher. Letter case counts. Stuck? Ask HaX about the keypad.",
       "showHint": true,
       "requires": "<%= salvage_code %>",
       "ambientSound": "server_room_ventilation",
@@ -2869,6 +2871,7 @@ rows = imports.map { |m, v, d| %Q(    { "from": "#{m}", "var": "#{v}", "default"
     "old_coyote_told": false,
     "old_coyote_cover_given": false,
     "old_coyote_quiet": false,
+    "old_coyote_recheck_done": false,
     "sorensen_fate": "left",
     "tran_outcome": "left",
     "reading_told_hax": false,

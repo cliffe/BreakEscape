@@ -14,7 +14,7 @@ Four ENTROPY operations went live inside the same sixty seconds. SAFETYNET has o
 | Physical locks | 8 |
 | AND-gate convergences | 1 |
 | Rooms | 6 |
-| Puzzle graph nodes / edges | 43 / 51 |
+| Puzzle graph nodes / edges | 44 / 53 |
 | Story graph nodes / edges | 9 / 6 |
 
 ## Critical Path
@@ -95,6 +95,7 @@ flowchart TD
   field_console_kali["Field Console (Kali)"]
   safetynet_relay_terminal{"SAFETYNET Relay Terminal"}
   npc_elena_rodriguez{"Elena Rodriguez"}
+  control_room_door_code_elena{"Control Room Door Code (Elena)"}
   action_question_elena>"Get the SCADA control room password from Elena"]
   lock_crisis_control_system["Cascade Control System<br/>Flag lock"]
   cascade_control_system["Cascade Control System"]
@@ -142,6 +143,8 @@ flowchart TD
   server_room --> safetynet_relay_terminal
   safetynet_relay_terminal --> door_scada_control
   server_room --> npc_elena_rodriguez
+  npc_elena_rodriguez --> control_room_door_code_elena
+  control_room_door_code_elena --> door_scada_control
   npc_elena_rodriguez --> action_question_elena
   scada_control --> lock_crisis_control_system
   scada_control --> cascade_control_system
@@ -167,7 +170,7 @@ flowchart TD
 
   class door_server_room,door_scada_control,door_generator_room,door_cable_vault,lock_badge_printer,contractor_badge_station,lock_crisis_control_system,cascade_control_system lock
   class server_room,scada_control,generator_room,cable_vault,security_checkpoint,operations_floor room
-  class lock_pick_kit,rfid_cloner,fingerprint_kit,threat_desk_summary_tasking_02_41_pt,audited_visitor_log,shift_handover_sheet,abandoned_operator_workstation,safetynet_relay_terminal,signed_casualty_projection,plant_maintenance_log,recovered_site_reference_tomb_gamma,intercepted_mail_deployment_confirmed item
+  class lock_pick_kit,rfid_cloner,fingerprint_kit,threat_desk_summary_tasking_02_41_pt,audited_visitor_log,shift_handover_sheet,abandoned_operator_workstation,safetynet_relay_terminal,control_room_door_code_elena,signed_casualty_projection,plant_maintenance_log,recovered_site_reference_tomb_gamma,intercepted_mail_deployment_confirmed item
   class printed_contractor_badge,npc_ray_hollis,server_zone_badge_r_hollis,plant_maintenance_key,npc_elena_rodriguez,backup_power_transfer_switch key
   class field_console_kali,vmch_recover_coordination_traffic,vmch_intercept_c2_channel,vmch_escalate_on_attack_host,vmch_terminate_cascade_scripts vm
   class action_question_elena action
@@ -274,6 +277,7 @@ flowchart TD
   field_console_kali["Field Console (Kali)"]
   safetynet_relay_terminal{"SAFETYNET Relay Terminal"}
   npc_elena_rodriguez{"Elena Rodriguez"}
+  control_room_door_code_elena{"Control Room Door Code (Elena)"}
   action_question_elena>"Get the SCADA control room password from Elena"]
   lock_crisis_control_system["Cascade Control System<br/>Flag lock"]
   cascade_control_system["Cascade Control System"]
@@ -330,6 +334,8 @@ flowchart TD
   server_room --> safetynet_relay_terminal
   safetynet_relay_terminal --> door_scada_control
   server_room --> npc_elena_rodriguez
+  npc_elena_rodriguez --> control_room_door_code_elena
+  control_room_door_code_elena --> door_scada_control
   npc_elena_rodriguez --> action_question_elena
   scada_control --> lock_crisis_control_system
   scada_control --> cascade_control_system
@@ -372,7 +378,7 @@ flowchart TD
 
   class door_server_room,door_scada_control,door_generator_room,door_cable_vault,lock_badge_printer,contractor_badge_station,lock_crisis_control_system,cascade_control_system lock
   class server_room,scada_control,generator_room,cable_vault,security_checkpoint,operations_floor room
-  class lock_pick_kit,rfid_cloner,fingerprint_kit,threat_desk_summary_tasking_02_41_pt,audited_visitor_log,shift_handover_sheet,abandoned_operator_workstation,safetynet_relay_terminal,signed_casualty_projection,plant_maintenance_log,recovered_site_reference_tomb_gamma,intercepted_mail_deployment_confirmed item
+  class lock_pick_kit,rfid_cloner,fingerprint_kit,threat_desk_summary_tasking_02_41_pt,audited_visitor_log,shift_handover_sheet,abandoned_operator_workstation,safetynet_relay_terminal,control_room_door_code_elena,signed_casualty_projection,plant_maintenance_log,recovered_site_reference_tomb_gamma,intercepted_mail_deployment_confirmed item
   class printed_contractor_badge,npc_ray_hollis,server_zone_badge_r_hollis,plant_maintenance_key,npc_elena_rodriguez,backup_power_transfer_switch key
   class field_console_kali,vmch_recover_coordination_traffic,vmch_intercept_c2_channel,vmch_escalate_on_attack_host,vmch_terminate_cascade_scripts vm
   class action_question_elena,story_enter_scada_control_authorised_personnel action
@@ -489,20 +495,21 @@ flowchart TD
   rc_scada_backup_server_27{"SCADA Backup Server"}
   rc_rack_cabling_note_28{"Cabling Survey Note"}
   rc_npc_elena_rodriguez_29("Elena Rodriguez")
-  rc_crisis_control_system_30[["Cascade Control System"]]
-  rc_obj31_31{"Sequence Abort Confirmation"}
-  rc_cascade_countdown_display_32{"Cascade Countdown Display"}
-  rc_casualty_projection_33{"Signed Casualty Projection"}
-  rc_feeder_reclose_panel_34{"Feeder Reclose Panel"}
-  rc_npc_dr_james_mercer_35("Dr. James Mercer")
-  rc_genhall_first_aid_kit_36{"First Aid Kit"}
-  rc_maintenance_log_37{"Plant Maintenance Log"}
-  rc_backup_transfer_switch_38{"Backup Power Transfer Switch"}
-  rc_genset_control_panel_39{"Genset Control Panel"}
-  rc_vault_trunk_runs_40{"Trunk Cable Runs"}
-  rc_tomb_gamma_dossier_41{"Recovered Site Reference -- 'Tomb Gamma'"}
-  rc_mole_intercept_evidence_42{"Intercepted Mail -- Deployment Confirmed"}
-  rc_npc_thomas_park_43("Thomas Park")
+  rc_scada_door_code_30{"Control Room Door Code (Elena)"}
+  rc_crisis_control_system_31[["Cascade Control System"]]
+  rc_obj32_32{"Sequence Abort Confirmation"}
+  rc_cascade_countdown_display_33{"Cascade Countdown Display"}
+  rc_casualty_projection_34{"Signed Casualty Projection"}
+  rc_feeder_reclose_panel_35{"Feeder Reclose Panel"}
+  rc_npc_dr_james_mercer_36("Dr. James Mercer")
+  rc_genhall_first_aid_kit_37{"First Aid Kit"}
+  rc_maintenance_log_38{"Plant Maintenance Log"}
+  rc_backup_transfer_switch_39{"Backup Power Transfer Switch"}
+  rc_genset_control_panel_40{"Genset Control Panel"}
+  rc_vault_trunk_runs_41{"Trunk Cable Runs"}
+  rc_tomb_gamma_dossier_42{"Recovered Site Reference -- 'Tomb Gamma'"}
+  rc_mole_intercept_evidence_43{"Intercepted Mail -- Deployment Confirmed"}
+  rc_npc_thomas_park_44("Thomas Park")
 
   security_checkpoint --> operations_floor
   operations_floor --> server_room
@@ -538,25 +545,26 @@ flowchart TD
   server_room --> rc_scada_backup_server_27
   server_room --> rc_rack_cabling_note_28
   server_room --> rc_npc_elena_rodriguez_29
-  scada_control --> rc_crisis_control_system_30
-  rc_crisis_control_system_30 --> rc_obj31_31
-  scada_control --> rc_cascade_countdown_display_32
-  scada_control --> rc_casualty_projection_33
-  scada_control --> rc_feeder_reclose_panel_34
-  scada_control --> rc_npc_dr_james_mercer_35
-  generator_room --> rc_genhall_first_aid_kit_36
-  generator_room --> rc_maintenance_log_37
-  generator_room --> rc_backup_transfer_switch_38
-  generator_room --> rc_genset_control_panel_39
-  cable_vault --> rc_vault_trunk_runs_40
-  cable_vault --> rc_tomb_gamma_dossier_41
-  cable_vault --> rc_mole_intercept_evidence_42
-  cable_vault --> rc_npc_thomas_park_43
+  rc_npc_elena_rodriguez_29 --> rc_scada_door_code_30
+  scada_control --> rc_crisis_control_system_31
+  rc_crisis_control_system_31 --> rc_obj32_32
+  scada_control --> rc_cascade_countdown_display_33
+  scada_control --> rc_casualty_projection_34
+  scada_control --> rc_feeder_reclose_panel_35
+  scada_control --> rc_npc_dr_james_mercer_36
+  generator_room --> rc_genhall_first_aid_kit_37
+  generator_room --> rc_maintenance_log_38
+  generator_room --> rc_backup_transfer_switch_39
+  generator_room --> rc_genset_control_panel_40
+  cable_vault --> rc_vault_trunk_runs_41
+  cable_vault --> rc_tomb_gamma_dossier_42
+  cable_vault --> rc_mole_intercept_evidence_43
+  cable_vault --> rc_npc_thomas_park_44
 
   class security_checkpoint,operations_floor room
   class server_room,scada_control,generator_room,cable_vault lock
-  class rc_badge_printer_1,rc_crisis_control_system_30 container
-  class rc_printed_contractor_badge_2,rc_visitor_log_3,rc_checkpoint_evacuation_board_4,rc_m07_rfid_field_guide_7,rc_m07_lockpicking_field_guide_8,rc_m07_recon_field_guide_9,rc_m07_nfs_field_guide_10,rc_m07_ssh_field_guide_11,rc_m07_privesc_field_guide_12,rc_hollis_server_badge_14,rc_generator_maintenance_key_17,rc_situation_board_18,rc_substation_map_19,rc_shift_handover_sheet_20,rc_ops_floor_workstation_21,rc_ops_cooler_22,rc_vm_launcher_attack_terminal_25,rc_flag_station_safetynet_relay_26,rc_scada_backup_server_27,rc_rack_cabling_note_28,rc_obj31_31,rc_cascade_countdown_display_32,rc_casualty_projection_33,rc_feeder_reclose_panel_34,rc_genhall_first_aid_kit_36,rc_maintenance_log_37,rc_backup_transfer_switch_38,rc_genset_control_panel_39,rc_vault_trunk_runs_40,rc_tomb_gamma_dossier_41,rc_mole_intercept_evidence_42 item
-  class rc_npc_director_magnus_netherton_5,rc_npc_agent_hax_6,rc_npc_ray_hollis_13,rc_npc_the_architect_15,rc_npc_director_magnus_netherton_16,rc_npc_adaeze_okafor_23,rc_npc_gwen_pritchard_24,rc_npc_elena_rodriguez_29,rc_npc_dr_james_mercer_35,rc_npc_thomas_park_43 npc
+  class rc_badge_printer_1,rc_crisis_control_system_31 container
+  class rc_printed_contractor_badge_2,rc_visitor_log_3,rc_checkpoint_evacuation_board_4,rc_m07_rfid_field_guide_7,rc_m07_lockpicking_field_guide_8,rc_m07_recon_field_guide_9,rc_m07_nfs_field_guide_10,rc_m07_ssh_field_guide_11,rc_m07_privesc_field_guide_12,rc_hollis_server_badge_14,rc_generator_maintenance_key_17,rc_situation_board_18,rc_substation_map_19,rc_shift_handover_sheet_20,rc_ops_floor_workstation_21,rc_ops_cooler_22,rc_vm_launcher_attack_terminal_25,rc_flag_station_safetynet_relay_26,rc_scada_backup_server_27,rc_rack_cabling_note_28,rc_scada_door_code_30,rc_obj32_32,rc_cascade_countdown_display_33,rc_casualty_projection_34,rc_feeder_reclose_panel_35,rc_genhall_first_aid_kit_37,rc_maintenance_log_38,rc_backup_transfer_switch_39,rc_genset_control_panel_40,rc_vault_trunk_runs_41,rc_tomb_gamma_dossier_42,rc_mole_intercept_evidence_43 item
+  class rc_npc_director_magnus_netherton_5,rc_npc_agent_hax_6,rc_npc_ray_hollis_13,rc_npc_the_architect_15,rc_npc_director_magnus_netherton_16,rc_npc_adaeze_okafor_23,rc_npc_gwen_pritchard_24,rc_npc_elena_rodriguez_29,rc_npc_dr_james_mercer_36,rc_npc_thomas_park_44 npc
   class node_start start
 ```

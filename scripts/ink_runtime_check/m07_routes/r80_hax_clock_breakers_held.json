@@ -1,0 +1,6 @@
+{ "steps": [
+ { "note": "R80 (m07 grid lines): with the breakers held, the clock answer is unchanged." },
+ { "set": { "grid_saved": true } },
+ { "talk": "phone", "knot": "first_call_committed_choices", "picks": ["What's the clock?"] },
+ { "said": ["No clock now. The abort's in and the grid's holding."], "notSaid": ["twelve substations"] }
+]}

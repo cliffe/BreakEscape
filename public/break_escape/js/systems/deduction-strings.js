@@ -31,6 +31,9 @@ export const OVERRIDABLE_KEYS = [
     'noneFit', 'settledByCount', 'holdNow', 'rowFull', 'allFound', 'countTip', 'readyLive',
     // the small words of the icon board's key chips and result strip leaves, and a header icon's pip count name
     'leafNo', 'leafHas', 'leafRuledOut', 'leafNotFound', 'supplyCount',
+    // casebook legend (opt-in: a case that sets legendHeading gets the legend; keyMark adds one line to the signs panel).
+    // They explain what the symbols mean, never what a mark says about a member.
+    'legendHeading', 'legendStar', 'legendMail', 'legendNew', 'keyMark', 'supplyMarkedWord',
     // mistakes-cost plan 6.3: hearsay pencils on the board and the debrief's lie lines
     'hearsayHeard', 'hearsayPencil', 'hearsayInked', 'hearsayStruck', 'hearsayHeading', 'hearsayLie',
     // mistakes-cost plan 8: the mood pip, out-of-reach cells and counts, leads you already hold, the debrief's reach line
@@ -282,6 +285,13 @@ const TABLE = {
     leafRuledOut: 'ruled out',
     leafNotFound: 'not found',
     supplyCount: '<label>: <found> of <count>',
+    // casebook legend: empty means off (other games draw nothing new)
+    legendHeading: '',
+    legendStar: '',
+    legendMail: '',
+    legendNew: '',
+    keyMark: '',
+    supplyMarkedWord: 'a mark',
     // icon board, fixed (not overridable)
     settledByCountPlain: 'Settled by the count.',
     noLineComplete: 'Right, though no key line was complete on what you had found.',

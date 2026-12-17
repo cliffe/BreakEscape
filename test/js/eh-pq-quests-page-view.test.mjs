@@ -187,3 +187,89 @@ test('a case without quests draws the usual key, marks and no page', async () =>
     assert.ok(scene.container.querySelector('.ded-marks'));
     assert.ok(scene.container.querySelector('.ded-keyline'));
 });
+
+// ---- casebook legend, tappable header icons, the signs-panel mark line, quest step labels, the closed hand-in row
+const LEGEND_STRINGS = {
+    legendHeading: 'What the icons mean', legendStar: 'Star: a mark.', legendMail: 'Mail: what each member did with the post.', legendNew: 'New: found since you last looked.',
+    keyMark: 'A mark is a find with a star on it.'
+};
+
+test('legend on: a visible legend, tappable header icons that pin a caption, and the mark line in the signs panel', async () => {
+    const f = questsFx((d) => { d.strings = { ...LEGEND_STRINGS }; });
+    const { social, globals } = pub(['a_okafor_pass'], null, f);
+    const { scene } = await open({ social, globals, caseView: { quests: [] } });
+    const lg = scene.container.querySelector('[data-control="legend"]');
+    assert.ok(lg);
+    assert.equal(lg.querySelector('.ded-legend-heading').textContent, 'What the icons mean');
+    assert.ok(lg.querySelectorAll('.ded-legend-row').length >= 2);
+    assert.deepEqual([...lg.querySelectorAll('.ded-legend-note')].map((n) => n.textContent), [LEGEND_STRINGS.legendStar, LEGEND_STRINGS.legendMail, LEGEND_STRINGS.legendNew]);
+    const keyText = scene.container.querySelector('.ded-key-body').textContent;
+    assert.ok(keyText.includes(LEGEND_STRINGS.keyMark));
+    assert.ok(keyText.includes('One mark proves nothing.')); // the existing lines stay
+    const btns = scene.container.querySelectorAll('.ded-colhead [data-control="supply-tip"]');
+    assert.ok(btns.length >= 3);
+    assert.equal(scene.container.querySelector('[data-control="supply-caption"]'), null);
+    click(btns[0]);
+    const cap = scene.container.querySelector('[data-control="supply-caption"]');
+    assert.ok(cap && cap.textContent.length > 2);
+    assert.ok(!/ 0 of 0/.test(cap.textContent), 'a kind with no declared count does not say "0 of 0"');
+    const capKey = scene.container.querySelector('.ded-key [data-control="supply-caption-key"]');
+    assert.ok(capKey && capKey.textContent === cap.textContent, 'the phone sheet carries the same caption (CSS shows one of the two)');
+    assert.equal(cap.querySelector('[data-control="supplypop-close"]').textContent, 'X');
+    assert.equal(scene.container.querySelector('.ded-colhead [data-control="supply-tip"]').getAttribute('aria-expanded'), 'true');
+    click(scene.container.querySelector('.ded-colhead [data-control="supply-tip"]')); // a second tap closes it
+    assert.equal(scene.container.querySelector('[data-control="supply-caption"]'), null);
+    click(scene.container.querySelector('.ded-colhead [data-control="supply-tip"]'));
+    click(scene.container.querySelector('[data-control="supplypop-close"]'));
+    assert.equal(scene.container.querySelector('[data-control="supply-caption"]'), null);
+});
+
+test('legend off (default): no legend, header icons stay plain images, no mark line', async () => {
+    const f = questsFx();
+    const { social, globals } = pub(['a_okafor_pass'], null, f);
+    const { scene } = await open({ social, globals, caseView: { quests: [] } });
+    assert.equal(scene.container.querySelector('[data-control="legend"]'), null);
+    assert.equal(scene.container.querySelectorAll('[data-control="supply-tip"]').length, 0);
+    assert.ok(scene.container.querySelectorAll('.ded-colhead .ded-supply[role="img"]').length >= 3);
+    assert.ok(!scene.container.querySelector('.ded-key-body').textContent.includes('A mark is'));
+});
+
+test('quest step labels render per step; a step without a label shows no line', async () => {
+    const f = questsFx((d) => { d.quests[V].stepLabels = ['Sign in at the desk', '']; d.quests[O].stepLabels = ['Read the log', 'Ask the porter']; });
+    const { social, globals } = pub(['a_okafor_pass'], null, f);
+    globals[`pq_${V}_taken`] = true; globals[`pq_${O}_taken`] = true;
+    const { scene, rt } = await open({ social, globals, caseView: { quests: [] } });
+    rt.steps = { [V]: [true, false], [O]: [false, false] };
+    scene._deduction.render();
+    const rowV = scene.container.querySelector(`.ded-qrow[data-quest="${V}"]`);
+    assert.deepEqual([...rowV.querySelectorAll('.ded-qstep-text')].map((x) => x.textContent), ['Sign in at the desk']);
+    assert.equal(rowV.querySelector('.ded-qstep').classList.contains('is-on'), true);
+    const rowO = scene.container.querySelector(`.ded-qrow[data-quest="${O}"]`);
+    assert.deepEqual([...rowO.querySelectorAll('.ded-qstep-text')].map((x) => x.textContent), ['Read the log', 'Ask the porter']);
+    assert.equal(rowO.querySelectorAll('.ded-qstep.is-on').length, 0);
+});
+
+test('no step labels authored: the row renders as before (no step list)', async () => {
+    const f = questsFx();
+    const { social, globals } = pub(['a_okafor_pass'], null, f);
+    globals[`pq_${V}_taken`] = true;
+    const { scene } = await open({ social, globals, caseView: { quests: [] } });
+    assert.equal(scene.container.querySelectorAll('.ded-qsteps').length, 0);
+});
+
+test('"Ready to hand over. You cannot take it back." shows only while the hand-in is open (not once the case is closed)', async () => {
+    const f = questsFx();
+    const { social, globals } = pub(['a_okafor_pass'], null, f);
+    globals[`pq_${V}_taken`] = true;
+    window.inventory = { items: [{ scenarioData: { id: 'key' } }] };
+    const first = await open({ social, globals, caseView: { quests: [] } });
+    first.rt.steps = { [V]: [true, true] };
+    first.scene._deduction.render();
+    assert.ok(first.scene.container.querySelector(`.ded-qrow[data-quest="${V}"] .ded-qready`).textContent.includes('cannot take it back'));
+    const closed = await open({ social, globals, caseView: { quests: [], closed: true } });
+    closed.rt.steps = { [V]: [true, true] };
+    closed.scene._deduction.render();
+    const row = closed.scene.container.querySelector(`.ded-qrow[data-quest="${V}"]`);
+    assert.ok(!row.textContent.includes('cannot take it back'));
+    assert.equal(row.dataset.state, 'closed');
+});

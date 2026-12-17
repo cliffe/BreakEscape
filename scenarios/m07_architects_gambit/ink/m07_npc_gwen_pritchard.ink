@@ -4,7 +4,8 @@
 // Room: operations_floor. Office-life extra (office_life/PLAN.md 2.8, 6).
 // Ambient: the ops floor's systems support lead, finishing up during the evacuation. No clue,
 // no task, nothing given. She takes the player for someone the utility sent in and leaves for
-// good once the server room is entered.
+// good once the player first enters the generator room or the control room (a struck pair
+// stays, leashed, until then, and goes quiet).
 // Her exchanges with Adaeze live in m07_npc_adaeze_okafor.ink (Adaeze owns them).
 // ===========================================
 
