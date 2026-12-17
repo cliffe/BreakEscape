@@ -9,7 +9,11 @@ INCLUDE m10_carryover_vars.ink
 VAR ghost_l_owned = false    // broken branch: the player has owned the broken deal
 
 === start ===
-+ [(Put the handset down.)]
+// While the stair call is owed (same condition as the thread's Call button in scenario.json.erb:
+// answered then hung up, or the ring missed) the lone option rings Ghost back; otherwise one way out.
++ {flag3_submitted and m02_ghost_deal_refused and ghost_call_done and not ghost_second_done and not gallery_open and not hax_jammed} [(Ring Ghost back.)]
+    -> ghost_hold
++ {not (flag3_submitted and m02_ghost_deal_refused and ghost_call_done and not ghost_second_done and not gallery_open and not hax_jammed)} [(Put the handset down.)]
     #exit_conversation #close_phone
     -> start
 
