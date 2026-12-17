@@ -1,0 +1,85 @@
+// A bark mapping marked overMinigame (systems/npc-manager.js passes it, npc-barks.js honours it) is
+// shown over an open minigame instead of being held until it closes. Without the flag every bark is
+// held exactly as before. Used for the eh_lodge owner's return warning (npc_return_warning).
+// Run with: node --test test/js/bark-over-minigame.test.mjs
+import test, { after } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { JSDOM } from 'jsdom';
+
+// Globals this file sets are put back afterwards (the console too)
+const savedGlobals = {};
+for (const k of ['window', 'document', 'requestAnimationFrame', 'AudioContext']) savedGlobals[k] = Object.getOwnPropertyDescriptor(globalThis, k);
+const savedConsole = {};
+for (const k of ['log', 'info', 'debug', 'warn']) { savedConsole[k] = console[k]; console[k] = () => {}; }
+after(() => {
+    for (const [k, d] of Object.entries(savedGlobals)) { if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k]; }
+    for (const [k, f] of Object.entries(savedConsole)) console[k] = f;
+});
+const here = dirname(fileURLToPath(import.meta.url));
+const js = join(here, '../../public/break_escape/js');
+const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
+globalThis.window = dom.window;
+globalThis.document = dom.window.document;
+globalThis.requestAnimationFrame = (f) => setTimeout(f, 0);
+window.requestAnimationFrame = globalThis.requestAnimationFrame;
+window.gameState = { globalVariables: {} };
+const inert = () => new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : inert()), apply: () => inert(), set: () => true });
+globalThis.AudioContext = window.AudioContext = function AudioContext() { return inert(); };
+const NPCBarkSystem = (await import(pathToFileURL(join(js, 'systems/npc-barks.js')).href)).default;
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function barkSystem() {
+    document.body.innerHTML = '';
+    window.MinigameFramework = { currentMinigame: { x: 1 }, holdsBarks: () => true };
+    window.currentConversationMinigameType = null;
+    window.npcWorldBubbles = null;
+    const sys = new NPCBarkSystem({
+        getNPC: (id) => ({ id, displayName: id, npcType: 'person' }),
+        getConversationHistory: () => []
+    });
+    sys.init();
+    sys.playBarkSound = () => {};
+    return sys;
+}
+const payload = (over = {}) => ({ npcId: 'menon', npcName: 'Menon', message: 'Back to my bag.', useTTS: false, ...over });
+
+test('default: a bark during an open minigame is held, not shown', async () => {
+    const sys = barkSystem();
+    sys.showBark(payload());
+    await sleep(60);
+    assert.equal(sys.deferredBarkQueue.length, 1);
+    assert.equal(document.querySelectorAll('.npc-bark').length, 0);
+});
+
+test('overMinigame: the bark is shown at once over the open minigame, tagged for the CSS lift', async () => {
+    const sys = barkSystem();
+    sys.showBark(payload({ overMinigame: true }));
+    await sleep(60);
+    assert.equal(sys.deferredBarkQueue.length, 0);
+    const shown = document.querySelectorAll('.npc-bark');
+    assert.equal(shown.length, 1);
+    assert.ok(shown[0].classList.contains('npc-bark--over-minigame'));
+});
+
+test('overMinigame does not push through a person-chat: that still holds the bark', async () => {
+    const sys = barkSystem();
+    window.currentConversationMinigameType = 'person-chat';
+    sys.showBark(payload({ overMinigame: true }));
+    await sleep(60);
+    assert.equal(sys.deferredBarkQueue.length, 1);
+    assert.equal(document.querySelectorAll('.npc-bark').length, 0);
+    window.currentConversationMinigameType = null;
+});
+
+test('npc-manager passes the flag only when a mapping sets it true, and the lane is lifted in the CSS', () => {
+    const mgr = readFileSync(join(js, 'systems/npc-manager.js'), 'utf8');
+    assert.match(mgr, /overMinigame: mapping\.overMinigame === true/);
+    assert.match(mgr, /config\.overMinigame === true \? \{ overMinigame: true \} : \{\}/);
+    const css = readFileSync(join(js, '../css/npc-barks.css'), 'utf8');
+    assert.match(css, /minigame-holds-barks :is\(#npc-bark-container, #npc-speech-container\):has\(\.npc-bark--over-minigame\)\s*\{\s*z-index: 2002 !important/);
+    // m8: older barks in the lifted lane stay hidden
+    assert.match(css, /:has\(\.npc-bark--over-minigame\) > \.npc-bark:not\(\.npc-bark--over-minigame\)\s*\{\s*visibility: hidden/);
+});
