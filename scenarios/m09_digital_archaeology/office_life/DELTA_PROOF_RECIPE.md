@@ -50,7 +50,7 @@ Write to `DELTA_LIVE.md` run 3.
 Write to `DELTA_LIVE.md` run 4.
 
 ### Run 5 (Haiku): B(d) and B(e), override case. One fresh game
-Seed the `m01_maya_ko` branch: submit VM flag 1 (`--submit-flag`, id from the orchestrator's brief) and `--set tran_outcome=left`, so his `patrolOverride` sends him to (3.5, 4.2) tiles.
+Seed the `m01_maya_ko` branch: submit VM flag 1 (`--submit-flag`, id from the orchestrator's brief) and `--set tran_outcome=left`, so his `patrolOverride` sends him to (3.5, 4.2) tiles. `m01_maya_ko` is a carry-over import, so `--set` does not hold it: pass `--imports=<file.json>` with `{"m01_maya_ko": true}` (file in your output folder) and read it back before driving.
 - (d) Hit him at the (3.5, 4.2) door tile, leave through the door. Pass: within 30 s he is back within 16 px of (112, 134) (3.5 x 32, 4.2 x 32).
 - (e) After the leash return, re-enter the open stacks with him in sight. Pass: only a chase; no `challenge` knot opens (the dialogue box is not shown; read `() => window.__test.getState()` for an active conversation id). If a challenge opens, report it: the fix is `old_coyote_struck` in `challengeOnSight.skipIfGlobal` (`scenario.json.erb` near `:1537`), which the reset rows also clear.
 Write to `DELTA_LIVE.md` run 5.
@@ -61,14 +61,14 @@ Write to `DELTA_LIVE.md` run 6.
 
 ### Run 7 (Haiku): D, credits. Seven fresh games (set globals at creation, never edit a row)
 Seed with `--set` (add `--set debrief_closed=true` so the ending entry holds; if `found` is false, list the music entries whose condition mentions `debrief_closed`, report and stop; do not weaken the check). In each game's session run:
-`{"cmd":"eval","fn":"async () => { const m = await import('/break_escape/js/music/closing-sequence.js'); const g = window.gameState.globalVariables; const test = (c) => { try { return !!new Function('globalVars', 'return (' + c + ');')(g); } catch (e) { return false; } }; const r = m.replayEndingEntry(window.gameScenario.music?.events, g, (c) => test(c)); return { found: !!r, lines: (r ? r.sequence : []).map(s => s.text).filter(t => /NOOR|COYOTE/.test(t)) }; }"}`
+`{"cmd":"eval","fn":"async () => { const m = await import('/break_escape/js/music/closing-sequence.js'); const g = window.gameState.globalVariables; const test = (c, data) => { try { const s = Object.assign({ globalVars: g }, data || {}); const k = Object.keys(s); return !!new Function(...k, 'return (' + c + ');')(...k.map(x => s[x])); } catch (e) { return false; } }; const r = m.replayEndingEntry(window.gameScenario.music?.events, g, (c) => test(c)); return { found: !!r, lines: (r ? r.sequence : []).map(s => s.text).filter(t => /NOOR|COYOTE/.test(t)) }; }"}`
 Do not play the ending. Seven states and the expected line (UK spelling as written):
 1. (a) `noor_struck=true` only: NOOR line "Hit at her own desk. Went home anyway."
 2. (b) `noor_struck=true noor_ko=true`: "Knocked down at her own desk." and not the struck line.
 3. (c) `old_coyote_struck=true` only: COYOTE line "Hit on his shift. Finished it anyway."
 4. (d) nothing: "Went home and rang her father. Still on a list." and "Walked his round. Saw nothing."
 5. (e) `noor_struck=true noor_told=true`: "A witness in Great Falls. Not allowed to ring her father."
-6. (f) `noor_struck=true m05_found_pipeline_list=true m05_recruiter_deal_accepted=false`: "Warned in October. Held the last box back."
+6. (f) `noor_struck=true m05_found_pipeline_list=true m05_recruiter_deal_accepted=false`: "Warned in October. Held the last box back." The two `m05_*` globals are carry-over imports: `--set` does not hold them. Write a JSON file in your output folder (`{"m05_found_pipeline_list": true, "m05_recruiter_deal_accepted": false}`) and pass `--imports=<that file>`, with `--set noor_struck=true --set debrief_closed=true`; read all three back before the eval.
 7. (g) `old_coyote_struck=true old_coyote_told=true`: "Sat out the night in his truck."
 Each state shows exactly one NOOR line and one COYOTE line. Seeding does not replay `unlockAim`; this check reads the credits builder only, so that is fine. Write to `DELTA_LIVE.md` run 7. Four games are enough for one agent turn: if the budget runs short, stop after (d) and report which ids are left; a second Haiku run does the rest.
 
