@@ -15,7 +15,7 @@
     --ded-icon-size: var(--ded-art-px);
     --ded-tile-size: calc(var(--ded-icon-size) + 12px);
     --ded-badge-size: 16px;
-    --ded-name-col: minmax(112px, 148px);
+    --ded-name-col: minmax(172px, 184px); /* headshot 48 + gap 8 + the FRIENDLY chip (about 112): the chip must not run into the first column */
     --ded-mark-col: max-content;
     --ded-ink: #2a2118;
     --ded-edge: #5a4632;
@@ -409,7 +409,7 @@
         --ded-icon-size: calc(var(--ded-art-px) * 2);
         --ded-tile-size: calc(var(--ded-icon-size) + 24px);
         --ded-badge-size: 32px;
-        --ded-name-col: minmax(160px, 200px);
+        --ded-name-col: minmax(172px, 200px);
     }
     .ded-root .ded-icons.ded-2x .ded-key {
         --ded-icon-size: var(--ded-art-px);

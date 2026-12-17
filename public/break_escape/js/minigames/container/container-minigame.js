@@ -8,7 +8,7 @@ import { resolveObjectField } from '../../utils/conditional-text.js';
 import { escapeHtml } from '../../utils/escape-html.js';
 import { escapeHtmlKeepWords } from '../../utils/escape-html.js';
 import { mentionsComputer } from '../../utils/computer-keywords.js';
-import { mountPcMonitor, bindPcWindowCloses, cssZoomOf, postitNotebookEntry, pcPostitButtonHtml } from '../../utils/pc-monitor.js';
+import { mountPcMonitor, bindPcWindowCloses, cssZoomOf, postitNotebookEntry, pcPostitButtonHtml, addPostitInPlace } from '../../utils/pc-monitor.js';
 import { RELAY_FOLDER_UNAVAILABLE_TEXT, sessionEndedMessage, notRespondingMessage, unreachableMessage, tokenExpiredMessage, remoteViewLine } from '../../utils/remote-host-text.js';
 import { createBoltCanvas } from '../../utils/compromise-bolt.js';
 import { syncBeforeFetch } from '../../utils/sync-before-fetch.js';
@@ -215,6 +215,11 @@ export function offWhenGlobals(pcData) {
  * it armed. Reopening clears pendingContainerReturn when it is still this hand-over's.
  */
 export const NETWORK_RETURN_GRACE_MS = 2500;
+// A folder opened from a plain local desktop carries its way back with it (the opener sprite's
+// desktopBackFrom), so no fixed wait decides whether it opened: the opener says when it has
+// settled (onOpenSettled: refused, failed or nothing to show) and the desktop returns at once.
+// This is only the net for a silent failure (a verify that never answers).
+export const NETWORK_RETURN_SAFETY_MS = 15000;
 let networkReturn = null; // { handler, dispatcher, state, timer }
 
 export function disarmNetworkReturn() {
@@ -268,7 +273,16 @@ export function armNetworkReturn(state, { playerCloseOnly = false } = {}) {
             if (window.pendingContainerReturn === state) window.pendingContainerReturn = null;
             return;
         }
-        scheduleNetworkReturnCheck(data?.success === true ? NETWORK_RETURN_GRACE_MS : 0);
+        // The plain X of a social overlay (its requestClose sets playerCloseNoFollowUp) opens
+        // nothing after it: the desktop comes back at once. Any other success, and any close
+        // while a success is held, keeps the grace: a lock screen opens its folder after a server
+        // answer, a mail sent may be followed by a conversation, a phone or a reward.
+        const cur = window.MinigameFramework?.currentMinigame;
+        const noFollowUp = playerCloseOnly && cur?.playerCloseNoFollowUp === true && cur._successPending !== true;
+        // A hand-over that carries its way back (state.handedBack) waits for its opener's own
+        // "settled" call, not a fixed grace; the long net is only for a silent failure
+        const graceMs = state.handedBack === true ? NETWORK_RETURN_SAFETY_MS : NETWORK_RETURN_GRACE_MS;
+        scheduleNetworkReturnCheck(data?.success === true && !noFollowUp ? graceMs : 0);
     };
     networkReturn = { handler, dispatcher, state, timer: null };
     if (dispatcher && typeof dispatcher.on === 'function') {
@@ -387,6 +401,7 @@ export function lastNoteClosesToWorld(containerState) {
     if (!Array.isArray(containerState.contents) || containerState.contents.length !== 0) return false;
     const ci = containerState.containerItem;
     return !containerState.npcOptions
+        && !containerState.desktopBack
         && !containerState.isTakeable
         && !isNetworkScreenContainer(ci)
         && ci?.scenarioData?.lockType !== 'login'
@@ -397,6 +412,34 @@ export function lastNoteClosesToWorld(containerState) {
 }
 
 if (typeof window !== 'undefined') window.lastNoteClosesToWorld = lastNoteClosesToWorld;
+
+/**
+ * Whether a desktop is a plain local one, whose folders remember it for their own close
+ * (desktopBack). A relay desktop (K3c), a desktop reached from another desktop (K4) and a
+ * remote one have their own way back (openRelayDesktop, openFromDesktop, openRemoteDesktop),
+ * which re-checks the session, so their folders keep it (reportNetworkExit).
+ */
+function isPlainLocalDesktop(desk) {
+    const data = desk?.scenarioData;
+    if (!data || data.remote) return false;
+    const session = data.id ? window.pcSessions?.get?.(data.id) : null;
+    return !(session?.relay === true || session?.remote === true);
+}
+
+// Whether the desktop was opened takeable, kept for the raw reopen from a folder's close
+const desktopTakeable = new WeakMap();
+
+/**
+ * The desktop a folder returns to once its last note was taken (so the empty folder is not
+ * reopened for a second close), or null when the folder stays: no desktop to go back to, an
+ * NPC container, or a takeable container (its Take Container button).
+ */
+function emptiedFolderDesktop(containerState) {
+    if (!containerState?.itemToTake || !containerState.desktopBack) return null;
+    if (!Array.isArray(containerState.contents) || containerState.contents.length !== 0) return null;
+    if (containerState.npcOptions || containerState.isTakeable) return null;
+    return containerState.desktopBack;
+}
 
 const LABEL_SEP = /[_.\-\/]/;
 const LABEL_TRAIL = /[_.\-\/\s]+$/;
@@ -774,6 +817,11 @@ export class ContainerMinigame extends MinigameScene {
         // slice 2c, utils/pc-monitor.js), the same frame as the PC's sign-in screen
         this.pcView = this.mode !== 'npc' && (this.desktopMode || this.shareFolder);
         this.pcMonitor = null;
+        // The PC desktop this folder was opened from (a locked folder that opened after its PIN
+        // or password, or a folder reopened after a note was read in it): the player's own close
+        // of the folder comes back to that desktop, as the apps' do. init() fills it from the
+        // desktop's hand-over; a reopen carries it in the params.
+        this.desktopBack = this.mode !== 'npc' ? (params.desktopBack || null) : null;
     }
 
     /** The name on the monitor's top strip: the PC's (a share opened from a desktop keeps that PC's). */
@@ -1282,6 +1330,21 @@ export class ContainerMinigame extends MinigameScene {
             }
             return;
         }
+        // A folder opened from a local PC desktop: the player's own close (its X or Esc) comes
+        // back to that desktop, like a mail or file window. The bezel X closes the whole PC, and
+        // a forced close (a hit, a session end) stays in the world.
+        if (this.desktopBack) {
+            const desk = this.desktopBack;
+            if (reason === 'close' && this.closeWholePc !== true && this.closedByPlayer === true) {
+                setTimeout(() => {
+                    if (!minigameOpen() && typeof window.startContainerMinigame === 'function') {
+                        // fromReturn: an ended session shows "Signed out", never the sign-in screen
+                        window.startContainerMinigame(desk, null, desktopTakeable.get(desk) === true, true, null, { fromReturn: true });
+                    }
+                }, 0);
+            }
+            return;
+        }
         if (this.remote) {
             links?.landed?.('desktop', reason, this.networkDetail());
             return;
@@ -1380,7 +1443,15 @@ export class ContainerMinigame extends MinigameScene {
         // has opened, closing it, or the Notes later, must not bring the desktop back (UX
         // slice 2a R3 m5)
         const pending = window.pendingContainerReturn;
-        if (pending?.containerItem && (isNetworkScreenContainer(pending.containerItem) || pending.loginDesktopReturn === true)) {
+        // The folder that opened from a PC desktop remembers that desktop for its own close (the
+        // pending return itself is still spent below, so a later note never reopens it)
+        if (pending?.pcDesktopReturn === true && pending.containerItem && this.mode !== 'npc'
+            && pending.containerItem !== this.containerItem && !this.loginPcId
+            && isPlainLocalDesktop(pending.containerItem)) {
+            this.desktopBack = pending.containerItem;
+            desktopTakeable.set(pending.containerItem, !!pending.isTakeable);
+        }
+        if (pending?.containerItem && (isNetworkScreenContainer(pending.containerItem) || pending.pcDesktopReturn === true)) {
             window.pendingContainerReturn = null;
         }
         disarmNetworkReturn();
@@ -1433,7 +1504,11 @@ export class ContainerMinigame extends MinigameScene {
         }
 
         // Show loading state
-        this.gameContainer.innerHTML = '<div class="loading" style="text-align: center; padding: 20px;">Loading contents...</div>';
+        // A desktop coming back from an app or folder (fromReturn) keeps the words hidden: the
+        // fetch is short, and "Loading contents..." flashing in the monitor read as the player
+        // losing their place (pc-return). The .loading marker stays, and so does its height.
+        const quietLoad = this.params?.fromReturn === true && !!this.desktopMode;
+        this.gameContainer.innerHTML = `<div class="loading" style="text-align: center; padding: 20px;${quietLoad ? ' visibility: hidden;' : ''}">Loading contents...</div>`;
 
         // Always load contents from server if gameId exists and container is unlocked
         // This ensures we get the latest contents (with items already in inventory filtered out)
@@ -2454,7 +2529,7 @@ export class ContainerMinigame extends MinigameScene {
         // note read in the world (review R2 n3)
         const opensReader = item.type === 'text_file' || (/^notes\d*$/.test(item.type) && !!item.readable);
         if (opensReader) {
-            window.pendingContainerReturn = { containerItem: this.containerItem, contents: this.contents, isTakeable: this.isTakeable, npcOptions: null, focusReturn: iconFocusMark(item, byKey) };
+            window.pendingContainerReturn = { containerItem: this.containerItem, contents: this.contents, isTakeable: this.isTakeable, npcOptions: null, focusReturn: iconFocusMark(item, byKey), desktopBack: this.desktopBack || null };
         }
         this.exitReason = 'item';
         this.complete(false);
@@ -2524,6 +2599,12 @@ export class ContainerMinigame extends MinigameScene {
         // An unlocked folder on a desktop opens like a locked one after its unlock: the main
         // handler loads its contents (server-side, by route). Without this its icon was inert.
         if (item.type === 'folder' && ((Array.isArray(item.contents) && item.contents.length > 0) || item.hasContents)) {
+            return true;
+        }
+        // A locked archive (zip_archive and the like) that was opened once is served unlocked on
+        // the next visit to the desktop, still marked hasContents: it opens at once, never
+        // asks for its PIN again (pc-return D2). A takeable one is taken, as before.
+        if (item.hasContents === true && item.locked !== true && item.takeable !== true) {
             return true;
         }
 
@@ -2613,6 +2694,8 @@ export class ContainerMinigame extends MinigameScene {
                 contents: this.contents,
                 isTakeable: this.isTakeable,
                 itemToTake: item,  // Store the item to take after minigame
+                // The PC desktop this folder came from, so the reopened folder still closes back to it
+                desktopBack: this.desktopBack || null,
                 // interactions.js clears item.takeable while the reader opens, so whether the
                 // note could be taken is read now: a note shown inside a held device's contents
                 // (takeable: false) is not in the scenario, and the server refuses to add it
@@ -2722,12 +2805,24 @@ export class ContainerMinigame extends MinigameScene {
         // own close of the lock screen (its X or Esc) comes back to the desktop it was opened
         // from, as a share's Close does (UX slice 2a R2). A forced close (a hit, too many
         // wrong passwords) stays in the world.
-        const fromLoginDesktop = !fromNetwork && !!this.loginPcId && this.desktopMode;
+        // Any other PC desktop (an unlocked one, a tablet) gets the same return: an app opened
+        // from a desktop closes back to it, and only the desktop's own X or Esc closes the PC.
+        const fromPcDesktop = !fromNetwork && !!this.desktopMode && !this.shareFolder;
         const armReturn = this.mode !== 'npc' && item.type !== 'text_file'
-            && (fromNetwork || fromLoginDesktop);
-        if (armReturn && fromLoginDesktop) containerState.loginDesktopReturn = true;
-        if (armReturn) armNetworkReturn(containerState, { playerCloseOnly: fromLoginDesktop });
-        
+            && (fromNetwork || fromPcDesktop);
+        if (armReturn && fromPcDesktop) containerState.pcDesktopReturn = true;
+        // The desktop a folder opened from here is handed, on the opener request itself, so a slow
+        // verify still lands the folder with its way back (fix 7 R1). Only a plain local desktop and
+        // a folder that is not a sign-in PC: the rest keep their own return (see init).
+        const folderLike = !!(item.hasContents || Array.isArray(item.contents));
+        const handedDesktop = armReturn && fromPcDesktop && folderLike && item.lockType !== 'login'
+            && isPlainLocalDesktop(this.containerItem) ? this.containerItem : null;
+        if (handedDesktop) {
+            containerState.handedBack = true;
+            desktopTakeable.set(handedDesktop, !!this.isTakeable);
+        }
+        if (armReturn) armNetworkReturn(containerState, { playerCloseOnly: fromPcDesktop });
+
         // Create a temporary sprite-like object for the main game handler
         const tempSprite = {
             scenarioData: item,
@@ -2736,7 +2831,16 @@ export class ContainerMinigame extends MinigameScene {
             ...this.childExtras(),
             ...this.pcScreenExtras()
         };
-        
+        if (handedDesktop) {
+            tempSprite.desktopBackFrom = handedDesktop;
+            // Called by the opener once its open attempt is over (refused, failed, or nothing
+            // opened): if the folder did not take over, the desktop comes back at once
+            tempSprite.onOpenSettled = () => {
+                if (!networkReturn || networkReturn.state !== containerState) return;
+                scheduleNetworkReturnCheck(0);
+            };
+        }
+
         // Delegate to main game's handler for viewing/reading items (notes, phone, files, etc.)
         if (window.handleObjectInteraction) {
             window.handleObjectInteraction(tempSprite);
@@ -2745,14 +2849,28 @@ export class ContainerMinigame extends MinigameScene {
             window.gameAlert('Could not handle item interaction', 'error', 'Error', 3000);
         }
         // Nothing opened (a key-locked folder without the key shows an alert): back at once
-        if (armReturn) scheduleNetworkReturnCheck(0);
+        // A readable shown in a dialog (readDisplay gameDisplay) is the exception: its own
+        // close hands back to this desktop (interactions.js), so the screen stays shut behind it
+        // An already-unlocked folder opens after a server verify (handleUnlock), so nothing is open
+        // yet: a check at 0 would reopen the desktop first and the folder would then open without
+        // desktopBack. A folder handed its desktop (desktopBackFrom) lands with its way back
+        // however long the verify takes, and a refused or failed open reopens the desktop at once
+        // through onOpenSettled; only a silent failure waits for the long net. Any other hand-over
+        // (a network screen) keeps the grace; its folder's init consumes the pending return.
+        const opensAfterVerify = item.locked !== true && folderLike;
+        if (armReturn && !((window.openModalCount?.() || 0) > 0)) {
+            const waitMs = !opensAfterVerify ? 0 : (handedDesktop ? NETWORK_RETURN_SAFETY_MS : NETWORK_RETURN_GRACE_MS);
+            scheduleNetworkReturnCheck(waitMs);
+        }
     }
-    
+
     addPostitToNotebook() {
         console.log('Adding postit note to notebook:', this.containerItem.scenarioData.postitNote);
 
         // A share window on a PC notes that PC's post-it (R4 m2), without the share's file list
-        const sharesNote = this.pcMonitor && this.shareFolder;
+        // The desktop of a monitored PC files the same entry as its share window (one title, one
+        // body), so the Notepad dedupes the two and holds one page, not two (fix 6 R5)
+        const sharesNote = this.pcMonitor && (this.shareFolder || (this.desktopMode && !!this.monitorPostit()));
         const postitNote = sharesNote ? this.monitorPostit() : this.containerItem.scenarioData.postitNote;
         if (!postitNote || postitNote.trim() === '') {
             this.showMessage('No postit note to add.', 'error');
@@ -2785,56 +2903,27 @@ export class ContainerMinigame extends MinigameScene {
                 notebookContent += 'No items found\n';
             }
 
-            notebookContent += `${'='.repeat(20)}\n`;
-            notebookContent += `Date: ${new Date().toLocaleString()}`;
+            notebookContent += `${'='.repeat(20)}`;
 
             notebookObservations = `Postit note found in ${this.containerItem.scenarioData.name}.`;
         }
 
-        // Check if notes minigame is available
-        if (window.startNotesMinigame) {
-            // Store the container state globally so we can return to it
-            const containerState = {
-                containerItem: this.containerItem,
-                contents: this.contents,
-                isTakeable: this.isTakeable,
-                // Preserve NPC context if in NPC mode
-                npcOptions: this.mode === 'npc' ? {
-                    mode: this.mode,
-                    npcId: this.npcId,
-                    npcDisplayName: this.npcDisplayName,
-                    npcAvatar: this.npcAvatar
-                } : null
-            };
-
-            window.pendingContainerReturn = containerState;
-
-            // Create a postit item for the notes minigame
-            const postitItem = {
-                scenarioData: {
-                    type: 'postit_note',
-                    name: notebookTitle,
-                    text: notebookContent,
-                    observations: notebookObservations,
-                    important: true
-                }
-            };
-
-            // Start notes minigame
-            window.startNotesMinigame(
-                postitItem,
-                notebookContent,
-                notebookObservations,
-                null,
-                false,
-                true // add to the Notepad (a filed item passes false)
-            );
-
-            this.showMessage("Added postit note to notepad", 'success');
-        } else {
-            console.error('Notes minigame not available');
-            this.showMessage('Notepad not available', 'error');
+        // The note goes straight into the Notepad and this window stays open (one look for
+        // every post-it button: the login's, the file reader's, the VM terminal's)
+        if (this.postitAdded) return;
+        const done = addPostitInPlace({
+            title: notebookTitle,
+            content: notebookContent,
+            observations: notebookObservations,
+            button: document.getElementById('minigame-notebook-postit'),
+            pcMonitor: !!this.pcMonitor,
+            say: (text) => this.showMessage(text, 'success')   // a toast would wait for this window to close
+        });
+        if (!done.ok) {
+            this.showMessage(done.reason === 'unavailable' ? 'Notepad not available' : 'Could not add the note', 'error');
+            return;
         }
+        this.postitAdded = true;
     }
     
     // async because addToInventory is: `if (addToInventory(...))` tests a
@@ -2975,9 +3064,11 @@ export class ContainerMinigame extends MinigameScene {
         const messageElement = document.createElement('div');
         messageElement.className = `container-message container-message-${type}`;
         messageElement.textContent = message;
-        
+        // Read out politely by a screen reader (an error is as urgent as the page needs: polite)
+        messageElement.setAttribute('role', 'status');
+
         this.messageContainer.appendChild(messageElement);
-        
+
         // Remove message after 3 seconds
         setTimeout(() => {
             if (messageElement.parentElement) {
@@ -3069,6 +3160,7 @@ export function startContainerMinigame(containerItem, contents, isTakeable = fal
         slotReturn: extra?.slotReturn || null,
         focusEntry: extra?.focusEntry === true,
         scrollTop: extra?.scrollTop || 0,
+        desktopBack: extra?.desktopBack || null,
         ...(npcOptions && {
             mode: npcOptions.mode || 'container',
             npcId: npcOptions.npcId,
@@ -3181,7 +3273,8 @@ export function returnToContainerAfterNotes({ reopen = true } = {}) {
             noteNotice = repeatTake ? '' : (window.noteAddedText?.(containerState.itemToTake.name) || '');
             if (repeatTake) {
                 window.clearExpectedPanel?.();
-            } else if (!reopen || lastNoteClosesToWorld(containerState) || pcSessionEnded(containerState)) {
+            } else if (!reopen || lastNoteClosesToWorld(containerState) || pcSessionEnded(containerState)
+                || (emptiedFolderDesktop(containerState) && pcSessionEnded({ containerItem: emptiedFolderDesktop(containerState), npcOptions: null }))) {
                 noteNotice = '';
                 window.clearExpectedPanel?.();
                 window.announceNoteAdded?.(containerState.itemToTake.name);
@@ -3216,6 +3309,23 @@ export function returnToContainerAfterNotes({ reopen = true } = {}) {
             return;
         }
 
+        // The last note of a folder opened from a desktop: straight back to that desktop (one
+        // close, not an empty folder and then the desktop). Its session is checked first.
+        const emptiedDesk = emptiedFolderDesktop(containerState);
+        if (emptiedDesk) {
+            const deskData = emptiedDesk.scenarioData;
+            if (pcSessionEnded({ containerItem: emptiedDesk, npcOptions: null })) {
+                const ended = window.pcSessions.takeEndedMessage?.(deskData.id);
+                window.gameAlert?.(ended?.message || 'Signed out', 'info', deskData.name || 'PC', 3000);
+                return;
+            }
+            startContainerMinigame(
+                emptiedDesk, null, desktopTakeable.get(emptiedDesk) === true, true, null,
+                { fromReturn: true, notice: noteNotice, noticeName: noteNotice ? containerState.itemToTake.name : '' }
+            );
+            return;
+        }
+
         // Start the container minigame - don't pass contents, let it reload from server
         // This ensures items already in inventory are filtered out
         startContainerMinigame(
@@ -3226,7 +3336,7 @@ export function returnToContainerAfterNotes({ reopen = true } = {}) {
             // sprite to auto-detect it from); others auto-detect or use npcOptions
             isNetworkScreenContainer(containerState.containerItem) ? true : null,
             containerState.npcOptions, // Restore NPC context if it was saved
-            { fromReturn: true, notice: noteNotice, noticeName: noteNotice ? containerState.itemToTake.name : '', focusReturn: containerState.focusReturn || null, slotReturn: containerState.slotReturn || null, scrollTop: containerState.scrollTop || 0 }
+            { fromReturn: true, notice: noteNotice, noticeName: noteNotice ? containerState.itemToTake.name : '', focusReturn: containerState.focusReturn || null, slotReturn: containerState.slotReturn || null, scrollTop: containerState.scrollTop || 0, desktopBack: containerState.desktopBack || null }
         );
     } else {
         console.log('No pending container return found');

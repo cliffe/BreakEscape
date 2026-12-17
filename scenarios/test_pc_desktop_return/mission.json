@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: PC desktop return",
+  "description": "One room, two PCs, for the PC return-friction fixes. PC A is an unlocked desktop with Mail, a text file and a PIN-locked folder (PIN on a sticky note by it). PC B is a sign-in desktop with a post-it on the monitor and one text file. Nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 3,
+  "test_type": "pc_desktop_return",
+  "test_objective": "Verify that closing a desktop app (mail, text file) with its X returns to the same desktop; that the PIN folder's success hold keeps the desktop in place while the folder opens; and that Add Postit adds the note in place, with the button reading Added to notepad and an in-window line saying so (a toast would wait for the PC to close), and Already in notepad on a repeat"
+}

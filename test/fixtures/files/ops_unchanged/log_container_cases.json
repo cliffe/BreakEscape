@@ -723,9 +723,9 @@
       },
       {
         "id": "missing_object_share",
-        "status": 403,
+        "status": 404,
         "body": {
-          "error": "Container not unlocked: jake_archive"
+          "error": "Container not found: jake_archive"
         }
       },
       {

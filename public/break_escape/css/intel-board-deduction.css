@@ -308,9 +308,8 @@
    the area is not scrolled to its end. Hard edges only: no gradient, shadow or radius. */
 .ded-root .ded-more-cue {
     position: absolute;
-    left: 50%;
+    right: 20px;
     bottom: 8px;
-    margin-left: -24px;
     width: 48px;
     height: 28px;
     box-sizing: border-box;
@@ -320,7 +319,7 @@
     background: #fffaf0;
     color: #2a2118;
     border: 2px solid #5a4632;
-    pointer-events: none;
+    cursor: pointer; /* a click scrolls the board down one page */
     z-index: 30;
 }
 
@@ -342,9 +341,9 @@
 .ded-root .ded-witnesses { margin: 8px 0 0; padding: 4px 8px; border: 2px solid var(--ded-edge, #5a4632); background: var(--ded-paper, #fffaf0); }
 .ded-root .ded-witnesses-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .ded-root .ded-witness { display: inline-flex; align-items: center; gap: 6px; padding: 2px 0; }
-/* the "more below" cue sits in the middle of the bottom edge: on a phone it moves to the corner and the footer keeps clear of it */
+/* the "more below" cue sits at the bottom right, clear of the mark cells: on a phone it moves closer to the edge and the footer keeps clear of it */
 @media (max-width: 700px) {
-    .ded-root .ded-more-cue { left: auto; right: 8px; margin-left: 0; }
+    .ded-root .ded-more-cue { right: 8px; }
     .ded-root .ded-foot { padding-right: 64px; box-sizing: border-box; }
 }
 .ded-root .ded-leads { margin: 8px 0 0; padding: 4px 8px; border: 2px solid var(--ded-edge, #5a4632); background: var(--ded-paper, #fffaf0); }

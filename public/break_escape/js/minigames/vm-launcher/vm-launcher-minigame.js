@@ -10,6 +10,7 @@
 import { MinigameScene } from '../framework/base-minigame.js';
 import { makeDraggable } from '../../utils/helpers.js';
 import { escapeHtml } from '../../utils/escape-html.js';
+import { addPostitInPlace } from '../../utils/pc-monitor.js';
 
 /**
  * The server's VM panel URL, or null when it is not one the launcher may use. It lands in
@@ -349,33 +350,45 @@ export class VmLauncherMinigame extends MinigameScene {
         // }
     }
 
+    /** A short status line in this window's message area (plain text, polite live region). */
+    sayInWindow(text, duration = 4000) {
+        const host = this.messageContainer;
+        if (!host) throw new Error('no message line');
+        const line = document.createElement('div');
+        line.className = 'minigame-success-message';
+        line.setAttribute('role', 'status');
+        line.textContent = text;
+        host.appendChild(line);
+        setTimeout(() => { line.parentElement?.removeChild(line); }, duration);
+    }
+
     addPostitToNotebook() {
         if (!this.postitNote || this.postitNote.trim() === '') {
             this.showFailure("No postit note to add.", false, 2000);
             return;
         }
 
+        if (this.postitAdded) return;
         const deviceName = this.params.title || this.vm?.title || 'VM Terminal';
         const notebookTitle = `Postit Note - ${deviceName}`;
         let notebookContent = `Postit Note:\n${'-'.repeat(20)}\n\n${this.postitNote}`;
         notebookContent += `\n\n${'='.repeat(20)}\nVM TERMINAL: ${deviceName}\n${'='.repeat(20)}`;
-        notebookContent += `\nDate: ${new Date().toLocaleString()}`;
 
-        if (window.startNotesMinigame) {
-            const postitItem = {
-                scenarioData: {
-                    type: 'postit_note',
-                    name: notebookTitle,
-                    text: notebookContent,
-                    observations: 'Postit note found on VM terminal.',
-                    important: true
-                }
-            };
-            window.startNotesMinigame(postitItem, notebookContent, 'Postit note found on VM terminal.', null, false, true);
-            this.showSuccess("Added postit note to notepad", false, 2000);
-        } else {
-            this.showFailure("Notepad not available", false, 2000);
+        // Straight into the Notepad, this screen stays open (the same add as the login's button)
+        const done = addPostitInPlace({
+            title: notebookTitle,
+            content: notebookContent,
+            observations: 'Postit note found on VM terminal.',
+            button: document.getElementById('minigame-notebook-postit'),
+            // a toast would wait for this window to close: the cue shows in the window itself,
+            // as text (the note's title is scenario text)
+            say: (text) => this.sayInWindow(text)
+        });
+        if (!done.ok) {
+            this.showFailure(done.reason === 'unavailable' ? "Notepad not available" : "Could not add the note", false, 2000);
+            return;
         }
+        this.postitAdded = true;
     }
 
     // DISABLED: launchConsole preserved for re-enablement once ActionCable

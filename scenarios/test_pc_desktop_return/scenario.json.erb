@@ -1,0 +1,243 @@
+{
+  "scenario_id": "test_pc_desktop_return",
+  "scenario_name": "Test: PC desktop return",
+  "scenario_brief": "TEST: PC desktop return (eh/pc-return-friction). One room, two PCs, nothing to solve. PC A (west, unlocked desktop): open Mail, close it with its X and the desktop must be back; open the text file, X, desktop back; open the PIN folder, enter the PIN printed on the sticky note by the PC (7351), and the desktop must stay in place through the success hold while the folder opens; take the note from the folder. PC B (east, sign-in desktop): the sign-in tiles show a post-it on the monitor; press Add Postit, the button reads Added to notepad and the screen shows 'Added \"...\" to your notes.' while the PC stays open (a toast would wait for it to close); sign in with the post-it's details, open the text file, X, desktop back. Each sign by a PC says what it proves.",
+  "endGoal": "Test only: run the checks on the signs.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "creditsTheme": "cyber",
+  "startRoom": "pc_bay",
+  "startPosition": { "x": 5, "y": 6 },
+  "npcNeedsSeed": "test_pc_desktop_return",
+  "npcWindupMs": 0,
+  "lighting": { "enabled": true, "defaultMode": "on" },
+
+  "policies": {
+    "corp_default": { "autoLockMin": null, "maxAttempts": 5, "usb": "allowed", "social": "allowed" }
+  },
+
+  "player": {
+    "id": "player",
+    "displayName": "Tester",
+    "spriteSheet": "female_hacker_hood_v2",
+    "spriteTalk": "assets/characters/female_hacker_hood_talk.png",
+    "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 12 }
+  },
+
+  "globalVariables": {},
+
+  "objectives": [
+    {
+      "aimId": "pc_return_checks",
+      "title": "Run the PC return checks",
+      "description": "Test only. Nothing here ends the mission.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "pcret_read_note", "title": "Read the PIN sticky note", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+
+  "startItemsInInventory": [],
+
+  "accountProfiles": {
+    "staff_desktop": {
+      "for": { "roles": ["staff"] },
+      "contents": [
+        {
+          "type": "text_file",
+          "id": "pcret_b_file",
+          "name": "Desk notes.txt",
+          "takeable": false,
+          "readable": true,
+          "text": "Desk notes (test file on the sign-in PC). Close this with its X: the desktop must be back, and the sign-in must not come up again.",
+          "observations": "A text file on Sam's desktop."
+        }
+      ]
+    }
+  },
+
+  "social": {
+    "mailClient": {
+      "accounts": [
+        { "id": "pcret_acct", "address": "tester@pcret.example", "displayName": "Test mailbox",
+          "kind": "given", "person": null, "mailbox": "pcret_box", "spoofsFrom": false }
+      ],
+      "mailboxes": [ { "id": "pcret_box" } ],
+      "contacts": [],
+      "seededMessages": [
+        { "id": "pcret_seed_1", "mailbox": "pcret_box",
+          "from": { "name": "Test sender", "address": "sender@pcret.example" },
+          "to": "tester@pcret.example", "subject": "PC return test",
+          "body": "A seeded message so the mail window has something to show. Close it with its X: the PC desktop must be back.",
+          "time": "09:00", "unread": true, "folder": "inbox" }
+      ],
+      "labels": {},
+      "checklistTiming": "onSend",
+      "bodyMode": "templates",
+      "showRedFlagMeter": false
+    }
+  },
+
+  "rooms": {
+    "pc_bay": {
+      "type": "room_office",
+      "door_sign": "PC bay",
+      "connections": {},
+      "objects": [
+        {
+          "type": "pc",
+          "id": "pcret_pc_open",
+          "name": "PC A (open desktop)",
+          "position": { "x": 3, "y": 3 },
+          "takeable": false,
+          "locked": false,
+          "observations": "An unlocked desktop. Mail, a text file and a PIN-locked folder.",
+          "contents": [
+            {
+              "type": "mail_terminal",
+              "id": "pcret_mail",
+              "name": "Mail",
+              "takeable": false,
+              "observations": "A mailbox with one seeded message.",
+              "minigameData": { "accountIds": ["pcret_acct"] }
+            },
+            {
+              "type": "text_file",
+              "id": "pcret_a_file",
+              "name": "Readme.txt",
+              "takeable": false,
+              "readable": true,
+              "text": "Readme (test file on PC A). Close this with its X: the desktop must be back.",
+              "observations": "A text file on the open desktop."
+            },
+            {
+              "type": "zip_archive",
+              "id": "pcret_pin_folder",
+              "name": "Locked folder.zip",
+              "takeable": false,
+              "locked": true,
+              "lockType": "pin",
+              "requires": "7351",
+              "observations": "A PIN-locked folder. The PIN is on the sticky note beside the PC.",
+              "contents": [
+                {
+                  "type": "notes",
+                  "id": "pcret_folder_note",
+                  "name": "Folder note",
+                  "takeable": true,
+                  "readable": true,
+                  "text": "Folder note: the PIN folder opened. The PC desktop must still be on screen behind this, not displaced.",
+                  "observations": "A note from the PIN folder."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "notes1",
+          "id": "pcret_pin_sticky",
+          "name": "Sticky note: PIN",
+          "position": { "x": 2, "y": 7 },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "Locked folder PIN (test data): 7351",
+          "observations": "A sticky note by PC A."
+        },
+        {
+          "type": "notes1",
+          "id": "pcret_sign_a",
+          "name": "Sign: PC A",
+          "position": { "x": 1, "y": 5 },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "PC A proves: (1) Mail opens and its X returns to the desktop. (2) Readme.txt opens and its X returns to the desktop. (3) The PIN folder: enter the PIN from the sticky note; during the success hold the desktop stays put and the folder opens over it, not replaced by the desktop.",
+          "observations": "A sign by PC A."
+        },
+        {
+          "type": "pc",
+          "id": "pcret_pc_signin",
+          "name": "PC B (sign-in desktop)",
+          "position": { "x": 7, "y": 3 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "login",
+          "loginPicker": "accounts",
+          "policy": "corp_default",
+          "postitNote": "Sam: sokafor / Corkboard-17",
+          "showPostit": true,
+          "observations": "A sign-in desktop. The sign-in is on a sticky note stuck to the monitor."
+        },
+        {
+          "type": "notes1",
+          "id": "pcret_sign_b",
+          "name": "Sign: PC B",
+          "position": { "x": 6, "y": 5 },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "PC B proves: (1) Add Postit adds the note in place (the sign-in stays open, the button reads Added to notepad, the screen says so at once). Press it again after a reopen: Already in notepad. (2) Signing in with the post-it's details opens the desktop. (3) Desk notes.txt opens and its X returns to the desktop.",
+          "observations": "A sign by PC B."
+        },
+        {
+          "type": "pc",
+          "id": "pcret_pc_c",
+          "name": "PC C",
+          "position": { "x": 9, "y": 3 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "password",
+          "requires": "tstpcC7x9Kq2",
+          "postitNote": "tstpcC7x9Kq2",
+          "showPostit": true,
+          "observations": "A plain local sign-in PC with a post-it. The post-it holds only the password (a throwaway test value).",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "pcret_c_desk_notes",
+              "name": "Desk notes.txt",
+              "takeable": false,
+              "readable": true,
+              "text": "Desk notes for the PC C test. Nothing to find here.",
+              "observations": "The one file on PC C's desktop."
+            }
+          ]
+        },
+        {
+          "type": "notes1",
+          "id": "pcret_sign_c",
+          "name": "Sign: PC C",
+          "position": { "x": 7, "y": 5 },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": false,
+          "text": "PC C proves a plain password sign-in: the post-it line is the only text under Postit Note, and signing in opens the desktop with one file, Desk notes.txt.",
+          "observations": "A sign by PC C."
+        }
+      ],
+      "npcs": [
+        {
+          "id": "pcret_sam",
+          "displayName": "Sam Okafor",
+          "npcType": "person",
+          "position": { "x": 9, "y": 9 },
+          "storyPath": "scenarios/test_pc_desktop_return/ink/sam.json",
+          "spriteSheet": "male_office_worker_v2",
+          "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+          "behavior": { "facePlayer": true, "facePlayerDistance": 96 },
+          "role": "staff",
+          "creds": { "username": "sokafor", "password": "Corkboard-17" }
+        }
+      ]
+    }
+  }
+}

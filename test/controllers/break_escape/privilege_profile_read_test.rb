@@ -199,16 +199,22 @@ module BreakEscape
 
     test 'a refused open writes no row, and the refusal is unchanged' do
       build
+      # Fix 10: another account's profile folder with no admitting session answers as an invented id
+      # (same status and body), so the refusal does not show the folder exists.
+      get "/break_escape/games/#{@game.id}/container/no_such_folder", as: :json
+      assert_response :not_found
+      invented = response.parsed_body['error'].sub('no_such_folder', 'X')
       get "/break_escape/games/#{@game.id}/container/jake_archive", as: :json
-      assert_response :forbidden
+      assert_response :not_found
       first_body = response.parsed_body
+      assert_equal invented, first_body['error'].sub('jake_archive', 'X')
       assert_empty rows
 
       dana_in
       @game.reload.player_state['sessions']['jake_pc']['locked'] = true
       @game.save!
       get "/break_escape/games/#{@game.id}/container/jake_archive", as: :json
-      assert_response :forbidden
+      assert_response :not_found
       assert_equal first_body, response.parsed_body, 'a locked admin session is refused with the same body as no session'
       assert_empty rows, 'a locked admin session reads nothing and leaves no row'
     end

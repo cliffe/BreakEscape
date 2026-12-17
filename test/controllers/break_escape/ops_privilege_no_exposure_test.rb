@@ -52,7 +52,7 @@ module BreakEscape
       # the one route the admin profile branch widened: the owner's folder (refused unless an admin session at the bay PC)
       get game_path('container/olu_folder'), as: :json
       # a refusal repeats the id the request itself named; that is not the owner's item
-      list << ['container olu_folder', response.body.sub('Container not unlocked: olu_folder', 'Container not unlocked')]
+      list << ['container olu_folder', response.body.sub('Container not found: olu_folder', 'Container not found')]
       get game_path('network'), params: { foothold: OFFICE }, as: :json
       list << ['network', response.body]
       list

@@ -99,7 +99,7 @@ module BreakEscape
       unlock_object('jake_archive', 'password', 'zip-pass')
       assert_response :unprocessable_entity
       container('jake_archive')
-      assert_response :forbidden
+      assert_response :not_found # signed out: answers as an invented id
 
       login
       container('jake_archive')
@@ -113,7 +113,7 @@ module BreakEscape
       unlock_object('jake_archive', 'password', 'zip-pass')
       assert_response :unprocessable_entity
       container('jake_archive')
-      assert_response :forbidden
+      assert_response :not_found
     end
 
     test 'a refused scoped target gets no letter-case hint' do
@@ -127,7 +127,7 @@ module BreakEscape
       build('unlockedObjects' => ['jake_archive'])
       login('dwhite', DANA_PASSWORD)
       container('jake_archive')
-      assert_response :forbidden
+      assert_response :not_found
     end
 
     # ---- POST /inventory with source_pc_id ---------------------------------------------
