@@ -1,7 +1,7 @@
 {
   "scenario_id": "test_room_preload",
   "scenario_name": "Test: Room preload",
-  "scenario_brief": "Engine test for room preload (ROOM_PRELOAD_PLAN sections 9 and 10). Start in the office. North is the kitchen and east is the corridor, then the annexe (a full room, for the frame-time check); both are open, so they preview, dormant, from the start. The store north of the corridor is locked (key in the kitchen). The vault south of the office is behind a gate that bars the player. Setting the ping (the switch in the office) is heard by kim in the kitchen (a bark and kim_heard) and ned in the corridor (a conversation opener and ned_heard), without a visit; sam in the store and the vault clerk never hear it. Nothing to solve.",
+  "scenario_brief": "Engine test for room preload (ROOM_PRELOAD_PLAN sections 9 and 10). Start in the office. North is the kitchen and east is the corridor, then the annexe (a full room, for the frame-time check); both are open, so they preview, dormant, from the start. The store north of the corridor is locked (key in the kitchen). The vault south of the office is behind a gate that bars the player. Setting the ping (the switch in the office) is heard by kim in the kitchen (a bark and kim_heard) and ned in the corridor (a conversation opener and ned_heard), without a visit; sam in the store and the vault clerk never hear it. First-entry route (C2): wren stands in the office for 8 s after load, then walks through the unlocked east door into the corridor, a previewed room the player has not entered, and stays there. A proof driver reloads, waits for wren to open the door (door open, corridor still dormant), holds the corridor's room-unlock POST, then walks in: the first-entry handshake runs. Do not enter the corridor before wren leaves, and reload for each try (the route runs once per load). Nothing to solve.",
   "endGoal": "Engine test only: walk office, kitchen, corridor, annexe.",
   "version": "1.0",
   "show_scenario_brief": "never",
@@ -39,7 +39,16 @@
         { "connectedRoom": "vault_gated", "direction": "south",
           "gate": { "openFor": ["vault_clerk"], "openRadius": 64, "holdMs": 2500, "playerMayPassIf": "preload_pass" } }
       ],
-      "npcs": [],
+      "npcs": [
+        { "id": "wren", "displayName": "Wren", "npcType": "person", "position": { "x": 8, "y": 6 },
+          "spriteSheet": "female_office_worker_v2", "spriteTalk": "assets/characters/len_talk.png",
+          "storyPath": "scenarios/test_room_preload/ink/preload_npc.ink.json", "currentKnot": "start",
+          "behavior": { "patrol": { "enabled": true, "multiRoom": true, "pauseForPlayer": false, "speed": 70,
+            "route": [
+              { "room": "office", "waypoints": [ { "x": 8, "y": 6, "dwellTime": 8000 } ] },
+              { "room": "corridor", "waypoints": [ { "x": 4, "y": 5, "dwellTime": 600000 } ] }
+            ] } } }
+      ],
       "objects": [
         { "type": "notes", "id": "ping_switch", "name": "Switch: the ping", "position": { "x": 3, "y": 3 },
           "takeable": false, "readable": true, "interactable": true, "active": true,

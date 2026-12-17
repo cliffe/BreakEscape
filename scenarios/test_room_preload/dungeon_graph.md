@@ -2,7 +2,7 @@
 
 # test_room_preload — Scenario Graph Reference
 
-Engine test for room preload (ROOM_PRELOAD_PLAN sections 9 and 10). Start in the office. North is the kitchen and east is the corridor, then the annexe (a full room, for the frame-time check); both are open, so they preview, dormant, from the start. The store north of the corridor is locked (key in the kitchen). The vault south of the office is behind a gate that bars the player. Setting the ping (the switch in the office) is heard by kim in the kitchen (a bark and kim_heard) and ned in the corridor (a conversation opener and ned_heard), without a visit; sam in the store and the vault clerk never hear it. Nothing to solve.
+Engine test for room preload (ROOM_PRELOAD_PLAN sections 9 and 10). Start in the office. North is the kitchen and east is the corridor, then the annexe (a full room, for the frame-time check); both are open, so they preview, dormant, from the start. The store north of the corridor is locked (key in the kitchen). The vault south of the office is behind a gate that bars the player. Setting the ping (the switch in the office) is heard by kim in the kitchen (a bark and kim_heard) and ned in the corridor (a conversation opener and ned_heard), without a visit; sam in the store and the vault clerk never hear it. First-entry route (C2): wren stands in the office for 8 s after load, then walks through the unlocked east door into the corridor, a previewed room the player has not entered, and stays there. A proof driver reloads, waits for wren to open the door (door open, corridor still dormant), holds the corridor's room-unlock POST, then walks in: the first-entry handshake runs. Do not enter the corridor before wren leaves, and reload for each try (the route runs once per load). Nothing to solve.
 
 ## Scenario Statistics
 
@@ -239,37 +239,38 @@ flowchart TD
   vault_gated("Vault")
   rc_ping_switch_1{"Switch: the ping"}
   rc_pass_switch_2{"Switch: vault pass"}
-  rc_store_key_3{"Store key"}
-  rc_npc_kim_4("Kim")
-  rc_npc_ned_5("Ned")
-  rc_load_note_0_6{"Log 1"}
-  rc_load_note_1_7{"Log 2"}
-  rc_load_note_2_8{"Log 3"}
-  rc_load_note_3_9{"Log 4"}
-  rc_load_note_4_10{"Log 5"}
-  rc_load_note_5_11{"Log 6"}
-  rc_load_note_6_12{"Log 7"}
-  rc_load_note_7_13{"Log 8"}
-  rc_load_note_8_14{"Log 9"}
-  rc_load_note_9_15{"Log 10"}
-  rc_load_note_10_16{"Log 11"}
-  rc_load_note_11_17{"Log 12"}
-  rc_load_note_12_18{"Log 13"}
-  rc_load_note_13_19{"Log 14"}
-  rc_load_note_14_20{"Log 15"}
-  rc_load_note_15_21{"Log 16"}
-  rc_load_note_16_22{"Log 17"}
-  rc_load_note_17_23{"Log 18"}
-  rc_load_note_18_24{"Log 19"}
-  rc_load_note_19_25{"Log 20"}
-  rc_load_note_20_26{"Log 21"}
-  rc_load_note_21_27{"Log 22"}
-  rc_load_note_22_28{"Log 23"}
-  rc_load_note_23_29{"Log 24"}
-  rc_npc_lee_30("Lee")
-  rc_store_note_31{"Stock sheet"}
-  rc_npc_sam_32("Sam")
-  rc_npc_clerk_33("Clerk")
+  rc_npc_wren_3("Wren")
+  rc_store_key_4{"Store key"}
+  rc_npc_kim_5("Kim")
+  rc_npc_ned_6("Ned")
+  rc_load_note_0_7{"Log 1"}
+  rc_load_note_1_8{"Log 2"}
+  rc_load_note_2_9{"Log 3"}
+  rc_load_note_3_10{"Log 4"}
+  rc_load_note_4_11{"Log 5"}
+  rc_load_note_5_12{"Log 6"}
+  rc_load_note_6_13{"Log 7"}
+  rc_load_note_7_14{"Log 8"}
+  rc_load_note_8_15{"Log 9"}
+  rc_load_note_9_16{"Log 10"}
+  rc_load_note_10_17{"Log 11"}
+  rc_load_note_11_18{"Log 12"}
+  rc_load_note_12_19{"Log 13"}
+  rc_load_note_13_20{"Log 14"}
+  rc_load_note_14_21{"Log 15"}
+  rc_load_note_15_22{"Log 16"}
+  rc_load_note_16_23{"Log 17"}
+  rc_load_note_17_24{"Log 18"}
+  rc_load_note_18_25{"Log 19"}
+  rc_load_note_19_26{"Log 20"}
+  rc_load_note_20_27{"Log 21"}
+  rc_load_note_21_28{"Log 22"}
+  rc_load_note_22_29{"Log 23"}
+  rc_load_note_23_30{"Log 24"}
+  rc_npc_lee_31("Lee")
+  rc_store_note_32{"Stock sheet"}
+  rc_npc_sam_33("Sam")
+  rc_npc_clerk_34("Clerk")
 
   office --> kitchen
   office --> corridor
@@ -278,41 +279,42 @@ flowchart TD
   corridor --> store
   office --> rc_ping_switch_1
   office --> rc_pass_switch_2
-  kitchen --> rc_store_key_3
-  kitchen --> rc_npc_kim_4
-  corridor --> rc_npc_ned_5
-  annexe_open --> rc_load_note_0_6
-  annexe_open --> rc_load_note_1_7
-  annexe_open --> rc_load_note_2_8
-  annexe_open --> rc_load_note_3_9
-  annexe_open --> rc_load_note_4_10
-  annexe_open --> rc_load_note_5_11
-  annexe_open --> rc_load_note_6_12
-  annexe_open --> rc_load_note_7_13
-  annexe_open --> rc_load_note_8_14
-  annexe_open --> rc_load_note_9_15
-  annexe_open --> rc_load_note_10_16
-  annexe_open --> rc_load_note_11_17
-  annexe_open --> rc_load_note_12_18
-  annexe_open --> rc_load_note_13_19
-  annexe_open --> rc_load_note_14_20
-  annexe_open --> rc_load_note_15_21
-  annexe_open --> rc_load_note_16_22
-  annexe_open --> rc_load_note_17_23
-  annexe_open --> rc_load_note_18_24
-  annexe_open --> rc_load_note_19_25
-  annexe_open --> rc_load_note_20_26
-  annexe_open --> rc_load_note_21_27
-  annexe_open --> rc_load_note_22_28
-  annexe_open --> rc_load_note_23_29
-  annexe_open --> rc_npc_lee_30
-  store --> rc_store_note_31
-  store --> rc_npc_sam_32
-  vault_gated --> rc_npc_clerk_33
+  office --> rc_npc_wren_3
+  kitchen --> rc_store_key_4
+  kitchen --> rc_npc_kim_5
+  corridor --> rc_npc_ned_6
+  annexe_open --> rc_load_note_0_7
+  annexe_open --> rc_load_note_1_8
+  annexe_open --> rc_load_note_2_9
+  annexe_open --> rc_load_note_3_10
+  annexe_open --> rc_load_note_4_11
+  annexe_open --> rc_load_note_5_12
+  annexe_open --> rc_load_note_6_13
+  annexe_open --> rc_load_note_7_14
+  annexe_open --> rc_load_note_8_15
+  annexe_open --> rc_load_note_9_16
+  annexe_open --> rc_load_note_10_17
+  annexe_open --> rc_load_note_11_18
+  annexe_open --> rc_load_note_12_19
+  annexe_open --> rc_load_note_13_20
+  annexe_open --> rc_load_note_14_21
+  annexe_open --> rc_load_note_15_22
+  annexe_open --> rc_load_note_16_23
+  annexe_open --> rc_load_note_17_24
+  annexe_open --> rc_load_note_18_25
+  annexe_open --> rc_load_note_19_26
+  annexe_open --> rc_load_note_20_27
+  annexe_open --> rc_load_note_21_28
+  annexe_open --> rc_load_note_22_29
+  annexe_open --> rc_load_note_23_30
+  annexe_open --> rc_npc_lee_31
+  store --> rc_store_note_32
+  store --> rc_npc_sam_33
+  vault_gated --> rc_npc_clerk_34
 
   class office,kitchen,corridor,annexe_open,vault_gated room
   class store lock
-  class rc_ping_switch_1,rc_pass_switch_2,rc_store_key_3,rc_load_note_0_6,rc_load_note_1_7,rc_load_note_2_8,rc_load_note_3_9,rc_load_note_4_10,rc_load_note_5_11,rc_load_note_6_12,rc_load_note_7_13,rc_load_note_8_14,rc_load_note_9_15,rc_load_note_10_16,rc_load_note_11_17,rc_load_note_12_18,rc_load_note_13_19,rc_load_note_14_20,rc_load_note_15_21,rc_load_note_16_22,rc_load_note_17_23,rc_load_note_18_24,rc_load_note_19_25,rc_load_note_20_26,rc_load_note_21_27,rc_load_note_22_28,rc_load_note_23_29,rc_store_note_31 item
-  class rc_npc_kim_4,rc_npc_ned_5,rc_npc_lee_30,rc_npc_sam_32,rc_npc_clerk_33 npc
+  class rc_ping_switch_1,rc_pass_switch_2,rc_store_key_4,rc_load_note_0_7,rc_load_note_1_8,rc_load_note_2_9,rc_load_note_3_10,rc_load_note_4_11,rc_load_note_5_12,rc_load_note_6_13,rc_load_note_7_14,rc_load_note_8_15,rc_load_note_9_16,rc_load_note_10_17,rc_load_note_11_18,rc_load_note_12_19,rc_load_note_13_20,rc_load_note_14_21,rc_load_note_15_22,rc_load_note_16_23,rc_load_note_17_24,rc_load_note_18_25,rc_load_note_19_26,rc_load_note_20_27,rc_load_note_21_28,rc_load_note_22_29,rc_load_note_23_30,rc_store_note_32 item
+  class rc_npc_wren_3,rc_npc_kim_5,rc_npc_ned_6,rc_npc_lee_31,rc_npc_sam_33,rc_npc_clerk_34 npc
   class node_start start
 ```
