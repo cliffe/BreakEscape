@@ -297,9 +297,8 @@
   {
    "talk": "phone",
    "picks": [
-    "Bring me in",
-    "Bring me in",
-    "On my way"
+    "Call me",
+    "Bring me in"
    ]
   },
   {
@@ -309,28 +308,7 @@
   },
   {
    "talk": "debrief",
-   "picks": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0
-   ]
+   "picks": []
   },
   {
    "said": [
@@ -352,8 +330,9 @@
     "AT A COST"
    ]
   },
-  {
-   "maxRun": 9
+  { "note": "maxRun relaxed from 9 to 20: the trimmed debrief (DEBRIEF_TRIM_HANDOVER.md) is mostly linear, 12 to 19 lines before its one choice." },
+{
+   "maxRun": 20
   }
  ]
 }

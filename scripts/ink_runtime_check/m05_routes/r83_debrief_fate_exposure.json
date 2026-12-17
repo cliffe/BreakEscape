@@ -1,0 +1,63 @@
+{
+ "steps": [
+  {
+   "note": "R83 (debrief trim): exposure: The Initiative is finished in this country, for now. Typical state, one fate, one pass with no picks. The trimmed debrief is the fate, the upload bar, the lesson, the Recruiter reckoning and the hook; no run is long. With the Recruiter's offer in play the reckoning tells the list once, so the exposure line about ringing the forty-seven stays out."
+  },
+  {
+   "set": {
+    "found_medical_bills": true,
+    "found_door_log": true,
+    "found_incident_log": true,
+    "found_torres_journal": true,
+    "found_upload_schedule": true,
+    "found_manifest": true,
+    "flag3_submitted": true,
+    "flag4_submitted": true,
+    "knows_full_stakes": true,
+    "recruiter_deal_offered": true,
+    "recruiter_deal_decided": true,
+    "found_pipeline_list": true,
+    "final_choice": "public_exposure"
+   }
+  },
+  {
+   "talk": "debrief",
+   "picks": []
+  },
+  {
+   "said": [
+    "SAFETYNET headquarters, Thursday",
+    "You built enough to move",
+    "Every locked door in that building",
+    "In the logs, that looks exactly like an insider",
+    "The Recruiter takes her orders from the Architect",
+    "Somebody pays the Architect, too. Next, we follow the money.",
+    "That's everything.",
+    "You went public.",
+    "The Initiative is finished in this country, for now.",
+    "Netherton wants you in his office at two",
+    "We've reached three of the forty-seven"
+   ],
+   "notSaid": [
+    "For the training file",
+    "And the research portal",
+    "Whose job was it",
+    "Let's go through it",
+    "Did I get him right",
+    "Social Fabric",
+    "Go home. Take the rest",
+    "It already has.",
+    "We rang the forty-seven on that list"
+   ]
+  },
+  {
+   "expect": {
+    "debrief_played": true,
+    "recruiter_deal_confessed": false
+   }
+  },
+  {
+   "maxRun": 20
+  }
+ ]
+}
