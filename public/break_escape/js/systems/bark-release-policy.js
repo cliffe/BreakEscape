@@ -19,7 +19,7 @@
 //     Barks with no persistent copy are never capped.
 //  5. Every drop is logged with console.debug and its reason.
 
-export const HELD_BARK_GAP_MS = 2500;
+export const HELD_BARK_GAP_MS = 4500;   // same pace as timed phone texts (npc-manager.js, E6)
 export const HELD_BARK_CAP = 3;
 export const HELD_BARK_VOICE_CAP_MS = 30000;
 export const HELD_BARK_VOICE_PAUSE_MS = 300;   // silence between one voice and the next
