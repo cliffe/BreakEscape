@@ -178,7 +178,8 @@ test('a machine entry with the owner at their post is a catch; with the owner aw
     for (const [s, item] of [['menon', 'lodge_av_laptop'], ['secretary', 'lodge_siobhan_pc']]) {
         const owner = npcs.find(n => n.id === `ded_l_${s}`);
         // PQ 7e: attacked replies (npc_attacked:*) are appended after it now, so it is the last item_unlocked mapping
-        const last = owner.eventMappings.filter(m => m.eventPattern === 'item_unlocked').pop();
+        // Priya round 1 added a later item_unlocked mapping on Menon (the bag), so pick the last one that names this machine
+        const last = owner.eventMappings.filter(m => m.eventPattern === 'item_unlocked' && (m.condition || '').includes(item)).pop();
         assert.ok(last, `${s}: has a machine bark mapping`);
         assert.ok(last.condition.includes(item) && last.condition.includes(`lodge_away_ded_l_${s}`), `${s}: same item and away flag`);
         assert.ok(typeof last.bark === 'string' && last.bark.length > 0 && !last.actions && !last.setGlobal, `${s}: a bark only`);

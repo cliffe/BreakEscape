@@ -1,0 +1,73 @@
+{
+ "steps": [
+  {
+   "note": "round 4b: Not yet leaves the rite closed and ends the call; calling back offers the choice again, from Report in and from the ready-to-go-below choice"
+  },
+  {
+   "set": {
+    "eh_briefing_done": true,
+    "pq_ded_l_quayle_revealed": true,
+    "pq_ded_l_menon_revealed": true,
+    "pq_ded_l_oduya_revealed": true,
+    "pq_ded_l_wrona_revealed": true,
+    "pq_ded_l_hargreaves_revealed": true
+   }
+  },
+  {
+   "answer": {
+    "report_in": {
+     "pq_report_failed": false,
+     "pq_all_revealed": true
+    }
+   }
+  },
+  {
+   "talk": "handler",
+   "picks": [
+    "Report in",
+    "Not yet"
+   ]
+  },
+  {
+   "said": [
+    "Say when and the rite starts",
+    "Call me back when you're ready"
+   ]
+  },
+  {
+   "expect": {
+    "rite_call": 0
+   }
+  },
+  {
+   "talk": "handler",
+   "picks": [
+    "I'm ready to go below",
+    "Not yet"
+   ]
+  },
+  {
+   "said": [
+    "Say when and the rite starts",
+    "[choice] Start the rite"
+   ]
+  },
+  {
+   "expect": {
+    "rite_call": 0
+   }
+  },
+  {
+   "talk": "handler",
+   "picks": [
+    "I'm ready to go below",
+    "Start the rite"
+   ]
+  },
+  {
+   "expect": {
+    "rite_call": 1
+   }
+  }
+ ]
+}
