@@ -787,7 +787,8 @@ export default class NPCBarkSystem {
       openBtn.addEventListener('mouseenter', () => this._pauseAutoClose(el));
       openBtn.addEventListener('mouseleave', () => this._resumeAutoClose(el));
       el.appendChild(openBtn);
-      // Dismiss (x) button = document.createElement('button');
+      // Dismiss (x) button
+      const dismissBtn = document.createElement('button');
       dismissBtn.className = 'npc-bark-dismiss';
       dismissBtn.textContent = '×';
       dismissBtn.setAttribute('aria-label', 'Dismiss');

@@ -46,6 +46,14 @@ test('the toast builds an Open control that opens the thread, and hover pauses f
   assert.match(barksJs, /openBtn\.addEventListener\('mouseenter'/);
 });
 
+test('the dismiss button is declared before its listeners use it (live proof caught a missing declaration)', () => {
+  const decl = barksJs.indexOf("const dismissBtn = document.createElement('button')");
+  const use = barksJs.indexOf('dismissBtn.addEventListener');
+  assert.ok(decl > 0 && use > decl);
+  const odecl = barksJs.indexOf("const openBtn = document.createElement('button')");
+  assert.ok(odecl > 0 && barksJs.indexOf('openBtn.addEventListener') > odecl);
+});
+
 test('detectBlockingUi ignores bark toast containers', () => {
   assert.match(stateJs, /npc-bark-container/);
   assert.match(stateJs, /npc-speech-container/);
