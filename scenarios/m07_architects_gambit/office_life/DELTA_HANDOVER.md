@@ -11,7 +11,7 @@ Branch: feat/m07-office-delta (worktree .claude/worktrees/m07-office-delta), bas
 - probe/m07-p0: 2 commits ahead, no changes under scenarios/m07_architects_gambit.
 - No live branch touches m07 NPCs at this base.
 
-- Round 1: DELTA_PLAN.md written. Base validator (with --office-summary): 0 errors, 35 warnings; V1 summary in tmp/m07d/validate_base.txt of the worktree (gitignored) and quoted in DELTA_PLAN.md section 0. No live measurer needed: no new positions, no map changes since 21 Nov, no screen-lock thresholds.
+- Round 1: DELTA_PLAN.md written; R1 review in DELTA_REVIEW_R1.md; its fixes are in the plan (R2 is next). Base validator (with --office-summary): 0 errors, 35 warnings; V1 summary in tmp/m07d/validate_base.txt of the worktree (gitignored) and quoted in DELTA_PLAN.md section 0. No live measurer needed: no new positions, no map changes since 21 Nov, no screen-lock thresholds.
 
 ## Calls taken (m04 to m10 rule)
 - No at-post need for any story NPC (Hollis patrols; Elena, Mercer, Park are mid-crisis).
@@ -26,7 +26,13 @@ Branch: feat/m07-office-delta (worktree .claude/worktrees/m07-office-delta), bas
 ## Owner calls
 - None.
 
-## Next step (handover at the context limit, 17 Dec, plan commit fc3e49f4df)
-- Plan review R1 on opus55 (agent type opus55, no model override): give it DELTA_PLAN.md, the brief's gap list and aims, and the files it cites (scenario.json.erb lines in section 0, both ambient inks, STORY_FACTS.md, npc-chase-leash.js, hostile-config.js, npc-needs.js:347-405, room-tones.json, m05 DELTA_PLAN.md as the pattern). Ask it to check especially: the leash call on Hollis/Park/Mercer (fight balance, Hollis patrol resume), Elena becoming a fighter, the cascade_armed gate, the Elena credits conditions, and the room-tone picks. It returns findings in its reply; save them as DELTA_REVIEW_R1.md, fix the plan (rewrite, no review references), commit.
-- Then R2 as a Sonnet delta; stop at the first clean round, R3 at most.
-- Gotcha: the validator regenerates every scenario's dungeon_graph.*; restore the non-m07 ones before committing (I restored all of them after the base run; nothing generated is staged).
+## Next step
+- Round 1 review fixes are in (2 Major, 6 minor); DELTA_PLAN.md was rewritten as a standalone document. Next is plan review R2 as a Sonnet delta: give it DELTA_PLAN.md and DELTA_REVIEW_R1.md, and ask it to check that each R1 finding is closed against the cited code, and to look for anything the rewrite introduced. Stop at the first clean round; R3 is the last.
+- Things R2 should look at: the reworded pool lines (red floor, 6.2) and whether a pool line can play before `architect_contact` (R2(b) in the plan); Elena's cower numbers and the added `fleeSpeed` 120 (2.2); the Elena credits conditions and the changed credits text (4.1); the `cooldown: 0` setting row and the reset mapping (4.1); CONTRACT.md additions (step 6).
+- Gotcha: the validator regenerates every scenario's dungeon_graph.*; restore the non-m07 ones before committing.
+
+## Calls taken in the R1 fixes (m04 to m10 rule)
+- Adaeze's pool lines become "The screens are still red. I'm not touching them." and "Finish this, then I'm out the door." Four clips to re-voice (two pool, two hub). The `cascade_armed` pool gate stays.
+- Elena: `leash`, `cower`, damage 2, chase 60, plus `fleeSpeed` 120 (m01 precedent; the default 180 outruns the player).
+- Credits: the struck line is "ELENA RODRIGUEZ: Struck at the rack" (no tail, so it is true after she has talked).
+- The cooler's room-tone sound claim was dropped: the cooler preset has no startSound or outputSound.
