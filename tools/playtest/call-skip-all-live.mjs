@@ -121,6 +121,7 @@ async function walkToRoom(page, target) {
             await clearOverlays(page);
             r = await page.evaluate((id) => window.__test.enterRoom(id, { timeoutMs: 45000 }), hop);
         }
+        for (let k = 0; k < 3 && !r.ok && r.reason === 'did-not-cross'; k++) { await sleep(1500); r = await page.evaluate((id) => window.__test.enterRoom(id, { timeoutMs: 45000 }), hop); }
         if (!r.ok) throw new Error(`enterRoom ${hop}: ${r.reason}`);
     }
     return path;
