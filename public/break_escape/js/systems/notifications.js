@@ -337,18 +337,6 @@ export function flushHeldEntries(queue, render, now = Date.now()) {
 }
 
 /** Show every held toast now, with a chat still open. The hold itself stays: later toasts are held again. */
-// A line's tags can raise a toast a moment later (complete_task asks the server first), after the
-// per-line flushes have run. For a few seconds after a line's tags, info and success toasts show at
-// once instead of waiting in the hold until the call closes.
-let lineToastWindowUntil = 0;
-export function openLineToastWindow(ms = 6000, now = Date.now()) {
-    lineToastWindowUntil = now + ms;
-}
-export function inLineToastWindow(type, now = Date.now()) {
-    return now < lineToastWindowUntil && (type === 'info' || type === 'success');
-}
-if (typeof window !== 'undefined') window.openLineToastWindow = openLineToastWindow;
-
 export function flushHeldNotifications() {
     return flushHeldEntries(heldNotifications, renderNotification);
 }
@@ -493,10 +481,6 @@ export function actionToastDuration(duration, options = {}) {
 export function showNotification(message, type = 'info', title = '', duration = 5000, options = {}) {
     duration = toastDuration(type, duration);
     duration = actionToastDuration(duration, options);
-    if (inLineToastWindow(type)) {
-        flushHeldNotifications();
-        return renderNotification(message, type, title, duration, false, options);
-    }
     const overChat = showsOverChat(options);
     const panelOpen = !overChat && ((anyPanelOpen() && !showsOverEpisode(options)) || panelExpected());
     if (shouldHoldNotification(type, panelOpen) || shouldQueueBehindHeld(type, options)) {
