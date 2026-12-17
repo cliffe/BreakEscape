@@ -3714,9 +3714,12 @@ def room_hce_trading():
                   [("phone3", 0.92, 0.40), ("office-misc-cup", 0.04, 0.34)])
     # the head trader's six-screen station closes the east bank (cycle 2, TR-1)
     r.table("hce_trading_station1", 194.0, 246.0, kind="objects")   # x 194-254: 8 px further from the trader (c5 walk F3)
-    # bins at the desk ends on the aisle side
-    r.item("bin1", 116.0, 138.0)
-    r.item("bin4", 116.0, 190.0)                     # (not at the east desks: the trader stands at x 144-176)
+    # bins at the desk ends on the aisle side. They sit by each desk's outer corner (bin1 top-level with the
+    # back row, bin4 just below the front row), not in the lane between the rows: a seated worker's walk
+    # in and out of the chairs runs along that lane (y 246-233 world) and brushed the bins' physics bodies
+    # (Tomasz walk_stuck, m06 delta diag)
+    r.item("bin1", 116.0, 118.0)
+    r.item("bin4", 116.0, 209.0)                     # (not at the east desks: the trader stands at x 144-176)
     # the west bank's third row is the coffee and print point
     r.item("photocopier1", 36.0, 244.0)
     r.item("coffee_station1", 74.0, 242.0)
