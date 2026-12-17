@@ -35,7 +35,7 @@ test('HaX abort rows: the old row is retired by condition and the new rows are a
   const maps = hax().eventMappings;
   const retired = grid().find((m) => m.condition === 'false');
   assert.ok(retired);
-  const last = maps[maps.length - 1];
+  const last = maps[maps.length - 8];
   assert.equal(last.eventPattern, 'global_variable_changed:grid_saved');
   assert.ok(maps.indexOf(last) > maps.indexOf(retired));
 });
@@ -106,4 +106,32 @@ test('reverse_breakers: the panel completes it, and a completed task leaves the 
   assert.ok(panel);
   m.taskIndex.reverse_breakers.status = 'completed';
   assert.ok(!openOptionalObjectives(m).some((o) => o.taskId === 'reverse_breakers'), 'not listed once completed');
+});
+
+test('HaX texts that said the grid held: with the feeders lost a lost variant fires and no held line does, and the reverse', { skip }, () => {
+  const msgs = (pattern, g) => hax().eventMappings
+    .filter((m) => m.eventPattern === pattern && m.sendTimedMessage && evalCond(m.condition, g))
+    .map((m) => m.sendTimedMessage.message);
+  const all = { flag1_submitted: true, flag2_submitted: true, flag3_submitted: true, flag4_submitted: true, endgame_clear: true, grid_saved: true };
+  // Mercer knocked out after the abort.
+  assert.deepEqual(msgs('npc_ko:james_mercer', { grid_saved: true, breakers_lost: true }), ["Mercer's on the floor. Twelve substations are still dark, but the other hundred and thirty-five are lit. The police can carry him down."]);
+  assert.match(msgs('npc_ko:james_mercer', { grid_saved: true, breakers_lost: false }).join(), /The grid held without him/);
+  // Missing-flag nag.
+  const nagLost = msgs('global_variable_changed:grid_saved', { flag1_submitted: false, flag2_submitted: true, flag3_submitted: true, breakers_lost: true });
+  assert.equal(nagLost.filter((t) => /Submit the rest/.test(t)).length, 1);
+  assert.ok(nagLost.every((t) => !/Grid's held/.test(t)));
+  assert.equal(msgs('global_variable_changed:grid_saved', { flag1_submitted: false, flag2_submitted: true, flag3_submitted: true, breakers_lost: false }).filter((t) => /^Grid's held\. Some of what/.test(t)).length, 1);
+  // Abort after step one ran.
+  const seattleLost = msgs('global_variable_changed:grid_saved', { countdown_expired: true, breakers_lost: true }).filter((t) => /Abort accepted/.test(t));
+  assert.deepEqual(seattleLost, ["Abort accepted. Steps two to four are cancelled. Seattle's on manual and twelve substations on Mercer's feeders are dark. The rest of the grid is lit."]);
+  assert.match(msgs('global_variable_changed:grid_saved', { countdown_expired: true, breakers_lost: false }).filter((t) => /Abort accepted/.test(t)).join(), /the rest of the grid is safe/);
+  // Sign-off nudges, with and without the intercept.
+  for (const mole of [false, true]) {
+    const lost = msgs('global_variable_changed:architect_signoff_done', { ...all, found_mole_evidence: mole, breakers_lost: true });
+    assert.equal(lost.length, 1);
+    assert.match(lost[0], /^Twelve substations are still down\. Netherton wants you/);
+    const held = msgs('global_variable_changed:architect_signoff_done', { ...all, found_mole_evidence: mole, breakers_lost: false });
+    assert.equal(held.length, 1);
+    assert.match(held[0], /^Grid's held\. Netherton wants you/);
+  }
 });
