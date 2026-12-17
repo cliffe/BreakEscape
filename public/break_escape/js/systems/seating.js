@@ -1537,6 +1537,13 @@ export function seatWalkWaypoints(path, from, ref, { near = 4 } = {}) {
 }
 
 /**
+ * The grid cell a routed seat walk paths to before its last straight leg to the work spot `ref`.
+ */
+export function seatWalkGoal(pm, ref, boxClear) {
+    return pm.findNearestWalkableWorldCell?.(ref.x, ref.y, 2, { avoidSeated: true }) || null;
+}
+
+/**
  * A grid route for a seat walk whose straight line is blocked (Tom in test_needs_sims caught a
  * desk corner with his body edge and stood for a minute: SIMS_TIDY_LOG.md item 3), or null for
  * the straight walk: line clear, no grid yet, or no path.
@@ -1548,7 +1555,7 @@ function planSeatWalk(behavior, chair, from, ref) {
     const pm = window.pathfindingManager;
     const pf = pm?.worldPathfinder;
     if (!pm?.findWorldPath || !pf || !pm.worldGridBounds) return null;
-    const goal = pm.findNearestWalkableWorldCell?.(ref.x, ref.y, 2, { avoidSeated: true }) || ref;
+    const goal = seatWalkGoal(pm, ref, (x, y) => walkBoxClear(scene, x, y, { ignore })) || ref;
     const canSync = !!(pf.enableSync && pf.disableSync);
     let path = null;
     if (canSync) pf.enableSync();
