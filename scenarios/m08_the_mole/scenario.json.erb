@@ -942,7 +942,7 @@ CREDITS
               "eventPattern": "global_variable_changed:<%= ev %>",
               "condition": "value === true && globalVars.<%= other %> === true && globalVars.netherton_ko !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": <%= ev == 'all_flags_submitted' ? 6000 : 10000 %>, "message": "Whole chain's in, and it has a name. He's in the interrogation room, south of the Crypto Lab. Finish it." }
+              "sendTimedMessage": { "delay": <%= ev == 'all_flags_submitted' ? 6000 : 10000 %>, "message": "Whole chain's in, and it has a name. He's in the interrogation room, south of the Crypto Lab, behind a keypad. Ask me if you need the way in." }
             },
             {
               "eventPattern": "global_variable_changed:<%= ev %>",
