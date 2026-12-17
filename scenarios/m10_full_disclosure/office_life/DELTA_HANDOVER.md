@@ -12,7 +12,7 @@ Plan: `scenarios/m10_full_disclosure/office_life/DELTA_PLAN.md`.
 
 ## R1 fixes now in the plan
 
-- M1: the struck setters follow m07's `elena_struck` shape (no onceOnly, `cooldown: 0`, `!== true` condition), with two clearers on `npc_hostile_state_changed` (own `npcId`, `reset === true`) appended last. Six HaX mappings now, not four. Validator warning count is the base 77 exactly. L1 gained a Restart check.
+- M1: the struck setters follow m07's `elena_struck` shape (no onceOnly, `cooldown: 0`, `!== true` condition), with two clearers on `npc_hostile_state_changed` (own `npcId`, `reset === true`) appended last. Six HaX mappings now, not four. Validator warning count is 79: the base 77 plus two intended CHECK 5 warnings from the non-once setters (R2 M1); a node test pins the setters as non-once. L1 gained a Restart check.
 - M2: slice A rewrites `test/js/m10-ko-checkpoint.test.mjs:26-33` to find the `ko_power_passed` row by content; the grep list gains `ko_power_passed`; the three other HaX-order tests are named as checked.
 - m1: kettle boil and bed duck named in 3.1; L6 checks the boil. m2: credits compared as parsed JSON, three keys, in the node test. m3: ink VAR exception noted, one `CONTRACT.md` line in slice E. m4: `darren_price` grep scoped to m10. m5: the three engine facts are recorded as verified, with citations (4.1, 6.2, 6.3).
 
@@ -48,7 +48,7 @@ Plan: `scenarios/m10_full_disclosure/office_life/DELTA_PLAN.md`.
 - `server` profile for the power room (switchgear hum read as ventilation). Fallback in the plan: drop it after L6 if it sounds wrong.
 - Netherton gets no at-post mug (cutscene risk). His atlas was not checked for `pose_drink` frames.
 - "Fuel's good till dawn" counted as a dawn cue under item 22 although it states a duration, not the hour.
-- The validator adds no new warning (the setters are not onceOnly); not run on a built copy.
+- The validator adds two intended CHECK 5 warnings (79 total); not run on a built copy.
 - Engine claims (VAR sync, multi-key `requireGlobal`, setGlobal plus `sendTimedMessage` in one mapping) rest on m05's measured delta, `npc-needs.js:401`, and the live `release_fired` mapping at `:2073`.
 
 ## Live m10 branches
