@@ -449,6 +449,37 @@
                 "delay": 4000,
                 "message": "The last bell's gone. They're starting without you. Go below when you're ready."
               }
+            },
+            {
+              "_why": "Fridge lure: the bar fridge's food goes to the hungry member nearest the drop (lure nearest), so the handler says plainly who took a slice. One mapping per eater (the condition cannot name a dynamic NPC). Appended last.",
+              "eventPattern": "magnet_serving:*",
+              "condition": "data.npcId === 'ded_l_quayle'",
+              "sendTimedMessage": { "delay": 800, "message": "Quayle took a slice." }
+            },
+            {
+              "eventPattern": "magnet_serving:*",
+              "condition": "data.npcId === 'ded_l_menon'",
+              "sendTimedMessage": { "delay": 800, "message": "Menon took a slice." }
+            },
+            {
+              "eventPattern": "magnet_serving:*",
+              "condition": "data.npcId === 'ded_l_oduya'",
+              "sendTimedMessage": { "delay": 800, "message": "Oduya took a slice." }
+            },
+            {
+              "eventPattern": "magnet_serving:*",
+              "condition": "data.npcId === 'ded_l_wrona'",
+              "sendTimedMessage": { "delay": 800, "message": "Wrona took a slice." }
+            },
+            {
+              "eventPattern": "magnet_serving:*",
+              "condition": "data.npcId === 'ded_l_hargreaves'",
+              "sendTimedMessage": { "delay": 800, "message": "Hargreaves took a slice." }
+            },
+            {
+              "eventPattern": "magnet_serving:*",
+              "condition": "data.npcId === 'ded_l_secretary'",
+              "sendTimedMessage": { "delay": 800, "message": "Doyle at the desk took a slice." }
             }
           ]
         },
@@ -2197,6 +2228,7 @@
           "id": "lodge_bar_fridge",
           "name": "Bar fridge",
           "takeable": false,
+          "lure": "nearest",
           "position": {
             "x": 6.44,
             "y": 2.22
