@@ -257,11 +257,12 @@ scada_password = "CascadeWindow19"
           { "text": "MERCER ON RECORD: Said nothing", "style": "entry", "condition": "globalVars.mercer_stance === 'silent' && globalVars.mercer_fate === 'arrested' && !globalVars.mercer_ko" },
           { "text": "MERCER, CONFRONTED: Given nothing to answer", "style": "entry", "condition": "globalVars.mercer_stance === 'silent' && globalVars.mercer_fate !== 'arrested'" },
           { "text": "MERCER TOLD: He was the diversion, not the operation", "style": "entry", "condition": "globalVars.mercer_told_diversion" },
-          { "text": "ELENA RODRIGUEZ: Turned, cooperating, contractor survey work now evidence", "style": "entry", "condition": "globalVars.elena_outcome === 'turned'" },
+          { "text": "ELENA RODRIGUEZ: Turned, cooperating, contractor survey work now evidence", "style": "entry", "condition": "globalVars.elena_outcome === 'turned' && !globalVars.elena_ko && !globalVars.elena_struck" },
           { "text": "ELENA RODRIGUEZ: Left the site, whereabouts unknown", "style": "warning", "condition": "globalVars.elena_outcome === 'fled'" },
           { "text": "ELENA RODRIGUEZ: Knocked out at the rack, statement to follow", "style": "warning", "condition": "globalVars.elena_ko" },
-          { "text": "ELENA RODRIGUEZ: Never spoken to, in the wind with everything she knows", "style": "warning", "condition": "!globalVars.elena_outcome && !globalVars.elena_ko && !globalVars.elena_met" },
-          { "text": "ELENA RODRIGUEZ: Spoken to, left at the rack, still there when the police came down", "style": "warning", "condition": "!globalVars.elena_outcome && !globalVars.elena_ko && globalVars.elena_met" },
+          { "text": "ELENA RODRIGUEZ: Never spoken to, in the wind with everything she knows", "style": "warning", "condition": "!globalVars.elena_outcome && !globalVars.elena_ko && !globalVars.elena_struck && !globalVars.elena_met" },
+          { "text": "ELENA RODRIGUEZ: Spoken to, left at the rack, still there when the police came down", "style": "warning", "condition": "!globalVars.elena_outcome && !globalVars.elena_ko && !globalVars.elena_struck && globalVars.elena_met" },
+          { "text": "ELENA RODRIGUEZ: Struck at the rack", "style": "warning", "condition": "globalVars.elena_struck && !globalVars.elena_ko && globalVars.elena_outcome !== 'fled'" },
           { "text": "RAY HOLLIS: Talked, and handed over the zone badge", "style": "entry", "condition": "globalVars.hollis_resolved === 'talked'" },
           { "text": "RAY HOLLIS: Neutralised on shift", "style": "warning", "condition": "globalVars.hollis_ko" },
           { "text": "RAY HOLLIS: Badge copied off his belt, he never knew, still on their payroll", "style": "warning", "condition": "globalVars.hollis_cloned && globalVars.hollis_resolved === 'evaded' && !globalVars.hollis_ko" },
@@ -849,6 +850,9 @@ scada_password = "CascadeWindow19"
 
 <%# Office life (office_life/PLAN.md): the operations floor only. Two ambient operators, one declared cooler. %>
   "officePresets": true,
+<%# Room tone (office_life/DELTA_PLAN.md 3.2): quiet office bed on the ops floor, ventilation in the three machine rooms; the checkpoint and cable vault stay unmapped (music only). %>
+  "roomTone": true,
+  "roomToneTypes": { "room_pnw_ops": "quiet_office", "room_pnw_servers": "server", "room_pnw_scada": "server", "room_pnw_genhall": "server" },
   "ttsPregenerateChatter": true,
 
   "rooms": {
@@ -1260,8 +1264,9 @@ scada_password = "CascadeWindow19"
                 that walking away works (m06 S1 pattern, the tutorial's control words).
                 A reload restores hostility with restored: true, so it doesn't repeat. %>
             <%# PASS 5 puzzle chains closing round (F8/N1): the old Q cycling is gone (F
-                punches, Q held blocks), and the chase has no leash, so no
-                promise that walking away ends it. Same wording as m05; split for the 30-word cap. %>
+                punches, Q held blocks). Since the office-life delta (DELTA_PLAN.md 2.2)
+                Hollis, Park and Mercer are leashed, so the "won't follow you" promises in
+                these texts are true. Same wording as m05; split for the 30-word cap. %>
             {
               "eventPattern": "npc_hostile_state_changed",
               "condition": "data.npcId === 'ray_hollis' && data.isHostile === true && data.restored !== true",
@@ -1659,6 +1664,34 @@ scada_password = "CascadeWindow19"
               "eventPattern": "room_entered:server_room",
               "onceOnly": true,
               "setGlobal": { "ko_servers_passed": true }
+            },
+            {
+              "_comment": "Office-life delta (office_life/DELTA_PLAN.md 4.1): a hit on Elena short of a knock-out is recorded. The condition stops a pointless re-set on every punch; a Restart clears the global (last mapping), so the next hit sets it again. Appended last (index rule).",
+              "eventPattern": "npc_attacked:elena_rodriguez",
+              "condition": "globalVars.elena_struck !== true",
+              "cooldown": 0,
+              "setGlobal": { "elena_struck": true }
+            },
+            {
+              "_comment": "Office-life delta 4.1: one text for a hit on Elena. Written, not voiced.",
+              "eventPattern": "global_variable_changed:elena_struck",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "Elena wasn't going to fight you. Whatever she knows, she isn't telling you now." }
+            },
+            {
+              "_comment": "Office-life delta 4.1: one text when an operator is hit. Written, not voiced.",
+              "eventPattern": "global_variable_changed:ops_staff_upset",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "Leave the operators alone. They're only trying to get out of the building." }
+            },
+            {
+              "_comment": "Office-life delta 4.1: a Restart calms Elena, so the struck record clears with it. Appended last (index rule).",
+              "eventPattern": "npc_hostile_state_changed",
+              "condition": "data.npcId === 'elena_rodriguez' && data.isHostile === false && data.reset === true",
+              "cooldown": 0,
+              "setGlobal": { "elena_struck": false }
             }
           ],
           "itemsHeld": [
@@ -1763,7 +1796,7 @@ scada_password = "CascadeWindow19"
               in his mid-thirties: 100 and 4, a little under m04's guard (110). %>
           "behavior": {
             "torch": true,
-            "hostile": { "chaseSpeed": 100, "attackDamage": 4, "pauseToAttack": true },
+            "hostile": { "chaseSpeed": 100, "attackDamage": 4, "pauseToAttack": true, "leash": true },
             "patrol": {
               "enabled": true,
               <%# 2026-11-05: the player spawn is 55px from Ray, inside the default 96px
@@ -2171,10 +2204,11 @@ scada_password = "CascadeWindow19"
           "globalVarOnKO": "adaeze_ko",
           "behavior": { "hostile": { "leash": true, "chaseRange": 200 } },
           "needs": { "thirst": { "initial": 40, "decayPerMin": 10, "urgentAt": 30, "jitterPct": 10 } },
-          "chatter": { "cooler": ["Cold water again. Great.", "The load is holding. Don't jinx it.", "Somebody fix that coffee machine.", "Almost there. Almost."] },
+<%# Delta 6.1/6.2: pool gated on no trouble and no cascade clock; lines 2 and 4 reworded so they read true with or without the red floor. %>
+          "chatter": { "cooler": { "lines": ["Cold water again. Great.", "I'm not touching anything on this floor.", "Somebody fix that coffee machine.", "I'm only saving my work now."], "requireGlobal": { "ops_staff_upset": false, "cascade_armed": false } } },
           "exchanges": [
-            { "with": "gwen_pritchard", "knot": "ex_last_two", "requireGlobal": { "ops_staff_upset": false, "ops_staff_gone": false } },
-            { "with": "gwen_pritchard", "knot": "ex_going_now", "requireGlobal": { "ops_staff_upset": false, "ops_staff_gone": false, "heard_ex_last_two": true } }
+            { "with": "gwen_pritchard", "knot": "ex_last_two", "requireGlobal": { "ops_staff_upset": false, "ops_staff_gone": false, "cascade_armed": false } },
+            { "with": "gwen_pritchard", "knot": "ex_going_now", "requireGlobal": { "ops_staff_upset": false, "ops_staff_gone": false, "cascade_armed": false, "heard_ex_last_two": true } }
           ],
           "eventMappings": [
             { "eventPattern": "conversation_closed:adaeze_okafor", "condition": "!globalVars.ops_staff_upset && globalVars.ops_staff_gone !== true", "delayMs": 2000, "cooldown": 150000, "needs": { "set": { "thirst": 20 } } },
@@ -2209,7 +2243,8 @@ scada_password = "CascadeWindow19"
           "globalVarOnKO": "gwen_ko",
           "behavior": { "hostile": { "leash": true, "chaseRange": 200 } },
           "needs": { "thirst": { "initial": 55, "decayPerMin": 8, "urgentAt": 30, "jitterPct": 10 } },
-          "chatter": { "cooler": ["Cooler's the only thing working.", "Plan's simple. Finish up, then out.", "Never seen this floor so quiet.", "Last glass, then I'm off."] },
+<%# Delta 6.1: same gate as Adaeze's pool; the four lines are unchanged. %>
+          "chatter": { "cooler": { "lines": ["Cooler's the only thing working.", "Plan's simple. Finish up, then out.", "Never seen this floor so quiet.", "Last glass, then I'm off."], "requireGlobal": { "ops_staff_upset": false, "cascade_armed": false } } },
           "eventMappings": [
             { "eventPattern": "npc_use_started:ops_cooler", "condition": "data.npcId === 'adaeze_okafor' && !globalVars.ops_staff_upset", "delayMs": 2000, "cooldown": 10000, "needs": { "set": { "thirst": 30 } } },
             { "eventPattern": "room_entered:generator_room", "condition": "globalVars.gwen_ko !== true", "onceOnly": true, "setGlobal": { "ops_staff_gone": true }, "setVisible": false },
@@ -2303,7 +2338,7 @@ scada_password = "CascadeWindow19"
           "host": "OPS-WS-03",
           "position": "as-type:pnw_console_pos",
           "takeable": false,
-          "observations": "An operator position, chair pushed back, coffee still warm. The screen is still logged in to the read-only grid view.",
+          "observations": "An operator position, chair pushed back, a paper cup of water still full. The screen is still logged in to the read-only grid view.",
           "readable": true,
           "readDisplay": "gameDisplay",
           "addToNotes": false,
@@ -2374,6 +2409,8 @@ scada_password = "CascadeWindow19"
           "currentKnot": "start",
           "globalVarOnKO": "elena_ko",
           "taskOnKO": "question_elena",
+<%# Office-life delta 2.2: a frightened engineer, not a brawler. cower runs from the player and jabs only when cornered. The leash keeps a struck Elena in the server hall. No chaseSpeed: cower returns before any chase code reads it (R2 m1). fleeSpeed 120 (m01 precedent; the default 180 outruns the player's 150) so the player can corner and knock her out. %>
+          "behavior": { "hostile": { "leash": true, "fightStyle": "cower", "attackDamage": 2, "fleeSpeed": 120 } },
           "observations": "An electrical engineer in a contractor fleece, kneeling at the backup rack with a laptop. She has not run, and she has not called anyone.",
 <%# WP9 -- Elena is the PRIMARY source of the SCADA control room password; the
     netcat C2 channel (flag 2) is the redundant one, annotated on the
@@ -2575,10 +2612,11 @@ scada_password = "CascadeWindow19"
           "globalVarOnKO": "mercer_ko",
           "taskOnKO": "confront_mercer",
           <%# PASS 5 puzzle chains r1 (F2): engine defaults (chase 145 against a
-              walk of 150, 10 a hit, no leash) made every fight a KO. Late fifties:
-              70 and 3, under m06's Kemal (75 / 3). %>
+              walk of 150, 10 a hit) made every fight a KO. Late fifties:
+              70 and 3, under m06's Kemal (75 / 3). Office-life delta 2.2: leashed, so
+              he stops at the control room door and walks back. %>
           "behavior": {
-            "hostile": { "chaseSpeed": 70, "attackDamage": 3, "pauseToAttack": true }
+            "hostile": { "chaseSpeed": 70, "attackDamage": 3, "pauseToAttack": true, "leash": true }
           },
           "observations": "A man in his late fifties at the master console, working unhurriedly, the way somebody works when they have already decided how the evening ends.",
           <%# PASS 2 (lesson 24): the ink used #remove_npc, which silently fails for
@@ -2842,9 +2880,10 @@ scada_password = "CascadeWindow19"
           "taskOnKO": "neutralise_park",
           <%# PASS 5 puzzle chains r1 (F2): crimping tool, forties, tied to his job:
               80 and 4, so walking away from him works (browser N2: he chased a
-              fleeing player from the vault to the control room door at 145). %>
+              fleeing player from the vault to the control room door at 145; the
+              office-life delta 2.2 leash now stops him at the vault door). %>
           "behavior": {
-            "hostile": { "chaseSpeed": 80, "attackDamage": 4, "pauseToAttack": true }
+            "hostile": { "chaseSpeed": 80, "attackDamage": 4, "pauseToAttack": true, "leash": true }
           },
           <%# PASS 2: talked round, he walks out; hide him (lesson 24), re-applied on re-entry. %>
           "eventMappings": [
@@ -3019,6 +3058,7 @@ scada_password = "CascadeWindow19"
 <%# --- Knockout latches (globalVarOnKO targets, wired by WP2) ------------- %>
     "hollis_ko": false,
     "elena_ko": false,
+    "elena_struck": false,
     "mercer_ko": false,
     "park_ko": false,
 
