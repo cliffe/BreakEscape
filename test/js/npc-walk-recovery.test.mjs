@@ -463,3 +463,26 @@ test('S5 M2: ensureLoaded asks for a preview in a preload game, and for the plai
         assert.equal(await p, 'faded');
     }
 });
+
+test('S5 R2 m2: in a preload game a walk preview queued behind planner previews still walks in; with preload off the 3 s wait is unchanged', async () => {
+    for (const [on, expected] of [[true, 'walked'], [false, 'faded']]) {
+        const w = world({ dockLoaded: false });
+        const b = w.addNpc('guard');
+        const env = w.manager._walkEnv;
+        env.preloadOn = () => on;
+        const realLoad = env.loadRoom;
+        const realWait = env.wait;
+        // The paced build queue finishes this room 6 s after the ask (twice the plain 3 s wait)
+        let askedAt = null, built = false, settle = null;
+        env.loadRoom = (id) => { askedAt = env.now(); return new Promise(res => { settle = res; }); };
+        env.wait = async (ms) => {
+            await realWait(ms);
+            if (askedAt !== null && !built && env.now() - askedAt >= 6000) { built = true; await realLoad('dock'); settle(); }
+        };
+        const p = w.manager.walkNPCIn('guard', { from: 'dock' });
+        for (let i = 0; i < 80; i++) await flush();
+        b.arrive();
+        for (let i = 0; i < 20; i++) { await flush(); b.arrive(); }
+        assert.equal(await p, expected, `preload ${on}`);
+    }
+});

@@ -26,6 +26,9 @@ export const WALK_DEFAULT_TIMEOUT_MS = 20000;
 export const WALK_FADE_MS = 400;
 export const WALK_VIEW_MARGIN = TILE_SIZE;
 export const WALK_LOAD_WAIT_MS = 3000;
+// In a preload game the walk's preview joins the paced build queue behind the planner's previews (one build per
+// idle callback), so it is given the time to reach the front. The wait still ends the moment the load settles.
+export const WALK_PREVIEW_WAIT_MS = 20000;
 export const WALK_STALL_MS = 3000;       // no movement for this long: re-plan, then fall back to the fade
 export const WALK_PLAYER_BLOCK_MS = 800;   // held still this long with the player against it: re-path round the player
 export const WALK_PLAYER_REPATH_MAX = 3;   // re-paths per walk; then the stall rule takes over
@@ -455,10 +458,12 @@ export function installNpcWalk(manager, env = {}) {
         let settled = false;
         // In a preload game the room is built as a dormant preview (a plain load would build it live and skip the
         // first-entry handshake; the walker wakes it as it crosses). Preload off: the plain speculative load, unchanged.
-        const loadOpts = E.preloadOn?.() ? { preview: true } : { speculative: true };
+        const preview = !!E.preloadOn?.();
+        const loadOpts = preview ? { preview: true } : { speculative: true };
+        const waitMs = preview ? WALK_PREVIEW_WAIT_MS : WALK_LOAD_WAIT_MS;
         try { const p = E.loadRoom(roomId, loadOpts); Promise.resolve(p).catch(() => {}).then(() => { settled = true; }); } catch (e) { return false; }
         const t0 = E.now();
-        while (E.now() - t0 < WALK_LOAD_WAIT_MS) {
+        while (E.now() - t0 < waitMs) {
             await E.wait(100);
             if (ready()) return true;
             if (settled) { await E.wait(0); return ready(); }
@@ -659,7 +664,7 @@ export function installNpcWalk(manager, env = {}) {
             }
             const ok = await ensureLoaded(d.far);
             if (w.done) return null;
-            if (!ok) { log(`${w.id}: ${d.far} did not load (refused, or not there in ${WALK_LOAD_WAIT_MS} ms)`); continue; }
+            if (!ok) { log(`${w.id}: ${d.far} did not load (refused, or not there in ${E.preloadOn?.() ? WALK_PREVIEW_WAIT_MS : WALK_LOAD_WAIT_MS} ms)`); continue; }
             if (pass === 'hook') openByHook(w, d);
             const p2 = E.pfm();
             const farB = roomBounds(d.far);

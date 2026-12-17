@@ -29,8 +29,10 @@ import { hostileMayChase, shouldRefreshChaseAnchor, nearestPatrolPost, resolveCh
 import { resolveFightStyle, pickFleeHeading } from './fight-styles.js';
 import { isGone } from '../utils/phaser-alive.js';
 
+// Route-room preview re-asks per NPC (preload games), counted apart from the asks made at registration,
+// so a refused room is not asked for forever and a long route still gets its re-asks
+const ROUTE_ASK_LIMIT = 4;
 // A route walker plans his leg this long after swinging a shut door open: openDoor rebuilds the world grid 250 ms later.
-const ROUTE_ASK_LIMIT = 4;   // route-room preview asks per NPC (preload games), so a refused room is not asked for forever
 const ROUTE_LEAF_SETTLE_MS = 300;
 // A shut side door opens for a walker once he is this near its centre (he walks to the floor beside it first), so a
 // door never swings open across the room on its own
@@ -1014,7 +1016,7 @@ export class NPCBehavior {
      * asked from a dormant room (a preview must not cascade into more previews). With preload off it is the
      * plain speculative load, as before. Returns true when a request was started.
      */
-    _askRouteRoom(roomId) {
+    _askRouteRoom(roomId, reask = false) {
         if (!window.loadRoom || (window.rooms && window.rooms[roomId])) return false;
         const rp = window.roomPreload;
         let opts = { speculative: true };
@@ -1023,7 +1025,7 @@ export class NPCBehavior {
             if (rp.routeBudgetOpen && !rp.routeBudgetOpen()) return false;
             opts = { preview: true };
             this._routeAskGen = rp.reachGeneration?.();
-            this._routeAsks = (this._routeAsks || 0) + 1;
+            if (reask) this._routeAsks = (this._routeAsks || 0) + 1;
         }
         window.loadRoom(roomId, opts).catch(err => {
             console.warn(`⚠️ Failed to pre-load room ${roomId}:`, err);
@@ -1037,7 +1039,7 @@ export class NPCBehavior {
         if (!rp?.enabled?.() || (this._routeAsks || 0) >= ROUTE_ASK_LIMIT) return false;
         if (this._routeAskGen !== undefined && this._routeAskGen === rp.reachGeneration?.()) return false;
         if (window.gameScenario?.rooms?.[roomId]?.locked) return false;
-        return this._askRouteRoom(roomId);
+        return this._askRouteRoom(roomId, true);
     }
 
     /**

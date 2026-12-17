@@ -347,3 +347,20 @@ test('S5: with preload off a speculative load makes one plain request and no pre
     await silent(() => h.loadRoom('vault', { preview: true }));
     assert.deepEqual(h.calls.fetch, ['/break_escape/games/9/room/kitchen']);
 });
+
+test('S5 R2 m5: a room built by a route NPC ask ({ preview: true }) stays dormant and unpromoted, off the player\'s current room, until the first-entry handshake', async () => {
+    const h = build();
+    await silent(() => h.loadRoom('kitchen', { preview: true }));
+    const rp = h.win.roomPreload;
+    assert.equal(rp.isDormant('kitchen'), true, 'parked dormant');
+    assert.equal(rp.isUnpromoted('kitchen'), true, 'the server has not promoted it');
+    assert.equal(h.win.rooms.kitchen.dormant, true);
+    assert.equal(h.win.rooms.kitchen.unpromoted, true);
+    assert.equal(h.win.rooms.kitchen.routeRoom, undefined, 'an open room is not a route room');
+    assert.equal(h.current(), 'hub', 'the player\'s room is untouched');
+    assert.deepEqual(h.calls.reveal, [['kitchen', { setCurrent: false }]]);
+    // The player's first entry: the server promotes it and the room is confirmed
+    rp.noteHandshake('kitchen', { success: true });
+    assert.equal(rp.isUnpromoted('kitchen'), false);
+    assert.equal(h.win.rooms.kitchen.unpromoted, undefined);
+});
