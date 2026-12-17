@@ -8,8 +8,11 @@
 VAR hub_quiet = false
 // Set after the first meeting, so a reload does not replay the greeting.
 VAR met_player = false
+// Synced scenario global (office-life delta 6.2): set when the player has hit anyone on the floor.
+VAR floor_staff_upset = false
 
 === start ===
+{floor_staff_upset: -> upset}
 ~ hub_quiet = true
 {met_player:
     ~ hub_quiet = false
@@ -19,7 +22,14 @@ VAR met_player = false
 Tomasz Wisniewski: Sorry, I am in the middle of a ticket. How can I help?
 -> hub
 
+=== upset ===
+Tomasz Wisniewski: Please keep away from me.
+~ hub_quiet = true
+#exit_conversation
+-> hub
+
 === hub ===
+{floor_staff_upset and not hub_quiet: -> upset}
 {hub_quiet:
     ~ hub_quiet = false
 - else:

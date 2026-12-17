@@ -21,6 +21,7 @@ VAR oduya_tide_noted = false
 // Personal-quest (S7d): the server answers the hand-in through _handed / _revealed; the client writes _refused.
 // _beaten / _wronged are server-written at the accusation settle (a cultist -> beaten, else -> wronged).
 VAR pq_ded_l_oduya_handed = false
+VAR oduya_ready_noted = false // the one-line acknowledgement once both steps are ticked and the hand-in is open
 VAR pq_ded_l_oduya_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
 VAR pq_ded_l_oduya_early = false // Synced scenario global: the quest item is held but a step is still open (PQ S8 m2)
 VAR pq_ded_l_oduya_revealed = false
@@ -120,6 +121,10 @@ Delphine Oduya: While you're here, a favour? Someone's posting sale notices in m
 -> hub.topics
 
 === hub ===
+{ pq_ded_l_oduya_ready and not pq_ded_l_oduya_handed and not oduya_ready_noted and not oduya_done():
+    ~ oduya_ready_noted = true
+    Delphine Oduya: You have the trace, then. Good. Show me when you're ready.
+}
 { ded_hs_struck and not lodge_nar_hs_struck:
     ~ lodge_nar_hs_struck = true
     Narrator: What you'd been told didn't match what you'd found. Someone had been wrong, or lying.

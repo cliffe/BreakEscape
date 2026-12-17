@@ -76,7 +76,7 @@ VAR nightshade_scene_opened = false
 
 === start ===
 { fate_decided: -> after_choice }
-{ held_at_choice: -> the_choice }
+{ held_at_choice: -> the_choice.again }
 { nightshade_scene_opened: -> hub }
 #complete_task:confront_nightshade
 Narrator: The interrogation room records everything. Nightshade stands at the table with both hands flat on it. He doesn't sit.
@@ -230,6 +230,15 @@ Narrator: The disposition screen behind you takes one entry per detainee, and {n
 Narrator: Once it is entered, the case closes. Anything else in the building, finish it first.
 Narrator: A court keeps him honest and learns nothing more from him. A leash keeps him talking, and keeps a man who sold two of your colleagues inside SAFETYNET.
 Agent 0x47 'Nightshade': So. What does SAFETYNET do with a man who thinks he was right?
+-> options
+
+// Re-entry after "Not yet": one line, the warning kept, then the choices. The full
+// narration above plays only the first time.
+= again
+Narrator: The disposition screen is waiting, and so is Nightshade. Once it is entered, the case closes.
+-> options
+
+= options
 + [No deals. The police get the file. You answer for those two names in court. #ending_check]
     #complete_task:decide_the_fate
     ~ held_at_choice = false
@@ -252,7 +261,7 @@ Agent 0x47 'Nightshade': So. What does SAFETYNET do with a man who thinks he was
     ~ held_at_choice = true
     Agent 0x47 'Nightshade': Of course. I am not going anywhere. Come back when you are ready.
     #exit_conversation
-    -> the_choice
+    -> the_choice.again
 
 // PASS 2 playtest D1 found End Conversation ignoring disableClose; the engine
 // now hides it (base-minigame.js), so only a reload can interrupt the scene.

@@ -23,6 +23,7 @@ EXTERNAL se_influence(delta, reason)
 // hand-in landed, else the refusal code). The #quest tag sits on a Narrator line, so the branch below is read
 // only after the answer is in (L7).
 VAR pq_ded_l_hargreaves_handed = false // server-written (hand-in landed)
+VAR hargreaves_ready_noted = false // the one-line acknowledgement once both steps are ticked and the hand-in is open
 VAR pq_ded_l_hargreaves_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
 VAR pq_ded_l_hargreaves_early = false // Synced scenario global: the quest item is held but a step is still open (PQ S8 m2)
 VAR pq_ded_l_hargreaves_revealed = false // server-written (role surfaces here only, after the public act)
@@ -127,6 +128,10 @@ Mei Lin Hargreaves: I always use a date that matters to me for the PIN, and I ca
 -> hub.topics
 
 === hub ===
+{ pq_ded_l_hargreaves_ready and not pq_ded_l_hargreaves_handed and not hargreaves_ready_noted and not hargreaves_done():
+    ~ hargreaves_ready_noted = true
+    Mei Lin Hargreaves: Oh, you've got my phone! Give it back whenever you're ready.
+}
 { ded_hs_struck and not lodge_nar_hs_struck:
     ~ lodge_nar_hs_struck = true
     Narrator: What you'd been told didn't match what you'd found. Someone had been wrong, or lying.

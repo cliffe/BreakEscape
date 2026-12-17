@@ -92,6 +92,10 @@ function harness({ slowDelay = 0 } = {}) {
     mg._pushSetGlobalsToStory = method('_pushSetGlobalsToStory', deps, false);
     mg._isGatedGiveTag = method('_isGatedGiveTag', deps, false);
     mg._withholdIfUndelivered = method('_withholdIfUndelivered', deps, false);
+    // E5: a step's presentation tags (complete_task, an ungated give...) are filed under its line
+    mg._deferLineTags = method('_deferLineTags', deps, false);
+    mg._fileLineTags = method('_fileLineTags', deps, false);
+    mg._runLineTags = method('_runLineTags', deps, false);
     mg.npcManager = { getNPC: () => ({ itemsHeld: [] }) };   // no gated entries: gives stay fire-and-forget
     mg.continueStory = method('continueStory', deps);
     mg.handleChoice = method('handleChoice', deps);
@@ -139,9 +143,12 @@ test('give_item is a slow tag: a set_global after it, on the next line, does not
     ] });
     await mg.continueStory();
     assert.deepEqual(mg.presented[0].messages, ['Here.', 'Got it.']);
-    assert.deepEqual(applied, ['set_global:got:true'], 'give_item still pending');
+    // E5: an ungated give is a presentation tag now: it rides with its line ("Here.") and lands when
+    // _presentOutput has shown it, not while ink is read. The set_global still ran, so line 2 saw it.
+    assert.deepEqual(applied, ['set_global:got:true'], 'give_item waits for its line');
+    assert.deepEqual(mg.presented[0].opts.lineTags, { 0: ['give_item:key'] });
     await new Promise(r => setTimeout(r, 40));
-    assert.deepEqual(applied, ['set_global:got:true', 'give_item:key'], 'then it lands, once');
+    assert.deepEqual(applied, ['set_global:got:true'], 'and is not run by the read loop later either');
 });
 
 test('a tag that closes the phone mid-batch: the rest of the lines are kept and no tag runs twice', async () => {

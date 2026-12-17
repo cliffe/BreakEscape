@@ -29,6 +29,7 @@ EXTERNAL se_influence(delta, reason)
 VAR helpdesk_lodge_desk_result = "" // Synced scenario global (written by the browser when the lodge desk form closes)
 VAR quayle_login_noted = false
 VAR pq_ded_l_quayle_handed = false // server-written (hand-in landed)
+VAR quayle_ready_noted = false // the one-line acknowledgement once both steps are ticked and the hand-in is open
 VAR pq_ded_l_quayle_ready = false // Synced scenario global: both quest steps ticked and the item held (set before the chat opens)
 VAR pq_ded_l_quayle_early = false // Synced scenario global: the quest item is held but a step is still open (PQ S8 m2)
 VAR pq_ded_l_quayle_revealed = false // server-written (role surfaces here only, after the public act)
@@ -77,6 +78,7 @@ VAR quayle_went_cold = false // This conversation only: a push just took her to 
 VAR se_intel_lodge_quayle_have_1 = false // Synced scenario global
 VAR se_intel_lodge_quayle_b = false // Synced scenario global (the B cell: her wave tattoo, DL18 npc route)
 VAR quayle_met = false
+VAR quayle_early_told = false // The open-step line is said once per game
 VAR lodge_lure_gossip_heard = false // Synced scenario global (M2: one shared once-only flag for the three bystanders)
 VAR quayle_caught = false
 // Ask-about (ASK_ABOUT_PLAN): ask the others about each other; a success gives one lead tip.
@@ -132,6 +134,10 @@ Prof. Harriet Quayle: While you're here, a favour? My slides are locked on the l
 -> hub.topics
 
 === hub ===
+{ pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed and not quayle_ready_noted and not quayle_done():
+    ~ quayle_ready_noted = true
+    Harriet Quayle: You have my slides, and the helpdesk has reset my password. That's all I asked. Hand them over whenever you like.
+}
 { ded_hs_struck and not lodge_nar_hs_struck:
     ~ lodge_nar_hs_struck = true
     Narrator: What you'd been told didn't match what you'd found. Someone had been wrong, or lying.
@@ -229,7 +235,7 @@ Prof. Harriet Quayle: While you're here, a favour? My slides are locked on the l
 + {helpdesk_lodge_desk_result == "granted" and not quayle_login_noted and not pq_ded_l_quayle_handed} [Did you get into your laptop?] -> quayle_login
 + {not quayle_bag} [What's in the handbag?] -> quayle_bag
 + {pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed and not quayle_done()} [I've brought your slides.] -> quayle_hand_over
-+ {pq_ded_l_quayle_early and not pq_ded_l_quayle_handed and not quayle_done()} [I've brought your slides.] -> quayle_early
++ {pq_ded_l_quayle_early and not quayle_early_told and not pq_ded_l_quayle_handed and not quayle_done()} [I've brought your slides.] -> quayle_early
 + [I'll let you get back to your book.] -> quayle_leave
 
 === quayle_talk_lecture ===
@@ -383,7 +389,9 @@ Prof. Harriet Quayle: My handbag is my own affair, and the committee's at a pinc
 // Narrator line, so the branch below is read only after the answer is in (L7).
 === quayle_early ===
 // PQ S8 m2: the item is held but a step is open. No hint of guilt, only what the casebook shows.
-Narrator: You hold it, but a step is still open. The casebook's Quests page shows which.
+// The slides sit in the lectern cupboard, so holding them means the cupboard step is done: the open step is the helpdesk reset.
+~ quayle_early_told = true
+Narrator: You have the slides, but one step is still open: her password has not been reset through the helpdesk. The Quests page ticks it when it is.
 -> hub.topics
 
 === quayle_hand_over ===

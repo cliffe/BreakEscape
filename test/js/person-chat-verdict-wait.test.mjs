@@ -12,6 +12,8 @@ import { dirname, join } from 'node:path';
 const here = dirname(fileURLToPath(import.meta.url));
 const src = readFileSync(join(here, '../../public/break_escape/js/minigames/person-chat/person-chat-minigame.js'), 'utf8');
 console.log = () => {};
+// E5: displayAccumulatedDialogue asks the toast hold to flush (window.flushHeldNotifications?.()) once a line's tags settle
+globalThis.window ??= {};
 
 function method(name, params) {
     const m = src.match(new RegExp(`\\n    ${name}\\(([^)]*)\\) \\{\\n([\\s\\S]*?)\\n    \\}\\n`));

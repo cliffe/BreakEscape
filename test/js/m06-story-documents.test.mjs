@@ -72,5 +72,6 @@ test('HaX minder mappings: old one stops once the fund is found, new one appende
   assert.equal(fresh.onceOnly, true);
   // Later slices append after it (S3 sweep wiring); it must still come after the mapping it complements.
   assert.ok(maps.indexOf(fresh) > maps.indexOf(old), 'appended after the old mapping');
-  assert.ok(maps.indexOf(fresh) >= maps.length - 20, 'still in the appended tail');
+  // 20 before the office-life delta, which appended twelve more (DELTA_PLAN 4.1).
+  assert.ok(maps.indexOf(fresh) >= maps.length - 32, 'still in the appended tail');
 });
