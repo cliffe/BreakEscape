@@ -2029,8 +2029,7 @@ export default class NPCManager {
     }
     const ids = [...this.npcs.entries()].filter(([id, n]) => n?.roomId === roomId && !keepIds.has(id)).map(([id]) => id);
     for (const id of ids) {
-      this._dormantHeld?.delete(id);
-      // R3 m2: a delayMs state effect pending on the discarded NPC runs now (its agency half is held and dropped here)
+      // R3 m2: a delayMs state effect pending on the discarded NPC runs now (its agency half is held, then dropped just below)
       for (const run of [...(this._delayedNow?.get(id)?.values() || [])]) {
         try { run(); } catch (e) { console.error('[NPCManager] pending effect on discard failed:', e); }
       }

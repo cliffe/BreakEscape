@@ -213,3 +213,141 @@ test('noteHandshake: a real answer clears unpromoted and the cached unlock answe
     rp.noteHandshake('b', { success: true, preview: true, promoted: true });
     assert.equal(rp.isUnpromoted('b'), false, 'a promoted preview does not mark it');
 });
+
+// ---- S3b R1 fixes ----------------------------------------------------------
+
+test('M1: the three gate open events wake the dormant room behind the gate, inert or not', () => {
+    for (const ev of ['door_gate_opened', 'door_gate_player_opened', 'door_gate_exit_opened']) {
+        for (const extra of [{}, { inert: true }]) {
+            const { win, d, wake } = world();
+            wake.install();
+            win.eventDispatcher.emit(ev, { roomId: 'a', connectedRoom: 'b', direction: 'north', ...extra });
+            assert.equal(d.isAwake('b'), true, `${ev} ${JSON.stringify(extra)} wakes b`);
+            assert.equal(d.isDormant('c'), true, 'and only the room behind this gate');
+        }
+    }
+});
+
+test('M1: a gate event from a dormant side wakes nothing, and with preload off nothing is subscribed', () => {
+    const { win, d, wake } = world();
+    wake.install();
+    win.eventDispatcher.emit('door_gate_player_opened', { roomId: 'b', connectedRoom: 'c' });
+    assert.equal(d.isDormant('b') && d.isDormant('c'), true);
+    const off = world();
+    off.win.roomPreload.enabled = () => false;
+    assert.equal(off.wake.install(), false);
+    off.win.eventDispatcher.emit('door_gate_opened', { roomId: 'a', connectedRoom: 'b' });
+    assert.equal(off.d.isDormant('b'), true);
+});
+
+test('m1: interactions in a room wait for the answer; the fast path is never blocked', async () => {
+    let resolve;
+    const { fe, win } = entryWorld({ send: () => new Promise((r) => { resolve = r; }) });
+    assert.equal(fe.blocksInteraction('x'), false, 'nothing pending: not blocked');
+    fe.holdEntry('x');
+    await flush();
+    assert.equal(fe.blocksInteraction('x'), true, 'blocked while the handshake is in flight');
+    assert.equal(fe.blocksInteraction('y'), false, 'another room is not');
+    assert.equal(fe.blocksSprite({ roomId: 'x' }), true);
+    assert.equal(fe.blocksSprite({ roomId: 'y' }), false);
+    assert.equal(fe.blocksSprite({ npcId: 'n1' }), false, 'no behaviour found: not blocked');
+    win.npcBehaviorManager = { getBehavior: () => ({ roomId: 'x' }) };
+    assert.equal(fe.blocksSprite({ npcId: 'n1' }), true, 'an NPC sprite is placed by its behaviour room');
+    resolve({ success: true });
+    await flush();
+    assert.equal(fe.blocksInteraction('x'), false, 'released once confirmed');
+});
+
+test('m1: preload off blocks nothing', async () => {
+    const { fe, win } = entryWorld({ send: () => new Promise(() => {}) });
+    fe.holdEntry('x');
+    await flush();
+    win.roomPreload.enabled = () => false;
+    assert.equal(fe.blocksInteraction('x'), false);
+});
+
+test('m1: after a total failure the room stays blocked, and the next click retries once, not three times a tick', async () => {
+    const calls = [];
+    let ok = false;
+    const { fe, m, win } = entryWorld({ send: (id) => { calls.push(id); return ok ? Promise.resolve({ success: true }) : new Promise(() => {}); } });
+    fe.holdEntry('x');
+    await flush();
+    for (let i = 0; i < 3; i++) { m.fire(i); await flush(); }
+    assert.equal(calls.length, 3);
+    assert.deepEqual(fe.failedRooms(), ['x']);
+    assert.equal(fe.holdEntry('x'), false, 'the player is let in');
+    // The first blocked click starts one fresh handshake; clicks while it runs add no attempts
+    assert.equal(fe.blocksInteraction('x'), true);
+    await flush();
+    assert.equal(calls.length, 4);
+    for (let i = 0; i < 5; i++) assert.equal(fe.blocksInteraction('x'), true);
+    await flush();
+    assert.equal(calls.length, 4, 'single-flight: no extra attempts per tick');
+    ok = true;
+    m.fire(3); await flush();   // the fourth attempt times out, the retry within the same handshake answers
+    assert.equal(calls.length, 5);
+    assert.deepEqual(fe.failedRooms(), []);
+    assert.equal(fe.blocksInteraction('x'), false, 'confirmed: interactions come back');
+    assert.equal(win.firstEntryFailed, 1);
+});
+
+test('m1: a failed room is also retried by the next crossing (onLeave clears the failed mark)', async () => {
+    const { fe, m } = entryWorld({ send: () => new Promise(() => {}) });
+    fe.holdEntry('x'); await flush();
+    for (let i = 0; i < 3; i++) { m.fire(i); await flush(); }
+    fe.onLeave('x');
+    assert.equal(fe.holdEntry('x'), true, 'the next crossing asks again');
+});
+
+test('m1: a 403 on an update re-runs the handshake once per stay, and never blocks the room', async () => {
+    const calls = [];
+    const { fe, win } = entryWorld({ unpromoted: false, send: async (id) => { calls.push(id); return { success: false }; } });
+    win.rooms.x.unpromoted = undefined;
+    assert.equal(fe.onRefused('x'), true);
+    assert.equal(fe.blocksInteraction('x'), false, 'a 403-triggered re-run is soft: the player keeps using the room');
+    await flush();
+    assert.equal(calls.length, 3);
+    assert.equal(fe.stats().softFailed, 1);
+    assert.deepEqual(fe.failedRooms(), [], 'a soft failure does not mark the room failed');
+    assert.equal(win.firstEntryFailed, undefined);
+    assert.equal(fe.onRefused('x'), false, 'once per stay');
+    fe.onLeave('x');
+    assert.equal(fe.onRefused('x'), true, 'a new stay may re-run it');
+    win.roomPreload.enabled = () => false;
+    fe.onLeave('x');
+    assert.equal(fe.onRefused('x'), false, 'preload off: never');
+});
+
+test('m1: a 403 re-run that is confirmed clears unpromoted', async () => {
+    const { fe, win, cleared } = entryWorld({ send: async () => ({ success: true }) });
+    fe.onRefused('x');
+    await flush();
+    assert.deepEqual(cleared, ['x']);
+    assert.equal(win.rooms.x.unpromoted, undefined);
+});
+
+test('m3: a confirmed first entry does the client unlock bookkeeping the door path does', async () => {
+    const refusals = [];
+    const open = { doorProperties: { roomId: 'a', connectedRoom: 'x', locked: true } };
+    const gate = { doorProperties: { roomId: 'a', connectedRoom: 'x', locked: true } };
+    const other = { doorProperties: { roomId: 'a', connectedRoom: 'y', locked: true } };
+    const { fe, win } = entryWorld({ send: async () => ({ success: true }) });
+    win.rooms.a = { doorSprites: [open, gate, other] };
+    win.doorGates = { isGate: (s) => s === gate };
+    win.ApiClient = { clearRoomRefusal: (id) => refusals.push(id) };
+    fe.holdEntry('x');
+    await flush();
+    assert.equal(open.doorProperties.locked, false, 'the door into the room is unlocked client-side');
+    assert.equal(gate.doorProperties.locked, true, 'a gate is left to door-gates');
+    assert.equal(other.doorProperties.locked, true, 'other rooms are untouched');
+    assert.deepEqual(refusals, ['x'], 'the refusal memo for the room is cleared');
+});
+
+test('m7: with preload off holdEntry does nothing at all, not even the safety-net wake', () => {
+    const woken = [];
+    const { fe, win } = entryWorld({ unpromoted: false, send: async () => ({}) });
+    win.roomDormancy = { isDormant: () => true, wake: (id) => woken.push(id) };
+    win.roomPreload.enabled = () => false;
+    assert.equal(fe.holdEntry('x'), false);
+    assert.deepEqual(woken, []);
+});

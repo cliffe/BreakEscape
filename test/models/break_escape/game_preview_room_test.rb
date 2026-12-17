@@ -73,11 +73,11 @@ module BreakEscape
       refute build(scenario, %w[office]).previewable_room?('corridor')
     end
 
-    test 'lodge: the foyer previews from the porch side, and the porch not from the foyer side alone' do
+    test 'lodge: a gate declared only on the foyer door blocks the edge from both sides' do
       game = build(RoomPreviewScenario.lodge, %w[quay porch])
       assert game.previewable_room?('porch'), 'reached rooms are previewable'
-      assert game.previewable_room?('foyer'), 'porch -> foyer is a plain preview edge'
-      assert game.previewable_room?('hall')
+      refute game.previewable_room?('foyer'), 'the gate sits on the foyer side only; porch -> foyer is still gated'
+      refute game.previewable_room?('hall'), 'the hall is only reachable through the gated foyer'
       refute game.previewable_room?('lodge_office'), 'the locked office is not crossed'
 
       from_foyer = build(RoomPreviewScenario.lodge, %w[quay foyer])
@@ -85,7 +85,15 @@ module BreakEscape
       assert from_foyer.previewable_room?('hall')
     end
 
-    test 'a gate secures only the room its door leads into: it does not block a walk through the far side' do
+    test 'a gate on the target room side alone blocks the preview edge' do
+      scenario = RoomPreviewScenario.lodge
+      game = build(scenario, %w[quay porch])
+      assert game.preview_edge?('foyer', 'hall'), 'an ungated edge in the same scenario stays open'
+      refute game.preview_edge?('porch', 'foyer'), 'gate declared on the target (foyer) door'
+      refute game.preview_edge?('foyer', 'porch'), 'gate declared on the from-room door'
+    end
+
+    test 'a gate on a door of the far side does not block a walk that never crosses it' do
       game = build(RoomPreviewScenario.lodge, %w[quay hall])
       assert game.previewable_room?('foyer')
       refute game.previewable_room?('porch'), 'foyer -> porch is gated, so a reached hall does not preview it'

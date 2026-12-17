@@ -50,17 +50,35 @@ export function createFirstEntry({ win = globalThis.window, timeoutMs = HANDSHAK
     // A handshake answer counts when it is a real unlock (not a preview echo)
     const confirmed = (resp) => !!resp && resp.success !== false && resp.preview !== true;
 
+    // The client-side half of doors.js unlockDoor (what unlockTarget does for a door), minus the opening and the
+    // door_unlocked event: the player already walked through. The room is loaded, so no roomData is cached.
+    function unlockBookkeeping(roomId) {
+        try {
+            for (const r of Object.values(win.rooms || {})) {
+                for (const d of r?.doorSprites || []) {
+                    const p = d?.doorProperties;
+                    if (p && p.connectedRoom === roomId && p.locked !== false && !win.doorGates?.isGate?.(d)) p.locked = false;
+                }
+            }
+            (win.ApiClient || win.APIClient)?.clearRoomRefusal?.(roomId);
+        } catch (e) { /* bookkeeping only */ }
+    }
+
+    const refusedOnce = new Set();  // rooms a 403 already re-ran the handshake for since the player last left
+
     async function begin(roomId, rec) {
         let ok = false;
         for (let i = 0; i < ATTEMPTS && !ok; i++) {
             const resp = await attempt(roomId);
-            if (confirmed(resp)) { ok = true; preload()?.noteHandshake?.(roomId, resp); }
+            if (confirmed(resp)) { ok = true; preload()?.noteHandshake?.(roomId, resp); unlockBookkeeping(roomId); }
         }
         if (ok) {
             stats.ok += 1;
             preload()?.clearUnpromoted?.(roomId);
             const room = win.rooms?.[roomId];
             if (room) delete room.unpromoted;
+        } else if (rec.soft) {
+            stats.softFailed = (stats.softFailed || 0) + 1;   // a 403 may have another cause: no block, no warning
         } else {
             stats.failed += 1;
             failedRooms.add(roomId);
@@ -77,11 +95,12 @@ export function createFirstEntry({ win = globalThis.window, timeoutMs = HANDSHAK
          */
         holdEntry(roomId) {
             if (!roomId) return false;
+            // Preload off: nothing is dormant or pending, so nothing here runs
+            if (!preload()?.enabled?.()) return false;
             // Safety net: a room under the player's feet is never left filtered
             if (win.roomDormancy?.isDormant?.(roomId)) win.roomDormancy.wake(roomId, { by: 'player' });
             // The player moved on: a pending handshake for another room no longer holds anything
             for (const [id, rec] of pending) if (id !== roomId) { rec.cancelled = true; }
-            if (!preload()?.enabled?.()) return false;
             const room = win.rooms?.[roomId];
             if (!room) return false;
             if (room.routeRoom) { if (room.unpromoted) { stats.skippedRoute += 1; delete room.unpromoted; preload()?.clearUnpromoted?.(roomId); } return false; }
@@ -98,14 +117,55 @@ export function createFirstEntry({ win = globalThis.window, timeoutMs = HANDSHAK
         onLeave(prev) {
             if (!prev) return;
             failedRooms.delete(prev);
+            refusedOnce.delete(prev);
             const rec = pending.get(prev);
             if (rec) rec.cancelled = true;
+        },
+        /**
+         * True while the player may not use things in `roomId`: its first-entry handshake is in flight, or
+         * all attempts failed (plan 3.4: interactions stay off until the server confirms). Movement is never
+         * affected. A room that was confirmed (the normal, fast case) is never blocked, and with preload off
+         * nothing is. A failed room starts one fresh handshake, so the next click works once it answers.
+         */
+        blocksInteraction(roomId) {
+            if (!roomId || !preload()?.enabled?.()) return false;
+            const live = pending.get(roomId);
+            if (live) return !live.soft;   // a 403-triggered re-run (soft) never blocks a room the player was let into
+            if (!failedRooms.has(roomId)) return false;
+            failedRooms.delete(roomId);
+            const rec = { cancelled: false };
+            pending.set(roomId, rec);
+            begin(roomId, rec);
+            return true;
+        },
+        /** The sprite's room (objects carry roomId; an NPC sprite is looked up by its behaviour). */
+        spriteRoom(sprite) {
+            if (!sprite) return null;
+            return sprite.roomId || (sprite.npcId ? win.npcBehaviorManager?.getBehavior?.(sprite.npcId)?.roomId : null) || null;
+        },
+        blocksSprite(sprite) {
+            return this.blocksInteraction(this.spriteRoom(sprite));
+        },
+        /**
+         * The server answered 403 on an update in `roomId` (the room may not be promoted): run the handshake
+         * again, once per stay in the room.
+         */
+        onRefused(roomId) {
+            if (!roomId || !preload()?.enabled?.()) return false;
+            if (pending.has(roomId) || refusedOnce.has(roomId)) return false;
+            if (win.rooms?.[roomId]?.routeRoom) return false;
+            refusedOnce.add(roomId);
+            failedRooms.delete(roomId);
+            const rec = { cancelled: false, soft: true };
+            pending.set(roomId, rec);
+            begin(roomId, rec);
+            return true;
         },
         isAwaiting: (roomId) => pending.has(roomId) && !pending.get(roomId).cancelled,
         pendingRooms: () => [...pending.keys()],
         failedRooms: () => [...failedRooms],
         stats: () => ({ ...stats }),
-        reset() { pending.clear(); failedRooms.clear(); }
+        reset() { pending.clear(); failedRooms.clear(); refusedOnce.clear(); }
     };
 }
 
@@ -161,6 +221,11 @@ export function createRoomWake({ win = globalThis.window } = {}) {
         d.on?.('door_opened', onDoorOpened);
         d.on?.('door_opened_by_npc', onDoorOpened);
         d.on?.('outdoor_join_opened', onDoorOpened);
+        // Gates never go through doors.js openDoor (door-gates.js), so their open events wake too. An
+        // inert gate (activeIf off) is an ordinary doorway that opens for one hold, so it counts.
+        d.on?.('door_gate_opened', onDoorOpened);
+        d.on?.('door_gate_player_opened', onDoorOpened);
+        d.on?.('door_gate_exit_opened', onDoorOpened);
         return true;
     }
 

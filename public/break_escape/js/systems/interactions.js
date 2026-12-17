@@ -939,6 +939,9 @@ export function handleObjectInteraction(sprite) {
         return;
     }
 
+    // Room preload S3b: nothing in a room is usable until the server has confirmed the player's entry (room-wake.js; never true with preload off)
+    if (window.firstEntry?.blocksSprite?.(sprite)) return;
+
     // the info label latches off the object a minigame opens from (ui/info-label.js)
     window.noteInteractionSource?.(sprite);
 
@@ -2526,6 +2529,9 @@ export function tryInteractWithNPC(npcSprite) {
     if (!player) {
         return false;
     }
+
+    // Room preload S3b: no talk in a room the server has not confirmed yet (never true with preload off)
+    if (window.firstEntry?.blocksSprite?.(npcSprite)) return false;
 
     // A person walking out (systems/npc-walk.js) is leaving: no talk, and no claim of one (a hostile one still gets the punch below). Every caller is the
     // player's own tap, pick or E (game.js, this file, the bench wrapper), so no scripted start is affected.

@@ -145,6 +145,36 @@ module BreakEscape
       assert_response :success
     end
 
+    test 'a non-door target with the opener flag answers exactly as without it, and never as a preview' do
+      game = build(unlocked: %w[office corridor])
+      post unlock_game_url(game), params: { targetType: 'object', targetId: 'corridor_board', method: 'unlocked',
+                                            opener: 'npc', npcId: 'pat' }, as: :json
+      with_opener = [response.status, JSON.parse(response.body)]
+      refute with_opener[1].key?('preview')
+      twin = build(unlocked: %w[office corridor])
+      post unlock_game_url(twin), params: { targetType: 'object', targetId: 'corridor_board', method: 'unlocked' }, as: :json
+      assert_equal [response.status, JSON.parse(response.body)], with_opener
+    end
+
+    test 'an opener value other than npc is the player path: it promotes' do
+      game = build
+      open_door(game, 'corridor', opener: 'player', npcId: 'pat')
+      assert_response :success
+      refute JSON.parse(response.body).key?('preview')
+      assert_includes game.reload.player_state['unlockedRooms'], 'corridor'
+    end
+
+    test 'a gate on either side of the door keeps the opener off the preview path (eh_lodge shape)' do
+      game = create_access_game(
+        mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
+        scenario: RoomPreviewScenario.lodge,
+        player_state: { 'currentRoom' => 'quay', 'unlockedRooms' => %w[quay porch] }
+      )
+      refute game.previewable_room?('foyer'), 'precondition: the gate sits on the foyer door only'
+      open_door(game, 'foyer', opener: 'npc', npcId: 'pat')
+      refute JSON.parse(response.body).key?('preview'), 'a gated edge is never answered as a preview'
+    end
+
     test 'a locked door with the opener flag is untouched: wrong key still refused' do
       game = build(unlocked: %w[office corridor])
       post unlock_game_url(game), params: { targetType: 'door', targetId: 'store', method: 'key', attempt: 'wrong', opener: 'npc', npcId: 'pat' }, as: :json

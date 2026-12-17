@@ -713,8 +713,8 @@ module BreakEscape
     # The walk steps from a room Y to a neighbour X only when the edge X -> Y is a preview edge,
     # meaning Y is open, has no secondStep, and no gate on the door from X toward Y secures Y.
     # Starting at the target and stepping outward, this asks "could a reached room preview this
-    # one?", so the lodge porch (gated from the foyer side) is not previewable from the foyer
-    # alone, while the foyer is previewable from the porch.
+    # one?". A gate on a door of either room of the edge blocks it, so in the lodge neither the
+    # porch from the foyer nor the foyer from the porch previews.
     def previewable_room?(room_id, override: false)
       return false unless room_preload_enabled?(override)
       return false unless room_id.is_a?(String) && room_data(room_id).is_a?(Hash)
@@ -755,12 +755,18 @@ module BreakEscape
       return false if room_second_step?(to_id)
       return false if to['locked'] && !room_unlocked?(to_id) && !awareness_world_room?(to_id) && !in_npc_route_room?(to_id)
 
-      from = room_data(from_id)
-      doors = from.is_a?(Hash) && from['doors'].is_a?(Array) ? from['doors'] : []
-      doors.none? do |door|
-        # Any gate object counts, even one with an empty openFor (eh_lodge bars the porch from the
-        # foyer side that way: gate_for_connected_room would skip it).
-        door.is_a?(Hash) && door['connectedRoom'] == to_id && door['gate'].is_a?(Hash)
+      # A gate declared on either room's door of the edge blocks it (the gate may sit on the far
+      # room's door: eh_lodge's foyer door to the porch).
+      !edge_door_gated?(from_id, to_id) && !edge_door_gated?(to_id, from_id)
+    end
+
+    # True when a door of `room_id` leading to `other_id` carries a gate object. Any gate object
+    # counts, even one with an empty openFor (gate_for_connected_room would skip it).
+    def edge_door_gated?(room_id, other_id)
+      room = room_data(room_id)
+      doors = room.is_a?(Hash) && room['doors'].is_a?(Array) ? room['doors'] : []
+      doors.any? do |door|
+        door.is_a?(Hash) && door['connectedRoom'] == other_id && door['gate'].is_a?(Hash)
       end
     end
 
