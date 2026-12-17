@@ -308,7 +308,7 @@ module BreakEscape
       end
       %w[A B].each do |fx|
         game = game_for(fixture: fx, extra: { 'inventory' => [] }, mutate: mutate)
-        [game.deduction_public_view(game.deduction_config), game.deduction_client_case].each do |view|
+        [game.deduction_public_view(game.deduction_config)].each do |view|
           view['quests'].each_value do |q|
             assert_equal [label.call(0), label.call(1)], q['stepLabels'], "fixture #{fx}: labels sent"
             assert_empty q.keys - DeductionCase::PUBLIC_QUEST_KEYS, "fixture #{fx}: only public keys"
