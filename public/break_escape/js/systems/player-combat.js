@@ -1238,11 +1238,14 @@ export class PlayerCombat {
     const push = () => {
       if (!npcSprite || isGone(npcSprite) || !window.player) return;
       const kb = punchKnockbackFor(window.gameScenario);
+      // Push away from the NPC's reach point (sprite y + _reachDy, 0 for 80 px sprites), as the landing in npc-combat.js does:
+      // the source y is shifted by the same amount, so the push direction is reach point minus player.
+      const srcY = window.player.y - (npcSprite._reachDy || 0);
       if (mode === 'break') {
         const strength = Math.min(kb ? kb.strength : 120, 120); // a short push
-        applyKnockback(npcSprite, window.player.x, window.player.y, strength, kb ? kb.duration : 250);
-      } else if (kb) applyKnockback(npcSprite, window.player.x, window.player.y, kb.strength, kb.duration);
-      else applyKnockback(npcSprite, window.player.x, window.player.y);
+        applyKnockback(npcSprite, window.player.x, srcY, strength, kb ? kb.duration : 250);
+      } else if (kb) applyKnockback(npcSprite, window.player.x, srcY, kb.strength, kb.duration);
+      else applyKnockback(npcSprite, window.player.x, srcY);
     };
     const pushes = !!npcSprite && !isKO && mode !== 'flash';
     if (npcSprite && !isKO) {
