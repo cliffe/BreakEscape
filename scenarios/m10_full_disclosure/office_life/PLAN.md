@@ -2,6 +2,8 @@
 
 Branch `plan/ol-m10`, base main `3e00651a8`. Inputs: `BASELINE.md`, the mission-office-life skill and its references, m05's `office_life/PLAN.md` (the nearest shape). Line numbers are in `scenarios/m10_full_disclosure/scenario.json.erb` unless another file is named; engine paths are under `public/break_escape/js/`. **Estimate** marks a figure not yet measured; the build measures each one and writes it in as **measured**.
 
+> **Superseded in part (17 Dec 2026):** the live scenario sets `"officePresets": true` (section 3 below says it does not) and, since the office-life delta, `roomTone: true` with the server profile on `server_hall` and `power_room`. The current plan is `DELTA_PLAN.md`; status is in `DELTA_HANDOVER.md`.
+
 ## 0. Preconditions for the build
 
 | Precondition | State |

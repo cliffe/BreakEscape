@@ -1,5 +1,7 @@
 # m10 office life: spoken lines (slice A)
 
+Changed since (17 Dec 2026): Darren's first pool line is now "Fuel's good for the night. Probably.", and two upset lines were added (`darren_upset`, `sofia_upset`). See `DELTA_SPOKEN_LINES.md`.
+
 Length is the spoken text without the speaker prefix. Pool and exchange lines are capped at 40 characters by the validator (`scripts/validate_npc_needs.rb:715`, `:940`). Every line is within the cap.
 
 | Speaker | Kind | Where | Chars | Text |
