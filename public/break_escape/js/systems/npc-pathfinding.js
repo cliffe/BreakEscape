@@ -984,7 +984,7 @@ export class NPCPathfindingManager {
      * Find the nearest walkable cell in the world grid to a world position.
      * Returns the Euclidean-closest walkable cell, or null if none within maxRadius.
      */
-    findNearestWalkableWorldCell(worldX, worldY, maxRadius = 8, { avoidSeated = false } = {}) {
+    findNearestWalkableWorldCell(worldX, worldY, maxRadius = 8, { avoidSeated = false, accept = null } = {}) {
         if (!this.worldGrid || !this.worldGridBounds) return null;
         const { minX, minY, cols, rows, step } = this.worldGridBounds;
 
@@ -993,7 +993,9 @@ export class NPCPathfindingManager {
         // avoidSeated: the live grid leaves seated chairs out, so a goal snap marks their cells
         // blocked itself and moves a goal off someone's seat (sims tidy R1 m3)
         const seated = avoidSeated ? seatedBodyCellKeys(seatedAvoidBodies(), this.worldGridBounds) : null;
-        const open = (cx, cy) => this.worldGrid[cy][cx] === 0 && !(seated && seated.has(`${cx},${cy}`));
+        // accept: an extra test on a cell centre ({x, y}); a refused cell is skipped like a blocked one
+        const open = (cx, cy) => this.worldGrid[cy][cx] === 0 && !(seated && seated.has(`${cx},${cy}`)) &&
+            (!accept || accept({ x: minX + cx * step + step / 2, y: minY + cy * step + step / 2 }));
 
         if (centerCY >= 0 && centerCY < rows && centerCX >= 0 && centerCX < cols &&
             open(centerCX, centerCY)) {
