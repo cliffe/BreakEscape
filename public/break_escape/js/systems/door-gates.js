@@ -1382,8 +1382,6 @@ export class DoorGates {
                 else this._guardWaitGap(g, now);
                 continue;
             }
-            if (this.playerHoldsDoorway(g)) continue;      // never shut on a player crossing
-            if (now < (g.playerHoldUntil || 0)) continue;  // clone-as-entry: hold open through the window
             if (g.exitArrivalUntil) {                      // click that loaded the room: wait for him to arrive
                 if (this.playerInDoorway(g)) {
                     g.exitArrivalUntil = 0;
@@ -1391,6 +1389,8 @@ export class DoorGates {
                 } else if (now < g.exitArrivalUntil) continue;
                 else g.exitArrivalUntil = 0;
             }
+            if (this.playerHoldsDoorway(g)) continue;      // never shut on a player crossing
+            if (now < (g.playerHoldUntil || 0)) continue;  // clone-as-entry: hold open through the window
             if (now < (g.exitHoldUntil || 0)) continue;    // leaving by a click: likewise
             if (this.npcInDoorway(g)) continue;            // never shut on a guard mid-crossing
             if (barred) { this.close(g, now); continue; }  // barred player: shut at once
