@@ -471,9 +471,9 @@ Meltdown. Passed up and confirmed.
 - scada_password_found:
     The password's in the listener capture in your inventory.
 - elena_outcome == "fled" or elena_ko:
-    Elena can't help now, but their listener gives it out.
+    Elena can't help now, but the listener on the attack host gives it out.
 - else:
-    Elena knows the password, and their listener gives it out.
+    Elena knows the password, and the listener on the attack host gives it out.
 }
 ->->
 
