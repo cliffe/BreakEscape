@@ -310,10 +310,12 @@ async function runTextChat(page) {
     report.textThreadOpened = { n: s.n, choices: s.choices, hint: s.hint };
     report.voicedPostsInThread = posts.length;
     // Take the first choice with a real click when there is one, so lines arrive with pauses, then press Space once mid-batch.
-    if (s.choices.length) { await clickChoice(page, 0); await sleep(700); }
+    // the longest answer first (the second choice), then Space at once and again 1 s later, while its lines are still arriving
+    if (s.choices.length) { await clickChoice(page, s.choices.length > 1 ? 1 : 0); await sleep(150); }
     const before = await snap(page);
-    await press(page, 'key', 'text-press1', { settle: 800, shot: 'text_after_space' });
-    await sleep(3000);
+    await press(page, 'key', 'text-press1', { settle: 700, shot: 'text_after_space' });
+    await press(page, 'key', 'text-press2', { settle: 700 });
+    await sleep(4000);
     const fin = await snap(page);
     report.textFinal = { n: fin.n, choices: fin.choices.length, hint: fin.hint, playing: fin.playing, ttsPosts: posts.length };
     report.notes.push(`text chat lines before press: ${before.n}, after settle: ${fin.n}`);
