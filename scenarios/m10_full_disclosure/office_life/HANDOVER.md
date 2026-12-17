@@ -1,5 +1,7 @@
 # m10 office life: build-phase handover
 
+> **Later work (17 Dec 2026):** this note predates the December story rework. The delta that brings it up to the m02/m03 standard is `DELTA_PLAN.md`; its status and spoken lines are in `DELTA_HANDOVER.md` and `DELTA_SPOKEN_LINES.md`.
+
 Branch `build/ol-m10`, worktree `.claude/worktrees/p-ol-m10`. The plan closed at plan review R9 (0/0/0). The user answered D118 with "a. Accept all five recommendations": small forward-post treatment; Darren Price (Orus) and Sofia Marchetti (Despina, not option e); build unvoiced; third kit crate south-centre; overhearRadius 320. The orchestrator stopped at the 150k context limit. Resume from "Open" below.
 
 ## Built (commits on build/ol-m10)
