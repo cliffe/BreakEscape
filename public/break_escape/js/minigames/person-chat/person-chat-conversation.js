@@ -481,6 +481,7 @@ export default class PersonChatConversation {
 
             if (response.success) {
                 console.log(`✅ NPC ${this.npc.id} successfully unlocked door ${doorId}`);
+                // Untagged on purpose: an NPC opened this door while the player talked, so it is not an unlock reaction to drop on a reopen
                 window.gameAlert(`Door unlocked!`, 'success', 'Access Granted', 3000);
 
                 // Trigger door unlock visual update for ALL door sprites leading to this room

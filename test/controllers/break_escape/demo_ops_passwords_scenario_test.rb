@@ -446,9 +446,15 @@ module BreakEscape
     test 'P7: a user session at Delphine\'s PC cannot read the partner\'s folder' do
       build
       assert sign_in('delphine_pc', *DELPHINE)['success']
+      # the folder is not on Delphine's desktop, so it is hidden to her: answered as an invented id (fix 10)
+      refute_includes desktop_ids('delphine_pc'), 'julian_client_files'
       get game_path('container/julian_client_files'), as: :json
-      assert_response :forbidden
+      assert_response :not_found
       refute_includes response.body, 'Harrow Lane'
+      real = [response.status, response.body]
+      get game_path('container/no_such_folder'), as: :json
+      assert_equal real[0], response.status
+      assert_equal real[1].sub('julian_client_files', 'X'), response.body.sub('no_such_folder', 'X'), 'same status and body as an invented id'
       assert_empty rows('admin_profile_read')
     end
 

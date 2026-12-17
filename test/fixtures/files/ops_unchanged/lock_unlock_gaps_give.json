@@ -696,7 +696,7 @@
         "status": 422,
         "body": {
           "success": false,
-          "message": "Container not unlocked: test_combo_locker"
+          "message": "Item not found in scenario: notes"
         }
       },
       {

@@ -25,6 +25,7 @@ writeFileSync(join(root, 'package.json'), '{"type":"module"}');
 writeFileSync(join(mg, 'framework', 'base-minigame.js'), 'export class MinigameScene { constructor() {} }\n');
 writeFileSync(join(root, 'utils', 'helpers.js'), 'export function makeDraggable() {}\n');
 writeFileSync(join(root, 'utils', 'escape-html.js'), readFileSync(join(js, 'utils/escape-html.js'), 'utf8'));
+writeFileSync(join(root, 'utils', 'pc-monitor.js'), readFileSync(join(js, 'utils/pc-monitor.js'), 'utf8'));
 writeFileSync(join(mg, 'vm-launcher', 'vm-launcher-minigame.js'), readFileSync(srcPath, 'utf8'));
 const { VmLauncherMinigame } = await import(pathToFileURL(join(mg, 'vm-launcher', 'vm-launcher-minigame.js')).href);
 
