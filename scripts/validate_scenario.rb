@@ -3216,6 +3216,27 @@ def check_dispenses_containers(json_data)
   issues
 end
 
+# The opt-in `lure` field on a fridge object (or a food's magnet block): a value outside
+# Dispensers::LURE_MODES is ignored at run time, so a typo would fail silently.
+require_relative '../lib/break_escape/dispensers'
+def check_lure_fields(json_data)
+  issues = []
+  modes = BreakEscape::Dispensers::LURE_MODES
+  walk = lambda do |node, path|
+    case node
+    when Array then node.each_with_index { |n, i| walk.call(n, "#{path}[#{i}]") }
+    when Hash
+      if node.key?('lure') && !modes.include?(node['lure']) && (node.key?('type') || path.end_with?('/magnet'))
+        issues << "⚠️ WARNING: '#{path}'#{node['id'] ? " (#{node['id']})" : ''} has lure #{node['lure'].inspect}, " \
+                  "which is not one of #{modes.map(&:inspect).join(', ')}, so it is ignored and the food is an open scramble."
+      end
+      node.each { |k, v| walk.call(v, "#{path}/#{k}") if v.is_a?(Hash) || v.is_a?(Array) }
+    end
+  end
+  walk.call(json_data, '')
+  issues
+end
+
 # A container with contents and no `locked` key, and a nested container the player cannot open.
 # The client reads a missing `locked` as a key lock (unlock-system.js), so a container that
 # means to be open must say `"locked": false`. Seven types already raise an error for this in
@@ -11465,6 +11486,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_pin_locks') { check_pin_locks(json_data) }
   run.call('check_combination_cryptex_locks') { check_combination_cryptex_locks(json_data) }
   run.call('check_dispenses_containers') { check_dispenses_containers(json_data) }
+  run.call('check_lure_fields') { check_lure_fields(json_data) }
   run.call('check_unopenable_containers') { check_unopenable_containers(json_data) }
   run.call('check_npc_held_containers') { check_npc_held_containers(json_data) }
   run.call('check_npc_held_locked_key') { check_npc_held_locked_key(json_data) }
