@@ -35,3 +35,12 @@ test('blockChip never raises damage: a hit already under the cap is untouched', 
 test('a zero scale (no chip at all) with a chip stays zero-safe', () => {
     assert.deepEqual(blockedHit(30, 0, 5), blockedHit(30, 0));
 });
+
+test('the parsed hostile block keeps blockChip only when it is a positive number (the live path reads it from there)', async () => {
+    const { parseHostileConfig } = await import(pathToFileURL(join(here, '../../public/break_escape/js/systems/hostile-config.js')).href);
+    const deps = { combatConfig: { npc: { chaseRange: 300, attackRange: 50 }, player: {} }, resolveChaseRange: (v, d) => v ?? d };
+    assert.equal(parseHostileConfig({ hostile: { attackDamage: 50, blockChip: 3 } }, deps).blockChip, 3);
+    assert.equal(parseHostileConfig({ hostile: { attackDamage: 50 } }, deps).blockChip, undefined);
+    assert.equal(parseHostileConfig({ hostile: { blockChip: -1 } }, deps).blockChip, undefined);
+    assert.equal(parseHostileConfig({ hostile: { blockChip: 'x' } }, deps).blockChip, undefined);
+});

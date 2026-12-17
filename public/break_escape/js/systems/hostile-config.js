@@ -96,6 +96,8 @@ export function parseHostileConfig(config, deps) {
     guardReactivity: config.hostile?.guardReactivity,
     guardBreakAt: config.hostile?.guardBreakAt,
     // Open hits and glancing hits (glancing-hits.js): a per-NPC punish window and a floor on the glancing scale
+    // Opt-in cap (HP) on what a blocked hit from this NPC lets through; npc-combat.js blockedHit. Absent: undefined.
+    blockChip: typeof config.hostile?.blockChip === 'number' && config.hostile.blockChip > 0 ? config.hostile.blockChip : undefined,
     openAfterSwingMs: config.hostile?.openAfterSwingMs,
     glanceFloor: config.hostile?.glanceFloor,
     bossBar: config.hostile?.bossBar,
