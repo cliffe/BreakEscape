@@ -2835,9 +2835,9 @@
               "initial": 60
             },
             "social_media": {
-              "decayPerMin": 5,
+              "decayPerMin": 6,
               "urgentAt": 40,
-              "initial": 60
+              "initial": 52
             },
             "hunger": {
               "decayPerMin": 2,
@@ -2845,6 +2845,7 @@
               "initial": 70
             }
           },
+          "socialUse": { "restores": 18, "useSeconds": 20 },
           "needsRooms": [
             "lodge_library",
             "lodge_hall",
@@ -3025,6 +3026,9 @@
           },
           "observations": "The library's catalogue terminal. Members post their special dates on Tidings here, and it reaches the forum. Two printouts sit in the tray.",
           "routeFacts": ["lodge_oduya_date", "lodge_hargreaves_date"],
+          "private": true,
+          "owner": ["ded_l_hargreaves"],
+          "affordance": { "satisfies": ["social_media"], "restores": 18, "useSeconds": 20, "useFrom": { "dx": 0, "dy": 1.5 } },
           "routeKeepsText": true,
           "minigameData": {}
         },
@@ -6570,7 +6574,7 @@ CREDITS
             {
               "kind": "feed_fact",
               "id": "se_intel_hargreaves_photo",
-              "label": "Find where the photo was taken"
+              "label": "Find where her last photo was taken (her public posts)"
             },
             {
               "kind": "unlocked",
