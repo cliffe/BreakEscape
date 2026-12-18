@@ -1,0 +1,35 @@
+{
+ "imports": {
+  "m02_completed": true,
+  "m02_ghost_deal_accepted": true,
+  "m02_ghost_keys_used": true,
+  "m02_exposed_hospital": true
+ },
+ "steps": [
+  {
+   "note": "Fix round 5: a live deal kept (keys used, evidence given) still gets the kept call and stops the sale."
+  },
+  {
+   "talk": "ghost",
+   "knot": "ghost_call",
+   "picks": [
+    "No. That wasn't why",
+    "Got it"
+   ]
+  },
+  {
+   "said": [
+    "You kept your word. I keep mine."
+   ],
+   "notSaid": [
+    "You said yes to my keys and never used them."
+   ]
+  },
+  {
+   "expect": {
+    "ghost_call_done": true,
+    "ghost_sale": "stopped"
+   }
+  }
+ ]
+}

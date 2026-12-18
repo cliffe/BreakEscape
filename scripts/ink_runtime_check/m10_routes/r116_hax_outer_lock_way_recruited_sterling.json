@@ -1,0 +1,32 @@
+{
+ "imports": {
+  "m03_victoria_fate": "recruited"
+ },
+ "steps": [
+  {
+   "note": "Fix round 4b: recruited Sterling whose offer still stands is named as a way through; other routes name only Fonoti's code card (r115)."
+  },
+  {
+   "set": {
+    "briefing_played": true,
+    "door_scene_done": true,
+    "flag1_submitted": true,
+    "vos_outcome": "refused",
+    "victoria_gallery": "refused"
+   }
+  },
+  {
+   "talk": "phone",
+   "picks": [
+    "get through the outer lock",
+    "That's all"
+   ]
+  },
+  {
+   "said": [
+    "Dust the keypad faceplate for prints",
+    "ask Sterling in the gallery to open it"
+   ]
+  }
+ ]
+}
