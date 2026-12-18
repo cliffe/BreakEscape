@@ -81,15 +81,44 @@ test('the old title match is gone: an open notes minigame titled Mission Brief w
     } finally { w.restore(); }
 });
 
-test('the session overlay and a hidden document still pause', async () => {
+test('the session overlay, a hidden document and the game menu overlay each still pause', async () => {
+    const cases = {
+        'session overlay': {
+            on: (w) => { w.win.breakEscapeSessionOverlayShowing = true; },
+            off: (w) => { w.win.breakEscapeSessionOverlayShowing = false; },
+        },
+        'hidden document': {
+            on: (w) => Object.defineProperty(w.win.document, 'hidden', { get: () => true, configurable: true }),
+            off: (w) => { delete w.win.document.hidden; },
+        },
+        'game menu overlay': {
+            on: (w) => { w.__menu = put(w, '<div class="game-menu-overlay visible"></div>'); },
+            off: (w) => { w.__menu.remove(); },
+        },
+    };
+    for (const [name, c] of Object.entries(cases)) {
+        const w = makeWorld({ npcs: [npc] });
+        try {
+            startRing(w);
+            await w.advance(300);
+            c.on(w);
+            await w.advance(RING_WINDOW + 2000);
+            assert.equal(w.ringer.stateOf('caller'), 'ringing', `${name}: frozen`);
+            assert.equal(missed(w), 0, `${name}: not swallowed`);
+            c.off(w);
+            await w.advance(RING_WINDOW + 2000);
+            assert.equal(w.ringer.stateOf('caller'), null, `${name}: runs down once released`);
+        } finally { w.restore(); }
+    }
+});
+
+test('control: a game menu overlay that is not visible does not pause', async () => {
     const w = makeWorld({ npcs: [npc] });
     try {
+        put(w, '<div class="game-menu-overlay"></div>');
         startRing(w);
-        await w.advance(300);
-        w.win.breakEscapeSessionOverlayShowing = true;
         await w.advance(RING_WINDOW + 2000);
-        assert.equal(w.ringer.stateOf('caller'), 'ringing');
-        w.win.breakEscapeSessionOverlayShowing = false;
+        assert.equal(w.ringer.stateOf('caller'), null);
     } finally { w.restore(); }
 });
 
@@ -121,4 +150,34 @@ test('the title screen container carries the marker in the normal and CA forms',
         assert.ok(el, JSON.stringify(cfg));
         assert.equal(el.hasAttribute('data-blocks-ring'), true, JSON.stringify(cfg));
     }
+});
+
+test('m2: the brief opened and closed through the real MinigameFramework holds the ring, then leaves the full window', async () => {
+    const { MinigameFramework: FW } = await imp('minigames/framework/minigame-manager.js');
+    const { NotesMinigame } = await imp('minigames/notes/notes-minigame.js');
+    const w = makeWorld({ npcs: [npc] });
+    const fakeFw = w.win.MinigameFramework;
+    try {
+        FW.currentMinigame = null;
+        FW.registeredScenes = { notes: NotesMinigame };
+        w.win.MinigameFramework = FW;
+        startRing(w);
+        await w.advance(300);
+        assert.equal(w.ringer.stateOf('caller'), 'ringing');
+        try { FW.startMinigame('notes', null, { title: 'Mission Brief', missionBrief: true }); } catch (e) { /* the page build may need the full game; the marker is set first */ }
+        const container = w.win.document.querySelector('.minigame-container[data-minigame="notes"]');
+        assert.ok(container, 'the framework made the brief container');
+        assert.equal(container.hasAttribute('data-blocks-ring'), true);
+        await w.advance(30000);
+        assert.equal(w.ringer.stateOf('caller'), 'ringing', 'still ringing after 30 s under the brief');
+        assert.equal(missed(w), 0);
+        try { FW.endMinigame(false, null); } catch (e) { /* cleanup of a half-built page */ }
+        assert.equal(w.win.document.querySelector('[data-blocks-ring]'), null, 'the marker leaves with the container');
+        await w.advance(RING_WINDOW - 1500);
+        assert.equal(w.ringer.stateOf('caller'), 'ringing', 'the full window is left after the brief closes');
+        assert.equal(missed(w), 0);
+        await w.advance(3000);
+        assert.equal(w.ringer.stateOf('caller'), null);
+        assert.equal(missed(w), 1);
+    } finally { FW.currentMinigame = null; w.win.MinigameFramework = fakeFw; w.restore(); }
 });
