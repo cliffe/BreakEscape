@@ -179,7 +179,7 @@ Director Magnus Netherton: Two Digital Vanguard insiders were detained on the tw
 
 = covered_none
 // Phase 4 dialogue C1 (D7-40): airborne in the briefing, so it circled.
-Director Magnus Netherton: There is no tasking record for the tactical team. It circled over Denver all night and went nowhere. The other three operations went ahead on schedule, with nobody waiting for them.
+Director Magnus Netherton: There is no tasking record for the tactical team. It circled over Denver all night and went nowhere. The other three operations went ahead on schedule, unopposed.
 Director Magnus Netherton: I will need an explanation in writing. Not tonight.
 -> team_reaction
 
