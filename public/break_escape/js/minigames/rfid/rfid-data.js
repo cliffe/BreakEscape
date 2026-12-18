@@ -24,6 +24,9 @@ export const SAVED_CARD_KEYS = ['card_id', 'name', 'rfid_protocol', 'rfid_hex', 
     'rfid_card_number', 'rfid_data', 'timestamp'];
 export const SAVED_CARD_DATA_KEYS = ['cardId', 'hex', 'facility', 'cardNumber', 'uid', 'sectors', 'masterKeyKnown'];
 
+// What a MIFARE Classic card is called before any of its keys are recovered
+const MIFARE_CLASSIC_PLAIN_NAME = 'MIFARE Classic 1K';
+
 // Template names for generated cards
 const CARD_NAME_TEMPLATES = [
     'Security Badge',
@@ -208,6 +211,16 @@ export class RFIDDataManager {
                     { label: 'Readable', value: keysKnown === 16 ? 'Yes ✓' : keysKnown > 0 ? 'Partial' : 'No' },
                     { label: 'Clonable', value: this.canClone(cardData) ? 'Yes ✓' : 'No' }
                 ];
+
+                // Until a key is recovered the card is just "MIFARE Classic 1K": the key type
+                // ("Default Keys" / "Custom Keys") is what the attack finds out, so the label,
+                // description and note must not give it away before the player runs the attack.
+                if (keysKnown === 0) {
+                    displayData.protocolName = MIFARE_CLASSIC_PLAIN_NAME;
+                    displayData.description = 'Encrypted card: recover the sector keys to read it';
+                    displayData.securityNote = 'Sectors encrypted';
+                    break;
+                }
 
                 // Add security note
                 if (protocol === 'MIFARE_Classic_Weak_Defaults') {
