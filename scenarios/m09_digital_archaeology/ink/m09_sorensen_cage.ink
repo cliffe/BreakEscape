@@ -80,6 +80,7 @@ Margaret Sorensen: Paper was the only thing that could ever have hurt them. So t
         Narrator: She reads the label on the file in your hand, and puts the sheaf back in the box.
     }
     Margaret Sorensen: The plan cabinet's. The Architect's own papers. I asked about them in the margin, and nobody answered. So only mine burn.
+    Margaret Sorensen: Then the rest of the night can wait. I will not burn what he left out.
     Margaret Sorensen: Then I'll keep what's left. Give me a pencil. I'll write down what I've destroyed, accurately.
     // Stage 8 M-03 (ruling 2): the room's ambient shredder keeps sounding, so
     // the line stops the feeding, not the noise.
