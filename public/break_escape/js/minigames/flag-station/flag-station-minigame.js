@@ -338,6 +338,16 @@ export class FlagStationMinigame extends MinigameScene {
                 font-size: 20px;
             }
 
+            .flag-recognised { flex-wrap: wrap; }
+
+            .flag-recognised-note {
+                flex-basis: 100%;
+                min-width: 0;
+                overflow-wrap: anywhere;
+                color: #aaa;
+                font-size: 16px;
+            }
+
             /* Short landscape screens: compact header and spacing so the input and
                the result fit without scrolling the panel */
             @media (max-height: 450px) {

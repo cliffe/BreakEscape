@@ -212,6 +212,15 @@
     color: #0088ff;
     font-size: 20px;
 }
+/* The note says where the key goes; on the row, not only as a hover title */
+.flag-history-item.flag-recognised { flex-wrap: wrap; }
+.flag-recognised-note {
+    flex-basis: 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: #aaa;
+    font-size: 16px;
+}
 
 /* Short landscape screens: compact header and spacing so the input and the result
    fit without scrolling the panel */
