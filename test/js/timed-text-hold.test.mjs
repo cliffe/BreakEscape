@@ -28,6 +28,15 @@ writeFileSync(join(dir, 'npc-manager.mjs'),
 
 for (const k of ['log', 'info', 'debug', 'warn']) console[k] = () => {};
 globalThis.window = { gameState: { globalVariables: {} } };
+globalThis.document = { querySelector: () => null };
+// The real StateSync, for the no-growth check on the synced body (test 13)
+{
+  const toMjs = (s) => s.replace(/'\.\/(api-client|config)\.js'/g, "'./$1.mjs'");
+  writeFileSync(join(dir, 'config.mjs'), readFileSync(join(js, 'config.js'), 'utf8'));
+  writeFileSync(join(dir, 'api-client.mjs'), toMjs(readFileSync(join(js, 'api-client.js'), 'utf8')));
+  writeFileSync(join(dir, 'state-sync.mjs'), toMjs(readFileSync(join(js, 'state-sync.js'), 'utf8')));
+}
+const { StateSync } = await import(pathToFileURL(join(dir, 'state-sync.mjs')).href);
 const { default: NPCManager } = await import(pathToFileURL(join(dir, 'npc-manager.mjs')).href);
 const dispatcher = () => ({ on() {}, off() {}, emit() {} });
 
@@ -35,10 +44,35 @@ const realNow = Date.now;
 test.after(() => { Date.now = realNow; delete window.MinigameFramework; });
 
 // A stand-in MinigameFramework: `open` is the current minigame (or null).
+// A phone-chat stand-in: view is 'contact-list' or 'conversation'; the rest are the exchange flags
+// talk-busy.js reads (choices showing, ink lines still to read, a line typing, a choice in flight).
+function phoneStub({ view = 'conversation', choices = true, canContinue = false, typing = false, handling = false } = {}) {
+  const phone = {
+    ui: {
+      getCurrentView: () => phone._view,
+      isTypewriting: () => phone._typing,
+      _choicesUp: () => phone._choices
+    },
+    conversation: { engine: { story: { get canContinue() { return phone._canContinue; } } } },
+    _pendingNpcMessages: [],
+    _handlingChoice: handling, _endingAsking: false,
+    _view: view, _choices: choices, _canContinue: canContinue, _typing: typing
+  };
+  return phone;
+}
+// The default phone is mid-exchange (choices showing), so the plain `setMinigame('phone-chat')` of
+// the hold tests keeps meaning "the player is in a conversation".
 function setMinigame(sceneType, extra = {}) {
-  window.MinigameFramework = sceneType
-    ? { currentMinigame: { sceneType, params: {}, ...extra }, isOpen: (s) => s === sceneType }
+  // A passed phoneStub is used as the minigame itself, so the test can flip its flags later.
+  const own = sceneType === 'phone-chat' && 'ui' in extra && 'conversation' in extra;
+  const base = sceneType === 'phone-chat' && !('ui' in extra) ? phoneStub() : {};
+  const cur = !sceneType ? null
+    : own ? Object.assign(extra, { sceneType, _sceneType: sceneType, params: extra.params || {} })
+    : { sceneType, _sceneType: sceneType, params: {}, ...base, ...extra };
+  window.MinigameFramework = cur
+    ? { currentMinigame: cur, isOpen: (s) => s === sceneType }
     : { currentMinigame: null, isOpen: () => false };
+  return cur;
 }
 
 function world({ optIn = true, gapMs } = {}) {
@@ -222,6 +256,130 @@ test('10 sync: the export does not grow across repeated reads while held, and sh
   setMinigame(null);
   run(60);
   assert.equal(mgr.exportTimedMessages().pending.length, 0, 'released entries are cleared');
+});
+
+test('12a phone open on the contact list: the text is delivered', () => {
+  const { mgr, shown, run } = world();
+  setMinigame('phone-chat', { ui: phoneStub({ view: 'contact-list', choices: false }).ui });
+  queue(mgr, 'a', 'On the list', 500);
+  run(3);
+  assert.deepEqual(shown.map((s) => s.text), ['On the list']);
+});
+
+test('12b phone open on a thread idle at its end: the text is delivered', () => {
+  const { mgr, shown, run } = world();
+  const idle = phoneStub({ choices: false });
+  setMinigame('phone-chat', idle);
+  queue(mgr, 'a', 'Into the idle thread', 500);
+  run(3);
+  assert.deepEqual(shown.map((s) => s.text), ['Into the idle thread']);
+});
+
+test('12c choices showing, ink lines to read or a line typing: the text is held', () => {
+  for (const state of [{ choices: true }, { choices: false, canContinue: true }, { choices: false, typing: true }, { choices: false, handling: true }]) {
+    const { mgr, shown, run } = world();
+    setMinigame('phone-chat', phoneStub(state));
+    queue(mgr, 'a', 'Held', 500);
+    run(4);
+    assert.equal(shown.length, 0, `held for ${JSON.stringify(state)}`);
+  }
+});
+
+test('12d burst: opening the first released toast\'s thread does not hold the rest for good', () => {
+  const { mgr, shown, run } = world();
+  // Mid-exchange in another thread: three texts held.
+  const thread = setMinigame('phone-chat', phoneStub({ choices: true }));
+  queue(mgr, 'a', 'One', 300);
+  queue(mgr, 'b', 'Two', 400);
+  queue(mgr, 'c', 'Three', 500);
+  run(6);
+  assert.equal(shown.length, 0);
+  // The exchange ends (the choice is made and answered); the first releases, the player clicks its
+  // toast and reopens the thread, where the thread sits idle at its end.
+  thread._choices = false;
+  run(1);
+  assert.deepEqual(shown.map((s) => s.text), ['One']);
+  setMinigame('phone-chat', phoneStub({ choices: false }));
+  run(14);
+  assert.deepEqual(shown.map((s) => s.text), ['One', 'Two', 'Three']);
+});
+
+test('12e burst where the reopened thread has a new exchange: held until it ends, then released', () => {
+  const { mgr, shown, run } = world();
+  setMinigame('phone-chat', phoneStub({ choices: true }));
+  queue(mgr, 'a', 'One', 300);
+  queue(mgr, 'b', 'Two', 400);
+  run(4);
+  const reopened = setMinigame('phone-chat', phoneStub({ choices: false }));
+  run(1);
+  assert.equal(shown.length, 1, 'first text released into the idle thread');
+  reopened._choices = true;                       // the player starts a new exchange
+  run(8);
+  assert.equal(shown.length, 1, 'second held during the exchange');
+  reopened._choices = false;                      // the exchange ends
+  run(6);
+  assert.deepEqual(shown.map((s) => s.text), ['One', 'Two']);
+});
+
+test('13 sync: StateSync.buildChanges sends nothing new while texts are held, and one change on release', () => {
+  const { mgr, run } = world();
+  window.breakEscapeConfig = { gameId: 1, apiBasePath: '/games/1', csrfToken: 't' };
+  window.currentPlayerRoom = 'lobby';
+  window.npcManager = mgr;
+  const sync = new StateSync();
+  setMinigame('phone-chat', phoneStub({ choices: true }));
+  for (let i = 1; i <= 4; i++) queue(mgr, `t${i}`, `Text ${i}`, 100 * i);
+  run(2);
+  const first = sync.buildChanges();
+  assert.ok(first, 'queuing the texts is a change the first time');
+  sync.confirm(first);
+  const sizes = [];
+  for (let n = 0; n < 5; n++) {
+    run(10);
+    const again = sync.buildChanges();
+    if (again) { sizes.push(JSON.stringify(again.body).length); sync.confirm(again); }
+  }
+  assert.equal(first.ack.timedMessagesKey !== undefined, true);
+  assert.deepEqual(sizes, [], 'no re-send across repeated ticks while held');
+  assert.equal(mgr.exportTimedMessages().pending.length, 4);
+  setMinigame(null);
+  run(30);
+  const after = sync.buildChanges();
+  assert.ok(after, 'release changes the pending ids once');
+  assert.equal(JSON.parse(JSON.stringify(after.body.timedMessages.pending)).length, 0);
+  delete window.npcManager;
+});
+
+test('14a a mapping sendTimedMessage with deliverWhileTalking goes through _handleEventMapping and is delivered while a chat is open', () => {
+  const { mgr, shown, run } = world();
+  setMinigame('person-chat');
+  mgr._handleEventMapping('hax', 'test_event', { handlerIndex: 0, sendTimedMessage: { message: 'Urgent map', delay: 0, deliverWhileTalking: true } }, {});
+  mgr._handleEventMapping('hax', 'test_event2', { handlerIndex: 1, sendTimedMessage: { message: 'Quiet map', delay: 0 } }, {});
+  assert.equal(mgr.timedMessages.length, 2);
+  assert.equal(mgr.timedMessages[0].deliverWhileTalking, true);
+  assert.equal(mgr.timedMessages[1].deliverWhileTalking, false);
+  run(3);
+  assert.deepEqual(shown.map((s) => s.text), ['Urgent map']);
+  setMinigame(null);
+  run(8);
+  assert.deepEqual(shown.map((s) => s.text), ['Urgent map', 'Quiet map']);
+});
+
+test('14b an NPC-level timedMessages entry with deliverWhileTalking goes through registerNPC and is delivered while a chat is open', () => {
+  const { mgr, shown, run } = world();
+  mgr.registerNPC('cass', {
+    displayName: 'Cass', npcType: 'phone', phoneId: 'cass_phone',
+    timedMessages: [
+      { message: 'Cass urgent', delay: 500, deliverWhileTalking: true },
+      { message: 'Cass quiet', delay: 600 }
+    ]
+  });
+  setMinigame('phone-chat');
+  run(3);
+  assert.deepEqual(shown.map((s) => s.text), ['Cass urgent']);
+  setMinigame(null);
+  run(8);
+  assert.deepEqual(shown.map((s) => s.text), ['Cass urgent', 'Cass quiet']);
 });
 
 test('11 a held text takes no pacing slot: a text after the hold is not delayed by an earlier one', () => {
