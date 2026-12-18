@@ -125,6 +125,57 @@ export function opaqueNear(sprite, worldX, worldY, alphaAt, slop = NPC_FIGURE_SL
     return false;
 }
 
+/** A sprite this small or smaller (displayed px, either side) gets the tap slop of an NPC figure. */
+export const SMALL_OBJECT_MAX_PX = 16;
+
+/**
+ * Where a tap that missed every exact hit should land on a small object: the nearest opaque pixel
+ * of a small interactable object within OBJECT_SLOP_PX of the tap, or null. Small objects (16 px
+ * or less on both sides: emergency buttons, cards, keys) were missed by 2-3 px on touch screens
+ * and at 2x scale, and the tap became a walk to the floor. Callers re-run the whole tap at the
+ * returned point, so rules E and F, the NPC and door branches and the menu see an exact hit.
+ *
+ * Precedence: returns null when anything already has the tap exactly (deps.exactHit: an
+ * interactable object on its pixels, a door, an NPC figure within its own 2 px slop, a hostile),
+ * so a slop hit never beats an exact hit nor revives anything rules E or F drop. Several slop
+ * candidates: nearest pixel first, then topmost.
+ *
+ * @param {number} worldX
+ * @param {number} worldY
+ * @param {Array<object>} objects - every shown interactable object that could be tapped
+ * @param {object} deps
+ * @param {function} deps.alphaAt - scene.textures.getPixelAlpha wrapper; none means no slop
+ * @param {function(): boolean} deps.exactHit
+ * @param {function(object): boolean} [deps.eligible] - same room, not a seat or swivel prop
+ * @param {number} [slop]
+ * @returns {?{x:number, y:number, object:object}}
+ */
+export function smallObjectSlopPoint(worldX, worldY, objects, deps, slop = NPC_FIGURE_SLOP_PX) {
+    if (typeof deps?.alphaAt !== 'function') return null;
+    if (deps.exactHit && deps.exactHit()) return null;
+    const eligible = deps.eligible || (() => true);
+    let best = null;
+    for (const o of objects || []) {
+        if (!o || isGone(o) || o.active === false || o.visible === false || o.alpha <= 0 || o.interactable !== true) continue;
+        const frame = o.frame || {};
+        const w = (frame.realWidth ?? o.width ?? 0) * Math.abs(o.scaleX ?? 1);
+        const h = (frame.realHeight ?? o.height ?? 0) * Math.abs(o.scaleY ?? 1);
+        if (!(w > 0 && h > 0) || w > SMALL_OBJECT_MAX_PX || h > SMALL_OBJECT_MAX_PX) continue;
+        if (!eligible(o)) continue;
+        const sx = Math.abs(o.scaleX ?? 1) || 1, sy = Math.abs(o.scaleY ?? 1) || 1;
+        for (let dy = -slop; dy <= slop; dy++) {
+            for (let dx = -slop; dx <= slop; dx++) {
+                if (!(dx || dy)) continue;
+                const x = worldX + dx * sx, y = worldY + dy * sy;
+                if (!opaqueAt(o, x, y, deps.alphaAt, { unreadable: false })) continue;
+                const d = dx * dx + dy * dy;
+                if (!best || d < best.d || (d === best.d && (o.depth || 0) > (best.object.depth || 0))) best = { x, y, object: o, d };
+            }
+        }
+    }
+    return best ? { x: best.x, y: best.y, object: best.object } : null;
+}
+
 /**
  * The out-of-reach things under the tap that take it from in-reach things only near it.
  *
