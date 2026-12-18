@@ -213,7 +213,7 @@ async function afterLoad() {
       const sprOf = (id) => { for (const r of Object.values(window.rooms || {})) { const x = (r.npcSprites || []).find((q) => q && q.npcId === id && !q.destroyed); if (x) return x; } return null; };
       document.addEventListener('keydown', (e) => { if (F.on) F.keys.push('v' + e.key + (e.repeat ? 'r' : '')); }, true);
       document.addEventListener('keyup', (e) => { if (F.on) F.keys.push('^' + e.key); }, true);
-      window.game.events.on('poststep', () => {
+      window.game.events.on('postupdate', () => {
         if (!F.on || F.rows.length > 400) return;
         const p = window.player, b = p?.body, pc = window.playerCombat, sp = sprOf(npcId), nb = sp?.body;
         if (!b) return;
