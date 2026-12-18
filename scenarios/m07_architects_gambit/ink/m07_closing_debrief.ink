@@ -547,7 +547,12 @@ Agent HaX: Four operations, one clock, one team, built as a controlled test. Som
 = coda_close
 // Fix round 5 (pace): the two reply stops and the two "Look at me" lines are one line.
 {countdown_expired:
-    Director Magnus Netherton: Agent, look at me. Seattle lost power for a while. The rest of three states never did. He measured you. He did not beat you.
+    // Fix round 7: Seattle and the feeder clock can both be lost.
+    {breakers_lost:
+        Director Magnus Netherton: Agent, look at me. Seattle and twelve substations lost power for a while. Everyone else kept it. He measured you. He did not beat you.
+    - else:
+        Director Magnus Netherton: Agent, look at me. Seattle lost power for a while. The rest of three states never did. He measured you. He did not beat you.
+    }
 - else:
     {breakers_lost:
         Director Magnus Netherton: Agent, look at me. Almost everyone has power. He measured you. He did not beat you.
@@ -700,6 +705,8 @@ Director Magnus Netherton: Report to headquarters when you can, in a room withou
 
 // Fix round 6: the lost-breakers state gets its own closing line (12 substations dark).
 {
+- countdown_expired and breakers_lost:
+    Narrator: Outside, Seattle and twelve substations are dark. Across the rest of three states, people sleep with the lights on. Somewhere else, the Architect reads the result, and is pleased.
 - countdown_expired:
     Narrator: Outside, Seattle is dark in places. Across the rest of three states, people sleep with the lights on. Somewhere else, the Architect reads the result, and is pleased with it.
 - breakers_lost:

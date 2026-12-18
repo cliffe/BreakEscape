@@ -44,7 +44,7 @@ Director Magnus Netherton: Agent 0x00, keep driving. Four ENTROPY operations got
 Director Magnus Netherton: Your target is Pacific Northwest Regional Grid Control, outside Portland. One hundred and forty-seven substations, eight point four million people.
 
 // PASS 3 (capability arc): the kit, in the one knot every run opens on.
-Director Magnus Netherton: A sequence on their SCADA stack takes it down in four steps, and only a host inside the building can stop it. Go-bag: picks, cloner, fingerprint kit. No PIN cracker.
+Director Magnus Netherton: A sequence on their SCADA stack takes it down in four steps, and only a machine inside the building can stop it. Go-bag: picks, cloner, fingerprint kit. No PIN cracker.
 
 -> briefing_questions
 
