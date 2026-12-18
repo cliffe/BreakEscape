@@ -454,3 +454,12 @@ Combat may be too easy for the "harder combat" direction: the stands' careful me
 ## Room preload follow-ups (EH1-owned, preload R6, 18 Dec)
 m1: the preview and ink prefetch is not gated by `playerLoading`. m2: per-run caps ignore earlier dormant rooms; fix before a large mission opts in to preload. m4: unpromoted rooms plan previews that return 403.
 - 2026-12-18, from MI1's m04 leg 8b/8c proofs (tmp/handover/missions/proofs/m04_blind_fixes_live1/; S to M, player-facing): after a "Not Yet" refusal at the ending (conclude answers 200 success:false because required tasks such as the submit_*_flag tasks are still open), the engine never tries conclude again. A player who finishes the debrief before submitting every flag never sees the credits, even after doing the remaining work. Related to the offline case above (line on the conclude-race review), but this one happens online. Fix (consider): re-arm conclude when the last open conclude-required task completes, or offer the ending again from HaX once it would now succeed; say in the "Not Yet" toast what is still missing.
+
+## Skip ignored for about 2 s on a fresh line (MS2, 18 Dec)
+`person-chat-minigame.js` about line 1977: Skip does nothing until `pendingContinueCallback` is set, which happens only after the awaits at about 1950 and 1952. A player who presses Skip straight away sees no response. Fix (consider): remember a Skip pressed while the callback is null and apply it once the callback is set.
+
+## Talk ends on "press ESC to close" and Space does nothing (EH1, 18 Dec)
+At the end of a conversation the prompt says to press ESC, but Space, which advances every other line, does nothing. Fix (consider): let Space (and tap) close the chat on its final line.
+
+## Knot visit counts reset on reload (MI1 triage, 18 Dec)
+The server saves ink variables only, so a `first_meeting` gate based on visit counts replays the first meeting after a reload. MI1 is fixing about 14 gates in m03 to m09 with a saved VAR (tmp/handover/missions/proofs/visitcount_gates/TRIAGE.md). m01, the eh_lodge, the labs, SIS and CA were not checked. Alternative (consider): the engine saves visit counts itself, sent as deltas so player_state does not grow (see the delta-sync rule).
