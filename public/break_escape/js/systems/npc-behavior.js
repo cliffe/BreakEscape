@@ -678,6 +678,7 @@ export class NPCBehavior {
         this._lastChaseAt = 0;           // When the NPC last chased (ms)
         this._gaveUpChase = false;       // Past the leash: logged once per give-up
         this._leashOutSince = null;      // When the player went outside the leash (hostile.calmAfterLeashMs)
+        this._lastHitAt = null;          // When the player last landed a punch on this NPC (restarts that wait)
 
         // Patrol debug visualization
         this.patrolDebugGraphics = null; // Graphics overlay showing patrol path and waypoints
@@ -1400,6 +1401,11 @@ export class NPCBehavior {
         return { x, y, roomId: this.roomId };
     }
 
+    /** The player landed a punch on this NPC (player-combat landPunch): restarts the calm-after-leash wait. */
+    noteHit() {
+        this._lastHitAt = Date.now();
+    }
+
     /**
      * hostile.calmAfterLeashMs (needs leash: true): once the player has been outside the leash this long,
      * turn the NPC calm, send it home and emit npc_calmed:<id> for a scenario bark. Returns true on the
@@ -1417,7 +1423,7 @@ export class NPCBehavior {
             acrossRooms: this.config.hostile.chaseAcrossRooms,
             roomsJoined: (a, b) => { try { return !!window.outdoorRooms?.joinSideBetween?.(window.gameScenario?.rooms, a, b); } catch (e) { return false; } }
         });
-        const step = stepLeashCalm({ outSince: this._leashOutSince, mayChase, now: Date.now(), calmAfterMs: this.config.hostile.calmAfterLeashMs });
+        const step = stepLeashCalm({ outSince: this._leashOutSince, mayChase, now: Date.now(), calmAfterMs: this.config.hostile.calmAfterLeashMs, lastHitAt: this._lastHitAt });
         this._leashOutSince = step.outSince;
         if (!step.calm) return false;
         console.log(`😌 [${this.npcId}] Calmed down after the player stayed out of its leash`);

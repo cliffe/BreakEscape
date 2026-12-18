@@ -117,16 +117,20 @@ export function shouldCloseInDirectly({ distance, attackRange, lineOfSight }) {
  * clock runs on wall time and is checked first, so an NPC whose room was not ticking while the
  * player was away still calms when the player walks back in. Any frame the player is inside the
  * leash (and the time is not yet up) resets it, so a player who keeps coming back keeps the fight.
+ * A punch that lands on the NPC restarts the wait too, so a player hitting from just outside the leash
+ * is never calmed mid-beating: the NPC calms calmAfterMs after the later of going out and the last hit.
  * @param {object} p
  * @param {number|null} p.outSince - ms the player went outside the leash, or null
  * @param {boolean} p.mayChase - hostileMayChase for this frame
  * @param {number} p.now - ms
  * @param {number} p.calmAfterMs - the option; 0 or less turns the rule off
+ * @param {number|null} [p.lastHitAt] - ms the player last landed a punch on this NPC, or null
  * @returns {{outSince: number|null, calm: boolean}}
  */
-export function stepLeashCalm({ outSince, mayChase, now, calmAfterMs }) {
+export function stepLeashCalm({ outSince, mayChase, now, calmAfterMs, lastHitAt = null }) {
   if (!(calmAfterMs > 0)) return { outSince: null, calm: false };
-  if (outSince != null && now - outSince >= calmAfterMs) return { outSince: null, calm: true };
+  const since = outSince != null && lastHitAt != null ? Math.max(outSince, lastHitAt) : outSince;
+  if (since != null && now - since >= calmAfterMs) return { outSince: null, calm: true };
   if (mayChase) return { outSince: null, calm: false };
   return { outSince: outSince ?? now, calm: false };
 }

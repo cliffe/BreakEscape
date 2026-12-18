@@ -58,6 +58,16 @@ test('stepLeashCalm: a frame that first sees the player back, after the time was
     assert.deepEqual(stepLeashCalm({ outSince: 1000, mayChase: true, now: 9000, calmAfterMs: 5000 }), { outSince: null, calm: true });
 });
 
+test('stepLeashCalm: a punch landing while the player is outside restarts the wait (E7 R1)', () => {
+    // out since 1000, calm would be due at 6000; a hit at 5500 moves it to 10500
+    assert.deepEqual(stepLeashCalm({ outSince: 1000, mayChase: false, now: 6000, calmAfterMs: 5000, lastHitAt: 5500 }), { outSince: 1000, calm: false });
+    assert.deepEqual(stepLeashCalm({ outSince: 1000, mayChase: false, now: 10499, calmAfterMs: 5000, lastHitAt: 5500 }), { outSince: 1000, calm: false });
+    assert.deepEqual(stepLeashCalm({ outSince: 1000, mayChase: false, now: 10500, calmAfterMs: 5000, lastHitAt: 5500 }), { outSince: null, calm: true });
+    // a hit from before the player went out changes nothing, and no hit is the old rule
+    assert.deepEqual(stepLeashCalm({ outSince: 1000, mayChase: false, now: 6000, calmAfterMs: 5000, lastHitAt: 200 }), { outSince: null, calm: true });
+    assert.deepEqual(stepLeashCalm({ outSince: 1000, mayChase: false, now: 6000, calmAfterMs: 5000, lastHitAt: null }), { outSince: null, calm: true });
+});
+
 // ── the behaviour ───────────────────────────────────────────────────────────────────────────────────────
 let now = 100000;
 const realNow = Date.now;
@@ -77,6 +87,7 @@ function staff(hostileCfg = {}) {
     b._lastChaseAt = 0;
     b._gaveUpChase = false;
     b._leashOutSince = null;
+    b._lastHitAt = null;
     b.hostile = true;
     b.sprite = { x: 0, y: 0, body: { center: { x: 0, y: 0 }, setVelocity() {} } };
     b.config = silently(() => b.parseConfig({ hostile: hostileCfg }));
@@ -131,6 +142,23 @@ test('the player coming back inside the leash before the time resets it: she is 
     tickAt(b, 4000, 'lobby');                      // a fresh 4 s, not 8.6 s
     assert.equal(world.hostile, true);
     assert.equal(events.length, 0);
+});
+
+test('punching from just outside the leash keeps her hostile until calmAfterLeashMs after the last hit (E7 R1)', () => {
+    reset();
+    const b = staff({ leash: true, calmAfterLeashMs: 6000 });
+    tickAt(b, 0, 'lobby');                         // the player is outside, the clock starts
+    tickAt(b, 5000, 'lobby');
+    b.noteHit();                                   // a punch lands at 5 s
+    tickAt(b, 3000, 'lobby');                      // 8 s out, 3 s since the hit
+    assert.equal(world.hostile, true, 'not calmed mid-beating');
+    b.noteHit();                                   // another at 8 s
+    tickAt(b, 5900, 'lobby');
+    assert.equal(world.hostile, true, '5.9 s after the last hit');
+    assert.equal(events.length, 0);
+    tickAt(b, 200, 'lobby');                       // 6.1 s after the last hit
+    assert.equal(world.hostile, false, 'calm after the last hit plus 6 s');
+    assert.equal(events.length, 1);
 });
 
 test('walking out and coming back after the time was up: she is calm when the player returns', () => {

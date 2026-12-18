@@ -156,6 +156,7 @@ function world({ player, objects = [], npcs = [], doors = [], hostile = [], ko =
         npcManager: { getNPC: (id) => ({ displayName: id }) },
         handleObjectInteraction: (o) => log.push(`use:${o.id}`),
         tryInteractWithNPC: (s) => log.push(`talk:${s.id}`),
+        showPastTalkingToast: (id) => log.push(`toast:${id}`),   // a far hostile: the toast without a walk (E7)
         seating: { isSeat: (o) => !!o.seat, queueSit: (o) => log.push(`sit:${o.id}`) },
         pcInUseBy: (o) => inUse[o.id] || null,
         showPcInUse: (o) => log.push(`inuse:${o.id}`),
@@ -231,16 +232,36 @@ test('handler M1: a tap on the empty part of her frame over the far object walks
     assert.equal(w.pendingTapUse.get()?.obj, directory, 'the directory is used on arrival');
 });
 
-test('handler M1: an in-reach hostile over a far object is struck, no menu', () => {
+test('handler M1 (E7): an in-reach hostile over a far object does not take the tap: the object is walked to; on her alone it is the toast, no menu', () => {
     const player = { x: 126, y: 71 };
     const thug = npc('thug', 150, 60, { depth: 80 });
     const pc = sprite('pc', 165, 20, 40, 40, { depth: 10 });
     const w = world({ player, objects: [pc], npcs: [thug], hostile: ['thug'] });
-    w.tap(180, 30);                              // even off his figure
-    assert.deepEqual(w.log, ['talk:thug']);      // routed to tryInteractWithNPC (which shows the toast, no punch)
+    w.tap(180, 30);                              // off her figure, on the far pc: the pc wins
+    assert.ok(walkedTo(w.log) && !w.log.some(l => l.startsWith('talk') || l.startsWith('menu')), w.log.join());
+    assert.equal(w.pendingTapUse.get()?.obj, pc, 'the pc is used on arrival');
     const w2 = world({ player, objects: [pc], npcs: [thug], hostile: ['thug'] });
-    w2.tap(150, 45);
-    assert.deepEqual(w2.log, ['talk:thug']);
+    w2.tap(150, 45);                             // on her, nothing else under it
+    assert.deepEqual(w2.log, ['talk:thug']);     // routed to tryInteractWithNPC (which shows the toast, no punch)
+});
+
+test('handler E7: a hostile whose frame overlaps an in-reach object or door: the object or door is used, never the toast', () => {
+    const player = { x: 140, y: 80 };
+    const pc = sprite('pc', 160, 60, 10, 10);
+    const a = world({ player, objects: [pc], npcs: [npc('thug', 150, 60)], hostile: ['thug'] });
+    a.tap(165, 65);
+    assert.deepEqual(a.log, ['use:pc']);
+    const b = world({ player: { x: 110, y: 140 }, doors: [doorAt('door1', 100, 100)], npcs: [npc('thug', 116, 116)], hostile: ['thug'] });
+    b.tap(116, 116);                             // on the door and on her figure
+    assert.deepEqual(b.log, ['door:door1']);
+});
+
+test('handler E7: a far hostile tapped alone gets the toast and no walk', () => {
+    const w = world({ player: { x: 100, y: 100 }, npcs: [npc('thug', 300, 100, { depth: 50 })], hostile: ['thug'] });
+    w.ovr.out.add('thug');
+    w.tap(300, 100);
+    assert.deepEqual(w.log, ['toast:thug']);
+    assert.equal(w.pendingNpcTalk.get(), null);
 });
 
 test('handler: in-reach item and far item both under the tap: the in-reach one acts at once (overlap plan D1 rule 2)', () => {
@@ -954,19 +975,21 @@ test('overlap 28: a far NPC on her figure and a far object on its pixels: a step
     assert.equal(w.pendingOverlapWalk.get()?.obj.length, 2);
 });
 
-test('overlap 31: hostiles never join a menu; a far one takes the tap only when nothing in reach is under it; a far hostile on her figure with an in-reach object under the tap: the object acts, as today', () => {
-    // a far hostile on her figure over a far object: walked towards, no overlap walk
-    const a = world({ player: { x: 150, y: 300 }, objects: [sprite('pc', 140, 50, 20, 20, { depth: 10 })], npcs: [npc('thug', 150, 60, { depth: 80 })], hostile: ['thug'] });
+test('overlap 31 (E7): hostiles never join a menu and never take the tap from an object or door under it; a far hostile on her figure with an in-reach object under the tap: the object acts', () => {
+    // a far hostile on her figure over a far object (E7): the object is walked to and used, no overlap walk, no walk to her
+    const pcA = sprite('pc', 140, 50, 20, 20, { depth: 10 });
+    const a = world({ player: { x: 150, y: 300 }, objects: [pcA], npcs: [npc('thug', 150, 60, { depth: 80 })], hostile: ['thug'] });
     a.tap(150, 60);
     assert.ok(walkedTo(a.log) && !a.pendingOverlapWalk.get(), a.log.join());
+    assert.equal(a.pendingTapUse.get()?.obj, pcA);
     // a far hostile on her figure with an in-reach object under the tap: the object acts (today's rule)
     const b = world({ player: { x: 150, y: 75 }, objects: [sprite('pc', 145, 45, 10, 10)], npcs: [npc('thug', 150, 30, { depth: 80 })], hostile: ['thug'] });
     b.tap(150, 50);
     assert.deepEqual(b.log, ['use:pc']);
-    // an in-reach hostile whose frame holds the tap, with an in-reach object: struck, no menu
+    // an in-reach hostile whose frame holds the tap, with an in-reach object (E7): the object, no menu, no toast
     const c = world({ player: { x: 140, y: 80 }, objects: [sprite('pc', 160, 60, 10, 10)], npcs: [npc('thug', 150, 60)], hostile: ['thug'] });
     c.tap(165, 65);
-    assert.deepEqual(c.log, ['talk:thug']);
+    assert.deepEqual(c.log, ['use:pc']);
     // an in-reach hostile only near the tap, an in-reach PC under it: the PC
     const d = world({ player: { x: 140, y: 80 }, objects: [sprite('pc', 150, 100, 10, 10)], npcs: [npc('thug', 120, 60)], hostile: ['thug'] });
     d.tap(155, 105);
@@ -1269,12 +1292,14 @@ test('far NPC tap: the walk ends in reach and she is talked to, once', () => {
     assert.equal(w.pendingNpcTalk.get(), null);
 });
 
-test('far NPC tap: a hostile is walked towards but not struck on arrival', () => {
+test('far NPC tap (E7): a hostile is not walked towards, not talked to and not struck: the toast', () => {
     const player = { x: 100, y: 100 };
     const guard = npc('guard', 220, 100, { depth: 50 });
     const w = world({ player, npcs: [guard], hostile: ['guard'] });
     w.ovr.out.add('guard');
     w.tap(220, 100);
+    assert.deepEqual(w.log, ['toast:guard']);
+    assert.equal(w.pendingNpcTalk.get(), null);
     player.x = 200; w.state.moving = false; w.ovr.out.clear();    // arrived in reach
     w.pendingNpcTalk.update(Date.now());
     assert.ok(!w.log.includes('talk:guard'), w.log.join());
@@ -1868,10 +1893,11 @@ test('stand wiring: a line stand in her berth with no direct line is searched, w
     assert.equal(clear.w.win.__npcStandAllSides.alt, null);
 });
 
-test('stand wiring: a hostile is not walked round a counter (the line stand is kept)', () => {
+test('stand wiring: a hostile is never walked towards, round a counter or not (E7: the toast only)', () => {
     const { w } = standWorld({ blocked: [[8, 21, 32, 27]], hostile: ['ben'] });
     w.tap(...NPC_FIGURE);
-    assert.equal(w.win.__npcStandAllSides.alt, null);
+    assert.ok(!w.log.some(l => l.startsWith('walk:')), w.log.join());
+    assert.deepEqual(w.log, ['toast:ben']);
 });
 
 test('stand wiring: a seated chair cell is never the stand', () => {

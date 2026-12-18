@@ -236,8 +236,11 @@ test('a hostile sitter reached through her seat gets the past-talking toast, no 
     const toasts = [];
     window.showNotification = (msg) => toasts.push(String(msg));
     window.playerCombat = { attack() { globalThis.__hits++; } };
-    assert.equal(tryInteractWithNPC(npc), true);
-    assert.equal(globalThis.__hits, 0);
-    // (the toast itself is rate-limited per 3 s and proved in npc-talk-icon.test.mjs; here: no punch, no talk)
-    assert.ok(toasts.length <= 1);
+    // The toast is rate-limited per 3 s (combat-input.js): an earlier test may have used this window, so step the clock past it
+    const realNow = Date.now;
+    Date.now = () => realNow() + 10 * 60 * 1000;
+    try { assert.equal(tryInteractWithNPC(npc), true); } finally { Date.now = realNow; }
+    assert.equal(globalThis.__hits, 0, 'no punch');
+    assert.equal(toasts.length, 1, 'exactly one past-talking toast: ' + toasts.join('|'));
+    assert.match(toasts[0], /past talking/);
 });

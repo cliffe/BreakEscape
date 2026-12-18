@@ -219,6 +219,22 @@ test('m1: hiding an already-hidden conscious hostile again does not re-fire all_
     assert.deepEqual(switches, ['calm', 'calm'], 'positive control: a hide after a reveal is a real hide');
 });
 
+test('E7 R1: the last hostile calming (npc_hostile_state_changed isHostile false) ends the fight music; one calming among several does not', () => {
+    const c = setup(['a', 'b'], { threat: true });
+    const calm = (id) => { c.hostile.splice(c.hostile.indexOf(id), 1); window.eventDispatcher.emit('npc_hostile_state_changed', { npcId: id, isHostile: false }); };
+    calm('a');
+    assert.deepEqual(switches, [], 'b is still hostile: the fight goes on');
+    calm('b');
+    assert.deepEqual(switches, ['calm'], 'the last hostile calmed: the threat playlist ends');
+});
+
+test('E7 R1: a respawn reset (reset: true) is not a calm-down and does not run all_hostiles_ko; a hostile turning hostile does not either', () => {
+    const c = setup(['a'], { hostile: [] });
+    window.eventDispatcher.emit('npc_hostile_state_changed', { npcId: 'a', isHostile: false, reset: true });
+    window.eventDispatcher.emit('npc_hostile_state_changed', { npcId: 'a', isHostile: true });
+    assert.deepEqual(switches, []);
+});
+
 // M1: real NPCBehavior with startHostile whose sprite starts hidden (initiallyHidden)
 function makeSprite(visible) {
     const sprite = { x: 0, y: 0, visible, alpha: visible ? 1 : 0, displayWidth: 32, displayHeight: 32, originX: 0.5, originY: 0.5,
