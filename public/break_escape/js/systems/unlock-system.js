@@ -26,7 +26,9 @@ import { remoteOffMessage, notRespondingMessage, unreachableMessage } from '../u
 // sample (server trust S10): the fingerprint the reader accepted, already trimmed to the fields the
 // server keeps (sampleForServer); it rides the POST as biometricSamples: [sample], so a lock with
 // requiresSample is checked against it even before the next sync. Omitted, the sample is simply not sent (the POST otherwise carries the same fields).
-export async function notifyServerUnlock(lockable, type, method, sample) {
+// extra (room preload S3b): fields spread into the POST, only ever { opener: 'npc', npcId } from an NPC opening a door,
+// so the server's downgrade-only path can answer with a preview instead of a real unlock.
+export async function notifyServerUnlock(lockable, type, method, sample, extra) {
     let serverResponse;
     const apiClient = window.ApiClient || window.APIClient;
     const gameId = window.breakEscapeConfig?.gameId;
@@ -39,9 +41,14 @@ export async function notifyServerUnlock(lockable, type, method, sample) {
             console.log(`Notifying server of ${method} unlock:`, { type, targetId });
             // Shared object-unlock POST with the GATED_DOOR §3.6 route-room retry (one sync, one
             // re-post on a room_not_reachable retryable body; never for a door).
-            serverResponse = sample
-                ? await unlockWithRouteRoomRetry(type, targetId, null, method, { biometricSamples: [sample] })
+            const body = { ...(sample ? { biometricSamples: [sample] } : {}), ...(extra || {}) };
+            serverResponse = Object.keys(body).length
+                ? await unlockWithRouteRoomRetry(type, targetId, null, method, body)
                 : await unlockWithRouteRoomRetry(type, targetId, null, method);
+            // The answer tells the preload bookkeeping whether the server promoted the room behind a door
+            if (type === 'door' && serverResponse && window.roomPreload?.enabled?.()) {
+                try { window.roomPreload.noteHandshake?.(targetId, serverResponse); } catch (e) { /* bookkeeping only */ }
+            }
 
             // Populate container contents if returned
             if (serverResponse && serverResponse.hasContents && serverResponse.contents && lockable.scenarioData) {

@@ -41,6 +41,13 @@ const make = (extra = {}) => {
 const tick = (d, t) => quiet(() => d.update(t));
 const forced = { _ending: false, params: { disableClose: true } };
 const ordinary = { _ending: false, params: {} };
+// A forced call whose choice buttons are on screen: the player can answer, so the clock must run.
+const choiceEl = { offsetParent: {} };
+const forcedWithChoice = {
+    _ending: false,
+    params: { disableClose: true },
+    container: { querySelectorAll: (sel) => (sel === '.choice-button' ? [choiceEl] : []) }
+};
 
 test('a forced call stops the clock and it resumes with the same time left', () => {
     const d = make({ holdWhileForced: true });
@@ -85,6 +92,24 @@ test('a forced minigame that is already ending does not hold it', () => {
     current = { _ending: true, params: { disableClose: true } };
     for (let t = 0; t <= 95000; t += 5000) tick(d, T0 + t);
     assert.deepEqual(d.fired, ['lost']);
+});
+
+test('a forced call waiting on a player choice does NOT hold the clock (m07 stall fix)', () => {
+    const d = make({ holdWhileForced: true });
+    current = forcedWithChoice;                 // forced, but its choice buttons are on screen
+    for (let t = 0; t <= 95000; t += 5000) tick(d, T0 + t);
+    assert.deepEqual(d.fired, ['lost'], 'the clock keeps running while a choice is on screen');
+});
+
+test('a forced call holds while lines play and runs again while a choice is up', () => {
+    const d = make({ holdWhileForced: true });
+    tick(d, T0 + 10000);                         // 10 s in the world
+    current = forced;                            // call opens, lines playing: held
+    for (let t = 10000; t <= 40000; t += 1000) tick(d, T0 + t); // 30 s of lines, held
+    current = forcedWithChoice;                  // a choice appears: the clock runs again
+    for (let t = 40000; t <= 125000; t += 1000) tick(d, T0 + t);
+    // 10 s (world) + 0 s (held lines) + 80 s (on the choice) reaches the 90 s mark.
+    assert.deepEqual(d.fired, ['lost'], 'held during the lines, ran out while the choice waited');
 });
 
 test('m07: the breaker clock holds while the forced sign-off call is up', () => {

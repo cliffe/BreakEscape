@@ -242,5 +242,27 @@ module BreakEscape
       refute_includes response.body, '7781', 'the vault PIN must not appear anywhere in the payload'
       assert_equal 'badge01', rfid_entry['requires'], 'the rfid card id must survive for clone-as-entry'
     end
+
+    # Room preload S1 (ROOM_PRELOAD_PLAN 8.1): the preview payload is the handshake payload, with
+    # the same withholding, and a locked room answers 403.
+    test 'a preview of the start room strips the PIN door entry as the normal GET does, and a locked room is 403' do
+      scenario = door_strip_scenario.merge('roomPreload' => true)
+      game = game_with(scenario)
+      get room_game_url(game, room_id: 'office'), params: { preview: 1 }, as: :json
+      assert_response :success
+      assert_equal true, response.parsed_body['preview']
+      previewed = response.parsed_body['room']
+      refute_includes response.body, '7781', 'the vault PIN must not appear in a preview'
+      assert_equal 'badge01', previewed['doors'].find { |d| d['connectedRoom'] == 'secure' }['requires']
+
+      get room_game_url(game, room_id: 'office'), as: :json
+      assert_equal response.parsed_body['room'], previewed, 'the preview is the normal payload'
+
+      %w[vault secure].each do |locked|
+        get room_game_url(game, room_id: locked), params: { preview: 1 }, as: :json
+        assert_response :forbidden, locked
+        refute_includes response.body, '7781'
+      end
+    end
   end
 end

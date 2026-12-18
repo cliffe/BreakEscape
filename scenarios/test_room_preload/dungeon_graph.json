@@ -1,0 +1,75 @@
+{
+  "scenario": "test_room_preload",
+  "start_room": "office",
+  "nodes": [
+    {
+      "id": "door_store",
+      "label": "Store<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "store",
+      "label": "Store",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "office",
+      "label": "Office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "kitchen",
+      "label": "Kitchen",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "corridor",
+      "label": "Corridor",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "vault_gated",
+      "label": "Vault",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "annexe_open",
+      "label": "Annexe",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_store",
+      "to": "store",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "kitchen",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "corridor",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "vault_gated",
+      "soft": false
+    },
+    {
+      "from": "corridor",
+      "to": "annexe_open",
+      "soft": false
+    }
+  ]
+}

@@ -939,6 +939,9 @@ export function handleObjectInteraction(sprite) {
         return;
     }
 
+    // Room preload S3b: nothing in a room is usable until the server has confirmed the player's entry (room-wake.js; never true with preload off)
+    if (window.firstEntry?.blocksSprite?.(sprite)) return;
+
     // the info label latches off the object a minigame opens from (ui/info-label.js)
     window.noteInteractionSource?.(sprite);
 
@@ -2556,6 +2559,10 @@ export function tryInteractWithNPC(npcSprite) {
             }
             return true;
         }
+
+        // Room preload S3b: no talk in a room the server has not confirmed yet (never true with preload off).
+        // Below the hostile punch on purpose: combat is never held up by the handshake.
+        if (window.firstEntry?.blocksSprite?.(npcSprite)) return false;
 
         // Normal NPC interaction (conversation)
         handleObjectInteraction(npcSprite);

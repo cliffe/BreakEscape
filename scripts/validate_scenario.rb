@@ -42,6 +42,7 @@ require_relative 'validate_wearable'
 require_relative 'validate_plant_hiding'
 require_relative 'validate_phone_calls'
 require_relative 'validate_cracking'
+require_relative 'validate_room_preload'
 require_relative '../lib/break_escape/scenario_schema'
 require_relative '../lib/break_escape/author_notes'
 require_relative '../lib/break_escape/schema_walk'
@@ -6069,7 +6070,10 @@ def check_unheard_room_triggers(json_data, repo_root)
       seen
     end
   end
-  presentation_only_fields = %w[eventPattern condition onceOnly maxTriggers cooldown fireOnlyWhenLoaded bark message barkDelay _comment]
+  presentation_only_fields = ValidateRoomPreload::PRESENTATION_ONLY_FIELDS
+  # Room preload (plan section 6): a scenario that opts in registers the NPCs of the start room's preview
+  # component at boot, so their state-effect mappings are heard. Scenarios without the flag keep the rule as is.
+  preload_loaded = json_data['roomPreload'] == true ? ValidateRoomPreload.start_component(json_data) : []
 
   rooms.each do |rid, room|
     next if rid == start_room
@@ -6085,6 +6089,9 @@ def check_unheard_room_triggers(json_data, repo_root)
         # A bark (or any presentation-only mapping) missed in another room is harmless: nobody was
         # there to hear it. Warn only if the mapping changes state the player meets later.
         next if (m.keys - presentation_only_fields).empty?
+        # Registered at boot under preload: a mapping that only changes state is heard. One that opens a
+        # conversation or minigame is still judged.
+        next if preload_loaded.include?(rid) && (m.keys & ValidateRoomPreload::OPENER_KEYS).none? { |k| ValidateRoomPreload.used?(m[k]) }
         pat = m['eventPattern']
         ev, arg = pat.split(':', 2)
         reason = nil
@@ -11029,6 +11036,10 @@ def main
       options[:office_summary] = true
     end
 
+    opts.on('--preload-report', 'List fireOnlyWhenLoaded mappings with a lasting effect on NPCs in the start room\'s preview component (room preload rollout check; changes no exit code)') do
+      options[:preload_report] = true
+    end
+
     opts.on('-h', '--help', 'Show this help message') do
       puts opts
       exit 0
@@ -11524,6 +11535,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_owner_fields') { check_owner_fields(json_data) }
   run.call('check_wall_mounted') { check_wall_mounted(json_data) }
   run.call('check_unheard_room_triggers') { check_unheard_room_triggers(json_data, repo_root) }
+  run.call('check_room_preload') { check_room_preload(json_data) }
   habits_copy = nil
   habits_report = nil
   run.call('NpcHabits.expanded_copy') do
@@ -11652,6 +11664,12 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
     summary = report.run_check('work', 'office-life summary') { ValidateOfficeLife.office_summary(json_data) }
     puts "OFFICE-LIFE SUMMARY (V1): #{summary.length} NPC(s)"
     summary.each { |line| puts "  #{line}" }
+    puts
+  end
+  if options[:preload_report]
+    lines = report.run_check('work', 'preload report') { ValidateRoomPreload.preload_report(json_data) }
+    puts "PRELOAD REPORT: #{lines.length} fireOnlyWhenLoaded mapping(s) with a lasting effect that may fire once this scenario opts in"
+    lines.each { |line| puts "  #{line}" }
     puts
   end
 

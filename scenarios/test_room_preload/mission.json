@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Room preload",
+  "description": "Engine test for room preload: an open chain (office, kitchen, corridor, annexe), a locked store, a gated vault, an NPC with a held bark and one with a held opener, and a full room for the frame-time check. A walker (wren) leaves the office for the corridor 8 s after load, so an NPC opens a door into a previewed room the player has not entered (the first-entry route). Nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 5,
+  "test_type": "room_preload",
+  "test_objective": "Verify preview and dormancy of the open chain, the held bark and opener, no preview of the locked store or the gated vault, first-entry handshake, and the timing of the full annexe, with roomPreload on and with ?nopreload=1"
+}

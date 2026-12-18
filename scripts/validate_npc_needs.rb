@@ -10,6 +10,7 @@ require 'json'
 require_relative '../lib/break_escape/access_work' unless defined?(BreakEscape::AccessWork)
 require_relative '../lib/break_escape/server_evidence' unless defined?(BreakEscape::ServerEvidence)
 require_relative 'server_owned_globals'
+require_relative 'validate_room_preload'
 
 module ValidateNpcNeeds
   T1_WARN_MIN = 5.0
@@ -1568,7 +1569,7 @@ module ValidateNpcNeeds
         issues << "❌ ERROR: #{where} interest '#{tag}' has no object whose affordance.accepts includes '#{tag}'; a collected item would have nowhere to go."
       else
         accepters.each { |t| room_warnings(json, where, "interest '#{tag}' accepting object '#{t.id}'", t, home_room, issues) }
-        carry_receptacle_loaded(where, tag, accepters, [npc_room, home_room], issues)
+        carry_receptacle_loaded(where, tag, accepters, [npc_room, home_room], issues, json: json)
       end
       next if items.empty?
 
@@ -1840,8 +1841,21 @@ module ValidateNpcNeeds
   # _carryCandidate (~3536-3538) returns null when no loaded object has affordance.accepts including
   # the tag. The NPC's own room (where it spawns) and its home room (needsHome object's room, or
   # needsHome.room) are the rooms loaded with it; any other room may never have been loaded.
-  def self.carry_receptacle_loaded(where, tag, accepters, loaded_rooms, issues)
+  #
+  # A scenario with "roomPreload": true also loads the rooms the player can reach without a lock or gate
+  # (preview components), so for it the loaded set is the preview component of each of those rooms and the
+  # warning stays only when the receptacle sits behind a lock or gate (ROOM_PRELOAD_PLAN section 6).
+  def self.carry_receptacle_loaded(where, tag, accepters, loaded_rooms, issues, json: nil)
     rooms = loaded_rooms.compact.uniq
+    if json.is_a?(Hash) && json['roomPreload'] == true
+      rooms = ValidateRoomPreload.preview_component(json, rooms)
+      return if accepters.any? { |t| t.room.nil? || rooms.include?(t.room) }
+
+      found = accepters.map(&:room).compact.uniq
+      issues << "⚠️ WARNING: #{where} interest '#{tag}': no receptacle accepting it in a room preloaded with them; receptacle only in " \
+                "#{found.map { |r| "'#{r}'" }.join(', ')}, which is behind a lock or gate; the NPC ignores dropped items until that room is opened."
+      return
+    end
     return if accepters.any? { |t| t.room.nil? || rooms.include?(t.room) }
 
     found = accepters.map(&:room).compact.uniq

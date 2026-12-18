@@ -61,6 +61,13 @@ test('the tag is the same with and without the option, with and without a query'
   }
 });
 
+test('the tag is the game id even when the query ends in digits', () => {
+  for (const url of [`${BASE}?preload=1`, `${BASE}/?preload=1`, `${BASE}?a=2&preload=1`, `${BASE}#x9`, `${BASE}?lang=en`]) {
+    assert.equal(run('--url', url).tag, '1047', url);
+    assert.equal(run(`--url=${url}`).tag, '1047', url);
+  }
+});
+
 test('the URL gains net_skin with a question mark when it has no query', () => {
   const r = run('--url', BASE, '--net-skin', 'cli', '--speed', 'human');
   assert.deepEqual(r.args, ['--url', `${BASE}?net_skin=cli`, '--speed', 'human']);

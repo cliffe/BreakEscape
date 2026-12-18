@@ -16,6 +16,14 @@
  */
 export const SYNC_REFUSED = 'refused';
 
+// Room preload S3b (plan 3.4): a 403 on update_room in a room the server has not promoted re-runs the
+// first-entry handshake once. Inert with preload off (firstEntry then does nothing).
+function noteRoomRefusal(response, roomId) {
+    if (response?.status === 403 && roomId) {
+        try { window.firstEntry?.onRefused?.(roomId); } catch (e) { /* the handshake is best effort */ }
+    }
+}
+
 function isDefiniteRefusal(response) {
     const status = response?.status;
     return typeof status === 'number' && status >= 400 && status < 500 && status !== 408 && status !== 429;
@@ -56,6 +64,7 @@ export async function addItemToRoom(roomId, item, options = {}) {
             })
         });
 
+        noteRoomRefusal(response, roomId);
         if (options.reportRefusal && isDefiniteRefusal(response)) {
             console.warn(`❌ Item add to room ${roomId} refused (${response.status})`);
             return SYNC_REFUSED;
@@ -157,6 +166,7 @@ async function sendRemoval(gameId, roomId, itemId) {
                 data: { id: itemId }
             })
         });
+        noteRoomRefusal(response, roomId);
 
         const result = await response.json();
         
@@ -209,9 +219,10 @@ export async function updateObjectState(roomId, objectId, stateChanges) {
                 }
             })
         });
+        noteRoomRefusal(response, roomId);
 
         const result = await response.json();
-        
+
         if (result.success) {
             console.log(`✅ Synced object state update in room ${roomId}:`, objectId, stateChanges);
             
@@ -265,6 +276,7 @@ export async function updateNpcState(roomId, npcId, stateChanges, options = {}) 
             })
         });
 
+        noteRoomRefusal(response, roomId);
         if (options.reportRefusal && isDefiniteRefusal(response)) {
             console.warn(`❌ NPC state update in room ${roomId} refused (${response.status})`);
             return SYNC_REFUSED;
@@ -337,6 +349,7 @@ export async function removeNpcFromScene(roomId, npcId) {
                 data: { npcId }
             })
         });
+        noteRoomRefusal(response, roomId);
 
         const result = await response.json();
 
@@ -419,6 +432,7 @@ async function postRoomAction(body) {
             body: JSON.stringify(body)
         });
         if (!response.ok) {
+            noteRoomRefusal(response, body?.roomId);
             // A definite refusal (a 4xx that is not a timeout or rate limit: the room
             // is locked, the NPC does not carry it, a mismatch) is one the client
             // reconciles against. A 5xx, 408 or 429 is transient: the server may have

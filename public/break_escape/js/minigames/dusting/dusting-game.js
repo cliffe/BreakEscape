@@ -1157,6 +1157,7 @@ export class DustingMinigame extends MinigameScene {
             if (npcs) {
                 const entries = typeof npcs.values === 'function' ? Array.from(npcs.values()) : Object.values(npcs);
                 for (const e of entries) {
+                    if (e && window.roomDormancy?.isNpcDormant?.(e.id)) continue;   // a previewed room's people are not decoy names yet
                     const nm = e && (e.displayName || e.name);
                     if (nm) names.push(nm);
                 }

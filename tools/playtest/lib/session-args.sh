@@ -29,10 +29,13 @@ session_args_parse() {
   local args=("$@")
   local i
 
-  # Tag from the game id in --url, exactly as before.
+  # Tag from the game id at the end of the --url path. The query and fragment are dropped
+  # first: a URL ending "?preload=1" used to give the tag "1", so a lock wrapper waiting on
+  # <game id>.pid let go while the session still ran.
+  local u
   for a in "${args[@]}"; do
-    case "$prev" in --url) TAG=$(printf '%s' "$a" | grep -oE '[0-9]+/?$' | tr -d /);; esac
-    case "$a" in --url=*) TAG=$(printf '%s' "${a#--url=}" | grep -oE '[0-9]+/?$' | tr -d /);; esac
+    case "$prev" in --url) u=${a%%[?#]*}; TAG=$(printf '%s' "$u" | grep -oE '[0-9]+/?$' | tr -d /);; esac
+    case "$a" in --url=*) u=${a#--url=}; u=${u%%[?#]*}; TAG=$(printf '%s' "$u" | grep -oE '[0-9]+/?$' | tr -d /);; esac
     prev=$a
   done
 
