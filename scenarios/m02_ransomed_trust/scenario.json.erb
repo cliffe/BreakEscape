@@ -3057,7 +3057,7 @@ ops_escrow_bed4 = [
             },
             {
               "condition": "globalVars.patient_bed4_state === 'distressed'",
-              "value": "The ventilator panel has gone into an alarm state; the tone is sharp and repeating, and there is no relay to carry it to the nurses' station."
+              "value": "The ventilator panel has gone into an alarm state; the tone is sharp and repeating, and there is no relay to carry it to the nurses' station. Mr Pryce is awake, fighting the circuit, eyes on you."
             }
           ]
         },
@@ -3843,9 +3843,9 @@ ops_escrow_bed4 = [
                 "bannerTone": "danger",
                 "bannerText": "CAUTION: EIGHT MORE HOURS ON PAPER OBS",
                 "icon": "[KEY]",
-                "confirmNote": "Eight more hours on paper obs across 47 patients. Expect deaths in Bay B and Renal. Bed 4 needs someone on the bag. Expected deaths: 3 to 5.",
+                "confirmNote": "Eight more hours on paper obs across 47 patients. Expect deaths in Bay B and Renal. Bed 4's ventilator has no alarm relay and will fail unwatched. Expected deaths: 3 to 5.",
                 "bullets": [
-                  "At risk -- Bay B: 2 critical. Renal: 12 on dialysis with paper obs. Bed 4: ventilator, needs someone bagging him by hand. Expected deaths: 3 to 5.",
+                  "At risk -- Bay B: 2 critical. Renal: 12 on dialysis with paper obs. Bed 4: ventilator, no alarm relay, will fail unwatched. Expected deaths: 3 to 5.",
                   "Cost: nothing paid.",
                   "Prerequisite: the verified restore manifest, and the offline keys from the emergency store safe."
                 ],
@@ -3854,9 +3854,9 @@ ops_escrow_bed4 = [
                 "variants": [
                   {
                     "condition": "globalVars.bed2_arrested",
-                    "bullets": ["At risk -- Bay B: 2 critical. Renal: 12 on dialysis with paper obs. Bed 4: ventilator, needs someone bagging him by hand. Expected deaths: 4 to 5.", "Cost: nothing paid.", "Prerequisite: the verified restore manifest, and the offline keys from the emergency store safe."],
+                    "bullets": ["At risk -- Bay B: 2 critical. Renal: 12 on dialysis with paper obs. Bed 4: ventilator, no alarm relay, will fail unwatched. Expected deaths: 4 to 5.", "Cost: nothing paid.", "Prerequisite: the verified restore manifest, and the offline keys from the emergency store safe."],
                     "addBullets": ["Ward 3 (Sister Doyle): Bed 2 won't last eight hours on paper."],
-                    "confirmNote": "Eight more hours on paper obs across 47 patients. Expect deaths in Bay B and Renal. Bed 4 needs someone on the bag, and Bed 2 won't last eight hours on paper. Expected deaths: 4 to 5.",
+                    "confirmNote": "Eight more hours on paper obs across 47 patients. Expect deaths in Bay B and Renal. Bed 4's ventilator has no alarm relay and will fail unwatched, and Bed 2 won't last eight hours on paper. Expected deaths: 4 to 5.",
                     "outcomeBullets": <%= (escrow_outcome_head + [escrow_outcome_bed2, escrow_outcome_bed4]).to_json %>,
                     "setsGlobal": { "bed2_warning_seen": true }
                   }
