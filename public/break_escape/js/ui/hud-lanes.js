@@ -850,14 +850,38 @@ function setWaitingPill(doc, name) {
     pill = doc.createElement('div');
     pill.id = WAIT_PILL_ID;
     pill.setAttribute('role', 'status');
+    // A flat status label, not a button: dim border and text, default cursor, no hover or pressed look
     pill.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:2300;'
-      + 'pointer-events:none;padding:6px 10px;background:#1b2a33;color:#e8f0f4;border:2px solid #e8f0f4;'
-      + "border-radius:0;font-family:'Press Start 2P','Courier New',monospace;font-size:10px;line-height:14px;"
+      + 'pointer-events:none;cursor:default;user-select:none;padding:4px 8px;background:#1b2a33;color:#aebcc4;'
+      + 'border:2px solid #5d727d;'
+      + "border-radius:0;font-family:'Press Start 2P','Courier New',monospace;font-size:8px;line-height:12px;"
       + 'white-space:nowrap;image-rendering:pixelated;';
     doc.body.appendChild(pill);
   }
   const text = name ? `Call waiting: ${name}` : 'Call waiting';
   if (pill.textContent !== text) pill.textContent = text;
+  placeWaitingPill(doc, pill);
+}
+
+/** Gap kept between the pill and the open panel's edge (screen px). */
+export const WAIT_PILL_GAP = 6;
+
+/**
+ * Keep the pill clear of the open panel: above its top edge when there is room, else below its bottom
+ * edge, else the top of the screen. Never touching the panel's top edge (gap WAIT_PILL_GAP).
+ */
+function placeWaitingPill(doc, pill) {
+  const view = doc.defaultView;
+  const vh = view?.innerHeight || 0;
+  let frame = null;
+  for (const mg of doc.querySelectorAll('.minigame-container')) { frame = shownRect(mg); if (frame) break; }
+  if (!frame || !vh) return;
+  const ph = pill.getBoundingClientRect().height || 28;
+  let top = 8;
+  if (frame.top - WAIT_PILL_GAP - ph >= 0) top = frame.top - WAIT_PILL_GAP - ph;
+  else if (frame.bottom + WAIT_PILL_GAP + ph <= vh) top = frame.bottom + WAIT_PILL_GAP;
+  const want = `${Math.round(top)}px`;
+  if (pill.style.top !== want) pill.style.top = want;
 }
 
 function placeRingLayer(doc, win, lanes, measure, timerBox = null) {

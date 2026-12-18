@@ -245,6 +245,7 @@ test('pill: shows when a call rings behind a panel, hides on panel close and on 
         assert.ok(pill(), 'pill behind a panel');
         assert.equal(pill().textContent, 'Call waiting: Caller One');
         assert.equal(pill().style.pointerEvents, 'none', 'display only');
+        assert.equal(pill().style.cursor, 'default', 'not a button: default cursor');
         assert.equal(pill().style.borderRadius, '0');
         assert.match(pill().style.border, /2px/);
         assert.match(pill().style.fontFamily, /Press Start 2P/);
