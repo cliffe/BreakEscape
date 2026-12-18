@@ -316,8 +316,6 @@ Narrator: {password_hints_found: He glances at the bare patch by the monitor whe
 
 Gary Whitlock: My login on the backup box. The vendor said never change it. It's one of the three on that list. Don't make me read them out.
 
-Gary Whitlock: It's on my list. That list is four years long.
-
 -> offer_cabinet
 
 === cost_check ===
@@ -421,7 +419,7 @@ Gary Whitlock: Where'd you get that.
     -> email_reaction
 
 === email_reaction ===
-Gary Whitlock: Know what I've been doing tonight, between restores? Printing those. All seven.
+Gary Whitlock: Know what I did in the summer, when nobody answered? Printed those. All seven.
 
 #unlock_task:learn_about_scapegoating
 Gary Whitlock: I've been working out how long it takes a hospital board to decide it was one man's fault. About a day and a half.
@@ -993,7 +991,7 @@ Gary Whitlock: Get out.
     ~ gary_said_decision = true
     ~ hub_quiet = true
     {ward_recovering:
-        Gary Whitlock: My offline keys checking their own drive, host by host. Wish I'd thought of that.
+        Gary Whitlock: The wards are coming back on my offline keys, one server at a time. Nobody paid a penny.
     - else:
         Gary Whitlock: They're restoring with my offline keys and nobody was paid. First time anyone's been glad I kept them.
     }
