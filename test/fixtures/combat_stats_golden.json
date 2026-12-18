@@ -6795,6 +6795,14 @@
     "timed_caller"
    ]
   },
+  "test_phone_form_resume": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "desk_line",
+    "sam"
+   ]
+  },
   "test_phone_line_tags": {
    "fightDifficulty": "story",
    "hostile": {},
