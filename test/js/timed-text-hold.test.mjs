@@ -395,3 +395,17 @@ test('11 a held text takes no pacing slot: a text after the hold is not delayed 
   run(1);
   assert.equal(shown.length, 2, 'released at once: gap since "Before" already passed');
 });
+
+test('E1 R2 N2: the phone-chat members talk-busy reads still exist in the real phone-chat source', () => {
+    // talk-busy guards _choicesUp and isTypewriting with typeof, so a rename would fail silently
+    // and let texts land mid-exchange. Pin the names against the source.
+    const pc = join(js, 'minigames/phone-chat');
+    const ui = readFileSync(join(pc, 'phone-chat-ui.js'), 'utf8');
+    const mg = readFileSync(join(pc, 'phone-chat-minigame.js'), 'utf8');
+    for (const m of ['getCurrentView', 'isTypewriting', '_choicesUp']) {
+        assert.match(ui, new RegExp(`^\\s+${m}\\s*\\(`, 'm'), `PhoneChatUI.${m}() is defined`);
+    }
+    for (const m of ['_handlingChoice', '_endingAsking', '_pendingNpcMessages']) {
+        assert.match(mg, new RegExp(`this\\.${m}\\s*=`), `PhoneChatMinigame sets this.${m}`);
+    }
+});
