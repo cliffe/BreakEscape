@@ -1581,7 +1581,7 @@ ops_escrow_bed4 = [
             },
             {
               "eventPattern": "global_variable_changed:bed2_crisis_over",
-              "condition": "value === true && !globalVars.ransom_decision_made",
+              "condition": "value === true && !globalVars.ransom_decision_made && !globalVars.ghost_key_material_obtained",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 4000, "message": "Back to the server room. If Ghost's key drive is still in the lockbox, take it. Then the Recovery Console." }
             },
@@ -1837,6 +1837,27 @@ ops_escrow_bed4 = [
               "condition": "value === true && !globalVars.lore_zds_invoice_found",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2000, "message": "Zero Day's paperwork, in the boardroom. Ghost's server should hold the matching invoice." }
+            },
+            {
+              "_comment": "S2-12 (136): a lost fight with a hostile Reeves marks him escaped; his existing mappings 2 and 4 then hide him. Index 23 stays as the unguarded twin for player_was_ko. Appended last (indexed).",
+              "eventPattern": "player_ko",
+              "condition": "globalVars.insider_hostile === true && !globalVars.night_security_supervisor_ko && !globalVars.mission_complete",
+              "setGlobal": { "insider_asset_escaped": true },
+              "onceOnly": true
+            },
+            {
+              "_comment": "S2-13 (137): a won fight with a hostile Reeves. Appended (indexed).",
+              "eventPattern": "global_variable_changed:night_security_supervisor_ko",
+              "condition": "value === true && globalVars.insider_hostile === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "message": "He's down. Stay clear of him until our people collect him." }
+            },
+            {
+              "_comment": "S1-t6 (138): twin of index 100. The key drive is already held, so only the console pointer. Appended last (indexed).",
+              "eventPattern": "global_variable_changed:bed2_crisis_over",
+              "condition": "value === true && !globalVars.ransom_decision_made && globalVars.ghost_key_material_obtained === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 4000, "message": "Back to the server room. The Recovery Console is next." }
             }
           ]
         },
@@ -2058,7 +2079,21 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:ghost_deal_broken",
               "condition": "value === true && globalVars.ghost_keys_used === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "targetKnot": "post_decision_contact", "message": "You gave me your word. I kept my way back in." }
+              "sendTimedMessage": { "delay": 2000, "targetKnot": "post_decision_contact", "message": "You gave me your word and broke it. Your pharmacy is mine again. Paper till someone pays." }
+            },
+            {
+              "_comment": "S2-10 (24): the strike on Ward 3 stays on paper because the player paid. Appended (indexed).",
+              "eventPattern": "global_variable_changed:ghost_strike_go",
+              "condition": "value === true && globalVars.paid_ransom === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "You read my log. Ward 3 was next. You paid, so it stays on paper." }
+            },
+            {
+              "_comment": "S2-10 (25): the strike on Ward 3 is called off because the player took Ghost's keys. Appended (indexed).",
+              "eventPattern": "global_variable_changed:ghost_strike_go",
+              "condition": "value === true && globalVars.ghost_keys_used === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "You read my log. Ward 3 was next. You took my keys, so I'll leave it." }
             }
           ]
         },
@@ -4718,7 +4753,7 @@ ops_escrow_bed4 = [
               "id": "val_notebook",
               "takeable": true,
               "readable": true,
-              "text": "NIGHT LOG -- V. OKONKWO\n\n22:40  Whitlock (IT) in. Told him to go home. He didn't.\n23:15  Dr Kim in. Looked through me.\n03:05  Ext. consultant expected -- Kim's authorisation, per reception.\n03:20  Reeves on his post again. Sensitive comms, apparently.\n       Not on my rota. Not on ANY rota I've ever been given.\n       Asked Sandra in Estates. She's never heard of him either.\n       Raised it twice. Told twice it's \"crisis protocol\".\n       Asked to see his badge for my log. He turned his lanyard round.\n\nNote to self: get that in writing before someone asks me why I let him stand there all night.",
+              "text": "NIGHT LOG -- V. OKONKWO\n\n22:40  Whitlock (IT) in. Told him to go home. He didn't.\n23:15  Dr Kim in. Looked through me.\n02:30  Drill again. Security override, not mine. Doors free till 03:00.\n03:05  Ext. consultant expected -- Kim's authorisation, per reception.\n03:20  Reeves on his post again. Sensitive comms, apparently.\n       Not on my rota. Not on ANY rota I've ever been given.\n       Asked Sandra in Estates. She's never heard of him either.\n       Raised it twice. Told twice it's \"crisis protocol\".\n       Asked to see his badge for my log. He turned his lanyard round.\n\nNote to self: get that in writing before someone asks me why I let him stand there all night.",
               "observations": "Val's own notebook. She has been quietly logging Graham Reeves for weeks and nobody upstairs wants to hear it.",
               "observationDisplay": "gameDisplay",
               "onRead": { "setVariable": { "insider_evidence_partial": true, "reeves_known": true } },
@@ -5086,7 +5121,7 @@ ops_escrow_bed4 = [
       "delayMs": 5000,
       "startOnGlobal": "ghost_strike_go",
       "waitUntilIdle": true,
-      "condition": "!globalVars.ward_nurse_ko && !globalVars.patient_bed2_ko && !globalVars.ghost_clinical_cut && !globalVars.awaiting_ambush && !globalVars.mission_complete",
+      "condition": "!globalVars.ward_nurse_ko && !globalVars.patient_bed2_ko && !globalVars.ghost_clinical_cut && !globalVars.awaiting_ambush && !globalVars.mission_complete && !globalVars.paid_ransom && !globalVars.ghost_keys_used",
       "setGlobal": { "bed2_crisis_live": true, "bed2_ward_busy": true, "bed2_pump_hijacked": true },
       "showCountdown": false
     },
@@ -5400,6 +5435,7 @@ ops_escrow_bed4 = [
     "relay_decision_sent": false,
     "ghost_deal_broken": false,
     "insider_hostile": false,
+    "ghost_pharmacy_relocked": false,
     "insider_asset_arrested": false,
     "insider_asset_escaped": false,
     "insider_asset_exposed": false,
