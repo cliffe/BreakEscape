@@ -97,6 +97,11 @@ VAR hint_guard_given = false
 VAR hint_safe_given = false
 VAR hint_clone_given = false
 VAR hint_guard_hostile_given = false
+VAR cloner_explained = false
+// M13: status lines once per state. Reset when that state changes.
+VAR said_conference = false
+VAR said_office_unread = false
+VAR said_guard_unseen = false
 
 // Root divert. When a conversation has ended (-> DONE), the engine restores only
 // its variables on the next talk and continues from the root (npc-conversation-
@@ -139,7 +144,7 @@ VAR hint_guard_hostile_given = false
     -> on_exploit_catalog_found
 + {pc_call_done and not pc_call_heard} [I'm on Sterling's machine. What am I looking for?]
     -> on_victoria_computer_accessed
-+ {night_confrontation_ready and victoria_fate == "" and not sterling_gone and not hint_confrontation_given} [Sterling's still in the conference room. How do I play this?]
++ {night_confrontation_ready and victoria_fate == "" and not sterling_gone and not hint_confrontation_given} [How do I play Sterling?]
     -> hint_confrontation
 + {(usb_seen or lore_directive_found) and not directive_decoded} [About the drive from her desk.]
     -> directive_ask
@@ -157,7 +162,7 @@ VAR hint_guard_hostile_given = false
     -> hint_clone
 + {(briefing_played and not rfid_guide_given) or (cyberchef_guide_offered and not cyberchef_guide_given) or (netexploit_guide_offered and not recon_guide_given) or (flag_scan_submitted and not netexploit_guide_given) or (flag_scan_submitted and not proftpd_guide_given) or (lockpicking_guide_offered and not lockpicking_guide_given)} [Send me a field guide.]
     -> field_guides
-+ {briefing_played and not victoria_card_cloned and not clone_call_done and not hint_rfid_given} [How do I clone these keycards?]
++ {briefing_played and not victoria_card_cloned and not clone_call_done and not hint_rfid_given and not cloner_explained} [How do I clone these keycards?]
     -> hint_rfid
 + {clone_call_done and exec_wing_entered and not exec_office_entered and not hint_lockpicking_given} [How do I get past the locked doors?]
     -> hint_lockpicking
@@ -204,8 +209,10 @@ The deal needs the drive. She came ready to run.
 #set_global:cloner_explained:true
 #give_item:lab-workstation:m03_rfid_field_guide
 RFID cloning guide sent.
-Read, crack, emulate. Reception's card is weak defaults -- a dictionary attack is near instant.
-Sterling's is custom keys. Keep her talking while it reads, then run Darkside. About thirty seconds.
+{ not hint_rfid_given:
+    Read, crack, emulate. Reception's card is weak defaults -- a dictionary attack is near instant.
+    Sterling's is custom keys. Keep her talking while it reads, then run Darkside. About thirty seconds.
+}
 + [Received]
     -> hub
 
@@ -371,6 +378,16 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
 === report_progress ===
 #speaker:agent_0x99
 // Playtest round: reads the player's actual state instead of a fixed status.
+// M13: drop the once-per-state flags when that state has moved on.
+{ not night_confrontation_ready or victoria_fate != "" or sterling_gone or victoria_ko:
+    ~ said_conference = false
+}
+{ draft_seen or roster_seen or usb_seen:
+    ~ said_office_unread = false
+}
+{ guard_detection_count > 0 or guard_challenged or guard_told_safetynet or guard_bribed or guard_knocked_out or guard_attacking:
+    ~ said_guard_unseen = false
+}
 { not clone_call_done:
     { victoria_card_cloned:
         Sterling's card is saved. Step out into the main hallway when you're done: that ends the day.
@@ -418,7 +435,10 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
     - sterling_gone:
         Sterling's gone. Finish your sweep, then call me and I'll bring you in.
     - else:
-        Sterling's in the conference room.
+        { not said_conference:
+            Sterling's in the conference room.
+            ~ said_conference = true
+        }
     }
     { victoria_fate == "" and not sterling_gone and not (usb_seen or lore_directive_found):
         And her desk drawer's still got that drive in it, if you want something to bargain with.
@@ -426,8 +446,9 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
     -> report_end
 }
 // A12: a thorough player hears the paper-trail nudge first; the others hear it after the flags.
-{ player_approach == "cautious" and not (draft_seen or roster_seen or usb_seen):
+{ player_approach == "cautious" and not (draft_seen or roster_seen or usb_seen) and not said_office_unread:
     Sterling's office is still unread, if you want her paper as well as her servers.
+    ~ said_office_unread = true
 }
 { flag_scan_submitted and flag_ftp_submitted and flag_http_submitted:
     Recon, FTP and pricing are in. Just distcc left -- that's the logs, that's the case.
@@ -441,8 +462,9 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
 { (usb_seen or lore_directive_found) and not directive_decoded:
     That drive's still unread. The CyberChef workstation's in the server room.
 }
-{ player_approach != "cautious" and not (draft_seen or roster_seen or usb_seen):
+{ player_approach != "cautious" and not (draft_seen or roster_seen or usb_seen) and not said_office_unread:
     Sterling's office is still unread, if you want her paper as well as her servers.
+    ~ said_office_unread = true
 }
 { guard_knocked_out:
     The guard's out cold. The wing's yours, but it's on the record.
@@ -464,7 +486,10 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
             { guard_challenged:
                 The guard's had a look at you. He'll be watching now.
             - else:
-                The guard hasn't clocked you yet. Keep it that way.
+                { not said_guard_unseen:
+                    The guard hasn't clocked you yet. Keep it that way.
+                    ~ said_guard_unseen = true
+                }
             }
         }
     }
