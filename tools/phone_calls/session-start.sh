@@ -23,14 +23,10 @@ cd "$(dirname "$0")/../.."
 HARNESS=tools/phone_calls/ps.js
 [ -f "$HARNESS" ] || { echo "harness not found: $HARNESS" >&2; exit 1; }
 
-# Tag from the game id in --url, so the pipes match the run that owns them.
-TAG=
-prev=
-for a in "$@"; do
-  case "$prev" in --url) TAG=$(printf '%s' "$a" | grep -oE '[0-9]+/?$' | tr -d /);; esac
-  case "$a" in --url=*) TAG=$(printf '%s' "${a#--url=}" | grep -oE '[0-9]+/?$' | tr -d /);; esac
-  prev=$a
-done
+# Tag from the game id in --url, so the pipes match the run that owns them. The shared parser
+# drops the query first ("?preload=1" used to give the tag "1").
+. tools/playtest/lib/session-args.sh
+session_tag_from_args "$@"
 TAG=${TAG:-$$}
 
 DIR=tools/playtest/pipes-$TAG
