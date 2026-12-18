@@ -40,6 +40,8 @@ VAR clone_call_done = false
 VAR catalogue_seen = false
 // Pass 5 (P2-7): set by a wrong answer to the directive check.
 VAR directive_guessed = false
+// M12b/OC4: set when CyberChef output contains the decoded directive.
+VAR directive_read = false
 VAR exec_wing_entered = false
 // Round 2 (P1-25..P1-28, P1-37): premises and retire conditions for the hints.
 VAR clone_read_dropped = false
@@ -587,11 +589,11 @@ Go on. What does it say?
 -> directive_answer_choices
 
 === directive_answer_choices ===
-+ {not directive_decoded} [It starts next year, once the money's in.]
++ {not directive_decoded and directive_read} [It starts next year, once the money's in.]
     -> directive_wrong
-+ {not directive_decoded} [It starts within weeks, this winter.]
++ {not directive_decoded and directive_read} [It starts within weeks, this winter.]
     -> directive_right
-+ {not directive_decoded} [It's on hold until the Architect names a date.]
++ {not directive_decoded and directive_read} [It's on hold until the Architect names a date.]
     -> directive_wrong
 + [I haven't got it to read yet. I'll come back to you.]
     -> directive_later

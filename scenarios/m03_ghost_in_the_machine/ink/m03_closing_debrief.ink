@@ -290,11 +290,8 @@ Agent HaX: We've got the case, and Sable's name is on the sale. What we don't ha
     {
     - directive_decoded and not directive_guessed:
         Agent HaX: You've read the Architect's directive. Command has been working from your copy since first thing.
-    - directive_decoded:
-        // Round 3 (m1): a decode that needed guesses; HQ checked it against the drive.
-        Agent HaX: Our people checked your decode of the Architect's directive against the drive. Command has been working from it since first thing.
     - else:
-        // Round 3 (blind m03 leg 3, m1): the player did not decode it, so HQ did.
+        // M12a: a guessed decode is not the player's decode. HQ read the drive, as the credits say.
         Agent HaX: Our people decoded the Architect's directive from the drive you found. Command has been working from it since first thing.
     }
 - else:

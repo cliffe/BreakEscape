@@ -314,7 +314,9 @@ test('A13: the KO line says the card came off, and does not say she is wearing i
     assert.ok(t.includes('There\'s a spare in your kit'));
 });
 test('R3 m1: the directive labels test the timing only the decoded text gives', () => {
-    const s = run('m03_phone_agent0x99.json', {}, 'directive_answer_choices');
+    const hidden = run('m03_phone_agent0x99.json', {}, 'directive_answer_choices');
+    assert.equal(hidden.choices.filter(c => !/read yet/.test(c)).length, 0, 'answers stay hidden until a CyberChef read');
+    const s = run('m03_phone_agent0x99.json', { directive_read: true }, 'directive_answer_choices');
     const labels = s.choices.filter(c => !/read yet/.test(c));
     assert.equal(labels.length, 3);
     assert.equal(labels.filter(c => /within weeks/.test(c)).length, 1, 'exactly one label says within weeks');
@@ -322,6 +324,7 @@ test('R3 m1: the directive labels test the timing only the decoded text gives', 
     // the right label sets directive_decoded, the others set the guess flag
     const pick = (needle) => {
         const st = story('m03_phone_agent0x99.json');
+        st.variablesState.directive_read = true;
         st.ChoosePathString('directive_answer_choices');
         while (st.canContinue) st.Continue();
         st.ChooseChoiceIndex(st.currentChoices.findIndex(c => c.text.includes(needle)));
