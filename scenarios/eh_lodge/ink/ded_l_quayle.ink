@@ -129,7 +129,7 @@ VAR se_intel_lodge_hargreaves_where = false // Synced scenario global
 ~ quayle_met = true
 Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Society. You'll be our prospective member. Do sit, if the chairs allow it.
 Prof. Harriet Quayle: While you're here, a favour? My slides are on the lectern laptop. Could you fetch them? #set_global:pq_ded_l_quayle_taken:true
-Prof. Harriet Quayle: I'm locked out of my account. Siobhan runs the helpdesk, and she only resets it over the phone once I give her my staff number and line manager. I can never remember either.
+Prof. Harriet Quayle: I'm locked out. Siobhan only resets passwords over the phone, once I give her my staff number and line manager. I never remember either.
 { ded_l_quayle_cascade_heard and not quayle_cascade_noted and not ded_l_quayle_burned: -> hub }
 { ded_l_quayle_heard and not quayle_heard_noted: -> hub }
 -> hub.topics
