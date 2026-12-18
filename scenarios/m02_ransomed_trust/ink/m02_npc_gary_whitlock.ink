@@ -991,7 +991,7 @@ Gary Whitlock: Get out.
     ~ gary_said_decision = true
     ~ hub_quiet = true
     {ward_recovering:
-        Gary Whitlock: The wards are coming back on my offline keys, one server at a time. Nobody paid a penny.
+        Gary Whitlock: My offline keys are checking the attackers' own drive, one server at a time. Nobody paid a penny.
     - else:
         Gary Whitlock: They're restoring with my offline keys and nobody was paid. First time anyone's been glad I kept them.
     }
