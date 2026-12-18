@@ -56,12 +56,22 @@ test('dock: the job line plays before any optional pick', () => {
     assert.match(d, /\+ \[On my way\.\]/);
 });
 
-test('briefing: the wall recital is opt-in', () => {
+test('briefing: the wall recital is an opt-in hub topic, not on the default path', () => {
     const w = knot(brief, 'the_wall');
-    assert.match(w, /\+ \[Go through the cards\.\]/);
-    assert.match(w, /\+ \[I know the wall\. Go on\.\]/);
+    assert.match(w, /-> wall_cards/);
+    assert.match(knot(brief, 'questions'), /\[Walk me through the wall\.\]\s+~ asked_wall = true\s+-> the_wall/);
+    const core = knot(brief, 'start') + knot(brief, 'the_suspect') + knot(brief, 'the_team');
+    assert.ok(!/-> the_wall|-> wall_cards|-> questions/.test(core), 'core never diverts into a topic');
     assert.ok(brief.includes('=== wall_cards ==='));
     assert.ok(brief.includes('=== last_two ==='));
+});
+
+test('briefing: the answer menu offers the hub once and still sets the answer global', () => {
+    const a = knot(brief, 'the_answer');
+    assert.match(a, /\+ \{ not asked_more \} \[Before I answer, a few questions\.\]\s+~ asked_more = true\s+-> questions/);
+    assert.match(a, /#set_global:raid_team_answer:quintero/);
+    assert.match(a, /#set_global:raid_team_answer:kowalczyk/);
+    assert.match(knot(brief, 'questions'), /\+ \[That's enough\.\]\s+-> the_answer/);
 });
 
 test('afterwards ends in the hub so the safe topic shows on the first reopen', () => {
