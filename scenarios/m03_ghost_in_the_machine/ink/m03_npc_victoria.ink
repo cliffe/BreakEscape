@@ -279,7 +279,7 @@ Victoria Sterling: What matters is who knows first, and who pays them for knowin
     }
     // Post-fix M1: leaving before the read is allowed, but the player is told what is left.
     { not rfid_clone_started and not victoria_card_cloned:
-        Narrator: Her card isn't in the cloner yet. To copy it, come back and ask about the whiteboard.
+        Narrator: Her card isn't in the cloner yet. To copy it, come back and step up to the whiteboard.
     }
     ~ idle_quiet = true
     #exit_conversation
