@@ -299,3 +299,51 @@ test('a normal close of the phone still reaches its earlier onComplete, with no 
     assert.deepEqual(seen, [[true, { conversationEnded: true }]]);
     assert.ok(!events.includes('ringer end 7'));
 });
+
+// handleChoice's "Keep going" branch (an #ending_check choice the player answers "Keep going"): the
+// choice is not taken, so the story does not move and no form request is queued for it.
+function keepGoingCall({ ringerCall }) {
+    const { mg, events } = harness();
+    const choiceSteps = [{ text: 'Let me raise that for you.', tags: ['helpdesk_request:main_desk'] }, { text: 'Done.' }];
+    const conv = story([{ text: 'Hello.' }], { choiceSteps });
+    let made = 0;
+    const realMake = conv.makeChoice;
+    conv.makeChoice = (...a) => { made++; return realMake.apply(conv, a); };
+    mg.conversation = conv;
+    mg.params = ringerCall ? { ringerCall: { id: 9 } } : {};
+    mg._askEndingBeforeChoice = async () => 'kept';
+    mg._exitRingerCall = (o) => events.push(`exit ringer call ${JSON.stringify(o)}`);
+    mg._setEndingChoicesAside = (i) => events.push(`aside ${i}`);
+    mg.ui.elements.choicesContainer.innerHTML = '<button>x</button>';
+    return { mg, events, conv, made: () => made };
+}
+
+test('Keep going on a ringer call: the choice is not taken, the call is left and the phone closes', async () => {
+    const { mg, events, conv, made } = keepGoingCall({ ringerCall: true });
+    await mg.handleChoice(0);
+    assert.equal(made(), 0, 'makeChoice is never called');
+    assert.equal(conv.reads(), 0, 'the story did not move');
+    assert.equal(mg.isConversationActive, false);
+    assert.equal(mg.ui.elements.choicesContainer.innerHTML, '', 'the buttons are cleared before the exit');
+    assert.ok(events.includes('exit ringer call {"closePhone":true}'));
+    assert.ok(!events.includes('minigame opened'), 'no form opens for a choice that was not taken');
+    assert.ok(!events.some(e => e.startsWith('tag ')));
+});
+
+test('Keep going on a plain thread: the choice is set aside and nothing is taken', async () => {
+    const { mg, events, made } = keepGoingCall({ ringerCall: false });
+    await mg.handleChoice(0);
+    assert.equal(made(), 0);
+    assert.equal(mg.isConversationActive, true, 'a text thread stays live');
+    assert.ok(events.includes('aside 0'));
+    assert.ok(!events.some(e => e.startsWith('exit ringer call')));
+    assert.ok(!events.includes('minigame opened'));
+});
+
+test('an ending question answered with neither (cancelled) takes nothing and queues no form', async () => {
+    const { mg, events, made } = keepGoingCall({ ringerCall: true });
+    mg._askEndingBeforeChoice = async () => false;
+    await mg.handleChoice(0);
+    assert.equal(made(), 0);
+    assert.ok(!events.some(e => e.startsWith('exit ringer call') || e.startsWith('aside')));
+});
