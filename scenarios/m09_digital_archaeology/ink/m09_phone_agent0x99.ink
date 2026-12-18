@@ -393,6 +393,9 @@ I've told the Director. He'll say nothing to them. Neither will you.
 {legacy_clock_run and not legacy_files_saved:
     And the legacy box.
 }
+{not sleeper_named:
+    File number HL2015-0477. Write that down; the screen won't keep it.
+}
 We count what we lost after the job. Not now.
 // On the last line, so a player who closes early still gets hub topic 7.
 #set_global:afterwards_heard:true
@@ -977,7 +980,7 @@ He's wiping it. The uplink is in the server closet, east of the open stacks.
 // 9. WREN and the cross-reference nudge. Stage 8 M-01: retires on the deck
 // choice; topic 1 and the debrief carry the unread boxes after that.
 + {ledger_read_heard and not sleeper_named and not sleeper_shortlist and not deck_choice_made} [WREN.]
-    Harwick and Lowe's boxes are in the open stacks. You've got the number.
+    Harwick and Lowe's boxes are in the open stacks.
     {m05_torres_turned:
         Torres is still on their books. He may know how that firm filed its people.
     }
