@@ -1,0 +1,13 @@
+{
+  "key": "1c811f15825b3501de821a86cf8186f4",
+  "npc": "night_security_supervisor",
+  "text": "I've been raising things since the day I arrived. I was told to mind my post.",
+  "voice": "Enceladus",
+  "style": "Night security supervisor, fifties, eleven years on the same post. Consistent Estuary English -- flat Home Counties, quiet, unhurried. Courteous to the point of being soothing. When cornered the warmth switches off completely and what is underneath is calm, articulate and entirely unrepentant.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m02_ransomed_trust",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T17:23:21Z"
+}
