@@ -1,0 +1,10 @@
+{
+"steps": [
+{ "note": "R64: the default path, cold start, no topic opened. The briefing core only: the order, the courier, the building, the Architect, the stakes, one objection, the cracker, the answer and the close. Background (cards, courier detail, leave, team, numbers) is never forced." },
+{ "talk": "briefing", "picks": ["Quintero's right"] },
+{ "said": ["Burn Helena before the Publication", "Mountain States Records", "Tonight they are burning it", "They call him the Architect", "infusion pumps", "Noted, Agent Quintero", "Take this PIN cracker", "Then don't make me right", "Bring me a name I can say in court", "Line's open from wheels down"],
+  "notSaid": ["One card for every operation", "Albion, a grid battery site", "Sorry about the leave", "Quintero leads on the ground", "I run 0x00", "That saves an hour", "They're guessing", "one-way ticket", "Questions. Briefly"] },
+{ "expect": { "raid_team_answer": "quintero" } },
+{ "maxRun": 11 }
+]
+}
