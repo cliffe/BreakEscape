@@ -360,7 +360,7 @@ Agent HaX: We've got the case, and Sable's name is on the sale. What we don't ha
 { danny_fate == "protected":
     // D2-7 / weakest line #16: what he did, not a verdict on him. Pays off the photo.
     // D3-14: he rang in, so "came in by himself" and the credit stay true.
-    Agent HaX: Danny took your offer. He rang us just after midnight, and our people collected him at two.
+    Agent HaX: Danny took your offer. He rang us from his desk, and our car had him before midnight.
     Agent HaX: He brought a box file and the photo off his desk, and he hasn't stopped talking since.
     { player_approach == "diplomatic":
         Agent HaX: You gave him a way out. He noticed.
