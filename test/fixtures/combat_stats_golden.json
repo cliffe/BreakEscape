@@ -5607,6 +5607,39 @@
    },
    "defaultNpcs": []
   },
+  "test_combat_hint": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "guard": {
+     "chaseSpeed": 30,
+     "fleeSpeed": 180,
+     "aggroDistance": 40,
+     "chaseRange": 60,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 0,
+     "attackRange": 32,
+     "attackCooldown": 3000,
+     "attackDamageResolved": 0,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 1750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": []
+  },
   "test_complex_multidirection": {
    "fightDifficulty": "story",
    "hostile": {},

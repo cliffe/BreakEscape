@@ -1,0 +1,41 @@
+{
+  "scenario_id": "test_combat_hint",
+  "scenario_name": "Test: combat hint after a declined tutorial",
+  "scenario_brief": "TEST (E7 follow-up): one room, one guard who starts hostile and stands his ground (he only wakes within about 40 px, and his hits do no damage). Answer 'No, I'll figure it out' to the tutorial prompt, walk up to him and tap him from the front: the 'past talking' toast also says how to punch, once. Tap him again: the plain toast. Reload: still no repeat. Answer 'Yes, show me' and finish the tutorial instead: the plain toast, never the hint. Nothing here unlocks anything.",
+  "endGoal": "Engine test. No win condition.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "startRoom": "office",
+  "startPosition": { "x": 5, "y": 7 },
+
+  "player": {
+    "id": "player",
+    "displayName": "Investigator",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+
+  "globalVariables": {},
+
+  "rooms": {
+    "office": {
+      "type": "room_hstack_w11",
+      "door_sign": "Office",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "guard",
+          "displayName": "Guard",
+          "npcType": "person",
+          "gender": "male",
+          "position": { "x": 5, "y": 4 },
+          "spriteSheet": "male_security_guard_v2",
+          "spriteTalk": "assets/characters/male_security_guard_talk.png",
+          "behavior": {
+            "hostile": { "startHostile": true, "leash": true, "aggroDistance": 40, "chaseRange": 60, "chaseSpeed": 30, "attackDamage": 0, "attackCooldown": 3000 }
+          }
+        }
+      ],
+      "objects": []
+    }
+  }
+}
