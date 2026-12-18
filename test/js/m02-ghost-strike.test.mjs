@@ -1465,7 +1465,8 @@ const byText = (owner, re, pattern) => {
     return i;
 };
 const HX = {
-    ninety: byText(HAX, /^Ninety seconds on Bed 2/),
+    ninety: byText(HAX, /^Ninety seconds on Bed 2/, 'global_variable_changed:bed2_90_reached'),
+    ninetyOld: byText(HAX, /^Ninety seconds on Bed 2/, 'global_variable_changed:bed2_pump_hijacked'),
     arrestOff: byText(HAX, /^Ward 3 radioed\. Bed 2 has arrested/),
     again: byText(HAX, /^Ward's radioed\. Her pressure/, 'global_variable_changed:bed2_135_reached'),
     againOld: byText(HAX, /^Ward's radioed\. Her pressure/, 'global_variable_changed:bed2_pump_hijacked'),
@@ -1510,6 +1511,26 @@ test('R1 M5: ignored strike with the player off the ward: 90 s text, 135 s text,
     assert.equal(w.G.bed2_back, true);
     assert.ok(w.said(HAX, H.back), 'the revive text, off the ward');
     assert.ok(!w.said(HAX, H.backOn));
+});
+
+test('G3e fix: the 90 s text comes from timer bed2_90_reached; the old delayMs mapping never fires', () => {
+    const t = TIMERS.bed2_90_reached;
+    assert.equal(t.delayMs, 90000);
+    assert.equal(t.startOnGlobal, 'bed2_pump_hijacked');
+    assert.equal(t.cancelOnGlobal, 'bed2_pump_reset');
+    assert.deepEqual(t.setGlobal, { bed2_90_reached: true });
+    assert.equal(DEFAULTS.bed2_90_reached, false);
+    for (const ward of [false, true]) {
+        const w = makeWorld({ timed: true }); if (ward) w.onWard(); w.strike();
+        w.advance(100000);
+        assert.ok(w.said(HAX, HX.ninety), 'the 90 s text, on or off the ward');
+        assert.ok(!w.said(HAX, HX.ninetyOld), 'the retired mapping stays silent');
+    }
+    const w = makeWorld({ timed: true }); w.strike();
+    w.advance(20000);
+    assert.ok(w.cut17());
+    w.advance(80000);
+    assert.ok(!w.said(HAX, HX.ninety), 'a port 17 cut drops the 90 s text');
 });
 
 test('R1 M5: on the ward the 135 s escalation is Raval\'s bark, not the HaX text', () => {
