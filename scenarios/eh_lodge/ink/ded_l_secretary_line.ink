@@ -106,7 +106,7 @@ What is it you need, this hour, on a Members' Night?
 // The form opens after this line; its result is read in reset_verdict. A wrong answer burns the route.
 ~ helpdesk_lodge_desk_result = ""
 Professor Quayle? Right. I'll need two details from your record before I reset anything. Go on. #helpdesk_request:lodge_desk
-+ [(Wait while she checks.)]
++ [That's everything.]
     -> reset_verdict
 
 === reset_verdict ===
@@ -118,6 +118,9 @@ Professor Quayle? Right. I'll need two details from your record before I reset a
 - helpdesk_lodge_desk_result == "refused" or helpdesk_lodge_desk_result == "blocked":
     That doesn't match our records. I'm not resetting anything, and I'm noting this call. #set_global:lodge_reset_burned:true #exit_conversation
     -> DONE
+- helpdesk_lodge_desk_result == "unavailable" or helpdesk_lodge_desk_result == "error":
+    The system's playing up. Ring back in a minute.
+    -> desk_hub
 - else:
     No bother. Ring back when you have them to hand.
     -> desk_hub

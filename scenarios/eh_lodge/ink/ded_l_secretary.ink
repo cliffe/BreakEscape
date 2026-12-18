@@ -301,7 +301,7 @@ Siobhan Doyle: All right. Just this once. #delivery: reluctant
 { lodge_reset_burned:
     Siobhan Doyle: Someone rang as Professor Quayle and got her details wrong. I've noted it, and nothing gets reset tonight.
 - else:
-    Siobhan Doyle: I can only reset it for the account holder. She'll have to ring the helpdesk line.
+    Siobhan Doyle: I can only reset it for the account holder. They'll have to ring the helpdesk line.
 }
 -> hub.topics
 
