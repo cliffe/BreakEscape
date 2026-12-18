@@ -1,0 +1,13 @@
+{
+  "key": "78069ebc6de7f82bcfabbb37a40a01e7",
+  "npc": "dr_halloran",
+  "text": "That was uncalled for. I have work to get back to.",
+  "voice": "Erinome",
+  "style": "Cryptography research lead in her mid-forties. Speak with a consistent educated Irish (Dublin) accent throughout — do not shift to any other accent. Clear, mid-range pitch; measured, precise pace. Sharp, protective of her team and impatient with sloppy reasoning.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T04:04:09Z"
+}

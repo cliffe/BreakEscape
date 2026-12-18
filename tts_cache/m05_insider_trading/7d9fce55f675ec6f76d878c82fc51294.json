@@ -1,0 +1,13 @@
+{
+  "key": "7d9fce55f675ec6f76d878c82fc51294",
+  "npc": "thandiwe_moyo",
+  "text": "That's quite enough. I'm going back to work.",
+  "voice": "Pulcherrima",
+  "style": "Quantum Dynamics' office manager, in her 30s, calm and capable. Speak with a consistent southern English accent with a light Zimbabwean inflection throughout, with no shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T04:03:54Z"
+}
