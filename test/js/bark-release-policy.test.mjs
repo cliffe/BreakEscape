@@ -87,7 +87,7 @@ test('spacing: one at a time, a gap between barks and none after the last', asyn
   h.opts.sleep = async (ms) => { order.push(`wait ${ms}`); };
   await releaseHeldBarks([bark('a'), bark('b'), bark('c')], h.opts);
   assert.deepEqual(order, ['show a', `wait ${HELD_BARK_GAP_MS}`, 'show b', `wait ${HELD_BARK_GAP_MS}`, 'show c']);
-  assert.equal(HELD_BARK_GAP_MS, 2500);
+  assert.equal(HELD_BARK_GAP_MS, 4500);   // E6: same pace as timed phone texts
 });
 
 test('re-hold: a minigame opening mid-release leaves the rest queued; they release later', async () => {

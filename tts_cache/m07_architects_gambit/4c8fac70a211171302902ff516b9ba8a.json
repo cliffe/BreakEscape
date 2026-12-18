@@ -1,0 +1,13 @@
+{
+  "key": "4c8fac70a211171302902ff516b9ba8a",
+  "npc": "closing_debrief",
+  "text": "Operation Meltdown. Ransomware in four thousand two hundred hospitals. The desk projects eighty to a hundred and forty patients will not survive the week.",
+  "voice": "Charon",
+  "style": "SAFETYNET director reading a night that has already happened. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried even under a countdown. He does not raise his voice and he does not soften anything.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-17",
+  "recorded_at": "2026-12-17T21:58:01Z"
+}

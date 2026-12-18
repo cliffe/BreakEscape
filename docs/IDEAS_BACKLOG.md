@@ -411,5 +411,20 @@ The north-door tiles of `room_qdc_break`, `room_qdc_lab`, `room_qdc_security` an
 ## Hung-up forced story calls leave nothing to call back (MI1 m10, 17 Dec)
 When the player ends a forced story call early (End call, back arrow, X), the engine treats it as their own hang-up, not a missed call, so no Call back appears. If the call's choice is still owed, the story can stall until a reload (m10 Ghost, fixed per scenario with a `call` entry, as m05 return_contact does). Engine option: a forced call whose required knot did not finish always leaves a callback on that contact.
 
+## eh_lodge: clone Siobhan's card as a later errand (EH1, 17 Dec)
+Siobhan carries an rfidCard in eh_lodge, but the scenario has no cloner, so today the office door-log route is her PC's badge only. Her card is not dead data: the access loader copies it to creds.card, it gives her the implicit staff role, and rfid_identity_passes?, record_card_clone! and confirmable_clone_source all read it. A cloner trick on her (a pretext to get close, then a clone) fits the social engineering game. Possible later errand; not in round 4c.
+
 ## Container note viewer (eh_lodge playtest leg 3, 17 Dec 2026)
 Container note viewer: read several notes from one container without closing each viewer (eh_lodge playtest leg 3, 17 Dec 2026). No "take all" or read-all exists in `container-minigame.js` today.
+
+## Tap on an away worker's seat opens their laptop (m06 tomasz_laptop, 17 Dec)
+When a seat's owner is away, the readable laptop on that desk can only be reached by walking to it; a tap on the empty seat does nothing. Let a tap on the seat open the laptop, so a mobile player does not hunt for the right pixel. Maybe walk-only is the right answer for some desks, so make it a per-seat flag.
+
+## decodeWatch reads only inventory workstations (m08 CyberChef station, 17 Dec)
+`decodeWatch` looks only at workstations the player carries. Reading fixtures in the room would let a station stay where the story put it. m08 made its CyberChef station takeable as a workaround, which lets the player carry a desk PC around.
+
+## No timed calm-down for struck NPCs (m06 Priya, 17 Dec)
+Once an NPC is struck, hostility ends only on KO or respawn; there is no timer that lets them stand down. m06 used `chaseRange: 120` to stop Priya following the player across the map. A per-NPC `calmAfter` seconds (out of sight, or no contact) would let a scripted hit end without a KO.
+
+## Ending test seeds need flag1..4_submitted as well (m08 proof, 17 Dec)
+Seeding `all_flags_submitted` alone does not run the ending: the ending code also reads `flag1_submitted` to `flag4_submitted`. A proof that seeds only the aggregate sees no credits. Make `all_flags_submitted` imply the four, or have new-game.rb `--set all_flags_submitted` set them too.

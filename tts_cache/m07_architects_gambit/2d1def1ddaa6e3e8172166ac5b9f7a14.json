@@ -1,0 +1,13 @@
+{
+  "key": "2d1def1ddaa6e3e8172166ac5b9f7a14",
+  "npc": "james_mercer",
+  "text": "Good. That's clean. I prefer it to being told I don't really mean it, that underneath I'm frightened, or sorry.",
+  "voice": "Iapetus",
+  "style": "An engineer in his late fifties who costed the deaths himself and signed the page. Consistent General American accent, Pacific Northwest, throughout -- do not shift to any other accent. Low-to-mid pitch; professorial and unhurried, a lecturer's cadence, pausing where a lecturer pauses. Never defensive, because he does not think he is being accused of anything he has not already conceded.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-17",
+  "recorded_at": "2026-12-17T21:58:15Z"
+}
