@@ -650,8 +650,7 @@ Terry Mott: Ms. Sterling? She's the boss. Signs my wages, never learnt my name. 
 Terry Mott: I'm giving you one chance. Leave now, or I'm calling the police. #delivery: frustrated and aggressive, firm and raised, a hard ultimatum with real menace behind it Every word clearly enunciated, his South London accent and age kept.
 * [Alright, I'm going.]
     Terry Mott: Good. Off you go. I see you in here again, I'm not talking. #delivery: curt and still angry, grudging on Good, then a hard warning with clipped, aggressive edges Every word clearly enunciated, his South London accent and age kept.
-    Narrator: He steps aside, torch on you, and waits for you to go.
-    #set_global:terry_ordered_out:true
+    Narrator: He steps aside, torch on you, and waits for you to go. #set_global:terry_ordered_out:true
     ~ ordered_out = true
     ~ idle_quiet = true
     #exit_conversation
@@ -697,8 +696,7 @@ Narrator: The guard reaches for his radio.
     -> trespass_warning
 * [Okay, okay. I'm leaving now.]
     Terry Mott: Then go. Slowly. Back the way you came. #delivery: tight and wary, low and clipped, the radio still in his hand Every word clearly enunciated, his South London accent and age kept.
-    Narrator: He steps aside, torch on you, and waits for you to go.
-    #set_global:terry_ordered_out:true
+    Narrator: He steps aside, torch on you, and waits for you to go. #set_global:terry_ordered_out:true
     ~ ordered_out = true
     ~ idle_quiet = true
     #exit_conversation
