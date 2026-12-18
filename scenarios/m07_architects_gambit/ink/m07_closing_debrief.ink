@@ -698,8 +698,12 @@ Director Magnus Netherton: Then you will be read into something I would rather n
 // Fix round 5 (pace): the two closing lines are one.
 Director Magnus Netherton: Report to headquarters when you can, in a room without windows. Until I know who told him where we sent you, every briefing I give may reach ENTROPY too.
 
-{countdown_expired:
+// Fix round 6: the lost-breakers state gets its own closing line (12 substations dark).
+{
+- countdown_expired:
     Narrator: Outside, Seattle is dark in places. Across the rest of three states, people sleep with the lights on. Somewhere else, the Architect reads the result, and is pleased with it.
+- breakers_lost:
+    Narrator: Outside, twelve substations wait in the dark for crews. Across three states, people sleep with the lights on. Somewhere else, the Architect reads the result, and is pleased.
 - else:
     Narrator: Outside, across three states, people are asleep with the lights on. Somewhere else, the Architect reads the result, and is pleased with it.
 }
