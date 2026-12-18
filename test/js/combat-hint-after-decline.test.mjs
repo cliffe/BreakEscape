@@ -139,3 +139,34 @@ test('no hostile tap, no hint: the hint only rides on the toast', () => {
     assert.equal(shown.length, 0);
     assert.equal(window.gameState.globalVariables.engine_combat_hint_shown, undefined);
 });
+
+test('attacks switched off (CA, SIS): no punch hint, and none spent', () => {
+    const { shown, store, hit } = setup({ declined: true });
+    window.gameScenario = { disableAttacks: true };
+    hit();
+    assert.equal(shown[0][0], "She's past talking.");
+    assert.equal(store.combat_hint_shown, undefined);
+    assert.equal(window.gameState.globalVariables.engine_combat_hint_shown, undefined);
+});
+
+test('a toast that throws does not spend the hint: the next contact still carries it', () => {
+    setup({ declined: true });
+    let fail = true;
+    const shown = [];
+    const notify = (...a) => { if (fail) throw new Error('panel open'); shown.push(a); };
+    const npc = { spriteSheet: 'female_security_guard_v2' };
+    showPastTalkingToast('guard', { notify, npc, now: nextNow() });
+    assert.equal(window.gameState.globalVariables.engine_combat_hint_shown, undefined);
+    fail = false;
+    showPastTalkingToast('guard', { notify, npc, now: nextNow() });
+    assert.equal(shown[0][0], `She's past talking. ${HINT}`);
+    assert.equal(window.gameState.globalVariables.engine_combat_hint_shown, true);
+});
+
+test('the tutorial manager still has what the hint reads (a rename would silence it)', () => {
+    const tm = readFileSync(join(js, 'systems/tutorial-manager.js'), 'utf8');
+    assert.match(tm, /^\s+hasDeclinedTutorial\(\)\s*\{/m);
+    assert.match(tm, /^\s+hasCompletedTutorial\(\)\s*\{/m);
+    assert.match(tm, /this\.touchFirst\s*=/);
+    assert.match(tm, /window\.getTutorialManager\s*=|export function getTutorialManager/);
+});

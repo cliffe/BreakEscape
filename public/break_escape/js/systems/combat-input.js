@@ -70,12 +70,25 @@ function markHintShown(w) {
  * @returns {string|null}
  */
 export function takeCombatHint(deps = {}) {
+  const hint = peekCombatHint(deps);
+  if (hint) markHintShown(typeof window !== 'undefined' ? window : {});
+  return hint;
+}
+
+/**
+ * The combat hint text if this player is owed it, without marking it shown.
+ * None in a game with attacks switched off (scenario "disableAttacks", e.g. CA and SIS),
+ * where there is no Punch button and F does nothing.
+ * @returns {string|null}
+ */
+export function peekCombatHint(deps = {}) {
   const w = typeof window !== 'undefined' ? window : {};
+  const scenario = deps.scenario ?? w.gameScenario ?? null;
+  if (scenario?.disableAttacks === true) return null;
   const tm = deps.tutorial ?? w.getTutorialManager?.() ?? null;
   if (!tm || typeof tm.hasDeclinedTutorial !== 'function') return null;
   if (!tm.hasDeclinedTutorial() || tm.hasCompletedTutorial?.()) return null;
   if (readHintShown(w)) return null;
-  markHintShown(w);
   return combatHintText(deps.touch ?? tm.touchFirst === true);
 }
 
@@ -98,9 +111,11 @@ export function showPastTalkingToast(npcId, deps = {}) {
   let message = pastTalkingMessage(npc);
   let ms = 2500;
   try {
-    const hint = takeCombatHint(deps);
+    const hint = peekCombatHint(deps);
     if (hint) { message += ` ${hint}`; ms = 5000; }
     notify(message, 'warning', '', ms);
+    // Spent only once the toast carrying it was handed over: a throw above leaves it owed.
+    if (hint) markHintShown(w);
   } catch (err) {
     console.warn('Past-talking toast failed:', err);
   }
