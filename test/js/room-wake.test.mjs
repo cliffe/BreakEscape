@@ -366,3 +366,26 @@ test('m7: with preload off holdEntry does nothing at all, not even the safety-ne
     assert.equal(fe.holdEntry('x'), false);
     assert.deepEqual(woken, []);
 });
+
+// A room the player (or an NPC) loaded the normal way is awake without ever having been dormant, so
+// afterWake never ran for it and the plan stopped growing (eh_lodge: the gated foyer was refused as a
+// preview, the player then opened it normally, and the hall behind it was never previewed).
+test('afterLoad grows the preview plan from a room loaded the normal way', () => {
+    const { win, wake } = world();
+    const calls = [];
+    win.roomPreload.previewFrom = (from, opts) => { calls.push({ from, hasLoad: typeof opts.load === 'function' }); return Promise.resolve(); };
+    win.loadRoom = () => {};
+    wake.afterLoad('a');
+    assert.deepEqual(calls, [{ from: ['a'], hasLoad: true }]);
+});
+
+test('afterLoad plans nothing while preload is off or for a dormant room', () => {
+    const { win, wake } = world();
+    let n = 0;
+    win.roomPreload.previewFrom = () => { n += 1; return Promise.resolve(); };
+    win.loadRoom = () => {};
+    wake.afterLoad('b');                       // b is dormant
+    win.roomPreload.enabled = () => false;
+    wake.afterLoad('a');
+    assert.equal(n, 0);
+});
