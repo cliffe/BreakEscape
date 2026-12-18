@@ -97,15 +97,15 @@ test('every Dreamer tier has a boss bar, kept damage and its line', () => {
     }
 });
 
-test('HP pins: 85 starting 55 (EH stream), then 168, 295, 320 (Dagon live tuning, BE0 11 Dec)', () => {
-    assert.deepEqual([hostileOf('dim').maxHP, hostileOf('dim').startHP], [85, 55]);
-    assert.deepEqual(['waking', 'risen', 'stands'].map((t) => hostileOf(t).maxHP), [168, 295, 320]);
+test('HP pins: dim 85 (full start), then 105, 130, 125 (Dagon round 3e: careful-run pacing, melee damage up so a masher loses)', () => {
+    assert.deepEqual([hostileOf('dim').maxHP, hostileOf('dim').startHP], [85, undefined]);
+    assert.deepEqual(['waking', 'risen', 'stands'].map((t) => hostileOf(t).maxHP), [105, 130, 125]);
     for (const t of TIERS) for (const p of hostileOf(t).phases || []) assert.ok(!('maxHP' in p.set) && !('startHP' in p.set), `${t}: a phase never sets HP`);
 });
 
 test('the phase tables: fractions, patches and the story entry per tier', () => {
     assert.equal(hostileOf('dim').phases, undefined, 'dim stays a one-phase brawler');
-    assert.equal(hostileOf('dim').fightStyle, undefined);
+    assert.equal(hostileOf('dim').fightStyle, 'guarded');
     const phases = (t) => hostileOf(t).phases.map((p) => [p.atHPFraction, p.set]);
     assert.deepEqual(phases('waking'), [[0.5, { guardReactivity: 0.7, areaAttack: { cooldownMs: 7000 } }]]);
     assert.deepEqual(phases('risen'), [
@@ -113,7 +113,7 @@ test('the phase tables: fractions, patches and the story entry per tier', () => 
         [0.33, { windupScale: 0.8, recoveryMs: 1400, areaAttack: { cooldownMs: 6000 } }]]);
     assert.deepEqual(phases('stands'), [
         [0.66, { guardReactivity: 0.8 }],
-        [0.33, { tint: '#7fd03a', windupScale: 0.75, recoveryMs: 1400, attackDamage: 5, areaAttack: { cooldownMs: 6000 } }]]);
+        [0.33, { tint: '#7fd03a', windupScale: 0.75, recoveryMs: 1400, attackDamage: 23, areaAttack: { cooldownMs: 6000 } }]]);
     assert.deepEqual(['waking', 'risen', 'stands'].map((t) => [hostileOf(t).fightStyle, hostileOf(t).guardBreakAt, hostileOf(t).guardReactivity]),
         [['guarded', 50, 0], ['guarded', 80, 0], ['guarded', 160, 0.55]]);   // 11 Dec: stands phase 1 reactivity 0.4 -> 0.55 (BE0, D2 mash tune)
     assert.deepEqual(['waking', 'risen', 'stands'].map((t) => [hostileOf(t).areaAttack.damage, hostileOf(t).areaAttack.cooldownMs]), [[12, 9000], [12, 7000], [15, 6000]]);
@@ -152,18 +152,23 @@ test('the bark mappings are each tier\'s only mappings, each onceOnly, on the NP
         const n = tier(t);
         assert.equal(n.behavior.eventMappings, undefined, t);
         const ms = n.eventMappings || [];
-        assert.deepEqual(ms.map((m) => m.eventPattern), want[t].map((k) => `npc_phase:ded_l_manifest_${t}:${k}`), t);
+        // The phase barks, then the windup bark last (new mappings go last), scoped to this tier's own id so the
+        // three hidden variants do not bark too (the engine emits one bare hostile_area_windup for every NPC).
+        assert.deepEqual(ms.map((m) => m.eventPattern), [...want[t].map((k) => `npc_phase:ded_l_manifest_${t}:${k}`), 'hostile_area_windup'], t);
         for (const m of ms) {
             assert.equal(m.onceOnly, true, `${t} ${m.eventPattern}`);
-            assert.ok(typeof m.bark === 'string' && m.bark.length > 0 && Object.keys(m).every((k) => ['eventPattern', 'bark', 'onceOnly'].includes(k)), `${t} ${m.eventPattern}`);
+            const keys = m.eventPattern === 'hostile_area_windup' ? ['eventPattern', 'condition', 'bark', 'onceOnly'] : ['eventPattern', 'bark', 'onceOnly'];
+            assert.ok(typeof m.bark === 'string' && m.bark.length > 0 && Object.keys(m).every((k) => keys.includes(k)), `${t} ${m.eventPattern}`);
         }
+        const windup = ms.at(-1);
+        assert.equal(windup.condition, `data.npcId === 'ded_l_manifest_${t}'`, t);
     }
 });
 
 test('a phase entered exists: every mapping names a phase the tier has', () => {
     for (const t of ['waking', 'risen', 'stands']) {
         const count = H.phaseCount(hostileOf(t));
-        for (const m of tier(t).eventMappings) assert.ok(Number(m.eventPattern.split(':')[2]) <= count, `${t} ${m.eventPattern}`);
+        for (const m of tier(t).eventMappings.filter((x) => x.eventPattern.startsWith('npc_phase:'))) assert.ok(Number(m.eventPattern.split(':')[2]) <= count, `${t} ${m.eventPattern}`);
     }
 });
 
