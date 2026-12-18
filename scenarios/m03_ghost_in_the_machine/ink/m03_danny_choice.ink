@@ -161,6 +161,7 @@ Narrator: He doesn't argue.
 === left_done ===
 #speaker:danny_foster
 Narrator: You leave him with the photo, the open folder and the phone.
+Narrator: After a moment he takes his coat and leaves.
 ~ danny_fate = "left"
 #set_global:danny_fate:left
 #complete_task:danny_choice_made
@@ -182,7 +183,7 @@ Narrator: You leave him with the photo, the open folder and the phone.
         Danny Foster: Still here. Was there something else?
     }
     { danny_fate == "left":
-        Narrator: He hasn't picked up the phone.
+        Narrator: The office is empty. His coat is gone.
     }
     { danny_fate == "" or danny_fate == "ko":
         Narrator: He hasn't moved.
@@ -200,8 +201,8 @@ Narrator: You leave him with the photo, the open folder and the phone.
     ~ rest_quiet = true
     #exit_conversation
     -> after_choice
-+ {danny_fate == "left"} [Danny's still staring at the phone. Leave him.]
-    Danny Foster: I'm still deciding. Let me.
++ {danny_fate == "left"} [Leave]
+    Narrator: The chair is empty.
     ~ rest_quiet = true
     #exit_conversation
     -> after_choice

@@ -169,7 +169,7 @@ SAFETYNET. ENTROPY. Zero Day Syndicate (cell lead "0day"; Sterling is Sable). Ra
 |---|---|---|
 | `protected` | rings from his desk, car has him before midnight, not charged | `closing:danny_discussion`; credits "PROTECTED, rang us himself, not charged" |
 | `exposed` | arrested; "He'll likely serve time" (ND-9, 6 Dec) | `closing` "Danny's been arrested."; credits "EXPOSED, charged alongside Sterling" (variants: "charged; Sterling wasn't", "charged; alone in the dock") |
-| `left` | phone off, house watched | `closing` "I've got someone watching his house."; credits "LEFT TO CHOOSE, phone off, whereabouts unknown" |
+| `left` | walks out with his coat; phone off, house watched | ink "After a moment he takes his coat and leaves."; `closing` "Our car saw him walk out at ten past eleven. Then nothing."; credits "LEFT TO CHOOSE, phone off, whereabouts unknown" |
 | `ko` (before a choice) | found unconscious, protective custody | `closing` "We've got him in protective custody."; credits "TAKEN DOWN IN HIS OWN OFFICE" |
 | KO after a choice | picked up, hospital bed | `closing:danny_ko_after_choice` "We picked him up this morning."; credits "KNOCKED OUT AFTER YOU'D SPOKEN" |
 | none (seen / not seen) | name still in the recon files | `closing`; credits "SEEN, NO DECISION" / "NOT SEEN" |

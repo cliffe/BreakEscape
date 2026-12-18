@@ -1,0 +1,12 @@
+{"steps":[
+{"note": "M10 risk: Danny left walks out; a return talk does not find him still staring at the phone. Fail-first."},
+{"set": {"briefing_played": true, "mission_phase": "act2_infiltration", "clone_call_done": true}},
+{"talk": "danny", "picks": ["SAFETYNET. I'm", "Decide it yourself", "Make it."]},
+{"said": ["takes his coat and leaves"], "notSaid": ["I'm still deciding"]},
+{"talk": "danny", "reload": true, "picks": ["Leave"]},
+{"said": ["office is empty"], "notSaid": ["still staring at the phone", "I'm still deciding"]},
+{"set": {"victoria_fate": "arrested", "victoria_choice_made": true, "danny_fate": "left", "danny_named_sites": false, "danny_ko": false}},
+{"talk": "debrief", "reload": true, "picks": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+{"said": ["Our car saw him walk out at ten past eleven"]},
+{"maxRun": 9}
+]}

@@ -49,7 +49,7 @@ const OLD = { agent_0x99: 67, closing_debrief: 14, terry_mott: 2, victoria_sterl
 // PX fix batch (18 Dec) appended HaX 86 (M2 office-entry paper-trail text), HaX 87-88 (M5 sale still live) and HaX 89-90 (M8 car text).
 // PX round 3 (18 Dec) appended HaX 94-95 (M10 walked-past and Danny-left car texts) and HaX 96-97 (M11 guard-KO radio texts).
 // PX round 4 (18 Dec) appended HaX 98 (M15 collection text) and Sterling 4-5 (M15 hide after collection).
-const NEW = { agent_0x99: 32, closing_debrief: 9, terry_mott: 14, victoria_sterling: 4, danny_foster: 1 };
+const NEW = { agent_0x99: 32, closing_debrief: 9, terry_mott: 14, victoria_sterling: 4, danny_foster: 3 };
 
 test('lists grew only at the end by the planned counts', () => {
     for (const [id, n] of Object.entries(OLD)) assert.equal(npcs[id].eventMappings.length, n + NEW[id], id);
@@ -356,7 +356,24 @@ test('Danny: walk-out when protected and the chat closes; re-show condition keep
     assert.equal(fires('danny_foster', 0, {}, { mission_phase: 'act2_infiltration' }), true);
     assert.equal(fires('danny_foster', 0, {}, { mission_phase: 'act2_infiltration', danny_fate: 'exposed' }), true);
     assert.equal(fires('danny_foster', 0, {}, { mission_phase: 'act2_infiltration', danny_fate: 'protected' }), false);
+    assert.equal(fires('danny_foster', 0, {}, { mission_phase: 'act2_infiltration', danny_fate: 'left' }), false);
     assert.equal(fires('danny_foster', 0, {}, { mission_phase: 'act1' }), false);
+    const leftWalk = M('danny_foster', 2), leftHide = M('danny_foster', 3);
+    assert.equal(leftWalk.eventPattern, 'conversation_closed:danny_foster'); assert.deepEqual(leftWalk.walkOut, { to: 'executive_wing_hallway' });
+    assert.equal(fires('danny_foster', 2, {}, { danny_fate: 'left' }), true);
+    assert.equal(fires('danny_foster', 2, {}, { danny_fate: 'protected' }), false);
+    assert.equal(leftHide.eventPattern, 'room_entered:danny_office'); assert.equal(leftHide.setVisible, false);
+    assert.equal(fires('danny_foster', 3, {}, { danny_fate: 'left' }), true);
+});
+test('M10: Danny-left car text waits for his walk-out, not the fate flag', () => {
+    const i = npcs.agent_0x99.eventMappings.findIndex(m => /Car saw Danny walk out/.test((m.sendTimedMessage && m.sendTimedMessage.message) || ''));
+    assert.ok(i >= 67);
+    const m = M('agent_0x99', i);
+    assert.equal(m.eventPattern, 'conversation_closed:danny_foster');
+    assert.equal(fires('agent_0x99', i, {}, { danny_fate: 'left' }), true);
+    assert.equal(fires('agent_0x99', i, evt('left'), { danny_fate: 'left' }), true);
+    assert.equal(fires('agent_0x99', i, {}, { danny_fate: '' }), false);
+    assert.equal(fires('agent_0x99', i, {}, { danny_fate: 'left', debrief_played: true }), false);
 });
 
 // ---- timers with debrief_played, on the real dispatcher (sale and Sterling), both clocks

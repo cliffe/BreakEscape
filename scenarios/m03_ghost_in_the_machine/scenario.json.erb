@@ -1731,9 +1731,9 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "sendTimedMessage": { "delay": 2000, "message": "Car's got her. Out the front and into a black saloon. We lost it on the A470." }
             },
             {
-              "_comment": "M10: Danny left to decide, then the car sees him leave. Delay clears the existing left and sale texts. Appended last.",
-              "eventPattern": "global_variable_changed:danny_fate",
-              "condition": "value === 'left' && globalVars.debrief_played !== true",
+              "_comment": "M10: the car sees Danny leave only after his walk-out, when the chat closes. Not on danny_fate left, which used to fire while he was still in the office.",
+              "eventPattern": "conversation_closed:danny_foster",
+              "condition": "globalVars.danny_fate === 'left' && globalVars.debrief_played !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 12000, "message": "Car saw Danny walk out the front. Then nothing." }
             },
@@ -2857,7 +2857,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             {
               "_comment": "Night-only scene (he is 'sitting in the dark'). Out at client sites in the afternoon; appears when the player enters his office after mission_phase flips. Not onceOnly: setVisible is idempotent, and re-firing re-reveals him after a reload (an initiallyHidden NPC is re-hidden on room load, npc-sprites.js:222). His office has no pickable lock, so a hidden Danny can't trip a lockpick LoS interrupt.",
               "eventPattern": "room_entered:danny_office",
-              "condition": "globalVars.mission_phase === 'act2_infiltration' && globalVars.danny_fate !== 'protected'",
+              "condition": "globalVars.mission_phase === 'act2_infiltration' && globalVars.danny_fate !== 'protected' && globalVars.danny_fate !== 'left'",
               "setVisible": true
             },
             {
@@ -2868,6 +2868,21 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "walkOut": {
                 "to": "executive_wing_hallway"
               }
+            },
+            {
+              "_comment": "M10 risk (round 4): left Danny walks out when the chat closes, so the car text is not sent while he is still in the office. Appended last.",
+              "eventPattern": "conversation_closed:danny_foster",
+              "condition": "globalVars.danny_fate === 'left'",
+              "onceOnly": true,
+              "walkOut": {
+                "to": "executive_wing_hallway"
+              }
+            },
+            {
+              "_comment": "M10 reload twin: a reload in his office after he left keeps him gone. Mapping 0 no longer re-shows him. Not onceOnly; setVisible is idempotent.",
+              "eventPattern": "room_entered:danny_office",
+              "condition": "globalVars.danny_fate === 'left'",
+              "setVisible": false
             }
           ],
           "observations": "Danny Foster, a WhiteHat consultant. He looks like a man who hasn't slept properly in weeks."
