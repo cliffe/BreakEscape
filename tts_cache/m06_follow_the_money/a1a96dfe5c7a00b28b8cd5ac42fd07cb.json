@@ -1,0 +1,13 @@
+{
+  "key": "a1a96dfe5c7a00b28b8cd5ac42fd07cb",
+  "npc": "trader_npc",
+  "text": "I put holds on the big ones over the summer. They came back released inside a day, every time, on Irina's override. So I stopped putting holds on them.",
+  "voice": "Puck",
+  "style": "Young man, a cryptocurrency trader in his early twenties, British-Nigerian, jittery on caffeine and increasingly frightened by what he has noticed. Speak with a consistent south-east London (Peckham) accent throughout — do not shift to any other accent. Mid-to-high pitch; fast, nervy pace, over-explaining.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T13:49:52Z"
+}

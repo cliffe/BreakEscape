@@ -16,8 +16,9 @@ const rd = (p) => readFileSync(join(js, p), 'utf8');
 const dir = mkdtempSync(join(tmpdir(), 'ask-cue-test-'));
 writeFileSync(join(dir, 'ask-cue.mjs'), rd('systems/ask-cue.js'));
 writeFileSync(join(dir, 'npc-los.mjs'), rd('systems/npc-los.js'));
+writeFileSync(join(dir, 'talk-busy.mjs'), rd('systems/talk-busy.js'));
 writeFileSync(join(dir, 'phone-chat-speaker.mjs'), rd('minigames/phone-chat/phone-chat-speaker.js'));
-writeFileSync(join(dir, 'npc-manager.mjs'), rd('systems/npc-manager.js').replace("'./npc-los.js'", "'./npc-los.mjs'")
+writeFileSync(join(dir, 'npc-manager.mjs'), rd('systems/npc-manager.js').replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
     .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
 writeFileSync(join(dir, 'npc-barks.mjs'), `
 const ASSETS_PATH = '', overlayDepth = () => 0, displayDashes = (s) => s, releaseHeldBarks = () => {};

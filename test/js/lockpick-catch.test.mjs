@@ -19,9 +19,11 @@ const copy = (src, out, rewrites = []) => {
     return pathToFileURL(join(dir, out)).href;
 };
 copy('systems/npc-los.js', 'npc-los.mjs');
+copy('systems/talk-busy.js', 'talk-busy.mjs');
 copy('minigames/phone-chat/phone-chat-speaker.js', 'phone-chat-speaker.mjs');
 const npcManagerUrl = copy('systems/npc-manager.js', 'npc-manager.mjs', [
     ["'./npc-los.js'", "'./npc-los.mjs'"],
+    ["'./talk-busy.js'", "'./talk-busy.mjs'"],
     ["'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"],
 ]);
 copy('utils/key-cut-calculator.js', 'key-cut-calculator.mjs');

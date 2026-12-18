@@ -364,7 +364,8 @@ function makeDispatcher() {
 test('npc-manager passes voiced from a mapping and a timedConversation to phone-chat',
     { skip: plumbed ? false : 'npc-manager.js voiced plumbing not applied yet (see FINALE_ENGINE_VOICED_CALLS.md)' }, async () => {
     writeFileSync(join(dir, 'npc-los.mjs'), read('systems/npc-los.js'));
-    writeFileSync(join(dir, 'npc-manager.mjs'), nmSrc.replace("'./npc-los.js'", "'./npc-los.mjs'")
+    writeFileSync(join(dir, 'talk-busy.mjs'), read('systems/talk-busy.js'));
+    writeFileSync(join(dir, 'npc-manager.mjs'), nmSrc.replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
         .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
     globalThis.window = { gameState: { globalVariables: {} } };
     const quiet = console.log;
@@ -409,7 +410,8 @@ test('npc-manager passes voiced from a mapping and a timedConversation to phone-
 // at its knot and _showStoryLine shows and speaks the first line. An unvoiced one still is.
 test('a delivered timed voiced call is not preloaded and its first line is requested', async () => {
     writeFileSync(join(dir, 'npc-los.mjs'), read('systems/npc-los.js'));
-    writeFileSync(join(dir, 'npc-manager.mjs'), nmSrc.replace("'./npc-los.js'", "'./npc-los.mjs'")
+    writeFileSync(join(dir, 'talk-busy.mjs'), read('systems/talk-busy.js'));
+    writeFileSync(join(dir, 'npc-manager.mjs'), nmSrc.replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
         .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
     globalThis.window = { gameState: { globalVariables: {} } };
     globalThis.inkjs = createRequire(import.meta.url)(join(here, '../../public/break_escape/assets/vendor/ink.js'));

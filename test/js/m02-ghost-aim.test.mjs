@@ -68,7 +68,7 @@ test('4: the fifteen timed texts are short, current and on the aim', () => {
     const npcs = findAll(SC.rooms, n => n.id === 'ghost' && n.eventMappings);
     assert.ok(npcs.length >= 1, 'found the Ghost NPC');
     const texts = npcs[0].eventMappings.filter(m => m.sendTimedMessage).map(m => m.sendTimedMessage.message);
-    assert.equal(texts.length, 15);
+    assert.equal(texts.length, 17); // 15 plus the two S2-10 flag-4 texts
     for (const t of texts) {
         assert.ok(wc(t) <= 25, t);
         assert.doesNotMatch(t, /physical keys|Clever|Nobody will follow|Interesting choice|reach the bedside too|whatever your manual restore/);

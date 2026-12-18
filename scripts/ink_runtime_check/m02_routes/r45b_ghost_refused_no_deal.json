@@ -1,0 +1,21 @@
+{
+ "globals": {
+  "ghost_deal_accepted": false,
+  "paid_ransom": false,
+  "ward_recovering": true
+ },
+ "steps": [
+  {
+   "note": "r45b (S2-8 control): no deal, no deal line."
+  },
+  {
+   "talk": "ghost",
+   "knot": "ransom_refused_response"
+  },
+  {
+   "notSaid": [
+    "no deal, and I owe you nothing"
+   ]
+  }
+ ]
+}
