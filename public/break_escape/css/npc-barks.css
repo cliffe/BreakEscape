@@ -147,8 +147,10 @@ body.hud-compact .npc-bark--phone {
 
 /* Phone text: a phone notification */
 .npc-bark--phone {
-  pointer-events: auto;
-  cursor: pointer;
+  /* E6: the body takes no taps, so the room under a toast stays tappable; only the Open
+     control, the X and Clear all take pointers */
+  pointer-events: none;
+  cursor: default;
   /* room for the green stripe inside the frame */
   padding-left: 16px;
 }
@@ -206,6 +208,22 @@ body.hud-compact .npc-bark--phone {
 .npc-bark-arrow[data-dir="w"], .npc-bark-arrow[data-dir="sw"] { transform: rotate(180deg); }
 .npc-bark-arrow[data-dir="n"], .npc-bark-arrow[data-dir="nw"] { transform: rotate(-90deg); }
 .npc-bark-arrow[data-dir="s"], .npc-bark-arrow[data-dir="se"] { transform: rotate(90deg); }
+
+/* Open (the thread) on a phone text: a small framed pixel button */
+.npc-bark-open {
+  flex-shrink: 0;
+  align-self: flex-start;
+  background: #10161e;
+  color: #5fcf69;
+  border: 2px solid #5fcf69;
+  font-family: 'GNF', monospace;
+  font-size: 14px;
+  line-height: 1;
+  padding: 4px 6px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.npc-bark-open:hover { background: #18222e; }
 
 /* Dismiss (x) on a phone text */
 .npc-bark-dismiss {

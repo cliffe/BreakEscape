@@ -287,6 +287,7 @@ test('a text notification without its own knot reopens the thread rather than ju
     resetWindow();
     const shown = [];
     const m = new NPCManager(makeDispatcher(), { showBark: p => shown.push(p) });
+    m.phoneTextGapMs = 0;   // this test is about the knot, not the E6 pacing
     m.registerNPC({ id: 'hax', npcType: 'phone', currentKnot: 'event_call' });
     m.scheduleTimedMessage({ npcId: 'hax', text: 'Plain text', delay: 0 });
     m.scheduleTimedMessage({ npcId: 'hax', text: 'Targeted', delay: 0, targetKnot: 'taunt_t5' });

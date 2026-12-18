@@ -58,7 +58,7 @@
 <% fb_crowd_speed = 100 %>      <%# chaseSpeed of the doormen and figures (engine default 145; the player walks at 150): they can be seen coming and out-walked %>
 <% fb_dagon_hp = { 'dim' => 85, 'dim_start' => 55, 'waking' => 168, 'risen' => 295, 'stands' => 320 } %>  <%# Dagon boss fight (owner: "much more health, as a boss"; BE0 combat plan slice 5: 300 or more on the strongest tier for a 60-75 s fight with good play once the phases land). Old 45 (starts 30) / 80 / 140 / 160, now about x1.875 on every tier. Measured live under the current engine (tmp/handover/eh/proofs/dagon-hp): mashing F once punches land does about 20 HP/s to Dagon (jab 10, jab 10, cross 25; its swings are cancelled), so the strongest tier is about 15 s of landing punches until the phases, guarded style and poise arrive. %>
 <% fb_stands_hp = fb_dagon_hp['stands'] %>        <%# maxHP of the strongest Dreamer tier (was 160, 200 before live run 2; now 300) %>
-<% fb_stands_damage = 4 %>      <%# its attackDamage (12 before live run 2, then 8, then 6; 4 from the D-T1/D-T2 live tuning, 11 Dec: with the 15-damage rings it is the ring that kills a masher, so the melee came down to give a reader room; phase 3 adds p3_damage_bump) %>
+<% fb_stands_damage = 22 %>      <%# its attackDamage (12 before live run 2, then 8, then 6; 4 from the D-T1/D-T2 live tuning, 11 Dec: with the 15-damage rings it is the ring that kills a masher, so the melee came down to give a reader room; phase 3 adds p3_damage_bump) %>
 <% fb_stands_rings = 1 %>       <%# rings per wave of that tier (was 2); 1 means one ward blocks the whole wave %>
 <%# Combat slice 7 (Dagon): phases, the boss bar, kept damage and the phase add. Every number is a first guess for the lodge tide sim and the live gates (plan
     SLICE_DAGON_PLAN 2.5); tune in the plan's order (stands phase 2 guardReactivity, guardBreakAt, phase 3 ring damage, the phase 3 attackDamage bump, fb_add_damage),
@@ -4158,11 +4158,14 @@
             "pushable": false,
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "chaseRange": 700, "attackDamage": 5, "maxHP": <%= fb_dagon_hp['dim'] %>, "startHP": <%= fb_dagon_hp['dim_start'] %>, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
+              "startHostile": true, "chaseRange": 700, "attackDamage": 42, "attackCooldown": 1500, "maxHP": 85, "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": 80, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
               "bossBar": "The shadow of Dagon", "keepDamageOnRespawn": true, "keptDamageLine": "The Dreamer is still wounded where you struck it."<% if solved_wave %>,
-              "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 10, "maxWaves": 1, "hitMessage": "Get out of the ring, or hit back!" }<% end %>
+              "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": 15, "cooldownMs": 6000, "hitMessage": "Get out of the ring, or hit back!" }<% end %>
             }
-          }
+          },
+          "eventMappings": [
+            { "eventPattern": "hostile_area_windup", "condition": "data.npcId === 'ded_l_manifest_dim'", "bark": "The water rises at my call. Stand there and drown.", "onceOnly": true }
+          ]
         },
         {
           "id": "ded_l_manifest_waking",
@@ -4180,7 +4183,7 @@
             "pushable": false,
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "chaseRange": 700, "attackDamage": 6, "maxHP": <%= fb_dagon_hp['waking'] %>, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
+              "startHostile": true, "chaseRange": 700, "attackDamage": 36, "attackCooldown": 1200, "maxHP": 105, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
               "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": <%= fb_dagon_phase['waking']['break_at'] %>,
               "bossBar": "Dagon", "keepDamageOnRespawn": true, "keptDamageLine": "The Dreamer is still wounded where you struck it.",
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": <%= fb_ring_damage['waking'] %>, "cooldownMs": <%= fb_ring_cooldown['waking'] %>, "hitMessage": "Get out of the ring, or hit back!" },
@@ -4191,7 +4194,8 @@
             }
           },
           "eventMappings": [
-            { "eventPattern": "npc_phase:ded_l_manifest_waking:2", "bark": "Strike my guard twice, and I strike back.", "onceOnly": true }
+            { "eventPattern": "npc_phase:ded_l_manifest_waking:2", "bark": "Strike my guard twice, and I strike back.", "onceOnly": true },
+            { "eventPattern": "hostile_area_windup", "condition": "data.npcId === 'ded_l_manifest_waking'", "bark": "The water rises at my call. Stand there and drown.", "onceOnly": true }
           ]
         },
         {
@@ -4210,7 +4214,7 @@
             "pushable": false,
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "chaseRange": 700, "attackDamage": 6, "maxHP": <%= fb_dagon_hp['risen'] %>, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
+              "startHostile": true, "chaseRange": 700, "attackDamage": 30, "attackCooldown": 1500, "maxHP": 130, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
               "fightStyle": "guarded", "guardReactivity": 0, "guardBreakAt": <%= fb_dagon_phase['risen']['break_at'] %>,
               "bossBar": "Dagon of the Deep", "keepDamageOnRespawn": true, "keptDamageLine": "The Dreamer is still wounded where you struck it.",
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": <%= fb_ring_damage['risen'] %>, "cooldownMs": <%= fb_ring_cooldown['risen'] %>, "hitMessage": "Get out of the ring, or hit back!" },
@@ -4223,7 +4227,8 @@
           },
           "eventMappings": [
             { "eventPattern": "npc_phase:ded_l_manifest_risen:2", "bark": "Strike my guard twice, and I strike back.", "onceOnly": true },
-            { "eventPattern": "npc_phase:ded_l_manifest_risen:3", "bark": "Faster now. Hit me when I swing.", "onceOnly": true }
+            { "eventPattern": "npc_phase:ded_l_manifest_risen:3", "bark": "Faster now. Hit me when I swing.", "onceOnly": true },
+            { "eventPattern": "hostile_area_windup", "condition": "data.npcId === 'ded_l_manifest_risen'", "bark": "The water rises at my call. Stand there and drown.", "onceOnly": true }
           ]
         },
         {
@@ -4242,7 +4247,7 @@
             "pushable": false,
             "initiallyHidden": true,
             "hostile": {
-              "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_stands_damage %>, "maxHP": <%= fb_stands_hp %>, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
+              "startHostile": true, "chaseRange": 700, "attackDamage": 22, "attackCooldown": 1400, "maxHP": 125, "chaseSpeed": 110, "leash": true, "aggroDistance": <%= fb_dreamer_aggro %>,
               "fightStyle": "guarded", "guardReactivity": <%= fb_dagon_phase['stands']['p1_reactivity'] %>, "guardBreakAt": <%= fb_dagon_phase['stands']['break_at'] %>,
               "bossBar": "Father Dagon", "keepDamageOnRespawn": true, "keptDamageLine": "The Dreamer is still wounded where you struck it.",
               "areaAttack": { "radius": <%= fb_ring_radius %>, "windUpMs": <%= fb_ring_windup_ms %>, "damage": <%= fb_ring_damage['stands'] %>, "cooldownMs": <%= fb_ring_cooldown['stands'] %>, "rings": <%= fb_stands_rings %>, "hitMessage": "Get out of the ring, or hit back!" },
@@ -4255,7 +4260,8 @@
           },
           "eventMappings": [
             { "eventPattern": "npc_phase:ded_l_manifest_stands:2", "bark": "You wake the deep. Let it rise.", "onceOnly": true },
-            { "eventPattern": "npc_phase:ded_l_manifest_stands:3", "bark": "Faster now. Harder. I do not stop.", "onceOnly": true }
+            { "eventPattern": "npc_phase:ded_l_manifest_stands:3", "bark": "Faster now. Harder. I do not stop.", "onceOnly": true },
+            { "eventPattern": "hostile_area_windup", "condition": "data.npcId === 'ded_l_manifest_stands'", "bark": "The water rises at my call. Stand there and drown.", "onceOnly": true }
           ]
         },
         <%# The phase add (combat slice 7, plan 2.8): a hidden startHostile slugger like the deep ones, revealed once by t_lodge_dagon_add at the stands tier's phase 2.

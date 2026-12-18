@@ -1,0 +1,13 @@
+{
+  "key": "f452646ff44d97d5a3730fac824b0c11",
+  "npc": "closing_debrief",
+  "text": "The desk expects ninety to a hundred and sixty dead over the following month.",
+  "voice": "Charon",
+  "style": "SAFETYNET director reading a night that has already happened. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried even under a countdown. He does not raise his voice and he does not soften anything.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-17",
+  "recorded_at": "2026-12-17T21:57:55Z"
+}

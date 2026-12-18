@@ -36,6 +36,7 @@
  *   {"cmd":"cyberchefOutput"}
  *   {"cmd":"state"}                          → full getState()
  *   {"cmd":"brief"}                          → compact decision-sized state
+ *   {"cmd":"mouseClick","x":600,"y":300}     (real mouse click at page coordinates; replies with the elements stacked there)
  *   {"cmd":"moveTo","x":210,"y":190}
  *   {"cmd":"interact","id":"receptionist"}
  *   {"cmd":"interactNearest"}
@@ -1248,6 +1249,22 @@ const vmSteps = createVmSteps({
       await page.mouse.click(target.x, target.y);
       await pause(speed.dialogue);
       return { ok: true, clicked: target };
+    },
+
+    /**
+     * A real mouse click at page (client) coordinates: {"cmd":"mouseClick","x":600,"y":300}.
+     * Unlike clickAt (synthetic events sent straight to the canvas) this goes through the
+     * browser's own hit test, so an overlay sitting over the point takes the click. The reply
+     * lists the elements stacked at the point (top first) so a proof can show what was on top.
+     */
+    mouseClick: async (c) => {
+      const x = Math.round(Number(c.x)), y = Math.round(Number(c.y));
+      if (!Number.isFinite(x) || !Number.isFinite(y)) return { ok: false, reason: 'bad-coordinates' };
+      const stack = await page.evaluate(([px, py]) => document.elementsFromPoint(px, py).slice(0, 6)
+        .map(el => (el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).join('.') : '')).slice(0, 80)), [x, y]);
+      await page.mouse.click(x, y);
+      await pause(speed.dialogue);
+      return { ok: true, x, y, stack };
     },
 
     /** Everything interactable in a room, at any distance: for finding things. */

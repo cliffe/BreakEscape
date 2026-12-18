@@ -640,7 +640,7 @@ test('R2 M2: on the phone layout phone chat holds every text, released in order 
     sys.drainDeferredBarks();
     await tick(30);
     assert.deepEqual(order, ['kim']);
-    await tick(2700);
+    await tick(4700);
     assert.deepEqual(order, ['kim', 'lee'], 'in the order sent');
     // wide screen: the m04 rule stands
     document.body.classList.remove('hud-compact');
@@ -694,7 +694,7 @@ test('R2 M3: the tutorial\'s step panel holds barks while it shows, released in 
     overlay.remove();
     await tick(40);
     assert.deepEqual(order, ['kim'], 'first in, first out after the tutorial');
-    await tick(2700);
+    await tick(4700);
     assert.deepEqual(order, ['kim', 'tom']);
     assert.ok(L.DIALOG_SELECTORS.includes('.tutorial-overlay .tutorial-panel'));
 });
