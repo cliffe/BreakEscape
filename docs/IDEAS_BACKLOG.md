@@ -457,3 +457,12 @@ m1: the preview and ink prefetch is not gated by `playerLoading`. m2: per-run ca
 
 ## feed_fact read follow-ups (EH lodge, opus55 R1 on 0ba1e2fdaf, 18 Dec)
 Since 0ba1e2fdaf a feed_fact quest step ticks only when the post was served and its `se_intel_<fact>` global is set (`EarnedFacts#feed_fact_read?`). Two older items: (1) `earned_fact_ids` still counts a served-but-unread feed fact as earned for the offline cracker, so "earned" means served there and read for quests; decide whether the cracker should also wait for the read. (2) Step logic is written twice, in `deduction_quest_step_ticked?` and `quest_evidence_met?`; fold them into one helper so a new step kind can't tick on one page and not the other.
+
+## Skip ignored for about 2 s on a fresh line (MS2, 18 Dec)
+`person-chat-minigame.js` about line 1977: Skip does nothing until `pendingContinueCallback` is set, which happens only after the awaits at about 1950 and 1952. A player who presses Skip straight away sees no response. Fix (consider): remember a Skip pressed while the callback is null and apply it once the callback is set.
+
+## Talk ends on "press ESC to close" and Space does nothing (EH1, 18 Dec)
+At the end of a conversation the prompt says to press ESC, but Space, which advances every other line, does nothing. Fix (consider): let Space (and tap) close the chat on its final line.
+
+## Knot visit counts reset on reload (MI1 triage, 18 Dec)
+The server saves ink variables only, so a `first_meeting` gate based on visit counts replays the first meeting after a reload. MI1 is fixing about 14 gates in m03 to m09 with a saved VAR (tmp/handover/missions/proofs/visitcount_gates/TRIAGE.md). m01, the eh_lodge, the labs, SIS and CA were not checked. Alternative (consider): the engine saves visit counts itself, sent as deltas so player_state does not grow (see the delta-sync rule).
