@@ -1,0 +1,9 @@
+{
+"globals": { "dock_heard": true, "deck_choice_made": true, "office_entered": true, "recruiter_offer": "double_crossed", "deck_pulled": "her_file", "cage_bin": "derek_file", "legacy_clock_run": true },
+"steps": [
+{ "note": "R72 M2/M3/M5: afterwards after the office is entered. No stale office pointer; Kowalczyk and the legacy box are named." },
+{ "talk": "phone", "knot": "afterwards", "picks": ["Understood"] },
+{ "said": ["Kowalczyk's warned", "And the legacy box"],
+  "notSaid": ["Sorensen's office is through the west door of the restricted stacks"] }
+]
+}

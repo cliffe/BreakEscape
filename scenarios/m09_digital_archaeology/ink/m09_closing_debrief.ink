@@ -54,10 +54,15 @@ VAR asked_walkthrough = false
 VAR notice_answered = false
 
 VAR said_floor_line = false   // R3 I-7 guard (ink-local)
+VAR hour_said = false   // M9: the hour, crate and name have already played
 
 === start ===
 // debrief_played is read before the tag lands, so a replay gets the short open.
 #set_global:debrief_played:true
+{ hour_said:
+    Director Magnus Netherton: Ready, 0x00?
+    -> hub
+}
 { debrief_played:
     Narrator: The hangar again, under the floodlights. Netherton is waiting.
 - else:
@@ -107,7 +112,10 @@ Director Magnus Netherton: Dr Adrian Tesseract. It is easier to say in a hangar 
     Director Magnus Netherton: You kept his list. Gamma's defences are ours to read.
 - beta_wiped:
     Director Magnus Netherton: He took the full list back. At Gamma we'll be guessing what he's built and where.
+- else:
+    Director Magnus Netherton: His box is still in play. We never started the count.
 }
+~ hour_said = true
 -> stance
 
 === stance ===
@@ -224,7 +232,7 @@ Director Magnus Netherton: It is your find. You decide. I will sign whichever.
 // credits only come from the spine, and the room_entered backstop reopens
 // this debrief (restart at start, ink VARs kept) until report_done is set.
 + [Give me a minute, sir.]
-    Director Magnus Netherton: The pen will keep. Come back when you are ready.
+    Director Magnus Netherton: Walk back through any door when you are ready. HaX can bring you in as well.
     #exit_conversation
     -> DONE
 
@@ -249,7 +257,7 @@ Director Magnus Netherton: Then I sign, and that is the night closed. Anything e
 - cage_bin == "letters":
     Director Magnus Netherton: Teresa Villanueva left Butte before midnight with two of Arakawa's people. The letters did that.
 - cage_bin == "derek_file" and not m08_nightshade_tidied:
-    Director Magnus Netherton: Mr Lawson's file is with Analysis. The letters went in the feed, and nobody has warned Teresa Villanueva.
+    Director Magnus Netherton: Mr Lawson's file is with Analysis. The letters went in the feed. Without the letters we have no date and nothing to put in front of her.
 }
 { sorensen_fate == "talked":
     Director Magnus Netherton: She wrote down every box she destroyed. She even got the numbers right.
@@ -263,22 +271,19 @@ Director Magnus Netherton: Then I sign, and that is the night closed. Anything e
     Director Magnus Netherton: Eleven names. None of them ours. Tonight that is the best news I have.
     ~ said = said + 1
 }
-{ said < 2:
-    {
-    - noor_ko:
-        Director Magnus Netherton: Miss Haddad woke up at her own desk with a headache and two of Arakawa's people. She has asked who hit her. I have not told her.
-    - noor_told:
-        Director Magnus Netherton: Miss Haddad is in a hotel in Great Falls with two of Arakawa's people. She has not been allowed to ring her father. She asked twice.
-    - m05_found_pipeline_list and not m05_recruiter_deal_accepted:
-        // Warned back in October (m05's badge log runs 16 Sep to 6 Oct): she knew what she was on before tonight.
-        Director Magnus Netherton: Miss Haddad went home at the end of her shift. She knew what list she was on before you arrived.
-    - noor_met:
-        Director Magnus Netherton: Miss Haddad went home and rang her father. She is still on a list, and she does not know it.
-    // Playtest R1 C-m-6: a player who never met her hears who she is.
-    - else:
-        Director Magnus Netherton: The clerk on the front desk went home and rang her father. Noor Haddad. She is on one of the Recruiter's lists, and she does not know it.
-    }
-    ~ said = said + 1
+{
+- noor_ko:
+    Director Magnus Netherton: Miss Haddad woke up at her own desk with a headache and two of Arakawa's people. She has asked who hit her. I have not told her.
+- noor_told:
+    Director Magnus Netherton: Miss Haddad is in a hotel in Great Falls with two of Arakawa's people. She has not been allowed to ring her father. She asked twice.
+- m05_found_pipeline_list and not m05_recruiter_deal_accepted:
+    // Warned back in October (m05's badge log runs 16 Sep to 6 Oct): she knew what she was on before tonight.
+    Director Magnus Netherton: Miss Haddad went home at the end of her shift. She knew what list she was on before you arrived.
+- noor_met:
+    Director Magnus Netherton: Miss Haddad went home and rang her father. She is still on a list, and she does not know it.
+// Playtest R1 C-m-6: a player who never met her hears who she is.
+- else:
+    Director Magnus Netherton: The clerk on the front desk went home and rang her father. Noor Haddad. She is on one of the Recruiter's lists, and she does not know it.
 }
 { said < 2 and (old_coyote_ko or old_coyote_told):
     // "He" names the guard: either line can follow any other. KO wins over told.

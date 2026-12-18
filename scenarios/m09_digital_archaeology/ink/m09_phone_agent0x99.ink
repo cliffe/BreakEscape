@@ -36,6 +36,8 @@ VAR flag2_submitted = false
 VAR flag3_submitted = false
 VAR flag4_submitted = false
 VAR stacks_entered = false
+VAR stacks_card_cloned = false
+VAR office_entered = false
 VAR hatch_talked = false
 VAR cage_opened = false
 VAR nightshade_file_held = false
@@ -127,7 +129,10 @@ VAR confession_heard = false
 // #set_global reaches this story only after ink has built the next choice
 // list, so without these the answered topic shows once more.
 VAR notice_sent_here = false
+VAR notice_topic_opened = false
+VAR notice_held_here = false
 VAR nightshade_sent_here = false
+VAR bring_in_said = false
 VAR hand_answered_here = false
 VAR hand_said_different_here = false
 
@@ -249,8 +254,10 @@ Once you're in, use the laptop in the reading room and get me into their catalog
 // Walkthrough R1 m-01: the salvage line is given on the first line, so a
 // player who closes the call at its first choice still holds it.
 #give_item:notes:catalogue_salvage_line
-Series R is the restricted series. R-114 to R-161, bay ten, behind the cage mesh in the restricted stacks.
-Sorensen's in there with them. The boxes on the clerk's trolleys are the ones on this list.
+{not stacks_entered:
+    Series R is the restricted series. R-114 to R-161, bay ten, behind the cage mesh in the restricted stacks.
+    Sorensen's in there with them. The boxes on the clerk's trolleys are the ones on this list.
+}
 The catalogue keeps something else live. Their ledger.
 -> ask
 
@@ -270,7 +277,9 @@ The catalogue keeps something else live. Their ledger.
 + {stacks_entered} [Go on.]
     ~ flag1_to_hub = true
 -
-Her card's on a reel at her hip. You've done this before.
+{not stacks_card_cloned:
+    Her card's on a reel at her hip. You've done this before.
+}
 I've picked out one line that doesn't fit: the salvage cage, in the archive's own code.
 // Scenario design R3 m2: name Act 3's target where the line is handed over.
 // VM e2e M3: the SecGen index file has no such entry; the line is the game's own, so HaX says she picked it out.
@@ -376,10 +385,18 @@ I've told the Director. He'll say nothing to them. Neither will you.
 {recruiter_secret == "told":
     Back in October I'd have kept that between us. Not tonight.
 }
+{recruiter_offer == "double_crossed":
+    Kowalczyk's warned. The handler in Baltimore is ours.
+}
+{legacy_clock_run and not legacy_files_saved:
+    And the legacy box.
+}
 We count what we lost after the job. Not now.
 // On the last line, so a player who closes early still gets hub topic 7.
 #set_global:afterwards_heard:true
-Sorensen's office is through the west door of the restricted stacks.
+{not office_entered:
+    Sorensen's office is through the west door of the restricted stacks.
+}
 // Friction batch 2: this ends in the hub, not a close, so the topics (the floor safe
 // above all) show on the first reopen instead of the second. X closes the thread.
 + [Understood.]
@@ -416,7 +433,7 @@ She's watching the deck. Pull her file and we get half her people. She warns the
     -> office
 
 = no_block
-The Recruiter can see a tape come off, not which one. I can pull one before it wipes. Which?
+I can pull one before it wipes. Which?
 + [Her file.]
     #set_global:recruiter_offer:named
     #set_global:deck_pulled:her_file
@@ -462,13 +479,35 @@ Sorensen's card for the tape room will be in there.
 #set_global:identity_scene_started:true
 #unlock_task:hear_the_name
 {not hand_matched:
+    Did you hold his file to my notebook? What did you see?
+    -> identity_hand
+}
+Tomb Beta's owner. It's one of ours. A SAFETYNET staff credential.
+Issued before he left us. Never revoked. The name on it is...
+#set_global:identity_name_said:true
+Director Magnus Netherton: I said we would not name him until we could prove it. We can. Dr Adrian Tesseract.
+Director Magnus Netherton: He was our chief strategist until seven years ago. He trained half my field officers.
+Director Magnus Netherton: HaX. Tell the agent what you know.
+-> confession
+
+= identity_hand
++ [Same hand.]
+    ~ hand_answered_here = true
     #complete_task:match_the_hand
     #set_global:hand_matched:true
-    The writing on Nightshade's file. I put it beside the margins in my old course notebook. Same hand.
-    {hand_said_different_here:
-        You said different. Look at the g again.
-    }
-}
+    Those are my notes. That's his pen.
+    -> opening_named
++ [Different hands.]
+    ~ hand_said_different_here = true
+    Look at the loop on the g. Then look again.
+    -> identity_hand
++ [I can't tell.]
+    I put it beside the margins in my old course notebook. Same hand.
+    #complete_task:match_the_hand
+    #set_global:hand_matched:true
+    -> opening_named
+
+= opening_named
 Tomb Beta's owner. It's one of ours. A SAFETYNET staff credential.
 Issued before he left us. Never revoked. The name on it is...
 #set_global:identity_name_said:true
@@ -641,6 +680,10 @@ Officially it's Netherton's call. If you send it, don't clear it with me first.
     #exit_conversation
     -> DONE
 - not identity_name_said:
+    {not hand_matched:
+        Did you hold his file to my notebook? What did you see?
+        -> identity_scene.identity_hand
+    }
     -> identity_scene.opening
 - not confession_heard:
     Still here. Netherton too.
@@ -777,6 +820,19 @@ It's in the server closet, east of the open stacks. Go.
     #exit_conversation
     -> DONE
 
+// M13: the call was heard through, but Understood was not tapped.
+=== tesseract_understood ===
+{tesseract_call_closed or beta_wipe_started:
+    #exit_conversation
+    -> DONE
+}
+He's wiping it. The uplink is in the server closet, east of the open stacks.
++ [Understood.]
+    #set_global:tesseract_call_closed:true
+    #set_global:beta_wipe_started:true
+    #exit_conversation
+    -> DONE
+
 // ================================================
 // SUPPORT HUB (unvoiced; newest topics first; S4 §7.1)
 // ================================================
@@ -807,8 +863,14 @@ It's in the server closet, east of the open stacks. Go.
 // 1. Bring me in. Scenario design R1 M1: a confirm step first (the user's rule:
 // warn before the debrief and let the player finish up). Up to two open threads.
 // S4-11: hidden while the wipe count runs (started, and neither cut nor wiped yet).
-+ {tesseract_call_done and not report_done and not (beta_wipe_started and not beta_uplink_cut and not beta_wiped)} [Bring me in.]
-    -> bring_in_confirm
++ {tesseract_call_done and not report_done and not (beta_wipe_started and not beta_uplink_cut and not beta_wiped)} [Bring me in. #ending_check]
+    {not start_debrief:
+        ~ debrief_notice_before = albion_notified
+    }
+    #set_global:start_debrief:true
+    Bringing you in. Netherton's in the hangar.
+    #exit_conversation
+    -> DONE
 // 2. The notice, from any room (stage 4 P8). Stage 8 M-01: one hub row;
 // the send and the hold are its answers (notice_ask).
 + {identity_scene_done and not albion_notified and not notice_sent_here} [His notice.]
@@ -816,12 +878,18 @@ It's in the server closet, east of the open stacks. Go.
     // Dialogue R2 n5: the cue line last, above the buttons.
     // Scenario design R4 m1: "inquiry" only on the routes that had one (as the albion stitch).
     {
+    - notice_topic_opened:
+        Say the word.
     - m04_disclosure_choice == "full" or m04_crew_lost:
         Albion's inquiry was about what happened. This is about the hole itself, and who else has it.
+        Still with us, unsent. Say the word.
     - m04_disclosure_choice != "":
         Albion's report was about what happened. This is about the hole itself, and who else has it.
+        Still with us, unsent. Say the word.
+    - else:
+        Still with us, unsent. Say the word.
     }
-    Still with us, unsent. Say the word.
+    ~ notice_topic_opened = true
     -> notice_ask
 // 3. The name (SE §4.4), once.
 + {identity_scene_done and not name_topic_given} [About the name.]
@@ -1023,12 +1091,17 @@ It's in the server closet, east of the open stacks. Go.
     Vendor's acknowledged. They're saying ninety days for a fix. Getting it onto four hundred sites will take a year.
     Analysis is pulling the watch. It's dark by morning.
     -> support_hub
-+ [Not yet.]
++ [Hold it for now.]
     // Review R1 m5: answered, so the optional task closes; "His notice." still sends it later.
     #complete_task:send_the_notice
-    Then the hole stays open while we wait.
-    // Educational R1 E-m2: the equities call, named as a real practice.
-    Every service that finds a hole makes this call: keep it to use, or tell the vendor. We kept this one nine years.
+    {notice_held_here:
+        Still holding.
+    - else:
+        ~ notice_held_here = true
+        Then the hole stays open while we wait.
+        // Educational R1 E-m2: the equities call, named as a real practice.
+        Every service that finds a hole makes this call: keep it to use, or tell the vendor.
+    }
     -> support_hub
 
 === reading_ask ===
@@ -1182,6 +1255,11 @@ Sent. He'll read it tonight.
 // ================================================
 === bring_in_confirm ===
 ~ temp open_told = 0
+{bring_in_said:
+    Ready?
+    -> bring_in_buttons
+}
+~ bring_in_said = true
 That's Helena done. Once you're on the plane, the archive's closed to us.
 // Scenario design R2 m1: the threads that close for good first, at most two.
 {m08_nightshade_triple_agent and nightshade_file_held and not nightshade_file_decided:
@@ -1206,9 +1284,12 @@ That's Helena done. Once you're on the plane, the archive's closed to us.
 }
 // The notice isn't lost here (the debrief asks), so it is a heads-up outside the cap.
 // Playtest phase 5 m-1: notice_sent_here covers a send earlier in this same call.
-{not albion_notified and not notice_sent_here:
+{not albion_notified and not notice_sent_here and not notice_topic_opened:
     The notice is with us, unsent. Netherton will ask.
 }
+-> bring_in_buttons
+
+= bring_in_buttons
 + [Bring me in. #ending_check]
     // Copied once, never again, so a replayed debrief reads a stable value.
     {not start_debrief:

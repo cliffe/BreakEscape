@@ -342,8 +342,8 @@ hax_maps << { "eventPattern" => "game_loaded", "setGlobal" => { "in_cage" => fal
 hax_maps << { "eventPattern" => "global_variable_changed:deck_choice_made", "condition" => "value === true", "onceOnly" => true, "unlockDoor" => "sorensen_office" }
 hax_maps << { "eventPattern" => "door_unlock_attempt", "condition" => "data.connectedRoom === 'sorensen_office' && globalVars.deck_choice_made", "unlockDoor" => "sorensen_office", "cooldown" => 0 }
 hax_maps << { "eventPattern" => "game_loaded", "condition" => "globalVars.deck_choice_made && !globalVars.office_entered", "unlockDoor" => "sorensen_office" }
-hax_maps << read_text("global_variable_changed:deck_choice_made", "value === true && !globalVars.afterwards_heard", "afterwards", "That's done. A word when you can.", "afterwards_texted", skip: "afterwards_heard", delay: 2500, once: true)
-hax_maps << read_text("game_loaded", "globalVars.deck_choice_made && !globalVars.afterwards_texted && !globalVars.afterwards_heard", "afterwards", "That's done. A word when you can.", "afterwards_texted", skip: "afterwards_heard", msg_delay: 15000)
+hax_maps << read_text("global_variable_changed:deck_choice_made", "value === true && !globalVars.afterwards_heard", "afterwards", "The Social Fabric letters are gone. So is the Recruiter's list.", "afterwards_texted", skip: "afterwards_heard", delay: 2500, once: true)
+hax_maps << read_text("game_loaded", "globalVars.deck_choice_made && !globalVars.afterwards_texted && !globalVars.afterwards_heard", "afterwards", "The Social Fabric letters are gone. So is the Recruiter's list.", "afterwards_texted", skip: "afterwards_heard", msg_delay: 15000)
 hax_maps << { "eventPattern" => "room_entered:sorensen_office", "onceOnly" => true, "setGlobal" => { "office_entered" => true } }
 hax_maps << text_map("room_entered:sorensen_office", "globalVars.sleeper_named", "Her cracker. Use it anyway.")
 # Blind m09 M2: buying the name skips the Harwick & Lowe box, and the objective says what that cost.
@@ -569,6 +569,23 @@ hax_maps << { "eventPattern" => "npc_hostile_state_changed", "cooldown" => 0,
 hax_maps << { "eventPattern" => "npc_hostile_state_changed", "cooldown" => 0,
               "condition" => "data.npcId === 'old_coyote' && data.isHostile === false && data.reset === true",
               "setGlobal" => { "old_coyote_struck" => false } }
+# PX majors, appended last (mapping indexes).
+hax_maps << text_map("global_variable_changed:legacy_clock_run", "value === true && !globalVars.legacy_files_saved",
+                     "Behind you, the shredder takes a full box. The legacy files.")
+hax_maps << text_map("global_variable_changed:recruiter_offer", "value === 'double_crossed'",
+                     "She's ringing Kowalczyk. I can't reach Netherton in the air.", delay: 2000)
+hax_maps << text_map("global_variable_changed:cage_bin", "globalVars.cage_bin === 'letters' && globalVars.tran_outcome === 'left'",
+                     "The J.T. in these letters is Tran. Show him.", delay: 2500)
+hax_maps << { "eventPattern" => "global_variable_changed:cage_bin", "condition" => "value === 'letters' && globalVars.tran_outcome === 'left'", "onceOnly" => true, "unlockTask" => "stop_the_tape_wipe" }
+hax_maps << { "eventPattern" => "global_variable_changed:tran_outcome", "condition" => "value !== 'left'", "onceOnly" => true, "unlockTask" => "stop_the_tape_wipe" }
+hax_maps << { "eventPattern" => "room_entered:sorensen_office", "onceOnly" => true, "unlockTask" => "find_the_deed" }
+hax_maps << { "eventPattern" => "global_variable_changed:beta_wipe_started", "condition" => "value === true", "onceOnly" => true, "unlockTask" => "pull_the_uplink" }
+hax_maps << { "eventPattern" => "global_variable_changed:beta_uplink_cut", "condition" => "value === true", "onceOnly" => true, "completeTask" => "pull_the_uplink", "unlockAim" => "report_in", "unlockTask" => "find_the_deed" }
+hax_maps << { "eventPattern" => "global_variable_changed:beta_wiped", "condition" => "value === true && !globalVars.beta_uplink_cut", "onceOnly" => true, "completeTask" => "pull_the_uplink", "unlockAim" => "report_in", "unlockTask" => "find_the_deed" }
+hax_maps << { "eventPattern" => "global_variable_changed:start_debrief", "condition" => "value === true", "onceOnly" => true, "unlockAim" => "report_in" }
+hax_maps << call_map("room_entered", "globalVars.tesseract_call_done && !globalVars.tesseract_call_closed && !globalVars.beta_wipe_started", "tesseract_understood", voiced: false,
+                     comment: "M13: re-offer Understood if the call closed before the tap.")
+hax_maps << call_map("conversation_closed:agent_0x99", "globalVars.tesseract_call_done && !globalVars.tesseract_call_closed && !globalVars.beta_wipe_started", "tesseract_understood", voiced: false, delay: 800)
 
 rec_maps = []
 rec_maps << { "eventPattern" => "room_entered:restricted_cage", "setGlobal" => { "in_cage" => true }, "cooldown" => 0 }
@@ -784,7 +801,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
     then the deck. %>
           { "section": "WHAT THE PURGE TOOK", "lines": [
             { "text": "Saved from the bins: Derek Lawson's file.", "condition": "globalVars.cage_bin === 'derek_file'" },
-            { "text": "Shredded: the Social Fabric letters. Nobody warned Teresa Villanueva.", "condition": "globalVars.cage_bin === 'derek_file' && !globalVars.m08_nightshade_tidied" },
+            { "text": "Shredded: the Social Fabric letters. Without the letters we had no date and nothing to put in front of Teresa Villanueva.", "condition": "globalVars.cage_bin === 'derek_file' && !globalVars.m08_nightshade_tidied" },
             { "text": "Shredded: what Nightshade cleared from his locker.", "condition": "globalVars.cage_bin === 'derek_file' && globalVars.m08_nightshade_tidied" },
             { "text": "Saved from the bins: the Social Fabric letters. Teresa Villanueva was warned.", "condition": "globalVars.cage_bin === 'letters'" },
             { "text": "Saved from the bins: what Nightshade cleared from his locker.", "condition": "globalVars.cage_bin === 'nightshade_copy'" },
@@ -914,7 +931,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
         { "taskId": "open_plan_cabinet", "title": "Take Nightshade's file from the plan cabinet in the restricted cage", "type": "collect_items", "targetItemIds": ["nightshade_file"], "targetCount": 1, "status": "active" },
         { "taskId": "match_the_hand", "title": "Compare the hand on Nightshade's file (0x47, 2011) with the notebook scan in HaX's case file, then tell HaX what you see in the chat", "type": "custom", "status": "locked" },
         { "taskId": "stop_the_shredding", "title": "Stop Sorensen's shredding (asking won't work)", "type": "custom", "status": "locked", "optional": true },
-        { "taskId": "stop_the_tape_wipe", "title": "Stop Jesse Tran's tape wipe in the server closet", "type": "custom", "status": "active", "optional": true }
+        { "taskId": "stop_the_tape_wipe", "title": "Stop Jesse Tran's tape wipe in the server closet", "type": "custom", "status": "locked", "optional": true }
       ]
     },
     {
@@ -943,7 +960,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
         { "taskId": "open_the_safe", "title": "Open Sorensen's safe", "type": "unlock_object", "targetObject": "director_safe", "status": "active" },
         { "taskId": "take_the_reading", "title": "Take the file Sorensen quoted from", "type": "collect_items", "targetItemIds": ["the_reading"], "targetCount": 1, "showProgress": true, "status": "active" },
         { "taskId": "take_tape_room_card", "title": "Take the tape room key card", "type": "collect_items", "targetItemIds": ["tape_room_keycard"], "targetCount": 1, "showProgress": true, "status": "active", "onComplete": { "unlockAim": "take_tomb_beta" } },
-        { "taskId": "find_the_deed", "title": "Find Tomb Gamma's deed and construction file", "type": "collect_items", "targetItemIds": ["lease_file"], "targetCount": 1, "showProgress": true, "status": "active" }
+        { "taskId": "find_the_deed", "title": "Find Tomb Gamma's deed and construction file", "type": "collect_items", "targetItemIds": ["lease_file"], "targetCount": 1, "showProgress": true, "status": "locked", "optional": true }
       ]
     },
     {
@@ -963,6 +980,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
         { "taskId": "submit_control_flag", "title": "Take full control of Tomb Beta's server and submit it at the drop link", "type": "submit_flags",
           "targetFlags": ["tomb_beta_station:tomb_beta_server-flag2"], "targetCount": 1, "currentCount": 0, "showProgress": true, "status": "active" },
         { "taskId": "hear_the_mirror_job", "title": "Hear what the server is mirroring to Tomb Gamma", "type": "custom", "status": "locked" },
+        { "taskId": "pull_the_uplink", "title": "Pull his uplink in the server closet", "type": "custom", "status": "locked" },
         { "taskId": "send_the_notice", "title": "Send his vendor notice, or hold it (HaX thread: \"His notice\")", "type": "custom", "status": "locked", "optional": true }
       ]
     },
@@ -972,7 +990,7 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
       "description": "Task Force Null is on the ground at Helena's airfield. When you're done, tell HaX to bring you in.",
       "status": "locked",
       "order": 5,
-      "unlockCondition": { "aimCompleted": "take_tomb_beta" },
+      "unlockCondition": { "globalVariable": "beta_uplink_cut" },
       "missionConclusion": true,
       "concludeRequires": { "tasksCompleted": ["submit_catalogue_flag", "submit_ledger_flag", "submit_owner_flag", "submit_control_flag"] },
       "conclusionScreen": { "type": "bond_visualiser" },
@@ -2255,9 +2273,9 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
               "takeable": true,
               "readable": true,
               "text": "SAFETYNET -- INTAKE 2011 -- CANDIDATE ASSESSMENT\nCandidate: 0x47, provisional. Age: 23.\nAssessor's notes: Seen 7 November. Again on the 17th. Idealistic, tired already. Will wait if asked properly.\nAsk properly.\nNo payment. Belief is the payment.\nAssessor: initialled, not signed.",
-              "observations": "Candidate 0x47 is Nightshade. A SAFETYNET training form, fifteen years old. The assessor's notes are in a sloping hand. The g in 'Again' loops back on itself. Both sevens are crossed.",
-              "_comment": "Full-route playtest #8: 'a hand you have seen tonight' only once the notebook scan has been read.",
-              "observationVariants": [ { "condition": "globalVars.notebook_read", "value": "Candidate 0x47 is Nightshade. A SAFETYNET training form, fifteen years old. The assessor's notes are in a sloping hand you have seen tonight. The g in 'Again' loops back on itself. Both sevens are crossed." } ],
+              "observations": "Candidate 0x47 is Nightshade. A SAFETYNET training form, fifteen years old. The assessor's notes are in a sloping hand.",
+              "_comment": "M4/OC3: the item does not do the hand match; the identity scene asks the player.",
+              "observationVariants": [ { "condition": "globalVars.notebook_read", "value": "Candidate 0x47 is Nightshade. A SAFETYNET training form, fifteen years old. The assessor's notes are in a sloping hand." } ],
               "onPickup": { "setVariable": { "nightshade_file_held": true } },
               "puzzle_graph_role": "evidence"
             }
@@ -2988,6 +3006,7 @@ rows = imports.map { |m, v, d| %Q(    { "from": "#{m}", "var": "#{v}", "default"
     "beta_wipe_started": false,
     "beta_uplink_cut": false,
     "beta_wiped": false,
-    "archive_guard_ko": false
+    "archive_guard_ko": false,
+    "hatch_asked_wren": false
   }
 }

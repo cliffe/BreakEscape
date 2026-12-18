@@ -16,11 +16,11 @@ VAR hatch_talked = false
 VAR bin_chosen = false
 VAR cage_bin = ""
 VAR ledger_read_heard = false
+VAR hatch_asked_wren = false
 
 // Ink-local.
 VAR hatch_met = false
 VAR hatch_leaned = false
-VAR hatch_asked_wren = false
 VAR hatch_asked_run = false
 VAR hatch_asked_kept = false
 VAR hub_quiet = false
@@ -195,6 +195,7 @@ agent_0x99: Bin by the hatch is Derek Lawson's file, written up by whoever ran h
     Margaret Sorensen: A stamp, and every box that went in the feed, by number, in my head.
     -> back
 + {ledger_read_heard and not hatch_asked_wren} [Who's WREN?]
+    #set_global:hatch_asked_wren:true
     ~ hatch_asked_wren = true
     Margaret Sorensen: I keep records. I don't read them aloud.
     -> back
