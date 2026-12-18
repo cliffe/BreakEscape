@@ -50,7 +50,7 @@ The game clock shows UTC (the Citadel's clock). The scenario comment is the only
 
 ### Order of play and triggers
 
-1. Briefing (timed on `game_loaded`, `briefing_played`). The wall cards, the suspect without the name, the team, Kowalczyk's PIN cracker (narrated; the cracker is in the start kit), the player's one answer (`raid_team_answer`).
+1. Briefing (timed on `game_loaded`, `briefing_played`). Default path: start (the order, the suspect without the name) -> `the_suspect` -> `the_team` (Quintero's raid, Kowalczyk's PIN cracker, narrated; the cracker is in the start kit) -> `the_answer` (the player's one answer, `raid_team_answer`) -> close. Background sits in an opt-in hub ("Before I answer, a few questions."): the wall cards, how the courier was caught, the team, Helena, the Architect. The hub never gates the answer.
 2. Loading dock. HaX's `dock` call. Old Coyote challenges on sight in the open stacks; his dock-office key opens the front desk. Noor at the front desk (card given if warned in m05, otherwise cloned). Jesse Tran wiping Series LI at the Legacy Interviews Wipe Console in the server closet (a different thing from Tesseract's wipe; the console says so once the race has started).
 3. Reading room: field laptop, flag 1 at the drop terminal sets `flag1_submitted`; HaX's `flag1_read` call (Series R, bay ten, the coded salvage line). HaX opens the restricted stacks.
 4. Sorensen at the hatch (`hatch_talked`): the bin choice (`cage_bin`) and the stacks card clone. Or Victoria's maintenance code (m03 recruited). Cage: Sorensen at the feed; her stamp's print opens the plan cabinet (Nightshade's file, `nightshade_file_held`), which brings her `start` knot.
@@ -101,8 +101,8 @@ Unseen, named: Callum Fraser (0x19) and Ana Lúcia Ferreira (0x6B), the last two
 - Debrief: "on the line from the Citadel"; last line by confession answer; names the VM arc at concept level.
 
 ### Director Netherton
-- Briefing: the order, how it was caught (branch), the suspect without the name ("I will not say the name in this room until we can prove it.").
-- Identity scene (on the call from the aircraft): names "Dr Adrian Tesseract", "our chief strategist until seven years ago", then "HaX." (hand-over cue; same cue as `brief:start` "HaX. The wall.").
+- Briefing: the order (start) and the suspect without the name, in `the_suspect` ("I will not say the name in this room until we can prove it."). How the courier was caught is opt-in background in the questions hub.
+- Identity scene (on the call from the aircraft): names "Dr Adrian Tesseract", "our chief strategist until seven years ago", then "HaX." (hand-over cue: "HaX. Tell the agent what you know.", phone ink line 477; the briefing has no hand-over cue).
 - Debrief: knows every outcome the player caused, including the race ("You kept his list" on a cut; "He took the full list back" on a miss; the vendor notice is with SAFETYNET, unsent, either way); "Twenty hours, and he chose the hour"; WREN by `sleeper_named`/`sleeper_shortlist`; Sun River by `deed_found`/m08 coordinate/else.
 
 ### The Recruiter
