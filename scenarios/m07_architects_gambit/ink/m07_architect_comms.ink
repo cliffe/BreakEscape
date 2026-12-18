@@ -351,9 +351,7 @@ You are late. The window is shut. #delivery: flat, final
     Narrator: No caller ID. The same silence, then his voice.
 }
 
-// Phase 4 dialogue C1 (D7-16): the player may not know Mercer's name yet.
-The man in your control room would give you his figure and defend it to your face. I respect that, even when it's monstrous.
-
+// m07 friction: the Mercer aside is cut (it ran the call past 40 s); the choice recap is the call.
 {team_assignment == "fracture":
     You covered the records. Say the other two out loud. Trojan Horse. Meltdown.
 - else:

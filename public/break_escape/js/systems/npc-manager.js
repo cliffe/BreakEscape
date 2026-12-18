@@ -3450,17 +3450,20 @@ export default class NPCManager {
 
     window.mailScheduler?.tick?.(now); // mail replies and timed mail (mail-scheduler.js)
 
-    for (const message of this.timedMessages) {
-      // Skip messages that haven't been triggered yet (waiting for event)
-      if (message.triggerTime === null) {
-        continue;
-      }
-
-      if (!message.delivered && elapsed >= message.triggerTime) {
-        // false: the NPC isn't registered yet (its room loads after a reload); try next tick
-        if (this._deliverTimedMessage(message) === false) continue;
-        message.delivered = true;
-      }
+    // Texts due together are paced (E6): in trigger order, at most one per phoneTextGapMs, so
+    // a burst reads as a sequence. A text dropped by skipIfGlobal takes no slot.
+    const gap = this._phoneTextGapMs();
+    const due = this.timedMessages
+      .filter(m => m.triggerTime !== null && !m.delivered && elapsed >= m.triggerTime)
+      .sort((a, b) => a.triggerTime - b.triggerTime);
+    for (const message of due) {
+      const dropped = message.skipIfGlobal && this._skipGlobalSet(message.skipIfGlobal);
+      if (!dropped && this._lastTimedTextAt && now - this._lastTimedTextAt < gap) break;
+      // false: the NPC isn't registered yet (its room loads after a reload); try next tick
+      const result = this._deliverTimedMessage(message);
+      if (result === false) continue;
+      message.delivered = true;
+      if (result === 'shown') this._lastTimedTextAt = now;
     }
 
     // Also check timed conversations
@@ -3528,6 +3531,15 @@ export default class NPCManager {
     }
     
     console.log(`[NPCManager] Delivered timed message from ${message.npcId}:`, message.text);
+    return 'shown';
+  }
+
+  /** Minimum ms between two timed phone texts (E6): manager property, else window override, else 4.5 s. */
+  _phoneTextGapMs() {
+    const own = Number(this.phoneTextGapMs);
+    if (Number.isFinite(own) && own >= 0) return own;
+    const w = typeof window !== 'undefined' ? Number(window.BE_PHONE_TEXT_GAP_MS) : NaN;
+    return Number.isFinite(w) && w >= 0 ? w : 4500;
   }
 
   // Deliver a timed conversation (start person-chat or phone-chat minigame at specified knot)

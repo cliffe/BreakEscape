@@ -147,7 +147,7 @@ test('a bubble that loses its place under a dialog is held with its voice and th
         assert.deepEqual(ravi.plays, [payload.message, payload.message], 'voiced again after the dialog');
         assert.deepEqual(helen.plays, [], 'Helen waits for him');
         ravi.end();
-        for (let i = 0; i < 200 && helen.plays.length === 0; i++) await wait(20);
+        for (let i = 0; i < 400 && helen.plays.length === 0; i++) await wait(20);   // HELD_BARK_GAP_MS is 4.5 s (E6)
         assert.deepEqual(helen.plays, ['Already waiting.'], 'then Helen');
         helen.end();
         const shown = [...document.querySelectorAll('.npc-bark .npc-bark-text')].map(e => e.textContent);

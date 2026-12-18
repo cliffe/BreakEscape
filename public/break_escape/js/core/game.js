@@ -1,7 +1,7 @@
 // IMPORTANT: version must match all other imports of rooms.js — mismatched ?v= strings
 // create separate module instances with separate rooms objects, causing state to diverge.
 import { initializeRooms, calculateWorldBounds, calculateRoomPositions, createRoom, revealRoom, updatePlayerRoom, rooms } from './rooms.js';
-import { createPlayer, updatePlayerMovement, movePlayerToPoint, facePlayerToward, startHoldWalk, stopHoldWalk, stopClickToMove, player, isMoving as playerIsMoving } from './player.js';
+import { createPlayer, updatePlayerMovement, movePlayerToPoint, facePlayerToward, startHoldWalk, stopHoldWalk, stopClickToMove, getMoveSerial, isWalkingTo, player, isMoving as playerIsMoving } from './player.js';
 import { resumeSpawnFor } from './resume-spawn.js';
 import { swallowWorldPressAfterClose } from './world-click-guard.js';
 import { respawnCheckpointFor } from './respawn-checkpoint.js';
@@ -57,6 +57,7 @@ import { ScenarioTimerUI } from '../ui/scenario-timer.js';  // [Phase 5] Countdo
 import { ScenarioTimerDispatcher } from '../ui/scenario-timer-dispatcher.js';  // [Phase 5] Timer event dispatcher
 import { GameClock } from '../systems/game-clock.js';  // Elapsed game time (resumes after a reload) and the in-game clock
 import { sightChallengeWatcher } from '../systems/npc-sight-challenge.js';  // Opt-in los.challengeOnSight guards
+import { createGateWalkThrough } from '../systems/gate-walk-through.js';  // A tap that opens a gate walks him through it
 import { createPendingGateWalk } from '../systems/pending-gate-walk.js';  // A far click on an open gate, re-checked in reach
 import { tapWorldPoint, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, createPendingTapUse, pixelHits, soleHit, overlapStandPoint, overlapRetryTarget, seatsGiveWay } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
 import { doorGates } from '../systems/door-gates.js';  // Gate doors: open for listed NPCs, hold, relock (sets window.doorGates)
@@ -3426,13 +3427,21 @@ if (typeof window !== 'undefined') {
     window.__pendingGateWalk = () => pendingGateWalk.get();
     // The test bridge's no-click moves drop it as a click does (scene pointerdown)
     window.__clearPendingGateWalk = () => pendingGateWalk.clear();
-    // A tap on a gate from inside its secured room opened it (doors.js 'exit' / 'leave'): walk him
-    // through to the far side in the same tap, as a tap on an open gate does
-    window.walkThroughOpenedGate = (door) => {
-        if (!window.player) return;
-        const through = doorGates.walkThroughTarget(door, playerFeet(window.player));
-        if (through) movePlayerToPoint(through.x, through.y);
-    };
+    // A tap or E on a gate door that lets him by opened it (doors.js 'exit', 'leave', 'pass', 'granted',
+    // 'inert_enter'): walk him through to the far side in the same action, as a tap on an open gate does.
+    // doors.js takes the token when the tap lands; the walk is dropped if anything newer happened since.
+    const gateWalkThrough = createGateWalkThrough({
+        player: () => window.player,
+        walkThroughTarget: (door, feet) => doorGates.walkThroughTarget(door, feet),
+        moveTo: (x, y) => movePlayerToPoint(x, y),
+        feet: (p) => playerFeet(p),
+        range: DOOR_INTERACTION_RANGE,
+        busy: () => tapWalkBusy(),
+        serial: () => getMoveSerial(),
+        walkingTo: (x, y) => isWalkingTo(x, y)
+    });
+    window.gateWalkToken = () => gateWalkThrough.token();
+    window.walkThroughOpenedGate = (door, token) => gateWalkThrough.walk(door, token);
 }
 
 // Face an in-reach object and use it (a tap, a pick from the menu, or a far tap's arrival)

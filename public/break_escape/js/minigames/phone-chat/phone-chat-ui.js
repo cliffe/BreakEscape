@@ -407,6 +407,9 @@ export default class PhoneChatUI {
     /** The speaking indicator under the portrait: on while a call line plays. */
     setCallSpeaking(on) {
         this._clipPlaying = !!on;   // a click or Space skips the clip, so the skip hint stays up
+        // A voiced call screen: the first clip arms its skip hint, so it is up from the first line
+        // (not only after a first press). Choices up means an outcome line: no hint there.
+        if (on && this.isCallMode && !this.isTerminalTheme && !this._choicesUp()) this._voiceHintArmed = true;
         this.syncSkipHint();
         if (!this.isCallMode) return;
         this.elements?.conversationView?.classList.toggle('call-speaking-now', !!on);
@@ -1377,10 +1380,15 @@ export default class PhoneChatUI {
     }
 
     /** Show the skip hint while a line types or a pause runs; hidden otherwise (choices, idle). */
+    _choicesUp() {
+        return !!this.elements?.choicesContainer?.querySelector?.('.choice-button');
+    }
+
     syncSkipHint() {
+        this._syncVoiceHint();
         const hint = this.container?.querySelector?.('#phone-skip-hint');
         if (!hint) return;
-        const choicesUp = !!this.elements?.choicesContainer?.querySelector?.('.choice-button');
+        const choicesUp = this._choicesUp();
         hint.hidden = !(this.isTerminalTheme && this.currentView === 'conversation' && !choicesUp
             && !this._overlayOpen && !this._incomingCallPanel
             && (this.isTypewriting() || this._paceActive || this._clipPlaying));
@@ -1392,18 +1400,33 @@ export default class PhoneChatUI {
      * skip hint, so it gets none. Text goes in with textContent.
      */
     setVoiceSkipHint(on) {
+        if (this.isTerminalTheme) return;
+        this._voiceHintAgain = !!on;
+        this._voiceHintArmed = !!on;   // off (batch over or skip-all): quiet until the next clip
+        this._syncVoiceHint();
+    }
+
+    /**
+     * The call-screen skip hint (voiced calls, not the terminal look). Armed by the first clip of a
+     * batch (setCallSpeaking), so it is up from the first line and stays through the gaps and later
+     * lines. Plain wording first; "press again" once a press has been counted. Hidden at choices, under
+     * an overlay panel, after skip-all or a batch reset. Text goes in with textContent.
+     */
+    _syncVoiceHint() {
+        if (this.isTerminalTheme || !this.isCallMode) return;
         const host = this.container?.querySelector?.('.phone-screen') || this.container;
         if (!host) return;
         let hint = host.querySelector('.phone-voice-skip-hint');
-        if (!on) { if (hint) hint.hidden = true; return; }
-        if (this.isTerminalTheme) return;
+        const show = !!this._voiceHintArmed && this.currentView === 'conversation' && !this._choicesUp()
+            && !this._overlayOpen && !this._incomingCallPanel;
+        if (!show) { if (hint) hint.hidden = true; return; }
         if (!hint) {
             hint = document.createElement('div');
             hint.className = 'phone-voice-skip-hint';
             hint.setAttribute('aria-hidden', 'true');
             host.appendChild(hint);
         }
-        hint.textContent = voiceSkipAgainText();
+        hint.textContent = this._voiceHintAgain ? voiceSkipAgainText() : skipHintText();
         hint.hidden = false;
     }
 

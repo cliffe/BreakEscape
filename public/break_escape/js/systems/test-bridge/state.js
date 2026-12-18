@@ -147,6 +147,11 @@ export function endingCheckOverlayUi() {
     };
 }
 
+/** True for an element inside the NPC bark lanes (#npc-bark-container, #npc-speech-container). */
+function isBarkToastEl(el) {
+    return !!(el && el.closest && el.closest('#npc-bark-container, #npc-speech-container'));
+}
+
 /**
  * Detect DOM UI sitting on top of the canvas and eating pointer input.
  *
@@ -171,7 +176,9 @@ export function detectBlockingUi() {
     const cx = rect.left + rect.width / 2;
     const cy = rect.top + rect.height / 2;
 
-    const stack = document.elementsFromPoint(cx, cy);
+    // Bark toasts (phone texts and speech lines) are not blocking UI (E6): the body takes no
+    // pointer events, and their X / Open controls cover a corner of the screen, not the room
+    const stack = document.elementsFromPoint(cx, cy).filter(el => !isBarkToastEl(el));
     const canvasIndex = stack.indexOf(canvas);
     if (canvasIndex <= 0) return null; // canvas is on top (or not hit at all)
 

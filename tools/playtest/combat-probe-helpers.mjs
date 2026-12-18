@@ -8,7 +8,7 @@ export const RING_PAD_PX = 24;      // end up this far outside the ring edge: co
 export const STEP_OUT_MARGIN_MS = 800;
 
 /** Policies that step out of a ring wind-up. mash and mash-approach stay in the ring on purpose. */
-export const RING_AVOIDING_POLICIES = ['read', 'read-human', 'guess-early', 'read-punch', 'block-combo', 'kite'];
+export const RING_AVOIDING_POLICIES = ['read', 'read-human', 'guess-early', 'read-punch', 'block-combo', 'careful', 'mixed', 'kite'];
 export const ringAvoiding = (policy) => RING_AVOIDING_POLICIES.includes(policy);
 
 /** Milliseconds to walk from `distPx` from the ring's centre to just outside its edge (0 when already out). */
