@@ -1,0 +1,99 @@
+{
+  "scenario_id": "test_sight_grace",
+  "scenario_name": "Test: Sight challenge grace",
+  "scenario_brief": "Throwaway engine test. A guard challenges on sight with a short cooldown. Nothing to solve.",
+  "endGoal": "Enter the annex.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "creditsTheme": "cyber",
+  "startRoom": "office",
+
+  "lighting": { "enabled": true, "defaultMode": "on" },
+
+  "player": {
+    "id": "player",
+    "displayName": "Visitor",
+    "spriteSheet": "female_hacker_hood_v2",
+    "spriteTalk": "assets/characters/female_hacker_hood_talk.png",
+    "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 12 }
+  },
+
+  "globalVariables": {},
+
+  "objectives": [
+    {
+      "aimId": "enter",
+      "title": "Reach the annex",
+      "description": "Walk through the north door.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "enter_annex", "title": "Enter the annex", "type": "enter_room", "targetRoom": "annex", "status": "active" }
+      ]
+    }
+  ],
+
+  "startItemsInInventory": [],
+
+  "rooms": {
+    "office": {
+      "type": "room_lw_records",
+      "door_sign": "Staff Corridor",
+      "connections": { "north": "annex" },
+      "npcs": [
+        {
+          "id": "pat",
+          "displayName": "Pat Doyle",
+          "npcType": "person",
+          "position": { "x": 2, "y": 3 },
+          "spriteSheet": "male_security_guard_v2",
+          "spriteTalk": "assets/characters/len_talk.png",
+          "spriteVisemes": "assets/characters/male_security_guard_visemes.png",
+          "storyPath": "scenarios/test_sight_grace/ink/guard.json",
+          "currentKnot": "start",
+          "los": {
+            "enabled": true,
+            "range": 110,
+            "angle": 360,
+            "visualize": true,
+            "challengeOnSight": {
+              "cooldown": 8000
+            }
+          },
+          "eventMappings": [
+            {
+              "_comment": "Sight-grace fixture: cooldown 8 s. The chat is longer than that, so before the fix he re-challenged the moment the player left and came back; now the cooldown restarts when the chat closes. cooldown 0 so the los cooldown is the one that counts.",
+              "eventPattern": "player_spotted:pat",
+              "conversationMode": "person-chat",
+              "targetKnot": "challenge",
+              "cooldown": 0
+            }
+          ]
+        }
+      ],
+      "objects": []
+    },
+
+    "annex": {
+      "type": "room_lw_ceo",
+      "door_sign": "Annex",
+      "connections": { "south": "office" },
+      "npcs": [],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "annex_notice",
+          "name": "Annex notice",
+          "position": { "x": 3, "y": 3 },
+          "takeable": false,
+          "readable": true,
+          "interactable": true,
+          "active": true,
+          "observations": "A notice board.",
+          "text": "ANNEX\n\nYou made it in."
+        }
+      ]
+    }
+  }
+}

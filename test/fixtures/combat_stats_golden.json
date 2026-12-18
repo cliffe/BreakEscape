@@ -6047,6 +6047,13 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_inventory_pin_phone": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "agent_0x99"
+   ]
+  },
   "test_ko_countdown": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -7437,6 +7444,13 @@
    "hostile": {},
    "defaultNpcs": [
     "opener"
+   ]
+  },
+  "test_sight_grace": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "pat"
    ]
   },
   "test_simple_success": {

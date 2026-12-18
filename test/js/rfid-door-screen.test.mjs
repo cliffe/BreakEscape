@@ -593,8 +593,8 @@ test('the protocol screen puts its action, then Back and Abandon, in the footer 
         const weak = { card_id: 'w', rfid_protocol: 'MIFARE_Classic_Weak_Defaults', name: 'Staff badge' };
         const desfire = { card_id: 'd', rfid_protocol: 'MIFARE_DESFire', name: 'Exec badge' };
         const cases = [
-            [mifare(), ['> Dictionary Attack (instant)', '  Darkside Attack (~30 sec)']],
-            [weak, ['> Dictionary Attack (instant)', '  Darkside Attack (~10 sec)']],
+            [mifare(), ['> Dictionary Attack (instant)', '  Darkside Attack (slow)']],
+            [weak, ['> Dictionary Attack (instant)', '  Darkside Attack (slow)']],
             [desfire, ['> Save UID Only']],
             [em(), ['> Read & Clone']],
         ];

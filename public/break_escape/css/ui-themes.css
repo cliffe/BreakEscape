@@ -504,7 +504,23 @@
   z-index: 3;
 }
 
+/* A sticky slot rests at its own place until the strip scrolls, so the pinned ones are drawn
+   first, in their pinned order (group, Notepad, phone), wherever they sit among the items. */
+[data-ui-theme] #inventory-container > #player-hud-buttons { order: -3; }
+[data-ui-theme] #inventory-container > .inventory-slot.tray-notepad-pinned { order: -2; }
+[data-ui-theme] #inventory-container > .inventory-slot.tray-phone-pinned { order: -1; }
+
 [data-ui-theme] #inventory-container.tray-overflows > .inventory-slot.tray-notepad-pinned {
+  background-color: var(--tray-backing);
+}
+
+/* The phone is pinned the same way, right of the Notepad (HaX's hints and texts arrive on it). */
+[data-ui-theme] #inventory-container > .inventory-slot.tray-phone-pinned {
+  position: sticky;
+  z-index: 3;
+}
+
+[data-ui-theme] #inventory-container.tray-overflows > .inventory-slot.tray-phone-pinned {
   background-color: var(--tray-backing);
 }
 

@@ -1,0 +1,62 @@
+{
+  "scenario_name": "test_inventory_pin_phone",
+  "scenario_brief": "A tray holding a phone among 12 carried items: the phone and the Notepad stay pinned beside the portrait.",
+  "startRoom": "lobby",
+  "startItemsInInventory": [
+    { "id": "pin_item_01", "type": "tool", "name": "Bag 1", "sprite": "bag1", "takeable": true, "observations": "Tray test item 1." },
+    { "id": "pin_item_02", "type": "tool", "name": "Bag 2", "sprite": "bag2", "takeable": true, "observations": "Tray test item 2." },
+    { "id": "pin_item_03", "type": "tool", "name": "Bag 3", "sprite": "bag3", "takeable": true, "observations": "Tray test item 3." },
+    { "id": "pin_item_04", "type": "tool", "name": "Bag 4", "sprite": "bag4", "takeable": true, "observations": "Tray test item 4." },
+    { "id": "pin_item_05", "type": "tool", "name": "Bag 5", "sprite": "bag5", "takeable": true, "observations": "Tray test item 5." },
+    { "id": "pin_item_06", "type": "tool", "name": "Bag 6", "sprite": "bag6", "takeable": true, "observations": "Tray test item 6." },
+    {
+      "id": "pin_phone",
+      "type": "phone",
+      "name": "Your Phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": ["agent_0x99"],
+      "observations": "Your phone."
+    },
+    { "id": "pin_item_07", "type": "tool", "name": "Bag 7", "sprite": "bag7", "takeable": true, "observations": "Tray test item 7." },
+    { "id": "pin_item_08", "type": "tool", "name": "Bag 8", "sprite": "bag8", "takeable": true, "observations": "Tray test item 8." },
+    { "id": "pin_item_09", "type": "tool", "name": "Bag 9", "sprite": "bag9", "takeable": true, "observations": "Tray test item 9." },
+    { "id": "pin_item_10", "type": "tool", "name": "Bag 10", "sprite": "bag10", "takeable": true, "observations": "Tray test item 10." },
+    { "id": "pin_item_11", "type": "tool", "name": "Bag 11", "sprite": "bag11", "takeable": true, "observations": "Tray test item 11." },
+    { "id": "pin_item_12", "type": "tool", "name": "Bag 12", "sprite": "bag12", "takeable": true, "observations": "Tray test item 12." }
+  ],
+  "objectives": [
+    {
+      "aimId": "aim_1",
+      "title": "Look at the tray",
+      "status": "active",
+      "order": 1,
+      "tasks": [
+        {
+          "taskId": "task_1",
+          "title": "Open the phone from the tray",
+          "type": "custom",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "lobby": {
+      "type": "room_office",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "agent_0x99",
+          "displayName": "Agent HaX",
+          "npcType": "phone",
+          "storyPath": "scenarios/test_inventory_pin_phone/ink/hax_hub.json",
+          "avatar": "assets/characters/agent_hax_headshot.png",
+          "phoneId": "player_phone",
+          "currentKnot": "hub"
+        }
+      ],
+      "objects": []
+    }
+  }
+}

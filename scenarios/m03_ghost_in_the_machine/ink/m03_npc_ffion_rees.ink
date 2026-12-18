@@ -323,7 +323,7 @@ Ffion Rees: And Ms. Sterling's office is in the executive wing, east off the mai
 
 === clone_badge_opportunity ===
 #speaker:ffion_rees
-Narrator: The cloner picks up her staff badge: a MIFARE card on default keys.
+Narrator: The cloner picks up her staff badge.
 // The tag sits on a throwaway line: starting the RFID minigame ends this chat.
 // The task completes on Save (card_cloned mapping), never on the tag.
 #clone_keycard:receptionist_badge

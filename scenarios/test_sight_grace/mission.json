@@ -1,0 +1,9 @@
+{
+  "display_name": "Demo: Sight challenge grace after a chat",
+  "description": "Throwaway engine test. A guard who challenges on sight, with a short cooldown and a long chat. After the chat closes he must not challenge again within the cooldown, counted from the close. Nothing to solve.",
+  "difficulty_level": 1,
+  "collection": "feature_demos",
+  "estimated_duration_minutes": 3,
+  "test_type": "sight_grace",
+  "test_objective": "Verify that challengeOnSight restarts its cooldown when the guard's conversation closes: a chat longer than the cooldown does not let him re-challenge at once, and he does challenge again once the cooldown has passed from the close"
+}

@@ -1,0 +1,10 @@
+{
+  "scenario": "test_inventory_pin_phone",
+  "start_room": "lobby",
+  "nodes": [
+
+  ],
+  "edges": [
+
+  ]
+}
