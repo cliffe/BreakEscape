@@ -143,10 +143,10 @@ const PINNED = {
         "objective_task_completed:submit_distcc_flag |  | flag_distcc_submitted | msg",
         "global_variable_changed:flag_distcc_submitted | m2_revelation_call | revelation_ring_offered | -",
         "game_loaded | m2_revelation_call | revelation_ring_offered | -",
-        "global_variable_changed:flag_scan_submitted |  | night_confrontation_ready | aim",
-        "global_variable_changed:flag_ftp_submitted |  | night_confrontation_ready | aim",
-        "global_variable_changed:flag_http_submitted |  | night_confrontation_ready | aim",
-        "global_variable_changed:flag_distcc_submitted |  | night_confrontation_ready | aim",
+        "global_variable_changed:flag_scan_submitted |  | night_confrontation_ready | -",
+        "global_variable_changed:flag_ftp_submitted |  | night_confrontation_ready | -",
+        "global_variable_changed:flag_http_submitted |  | night_confrontation_ready | -",
+        "global_variable_changed:flag_distcc_submitted |  | night_confrontation_ready | -",
         "global_variable_changed:night_confrontation_ready |  |  | msg",
         "global_variable_changed:night_confrontation_ready |  |  | msg",
         "npc_ko:victoria_sterling |  | victoria_ko+victoria_fate | -",
@@ -215,7 +215,7 @@ const PINNED = {
         "room_entered:executive_office |  | victoria_choice_made | -",
         "room_entered:danny_office |  | victoria_choice_made | -",
         "room_entered:danny_office |  | victoria_choice_made | -",
-        "global_variable_changed:night_confrontation_ready |  | exec_wing_night | aim",
+        "global_variable_changed:night_confrontation_ready |  | moral_choices_ready | aim",
     ],
     victoria_sterling: [
         "global_variable_changed:victoria_choice_made |  |  | vis",
@@ -236,19 +236,26 @@ test('append order: every m03 mapping list starts with its pinned run', () => {
     }
 });
 
-// ---- A10: the office aim opens when the confrontation becomes ready, once.
-test('A10: night_confrontation_ready opens the wing flag even if the wing was never entered', async () => {
+// ---- M1: Settle Accounts opens only after the revelation call and the fourth flag.
+test('M1: night_confrontation_ready opens Settle Accounts only after the revelation call', async () => {
+    const t = setup('night_transition', { revelation_heard: true });
+    await t.emit('global_variable_changed:night_confrontation_ready', { name: 'night_confrontation_ready', value: true });
+    assert.equal(t.g().moral_choices_ready, true);
+    assert.notEqual(t.g().exec_wing_night, true);
+});
+test('M1: last flag alone does not open Settle Accounts or the office aim', async () => {
     const t = setup('night_transition', {});
     await t.emit('global_variable_changed:night_confrontation_ready', { name: 'night_confrontation_ready', value: true });
-    assert.equal(t.g().exec_wing_night, true);
-});
-test('A10: not after the debrief, and not on a false value', async () => {
-    const t = setup('night_transition', { debrief_played: true });
-    await t.emit('global_variable_changed:night_confrontation_ready', { name: 'night_confrontation_ready', value: true });
+    assert.notEqual(t.g().moral_choices_ready, true);
     assert.notEqual(t.g().exec_wing_night, true);
-    const u = setup('night_transition', {});
+});
+test('M1: not after the debrief, and not on a false value', async () => {
+    const t = setup('night_transition', { debrief_played: true, revelation_heard: true });
+    await t.emit('global_variable_changed:night_confrontation_ready', { name: 'night_confrontation_ready', value: true });
+    assert.notEqual(t.g().moral_choices_ready, true);
+    const u = setup('night_transition', { revelation_heard: true });
     await u.emit('global_variable_changed:night_confrontation_ready', { name: 'night_confrontation_ready', value: false });
-    assert.notEqual(u.g().exec_wing_night, true);
+    assert.notEqual(u.g().moral_choices_ready, true);
 });
 
 // ---- A18: day knock-out hides her at night; a night knock-out does not.

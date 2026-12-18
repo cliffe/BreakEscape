@@ -500,12 +500,12 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
       "status": "locked",
       "order": 5,
       "missionConclusion": true,
-      <%# P1-7: "Settle Accounts" stays hidden until all four flags are in. A
-          globalVariable gate is story-gated, so settling Danny (an optional task
-          in the office aim) can't reveal this aim early via engine 657f6158. night_confrontation_ready
-          is set by the flag mappings when the fourth flag lands; those mappings also
-          unlockAim this aim so it opens live. %>
-      "unlockCondition": { "globalVariable": "night_confrontation_ready", "equals": true },
+      <%# P1-7 / M1: "Settle Accounts" stays hidden until the revelation call has
+          ended and all four flags are in. A globalVariable gate is story-gated, so
+          settling Danny (an optional task in the office aim) can't reveal this aim
+          early via engine 657f6158. moral_choices_ready is set only when both
+          revelation_heard and night_confrontation_ready are true. %>
+      "unlockCondition": { "globalVariable": "moral_choices_ready", "equals": true },
       <%# Ending gate: the mandatory flag nodes from the dungeon graph -- the
           technical work this mission is not allowed to skip. Story tasks are
           not listed: they cost score if unfinished, they never withhold the
@@ -1310,29 +1310,25 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "global_variable_changed:flag_scan_submitted",
               "condition": "value === true && globalVars.flag_ftp_submitted === true && globalVars.flag_http_submitted === true && globalVars.flag_distcc_submitted === true && globalVars.night_confrontation_ready !== true",
               "onceOnly": true,
-              "setGlobal": { "night_confrontation_ready": true },
-              "unlockAim": "moral_choices"
+              "setGlobal": { "night_confrontation_ready": true }
             },
             {
               "eventPattern": "global_variable_changed:flag_ftp_submitted",
               "condition": "value === true && globalVars.flag_scan_submitted === true && globalVars.flag_http_submitted === true && globalVars.flag_distcc_submitted === true && globalVars.night_confrontation_ready !== true",
               "onceOnly": true,
-              "setGlobal": { "night_confrontation_ready": true },
-              "unlockAim": "moral_choices"
+              "setGlobal": { "night_confrontation_ready": true }
             },
             {
               "eventPattern": "global_variable_changed:flag_http_submitted",
               "condition": "value === true && globalVars.flag_scan_submitted === true && globalVars.flag_ftp_submitted === true && globalVars.flag_distcc_submitted === true && globalVars.night_confrontation_ready !== true",
               "onceOnly": true,
-              "setGlobal": { "night_confrontation_ready": true },
-              "unlockAim": "moral_choices"
+              "setGlobal": { "night_confrontation_ready": true }
             },
             {
               "eventPattern": "global_variable_changed:flag_distcc_submitted",
               "condition": "value === true && globalVars.flag_scan_submitted === true && globalVars.flag_ftp_submitted === true && globalVars.flag_http_submitted === true && globalVars.night_confrontation_ready !== true",
               "onceOnly": true,
-              "setGlobal": { "night_confrontation_ready": true },
-              "unlockAim": "moral_choices"
+              "setGlobal": { "night_confrontation_ready": true }
             },
             {
               "_comment": "Pass 4 round 2: only once the distcc revelation call has played to its end (revelation_heard, set by a tag on its last knot). If distcc is the last flag, the revelation_heard mapping below sends this instead, after the call. P1-7: danny_fate variants -- the Danny prompt only when his fate is still open.",
@@ -1921,12 +1917,28 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "setGlobal": { "victoria_choice_made": true }
             }<% end %>,
             {
-              "_comment": "A10 (6 Dec): a player who goes from the server room straight to Sterling never enters the executive wing at night, so the office aim (which holds Danny's task) never opened and the ending warning could not list him. Opens it when the confrontation becomes ready. Appended last on the start-room night_transition NPC: Sterling's own list would not load in reception, and the closing_debrief NPC already listens to this event.",
+              "_comment": "M1: Settle Accounts opens only after the revelation call and the fourth flag, not on the flag alone. A10 no longer opens the office aim here: that aim waits for night wing entry (closing_debrief P1-30) or the day-cleared night-turn mapping (P1-39). This mapping is the last-flag order when the call has already ended.",
               "eventPattern": "global_variable_changed:night_confrontation_ready",
-              "condition": "value === true && globalVars.debrief_played !== true",
+              "condition": "value === true && globalVars.revelation_heard === true && globalVars.debrief_played !== true",
               "onceOnly": true,
-              "setGlobal": { "exec_wing_night": true },
-              "unlockAim": "search_executive_office"
+              "setGlobal": { "moral_choices_ready": true },
+              "unlockAim": "moral_choices"
+            },
+            {
+              "_comment": "M1: the other order, revelation call ends after the fourth flag.",
+              "eventPattern": "global_variable_changed:revelation_heard",
+              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "setGlobal": { "moral_choices_ready": true },
+              "unlockAim": "moral_choices"
+            },
+            {
+              "_comment": "M1: reload catch-up if both flags landed but moral_choices_ready was not saved.",
+              "eventPattern": "game_loaded",
+              "condition": "globalVars.revelation_heard === true && globalVars.night_confrontation_ready === true && globalVars.moral_choices_ready !== true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "setGlobal": { "moral_choices_ready": true },
+              "unlockAim": "moral_choices"
             }
           ]
         }
@@ -2885,6 +2897,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     "called_it_murder": false,
     "directive_decoded": false,
     "revelation_heard": false,
+    "moral_choices_ready": false,
     "revelation_ring_offered": false,
     "exec_wing_entered": false,
     "cyberchef_guide_offered": false,
