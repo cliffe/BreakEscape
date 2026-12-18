@@ -21,7 +21,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const { NPCCombat } = await import(engineModuleUrl('systems/npc-combat.js', { stubs }));
 const hostileMod = await import(engineModuleUrl('systems/npc-hostile.js', { stubs: { 'systems/npc-sprites.js': STUB_NPC_SPRITES } }));
 const { COMBAT_CONFIG } = await import(engineModuleUrl('config/combat-config.js'));
-const { resolveWorkingHostile } = await import(engineModuleUrl('systems/hostile-phases.js'));
+const { blockedHit } = await import(engineModuleUrl('systems/fight-styles.js'));
+const { resolveWorkingHostile } =await import(engineModuleUrl('systems/hostile-phases.js'));
 const realDateNow = Date.now;
 const T0 = 10000;
 
@@ -212,8 +213,8 @@ test('a crossing leaves a committed melee wind-up alone: no cancel, the beat wai
 });
 
 // R7c: a crossing no longer cancels a committed melee swing. Real performAttack, real timers, a fake sprite that can finish its swing.
-function armSwing() {
-  const s = setup();
+function armSwing(opts) {
+  const s = setup(opts);
   const listeners = [];
   const played = [];
   s.sprite.play = (k) => played.push(k);
@@ -295,9 +296,67 @@ test('R7c: a swing that ends by a miss or a cancel still starts the deferred bea
     sys.damageNPC(id, 35);
     assert.equal(combat.beatPending.has(id), true, reason);
     combat.cancelAttack(id, reason);
+    const staggers = reason === 'poise' || reason === 'guardBreak';
+    if (staggers) combat.stagger(id, 700); // the engine staggers right after the cancel (poiseHit, guard break)
+    if (staggers) {
+      // R7c R1 M1: the earned stagger comes first; the beat starts when it ends
+      assert.equal(combat.staggeredUntil.get(id), scene.time.now + 700, reason);
+      assert.equal(combat.beatFrom.get(id), combat.staggeredUntil.get(id), `${reason}: the beat starts after the stagger`);
+      assert.equal(combat.inPhaseBeat(id), false, `${reason}: no beat inside the stagger`);
+      scene.tick(700);
+    }
     assert.equal(combat.inPhaseBeat(id), true, `${reason}: the beat starts`);
     assert.equal(combat.beatPending.has(id), false, reason);
   }
+});
+
+test('R7c R1 M1: a poise break on a deferred swing staggers first, the beat starts at the end of the stagger', () => {
+  const { id, st, sprite } = armSwing({ base: bossBase({ fightStyle: 'brawler' }) }); // a style with poise (guarded is armoured)
+  combat.performAttack(id, sprite, st);
+  sys.damageNPC(id, 35);
+  assert.equal(combat.beatPending.has(id), true);
+  let broken = 'none';
+  for (let i = 0; i < 20 && broken !== 'broken'; i++) broken = combat.poiseHit(id, 'cross');
+  assert.equal(broken, 'broken');
+  const until = combat.staggeredUntil.get(id);
+  assert.ok(until > scene.time.now);
+  assert.equal(combat.beatFrom.get(id), until, 'the beat follows the stagger');
+  assert.equal(combat.beatUntil.get(id), until + COMBAT_CONFIG.npc.phaseBeatMs);
+  assert.equal(combat.inPhaseBeat(id), false, 'the stagger is not eaten by the beat');
+});
+
+test('R7c R1 M1: a parry on a deferred swing: the beat follows the parry stagger and the riposte is open', () => {
+  const { id, st, sprite, untilSwing, finishSwing, dmg } = armSwing();
+  window.playerCombat = { consumeParry: () => true, playHitAnimation() {}, isBlocking: false };
+  combat.performAttack(id, sprite, st);
+  sys.damageNPC(id, 35);
+  untilSwing();
+  finishSwing();
+  assert.equal(combat.outcomesFor(id).parried, 1);
+  assert.deepEqual(dmg, [], 'a parry takes no damage');
+  const until = combat.staggeredUntil.get(id);
+  assert.equal(until, scene.time.now + COMBAT_CONFIG.block.parryStaggerMs);
+  assert.equal(combat.beatFrom.get(id), until, 'the beat starts when the parry stagger ends');
+  assert.equal(combat.inPhaseBeat(id), false, 'player-combat gives the riposte only outside the beat');
+  assert.equal(combat.takeRiposte(id), true, 'the riposte is open');
+  scene.tick(COMBAT_CONFIG.block.parryStaggerMs);
+  assert.equal(combat.inPhaseBeat(id), true, 'the beat runs after the stagger');
+});
+
+test('R7c R1 m5: a blocked deferred swing chips from the damage it started with, then the beat starts', () => {
+  const { id, st, sprite, untilSwing, finishSwing, dmg } = armSwing();
+  window.playerCombat = { consumeParry: () => false, playHitAnimation() {}, isBlocking: true, addStrain() {}, showBlockedHit() {} };
+  const startDamage = st.attackDamage;
+  combat.performAttack(id, sprite, st);
+  sys.damageNPC(id, 35);                 // phase 2: more damage
+  assert.ok(st.attackDamage > startDamage);
+  untilSwing();
+  finishSwing();
+  assert.equal(combat.outcomesFor(id).blocked, 1);
+  const chip = combat.hostileConfigFor(id)?.blockChip;
+  assert.deepEqual(dmg, [blockedHit(startDamage, COMBAT_CONFIG.block.damageScale, chip).through]);
+  assert.equal(combat.inPhaseBeat(id), true, 'the beat starts when the blocked swing resolves');
+  assert.equal(combat.beatFrom.get(id), scene.time.now);
 });
 
 test('R7c: a crossing with no attack starts the beat at once, as before', () => {

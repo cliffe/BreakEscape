@@ -1153,7 +1153,7 @@ export class PlayerCombat {
     // Check if NPC is now KO (after damage)
     const isKO = window.npcHostileSystem && window.npcHostileSystem.isNPCKO(npcId);
     // A hit that took a boss across a phase threshold (read once; never on a KO). It takes the flash mode below, so the
-    // boss is not shoved or flinched as the beat starts, and the swing the crossing called off cannot stagger it
+    // boss is not shoved or flinched as the beat starts (a committed swing is not called off; it resolves and the beat follows it)
     const crossed = !isKO && (window.npcHostileSystem.takeCrossing?.(npcId) || 0) > 0;
 
     // A crossing hit that also breaks the guard takes this branch and returns: the guard-break stagger and hit animation play at the

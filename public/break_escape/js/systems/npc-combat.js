@@ -297,7 +297,8 @@ export class NPCCombat {
    * A live phase crossing, after the engine has installed the new phase's numbers: call off a ring wind-up (its
    * cooldown starts over), owe no counter-jab, close the punish window, give the feedback and start the beat.
    * A melee wind-up or swing already committed is NOT called off: it resolves with the stats it started with, and
-   * the beat starts when it does (beatPending, started by endAttack; dropped if the boss is KO'd or goes dormant).
+   * the beat starts when it does (beatPending, started by endAttack; dropped on KO or calm, not hostile).
+   * Callers that remove or hide the boss (room dormancy, etc.) start it at once, which is harmless because restUntil only extends.
    * The beat is not restarted or extended when one is running or waiting (two thresholds in one hit, or a hit
    * during the beat). A boss already staggered keeps that stagger: the beat starts when it ends, in place of the punish window.
    * @param {string} npcId
@@ -523,6 +524,7 @@ export class NPCCombat {
     const ms = COMBAT_CONFIG.block.parryStaggerMs;
     const now = this.sceneNow();
     this.staggeredUntil.set(npcId, Math.max(this.staggeredUntil.get(npcId) || 0, now + ms));
+    this.moveBeatAfterStagger(npcId); // a beat deferred to this swing's end starts after the parry stagger
     if (this.isBystander(npcId)) {
       // A bystander's rest stays on its own path, stamped from the swing start: the stagger only holds it back (R1 m2)
       this.restUntil.set(npcId, Math.max(this.restUntil.get(npcId) ?? 0, now + ms));
@@ -833,7 +835,18 @@ export class NPCCombat {
     this.staggeredUntil.set(npcId, until);
     // The rest (set when the swing was called off) now starts at the end of the stagger
     this.restUntil.set(npcId, Math.max(this.restUntil.get(npcId) ?? 0, this.sceneNow()) + ms);
+    this.moveBeatAfterStagger(npcId);
     return true;
+  }
+
+  /**
+   * A deferred phase beat starts when the swing ends (endAttack), which for a poise break, a guard break or a parry
+   * is just before the stagger is set. If the beat started this very moment, start it again so it runs after the
+   * earned stagger (the stagger keeps its full length, the riposte stays open, the beat follows).
+   */
+  moveBeatAfterStagger(npcId) {
+    const now = this.sceneNow();
+    if (this.beatFrom.get(npcId) === now) this.startBeat(npcId, now);
   }
 
   /** May this NPC be pushed by a punch now? At most once per pushCooldownMs. Records the push when it says yes. */
@@ -1004,7 +1017,9 @@ export class NPCCombat {
     const id = ++this.attackSeq;
     const rec = { id, kind, phase: 'windup', windupTimer: null, safetyTimer: null, landTimer: null,
       onComplete: null, animSprite: null, startedAt: this.sceneNow(), landAt: null, windupMs: windup, swingStartedAt: null,
-      // The stats the swing started with: a boss phase crossed mid-swing applies from the next one
+      // The stats the swing started with: a boss phase crossed mid-swing applies from the next one.
+      // isArmoured, poiseLimit, the jab/cross choice and resolveStaggerMs are still read live mid-windup, which is
+      // fine while phases don't change fightStyle or poise.
       attackDamage: state?.attackDamage, attackRange: state?.attackRange };
     this.attacks.set(npcId, rec);
     this.countOutcome(npcId, 'started');
