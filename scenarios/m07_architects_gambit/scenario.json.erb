@@ -1452,13 +1452,13 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:grid_saved",
               "condition": "false",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. The sequence is cancelled and the breakers are holding. You stopped it." }
+              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. The sequence is cancelled and the transformers are holding. You stopped it." }
             },
             {
               "eventPattern": "global_variable_changed:grid_saved",
               "condition": "value === true && globalVars.countdown_expired === true && !globalVars.breakers_lost",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. Steps two to four are cancelled and the breakers are holding. Seattle's on manual, but the rest of the grid is safe." }
+              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. Steps two to four are cancelled and the transformers are holding. Seattle's on manual, but the rest of the grid is safe." }
             },
             {
               "_comment": "PASS 4 (design review fix 1): after the Architect hangs up, HaX says the debrief waits on the player and the plant is still open. Only when all four flags are in; otherwise the nag above has already told them what's missing.",
@@ -1748,7 +1748,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:grid_saved",
               "condition": "value === true && !globalVars.countdown_expired && !globalVars.breakers_lost",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. The sequence is cancelled and the breakers are holding. You stopped it." }
+              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. The sequence is cancelled and the transformers are holding. You stopped it." }
             },
             {
               "_comment": "Abort confirmation, feeders lost (appended last): twelve substations are dark, so do not say the breakers are holding.",

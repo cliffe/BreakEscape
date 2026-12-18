@@ -28,7 +28,7 @@ test('HaX abort text: lost run admits the twelve dark, reclosed run keeps the ol
   assert.match(lost[0], /twelve on Mercer's feeders stay dark/);
   assert.doesNotMatch(lost[0], /breakers are holding/);
   const kept = fires({ countdown_expired: false, breakers_lost: false });
-  assert.deepEqual(kept, ['Abort accepted. The sequence is cancelled and the breakers are holding. You stopped it.']);
+  assert.deepEqual(kept, ['Abort accepted. The sequence is cancelled and the transformers are holding. You stopped it.']);
 });
 
 test('HaX abort rows: the old row is retired by condition and the new rows are appended last', { skip }, () => {

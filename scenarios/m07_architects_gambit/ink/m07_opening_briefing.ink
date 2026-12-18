@@ -23,10 +23,9 @@ VAR m06_completed = false          // Imported (read-only): a finished m06 run e
 === start ===
 Narrator: Two forty-one in the morning, Pacific time. Rain on the I-5, and the secure tablet on the passenger seat lights up. Behind the Director, a wall map with four red pins.
 
-Director Magnus Netherton: Agent 0x00. Keep driving. I would rather you heard this from me than read it off a screen.
-
-// Phase 4 dialogue C1 (D7-17): two pairs merged, so the opening runs nine.
-Director Magnus Netherton: Four ENTROPY operations got their go order inside the same sixty seconds. Three days ago you followed the fund behind them.
+// Fix round 5 (pace): one narrator line and four Netherton lines before the
+// first choice. The other three targets are named in delegation_intro.
+Director Magnus Netherton: Agent 0x00, keep driving. Four ENTROPY operations got their go order inside the same sixty seconds, all backed by the fund you followed.
 
 // PASS 5 alignment r1 (m13): nod to m06's freeze-or-watch choice. Carry-over
 // (2026-10-17): a player who finished m06 hears their own choice named; the
@@ -42,16 +41,10 @@ Director Magnus Netherton: Four ENTROPY operations got their go order inside the
     Director Magnus Netherton: Frozen or watched, the advances had already been paid. Tonight is what they paid for.
 }
 
-Director Magnus Netherton: Washington. Austin. San Francisco. And a grid control facility outside Portland, Oregon.
-
-Narrator: The Portland pin stops blinking and goes solid.
-
-Director Magnus Netherton: Pacific Northwest Regional Grid Control. One hundred and forty-seven substations. Eight point four million people in Washington, Oregon and Northern California.
-
-Director Magnus Netherton: A sequence on their SCADA stack takes it all down in four steps. It waits on a signal from a host inside the building. Nobody stops it from outside.
+Director Magnus Netherton: Your target is Pacific Northwest Regional Grid Control, outside Portland. One hundred and forty-seven substations, eight point four million people.
 
 // PASS 3 (capability arc): the kit, in the one knot every run opens on.
-Director Magnus Netherton: You have your go-bag: picks, the cloner, the fingerprint kit. No PIN cracker. Analysis still has it in pieces.
+Director Magnus Netherton: A sequence on their SCADA stack takes it down in four steps, waiting on a host inside the building. Go-bag: picks, cloner, fingerprint kit. No PIN cracker.
 
 -> briefing_questions
 
