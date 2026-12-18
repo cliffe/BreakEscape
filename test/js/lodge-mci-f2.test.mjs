@@ -168,7 +168,7 @@ test('B1: a granted push from 0 leaves Friendly (-10): no Cool line, and the cos
         assert.equal(r.v('lodge_nar_cool'), false, `${s} ${k}: no Cool beat`);
         const note = r.text.indexOf('It worked, but it cost you');
         assert.ok(note > 0, `${s} ${k}: cost note`);
-        const grant = r.text.search(/tilted the laptop|turned her phone|keeps a flask|photocopied leaf|Tomasz keeps|That girl|had his bag open/);
+        const grant = r.text.search(/tilts the laptop|turns her phone|keeps a flask|photocopied leaf|Tomasz keeps|That girl|had his bag open/);
         assert.ok(grant >= 0 && grant < note, `${s} ${k}: information first`);
     }
 });
