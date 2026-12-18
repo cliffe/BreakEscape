@@ -106,7 +106,8 @@ What is it you need, this hour, on a Members' Night?
 // The form opens after this line; its result is read in reset_verdict. A wrong answer burns the route.
 ~ helpdesk_lodge_desk_result = ""
 Professor Quayle? Right. I'll need two details from your record before I reset anything. Fill in the form. #helpdesk_request:lodge_desk
--> reset_verdict
++ [(Wait while she checks.)]
+    -> reset_verdict
 
 === reset_verdict ===
 // lint: call-knot
