@@ -43,6 +43,14 @@ module BreakEscape
       @game = Game.find(@game.id)
     end
 
+    # The report without its first line ("game <id>  (mission <id>)"): the database hands out those ids, so a stored value
+    # such as 5512 could match one by chance (game 15512 failed a run). Every other line is checked.
+    def without_id_header(out)
+      lines = out.lines
+      lines.shift if lines.first.to_s.start_with?('game ')
+      lines.join
+    end
+
     test 'a fresh game of the feature scenario prints every sign-in PC as pending none and no account or prompt' do
       out = run_script
       assert_match(/mfaAccounts\s+0\z/, line(out, 'mfaAccounts').to_s)
@@ -79,7 +87,17 @@ module BreakEscape
       assert_includes pending, 'match_pc pending push_number_match'
       assert_includes pending, 'plain_pc pending none'
       # a stored window, nonce, time or tries count never prints
-      %w[29999990 7731 4411 5512].each { |value| refute_includes out, value }
+      body = without_id_header(out)
+      %w[29999990 7731 4411 5512].each { |value| refute_includes body, value }
+    end
+
+    test 'the secret check ignores only the id header, so a game id holding a stored value cannot fail it' do
+      out = "game            15512  (mission 418560898)\ncreated         2027-01-15\n  mfaPending      1: match_pc pending push_number_match\n"
+      body = without_id_header(out)
+      refute_includes body, '5512', 'a game id that contains a stored nonce is not a leak'
+      assert_includes without_id_header("#{out}  mfaAccounts     1: hana nonce 5512\n"), '5512', 'a leak on any later line is still caught'
+      assert_equal 1, out.lines.size - body.lines.size
+      assert_match(/\Agame\s+#{@game.id}\b/, run_script.lines.first, 'the report still opens with the id header')
     end
 
     test 'the closed word follows the clock' do
