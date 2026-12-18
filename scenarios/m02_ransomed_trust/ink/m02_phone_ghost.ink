@@ -415,7 +415,7 @@ I publish the payment myself this time. By morning every board on my list will h
 {ward_recovering:
     Four hours is still four hours on paper for Bay B.
 - else:
-    You're doing it on their offline keys. Eight hours. I'll be watching the wards.
+    You're doing it on their offline keys. I'll be watching the wards.
 }
 {ghost_deal_accepted and ward_recovering:
     You said yes to my keys, then took my drive out of the lockbox instead. There's no deal.

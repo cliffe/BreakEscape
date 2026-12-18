@@ -58,6 +58,7 @@ VAR ghost_contacted_player = false
 VAR mission_complete = false
 VAR relay_decision_sent = false // Synced scenario global: the send or the no-send has run
 VAR relay_closed = false // Synced scenario global: the relay is closed and the ending is under way
+VAR relay_pointer_moot = false // Synced scenario global: the player has been told, or has seen, that the relay is the last step
 VAR cover_burned = false
 VAR cover_restored = false
 VAR bernie_trusts_player = false
@@ -1078,6 +1079,7 @@ That's the last decision tonight.
 }
 {ransom_decision_made:
     Boardroom. The comms relay. That's the last step.
+    #set_global:relay_pointer_moot:true
     {not found_boardroom_code:
         {keypad_hint_pointed:
             Kim's desk diary has the keypad code.

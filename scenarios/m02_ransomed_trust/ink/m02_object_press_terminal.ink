@@ -30,6 +30,7 @@ VAR ransom_decision_made = false
 VAR mission_complete = false
 VAR exposed_hospital = false
 VAR relay_decision_sent = false // Synced scenario global: the send or the no-send has run; the close (and the ending) is still to come
+VAR relay_pointer_moot = false // Synced scenario global: HaX's timed relay pointer is no longer needed
 VAR ghost_deal_broken = false // Synced scenario global: set when the player keeps the bundle in after taking Ghost's deal
 
 // Phase 6 (low-risk): the base package below is always transmitted (the debrief's
@@ -126,6 +127,7 @@ Loaded from the security consultant's evidence, ready to send as one bundle:
 One send, to the whole incident list: 43 other trusts and 14 press contacts. Each gets the whole bundle. A send cannot be recalled.
 
 #set_global:relay_opened:true
+#set_global:relay_pointer_moot:true
 -> decision_menu
 
 // What the restore choice cost, read at the top of decision_menu: on the first open, and again on

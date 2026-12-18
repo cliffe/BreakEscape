@@ -970,7 +970,7 @@ ops_escrow_bed4 = [
               "condition": "value === true",
               "onceOnly": true,
               "completeTask": "decode_ransomware_note",
-              "sendTimedMessage": { "delay": 1500, "message": "Note decoded -- 'Ransomware Incorporated', £150,000 in Bitcoin, 12-hour clock. Get into the server room and work the backup box." }
+              "sendTimedMessage": { "delay": 1500, "message": "Ransom note read -- 'Ransomware Incorporated', £150,000 in Bitcoin, 12-hour clock. Get into the server room and work the backup box." }
             },
             {
               "eventPattern": "global_variable_changed:read_ransom_cto",
@@ -1247,8 +1247,8 @@ ops_escrow_bed4 = [
               "completeTask": "obtain_password_hints",
               "sendTimedMessage": { "delay": 2000, "message": "Gary's down. His passwords are on his own list by the monitor, and the same ones unlock the backup server over SSH." }
             },
-<%# Eight different things set insider_evidence_partial (the Proposal, the Night
-    Rota, Val's notebook and drill answer, Kim's fire_drill knot, the ENTROPY Asset Tag,
+<%# Seven different things set insider_evidence_partial (the Proposal, the Night
+    Rota, Val's notebook and drill answer, the ENTROPY Asset Tag,
     the Night Handover Board, the Supervisor's Wall Safe form), so the line must fit all of them. The task completion is
     split from the message: the handover board already sends its own reading of the
     evidence, and once the badge is known the naming handler below says it better. %>
@@ -1418,7 +1418,7 @@ ops_escrow_bed4 = [
               "eventPattern": "objective_task_completed:make_ransom_decision",
               "condition": "!globalVars.slow_path_window_open && globalVars.flag_proftpd_submitted",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 70000, "skipIfGlobal": "relay_opened", "message": "Restore's running. The boardroom's comms relay is the last thing you do here, so see anyone you need first. What goes out is your call." }
+              "sendTimedMessage": { "delay": 70000, "skipIfGlobal": "relay_pointer_moot", "message": "Restore's running. The boardroom's comms relay is the last thing you do here, so see anyone you need first. What goes out is your call." }
             },
 <%# decide_hospital_exposure is hidden until the press terminal is the next thing to do:
     with HaX's pointer above, or on the slow path once Bed 4 is stabilised or lost
@@ -1538,7 +1538,7 @@ ops_escrow_bed4 = [
               "condition": "!globalVars.bed2_crisis_live",
               "onceOnly": true,
               "setGlobal": { "seen_wall_safe": true },
-              "sendTimedMessage": { "delay": 6000, "message": "Keypad safe on the wall, no code on it anywhere. A PIN cracker would open it." }
+              "sendTimedMessage": { "delay": 6000, "message": "Keypad safe on Val's office wall, no code on it anywhere. A PIN cracker would open it." }
             },
             {
               "eventPattern": "global_variable_changed:reeves_safe_opened",
@@ -1763,7 +1763,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:bed2_back",
               "condition": "value === true && !globalVars.ransom_decision_made && globalVars.in_hospital_ward === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Ghost had cut her blood-pressure drug to a tenth. She won't last eight hours on paper." }
+              "sendTimedMessage": { "delay": 2000, "message": "Ghost had cut her blood-pressure drug to a tenth. A few more hours and she'd have died." }
             },
             {
               "_comment": "PX part B M6(a): Bay B's death on the paid route for a player off the ward. No setGlobal, so Doyle's catch-up plays the drawn curtains on the next ward entry. Appended last (indexed).",
@@ -1792,7 +1792,7 @@ ops_escrow_bed4 = [
               "condition": "globalVars.bed2_crisis_live === true && !globalVars.bed2_pump_reset",
               "onceOnly": true,
               "delayMs": 30000,
-              "sendTimedMessage": { "delay": 0, "deliverWhileTalking": true, "message": "Ward's radioed. Doyle's going pump by pump down the bay." }
+              "sendTimedMessage": { "delay": 0, "deliverWhileTalking": true, "message": "Doyle's checking pumps one by one. Bed 2 is the one. Go and tell her." }
             },
             {
               "_comment": "PX fix R1 m2: the on-ward twin of the bed2_back text for a player who has already made the decision; the cause of the arrest is otherwise lost. Appended last (indexed).",
@@ -1912,7 +1912,7 @@ ops_escrow_bed4 = [
             {
               "eventPattern": "objective_task_completed:submit_proftpd_flag",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 9000, "targetKnot": "on_proftpd_exploited", "skipIfGlobal": "ghost_proftpd_scene_seen", "message": "You're in my backup server. Answer me." }
+              "sendTimedMessage": { "delay": 9000, "targetKnot": "on_proftpd_exploited", "skipIfGlobal": "ghost_proftpd_scene_seen", "message": "You're in my backup server." }
             },
             {
               "eventPattern": "item_picked_up:pin-cracker",
@@ -1923,7 +1923,7 @@ ops_escrow_bed4 = [
             {
               "eventPattern": "objective_task_completed:submit_database_flag",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 16000, "targetKnot": "on_backup_located", "skipIfGlobal": "ghost_backup_scene_seen", "message": "Your field kit dropped for a second just now. That was me. Answer me." }
+              "sendTimedMessage": { "delay": 16000, "targetKnot": "on_backup_located", "skipIfGlobal": "ghost_backup_scene_seen", "message": "Your field kit dropped for a second just now. That was me." }
             },
 <%# Pass 4: the offer has to come BEFORE the console choice it is meant to change.
     It used to fire on initiate_backup_recovery, after the source was already locked
@@ -2086,7 +2086,7 @@ ops_escrow_bed4 = [
               "eventPattern": "objective_task_completed:make_ransom_decision",
               "condition": "!globalVars.paid_ransom && !globalVars.ghost_keys_used && !globalVars.ward_recovering && globalVars.bed2_arrested === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 36000, "targetKnot": "post_decision_contact", "message": "Mrs Hargreaves had arrested before you chose. Eight hours is too long for her." }
+              "sendTimedMessage": { "delay": 36000, "targetKnot": "post_decision_contact", "message": "Mrs Hargreaves had gone into cardiac arrest before you chose. You picked the slow road anyway." }
             },
             {
               "_comment": "PX fix M8: the player took Ghost's deal and then kept the bundle in. Appended last: eventMappings are indexed.",
@@ -2505,7 +2505,7 @@ ops_escrow_bed4 = [
               "eventPattern": "room_entered:hospital_ward",
               "condition": "globalVars.restore_aftermath_shown === true && globalVars.paid_ransom === true && !globalVars.bay_b_death_told && !globalVars.ward_nurse_ko && !globalVars.bed2_ward_busy",
               "onceOnly": true,
-              "bark": "They've drawn the curtains in Bay B. Her family's in there with her.",
+              "bark": "We lost one in Bay B. I couldn't get there. Her family's in there with her.",
               "barkDelay": 300
             },
             {
@@ -2513,7 +2513,7 @@ ops_escrow_bed4 = [
               "eventPattern": "room_entered:hospital_ward",
               "condition": "globalVars.restore_aftermath_shown === true && globalVars.ghost_keys_used === true && !globalVars.bay_b_death_told && !globalVars.ward_nurse_ko && !globalVars.bed2_ward_busy",
               "onceOnly": true,
-              "bark": "They've drawn the curtains in Bay B. Her family's in there with her.",
+              "bark": "We lost one in Bay B. I couldn't get there. Her family's in there with her.",
               "barkDelay": 300
             },
             {
@@ -2575,8 +2575,8 @@ ops_escrow_bed4 = [
             "range": 16,
             "angle": 360
           },
-<%# Phase 3: on Bed 4 deterioration Raval abandons her round and rushes to the bedside
-    (the ink save even narrates "a nurse is already coming down the row to take over").
+<%# Phase 3 (S5-39: the first mapping below is retired; Raval no longer leaves her round when Bed 4 deteriorates,
+    she goes to the bedside once the bag is on, via the mappings further down).
     Cosmetic urgency, NOT an auto-save — one nurse for 47 beds cannot be everywhere, which
     is exactly why the player has to act. Guarded so a knocked-out nurse never reacts.
     Pass 4: Raval has her own KO global (raval_ko); sharing Doyle's silenced Doyle and
@@ -2587,7 +2587,8 @@ ops_escrow_bed4 = [
           "eventMappings": [
             {
               "eventPattern": "global_variable_changed:patient_bed4_state",
-              "condition": "value === 'distressed' && !globalVars.raval_ko",
+              "_comment": "S5-39: RETIRED in place. Raval stays on her round; she comes to Bed 4 only once the bag is on (mapping on bed4_manually_stabilised). Index kept.",
+              "condition": "value === 'distressed' && value !== 'distressed' && !globalVars.raval_ko",
               "onceOnly": true,
               "fireOnlyWhenLoaded": true,
               "bark": "Bed 4. I'm going. Out the way.",
@@ -3148,7 +3149,7 @@ ops_escrow_bed4 = [
             { "type": "hint", "display": "panel", "title": "Bed 2 Pump Dock", "condition": "!globalVars.bed2_pump_hijacked",
               "message": "NORADRENALINE · RUNNING · rate as prescribed.\n\nA network lead runs into the dock. Nothing wrong with it." },
             { "type": "confirm_action", "condition": "globalVars.bed2_crisis_live && !globalVars.ghost_clinical_cut && !globalVars.bed2_pump_isolated",
-              "text": "NORADRENALINE · RUNNING · rate as prescribed · REMOTE: CONNECTED (10.20.3.41). Pull its network lead? The pump keeps running on its own settings.",
+              "text": "NORADRENALINE · RUNNING · rate as prescribed · REMOTE OVERRIDE ACTIVE (10.20.3.41). Pull its network lead? The pump keeps running on its own settings.",
               "confirmLabel": "Pull the lead", "cancelLabel": "Leave it", "closeX": true,
               "onConfirm": [ { "type": "set_global", "key": "bed2_pump_isolated", "value": true } ] },
             { "type": "confirm_action", "condition": "globalVars.bed2_crisis_live && globalVars.ghost_clinical_cut && !globalVars.bed2_pump_isolated",
@@ -3318,11 +3319,11 @@ ops_escrow_bed4 = [
               "needs": { "print": { "producer": "it_photocopier", "forget": true } }
             },
             {
-              "_comment": "PX part B M7: the player pulls an unlogged lead out of Gary's cabinet in front of him. Sets gary_said_port17 so his hub line does not repeat it. Appended last (indexed).",
+              "_comment": "PX part B M7: the player pulls an unlogged lead out of Gary's cabinet in front of him. Sets gary_barked_port17 (the bark was heard); his hub line (gary_news) still plays once as the next fact, because gary_said_port17 is set only by that line. Appended last (indexed).",
               "eventPattern": "global_variable_changed:ghost_clinical_cut",
               "condition": "value === true && globalVars.bed2_crisis_live === true && !globalVars.gary_ko",
               "onceOnly": true,
-              "setGlobal": { "gary_said_port17": true },
+              "setGlobal": { "gary_barked_port17": true },
               "bark": "That's not one of mine. Who put that in my cabinet?",
               "barkDelay": 800
             }
@@ -3873,7 +3874,7 @@ ops_escrow_bed4 = [
               },
               {
                 "id": "ghost_keys",
-                "name": "Transmitted Keys (the Deal)",
+                "name": "Transmitted Keys",
                 "compromised": false,
                 "etaHours": 1,
                 "needs": ["manifest"],
@@ -3888,7 +3889,7 @@ ops_escrow_bed4 = [
                   "Nothing paid.",
                   "Every host restored with these keys must be treated as still open to the attacker."
                 ],
-                "status": "WARDS BACK ~07:30 · 1 HOUR MORE ON PAPER",
+                "status": "NO KEYS OFFERED",
                 "etaLabel": "",
                 "marker": "?",
                 "statusTone": "warning",
@@ -3898,14 +3899,16 @@ ops_escrow_bed4 = [
                 "confirmNote": "These keys come from the attacker and cannot be checked. Treat every system they unlock as still open to the attacker. Expected deaths: 1.",
                 "bullets": [
                   "At risk -- the attacker's keys are used as sent and cannot be checked against the offline keys, so ward monitoring is back inside the hour. Bay B: 2 critical; one is not expected to last the hour. Expected deaths: 1.",
-                  "Cost: nothing paid. The keys are the attacker's: treat whatever they unlock as still open to the attacker.",
+                  "Cost: nothing paid.",
                   "Not available unless the attacker's offer of free keys is accepted. Without that offer, there are no keys to use.",
                   "Prerequisite: the verified restore manifest, and the attacker's free keys."
                 ],
                 "whenAvailable": {
+                  "name": "Transmitted Keys (the Deal)",
+                  "status": "WARDS BACK ~07:30 · 1 HOUR MORE ON PAPER",
                   "bullets": [
                     "At risk -- the attacker's keys are used as sent and cannot be checked against the offline keys, so ward monitoring is back inside the hour. Bay B: 2 critical; one is not expected to last the hour. Expected deaths: 1.",
-                    "Cost: nothing paid. The keys are the attacker's: treat whatever they unlock as still open to the attacker."
+                    "Cost: nothing paid."
                   ]
                 }
               }
@@ -5298,6 +5301,7 @@ ops_escrow_bed4 = [
     "bed2_failing": false,
     "bay_b_cr_death": false,
     "gary_said_port17": false,
+    "gary_barked_port17": false,
     "dr_kim_met": false,
 
     "paid_ransom": false,
@@ -5446,6 +5450,7 @@ ops_escrow_bed4 = [
     "insider_confronted": false,
     "relay_closed": false,
     "relay_opened": false,
+    "relay_pointer_moot": false,
     "relay_decision_sent": false,
     "ghost_deal_broken": false,
     "insider_hostile": false,
