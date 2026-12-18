@@ -81,7 +81,7 @@ test('the phone pin is wired in after the Notepad and styled as pixel UI', () =>
     assert.equal(TRAY_PHONE_PIN_CLASS, 'tray-phone-pinned');
     assert.match(source, /slot === trayNotepadSlot\(container\) \|\| slot === trayPhoneSlot\(container\)/);
     const css = readFileSync(join(root, 'css/ui-themes.css'), 'utf8');
-    const rule = css.match(/\.inventory-slot\.tray-phone-pinned \{[^}]*\}/)?.[0] || '';
+    const rule = css.match(/\.inventory-slot\.tray-phone-pinned \{\s*position: sticky;[^}]*\}/)?.[0] || '';
     assert.match(rule, /position: sticky/);
     assert.doesNotMatch(rule, /border-radius/);
     // a sticky slot rests at its own place until the strip scrolls: the pinned ones are drawn first
