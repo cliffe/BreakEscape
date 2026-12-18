@@ -27,5 +27,5 @@
  { "set": { "grid_saved": true } },
  { "talk": "phone", "knot": "hub", "picks": [] },
  { "said": ["[choice] Bring me in."], "notSaid": ["[choice] Can I still move the team to Trojan Horse?"] },
- { "maxRun": 18 }
+ { "maxRun": 9 }
 ]}

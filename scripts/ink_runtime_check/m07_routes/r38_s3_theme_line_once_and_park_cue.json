@@ -11,6 +11,6 @@
   { "expect": { "architect_echo_heard": true } },
   { "talk": "architect", "knot": "taunt_t5", "picks": [] },
   { "notSaid": ["Let it hurt afterwards"] },
-  { "maxRun": 18 }
+  { "maxRun": 9 }
 ]
 }

@@ -19,6 +19,6 @@
    "creditsNotSaid": ["Left at his post", "Neutralised on shift", "Evaded"]
   },
  { "note": "Phase 4 dialogue C1: no conversation runs more than nine lines without a choice." },
- { "maxRun": 18 }
+ { "maxRun": 9 }
 ]
 }

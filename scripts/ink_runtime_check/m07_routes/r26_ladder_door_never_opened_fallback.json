@@ -25,5 +25,5 @@
  { "talk": "phone", "knot": "hub", "picks": ["Where do I stand", "I'll check back in"] },
  { "said": ["The abort's in. Twelve substations are still down, the other hundred and thirty-five are lit.", "Put the rest of what you took through the relay and he's on straight after."], "notSaid": ["Submit the rest, then call me.", "[choice] Bring me in.", "The plant's south of the server hall"] },
  { "note": "Phase 4 dialogue C1: no conversation runs more than nine lines without a choice." },
- { "maxRun": 18 }
+ { "maxRun": 9 }
 ]}

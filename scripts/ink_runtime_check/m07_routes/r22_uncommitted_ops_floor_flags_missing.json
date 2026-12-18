@@ -31,6 +31,6 @@
   { "said": ["The abort's in. Twelve substations are still down, the other hundred and thirty-five are lit.", "Some of what you took off their host hasn't gone through the relay. Submit the rest, then call me."], "notSaid": ["[choice] Where the team goes", "The team's still waiting on your call", "The plant's south of the server hall"] },
   { "music": "game_loaded", "expect": "end" },
  { "note": "Phase 4 dialogue C1: no conversation runs more than nine lines without a choice." },
- { "maxRun": 18 }
+ { "maxRun": 9 }
 ]
 }

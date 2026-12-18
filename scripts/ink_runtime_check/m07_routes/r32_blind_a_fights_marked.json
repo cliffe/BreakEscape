@@ -44,6 +44,6 @@
   { "flag": 2 },
   { "flag": 3 },
   { "said": ["The window to move the team just shut."] },
-  { "maxRun": 18 }
+  { "maxRun": 9 }
  ]
 }
