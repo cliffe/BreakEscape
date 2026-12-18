@@ -529,6 +529,8 @@ export function scanNearby(radius = TILE_SIZE * 6, limit = 25) {
     const out = [];
     Object.entries(rooms).forEach(([roomId, room]) => {
         if (!room) return;
+        // A previewed (dormant) room is not part of the world the player can reach yet
+        if (window.roomDormancy?.isDormant?.(roomId)) return;
 
         if (room.objects) {
             Object.values(room.objects).forEach(obj => {

@@ -480,6 +480,10 @@ export class PhoneChatMinigame extends MinigameScene {
         let npcs = this.phoneId 
             ? this.npcManager.getNPCsByPhone(this.phoneId)
             : Array.from(this.npcManager.npcs.values());
+        // The all-contacts list leaves out people in a previewed room (they have not met the player)
+        if (!this.phoneId && !(this.allowedNpcIds && this.allowedNpcIds.length > 0)) {
+            npcs = npcs.filter(n => !window.roomDormancy?.isNpcDormant?.(n.id));
+        }
         
         // Filter to only allowed NPCs if npcIds was specified
         if (this.allowedNpcIds && this.allowedNpcIds.length > 0) {

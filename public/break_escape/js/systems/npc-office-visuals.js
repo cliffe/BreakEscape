@@ -293,6 +293,7 @@ export class NpcOfficeVisuals {
         const w = win();
         const sm = w.soundManager;
         if (!key || !scene?.sound) return 0;
+        if (roomId && w.roomDormancy?.isDormant?.(roomId)) return 0;   // a previewed room is silent until it wakes (S3a R1 audio)
         const player = w.player;
         const distance = player ? Math.hypot(player.x - x, player.y - y) : Infinity;
         const hearing = opts.openDoorOnly ? openDoorHearing(roomId, w.currentPlayerRoom, w.rooms, w.gameScenario?.rooms?.[w.currentPlayerRoom]?.connections)

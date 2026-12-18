@@ -282,6 +282,8 @@ export class PlayerCombat {
     if (fresh && player && npcCombat && window.npcHostileSystem) {
       const radius = COMBAT_CONFIG.player.punchRange + 32;
       for (const roomId in window.rooms || {}) {
+        // A previewed (dormant) room is hidden by a camera filter, so its sprites still read visible: nothing there can be hit
+        if (window.roomDormancy?.isDormant?.(roomId)) continue;
         for (const sprite of window.rooms[roomId]?.npcSprites || []) {
           if (!sprite?.npcId || !sprite.visible || isGone(sprite)) continue;
           const id = sprite.npcId;

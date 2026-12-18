@@ -141,5 +141,61 @@ module BreakEscape
       assert_includes Array(st['unlockedRooms']), 'secure_area'
       refute_includes Array(st['npcRouteRooms']), 'secure_area'
     end
+
+    # Room preload S1 (ROOM_PRELOAD_PLAN 8.1) against the real lab scenario, with the non-production
+    # ?preload=1 override (the scenario does not opt in). A preview writes nothing, answers only the
+    # rooms previewable_room? admits, never the gated secure_area before the pass, and a route room
+    # previews as routeRoom true, promoted false.
+    test 'preview with preload=1 on the real lab: only previewable rooms answer, writes nothing, secure_area stays gated' do
+      game = lab_game
+      refute game.previewable_room?('secure_area', override: true), 'the locked gated room is not previewable'
+      before = [state(game).deep_dup, game.reload.updated_at, game.has_progress?]
+
+      game.scenario_data['rooms'].each_key do |room|
+        get "/break_escape/games/#{game.id}/room/#{room}", params: { preview: 1, preload: 1 }, as: :json
+        if game.previewable_room?(room, override: true)
+          assert_response :success, room
+          assert_equal true, response.parsed_body['preview'], room
+        else
+          assert_response :forbidden, room
+          refute response.parsed_body.key?('preview'), room
+        end
+      end
+      assert_equal before, [state(game).deep_dup, game.reload.updated_at, game.has_progress?]
+      refute_includes Array(state(game)['unlockedRooms']), 'secure_area'
+    end
+
+    # Explicit, not derived from the model's own answer (S1 R2 m1): the gated room is refused, and at
+    # least one room really answers, so the loop above cannot pass by refusing everything.
+    test 'preview with preload=1: secure_area is a 403 with no preview key, and some room answers 200' do
+      game = lab_game
+      get "/break_escape/games/#{game.id}/room/secure_area", params: { preview: 1, preload: 1 }, as: :json
+      assert_response :forbidden
+      refute response.parsed_body.key?('preview')
+
+      statuses = game.scenario_data['rooms'].keys.map do |room|
+        get "/break_escape/games/#{game.id}/room/#{room}", params: { preview: 1, preload: 1 }, as: :json
+        response.status
+      end
+      assert_includes statuses, 200, 'at least one room is previewable'
+    end
+
+    test 'after Len route the gated room previews as a route room, unpromoted, and the preview writes nothing' do
+      game = lab_game('inventory' => [vest_item])
+      post wear_game_url(game), params: { item_id: 'kit_hivis_vest', worn: true }, as: :json
+      post unlock_game_url(game), params: { targetType: 'door', targetId: 'secure_area', attempt: 'len', method: 'npc' }, as: :json
+      assert_response :success
+      assert_includes Array(state(game)['npcRouteRooms']), 'secure_area'
+      before = [state(game).deep_dup, game.reload.updated_at]
+
+      get "/break_escape/games/#{game.id}/room/secure_area", params: { preview: 1, preload: 1 }, as: :json
+      assert_response :success
+      body = response.parsed_body
+      assert_equal true, body['preview']
+      assert_equal true, body['routeRoom']
+      assert_equal false, body['promoted']
+      assert_equal before, [state(game).deep_dup, game.reload.updated_at]
+      refute_includes Array(state(game)['unlockedRooms']), 'secure_area'
+    end
   end
 end

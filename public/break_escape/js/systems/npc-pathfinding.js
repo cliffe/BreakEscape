@@ -207,6 +207,12 @@ export class NPCPathfindingManager {
         this.worldGridBounds = null; // {minX, minY, cols, rows, step}
         this.gridSeq         = 0;    // bumped each time rebuildWorldGrid installs a new grid
         this._worldGridDebugGraphics = null;
+        // Room preload (ROOM_PRELOAD_PLAN 4.3): while a batch of previews builds, rebuild
+        // requests only set a flag; flushRebuilds runs one rebuild when the batch ends.
+        this._deferDepth = 0;
+        this._rebuildPending = false;
+        this._rebuildTimer = null;
+        this.rebuildWatchdogMs = 2000;
 
         // East/West doors use a teleport mechanism and sit inside the wall geometry,
         // so they are blocked by wall physics bodies even when open.  We track each
@@ -276,12 +282,27 @@ export class NPCPathfindingManager {
             // delayedCall(0, ...) callbacks (table setSize/setOffset, wall immovable
             // assignment, etc.) have had a chance to fire first.  Without the delay
             // the grid sees full sprite bounds instead of the trimmed collision strips.
-            this.scene.time.delayedCall(200, () => this.rebuildWorldGrid());
+            // (a preview build's rebuild is held while its batch runs, see requestRebuild)
+            const fromPreview = !!window.roomPreload?.isPreviewing?.(roomId);
+            this.scene.time.delayedCall(200, () => this.requestRebuild({ fromPreview }));
 
         } catch (error) {
             console.error(`❌ Failed to initialize pathfinding for room ${roomId}:`, error);
             console.error('Error stack:', error.stack);
         }
+    }
+
+    /**
+     * Forget a room's patrol bounds (room preload: a discarded preview is built again, and its
+     * sprites are gone). Schedules a world-grid rebuild so the grid stops carrying the old
+     * room's blockers. Returns true if the room was registered.
+     */
+    removeRoom(roomId) {
+        const had = this.roomBounds.delete(roomId);
+        // Held, never synchronous: inside a preview batch it joins the one flush; outside one it waits for the
+        // watchdog (or the next room's own rebuild, which covers it), so a discard costs no frame (S3a R2 N5)
+        if (had) { try { this.requestRebuild({ fromPreview: true, later: true }); } catch (e) { /* no scene yet */ } }
+        return had;
     }
 
     /**
@@ -478,10 +499,51 @@ export class NPCPathfindingManager {
     }
 
     /**
+     * Start (or nest) a batch of room previews. Only the rebuilds a preview build causes are held
+     * (requestRebuild with fromPreview); gate, door and player-load rebuilds run at once.
+     */
+    deferRebuilds() {
+        this._deferDepth += 1;
+    }
+
+    /** End a batch (call in `finally`); at depth zero with a rebuild wanted, run exactly one. */
+    flushRebuilds() {
+        if (this._deferDepth === 0) return;
+        this._deferDepth -= 1;
+        if (this._deferDepth === 0) this._runPendingRebuild();
+    }
+
+    _runPendingRebuild() {
+        if (this._rebuildTimer) { clearTimeout(this._rebuildTimer); this._rebuildTimer = null; }
+        if (this._rebuildPending) {
+            this._rebuildPending = false;
+            this.rebuildWorldGrid();
+        }
+    }
+
+    /**
+     * A rebuild asked for after a room is built. One a preview build causes is held while a batch
+     * runs, with a watchdog so a stalled batch (a hung fetch) cannot leave the grid stale for long;
+     * every other rebuild runs now.
+     */
+    requestRebuild({ fromPreview = false, later = false } = {}) {
+        // `later` holds the rebuild even with no batch open (it waits for the watchdog timer); preview-off callers never pass it
+        if (!(fromPreview && (this._deferDepth > 0 || later))) { this.rebuildWorldGrid(); return; }
+        this._rebuildPending = true;
+        if (this._rebuildTimer) return;
+        this._rebuildTimer = setTimeout(() => {
+            this._rebuildTimer = null;
+            this._runPendingRebuild();
+        }, this.rebuildWatchdogMs);
+        this._rebuildTimer.unref?.();
+    }
+
+    /**
      * (Re)build the unified world-level EasyStar grid from all physics bodies.
      * Called automatically at the end of initializeRoomPathfinding().
      */
     rebuildWorldGrid() {
+        this._rebuildPending = false; // this rebuild covers any that was being held
         const built = this.buildWorldGrid({ skipSeated: true });
         if (!built) return;
         const { grid, bounds } = built;

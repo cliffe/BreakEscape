@@ -2279,7 +2279,7 @@
      "chaseSpeed": 145,
      "fleeSpeed": 180,
      "aggroDistance": 160,
-     "chaseRange": 400,
+     "chaseRange": 120,
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
@@ -2306,7 +2306,7 @@
      "chaseSpeed": 145,
      "fleeSpeed": 180,
      "aggroDistance": 160,
-     "chaseRange": 400,
+     "chaseRange": 120,
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
@@ -2333,7 +2333,7 @@
      "chaseSpeed": 145,
      "fleeSpeed": 180,
      "aggroDistance": 160,
-     "chaseRange": 400,
+     "chaseRange": 120,
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
@@ -2360,7 +2360,7 @@
      "chaseSpeed": 145,
      "fleeSpeed": 180,
      "aggroDistance": 160,
-     "chaseRange": 400,
+     "chaseRange": 120,
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
@@ -6532,6 +6532,11 @@
     "priya"
    ]
   },
+  "test_ops_locked_reader": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_ops_logs": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -7228,6 +7233,45 @@
     "test_rf_desk_line",
     "test_rf_handler",
     "test_rf_mender"
+   ]
+  },
+  "test_room_preload": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "lee": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 70,
+     "chaseRange": 110,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 100,
+     "currentHP": 100,
+     "startHP": null,
+     "attackDamage": 10,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 10,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": [
+    "kim",
+    "ned",
+    "sam",
+    "vault_clerk",
+    "wren"
    ]
   },
   "test_s7_gated_task": {

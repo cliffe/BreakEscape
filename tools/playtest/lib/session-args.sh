@@ -22,6 +22,20 @@ _session_args_add() {
   case "$u" in *\?*) printf '%s' "$u&net_skin=$2";; *) printf '%s' "$u?net_skin=$2";; esac
 }
 
+# session_tag_from_args "$@": sets TAG to the game id at the end of the --url path (empty if
+# none). The query and fragment are dropped first: a URL ending "?preload=1" used to give the
+# tag "1", so a lock wrapper waiting on <game id>.pid let go while the session still ran.
+# tools/phone_calls/session-start.sh uses it too.
+session_tag_from_args() {
+  TAG=
+  local prev="" a u
+  for a in "$@"; do
+    case "$prev" in --url) u=${a%%[?#]*}; TAG=$(printf '%s' "$u" | grep -oE '[0-9]+/?$' | tr -d /);; esac
+    case "$a" in --url=*) u=${a#--url=}; u=${u%%[?#]*}; TAG=$(printf '%s' "$u" | grep -oE '[0-9]+/?$' | tr -d /);; esac
+    prev=$a
+  done
+}
+
 session_args_parse() {
   TAG=
   SESSION_ARGS=()
@@ -29,12 +43,7 @@ session_args_parse() {
   local args=("$@")
   local i
 
-  # Tag from the game id in --url, exactly as before.
-  for a in "${args[@]}"; do
-    case "$prev" in --url) TAG=$(printf '%s' "$a" | grep -oE '[0-9]+/?$' | tr -d /);; esac
-    case "$a" in --url=*) TAG=$(printf '%s' "${a#--url=}" | grep -oE '[0-9]+/?$' | tr -d /);; esac
-    prev=$a
-  done
+  session_tag_from_args "$@"
 
   # Take --net-skin out of the arguments.
   local rest=()

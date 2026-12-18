@@ -389,6 +389,99 @@ test('transition into an unloaded room waits', async () => {
     assert.ok(b._pathRetryAfter > 0);
 });
 
+// ── S5: route-room pre-load asks ────────────────────────────────────────────
+
+function routeAsks({ preload, dormantHome = false, budget = true, gen = { v: 1 } } = {}) {
+    const s = setup({ bLocked: false });
+    const asks = [];
+    window.loadRoom = async (id, opts) => { asks.push([id, opts]); };
+    if (preload !== undefined) {
+        window.roomPreload = {
+            enabled: () => preload,
+            isDormant: (id) => dormantHome && id === 'a',
+            routeBudgetOpen: () => budget,
+            reachGeneration: () => gen.v
+        };
+    } else delete window.roomPreload;
+    return { ...s, asks, gen };
+}
+
+test('S5: with preload on the route room is asked as a preview; with it off, as the plain speculative load', async () => {
+    let s = routeAsks({ preload: true });
+    await silently(() => s.b.parseConfig({ patrol: { enabled: true, multiRoom: true, route: ROUTE } }));
+    assert.deepEqual(s.asks, [['b', { preview: true }]]);
+    s = routeAsks({ preload: false });
+    await silently(() => s.b.parseConfig({ patrol: { enabled: true, multiRoom: true, route: ROUTE } }));
+    assert.deepEqual(s.asks, [['b', { speculative: true }]]);
+    s = routeAsks({});
+    await silently(() => s.b.parseConfig({ patrol: { enabled: true, multiRoom: true, route: ROUTE } }));
+    assert.deepEqual(s.asks, [['b', { speculative: true }]], 'no roomPreload object at all: unchanged');
+    delete window.roomPreload;
+});
+
+test('S5 m2: a route preview is not asked from a dormant room, nor past the preview budget', async () => {
+    let s = routeAsks({ preload: true, dormantHome: true });
+    await silently(() => s.b.parseConfig({ patrol: { enabled: true, multiRoom: true, route: ROUTE } }));
+    assert.deepEqual(s.asks, []);
+    s = routeAsks({ preload: true, budget: false });
+    await silently(() => s.b.parseConfig({ patrol: { enabled: true, multiRoom: true, route: ROUTE } }));
+    assert.deepEqual(s.asks, []);
+    delete window.roomPreload;
+});
+
+test('S5 m3: a route room still missing is asked again only when the reached set has grown, and at most a few times', async () => {
+    const s = routeAsks({ preload: true });
+    s.b.config = await silently(() => s.b.parseConfig({ patrol: { enabled: true, multiRoom: true, route: ROUTE } }));
+    s.b.config.patrol.waypointIndex = 2;
+    delete window.rooms.b;
+    s.asks.length = 0;
+    await silently(() => s.b.transitionToNextRoom(0));
+    assert.equal(s.asks.length, 0, 'same reach generation as the first ask: no repeat');
+    for (let g = 2; g < 12; g++) {
+        s.gen.v = g;
+        s.b._pathRetryAfter = 0;
+        await silently(() => s.b.transitionToNextRoom(0));
+    }
+    assert.equal(s.asks.length, 4, 'exactly ROUTE_ASK_LIMIT re-asks, whatever the registration asks were');
+    assert.ok(s.asks.every(a => a[0] === 'b' && a[1].preview === true));
+    delete window.roomPreload;
+});
+
+test('S5 R2 m1: a four-room route uses its registration asks and still gets all its re-asks', async () => {
+    const s = routeAsks({ preload: true });
+    window.gameScenario.rooms = {
+        a: { connections: { north: 'b' } }, b: { connections: { south: 'a', north: 'c' } },
+        c: { connections: { south: 'b', north: 'd' } }, d: { connections: { south: 'c', north: 'e' } },
+        e: { connections: { south: 'd', east: 'a' } }
+    };
+    const route = ['a', 'b', 'c', 'd', 'e'].map(room => ({ room, waypoints: [{ x: 2, y: 2 }, { x: 4, y: 6 }] }));
+    s.b.config = await silently(() => s.b.parseConfig({ patrol: { enabled: true, multiRoom: true, route } }));
+    assert.deepEqual(s.asks.map(a => a[0]), ['b', 'c', 'd', 'e'], 'four registration asks');
+    s.b.config.patrol.waypointIndex = 2;
+    delete window.rooms.b;
+    s.asks.length = 0;
+    await silently(() => s.b.transitionToNextRoom(0));
+    for (let g = 2; g < 12; g++) {
+        s.gen.v = g;
+        s.b._pathRetryAfter = 0;
+        await silently(() => s.b.transitionToNextRoom(0));
+    }
+    assert.equal(s.asks.length, 4, 'registration asks do not eat the re-ask limit');
+    delete window.roomPreload;
+});
+
+test('S5 m3: with preload off a waiting route NPC never re-asks', async () => {
+    const s = routeAsks({ preload: false });
+    s.b.config = await silently(() => s.b.parseConfig({ patrol: { enabled: true, multiRoom: true, route: ROUTE } }));
+    s.b.config.patrol.waypointIndex = 2;
+    delete window.rooms.b;
+    s.asks.length = 0;
+    s.gen.v = 5;
+    await silently(() => s.b.transitionToNextRoom(0));
+    assert.deepEqual(s.asks, []);
+    delete window.roomPreload;
+});
+
 // ── route action useObject ──────────────────────────────────────────────────
 
 const READER_ROUTE = [

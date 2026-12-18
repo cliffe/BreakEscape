@@ -939,6 +939,9 @@ export function handleObjectInteraction(sprite) {
         return;
     }
 
+    // Room preload S3b: nothing in a room is usable until the server has confirmed the player's entry (room-wake.js; never true with preload off)
+    if (window.firstEntry?.blocksSprite?.(sprite)) return;
+
     // the info label latches off the object a minigame opens from (ui/info-label.js)
     window.noteInteractionSource?.(sprite);
 
@@ -1752,7 +1755,13 @@ export function handleObjectInteraction(sprite) {
   
     // Handle Ops Log Terminal (ops log plan 5.2): the reader's id is its own scenario id, never
     // sprite.objectId (a throwaway when opened from a desktop); sourceRoute rides along
+    // A locked reader (an rfid badge reader, say) goes through the normal unlock flow first, like a
+    // locked patch panel: the server only serves its rows once the object's lock is open.
     if (sprite.scenarioData.type === 'ops_log_terminal') {
+        if (sprite.scenarioData.locked === true) {
+            handleUnlock(sprite, 'item');
+            return;
+        }
         if (window.MinigameFramework) {
             if (!window.MinigameFramework.mainGameScene)
                 window.MinigameFramework.init(window.game);
@@ -2550,6 +2559,10 @@ export function tryInteractWithNPC(npcSprite) {
             }
             return true;
         }
+
+        // Room preload S3b: no talk in a room the server has not confirmed yet (never true with preload off).
+        // Below the hostile punch on purpose: combat is never held up by the handshake.
+        if (window.firstEntry?.blocksSprite?.(npcSprite)) return false;
 
         // Normal NPC interaction (conversation)
         handleObjectInteraction(npcSprite);

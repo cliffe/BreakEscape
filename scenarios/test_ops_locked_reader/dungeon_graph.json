@@ -1,0 +1,48 @@
+{
+  "scenario": "test_ops_locked_reader",
+  "start_room": "log_room",
+  "nodes": [
+    {
+      "id": "lock_records_door_log",
+      "label": "Door log terminal<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "log_room",
+      "label": "Log room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "log_door_controller",
+      "label": "Door controller<br/>badge_swipe",
+      "kind": "note",
+      "optional": false
+    },
+    {
+      "id": "reader_records_door_log",
+      "label": "Door log terminal<br/>(log reader)",
+      "kind": "item",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "log_room",
+      "to": "lock_records_door_log",
+      "soft": false
+    },
+    {
+      "from": "lock_records_door_log",
+      "to": "reader_records_door_log",
+      "soft": false
+    },
+    {
+      "from": "log_door_controller",
+      "to": "reader_records_door_log",
+      "soft": true,
+      "undirected": true
+    }
+  ]
+}

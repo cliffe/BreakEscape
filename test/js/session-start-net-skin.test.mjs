@@ -5,6 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -59,6 +60,29 @@ test('the tag is the same with and without the option, with and without a query'
       assert.equal(run(`--url=${url}`, `--net-skin=${skin}`).tag, plain.tag);
     }
   }
+});
+
+test('the tag is the game id even when the query ends in digits', () => {
+  for (const url of [`${BASE}?preload=1`, `${BASE}/?preload=1`, `${BASE}?a=2&preload=1`, `${BASE}#x9`, `${BASE}?lang=en`]) {
+    assert.equal(run('--url', url).tag, '1047', url);
+    assert.equal(run(`--url=${url}`).tag, '1047', url);
+  }
+});
+
+// tools/phone_calls/session-start.sh takes its tag from the same helper (it had its own copy
+// of the old regex, so "?preload=1" gave it the tag "1").
+test('the phone-call harness takes the tag from the shared helper', () => {
+  const tagOf = (...args) => spawnSync('bash', ['-c', '. "$LIB"; session_tag_from_args "$@"; printf "%s" "$TAG"', 'x', ...args],
+    { env: { ...process.env, LIB }, encoding: 'utf8' }).stdout;
+  for (const url of [`${BASE}?preload=1`, `${BASE}/?preload=1`, `${BASE}#x9`, BASE]) {
+    assert.equal(tagOf('--url', url, '--speed', 'human'), '1047', url);
+    assert.equal(tagOf(`--url=${url}`), '1047', url);
+  }
+  assert.equal(tagOf('--speed', 'human'), '');
+  const phone = readFileSync(join(root, 'tools/phone_calls/session-start.sh'), 'utf8');
+  assert.match(phone, /^\. tools\/playtest\/lib\/session-args\.sh$/m);
+  assert.match(phone, /^session_tag_from_args "\$@"$/m);
+  assert.doesNotMatch(phone, /grep -oE/);
 });
 
 test('the URL gains net_skin with a question mark when it has no query', () => {

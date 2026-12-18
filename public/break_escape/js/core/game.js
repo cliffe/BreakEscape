@@ -59,7 +59,7 @@ import { GameClock } from '../systems/game-clock.js';  // Elapsed game time (res
 import { sightChallengeWatcher } from '../systems/npc-sight-challenge.js';  // Opt-in los.challengeOnSight guards
 import { createGateWalkThrough } from '../systems/gate-walk-through.js';  // A tap that opens a gate walks him through it
 import { createPendingGateWalk } from '../systems/pending-gate-walk.js';  // A far click on an open gate, re-checked in reach
-import { tapWorldPoint, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, createPendingTapUse, pixelHits, soleHit, overlapStandPoint, overlapRetryTarget, seatsGiveWay } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
+import { tapWorldPoint, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, createPendingTapUse, pixelHits, soleHit, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
 import { doorGates } from '../systems/door-gates.js';  // Gate doors: open for listed NPCs, hold, relock (sets window.doorGates)
 import '../systems/npc-sight-occlusion.js';  // Walls, doors and tall props block NPC sight (sets window.npcSightOcclusion)
 import { CommandBoardRecorder } from '../minigames/command-board/command-board-timeline.js';  // Board entries stamped as they happen
@@ -82,6 +82,9 @@ import { pcSessions } from '../systems/pc-sessions.js';  // Sign-in PC sessions 
 import { networkLinks } from '../systems/network-links.js';  // Footholds and the jack (slice 9.3a; sets window.networkLinks)
 import { wifiPanel } from '../systems/wifi-panel.js';  // Wi-Fi panel rows and portal (ca20 E1; sets window.wifiPanel)
 import { plantHiding } from '../systems/plant-hiding.js';  // Hide a device in any plant (plant-hiding plan; sets window.plantHiding)
+import '../systems/room-preload.js';  // Room preload planner and loader helpers (off by default; sets window.roomPreload)
+import '../systems/room-dormancy.js';  // Dormant preview rooms: camera filter, wake seams (sets window.roomDormancy; S3a)
+import '../systems/room-wake.js';  // Wake triggers and the first-entry handshake (sets window.roomWake, window.firstEntry; S3b)
 import '../systems/dispensers.js';  // Coffee, water and fridge dispensers (no imports; sets window.dispensers)
 import { applyPanelHideNote } from '../ui/objectives-panel-hide-note.js';  // Hide a panel built while an ending overlay is up
 import { installPostitMarks } from '../systems/postit-marks.js';  // Sticky note picture on sign-in PCs (slice 9.1, 5.3)
@@ -2669,8 +2672,8 @@ export async function create() {
 
         // Convert screen coordinates to world coordinates
         // (the zoom term matters: scroll + pointer is only right at zoom 1, B4c D)
-        const { x: worldX, y: worldY } = tapWorldPoint(pointer, this.cameras.main);
-        
+        let { x: worldX, y: worldY } = tapWorldPoint(pointer, this.cameras.main);
+
         // Right-click punches towards the pointer (jab, jab, cross for clicks in
         // a row). Left click and touch always move or interact; touch players
         // punch with the on-screen button (hud.js).
@@ -2701,6 +2704,22 @@ export async function create() {
         // drawn above her and opaque at the tap covers her there (R2 M2); an in-reach one does not,
         // so both are in the menu (D5). An in-reach object under the tap on its own pixels drops
         // NPCs not under it (R2 m1).
+        // A tap 1-2 px off a small object's art (an emergency button, a card) is for that object:
+        // snap it to the object's nearest opaque pixel, only when nothing has the tap exactly
+        // (an object on its pixels, a door, an NPC figure) so every rule below sees an exact hit.
+        {
+            const slopAlpha = tapAlphaAt(this);
+            const slopFeet = window.player ? playerFeet(window.player) : null;
+            const slop = slopAlpha && window.rooms ? smallObjectSlopPoint(worldX, worldY,
+                Object.values(window.rooms).flatMap(r => (r && r.objects) ? Object.values(r.objects) : []), {
+                    alphaAt: slopAlpha,
+                    exactHit: () => findObjectsAtPosition(worldX, worldY).some(o => o.interactable && opaqueAt(o, worldX, worldY, slopAlpha))
+                        || !!findDoorAtPosition(worldX, worldY)
+                        || findNPCsAtPosition(worldX, worldY).some(n => opaqueNear(n, worldX, worldY, slopAlpha)),
+                    eligible: (o) => !isSeatOrSwivel(o) && !o.isSwivelChair && sameRoomFrom(slopFeet, o)
+                }) : null;
+            if (slop) { worldX = slop.x; worldY = slop.y; }
+        }
         const objectsUnderTap = findObjectsAtPosition(worldX, worldY).filter(o => o.interactable && !o.isSwivelChair);
         const objectUnderTap = () => objectsUnderTap.length > 0;
         const tapObjectIds = objectsUnderTap.map(objectIdOf);
@@ -3019,6 +3038,14 @@ export async function create() {
             startRoom: gameScenario.startRoom
         });
         console.log('📢 Emitted game_loaded event');
+    }
+
+    // Room preload: build the rooms joined to this one by unlocked doors, dormant, one at a time.
+    // Off unless the scenario or ?preload=1 turns it on, so every other game is unchanged.
+    window.roomWake?.install?.();   // wake on door open (S3b); does nothing unless preload is on
+    if (window.roomPreload?.enabled?.() && typeof window.loadRoom === 'function') {
+        window.roomPreload.previewFrom([startRoomId], { load: (id) => window.loadRoom(id, { preview: true }) })
+            .catch((e) => console.error('Room preload plan failed:', e));
     }
 
     // [Phase 5] Initialize scenario timer UI (countdown widget for event timers)

@@ -1,5 +1,5 @@
 // Scenario timer field `holdWhileForced`: a startOnGlobal timer's clock stands still while a forced
-// minigame (params.disableClose, no X or Esc) is on screen, and runs as normal otherwise. m07's 90 s
+// minigame (params.disableClose, no X or Esc) is on screen, and runs as normal otherwise. m07's 120 s
 // breaker clock uses it so the Architect's forced sign-off call cannot eat the clock.
 // Run with: node --test test/js/timer-hold-while-forced.test.mjs
 import './helpers/phaser-alive-fs.mjs';
@@ -41,6 +41,13 @@ const make = (extra = {}) => {
 const tick = (d, t) => quiet(() => d.update(t));
 const forced = { _ending: false, params: { disableClose: true } };
 const ordinary = { _ending: false, params: {} };
+// A forced call whose choice buttons are on screen: the player can answer, so the clock must run.
+const choiceEl = { offsetParent: {} };
+const forcedWithChoice = {
+    _ending: false,
+    params: { disableClose: true },
+    container: { querySelectorAll: (sel) => (sel === '.choice-button' ? [choiceEl] : []) }
+};
 
 test('a forced call stops the clock and it resumes with the same time left', () => {
     const d = make({ holdWhileForced: true });
@@ -87,13 +94,32 @@ test('a forced minigame that is already ending does not hold it', () => {
     assert.deepEqual(d.fired, ['lost']);
 });
 
+test('a forced call waiting on a player choice does NOT hold the clock (m07 stall fix)', () => {
+    const d = make({ holdWhileForced: true });
+    current = forcedWithChoice;                 // forced, but its choice buttons are on screen
+    for (let t = 0; t <= 95000; t += 5000) tick(d, T0 + t);
+    assert.deepEqual(d.fired, ['lost'], 'the clock keeps running while a choice is on screen');
+});
+
+test('a forced call holds while lines play and runs again while a choice is up', () => {
+    const d = make({ holdWhileForced: true });
+    tick(d, T0 + 10000);                         // 10 s in the world
+    current = forced;                            // call opens, lines playing: held
+    for (let t = 10000; t <= 40000; t += 1000) tick(d, T0 + t); // 30 s of lines, held
+    current = forcedWithChoice;                  // a choice appears: the clock runs again
+    for (let t = 40000; t <= 125000; t += 1000) tick(d, T0 + t);
+    // 10 s (world) + 0 s (held lines) + 80 s (on the choice) reaches the 90 s mark.
+    assert.deepEqual(d.fired, ['lost'], 'held during the lines, ran out while the choice waited');
+});
+
 test('m07: the breaker clock holds while the forced sign-off call is up', () => {
     const { scenario, error } = renderScenario('m07_architects_gambit');
     if (error) return;
     const clock = scenario.timers.find((t) => t.id === 'mercer_breakers');
     assert.equal(clock.holdWhileForced, true);
-    assert.equal(clock.delayMs, 90000, 'the pressure is the same 90 s');
+    assert.equal(clock.delayMs, 120000, 'the breaker clock is 120 s');
     assert.equal(clock.startOnGlobal, 'mercer_sabotage_started');
+    assert.equal(clock.idleForMs, 15000, 'a chat open at zero gets a 15 s grace after it closes');
     const forcedRows = JSON.stringify(scenario).match(/"targetKnot":"sign_off","ring":\{"withheld":true\},"disableClose":true/g) || [];
     assert.equal(forcedRows.length, 2, 'the sign-off call is still forced (completed and failed rows)');
 });

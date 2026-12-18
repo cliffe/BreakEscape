@@ -103,6 +103,9 @@ Priya Raghavan: It flags anything that looks like laundering or sanctions dodgin
 + [How do you actually work a case?]
     -> methodology_discussion
 
++ [Let's leave that.]
+    -> hub
+
 === transaction_work ===
 #speaker:analyst
 
@@ -115,6 +118,9 @@ Priya Raghavan: Big money through our mixer. Big round sums, always late in the 
 + [Show me.]
     Priya Raghavan: Here, look. #delivery: eager, showing her working
     -> suspicious_patterns
+
++ [Not now.]
+    -> hub
 
 // ===========================================
 // CONVERSATION HUB
@@ -132,7 +138,8 @@ Priya Raghavan: Big money through our mixer. Big round sums, always late in the 
     ~ irina_news = 1
     Priya Raghavan: Someone said Irina's been detained. Was it the graph? Was it my graph?
 - else:
-    Priya Raghavan: {&What else?|Go on.|Anything else?}
+    // m06 friction 5: no cycling filler line between topics; the menu is the prompt.
+    ~ hub_quiet = false
 }
 
 + {not topic_forensics} [How does the forensics side of this work?]
@@ -156,7 +163,7 @@ Priya Raghavan: Big money through our mixer. Big round sums, always late in the 
 + {not topic_concerns} [Does any of this worry you?]
     -> personal_concerns
 
-* [How would you follow money through a mixer?]
++ [How would you follow money through a mixer?]
     -> mixer_matching
 
 + {satoshi_confronted and not analyst_told} [It's over upstairs. You should know what you've been drawing.]
@@ -187,6 +194,9 @@ Priya Raghavan: You watch how wallets behave, group the ones that move together,
 + [What patterns indicate illegal activity?]
     -> illegal_patterns
 
++ [That's enough on that.]
+    -> hub
+
 === monero_forensics ===
 #speaker:analyst
 ~ seen_monero_forensics = true
@@ -202,6 +212,9 @@ Priya Raghavan: But we're the door either side of it, so our own logs can see th
 + [Then whoever has your logs has everything.]
     Priya Raghavan: Yeah. Don't put that in your report.
     -> internal_logs_value
+
++ [Right. Something else.]
+    -> hub
 
 === internal_logs_value ===
 #speaker:analyst
@@ -233,7 +246,7 @@ Priya Raghavan: We file suspicious activity reports most weeks.
 
 Priya Raghavan: Privacy mixing gets a certain clientele. Most of it's legal, mind.
 
--> methodology_discussion
+-> hub
 
 === methodology_discussion ===
 #speaker:analyst
@@ -262,6 +275,9 @@ Priya Raghavan: Three of them have names on. Another twelve million or so since 
 + [Have you reported this?]
     -> reporting_status
 
++ [That's enough on that.]
+    -> hub
+
 === destination_discussion ===
 #speaker:analyst
 
@@ -274,6 +290,9 @@ Priya Raghavan: Either someone's pooling it, or...
 
 + [Did you flag this to Irina?]
     -> irina_flagging
+
++ [Leave that for now.]
+    -> hub
 
 === coordinated_funding ===
 #speaker:analyst
@@ -299,6 +318,9 @@ Priya Raghavan: Hasn't said what she found. Just "keep watching".
 
 + [What's your read on it?]
     -> analyst_opinion
+
++ [Leave that for now.]
+    -> hub
 
 === irina_concern ===
 #speaker:analyst
@@ -349,6 +371,9 @@ Priya Raghavan: Into our mixer on a schedule, and I'd swear it all lands in the 
 
 + [Can you identify the source wallets?]
     -> source_identification
+
++ [That's enough on that.]
+    -> hub
 
 === pattern_interpretation ===
 #speaker:analyst
@@ -409,6 +434,9 @@ Priya Raghavan: I love this job. I love privacy tech. I believe in what we're me
 + [What's keeping you up?]
     -> worry_response
 
++ [Let's leave that.]
+    -> hub
+
 === but_response ===
 #speaker:analyst
 
@@ -441,6 +469,9 @@ Priya Raghavan: Someone thinks we're dirty.
 
 + [You tell me. Is it?]
     -> direct_question
+
++ [Let's leave that.]
+    -> hub
 
 === professional_response ===
 #speaker:analyst

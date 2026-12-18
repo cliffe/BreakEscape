@@ -76,6 +76,16 @@
       "type": "string",
       "description": "ID of the starting room"
     },
+    "roomPreload": {
+      "type": "boolean",
+      "default": false,
+      "description": "Opt in to room preload: rooms the player has not entered are fetched read-only (GET room?preview=1) and built ahead of time, so NPCs that need them can act there whatever order the player walked in. Off by default; ?nopreload=1 forces it off and ?preload=1 forces it on (non-production proofs). Rooms are built asleep and wake when the player, a door or an NPC reaches them; the validator checks eventMappings of NPCs outside the start room against that (README_scenario_design.md, Room preload)."
+    },
+    "runWhilePreviewed": {
+      "type": "boolean",
+      "default": false,
+      "description": "Room preload: true applies runWhilePreviewed to every NPC of the scenario (none is held while its room is only previewed). Prefer the per-NPC flag: every NPC then acts from rooms the player cannot see (the validator warns). Without roomPreload it does nothing."
+    },
     "titleScreenName": {
       "type": "string",
       "maxLength": 80,
@@ -6135,6 +6145,10 @@
           "type": "string",
           "enum": ["person", "phone"]
         },
+        "runWhilePreviewed": {
+          "type": "boolean",
+          "description": "Room preload (roomPreload: true): true keeps this NPC running while its room is only previewed (never dormant), so its mappings, barks and movement are not held until the player arrives. Off by default; phone NPCs are always exempt. Use it for patrols and scripted NPCs that must act wherever the player is. Without roomPreload it does nothing."
+        },
         "position": {
           "type": "object",
           "properties": {
@@ -6950,7 +6964,7 @@
         },
         "message": {
           "type": "string",
-          "description": "Alias for bark (legacy)"
+          "description": "Ignored by the engine: an event mapping does not read it. Use bark."
         },
         "barkDelay": {
           "type": "number",

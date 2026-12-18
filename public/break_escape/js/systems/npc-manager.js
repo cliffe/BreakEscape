@@ -164,6 +164,17 @@ export default class NPCManager {
   static PHONE_SEQ_MAX = 1000000;
   // A delayMs mapping whose delay is up while a minigame is open checks again this often
   static DELAYED_MAPPING_RETRY_MS = 500;
+  // Room preload (plan 15): how _holdForDormancy sorts an eventMapping's keys while its NPC's room sleeps. The S4
+  // validator reads the same lists, so the two cannot drift.
+  //  agency: what the player could see or hear; held until wake.
+  //  idempotent: state keys a second run leaves unchanged; run at once, may sit beside held agency.
+  //  repeating: state keys a second run would repeat (send, emit, add twice).
+  static DORMANCY_KEYS = Object.freeze({
+    agency: Object.freeze(['knot', 'bark', 'askCue', 'conversationMode', 'ring', 'openMinigame', 'walkIn', 'walkOut', 'endingCheck', 'navigateToPlayer']),
+    idempotent: Object.freeze(['setGlobal', 'completeTask', 'skipTask', 'unlockTask', 'unlockAim', 'unlockDoor', 'closeDoor', 'setVisible',
+      'patrolOverride', 'setPatrolSpeed', 'setDwellMultiplier']),
+    repeating: Object.freeze(['needs', 'actions', 'emitEvent', 'addCapture', 'changeStoryPath', 'sendTimedMessage', 'sendEmail'])
+  });
   // An event-mapping conversation (phone call, person-chat, video call) opens this long
   // after its event, so whatever it closed has torn down; a scripted conversation queued
   // behind another checks this often whether it can open (_queueScriptedConversation)
@@ -439,7 +450,12 @@ export default class NPCManager {
 
     // Timed messages and conversations are scheduled once per NPC; a
     // re-registration would otherwise queue (and deliver) a second copy.
-    if (!existingEntry && entry.timedMessages && Array.isArray(entry.timedMessages)) {
+    // A room built for preload is dormant: its timers start at the room's first wake, which keeps the
+    // timing a phone NPC had before preload (room preload S3a, S2 R1 m9). Not held: phone-chat contact
+    // lists and the phone NPCs themselves stay awake; only these timers wait.
+    const timerHeld = !existingEntry && window.roomDormancy?.isNpcHeld?.(entry) === true;
+    const startTimers = () => {
+    if (entry.timedMessages && Array.isArray(entry.timedMessages)) {
       entry.timedMessages.forEach((msg, msgIndex) => {
         this.scheduleTimedMessage({
           id: `npc:${realId}:${msgIndex}`,
@@ -455,7 +471,7 @@ export default class NPCManager {
     }
 
     // Schedule timed conversations if any are defined
-    if (!existingEntry && entry.timedConversation) {
+    if (entry.timedConversation) {
       this.scheduleTimedConversation({
         npcId: realId,
         targetKnot: entry.timedConversation.targetKnot,
@@ -476,7 +492,17 @@ export default class NPCManager {
       });
       console.log(`[NPCManager] Scheduled timed conversation for ${realId} to knot: ${entry.timedConversation.targetKnot}`);
     }
-    
+    };
+    if (timerHeld) {
+      if (!this._heldTimers) this._heldTimers = new Map();
+      const list = this._heldTimers.get(entry.roomId) || [];
+      startTimers.npcId = realId;   // so a discard can start the timers of an NPC it keeps (phone NPCs)
+      list.push(startTimers);
+      this._heldTimers.set(entry.roomId, list);
+    } else if (!existingEntry) {
+      startTimers();
+    }
+
     return entry;
   }
 
@@ -501,6 +527,8 @@ export default class NPCManager {
     for (const npc of this.npcs.values()) {
       // NPC must be in the specified room and be a 'person' type NPC
       if (!roomIds.includes(npc.roomId) || npc.npcType !== 'person') continue;
+      // A dormant (previewed) room's NPCs see nothing (room preload plan 15)
+      if (window.roomDormancy?.isNpcDormant?.(npc.id)) continue;
       
       // Hidden or KO'd NPCs see nothing
       if (window.npcHostileSystem?.isNPCKO?.(npc.id)) continue;
@@ -1089,18 +1117,23 @@ export default class NPCManager {
         pending.set(check.eventKey, setTimeout(fire, NPCManager.DELAYED_MAPPING_RETRY_MS));
         return;
       }
+      // A dormant NPC (a previewed room nobody has entered) is never perceivable, so the two gates below would
+      // poll until wake and hold the mapping's state half with it. Skip them: _handleEventMapping runs the state
+      // effects on time and holds the agency half, which goes through the gates again at wake (plan 15 rule 1).
+      const dormant = window.roomDormancy?.isNpcDormant?.(npcId) === true;
       // An ask the player could not see or hear waits (no conversation open, the colleague on camera or in the room)
-      if (config.whenPerceivable && window.askCue && !window.askCue.perceivable(npcId)) {
+      if (!dormant && config.whenPerceivable && window.askCue && !window.askCue.perceivable(npcId)) {
         this._removeDueMark(npcId, check.eventKey);
         pending.set(check.eventKey, setTimeout(fire, NPCManager.DELAYED_MAPPING_RETRY_MS));
         return;
       }
       // whenInView: the second ask cue ignores an open panel but still needs the colleague in view or in the room
-      if (config.whenInView && window.askCue && !window.askCue.inView(npcId)) {
+      if (!dormant && config.whenInView && window.askCue && !window.askCue.inView(npcId)) {
         pending.set(check.eventKey, setTimeout(fire, NPCManager.DELAYED_MAPPING_RETRY_MS));
         return;
       }
       pending.delete(check.eventKey);
+      this._delayedNow?.get(npcId)?.delete(check.eventKey);
       const token = this._removeDueMark(npcId, check.eventKey) ? this._makeReactionToken(npcId) : null;
       try {
         this._handleEventMapping(npcId, eventPattern, config, eventData, token);
@@ -1109,6 +1142,14 @@ export default class NPCManager {
       }
     };
     pending.set(check.eventKey, setTimeout(fire, config.delayMs));
+    // A failed preview build's discard runs this now instead of dropping it (S3a R3 m2): its state effects are never held
+    if (!this._delayedNow) this._delayedNow = new Map();
+    if (!this._delayedNow.has(npcId)) this._delayedNow.set(npcId, new Map());
+    this._delayedNow.get(npcId).set(check.eventKey, () => {
+      clearTimeout(pending.get(check.eventKey));
+      pending.delete(check.eventKey);
+      this._handleEventMapping(npcId, eventPattern, config, eventData, null);
+    });
     // A pending resume is lost on a reload: do not leave the NPC saved as held meanwhile (releaseSavedHold)
     if (config.needs === 'resume') window.npcNeedsSystem?.releaseSavedHold?.(npcId);
     const unseen = config.whenPerceivable && window.askCue && !window.askCue.perceivable(npcId);
@@ -1595,6 +1636,7 @@ export default class NPCManager {
 
   /** Cancel an NPC's pending delayMs mappings and barkDelay barks. */
   _cancelDelayedMappings(npcId) {
+    this._delayedNow?.delete(npcId);
     this._clearReactions(npcId, 'cancelled');
     const pending = this._delayedMappings.get(npcId);
     if (!pending) return;
@@ -1875,6 +1917,143 @@ export default class NPCManager {
     }, delayMs));
   }
 
+  /**
+   * Room preload dormancy. Keys that make the NPC act in the world (talk, bark, call, walk, open a
+   * minigame, the ending) are held; everything else is state and applies at once. A delayed state
+   * effect is therefore never held: its timer fires into here and the state part runs. Held
+   * agency is queued per NPC (latest per mapping) with `once` not consumed, and replayed through
+   * the normal path by onRoomWoken. `actions[]` is treated as state. Returns true when this call
+   * is fully handled here.
+   */
+  _holdForDormancy(npcId, eventPattern, config, eventData, reaction) {
+    if (!window.roomDormancy?.isNpcDormant?.(npcId)) return false;
+    // askCue (the toast and marker) is presentation too. `message` is not listed: _buildMappingConfig never copies
+    // it into the config, so a mapping's `message` is a dead key and there is nothing to hold. targetKnot is
+    // folded into `knot` by _buildMappingConfig, so it is held with `knot` (it moves the NPC's current knot).
+    const { agency, idempotent, repeating } = NPCManager.DORMANCY_KEYS;
+    const has = (k) => config[k] !== undefined && config[k] !== null && config[k] !== false;
+    const heldKeys = agency.filter(has);
+    if (!heldKeys.length) return false;
+    // Only a mapping that would really fire is held (spent, cooldown, maxTriggers and condition are judged now,
+    // so a finished once-only opener is never queued and replayed). The normal path then logs the skip.
+    if (!this._mappingWouldFire(npcId, eventPattern, config, eventData).fire) return false;
+    const stateKeys = idempotent.filter(has);
+    const repeatKeys = repeating.filter(has);
+    if (repeatKeys.length) {
+      // Not idempotent (a second run would send, emit or add twice): kept as before, the state half runs through
+      // the normal bookkeeping and the agency half is held. A reload before wake loses that opener (reported, S3a R1 M3).
+      console.warn(`[NPCManager] ${npcId} ${eventPattern}: mixed mapping with non-idempotent keys (${repeatKeys.join(', ')}) held in the old way`);
+      const stateConfig = { ...config };
+      for (const k of heldKeys) stateConfig[k] = (k === 'endingCheck' ? false : undefined);
+      this._handleEventMapping(npcId, eventPattern, stateConfig, { ...(eventData || {}), _heldStateRun: false }, reaction);
+    } else if (stateKeys.length) {
+      // Mixed mapping: the state half runs now and leaves no trace in triggeredEvents (its once flag is not
+      // consumed or persisted); the agency half waits and consumes the original key when it runs at wake.
+      const stateConfig = { ...config };
+      for (const k of heldKeys) stateConfig[k] = (k === 'endingCheck' ? false : undefined);
+      this._handleEventMapping(npcId, eventPattern, stateConfig, { ...(eventData || {}), _heldStateRun: true });
+    }
+    // The replay keeps the original key, onceOnly, cooldown, maxTriggers and delay: it goes through the
+    // normal path at wake, so it is consumed and persisted exactly once, when it actually runs.
+    const replay = { ...config };
+    // A delayed mapping reaches here after its delay has already run (the listener waits first), so the replay
+    // does not wait it again: the pause counts once in total. A mapping that was gated on the player being able to
+    // notice it (whenPerceivable / whenInView) goes through those gates again at wake (S3a R2 N1, N2).
+    if (config.delayMs > 0) {
+      replay.delayMs = 0;
+      replay.regate = config.whenPerceivable === true || config.whenInView === true;
+    }
+    // The legacy mixed path above already counted this key in triggeredEvents, so its replay runs under its own key
+    if (repeatKeys.length) Object.assign(replay, { handlerIndex: `${config.handlerIndex}:wake`, once: false, cooldown: 0, delayMs: 0, maxTriggers: undefined });
+    if (stateKeys.length || repeatKeys.length) {
+      for (const k of [...stateKeys, ...repeatKeys]) replay[k] = (k === 'actions' ? null : undefined);
+      replay.emitEventData = {};
+    }
+    if (!this._dormantHeld) this._dormantHeld = new Map();
+    const perNpc = this._dormantHeld.get(npcId) || new Map();
+    perNpc.set(`${eventPattern}:${config.handlerIndex}`, { eventPattern, config: replay, eventData: { ...(eventData || {}), _heldStateRun: false }, reaction });
+    this._dormantHeld.set(npcId, perNpc);
+    return true;
+  }
+
+  /** A room woke: replay what its NPCs held and start the timers that waited for it. */
+  onRoomWoken(roomId) {
+    const timers = this._heldTimers?.get(roomId);
+    if (timers) {
+      this._heldTimers.delete(roomId);
+      for (const start of timers) { try { start(); } catch (e) { console.error('[NPCManager] held timer failed:', e); } }
+    }
+    // startHostile NPCs of this room turn hostile now, the way a first reveal does
+    for (const [npcId, behavior] of window.npcBehaviorManager?.behaviors || []) {
+      if (behavior?._announceRestoredOnWake && this.getNPC(npcId)?.roomId === roomId) {
+        // A hostile restored from a save, built while its room slept: its bar and music come now
+        behavior._announceRestoredOnWake = false;
+        if (behavior.sprite?.visible !== false) window.npcHostileSystem?.announceRestoredHostile?.(npcId, behavior.config?.hostile, behavior);
+        else window.npcManager?.recordNpcVisibility?.(npcId, false);
+        continue;
+      }
+      if (!behavior?._startHostileOnReveal || this.getNPC(npcId)?.roomId !== roomId) continue;
+      if (behavior.sprite?.visible === false) continue;   // still hidden: the reveal path arms it
+      behavior._startHostileOnReveal = false;
+      if (!window.npcHostileSystem?.isNPCKO?.(npcId)) behavior.setHostile?.(true);
+    }
+    if (!this._dormantHeld) return;
+    for (const [npcId, held] of [...this._dormantHeld]) {
+      if (this.getNPC(npcId)?.roomId !== roomId) continue;
+      this._dormantHeld.delete(npcId);
+      for (const ev of held.values()) {
+        try {
+          // The delay already ran before the hold, so it is not waited again. A mapping that was gated on the
+          // player noticing it goes back through the same delayed path (delay 0), which re-checks those gates
+          if (ev.config.regate) this._scheduleDelayedMapping(npcId, ev.eventPattern, ev.config, ev.eventData);
+          else this._handleEventMapping(npcId, ev.eventPattern, ev.config, ev.eventData, ev.reaction);
+        } catch (e) { console.error(`[NPCManager] replay of ${ev.eventPattern} for ${npcId} failed:`, e); }
+      }
+    }
+  }
+
+  /**
+   * A preview build of this room failed and its sprites were destroyed (S3a R2 N3). Forget what its NPCs held
+   * (timers, openers, pending delays), drop their behaviours (the sprites are gone) and unregister them, so a normal
+   * load registers them afresh and starts their timers as it always does. Their `triggeredEvents` stay: a state effect
+   * that already ran in the preview keeps its onceOnly mark. Returns the NPC ids removed.
+   */
+  discardRoomNpcs(roomId) {
+    const runsAnyway = (n) => n?.npcType === 'phone' || n?.runWhilePreviewed === true || window.gameScenario?.runWhilePreviewed === true;
+    // R3 m1: a phone NPC (or a runWhilePreviewed one) is never dormant, so it survives its room's failed preview: it is not
+    // unregistered, and the timers held for it start now instead of being dropped
+    const keepIds = new Set([...this.npcs.entries()].filter(([, n]) => n?.roomId === roomId && runsAnyway(n)).map(([id]) => id));
+    const held = this._heldTimers?.get(roomId) || [];
+    this._heldTimers?.delete(roomId);
+    for (const start of held) {
+      if (!start.npcId || !keepIds.has(start.npcId)) continue;
+      try { start(); } catch (e) { console.error('[NPCManager] kept timer failed:', e); }
+    }
+    const ids = [...this.npcs.entries()].filter(([id, n]) => n?.roomId === roomId && !keepIds.has(id)).map(([id]) => id);
+    for (const id of ids) {
+      // R3 m2: a delayMs state effect pending on the discarded NPC runs now (its agency half is held, then dropped just below)
+      for (const run of [...(this._delayedNow?.get(id)?.values() || [])]) {
+        try { run(); } catch (e) { console.error('[NPCManager] pending effect on discard failed:', e); }
+      }
+      this._dormantHeld?.delete(id);
+      // and its needs, hostile and seating state go with it, so a fresh load starts clean
+      try { window.npcNeedsSystem?.forgetNpc?.(id); } catch (e) { console.error('needs forget failed:', e); }
+      try { window.npcHostileSystem?.forgetNpc?.(id); } catch (e) { console.error('hostile forget failed:', e); }
+      this._cancelDelayedMappings(id);
+      window.npcBehaviorManager?.behaviors?.delete?.(id);
+      this.unregisterNPC(id, { keepTriggers: true });
+    }
+    // The room's NPCs count as not loaded, so the next loadNPCsForRoom registers them
+    window.npcLazyLoader?.loadedRooms?.delete?.(roomId);
+    return ids;
+  }
+
+  /** Forget everything held for a dormant room (a new game or a scene restart): nothing replays from the last run (S3a R1 m8). */
+  clearDormancyHolds() {
+    this._heldTimers?.clear?.();
+    this._dormantHeld?.clear?.();
+  }
+
   // Handle when a mapped event fires
   _handleEventMapping(npcId, eventPattern, config, eventData, reaction = null) {
     console.log(`🎯 Event triggered: ${eventPattern} for NPC: ${npcId}`, eventData);
@@ -1893,11 +2072,20 @@ export default class NPCManager {
       return;
     }
 
+    // A dormant (previewed) room's NPC takes state effects now and holds anything the player could
+    // see or hear until its room wakes (room preload plan 15)
+    if (!eventData?._heldStateRun && this._holdForDormancy(npcId, eventPattern, config, eventData, reaction)) return;
+
     // Check if event should be handled (once-only, maxTriggers, cooldown, condition).
     // A confirmed ending re-run (eventData._endingConfirmed, set below) bypasses this: the
     // player already agreed to the ending, so the handler must run even though it has been
     // marked triggered to stop the warning asking twice.
-    const check = this._mappingWouldFire(npcId, eventPattern, config, eventData);
+    // The state half of a held mixed mapping was judged by _holdForDormancy and leaves no mark: its
+    // once, cooldown and count belong to the agency half, which consumes them when it runs at wake.
+    const stateOnly = eventData?._heldStateRun === true;
+    const check = stateOnly
+      ? { fire: true, eventKey: `${npcId}:${eventPattern}:${config.handlerIndex}`, triggered: { count: 0, lastTime: 0 }, now: Date.now() }
+      : this._mappingWouldFire(npcId, eventPattern, config, eventData);
     if (!check.fire && !eventData?._endingConfirmed) {
       console.log(`⏭️ Skipping ${eventPattern} for ${npcId}: ${check.reason}`, eventData);
       return;
@@ -1989,7 +2177,7 @@ export default class NPCManager {
     if ((config.once || config.maxTriggers) && ((!opensConversation && !opensMinigame) || isRing) && !deferWalk) triggered.persist = true;
     // The ask-cue restore mapping is never saved (it runs again at every load, so its count would only grow)
     if (config.askCueQuiet && eventPattern === 'game_loaded') { triggered.persist = false; triggered.noPersist = true; }
-    this.triggeredEvents.set(eventKey, triggered);
+    if (!stateOnly) this.triggeredEvents.set(eventKey, triggered);
     const persistOnClose = (config.once || config.maxTriggers) && opensConversation && !isRing
       ? () => this._persistTriggerOnClose(npcId, eventKey)
       : () => {};
@@ -4167,7 +4355,7 @@ export default class NPCManager {
    * OPTIMIZATION: Clean up event listeners for an NPC
    * Call this when removing an NPC or changing scenes
    */
-  unregisterNPC(npcId) {
+  unregisterNPC(npcId, { keepTriggers = false } = {}) {
     // A removed fighter's open wind-up and attack token go with it (combat slice 5)
     window.npcCombat?.cancelAttack?.(npcId, 'phase');
     window.npcCombat?.clearHold?.(npcId);
@@ -4196,8 +4384,10 @@ export default class NPCManager {
     // Keys are composite (`${npcId}:${eventPattern}:${handlerIndex}`), so a bare
     // delete(npcId) never matched anything — delete every key for this NPC.
     const npcEventPrefix = `${npcId}:`;
-    for (const key of this.triggeredEvents.keys()) {
-      if (key.startsWith(npcEventPrefix)) this.triggeredEvents.delete(key);
+    if (!keepTriggers) {
+      for (const key of this.triggeredEvents.keys()) {
+        if (key.startsWith(npcEventPrefix)) this.triggeredEvents.delete(key);
+      }
     }
 
     console.log(`[NPCManager] Unregistered NPC: ${npcId}`);
@@ -4353,7 +4543,8 @@ export default class NPCManager {
       }
       
       // Hidden and knocked-out NPCs draw no cone or sight circle (7.1j)
-      const suppressed = losVisualSuppressed(npc, window.npcHostileSystem?.isNPCKO?.(npc.id) === true)
+      const suppressed = window.roomDormancy?.isNpcDormant?.(npc.id) === true   // a previewed room draws no cones
+        || losVisualSuppressed(npc, window.npcHostileSystem?.isNPCKO?.(npc.id) === true)
         // and NPCs in another room, unless hostile (m06 R5)
         || losVisualOutOfRoom(npc, this._losPlayerRoom, window.npcHostileSystem?.isNPCHostile?.(npc.id) === true);
       // and NPCs whose only lockpick catch can't fire any more (m08 E9); not in debug show-all
