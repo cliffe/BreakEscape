@@ -78,7 +78,7 @@ test('the safe code has a findable source on the desk, not named in the safe hin
 
 test('credits: Satoshi detained line needs satoshi_detained; a fallback covers the rest', () => {
   const lines = JSON.stringify(sc).match(/\{[^{}]*SATOSHI NAKAMOTO II[^{}]*\}/g).map((s) => JSON.parse(s));
-  assert.ok(sc.globalVars.satoshi_detained === false);
+  assert.ok(sc.globalVariables.satoshi_detained === false);
   const det = lines.find((l) => /Detained/.test(l.text));
   assert.match(det.condition, /satoshi_detained/);
   assert.ok(lines.some((l) => /not taken in/.test(l.text) && /!globalVars\.satoshi_detained/.test(l.condition)));
