@@ -903,9 +903,8 @@
                   "rowId": "s1"
                 },
                 "flagActionLabel": "Flag it",
-                "instructionText": "One link was followed from the front-desk login, not from a member's own mail. Select that row, press Flag it, then press CONFIRM.",
                 "flagCue": true,
-                "instructionText": "One of these links was followed from somewhere other than a member's own mail. Select that row, press Flag it, then press CONFIRM.",
+                "instructionText": "Members open these links on the lodge's shared PCs and laptops, without signing in. Select the row that does not fit, press Flag it, then press CONFIRM.",
                 "flaggedNote": "Whoever sent these will post again.",
                 "flagActions": [
                   {
@@ -3443,9 +3442,8 @@
                 "logSource": "oduya_mail_relay",
                 "anomaly": { "rowId": "s1" },
                 "flagActionLabel": "Flag it",
-                "instructionText": "One link was followed from the front-desk login, not from a member's own mail. Select that row, press Flag it, then press CONFIRM.",
                 "flagCue": true,
-                "instructionText": "One of these links was followed from somewhere other than a member's own mail. Select that row, press Flag it, then press CONFIRM.",
+                "instructionText": "Members open these links on the lodge's shared PCs and laptops, without signing in. Select the row that does not fit, press Flag it, then press CONFIRM.",
                 "flaggedNote": "Whoever sent these will post again.",
                 "flagActions": [ { "type": "set_global", "key": "lodge_relay_log_done", "value": true } ]
               }
@@ -4683,8 +4681,7 @@ CREDITS
           "id": "s5",
           "at": "20:28",
           "event": "link_followed",
-          "as": "ded_l_secretary",
-          "where": { "kind": "object", "id": "lodge_siobhan_pc" },
+          "where": { "kind": "object", "id": "lodge_catalogue_pc" },
           "result": "ok"
         }
       ]
