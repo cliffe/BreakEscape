@@ -836,9 +836,33 @@ export function measureMinigame(doc, win, cursor = null) {
   return { titles, texts, xs, controls, canvases, frame };
 }
 
+const WAIT_PILL_ID = 'phone-ring-waiting-pill';
+
+/**
+ * A small steady "Call waiting" pill (display only: it takes no taps) over an open panel while the
+ * ringing banner is hidden, so the player can see a call is waiting. 2px border, pixel font, no radius,
+ * no animation. Removed by placeRingLayer as soon as the banner shows again or the call ends.
+ */
+function setWaitingPill(doc, name) {
+  let pill = doc.getElementById(WAIT_PILL_ID);
+  if (name === null) { pill?.remove(); return; }
+  if (!pill) {
+    pill = doc.createElement('div');
+    pill.id = WAIT_PILL_ID;
+    pill.setAttribute('role', 'status');
+    pill.style.cssText = 'position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:100000;'
+      + 'pointer-events:none;padding:6px 10px;background:#1b2a33;color:#e8f0f4;border:2px solid #e8f0f4;'
+      + "border-radius:0;font-family:'Press Start 2P','Courier New',monospace;font-size:10px;line-height:14px;"
+      + 'white-space:nowrap;image-rendering:pixelated;';
+    doc.body.appendChild(pill);
+  }
+  const text = name ? `Call waiting: ${name}` : 'Call waiting';
+  if (pill.textContent !== text) pill.textContent = text;
+}
+
 function placeRingLayer(doc, win, lanes, measure, timerBox = null) {
   const layer = doc.getElementById('phone-ring-layer');
-  if (!layer) return null;
+  if (!layer) { setWaitingPill(doc, null); return null; }
   const clear = () => { for (const k of ['top', 'left', 'transform']) if (layer.style[k]) layer.style[k] = ''; };
   // A ringing banner (not the hold or waiting pill) steps aside while any panel or minigame is open.
   // The ringer owns the call: the ringtone and the nudges run on, and the next pass after the panel
@@ -851,6 +875,7 @@ function placeRingLayer(doc, win, lanes, measure, timerBox = null) {
     // Focus on the banner's button would drop to <body> when the layer hides: hand it to the panel
     const focused = doc.activeElement;
     layer.style.display = 'none';
+    setWaitingPill(doc, (call.querySelector('.incoming-call-name')?.textContent || '').trim());
     if (focused && layer.contains(focused)) {
       const target = doc.querySelector('.minigame-container button:not(.minigame-close-button):not([disabled]), .minigame-container [tabindex="0"]')
         || doc.querySelector('.minigame-container .minigame-close-button');
@@ -859,6 +884,7 @@ function placeRingLayer(doc, win, lanes, measure, timerBox = null) {
     return null;
   }
   if (layer.style.display) layer.style.display = '';
+  setWaitingPill(doc, null);
   // Only a banner over a minigame needs placing; the tutorial step panel has its own spot (CSS)
   if (!shownRect(layer.querySelector('.incoming-call')) || layer.classList.contains('under-tutorial')) { clear(); return null; }
   const mg = measure();

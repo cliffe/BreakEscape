@@ -230,3 +230,36 @@ test('m4: focus on the banner button moves into the panel when the layer hides',
         assert.equal(doc.activeElement, key, 'focus went to the panel, not body');
     } finally { w.restore(); }
 });
+
+// ── option (c): a steady "Call waiting" pill over the panel while the banner is hidden ──
+test('pill: shows when a call rings behind a panel, hides on panel close and on call end, never with no call', async () => {
+    const { w, lanes } = await ringing();
+    try {
+        const doc = w.win.document;
+        const pill = () => doc.getElementById('phone-ring-waiting-pill');
+        lanes();
+        assert.equal(pill(), null, 'no pill while the banner shows');
+        w.fw.startMinigame('pin', null, {});
+        lanes();
+        assert.ok(pill(), 'pill behind a panel');
+        assert.match(pill().textContent, /Call waiting/);
+        assert.equal(pill().style.pointerEvents, 'none', 'display only');
+        assert.equal(pill().style.borderRadius, '0');
+        assert.match(pill().style.border, /2px/);
+        assert.match(pill().style.fontFamily, /Press Start 2P/);
+        assert.equal(pill().style.animation, '', 'steady, no flashing');
+        w.fw.endMinigame(true);
+        lanes();
+        assert.equal(pill(), null, 'gone when the panel closes');
+        w.fw.startMinigame('pin', null, {});
+        lanes();
+        assert.ok(pill());
+        w.win.phoneRinger.decline('caller');
+        lanes();
+        assert.equal(pill(), null, 'gone when the call ends');
+        w.fw.endMinigame(true);
+        w.fw.startMinigame('notes', null, {});
+        lanes();
+        assert.equal(pill(), null, 'never with no call');
+    } finally { w.restore(); }
+});
