@@ -82,7 +82,7 @@ const ROUTES = {
     offline_keys_only: { status: 'WARDS BACK ~14:30 · 8 HOURS MORE ON PAPER',
         atRisk: esc_('At risk -- Bay B: 2 critical. Renal: 12 on dialysis with paper obs. Bed 4: ventilator, no alarm relay, will fail unwatched. Expected deaths: 3 to 5.'),
         arrestAtRisk: 'At risk -- Bay B: 2 critical. Renal: 12 on dialysis with paper obs. Bed 4: ventilator, no alarm relay, will fail unwatched. Expected deaths: 4 to 5.',
-        note: 'Eight more hours on paper obs across 47 patients. Expect deaths in Bay B and Renal. Bed 4's ventilator has no alarm relay and will fail unwatched. Expected deaths: 3 to 5.',
+        note: "Eight more hours on paper obs across 47 patients. Expect deaths in Bay B and Renal. Bed 4's ventilator has no alarm relay and will fail unwatched. Expected deaths: 3 to 5.",
         arrestBullet: "Ward 3 (Sister Doyle): Bed 2 won't last eight hours on paper.",
         arrestNote: "Eight more hours on paper obs across 47 patients. Expect deaths in Bay B and Renal. Bed 4's ventilator has no alarm relay and will fail unwatched, and Bed 2 won't last eight hours on paper. Expected deaths: 4 to 5." }
 };
