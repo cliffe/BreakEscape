@@ -39,11 +39,52 @@ export function hostileTurnMessage(npc, npcId) {
   return `${name} turns on you. ${subjectContraction(npc)} coming for you!`;
 }
 
+// One-off hint for a player who declined the tutorial (so never learned to punch).
+// Kept the same way as the tutorial's own answer: localStorage plus a saved game
+// global, so neither a reload nor a fresh browser profile repeats it.
+const HINT_KEY = 'combat_hint_shown';
+const HINT_GLOBAL = 'engine_combat_hint_shown';
+
+/** What to press, in plain words. Touch-first devices have the Punch button, not F. */
+export function combatHintText(touch) {
+  return touch ? 'Tap Punch (bottom right) to fight.' : 'Press F or right-click to punch.';
+}
+
+function readHintShown(w) {
+  try { if (w.localStorage?.getItem(HINT_KEY) === 'true') return true; } catch (e) { /* blocked */ }
+  return w.gameState?.globalVariables?.[HINT_GLOBAL] === true;
+}
+
+function markHintShown(w) {
+  try { w.localStorage?.setItem(HINT_KEY, 'true'); } catch (e) { /* blocked */ }
+  const globals = w.gameState?.globalVariables;
+  if (globals && globals[HINT_GLOBAL] !== true) {
+    globals[HINT_GLOBAL] = true;
+    try { w.stateSync?.sync?.(); } catch (e) { /* next sync saves it */ }
+  }
+}
+
+/**
+ * The combat hint, if this player is owed it: declined the tutorial, did not
+ * complete it, and has not been shown the hint. Marks it shown when it returns text.
+ * @returns {string|null}
+ */
+export function takeCombatHint(deps = {}) {
+  const w = typeof window !== 'undefined' ? window : {};
+  const tm = deps.tutorial ?? w.getTutorialManager?.() ?? null;
+  if (!tm || typeof tm.hasDeclinedTutorial !== 'function') return null;
+  if (!tm.hasDeclinedTutorial() || tm.hasCompletedTutorial?.()) return null;
+  if (readHintShown(w)) return null;
+  markHintShown(w);
+  return combatHintText(deps.touch ?? tm.touchFirst === true);
+}
+
 let lastToastAt = -Infinity;
 const TOAST_GAP_MS = 3000;
 
 /**
  * Show the "past talking" toast for a hostile NPC, at most once every 3 s.
+ * The first time, for a player who declined the tutorial, it also says how to punch.
  * @returns {boolean} true if shown
  */
 export function showPastTalkingToast(npcId, deps = {}) {
@@ -54,8 +95,12 @@ export function showPastTalkingToast(npcId, deps = {}) {
   if (typeof notify !== 'function') return false;
   const npc = deps.npc ?? w.npcManager?.getNPC?.(npcId) ?? null;
   lastToastAt = now;
+  let message = pastTalkingMessage(npc);
+  let ms = 2500;
   try {
-    notify(pastTalkingMessage(npc), 'warning', '', 2500);
+    const hint = takeCombatHint(deps);
+    if (hint) { message += ` ${hint}`; ms = 5000; }
+    notify(message, 'warning', '', ms);
   } catch (err) {
     console.warn('Past-talking toast failed:', err);
   }
