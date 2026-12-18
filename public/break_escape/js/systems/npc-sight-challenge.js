@@ -214,7 +214,7 @@ export class SightChallengeWatcher {
      * hostile (the chat ended in a fight) is left alone, and so is one with no sighting on record.
      */
     noteConversationClosed(npcId, closedAt = Date.now()) {
-        this._clearOpenChat(npcId);
+        this._dropResume(npcId);   // storage and the in-memory resume: a chat he has finished is not re-offered
         const state = this._state.get(npcId);
         if (state) state.pendingOpenAt = 0;
         if (!state || !state.lastFired) return;
@@ -369,8 +369,9 @@ export class SightChallengeWatcher {
                 if (!cfg.resumeEvent || now - this._resume[npc.id] > RESUME_MAX_AGE_MS ||
                     !requiredGlobalsHold(cfg.requireGlobal, globals) || skippedByGlobal(cfg.skipIfGlobal, globals)) {
                     this._dropResume(npc.id);   // not opted in, too old, or the sighting would not have applied
-                } else if (inCombat || window.endingStoodDown?.() || npc.roomId !== playerRoom) {
-                    continue;                   // keep it: not yet
+                } else if (inCombat || window.endingStoodDown?.() || npc.roomId !== playerRoom ||
+                    (cfg.entryGrace && now - state.roomEnteredAt < cfg.entryGrace)) {
+                    continue;                   // keep it: not yet (a fight, his room, the entry grace)
                 } else {
                     this._dropResume(npc.id);   // delivered
                     state.lastFired = now;

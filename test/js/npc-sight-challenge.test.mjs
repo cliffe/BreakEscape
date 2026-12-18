@@ -739,3 +739,72 @@ test('R4 a chat that never opens does not write a marker later when some other c
     assert.equal(store._m.size, 0, 'the wait for his chat has run out');
     delete window.sessionStorage;
 });
+
+// ---- Round 5 (R2 review of round 4) ----
+const RESUME_GRACE = { ...RESUME, entryGrace: 3000 };
+
+test('R5 m2 the resume honours entryGrace: after a reload he re-offers the menu only once the grace has passed', () => {
+    const store = fakeStorage();
+    window.sessionStorage = store;
+    const a = setup(RESUME_GRACE);
+    inView(); a.watcher.update(5000, { force: true });                 // in the grace of a first entry: nothing yet
+    assert.deepEqual(a.watcher.update(9000, { force: true }), ['guard']);
+    openChat(); a.watcher.update(9500, { force: true });
+    assert.equal(store._m.size, 1);
+    const b = setup(RESUME_GRACE);                                      // the reload: the player appears in his room
+    inView();
+    assert.deepEqual(b.watcher.update(20000, { force: true }), [], 'the 3 s breath after a reload');
+    assert.deepEqual(b.watcher.update(22900, { force: true }), [], 'still in the grace');
+    assert.equal(b.emitted.length, 0);
+    assert.equal(store._m.size, 1, 'the marker is held, not dropped');
+    assert.deepEqual(b.watcher.update(23100, { force: true }), ['guard']);
+    assert.equal(b.emitted[0].name, 'player_resumed:guard');
+    delete window.sessionStorage;
+});
+
+test('R5 m3 closing his chat while the resume is held (a fight) leaves nothing to deliver afterwards', () => {
+    const store = fakeStorage();
+    window.sessionStorage = store;
+    const a = setup(RESUME);
+    inView(); a.watcher.update(1000, { force: true });
+    openChat(); a.watcher.update(1500, { force: true });
+    window.playerInCombat = () => true;
+    try {
+        const b = setup(RESUME);
+        inView();
+        assert.deepEqual(b.watcher.update(5000, { force: true }), []);   // held through the fight
+        b.watcher.noteConversationClosed('guard', 5100);
+        assert.equal(store._m.size, 0, 'storage clean');
+        window.playerInCombat = () => false;
+        b.watcher.update(30000, { force: true });
+        assert.ok(!b.emitted.some(e => e.name === 'player_resumed:guard'), 'no stale resume after a finished chat');
+    } finally { delete window.playerInCombat; delete window.sessionStorage; }
+});
+
+test('R5 another NPC\'s chat open at the sighting, and his own opening 10 s later, writes his marker once', () => {
+    const store = fakeStorage();
+    window.sessionStorage = store;
+    const a = setup(RESUME);
+    inView(); a.watcher.update(1000, { force: true });
+    openChat('somebody_else'); a.watcher.update(1500, { force: true });
+    assert.equal(store._m.size, 0);
+    openChat(); a.watcher.update(11000, { force: true });
+    assert.equal(store._m.size, 1);
+    const markers = JSON.parse(store.getItem([...store._m.keys()][0]));
+    assert.deepEqual(Object.keys(markers), ['guard']);
+    assert.equal(markers.guard, 11000);
+    a.watcher.update(12000, { force: true });
+    assert.equal(JSON.parse(store.getItem([...store._m.keys()][0])).guard, 11000, 'written once');
+    delete window.sessionStorage;
+});
+
+test('R5 a phone chat (currentNPCId) with him counts as his chat open and writes the marker', () => {
+    const store = fakeStorage();
+    window.sessionStorage = store;
+    const a = setup(RESUME);
+    inView(); a.watcher.update(1000, { force: true });
+    window.MinigameFramework.currentMinigame = { currentNPCId: 'guard' };
+    a.watcher.update(1500, { force: true });
+    assert.equal(store._m.size, 1);
+    delete window.sessionStorage;
+});
