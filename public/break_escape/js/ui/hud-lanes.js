@@ -873,9 +873,22 @@ export const WAIT_PILL_GAP = 6;
 function placeWaitingPill(doc, pill) {
   const view = doc.defaultView;
   const vh = view?.innerHeight || 0;
+  const vw = view?.innerWidth || 0;
+  // The minigame container is a full-screen backdrop; the paper or window is a child inside it
+  const covers = (r) => !!r && r.width >= vw * 0.9 && r.height >= vh * 0.9;
   let frame = null;
-  for (const mg of doc.querySelectorAll('.minigame-container')) { frame = shownRect(mg); if (frame) break; }
-  if (!frame || !vh) return;
+  for (const mg of doc.querySelectorAll('.minigame-container')) {
+    const box = shownRect(mg);
+    if (!box) continue;
+    frame = box;
+    if (covers(box)) {
+      const inner = shownRect(mg.querySelector('.notes-minigame-notepad'))
+        || shownRect(mg.querySelector('.minigame-game-container > *'));
+      if (inner && !covers(inner)) frame = inner;
+    }
+    break;
+  }
+  if (!frame || !vh || covers(frame)) return;
   const ph = pill.getBoundingClientRect().height || 28;
   let top = 8;
   if (frame.top - WAIT_PILL_GAP - ph >= 0) top = frame.top - WAIT_PILL_GAP - ph;
