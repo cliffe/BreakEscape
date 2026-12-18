@@ -388,7 +388,7 @@ Satoshi Nakamoto II: Watch it, and you spend a month on paperwork while we move 
     #exit_conversation
     -> start
 
-+ [I'm detaining you. The police can have the rest.]
++ {not detain_announced} [I'm detaining you. The police can have the rest.]
     -> arrest_attempt
 
 // ===========================================
@@ -503,7 +503,8 @@ Satoshi Nakamoto II: We just disagree about which system gets saved.
     Satoshi Nakamoto II: Of course. Was there any other ending to this?
     -> arrest_finale
 - else:
-    Satoshi Nakamoto II: Fine. The fund still needs deciding, and I'm not going to decide it for you.
+    Satoshi Nakamoto II: Fine. Put me in cuffs. The release is pre-signed, and it fires in seventy-two hours with me in a cell or not.
+    Satoshi Nakamoto II: Decide about the money first. Then take me.
     -> choice_presentation
 }
 
@@ -540,6 +541,7 @@ Satoshi Nakamoto II: No. I don't think I will.
 
 === arrest_finale ===
 #speaker:satoshi
+#set_variable:satoshi_detained=true
 
 // PASS 3 playtest: he is always detained after the decision (PASS3 D5: no
 // escape). Say so when the player hasn't already announced it.

@@ -12,7 +12,10 @@ import { tmpdir } from 'node:os';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
-const PLAIN_RUBY_ENV = { ...process.env, LANG: 'C.UTF-8', RUBYOPT: (process.env.RUBYOPT || '').replace(/-r\S*bundler\/setup\S*/g, '').trim() };
+// Keep Bundler's RUBYOPT: CI installs json-schema through Bundler only, and validate_scenario.rb
+// needs it. None of these spawns pass a command-line -r, so the default-json clash that makes
+// validator-capture-log.test.mjs strip -rbundler/setup does not arise here.
+const PLAIN_RUBY_ENV = { ...process.env, LANG: 'C.UTF-8' };
 const skip = spawnSync('ruby', ['--version']).status !== 0 && 'ruby not found';
 
 function rubyJson(expr, input) {
