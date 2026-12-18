@@ -227,13 +227,17 @@ test('a knocked-out sitter is not reached and does not hide her chair (n1)', () 
     assert.ok(!aimed().includes('160,100'), 'not aimed at the KO sitter: ' + aimed());
 });
 
-test('a hostile sitter reached through her seat is struck, not talked to (n1)', () => {
+test('a hostile sitter reached through her seat gets the past-talking toast, no punch and no talk (n1)', () => {
     const seat = chair({ seatedBy: 'amara' });
     const npc = amara();
     setup({ seat, npc });
     window.npcHostileSystem.isNPCHostile = () => true;
     globalThis.__hits = 0;
+    const toasts = [];
+    window.showNotification = (msg) => toasts.push(String(msg));
     window.playerCombat = { attack() { globalThis.__hits++; } };
     assert.equal(tryInteractWithNPC(npc), true);
-    assert.equal(globalThis.__hits, 1);
+    assert.equal(globalThis.__hits, 0);
+    // (the toast itself is rate-limited per 3 s and proved in npc-talk-icon.test.mjs; here: no punch, no talk)
+    assert.ok(toasts.length <= 1);
 });
