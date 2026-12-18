@@ -30,7 +30,7 @@ const stubs = {
     '../utils/flag-lock.js': 'export function isRemoteFlagLock(){return false;} export function remoteFlagLockMessage(){return "";}',
     './npc-reach.js': 'export function npcReachDistSq(p, s, d){return d;}',
     './examine.js': 'export function shouldExamine(){return false;} export function startExamine(){return false;}',
-    './combat-input.js': 'export function showPastTalkingToast(){}',
+    './combat-input.js': 'export function showPastTalkingToast(id){ (globalThis.__pastTalking ||= []).push(id); }',
     './consumables.js': 'export function shouldConsumeOnInteract(){return false;} export function useConsumable(){}',
     './interaction-walls.js': 'export function interactionLineClear(){return true;}',
     '../utils/locked-hint.js': 'export function hintToastMs(){ return 6000; }',
@@ -233,14 +233,10 @@ test('a hostile sitter reached through her seat gets the past-talking toast, no 
     setup({ seat, npc });
     window.npcHostileSystem.isNPCHostile = () => true;
     globalThis.__hits = 0;
-    const toasts = [];
-    window.showNotification = (msg) => toasts.push(String(msg));
+    // combat-input.js is stubbed to record its calls (its own 3 s rate limit and wording are proved in npc-talk-icon.test.mjs)
+    globalThis.__pastTalking = [];
     window.playerCombat = { attack() { globalThis.__hits++; } };
-    // The toast is rate-limited per 3 s (combat-input.js): an earlier test may have used this window, so step the clock past it
-    const realNow = Date.now;
-    Date.now = () => realNow() + 10 * 60 * 1000;
-    try { assert.equal(tryInteractWithNPC(npc), true); } finally { Date.now = realNow; }
+    assert.equal(tryInteractWithNPC(npc), true);
     assert.equal(globalThis.__hits, 0, 'no punch');
-    assert.equal(toasts.length, 1, 'exactly one past-talking toast: ' + toasts.join('|'));
-    assert.match(toasts[0], /past talking/);
+    assert.deepEqual(globalThis.__pastTalking, ['amara'], 'exactly one past-talking toast, for her');
 });
