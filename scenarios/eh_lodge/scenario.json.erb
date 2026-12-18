@@ -2072,6 +2072,14 @@
               "eventPattern": "npc_attacked:ded_l_oduya",
               "onceOnly": true,
               "bark": "You think I'm one of them? In my trade, a claim without provenance is worth nothing."
+            },
+            {
+              "_comment": "Her Step B (the trace) hands the player the quest's hand-in item: the post being served sets lodge_trace_printed, and the timer lodge_trace_print_t gives the printout (a give_item runs from a timer, not from a mapping). The errand earns it; the briefcase, opened only by the reward, never holds it. Appended last so mapping indices stay stable.",
+              "eventPattern": "npc_posted:ded_l_oduya",
+              "condition": "data.postId === 'lodge_feed_oduya_trace'",
+              "onceOnly": true,
+              "cooldown": 0,
+              "setGlobal": { "lodge_trace_printed": true }
             }
           ]
         },
@@ -2402,15 +2410,6 @@
           "difficulty": "easy",
           "routeFacts": ["lodge_oduya_b", "lodge_oduya_o"],
           "contents": [
-            {
-              "type": "text_file",
-              "id": "lodge_q_trace",
-              "name": "Printout of the trace",
-              "takeable": true,
-              "readable": true,
-              "text": "Delphine's trace sheet for the sale notices: the headers copied out, the sender's line left blank.",
-              "observations": "Her trace sheet. She wants it back with the sender found."
-            },
             {
               "type": "notes",
               "id": "lodge_item_54",
@@ -8116,6 +8115,7 @@ CREDITS
     "lodge_desk_wary_2": false,
     "lodge_desk_wary_3": false,
     "lodge_desk_wary_4": false,
+    "lodge_trace_printed": false,
     "ded_l_quayle_wary": false,
     "ded_l_menon_wary": false,
     "ded_l_oduya_wary": false,
@@ -10136,7 +10136,14 @@ CREDITS
     { "id": "pq_last_bell_t", "startOnGlobal": "eh_briefing_done", "delayMs": 3600000, "condition": "globalVars.pq_finale !== true", "setGlobal": { "pq_last_bell": true } },
     { "id": "lodge_desk_wary_t1", "startOnGlobal": "lodge_desk_wary_1", "cancelOnGlobal": "lodge_desk_wary_2", "delayMs": 45000, "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
     { "id": "lodge_desk_wary_t2", "startOnGlobal": "lodge_desk_wary_2", "cancelOnGlobal": "lodge_desk_wary_3", "delayMs": 45000, "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
-    { "id": "lodge_desk_wary_t3", "startOnGlobal": "lodge_desk_wary_3", "delayMs": 45000, "cancelOnGlobal": "lodge_desk_wary_4", "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] }<% if cp_fed %>,
+    { "id": "lodge_desk_wary_t3", "startOnGlobal": "lodge_desk_wary_3", "delayMs": 45000, "cancelOnGlobal": "lodge_desk_wary_4", "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
+    <%# Oduya's trace printout (quest item lodge_q_trace): the trace post being served sets lodge_trace_printed (her last eventMapping); 2 s later the printout reaches the inventory. %>
+    { "id": "lodge_trace_print_t", "startOnGlobal": "lodge_trace_printed", "delayMs": 2000, "actions": [
+        { "type": "give_item", "item": { "type": "text_file", "id": "lodge_q_trace", "name": "Printout of the trace", "takeable": true, "readable": true, "text": "Delphine's trace sheet for the sale notices: the headers copied out, the sender's line left blank.", "observations": "Her trace sheet. She wants it back with the sender found." } }
+      ] },
+    { "id": "lodge_trace_print_say_t", "startOnGlobal": "lodge_trace_printed", "delayMs": 2000, "actions": [
+        { "type": "hint", "title": "The trace", "message": "You print the trace." }
+      ] }<% if cp_fed %>,
     <%# The fed cutscene's clocks (CULT_PENALTY §3; LODGE_REDRESS_PLAN rev 6 "framing and timing"), all from lodge_fed_below. The rise is held 6 s
         so the player sees Dagon before the chat covers the room. The 45 s fallback ends LOST only if the chat never opened (the fed knot's first
         line sets lodge_fed_chat_open, and the fallback is cancelled by it, so it cannot cut a voiced chat off); the backstop runs from lodge_fed_chat_open
