@@ -102,10 +102,11 @@ Narrator: A borrowed office at the grid site, not long after the abort. On the s
 
 {grid_saved and not countdown_expired:
     {breakers_lost:
-        Director Magnus Netherton: The sequence is terminated. All twenty-three transformers held. One hundred and thirty-five substations are carrying load, twelve are not. The projection said two hundred and forty to three hundred and eighty-five dead. That number is now zero.
+        Director Magnus Netherton: The sequence is terminated. All twenty-three transformers held. One hundred and thirty-five substations are carrying load, twelve are not.
     - else:
-        Director Magnus Netherton: The sequence is terminated. All twenty-three transformers held and one hundred and forty-seven substations are carrying load. The projection said two hundred and forty to three hundred and eighty-five dead. That number is now zero.
+        Director Magnus Netherton: The sequence is terminated. All twenty-three transformers held. One hundred and forty-seven substations are carrying load.
     }
+    Director Magnus Netherton: The projection said two hundred and forty to three hundred and eighty-five dead. That number is now zero.
 - else:
     Director Magnus Netherton: The sequence was stopped. Late, and not tidily, but stopped.
 }
@@ -154,7 +155,7 @@ Director Magnus Netherton: Their backup server gave an operator's name and a fla
 }
 
 = covered_fracture
-Director Magnus Netherton: The team took the Washington data centre in eleven minutes. Sixty million voter records were already gone, but they took the Social Fabric cluster before it published. The elections will run.
+Director Magnus Netherton: The team took the Washington data centre in eleven minutes. Sixty million records were gone, but they took the Social Fabric cluster before it published. The elections will run.
 Director Magnus Netherton: Three Ghost Protocol operatives are in custody. Their traffic is our first hard line between Michael Reeves and the Architect.
 -> team_reaction
 
@@ -181,8 +182,8 @@ Director Magnus Netherton: The manifest was not what the brief said. A third of 
 -> team_reaction
 
 = covered_trojan_redirect
-Director Magnus Netherton: The team went to Austin on your amended tasking. They arrived forty minutes late and stopped the run at roughly thirty per cent. Fourteen million systems took the backdoor first. The clean-up is a national programme, starting Monday.
-Director Magnus Netherton: The dispatch and health-record keys were late in the sequence. The team reached them first. Nobody's ambulance goes missing.
+Director Magnus Netherton: The team went to Austin on your amended tasking, forty minutes late, and stopped the run at roughly thirty per cent. Fourteen million systems took the backdoor first.
+Director Magnus Netherton: The dispatch and health-record keys were late in the sequence, and the team reached them first. Nobody's ambulance goes missing. The clean-up is a national programme, starting Monday.
 Director Magnus Netherton: Ninety days was the brief. Nine was the truth. You found that out with the clock running, and moved a committed team on it. Most people cannot.
 -> team_reaction
 
@@ -372,14 +373,14 @@ Director Magnus Netherton: Every figure you were briefed with came from material
 
 = dark_fracture
 // Phase 4 dialogue C1 (D7-2): first reporting, four hours in.
-Director Magnus Netherton: Operation Fracture. Washington. Every voter record in forty-three states is gone, two secretaries of state are talking about postponing, and the desk expects twenty to forty dead in the disorder this week.
+Director Magnus Netherton: Operation Fracture, Washington. Every voter record in forty-three states is gone, two secretaries of state are talking about postponing, and the desk expects twenty to forty dead this week.
 ->->
 
 = dark_trojan
 // Phase 4 dialogue C1 (D7-1): two pairs merged, so the read-out fits a run of nine.
 Director Magnus Netherton: Operation Trojan Horse. Austin. Forty-seven million systems took a signed backdoor, and for nine days nothing will happen at all. Nine. The brief said ninety, and no projected fatalities.
 Director Magnus Netherton: On day nine, emergency dispatch in eleven counties starts dropping calls. Nobody will call it an attack for two more days.
-Director Magnus Netherton: Ninety to a hundred and sixty dead over the following month, spread thin enough that no single coroner sees a cluster. Then the health record systems, which hospitals rebuild from bare metal.
+Director Magnus Netherton: Ninety to a hundred and sixty dead over the following month, spread thin enough that no coroner sees a cluster. Then the health record systems, rebuilt from bare metal.
 -> trojan_tail ->
 ->->
 
@@ -419,7 +420,7 @@ Director Magnus Netherton: Operation Meltdown. Ransomware in four thousand two h
 = dark_meltdown
 // Phase 4 dialogue C1 (D7-2): first reporting, four hours in; the deaths are a projection.
 Director Magnus Netherton: Operation Meltdown. Twelve targets, one command. Futures are down fourteen per cent, banking has been dark since three, and the ransomware is in four thousand two hundred hospitals.
-Director Magnus Netherton: The desk projects eighty to a hundred and forty patients will not survive the week, waiting for operations nobody can schedule. It started tonight, on your clock, while you were in Portland saving eight point four million others.
+Director Magnus Netherton: The desk projects eighty to a hundred and forty patients will not survive the week. It started tonight, on your clock, while you saved eight point four million in Portland.
 ->->
 
 
@@ -569,7 +570,7 @@ Agent HaX: It predates the deployment order by fifty-one minutes. I checked it a
 Director Magnus Netherton: Then somebody inside gave it to him.
 Agent HaX: Yes, sir. Somebody with a safetynet.gov address.
 // Phase 4 dialogue C1 (D7-1): merged; the list line cut.
-Agent HaX: He built a problem with no right answer, pointed one agent at it, and watched what we protect when we can only protect one thing. He was measuring you tonight. You gave him a clean reading.
+Agent HaX: He built a problem with no right answer, pointed one agent at it, and watched what we protect. He was measuring you tonight. You gave him a clean reading.
 -> coda_close
 
 = coda_thin
@@ -579,7 +580,7 @@ Agent HaX: The calls. He had your handset tonight, and your designation. He knew
 Agent HaX: I've been through the tasking chain twice. There's no point where he could have learned any of that.
 Director Magnus Netherton: Then explain it.
 Agent HaX: I can't, sir. That's the report.
-Agent HaX: Four operations, one clock, one team, and numbers we didn't derive ourselves. That's a test with a controlled variable, and the variable was you. Something in that building could have shown us how he did it. We didn't find it.
+Agent HaX: Four operations, one clock, one team, numbers we didn't derive. A controlled test, and the variable was you. Something in that building could have shown us how. We didn't find it.
 -> coda_close
 
 // Phase 4 dialogue C1 (D7-1): Tomb Gamma moved to the hub (q_tomb), for a
@@ -653,9 +654,9 @@ Director Magnus Netherton: Then you will be read into something I would rather n
 // Phase 4 dialogue C1 (D7-4): a player who never sent the team is asked
 // about that, and can't claim a call they didn't make.
 {team_assignment == "":
-    Director Magnus Netherton: One question, and it goes in your file in your words rather than mine. Three briefs. One team, and you never sent it. Where do you stand on that?
+    Director Magnus Netherton: One question, and it goes in your file in your words. Three briefs. One team, and you never sent it. Where do you stand on that?
 - else:
-    Director Magnus Netherton: One question, and it goes in your file in your words rather than mine. Three briefs. One team. You sent it where you sent it. Where do you stand on that?
+    Director Magnus Netherton: One question, and it goes in your file in your words. Three briefs. One team. You sent it where you sent it. Where do you stand on that?
 }
 
 * {team_assignment != ""} [I made the call on the numbers I had. I'd make it again.]
@@ -736,7 +737,7 @@ Director Magnus Netherton: Then you will be read into something I would rather n
 // Round 2 trim: the "Why without windows, sir?" stop is cut; the answer follows
 // the leave line directly (run guard: stance reply to the end stays under nine).
 Director Magnus Netherton: When your leave ends, report to headquarters. I will find us a room without windows, because somebody told him where we were sending our agent before the order went out.
-Director Magnus Netherton: Until I know who, every briefing I give is a message to ENTROPY with a delay on it. So we stop giving them, and we find out who has been reading.
+Director Magnus Netherton: Until I know who, every briefing I give is a message to ENTROPY with a delay. So we stop giving them and find out who has been reading.
 
 {countdown_expired:
     Narrator: Outside, Seattle comes back one substation at a time. Across the rest of three states, people sleep with the lights on. Somewhere else, a man reads the same figures on the same kind of tablet, and is pleased with them.
