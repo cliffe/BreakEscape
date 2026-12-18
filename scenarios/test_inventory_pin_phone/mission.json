@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Phone pinned in the tray",
+  "description": "One room, a phone and 13 notes in the inventory tray. The phone and the Notepad stay pinned beside the portrait while the other slots scroll.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 1,
+  "test_type": "tray_pin_phone",
+  "test_objective": "Verify a full tray never scrolls the phone or the Notepad out of reach, at wide and narrow widths"
+}
