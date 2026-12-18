@@ -97,9 +97,9 @@ test('every Dreamer tier has a boss bar, kept damage and its line', () => {
     }
 });
 
-test('HP pins: dim 100 (full start), then 120, 125, 140 (Dagon round 4: blockChip lets melee damage rise so a masher loses)', () => {
+test('HP pins: dim 100 (full start), then 120, 90, 90 (Dagon round 4: blockChip lets melee damage rise so a masher loses)', () => {
     assert.deepEqual([hostileOf('dim').maxHP, hostileOf('dim').startHP], [100, undefined]);
-    assert.deepEqual(['waking', 'risen', 'stands'].map((t) => hostileOf(t).maxHP), [120, 125, 140]);
+    assert.deepEqual(['waking', 'risen', 'stands'].map((t) => hostileOf(t).maxHP), [120, 90, 90]); // round 6: risen and stands cut from 125 and 140 to shorten careful fights
     assert.deepEqual(TIERS.map((t) => hostileOf(t).blockChip), [2, 2, 3, 3], 'a blocked hit lets only a few HP through, whatever the swing damage');
     const stands = hostileOf('stands');
     assert.ok(stands.phases.at(-1).set.attackDamage >= stands.attackDamage, 'stands phase 3 is never weaker than phase 1');
