@@ -1,0 +1,13 @@
+{
+  "key": "5579517da37b8af5dd01ea0584f2fef7",
+  "npc": "ded_l_handler",
+  "text": "Open your casebook, go north through the porch into the foyer. The door bolts behind you, so finish outside first. Call me when you're ready.",
+  "voice": "Charon",
+  "style": "Intelligence handler on a secure line. A deep, low-octave, deadpan American voice: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh_lodge",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T08:55:11Z"
+}

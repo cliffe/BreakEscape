@@ -1,0 +1,13 @@
+{
+  "key": "fb42dbd659b0f0314439d4c27402594f",
+  "npc": "ded_l_handler",
+  "text": "Your tide gauge: the wave means robed members on the stair, the eye means Dagon is awake below, the skull means the rite has started.",
+  "voice": "Charon",
+  "style": "Intelligence handler on a secure line. A deep, low-octave, deadpan American voice: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh_lodge",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T08:55:02Z"
+}
