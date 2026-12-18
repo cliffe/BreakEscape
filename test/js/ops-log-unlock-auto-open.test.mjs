@@ -94,3 +94,107 @@ test('a non-terminal object, and a terminal with contents, keep the old behaviou
     await wait(650);
     assert.deepEqual(opened, []);
 });
+
+// ── minors from the R1 review ────────────────────────────────────────────────
+const dropped = [];
+const cleared = [];
+window.dropHeldUnlockFeedback = (id) => dropped.push(id);
+window.clearExpectedPanel = () => cleared.push(true);
+const resetAll = () => {
+    reset();
+    dropped.length = 0;
+    cleared.length = 0;
+    delete window.ApiClient;
+    delete window.playerIsKnockedOut;
+    window.openOpsLogTerminal = (s) => { opened.push(s); return true; };
+};
+
+test('with a server to ask, an undefined answer (a swallowed refusal) does not open the log', async () => {
+    resetAll();
+    window.ApiClient = {};
+    const t = terminal();
+    unlockTarget(t, 'item', null, undefined);
+    await wait(650);
+    assert.deepEqual(opened, []);
+    assert.deepEqual(held, [], 'no hold for a panel that will not open');
+    assert.deepEqual(dropped, []);
+});
+
+test('without a server (no ApiClient) an undefined answer still opens the log', async () => {
+    resetAll();
+    const t = terminal();
+    unlockTarget(t, 'item', null, undefined);
+    await wait(650);
+    assert.deepEqual(opened, [t]);
+});
+
+test('locks disabled for testing answer undefined by design and still open the log', async () => {
+    resetAll();
+    window.ApiClient = {};
+    const t = terminal();
+    unlockTarget(t, 'item', null, undefined, { method: 'disabled' });
+    await wait(650);
+    assert.deepEqual(opened, [t]);
+});
+
+test('an answer with success:false does not open the log', async () => {
+    resetAll();
+    window.ApiClient = {};
+    const t = terminal();
+    unlockTarget(t, 'item', null, { success: false });
+    await wait(650);
+    assert.deepEqual(opened, []);
+    assert.deepEqual(held, []);
+});
+
+test('with a server to ask, a real yes (success:true) opens the log', async () => {
+    resetAll();
+    window.ApiClient = {};
+    const t = terminal();
+    unlockTarget(t, 'item', null, { success: true });
+    await wait(650);
+    assert.deepEqual(opened, [t]);
+});
+
+test('a knocked-out player gets no hold and no open', async () => {
+    resetAll();
+    window.playerIsKnockedOut = () => true;
+    const t = terminal();
+    unlockTarget(t, 'item', null, {});
+    assert.equal(t.scenarioData.locked, false);
+    await wait(650);
+    assert.deepEqual(opened, []);
+    assert.deepEqual(held, []);
+    assert.deepEqual(dropped, []);
+});
+
+test('the held unlock toast is dropped for this terminal id once the log is open', async () => {
+    resetAll();
+    window.openOpsLogTerminal = (s) => { opened.push(s); window.MinigameFramework = { currentMinigame: { name: 'ops-log' } }; return true; };
+    const t = terminal();
+    unlockTarget(t, 'item', null, {});
+    await wait(650);
+    assert.deepEqual(opened, [t]);
+    assert.deepEqual(dropped, ['door_log']);
+    assert.deepEqual(cleared, []);
+});
+
+test('a knockout inside the 500 ms (opener refuses, no panel) keeps the toast and releases the hold', async () => {
+    resetAll();
+    // openOpsLogTerminal says true even when startMinigame refused: only currentMinigame tells
+    unlockTarget(terminal(), 'item', null, {});
+    await wait(650);
+    assert.equal(opened.length, 1, 'the opener was tried');
+    assert.deepEqual(dropped, [], 'the Access Granted toast is not dropped');
+    assert.deepEqual(cleared, [true], 'the hold is released at once');
+});
+
+test('a cancelled second step opens nothing and holds nothing', async () => {
+    resetAll();
+    const t = terminal();
+    unlockTarget(t, 'item', null, { secondStepCancelled: true });
+    await wait(650);
+    assert.equal(t.scenarioData.locked, true, 'still locked');
+    assert.deepEqual(opened, []);
+    assert.deepEqual(held, []);
+});

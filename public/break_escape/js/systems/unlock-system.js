@@ -1769,7 +1769,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                     if (serverResponse?.secondStepCancelled || (lockHasSecondStep(lockable) && !serverResponse?.success)) return;
                     playRfidUnlockSound();
                     unlockTarget(lockable, type, lockable.layer, serverResponse);
-                    window.gameAlert(`Door opened with ${cardName}`, 'success', 'Access Granted', 3000, { kind: 'feedback', immediate: true, itemId: lockItemId(lockable) });
+                    window.gameAlert(`${type === 'door' ? 'Door opened' : lockable.scenarioData?.type === 'ops_log_terminal' ? 'Terminal opened' : 'Opened'} with ${cardName}`, 'success', 'Access Granted', 3000, { kind: 'feedback', immediate: true, itemId: lockItemId(lockable) });
                 }).catch(error => {
                     console.error('RFID unlock failed:', error);
                     window.gameAlert('Access denied', 'error', doorRefusalTitle(lockable, 'Error'), lockedHintDuration(lockable, 3000, 'Access denied'));
@@ -2017,13 +2017,24 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
             // A locked log terminal (a badge reader's log panel) has no contents to open as a container:
             // once unlocked it opens its log, so the swipe and the open are one tap. A late yes
             // (autoOpen false) or a terminal on a PC desktop is left for the player to open.
-            if (autoOpen && !lockable.pcScreen && lockable.scenarioData.type === 'ops_log_terminal' && !lockable.scenarioData.contents) {
+            // Only on a real yes: a refusal the swipe path swallowed (undefined answer with a server
+            // to ask, or success:false) must not open the log onto that refusal. Locks disabled for
+            // testing answer undefined by design. A knocked-out player cannot open a panel.
+            const apiClient = window.ApiClient || window.APIClient;
+            const answeredYes = serverResponse?.success !== false && (!apiClient || !!serverResponse || method === 'disabled');
+            if (autoOpen && answeredYes && !window.playerIsKnockedOut?.() && !lockable.pcScreen && lockable.scenarioData.type === 'ops_log_terminal' && !lockable.scenarioData.contents) {
                 window.expectPanelWithin?.(4000);
                 setTimeout(() => {
                     // Something else took over in the meantime: leave it for the player
                     if (window.MinigameFramework?.currentMinigame) return;
-                    window.dropHeldUnlockFeedback?.(lockItemId(lockable));
-                    window.openOpsLogTerminal?.(lockable);
+                    // Drop the held toast only when the log really opened; a knockout in the 500 ms
+                    // window makes startMinigame refuse, and the toast then shows normally.
+                    const opened = window.openOpsLogTerminal?.(lockable);
+                    if (opened === true && window.MinigameFramework?.currentMinigame) {
+                        window.dropHeldUnlockFeedback?.(lockItemId(lockable));
+                    } else {
+                        window.clearExpectedPanel?.(); // nothing opened: release the held toast now, not after 4 s
+                    }
                 }, containerOpenDelayMs(lockable));
             }
             // Set new state for containers with contents
