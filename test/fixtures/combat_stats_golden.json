@@ -6532,6 +6532,11 @@
     "priya"
    ]
   },
+  "test_ops_locked_reader": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_ops_logs": {
    "fightDifficulty": "story",
    "hostile": {},
