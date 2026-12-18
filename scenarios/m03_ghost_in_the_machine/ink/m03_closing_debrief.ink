@@ -88,7 +88,10 @@ Agent HaX: There you are. Sit down before you fall down.
     #complete_task:zero_detection
     Agent HaX: First thing I checked: the guard never once saw you. That's a rare night's work.
 }
-{ guard_detection_count == 0 and guard_knocked_out:
+{ guard_told_safetynet and guard_knocked_out:
+    Agent HaX: You showed the guard your credentials, he agreed to help, and then you put him on the floor. He'll be telling that story for years.
+}
+{ guard_detection_count == 0 and guard_knocked_out and not guard_told_safetynet:
     Agent HaX: The guard never logged you. Mind you, he spent most of the night unconscious, so I'm not calling it stealth.
 }
 { guard_detection_count == 0 and not guard_knocked_out and (guard_told_safetynet or guard_bribed):
@@ -104,7 +107,7 @@ Agent HaX: There you are. Sit down before you fall down.
 }
 // Round 2: only for players who went into his corridor and still kept clear of him.
 { guard_detection_count == 0 and guard_challenged and not guard_knocked_out and not guard_told_safetynet and not guard_bribed:
-    Agent HaX: The guard stopped you once. He never caught you at a lock, but he'll remember your face.
+    Agent HaX: The guard stopped you. He never caught you at a lock, but he'll remember your face.
 }
 { guard_detection_count == 0 and exec_wing_entered and not exec_office_entered and not guard_knocked_out and not guard_told_safetynet and not guard_bribed and not guard_challenged:
     Agent HaX: The guard never saw you. Then again, you never gave him the chance.
@@ -216,7 +219,7 @@ Agent HaX: Whether she stays turned is anyone's guess.
 Agent HaX: In custody. Conspiracy, computer misuse, and they want St. Catherine's on the charge sheet.
 Agent HaX: Her lawyers are already calling it "market-driven research". It won't hold.
 { named_target_selection:
-    Agent HaX: Not with "target selection, ten thousand" on her own invoice. And you got her to call it consultancy on an open line.
+    Agent HaX: Not with "target selection, ten thousand" on her own invoice. And she called it consultancy to a SAFETYNET agent's face.
 }
 // D2-21: one owner per stance. "Pricing proves intent" stays with the phone call.
 // D3-15: no repeat of the line HaX has just said.
@@ -249,8 +252,8 @@ Agent HaX: We've got the evidence and the name either way. The Architect loses a
 * [She priced in how fast hospitals pay. She'd earned the file.]
     Agent HaX: Hard to argue. She'll wake up to a charge sheet.
     -> phase_2_discussion
-* [Unconscious, she tells us nothing. We kept the case, lost the network.]
-    Agent HaX: A trade, and you made it.
+* [She's in a guarded bed. Can we still charge her?]
+    Agent HaX: Yes. The case doesn't need her talking.
     -> phase_2_discussion
 
 === victoria_escaped ===
@@ -320,9 +323,9 @@ Agent HaX: We've got the case, and Sable's name is on the sale.
     }
 - danny_named_sites and next_site_sold:
     { victoria_fate == "recruited":
-        Agent HaX: Danny's nine hospitals get patched over the next month, as routine. The one that sold goes first, quietly.
+        Agent HaX: Danny's nine hospitals get patched over the next month, as routine. Whichever one sold goes first, quietly.
     - else:
-        Agent HaX: Danny's nine hospitals were rung after the sale. The one that sold is patched, and the buyer paid for a hole that's already shut.
+        Agent HaX: Danny's nine hospitals were rung after the sale. Whichever one sold is patched, and the buyer paid for a hole that's already shut.
     }
 - next_site_sold and (danny_ko or danny_fate == "ko"):
     { danny_scene_opened:
@@ -380,6 +383,9 @@ Agent HaX: We've got the case, and Sable's name is on the sale.
     }
     { victoria_fate == "escaped":
         Agent HaX: He thought she'd answer for it. He asked me this morning if she still would. I said "not yet".
+    }
+    { victoria_fate == "ko":
+        Agent HaX: He asked if she was going to wake up in a cell. I told him that's the plan.
     }
     -> danny_reply_protected
 }
@@ -493,7 +499,10 @@ Agent HaX: We've got the case, and Sable's name is on the sale.
 
 === danny_reply_ko ===
 #speaker:agent_0x99
-* {danny_fate == "ko" or danny_ko} [It was the only way to keep him safe.]
+* {danny_fate == "protected" and danny_ko} [He'd already taken the offer. I still hit him.]
+    Agent HaX: He had. Write that down as it happened.
+    -> final_assessment
+* {(danny_fate == "ko" or danny_ko) and danny_fate != "protected"} [It was the only way to keep him safe.]
     Agent HaX: It's one way. Write down why, before you forget.
     -> final_assessment
 * {danny_fate == "ko" or danny_ko} [I lost my temper.]
@@ -597,7 +606,11 @@ Agent HaX: {reception_badge_cloned or victoria_card_cloned or draft_seen or rost
 // Pass 5 (R1-3): no praise for a clean job when bystanders were knocked out.
 { handler_trust >= 50 and (receptionist_ko or guard_knocked_out or danny_ko or danny_fate == "ko" or zainab_ko or yusuf_ko or wh_staff_attacked or wh_staff_witnessed or receptionist_attacked):
     // D5-16: no "we'll need you soon" tails; the closing line says what's next.
-    Agent HaX: It got done. Not cleanly. Some people who never signed up for this will remember yesterday.
+    { danny_scene_opened or danny_fate != "":
+        Agent HaX: Terry Mott will remember it. So will whoever's waiting for Danny Foster to come home.
+    - else:
+        Agent HaX: Terry Mott will remember it.
+    }
 - else:
     // Pass 5 round 2: "saw the people in it" only for a player who met Danny.
     { handler_trust >= 60 and danny_fate != "":
@@ -637,7 +650,7 @@ Agent HaX: {reception_badge_cloned or victoria_card_cloned or draft_seen or rost
 
 === closing ===
 #speaker:agent_0x99
-Agent HaX: Next, we find where ENTROPY turns up. Go home and get some sleep.
+Agent HaX: Go home and get some sleep.
 // The conclusion aim's last task completes HERE, so bond_visualiser and the
 // credits come after the debrief, not over it.
 #complete_task:hear_debrief
