@@ -122,17 +122,29 @@ test('a second catch inside 60 s moves nothing; one after it counts; the third i
 });
 
 test('one catch never moves an NPC more than one stage: -35 to Cold (-55), a -70 action from 0 stops at -39, short of Cold', () => {
-    const a = setup({ saved: { ded_l_wrona_influence: -35 } });
-    a.dispatcher.emit('npc_caught_at_post:ded_l_wrona', { npcId: 'ded_l_wrona' });
-    assert.equal(inf(a, 'ded_l_wrona'), -55, 'Cool to Cold, no further');
-    assert.equal(a.g.ded_l_wrona_burned, false);
-    const b = setup({ saved: { ded_l_wrona_influence: -10 } });
-    b.dispatcher.emit('npc_caught_at_post:ded_l_wrona', { npcId: 'ded_l_wrona' });
-    assert.equal(inf(b, 'ded_l_wrona'), -30, 'a plain -20 is not clamped when it stays inside one stage');
+    const a = setup({ saved: { ded_l_quayle_influence: -35 } });
+    a.dispatcher.emit('npc_caught_at_post:ded_l_quayle', { npcId: 'ded_l_quayle' });
+    assert.equal(inf(a, 'ded_l_quayle'), -55, 'Cool to Cold, no further');
+    assert.equal(a.g.ded_l_quayle_burned, false);
+    const b = setup({ saved: { ded_l_quayle_influence: -10 } });
+    b.dispatcher.emit('npc_caught_at_post:ded_l_quayle', { npcId: 'ded_l_quayle' });
+    assert.equal(inf(b, 'ded_l_quayle'), -30, 'a plain -20 is not clamped when it stays inside one stage');
     // the clamp itself: a stronger action never passes a second boundary
     const c = setup();
     quiet(() => c.service.applyAction({ npc: 'ded_l_wrona', delta: -70, oneStage: true }, {}));
     assert.equal(inf(c, 'ded_l_wrona'), -39, 'Friendly stops at the last Cool value');
+});
+
+test('Wrona: standing at his post when he comes back costs nothing, a seen pick still does (owner, 18 Dec)', () => {
+    const t = setup();
+    t.dispatcher.emit('npc_caught_at_post:ded_l_wrona', { npcId: 'ded_l_wrona' });
+    assert.equal(inf(t, 'ded_l_wrona'), 0, 'the post catch is disabled in place');
+    assert.ok(!t.g.ded_l_wrona_caught_n, 'no catch counted');
+    t.dispatcher.emit('lockpick_used_in_view', { npcId: 'ded_l_wrona', lockable: {} });
+    assert.equal(inf(t, 'ded_l_wrona'), -20, 'the pick catch is untouched');
+    const o = setup();
+    o.dispatcher.emit('npc_caught_at_post:ded_l_oduya', { npcId: 'ded_l_oduya' });
+    assert.equal(inf(o, 'ded_l_oduya'), -20, 'the other four keep their post catch');
 });
 
 test('a reload inside the window keeps it: the saved caught_at still blocks a second catch', () => {
@@ -145,8 +157,8 @@ test('a reload inside the window keeps it: the saved caught_at still blocks a se
     assert.equal(again.g.ded_l_quayle_caught_n, 1);
 });
 
-test('the post catch prices the same, for all six owners including Siobhan', () => {
-    for (const s of ['menon', 'oduya', 'wrona', 'quayle', 'hargreaves', 'secretary']) {
+test('the post catch prices the same, for the five owners that keep it including Siobhan (Wrona\'s is disabled, tested above)', () => {
+    for (const s of ['menon', 'oduya', 'quayle', 'hargreaves', 'secretary']) {
         const t = setup();
         t.dispatcher.emit(`npc_caught_at_post:ded_l_${s}`, { npcId: `ded_l_${s}` });
         assert.equal(inf(t, `ded_l_${s}`), -20, s);

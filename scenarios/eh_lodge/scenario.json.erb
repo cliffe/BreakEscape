@@ -2196,6 +2196,19 @@
               "eventPattern": "npc_attacked:ded_l_wrona",
               "onceOnly": true,
               "bark": "You think I am one of them? Say what you mean, or say nothing."
+            },
+            {
+              "_comment": "Fresh-air trip cue (owner, 18 Dec): he says so as he leaves for the smokers' bench. Only the fresh_air need (a hunger trip stays silent on the way out). The engine emits npc_left_post once per real leave from the post. Appended last so mapping indices stay stable.",
+              "eventPattern": "npc_left_post:ded_l_wrona",
+              "condition": "data.need === \"fresh_air\"",
+              "cooldown": 0,
+              "bark": "I'm stepping out for some air."
+            },
+            {
+              "_comment": "Return cue: npc_returned_post carries no need, so a return from any trip (bench or snack) says it once. No global flag on purpose: a bark held behind an open minigame re-reads its own condition, and a self-clearing flag would drop it.",
+              "eventPattern": "npc_returned_post:ded_l_wrona",
+              "cooldown": 0,
+              "bark": "Right. Where was I?"
             }
           ]
         }
@@ -8082,6 +8095,7 @@ CREDITS
     "lodge_snacks_out": false,
     "lodge_taught_bags": false,
     "lodge_taught_devices": false,
+    "lodge_wrona_post_catch_on": false,
     "lodge_taught_raffle": false,
     "lodge_taught_vestry": false,
     "lodge_taught_office": false,
@@ -9801,7 +9815,8 @@ CREDITS
     },
     {
       "id": "t_lodge_catch_wrona_post", "on": "npc_caught_at_post:ded_l_wrona", "once": false,
-      "_why": "MCI G (plan 4.2): loitering at the owner's post until they come back to it is a deliberate catch, priced like the pick (-20, one per 60 s, two per evening, one stage). The owner's bark stays an eventMapping.",
+      "condition": "globalVars.lodge_wrona_post_catch_on === true",
+      "_why": "Disabled in place (owner, 18 Dec): standing near Wrona's bag as he comes back is not a wrong act, only a pick he can see costs influence (t_lodge_catch_wrona_pick). The condition names a global nothing sets, so the entry never fires; it stays so no list position or id moves. Menon, Oduya, Quayle and Hargreaves keep their post catch.",
       "actions": [ { "type": "influence", "npc": "ded_l_wrona", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
     },
     {
