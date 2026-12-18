@@ -1889,11 +1889,11 @@ ops_escrow_bed4 = [
               "sendTimedMessage": { "delay": 0, "deliverWhileTalking": true, "message": "Ninety seconds on Bed 2. Doyle's checking her by hand and can't find it. It's the pump. Get it off the network." }
             },
             {
-              "_comment": "S7 (G2d friction): first hint layer at the locked Boardroom keypad, once, before the code is found. Sets keypad_hint_pointed so HaX's hub gives the second layer (Kim's diary) on asking. Appended last (indexed).",
+              "_comment": "S7 (G2d friction): first hint layer at the locked Boardroom keypad, once, before the code is found. Sets keypad_nudge_sent so HaX's hub gives the second layer (Kim's diary) on asking. Appended last (indexed).",
               "eventPattern": "door_unlock_attempt",
-              "condition": "data.connectedRoom === 'conference_room' && !globalVars.found_boardroom_code && !globalVars.keypad_hint_pointed",
+              "condition": "data.connectedRoom === 'conference_room' && !globalVars.found_boardroom_code",
               "onceOnly": true,
-              "setGlobal": { "keypad_hint_pointed": true },
+              "setGlobal": { "keypad_nudge_sent": true },
               "sendTimedMessage": { "delay": 1500, "message": "The boardroom's on a keypad. Somebody senior will have the code written down. Ask me if you're stuck." }
             }
           ]
@@ -5472,7 +5472,7 @@ ops_escrow_bed4 = [
     "reeves_known": false,
     "val_accused": false,
     "found_boardroom_code": false,
-    "keypad_hint_pointed": false,
+    "keypad_nudge_sent": false,
     "ghost_affiliate_heard": false,
     "it_door_open": false,
     "player_was_ko": false,

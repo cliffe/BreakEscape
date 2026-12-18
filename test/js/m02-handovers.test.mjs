@@ -306,7 +306,7 @@ test('save from before the build: the once-only HaX mappings stay spent, the app
     m.restoreTriggeredEvents(save);
     // data that satisfies the appended mappings' conditions (item id for the badge pickup, value for the global change,
     // the keypad safe and its room for the first-look aim unlock)
-    const EVENT = { itemId: 'kim_countersigned_badge', value: true, objectType: 'safe', roomId: 'emergency_equipment_storage' };
+    const EVENT = { itemId: 'kim_countersigned_badge', value: true, objectType: 'safe', roomId: 'emergency_equipment_storage', connectedRoom: 'conference_room' };
     const norm = m._normalizeEventMappings(hax.eventMappings);
     // Globals: empty, except the ones a mapping's condition reads as positive terms
     // (`globalVars.x` or `globalVars.x === true`), set true for that mapping alone. The rule is

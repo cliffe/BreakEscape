@@ -222,9 +222,10 @@ test('HaX: keypad hint is two tiers, pointer first, plain second (S67)', () => {
     assert.ok(a >= 0 && b > a, 'keypad block sits before the cracker line');
     const block = advice.slice(a, b);
     // The pointer plays first in a game (the else arm, which also sets the flag); the plain line is the
-    // `{keypad_hint_pointed:` arm, so it only plays once the pointer has been given.
+    // `{keypad_hint_pointed or keypad_nudge_sent:` arm, so it only plays once the pointer has been given,
+    // by HaX's hub or by the S7 Boardroom keypad text (keypad_nudge_sent, a synced scenario global).
     const bl = block.split('\n').map(l => l.trim());
-    const arm = bl.indexOf('{keypad_hint_pointed:');
+    const arm = bl.indexOf('{keypad_hint_pointed or keypad_nudge_sent:');
     const els = bl.indexOf('- else:');
     const plain = bl.indexOf("Kim's desk diary has the keypad code.");
     const pointer = bl.indexOf("The boardroom's on a keypad. Somebody senior will have written the code down.");

@@ -16,7 +16,8 @@ VAR hint_vm_given = false
 VAR hint_encoding_given = false
 VAR hint_pin_given = false
 VAR pin_hint_narrowed = false
-VAR keypad_hint_pointed = false // Synced scenario global: the Boardroom keypad text (S7) sets it too
+VAR keypad_hint_pointed = false
+VAR keypad_nudge_sent = false // Synced scenario global: set by the S7 Boardroom keypad text (hint layer 1)
 VAR hint_ransom_given = false
 VAR lockpicking_guide_hint_given = false // Synced scenario global (set_global in request_lockpicking_guide); read by the timed offer's skipIfGlobal
 VAR ssh_guide_hint_given = false
@@ -1081,7 +1082,7 @@ That's the last decision tonight.
     Boardroom. The comms relay. That's the last step.
     #set_global:relay_pointer_moot:true
     {not found_boardroom_code:
-        {keypad_hint_pointed:
+        {keypad_hint_pointed or keypad_nudge_sent:
             Kim's desk diary has the keypad code.
         - else:
             ~ keypad_hint_pointed = true
