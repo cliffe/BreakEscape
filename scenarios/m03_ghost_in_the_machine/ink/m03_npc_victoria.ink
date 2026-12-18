@@ -41,6 +41,7 @@ VAR sterling_alerted = false // Synced scenario global
 VAR terry_to_sterling = false // Synced scenario global
 VAR sterling_clock_armed = false // Synced scenario global
 VAR sterling_gone = false // Synced scenario global
+VAR victoria_night_started = false // Synced scenario global: night confrontation has opened, so the car toast should not land on the window beat
 VAR guard_knocked_out = false // Synced scenario global
 // Pass 5 blind (B-11): synced. Has the player met the name Sable (briefing topic,
 // transaction log, distcc call)? Only then does the player say it to her face.
@@ -108,6 +109,8 @@ VAR cloner_deflection = ""
 }
 { night_confrontation_ready:
     // Reload resume: the story position is not saved; the opening choices set this synced global.
+    ~ victoria_night_started = true
+    #set_global:victoria_night_started:true
     { victoria_decision_reached:
         -> confrontation_decision
     }

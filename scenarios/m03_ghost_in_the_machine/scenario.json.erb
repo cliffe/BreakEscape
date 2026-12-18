@@ -1535,10 +1535,11 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               }
             },
             {
-              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.2: Sterling alerted after the four flags.",
+              "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.2: Sterling alerted after the four flags. M8: skip if the night confrontation has already opened; Sterling's own car line carries it.",
               "eventPattern": "global_variable_changed:sterling_alerted",
-              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_fate === ''",
+              "condition": "value === true && globalVars.night_confrontation_ready === true && globalVars.victoria_fate === '' && globalVars.victoria_night_started !== true",
               "onceOnly": true,
+              "setGlobal": { "car_warning_sent": true },
               "sendTimedMessage": {
                 "delay": 1500,
                 "message": "A car's pulled up at the front, engine running. She's about to leave. You've got eight minutes. Get to the conference room."
@@ -1666,10 +1667,11 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "sendTimedMessage": { "delay": 1200, "message": "Good, you're clear of him. He's given you one more chance." }
             },
             {
-              "_comment": "Round 2 (blind m03 leg 2, m3), appended last: the fourth flag landed after Sterling was already alerted, so her clock starts now (arm 2). Arm 1 (alert after the flags) is announced by the car text above, which now names the eight minutes; the two are disjoint on who came last. Delay 7 s clears the distcc flag text (4 s). Phone text, not voiced.",
+              "_comment": "Round 2 (blind m03 leg 2, m3), appended last: the fourth flag landed after Sterling was already alerted, so her clock starts now (arm 2). Arm 1 (alert after the flags) is announced by the car text above, which now names the eight minutes; the two are disjoint on who came last. Delay 7 s clears the distcc flag text (4 s). Phone text, not voiced. M8: skip if the night confrontation has already opened.",
               "eventPattern": "global_variable_changed:night_confrontation_ready",
-              "condition": "value === true && globalVars.sterling_alerted === true && globalVars.victoria_fate === '' && globalVars.debrief_played !== true",
+              "condition": "value === true && globalVars.sterling_alerted === true && globalVars.victoria_fate === '' && globalVars.debrief_played !== true && globalVars.victoria_night_started !== true",
               "onceOnly": true,
+              "setGlobal": { "car_warning_sent": true },
               "sendTimedMessage": { "delay": 7000, "message": "That's all four. And her car's out front with the engine running, and she's leaving in eight minutes. Get to the conference room." }
             },
             {
@@ -1692,6 +1694,34 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "value === 'left' && globalVars.danny_named_sites !== true && globalVars.next_site_sold !== true && globalVars.debrief_played !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 4500, "message": "He's not giving us the list tonight. That sale's still live." }
+            },
+            {
+              "_comment": "M8: if the clock is armed and the player has just settled Danny, send the eight-minute car text unless the confrontation has already opened. Mapping grammar cannot read the current room. Appended last.",
+              "eventPattern": "global_variable_changed:danny_fate",
+              "condition": "value !== '' && globalVars.sterling_clock_armed === true && globalVars.victoria_fate === '' && globalVars.victoria_night_started !== true && globalVars.car_warning_sent !== true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "message": "A car's pulled up at the front, engine running. She's about to leave. You've got eight minutes. Get to the conference room." }
+            },
+            {
+              "_comment": "M8: mark the car warning sent after the Danny-fate text, so a later wing entry does not repeat it.",
+              "eventPattern": "global_variable_changed:danny_fate",
+              "condition": "value !== '' && globalVars.sterling_clock_armed === true && globalVars.victoria_fate === '' && globalVars.victoria_night_started !== true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "setGlobal": { "car_warning_sent": true }
+            },
+            {
+              "_comment": "M8: same text when the player enters the executive wing with the clock armed and the warning still unsent.",
+              "eventPattern": "room_entered:executive_wing_hallway",
+              "condition": "globalVars.sterling_clock_armed === true && globalVars.victoria_fate === '' && globalVars.victoria_night_started !== true && globalVars.car_warning_sent !== true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "message": "A car's pulled up at the front, engine running. She's about to leave. You've got eight minutes. Get to the conference room." }
+            },
+            {
+              "_comment": "M8: mark the car warning sent after the wing-entry text.",
+              "eventPattern": "room_entered:executive_wing_hallway",
+              "condition": "globalVars.sterling_clock_armed === true && globalVars.victoria_fate === '' && globalVars.victoria_night_started !== true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "setGlobal": { "car_warning_sent": true }
             }
           ]
         },
@@ -2969,6 +2999,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     "sterling_time_short": false,
     "next_site_sold": false,
     "sites_phoned": false,
-    "bag_seen": false
+    "bag_seen": false,
+    "victoria_night_started": false,
+    "car_warning_sent": false
   }
 }
