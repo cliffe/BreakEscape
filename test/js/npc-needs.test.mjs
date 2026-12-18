@@ -135,6 +135,37 @@ test('interest: a dropped tagged item is collected and used at an accepting PC',
     assert.ok(!sys.getLog().some(e => e.npc === 'clerk' && e.item));
 });
 
+// EH lodge, Menon's clicker: a plain carried item is filed (consumeHeld) only once the target's
+// useSeconds dwell has run, never on arrival, and the console names the item and the target
+test('a carried item is filed after the useSeconds dwell, with a "filed" console line', () => {
+    const cfg = curiousCfg();
+    const w = makeWorld(cfg);
+    const sys = new NPCNeedsSystem(w.world, { seed: 3, manualClock: true });
+    w.attach(sys);
+    sys.registerAll();
+    sys.step(60000);
+    w.objs.push({ id: 'dropped_thing', x: 160, y: 160, roomId: 'office', pickable: true, needsTag: 'found_item' });
+    const lines = [];
+    const orig = console.log;
+    console.log = (...a) => { lines.push(a.join(' ')); };
+    let pickedAt = null;
+    let filedAt = null;
+    try {
+        for (let i = 0; i < 240 && filedAt === null; i++) {
+            sys.step(NEEDS_TICK_MS);
+            if (pickedAt === null && sys.getLog().some(e => e.npc === 'finder' && e.ev === 'picked_up')) pickedAt = sys.clockMs;
+            if (w.calls.consumed.length) filedAt = sys.clockMs;
+        }
+    } finally {
+        console.log = orig;
+    }
+    assert.ok(pickedAt !== null, 'picked up');
+    assert.ok(filedAt !== null, 'filed');
+    assert.ok(filedAt - pickedAt >= 15000, `filed ${filedAt - pickedAt} ms after pick-up, before the 15 s dwell`);
+    assert.deepEqual(w.calls.consumed, [{ npcId: 'finder', itemId: 'dropped_thing' }]);
+    assert.ok(lines.includes('[needs] finder filed dropped_thing into finder_pc'), `console: ${lines.join(' | ')}`);
+});
+
 test('two NPCs using the same object deliver their own payloads; the object holds none', () => {
     const cfg = office({
         npcs: {
