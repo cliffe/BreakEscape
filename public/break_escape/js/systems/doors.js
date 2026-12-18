@@ -1074,6 +1074,9 @@ async function handleDoorInteraction(doorSprite) {
     const player = window.player;
     if (!player) return;
     window.noteInteractionSource?.(doorSprite); // the info label latches off what a minigame opens from
+    // The move-request count at this tap or E press: a walk through a gate this action opens (below)
+    // runs only if he has made no newer move since, however long the far room or the server took
+    const walkToken = window.gateWalkToken?.();
 
     const distance = Phaser.Math.Distance.Between(
         player.x, player.y,
@@ -1188,14 +1191,18 @@ async function handleDoorInteraction(doorSprite) {
             // Outside its live window the gate is an ordinary door from outside too. The room
             // behind it may never have loaded or been unlocked for him, so make it exist first
             // and open the gate only then (a refusal leaves it shut: no walking into empty space)
-            await enterThroughInertGate(gateGroup, gateHintSource(props, gateGroup));
+            // The gate is open for him only when the room now exists: walk him through it, as an
+            // exit tap does. A refusal leaves it shut and he stays where he is.
+            if (await enterThroughInertGate(gateGroup, gateHintSource(props, gateGroup))) {
+                window.walkThroughOpenedGate?.(doorSprite, walkToken);
+            }
             return;
         }
         if (outcome === 'exit' || outcome === 'leave') {
             // One tap, one crossing: the gate is open for him now, so walk him on through it
             // (core/game.js). Without this the tap only opened the door, the hold ran out while
             // he stood there, and the next tap just opened it again (eh_lodge porch, 17 Dec).
-            window.walkThroughOpenedGate?.(doorSprite);
+            window.walkThroughOpenedGate?.(doorSprite, walkToken);
             return;
         }
         // Clone-as-entry: a held credential satisfying the locked room's `requires`
@@ -1246,13 +1253,19 @@ async function handleDoorInteraction(doorSprite) {
             // The door release sounds from playerOpen (door-gates.js), once, for an RFID door
             if (window.doorGates?.playerOpen?.(connectedRoom)) {
                 window.gameAlert?.('Access granted: cloned staff badge accepted.', 'success', 'Door', 3000);
+                // He has the badge and the gate is held open for him: walk him through
+                window.walkThroughOpenedGate?.(doorSprite, walkToken);
             }
             return;
         }
         // The gate is open and the player may pass (staff holding it, hi-vis on): the
         // way is clear, so there is nothing to refuse (playtest E2). The credential
         // case is answered above (it goes through the server).
-        if (outcome === 'pass') return;
+        if (outcome === 'pass') {
+            // E at an open gate, or a far tap's arrival: walk him on through it
+            window.walkThroughOpenedGate?.(doorSprite, walkToken);
+            return;
+        }
         refuseAtGate(props, gateGroup);
         return;
     }

@@ -21,6 +21,15 @@ export let player = null;
 export let targetPoint = null;
 export let isMoving = false;
 export let lastPlayerPosition = { x: 0, y: 0 };
+// Counts the player's own move requests (a tap, a hold, a stop, the arrow keys): a walk a door's tap
+// queued for later (gate-walk-through.js) is dropped when this has moved on since the tap
+let moveSerial = 0;
+let lastMoveTarget = null;
+export function getMoveSerial() { return moveSerial; }
+/** A click-to-move walk to this point (within 2 px) is already under way. */
+export function isWalkingTo(x, y) {
+    return !!isMoving && !!lastMoveTarget && Math.hypot(lastMoveTarget.x - x, lastMoveTarget.y - y) <= 2;
+}
 let gameRef = null;
 
 // Keyboard input state
@@ -788,6 +797,7 @@ function drawPathDebug(fromX, fromY, smoothed, raw) {
 
 export function movePlayerToPoint(x, y, opts = null) {
     const replan = !!opts?.replan; // a stalled direct walk going through the grid once (R1 m4)
+    if (!replan) { moveSerial++; lastMoveTarget = { x, y }; }
     if (!replan) window.seating?.onMoveIntent(); // a static chair: hop off first
     playerLosOpts = opts?.avoidNpcs ? { avoidNpcs: true } : null;
     directWalk = { armed: false, hist: [], replanned: replan };
@@ -938,6 +948,7 @@ export function startHoldWalk() {
  * cannot carry him into another room while he chooses.
  */
 export function stopClickToMove() {
+    moveSerial++; lastMoveTarget = null;
     isMoving = false;
     targetPoint = null;
     playerPath = [];
@@ -993,6 +1004,7 @@ function updateHoldWalk() {
     playerFollowingPath = false;
     playerFinalGoal = null;
     ++playerPathRequestId; // discard any pending EasyStar callback from the initial click
+    moveSerial++; lastMoveTarget = null; // a held button steers him now
     directWalk.armed = false;
     targetPoint = { x: worldX, y: worldY };
     isMoving = true;
@@ -1004,6 +1016,7 @@ function updateHoldWalk() {
 // Exposed globally so teleport handlers (collision.js) can cancel in-flight paths
 // without creating a circular import.
 window.cancelClickToMove = () => {
+    moveSerial++; lastMoveTarget = null;
     playerPath          = [];
     playerPathIndex     = 0;
     playerFollowingPath = false;
@@ -1131,6 +1144,7 @@ export function updatePlayerMovement() {
 
     // Handle keyboard movement (takes priority over mouse movement)
     if (isKeyboardMoving) {
+        moveSerial++; // the arrow keys are a newer move request than any tap
         window.seating?.onMoveIntent(); // a static chair: hop off first
         updatePlayerKeyboardMovement();
     } else if (window.seating?.drivesPlayer?.()) {
