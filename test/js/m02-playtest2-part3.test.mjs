@@ -117,7 +117,7 @@ const HAS = [
     ["S56 other way", "H", "Then the other way. There's a sealed case behind the rack in the server room. Not hospital kit, no key for it anywhere."],
     ["S56 try it", "H", "Then try it."],
     ["S56 hub choice (gate)", "H", "+ {flag_database_submitted and not offline_keys_recovered and not ransom_decision_made} [I need the offline backup keys]"],
-    ["S57", "H", "No code on file. There's a PIN cracker in a sealed case behind the server rack. Pick its latch and take it to Val's safe."],
+    ["S57", "H", "No code on file. There's a PIN cracker behind the server rack. Pick its latch and take it to the safe in Val's office."],
     ["S58 choice", "H", "[How many flags am I after?]"],
     ["S58 flags", "H", "Four flags on that box. One is in its public files, no login needed. Gary's login gets the next."],
     ["S58 flags 2", "H", "The last two are Ghost's own logs, and only root can read them."],
