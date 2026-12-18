@@ -1,0 +1,38 @@
+{
+ "imports": {
+  "m02_completed": true,
+  "m02_ghost_deal_accepted": true,
+  "m02_ghost_keys_used": false,
+  "m02_exposed_hospital": true
+ },
+ "steps": [
+  {
+   "note": "Fix round 5: void deal with the hospital exposed. Exposing the hospital does not make the deal live without Ghost's keys, so Ghost still sells and does not say 'You kept your word.'"
+  },
+  {
+   "talk": "ghost",
+   "knot": "ghost_call",
+   "picks": [
+    "Sell it, then",
+    "Understood"
+   ]
+  },
+  {
+   "said": [
+    "You said yes to my keys and never used them. So we owe each other nothing.",
+    "Then watch. None of the five buyers knows you're in the bunker."
+   ],
+   "notSaid": [
+    "You kept your word.",
+    "I didn't keep it.",
+    "We said we'd be watching."
+   ]
+  },
+  {
+   "expect": {
+    "ghost_call_done": true,
+    "ghost_sale": "bait"
+   }
+  }
+ ]
+}

@@ -2403,18 +2403,9 @@
           "routeFacts": ["lodge_oduya_b", "lodge_oduya_o"],
           "contents": [
             {
-              "type": "text_file",
-              "id": "lodge_q_trace",
-              "name": "Printout of the trace",
-              "takeable": true,
-              "readable": true,
-              "text": "Delphine's trace sheet for the sale notices: the headers copied out, the sender's line left blank.",
-              "observations": "Her trace sheet. She wants it back with the sender found."
-            },
-            {
               "type": "notes",
               "id": "lodge_item_54",
-              "name": "Trace printout",
+              "name": "Relay trace notes",
               "takeable": true,
               "readable": true,
               "text": "A trace of the sale notices sent in Delphine Oduya's name: set up from a login on the Society's forum, then relayed through the lodge's own mail."
@@ -10137,7 +10128,13 @@ CREDITS
     { "id": "pq_last_bell_t", "startOnGlobal": "eh_briefing_done", "delayMs": 3600000, "condition": "globalVars.pq_finale !== true", "setGlobal": { "pq_last_bell": true } },
     { "id": "lodge_desk_wary_t1", "startOnGlobal": "lodge_desk_wary_1", "cancelOnGlobal": "lodge_desk_wary_2", "delayMs": 45000, "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
     { "id": "lodge_desk_wary_t2", "startOnGlobal": "lodge_desk_wary_2", "cancelOnGlobal": "lodge_desk_wary_3", "delayMs": 45000, "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
-    { "id": "lodge_desk_wary_t3", "startOnGlobal": "lodge_desk_wary_3", "delayMs": 45000, "cancelOnGlobal": "lodge_desk_wary_4", "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] }<% if cp_fed %>,
+    { "id": "lodge_desk_wary_t3", "startOnGlobal": "lodge_desk_wary_3", "delayMs": 45000, "cancelOnGlobal": "lodge_desk_wary_4", "condition": "globalVars.lodge_desk_wary === true", "actions": [ { "type": "set_global", "key": "lodge_desk_wary", "value": false } ] },
+    <%# Oduya's trace notes (quest item lodge_q_trace): the player's own read of her trace post sets se_intel_oduya_trace (grantFact); 1 s later the notes reach the inventory and the hint shows. The quest step ticks on the same read. %>
+    { "id": "lodge_trace_print_t", "startOnGlobal": "se_intel_oduya_trace", "delayMs": 1000, "actions": [
+        { "type": "give_item", "item": { "type": "text_file", "id": "lodge_q_trace", "name": "Printout of the trace", "takeable": true, "readable": true, "text": "Delphine's trace sheet for the sale notices: the headers copied out, the sender's line left blank.", "observations": "Her trace sheet. She wants it back with the sender found." } }
+      ,
+        { "type": "hint", "title": "The trace", "message": "You print the trace." }
+      ] }<% if cp_fed %>,
     <%# The fed cutscene's clocks (CULT_PENALTY §3; LODGE_REDRESS_PLAN rev 6 "framing and timing"), all from lodge_fed_below. The rise is held 6 s
         so the player sees Dagon before the chat covers the room. The 45 s fallback ends LOST only if the chat never opened (the fed knot's first
         line sets lodge_fed_chat_open, and the fallback is cancelled by it, so it cannot cut a voiced chat off); the backstop runs from lodge_fed_chat_open
