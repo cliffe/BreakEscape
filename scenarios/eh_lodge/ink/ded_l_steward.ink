@@ -377,7 +377,7 @@ Gwen Pryce: Leave it out by her office, would you? She'll want it.
     -> hub.topics
 }
 Gwen Pryce: You've had a look? Go on, then.
-Narrator: You tell Gwen what the cloakroom card mail said. #quest:ded_l_steward
+Narrator: You tell Gwen what the office mail about the card system said. #quest:ded_l_steward
 { pq_ded_l_steward_refused != "":
     -> gwen_quest_refused
 }
@@ -389,7 +389,7 @@ Gwen Pryce: Ta, love. I've unlocked the cloakroom for you. Look through the coat
 - pq_ded_l_steward_refused == "steps":
     Gwen Pryce: You've not had a proper look yet, love. The desk machine, when you've a minute.
 - else:
-    Narrator: Nothing happens. Try again in a moment.
+    Narrator: That didn't go through. Try again in a moment.
 }
 -> hub.topics
 

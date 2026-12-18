@@ -254,7 +254,7 @@ Kwame Mensah: Lost property's yours to go through. And ask me who went out at th
 - pq_ded_l_barman_refused == "steps":
     Kwame Mensah: Still locked. It's the admin screen that beats me. Come back when it opens.
 - else:
-    Narrator: Nothing happens. Try again in a moment.
+    Narrator: That didn't go through. Try again in a moment.
 }
 -> hub.topics
 

@@ -255,7 +255,7 @@ Delphine Oduya: And the bar is warm. Never underestimate a warm bar on this coas
 -> oduya_show_grant
 
 === oduya_show_grant ===
-Narrator: She turned her phone around. The forum, a long list of threads, mostly about old books.
+Narrator: She turns her phone around: the forum, a long list of threads, mostly about old books.
 ~ se_intel_lodge_oduya_online = true
 Delphine Oduya: I read it far more than I post. Ravi keeps the accounts, and I keep losing patience with them.
 -> oduya_push_close
@@ -376,7 +376,7 @@ Narrator: You hold it, but a step is still open. The casebook's Quests page show
     -> hub.topics
 }
 Delphine Oduya: You found who's posting in my name? Show me.
-Narrator: Give Delphine the trace? If she is in the circle, this helps the rite.
+Narrator: Give Delphine the trace? If she's in the circle, this helps the rite.
 + [Not yet.] -> hub.topics
 + [Give her the trace.] -> oduya_give
 
@@ -399,7 +399,7 @@ Delphine Oduya: My briefcase is open, on the bar stool. There's a note in it abo
 - pq_ded_l_oduya_refused == "item not held":
     Delphine Oduya: Where's the trace? Come back when you've got it.
 - else:
-    Narrator: Nothing happens. Try again in a moment.
+    Narrator: That didn't go through. Try again in a moment.
 }
 -> hub.topics
 

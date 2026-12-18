@@ -145,7 +145,7 @@ test('B1: a granted push from 0 leaves Friendly (-10): no Cool line, and the cos
         assert.equal(r.v(`ded_l_${s}_influence`), -10, `${s} ${k}`);
         assert.equal(r.v('lodge_nar_cool'), false, `${s} ${k}: no Cool beat`);
         assert.ok(r.text.includes('It worked, but it cost you some goodwill'), `${s} ${k}: cost note`);
-        const grant = r.text.search(/#grant_fact|Narrator: She (turned out|tipped out)|Mei Lin Hargreaves: (Ravi's DeepOne|I asked Ravi who moderates)|I post as myself/);
+        const grant = r.text.search(/#grant_fact|Narrator: She (turns out|tips out)|Mei Lin Hargreaves: (Ravi's DeepOne|I asked Ravi who moderates)|I post as myself/);
         assert.ok(grant >= 0 && grant < r.text.indexOf('It worked, but it cost you'), `${s} ${k}: information first`);
     }
 });

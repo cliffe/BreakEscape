@@ -265,7 +265,7 @@ Mei Lin Hargreaves: I took a photo. Then I ran. Very scholarly of me. #delivery:
 -> hargreaves_show_grant
 
 === hargreaves_show_grant ===
-Narrator: She tipped out her folder and let you look through it. #grant_fact:lodge_hargreaves_b
+Narrator: She tips out her folder and lets you look through it. #grant_fact:lodge_hargreaves_b
 ~ se_intel_lodge_hargreaves_have_1 = true
 ~ se_intel_lodge_hargreaves_b = true
 Mei Lin Hargreaves: That's the lot.
@@ -385,7 +385,7 @@ Narrator: You hold it, but a step is still open. The casebook's Quests page show
     Mei Lin Hargreaves: You already found it! I've got it back now. Thank you, truly.
     -> hub.topics
 }
-Narrator: Give Mei Lin her phone? If she is in the circle, this helps the rite.
+Narrator: Give Mei Lin her phone? If she's in the circle, this helps the rite.
 + [Not yet.] -> hub.topics
 + [Give her the phone.] -> hargreaves_give
 
@@ -408,7 +408,7 @@ Mei Lin Hargreaves: I've unlocked my tote, by the library desk. There's a spare 
 - pq_ded_l_hargreaves_refused == "item not held":
     Mei Lin Hargreaves: Where is it? Come back when you've actually got my phone.
 - else:
-    Narrator: Nothing happens. Try again in a moment.
+    Narrator: That didn't go through. Try again in a moment.
 }
 -> hub.topics
 

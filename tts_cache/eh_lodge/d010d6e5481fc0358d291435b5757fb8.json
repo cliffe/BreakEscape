@@ -1,0 +1,13 @@
+{
+  "key": "d010d6e5481fc0358d291435b5757fb8",
+  "npc": "ded_l_handler",
+  "text": "Nobody's badge was used. The sensor only saw the door move, and the bell rang with it. That's what you're there to find out.",
+  "voice": "Charon",
+  "style": "Intelligence handler on a secure line. A deep, low-octave, deadpan American voice: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh_lodge",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T08:54:37Z"
+}

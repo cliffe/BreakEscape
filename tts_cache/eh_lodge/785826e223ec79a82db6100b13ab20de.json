@@ -1,0 +1,13 @@
+{
+  "key": "785826e223ec79a82db6100b13ab20de",
+  "npc": "ded_l_handler",
+  "text": "Members will ask for errands. Do one, and their file fills in. Do it for a cultist, and you've helped the rite.",
+  "voice": "Charon",
+  "style": "Intelligence handler on a secure line. A deep, low-octave, deadpan American voice: dry, gloomy and wry, unhurried, with a hint of dread. Speak with a consistent American accent throughout; do not shift to any other accent.",
+  "language": "en-US",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh_lodge",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T08:54:51Z"
+}

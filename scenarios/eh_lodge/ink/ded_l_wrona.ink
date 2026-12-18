@@ -377,12 +377,12 @@ Narrator: You hold it, but a step is still open. The casebook's Quests page show
     -> hub.topics
 }
 Tomasz Wrona: You are into the tablet? Show me.
-Narrator: Give Tomasz the tide table? If he is in the circle, this helps the rite.
+Narrator: Give Tomasz his tablet? If he's in the circle, this helps the rite.
 + [Not yet.] -> hub.topics
 + [Give him the tide table.] -> wrona_give
 
 === wrona_give ===
-Narrator: You hand him the tide table. #quest:ded_l_wrona
+Narrator: You hand him the tablet, tonight's tide on the screen. #quest:ded_l_wrona
 { pq_ded_l_wrona_refused != "":
     -> wrona_quest_refused
 }
@@ -401,7 +401,7 @@ Tomasz Wrona: Take my old harbour lamp. When you go below, the sea door by the t
 - pq_ded_l_wrona_refused == "item not held":
     Tomasz Wrona: Where is the tide table? Come back when you have it.
 - else:
-    Narrator: Nothing happens. Try again in a moment.
+    Narrator: That didn't go through. Try again in a moment.
 }
 -> hub.topics
 
