@@ -1,0 +1,13 @@
+{
+  "key": "948b370e969af5b1b0874ddb46f9cc3f",
+  "npc": "narrator",
+  "text": "Her badge isn't in the cloner yet. To copy it, come back and step up to the whiteboard.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T10:11:31Z"
+}
