@@ -744,7 +744,8 @@ function damageNPC(npcId, amount) {
 
 /**
  * A hit that took a boss below one or more of its phase thresholds (never a KO hit): for each phase entered, in order,
- * install its numbers, call off what the old phase had running and start the beat (npcCombat.phaseCrossed), then
+ * install its numbers, call off a ring wind-up, let a committed melee swing resolve with the stats it started with, and
+ * start the beat now or, for that swing, when it resolves, after any earned stagger (npcCombat.phaseCrossed), then
  * announce it with `npc_phase:<id>` and `npc_phase:<id>:<n>`. The punch path reads takeCrossing(npcId) afterwards.
  */
 function crossPhases(npcId, state, oldHP) {
