@@ -709,7 +709,7 @@ export class RFIDMinigame extends MinigameScene {
             // Start attack
             this.attackManager.startDarksideAttack(uid, (progressData) => {
                 this.ui.updateAttackProgress(progressData);
-            }, protocol).then((result) => {
+            }, protocol, cardData).then((result) => {
                 // Update card data with found keys
                 cardData.rfid_data.sectors = result.foundKeys;
 

@@ -115,7 +115,7 @@ test('tallyRings: waves pair to wind-ups; hits and blocks are taken, stepped mis
 });
 
 test('ring-avoiding policies: read styles step out, mash styles stay in', () => {
-  for (const p of ['read', 'read-human', 'guess-early', 'read-punch']) assert.equal(H.ringAvoiding(p), true, p);
+  for (const p of ['read', 'read-human', 'guess-early', 'read-punch', 'careful', 'mixed']) assert.equal(H.ringAvoiding(p), true, p);
   for (const p of ['mash', 'mash-approach', 'stand']) assert.equal(H.ringAvoiding(p), false, p);
 });
 

@@ -42,7 +42,7 @@ function makeScene() {
 }
 
 /** One swing from a tall NPC `above` px above the player's y, with the guard raised through the real faceNearestHostile. */
-function swing({ above, reachDy }) {
+function swing({ above, reachDy, parry = false }) {
     const scene = makeScene();
     const combat = new NPCCombat(scene);
     const listeners = new Set();
@@ -77,7 +77,7 @@ function swing({ above, reachDy }) {
     pc.nearestHostile = () => sprite;
     assert.equal(pc.faceNearestHostile(80), true);
     const faced = window.player.lastDirection;
-    window.playerCombat = { isBlocking: true, addStrain() {}, showBlockedHit() {}, consumeParry: () => false };
+    window.playerCombat = { isBlocking: true, addStrain() {}, showBlockedHit() {}, consumeParry: () => parry };
 
     combat.performAttack('n', sprite, state);
     scene.tick(600);
@@ -99,4 +99,12 @@ test('control: an 80 px NPC (reachDy 0) above the player is faced up and blocked
     const { dmg, faced } = swing({ above: 10, reachDy: 0 });
     assert.equal(faced, 'up');
     assert.ok(dmg[0] < 20, `blocked, got ${dmg[0]}`);
+});
+
+test('a parry from a tall NPC 6-13 px above the player: the press is consumed and no damage lands', () => {
+    for (const above of [6, 9, 13]) {
+        const { dmg, faced } = swing({ above, reachDy: 25, parry: true });
+        assert.equal(faced, 'down', `${above} px above, reachDy 25: the player turns toward the centre`);
+        assert.deepEqual(dmg, [], `${above} px above: a parry takes no damage at all, got ${dmg}`);
+    }
 });
