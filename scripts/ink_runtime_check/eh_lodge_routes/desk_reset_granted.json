@@ -2,7 +2,7 @@
  {"note": "vishing call: reset as Professor Quayle, form answered right, the reset is read out and the option is gone"},
  {"answer": {"helpdesk": "granted"}},
  {"talk": "secretary_line", "knot": "desk_call", "picks": ["Password reset, as Professor Quayle", "Wait while she checks"]},
- {"said": ["The new password is on the form"]},
+ {"said": ["Here's the temporary password"]},
  {"expect": {"lodge_reset_burned": false, "helpdesk_lodge_desk_result": "granted"}},
  {"maxRun": 9}
 ]}

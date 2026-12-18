@@ -105,7 +105,7 @@ What is it you need, this hour, on a Members' Night?
 // The vishing pretext: the caller is the account holder, so the desk asks the two recovery questions.
 // The form opens after this line; its result is read in reset_verdict. A wrong answer burns the route.
 ~ helpdesk_lodge_desk_result = ""
-Professor Quayle? Right. I'll need two details from your record before I reset anything. Fill in the form. #helpdesk_request:lodge_desk
+Professor Quayle? Right. I'll need two details from your record before I reset anything. Go on. #helpdesk_request:lodge_desk
 + [(Wait while she checks.)]
     -> reset_verdict
 
@@ -113,10 +113,10 @@ Professor Quayle? Right. I'll need two details from your record before I reset a
 // lint: call-knot
 {
 - helpdesk_lodge_desk_result == "granted":
-    Done. The new password is on the form. Change it when you sign in. Night, now. #exit_conversation
+    Done. Here's the temporary password. Change it when you sign in. Night, now. #exit_conversation
     -> DONE
 - helpdesk_lodge_desk_result == "refused" or helpdesk_lodge_desk_result == "blocked":
-    That doesn't match our records. I won't reset anything over the phone on that. I'm noting this call. #set_global:lodge_reset_burned:true #exit_conversation
+    That doesn't match our records. I'm not resetting anything, and I'm noting this call. #set_global:lodge_reset_burned:true #exit_conversation
     -> DONE
 - else:
     No bother. Ring back when you have them to hand.
