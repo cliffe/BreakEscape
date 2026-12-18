@@ -447,6 +447,7 @@ test('entryGrace is not applied to a guard without it (old behaviour: challenge 
 });
 
 // ---- A reload mid-chat (resumeEvent): the chat a sighting opened is cut off by the unload ----
+const openChat = (id = 'guard') => { window.MinigameFramework.currentMinigame = { npcId: id }; };
 function fakeStorage() {
     const m = new Map();
     return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), _m: m };
@@ -459,7 +460,9 @@ test('reload mid-chat: the resumeEvent is emitted once, at once, instead of a fr
     inView();
     assert.deepEqual(first.watcher.update(1000, { force: true }), ['guard']);
     assert.equal(first.emitted[0].name, 'player_spotted:guard');
-    assert.equal(store._m.size, 1, 'a marker is kept while his chat is open');
+    assert.equal(store._m.size, 0, 'no marker yet: his chat has not opened');
+    openChat(); first.watcher.update(1500, { force: true });
+    assert.equal(store._m.size, 1, 'a marker is kept once his chat is open');
     // reload: a new page, a new watcher, the chat never closed
     const second = setup({ resumeEvent: 'player_resumed:guard', cooldown: 20000 });
     inView();
@@ -474,26 +477,13 @@ test('reload mid-chat: the resumeEvent is emitted once, at once, instead of a fr
     delete window.sessionStorage;
 });
 
-test('reload mid-chat without a resumeEvent: no event, but no fresh sighting until the cooldown has passed', () => {
-    const store = fakeStorage();
-    window.sessionStorage = store;
-    const first = setup({ cooldown: 20000 });
-    inView(); first.watcher.update(1000, { force: true });
-    const second = setup({ cooldown: 20000 });
-    inView();
-    assert.deepEqual(second.watcher.update(5000, { force: true }), []);
-    assert.deepEqual(second.watcher.update(20000, { force: true }), [], 'inside the cooldown from the load');
-    outOfView(); second.watcher.update(21000, { force: true });
-    inView();
-    assert.deepEqual(second.watcher.update(26000, { force: true }), ['guard'], 'after it: a normal sighting');
-    delete window.sessionStorage;
-});
-
 test('a chat that closed leaves no marker: the next load starts with a normal sighting', () => {
     const store = fakeStorage();
     window.sessionStorage = store;
     const first = setup({ resumeEvent: 'player_resumed:guard' });
     inView(); first.watcher.update(1000, { force: true });
+    openChat(); first.watcher.update(1500, { force: true });
+    assert.equal(store._m.size, 1);
     first.watcher.noteConversationClosed('guard', 2000);
     assert.equal(store._m.size, 0);
     const second = setup({ resumeEvent: 'player_resumed:guard' });
@@ -508,8 +498,10 @@ test('the marker is used once: a second reload with no chat open in between is a
     window.sessionStorage = store;
     const a = setup({ resumeEvent: 'player_resumed:guard', cooldown: 0 });
     inView(); a.watcher.update(1000, { force: true });
+    openChat(); a.watcher.update(1500, { force: true });
     const b = setup({ resumeEvent: 'player_resumed:guard', cooldown: 0 });
-    inView(); b.watcher.update(2000, { force: true });          // resumed (and re-marked: its chat is open)
+    inView(); b.watcher.update(2000, { force: true });          // resumed
+    openChat(); b.watcher.update(2200, { force: true });        // its chat opens again: re-marked
     b.watcher.noteConversationClosed('guard', 2500);            // the player closed it
     const c = setup({ resumeEvent: 'player_resumed:guard', cooldown: 0 });
     inView();
@@ -524,4 +516,226 @@ test('without storage nothing breaks and nothing resumes', () => {
     inView();
     assert.deepEqual(watcher.update(1000, { force: true }), ['guard']);
     assert.equal(emitted[0].name, 'player_spotted:guard');
+});
+
+// ---- Round 4: the marker is opt-in, written only once the chat opened, kept until delivered ----
+const RESUME = { resumeEvent: 'player_resumed:guard', cooldown: 20000 };
+
+test('R4 a sighting with no chat, then a reload, fires no resumeEvent and suppresses no sighting', () => {
+    const store = fakeStorage();
+    window.sessionStorage = store;
+    const first = setup(RESUME);
+    inView();
+    assert.deepEqual(first.watcher.update(1000, { force: true }), ['guard']);   // the mapping opened nothing
+    first.watcher.update(3000, { force: true });
+    assert.equal(store._m.size, 0, 'no chat opened: no marker');
+    const second = setup(RESUME);
+    inView();
+    assert.deepEqual(second.watcher.update(5000, { force: true }), ['guard']);
+    assert.equal(second.emitted.length, 1);
+    assert.equal(second.emitted[0].name, 'player_spotted:guard', 'a normal sighting, not a resume');
+    delete window.sessionStorage;
+});
+
+test('R4 an NPC without resumeEvent writes no marker and re-challenges after a reload as before', () => {
+    const store = fakeStorage();
+    window.sessionStorage = store;
+    const first = setup({ cooldown: 20000 });
+    inView(); first.watcher.update(1000, { force: true });
+    openChat(); first.watcher.update(1500, { force: true });
+    assert.equal(store._m.size, 0, 'not opted in: nothing stored');
+    const second = setup({ cooldown: 20000 });
+    inView();
+    assert.deepEqual(second.watcher.update(5000, { force: true }), ['guard'], 'a fresh sighting at once');
+    assert.equal(second.emitted[0].name, 'player_spotted:guard');
+    delete window.sessionStorage;
+});
+
+test('R4 a marker for an NPC that did not opt in is not honoured', () => {
+    const store = fakeStorage();
+    window.sessionStorage = store;
+    const a = setup(RESUME);
+    inView(); a.watcher.update(1000, { force: true });
+    openChat(); a.watcher.update(1500, { force: true });
+    const b = setup({ cooldown: 20000 });            // same id, but this scenario has no resumeEvent
+    inView();
+    assert.deepEqual(b.watcher.update(5000, { force: true }), ['guard']);
+    assert.equal(b.emitted[0].name, 'player_spotted:guard');
+    delete window.sessionStorage;
+});
+
+test('R4 the marker survives until delivery: a late-registered NPC still resumes, and a second reload keeps it', () => {
+    const store = fakeStorage();
+    window.sessionStorage = store;
+    const a = setup(RESUME);
+    inView(); a.watcher.update(1000, { force: true });
+    openChat(); a.watcher.update(1500, { force: true });
+    const b = setup(RESUME);                       // reload 1: his room is not loaded yet
+    window.npcManager.npcs = new Map();
+    inView();
+    assert.deepEqual(b.watcher.update(5000, { force: true }), []);
+    assert.equal(store._m.size, 1, 'not delivered: the marker stays');
+    const c = setup(RESUME);                       // reload 2, still not loaded
+    const npc = c.guard;
+    window.npcManager.npcs = new Map();
+    inView(); c.watcher.update(6000, { force: true });
+    assert.equal(store._m.size, 1);
+    window.npcManager.npcs.set('guard', npc);      // he registers
+    assert.deepEqual(c.watcher.update(7000, { force: true }), ['guard']);
+    assert.equal(c.emitted[0].name, 'player_resumed:guard');
+    assert.equal(store._m.size, 0, 'removed on delivery');
+    delete window.sessionStorage;
+});
+
+test('R4 the marker survives a fight: a second reload mid-fight still resumes afterwards', () => {
+    const store = fakeStorage();
+    window.sessionStorage = store;
+    const a = setup(RESUME);
+    inView(); a.watcher.update(1000, { force: true });
+    openChat(); a.watcher.update(1500, { force: true });
+    window.playerInCombat = () => true;
+    try {
+        const b = setup(RESUME);
+        inView();
+        assert.deepEqual(b.watcher.update(5000, { force: true }), []);
+        assert.equal(store._m.size, 1);
+        const c = setup(RESUME);
+        inView();
+        assert.deepEqual(c.watcher.update(6000, { force: true }), []);
+        window.playerInCombat = () => false;
+        assert.deepEqual(c.watcher.update(7000, { force: true }), ['guard']);
+        assert.equal(c.emitted[0].name, 'player_resumed:guard');
+    } finally { delete window.playerInCombat; delete window.sessionStorage; }
+});
+
+test('R4 no resume across rooms: the marker waits (within its age limit) until the player is in his room', () => {
+    const store = fakeStorage();
+    window.sessionStorage = store;
+    const a = setup(RESUME);
+    inView(); a.watcher.update(1000, { force: true });
+    openChat(); a.watcher.update(1500, { force: true });
+    const b = setup(RESUME, { room: 'reception' });   // the reload respawns the player elsewhere
+    inView();
+    assert.deepEqual(b.watcher.update(5000, { force: true }), []);
+    assert.equal(b.emitted.length, 0, 'no menu with him in another room');
+    assert.equal(store._m.size, 1);
+    window.currentPlayerRoom = 'lobby';
+    assert.deepEqual(b.watcher.update(9000, { force: true }), ['guard']);
+    assert.equal(b.emitted[0].name, 'player_resumed:guard');
+    delete window.sessionStorage;
+});
+
+test('R4 a stale marker past the age limit is ignored and removed', () => {
+    const store = fakeStorage();
+    window.sessionStorage = store;
+    const a = setup(RESUME);
+    inView(); a.watcher.update(1000, { force: true });
+    openChat(); a.watcher.update(1500, { force: true });
+    const b = setup(RESUME);
+    inView();
+    assert.deepEqual(b.watcher.update(1500 + 11 * 60 * 1000, { force: true }), ['guard']);
+    assert.equal(b.emitted[0].name, 'player_spotted:guard');
+    assert.equal(store._m.size, 0);
+    delete window.sessionStorage;
+});
+
+test('R4 a marker from another game id is ignored, and does not disturb that game', () => {
+    const store = fakeStorage();
+    window.sessionStorage = store;
+    window.breakEscapeConfig = { gameId: 7 };
+    const a = setup(RESUME);
+    inView(); a.watcher.update(1000, { force: true });
+    openChat(); a.watcher.update(1500, { force: true });
+    window.breakEscapeConfig = { gameId: 8 };
+    const b = setup(RESUME);
+    inView();
+    assert.deepEqual(b.watcher.update(5000, { force: true }), ['guard']);
+    assert.equal(b.emitted[0].name, 'player_spotted:guard');
+    window.breakEscapeConfig = { gameId: 7 };
+    const c = setup(RESUME);
+    inView();
+    assert.deepEqual(c.watcher.update(6000, { force: true }), ['guard']);
+    assert.equal(c.emitted[0].name, 'player_resumed:guard', 'game 7 still has its own marker');
+    delete window.breakEscapeConfig; delete window.sessionStorage;
+});
+
+test('R4 two NPCs keep a marker each: closing one leaves the other resumable', () => {
+    const store = fakeStorage();
+    window.sessionStorage = store;
+    const a = setup(RESUME);
+    const g2 = { ...a.guard, id: 'guard2' };
+    window.npcManager.npcs.set('guard2', g2);
+    inView();
+    a.watcher.update(1000, { force: true });                       // both sight him
+    openChat('guard'); a.watcher.update(1500, { force: true });
+    openChat('guard2'); a.watcher.update(1600, { force: true });
+    assert.deepEqual(Object.keys(JSON.parse(store.getItem([...store._m.keys()][0]))).sort(), ['guard', 'guard2']);
+    a.watcher.noteConversationClosed('guard', 1700);
+    const b = setup(RESUME);
+    window.npcManager.npcs.set('guard2', { ...b.guard, id: 'guard2' });
+    inView();
+    const fired = b.watcher.update(5000, { force: true });
+    assert.deepEqual(fired.sort(), ['guard', 'guard2']);
+    const byNpc = Object.fromEntries(b.emitted.map(e => [e.data.npcId, e.name]));
+    assert.equal(byNpc.guard2, 'player_resumed:guard');
+    assert.equal(byNpc.guard, 'player_spotted:guard', 'the closed chat was not marked: a normal sighting');
+    delete window.sessionStorage;
+});
+
+test('R4 reset() removes the marker', () => {
+    const store = fakeStorage();
+    window.sessionStorage = store;
+    const a = setup(RESUME);
+    inView(); a.watcher.update(1000, { force: true });
+    openChat(); a.watcher.update(1500, { force: true });
+    assert.equal(store._m.size, 1);
+    a.watcher.reset();
+    assert.equal(store._m.size, 0);
+    delete window.sessionStorage;
+});
+
+test('R4 resume is cleared when requireGlobal no longer holds, and a later sighting is unaffected', () => {
+    const store = fakeStorage();
+    window.sessionStorage = store;
+    const cfg = { ...RESUME, requireGlobal: 'armed', cooldown: 0 };
+    const a = setup(cfg); window.gameState.globalVariables.armed = true;
+    inView(); a.watcher.update(1000, { force: true });
+    openChat(); a.watcher.update(1500, { force: true });
+    const b = setup(cfg);                       // armed is false now
+    inView();
+    assert.deepEqual(b.watcher.update(5000, { force: true }), []);
+    assert.equal(store._m.size, 0, 'cleared');
+    window.gameState.globalVariables.armed = true;
+    outOfView(); b.watcher.update(5500, { force: true });
+    inView();
+    assert.deepEqual(b.watcher.update(6000, { force: true }), ['guard']);
+    assert.equal(b.emitted[0].name, 'player_spotted:guard');
+    delete window.sessionStorage;
+});
+
+test('R4 after the ending is committed a resume emits nothing', () => {
+    const store = fakeStorage();
+    window.sessionStorage = store;
+    const a = setup(RESUME);
+    inView(); a.watcher.update(1000, { force: true });
+    openChat(); a.watcher.update(1500, { force: true });
+    window.endingStoodDown = () => true;
+    try {
+        const b = setup(RESUME);
+        inView();
+        assert.deepEqual(b.watcher.update(5000, { force: true }), []);
+        assert.equal(b.emitted.length, 0);
+    } finally { delete window.endingStoodDown; delete window.sessionStorage; }
+});
+
+test('R4 a chat that never opens does not write a marker later when some other chat opens', () => {
+    const store = fakeStorage();
+    window.sessionStorage = store;
+    const a = setup(RESUME);
+    inView(); a.watcher.update(1000, { force: true });
+    openChat('somebody_else'); a.watcher.update(1500, { force: true });
+    assert.equal(store._m.size, 0, 'a different NPC chat is not his');
+    openChat(); a.watcher.update(60000, { force: true });
+    assert.equal(store._m.size, 0, 'the wait for his chat has run out');
+    delete window.sessionStorage;
 });
