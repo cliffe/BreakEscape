@@ -22,7 +22,7 @@ VAR scene_quiet = false
     Narrator: Sterling's card is saved in the cloner, and you walk out with the last of the visitors.
 }
 { reception_badge_cloned:
-    Narrator: At eleven that night you're back: the receptionist's cloned badge opens the staff entrance.
+    Narrator: At eleven that night you're back, and the receptionist's cloned badge opens the staff entrance.
 - else:
     Narrator: At eleven that night you're back, in through the staff entrance.
 }
