@@ -2,8 +2,10 @@
  * talk-busy.js: is the player in a conversation screen right now?
  *
  * Used by NPCManager._checkTimedMessages for the opt-in `holdTimedTextsWhileTalking` scenario key
- * (E1). "Talking" = an open, not-closing person-chat, phone-chat or notes minigame, or a child
- * minigame (a pretext lookup, a chained screen) whose params.returnTo.sceneType names one of them.
+ * (E1). "Talking" = an open, not-closing person-chat or notes minigame, a phone-chat only while an
+ * ink exchange is running in a thread (phoneExchangeInProgress: not the contact list or a thread at
+ * rest), or a child minigame (a pretext lookup, a chained screen) whose params.returnTo.sceneType
+ * names one of them.
  * The VM context, modals and the recovery console ('backup-recovery') do not count: texts are not
  * held behind them. ScenarioTimerDispatcher._playerBusy() keeps its own extra checks on top.
  */
