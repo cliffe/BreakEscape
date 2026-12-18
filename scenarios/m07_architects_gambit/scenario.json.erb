@@ -826,7 +826,7 @@ scada_password = "CascadeWindow19"
       "waitUntilIdle": true
     },
     {
-      "_comment": "S6-W3: the 120 s clock (was 90 s; relaxed in m07 friction 3 after a proof driver found it tight). No grid_saved term on purpose: once started it always resolves, so a late reclose cannot undo the loss. Reclosing in time cancels it. holdWhileForced: the clock stands still while a forced call (disableClose, the Architect's sign-off) is playing its lines, because the player cannot act then; it runs again while the call waits on a player choice, so leaving a call open on its choice does not freeze the clock.",
+      "_comment": "S6-W3: the 120 s clock (was 90 s; relaxed in m07 friction 3 after a proof driver found it tight). No grid_saved term on purpose: once started it always resolves, so a late reclose cannot undo the loss. Reclosing in time cancels it. holdWhileForced: the clock stands still while a forced call (disableClose, the Architect's sign-off) is playing its lines, because the player cannot act then; it runs again while the call waits on a player choice, so leaving a call open on its choice does not freeze the clock. An ordinary chat or phone chat does not hold it, so waitUntilIdle plus idleForMs 15000 means that if a chat is open at zero the loss waits until the player has been out of every chat for 15 s, never landing on the close frame. idleMaxWaitMs 60000 stops a player who keeps reopening notes or modals from holding the loss off for good (chats still count from their last close).",
       "id": "mercer_breakers",
       "condition": "!globalVars.mercer_sabotage_reversed",
       "label": "Breakers opening",
@@ -836,12 +836,14 @@ scada_password = "CascadeWindow19"
       "setGlobal": { "breakers_lost": true },
       "showCountdown": true,
       "waitUntilIdle": true,
+      "idleForMs": 15000,
+      "idleMaxWaitMs": 60000,
       "holdWhileForced": true
     },
     {
-      "_comment": "Fix 3: thirty seconds before the breaker clock runs out, HaX warns. Same start and cancel as mercer_breakers; no HUD clock of its own (the breaker clock is on the HUD beside the cascade clock via timerHud).",
+      "_comment": "Fix 3: thirty seconds before the breaker clock runs out, HaX warns. Same start and cancel as mercer_breakers; no HUD clock of its own (the breaker clock is on the HUD beside the cascade clock via timerHud). If a chat is open at the 90 s mark it fires on the first non-busy frame instead, so the HaX text names no number. mercer_breakers waits idleForMs 15 s after that close, so the warning always lands first; the breakers_lost term keeps it from ever firing after the loss.",
       "id": "mercer_breakers_warn",
-      "condition": "!globalVars.mercer_sabotage_reversed",
+      "condition": "!globalVars.mercer_sabotage_reversed && !globalVars.breakers_lost",
       "label": "Breakers warning",
       "delayMs": 90000,
       "startOnGlobal": "mercer_sabotage_started",
@@ -1732,11 +1734,11 @@ scada_password = "CascadeWindow19"
               "sendTimedMessage": { "delay": 1500, "message": "That door's on a password. Elena can't help now, but the listener on the attack host leaks it." }
             },
             {
-              "_comment": "Breaker clock warning (appended last, index rule): thirty seconds left on mercer_breakers. The timer is cancelled by the reclose, so this never plays once they are closed.",
+              "_comment": "Breaker clock warning (appended last, index rule): the breaker clock is nearly out (30 s left on the normal path; on the first non-busy frame if a chat was open at that mark, with the 15 s idleForMs grace still ahead), so the text gives no number. The timer is cancelled by the reclose, so this never plays once they are closed.",
               "eventPattern": "global_variable_changed:breakers_warned",
               "condition": "value === true && !globalVars.mercer_sabotage_reversed && !globalVars.breakers_lost",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 500, "message": "Thirty seconds. Get to the reclose panel on the wall by the mimic board in the SCADA room." }
+              "sendTimedMessage": { "delay": 500, "message": "Breakers are nearly gone. Get to the reclose panel on the wall by the mimic board in the SCADA room." }
             },
             {
               "_comment": "Abort confirmation, feeders kept (appended last; replaces the retired grid_saved row above). Same text as before. Disjoint from the next row on breakers_lost.",

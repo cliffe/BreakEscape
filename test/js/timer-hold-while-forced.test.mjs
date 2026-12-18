@@ -119,6 +119,7 @@ test('m07: the breaker clock holds while the forced sign-off call is up', () => 
     assert.equal(clock.holdWhileForced, true);
     assert.equal(clock.delayMs, 120000, 'the breaker clock is 120 s');
     assert.equal(clock.startOnGlobal, 'mercer_sabotage_started');
+    assert.equal(clock.idleForMs, 15000, 'a chat open at zero gets a 15 s grace after it closes');
     const forcedRows = JSON.stringify(scenario).match(/"targetKnot":"sign_off","ring":\{"withheld":true\},"disableClose":true/g) || [];
     assert.equal(forcedRows.length, 2, 'the sign-off call is still forced (completed and failed rows)');
 });

@@ -45,6 +45,18 @@ test('sabotage timers: start 3 s after cascade_armed; 120 s clock has no grid_sa
   assert.deepEqual(c.setGlobal, { breakers_lost: true });
   assert.equal(c.showCountdown, true);
   assert.ok(!c.condition.includes('grid_saved'), 'the clock always resolves once started');
+  // Chat open through zero: the loss waits 15 s of non-busy time, so it never lands on the close frame.
+  assert.equal(c.waitUntilIdle, true);
+  assert.equal(c.idleForMs, 15000, 'a 15 s grace after a chat closes past the deadline');
+  assert.ok(c.idleMaxWaitMs > 0, 'capped so modal reopening cannot hold the loss off for good');
+  assert.ok(w.condition.includes('!globalVars.breakers_lost'), 'the warning never fires after the loss');
+});
+
+test('breaker warning text names no number (it may fire on a chat close, not at 30 s left)', { skip }, () => {
+  const row = hax().eventMappings.find((x) => x.eventPattern === 'global_variable_changed:breakers_warned');
+  const msg = row.sendTimedMessage.message;
+  assert.ok(!/thirty|30/i.test(msg), msg);
+  assert.ok(/reclose panel/.test(msg), msg);
 });
 
 test('HaX sabotage mappings are appended last, after the S5 Park mapping, all with globalVars. prefixes', { skip }, () => {
