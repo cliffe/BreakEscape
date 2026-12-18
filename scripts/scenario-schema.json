@@ -349,6 +349,7 @@
           "minCorrect": { "type": "integer", "minimum": 1, "description": "questions rule: how many answers must be right. Default all of them; at most the number of questions." },
           "maxTries": { "type": "integer", "minimum": 1, "maximum": 9, "description": "Refusals for one username before the desk stops serving it for five minutes. Default 3." },
           "onFailGlobal": { "type": "string", "minLength": 1, "description": "Optional. A declared boolean global (initial false) the server sets true when a wrong answer uses up maxTries. Server-owned: a client sync cannot clear it. A burned desk refuses every later request." },
+          "lastTryWarning": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Optional, and only on a desk with onFailGlobal (a validator error otherwise). Plain text the desk NPC says when a wrong answer leaves exactly one try. No default: absent means no warning." },
           "resets": { "type": "array", "items": { "type": "string", "enum": ["password", "mfa"] }, "uniqueItems": true, "description": "What the desk will do: password (issue the account's creds.resetPassword) and mfa (move the account's second step to the player's own phone)." },
           "questionLabels": { "type": "object", "x-id-map": true, "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 40 }, "description": "Question id to the form's field label, 40 characters at most. Sent to the browser." },
           "_comment": { "type": "string" }

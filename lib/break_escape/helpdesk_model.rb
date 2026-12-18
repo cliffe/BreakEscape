@@ -157,9 +157,24 @@ module BreakEscape
         'maxTries' => tries,
         'resets' => resets,
         'questionLabels' => desk['questionLabels'].is_a?(Hash) ? desk['questionLabels'] : {},
-        'onFailGlobal' => desk['onFailGlobal'].is_a?(String) && !desk['onFailGlobal'].empty? ? desk['onFailGlobal'] : nil
+        'onFailGlobal' => desk['onFailGlobal'].is_a?(String) && !desk['onFailGlobal'].empty? ? desk['onFailGlobal'] : nil,
+        'lastTryWarning' => warning_text(desk)
       }
     end
     private_class_method :build_desk
+
+    WARNING_MAX = 200
+
+    # The desk NPC's line for the last try. Plain text only, control characters dropped, 200
+    # characters at most; nil unless the desk has an onFailGlobal (the line has nothing to warn
+    # about otherwise) and the text is non-empty.
+    def warning_text(desk)
+      return nil unless desk['onFailGlobal'].is_a?(String) && !desk['onFailGlobal'].empty?
+      return nil unless desk['lastTryWarning'].is_a?(String)
+
+      text = desk['lastTryWarning'].scrub('').gsub(/[[:cntrl:]]/, ' ').strip[0, WARNING_MAX]
+      text.empty? ? nil : text
+    end
+    private_class_method :warning_text
   end
 end

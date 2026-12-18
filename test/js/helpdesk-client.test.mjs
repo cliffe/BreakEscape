@@ -59,11 +59,25 @@ test('a refusal that burns the desk mirrors the server globals; a refusal withou
     H.configure({ request: refuse({ reason: 'refused', triesLeft: 0, globals: { it_desk_burned: true } }),
                   emit() {}, setGlobal: (n, v) => globals.push({ n, v }), onGranted() {} });
     assert.equal((await H.send(ask)).result, 'refused');
-    assert.deepEqual(globals, [{ n: 'helpdesk_it_desk_result', v: 'refused' }, { n: 'it_desk_burned', v: true }]);
+    assert.deepEqual(globals, [{ n: 'it_desk_burned', v: true }, { n: 'helpdesk_it_desk_result', v: 'refused' }]);
     globals.length = 0;
     H.configure({ request: refuse({ reason: 'refused', triesLeft: 1 }), emit() {}, setGlobal: (n, v) => globals.push({ n, v }) });
     await H.send(ask);
     assert.deepEqual(globals, [{ n: 'helpdesk_it_desk_result', v: 'refused' }]);
+});
+
+test('the burn global is mirrored before helpdesk_answered fires, so a listener reads it as true', async () => {
+    const store = {};
+    const seen = [];
+    H.reset();
+    H.configure({
+        request: async () => { throw Object.assign(new Error('x'), { status: 422, body: { reason: 'refused', triesLeft: 0, globals: { it_desk_burned: true } } }); },
+        emit: (n) => { if (n === 'helpdesk_answered' || n === 'helpdesk_answered:it_desk') seen.push({ n, burned: store.it_desk_burned }); },
+        setGlobal: (n, v) => { store[n] = v; },
+        onGranted() {}
+    });
+    assert.equal((await H.send(ask)).result, 'refused');
+    assert.deepEqual(seen, [{ n: 'helpdesk_answered', burned: true }, { n: 'helpdesk_answered:it_desk', burned: true }]);
 });
 
 test('a network failure and an unreadable answer are errors', async () => {
@@ -130,4 +144,55 @@ test('formFor reads the bootstrap forms, from configure or window', async () => 
     assert.equal(H.formFor('it_desk'), null);
     globalThis.window = { gameScenario: { helpdeskForms: forms } };
     try { assert.deepEqual(H.formFor('it_desk'), forms.it_desk); } finally { delete globalThis.window; }
+});
+
+const LINE = "One more wrong answer and I'll have to flag this account.";
+
+test('a refusal with one try left shows the desk line as a bark from the desk NPC, over the form', async () => {
+    const forms = { it_desk: { npc: 'ria', resets: ['password'], questionLabels: {} } };
+    const barks = [];
+    globalThis.window = {
+        barkSystem: { showBark: (p) => barks.push(p) },
+        npcManager: { getNPC: (id) => (id === 'ria' ? { id: 'ria', displayName: 'Ria Desk', npcType: 'person', voice: { name: 'x' } } : null) }
+    };
+    try {
+        H.reset();
+        H.configure({
+            forms,
+            request: async () => { throw Object.assign(new Error('x'), { status: 422, body: { reason: 'refused', triesLeft: 1, warning: LINE } }); },
+            emit() {}, setGlobal() {}
+        });
+        const out = await H.send(ask);
+        assert.equal(out.result, 'refused');
+        assert.equal(barks.length, 1);
+        assert.equal(barks[0].npcId, 'ria');
+        assert.equal(barks[0].message, LINE);
+        assert.equal(barks[0].useTTS, true);
+        assert.equal(barks[0].overMinigame, true);
+    } finally { delete globalThis.window; }
+});
+
+test('no warning in the answer, a non-string one, or a granted answer: no bark and no error', async () => {
+    const barks = [];
+    globalThis.window = { barkSystem: { showBark: (p) => barks.push(p) }, npcManager: { getNPC: () => ({ id: 'ria' }) } };
+    try {
+        for (const [status, body] of [[422, { reason: 'refused', triesLeft: 1 }], [422, { reason: 'refused', triesLeft: 1, warning: { x: 1 } }], [422, { reason: 'refused', triesLeft: 2, warning: '' }]]) {
+            H.reset();
+            H.configure({ forms: { it_desk: { npc: 'ria', resets: ['password'], questionLabels: {} } },
+                          request: async () => { throw Object.assign(new Error('x'), { status, body }); }, emit() {}, setGlobal() {} });
+            await H.send(ask);
+        }
+        assert.deepEqual(barks, []);
+    } finally { delete globalThis.window; }
+});
+
+test('an onWarning hook replaces the default bark and receives the desk id and the line', async () => {
+    const seen = [];
+    H.reset();
+    H.configure({
+        request: async () => { throw Object.assign(new Error('x'), { status: 422, body: { reason: 'refused', triesLeft: 1, warning: LINE } }); },
+        emit() {}, setGlobal() {}, onWarning: (d, t) => seen.push([d, t])
+    });
+    await H.send(ask);
+    assert.deepEqual(seen, [['it_desk', LINE]]);
 });

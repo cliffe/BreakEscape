@@ -18,13 +18,16 @@ module BreakEscape
     RIGHT_SAM = { 'staff_no' => 'A-1042', 'manager' => 'Dana Pryce' }.freeze
     WRONG = { 'staff_no' => 'nope', 'manager' => 'nobody' }.freeze
 
-    def build(with_field: true)
+    LINE = "One more wrong answer and I'll have to flag this account."
+
+    def build(with_field: true, warning: nil)
       data = KS.scenario
       data['logSources'] = { 'desk' => { 'title' => 'Desk', 'events' => EVENTS } }
       desk = { 'npc' => 'ria', 'verify' => 'questions', 'questions' => %w[staff_no manager], 'minCorrect' => 2,
                'maxTries' => 2, 'resets' => %w[password],
                'questionLabels' => { 'staff_no' => 'Staff number', 'manager' => 'Line manager' } }
       desk['onFailGlobal'] = BURN if with_field
+      desk['lastTryWarning'] = warning if warning
       data['helpdesks'] = { 'it_desk' => desk }
       data['globalVariables'] = (data['globalVariables'] || {}).merge(BURN => false)
       npcs = data['rooms']['lobby']['npcs']
@@ -109,6 +112,68 @@ module BreakEscape
 
     test 'the field is a server-owned global' do
       assert @game.server_owned_global_name?(BURN)
+    end
+
+    # --- the five-minute lapse -------------------------------------------------------------------
+
+    test 'a desk with onFailGlobal keeps its count past the lapse, so waiting cannot dodge the burn' do
+      assert_equal 1, ask(WRONG)[:body][:triesLeft]
+      travel_to T0 + (HelpdeskModel::DESK_STOP_SECONDS * 4)
+      assert_equal 1, @game.send(:helpdesk_tries_view).values.sum { |e| e['n'].to_i }, 'the count is still there'
+      last = ask(WRONG)
+      assert_equal 0, last[:body][:triesLeft], 'the second wrong answer is the last one, however long the wait'
+      assert burned?
+    end
+
+    test 'a desk without onFailGlobal still lifts its count after the lapse' do
+      game = build(with_field: false)
+      assert_equal 1, ask(WRONG, game: game)[:body][:triesLeft]
+      travel_to T0 + HelpdeskModel::DESK_STOP_SECONDS
+      assert_equal 1, ask(WRONG, game: game)[:body][:triesLeft], 'the count went back to 0 and this is try one again'
+      assert_not burned?(game)
+    end
+
+    test 'a wrong answer that leaves one try carries the desk line; the first and the burning ones do not' do
+      game = build(warning: LINE)
+      three = ask(WRONG, game: game)
+      assert_equal 1, three[:body][:triesLeft]
+      assert_equal LINE, three[:body][:warning]
+      last = ask(WRONG, game: game)
+      assert_equal 0, last[:body][:triesLeft]
+      assert_nil last[:body][:warning]
+    end
+
+    test 'a desk with no lastTryWarning sends no warning, and a warning on a desk without onFailGlobal is dropped' do
+      assert_nil ask(WRONG)[:body][:warning]
+      game = build(with_field: false, warning: LINE)
+      res = ask(WRONG, game: game)
+      assert_equal 1, res[:body][:triesLeft]
+      assert_nil res[:body][:warning]
+    end
+
+    test 'the warning is plain text: control characters dropped, 200 characters at most' do
+      game = build(warning: "Careful\u0000 now\n" + ('x' * 400))
+      warning = ask(WRONG, game: game)[:body][:warning]
+      assert_operator warning.length, :<=, 200
+      assert_no_match(/[[:cntrl:]]/, warning)
+      assert warning.start_with?('Careful  now')
+    end
+
+    test 'the TTS endpoint accepts the desk line for the desk NPC and nothing else for that NPC' do
+      game = build(warning: LINE)
+      data = game.scenario_data
+      npc = data['rooms']['lobby']['npcs'].find { |n| n['id'] == 'ria' }
+      npc['voice'] = { 'name' => 'Kore', 'style' => 'dry' }
+      resolver = TtsLineResolver.new(scenario_name: nil, scenario_data: data, compile: false, story_file: ->(_) { nil })
+      assert_equal LINE, resolver.resolve('ria', npc, LINE).line
+      assert_nil resolver.resolve('ria', npc, 'Anything else at all.').line
+      other = data['rooms']['lobby']['npcs'].find { |n| n['id'] == 'sam' }
+      other['voice'] = { 'name' => 'Puck' }
+      assert_nil resolver.resolve('sam', other, LINE).line, 'only the desk NPC may voice it'
+      assert_includes ScenarioBarkValidator.helpdesk_warning_texts(data, 'ria'), LINE
+      barks = []
+      TtsLineExtractor.new('x', data, tts_service: nil).each_bark_line { |id, text, path| barks << [id, text, path] }
+      assert_includes barks, ['ria', LINE, 'helpdesk.lastTryWarning']
     end
 
     # --- hostile input ---------------------------------------------------------------------

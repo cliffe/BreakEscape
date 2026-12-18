@@ -137,6 +137,9 @@ module BreakEscape
         ScenarioBarkValidator.event_bark_texts(npc).each do |t|
           yield npc['id'], t, 'npc.bark' if t.is_a?(String) && !t.empty?
         end
+        ScenarioBarkValidator.helpdesk_warning_texts(scenario_data, npc['id']).each do |t|
+          yield npc['id'], t, 'helpdesk.lastTryWarning' unless t.empty?
+        end
       end
     end
 

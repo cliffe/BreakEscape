@@ -87,7 +87,7 @@ module BreakEscape
       key = HelpdeskModel.tries_key(desk_id, typed)
       now = mfa_now
       stamp_untimed_helpdesk_tries!(now)
-      lift_spent_helpdesk_try!(key, now)
+      lift_spent_helpdesk_try!(key, now, desk)
       entry = helpdesk_tries_view[key]
       if entry.is_a?(Hash) && entry['stoppedAt'].is_a?(Integer)
         retry_in = entry['stoppedAt'] + HelpdeskModel::DESK_STOP_SECONDS - now
@@ -181,10 +181,19 @@ module BreakEscape
     end
 
     # An entry is spent when its stop, or else its last refusal, is a full stop length old: a spent
-    # entry is deleted (count back to 0), stopped or not. A live entry is never dropped.
-    def lift_spent_helpdesk_try!(key, now)
+    # entry is deleted (count back to 0), stopped or not. A live entry is never dropped. A desk with
+    # an onFailGlobal never lapses: its counts are a lifetime budget per username, so waiting five
+    # minutes cannot dodge the burn (the desk burns for good at maxTries, so no stop outlives it).
+    def lift_spent_helpdesk_try!(key, now, desk = nil)
       entry = helpdesk_tries_view[key]
+      return if desk && desk['onFailGlobal'].is_a?(String)
+
       helpdesk_tries.delete(key) if helpdesk_try_spent?(entry, now)
+    end
+
+    # Ids of the desks whose counts never lapse (the ones naming an onFailGlobal)
+    def lifetime_helpdesk_ids
+      HelpdeskModel.desks(scenario_data).select { |_id, d| d['onFailGlobal'].is_a?(String) }.keys
     end
 
     def helpdesk_try_last(entry)
@@ -248,6 +257,8 @@ module BreakEscape
       save!
       body = { reason: 'refused', triesLeft: left }
       body[:globals] = burned unless burned.empty? # the same change the server recorded, so the browser mirrors it
+      # One try left on a desk that can burn: the desk's own line, if the scenario wrote one
+      body[:warning] = desk['lastTryWarning'] if left == 1 && desk['lastTryWarning'].is_a?(String)
       { status: :unprocessable_entity, body: body }
     end
 
@@ -268,10 +279,13 @@ module BreakEscape
     # the seconds until the soonest entry of this desk is spent: a new name is then answered as
     # stopped, account or not.
     def make_room_for_helpdesk_try!(tries, desk_id, now)
-      tries.delete_if { |_k, e| helpdesk_try_spent?(e, now) }
+      keep = lifetime_helpdesk_ids.map { |id| "#{id}|" }
+      tries.delete_if { |k, e| keep.none? { |p| k.start_with?(p) } && helpdesk_try_spent?(e, now) }
       prefix = "#{desk_id}|"
       mine = tries.select { |k, e| k.start_with?(prefix) && e.is_a?(Hash) }
       return nil if mine.size < HelpdeskModel::TRIES_CAP
+      # a lifetime desk's counts never lapse, so a full table has no soonest-spent entry to wait for
+      return HelpdeskModel::DESK_STOP_SECONDS if keep.include?(prefix)
 
       mine.values.map { |e| (helpdesk_try_last(e) || now) + HelpdeskModel::DESK_STOP_SECONDS - now }.min
     end
