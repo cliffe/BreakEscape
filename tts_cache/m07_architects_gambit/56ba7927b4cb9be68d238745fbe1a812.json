@@ -1,0 +1,13 @@
+{
+  "key": "56ba7927b4cb9be68d238745fbe1a812",
+  "npc": "closing_debrief",
+  "text": "Ray Hollis is still at his post and never knew you copied his badge. He is still on their payroll. We know his name. It will keep.",
+  "voice": "Charon",
+  "style": "SAFETYNET director reading a night that has already happened. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried even under a countdown. He does not raise his voice and he does not soften anything.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m07_architects_gambit",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T15:24:01Z"
+}
