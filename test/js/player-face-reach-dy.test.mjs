@@ -39,9 +39,10 @@ test('_reachDy 0: behaviour unchanged, faces the sprite centre', () => {
   assert.equal(window.player.direction, 'down');
 });
 
-test('interactions.js aims its hostile-NPC punches at the reach point', async () => {
+test('interactions.js no longer punches on a tap or E at a hostile NPC (E7: it toasts instead)', async () => {
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../../public/break_escape/js/systems/interactions.js', import.meta.url), 'utf8');
-  assert.match(src, /attack\(\{ x: sprite\.x, y: sprite\.y \+ \(sprite\._reachDy \|\| 0\) \}\)/);
-  assert.match(src, /attack\(\{ x: npcSprite\.x, y: npcSprite\.y \+ \(npcSprite\._reachDy \|\| 0\) \}\)/);
+  assert.doesNotMatch(src, /playerCombat\.attack\(/);
+  assert.match(src, /showPastTalkingToast\(sprite\.npcId\)/);
+  assert.match(src, /showPastTalkingToast\(npcId\)/);
 });

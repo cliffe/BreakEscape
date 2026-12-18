@@ -1,0 +1,6 @@
+{
+  "display_name": "Test: calm after the leash",
+  "description": "Engine check for hostile.calmAfterLeashMs: punch a leashed staff member, leave the room, wait, and she calms down and can be talked to again. A second one without the option stays hostile.",
+  "difficulty_level": 1,
+  "collection": "testing"
+}

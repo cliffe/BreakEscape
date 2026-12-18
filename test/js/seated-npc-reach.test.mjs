@@ -30,7 +30,7 @@ const stubs = {
     '../utils/flag-lock.js': 'export function isRemoteFlagLock(){return false;} export function remoteFlagLockMessage(){return "";}',
     './npc-reach.js': 'export function npcReachDistSq(p, s, d){return d;}',
     './examine.js': 'export function shouldExamine(){return false;} export function startExamine(){return false;}',
-    './combat-input.js': 'export function showPastTalkingToast(){}',
+    './combat-input.js': 'export function showPastTalkingToast(id){ (globalThis.__pastTalking ||= []).push(id); }',
     './consumables.js': 'export function shouldConsumeOnInteract(){return false;} export function useConsumable(){}',
     './interaction-walls.js': 'export function interactionLineClear(){return true;}',
     '../utils/locked-hint.js': 'export function hintToastMs(){ return 6000; }',
@@ -227,13 +227,16 @@ test('a knocked-out sitter is not reached and does not hide her chair (n1)', () 
     assert.ok(!aimed().includes('160,100'), 'not aimed at the KO sitter: ' + aimed());
 });
 
-test('a hostile sitter reached through her seat is struck, not talked to (n1)', () => {
+test('a hostile sitter reached through her seat gets the past-talking toast, no punch and no talk (n1)', () => {
     const seat = chair({ seatedBy: 'amara' });
     const npc = amara();
     setup({ seat, npc });
     window.npcHostileSystem.isNPCHostile = () => true;
     globalThis.__hits = 0;
+    // combat-input.js is stubbed to record its calls (its own 3 s rate limit and wording are proved in npc-talk-icon.test.mjs)
+    globalThis.__pastTalking = [];
     window.playerCombat = { attack() { globalThis.__hits++; } };
     assert.equal(tryInteractWithNPC(npc), true);
-    assert.equal(globalThis.__hits, 1);
+    assert.equal(globalThis.__hits, 0, 'no punch');
+    assert.deepEqual(globalThis.__pastTalking, ['amara'], 'exactly one past-talking toast, for her');
 });

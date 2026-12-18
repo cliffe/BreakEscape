@@ -2093,7 +2093,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "currentKnot": "start",
           "globalVarOnKO": "lisa_ko",
           "taskOnKO": "talk_to_lisa",
-          "behavior": { "hostile": { "leash": true } },
+          "behavior": { "hostile": { "leash": true, "calmAfterLeashMs": 8000 } },
 <%# Office life (PLAN.md 2A, D84 b): one fridge trip. Her single need is tea (decay 0.01, so it never
     falls by itself); two mappings set it low when the player is two rooms away, and only once she
     has been met (lisa_met), so a first meeting always finds her at her post. %>
@@ -2103,7 +2103,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "eventMappings": [
             { "eventPattern": "conversation_closed:lisa_park", "onceOnly": true, "setGlobal": { "lisa_met": true } },
             { "eventPattern": "room_entered:open_office_area", "fireOnlyWhenLoaded": true, "condition": "data.previousRoom === 'main_corridor' && globalVars.lisa_met === true && !globalVars.qdc_staff_upset", "delayMs": 2000, "cooldown": 900000, "needs": { "set": { "tea": 20 } } },
-            { "eventPattern": "room_entered:reception_lobby", "fireOnlyWhenLoaded": true, "condition": "data.previousRoom === 'main_corridor' && globalVars.lisa_met === true && !globalVars.qdc_staff_upset", "delayMs": 2000, "cooldown": 900000, "needs": { "set": { "tea": 20 } } }
+            { "eventPattern": "room_entered:reception_lobby", "fireOnlyWhenLoaded": true, "condition": "data.previousRoom === 'main_corridor' && globalVars.lisa_met === true && !globalVars.qdc_staff_upset", "delayMs": 2000, "cooldown": 900000, "needs": { "set": { "tea": 20 } } },
+            { "_comment": "E7: calm bark after a hit. calmAfterLeashMs turns her calm once the player has stayed out of the room (npc-behavior.js _stepLeashCalm); the engine emits npc_calmed:<id>. Appended last (index rule).", "eventPattern": "npc_calmed:lisa_park", "onceOnly": false, "cooldown": 0, "bark": "Right. I'm fine. Just please don't do that again." }
           ]
         },
 <%# Office life (PLAN.md 2.2 to 2.10, 2.12): two day extras at the east end of table 2. Conversations,
@@ -2125,7 +2126,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "storyPath": "scenarios/m05_insider_trading/ink/m05_npc_thandiwe_moyo.json",
           "currentKnot": "start",
           "globalVarOnKO": "thandiwe_ko",
-          "behavior": { "hostile": { "leash": true } },
+          "behavior": { "hostile": { "leash": true, "calmAfterLeashMs": 8000 } },
           "needsHome": { "room": "break_room", "x": 6, "y": 7 },
           "needsRooms": ["break_room", "main_corridor"],
           "needsCompany": { "groups": ["qdc_staff"] },
@@ -2144,7 +2145,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
             { "eventPattern": "room_entered:server_room", "condition": "globalVars.thandiwe_ko !== true", "setVisible": false },
             { "eventPattern": "room_entered:break_room", "condition": "globalVars.server_room_entered === true && globalVars.thandiwe_ko !== true", "onceOnly": true, "setVisible": false },
             { "eventPattern": "room_entered:main_corridor", "fireOnlyWhenLoaded": true, "condition": "globalVars.server_room_entered === true && globalVars.thandiwe_ko !== true", "onceOnly": true, "setVisible": false },
-            { "eventPattern": "door_opened", "condition": "data.connectedRoom === 'break_room' && globalVars.server_room_entered === true && globalVars.thandiwe_ko !== true", "onceOnly": true, "setVisible": false }
+            { "eventPattern": "door_opened", "condition": "data.connectedRoom === 'break_room' && globalVars.server_room_entered === true && globalVars.thandiwe_ko !== true", "onceOnly": true, "setVisible": false },
+            { "_comment": "E7: calm bark after a hit (see lisa_park). Appended last (index rule).", "eventPattern": "npc_calmed:thandiwe_moyo", "onceOnly": false, "cooldown": 0, "bark": "That's quite enough. I'm going back to work." }
           ]
         },
         {
@@ -2163,7 +2165,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "storyPath": "scenarios/m05_insider_trading/ink/m05_npc_niamh_doherty.json",
           "currentKnot": "start",
           "globalVarOnKO": "niamh_ko",
-          "behavior": { "hostile": { "leash": true } },
+          "behavior": { "hostile": { "leash": true, "calmAfterLeashMs": 8000 } },
           "needsHome": { "room": "break_room", "x": 6, "y": 5 },
           "needsRooms": ["break_room", "main_corridor"],
           "needsCompany": { "groups": ["qdc_staff"] },
@@ -2187,7 +2189,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
             { "eventPattern": "room_entered:main_corridor", "fireOnlyWhenLoaded": true, "condition": "data.previousRoom === 'break_room' && !globalVars.qdc_staff_upset && globalVars.server_room_entered !== true", "delayMs": 2000, "cooldown": 150000, "needs": { "set": { "thirst": 20 } } },
             { "eventPattern": "npc_use_started:break_espresso", "condition": "data.npcId === 'thandiwe_moyo' && !globalVars.qdc_staff_upset", "delayMs": 2000, "cooldown": 120000, "needs": { "set": { "caffeine": 20 } } },
             { "eventPattern": "global_variable_changed:server_badge_obtained", "fireOnlyWhenLoaded": true, "condition": "value === true && !globalVars.qdc_staff_upset && globalVars.server_room_entered !== true", "delayMs": 2000, "cooldown": 150000, "needs": { "set": { "thirst": 20 } } },
-            { "eventPattern": "npc_use_started:break_espresso", "condition": "data.npcId === 'bernadette_lyons' && !globalVars.qdc_staff_upset", "delayMs": 2000, "cooldown": 120000, "needs": { "set": { "caffeine": 20 } } }
+            { "eventPattern": "npc_use_started:break_espresso", "condition": "data.npcId === 'bernadette_lyons' && !globalVars.qdc_staff_upset", "delayMs": 2000, "cooldown": 120000, "needs": { "set": { "caffeine": 20 } } },
+            { "_comment": "E7: calm bark after a hit (see lisa_park). Appended last (index rule).", "eventPattern": "npc_calmed:niamh_doherty", "onceOnly": false, "cooldown": 0, "bark": "Okay. I'm going back to my desk, and we'll say no more about it." }
           ]
         },
 <%# Office life (PLAN.md 2.13, D82b): the evening cleaner. Hidden by day; shown on the evening turn
@@ -2212,7 +2215,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "storyPath": "scenarios/m05_insider_trading/ink/m05_npc_bernadette_lyons.json",
           "currentKnot": "start",
           "globalVarOnKO": "bernadette_ko",
-          "behavior": { "initiallyHidden": true, "hostile": { "leash": true } },
+          "behavior": { "initiallyHidden": true, "hostile": { "leash": true, "calmAfterLeashMs": 8000 } },
           "needsHome": { "room": "break_room", "x": 7, "y": 4 },
           "needsRooms": ["break_room"],
           "needsCompany": { "groups": ["qdc_staff"] },
@@ -2232,7 +2235,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
             { "eventPattern": "room_entered:break_room", "condition": "globalVars.server_room_entered === true && globalVars.bernadette_ko !== true", "onceOnly": true, "needs": { "set": { "caffeine": 60, "tidy": 50 } }, "setVisible": true },
             { "eventPattern": "room_entered:main_corridor", "fireOnlyWhenLoaded": true, "condition": "globalVars.server_room_entered === true && globalVars.bernadette_ko !== true", "onceOnly": true, "needs": { "set": { "caffeine": 60, "tidy": 50 } }, "setVisible": true },
             { "eventPattern": "door_opened", "condition": "data.connectedRoom === 'break_room' && globalVars.server_room_entered === true && globalVars.bernadette_ko !== true", "onceOnly": true, "needs": { "set": { "caffeine": 60, "tidy": 50 } }, "setVisible": true },
-            { "eventPattern": "room_entered:break_room", "condition": "globalVars.server_room_entered === true && !globalVars.qdc_staff_upset", "delayMs": 2000, "cooldown": 150000, "needs": { "set": { "caffeine": 20 } } }
+            { "eventPattern": "room_entered:break_room", "condition": "globalVars.server_room_entered === true && !globalVars.qdc_staff_upset", "delayMs": 2000, "cooldown": 150000, "needs": { "set": { "caffeine": 20 } } },
+            { "_comment": "E7: calm bark after a hit (see lisa_park). Appended last (index rule).", "eventPattern": "npc_calmed:bernadette_lyons", "onceOnly": false, "cooldown": 0, "bark": "Well. I've bins to empty, so that's me done with that." }
           ]
         }
       ],
@@ -2319,7 +2323,10 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "taskOnKO": "talk_to_owen",
 <%# Office-life delta 2.1/2.2: an at-post mug (the owen_mug on his desk; he never leaves his post) and a leash so a
     punched Owen gives up at the door and is knocked out in his own room. %>
-          "behavior": { "hostile": { "leash": true } },
+          "behavior": { "hostile": { "leash": true, "calmAfterLeashMs": 8000 } },
+          "eventMappings": [
+            { "_comment": "E7: calm bark after a hit (see lisa_park). His only mapping, so index 0.", "eventPattern": "npc_calmed:owen_gallagher", "onceOnly": false, "cooldown": 0, "bark": "Right, fine. Let's pretend that didn't happen." }
+          ],
           "needsHome": "owen_mug",
           "needsRooms": ["open_office_area"],
           "swivel": false,
@@ -2688,7 +2695,10 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "currentKnot": "start",
           "globalVarOnKO": "halloran_ko",
           "taskOnKO": "talk_to_dr_halloran",
-          "behavior": { "hostile": { "leash": true } }
+          "behavior": { "hostile": { "leash": true, "calmAfterLeashMs": 8000 } },
+          "eventMappings": [
+            { "_comment": "E7: calm bark after a hit (see lisa_park). His only mapping, so index 0.", "eventPattern": "npc_calmed:dr_halloran", "onceOnly": false, "cooldown": 0, "bark": "That was uncalled for. I have work to get back to." }
+          ]
         }
       ],
       "objects": [
@@ -2755,7 +2765,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
           "currentKnot": "start",
           "globalVarOnKO": "patricia_ko",
           "taskOnKO": "meet_handler",
-          "behavior": { "hostile": { "leash": true } },
+          "behavior": { "hostile": { "leash": true, "calmAfterLeashMs": 8000 } },
           "eventMappings": [
             {
               "_comment": "Story rework S1: picking her filing cabinet in her sight pulls her into a chat (npc-manager.js lockpick_used_in_view, person-chat only). The knot is written in S4.",
@@ -2764,7 +2774,8 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
               "conversationMode": "person-chat",
               "condition": "data.lockable.scenarioData.id === 'patricia_filing_cabinet'",
               "onceOnly": true
-            }
+            },
+            { "_comment": "E7: calm bark after a hit (see lisa_park). Appended last (index rule).", "eventPattern": "npc_calmed:patricia_morgan", "onceOnly": false, "cooldown": 0, "bark": "That's your one warning. Don't do it again." }
           ],
           "itemsHeld": [
             {
