@@ -75,7 +75,7 @@ module BreakEscape
       return helpdesk_refusal(:not_found, 'not_found') unless desk
 
       npc_id = desk['npc']
-      return helpdesk_refusal(:unprocessable_entity, 'unavailable') unless helpdesk_npc_serving?(npc_id)
+      return helpdesk_refusal(:unprocessable_entity, 'unavailable') unless helpdesk_npc_serving?(npc_id, desk)
       return helpdesk_refusal(:unprocessable_entity, 'unavailable') unless helpdesk_pc_open?(pc_id)
       return helpdesk_refusal(:unprocessable_entity, 'unavailable') unless desk['resets'].include?(what.to_s)
 
@@ -159,12 +159,38 @@ module BreakEscape
     end
 
     # The desk's NPC exists, has been met and is not recorded as knocked out
-    def helpdesk_npc_serving?(npc_id)
+    def helpdesk_npc_serving?(npc_id, desk = {})
       npc = npc_id.is_a?(String) ? scenario_room_npc(npc_id) : nil
       return false unless npc
       return false if AccessIdentities.account_only?(npc) # S5c: an account with no person behind it serves no desk
+      return false if npc_ko_record_present?(npc_id)
 
-      Array(player_state['encounteredNPCs']).include?(npc_id) && !npc_ko_record_present?(npc_id)
+      Array(player_state['encounteredNPCs']).include?(npc_id) || helpdesk_phone_line_reachable?(desk['phoneLine'])
+    end
+
+    # Opt-in (desk 'phoneLine'): a desk rung by phone is reachable without meeting its person when
+    # the player could place the call. Read from the scenario file and from rooms the server has
+    # already served, never from phoneState (a client claim). A line that is not a phone-type NPC
+    # of the scenario, or that no reachable phone lists, is not reachable. Phones nested inside
+    # containers are not looked at.
+    def helpdesk_phone_line_reachable?(line)
+      return false unless line.is_a?(String) && !line.empty?
+      return false unless scenario_room_npc(line)&.dig('npcType') == 'phone'
+
+      starting = Array(scenario_data['startItemsInInventory'])
+      return true if starting.any? { |item| phone_object_lists_line?(item, line) }
+
+      rooms = scenario_data['rooms']
+      return false unless rooms.is_a?(Hash)
+
+      rooms.any? do |room_id, room|
+        room.is_a?(Hash) && Array(room['objects']).any? { |obj| phone_object_lists_line?(obj, line) } &&
+          room_reached_durably?(room_id)
+      end
+    end
+
+    def phone_object_lists_line?(obj, line)
+      obj.is_a?(Hash) && obj['type'] == 'phone' && Array(obj['npcIds']).include?(line)
     end
 
     # No pc_id: no session needed. With one: a sign-in PC with an open, unlocked session record.

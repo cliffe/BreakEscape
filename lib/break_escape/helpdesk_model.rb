@@ -150,6 +150,7 @@ module BreakEscape
         'minCorrect' => min,
         'maxTries' => tries,
         'resets' => resets,
+        'phoneLine' => desk['phoneLine'].is_a?(String) && !desk['phoneLine'].empty? ? desk['phoneLine'] : nil,
         'questionLabels' => desk['questionLabels'].is_a?(Hash) ? desk['questionLabels'] : {}
       }
     end

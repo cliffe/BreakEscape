@@ -83,6 +83,10 @@ def helpdesk_desk_errors(json_data, desks, accounts, err)
     else
       served[npc] << id
     end
+    if desk.key?('phoneLine')
+      line = mfa_room_npcs(json_data).map(&:first).find { |n| n['id'] == desk['phoneLine'] }
+      err.call("#{at}: phoneLine #{desk['phoneLine'].inspect} is not a phone-type room NPC.") unless line && line['npcType'] == 'phone'
+    end
     verify = desk['verify']
     unless hm::VERIFY.include?(verify)
       err.call("#{at}: verify #{verify.inspect} is not one of #{hm::VERIFY.join(', ')}.")
