@@ -89,6 +89,7 @@ export const CHAT_BASE_MS = 2500;
 export const CHAT_PER_CHAR_MS = 50;
 export const CHAT_MAX_MS = 4000;
 export const CHAT_GAP_MS = 500;
+const WARN_MIN_LEAD_MS = 1000;   // awayTiming: a return warning with less than this left cannot be acted on
 export const OVERHEAR_RADIUS = 160;   // px, five tiles: npc_chatted `overheard`
 export const CHAT_LINE_MAX = 40;      // characters; the validator enforces it
 // SIMS-5 design R2 M4: two speakers drawing from one scenario pool keep separate bags, so the
@@ -211,6 +212,8 @@ export const MAGNET_TEMPT = 30;
 /** Slice 18b-ii: magnet.newsRadius default (tiles), and how long an announce waits for the speech lock. */
 export const NEWS_RADIUS = 5;
 export const NEWS_WAIT_MS = 30000;
+/** magnet.lure "nearest": how long the nearest-first order holds, in needs-clock ms, before anyone who sees the food may go. */
+export const LURE_HOLD_MS = 45000;
 // Access slice 9.2 B: how long a mutter with lines waits for the speech lock before its picture
 // (long enough for a few start lines queued behind one fail line to each be said in words), and
 // the least time a mutter's bubble stays up, so a start line is on screen long enough to notice
@@ -303,13 +306,16 @@ export function magnetOf(aff) {
     const m = aff?.magnet;
     if (!m || typeof m !== 'object') return null;
     const num = (v, d, lo, hi) => { const n = Number(v); return Number.isFinite(n) ? clamp(n, lo, hi) : d; };
-    return {
+    const out = {
         tempt: num(m.tempt, MAGNET_TEMPT, 0, 95), servings: Math.floor(num(m.servings, 1, 0, 1000)), perPerson: Math.floor(num(m.perPerson, 1, 1, 1000)),
         // Slice 18b-ii: the scenario chatter pool a knower announces it from (null: picture only)
         // and the tiles within which the announce is heard
         announce: typeof m.announce === 'string' && m.announce ? m.announce : null,
         newsRadius: num(m.newsRadius, NEWS_RADIUS, 0, 50)
     };
+    // Opt-in lure (Dispensers::LURE_MODES): the key exists only when set, so a magnet without it is unchanged
+    if (m.lure === 'nearest') out.lure = 'nearest';
+    return out;
 }
 
 /** Pure (slice 22): revealOutput or a print command's producer as a list of ids (a string is a list of one). */
@@ -479,6 +485,24 @@ export function normaliseInterest(raw) {
     };
 }
 
+/**
+ * An NPC's optional `awayTiming` (opt-in, per NPC; absent keeps every default):
+ *   minSeconds        a real leave lasts at least this long before the NPC turns for home: its
+ *                     dwell at the target is stretched so that (time since it left the post) +
+ *                     dwell reaches it. Never shortens a dwell. 0 or absent: no stretch.
+ *   warnLeadSeconds   this long before the turn for home, `npc_return_warning:<npcId>` is emitted
+ *                     once per leave, so a scenario mapping can have the owner say something the
+ *                     player can act on. 0 or absent: no warning.
+ * Returns { minMs, warnLeadMs } or null when neither is set (so a bad value changes nothing).
+ */
+export function normaliseAwayTiming(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const min = Number(raw.minSeconds), lead = Number(raw.warnLeadSeconds);
+    const minMs = min > 0 ? clamp(min, 0, 120) * 1000 : 0;
+    const warnLeadMs = lead > 0 ? clamp(lead, 0, 60) * 1000 : 0;
+    return minMs || warnLeadMs ? { minMs, warnLeadMs } : null;
+}
+
 /** T1 (minutes to first urgent) and P (minutes between top-ups, without travel) for a need. */
 export function needTiming(need, restores = 100) {
     const n = normaliseNeed(need);
@@ -633,6 +657,9 @@ export class NPCNeedsSystem {
         if (rec.needsCompany && typeof rec.needsCompany === 'object') this._anyCompany = true;
         this.states.set(npcId, {
             npcId, needs, interests, levels, lastSatisfiedAt, rng, leash, knownRooms,
+            // awayTiming (normaliseAwayTiming): null for every NPC that does not author it. leftAtMs is
+            // the needs clock at the current leave; warnedLeave marks the return warning as sent.
+            awayTiming: normaliseAwayTiming(rec.awayTiming), leftAtMs: 0, warnedLeave: false,
             // Slice 17: need uses per object (salts a print hook's chance) and owned prints (salts the habit)
             useCounts: {},
             printCount: 0,
@@ -976,6 +1003,8 @@ export class NPCNeedsSystem {
             const s = this.states.get(id);
             return m.satisfies.some(n => s.needs[n]) && !this._roomForbidden(s, o.roomId);
         });
+        m.lureOrder = cfg.lure ? this._lureOrder(o, m, reachable) : null;
+        m.lureUntil = m.lureOrder ? this.clockMs + LURE_HOLD_MS : 0;
         this._log(null, 'magnet_placed', { target: o.id, room: o.roomId, reachable, servings: m.servings });
         this._emit(`magnet_placed:${o.id}`, { magnetId: o.id, roomId: o.roomId ?? null, x: Math.round(o.x), y: Math.round(o.y), how: 'drop', reachable, servings: m.servings });
         if (!reachable.length) {
@@ -983,6 +1012,66 @@ export class NPCNeedsSystem {
             this._emit(`magnet_unreachable:${o.id}`, { magnetId: o.id, roomId: o.roomId ?? null });
         }
         return true;
+    }
+
+    /**
+     * magnet.lure "nearest": who is served first. The NPCs in the drop's room that the food would
+     * tempt now (a need it satisfies at or below urgentAt + tempt), nearest the drop first, ties by
+     * id. Others see the food but wait their turn (_lureBlocked). Client only, not saved: a reload
+     * has no order and the magnet behaves as an unlured one.
+     */
+    _lureOrder(o, m, reachable) {
+        const band = m.cfg.tempt;
+        const rows = [];
+        for (const id of reachable) {
+            const p = this._lureMemberPos(id, o, m);
+            if (p) rows.push({ id, d: Math.hypot(p.x - o.x, p.y - o.y) });
+        }
+        return rows.sort((a, b) => a.d - b.d || (a.id < b.id ? -1 : 1)).map(r => r.id);
+    }
+
+    /** The NPC's position when it is a live lure member now (in the drop's room, in the band, not KO'd, hostile or hidden), else null. */
+    _lureMemberPos(id, o, m) {
+        const s = this.states.get(id);
+        const p = this.world.npcPos(id);
+        if (!s || !p || p.roomId !== o.roomId) return null;
+        const st = this.world.npcStatus(id) || {};
+        if (st.ko || st.hostile || st.hidden) return null;
+        const band = m.cfg.tempt;
+        const hungry = m.satisfies.some(n => s.needs[n] && s.levels[n] <= Math.min(95, s.needs[n].urgentAt + band));
+        return hungry ? p : null;
+    }
+
+    /**
+     * True while an NPC nearer the drop than `s` (or any of them, for one not in the order) has not
+     * yet had its serving. Lifts after LURE_HOLD_MS, or when the order is empty, so a nearer NPC
+     * that is busy cannot hold the food for ever.
+     */
+    _lureBlocked(s, id) {
+        const m = this._magnets.get(id);
+        const order = m?.lureOrder;
+        if (!order?.length || this.clockMs >= m.lureUntil) return false;
+        const i = order.indexOf(s.npcId);
+        const ahead = i < 0 ? order : order.slice(0, i);
+        const o = this.world.getObject(id);
+        return ahead.some(n => {
+            const t = this.states.get(n);
+            // a member who is full, has left the room, or is KO'd, hostile or hidden will not come
+            return t && (t.ate[id] || 0) < m.cfg.perPerson && !!o && !!this._lureMemberPos(n, o, m);
+        });
+    }
+
+    /** True when a lured magnet this NPC knows and could use is held back for a nearer NPC: it waits, it does not park. */
+    _lureWaiting(s, need) {
+        if (!s.knows.size) return false;
+        const shown = this._shownMagnets();
+        for (const id of s.knows) {
+            const m = this._magnets.get(id);
+            if (!m || !m.lureOrder || !shown?.has(id) || m.servings <= 0 || !m.satisfies.includes(need)) continue;
+            if ((s.ate[id] || 0) >= m.cfg.perPerson) continue;
+            if (this._lureBlocked(s, id)) return true;
+        }
+        return false;
     }
 
     /** Find magnets among the loaded objects (a room load, a reload). Not counted as a tick's scan. */
@@ -1036,7 +1125,8 @@ export class NPCNeedsSystem {
     _magnetBarred(s, o) {
         if (!this._magnets.has(o.id)) return !!magnetOf(o.affordance);   // not yet seen by the registry
         return !s.knows.has(o.id) || !this._shownMagnets()?.has(o.id) || this._servingsLeft(o.id) <= 0
-            || (s.ate[o.id] || 0) >= this._magnets.get(o.id).cfg.perPerson;   // one slice each, urgent or not
+            || (s.ate[o.id] || 0) >= this._magnets.get(o.id).cfg.perPerson   // one slice each, urgent or not
+            || this._lureBlocked(s, o.id);   // lure "nearest": a nearer NPC is served first
     }
 
     /** Known, live magnets for a need; every look (tempted or urgent) skips those whose perPerson this NPC has had. */
@@ -1048,6 +1138,7 @@ export class NPCNeedsSystem {
             const m = this._magnets.get(id), o = shown?.get(id);
             if (!m || !o || m.servings <= 0 || !m.satisfies.includes(name)) continue;
             if ((s.ate[id] || 0) >= m.cfg.perPerson) continue;
+            if (m.lureOrder && this._lureBlocked(s, id)) continue;   // lure "nearest": wait for a nearer NPC
             out.push(o);
         }
         return out;
@@ -1109,6 +1200,7 @@ export class NPCNeedsSystem {
             if (s.announced.has(id)) continue;
             const m = this._magnets.get(id), o = shown?.get(id);
             if (!m || !o || m.servings <= 0 || o.roomId === pos.roomId) continue;
+            if (m.cfg.lure) continue;   // lure "nearest": no word of mouth, only sight in the room
             const hearers = this._newsHearers(s, pos, m);
             if (!hearers.length) continue;   // nobody would learn: no line, no picture, no TTS request
             const topic = m.cfg.announce || 'news';
@@ -1171,7 +1263,7 @@ export class NPCNeedsSystem {
         this.world.setGlobal(m.key, m.servings);
         this._worldChanged();
         this._log(s.npcId, 'serving_taken', { target: id, left: m.servings });
-        this._emit(`magnet_serving:${id}`, { npcId: s.npcId, magnetId: id, left: m.servings });
+        this._emit(`magnet_serving:${id}`, { npcId: s.npcId, magnetId: id, left: m.servings, ...(m.cfg.lure ? { lure: m.cfg.lure } : {}) });
         return true;
     }
 
@@ -2190,6 +2282,7 @@ export class NPCNeedsSystem {
             if (!this._free(s, o)) busy = true;
         }
         if (busy) return null;
+        if (need && this._lureWaiting(s, need)) return null;   // lure "nearest": waits for its turn, never parks
         return rejected || { reason: 'no_source' };
     }
 
@@ -3689,6 +3782,8 @@ export class NPCNeedsSystem {
         if (s.atPost && !this._atOwnPost(s)) {
             s.atPost = false;
             s.caughtEmitted = false;
+            s.leftAtMs = this.clockMs;
+            s.warnedLeave = false;
             s.leaveCount++;
             const left = this._leaveItemsBehind(s);
             this._emit(`npc_left_post:${id}`, {
@@ -3696,6 +3791,11 @@ export class NPCNeedsSystem {
                 expectedAwayMs: this._expectedAwayMs(s), ...this._playerProximity(id),
                 ...(left.length ? { leftBehind: left } : {})
             });
+        } else if (!s.atPost) {
+            // A new job started while the NPC is still away (a chained errand, a retarget, a trip
+            // after a script move): a new leave for awayTiming, so it gets its own warning and stretch
+            s.leftAtMs = this.clockMs;
+            s.warnedLeave = false;
         }
         this._moveForPhase(s);
     }
@@ -3762,12 +3862,13 @@ export class NPCNeedsSystem {
         const canRoute = typeof this.world.routeLength === 'function';
         const avoid = canRoute ? this._avoidRooms(s) : [];
         const opts = avoid.length ? { avoidRooms: avoid } : undefined;
-        let dist = 0;
+        let dist = 0, distThere = 0;
         for (let i = 1; i < legs.length; i++) {
             const a = legs[i - 1], b = legs[i];
             let leg = null;
             if (canRoute) { const r = this.world.routeLength(a, b, opts); if (Number.isFinite(r) && r > 0) leg = r; }
             dist += leg != null ? leg : Math.hypot(b.x - a.x, b.y - a.y);
+            if (i < legs.length - 1) distThere = dist;   // every leg but the walk home
         }
         const speed = Math.max(1, Number(this.world.speedFor(s.npcId)) || 80);
         const secs = Number(t.o.affordance?.useSeconds);
@@ -3781,7 +3882,12 @@ export class NPCNeedsSystem {
             const cap = Math.max(1, Number(t.o.affordance?.capacity) || 1);
             waitMs = Math.ceil(place / cap) * useMs;
         }
-        return Math.round(dist / speed * 1000 + useMs + waitMs);
+        // awayTiming.minSeconds: the leave lasts at least that long before the turn for home
+        // (the dwell is stretched in _awayDwellMs), so the estimate counts the stretch too
+        const minAway = s.awayTiming?.minMs && !job.errand && this._isAwayLeave(job) ? s.awayTiming.minMs : 0;
+        if (!minAway) return Math.round(dist / speed * 1000 + useMs + waitMs);
+        const untilTurn = Math.max(distThere / speed * 1000 + useMs + waitMs, minAway);
+        return Math.round(untilTurn + (dist - distThere) / speed * 1000);
     }
 
     /**
@@ -3918,7 +4024,7 @@ export class NPCNeedsSystem {
         // with `gone`; one eating finishes at once (its serving was taken at the start)
         if (job.magnet) {
             const live = !!this._shownMagnets()?.has(job.targetId);
-            if (job.phase === 'using' && !live) { this._log(id, 'magnet_left', { target: job.targetId }); this._completeJob(s); return; }
+            if (job.phase === 'using' && !live) { this._log(id, 'magnet_left', { target: job.targetId }); this._warnReturn(s); this._completeJob(s); return; }
             if ((job.phase === 'goto_target' || job.phase === 'queued') && (!live || this._servingsLeft(job.targetId) <= 0)) { this._turnBack(s, 'gone'); return; }
         }
         // Slice 14: someone avoided turned up at the target while on the way or in its queue
@@ -3987,7 +4093,7 @@ export class NPCNeedsSystem {
                 return;
             }
             const secs = job.socialDesk ? this._socialUseSeconds(s) : Number(obj?.affordance?.useSeconds);
-            job.useUntil = this.clockMs + (Number.isFinite(secs) ? clamp(secs, 0, 600) : 20) * 1000;
+            job.useUntil = this.clockMs + this._awayDwellMs(s, (Number.isFinite(secs) ? clamp(secs, 0, 600) : 20) * 1000);
             this._log(id, 'using', { need: job.need, target: job.targetId });
             // Slice 20: room tone's startSound. world.emit, not _emit: the per-tick object cache stays
             this.world.emit(`npc_use_started:${job.targetId}`, { npcId: id, objectId: job.targetId, need: job.need });
@@ -4000,8 +4106,68 @@ export class NPCNeedsSystem {
             if (obj) this._maybePair(s, obj);
             return;
         }
+        if (job.phase === 'using') this._warnReturn(s);
         // Slice 19: a colleague's answer ends with its call (tick rounding can carry a call past useUntil)
         if (job.phase === 'using' && this.clockMs >= job.useUntil && !(job.phone && s.call)) this._completeJob(s);
+    }
+
+    /**
+     * awayTiming.minSeconds: a dwell at a target away from the post, stretched so the leave lasts at
+     * least that long before the NPC turns for home. Unchanged for an NPC with no awayTiming, one at
+     * (or using) its own post, a visit, or a dwell already long enough.
+     */
+    _awayDwellMs(s, dwellMs) {
+        const t = s.awayTiming;
+        if (!t?.minMs || s.atPost || !this._isAwayLeave(s.job)) return dwellMs;
+        return Math.max(dwellMs, t.minMs - (this.clockMs - s.leftAtMs));
+    }
+
+    /**
+     * The jobs awayTiming covers: a need use or a lure carry (an item the player put down, taken to
+     * its target). Not a visit, a phone answer, a borrowed colleague PC, a queued use or a carry
+     * that delivers to a post (an errand): those would hold shared objects for other NPCs.
+     */
+    _isAwayLeave(job) {
+        if (!job || job.borrowed || job.phone || job.errand || job.queue) return false;
+        return (job.kind === 'use' && !!job.need) || (job.kind === 'carry' && !!job.itemId);
+    }
+
+    /** Whether the player could act on a return warning now: within earshot of the NPC, or at its post. */
+    _warnAudible(s) {
+        const w = this.world;
+        if (typeof w.playerHears !== 'function' && typeof w.playerAtPost !== 'function') return true;   // no layout: no gate
+        if (typeof w.playerHears === 'function' && (w.playerHears(s.npcId, OVERHEAR_RADIUS * 2) || {}).overheard) return true;
+        if (typeof w.playerAtPost === 'function' && s.home?.objectId) {
+            const p = w.playerAtPost(s.npcId, s.home) || {};
+            return !!p.inMinigame || (Number.isFinite(p.distance) && p.distance <= OVERHEAR_RADIUS * 2);
+        }
+        return false;
+    }
+
+    /**
+     * awayTiming.warnLeadSeconds: once per leave, when the dwell has this long left, emit
+     * npc_return_warning:<npcId> { npcId, objectId, leadMs, leftMs } (world.emit: it changes no
+     * world state). A dwell shorter than the lead warns on arrival. No time-based fallback for
+     * an unfinished dwell: it only reads job.useUntil.
+     */
+    _warnReturn(s) {
+        const t = s.awayTiming, job = s.job;
+        if (!t?.warnLeadMs || s.warnedLeave || s.atPost || !this._isAwayLeave(job)) return;
+        if (!Number.isFinite(job.useUntil)) return;
+        const leadMs = Math.round(job.useUntil - this.clockMs);
+        if (leadMs > t.warnLeadMs) return;
+        // A dwell cut short (a call or exchange ended, a magnet gone) leaves less than the lead; with
+        // less than a second left a warning cannot be acted on, so it is dropped rather than sent late
+        if (leadMs < Math.min(WARN_MIN_LEAD_MS, t.warnLeadMs)) { s.warnedLeave = true; return; }
+        // Only a player who could hear him, or is at his post, gets it; out of earshot it is tried again
+        // next tick while time remains, so walking into earshot inside the lead still earns a (shorter) warning
+        if (!this._warnAudible(s)) return;
+        s.warnedLeave = true;
+        this._log(s.npcId, 'return_warning', { target: job.targetId, leadMs });
+        this.world.emit(`npc_return_warning:${s.npcId}`, {
+            npcId: s.npcId, objectId: job.targetId, leadMs, awayMs: Math.round(this.clockMs - s.leftAtMs),
+            roomId: this.world.npcPos(s.npcId)?.roomId ?? null, ...this._playerProximity(s.npcId)
+        });
     }
 
     _completeJob(s) {

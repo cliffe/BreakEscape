@@ -1548,6 +1548,16 @@ def check_unknown_fields(json_data)
             next if rid.is_a?(String) && json_data['rooms'].is_a?(Hash) && json_data['rooms'].key?(rid)
             warnings << "❌ ERROR: '#{mapping_path}/unlockDoor' names room #{rid.inspect}, which is not a room in this scenario."
           end
+          # overMinigame lifts a speech bark over an open minigame. A phone contact's toast takes taps
+          # (it opens the thread), so it would steal input from the minigame; without a bark there is nothing to lift
+          if mapping['overMinigame'] == true
+            if npc['npcType'] == 'phone'
+              warnings << "❌ ERROR: '#{mapping_path}/overMinigame' is on a phone NPC. Its toast takes taps meant for the minigame; use a person NPC."
+            end
+            unless mapping['bark'].is_a?(String) && !mapping['bark'].empty?
+              warnings << "⚠️ WARNING: '#{mapping_path}/overMinigame' has no bark, so there is nothing to show over the minigame."
+            end
+          end
         end
       end
     end
@@ -3212,6 +3222,27 @@ def check_dispenses_containers(json_data)
                       "(#{c['id'] || c['name'] || c['type']}) is not takeable or is a notes item, so the engine opens the container screen instead of dispensing."
           end
         end
+      end
+      node.each { |k, v| walk.call(v, "#{path}/#{k}") if v.is_a?(Hash) || v.is_a?(Array) }
+    end
+  end
+  walk.call(json_data, '')
+  issues
+end
+
+# The opt-in `lure` field on a fridge object (or a food's magnet block): a value outside
+# Dispensers::LURE_MODES is ignored at run time, so a typo would fail silently.
+require_relative '../lib/break_escape/dispensers'
+def check_lure_fields(json_data)
+  issues = []
+  modes = BreakEscape::Dispensers::LURE_MODES
+  walk = lambda do |node, path|
+    case node
+    when Array then node.each_with_index { |n, i| walk.call(n, "#{path}[#{i}]") }
+    when Hash
+      if node.key?('lure') && !modes.include?(node['lure']) && (node.key?('type') || path.end_with?('/magnet'))
+        issues << "⚠️ WARNING: '#{path}'#{node['id'] ? " (#{node['id']})" : ''} has lure #{node['lure'].inspect}, " \
+                  "which is not one of #{modes.map(&:inspect).join(', ')}, so it is ignored and the food is an open scramble."
       end
       node.each { |k, v| walk.call(v, "#{path}/#{k}") if v.is_a?(Hash) || v.is_a?(Array) }
     end
@@ -11469,6 +11500,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_pin_locks') { check_pin_locks(json_data) }
   run.call('check_combination_cryptex_locks') { check_combination_cryptex_locks(json_data) }
   run.call('check_dispenses_containers') { check_dispenses_containers(json_data) }
+  run.call('check_lure_fields') { check_lure_fields(json_data) }
   run.call('check_unopenable_containers') { check_unopenable_containers(json_data) }
   run.call('check_npc_held_containers') { check_npc_held_containers(json_data) }
   run.call('check_npc_held_locked_key') { check_npc_held_locked_key(json_data) }

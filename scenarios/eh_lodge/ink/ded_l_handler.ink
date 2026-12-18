@@ -57,18 +57,16 @@ VAR call_is_callback = false
 - else: The tide bell rang at nine-thirteen. The same minute, my sensor saw the vestry door open.
 }
 + [Who opened it?]
-    That's what you're for.
+    Nobody's badge was used. The sensor only saw the door move, and the bell rang with it. That's what you're there to find out.
 + [Go on.]
-    Cultists, a sea god and a bar. I've had worse evenings.
-- As far as the lodge knows, you're a hopeful new member.
-Five members are under suspicion. Your casebook lists the signs of a cultist, and what you've found on each.
-The staff aren't members. Leave them out of it.
+    Cultists, a sea god and a bar. I've had worse evenings. Here's what I know.
+- As far as the lodge knows, you're a hopeful new member. Five are under suspicion. The staff aren't members. Leave them out of it.
 Members will ask for errands. Do one, and their file fills in. Do it for a cultist, and you've helped the rite.
-To accuse someone, hit them. You'll be asked to confirm first. Hit an honest member and the tide comes in fast.
-The tide comes in slowly. High water calls up Dagon. You've about an hour before the last bell, then they start without you. #delivery: slow, dry
-Three warnings on your tide gauge. The wave: robes on the stair. The eye: Dagon awake below. The skull: the rite's begun.
+To accuse someone, hit them; you'll confirm first. Hit an honest member and the tide rises fast. You've about an hour before the last bell. #delivery: slow, dry
+Your tide gauge: the wave means robed members on the stair, the eye means Dagon is awake below, the skull means the rite has started.
+High water calls up Dagon.
 ~ eh_briefing_done = true
-Open your casebook first. Then take the quay steps to the chapel door; it shuts behind you. Call me when you've heard enough. #set_global:eh_briefing_done:true
+Open your casebook, go north through the porch into the foyer. The door bolts behind you, so finish outside first. Call me when you're ready. #set_global:eh_briefing_done:true
 #exit_conversation
 -> DONE
 
@@ -86,9 +84,9 @@ The staff aren't members. Leave them out of it.
 Members will ask for errands. Do one, and their file fills in. Do it for a cultist, and you've helped the rite.
 To accuse someone, hit them. You'll be asked to confirm first. Hit an honest member and the tide comes in fast.
 The tide comes in slowly. High water calls up Dagon. You've about an hour before the last bell, then they start without you.
-Three warnings on your tide gauge. The wave: robes on the stair. The eye: Dagon awake below. The skull: the rite's begun.
+On your gauge, the wave means robed members on the stair, the eye means Dagon is awake below, the skull means the rite has started.
 ~ eh_briefing_done = true
-Open your casebook first. Then take the quay steps to the chapel door; it shuts behind you. Call me when you've heard enough. #set_global:eh_briefing_done:true
+Open your casebook, go north through the porch into the foyer. The door bolts behind you, so finish outside first. Call me when you're ready. #set_global:eh_briefing_done:true
 -> hub
 
 === hub ===
@@ -101,6 +99,7 @@ Open your casebook first. Then take the quay steps to the chapel door; it shuts 
 + [Nothing for now.] -> hub_wait
 + { any_public() } [Report in] -> report_in
 + { pq_seal or pq_last_bell or pq_wrong_ko_finale } [Go below] -> go_below
++ { not (pq_seal or pq_last_bell or pq_wrong_ko_finale) } [I'm ready to go below.] -> ready_below
 + [Where do I start?] -> tips
 + { not (tool_bags_text and tool_devices_text and tool_raffle_text and tool_vestry_text and tool_office_text) } [How does the kit work?] -> kit_menu
 
@@ -115,11 +114,33 @@ Hold on. Checking the board. #report_in:
     -> hub.choices
 }
 { pq_all_revealed:
-    That's all of them. Go and look.
-    ~ rite_call = rite_call + 1
-    -> END
+    -> rite_ready
 }
 That's not all of them. Keep at it.
+-> hub.choices
+
+=== rite_ready ===
+// Both report_in and ready_below end here once all five are unmasked: the player picks when the rite starts.
+That's every cultist unmasked. Say when and the rite starts.
++ [Start the rite.]
+    ~ rite_call = rite_call + 1
+    -> END
++ [Not yet.]
+    Fine. Call me back when you're ready. #exit_conversation
+    -> hub
+
+=== ready_below ===
+// Round 3: the "Tell your handler you're ready to go below" task is active from the start, so the thread offers the choice
+// while it is. It checks the board the way Report in does; nothing is opened until all five members are unmasked.
+Checking the board. #report_in:
+{ pq_report_failed:
+    The line's down. Try again.
+    -> hub.choices
+}
+{ pq_all_revealed:
+    -> rite_ready
+}
+Not yet. The board still has members you haven't settled. Keep at it, then tell me again.
 -> hub.choices
 
 === go_below ===

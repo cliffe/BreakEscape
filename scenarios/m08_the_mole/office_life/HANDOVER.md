@@ -1,5 +1,7 @@
 # m08 office life: plan-phase handover
 
+> Stale: a November plan-phase note. The current state is in `DELTA_HANDOVER.md` and `DELTA_PLAN.md` (this folder).
+
 Branch `plan/ol-m08` (worktree `.claude/worktrees/p-ol-m08`), base main `a5b0c4a96`. The first agent stopped at the context limit during Stage 1 (analysis). Nothing is built. No server was started.
 
 ## Done (Stage 0, saved in this folder)

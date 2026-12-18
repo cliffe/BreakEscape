@@ -4,6 +4,7 @@
     { "scenario": "m01_first_contact", "npc": "agent_0x99", "index": 0, "from": "npc_attacked:sarah_martinez", "to": "npc_attacked:sarah_obrien" },
     { "scenario": "m01_first_contact", "npc": "agent_0x99", "index": 1, "from": "npc_ko:sarah_martinez", "to": "npc_ko:sarah_obrien" },
     { "scenario": "ca12_visitor_tailgater", "npc": "kit_thandiwe_moyo", "index": 0, "from": "global_variable_changed:kit_ca12_out", "to": "global_variable_changed:kit_ca12_scene_go" },
-    { "scenario": "ca12_visitor_tailgater", "npc": "kit_thandiwe_moyo", "index": 6, "from": "global_variable_changed:kit_ca12_out", "to": "global_variable_changed:kit_ca12_scene_go" }
+    { "scenario": "ca12_visitor_tailgater", "npc": "kit_thandiwe_moyo", "index": 6, "from": "global_variable_changed:kit_ca12_out", "to": "global_variable_changed:kit_ca12_scene_go" },
+    { "scenario": "m06_follow_the_money", "npc": "lerato_dlamini", "index": 0, "from": "npc_use_started:floor_coffee", "to": "npc_left_post:tomasz_wisniewski" }
   ]
 }

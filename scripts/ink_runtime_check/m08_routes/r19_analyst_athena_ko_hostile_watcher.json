@@ -43,6 +43,6 @@
 { "talk": "debrief", "picks": ["He's the crime", "It was wrong", "Nothing more"] },
 { "said": ["You knocked out a junior analyst at her desk", "ATHENA logged you putting her reception avatar on the floor"] },
 { "credits": true },
-{ "said": ["A JUNIOR ANALYST: Knocked out at her desk", "ATHENA: Her reception avatar, knocked flat", "NIGHTSHADE: Tipped off before he was named"], "notSaid": ["THE LOCKERS", "AN OFF-DUTY AGENT"] }
+{ "said": ["A JUNIOR ANALYST: Knocked out at her desk", "ATHENA: Her reception avatar, knocked flat", "NIGHTSHADE: Tipped off before he was named", "AN OFF-DUTY AGENT: Struck in the break room, and left standing"], "notSaid": ["THE LOCKERS", "AN OFF-DUTY AGENT: Knocked out"] }
 ]
 }

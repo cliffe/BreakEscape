@@ -127,8 +127,8 @@
   </div>
 
   <div class="stats">
-    <h2>Critical Path — 3 hops</h2>
-    <div class="crit-path">Get In And Reach The Catalogue Server → Read The Initiative's Ledger → Take Tomb Beta's Server → Report To Netherton</div>
+    <h2>Critical Path — 4 hops</h2>
+    <div class="crit-path">Get In And Reach The Catalogue Server → Read The Initiative's Ledger → Search The Director's Office → Take Tomb Beta's Server → Report To Netherton</div>
     <div class="note-oos">
       ⚠️&nbsp; Dashed aim arrows = narrative unlock only. A player with physical access to a room may complete an
       objective before the system unlocks that aim. Solid arrows indicate hard dependencies (AND gates, physical
@@ -353,11 +353,11 @@
   aim_get_in -.-> aim_restricted_series
   aim_get_in -.-> aim_read_the_ledger
   aim_read_the_ledger -.-> aim_search_the_office
-  aim_read_the_ledger -.-> aim_take_tomb_beta
+  aim_search_the_office -.-> aim_take_tomb_beta
   aim_take_tomb_beta -.-> aim_report_in
 
-  class aim_get_in,aim_read_the_ledger,aim_take_tomb_beta,aim_report_in critical
-  class aim_restricted_series,aim_search_the_office aim`,
+  class aim_get_in,aim_read_the_ledger,aim_search_the_office,aim_take_tomb_beta,aim_report_in critical
+  class aim_restricted_series aim`,
       integrated: `flowchart TD
 
   classDef room      fill:#0f2d2d,stroke:#22ddcc,color:#a0ffee
@@ -530,7 +530,7 @@
   aim_get_in -.-> aim_restricted_series
   aim_get_in -.-> aim_read_the_ledger
   aim_read_the_ledger -.-> aim_search_the_office
-  aim_read_the_ledger -.-> aim_take_tomb_beta
+  aim_search_the_office -.-> aim_take_tomb_beta
   aim_take_tomb_beta -.-> aim_report_in
   vmfl_submit_catalogue_flag -.-> aim_get_in
   door_restricted_stacks -.-> aim_restricted_series
@@ -549,8 +549,8 @@
   class field_laptop,field_kit_link,vmch_submit_catalogue_flag,vmch_submit_ledger_flag,vmch_submit_owner_flag,vmch_submit_control_flag vm
   class andgate1 gate
   class vmfl_submit_catalogue_flag,vmfl_submit_ledger_flag,vmfl_submit_owner_flag,vmfl_submit_control_flag flag
-  class aim_get_in,aim_read_the_ledger,aim_take_tomb_beta,aim_report_in critical
-  class aim_restricted_series,aim_search_the_office aim
+  class aim_get_in,aim_read_the_ledger,aim_search_the_office,aim_take_tomb_beta,aim_report_in critical
+  class aim_restricted_series aim
 
   classDef optional stroke-dasharray:5 2
   class placement_record_hl2015_0477,harwick_lowe_dead_files,key_ring_dock_office,rent_ledger,crate_stencilled_beta optional

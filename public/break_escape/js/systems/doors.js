@@ -1191,7 +1191,13 @@ async function handleDoorInteraction(doorSprite) {
             await enterThroughInertGate(gateGroup, gateHintSource(props, gateGroup));
             return;
         }
-        if (outcome === 'exit' || outcome === 'leave') return;
+        if (outcome === 'exit' || outcome === 'leave') {
+            // One tap, one crossing: the gate is open for him now, so walk him on through it
+            // (core/game.js). Without this the tap only opened the door, the hold ran out while
+            // he stood there, and the next tap just opened it again (eh_lodge porch, 17 Dec).
+            window.walkThroughOpenedGate?.(doorSprite);
+            return;
+        }
         // Clone-as-entry: a held credential satisfying the locked room's `requires`
         // (physical keycard or a clone saved on the rfid cloner) opens the gate — the
         // taught alternative to tailgating. It behaves exactly like an ordinary

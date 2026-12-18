@@ -169,8 +169,12 @@ test('"Not yet" at the disposition returns to the disposition, not the top of th
     // next visit: start knot, like the room-entry mapping
     s.ChoosePathString('start');
     const first = s.Continue().trim();
-    assert.match(first, /disposition screen behind you/);
+    // re-entry is one short line that keeps the ending warning, not the full narration
+    assert.match(first, /disposition screen is waiting/);
+    assert.match(first, /the case closes/);
     assert.ok(!/interrogation room records everything/.test(first));
+    assert.ok(!/disposition screen behind you/.test(first));
+    assert.ok(!s.canContinue || !/A court keeps him honest/.test(s.Continue()));
     // a real choice clears the hold
     while (s.canContinue) s.Continue();
     const deal = s.currentChoices.findIndex(c => /^No deals/.test(c.text));

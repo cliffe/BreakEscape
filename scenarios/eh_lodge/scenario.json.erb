@@ -449,6 +449,37 @@
                 "delay": 4000,
                 "message": "The last bell's gone. They're starting without you. Go below when you're ready."
               }
+            },
+            {
+              "_why": "Fridge lure: the bar fridge's food goes to the hungry member nearest the drop (lure nearest), so the handler says plainly who took a slice. One mapping per eater (the condition cannot name a dynamic NPC). Each fires only when the serve carries data.lure === 'nearest' (set only on food from a lure fridge), so unlured food never produces the line. Appended last.",
+              "eventPattern": "magnet_serving:*",
+              "condition": "data.lure === 'nearest' && data.npcId === 'ded_l_quayle'",
+              "sendTimedMessage": { "delay": 800, "message": "Quayle took a slice." }
+            },
+            {
+              "eventPattern": "magnet_serving:*",
+              "condition": "data.lure === 'nearest' && data.npcId === 'ded_l_menon'",
+              "sendTimedMessage": { "delay": 800, "message": "Menon took a slice." }
+            },
+            {
+              "eventPattern": "magnet_serving:*",
+              "condition": "data.lure === 'nearest' && data.npcId === 'ded_l_oduya'",
+              "sendTimedMessage": { "delay": 800, "message": "Oduya took a slice." }
+            },
+            {
+              "eventPattern": "magnet_serving:*",
+              "condition": "data.lure === 'nearest' && data.npcId === 'ded_l_wrona'",
+              "sendTimedMessage": { "delay": 800, "message": "Wrona took a slice." }
+            },
+            {
+              "eventPattern": "magnet_serving:*",
+              "condition": "data.lure === 'nearest' && data.npcId === 'ded_l_hargreaves'",
+              "sendTimedMessage": { "delay": 800, "message": "Hargreaves took a slice." }
+            },
+            {
+              "eventPattern": "magnet_serving:*",
+              "condition": "data.lure === 'nearest' && data.npcId === 'ded_l_secretary'",
+              "sendTimedMessage": { "delay": 800, "message": "Doyle at the desk took a slice." }
             }
           ]
         },
@@ -843,7 +874,7 @@
           "sprite": "comms_cabinet1",
           "takeable": false,
           "position": { "x": 2.3, "y": 2.6 },
-          "observations": "A locked cabinet: the mail relay for the Society's list.",
+          "observations": "The mail relay for the Society's list, in an old cabinet with a lock you could pick.",
           "routeFacts": ["lodge_oduya_m"],
           "locked": true,
           "lockType": "key",
@@ -1296,6 +1327,7 @@
             }
           ],
           "needsHome": "lodge_menon_bag",
+          "awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 },
           "needs": {
             "caffeine": {
               "decayPerMin": 8,
@@ -1365,12 +1397,13 @@
               "eventPattern": "lockpick_used_in_view",
               "targetKnot": "caught_bag",
               "conversationMode": "person-chat",
-              "condition": "data.lockable.scenarioData.id === 'lodge_menon_bag'",
+              "condition": "data.lockable.scenarioData.id === 'lodge_menon_bag' && globalVars.pq_ded_l_menon_taken !== true",
               "onceOnly": false,
               "cooldown": 250
             },
             {
               "eventPattern": "npc_caught_at_post:ded_l_menon",
+              "condition": "globalVars.pq_ded_l_menon_taken !== true",
               "cooldown": 30000,
               "bark": "Hey! You're hovering by my bag. Hands where I can see them."
             },
@@ -1421,7 +1454,7 @@
             {
               "_comment": "MCI G m: the machine catch (item_unlocked, owner not away) was silent; the owner now says so, like the phone bark. Appended last so mapping indices stay stable.",
               "eventPattern": "item_unlocked",
-              "condition": "data.itemId === \"lodge_av_laptop\" && !globalVars.lodge_away_ded_l_menon",
+              "condition": "data.itemId === \"lodge_av_laptop\" && !globalVars.lodge_away_ded_l_menon && globalVars.pq_ded_l_menon_taken !== true",
               "cooldown": 30000,
               "bark": "Hey, that's my laptop. Leave it alone."
             },
@@ -1437,6 +1470,22 @@
               "eventPattern": "npc_attacked:ded_l_menon",
               "onceOnly": true,
               "bark": "You think I'm one of them? I run the projector!"
+            },
+            {
+              "_comment": "Fix 1 (Priya playtest): Ravi asked for the bag to be opened, so opening it in front of him is thanked, not punished. Appended last so mapping indices stay stable.",
+              "eventPattern": "item_unlocked",
+              "condition": "data.itemId === \"lodge_menon_bag\" && !globalVars.lodge_away_ded_l_menon && globalVars.pq_ded_l_menon_taken === true",
+              "onceOnly": true,
+              "cooldown": 0,
+              "bark": "That's the bag. Thanks, I'd have been here all night."
+            },
+            {
+              "_comment": "Catch window: awayTiming.warnLeadSeconds before Menon turns for home the engine emits npc_return_warning; this is what he says. overMinigame shows it over an open lockpick. Appended last so mapping indices stay stable.",
+              "eventPattern": "npc_return_warning:ded_l_menon",
+              "condition": "globalVars.lodge_away_ded_l_menon",
+              "cooldown": 20000,
+              "overMinigame": true,
+              "bark": "Right. Back to my bag."
             }
           ]
         }
@@ -1500,7 +1549,7 @@
           "name": "Signing table",
           "takeable": false,
           "position": "as-type:lw_credenza",
-          "observations": "A table laid for signing.",
+          "observations": "Two pens, a blotter and a ribbon-bound register. Someone has squared everything to the table's edge, as if for an inspection.",
           "sprite": "lw_credenza1",
           "affordance": {
             "accepts": [
@@ -1519,7 +1568,7 @@
           "name": "Society display case",
           "takeable": false,
           "position": "as-type:display_case",
-          "observations": "The Society's display case.",
+          "observations": "Old brass and yellowed cards under glass. The lamp inside hums, and your reflection hangs over the exhibits like a second visitor.",
           "sprite": "display_case3",
           "affordance": {
             "accepts": [
@@ -1538,7 +1587,7 @@
           "name": "Pilots' tide clock",
           "takeable": false,
           "position": "as-type:lodge_gb_longcase",
-          "observations": "The pilots' tide clock on the west wall.",
+          "observations": "A tall clock with a tide dial instead of hours. Its pendulum ticks slowly, and the damp seems to cling to the case.",
           "sprite": "lodge_gb_longcase1",
           "affordance": {
             "accepts": [
@@ -2188,6 +2237,7 @@
           "id": "lodge_bar_fridge",
           "name": "Bar fridge",
           "takeable": false,
+          "lure": "nearest",
           "position": {
             "x": 6.44,
             "y": 2.22
@@ -2320,7 +2370,7 @@
               "name": "Location history",
               "takeable": true,
               "readable": true,
-              "text": "The tablet's map history for Friday evening, a column of times with a place beside each."
+              "text": "Location history, Friday evening.\n\n19:45 the bar\n20:30 the hall\n20:58 the terrace\n21:10 the terrace\n21:35 the bar"
             }
           ]
         },
@@ -2823,7 +2873,7 @@
             {
               "_comment": "Phone bark is not line-of-sight gated: object_interacted carries only objectType, objectName and roomId (interactions.js:934), no in-view flag, so it keys on the owner not being away (L4/L5 R3-n2).",
               "eventPattern": "object_interacted",
-              "condition": "data.objectName === \"Hargreaves's phone\" && !globalVars.lodge_away_ded_l_hargreaves",
+              "condition": "data.objectName === \"Hargreaves's phone\" && !globalVars.lodge_away_ded_l_hargreaves && globalVars.pq_ded_l_hargreaves_taken !== true",
               "cooldown": 30000,
               "bark": "Um, that's my phone. Could you not?"
             },
@@ -2948,7 +2998,7 @@
           "takeable": true,
           "readable": true,
           "addToNotes": false,
-          "position": { "x": 6.3, "y": 3.3 },
+          "position": { "x": 6.2, "y": 2.9 },
           "text": "FORUM DIRECTORY, moderator lookup, printed at the catalogue PC.\n\nSign-in record, T. Wrona: see the record.",
           "observations": "A second printout in the catalogue PC's tray."
         },
@@ -3217,7 +3267,7 @@
       "locked": true,
       "lockType": "rfid",
       "requires": "lodge_office_card",
-      "lockedHint": "The reader wants a lodge staff card.",
+      "lockedHint": "This reader takes the office staff card, not a desk badge.",
       "connections": {
         "east": "lodge_foyer"
       },
@@ -3752,6 +3802,7 @@
             "anomaly": {"rowId": "s2"},
             "flagActionLabel": "Flag it",
             "instructionText": "Select the row that does not fit, press Flag it, then press CONFIRM.",
+            "flaggedNote": "Saved as a lead. That print opened the vestry door when it should not have.",
             "flagCue": true,
             "flagActions": [
               {
@@ -3795,6 +3846,7 @@
           "takeable": false,
           "position": "as-type:lodge_robing_chest",
           "observations": "A chest of officers' robes.",
+          "emptyText": "Only empty hangers now. The one robe here is already in your notes.",
           "sprite": "lodge_robing_chest1",
           "locked": false,
           "contents": [
@@ -9715,6 +9767,7 @@ CREDITS
     },
     {
       "id": "t_lodge_catch_menon_post", "on": "npc_caught_at_post:ded_l_menon", "once": false,
+      "condition": "globalVars.pq_ded_l_menon_taken !== true",
       "_why": "MCI G (plan 4.2): loitering at the owner's post until they come back to it is a deliberate catch, priced like the pick (-20, one per 60 s, two per evening, one stage). The owner's bark stays an eventMapping.",
       "actions": [ { "type": "influence", "npc": "ded_l_menon", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
     },
@@ -9751,13 +9804,13 @@ CREDITS
     },
     {
       "id": "t_lodge_catch_hargreaves_machine", "on": "item_unlocked", "where": { "itemId": "lodge_hargreaves_phone" }, "once": false,
-      "condition": "globalVars.lodge_away_ded_l_hargreaves !== true",
+      "condition": "globalVars.lodge_away_ded_l_hargreaves !== true && globalVars.pq_ded_l_hargreaves_taken !== true",
       "_why": "MCI G (plan 4.2): getting into Hargreaves's phone (a PIN or password entry, or a pick the owner did not see) while the owner is at their post is a deliberate catch: the same -20, window, cap and one-stage clamp. A tap that only opens the examine panel does not unlock it, so it moves nothing. Owner 'present' reads the same away flag as the phone barks.",
       "actions": [ { "type": "influence", "npc": "ded_l_hargreaves", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
     },
     {
       "id": "t_lodge_catch_menon_machine", "on": "item_unlocked", "where": { "itemId": "lodge_av_laptop" }, "once": false,
-      "condition": "globalVars.lodge_away_ded_l_menon !== true",
+      "condition": "globalVars.lodge_away_ded_l_menon !== true && globalVars.pq_ded_l_menon_taken !== true",
       "_why": "MCI G (plan 4.2): getting into the AV laptop (a PIN or password entry, or a pick the owner did not see) while the owner is at their post is a deliberate catch: the same -20, window, cap and one-stage clamp. A tap that only opens the examine panel does not unlock it, so it moves nothing. Owner 'present' reads the same away flag as the phone barks.",
       "actions": [ { "type": "influence", "npc": "ded_l_menon", "delta": -20, "reason": "caught", "window": 60, "cap": 2, "oneStage": true } ]
     },

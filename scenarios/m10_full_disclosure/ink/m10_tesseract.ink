@@ -270,29 +270,12 @@ agent_0x99: Seattle's counting: eight minutes. Anything you do elsewhere comes o
         agent_0x99: We still haven't named WREN.
     - whodunit_live and not wren_held and not kowalczyk_ko and not wren_at_core and accused == "" and clue_door_log:
         ~ tess_loose = "wren"
-        agent_0x99: We never read the bench log in the workshop.
+        agent_0x99: WREN's still unnamed. The bench log's in the workshop, and the count keeps running while you read it.
     - whodunit_live and not wren_held and not kowalczyk_ko and not wren_at_core and accused == "":
         ~ tess_loose = "wren"
-        agent_0x99: We never read the office's door log.
-    - not casualty_sheet_read:
-        ~ tess_loose = "sheet"
-        agent_0x99: You never read his sheet. It's pinned above the workshop bench.
+        agent_0x99: WREN's still unnamed. The door log's in the security office, and the count keeps running while you go.
     }
-- not tess_loose2_said:
-    // Scenario design R3 n3: after "Not yet", the next loose end still open (once), not the one already named.
-    ~ tess_loose2_said = true
-    {
-    - tess_loose != "backdoor" and backdoor_channel_live and not backdoor_closed:
-        agent_0x99: His backdoor's still open. The console in the hall closes it.
-    - tess_loose != "wren" and whodunit_live and not wren_held and not kowalczyk_ko and not wren_at_core and accused == "" and clue_door_log and clue_bench_log:
-        agent_0x99: We still haven't named WREN.
-    - tess_loose != "wren" and whodunit_live and not wren_held and not kowalczyk_ko and not wren_at_core and accused == "" and clue_door_log:
-        agent_0x99: We never read the bench log in the workshop.
-    - tess_loose != "wren" and whodunit_live and not wren_held and not kowalczyk_ko and not wren_at_core and accused == "":
-        agent_0x99: We never read the office's door log.
-    - tess_loose != "sheet" and not casualty_sheet_read:
-        agent_0x99: You never read his sheet. It's pinned above the workshop bench.
-    }
+    // m10 call friction: one pointer, with its cost. The casualty sheet is optional and its stakes sit in the debrief, so it is no loose end; the second pointer on "Not yet" is gone (tess_loose2_said stays declared, unused).
 }
 + [Go on, then.]
 + [Step away from the console first.]
@@ -1314,9 +1297,9 @@ agent_0x99: That's coordinated disclosure. Vendors first, with time to fix, then
 // is said on both, before the menu.
 + [And if I wipe both copies?]
     agent_0x99: If both copies die, this room purges itself. He'll be ready for it, and you won't have him after.
-+ [There's a third way.]
-    // Regression fix pass n-2: the player's idea, named back.
-    Director Magnus Netherton: I know the one you mean. Wipe both copies, his and ours.
++ [Or I burn both copies.]
+    // m10 call friction: the label states the decision (it is wipe-both), and Netherton's reply names it back.
+    Director Magnus Netherton: That's wiping both, his and ours.
     agent_0x99: And if both copies die, this room purges itself. He'll be ready for it. You won't have him after.
 -
 Director Magnus Netherton: Then nobody has it, and nobody fixes anything either. We both answer for it.

@@ -95,7 +95,8 @@ export async function processGameActionTags(tags, ui, options = {}) {
     console.log('🏷️ Processing game action tags:', actionTags);
     
     const results = [];
-    
+    const taskWaits = [];   // async task completions raised by complete_task tags (see options.settleTasks)
+
     for (const tag of actionTags) {
         const trimmedTag = tag.trim();
         
@@ -453,7 +454,8 @@ export async function processGameActionTags(tags, ui, options = {}) {
                             // card's real number. Without them rfid-data.js hashes card_id into
                             // a stand-in number (e.g. Owen's badge read 43730 instead of #4430),
                             // breaking the badge-log cross-check the mission teaches.
-                            for (const key of ['rfid_hex', 'rfid_facility', 'rfid_card_number', 'rfid_data']) {
+                            // darksideMs is the optional per-card Darkside duration (E1).
+                            for (const key of ['rfid_hex', 'rfid_facility', 'rfid_card_number', 'rfid_data', 'darksideMs']) {
                                 if (npc.rfidCard[key] !== undefined) cardData[key] = npc.rfidCard[key];
                             }
                         }
@@ -517,7 +519,12 @@ export async function processGameActionTags(tags, ui, options = {}) {
                         const taskId = param;
                         // Emit event for ObjectivesManager to handle
                         if (window.eventDispatcher) {
-                            window.eventDispatcher.emit('task_completed_by_npc', { taskId });
+                            // The listener may add its async completion to `waits`; a caller that asks
+                            // (options.settleTasks: a phone line, so the toast is out before the next line)
+                            // gets a promise that covers it.
+                            const waits = [];
+                            window.eventDispatcher.emit('task_completed_by_npc', { taskId, waits });
+                            if (options?.settleTasks) taskWaits.push(...waits);
                         }
                         result.success = true;
                         result.message = `📋 Task completed: ${taskId}`;
@@ -890,6 +897,7 @@ export async function processGameActionTags(tags, ui, options = {}) {
         results.push(result);
     }
 
+    if (taskWaits.length > 0) await Promise.allSettled(taskWaits);
     return results;
 }
 

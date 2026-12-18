@@ -1,0 +1,36 @@
+{
+  "scenario": "test_away_timing",
+  "start_room": "test_room",
+  "nodes": [
+    {
+      "id": "lock_owner_cabinet",
+      "label": "Filing Cabinet<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "test_room",
+      "label": "Test Room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "annex",
+      "label": "Annex",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "test_room",
+      "to": "lock_owner_cabinet",
+      "soft": false
+    },
+    {
+      "from": "test_room",
+      "to": "annex",
+      "soft": false
+    }
+  ]
+}

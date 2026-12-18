@@ -487,8 +487,25 @@
   z-index: 3;
 }
 
+[data-ui-theme] #inventory-container {
+  --tray-backing: #0a0d16; /* one backing colour for the group and the pinned Notepad; a theme may set it */
+}
+
 [data-ui-theme] #inventory-container.tray-overflows > #player-hud-buttons {
-  background: linear-gradient(to bottom, transparent 0 18px, #0a0d16 18px);
+  background: linear-gradient(to bottom, transparent 0 18px, var(--tray-backing) 18px);
+}
+
+/* The Notepad is pinned beside the group (inventory.js sets the left offset), so a full
+   tray scrolls the other slots past it and it stays one tap away. Only while the tray
+   overflows does it take the group's backing, so the slots passing behind it do not show
+   through; a tray that fits is drawn exactly as before. */
+[data-ui-theme] #inventory-container > .inventory-slot.tray-notepad-pinned {
+  position: sticky;
+  z-index: 3;
+}
+
+[data-ui-theme] #inventory-container.tray-overflows > .inventory-slot.tray-notepad-pinned {
+  background-color: var(--tray-backing);
 }
 
 /* Slots scrolled under the group are hidden outright (inventory.js sets the class), so no
