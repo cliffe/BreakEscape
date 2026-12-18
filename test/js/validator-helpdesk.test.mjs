@@ -77,6 +77,23 @@ test('a clean desk has no error or warning and one information line', { skip }, 
     assertHas(infos(out), "helpdesk 'it_desk' (NPC 'ria'): rule questions (2 of 2), resets password; covers omar (password)");
 });
 
+test('onFailGlobal must name a declared global with initial value false', { skip }, () => {
+    let sc = base();
+    sc.globalVariables = { desk_burned: false };
+    desk(sc).onFailGlobal = 'desk_burned';
+    assert.deepEqual(errors(issues(sc)), []);
+    sc = base();
+    desk(sc).onFailGlobal = 'desk_burned';
+    assertHas(errors(issues(sc)), "onFailGlobal 'desk_burned' is not declared in globalVariables");
+    sc = base();
+    sc.globalVariables = { desk_burned: true };
+    desk(sc).onFailGlobal = 'desk_burned';
+    assertHas(errors(issues(sc)), 'must be a boolean global with initial value false');
+    sc = base();
+    desk(sc).onFailGlobal = 7;
+    assertHas(errors(issues(sc)), 'onFailGlobal must be the name of a declared global');
+});
+
 test('no information line quotes an answer or a password', { skip }, () => {
     const text = issues(base()).join('\n');
     for (const secret of ['4417', 'Dee Marsh', 'Fresh-Pass-9', 'Omar-Pass-1']) assert.ok(!text.includes(secret), secret);

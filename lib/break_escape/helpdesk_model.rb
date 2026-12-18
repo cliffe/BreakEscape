@@ -31,6 +31,12 @@ module BreakEscape
       end
     end
 
+    # Every desk's `onFailGlobal` name, sorted and unique: the globals a burned desk sets. These are
+    # server-owned (a client sync cannot write them). [] when no desk names one.
+    def on_fail_global_names(scenario)
+      desks(scenario).values.filter_map { |desk| desk['onFailGlobal'] }.uniq.sort
+    end
+
     # [desk_id, desk] for the first desk served by this NPC, else nil
     def desk_for_npc(scenario, npc_id)
       return nil unless npc_id.is_a?(String) && !npc_id.empty?
@@ -150,7 +156,8 @@ module BreakEscape
         'minCorrect' => min,
         'maxTries' => tries,
         'resets' => resets,
-        'questionLabels' => desk['questionLabels'].is_a?(Hash) ? desk['questionLabels'] : {}
+        'questionLabels' => desk['questionLabels'].is_a?(Hash) ? desk['questionLabels'] : {},
+        'onFailGlobal' => desk['onFailGlobal'].is_a?(String) && !desk['onFailGlobal'].empty? ? desk['onFailGlobal'] : nil
       }
     end
     private_class_method :build_desk

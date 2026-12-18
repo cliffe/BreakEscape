@@ -78,6 +78,9 @@ module BreakEscape
       return helpdesk_refusal(:unprocessable_entity, 'unavailable') unless helpdesk_npc_serving?(npc_id)
       return helpdesk_refusal(:unprocessable_entity, 'unavailable') unless helpdesk_pc_open?(pc_id)
       return helpdesk_refusal(:unprocessable_entity, 'unavailable') unless desk['resets'].include?(what.to_s)
+      # A burned desk (its tries were used up on a wrong answer) never serves again; judged from the
+      # server's own globals, so nothing the client sends can reopen it
+      return helpdesk_refusal(:unprocessable_entity, 'unavailable') if helpdesk_burned?(desk)
 
       what = what.to_s
       typed = AccessIdentities.normalise_username(HelpdeskModel.clean_username(username.to_s))
@@ -240,9 +243,23 @@ module BreakEscape
       entry['at'] = now
       left = [desk['maxTries'] - entry['n'], 0].max
       entry['stoppedAt'] = now if left.zero?
+      burned = left.zero? ? burn_helpdesk!(desk) : {}
       log_helpdesk_request(desk_id, typed, what, 'refused')
       save!
-      { status: :unprocessable_entity, body: { reason: 'refused', triesLeft: left } }
+      body = { reason: 'refused', triesLeft: left }
+      body[:globals] = burned unless burned.empty? # the same change the server recorded, so the browser mirrors it
+      { status: :unprocessable_entity, body: body }
+    end
+
+    # Sets the desk's onFailGlobal true in the server's copy and records it for the answer (the
+    # tailgate-sync delta rule: only this change is sent). { name => true }, or {} for a desk with none.
+    def burn_helpdesk!(desk)
+      name = desk['onFailGlobal']
+      return {} unless name.is_a?(String)
+
+      (player_state['globalVariables'] ||= {})[name] = true
+      record_server_global_writes([name])
+      { name => true }
     end
 
     # Each desk's table holds at most TRIES_CAP names, accounts and others alike, so a refusal never
@@ -365,6 +382,45 @@ module BreakEscape
     def seed_reset_mail_globals!(data)
       found = self.class.reset_mail_global_names_in(data)
       player_state['serverResetMailGlobals'] = found unless found.empty?
+    end
+
+    # Every desk's `onFailGlobal`: set true by the server when a wrong answer uses up the desk's tries,
+    # and never writable by a client sync. Memoised into player_state at creation like the reset-mail
+    # list (sync_state's narrow load has no scenario_data); only a scenario with such a desk stores it,
+    # the list is bounded by authorship and server-written only, so it never grows or rides a sync.
+    def server_helpdesk_burn_global_names
+      names = player_state.is_a?(Hash) ? player_state['serverHelpdeskBurnGlobals'] : nil
+      return names.grep(String) if names.is_a?(Array)
+      return [] unless has_attribute?(:scenario_data) && scenario_data.is_a?(Hash) && player_state.is_a?(Hash)
+
+      found = HelpdeskModel.on_fail_global_names(scenario_data)
+      player_state['serverHelpdeskBurnGlobals'] = found unless found.empty?
+      found
+    end
+
+    # Writes the memo once for a game stored without it (called from ensure_current_format!), under
+    # the row lock, only when a desk names an onFailGlobal.
+    def memoise_helpdesk_burn_globals!
+      return unless has_attribute?(:scenario_data) && scenario_data.is_a?(Hash) && player_state.is_a?(Hash)
+      return if player_state['serverHelpdeskBurnGlobals'].is_a?(Array)
+      return if HelpdeskModel.on_fail_global_names(scenario_data).empty?
+
+      with_lock do
+        reload
+        seed_helpdesk_burn_globals!(scenario_data) unless player_state['serverHelpdeskBurnGlobals'].is_a?(Array)
+        save!
+      end
+    end
+
+    def seed_helpdesk_burn_globals!(data)
+      found = HelpdeskModel.on_fail_global_names(data)
+      player_state['serverHelpdeskBurnGlobals'] = found unless found.empty?
+    end
+
+    # Whether this desk is burned: its onFailGlobal is true in the server's own copy of the globals
+    def helpdesk_burned?(desk)
+      name = desk['onFailGlobal']
+      name.is_a?(String) && player_state.dig('globalVariables', name) == true
     end
 
     class_methods do

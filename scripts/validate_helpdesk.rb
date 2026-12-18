@@ -99,12 +99,29 @@ def helpdesk_desk_errors(json_data, desks, accounts, err)
       err.call("#{at}: maxTries must be a whole number from 1 to 9.")
     end
     helpdesk_question_errors(at, desk, err)
+    helpdesk_on_fail_global_errors(json_data, at, desk, err)
     if resets.is_a?(Array) && resets.include?('password') && accounts.none? { |n| helpdesk_reset_password(n) }
       err.call("#{at}: resets names password, but no account has a creds.resetPassword.")
     end
   end
   served.each do |npc, ids|
     err.call("NPC '#{npc}' serves #{ids.size} desks (#{ids.join(', ')}): one NPC serves at most one desk.") if ids.size > 1
+  end
+end
+
+# onFailGlobal (set by the server when the desk's tries are used up) must name a declared boolean
+# global whose initial value is false
+def helpdesk_on_fail_global_errors(json_data, at, desk, err)
+  return unless desk.key?('onFailGlobal')
+
+  name = desk['onFailGlobal']
+  globals = json_data['globalVariables']
+  if !name.is_a?(String) || name.empty?
+    err.call("#{at}: onFailGlobal must be the name of a declared global.")
+  elsif !globals.is_a?(Hash) || !globals.key?(name)
+    err.call("#{at}: onFailGlobal '#{name}' is not declared in globalVariables.")
+  elsif globals[name] != false
+    err.call("#{at}: onFailGlobal '#{name}' must be a boolean global with initial value false.")
   end
 end
 
