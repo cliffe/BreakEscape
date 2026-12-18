@@ -23,6 +23,18 @@
    ]
   },
   {
+   "talk": "debrief",
+   "knot": "final_reflection"
+  },
+  {
+   "said": [
+    "spent trust she couldn't spare"
+   ],
+   "notSaid": [
+    "wrote the cheque anyway"
+   ]
+  },
+  {
    "maxRun": 9
   }
  ]

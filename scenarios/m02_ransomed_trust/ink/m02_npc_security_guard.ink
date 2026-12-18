@@ -710,7 +710,7 @@ Val Okonkwo: I've raised it twice. Twice I've been told it's "crisis protocol" b
     Val Okonkwo: Panel said fire, and the north doors released on their own. I never touched them. Somebody rang down and said facilities had it in hand.
     #set_global:insider_evidence_partial:true
     Val Okonkwo: Six weeks that's itched at me. Two men walking the wrong way through a fire.
-    Val Okonkwo: Same again tonight, half two till three. Same override, and it wasn't mine. Then the screens went.
+    Val Okonkwo: Same again tonight from half two. Same override, and it wasn't mine. The screens went in the middle of it.
     -> reeves_questions
 
 + {not val_notebook_given and not notebook_mentioned} [You've got all this written down?]

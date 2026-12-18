@@ -22,6 +22,11 @@
    ]
   },
   {
+   "expect": {
+    "gary_cabinet_permission": true
+   }
+  },
+  {
    "maxRun": 9
   }
  ]

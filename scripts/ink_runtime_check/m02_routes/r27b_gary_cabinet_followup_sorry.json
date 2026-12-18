@@ -1,0 +1,23 @@
+{
+ "globals": {},
+ "steps": [
+  {
+   "note": "r27b (S1 fix r1 m1): the catch flag is set before the narrator line, so closing on it keeps the flag. Reply: Sorry."
+  },
+  {
+   "talk": "gary",
+   "knot": "on_cabinet_picked",
+   "picks": [
+    "Sorry."
+   ]
+  },
+  {
+   "expect": {
+    "gary_cabinet_followup_done": true
+   }
+  },
+  {
+   "maxRun": 9
+  }
+ ]
+}
