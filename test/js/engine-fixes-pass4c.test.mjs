@@ -46,6 +46,7 @@ const timeline = await load('minigames/command-board/command-board-timeline.js',
 const { startEventConversation } = await load('minigames/person-chat/person-chat-event-start.js');
 const { default: NPCManager } = await load('systems/npc-manager.js', {
     './npc-los.js': dataUrl(readFileSync(join(js, 'systems/npc-los.js'), 'utf8')),
+    './talk-busy.js': dataUrl(readFileSync(join(js, 'systems/talk-busy.js'), 'utf8')),
     '../minigames/phone-chat/phone-chat-speaker.js':
         dataUrl(readFileSync(join(js, 'minigames/phone-chat/phone-chat-speaker.js'), 'utf8'))
 });

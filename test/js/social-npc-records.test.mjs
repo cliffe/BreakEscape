@@ -31,9 +31,10 @@ writeFileSync(join(dir, 'npc-lazy-loader.mjs'), read('npc-lazy-loader.js')
     .replace("'../utils/player-avatar.js'", "'./player-avatar.mjs'")
     .replace("'./scenario-npc-records.js'", "'./scenario-npc-records.mjs'"));
 writeFileSync(join(dir, 'npc-los.mjs'), read('npc-los.js'));
+writeFileSync(join(dir, 'talk-busy.mjs'), read('talk-busy.js'));
 writeFileSync(join(dir, 'phone-chat-speaker.mjs'), read('../minigames/phone-chat/phone-chat-speaker.js'));
 writeFileSync(join(dir, 'npc-manager.mjs'), read('npc-manager.js')
-    .replace("'./npc-los.js'", "'./npc-los.mjs'")
+    .replace("'./npc-los.js'", "'./npc-los.mjs'").replace("'./talk-busy.js'", "'./talk-busy.mjs'")
     .replace("'../minigames/phone-chat/phone-chat-speaker.js'", "'./phone-chat-speaker.mjs'"));
 
 globalThis.window = { gameState: { globalVariables: {} }, breakEscapeConfig: { gameId: 1 } };

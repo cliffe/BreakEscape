@@ -22,6 +22,7 @@ VAR irina_recruited = false
 VAR irina_arrested = false
 VAR irina_ko = false
 VAR satoshi_ko = false
+VAR satoshi_detained = false // blind fix 9: set by the confrontation detain choice; the debrief branches on it
 VAR trader_ko = false
 VAR analyst_ko = false
 VAR architect_identity_found = false
@@ -349,6 +350,12 @@ Agent HaX: The Crypto Anarchists have lost their best cryptographer. Replacing h
 // ================================================
 
 === satoshi_aftermath ===
+// Blind fix 9 (18 Dec): the debrief follows what actually happened to
+// Satoshi, as the credits do. Not detained and not KO'd: he was left in his
+// office, so no arrest, no van and no trial lines.
+{not satoshi_ko && not satoshi_detained:
+    -> satoshi_left_aftermath
+}
 {satoshi_ko:
     Agent HaX: Satoshi was still out cold on his office floor when extraction walked in. Someone took a photo. I've been asked not to circulate it.
 
@@ -381,6 +388,16 @@ Agent HaX: The Crypto Anarchists have lost their best cryptographer. Replacing h
     - else:
         Agent HaX: Nothing yet. The interview team has him now.
     }
+    -> exchange_aftermath
+
+=== satoshi_left_aftermath ===
+Agent HaX: You left "Satoshi Nakamoto the Second" in his office. Nobody put a hand on him.
+Agent HaX: The police have his name. When they take him is their call now, and he knows we've been in.
++ [Could he run?]
+    Agent HaX: With his wallets frozen or watched, and his face known to every desk on that floor? He can try.
+    -> exchange_aftermath
++ [The money mattered more than the man.]
+    Agent HaX: Tonight it did. The arrest is someone else's job now.
     -> exchange_aftermath
 
 === exchange_aftermath ===

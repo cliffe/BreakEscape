@@ -1,0 +1,25 @@
+{
+ "globals": {
+  "ransom_decision_made": true,
+  "ghost_deal_accepted": true,
+  "ghost_keys_used": true,
+  "ghost_deal_broken": true
+ },
+ "steps": [
+  {
+   "note": "r47 (S2-4): quiet after the keys ran. The debrief names the pharmacy price."
+  },
+  {
+   "talk": "debrief",
+   "knot": "hospital_quiet_path"
+  },
+  {
+   "said": [
+    "The pharmacy system went dark again"
+   ],
+   "notSaid": [
+    "nothing to break"
+   ]
+  }
+ ]
+}

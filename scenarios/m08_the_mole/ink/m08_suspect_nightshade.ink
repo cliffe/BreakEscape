@@ -111,7 +111,8 @@ Agent 0x47 'Nightshade': Of everyone in this building, they picked the one perso
     Agent 0x47 'Nightshade': Take it. 0x47, second from the end. If I said no, you'd only pick it.
     -> back
 // Phase 4 dialogue C1 (D8-16): once said, it isn't on offer again.
-+ { not mole_identified and not accused_nightshade } [I think it's you, Nightshade. (Out loud. The whole floor will hear.)] -> accuse
+// Blind m08 m4: offered only once the door audit is in hand, so a skimmer cannot accuse blind.
++ { found_badge_audit and not mole_identified and not accused_nightshade } [I think it's you, Nightshade. (Out loud. The whole floor will hear.)] -> accuse
 + [We're done here.] -> leave
 
 === accuse ===
