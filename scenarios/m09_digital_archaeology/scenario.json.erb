@@ -505,9 +505,10 @@ hax_maps << text_map("global_variable_changed:case_file_read", "value === true &
 hax_maps << text_map("objective_task_completed:open_plan_cabinet", "globalVars.sorensen_fate === 'left' && !globalVars.nightshade_file_held",
                      "Asking won't do it. Show her something.", delay: 9000)
 
-# Blind m09 stuck (appended, never inserted): once the ledger has been read out and the cage is open, the
-# Recruiter's task shows as open, and a player who has not been rung within 45 s gets a pointer.
-hax_maps << { "eventPattern" => "global_variable_changed:recruiter_call_started", "condition" => "value === true", "onceOnly" => true, "unlockTask" => "answer_the_offer" }
+# Blind m09 stuck (appended, never inserted): once the ledger has been read out and the cage is open,
+# a player who has not been rung within 45 s gets a pointer. The original unlock of answer_the_offer
+# stays at this index (mapping indexes); PX t4 moved the unlock itself to recruiter_call_started, appended last.
+hax_maps << { "eventPattern" => "global_variable_changed:ledger_read_heard", "condition" => "value === true && globalVars.cage_opened", "onceOnly" => true }
 hax_maps << { "eventPattern" => "global_variable_changed:ledger_read_heard", "condition" => "value === true && globalVars.cage_opened && !globalVars.recruiter_call_started", "onceOnly" => true,
               "sendTimedMessage" => { "delay" => 45000, "skipIfGlobal" => "recruiter_call_started", "message" => "Nothing more to pull here yet. Leave the cage and walk the building. The Recruiter will ring, and her offer is what opens the director's office." } }
 
@@ -620,6 +621,8 @@ hax_maps << text_map("global_variable_changed:recruiter_secret", "value === 'den
                      "You told her you never dealt with her in October. I'll remember that.", delay: 2500)
 hax_maps << text_map("game_loaded", "globalVars.recruiter_secret === 'denied' && globalVars.recruiter_call_started",
                      "You told her you never dealt with her in October. I'll remember that.", msg_delay: 18000)
+# PX t4, appended last (mapping indexes): answer_the_offer opens when the Recruiter's call starts.
+hax_maps << { "eventPattern" => "global_variable_changed:recruiter_call_started", "condition" => "value === true", "onceOnly" => true, "unlockTask" => "answer_the_offer" }
 
 rec_maps = []
 rec_maps << { "eventPattern" => "room_entered:restricted_cage", "setGlobal" => { "in_cage" => true }, "cooldown" => 0 }
