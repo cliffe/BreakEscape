@@ -393,10 +393,10 @@ Agent HaX: We've had his access logs and handler contacts for two weeks. One arr
     Agent HaX: He chose to fight rather than come quietly.
 }
 {insider_identified:
-    Agent HaX: And you put down the inside asset yourself. Graham Reeves, badge SC-4471.
-    Agent HaX: No interrogation, so the thread's thinner than an arrest would've given us. But he's off the board and contained.
+    Agent HaX: And you knocked out the inside asset yourself. Graham Reeves, badge SC-4471.
+    Agent HaX: We have him in custody. With no interrogation on the night, we'll learn less than an arrest would have given us.
 - else:
-    Agent HaX: One more thing. The night supervisor you put down was Graham Reeves. He requested the fire drill that planted ENTROPY's device.
+    Agent HaX: One more thing. The night supervisor you knocked out was Graham Reeves. He requested the fire drill that planted ENTROPY's device.
     Agent HaX: You had the right man. You just never knew what you were holding. We recovered what we could from his post logs, but he wasn't talking.
 }
 
