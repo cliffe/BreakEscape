@@ -691,6 +691,15 @@ module BreakEscape
       room_unlocked?(room_id) || awareness_world_room?(room_id) || in_npc_route_room?(room_id)
     end
 
+    # The player has earned this room: unlocked (room_unlocked? also covers the start room) or the
+    # awareness world room. npcRouteRooms are excluded: a route room is served so an NPC can walk
+    # through it, and object actions there are refused until it is promoted (GATED_DOOR §3.6).
+    def room_earned?(room_id)
+      return false if room_id.blank?
+
+      room_unlocked?(room_id) || awareness_world_room?(room_id)
+    end
+
     # The rooms on the other side of room_id's doors: every room it names in its connections and
     # every room that names it (a connection may be declared on one side only).
     def neighbour_room_ids(room_id)
@@ -1215,25 +1224,36 @@ module BreakEscape
       end
     end
 
-    # A conversation starts (GET /ink for a room NPC). Record the NPC as encountered only when the
-    # server already counts one of its rooms as served to this player (unlocked, the start room, the
-    # awareness world room or a route room: the rooms GET /room serves and tracks). The room is read
-    # from the scenario and the player_state the server wrote, never from the request. An NPC the
-    # scenario does not place, or whose rooms are all unserved, records nothing. Adds one id to the
-    # existing list (deduped, as track_npc_encounters does); nothing is sent back. Caller holds the
-    # game lock. Answers true when it wrote.
-    def encounter_npc_at_talk!(npc_id)
+    # A pure read: is this NPC due an encounter record at conversation start (GET /ink)? True only
+    # when it is a String id, not yet met, and the scenario places it (npc_scenario_room_ids: minus
+    # npcs_removed, plus npcs_added, never an account-only NPC) in a room the player has reached:
+    # unlocked, the start room (room_unlocked? counts it) or the awareness world room. A route room
+    # (npcRouteRooms) does NOT count: it is served so an NPC can walk through, not because the
+    # player got there. The room comes from the scenario and server-written player_state, never the
+    # request. Known gap: a needs walker keeps its home roomId, so one whose home room is locked and
+    # who walks into the player's room is not recorded here; the room GET still records it.
+    def npc_talk_encounter_due?(npc_id)
       return false unless npc_id.is_a?(String) && npc_id.present?
       return false if Array(player_state['encounteredNPCs']).include?(npc_id)
-      return false unless npc_scenario_room_ids(npc_id).any? { |room_id| room_reached_durably?(room_id) }
 
-      encounter_npc!(npc_id) # adds, logs and saves
+      npc_scenario_room_ids(npc_id).any? { |room_id| room_earned?(room_id) }
+    end
+
+    # Record the encounter when npc_talk_encounter_due?. Adds one id to the existing list (deduped)
+    # and its metAt, with one save; nothing is sent back. The caller holds the game lock and has
+    # re-read the row, so the check is repeated here. Answers true when it wrote.
+    def encounter_npc_at_talk!(npc_id)
+      return false unless npc_talk_encounter_due?(npc_id)
+
+      player_state['encounteredNPCs'] = [] unless player_state['encounteredNPCs'].is_a?(Array)
+      player_state['encounteredNPCs'] << npc_id
+      Rails.logger.info "[BreakEscape] 🎭 NPC ENCOUNTERED (at talk): #{npc_id}"
       begin
         note_npcs_met!([npc_id]) # metAt, as the room GET does; its own rescue so the record stands
-        save!
       rescue StandardError => e
         Rails.logger.error "[BreakEscape] note_npcs_met! failed: #{e.message}"
       end
+      save!
       true
     end
 

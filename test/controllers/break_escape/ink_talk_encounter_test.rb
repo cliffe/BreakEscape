@@ -15,7 +15,8 @@ module BreakEscape
     HS = HelpdeskRouteScenario
     STORY = 'scenarios/ink/test-npc.json'
 
-    def build(met: [], unlocked: NetworkRequests::OPEN_ROOMS.dup)
+    # `state` merges into player_state; the block may change the scenario before the game is made.
+    def build(met: [], unlocked: NetworkRequests::OPEN_ROOMS.dup, state: {})
       data = HS.scenario
       data['rooms']['lobby']['npcs'].each { |n| n['storyPath'] = STORY }
       data['rooms']['lobby']['connections']['south'] = 'locked_office'
@@ -25,7 +26,14 @@ module BreakEscape
         'npcs' => [{ 'id' => 'hidden_boss', 'displayName' => 'Hidden Boss', 'npcType' => 'person',
                      'position' => { 'x' => 3, 'y' => 3 }, 'storyPath' => STORY }]
       }
-      build_network_game({ 'encounteredNPCs' => met, 'unlockedRooms' => unlocked }, data)
+      data['rooms']['locked_office']['npcs'] << { 'id' => 'wanderer', 'displayName' => 'Wanderer', 'npcType' => 'person',
+                                                  'position' => { 'x' => 4, 'y' => 4 }, 'storyPath' => STORY }
+      data['rooms']['lobby']['objects'] << { 'id' => 'story_terminal', 'type' => 'pc', 'name' => 'Terminal', 'storyPath' => STORY }
+      data['social'] = (data['social'] || {}).merge('characters' => { 'pierce' => {
+        'displayName' => 'Pierce', 'channels' => { 'email' => 'pierce_mail' }, 'emailRecord' => { 'storyPath' => STORY }
+      } })
+      yield data if block_given?
+      build_network_game({ 'encounteredNPCs' => met, 'unlockedRooms' => unlocked }.merge(state), data)
     end
 
     def met
@@ -91,6 +99,48 @@ module BreakEscape
       build
       get ink_game_url(@game), params: { npc: 'hidden_boss', room: 'lobby', room_id: 'lobby', currentRoom: 'lobby' }
       assert_not_includes met, 'hidden_boss'
+    end
+
+    test 'EH1: an NPC whose only reached room is a route room is not recorded at talk' do
+      build(state: { 'npcRouteRooms' => ['locked_office'] })
+      assert_equal true, @game.reload.in_npc_route_room?('locked_office')
+      talk('hidden_boss')
+      assert_response :success
+      assert_not_includes met, 'hidden_boss'
+    end
+
+    test 'the start room counts although it is not in unlockedRooms' do
+      build(unlocked: [])
+      assert_not_includes @game.reload.player_state['unlockedRooms'], 'lobby'
+      talk('ria')
+      assert_includes met, 'ria'
+      talk('hidden_boss')
+      assert_not_includes met, 'hidden_boss'
+    end
+
+    test 'the awareness world room counts although it is not unlocked' do
+      build do |data|
+        data['social'] = data['social'].merge('awarenessEpisode' => { 'world' => { 'room' => 'locked_office' } })
+      end
+      talk('hidden_boss')
+      assert_includes met, 'hidden_boss'
+    end
+
+    test 'an NPC removed from a reached room is not recorded; one added to it is' do
+      build(state: { 'room_states' => { 'lobby' => { 'npcs_removed' => ['ria'],
+                                                     'npcs_added' => [{ 'id' => 'wanderer' }] } } })
+      talk('ria')
+      assert_not_includes met, 'ria'
+      talk('wanderer')
+      assert_includes met, 'wanderer'
+    end
+
+    test 'a room object or a headless mail record with a storyPath records nothing' do
+      build
+      before = met.dup
+      talk('story_terminal')
+      talk('pierce_mail')
+      assert_equal before, met
     end
 
     test 'an already-met NPC is not added twice and nothing is written' do
