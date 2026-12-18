@@ -363,7 +363,7 @@ Bernie Nwosu: I signed you in. That's on the page. That's what I've got.
 * [That's fair. I'll find another way.]
     ~ bernie_influence += 1
     # influence_increased
-    Bernie Nwosu: If it helps, the wards issue their own lanyards. Sister Doyle's got a drawer full for the agency staff.
+    Bernie Nwosu: If it helps, the wards issue their own lanyards. Ask Sister Doyle for an agency one.
     Bernie Nwosu: I didn't say that.
     ~ hub_quiet = true
     #exit_conversation
