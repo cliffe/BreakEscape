@@ -59,7 +59,7 @@ import { GameClock } from '../systems/game-clock.js';  // Elapsed game time (res
 import { sightChallengeWatcher } from '../systems/npc-sight-challenge.js';  // Opt-in los.challengeOnSight guards
 import { createGateWalkThrough } from '../systems/gate-walk-through.js';  // A tap that opens a gate walks him through it
 import { createPendingGateWalk } from '../systems/pending-gate-walk.js';  // A far click on an open gate, re-checked in reach
-import { tapWorldPoint, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, createPendingTapUse, pixelHits, soleHit, overlapStandPoint, overlapRetryTarget, seatsGiveWay } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
+import { tapWorldPoint, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, createPendingTapUse, pixelHits, soleHit, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
 import { doorGates } from '../systems/door-gates.js';  // Gate doors: open for listed NPCs, hold, relock (sets window.doorGates)
 import '../systems/npc-sight-occlusion.js';  // Walls, doors and tall props block NPC sight (sets window.npcSightOcclusion)
 import { CommandBoardRecorder } from '../minigames/command-board/command-board-timeline.js';  // Board entries stamped as they happen
@@ -2672,8 +2672,8 @@ export async function create() {
 
         // Convert screen coordinates to world coordinates
         // (the zoom term matters: scroll + pointer is only right at zoom 1, B4c D)
-        const { x: worldX, y: worldY } = tapWorldPoint(pointer, this.cameras.main);
-        
+        let { x: worldX, y: worldY } = tapWorldPoint(pointer, this.cameras.main);
+
         // Right-click punches towards the pointer (jab, jab, cross for clicks in
         // a row). Left click and touch always move or interact; touch players
         // punch with the on-screen button (hud.js).
@@ -2704,6 +2704,22 @@ export async function create() {
         // drawn above her and opaque at the tap covers her there (R2 M2); an in-reach one does not,
         // so both are in the menu (D5). An in-reach object under the tap on its own pixels drops
         // NPCs not under it (R2 m1).
+        // A tap 1-2 px off a small object's art (an emergency button, a card) is for that object:
+        // snap it to the object's nearest opaque pixel, only when nothing has the tap exactly
+        // (an object on its pixels, a door, an NPC figure) so every rule below sees an exact hit.
+        {
+            const slopAlpha = tapAlphaAt(this);
+            const slopFeet = window.player ? playerFeet(window.player) : null;
+            const slop = slopAlpha && window.rooms ? smallObjectSlopPoint(worldX, worldY,
+                Object.values(window.rooms).flatMap(r => (r && r.objects) ? Object.values(r.objects) : []), {
+                    alphaAt: slopAlpha,
+                    exactHit: () => findObjectsAtPosition(worldX, worldY).some(o => o.interactable && opaqueAt(o, worldX, worldY, slopAlpha))
+                        || !!findDoorAtPosition(worldX, worldY)
+                        || findNPCsAtPosition(worldX, worldY).some(n => opaqueNear(n, worldX, worldY, slopAlpha)),
+                    eligible: (o) => !isSeatOrSwivel(o) && !o.isSwivelChair && sameRoomFrom(slopFeet, o)
+                }) : null;
+            if (slop) { worldX = slop.x; worldY = slop.y; }
+        }
         const objectsUnderTap = findObjectsAtPosition(worldX, worldY).filter(o => o.interactable && !o.isSwivelChair);
         const objectUnderTap = () => objectsUnderTap.length > 0;
         const tapObjectIds = objectsUnderTap.map(objectIdOf);

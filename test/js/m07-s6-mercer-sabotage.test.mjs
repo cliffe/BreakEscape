@@ -1,4 +1,4 @@
-// m07 S6: Mercer's breaker sabotage. The feeder panel is armed by mercer_sabotage_started only, the 90 s clock
+// m07 S6: Mercer's breaker sabotage. The feeder panel is armed by mercer_sabotage_started only, the 120 s clock
 // always resolves once started, HaX mappings are appended last, the display variants lead with the loss.
 // Run with: node --test test/js/m07-s6-mercer-sabotage.test.mjs
 import './helpers/phaser-alive-fs.mjs';
@@ -24,7 +24,7 @@ test('feeder panel is an esd button armed only by mercer_sabotage_started', { sk
   assert.ok(actions.some((a) => a.type === 'complete_task' && a.taskId === 'reverse_breakers'));
 });
 
-test('sabotage timers: start 3 s after cascade_armed; 90 s clock has no grid_saved term and cancels on reclose', { skip }, () => {
+test('sabotage timers: start 3 s after cascade_armed; 120 s clock has no grid_saved term and cancels on reclose', { skip }, () => {
   const s = scenario.timers.find((t) => t.id === 'mercer_sabotage_start');
   assert.equal(s.startOnGlobal, 'cascade_armed');
   assert.equal(s.delayMs, 3000);
@@ -34,11 +34,29 @@ test('sabotage timers: start 3 s after cascade_armed; 90 s clock has no grid_sav
   }
   const c = scenario.timers.find((t) => t.id === 'mercer_breakers');
   assert.equal(c.startOnGlobal, 'mercer_sabotage_started');
-  assert.equal(c.delayMs, 90000);
+  assert.equal(c.delayMs, 120000);
+  const w = scenario.timers.find((t) => t.id === 'mercer_breakers_warn');
+  assert.equal(c.delayMs - w.delayMs, 30000, 'warning fires with thirty seconds left');
+  assert.equal(w.startOnGlobal, c.startOnGlobal);
+  assert.equal(w.cancelOnGlobal, c.cancelOnGlobal);
+  assert.equal(w.holdWhileForced, c.holdWhileForced);
+  assert.deepEqual(w.setGlobal, { breakers_warned: true });
   assert.equal(c.cancelOnGlobal, 'mercer_sabotage_reversed');
   assert.deepEqual(c.setGlobal, { breakers_lost: true });
   assert.equal(c.showCountdown, true);
   assert.ok(!c.condition.includes('grid_saved'), 'the clock always resolves once started');
+  // Chat open through zero: the loss waits 15 s of non-busy time, so it never lands on the close frame.
+  assert.equal(c.waitUntilIdle, true);
+  assert.equal(c.idleForMs, 15000, 'a 15 s grace after a chat closes past the deadline');
+  assert.ok(c.idleMaxWaitMs > 0, 'capped so modal reopening cannot hold the loss off for good');
+  assert.ok(w.condition.includes('!globalVars.breakers_lost'), 'the warning never fires after the loss');
+});
+
+test('breaker warning text names no number (it may fire on a chat close, not at 30 s left)', { skip }, () => {
+  const row = hax().eventMappings.find((x) => x.eventPattern === 'global_variable_changed:breakers_warned');
+  const msg = row.sendTimedMessage.message;
+  assert.ok(!/thirty|30/i.test(msg), msg);
+  assert.ok(/reclose panel/.test(msg), msg);
 });
 
 test('HaX sabotage mappings are appended last, after the S5 Park mapping, all with globalVars. prefixes', { skip }, () => {

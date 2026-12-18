@@ -102,7 +102,7 @@ const IMPORTS = { isGone, swallowWorldPressAfterClose, openDoorwayWalkThrough, .
 const IMPORT_NAMES = ['tapWorldPoint', 'isGone', 'swallowWorldPressAfterClose', 'openDoorwayWalkThrough', 'tapPickList', 'farUnderTap', 'npcYieldsToObject', 'npcYieldTarget', 'opaqueAt', 'opaqueNear', 'objectStandPoint',
     'createPendingTapUse', 'aimX', 'reachX', 'reachY', 'withoutChairsIfOthers', 'takeablesBeforeChairs', 'npcGivesWay', 'objectIdOf',
     'withoutLeavingNpcsIfObjects', 'openHandIcon', 'jabHandIcon', 'talkIcon', 'pixelHits', 'soleHit', 'overlapStandPoint', 'overlapRetryTarget',
-    'seatsGiveWay', 'occupantUnderTap', 'npcStandPoint', 'npcStandPointAllSides', 'sharedTwinYieldsToCurrentRoom'];
+    'seatsGiveWay', 'smallObjectSlopPoint', 'occupantUnderTap', 'npcStandPoint', 'npcStandPointAllSides', 'sharedTwinYieldsToCurrentRoom'];
 const body = [
     ...HELPERS.map(fnSource),
     stmtSource('const pendingTapUse = createPendingTapUse({'),
@@ -2037,4 +2037,80 @@ test('far NPC arrival: the same tap with the prop in reach still goes to the pro
     const w = world({ player, objects: [console_], npcs: [julian] });
     w.tap(115, 30);
     assert.ok(!w.log.some(l => l.startsWith('walk')), w.log.join());
+});
+
+// ── small-object tap slop (tap-pick.js smallObjectSlopPoint, the block before objectsUnderTap) ──
+// A 12x12 button, box x 120-132, y 100-112, drawn only inside its box (shape), so the tap's
+// distance from the box decides everything
+const smallObjectSlopPointAt = (x, y, objs) => tapPick.smallObjectSlopPoint(x, y, objs, { alphaAt: () => 255, exactHit: () => false });
+const buttonAt = (extra = {}) => sprite('button', 120, 100, 12, 12, { depth: 20, ...extra });
+
+test('slop (a): a tap 2 px off a small object in reach snaps onto it and uses it, no floor walk', () => {
+    const player = { x: 125, y: 125 };
+    const w = world({ player, objects: [buttonAt()] });
+    w.tap(118, 106);                              // 2 px left of the box
+    assert.deepEqual(w.log, ['use:button']);
+    assert.ok(!walkedTo(w.log));
+});
+
+test('slop (a): from out of reach the 2 px tap walks to the button and arms its use on arrival, not a floor walk to the tap', () => {
+    const player = { x: 300, y: 300 };
+    const w = world({ player, objects: [buttonAt()] });
+    w.tap(118, 106);
+    assert.ok(walkedTo(w.log), w.log.join());
+    assert.equal(w.pendingTapUse.get()?.obj?.id, 'button', 'the pipeline ran on the snapped point: the button is used on arrival');
+    assert.equal(w.pendingOverlapWalk.get(), null);
+});
+
+test('slop (b): a tap 3 px off the button from in reach is unchanged by the slop: the old in-reach near-tap rule uses it, with no snap', () => {
+    const player = { x: 125, y: 125 };
+    const w = world({ player, objects: [buttonAt()] });
+    w.tap(117, 106);                              // 3 px left of the box: smallObjectSlopPoint gives null
+    assert.deepEqual(w.log, ['use:button'], 'what the build without the slop does');
+    assert.equal(smallObjectSlopPointAt(117, 106, [w.win.rooms.r1.objects.button]), null);
+});
+
+test('slop (b): 3 px off from out of reach is a floor walk to the tap point with nothing armed', () => {
+    const player = { x: 300, y: 300 };
+    const w = world({ player, objects: [buttonAt()] });
+    w.tap(117, 106);
+    assert.deepEqual(w.log, ['walk:117,106']);
+    assert.equal(w.pendingTapUse.get(), null);
+});
+
+test('slop (c): a tap on an NPC figure beside a small object goes to the NPC, not the object', () => {
+    const player = { x: 140, y: 80 };
+    const marek = npc('marek', 150, 60, { depth: 80 });             // figure x 140-160, y 42-82
+    const mug = sprite('mug', 161, 62, 10, 10, { depth: 20 });      // box x 161-171: 1 px right of his figure
+    const w = world({ player, objects: [mug], npcs: [marek] });
+    w.tap(158, 66);                                                   // his figure; the mug is 3 px away
+    assert.deepEqual(w.log, ['talk:marek']);
+    // 2 px off the figure's edge is still his (the NPC's own 2 px slop), and it is also in the mug's box
+    const w2 = world({ player, objects: [mug], npcs: [marek] });
+    w2.tap(161, 66);
+    assert.ok(!w2.log.includes('use:mug') || w2.log.includes('talk:marek') || w2.log[0].startsWith('menu:'), w2.log.join());
+});
+
+test('slop (c): far from Marek a tap on his figure beside the mug walks to him and arms his talk, not the mug', () => {
+    const player = { x: 300, y: 300 };
+    const marek = npc('marek', 150, 60, { depth: 80 });
+    const mug = sprite('mug', 161, 62, 10, 10, { depth: 20 });
+    const w = world({ player, objects: [mug], npcs: [marek] });
+    w.tap(158, 66);
+    assert.ok(walkedTo(w.log), w.log.join());
+    assert.equal(w.pendingTapUse.get(), null, 'the mug is not armed');
+    assert.equal(w.pendingNpcTalk.get()?.obj, marek, 'his talk is armed on arrival');
+});
+
+test('slop (d): an exact hit on a large object is not changed by a small object near it', () => {
+    const player = { x: 125, y: 125 };
+    const desk = sprite('desk', 100, 100, 48, 24, { depth: 10 });
+    const w = world({ player, objects: [desk] });
+    w.tap(110, 110);
+    assert.deepEqual(w.log, ['use:desk']);
+    // the same tap with a button 2 px from it: the desk has the tap exactly, so the button is not snapped to
+    const w2 = world({ player, objects: [desk, sprite('button', 114, 110, 6, 6, { depth: 20, shape: (lx) => lx >= 4 })] });
+    w2.tap(110, 110);
+    assert.ok(!w2.log.includes('use:button') || w2.log.includes('use:desk') || w2.log[0].startsWith('menu:'), w2.log.join());
+    assert.ok(!w2.log.some(l => l.startsWith('walk')), w2.log.join());
 });
