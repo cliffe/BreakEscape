@@ -135,6 +135,30 @@ module BreakEscape
       !questions.empty? && questions.all? { |qid| !normalise_answer(recovery[qid]).empty? }
     end
 
+    # Where a phone that lists `line` sits: nil for a starting-inventory phone, else its room id.
+    # Mirrors the client's contact list (phone-chat-ui.js listContacts, npc-manager.js
+    # getNPCsByPhone): the line NPC must be on the phone's phoneId, and the phone's npcIds, when it
+    # has any, must name it. Only top-level starting items and room objects (not containers).
+    # Empty when `line` is not a phone-type room NPC with a phoneId, or no phone lists it.
+    def phone_line_sources(scenario, line)
+      return [] unless scenario.is_a?(Hash) && scenario['rooms'].is_a?(Hash) && line.is_a?(String) && !line.empty?
+
+      npcs = scenario['rooms'].values.flat_map { |room| room.is_a?(Hash) ? Array(room['npcs']).grep(Hash) : [] }
+      npc = npcs.find { |n| n['id'] == line }
+      phone_id = npc && npc['npcType'] == 'phone' ? npc['phoneId'] : nil
+      return [] unless phone_id.is_a?(String) && !phone_id.empty?
+
+      lists = lambda do |obj|
+        obj.is_a?(Hash) && obj['type'] == 'phone' && obj['phoneId'] == phone_id &&
+          (Array(obj['npcIds']).empty? || Array(obj['npcIds']).include?(line))
+      end
+      sources = Array(scenario['startItemsInInventory']).any?(&lists) ? [nil] : []
+      scenario['rooms'].each do |room_id, room|
+        sources << room_id if room.is_a?(Hash) && Array(room['objects']).any?(&lists)
+      end
+      sources
+    end
+
     def build_desk(desk)
       verify = VERIFY.include?(desk['verify']) ? desk['verify'] : 'questions'
       questions = desk['questions'].is_a?(Array) ? desk['questions'].select { |q| q.is_a?(String) && !q.empty? }.uniq : []

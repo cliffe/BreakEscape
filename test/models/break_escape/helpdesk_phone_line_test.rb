@@ -29,7 +29,8 @@ module BreakEscape
         'resetPassword' => 'Tern-Harbour-41', 'recovery' => { 'staff_no' => 'A-1042', 'manager' => 'Dana Pryce' }
       )
       data['startItemsInInventory'] = [{ 'type' => 'phone', 'name' => 'Phone', 'takeable' => true,
-                                         'phoneId' => 'player_phone', 'npcIds' => [start_phone ? LINE : 'sam'] }]
+                                         'phoneId' => start_phone ? 'quay_phone' : 'player_phone',
+                                         'npcIds' => [start_phone ? LINE : 'sam'] }]
       if room_phone
         data['rooms']['desk_room']['objects'] << { 'id' => 'quay_wall_phone', 'type' => 'phone', 'name' => 'Wall phone',
                                                    'takeable' => false, 'phoneId' => 'quay_phone', 'npcIds' => [LINE] }
@@ -59,6 +60,21 @@ module BreakEscape
     test 'a room phone listing the line reaches the desk once the server has served that room' do
       game = build(room_phone: true, state: { 'unlockedRooms' => %w[desk_room] })
       assert_equal :ok, ask(game)[:status]
+    end
+
+    test 'a phone on another phoneId does not reach the line even if its npcIds name it' do
+      game = build(start_phone: true)
+      game.scenario_data['startItemsInInventory'][0]['phoneId'] = 'player_phone'
+      assert_unavailable(game)
+    end
+
+    test 'a phone on the line phoneId with no npcIds lists every line on it, as the client does' do
+      game = build(start_phone: true)
+      game.scenario_data['startItemsInInventory'][0]['npcIds'] = []
+      assert_equal :ok, ask(game)[:status]
+      other = build(start_phone: true)
+      other.scenario_data['startItemsInInventory'][0]['npcIds'] = %w[sam]
+      assert_unavailable(other)
     end
 
     test 'a room phone in a room the server has not served is unavailable, and so is the line with no phone' do

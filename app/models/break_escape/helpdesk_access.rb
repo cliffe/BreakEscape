@@ -172,25 +172,16 @@ module BreakEscape
     # the player could place the call. Read from the scenario file and from rooms the server has
     # already served, never from phoneState (a client claim). A line that is not a phone-type NPC
     # of the scenario, or that no reachable phone lists, is not reachable. Phones nested inside
-    # containers are not looked at.
+    # containers are not looked at. Which phones list the line is HelpdeskModel.phone_line_sources
+    # (the same rule the validator runs). A phone in an npcRouteRooms room counts as reached on
+    # purpose: room_reached_durably? includes in_npc_route_room?, and that room is served to the
+    # player too.
     def helpdesk_phone_line_reachable?(line)
-      return false unless line.is_a?(String) && !line.empty?
       return false unless scenario_room_npc(line)&.dig('npcType') == 'phone'
 
-      starting = Array(scenario_data['startItemsInInventory'])
-      return true if starting.any? { |item| phone_object_lists_line?(item, line) }
-
-      rooms = scenario_data['rooms']
-      return false unless rooms.is_a?(Hash)
-
-      rooms.any? do |room_id, room|
-        room.is_a?(Hash) && Array(room['objects']).any? { |obj| phone_object_lists_line?(obj, line) } &&
-          room_reached_durably?(room_id)
+      HelpdeskModel.phone_line_sources(scenario_data, line).any? do |room_id|
+        room_id.nil? || room_reached_durably?(room_id)
       end
-    end
-
-    def phone_object_lists_line?(obj, line)
-      obj.is_a?(Hash) && obj['type'] == 'phone' && Array(obj['npcIds']).include?(line)
     end
 
     # No pc_id: no session needed. With one: a sign-in PC with an open, unlocked session record.

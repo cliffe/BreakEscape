@@ -276,6 +276,31 @@ test('the rendered scenario passes the schema and the S8b fields are no longer r
     assert.deepEqual(errors(issues(sc)), []);
 });
 
+test('phoneLine: schema knows it; the validator wants a phone-type NPC that some phone lists', { skip }, () => {
+    const schema = JSON.parse(spawnSync('cat', [join(root, 'scripts/scenario-schema.json')], { encoding: 'utf8' }).stdout);
+    assert.equal(schema.properties.helpdesks.additionalProperties.properties.phoneLine['x-ref'], 'npc');
+    const withLine = () => {
+        const sc = base();
+        room(sc).npcs.push({ id: 'line', npcType: 'phone', phoneId: 'wall_phone' });
+        desk(sc).phoneLine = 'line';
+        return sc;
+    };
+    let sc = withLine();
+    assertHas(errors(issues(sc)), 'is listed by no phone');
+    room(sc).objects.push({ id: 'wp', type: 'phone', name: 'Wall phone', takeable: false, phoneId: 'wall_phone', npcIds: ['line'] });
+    assert.deepEqual(errors(issues(sc)), []);
+    room(sc).objects[room(sc).objects.length - 1].phoneId = 'other_phone';
+    assertHas(errors(issues(sc)), 'is listed by no phone');
+    sc = withLine();
+    sc.startItemsInInventory = [{ type: 'phone', name: 'Phone', phoneId: 'wall_phone', npcIds: ['line'] }];
+    assert.deepEqual(errors(issues(sc)), []);
+    sc = withLine();
+    desk(sc).phoneLine = 'omar';
+    assertHas(errors(issues(sc)), 'is not a phone-type room NPC');
+    desk(sc).phoneLine = 'nobody';
+    assertHas(errors(issues(sc)), 'is not a phone-type room NPC');
+});
+
 // A people desk never resets an account-only or a local account.
 test('errors: recovery or resetPassword on an account-only account', { skip }, () => {
     for (const key of ['recovery', 'resetPassword']) {
