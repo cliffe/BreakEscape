@@ -485,8 +485,8 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
             ringAct.plan = { ...ringAct.plan, keys: ringAct.plan.keys.map((k) => opp[k] || k) };
             ringAct.s0 = { ...cur, at: rg.pn };
           }
-          // R7d: a raised guard roots the player (player.js "stand in guard, no walking"), so drop Q before walking out, as the hold phase does
-          if (qDown) { await blockUp(); blocking = false; qDown = false; }
+          // R7d: a raised guard roots the player (player.js "stand in guard, no walking"), so drop Q before walking out. R7e: careful holds Q through blocking (not qDown, which is only the tap), so test both or the guard stays up
+          if (qDown || blocking) { await blockUp(); blocking = false; qDown = false; }
           await setHeld(new Set(ringAct.plan.keys));
           await sleep(35);
           continue;
