@@ -1736,6 +1736,22 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "value === 'left' && globalVars.debrief_played !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 12000, "message": "Car saw Danny walk out the front. Then nothing." }
+            },
+            {
+              "_comment": "M11/OC3: guard KO after Terry set off to Sterling. She notices the radio silence, and the alert can arm her clock. Appended last.",
+              "eventPattern": "global_variable_changed:guard_knocked_out",
+              "condition": "value === true && globalVars.terry_to_sterling === true && globalVars.victoria_fate === '' && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "setGlobal": { "sterling_alerted": true },
+              "sendTimedMessage": { "delay": 2500, "message": "Sterling just texted. Terry's stopped answering his radio. I assume that's you." }
+            },
+            {
+              "_comment": "M11/OC3: same reaction when Terry was told SAFETYNET and then knocked out, if he had not already set off. Disjoint from the mapping above on terry_to_sterling.",
+              "eventPattern": "global_variable_changed:guard_knocked_out",
+              "condition": "value === true && globalVars.guard_told_safetynet === true && globalVars.terry_to_sterling !== true && globalVars.victoria_fate === '' && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "setGlobal": { "sterling_alerted": true },
+              "sendTimedMessage": { "delay": 2500, "message": "Sterling just texted. Terry's stopped answering his radio. I assume that's you." }
             }
           ]
         },

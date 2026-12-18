@@ -47,8 +47,8 @@ const OLD = { agent_0x99: 67, closing_debrief: 14, terry_mott: 2, victoria_sterl
 // Friction pass (18 Dec) appended HaX 85 (terry_ordered_out hallway text).
 // Round 3 (18 Dec) appended Terry 14 (player_resumed:terry_mott -> reopen_menu after a reload with a menu open).
 // PX fix batch (18 Dec) appended HaX 86 (M2 office-entry paper-trail text), HaX 87-88 (M5 sale still live) and HaX 89-90 (M8 car text).
-// PX round 3 (18 Dec) appended HaX 94-95 (M10 walked-past and Danny-left car texts).
-const NEW = { agent_0x99: 29, closing_debrief: 9, terry_mott: 14, victoria_sterling: 2, danny_foster: 1 };
+// PX round 3 (18 Dec) appended HaX 94-95 (M10 walked-past and Danny-left car texts) and HaX 96-97 (M11 guard-KO radio texts).
+const NEW = { agent_0x99: 31, closing_debrief: 9, terry_mott: 14, victoria_sterling: 2, danny_foster: 1 };
 
 test('lists grew only at the end by the planned counts', () => {
     for (const [id, n] of Object.entries(OLD)) assert.equal(npcs[id].eventMappings.length, n + NEW[id], id);
@@ -510,13 +510,14 @@ test('chain: Sterling already knocked out when the lie is told: no alert, no clo
     assert.deepEqual(r.walked.map(x => x[1]), ['out'], 'never walks back in on an alert that did not happen');
     assert.ok(!r.texts().some(x => /car's pulled up/.test(x)));
 });
-test('chain: Terry is knocked out before he leaves, then the timer would run: no alert (m1)', () => {
+test('chain: Terry is knocked out before he leaves: M11 alerts Sterling on the radio silence, timer does not walk him in', () => {
     const r = rig({ clone_call_done: true });
     r.set('terry_to_sterling', true);
     r.set('guard_knocked_out', true);
     r.tick(60000);
-    assert.equal(r.globals.sterling_alerted, false);
-    assert.ok(!r.texts().some(x => /car's pulled up/.test(x)));
+    assert.equal(r.globals.sterling_alerted, true);
+    assert.ok(r.texts().some(x => /stopped answering his radio/.test(x)));
+    assert.deepEqual(r.walked.map(x => x[1]), ['out'], 'timer does not walk a KO guard in');
 });
 test('chain: Sterling\'s fate is settled during the 8 minutes: her timer is cancelled and she never leaves', () => {
     const r = rig({ clone_call_done: true });
