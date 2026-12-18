@@ -1745,9 +1745,9 @@ ops_escrow_bed4 = [
               "sendTimedMessage": { "delay": 2000, "deliverWhileTalking": true, "message": "Ward 3 just rang. Mrs Hargreaves has died. They couldn't hold her pressure on paper obs." }
             },
             {
-              "_comment": "PX part B M10: 90 s into the 180 s pump window with no pull and no cut. delayMs re-checks the condition, so a pull, a cut or an arrest meanwhile drops it. No setGlobal. Appended last (indexed).",
+              "_comment": "PX part B M10: RETIRED in place (G3e, 18 Dec): the delayMs re-check fired in one live run and not in the next, the same fault as the 135 s text. Replaced by the twin on global_variable_changed:bed2_90_reached, appended last. Index kept.",
               "eventPattern": "global_variable_changed:bed2_pump_hijacked",
-              "condition": "globalVars.bed2_crisis_live === true && !globalVars.bed2_pump_isolated && !globalVars.ghost_clinical_cut && !globalVars.bed2_reset_underway",
+              "condition": "globalVars.bed2_crisis_live === true && !globalVars.bed2_pump_isolated && !globalVars.ghost_clinical_cut && !globalVars.bed2_reset_underway && value !== true",
               "onceOnly": true,
               "delayMs": 90000,
               "sendTimedMessage": { "delay": 0, "deliverWhileTalking": true, "message": "Ninety seconds on Bed 2. Doyle's checking her by hand and can't find it. It's the pump. Get it off the network." }
@@ -1880,6 +1880,13 @@ ops_escrow_bed4 = [
               "condition": "globalVars.flag_proftpd_submitted === true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "Backups found. The restore manifest's in your kit." }
+            },
+            {
+              "_comment": "G3e fix: the 90 s push, fired by timer bed2_90_reached (the timer checks the strike is still live, unpulled and uncut when it fires). Twin of the retired delayMs mapping. Appended last (indexed).",
+              "eventPattern": "global_variable_changed:bed2_90_reached",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 0, "deliverWhileTalking": true, "message": "Ninety seconds on Bed 2. Doyle's checking her by hand and can't find it. It's the pump. Get it off the network." }
             }
           ]
         },
@@ -5171,6 +5178,16 @@ ops_escrow_bed4 = [
       "showCountdown": false
     },
     {
+      "id": "bed2_90_reached",
+      "label": "90 s into the Ward 3 pump window",
+      "delayMs": 90000,
+      "startOnGlobal": "bed2_pump_hijacked",
+      "cancelOnGlobal": "bed2_pump_reset",
+      "condition": "globalVars.bed2_crisis_live === true && !globalVars.bed2_pump_isolated && !globalVars.ghost_clinical_cut && !globalVars.bed2_reset_underway",
+      "setGlobal": { "bed2_90_reached": true },
+      "showCountdown": false
+    },
+    {
       "id": "bed2_reset_by_hand",
       "label": "Doyle resets Bed 2's pump",
       "delayMs": 8000,
@@ -5479,6 +5496,7 @@ ops_escrow_bed4 = [
     "bed2_pump_hijacked": false,
     "bed2_crisis_live": false,
     "bed2_135_reached": false,
+    "bed2_90_reached": false,
     "bed2_ward_busy": false,
     "bed2_crisis_over": false,
     "bed2_pump_isolated": false,
