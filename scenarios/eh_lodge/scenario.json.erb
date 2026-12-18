@@ -491,6 +491,9 @@
           "storyPath": "scenarios/eh_lodge/ink/ded_l_secretary_line.json",
           "currentKnot": "start",
           "livePreview": true,
+          "itemsHeld": [
+            { "type": "notes", "id": "lodge_key_safe_code", "name": "Key-safe code", "takeable": true, "readable": true, "important": true, "text": "Key-safe code, read out by Siobhan on the desk line: 3-9-1-7. She asked for it to be changed once the card test is done." }
+          ],
           "call": [
             { "knot": "no_answer", "when": "globalVars.lodge_desk_wary" },
             { "knot": "desk_call", "when": "!globalVars.lodge_desk_wary", "unavailable": "no_answer" }
@@ -2446,6 +2449,14 @@
               "takeable": true,
               "readable": true,
               "text": "A printed forum thread, 'Reading list for new members'. Three replies. One of them says Oduya Books has a copy of the book."
+            },
+            {
+              "type": "notes",
+              "id": "lodge_oduya_laptop_note",
+              "name": "Note about the AV laptop",
+              "takeable": true,
+              "readable": true,
+              "text": "Ravi's AV laptop: the password is written on the booking sheet in the secretary's office."
             }
           ]
         },
@@ -2494,7 +2505,7 @@
             "x": 7.62,
             "y": 6.25
           },
-          "observations": "A duffel beside a bar stool.",
+          "observations": "Wrona's duffel. He keeps it at his feet.",
           "routeFacts": ["lodge_wrona_m"],
           "sprite": "bag7",
           "locked": true,
@@ -3090,6 +3101,15 @@
           ],
           "difficulty": "easy",
           "contents": [
+            {
+              "type": "key",
+              "id": "lodge_hargreaves_spare_key",
+              "name": "Library cabinet key",
+              "opens_lock": "lodge_library_drawer_lock",
+              "keyPins": [40, 55, 30, 50],
+              "takeable": true,
+              "observations": "A spare brass key on a paper tag: library cabinet. It opens the loan-register cabinet by the library desk, nothing else."
+            },
             {
               "type": "notes",
               "id": "lodge_item_24",

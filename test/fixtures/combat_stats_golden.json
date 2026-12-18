@@ -2279,7 +2279,7 @@
      "chaseSpeed": 145,
      "fleeSpeed": 180,
      "aggroDistance": 160,
-     "chaseRange": 400,
+     "chaseRange": 120,
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
@@ -2306,7 +2306,7 @@
      "chaseSpeed": 145,
      "fleeSpeed": 180,
      "aggroDistance": 160,
-     "chaseRange": 400,
+     "chaseRange": 120,
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
@@ -2333,7 +2333,7 @@
      "chaseSpeed": 145,
      "fleeSpeed": 180,
      "aggroDistance": 160,
-     "chaseRange": 400,
+     "chaseRange": 120,
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
@@ -2360,7 +2360,7 @@
      "chaseSpeed": 145,
      "fleeSpeed": 180,
      "aggroDistance": 160,
-     "chaseRange": 400,
+     "chaseRange": 120,
      "pauseToAttack": true,
      "leash": true,
      "chaseAcrossRooms": false,
@@ -6531,6 +6531,11 @@
     "moira",
     "priya"
    ]
+  },
+  "test_ops_locked_reader": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
   },
   "test_ops_logs": {
    "fightDifficulty": "story",
