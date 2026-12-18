@@ -27,6 +27,8 @@ VAR night_answer_quiet = false
 // R1/R2 fix (M1): her phone call comes as the player leaves, and she owns up to it once (in the hub) if they come back to the locked reader.
 VAR ffion_phone_rang = false
 VAR buzzer_line_said = false
+// M15: day-KO Sterling was collected at closing, so Ffion does not ask if she is expecting you.
+VAR sterling_collected = false
 
 // Root divert. When a conversation has ended (-> DONE), the engine restores only
 // its variables on the next talk and continues from the root (npc-conversation-
@@ -362,7 +364,11 @@ Narrator: She carries on straightening the sign-in sheet.
 }
 ~ night_greeted = true
 Ffion Rees: Oh! You made me jump. I only came back for my charger.
-Ffion Rees: Is Ms. Sterling expecting you this late?
+{ sterling_collected:
+    Ffion Rees: Conference room's dark. What are you doing back this late?
+- else:
+    Ffion Rees: Is Ms. Sterling expecting you this late?
+}
 ~ night_answer_quiet = true
 -> night_answer
 
@@ -373,9 +379,13 @@ Ffion Rees: Is Ms. Sterling expecting you this late?
 { night_answer_quiet:
     ~ night_answer_quiet = false
 - else:
-    Ffion Rees: Well? Is she expecting you?
+    { sterling_collected:
+        Ffion Rees: Well? What are you doing back?
+    - else:
+        Ffion Rees: Well? Is she expecting you?
+    }
 }
-+ [She said to come back once the building was quiet.]
++ {not sterling_collected} [She said to come back once the building was quiet.]
     ~ ffion_night_story = "sterling"
     #set_global:ffion_night_story:sterling
     Ffion Rees: Sounds like her. She does her best talking after hours. Night, then.

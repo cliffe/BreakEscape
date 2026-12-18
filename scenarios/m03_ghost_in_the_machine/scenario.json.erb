@@ -1752,6 +1752,13 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "setGlobal": { "sterling_alerted": true },
               "sendTimedMessage": { "delay": 2500, "message": "Sterling just texted. Terry's stopped answering his radio. I assume that's you." }
+            },
+            {
+              "_comment": "M15/OC5: day-KO Sterling is collected at closing. Ink sets sterling_collected during the night scene. Appended last.",
+              "eventPattern": "global_variable_changed:sterling_collected",
+              "condition": "value === true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "We collected Sterling from the conference room. She's in a guarded bed." }
             }
           ]
         },
@@ -2152,6 +2159,18 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "_comment": "Phase 2 slice 2 (m03 story rework, 7 Dec): B2.4 catch-up and reload: sterling_gone with her room not loaded when it fired. P3-25's hide above does not cover this (her fate stays '' until the HaX call-in). Not onceOnly; setVisible is idempotent.",
               "eventPattern": "room_entered:conference_room_01",
               "condition": "globalVars.sterling_gone === true",
+              "setVisible": false
+            },
+            {
+              "_comment": "M15: a day-KO Sterling is collected at closing, so she is gone at night. Appended last. Night KO leaves sterling_collected false, so the body stays.",
+              "eventPattern": "global_variable_changed:sterling_collected",
+              "condition": "value === true",
+              "setVisible": false
+            },
+            {
+              "_comment": "M15 reload twin: a reload in her room after collection keeps her gone. Not onceOnly; setVisible is idempotent.",
+              "eventPattern": "room_entered:conference_room_01",
+              "condition": "globalVars.sterling_collected === true",
               "setVisible": false
             }
           ],
@@ -3033,6 +3052,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     "sites_phoned": false,
     "bag_seen": false,
     "victoria_night_started": false,
-    "car_warning_sent": false
+    "car_warning_sent": false,
+    "sterling_collected": false
   }
 }

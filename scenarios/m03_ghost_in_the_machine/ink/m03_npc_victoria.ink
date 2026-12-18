@@ -41,6 +41,7 @@ VAR sterling_alerted = false // Synced scenario global
 VAR terry_to_sterling = false // Synced scenario global
 VAR sterling_clock_armed = false // Synced scenario global
 VAR sterling_gone = false // Synced scenario global
+VAR sterling_collected = false // Synced scenario global: day-KO Sterling collected at closing (M15)
 VAR victoria_night_started = false // Synced scenario global: night confrontation has opened, so the car toast should not land on the window beat
 VAR guard_knocked_out = false // Synced scenario global
 // Pass 5 blind (B-11): synced. Has the player met the name Sable (briefing topic,
@@ -94,6 +95,9 @@ VAR cloner_deflection = ""
 
 === start ===
 #speaker:victoria_sterling
+{ sterling_collected:
+    -> collected
+}
 { victoria_fate == "ko":
     -> out_cold
 }
@@ -911,6 +915,13 @@ Victoria Sterling: We're done here. You made your choice.
     #exit_conversation
     -> idle
 
+=== collected ===
+Narrator: SAFETYNET collected her. The conference room is empty.
++ [Leave]
+    ~ idle_quiet = true
+    #exit_conversation
+    -> idle
+
 === out_cold ===
 Narrator: She's out cold. Whatever she knows, she isn't saying it tonight.
 + [Leave her]
@@ -930,31 +941,35 @@ Narrator: She's out cold. Whatever she knows, she isn't saying it tonight.
     { victoria_fate == "" and clone_call_done and not sterling_on_call_seen and not night_confrontation_ready:
         -> start
     }
-    { victoria_fate == "ko":
-        Narrator: She's still out cold.
+    { sterling_collected:
+        Narrator: The conference room is empty. They collected her.
     - else:
-        { victoria_fate != "":
-            Narrator: Sterling has nothing more to say to you.
+        { victoria_fate == "ko":
+            Narrator: She's still out cold.
         - else:
-            {
-            - sterling_gone:
-                Narrator: The room's empty.
-            - night_confrontation_ready:
-                {
-                - sterling_clock_armed:
-                    Narrator: Sterling checks her watch. Her car is waiting.
-                - else:
-                    Narrator: Sterling hasn't left.
-                }
+            { victoria_fate != "":
+                Narrator: Sterling has nothing more to say to you.
             - else:
-                { clone_call_done:
-                    { sterling_alerted:
-                        Narrator: Sterling's still on the phone. Her laptop's gone from the table.
+                {
+                - sterling_gone:
+                    Narrator: The room's empty.
+                - night_confrontation_ready:
+                    {
+                    - sterling_clock_armed:
+                        Narrator: Sterling checks her watch. Her car is waiting.
                     - else:
-                        Narrator: Sterling's still on the phone, her back to the door.
+                        Narrator: Sterling hasn't left.
                     }
                 - else:
-                    Victoria Sterling: Was there something else?
+                    { clone_call_done:
+                        { sterling_alerted:
+                            Narrator: Sterling's still on the phone. Her laptop's gone from the table.
+                        - else:
+                            Narrator: Sterling's still on the phone, her back to the door.
+                        }
+                    - else:
+                        Victoria Sterling: Was there something else?
+                    }
                 }
             }
         }
@@ -972,12 +987,16 @@ Narrator: She's out cold. Whatever she knows, she isn't saying it tonight.
     ~ idle_quiet = true
     #exit_conversation
     -> idle
-+ {victoria_fate == "ko"} [She's out cold. Leave her.]
++ {sterling_collected} [Leave]
+    ~ idle_quiet = true
+    #exit_conversation
+    -> idle
++ {victoria_fate == "ko" and not sterling_collected} [She's out cold. Leave her.]
     Narrator: You leave her where she fell.
     ~ idle_quiet = true
     #exit_conversation
     -> idle
-+ {victoria_fate != "" and victoria_fate != "ko"} [There's nothing more to say to her.]
++ {victoria_fate != "" and victoria_fate != "ko" and not sterling_collected} [There's nothing more to say to her.]
     Narrator: She doesn't look up as you go.
     ~ idle_quiet = true
     #exit_conversation
