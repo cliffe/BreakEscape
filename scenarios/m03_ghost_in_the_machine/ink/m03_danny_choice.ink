@@ -58,7 +58,7 @@ Danny Foster: You're not one of ours. I'd know you.
 #speaker:danny_foster
 Danny Foster: SAFETYNET.
 Danny Foster: I didn't know. You have to believe that. She told me it was a security-awareness client. That's what the paperwork says because that's what she told me to write.
-Danny Foster: And then I saw the news, and I knew exactly what I'd handed her.
+Danny Foster: And then I saw the news, and I knew what I'd handed her.
 -> the_question
 
 === guilt ===
@@ -139,7 +139,7 @@ Danny Foster: Take them. Get them patched before she sells the next one.
 
 === protect_done ===
 #speaker:danny_foster
-Narrator: He reaches for his phone with a hand that isn't quite steady, and for the first time all night he looks like a man who might sleep.
+Narrator: He reaches for his phone with a hand that isn't quite steady, and for the first time all night he looks like he might sleep tonight.
 Narrator: He takes his coat off the chair and leaves.
 ~ danny_fate = "protected"
 #set_global:danny_fate:protected
