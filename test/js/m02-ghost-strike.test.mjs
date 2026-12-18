@@ -1702,7 +1702,7 @@ test('R2 m3: Ghost\'s two reworded decision texts are pinned with their conditio
     };
     pin('You\'ve used my keys. Now send what you promised.',
         [{ ghost_keys_used: true, paid_ransom: false }], [{ ghost_keys_used: false }, { ghost_keys_used: true, paid_ransom: true }]);
-    pin('Mrs Hargreaves had gone into cardiac arrest before you chose. You picked the slow road anyway.',
+    pin('Mrs Hargreaves had gone into cardiac arrest before you chose. You still took the long restore.',
         [{ bed2_arrested: true, ghost_keys_used: false, ward_recovering: false, paid_ransom: false }],
         [{ bed2_arrested: false }, { bed2_arrested: true, ward_recovering: true }, { bed2_arrested: true, ghost_keys_used: true }]);
 });

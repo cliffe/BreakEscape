@@ -86,7 +86,7 @@ test('Kim hub: the vote advice is hidden once the ransom decision is made', () =
 
 test('Kim fire_drill: one line, no evidence flag (S5-32), accusing her stays reachable', () => {
     const r = open(kimSrc, 'fire_drill', {});
-    assert.match(r.out.text, /Not a fire drill I approved\. Drills go through Security\. Ask Val Okonkwo who signed for the drill\./);
+    assert.match(r.out.text, /Not a fire drill I approved\. Drills go through Security\. Ask Val Okonkwo who signed for it\./);
     assert.ok(!r.out.tags.includes('set_global:insider_evidence_partial:true'), 'S5-32: no longer sets the evidence flag');
     assert.notEqual(r.s.variablesState['insider_evidence_partial'], true);
     assert.ok(r.labels().length > 0, 'returns to the hub');
