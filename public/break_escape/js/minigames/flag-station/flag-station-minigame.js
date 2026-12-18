@@ -892,15 +892,27 @@ export class FlagStationMinigame extends MinigameScene {
                 // a soft sound, saying where it goes.
                 if (window.playUISound) window.playUISound('notification');
                 const note = (data.rewards || []).find(r => r?.type === 'hint' && r.message)?.message;
-                this.showResult(resultEl, 'info', `NOTE: ${note || 'Flag recognised, but this station does not take it.'}`);
                 // Keep it in the list, marked as a key for another device, and for reopening
-                if (!this.recognisedFlags.some(r => r.flag === flagValue) && !this.submittedFlags.includes(flagValue)) {
+                const isNewRow = !this.recognisedFlags.some(r => r.flag === flagValue) && !this.submittedFlags.includes(flagValue);
+                if (isNewRow) {
                     this.recognisedFlags.push({ flag: flagValue, note: note || '' });
                     if (window.gameState) {
                         const byStation = window.gameState.stationRecognisedFlags || (window.gameState.stationRecognisedFlags = {});
                         byStation[this.stationId] = this.recognisedFlags.slice();
                     }
                     this.updateFlagHistory();
+                }
+                if (isNewRow && note) {
+                    // One place for the note (BE0, 18 Dec): the new history row carries it, so the
+                    // result box is hidden (no stale "Flag accepted!") and the row is scrolled into view.
+                    resultEl.textContent = '';
+                    resultEl.style.display = 'none';
+                    const rows = this.gameContainer?.querySelectorAll?.('.flag-recognised');
+                    const row = rows && rows[rows.length - 1];
+                    if (row && typeof row.scrollIntoView === 'function') row.scrollIntoView({ block: 'nearest' });
+                } else {
+                    // A key resubmitted (no new row) or one with no note: say it in the result box.
+                    this.showResult(resultEl, 'info', `NOTE: ${note || 'Flag recognised, but this station does not take it.'}`);
                 }
                 this.emitFlagRejected('wrong_station', { hint: true });
             } else if (response.ok && data.success) {

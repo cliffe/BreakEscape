@@ -133,9 +133,9 @@ test('R7: a hint-only response is neutral info with a soft sound, never the succ
     const { s, els } = makeStation();
     els['#flag-input'].value = 'flag{launch}';
     await s.submitFlag();
-    assert.equal(els['#flag-result'].className, 'flag-result info');
-    assert.match(els['#flag-result'].textContent, /^NOTE: Launch code validated/);
-    assert.doesNotMatch(els['#flag-result'].textContent, /DONE/);
+    // One place for the note: a new row carries it, so the result box is hidden
+    assert.equal(els['#flag-result'].style.display, 'none');
+    assert.equal(els['#flag-result'].textContent, '');
     assert.deepEqual(sounds, ['notification']);
     assert.ok(!sounds.includes('confirm'));
     assert.deepEqual(s.submittedFlags, [], 'a hint does not consume the flag');
@@ -145,6 +145,27 @@ test('R7: a hint-only response is neutral info with a soft sound, never the succ
     assert.equal(els['#reward-notification'].innerHTML, '', 'no "Rewards Unlocked" box');
     assert.deepEqual(events.map(e => e.name), ['flag_rejected']);
     assert.deepEqual(events[0].data, { stationId: 'front_desk', reason: 'wrong_station', hint: true });
+});
+
+test('R7: a resubmitted key, or one with no note, still says so in the result box', async () => {
+    world();
+    const hintResp = (message) => respond(200, {
+        success: true, hint: true, message: 'Flag recognised', flagId: null,
+        rewards: message ? [{ type: 'hint', message }] : [],
+    });
+    // Already listed: no new row, so the note shows in the box
+    hintResp('Launch code validated. Enter it into the launch device.');
+    const a = makeStation({ recognisedFlags: [{ flag: 'flag{launch}', note: 'Launch code validated. Enter it into the launch device.' }] });
+    a.els['#flag-input'].value = 'flag{launch}';
+    await a.s.submitFlag();
+    assert.equal(a.els['#flag-result'].className, 'flag-result info');
+    assert.match(a.els['#flag-result'].textContent, /^NOTE: Launch code validated/);
+    // No note: the row has nothing under it, so the box gives the generic line
+    hintResp(null);
+    const b = makeStation();
+    b.els['#flag-input'].value = 'flag{other}';
+    await b.s.submitFlag();
+    assert.match(b.els['#flag-result'].textContent, /^NOTE: Flag recognised, but this station does not take it\./);
 });
 
 test('R7: the station stylesheet defines the info style', () => {
