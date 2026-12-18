@@ -74,7 +74,11 @@ export function landPunch(combat, npcId, damage, wasHostile, npcSprite, kind, in
   }
 
   // Damage the NPC (now hostile or was already hostile)
-  if (damage > 0) combat.applyDamage(npcId, damage, kind, info);
+  if (damage > 0) {
+    // The calm-after-leash clock counts from the last hit, so a player punching from just outside the leash keeps the fight
+    try { window.npcBehaviorManager?.getBehavior?.(npcId)?.noteHit?.(); } catch (e) { /* the clock is optional */ }
+    combat.applyDamage(npcId, damage, kind, info);
+  }
 }
 
 /** The punch cone's origin: the player's foot / collision-box centre, not the sprite centre (EP1-R2-1). */

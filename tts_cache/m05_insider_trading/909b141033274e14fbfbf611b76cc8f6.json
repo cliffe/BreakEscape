@@ -1,0 +1,13 @@
+{
+  "key": "909b141033274e14fbfbf611b76cc8f6",
+  "npc": "niamh_doherty",
+  "text": "Okay. I'm going back to my desk, and we'll say no more about it.",
+  "voice": "Leda",
+  "style": "Quantum Dynamics' internal communications officer, in her mid 20s, bright, quick and a little wry. Speak with a consistent Northern Irish accent from Belfast throughout, with no shift to any other accent.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m05_insider_trading",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T04:03:57Z"
+}

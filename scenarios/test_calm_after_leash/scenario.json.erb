@@ -1,0 +1,72 @@
+{
+  "scenario_id": "test_calm_after_leash",
+  "scenario_name": "Test: hostile staff calm down after the leash",
+  "scenario_brief": "TEST (E7): behavior.hostile.calmAfterLeashMs. Two rooms, office and hall. In the office, staff_a and staff_b stand calm at their posts, both leashed. staff_a has calmAfterLeashMs 5000, staff_b does not. Punch each one (F, or the punch button): they turn hostile and swing back. A tap or E on a hostile person only shows the 'past talking' toast, it never punches. Walk through the door into the hall and wait 5 s: staff_a goes calm and says one line, goes back to her post, and can be talked to again. staff_b stays hostile. Nothing here unlocks anything.",
+  "endGoal": "Engine test. No win condition.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "startRoom": "office",
+  "startPosition": { "x": 5, "y": 6 },
+
+  "player": {
+    "id": "player",
+    "displayName": "Investigator",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+
+  "globalVariables": {},
+
+  "rooms": {
+    "office": {
+      "type": "room_hstack_w11",
+      "door_sign": "Office",
+      "connections": { "east": "hall" },
+      "npcs": [
+        {
+          "id": "staff_a",
+          "displayName": "Staff A",
+          "npcType": "person",
+          "gender": "female",
+          "position": { "x": 4, "y": 4 },
+          "spriteSheet": "female_office_worker_v2",
+          "spriteTalk": "assets/characters/female_office_worker_talk.png",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "voice": {
+            "name": "Kore",
+            "style": "An office worker in her thirties, a little shaken but steady. Consistent British accent. Short, even sentences.",
+            "language": "en-GB"
+          },
+          "behavior": {
+            "hostile": { "leash": true, "calmAfterLeashMs": 5000, "chaseSpeed": 60, "attackDamage": 0, "attackCooldown": 3000 }
+          },
+          "eventMappings": [
+            { "eventPattern": "npc_calmed:staff_a", "onceOnly": false, "cooldown": 0, "bark": "Right. Let's not do that again." }
+          ]
+        },
+        {
+          "id": "staff_b",
+          "displayName": "Staff B",
+          "npcType": "person",
+          "gender": "male",
+          "position": { "x": 7, "y": 4 },
+          "spriteSheet": "male_office_worker_v2",
+          "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": {
+            "hostile": { "leash": true, "chaseSpeed": 60, "attackDamage": 0, "attackCooldown": 3000 }
+          }
+        }
+      ],
+      "objects": []
+    },
+    "hall": {
+      "type": "room_hstack_w11",
+      "door_sign": "Hall",
+      "connections": { "west": "office" },
+      "npcs": [],
+      "objects": []
+    }
+  }
+}
