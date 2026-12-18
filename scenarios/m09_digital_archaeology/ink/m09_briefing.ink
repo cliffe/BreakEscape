@@ -16,22 +16,36 @@ INCLUDE m09_carryover_vars.ink
 // m09 global (CONTRACT §5.3): set here, read by A1 dock, B1 and A3.
 VAR raid_team_answer = ""
 
-// Ink-local: the question hub, each topic once.
+// Ink-local: the question hub, each topic once. The default path is the core
+// (start to the_answer); everything else is an opt-in topic ("friction trim").
+VAR asked_more = false
 VAR asked_publication = false
 VAR asked_schedule = false
+VAR asked_numbers = false
+VAR asked_courier = false
+VAR asked_helena = false
+VAR asked_architect = false
+VAR asked_wall = false
+VAR asked_team = false
+VAR asked_cracker = false
+VAR asked_leave = false
 VAR asked_directly = false
 
 === start ===
-// Beat 1: cold open on the order.
-Narrator: Task Force Null's room at the Citadel. No windows. On the screen, a photograph of one typed sheet.
-Narrator: "Burn Helena before the Publication. Schedule attached. -- A."
-Narrator: Four officers sit in kit nobody has unpacked. Your leave was meant to run three days. It ran one.
-// W-15: he said in m08 it would not be discussed, and it isn't.
-{ m08_netherton_ko or m08_netherton_hostile:
-    Narrator: Netherton takes the chair furthest from yours. Nobody mentions why.
-}
-// Beat 2 (fixed), then how it was caught: the first reason that applies.
+// Core, beat 1: cold open on the order (friction trim: one screen).
+Narrator: Task Force Null's room at the Citadel. No windows. On the screen, a photograph of one typed sheet: "Burn Helena before the Publication. Schedule attached. -- A."
+// Beat 2 (fixed). How it was caught is the courier topic.
 Director Magnus Netherton: Last night a courier in Helena, Montana, carried this to a records archive. We read it. Then we let it go on. If it had not arrived, he would know.
+Director Magnus Netherton: The label named the building. Mountain States Records & Retention, a commercial archive on the edge of Helena.
+Director Magnus Netherton: We believe ENTROPY keeps its people on paper in that building. Tonight they are burning it. #delivery: level and grave
+// Beat 4: a HaX put on the floor in m08 says so (one extra line on that route only).
+{ m08_hax_ko:
+    hax_voice: You put me on the floor at the Citadel. I'm still running you.
+}
+-> the_suspect
+
+// Topic: how the courier was caught (the first reason that applies).
+=== courier_topic ===
 {
 - m04_lore_safehouse_address_found:
     Director Magnus Netherton: Your card from Albion had an address on it. Task Force Null went in yesterday. There was a courier account, and this was on it.
@@ -58,8 +72,10 @@ Director Magnus Netherton: Last night a courier in Helena, Montana, carried this
         Director Magnus Netherton: And Nightshade's go-bag held a one-way ticket to Helena.
     }
 }
-Director Magnus Netherton: The label named the building. Mountain States Records & Retention, a commercial archive on the edge of Helena.
-Director Magnus Netherton: We believe ENTROPY keeps its people on paper in that building. Tonight they are burning it. #delivery: level and grave
+-> questions
+
+// Topic (m08 players only): why Helena comes first.
+=== helena_topic ===
 // Beat 3 (fixed): the no-coordinate branch.
 { m08_completed and not m08_tomb_gamma_location_known:
     Director Magnus Netherton: We have Helena. Not the bunker. Not yet.
@@ -68,26 +84,23 @@ Director Magnus Netherton: We believe ENTROPY keeps its people on paper in that 
 { m08_completed and m08_tomb_gamma_location_known:
     Director Magnus Netherton: Nightshade gave us a coordinate. What gets us through the door at the end of it is in Helena.
 }
-// Beat 4: HaX's first line (two fixed forms; C-3 the plain one).
-{
-- m08_hax_ko:
-    hax_voice: You put me on the floor at the Citadel. I'm still running you.
-- m08_completed and not m08_nightshade_ko_before_fate:
-    hax_voice: Sorry about the leave. This is why.
-- else:
-    hax_voice: Sorry about the leave. This is why.
-}
-Director Magnus Netherton: HaX. The wall.
--> the_wall
+-> questions
 
+// Topic: why the leave was cut short.
+=== leave_topic ===
+Narrator: Four officers sit in kit nobody has unpacked. Your leave was meant to run three days. It ran one.
+// W-15: he said in m08 it would not be discussed, and it isn't.
+{ m08_netherton_ko or m08_netherton_hostile:
+    Narrator: Netherton takes the chair furthest from yours. Nobody mentions why.
+}
+hax_voice: Sorry about the leave. This is why.
+-> questions
+
+// Topic: the wall of operations (friction batch 2 made it opt-in; the trim makes it a hub topic).
 === the_wall ===
-// Friction batch 2: the recital is opt-in (it was ~14 skips before the first choice).
-// HaX's one line says it is the short version; the player takes the cards or moves on.
+// HaX's one line says it is the short version.
 hax_voice: One card for every operation against ENTROPY. The short version.
-+ [Go through the cards.]
-    -> wall_cards
-+ [I know the wall. Go on.]
-    -> last_two
+-> wall_cards
 
 === wall_cards ===
 // Beat 5, SA §10.1. One fixed line per card per value. When five or more of
@@ -272,33 +285,32 @@ Narrator: The last two cards have a photograph each and nothing written under th
 + [Who are the last two?]
 -
 Director Magnus Netherton: I will read those two myself. Later.
--> the_suspect
+-> questions
 
 === the_suspect ===
-// Beat 6: the suspect, without the name (fixed lines; no "Tonight we can.").
-Narrator: Above the cards, pinned on its own, the signature from the order, blown up: -- A.
-Director Magnus Netherton: ENTROPY's planner. Every card on this wall has his initial on it somewhere.
-Director Magnus Netherton: They call him the Architect. We have a suspect.
-Director Magnus Netherton: I will not say the name in this room until we can prove it.
-{ m06_architect_identity_found:
-    hax_voice: You heard me say it after HashChain. I called it Satoshi's guess.
-}
-// Beat 7: the stakes, HaX, fact first.
+// Core, beat 6: the suspect, without the name (one line).
+Director Magnus Netherton: ENTROPY's planner. They call him the Architect. We have a suspect. I will not say the name in this room until we can prove it.
+// Beat 7: the stakes, HaX, fact first (two lines; the "they're guessing" aside is a topic).
 hax_voice: Whatever the Publication is, he's building it from that database. Every weakness we've ever catalogued.
-hax_voice: One entry, for scale. A flaw in the infusion pumps of a hundred and forty hospitals.
-hax_voice: Analysis says hundreds dead in the first month if the cells get it. They're guessing. I'd like to find out they guessed high.
+hax_voice: One entry, for scale. A flaw in the infusion pumps of a hundred and forty hospitals. Analysis says hundreds dead in the first month if the cells get it.
 // C-2: Austin uncovered = a finished m07 whose team didn't go to Austin
 // (fracture, meltdown, or no tasking). The redirect also reads trojan_horse.
 { m07_completed and m07_team_assignment != "trojan_horse":
     hax_voice: Day eleven. Eleven counties.
 }
+-> the_team
+
+// Topic: what the player knows of the Architect.
+=== architect_topic ===
+Narrator: Above the cards, pinned on its own, the signature from the order, blown up: -- A.
+Director Magnus Netherton: ENTROPY's planner. Every card on this wall has his initial on it somewhere.
+{ m06_architect_identity_found:
+    hax_voice: You heard me say it after HashChain. I called it Satoshi's guess.
+}
 -> questions
 
 === questions ===
-// Beat 8: the question hub. Each topic once; "Let's go." always there.
-{ not asked_publication and not asked_schedule and not asked_directly:
-    Director Magnus Netherton: Questions. Briefly.
-}
+// The question hub, reached from the answer menu. Each topic once; "That's enough." goes back.
 + { not asked_publication } [What's the Publication?]
     ~ asked_publication = true
     hax_voice: We don't know. That's what tonight is for.
@@ -309,36 +321,72 @@ hax_voice: Analysis says hundreds dead in the first month if the cells get it. T
     Director Magnus Netherton: Destruction. Series numbers from the archive's catalogue, and nothing else.
     hax_voice: Every box on that list is ash by the time the team lands. Be in the building first.
     -> questions
++ { not asked_numbers } [How sure are those numbers?]
+    ~ asked_numbers = true
+    hax_voice: They're guessing. I'd like to find out they guessed high.
+    -> questions
++ { not asked_courier } [How did we catch the courier?]
+    ~ asked_courier = true
+    -> courier_topic
++ { m08_completed and not asked_helena } [Why Helena first?]
+    ~ asked_helena = true
+    -> helena_topic
++ { not asked_architect } [What do we know about the Architect?]
+    ~ asked_architect = true
+    -> architect_topic
++ { not asked_wall } [Walk me through the wall.]
+    ~ asked_wall = true
+    -> the_wall
++ { not asked_team } [Tell me about the team.]
+    ~ asked_team = true
+    -> team_topic
++ { not asked_cracker } [What's the cracker for?]
+    ~ asked_cracker = true
+    -> cracker_topic
++ { not asked_leave } [Why was my leave cut short?]
+    ~ asked_leave = true
+    -> leave_topic
 + { not asked_directly } [When do we go at the Architect directly?]
     ~ asked_directly = true
     hax_voice: Somebody always asks me that. This time it's now.
     -> questions
-+ [Let's go.]
-    -> the_team
++ [That's enough.]
+    -> the_answer
 
-=== the_team ===
-// Beat 9: the raid team, lines fixed from SE §3. One beat each, never a wink.
+// Topic: the rest of the team and the cracker (lines fixed from SE §3).
+=== team_topic ===
 Director Magnus Netherton: Quintero leads on the ground. Kowalczyk breaches. Malhotra runs comms. Arakawa talks to the Americans.
-Agent 0x2D 'Anchor': One agent, no cover, in a building that's burning paper. If it goes wrong, I go into Montana a day late and one short.
-Agent 0x2D 'Anchor': Orders like that don't get read by accident, Director. Someone wanted us to see it.
-// Stage 8 ruling 11 (VT 2): no "again"; m10's "Twice now" counts this as the first.
-Director Magnus Netherton: Then we go in knowing that. Noted.
 // C-7: Malhotra's hidden re-vetting (m10) shows nothing here. He asks, is
 // refused, and drops it at once, keen to be seen to be useful.
 Officer Dev Malhotra: If something goes wrong in there, I'd like to hear it go wrong.
 hax_voice: I run 0x00.
 Officer Dev Malhotra: Of course. I'll keep the spare channel warm.
 Officer Kenji Arakawa: I've asked Helena PD to keep their cars off that side of town tonight. Nobody asked who for. Nobody will.
-// Beat 10: the cracker. Her one double-edged line is this one.
-Narrator: Kowalczyk crosses the room and puts a PIN cracker in your hand.
-Agent 0x5E 'Lantern': Stores froze everything Nightshade ever signed for. This one's mine. Never been through stores, never been near him.
+-> questions
+
+// Topic: what the cracker is for.
+=== cracker_topic ===
 hax_voice: That saves an hour on every keypad tonight.
 Agent 0x5E 'Lantern': That's the idea. Bring it back.
+-> questions
+
+=== the_team ===
+// Core, beats 9-10: the one objection, then the cracker.
+Agent 0x2D 'Anchor': One agent, no cover, in a building that's burning paper. If it goes wrong, I go into Montana a day late and one short.
+Agent 0x2D 'Anchor': Orders like that don't get read by accident, Director. Someone wanted us to see it.
+// Stage 8 ruling 11 (VT 2): no "again"; m10's "Twice now" counts this as the first.
+Director Magnus Netherton: Then we go in knowing that. Noted, Agent Quintero.
+// Beat 10: the cracker. Her one double-edged line is this one.
+Agent 0x5E 'Lantern': Take this PIN cracker. Stores froze everything Nightshade ever signed for. This one's mine. Never been through stores, never been near him.
 -> the_answer
 
 === the_answer ===
 // Beat 11: the player's one answer to the team (MC §4.7). Paid back by HaX
 // when the Recruiter names Kowalczyk, or at the Harwick & Lowe sheet.
+// The question hub is one optional pick here, so the default path never clicks "Let's go".
++ { not asked_more } [Before I answer, a few questions.]
+    ~ asked_more = true
+    -> questions
 + [Quintero's right. Send me anyway.]
     #set_global:raid_team_answer:quintero
     Agent 0x2D 'Anchor': Then don't make me right.
@@ -353,8 +401,7 @@ Agent 0x5E 'Lantern': That's the idea. Bring it back.
 
 === close ===
 // Beat 12 (fixed).
-Director Magnus Netherton: The plane leaves in ninety minutes. The team follows tonight.
-Director Magnus Netherton: Bring me a name I can say in court.
+Director Magnus Netherton: The plane leaves in ninety minutes. The team follows tonight. Bring me a name I can say in court.
 hax_voice: Line's open from wheels down.
 #exit_conversation
 -> DONE
