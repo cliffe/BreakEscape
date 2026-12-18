@@ -166,6 +166,8 @@ backup_plain = "SENT -- To: architect@entropy.onion  From: deep_state_drop. Pack
   },
 
   "npcThoughts": false,
+  <%# Blind m08 finding 5: the lockpick catch toast names who is watching and the way round it (a key). %>
+  "catchHint": "He's watching the lockers. Wait until he leaves, or use a key.",
   "startRoom": "main_lobby",
 
   "acknowledgedClues": [
@@ -1359,7 +1361,19 @@ CREDITS
               "eventPattern": "global_variable_changed:usb_decoded",
               "condition": "value === true && globalVars.nightshade_print_lifted === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "That's the mail to the Architect, and you already hold the print off the same stick. When you're ready to name someone, tell the Director." } }
+              "sendTimedMessage": { "delay": 1500, "message": "That's the mail to the Architect, and you already hold the print off the same stick. When you're ready to name someone, tell the Director." } },
+<%# Blind m08 finding 3: after root, the next step is the printout on the server-room table. The delay keeps it clear of the flag-4 message above. Appended last (index rule). Written, not voiced. %>
+            { "_comment": "Finding 3: root is in; point at the Relay Printout beside the terminal.",
+              "eventPattern": "global_variable_changed:flag4_submitted",
+              "condition": "value === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 7000, "message": "The Relay Printout beside the terminal sums up what the four flags uncovered." } },
+<%# Blind m08 finding 6: an emptied holdall is ambiguous by design (tip-off tidy). HaX says what it does and does not prove. Appended last. Written, not voiced. %>
+            { "_comment": "Finding 6: the go-bag was emptied after a tip-off.",
+              "eventPattern": "global_variable_changed:found_go_bag",
+              "condition": "value === true && globalVars.nightshade_tidied === true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 3000, "message": "An emptied bag only proves someone tidied up after you tipped them off. The door audit still decides who." } }
           ],
           "itemsHeld": [
             { "type": "lab-workstation", "id": "m08_recon_field_guide", "name": "SAFETYNET Field Guide: Reconnaissance and Network Mapping", "takeable": true, "labUrl": "https://cliffe.github.io/HacktivityLabSheets/labs/safetynet/reconnaissance-and-network-mapping/" },
@@ -1614,6 +1628,16 @@ CREDITS
               "puzzle_graph_role": "key",
               "puzzle_graph_unlocks": "server_room",
               "puzzle_graph_optional": true
+            },
+            {
+              "type": "notes",
+              "id": "interrogation_suite_code_note",
+              "name": "Interrogation Suite Code Card",
+              "takeable": true,
+              "readable": true,
+              "observations": "The suite door code, as the Director gave it to you.",
+              "text": "INTERROGATION SUITE -- DOOR CODE\n<%= suite_code %>\n\nGiven by Director Netherton. Changed after every use.",
+              "onRead": { "setVariable": { "suite_code_found": true } }
             },
             {
               "type": "case-file",
@@ -1976,6 +2000,7 @@ CREDITS
           "readable": true,
           "observations": "A personnel printout left in the ops-floor tray, the kind nobody reads. It is the copy the Director pulled for his investigation, his own service number at the top.",
           "observationDisplay": "gameDisplay",
+          "onPickup": { "setVariable": { "found_personnel_print": true } },
           <%# PASS 5 (alignment M1): an investigation copy of all three, so the
               Director hasn't visibly singled one out. The safe deduction is
               unchanged: the Requested-by line plus the margin note. %>
@@ -2548,8 +2573,8 @@ CREDITS
           "observationDisplay": "gameDisplay",
           "text": "CASE FILE -- PERSONS OF INTEREST (3)\n\nAwaiting evidence from the server-room relay.\n\nVERDICT: none.",
           "textVariants": [
-            { "condition": "globalVars.all_flags_submitted && globalVars.mole_identified && globalVars.found_nightshade_profile", "value": "CASE FILE -- AGENT 0x47 'NIGHTSHADE'\n\n1. GitList RCE -- SAFETYNET's own repo, exploited without credentials.\n2. Credentials -- committed to the repository history. They open one account.\n3. Home directory -- ENTROPY's dead drop, opened with the seal off the Portland intercept. Inside: the mail to architect@entropy.onion.\n4. Root -- access log: operations plan open 10:38 to 11:25 UTC (47 min), T-48h, Cryptography Lab terminal 03.\n5. Psych eval -- ideological drift flagged a year ago. Sealed by the Director.\n\nVERDICT: conclusive." },
-            { "condition": "globalVars.all_flags_submitted && globalVars.mole_identified", "value": "CASE FILE -- AGENT 0x47 'NIGHTSHADE'\n\n1. GitList RCE -- SAFETYNET's own repo, exploited without credentials.\n2. Credentials -- committed to the repository history. They open one account.\n3. Home directory -- ENTROPY's dead drop, opened with the seal off the Portland intercept. Inside: the mail to architect@entropy.onion.\n4. Root -- access log: operations plan open 10:38 to 11:25 UTC (47 min), T-48h, Cryptography Lab terminal 03.\n\nVERDICT: conclusive." },
+            { "condition": "globalVars.all_flags_submitted && globalVars.mole_identified && globalVars.found_nightshade_profile", "value": "CASE FILE -- AGENT 0x47 'NIGHTSHADE'\n\n1. GitList RCE -- SAFETYNET's own repo, exploited without credentials.\n2. Credentials -- committed to the repository history. They open one account.\n3. Home directory -- ENTROPY's dead drop, opened with the seal off the Portland intercept. Inside: the mail to architect@entropy.onion.\n4. Root -- access log: operations plan open 10:38 to 11:25 UTC (47 min), T-48h, Cryptography Lab terminal 03.\n5. Psych eval -- ideological drift flagged a year ago. Sealed by the Director.\n\nVERDICT: conclusive.\n\nTalk to Nightshade in this room to decide what happens to him." },
+            { "condition": "globalVars.all_flags_submitted && globalVars.mole_identified", "value": "CASE FILE -- AGENT 0x47 'NIGHTSHADE'\n\n1. GitList RCE -- SAFETYNET's own repo, exploited without credentials.\n2. Credentials -- committed to the repository history. They open one account.\n3. Home directory -- ENTROPY's dead drop, opened with the seal off the Portland intercept. Inside: the mail to architect@entropy.onion.\n4. Root -- access log: operations plan open 10:38 to 11:25 UTC (47 min), T-48h, Cryptography Lab terminal 03.\n\nVERDICT: conclusive.\n\nTalk to Nightshade in this room to decide what happens to him." },
             { "condition": "globalVars.all_flags_submitted", "value": "CASE FILE -- PERSONS OF INTEREST (3)\n\nThe chain is in: Cryptography Lab terminal 03, D-2 10:38 to 11:25 UTC, plan open 47 min, one account.\n\nVERDICT: pending, awaiting a name the Director can act on." },
             { "condition": "globalVars.mole_identified", "value": "CASE FILE -- AGENT 0x47 'NIGHTSHADE'\n\nNamed on the door audit. The rest of the chain has not yet come through the relay.\n\nVERDICT: pending." }
           ]
@@ -2577,7 +2602,7 @@ CREDITS
           "textVariants": [
             { "condition": "globalVars.nightshade_triple_agent", "value": "DISPOSITION SYSTEM\n\nSUBJECT: Agent 0x47 'Nightshade'\nDISPOSITION: RETAINED IN PLACE -- CONTROLLED ASSET\nAUTHORITY: Director M. Netherton (countersigned)\n\nNo record of this entry leaves the building." },
             { "condition": "globalVars.nightshade_arrested", "value": "DISPOSITION SYSTEM\n\nSUBJECT: Agent 0x47 'Nightshade'\nDISPOSITION: DETAINED -- FOR HANDOVER TO POLICE WITH CASE FILE\nAUTHORITY: Director M. Netherton (countersigned)\n\nSAFETYNET retains no claim on the subject after handover." },
-            { "condition": "globalVars.all_flags_submitted && globalVars.mole_identified", "value": "DISPOSITION SYSTEM\n\nSUBJECT: Agent 0x47 'Nightshade'\nDISPOSITION: AWAITING ENTRY" }
+            { "condition": "globalVars.all_flags_submitted && globalVars.mole_identified", "value": "DISPOSITION SYSTEM\n\nSUBJECT: Agent 0x47 'Nightshade'\nDISPOSITION: AWAITING ENTRY\n\nThe entry is made by talking to Nightshade in this room." }
           ]
         }
       ]
@@ -2965,6 +2990,16 @@ CREDITS
       ]
     },
     {
+      "id": "t_m08_personnel_print_taken",
+      "on": "global_variable_changed:found_personnel_print",
+      "where": { "value": true },
+      "once": true,
+      "_why": "Blind m08 finding 2: the printout is easy to take without knowing where it went. One toast says it is in the Notepad.",
+      "actions": [
+        { "type": "hint", "title": "Personnel printout", "message": "The personnel printout is in your Notepad." }
+      ]
+    },
+    {
       "id": "t_m08_named_by_director",
       "on": "global_variable_changed:named_by_director",
       "where": { "value": true },
@@ -3113,6 +3148,8 @@ CREDITS
     "usb_decoded": false,
     "found_access_logs": false,
     "found_nightshade_profile": false,
+    "found_personnel_print": false,
+    "nightshade_line_heard": false,
     "nightshade_scene_opened": false,
     "in_suite": false,
     "found_deep_state_manual": false,
