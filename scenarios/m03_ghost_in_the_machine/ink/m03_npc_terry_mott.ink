@@ -143,6 +143,9 @@ VAR terry_menu_pending = "none" // Synced scenario global
 // and a player he already threatened with the police.
 === on_sighted ===
 #speaker:npc
+// Round 5: a real sighting is never a resume. A last-chance menu closed with Esc or X leaves its marker
+// set, so it is cleared here (hostile_count sets it again straight after, where it applies).
+#set_global:terry_menu_pending:none
 { terry_fight_reset:
     -> fight_reset
 }
@@ -220,7 +223,9 @@ Terry Mott: Next time, I ring it in. #delivery: cold and final, flat and low, no
     -> hostile_confrontation
 }
 { terry_menu_pending == "trespass":
-    ~ guard_hostile = true
+    // Round 5: not set here. Three entries (lie_caught, Ring Ms. Sterling, the favour) reach this menu with
+    // guard_hostile false, and "I'm going" must then still lead to second_warning. Those that arrive
+    // hostile (hostile_confrontation, bribe_response_low) had it saved with the chat.
     -> trespass_warning
 }
 -> start
