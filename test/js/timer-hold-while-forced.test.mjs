@@ -1,5 +1,5 @@
 // Scenario timer field `holdWhileForced`: a startOnGlobal timer's clock stands still while a forced
-// minigame (params.disableClose, no X or Esc) is on screen, and runs as normal otherwise. m07's 90 s
+// minigame (params.disableClose, no X or Esc) is on screen, and runs as normal otherwise. m07's 120 s
 // breaker clock uses it so the Architect's forced sign-off call cannot eat the clock.
 // Run with: node --test test/js/timer-hold-while-forced.test.mjs
 import './helpers/phaser-alive-fs.mjs';
@@ -117,7 +117,7 @@ test('m07: the breaker clock holds while the forced sign-off call is up', () => 
     if (error) return;
     const clock = scenario.timers.find((t) => t.id === 'mercer_breakers');
     assert.equal(clock.holdWhileForced, true);
-    assert.equal(clock.delayMs, 90000, 'the pressure is the same 90 s');
+    assert.equal(clock.delayMs, 120000, 'the breaker clock is 120 s');
     assert.equal(clock.startOnGlobal, 'mercer_sabotage_started');
     const forcedRows = JSON.stringify(scenario).match(/"targetKnot":"sign_off","ring":\{"withheld":true\},"disableClose":true/g) || [];
     assert.equal(forcedRows.length, 2, 'the sign-off call is still forced (completed and failed rows)');

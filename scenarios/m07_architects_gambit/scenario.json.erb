@@ -826,11 +826,11 @@ scada_password = "CascadeWindow19"
       "waitUntilIdle": true
     },
     {
-      "_comment": "S6-W3: the 90 s clock. No grid_saved term on purpose: once started it always resolves, so a late reclose cannot undo the loss. Reclosing in time cancels it. holdWhileForced: the clock stands still while a forced call (disableClose, the Architect's sign-off) is playing its lines, because the player cannot act then; it runs again while the call waits on a player choice, so leaving a call open on its choice does not freeze the clock.",
+      "_comment": "S6-W3: the 120 s clock (was 90 s; relaxed in m07 friction 3 after a proof driver found it tight). No grid_saved term on purpose: once started it always resolves, so a late reclose cannot undo the loss. Reclosing in time cancels it. holdWhileForced: the clock stands still while a forced call (disableClose, the Architect's sign-off) is playing its lines, because the player cannot act then; it runs again while the call waits on a player choice, so leaving a call open on its choice does not freeze the clock.",
       "id": "mercer_breakers",
       "condition": "!globalVars.mercer_sabotage_reversed",
       "label": "Breakers opening",
-      "delayMs": 90000,
+      "delayMs": 120000,
       "startOnGlobal": "mercer_sabotage_started",
       "cancelOnGlobal": "mercer_sabotage_reversed",
       "setGlobal": { "breakers_lost": true },
@@ -843,7 +843,7 @@ scada_password = "CascadeWindow19"
       "id": "mercer_breakers_warn",
       "condition": "!globalVars.mercer_sabotage_reversed",
       "label": "Breakers warning",
-      "delayMs": 60000,
+      "delayMs": 90000,
       "startOnGlobal": "mercer_sabotage_started",
       "cancelOnGlobal": "mercer_sabotage_reversed",
       "setGlobal": { "breakers_warned": true },
@@ -1592,7 +1592,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:mercer_sabotage_started",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Mercer is opening breakers. You have ninety seconds to close them at the feeder panel in the SCADA room. If the panel won't take it, step away and try again." }
+              "sendTimedMessage": { "delay": 2000, "message": "Mercer is opening breakers. You have two minutes to close them at the feeder panel in the SCADA room. If the panel won't take it, step away and try again." }
             },
             {
               "_comment": "S6-W8 B: the clock ran out.",
@@ -1736,7 +1736,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:breakers_warned",
               "condition": "value === true && !globalVars.mercer_sabotage_reversed && !globalVars.breakers_lost",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 500, "message": "Thirty seconds on the feeders. The panel is in the SCADA room." }
+              "sendTimedMessage": { "delay": 500, "message": "Thirty seconds. Get to the reclose panel on the wall by the mimic board in the SCADA room." }
             },
             {
               "_comment": "Abort confirmation, feeders kept (appended last; replaces the retired grid_saved row above). Same text as before. Disjoint from the next row on breakers_lost.",

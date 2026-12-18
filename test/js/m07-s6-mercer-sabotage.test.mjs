@@ -1,4 +1,4 @@
-// m07 S6: Mercer's breaker sabotage. The feeder panel is armed by mercer_sabotage_started only, the 90 s clock
+// m07 S6: Mercer's breaker sabotage. The feeder panel is armed by mercer_sabotage_started only, the 120 s clock
 // always resolves once started, HaX mappings are appended last, the display variants lead with the loss.
 // Run with: node --test test/js/m07-s6-mercer-sabotage.test.mjs
 import './helpers/phaser-alive-fs.mjs';
@@ -24,7 +24,7 @@ test('feeder panel is an esd button armed only by mercer_sabotage_started', { sk
   assert.ok(actions.some((a) => a.type === 'complete_task' && a.taskId === 'reverse_breakers'));
 });
 
-test('sabotage timers: start 3 s after cascade_armed; 90 s clock has no grid_saved term and cancels on reclose', { skip }, () => {
+test('sabotage timers: start 3 s after cascade_armed; 120 s clock has no grid_saved term and cancels on reclose', { skip }, () => {
   const s = scenario.timers.find((t) => t.id === 'mercer_sabotage_start');
   assert.equal(s.startOnGlobal, 'cascade_armed');
   assert.equal(s.delayMs, 3000);
@@ -34,7 +34,13 @@ test('sabotage timers: start 3 s after cascade_armed; 90 s clock has no grid_sav
   }
   const c = scenario.timers.find((t) => t.id === 'mercer_breakers');
   assert.equal(c.startOnGlobal, 'mercer_sabotage_started');
-  assert.equal(c.delayMs, 90000);
+  assert.equal(c.delayMs, 120000);
+  const w = scenario.timers.find((t) => t.id === 'mercer_breakers_warn');
+  assert.equal(c.delayMs - w.delayMs, 30000, 'warning fires with thirty seconds left');
+  assert.equal(w.startOnGlobal, c.startOnGlobal);
+  assert.equal(w.cancelOnGlobal, c.cancelOnGlobal);
+  assert.equal(w.holdWhileForced, c.holdWhileForced);
+  assert.deepEqual(w.setGlobal, { breakers_warned: true });
   assert.equal(c.cancelOnGlobal, 'mercer_sabotage_reversed');
   assert.deepEqual(c.setGlobal, { breakers_lost: true });
   assert.equal(c.showCountdown, true);
