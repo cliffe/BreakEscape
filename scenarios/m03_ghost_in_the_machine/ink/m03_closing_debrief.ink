@@ -262,6 +262,8 @@ Agent HaX: Sterling's in the wind.
 { sterling_gone:
     Agent HaX: She left before you got to her. Our car watched her go.
     Agent HaX: That's the cost. No interview, no arrest, and no deal.
+- else:
+    Agent HaX: Our car watched her go. No warrant, and orders to stay covert.
 }
 { bag_seen:
     Agent HaX: That bag under her desk was packed for Friday. She went early.
@@ -406,6 +408,7 @@ Agent HaX: We've got the case, and Sable's name is on the sale. What we don't ha
 }
 { danny_fate == "left":
     Agent HaX: Danny.
+    Agent HaX: Our car saw him walk out at ten past eleven. Then nothing.
     Agent HaX: He hasn't called. His phone's been off since last night and he's not at home.
     { player_approach == "cautious":
         Agent HaX: You let him choose. He chose to switch his phone off.

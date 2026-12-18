@@ -1722,6 +1722,20 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "globalVars.sterling_clock_armed === true && globalVars.victoria_fate === '' && globalVars.victoria_night_started !== true && globalVars.debrief_played !== true",
               "onceOnly": true,
               "setGlobal": { "car_warning_sent": true }
+            },
+            {
+              "_comment": "M10: walked-past escape. The car reports what it saw. Appended last.",
+              "eventPattern": "global_variable_changed:victoria_fate",
+              "condition": "value === 'escaped' && globalVars.sterling_gone !== true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2000, "message": "Car's got her. Out the front and into a black saloon. We lost it on the A470." }
+            },
+            {
+              "_comment": "M10: Danny left to decide, then the car sees him leave. Delay clears the existing left and sale texts. Appended last.",
+              "eventPattern": "global_variable_changed:danny_fate",
+              "condition": "value === 'left' && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 12000, "message": "Car saw Danny walk out the front. Then nothing." }
             }
           ]
         },
