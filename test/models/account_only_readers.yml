@@ -526,6 +526,10 @@ lib/break_escape/format_upgrade.rb#needs_home_npc_map:
   action: keep
   why: reads or edits a record by id from a room answer that already left the account
     out, or by id from the scenario
+lib/break_escape/helpdesk_model.rb#phone_line_sources:
+  action: keep
+  why: finds one phone-type line NPC by id to read its phoneId, never an account; the
+    desk's own person is checked separately and skips account-only
 lib/break_escape/hiding_spots.rb#item_defs:
   action: keep
   why: walks objects or items held, not people; an account holds none that a player
