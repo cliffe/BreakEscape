@@ -473,7 +473,7 @@ test('timers: arm, clock, resets, revive and lights as planned; outcome flags se
     const arm = TIMERS.bed2_hijack_arm;
     assert.equal(arm.startOnGlobal, 'ghost_strike_go');
     assert.equal(arm.waitUntilIdle, true);
-    assert.equal(arm.condition, '!globalVars.ward_nurse_ko && !globalVars.patient_bed2_ko && !globalVars.ghost_clinical_cut && !globalVars.awaiting_ambush && !globalVars.mission_complete');
+    assert.equal(arm.condition, '!globalVars.ward_nurse_ko && !globalVars.patient_bed2_ko && !globalVars.ghost_clinical_cut && !globalVars.awaiting_ambush && !globalVars.mission_complete && !globalVars.paid_ransom && !globalVars.ghost_keys_used');
     assert.equal(Object.keys(arm.setGlobal).at(-1), 'bed2_pump_hijacked');
     const clock = TIMERS.bed2_pump_window;
     assert.equal(clock.showCountdown, true);
