@@ -119,7 +119,7 @@ test('HaX: the five struck mappings are its last five entries before the W leafl
         'npc_attacked:owen_gallagher', 'npc_attacked:patricia_morgan', 'npc_attacked:dr_halloran',
         'global_variable_changed:qdc_staff_upset', 'global_variable_changed:qdc_staff_struck']);
     assert.ok(m.slice(-5).every((x) => x.onceOnly === true));
-    assert.equal(m[m.length - 1].sendTimedMessage.message, "Leave QDC's staff alone. They've done nothing to you.");
+    assert.equal(m[m.length - 1].sendTimedMessage.message, "Leave QDC's staff alone. They've done nothing to you. Walk out of the room and they'll stop swinging.");
 });
 
 test('the five chatter pools are gated on qdc_staff_upset false, lines unchanged in count', () => {
