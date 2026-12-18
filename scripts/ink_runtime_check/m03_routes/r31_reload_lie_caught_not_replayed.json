@@ -1,0 +1,14 @@
+{"steps":[
+{"note":"R31 (round 5b, R3 m1): a reload at the lie_caught first menu forgets lie_caught (the local is unsaved before a choice). After 'I'm going', tapping Terry must not replay 'You. She sent nobody.'"},
+{"set":{"briefing_played":true,"victoria_card_cloned":true,"mission_phase":"act2_infiltration","clone_call_done":true,"ordered_out":false,"guard_hostile":false,"idle_quiet":false,"grace_given":false,"lie_caught":false,"sterling_alerted":true,"terry_to_sterling":true,"guard_told_safetynet":false,"bribe_accepted":false}},
+{"talk":"terry","knot":"start","picks":[]},
+{"expect":{"terry_menu_pending":"trespass"}},
+{"note":"the reload loses the unsaved local lie_caught (the page keeps only synced globals)"},
+{"set":{"lie_caught":false}},
+{"talk":"terry","reload":"wipe","knot":"reopen_menu","picks":["I'm going"]},
+{"said":["Off you go"]},
+{"expect":{"terry_menu_pending":"none","ordered_out":true,"lie_caught":true}},
+{"note":"he is tapped after leaving the menu: no replay of the caught-lie opening"},
+{"talk":"terry","knot":"start","picks":[]},
+{"notSaid":["She sent nobody"]}
+]}

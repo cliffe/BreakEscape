@@ -1541,7 +1541,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "A car's pulled up at the front, engine running. I think she's about to leave. Get to the conference room."
+                "message": "A car's pulled up at the front, engine running. She's about to leave. You've got eight minutes. Get to the conference room."
               }
             },
             {
@@ -1549,6 +1549,9 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "global_variable_changed:sterling_gone",
               "condition": "value === true",
               "onceOnly": true,
+              "actions": [
+                { "type": "hint", "tone": "warning", "title": "STERLING GONE", "message": "Her car has pulled out." }
+              ],
               "sendTimedMessage": {
                 "delay": 1500,
                 "message": "She's got away. Our car saw her leave. No interview, no arrest, no deal. The evidence is ours. Finish up, then call me."
@@ -1660,7 +1663,14 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "room_entered:main_hallway",
               "condition": "globalVars.terry_ordered_out === true && globalVars.guard_knocked_out !== true && globalVars.guard_attacking !== true && globalVars.debrief_played !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1200, "message": "Good, you're out of his torch. He's done talking: if he sees you in that wing again, he fights. Stay out of his light." }
+              "sendTimedMessage": { "delay": 1200, "message": "Good, you're clear of him. He's given you one more chance." }
+            },
+            {
+              "_comment": "Round 2 (blind m03 leg 2, m3), appended last: the fourth flag landed after Sterling was already alerted, so her clock starts now (arm 2). Arm 1 (alert after the flags) is announced by the car text above, which now names the eight minutes; the two are disjoint on who came last. Delay 7 s clears the distcc flag text (4 s). Phone text, not voiced.",
+              "eventPattern": "global_variable_changed:night_confrontation_ready",
+              "condition": "value === true && globalVars.sterling_alerted === true && globalVars.victoria_fate === '' && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 7000, "message": "That's all four. And her car's out front with the engine running, and she's leaving in eight minutes. Get to the conference room." }
             }
           ]
         },
@@ -2354,6 +2364,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
             "visualize": true,
             "challengeOnSight": {
               "cooldown": 20000,
+              "entryGrace": 3000,
+              "resumeEvent": "player_resumed:terry_mott",
               "requireGlobal": "clone_call_done",
               "skipIfGlobal": ["guard_waved_on", "guard_bribed", "guard_told_safetynet", "guard_attacking", "guard_knocked_out", "debrief_played"]
             }
@@ -2511,6 +2523,13 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "value === true && globalVars.guard_knocked_out !== true && globalVars.guard_attacking !== true && globalVars.debrief_played !== true",
               "onceOnly": true,
               "bark": "That's Ms. Sterling's car pulling out. She's gone."
+            },
+            {
+              "_comment": "Round 3 (blind m03 leg 3, M1): a reload cut off his chat. The engine (los.challengeOnSight.resumeEvent) emits this once on the next load instead of a fresh sighting, so a last-chance menu that was on screen comes back (reopen_menu) and he is not hostile with no menu. cooldown 0: the engine already fires it once. Appended last (index rule).",
+              "eventPattern": "player_resumed:terry_mott",
+              "targetKnot": "reopen_menu",
+              "conversationMode": "person-chat",
+              "cooldown": 0
             }
           ]
         }
@@ -2673,7 +2692,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "desktopUser": {"name": "Danny Foster", "character": "danny_foster"},
           "takeable": false,
           "locked": false,
-          "observations": "Danny's computer, unlocked. Open on his own files.",
+          "observations": "Danny's computer, unlocked. Open on his own files. Click a file to read it.",
           "contents": [
             {
               "type": "text_file",
@@ -2854,6 +2873,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     "pc_call_done": false,
     "guard_waved_on": false,
     "terry_ordered_out": false,
+    "terry_menu_pending": "none",
     "guard_lie_believed": false,
     "roster_seen": false,
     "usb_seen": false,
