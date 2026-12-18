@@ -2,7 +2,7 @@
 
 # test_inventory_pin_phone — Scenario Graph Reference
 
-A tray holding a phone among 12 kept notes: the phone and the Notepad stay pinned beside the portrait.
+A tray holding a phone among 12 kept keys: the phone and the Notepad stay pinned beside the portrait.
 
 ## Scenario Statistics
 

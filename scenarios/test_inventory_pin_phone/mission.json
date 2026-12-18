@@ -1,6 +1,6 @@
 {
   "display_name": "Test: Phone pinned in the tray",
-  "description": "One room, a phone and 13 notes in the inventory tray. The phone and the Notepad stay pinned beside the portrait while the other slots scroll.",
+  "description": "One room, a phone and 12 keys in the inventory tray. The phone and the Notepad stay pinned beside the portrait while the other slots scroll.",
   "difficulty_level": 1,
   "collection": "test_scenarios",
   "estimated_duration_minutes": 1,
