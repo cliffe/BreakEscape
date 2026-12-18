@@ -25,7 +25,7 @@ import { TILE_SIZE } from '../utils/constants.js';
 import { NPCPathfindingManager } from './npc-pathfinding.js';
 import { COMBAT_CONFIG } from '../config/combat-config.js';
 import { parseHostileConfig } from './hostile-config.js';
-import { hostileMayChase, shouldRefreshChaseAnchor, nearestPatrolPost, resolveChaseRange, shouldCloseInDirectly, CLOSE_IN_MARGIN } from './npc-chase-leash.js';
+import { hostileMayChase, stepLeashCalm, shouldRefreshChaseAnchor, nearestPatrolPost, resolveChaseRange, shouldCloseInDirectly, CLOSE_IN_MARGIN } from './npc-chase-leash.js';
 import { resolveFightStyle, pickFleeHeading } from './fight-styles.js';
 import { isGone } from '../utils/phaser-alive.js';
 
@@ -677,6 +677,7 @@ export class NPCBehavior {
         this._chaseAnchor = null;        // The post the chase leash is measured from (7.1a)
         this._lastChaseAt = 0;           // When the NPC last chased (ms)
         this._gaveUpChase = false;       // Past the leash: logged once per give-up
+        this._leashOutSince = null;      // When the player went outside the leash (hostile.calmAfterLeashMs)
 
         // Patrol debug visualization
         this.patrolDebugGraphics = null; // Graphics overlay showing patrol path and waypoints
@@ -1299,6 +1300,12 @@ export class NPCBehavior {
             return 'idle';
         }
 
+        // Opt-in calm-down (hostile.calmAfterLeashMs): a leashed hostile that the player has stayed away
+        // from long enough turns calm and walks home. Off unless the scenario sets it.
+        if (this.config.hostile.calmAfterLeashMs > 0 && this._stepLeashCalm(isHostile, playerPos)) {
+            return 'idle';
+        }
+
         // Priority 5: Chase (hostile + in range). A leashed NPC (7.1a,
         // behavior.hostile.leash) gives up past chaseRange from its post, or
         // once the player leaves its room, and falls through to going home or
@@ -1391,6 +1398,38 @@ export class NPCBehavior {
             if (wp) return { x: wp.x, y: wp.y, roomId: this.roomId };
         }
         return { x, y, roomId: this.roomId };
+    }
+
+    /**
+     * hostile.calmAfterLeashMs (needs leash: true): once the player has been outside the leash this long,
+     * turn the NPC calm, send it home and emit npc_calmed:<id> for a scenario bark. Returns true on the
+     * frame it calms. Story and boss NPCs are untouched: they do not set the option.
+     */
+    _stepLeashCalm(isHostile, playerPos) {
+        if (!this.config.hostile.leash) return false;
+        if (!isHostile) { this._leashOutSince = null; return false; }
+        const anchor = this._chaseAnchor || this._chasePost();
+        const mayChase = hostileMayChase({
+            playerPos,
+            playerRoomId: window.currentPlayerRoom || null,
+            anchor,
+            chaseRange: this.config.hostile.chaseRange,
+            acrossRooms: this.config.hostile.chaseAcrossRooms,
+            roomsJoined: (a, b) => { try { return !!window.outdoorRooms?.joinSideBetween?.(window.gameScenario?.rooms, a, b); } catch (e) { return false; } }
+        });
+        const step = stepLeashCalm({ outSince: this._leashOutSince, mayChase, now: Date.now(), calmAfterMs: this.config.hostile.calmAfterLeashMs });
+        this._leashOutSince = step.outSince;
+        if (!step.calm) return false;
+        console.log(`😌 [${this.npcId}] Calmed down after the player stayed out of its leash`);
+        this.setHostile(false);
+        this._chaseAnchor = null;
+        this._gaveUpChase = false;
+        this.chasePath = [];
+        this.chasePathIndex = 0;
+        window.npcCombat?.resetArrival?.(this.npcId);
+        if (!this.config.patrol.enabled) this._beginReturnHome();
+        window.eventDispatcher?.emit(`npc_calmed:${this.npcId}`, { npcId: this.npcId, reason: 'leash' });
+        return true;
     }
 
     /** Forget the leash post once the NPC is calm, or has stopped chasing for a while. */
