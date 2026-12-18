@@ -84,6 +84,10 @@ test('the phone pin is wired in after the Notepad and styled as pixel UI', () =>
     const rule = css.match(/\.inventory-slot\.tray-phone-pinned \{[^}]*\}/)?.[0] || '';
     assert.match(rule, /position: sticky/);
     assert.doesNotMatch(rule, /border-radius/);
+    // a sticky slot rests at its own place until the strip scrolls: the pinned ones are drawn first
+    assert.match(css, /#inventory-container > #player-hud-buttons \{ order: -3; \}/);
+    assert.match(css, /\.inventory-slot\.tray-notepad-pinned \{ order: -2; \}/);
+    assert.match(css, /\.inventory-slot\.tray-phone-pinned \{ order: -1; \}/);
     const back = css.match(/\.tray-overflows > \.inventory-slot\.tray-phone-pinned \{[^}]*\}/)?.[0] || '';
     assert.match(back, /background-color: var\(--tray-backing\)/);
 });
