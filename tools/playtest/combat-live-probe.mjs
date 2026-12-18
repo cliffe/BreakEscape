@@ -458,6 +458,13 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
             ringAct.plan = { ...ringAct.plan, keys: sidestepKeys(cur, centre, s.bounds, ringAct.plan.radiusPx + RING_PAD_PX).keys };
             ringAct.s0 = { ...cur, at: rg.pn };
           }
+          else if (ringAct.reactive && !ringAct.flipped && stepBlocked(ringAct.s0, cur, rg.pn - ringAct.s0.at)) {
+            // R7d: the sidestep is blocked too (a prop or wall to that side, 5 dim rings held ArrowLeft without moving): try the opposite way once
+            ringAct.flipped = true;
+            const opp = { ArrowLeft: 'ArrowRight', ArrowRight: 'ArrowLeft', ArrowUp: 'ArrowDown', ArrowDown: 'ArrowUp' };
+            ringAct.plan = { ...ringAct.plan, keys: ringAct.plan.keys.map((k) => opp[k] || k) };
+            ringAct.s0 = { ...cur, at: rg.pn };
+          }
           await setHeld(new Set(ringAct.plan.keys));
           await sleep(35);
           continue;
@@ -471,7 +478,7 @@ async function fight(npcId, policy, run = 0, reuseGame = null) {
         }
         if (ph === 'done') {
           // diagnostic (R7d): where each ring step-out began and ended, with the keys and whether the reactive sidestep fired
-          console.error('ringstep', JSON.stringify({ idx: ringAct.idx, needed: ringAct.plan.needed, sidestep: ringAct.plan.sidestep, keys: ringAct.plan.keys, reactive: !!ringAct.reactive, first: ringAct.first || null, last: ringAct.lastPos || null, dist: Math.round(ringAct.plan.dist), radiusPx: ringAct.plan.radiusPx }));
+          console.error('ringstep', JSON.stringify({ idx: ringAct.idx, needed: ringAct.plan.needed, sidestep: ringAct.plan.sidestep, keys: ringAct.plan.keys, reactive: !!ringAct.reactive, flipped: !!ringAct.flipped, first: ringAct.first || null, last: ringAct.lastPos || null, dist: Math.round(ringAct.plan.dist), radiusPx: ringAct.plan.radiusPx }));
           ringAct = null;
         }
       }
