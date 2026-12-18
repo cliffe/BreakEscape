@@ -88,7 +88,8 @@ test('ECMO: only Bed 2 is on ECMO; Bed 3 heparin and chart agree', () => {
 test('HaX burn lines are plain, Ernesto answers the question, the debrief agrees with itself', () => {
     const hax = ink('m02_phone_agent0x99.ink');
     assert.doesNotMatch(hax, /which lever to pull|Work out what, and you will have worked out who|benefit of the doubt/);
-    assert.match(hax, /That call came from inside the building\./);
+    // S1-m1: the repeated opener was dropped (index 30's text already says it).
+    assert.doesNotMatch(hax, /That call came from inside the building\./);
     assert.match(hax, /Get a member of staff to vouch for you, or a real hospital lanyard\./);
     assert.doesNotMatch(ink('m02_npc_ernesto_bautista.ink'), /Best seat in the house/);
     const deb = ink('m02_closing_debrief.ink');

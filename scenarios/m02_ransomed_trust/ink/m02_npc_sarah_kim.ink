@@ -35,6 +35,7 @@ VAR kim_statement_given = false   // protect_gary and board_coverup both hand it
 // Pass 4 dialogue: a re-talk re-navigates to hub, so the hub carries the return greeting.
 // hub_quiet skips it once after a reply or a goodbye.
 VAR hub_quiet = false
+VAR kim_cold = false   // local: the player pushed the accusation; she answers business only
 
 // Synced from globalVars by engine at call-open
 VAR insider_evidence_partial = false
@@ -223,7 +224,7 @@ Dr. Sarah Kim: The server room I can't help with at all. Its reader is isolated 
 {hub_quiet:
     ~ hub_quiet = false
 - else:
-    Dr. Sarah Kim: {cover_burned and not cover_restored and not cover_reaction: I've heard. Security control rang the switchboard about you.|{offline_keys_recovered and not kim_has_escrow_keys and not ransom_decision_made: Tell me you have something I can take into that room.|{&Progress?|Yes?|What do you need?}}}
+    Dr. Sarah Kim: {cover_burned and not cover_restored and not cover_reaction: I've heard. Security control rang the switchboard about you.|{offline_keys_recovered and not kim_has_escrow_keys and not ransom_decision_made: Tell me you have something I can take into that room.|{kim_cold: Ask what you need and go.|{&Progress?|Yes?|What do you need?}}}}
 }
 // Newest topics first (m01 support_hub pattern); spent topics retire; the fixed
 // choices (boardroom code, goodbye) sit last.
@@ -238,7 +239,7 @@ Dr. Sarah Kim: The server room I can't help with at all. Its reader is isolated 
     ~ hub_quiet = true
     -> hub
 
-+ {insider_evidence_partial and not insider_identified and not accuse_kim} [Someone in here helped the attackers in. You deferred the servers. Was it you?]
++ {insider_evidence_partial and not insider_identified and not accuse_kim and not kim_cold} [Someone in here helped the attackers in. You deferred the servers. Was it you?]
     -> accuse_kim
 
 + {cover_burned and not cover_restored and not cover_reaction} [Someone's rung security and told them I was never booked.]
@@ -268,10 +269,10 @@ Dr. Sarah Kim: The server room I can't help with at all. Its reader is isolated 
 + {not ransom_decision_made and not topic_ransom_vote} [Talk me through this board vote.]
     -> explain_board_vote
 
-+ {not topic_fire_drill} [Anything odd on nights lately? Drills, alarms?]
++ {not topic_fire_drill and not kim_cold} [Anything odd on nights lately? Drills, alarms?]
     -> fire_drill
 
-+ {not topic_gary} [Tell me about Gary Whitlock.]
++ {not topic_gary and not kim_cold} [Tell me about Gary Whitlock.]
     -> discuss_gary
 
 // Escape hatch. access_problem carries the countersigned badge (meet_dr_kim and the
@@ -547,13 +548,13 @@ Dr. Sarah Kim: If I were working with these people, I'd be the least competent t
     -> accuse_kim_push
 
 === accuse_kim_push ===
+~ kim_cold = true
 Dr. Sarah Kim: How dare you.
 
 Dr. Sarah Kim: People are at risk on backup power because of a decision I made, and you're building a theory out of my remorse.
 
-Dr. Sarah Kim: We are finished. Find your own way round my hospital.
+Dr. Sarah Kim: We're finished. From now on you get what the job needs from me, and nothing else.
 
-#hostile:dr_sarah_kim
 #set_global:accused_wrong_suspect:true
 #exit_conversation
 -> DONE
@@ -577,6 +578,6 @@ Dr. Sarah Kim: We are finished. Find your own way round my hospital.
     ~ hub_quiet = true
     -> hub
 }
-Dr. Sarah Kim: Progress?
+Dr. Sarah Kim: {kim_cold: Ask what you need and go.|Progress?}
 ~ hub_quiet = true
 -> hub

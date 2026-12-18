@@ -1,0 +1,29 @@
+{
+ "globals": {
+  "insider_identified": true,
+  "insider_confronted": true,
+  "insider_hostile": true,
+  "reeves_stance": "hostile",
+  "insider_asset_escaped": true
+ },
+ "steps": [
+  {
+   "note": "r49 (S2-16): hostile and lost. Two lines and none of the never-saw-him lines."
+  },
+  {
+   "talk": "debrief",
+   "knot": "insider_status"
+  },
+  {
+   "said": [
+    "he chose to fight",
+    "He put you on the floor and walked out"
+   ],
+   "notSaid": [
+    "one more thing you should know",
+    "standing at that relay",
+    "vanished the same way"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+{
+ "globals": {
+  "insider_identified": true
+ },
+ "steps": [
+  {
+   "note": "r51 (S2-11): choosing hostile sets the stance and insider_hostile but no longer sets insider_asset_arrested."
+  },
+  {
+   "talk": "asset",
+   "knot": "choice_hostile"
+  },
+  {
+   "expect": {
+    "insider_hostile": true,
+    "reeves_stance": "hostile",
+    "insider_confronted": true,
+    "insider_asset_arrested": false
+   }
+  }
+ ]
+}
