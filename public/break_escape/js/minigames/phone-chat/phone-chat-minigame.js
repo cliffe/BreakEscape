@@ -955,7 +955,7 @@ export class PhoneChatMinigame extends MinigameScene {
 
             // 4. A minigame (#trigger_minigame, #helpdesk_request) is waiting on this line: stop
             // here, so what follows it is read when the minigame closes (see _openReturnLaunch)
-            if (this._returnLaunchWaiting?.(result.tags)) break;
+            if (this._returnLaunchWaiting(result.tags)) break;
 
             // Otherwise, keep reading the next line
             console.log('📖 Reading next line...');
@@ -1003,6 +1003,7 @@ export class PhoneChatMinigame extends MinigameScene {
         // call: #place_call is checked once the lines have shown, before the story-end checks)
         if (lastResult.hasEnded && accumulatedMessages.length === 0 && !placeCallFromTags(accumulatedTags).found) {
             this._applyLineTags(laterTags(), npcId, conversation);
+            this._dropReturnLaunch(accumulatedTags);   // the story ended on the tag: nothing to open
             console.log('🏁 Conversation ended');
             if (this._finishPretextCall()) return;
             this._notifyConversationEnded();
@@ -1034,9 +1035,11 @@ export class PhoneChatMinigame extends MinigameScene {
         // pendingNpcMessages is what has not reached the history yet: if the phone is closed
         // mid-typeout, _flushPendingMessages() keeps it (see there). Set before the tags,
         // since a tag can close the phone (a cutscene's set_global, m06 N-6-1).
+        let readOn = false;   // a launch was dropped with the story still to read
         if (await this._endingKeptGoing?.(accumulatedTags)) {
             // The lines go; the tags always ran (as the story was read), so they still do
             this._applyLineTags(laterTags(), npcId, conversation);
+            readOn = this._dropReturnLaunch(accumulatedTags);   // nothing shows, so no form opens
             filed = {};
             accumulatedMessages = [];
             // The tags go too on a ringer call, so a #exit_conversation beside the #ending_check
@@ -1077,14 +1080,14 @@ export class PhoneChatMinigame extends MinigameScene {
         this._pendingNpcMessages = [];
 
         // #place_call: the thread dials (after the lines, before the exit and story-end checks)
-        if (this._placeCallFromTags?.(accumulatedTags)) return;
+        if (this._placeCallFromTags?.(accumulatedTags)) { this._dropReturnLaunch(accumulatedTags); return; }
 
         // `# lookup:<blank>|<question>` (pretext calls only): hold, research, come back
-        if (this._startLookup?.(accumulatedTags)) return;
+        if (this._startLookup?.(accumulatedTags)) { this._dropReturnLaunch(accumulatedTags); return; }
 
         // #trigger_minigame / #helpdesk_request: the lines have shown, so open it now. The
         // story rests where it was read to; the reopened call carries on from there.
-        if (this._openReturnLaunch?.(accumulatedTags)) return;
+        if (this._openReturnLaunch(accumulatedTags)) return;
 
         // A ringer call that ends on #exit_conversation before any choice closes now, as on the
         // after-choice path, not through the story-end branch two seconds later (plan 2.5)
@@ -1106,8 +1109,11 @@ export class PhoneChatMinigame extends MinigameScene {
 
         // Save story state after processing
         this.saveStoryState();
+
+        // The read stopped at a tag whose launch was dropped: pick it up so the call is not stuck
+        if (readOn && !(lastResult.choices && lastResult.choices.length > 0)) this.continueStory();
     }
-    
+
     /**
      * Whether this batch carried #ending_check and the player chose "Keep going". The tag's
      * own run (processGameActionTags) only skips the rest of its line's tags; the text is
@@ -2005,8 +2011,10 @@ export class PhoneChatMinigame extends MinigameScene {
             }
         }
 
-        // Keep reading lines until we get choices or the story ends
-        while (lastResult.canContinue && (!lastResult.choices || lastResult.choices.length === 0)) {
+        // Keep reading lines until we get choices or the story ends, or a minigame waits on the
+        // line just read (the choice's own first line can carry the tag: see _openReturnLaunch)
+        while (lastResult.canContinue && (!lastResult.choices || lastResult.choices.length === 0)
+            && !this._returnLaunchWaiting(lastResult.tags)) {
             const result = conversation.continue();
             lastResult = result;
 
@@ -2046,10 +2054,6 @@ export class PhoneChatMinigame extends MinigameScene {
             if (result.hasEnded) {
                 break;
             }
-
-            // A minigame is waiting on this line: stop here, so what follows it is read when
-            // the minigame closes (see _openReturnLaunch)
-            if (this._returnLaunchWaiting?.(result.tags)) break;
         }
 
         if (this.conversation !== conversation) {
@@ -2073,9 +2077,11 @@ export class PhoneChatMinigame extends MinigameScene {
         // Set before the tags, which can close the phone themselves (m06 N-6-1).
         // A line tagged #ending_check that the player answers "Keep going" to says nothing
         // and starts nothing: its text, and any #exit_conversation with it, are dropped.
+        let readOn = false;   // a launch was dropped with the story still to read
         if (await this._endingKeptGoing?.(accumulatedTags)) {
             // Their text goes, but the tags were always applied (they ran as the story was read)
             this._applyLineTags(laterTags(), npcId, conversation);
+            readOn = this._dropReturnLaunch(accumulatedTags);   // nothing shows, so no form opens
             for (const k of Object.keys(lineTags)) delete lineTags[k];
             accumulatedMessages.length = 0;
             accumulatedTags.length = 0;
@@ -2106,13 +2112,14 @@ export class PhoneChatMinigame extends MinigameScene {
         this._pendingNpcMessages = [];
 
         // #place_call: the thread dials (after the lines, before the exit and story-end checks)
-        if (this._placeCallFromTags?.(accumulatedTags)) return;
+        if (this._placeCallFromTags?.(accumulatedTags)) { this._dropReturnLaunch(accumulatedTags); return; }
 
         // `# lookup:<blank>|<question>` (pretext calls only): hold, research, come back
-        if (this._startLookup?.(accumulatedTags)) return;
+        if (this._startLookup?.(accumulatedTags)) { this._dropReturnLaunch(accumulatedTags); return; }
 
         // #trigger_minigame / #helpdesk_request: the lines have shown, so open it now
-        if (this._openReturnLaunch?.(accumulatedTags)) return;
+        if (this._openReturnLaunch(accumulatedTags)) return;
+        if (readOn && !(lastResult.choices && lastResult.choices.length > 0)) { this.continueStory(); return; }
 
         // Check if the story output contains the exit_conversation tag
         const shouldExit = accumulatedTags.some(tag => tag.includes('exit_conversation'));
@@ -2339,9 +2346,40 @@ export class PhoneChatMinigame extends MinigameScene {
      * to open (a tag that failed queued nothing, and the call reads on as usual).
      */
     _returnLaunchWaiting(tags) {
-        const launcher = window.inkMinigameLaunch;
-        if (!launcher?.isChatReturnTag || !tags || !tags.some(t => launcher.isChatReturnTag(t))) return false;
-        return typeof launcher.hasPending === 'function' && launcher.hasPending();
+        return window.inkMinigameLaunch?.waiting?.(tags, { clone: false }) === true;
+    }
+
+    /**
+     * The step's tags queued a launch, but the read did not reach _openReturnLaunch (the story
+     * ended, the player kept going on an ending question, a call was placed): forget the request
+     * so it cannot open later. Returns true when one was dropped and the story can still be read on.
+     */
+    _dropReturnLaunch(tags) {
+        if (!this._returnLaunchWaiting(tags)) return false;
+        window.inkMinigameLaunch.dropPending();
+        return !!this.conversation?.engine?.story?.canContinue;
+    }
+
+    /**
+     * A form opened by _openReturnLaunch was forced shut (a hit, a knock-out, a displacement), so
+     * the minigame manager will not reopen this phone: it runs the phone's onComplete once with
+     * viaChild. The phone's teardown skipped its end work while it was suspended, so it is done
+     * here: the ringer call is put back on its home knot, the thread's close is announced and the
+     * ringer is told the call is over (a missed call, or a forced call that rings again).
+     */
+    _releaseAfterFormClose(conversation) {
+        if (this._formReleaseDone) return;
+        this._formReleaseDone = true;
+        if (this.params) this.params.suspended = false;
+        this._suspendedForChild = false;
+        if (!this.conversation) this.conversation = conversation;   // cleanup cleared it
+        try {
+            this._resetRingerCallOnTeardown();
+            this._emitConversationClosed(this.currentNPCId);
+        } finally {
+            this.conversation = null;
+        }
+        try { window.phoneRinger?.onMinigameEnded?.(this); } catch (e) { console.error('phoneRinger end hook failed', e); }
     }
 
     /**
@@ -2356,6 +2394,16 @@ export class PhoneChatMinigame extends MinigameScene {
         this._pendingNpcMessages = [];
         this.saveStoryState();
         this.params.suspended = true;
+        // A form forced shut never reopens this phone: the manager hands it a viaChild onComplete.
+        // The wrapper is rewritten on every launch (the reopened phone is a new instance), over the
+        // onComplete the phone had before the first one.
+        const conversation = this.conversation;
+        if (!('_baseOnComplete' in this.params)) this.params._baseOnComplete = this.params.onComplete;
+        const base = this.params._baseOnComplete;
+        this.params.onComplete = (success, result) => {
+            if (result && result.viaChild === true) this._releaseAfterFormClose(conversation);
+            return typeof base === 'function' ? base(success, result) : undefined;
+        };
         let opened = false;
         try { opened = !!window.inkMinigameLaunch.flush(); } catch (e) { opened = false; }
         const fw = window.MinigameFramework;
@@ -3041,6 +3089,9 @@ export class PhoneChatMinigame extends MinigameScene {
         // A conversation still open at teardown counts as closed (closeConversation()
         // clears currentNPCId/conversation, so this can't double-emit)
         this._flushPendingMessages();
+        // A #trigger_minigame / #helpdesk_request still waiting on this phone's line must not open
+        // later over something else (a phone suspended for its form has already flushed it)
+        if (this.params?.suspended !== true) window.inkMinigameLaunch?.dropPending?.();
         this._resetRingerCallOnTeardown();   // row 32
         this._emitConversationClosed(this.currentNPCId);
         this._callVoice?.destroy();

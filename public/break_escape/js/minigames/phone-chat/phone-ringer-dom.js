@@ -428,7 +428,11 @@ export function installPhoneRinger(win = window) {
         outgoingActive: () => false,             // the ringer owns the outgoing call as its active offer (A5)
         callMinigameOpen() {
             const m = fw()?.currentMinigame;
-            return !!m && !m._ending && !!ownedCallId && m.params?.ringerCall?.id === ownedCallId;
+            if (!m || m._ending || !ownedCallId) return false;
+            if (m.params?.ringerCall?.id === ownedCallId) return true;
+            // The call is suspended under a form it opened (a #helpdesk_request, #trigger_minigame):
+            // the form is the open minigame and the call's phone waits in its returnTo
+            return m.params?.returnTo?._parentParams?.ringerCall?.id === ownedCallId;
         },
         openCallId() {
             const m = fw()?.currentMinigame;
