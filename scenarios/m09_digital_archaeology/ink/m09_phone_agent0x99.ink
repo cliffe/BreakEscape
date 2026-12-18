@@ -131,6 +131,8 @@ VAR confession_heard = false
 VAR notice_sent_here = false
 VAR notice_topic_opened = false
 VAR notice_held_here = false
+VAR notice_held = false
+VAR tran_hostile = false
 VAR nightshade_sent_here = false
 VAR bring_in_said = false
 VAR hand_answered_here = false
@@ -310,7 +312,7 @@ The ledger's live. Twenty-three placements, forty-seven candidates.
 And a legacy section, older than any list we've ever had off them.
 One legacy entry, codename WREN. Updated on day ten, in Sorensen's hand. "Assigned TF Null, Montana operation."
 Day ten. Before we'd read the order. Someone knew we'd come.
-The entry's source is a search firm, Harwick and Lowe. File number HL2015-0477. Write that down; the screen won't keep it.
+The entry's source is a search firm, Harwick and Lowe.
 -> ask
 
 = ask
@@ -329,7 +331,7 @@ I've told the Director. He'll say nothing to them. Neither will you.
 - m05_final_choice == "turn_double_agent":
     Torres' entry still reads "live". They never learned he turned.
 - m05_final_choice == "combat_lethal":
-    ...
+    The entry is a closed file. No name on it.
 }
 {m07_found_tomb_gamma:
     You bagged the dossier. "Including the people." This is the people.
@@ -707,17 +709,9 @@ Officially it's Netherton's call. If you send it, don't clear it with me first.
 #set_global:hour_read_started:true
 #unlock_task:hear_the_mirror_job
 That job on his box still copies to Tomb Gamma. It's the Publication.
-He's giving it away. At oh-six-hundred it starts going out, city by city.
-// Playtest R1 C-m-5: the question is hers, in the same bubble.
-// VM e2e M2: the mirror-job file on the box holds no release key or estimate; they are his own papers (the drop printer), so HaX no longer says "on here".
-He can release it everywhere in the same minute, by hand. He means to use it.
-He'll call it full disclosure.
-// NP1 m11: the three single-answer screens (Isn't it / who first / how many) are one run
-// of HaX's lines now; the only choice left is the realisation one below. Every fact kept.
-// The D-02 line, split at its sentence breaks for the 25-word cap.
-// Educational R1 E-M1/E-m1: "usually" and "to everyone" restored; coordinated ends with the public.
-It isn't. Full disclosure is one researcher publishing one flaw, in full, to everyone. Usually because the vendor stopped answering.
-His notice was the coordinated kind: vendor first, time to fix it, then the public. This is every weapon we hold, handed out at once.
+He's giving it away. It's scheduled city by city from oh-six-hundred. He can also send it everywhere in one minute, by hand.
+// OC8: one disclosure line; the definitions go to the lab sheet.
+He'll call it disclosure. Disclosure is one flaw, told to the vendor first. This is every weapon we hold, handed out at once.
 The cells get it first. Oh-four-hundred, UTC. Two hours ahead of everyone else.
 // VM e2e M1: the box holds a list of his defences grouped by sector, with the flaws we logged and never reported. No addresses or doors.
 And a list of his defences at Tomb Gamma is on here, sector by sector.
@@ -750,7 +744,7 @@ His own estimate, in his papers: one thousand one hundred to two thousand six hu
 + [Sorensen's schedule ticks every cage but his.]
     ~ hr_schedule_taken = true
     #set_global:hour_read_done:true
-    No. It hasn't. He shredded everyone but himself.
+    It doesn't tick his. He shredded everyone but himself.
     -> read_close
 + [Read me the defences.]
     ~ hr_defences_taken = true
@@ -763,7 +757,7 @@ His own estimate, in his papers: one thousand one hundred to two thousand six hu
 = read_close
 + {hr_choice_offered and not hr_schedule_taken} [Sorensen's schedule ticks every cage but his.]
     ~ hr_schedule_taken = true
-    No. It hasn't. He shredded everyone but himself.
+    It doesn't tick his. He shredded everyone but himself.
     -> read_close
 + {hr_choice_offered and not hr_defences_taken} [Read me the defences.]
     ~ hr_defences_taken = true
@@ -782,7 +776,7 @@ His own estimate, in his papers: one thousand one hundred to two thousand six hu
     #exit_conversation
     -> DONE
 - hour_read_choice_reached:
-    Still here. Before this goes to Netherton, anything to add?
+    Still here. Anything to add?
     -> hour_read.realisation_choice
 - else:
     -> hour_read.body
@@ -1094,6 +1088,7 @@ He's wiping it. The uplink is in the server closet, east of the open stacks.
 + [Hold it for now.]
     // Review R1 m5: answered, so the optional task closes; "His notice." still sends it later.
     #complete_task:send_the_notice
+    #set_global:notice_held:true
     {notice_held_here:
         Still holding.
     - else:
@@ -1278,9 +1273,13 @@ That's Helena done. Once you're on the plane, the archive's closed to us.
     ~ open_told = open_told + 1
     Her lease file's still in her office. It's the bunker's address.
 }
-{open_told < 2 and tran_outcome == "left":
+{open_told < 2 and tran_outcome == "left" and not tran_hostile:
     ~ open_told = open_told + 1
     Tran's still at his tapes. Arakawa's people can collect him.
+}
+{open_told < 2 and tran_hostile and tran_outcome == "left":
+    ~ open_told = open_told + 1
+    Tran's loose in the tape room.
 }
 // The notice isn't lost here (the debrief asks), so it is a heads-up outside the cap.
 // Playtest phase 5 m-1: notice_sent_here covers a send earlier in this same call.
@@ -1305,7 +1304,7 @@ That's Helena done. Once you're on the plane, the archive's closed to us.
     #exit_conversation
     -> DONE
 + [Not yet. I want to finish something.]
-    Go on. I'll be here.
+    Finish what's still open in the building, then bring me in.
     -> support_hub
 
 // ================================================
@@ -1317,24 +1316,24 @@ That's Helena done. Once you're on the plane, the archive's closed to us.
 // given would show again. ~ on a synced VAR writes the global at once.
 + {catalogue_guide_offered and not catalogue_guide_hint_given} [The catalogue server.]
     ~ catalogue_guide_hint_given = true
-    #give_item:lab-workstation:m09_catalogue_field_guide
     On your workstation. Start with the index.
+    #give_item:lab-workstation:m09_catalogue_field_guide
     -> guides_menu
 + {ledger_guide_offered and not ledger_guide_hint_given} [The ledger.]
     ~ ledger_guide_hint_given = true
-    #give_item:lab-workstation:m09_ledger_field_guide
     On your workstation. Same server, further in.
+    #give_item:lab-workstation:m09_ledger_field_guide
     -> guides_menu
 + {tomb_beta_guide_offered and not tomb_beta_guide_hint_given} [Tomb Beta's server.]
     ~ tomb_beta_guide_hint_given = true
     // VM hint, flag 3: checked against the VM plan. Points at the guide only, no method, no commands.
-    #give_item:lab-workstation:m09_tomb_beta_field_guide
     On your workstation. Read the part about old services nobody shut down.
+    #give_item:lab-workstation:m09_tomb_beta_field_guide
     -> guides_menu
 + {archive_code_guide_offered and not archive_code_guide_hint_given} [The archive's code.]
     ~ archive_code_guide_hint_given = true
-    #give_item:lab-workstation:m09_archive_code_guide
     On your workstation. One worked example, then it's yours.
+    #give_item:lab-workstation:m09_archive_code_guide
     -> guides_menu
 + [Never mind.]
     -> support_hub
