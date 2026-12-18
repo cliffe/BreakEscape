@@ -49,7 +49,8 @@ const OLD = { agent_0x99: 67, closing_debrief: 14, terry_mott: 2, victoria_sterl
 // PX fix batch (18 Dec) appended HaX 86 (M2 office-entry paper-trail text), HaX 87-88 (M5 sale still live) and HaX 89-90 (M8 car text).
 // PX round 3 (18 Dec) appended HaX 94-95 (M10 walked-past and Danny-left car texts) and HaX 96-97 (M11 guard-KO radio texts).
 // PX round 4 (18 Dec) appended HaX 98 (M15 collection text) and Sterling 4-5 (M15 hide after collection).
-const NEW = { agent_0x99: 32, closing_debrief: 9, terry_mott: 14, victoria_sterling: 4, danny_foster: 3 };
+// PX round 5 (18 Dec) appended Danny 4 (m5 protected hide) and HaX 99 (m23 police-call text).
+const NEW = { agent_0x99: 33, closing_debrief: 9, terry_mott: 14, victoria_sterling: 4, danny_foster: 4 };
 
 test('lists grew only at the end by the planned counts', () => {
     for (const [id, n] of Object.entries(OLD)) assert.equal(npcs[id].eventMappings.length, n + NEW[id], id);
@@ -364,6 +365,19 @@ test('Danny: walk-out when protected and the chat closes; re-show condition keep
     assert.equal(fires('danny_foster', 2, {}, { danny_fate: 'protected' }), false);
     assert.equal(leftHide.eventPattern, 'room_entered:danny_office'); assert.equal(leftHide.setVisible, false);
     assert.equal(fires('danny_foster', 3, {}, { danny_fate: 'left' }), true);
+    const protHide = M('danny_foster', 4);
+    assert.equal(protHide.eventPattern, 'room_entered:danny_office'); assert.equal(protHide.setVisible, false);
+    assert.equal(fires('danny_foster', 4, {}, { danny_fate: 'protected' }), true);
+    assert.equal(fires('danny_foster', 4, {}, { danny_fate: 'left' }), false);
+});
+test('m23: HaX covers the police call once guard_police_called is set', () => {
+    const i = npcs.agent_0x99.eventMappings.findIndex(m => /Security called it in/.test((m.sendTimedMessage && m.sendTimedMessage.message) || ''));
+    assert.ok(i >= 67);
+    const m = M('agent_0x99', i);
+    assert.equal(m.eventPattern, 'global_variable_changed:guard_police_called');
+    assert.equal(m.onceOnly, true);
+    assert.equal(fires('agent_0x99', i, evt(true), { guard_police_called: true }), true);
+    assert.equal(fires('agent_0x99', i, evt(true), { guard_police_called: true, debrief_played: true }), false);
 });
 test('M10: Danny-left car text waits for his walk-out, not the fate flag', () => {
     const i = npcs.agent_0x99.eventMappings.findIndex(m => /Car saw Danny walk out/.test((m.sendTimedMessage && m.sendTimedMessage.message) || ''));

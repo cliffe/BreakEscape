@@ -191,8 +191,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           { "text": "ST. CATHERINE'S LINK: PROVEN, ProFTPD exploit traced to GHOST", "style": "entry" },
           { "text": "ZERO DAY CATALOGUE: IN SAFETYNET HANDS, vendors warned, buyers on notice, Phase 2 stock flagged", "style": "entry", "condition": "(globalVars.catalogue_seen === true || globalVars.lore_catalogue_found === true) && globalVars.victoria_fate !== 'recruited'" },
           { "text": "ZERO DAY CATALOGUE: IN SAFETYNET HANDS, folded into routine advisories over the coming months", "style": "entry", "condition": "(globalVars.catalogue_seen === true || globalVars.lore_catalogue_found === true) && globalVars.victoria_fate === 'recruited'" },
-          { "text": "ZERO DAY CATALOGUE: NOT RECOVERED, the sales ledger and the reserved stock are still in the safe", "style": "warning", "condition": "globalVars.catalogue_seen !== true && globalVars.lore_catalogue_found !== true && globalVars.victoria_fate !== 'arrested'" },
-          { "text": "ZERO DAY CATALOGUE: SEIZED WITH THE MARKETPLACE, but its sales ledger isn't in our hands", "style": "warning", "condition": "globalVars.catalogue_seen !== true && globalVars.lore_catalogue_found !== true && globalVars.victoria_fate === 'arrested'" },
+          { "text": "ZERO DAY CATALOGUE: NOT RECOVERED, the catalogue's buyer list and the reserved stock are still in the safe", "style": "warning", "condition": "globalVars.catalogue_seen !== true && globalVars.lore_catalogue_found !== true && globalVars.victoria_fate !== 'arrested'" },
+          { "text": "ZERO DAY CATALOGUE: SEIZED WITH THE MARKETPLACE, but its buyer list isn't in our hands", "style": "warning", "condition": "globalVars.catalogue_seen !== true && globalVars.lore_catalogue_found !== true && globalVars.victoria_fate === 'arrested'" },
           { "text": "PHASE 2 DIRECTIVE: DECODED BY THE AGENT. Grid and hospitals, this winter", "style": "entry", "condition": "globalVars.directive_decoded === true && globalVars.directive_guessed !== true" },
           { "text": "PHASE 2 DIRECTIVE: RECOVERED BY THE AGENT, decoded at HQ", "style": "entry", "condition": "(globalVars.directive_decoded !== true || globalVars.directive_guessed === true) && (globalVars.usb_seen === true || globalVars.lore_directive_found === true)" },
           { "text": "PHASE 2 DIRECTIVE: FOUND IN STERLING'S DESK BY THE SEARCH TEAM", "style": "entry", "condition": "globalVars.directive_decoded !== true && globalVars.usb_seen !== true && globalVars.lore_directive_found !== true" },
@@ -1759,6 +1759,13 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "value === true && globalVars.debrief_played !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 2500, "message": "We collected Sterling from the conference room. She's in a guarded bed." }
+            },
+            {
+              "_comment": "m23/OC8: after Terry's police threat the player leaves, and HaX covers the call. Ink sets guard_police_called on that leave. Appended last. Phone text, not voiced.",
+              "eventPattern": "global_variable_changed:guard_police_called",
+              "condition": "value === true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 2500, "message": "Security called it in. We've handled it." }
             }
           ]
         },
@@ -2681,7 +2688,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "takeable": false,
           "readable": true,
           "observations": "An overnight bag on the floor under the desk, zipped shut.",
-          "text": "An overnight bag, packed and zipped. Inside: a change of clothes and a rail timetable, Friday circled.",
+          "text": "Inside: a change of clothes and a rail timetable, Friday circled.",
           "_comment": "Phase 2 slice 4: bag_seen is read by the debrief's victoria_escaped (the Friday bag line plays only for a player who read this).",
           "onRead": { "setVariable": { "bag_seen": true } }
         },
@@ -2883,6 +2890,12 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "room_entered:danny_office",
               "condition": "globalVars.danny_fate === 'left'",
               "setVisible": false
+            },
+            {
+              "_comment": "m5: protected Danny stays gone after he walks out, so needs or routines cannot pull him back into the office. Appended last. Not onceOnly; setVisible is idempotent.",
+              "eventPattern": "room_entered:danny_office",
+              "condition": "globalVars.danny_fate === 'protected'",
+              "setVisible": false
             }
           ],
           "observations": "Danny Foster, a WhiteHat consultant. He looks like a man who hasn't slept properly in weeks."
@@ -3005,6 +3018,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     "pc_call_done": false,
     "guard_waved_on": false,
     "terry_ordered_out": false,
+    "guard_police_called": false,
     "terry_menu_pending": "none",
     "guard_lie_believed": false,
     "roster_seen": false,
