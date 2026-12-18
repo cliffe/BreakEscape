@@ -2014,6 +2014,18 @@ export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen =
         // Handle item unlocking
         if (lockable.scenarioData) {
             lockable.scenarioData.locked = false;
+            // A locked log terminal (a badge reader's log panel) has no contents to open as a container:
+            // once unlocked it opens its log, so the swipe and the open are one tap. A late yes
+            // (autoOpen false) or a terminal on a PC desktop is left for the player to open.
+            if (autoOpen && !lockable.pcScreen && lockable.scenarioData.type === 'ops_log_terminal' && !lockable.scenarioData.contents) {
+                window.expectPanelWithin?.(4000);
+                setTimeout(() => {
+                    // Something else took over in the meantime: leave it for the player
+                    if (window.MinigameFramework?.currentMinigame) return;
+                    window.dropHeldUnlockFeedback?.(lockItemId(lockable));
+                    window.openOpsLogTerminal?.(lockable);
+                }, containerOpenDelayMs(lockable));
+            }
             // Set new state for containers with contents
             if (lockable.scenarioData.contents) {
                 lockable.scenarioData.isUnlockedButNotCollected = true;
