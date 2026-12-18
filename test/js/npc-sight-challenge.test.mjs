@@ -336,3 +336,77 @@ test('sighting state tracks the cone during a fight: leaving and re-entering cou
     } finally { delete window.playerInCombat; }
     assert.deepEqual(watcher.update(3000, { force: true }), ['guard'], 'new sighting after the fight');
 });
+
+// Grace after a chat: the cooldown restarts when his conversation closes
+test('a chat longer than the cooldown: the re-sighting right after it closes does not challenge; after the cooldown from the close it does', () => {
+    const { emitted, watcher } = setup({ cooldown: 8000 });
+    inView(); watcher.update(1000, { force: true });                 // challenge fires, chat opens
+    assert.equal(emitted.length, 1);
+    window.MinigameFramework.currentMinigame = { name: 'person-chat' };
+    watcher.update(20000, { force: true });                          // 19 s chat, more than the cooldown
+    window.MinigameFramework.currentMinigame = null;
+    watcher.noteConversationClosed('guard', 20000);                  // chat closes at 20 s
+    outOfView(); watcher.update(21000, { force: true });
+    inView(); watcher.update(22000, { force: true });                // 2 s after the close
+    assert.equal(emitted.length, 1, 'inside the grace from the close: no re-challenge');
+    outOfView(); watcher.update(25000, { force: true });
+    inView(); watcher.update(27000, { force: true });                // 7 s after the close
+    assert.equal(emitted.length, 1, 'still inside the cooldown from the close');
+    outOfView(); watcher.update(27500, { force: true });
+    inView(); watcher.update(28500, { force: true });                // 8.5 s after the close
+    assert.equal(emitted.length, 2, 'after the cooldown from the close he challenges again');
+});
+
+test('without the close note the same long chat leaves no grace (the old behaviour this guards against)', () => {
+    const { emitted, watcher } = setup({ cooldown: 8000 });
+    inView(); watcher.update(1000, { force: true });
+    outOfView(); watcher.update(20000, { force: true });
+    inView(); watcher.update(22000, { force: true });
+    assert.equal(emitted.length, 2);
+});
+
+test('the close only ever extends the cooldown, and ignores an NPC with no sighting on record', () => {
+    const { emitted, watcher } = setup({ cooldown: 8000 });
+    watcher.noteConversationClosed('guard', 5000);                   // nothing on record: no state made up
+    watcher.noteConversationClosed('nobody', 5000);
+    inView(); watcher.update(10000, { force: true });
+    assert.equal(emitted.length, 1);
+    watcher.noteConversationClosed('guard', 2000);                   // an older close time cannot shorten it
+    outOfView(); watcher.update(11000, { force: true });
+    inView(); watcher.update(19000, { force: true });                // 9 s after the sighting
+    assert.equal(emitted.length, 2);
+});
+
+test('a guard who went hostile is left alone: the close does not restart his cooldown', () => {
+    window.npcHostileSystem = { isNPCHostile: (id) => id === 'guard' };
+    try {
+        const { emitted, watcher } = setup({ cooldown: 8000 });
+        inView(); watcher.update(1000, { force: true });
+        watcher.noteConversationClosed('guard', 20000);
+        outOfView(); watcher.update(21000, { force: true });
+        inView(); watcher.update(22000, { force: true });
+        assert.equal(emitted.length, 2, 'unchanged: cooldown from the sighting, long past');
+    } finally { delete window.npcHostileSystem; }
+});
+
+test('conversation_closed:<npcId> on the dispatcher restarts the cooldown (wired through update)', async () => {
+    const { default: NPCEventDispatcher } = await import(join(js, 'systems/npc-events.js'));
+    const dispatcher = new NPCEventDispatcher();
+    const { emitted, watcher } = setup({ cooldown: 8000 });
+    const origEmit = dispatcher.emit.bind(dispatcher);
+    window.npcManager.eventDispatcher = {
+        on: (...a) => dispatcher.on(...a),
+        emit: (name, data) => { emitted.push({ name, data }); origEmit(name, data); }
+    };
+    inView(); watcher.update(1000, { force: true });
+    assert.equal(emitted.filter(e => e.name === 'player_spotted:guard').length, 1);
+    window.npcManager.eventDispatcher.emit('conversation_closed:guard', { npcId: 'guard', timestamp: 20000 });
+    outOfView(); watcher.update(21000, { force: true });
+    inView(); watcher.update(22000, { force: true });
+    assert.equal(emitted.filter(e => e.name === 'player_spotted:guard').length, 1, 'grace from the close');
+    // another NPC's chat does not touch him
+    window.npcManager.eventDispatcher.emit('conversation_closed:someone_else', { npcId: 'someone_else', timestamp: 90000 });
+    outOfView(); watcher.update(29500, { force: true });
+    inView(); watcher.update(30000, { force: true });
+    assert.equal(emitted.filter(e => e.name === 'player_spotted:guard').length, 2);
+});

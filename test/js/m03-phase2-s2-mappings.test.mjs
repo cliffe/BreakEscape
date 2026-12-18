@@ -44,7 +44,8 @@ const OLD = { agent_0x99: 67, closing_debrief: 14, terry_mott: 2, victoria_sterl
 // Blind fix c3e4 (11 Dec) appended closing_debrief 21 (skip Face Sterling on escape); R1 fix (12 Dec) appended 22 (game_loaded catch-up for that skip).
 // Slice 3 (7 Dec) appended HaX 80 (sold, Danny KO twin) and Terry 13 (fate-set show-him twin).
 // Office-life alignment (Dec 16) appended HaX 83-84 (npc_attacked:ffion_rees: receptionist_attacked and text; wh_staff_upset by day).
-const NEW = { agent_0x99: 18, closing_debrief: 9, terry_mott: 13, victoria_sterling: 2, danny_foster: 1 };
+// Friction pass (18 Dec) appended HaX 85 (terry_ordered_out hallway text).
+const NEW = { agent_0x99: 19, closing_debrief: 9, terry_mott: 13, victoria_sterling: 2, danny_foster: 1 };
 
 test('lists grew only at the end by the planned counts', () => {
     for (const [id, n] of Object.entries(OLD)) assert.equal(npcs[id].eventMappings.length, n + NEW[id], id);

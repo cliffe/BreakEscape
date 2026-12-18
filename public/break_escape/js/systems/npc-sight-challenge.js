@@ -24,7 +24,9 @@
  * When the player is in the NPC's room and inside his cone (npc-los.js), and the
  * conditions hold, the event is emitted once with { npcId, roomId, playerPosition,
  * timestamp }. It doesn't fire again until the player has left his sight and come
- * back, and the cooldown has passed. Nothing is checked while a minigame or
+ * back, and the cooldown has passed. The cooldown restarts when his conversation
+ * closes (conversation_closed:<npcId>), so a long chat never eats the grace; a guard
+ * who has gone hostile keeps the old timing. Nothing is checked while a minigame or
  * conversation is open, or while the tutorial prompt is open (or waiting to
  * appear); a sighting that still holds when it closes fires then. The scenario decides what the event does through
  * eventMappings (a person-chat knot, setGlobal, a bark, a cutscene event).
@@ -167,6 +169,32 @@ export class SightChallengeWatcher {
         state.lastFired = 0;
     }
 
+    /**
+     * His conversation has closed: the cooldown restarts from now, so a long chat (longer than the
+     * cooldown) does not leave him free to challenge again at once, and a player he has just
+     * ordered out gets the whole cooldown to leave. Only ever extends the cooldown. A guard who is
+     * hostile (the chat ended in a fight) is left alone, and so is one with no sighting on record.
+     */
+    noteConversationClosed(npcId, closedAt = Date.now()) {
+        const state = this._state.get(npcId);
+        if (!state || !state.lastFired) return;
+        try {
+            if (window.npcHostileSystem?.isNPCHostile?.(npcId) === true) return;
+        } catch (e) { /* cosmetic */ }
+        if (Number.isFinite(closedAt)) state.lastFired = Math.max(state.lastFired, closedAt);
+    }
+
+    /** Listen for conversation_closed:<npcId> on the manager's dispatcher (once per dispatcher). */
+    _listenForClosedChats(dispatcher) {
+        if (!dispatcher || dispatcher === this._listening || typeof dispatcher.on !== 'function') return;
+        this._listening = dispatcher;
+        dispatcher.on('conversation_closed:*', (data, eventName) => {
+            const npcId = data?.npcId ||
+                (typeof eventName === 'string' ? eventName.slice('conversation_closed:'.length) : null);
+            if (npcId) this.noteConversationClosed(npcId, Number.isFinite(data?.timestamp) ? data.timestamp : Date.now());
+        });
+    }
+
     /** Forget every sighting and cooldown (a new game, or a test). */
     reset() {
         this._state.clear();
@@ -187,6 +215,7 @@ export class SightChallengeWatcher {
             this._manager = manager;
             this._state.clear();
         }
+        this._listenForClosedChats(manager.eventDispatcher || window.eventDispatcher);
         // A conversation or minigame is open: the player isn't walking about
         if (window.MinigameFramework?.currentMinigame) return [];
         // Nor in a fight (player-damage-interrupt.js playerInCombat): a challenge is not fired, and

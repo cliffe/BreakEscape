@@ -269,9 +269,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "taskId": "clone_reception_badge",
           "title": "Find a way past the conference room's card reader",
           "description": "The conference room door takes staff badges only. Find a way through.",
-          "_comment": "Gate minor m1: completes when the conference door actually opens (unlock_room, so the emulate at the reader), not when the clone is saved. A receptionist KO does not complete it by itself (the room is still locked, so the server would refuse); the player picks up the dropped badge and opens the door, which completes it. The clone Save keeps its own feedback: reception_badge_cloned drives HaX's emulate hint and ticks copy_staff_badge.",
-          "type": "unlock_room",
-          "targetRoom": "conference_room_01",
+          "_comment": "Blind m03 m4 (supersedes gate minor m1): completes when the clone is saved (Ffion's card_cloned mapping), so a skimmer sees the tick the moment Save lands. HaX's text then says to emulate it at the reader. A receptionist KO leaves the badge on the floor with no save, so that route still completes it when the conference door opens (Ffion's door_unlocked mapping, appended last). type is custom because the server refuses completeTask on an unlock_room task while the room is locked. reception_badge_cloned still drives HaX's emulate hint and ticks copy_staff_badge.",
+          "type": "custom",
           "status": "active"
         },
         {
@@ -339,12 +338,13 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "taskId": "submit_ftp_flag",
           "title": "Pull the FTP intelligence and submit the flag",
           "description": "Get into the FTP service and submit what you find at the drop-site terminal",
+          "_comment": "Blind m03 m2: the night list opened with five parallel tasks. The scan now comes first (unlocked at the night turn); this opens when the scan flag lands (HaX's submit_network_scan_flag mapping). Flags still count in any order: the server completes a submit_flags task whatever its lock state.",
           "type": "submit_flags",
           "targetFlags": ["flag_station_dropsite:ghost_in_machine_vm_network-flag2"],
           "targetCount": 1,
           "currentCount": 0,
           "showProgress": true,
-          "status": "active"
+          "status": "locked"
         },
         {
           "taskId": "submit_http_flag",
@@ -355,7 +355,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "targetCount": 1,
           "currentCount": 0,
           "showProgress": true,
-          "status": "active"
+          "status": "locked"
         },
         {
           "taskId": "submit_distcc_flag",
@@ -366,15 +366,16 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           "targetCount": 1,
           "currentCount": 0,
           "showProgress": true,
-          "status": "active"
+          "status": "locked"
         },
         {
           "_comment": "P1-8: completes on READING the printed transaction log (its onRead sets transaction_log_read), not on the distcc flag submission, which removes the duplicate tick and gives the reveal its own visible beat. Pass 2 blind fixes (B F8): HaX's revelation call reads the same log out, so the end of that call (revelation_heard) completes it too.",
           "taskId": "find_operational_logs",
           "title": "Find out what the transaction log says",
           "description": "The drop-site prints Zero Day's transaction log when the distcc flag lands. Read it, or take HaX's call about it.",
+          "_comment": "Blind m03 m2: opens when the distcc flag lands (the log prints then), so it is not one of five tasks at the night turn.",
           "type": "custom",
-          "status": "active"
+          "status": "locked"
         }
       ]
     },
@@ -814,7 +815,8 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "card_cloned",
               "condition": "data.cardName === 'Staff Access Badge'",
               "onceOnly": true,
-              "setGlobal": { "reception_badge_cloned": true }
+              "setGlobal": { "reception_badge_cloned": true },
+              "completeTask": "clone_reception_badge"
             },
             {
               "_comment": "A4 fix pass (S7): at night she has come back for her charger. One bark the first time the player walks into reception after the night turn, before she has spoken to them at night, so her being at the desk at eleven reads as on purpose. Her chat opens on different words.",
@@ -854,6 +856,13 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "globalVars.clone_call_done !== true",
               "onceOnly": true,
               "setGlobal": { "receptionist_ko_day": true }
+            },
+            {
+              "_comment": "Blind m03 m4, appended last (index 8): the KO route never saves a clone, so the reader task completes when the conference door opens (what unlock_room used to do). door_unlocked carries connectedRoom. A cloned or emulated route has already completed it; the repeat is idempotent.",
+              "eventPattern": "door_unlocked",
+              "condition": "data.connectedRoom === 'conference_room_01'",
+              "onceOnly": true,
+              "completeTask": "clone_reception_badge"
             }
           ],
           "rfidCard": {
@@ -1235,6 +1244,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "objective_task_completed:submit_network_scan_flag",
               "onceOnly": true,
               "setGlobal": { "flag_scan_submitted": true },
+              "unlockTask": ["submit_ftp_flag", "submit_http_flag", "submit_distcc_flag"],
               "sendTimedMessage": { "delay": 2000, "message": "Scan's in. The FTP server on their lab runs the same build that opened St. Catherine's." }
             },
             {
@@ -1264,6 +1274,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "_comment": "P3-3: a text that opens the revelation call when clicked (m02 A7 pattern), so the drop-site isn't closed under the player. revelation_heard is still set at the end of the call, so the all-flags text still waits for it.",
               "eventPattern": "objective_task_completed:submit_distcc_flag",
               "setGlobal": { "flag_distcc_submitted": true },
+              "unlockTask": "find_operational_logs",
               "sendTimedMessage": { "delay": 4000, "message": "Got the distcc logs. Call me when you're done at the drop-site." },
               "onceOnly": true
             },
@@ -1643,6 +1654,13 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "globalVars.mission_phase !== 'act2_infiltration'",
               "onceOnly": true,
               "setGlobal": { "wh_staff_upset": true }
+            },
+            {
+              "_comment": "Blind m03 m9, appended last: Terry ordered the player out and the player agreed (his ink sets terry_ordered_out). The first time they are back in the main hallway HaX says what that bought them, so leaving visibly counts. Not voiced (phone text).",
+              "eventPattern": "room_entered:main_hallway",
+              "condition": "globalVars.terry_ordered_out === true && globalVars.guard_knocked_out !== true && globalVars.guard_attacking !== true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 1200, "message": "Good, you're out of his torch. He's done talking: if he sees you in that wing again, he fights. Stay out of his light." }
             }
           ]
         },
@@ -2342,7 +2360,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
           },
           "eventMappings": [
             {
-              "_comment": "Pass 2 blind fixes 2 (user, 2026-10-12): at night the building is shut, so being seen is a challenge (player_spotted:terry_mott -> on_sighted). By day the player is a signed-in visitor (requireGlobal clone_call_done). Skipped once he has waved the player on, been paid, been told SAFETYNET, turned hostile or been knocked out, and after the debrief. The 20 s cooldown gives a player he has ordered out time to go. The mapping: on_sighted routes a first sighting to his challenge (start), a player he ordered out to the police threat, and a player he already threatened to a fight. cooldown 0 so the los cooldown is the one that counts.",
+              "_comment": "Pass 2 blind fixes 2 (user, 2026-10-12): at night the building is shut, so being seen is a challenge (player_spotted:terry_mott -> on_sighted). By day the player is a signed-in visitor (requireGlobal clone_call_done). Skipped once he has waved the player on, been paid, been told SAFETYNET, turned hostile or been knocked out, and after the debrief. The 20 s cooldown restarts when his conversation closes (npc-sight-challenge.js noteConversationClosed), so a player he has ordered out gets the full 20 s to go, however long the chat ran. A guard who has turned hostile keeps the old timing. The mapping: on_sighted routes a first sighting to his challenge (start), a player he ordered out to the police threat, and a player he already threatened to a fight. cooldown 0 so the los cooldown is the one that counts.",
               "eventPattern": "player_spotted:terry_mott",
               "targetKnot": "on_sighted",
               "conversationMode": "person-chat",
@@ -2835,6 +2853,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
     "exec_office_entered": false,
     "pc_call_done": false,
     "guard_waved_on": false,
+    "terry_ordered_out": false,
     "guard_lie_believed": false,
     "roster_seen": false,
     "usb_seen": false,

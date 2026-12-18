@@ -1,13 +1,13 @@
 {
-  "key": "8c63702e29584f658dceb50fc2b6b59d",
+  "key": "4a73f118e76b2eba0fa81c33610f7c6c",
   "npc": "narrator",
-  "text": "The cloner picks up her staff badge: a MIFARE card on default keys.",
+  "text": "The main hallway is on its night lights, and a guard is doing his rounds to the east.",
   "voice": "Algenib",
   "style": "Cinematic noir detective voice over narrator.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m03_ghost_in_the_machine",
   "source": "generate",
-  "generated": "2026-12-06",
-  "recorded_at": "2026-12-06T20:58:41Z"
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T05:00:38Z"
 }

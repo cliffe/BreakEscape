@@ -274,7 +274,7 @@ test('A18: knocked out at night, she is not hidden on re-entry', async () => {
 test('A18: the new global is declared and the new mapping is last on her list', () => {
     assert.equal(scenario.globalVariables.receptionist_ko_day, false);
     const list = NPCS.ffion_rees.eventMappings;
-    assert.equal(list.length, 7);
+    assert.equal(list.length, 8); // friction pass appended list[7] (door_unlocked fallback for clone_reception_badge)
     assert.equal(list[6].eventPattern, 'npc_ko:ffion_rees');
     assert.equal(list[6].setGlobal.receptionist_ko_day, true);
     assert.ok(!/receptionist_ko_day/.test(list[6].condition), 'does not test the flag it sets');

@@ -7413,6 +7413,13 @@
     "opener"
    ]
   },
+  "test_sight_grace": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "pat"
+   ]
+  },
   "test_simple_success": {
    "fightDifficulty": "story",
    "hostile": {},

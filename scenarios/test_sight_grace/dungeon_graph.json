@@ -1,0 +1,25 @@
+{
+  "scenario": "test_sight_grace",
+  "start_room": "office",
+  "nodes": [
+    {
+      "id": "office",
+      "label": "Staff Corridor",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "annex",
+      "label": "Annex",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "office",
+      "to": "annex",
+      "soft": false
+    }
+  ]
+}
