@@ -374,6 +374,7 @@ function makeEnv(manager, env) {
         hostile: () => w.npcHostileSystem || null,
         loadRoom: (id, opts) => w.loadRoom?.(id, opts),
         preloadOn: () => w.roomPreload?.enabled?.() === true,
+        isDormant: (id) => w.roomDormancy?.isNpcDormant?.(id) === true,
         openDoorForNpc: (sprite, id, o) => w.openDoorForNpc?.(sprite, id, o),
         openRoomForNpc: (sprite, id, o) => w.openRoomForNpc?.(sprite, id, o),
         requestSync: () => w.stateSync?.requestSoon?.(),
@@ -956,7 +957,9 @@ export function installNpcWalk(manager, env = {}) {
             endWalk(cur, 'cancelled');
         }
         const home = homeRoomOf(id, behavior);
-        if (!behavior || !sprite || !E.rooms()[home] || (cur?.dir === 'in' && !sprite.visible)) {
+        // An NPC in a dormant preview room is, in a plain game, an NPC in an unloaded room: hidden at once.
+        // Walking it out would open a door and wake the room early (preload must not change that).
+        if (!behavior || !sprite || !E.rooms()[home] || (cur?.dir === 'in' && !sprite.visible) || E.isDormant?.(id)) {
             manager.setNPCVisible(id, false);
             emit(`npc_left:${id}`, { npcId: id, to: typeof opts.to === 'string' ? opts.to : null, how: 'instant' });
             return settled('instant');

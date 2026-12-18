@@ -78,3 +78,11 @@ test('a finished walk object left on the behaviour does not exempt it', () => {
     assert.deepEqual([...ticks].sort(), ['awake']);
     teardown();
 });
+
+test('an out-walk object on a dormant NPC does not exempt it (R5 m1): only walk-ins tick', () => {
+    const { bm, ticks } = setup();
+    bm.behaviors.get('walker')._walk = { dir: 'out', id: 'walker', done: false };
+    bm.update(1000, 16);
+    assert.deepEqual([...ticks].sort(), ['awake'], 'the dormant out-walker is held');
+    teardown();
+});
