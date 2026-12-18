@@ -218,8 +218,8 @@ Tomasz Wrona: While you are here, a hand? My tablet is locked, case and all, and
 + {not wrona_ask_shut and not se_intel_lodge_hs_wrona_quayle_own_name and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_gossip_refused} [Do you follow the Society's forum?] -> wrona_gossip
 + {ded_l_wrona_questions > 0 and not wrona_ask_shut and not ded_l_wrona_cold and not wrona_went_cold and not pq_finale and wrona_ask_open()} [What do you make of the other members?] -> wrona_ask_about
 + {not wrona_bag} [What's in the duffel?] -> wrona_bag
-+ {pq_ded_l_wrona_ready and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [I am into your tablet.] -> wrona_hand_over
-+ {pq_ded_l_wrona_early and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [I am into your tablet.] -> wrona_early
++ {pq_ded_l_wrona_ready and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [I got into your tablet. Here's tonight's tide.] -> wrona_hand_over
++ {pq_ded_l_wrona_early and pq_ded_l_wrona_taken and not pq_ded_l_wrona_handed and not wrona_done()} [I got into your tablet. Here's tonight's tide.] -> wrona_early
 + [I'll let you get back to your drink.] -> wrona_leave
 
 === wrona_talk_job ===
@@ -376,8 +376,7 @@ Narrator: You hold it, but a step is still open. The casebook's Quests page show
     Tomasz Wrona: You got me in already. I have my tide now. My thanks.
     -> hub.topics
 }
-Tomasz Wrona: You are into the tablet? Show me.
-Narrator: Give Tomasz his tablet? If he's in the circle, this helps the rite.
+Narrator: Give Tomasz the tide table? If he's in the circle, this helps the rite.
 + [Not yet.] -> hub.topics
 + [Give him the tide table.] -> wrona_give
 
