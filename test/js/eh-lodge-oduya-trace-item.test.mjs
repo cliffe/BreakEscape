@@ -1,6 +1,6 @@
 // Oduya's hand-in item lodge_q_trace comes from doing the trace (her Step B), never from her briefcase, which only
-// the quest's reward opens. The chain: the trace post is served -> her last eventMapping sets lodge_trace_printed
-// -> the timer lodge_trace_print_t gives the printout. With the briefcase never opened, the hand-in is reachable.
+// the quest's reward opens. The chain: the player reads her trace post (grantFact sets se_intel_oduya_trace)
+// -> the timer lodge_trace_print_t gives the notes and shows the hint. With the briefcase never opened, the hand-in is reachable.
 // Run with: node test/js/eh-lodge-oduya-trace-item.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -20,10 +20,18 @@ test('lodge_q_trace is defined once, as a timer give_item, and not in the briefc
     assert.ok(!contents.includes('lodge_q_trace'), 'the item is not in the briefcase');
 });
 
-test('the trace post serves -> global -> timer -> item chain is wired', () => {
-    assert.match(current, /"eventPattern": "npc_posted:ded_l_oduya",\s*"condition": "data\.postId === 'lodge_feed_oduya_trace'"[^}]*"setGlobal": \{ "lodge_trace_printed": true \}/);
-    assert.match(current, /"id": "lodge_trace_print_t", "startOnGlobal": "lodge_trace_printed"/);
-    assert.match(current, /"lodge_trace_printed": false,/);
+test('the player read -> global -> timer (item and hint) chain is wired, with no serve-time mapping', () => {
+    // the one timer starts on the player's own read of her trace post (grantFact sets se_intel_oduya_trace)
+    assert.match(current, /"id": "lodge_trace_print_t", "startOnGlobal": "se_intel_oduya_trace"/);
+    // the hint rides in the same timer, and the old second timer, global and mapping are gone
+    const timer = current.slice(current.indexOf('"id": "lodge_trace_print_t"'));
+    assert.match(timer.slice(0, timer.indexOf('<% if cp_fed %>')), /"type": "hint"[^\n]*You print the trace\./);
+    assert.ok(!current.includes('lodge_trace_print_say_t'), 'no second timer');
+    assert.ok(!current.includes('lodge_trace_printed'), 'no serve-time global');
+    assert.ok(!/"setGlobal": \{ "lodge_trace/.test(current), 'no mapping sets a trace global');
+    // the briefcase notes no longer share the printout name
+    assert.ok(!current.includes('"name": "Trace printout"'));
+    assert.ok(current.includes('"name": "Relay trace notes"'));
     // the post the mapping waits for exists on her feed and carries the quest's feed fact
     assert.match(current, /"id": "lodge_feed_oduya_trace", "text": "[^"]*", "fact": "oduya_trace"/);
 });

@@ -214,7 +214,7 @@ flowchart TD
   mug --> door_lodge_vestry
   lodge_office --> lock_lodge_siobhan_pc
   lodge_office --> lock_lodge_door_log
-  lodge_quay -.->|lodge_trace_printed| grant_lodge_q_trace
+  lodge_quay -.->|se_intel_oduya_trace| grant_lodge_q_trace
   lodge_office --> card_lodge_secretary_card
   card_lodge_secretary_card --> lock_lodge_door_log
   lodge_foyer --> signin_ded_l_steward
@@ -482,7 +482,7 @@ flowchart TD
   mug --> door_lodge_vestry
   lodge_office --> lock_lodge_siobhan_pc
   lodge_office --> lock_lodge_door_log
-  lodge_quay -.->|lodge_trace_printed| grant_lodge_q_trace
+  lodge_quay -.->|se_intel_oduya_trace| grant_lodge_q_trace
   lodge_office --> card_lodge_secretary_card
   card_lodge_secretary_card --> lock_lodge_door_log
   lodge_foyer --> signin_ded_l_steward
@@ -744,7 +744,7 @@ flowchart TD
   rc_lodge_q_tide_86{"Tide table"}
   rc_lodge_item_56_87{"Location history"}
   rc_lodge_oduya_briefcase_88[["Oduya's briefcase"]]
-  rc_lodge_item_54_89{"Trace printout"}
+  rc_lodge_item_54_89{"Relay trace notes"}
   rc_lodge_item_22_90{"Invoices"}
   rc_lodge_item_23_91{"Sandwich"}
   rc_lodge_item_13_92{"Folder"}

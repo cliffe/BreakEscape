@@ -764,7 +764,7 @@
       "from": "lodge_quay",
       "to": "grant_lodge_q_trace",
       "soft": true,
-      "label": "lodge_trace_printed"
+      "label": "se_intel_oduya_trace"
     },
     {
       "from": "lodge_office",
