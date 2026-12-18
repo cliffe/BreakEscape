@@ -1458,7 +1458,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:grid_saved",
               "condition": "value === true && globalVars.countdown_expired === true && !globalVars.breakers_lost",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. Steps two to four are cancelled and the transformers are holding. Seattle's on manual, but the rest of the grid is safe." }
+              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. Steps two to four are cancelled and the transformers are holding. Seattle is dark, but the rest of the grid is safe." }
             },
             {
               "_comment": "PASS 4 (design review fix 1): after the Architect hangs up, HaX says the debrief waits on the player and the plant is still open. Only when all four flags are in; otherwise the nag above has already told them what's missing.",
@@ -1779,7 +1779,7 @@ scada_password = "CascadeWindow19"
               "eventPattern": "global_variable_changed:grid_saved",
               "condition": "value === true && globalVars.countdown_expired === true && globalVars.breakers_lost === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. Steps two to four are cancelled. Seattle's on manual and twelve substations on Mercer's feeders are dark. The rest of the grid is lit." }
+              "sendTimedMessage": { "delay": 900, "message": "Abort accepted. Steps two to four are cancelled. Seattle is dark, and so are twelve substations on Mercer's feeders. The rest of the grid is lit." }
             },
             {
               "_comment": "Sign-off nudge to the debrief, feeders lost, no intercept yet.",
@@ -2788,6 +2788,10 @@ scada_password = "CascadeWindow19"
                 {
                   "condition": "globalVars.breakers_lost && !globalVars.countdown_expired",
                   "value": "PACIFIC NORTHWEST REGIONAL GRID CONTROL\nAUTOMATED SEQUENCE -- ABORT ACCEPTED\n\nSCHEDULED STEPS NOT YET EXECUTED\nCANCELLED\n\nBREAKER STATE\n135 OF 147 SUBSTATIONS HOLDING\n12 SUBSTATIONS OPEN (FEEDERS NOT RECLOSED)\nDARK ABOUT 2 HOURS, CREWS RECLOSING BY HAND\n\nOriginating host no longer reachable on the control VLAN.\nAbort authorised from the relay."
+                },
+                {
+                  "condition": "globalVars.mercer_sabotage_started && !globalVars.mercer_sabotage_reversed && !globalVars.breakers_lost && !globalVars.countdown_expired",
+                  "value": "PACIFIC NORTHWEST REGIONAL GRID CONTROL\nAUTOMATED SEQUENCE -- ABORT ACCEPTED\n\nSCHEDULED STEPS NOT YET EXECUTED\nCANCELLED\n\nBREAKER STATE\nTRANSFORMERS HOLDING\nFEEDERS OPENED BY MERCER: NOT RECLOSED\n\nOriginating host no longer reachable on the control VLAN.\nAbort authorised from the relay."
                 }
               ]
             }

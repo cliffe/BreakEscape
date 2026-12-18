@@ -44,7 +44,7 @@ Director Magnus Netherton: Agent 0x00, keep driving. Four ENTROPY operations got
 Director Magnus Netherton: Your target is Pacific Northwest Regional Grid Control, outside Portland. One hundred and forty-seven substations, eight point four million people.
 
 // PASS 3 (capability arc): the kit, in the one knot every run opens on.
-Director Magnus Netherton: A sequence on their SCADA stack takes it down in four steps, waiting on a host inside the building. Go-bag: picks, cloner, fingerprint kit. No PIN cracker.
+Director Magnus Netherton: A sequence on their SCADA stack takes it down in four steps, and only a host inside the building can stop it. Go-bag: picks, cloner, fingerprint kit. No PIN cracker.
 
 -> briefing_questions
 
@@ -58,7 +58,7 @@ Director Magnus Netherton: A sequence on their SCADA stack takes it down in four
     Director Magnus Netherton: There are, to the other three. Nobody else can be in Oregon in time. You are forty minutes out.
     Director Magnus Netherton: And Portland is the one target where a person inside the building changes the outcome. So that is where you are going.
     -> briefing_questions
-* [What happens if the cascade runs?]
+* [What happens if the sequence runs?]
     Director Magnus Netherton: Twenty-three major transformers burn out. The spares are three states away. Restoration takes four to seven days.
     Director Magnus Netherton: Hospitals hold seventy-two hours on backup. Water treatment fails at forty-eight. It is winter.
     Director Magnus Netherton: The projection on my desk is two hundred and forty to three hundred and eighty-five dead in three days.

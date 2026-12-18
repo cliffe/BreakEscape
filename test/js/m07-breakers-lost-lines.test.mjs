@@ -61,6 +61,29 @@ test('abort console text: the lost variant says the substations are open, the de
   assert.ok(!evalCond(lost.condition, { breakers_lost: false, countdown_expired: false }));
 });
 
+test('abort console text: feeders open but not yet lost does not claim the breakers are holding', { skip }, () => {
+  const obj = (function find(o) {
+    if (o && typeof o === 'object') {
+      if (o.name === 'Sequence Abort Confirmation') return o;
+      for (const v of Object.values(o)) { const r = find(v); if (r) return r; }
+    }
+    return null;
+  })(scenario);
+  const open = obj.textVariants.find((v) => /mercer_sabotage_started/.test(v.condition));
+  assert.ok(open);
+  assert.doesNotMatch(open.value, /BREAKER STATE\nHOLDING/);
+  assert.match(open.value, /NOT RECLOSED/);
+  const live = { mercer_sabotage_started: true, mercer_sabotage_reversed: false, breakers_lost: false, countdown_expired: false };
+  assert.ok(evalCond(open.condition, live));
+  assert.ok(!evalCond(open.condition, { ...live, mercer_sabotage_reversed: true }));
+  assert.ok(!evalCond(open.condition, { ...live, breakers_lost: true }));
+  assert.ok(!evalCond(open.condition, { ...live, countdown_expired: true }));
+  // Only one variant matches in each state.
+  const hits = (g) => obj.textVariants.filter((v) => evalCond(v.condition, g)).length;
+  assert.equal(hits(live), 1);
+  assert.equal(hits({ ...live, mercer_sabotage_started: false }), 0);
+});
+
 const ink = createRequire(import.meta.url)(join(here, '../../public/break_escape/assets/vendor/ink.js'));
 function signoff(lost) {
   const st = new ink.Story(readFileSync(join(dir, 'ink/m07_architect_comms.json'), 'utf8'));
@@ -123,7 +146,7 @@ test('HaX texts that said the grid held: with the feeders lost a lost variant fi
   assert.equal(msgs('global_variable_changed:grid_saved', { flag1_submitted: false, flag2_submitted: true, flag3_submitted: true, breakers_lost: false }).filter((t) => /^The abort's in\. Some of what/.test(t)).length, 1);
   // Abort after step one ran.
   const seattleLost = msgs('global_variable_changed:grid_saved', { countdown_expired: true, breakers_lost: true }).filter((t) => /Abort accepted/.test(t));
-  assert.deepEqual(seattleLost, ["Abort accepted. Steps two to four are cancelled. Seattle's on manual and twelve substations on Mercer's feeders are dark. The rest of the grid is lit."]);
+  assert.deepEqual(seattleLost, ["Abort accepted. Steps two to four are cancelled. Seattle is dark, and so are twelve substations on Mercer's feeders. The rest of the grid is lit."]);
   assert.match(msgs('global_variable_changed:grid_saved', { countdown_expired: true, breakers_lost: false }).filter((t) => /Abort accepted/.test(t)).join(), /the rest of the grid is safe/);
   // Sign-off nudges, with and without the intercept.
   for (const mole of [false, true]) {
