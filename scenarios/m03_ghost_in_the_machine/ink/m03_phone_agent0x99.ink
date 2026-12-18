@@ -95,6 +95,7 @@ VAR hint_guard_given = false
 VAR hint_safe_given = false
 VAR hint_clone_given = false
 VAR hint_guard_hostile_given = false
+VAR extract_offered = false   // local: the call-in was offered once (survives reload; visit counts do not)
 
 // Root divert. When a conversation has ended (-> DONE), the engine restores only
 // its variables on the next talk and continues from the root (npc-conversation-
@@ -672,7 +673,7 @@ Sending the copy again. Check your kit.
 === extract_call ===
 // lint: call-knot
 #speaker:agent_0x99
-{ extract_choices > 0:
+{ extract_offered:
     Still in there. That search team's getting restless.
 - else:
     Last look. Once you're out, the search team has that building.
@@ -684,6 +685,7 @@ Sending the copy again. Check your kit.
 
 === extract_choices ===
 // lint: call-knot
+~ extract_offered = true
 + [Bring me in.]
     Good. The team's outside. Say the word and I'll bring you in.
     #complete_task:call_in_after_sweep
