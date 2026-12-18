@@ -80,6 +80,9 @@ VAR read_night_rota = false
 VAR reeves_known = false
 // Round 2 (BS1/CF-G): the server-room card is in hand.
 VAR keycard_held = false
+// Synced scenario globals: Val met or challenged (set in m02_npc_security_guard).
+VAR val_met = false
+VAR val_challenged = false
 // Round 3 (struggle M4)
 VAR attacked_guard = false
 VAR guard_knocked_out = false
@@ -205,11 +208,11 @@ Front desk first. Then Gary in IT.
 + {(lockpicking_guide_offered and not lockpicking_guide_hint_given) or (scanning_guide_offered and not scanning_guide_hint_given) or (ssh_guide_offered and not ssh_guide_hint_given) or (vulnerability_guide_offered and not vulnerability_guide_hint_given) or (scanning_exploitation_guide_offered and not scanning_exploitation_guide_hint_given) or (exploitation_guide_offered and not exploitation_guide_hint_given) or (privesc_guide_offered and not privesc_guide_hint_given) or (cyberchef_guide_offered and not cyberchef_guide_hint_given) or (infoleak_note_offered and not infoleak_note_hint_given)} [Send me a field guide.]
     -> field_guides
 
-+ {dr_kim_met and not flag_ssh_submitted and not hint_lockpick_given} [Any tips for getting into the server room?]
++ {dr_kim_met and not flag_ssh_submitted and not hint_lockpick_given and not keycard_held and not scanning_guide_offered} [Any tips for getting into the server room?]
     ~ entered_menu_in_crisis = bed2_crisis_live
     -> hint_lockpick
 
-+ {dr_kim_met and not flag_ssh_submitted and not hint_password_given} [How do I get Gary to cooperate?]
++ {dr_kim_met and not flag_ssh_submitted and not hint_password_given and not keycard_held} [How do I get Gary to cooperate?]
     -> hint_password
 
 + {not dr_kim_met and not hint_start_given and not cover_burned and not flag_ssh_submitted} [Where do I start?]
@@ -328,8 +331,6 @@ Get a member of staff to vouch for you, or a real hospital lanyard.
 }
 ~ insider_advice_given = true
 
-That call came from inside the building.
-
 Think what that call required: knowing you existed, that your booking was informal, and that nobody could check it.
 
 If Ghost wanted you stopped, Ghost had cleaner ways.
@@ -343,7 +344,10 @@ This is somebody standing in the building with a telephone and a working knowled
 
 + [So I'm looking for staff, not an intruder.]
     You're looking for somebody with standing. Someone the night staff wave through without asking.
-    They did it because you were about to reach something. Who on nights knew you were heading for the server room? Ask Val.
+    They did it because you were about to reach something. Who on nights knew you were heading for the server room?
+    {not (val_met or val_challenged):
+        Ask Val.
+    }
     -> support_hub
 
 + [Noted. I'll keep pulling.]
@@ -963,7 +967,7 @@ That's the last decision tonight.
 - tier == 1:
     {doors_asks > 1:The handover room keeps a board. Read Friday's line.|Somebody authorised that drill. Drills get written up somewhere.}
 - tier == 2:
-    {doors_asks > 1:Ghost's own log on the backup server should name the badge. Keep working the box.|A security override held those doors. Who calls themselves security tonight?}
+    {doors_asks > 1:Ghost's operational log names the badge. It's the last flag on the backup server.|A security override held those doors. Who calls themselves security tonight?}
 - tier == 3:
     {doors_asks > 1:Both carry badge numbers. Read them and find 4471.|SC-4471. Security keeps a rota, and every post keeps a log.}
 - tier == 4:
@@ -1029,8 +1033,8 @@ That's the last decision tonight.
     Without it the incident record stays incomplete.
     -> support_hub
 }
-{not dr_kim_met:
-    Gary has the override key, and you need it.
+{not dr_kim_met and not keycard_held:
+    Gary in IT holds the only server-room keycard. Get it from him.
     -> support_hub
 }
 {dr_kim_met and not flag_ssh_submitted:
