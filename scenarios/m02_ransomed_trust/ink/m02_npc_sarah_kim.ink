@@ -517,7 +517,7 @@ Dr. Sarah Kim: Rung security from where? #delivery: sharply
 {access_explained:
     Dr. Sarah Kim: I signed your badge myself. Whoever rang security control, it wasn't this office.
 - else:
-    Dr. Sarah Kim: Nobody in this office rang security. Whoever rang security control, it wasn't this office.
+    Dr. Sarah Kim: Nobody in this office rang security control.
 }
 
 Narrator: She reaches for a phone, stops, and puts it down again.
