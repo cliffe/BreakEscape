@@ -35,6 +35,7 @@ EXTERNAL player_name()
 
 VAR gary_influence = 0
 VAR gary_defensive = false
+VAR gary_accused = false            // local: the accusation was pushed; the hub option retires
 VAR gary_cabinet_followup_done = false // local: the cabinet catch has played; gates the opener and the cabinet offer (visit counts are lost on reload)
 VAR gary_trusts_player = false
 VAR gave_keycard = false
@@ -543,7 +544,7 @@ Gary Whitlock: If you can get into it, take the lot. Better your hands than the 
 + {(cover_burned or gave_keycard) and not cover_restored and not gave_lanyard and not staff_lanyard_obtained and (not lanyard_refused or gary_influence >= 15)} [Someone's pulled my booking with security. I need something that holds up.]
     -> the_lanyard
 
-+ {insider_evidence_partial and gave_keycard and not insider_identified} [Someone inside helped them in. Was that you?]
++ {insider_evidence_partial and gave_keycard and not insider_identified and not gary_accused} [Someone inside helped them in. Was that you?]
     -> accuse_gary
 
 + {not gave_keycard} [I should get on.]
@@ -920,6 +921,7 @@ Gary Whitlock: Have a think about that. Go on. I'll wait.
 
 === accuse_gary_push ===
 ~ gary_defensive = true
+~ gary_accused = true
 
 Gary Whitlock: Grievance.
 
@@ -929,7 +931,6 @@ Gary Whitlock: That's the ending, then. Them, and now you as well.
 
 Gary Whitlock: Get out.
 
-#hostile:gary_whitlock
 #set_global:accused_wrong_suspect:true
 #exit_conversation
 -> DONE

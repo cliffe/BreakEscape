@@ -164,7 +164,7 @@ Front desk first. Then Gary in IT.
 + {ransom_decision_made and not mission_complete and not (slow_path_window_open and not bed4_manually_stabilised and not patient_bed4_deceased)} [I've made the recovery decision  --  what's left?]
     -> hint_press_terminal
 
-+ {ghost_deal_accepted and ransom_decision_made and not ghost_deal_discussed} [I took Ghost's deal  --  free keys for publishing the evidence]
++ {ghost_deal_accepted and ghost_keys_used and ransom_decision_made and not ghost_deal_discussed} [I took Ghost's deal  --  free keys for publishing the evidence]
     -> ghost_deal_reaction
 
 + {restore_manifest_obtained and not ransom_decision_made and not hint_ransom_given} [Can you help me think through the ransom decision?]
@@ -934,7 +934,7 @@ That's the last decision tonight.
     I'm not going to tell you which is right.
     -> support_hub
 
-+ {ghost_deal_accepted} [I agreed to publish as part of Ghost's deal]
++ {ghost_deal_accepted and ghost_keys_used} [I agreed to publish as part of Ghost's deal]
     Then the only question is whether you honour it.
     -> support_hub
 
