@@ -35,6 +35,7 @@ EXTERNAL player_name()
 
 VAR gary_influence = 0
 VAR gary_defensive = false
+VAR gary_cabinet_followup_done = false // local: the cabinet catch has played; gates the opener and the cabinet offer (visit counts are lost on reload)
 VAR gary_trusts_player = false
 VAR gave_keycard = false
 VAR gave_lanyard = false
@@ -100,8 +101,9 @@ VAR ghost_device_taken = false       // Synced scenario global: the player alrea
 // before the opening, so an Esc and a reload at these choices bring the opening back
 // instead of skipping to the hub.
 
-{on_cabinet_picked:
-    Gary Whitlock: Now you've had a go at my cabinet. Who are you, then?
+{gary_cabinet_followup_done:
+    Gary Whitlock: You've had a go at my cabinet, so you know. I put it all in writing. Seven times.
+    -> first_meeting_choices
 - else:
     Narrator: Two dead terminals, a cold mug with a skin on it, and a printed stack of his own emails squared up beside the keyboard.
 }
@@ -112,6 +114,7 @@ Gary Whitlock: If you're the police, I've told your mate everything twice.
 
 Gary Whitlock: And if you're the board, I've put it all in writing. Seven times.
 
+- (first_meeting_choices)
 * [Seven times. I know.]
     ~ met_gary = true
     ~ gary_influence += 15
@@ -322,6 +325,7 @@ Gary Whitlock: Go on then. What did I cost it at?
 
 * [A hundred and fifty thousand.]
     ~ cost_checked = true
+    Gary Whitlock: That's the ransom. You read the top of the pile, not my emails.
     -> cost_wrong
 * [Eighty-five thousand.]
     ~ cost_checked = true
@@ -333,6 +337,7 @@ Gary Whitlock: Go on then. What did I cost it at?
     -> cost_unknown
 * [Three point two million.]
     ~ cost_checked = true
+    Gary Whitlock: That's the scanner they bought instead. You read the top of the pile, not my emails.
     -> cost_wrong
 
 === cost_unknown ===
@@ -344,7 +349,6 @@ Gary Whitlock: Better than making one up.
 ~ gary_influence = 20
 ~ cost_failed = true
 # influence_decreased
-Gary Whitlock: That's the ransom. Or the scanner. Either way, you read the top of the pile.
 -> keycard_conditional
 
 === keycard_conditional ===
@@ -471,6 +475,10 @@ Gary Whitlock: The backup box login's on that list. The vendor said never change
 
 // Set before any line of the offer is shown: closing the chat on "take the lot" must keep it.
 ~ gary_cabinet_permission = true
+{gary_cabinet_followup_done:
+    ~ hub_quiet = true
+    -> hub
+}
 
 Gary Whitlock: One more thing. Filing cabinet, behind you.
 
@@ -882,7 +890,9 @@ Gary Whitlock: That's my filing cabinet.
     ~ gary_influence -= 10
     # influence_decreased
     Gary Whitlock: I'll watch, if it's all the same to you. Still my cabinet.
-- #exit_conversation
+- Narrator: The drawer's still locked. Pick it again; he won't stop you.
+~ gary_cabinet_followup_done = true
+#exit_conversation
 -> DONE
 
 // ===========================================

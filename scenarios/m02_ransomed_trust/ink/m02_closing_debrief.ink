@@ -220,7 +220,10 @@ Narrator: SAFETYNET headquarters. Two weeks after St. Catherine's.
 === ransom_paid_outcomes ===
 #speaker:agent_0x99
 
-{dr_kim_met:
+{
+- dr_kim_met and advised_board_refuse:
+    Agent HaX: You told Dr Kim not to pay, then paid from the console. Monitoring was back inside the hour.
+- dr_kim_met:
     Agent HaX: Dr Kim paid, on your word. Monitoring was back inside the hour.
 - else:
     Agent HaX: Dr Kim paid on your call from the console. Monitoring was back inside the hour.
@@ -865,7 +868,7 @@ Agent HaX: Dr. Kim kept her position. Private reprimand, no public consequences.
 }
 
 {advised_board_refuse and paid_ransom:
-    Agent HaX: Dr. Kim held the board off on your word that you'd have the keys in time. Someone wrote the cheque anyway, and she spent trust she couldn't spare.
+    Agent HaX: Dr Kim spent trust she couldn't spare, and the board knows it.
 }
 {advised_board_pay and not paid_ransom:
     Agent HaX: You told Kim to pay, then found a way that didn't need paying. She went into that boardroom arguing for a cheque nobody had to write.
