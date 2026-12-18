@@ -37,6 +37,7 @@ const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const CHAT_SCENES = ['person-chat', 'phone-chat'];
 export const TAG_NAME = 'trigger_minigame';
 export const PHONE_LAUNCH_DELAY_MS = 1200;
+export const PHONE_LAUNCH_SAFETY_MS = 30000;
 
 /** One value of a key=value pair: JSON when it parses, else the raw text. */
 function parseValue(raw) {
@@ -95,6 +96,12 @@ export function isDeferredLaunchTag(tag) {
     return DEFERRED_LAUNCH_TAGS.includes(String(tag).split(':')[0].trim().toLowerCase());
 }
 
+/** Tags whose minigame is a registry launch that reopens the chat on a normal close. */
+export function isChatReturnLaunchTag(tag) {
+    const name = String(tag).split(':')[0].trim().toLowerCase();
+    return name === TAG_NAME || name === 'helpdesk_request';
+}
+
 /** The params a chat reopens with: its own, less the knot jump and the callbacks. */
 function chatReopenParams(chat) {
     const { startKnot, onComplete, returnTo, suspended, ...keep } = chat.params || {};
@@ -131,7 +138,10 @@ export function requestInkMinigame(param) {
     if (!chat) {
         launchPending();
     } else if (chat._sceneType !== 'person-chat') {
-        fallbackTimer = setTimeout(() => { fallbackTimer = null; launchPending(); }, PHONE_LAUNCH_DELAY_MS);
+        // A phone that flushes the launch itself (once its lines have shown, as a person-chat
+        // does) keeps the timer only as a late safety net
+        const delay = chat.flushesInkLaunch === true ? PHONE_LAUNCH_SAFETY_MS : PHONE_LAUNCH_DELAY_MS;
+        fallbackTimer = setTimeout(() => { fallbackTimer = null; launchPending(); }, delay);
     }
     return { success: true, message: `🎮 Opening minigame: ${parsed.type}` };
 }
@@ -226,6 +236,7 @@ if (typeof window !== 'undefined') {
         dropPending: dropPendingInkMinigame,
         isTriggerTag: isTriggerMinigameTag,
         isDeferredTag: isDeferredLaunchTag,
+        isChatReturnTag: isChatReturnLaunchTag,
         hasPending: hasPendingInkMinigame
     };
 }
