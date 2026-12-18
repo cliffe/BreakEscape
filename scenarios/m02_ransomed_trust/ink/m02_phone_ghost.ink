@@ -97,6 +97,7 @@ Through the budget meetings. Through the board saying no. Through a man in IT se
 ~ ghost_contacted_player = true
 #set_global:ghost_contacted_player:true
 That drill ran on a security override. Somebody signed for it.
+They're no use to me now.
 {offline_keys_recovered and not ghost_keys_text_sent:
     You've already been in the ward store. Eight hours to the wards with those keys.
     I can do it in thirty minutes.
