@@ -1,0 +1,10 @@
+{
+  "display_name": "Test: Timed Text Hold",
+  "description": "Engine trial: with holdTimedTextsWhileTalking, a phone text that comes due while a chat is open waits until the chat closes; a text marked deliverWhileTalking arrives on time.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "playtest": "not_ready",
+  "estimated_duration_minutes": 2,
+  "test_type": "timed_text_hold",
+  "test_objective": "Talk to Dana before the first text is due and stay in the chat: the held text is absent until you close it and then arrives; the urgent text arrives mid-chat"
+}

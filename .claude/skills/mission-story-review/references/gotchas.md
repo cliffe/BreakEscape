@@ -85,7 +85,7 @@ Each entry: the trap, then what it did in m02 (paths relative to `tmp/handover/m
 
 - **A text the script never clicked is a text the player never read.** Route scripts must click NPC text notifications.
 - **A recorder with no policy for the optional confrontation** never plays the best branch. See `px-review.md`.
-- **Timed texts delivered into an open conversation** arrive mid-advice. Queue them until it closes, or time them to a flag that is not being talked about.
+- **Timed texts delivered into an open conversation** arrive mid-advice. Holding is opt-in: set the root key `holdTimedTextsWhileTalking: true` and due texts queue until the chat closes (released in order, `phoneTextGapMs` apart). Mark a countdown or fail-state text `deliverWhileTalking: true` so it is not held. Without the key, time them to a flag that is not being talked about.
 - **Remote barks of local events.** A bark that reports what a ward is doing, heard in a room two doors away, reads as a notice, not a threat. Gate it on the player's room or send it through a channel (a radio, a handler's text).
 - **Ending warning before the action.** A relay's confirm menu stayed clickable under the warning modal and the warning arrived before the send. Run the action's result first, or word the warning to say that the action ends the mission.
 - **Dead air after a choice** (85 s on m02's port-17 pull): give the player something to do or hear, or shorten the wait.
