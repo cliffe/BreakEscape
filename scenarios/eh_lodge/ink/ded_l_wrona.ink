@@ -123,7 +123,7 @@ Tomasz Wrona: While you are here, a hand? My tablet is locked, case and all, and
 === hub ===
 { pq_ded_l_wrona_ready and not pq_ded_l_wrona_handed and not wrona_ready_noted and not wrona_done():
     ~ wrona_ready_noted = true
-    Tomasz Wrona: So, you are into my tablet. Good. Tell me when you want to hand it over.
+    Tomasz Wrona: So, you got into my tablet. Good. Tell me when you want to hand it over.
 }
 { ded_hs_struck and not lodge_nar_hs_struck:
     ~ lodge_nar_hs_struck = true
@@ -381,7 +381,7 @@ Narrator: Give Tomasz the tide table? If he's in the circle, this helps the rite
 + [Give him the tide table.] -> wrona_give
 
 === wrona_give ===
-Narrator: You hand him the tablet, tonight's tide on the screen. #quest:ded_l_wrona
+Narrator: You hand him the tide table, copied off his tablet. #quest:ded_l_wrona
 { pq_ded_l_wrona_refused != "":
     -> wrona_quest_refused
 }
@@ -409,7 +409,7 @@ Tomasz Wrona: Take my old harbour lamp. When you go below, the sea door by the t
 Tomasz Wrona: Thank you. Now I will know the minute the water comes.
 Tomasz Wrona: Tonight's high tide is no accident. Father Dagon rises with it, and I will be at the harbour to meet him.
 Tomasz Wrona: Stay ashore, if you are wise.
-Narrator: He pockets the tablet and goes. #set_global:pq_ded_l_wrona_seen:true
+Narrator: He pockets the note and goes. #set_global:pq_ded_l_wrona_seen:true
 -> END
 
 // A reload with the reveal still pending: the quest_reveal mapping opens a chat here.
