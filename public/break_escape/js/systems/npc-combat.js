@@ -95,6 +95,8 @@ export class NPCCombat {
     // Boss phase beat (hostile-phases.js): two scene-time deadlines per NPC, never a flag, so nothing can leave it stuck
     this.beatFrom = new Map();
     this.beatUntil = new Map();
+    // A crossing during a committed melee wind-up or swing leaves the swing alone; the beat waits here until it resolves
+    this.beatPending = new Set();
     this.lastPushAt = new Map();
     // Reactive guard and guard strain (slice 3), all in scene time
     this.reactiveGuardUntil = new Map(); // npcId -> when its reactive guard ends
@@ -210,7 +212,8 @@ export class NPCCombat {
     if (window.attackTelegraph && typeof window.attackTelegraph.hide === 'function') {
       window.attackTelegraph.hide(npcId);
     }
-    this.clearBeat(npcId); // an attack called off leaves no phase beat behind (phaseCrossed starts its own after)
+    this.clearBeatTimes(npcId); // an attack called off leaves no running beat behind (a waiting one starts in endAttack)
+    if (reason === 'ko') this.beatPending.delete(npcId); // a knocked-out boss gets no beat
     const rec = this.detachAttack(npcId);
     if (rec) this.countOutcome(npcId, CANCEL_REASON_KEYS[reason] || 'cancelledByPhase');
     // A swing called off for range, wall, ui, timeout or phase earned no punish window; a hit, poise break, guard break or KO did
@@ -258,18 +261,45 @@ export class NPCCombat {
     return from <= now && now < until;
   }
 
-  /** Forget an NPC's phase beat (calm, respawn, a leash return). */
+  /** Forget an NPC's phase beat, running or waiting for a swing to resolve (calm, respawn, a leash return). */
   clearBeat(npcId) {
+    this.clearBeatTimes(npcId);
+    this.beatPending.delete(npcId);
+  }
+
+  /** Forget the running beat's two deadlines only (cancelAttack: a beat waiting for the swing to resolve stays). */
+  clearBeatTimes(npcId) {
     this.beatFrom.delete(npcId);
     this.beatUntil.delete(npcId);
   }
 
+  /** Start a beat at `now` (after any stagger the boss is in); the rest runs at least to its end. */
+  startBeat(npcId, now) {
+    const from = Math.max(now, this.staggeredUntil.get(npcId) || 0);
+    this.beatFrom.set(npcId, from);
+    this.beatUntil.set(npcId, from + COMBAT_CONFIG.npc.phaseBeatMs);
+    this.restUntil.set(npcId, Math.max(this.restUntil.get(npcId) ?? 0, from + COMBAT_CONFIG.npc.phaseBeatMs));
+  }
+
   /**
-   * A live phase crossing, after the engine has installed the new phase's numbers: call off a melee wind-up or
-   * swing (no punish window) and a ring wind-up (its cooldown starts over), owe no counter-jab, close the punish
-   * window, give the feedback and start the beat. The beat is not restarted or extended when one is running or
-   * waiting (two thresholds in one hit, or a hit during the beat). A boss already staggered keeps that stagger:
-   * the beat starts when it ends, in place of the punish window.
+   * The swing a crossing waited for has resolved (landed, blocked, parried, missed or called off): start the beat now.
+   * Nothing starts on a boss that is knocked out or no longer hostile (dormant, calmed), and nothing while a swing is still open.
+   */
+  startPendingBeat(npcId) {
+    if (!this.beatPending.has(npcId) || this.attacks.has(npcId)) return;
+    this.beatPending.delete(npcId);
+    const st = window.npcHostileSystem?.getState?.(npcId);
+    if (!st || !st.isHostile || st.isKO) return;
+    this.startBeat(npcId, this.sceneNow());
+  }
+
+  /**
+   * A live phase crossing, after the engine has installed the new phase's numbers: call off a ring wind-up (its
+   * cooldown starts over), owe no counter-jab, close the punish window, give the feedback and start the beat.
+   * A melee wind-up or swing already committed is NOT called off: it resolves with the stats it started with, and
+   * the beat starts when it does (beatPending, started by endAttack; dropped if the boss is KO'd or goes dormant).
+   * The beat is not restarted or extended when one is running or waiting (two thresholds in one hit, or a hit
+   * during the beat). A boss already staggered keeps that stagger: the beat starts when it ends, in place of the punish window.
    * @param {string} npcId
    * @param {{ tint: (number|null) }} opts the phase's tint, or null for a white flash
    */
@@ -279,7 +309,10 @@ export class NPCCombat {
     // cancelAttack forgets a beat, so a running or waiting one is put back after it
     const running = this.beatUntil.get(npcId);
     const runningFrom = this.beatFrom.get(npcId);
-    this.cancelAttack(npcId, 'phase');
+    // A committed melee wind-up or swing is not called off: it resolves as normal, with the stats it started with,
+    // and the beat starts when it does (endAttack). A ring wind-up is still cancelled below.
+    const committed = this.attacks.has(npcId) && !window.npcAreaAttacks?.isWindingUp?.(npcId);
+    if (!committed) this.cancelAttack(npcId, 'phase');
     window.npcAreaAttacks?.cancel?.(npcId, sprite, { restartCooldown: true });
     this.punishEnd.delete(npcId);
     this.counterDueAt.delete(npcId);
@@ -287,12 +320,10 @@ export class NPCCombat {
     if (running !== undefined && now < running) {
       this.beatFrom.set(npcId, runningFrom);
       this.beatUntil.set(npcId, running);
+    } else if (committed) {
+      this.beatPending.add(npcId); // one beat however many thresholds the hit crossed
     } else {
-      const from = Math.max(now, this.staggeredUntil.get(npcId) || 0);
-      this.beatFrom.set(npcId, from);
-      this.beatUntil.set(npcId, from + COMBAT_CONFIG.npc.phaseBeatMs);
-      // the rest runs at least to the end of the beat
-      this.restUntil.set(npcId, Math.max(this.restUntil.get(npcId) ?? 0, from + COMBAT_CONFIG.npc.phaseBeatMs));
+      this.startBeat(npcId, now);
     }
     if (sprite && !isGone(sprite)) {
       hitStop([sprite], COMBAT_CONFIG.npc.phaseHitStopMs, null, { timeApi: this.scene?.time, paused: attacksPausedByUI() });
@@ -661,6 +692,7 @@ export class NPCCombat {
       // A bystander keeps today's cooldown, stamped when the swing started (performAttack): no jitter, no new rest
       if (!this.isBystander(npcId)) this.restUntil.set(npcId, now + this.restFor(npcId));
     }
+    this.startPendingBeat(npcId); // a crossing that waited for this swing starts its beat now
   }
 
   /** An NPC with no authored behavior.hostile block (every ca* episode person): it keeps the pre-rework timing. */
@@ -971,7 +1003,9 @@ export class NPCCombat {
 
     const id = ++this.attackSeq;
     const rec = { id, kind, phase: 'windup', windupTimer: null, safetyTimer: null, landTimer: null,
-      onComplete: null, animSprite: null, startedAt: this.sceneNow(), landAt: null, windupMs: windup, swingStartedAt: null };
+      onComplete: null, animSprite: null, startedAt: this.sceneNow(), landAt: null, windupMs: windup, swingStartedAt: null,
+      // The stats the swing started with: a boss phase crossed mid-swing applies from the next one
+      attackDamage: state?.attackDamage, attackRange: state?.attackRange };
     this.attacks.set(npcId, rec);
     this.countOutcome(npcId, 'started');
 
@@ -1030,7 +1064,7 @@ export class NPCCombat {
       window.player.y
     );
 
-    if (distance > state.attackRange) {
+    if (distance > (this.attacks.get(npcId)?.attackRange ?? state.attackRange)) {
       console.log(`${npcId} attack missed - player moved out of range`);
       this.cancelAttack(npcId, 'range');
       return;
@@ -1068,8 +1102,9 @@ export class NPCCombat {
     let outcome = 'cancelledByPhase';
     try {
       // A counter-jab hits for counterDamageScale (2.0) times the NPC's damage
+      const baseDmg = rec?.attackDamage ?? state.attackDamage;
       const dmg = rec?.kind === 'counter'
-        ? Math.max(1, Math.round(state.attackDamage * COMBAT_CONFIG.npc.counterDamageScale)) : state.attackDamage;
+        ? Math.max(1, Math.round(baseDmg * COMBAT_CONFIG.npc.counterDamageScale)) : baseDmg;
       this.resolveAttackDamage(npcId, npcSprite, state, (key) => { outcome = key; }, dmg, rec);
     } finally {
       if (had) this.countOutcome(npcId, outcome);
@@ -1099,7 +1134,7 @@ export class NPCCombat {
       window.player.y
     );
 
-    if (distance > state.attackRange * 1.5) { // 1.5x range for leniency during animation
+    if (distance > (rec?.attackRange ?? state.attackRange) * 1.5) { // 1.5x range for leniency during animation
       console.log(`${npcId} attack missed - player moved away during animation`);
       setOutcome('missedRange');
       return;
