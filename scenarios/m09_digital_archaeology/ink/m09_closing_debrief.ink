@@ -116,7 +116,7 @@ Director Magnus Netherton: Dr Adrian Tesseract. It is easier to say in a hangar 
 - beta_wiped:
     Director Magnus Netherton: He took the full list back. At Gamma we'll be guessing what he's built and where.
 - else:
-    Director Magnus Netherton: His box is still in play. We never started the count.
+    Director Magnus Netherton: We never took his box, so we never started the count.
 }
 ~ hour_said = true
 -> stance
@@ -160,7 +160,7 @@ Director Magnus Netherton: Dr Adrian Tesseract. It is easier to say in a hangar 
     -> hub
 - m04_disclosure_choice == "full" or m04_crew_lost:
     // S4-14: HaX copied the notice off the box when the player found it (before the wipe), so it is with us whatever the wipe did.
-    Director Magnus Netherton: His notice is with us, unsent. Send it, and you know what Albion cost.
+    Director Magnus Netherton: His notice is with us, unsent. Send it, and Albion's cost goes on the record.
     Director Magnus Netherton: The inquiry will ask when we knew. Hold it, and he can call us hoarders, and be right.
 - else:
     Director Magnus Netherton: His notice is with us, unsent. Send it, and the vendor starts on a fix for four hundred sites and the Critical Mass watch comes down tonight.
@@ -288,7 +288,7 @@ Director Magnus Netherton: Then I sign, and that is the night closed. Anything e
     // Warned back in October (m05's badge log runs 16 Sep to 6 Oct): she knew what she was on before tonight.
     Director Magnus Netherton: Miss Haddad went home at the end of her shift. She knew what list she was on before you arrived.
 - noor_met:
-    Director Magnus Netherton: Miss Haddad went home and rang her father. She is still on a list, and she does not know how close.
+    Director Magnus Netherton: Miss Haddad went home and rang her father. She is still on a list, and she does not know she is on it.
 // Playtest R1 C-m-6: a player who never met her hears who she is.
 - else:
     Director Magnus Netherton: The clerk on the front desk went home and rang her father. Noor Haddad. She is on one of the Recruiter's lists, and she does not know it.

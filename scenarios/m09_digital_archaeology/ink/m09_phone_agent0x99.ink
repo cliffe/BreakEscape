@@ -391,12 +391,12 @@ I've told the Director. He'll say nothing to them. Neither will you.
     Kowalczyk's warned. The handler in Baltimore is ours.
 }
 {legacy_clock_run and not legacy_files_saved:
-    And the legacy box.
+    And the legacy box went in the shredder.
 }
 {not sleeper_named:
-    File number HL2015-0477. Write that down; the screen won't keep it.
+    File number HL2015-0477. Write that down. The screen won't keep it.
 }
-We count what we lost after the job. Not now.
+The rest of the count waits until after the job.
 // On the last line, so a player who closes early still gets hub topic 7.
 #set_global:afterwards_heard:true
 {not office_entered:

@@ -4,7 +4,7 @@
 "steps": [
 { "note": "R29: Margaret Sorensen at the shredder while the player holds Nightshade's file. She rebuffs the order to stop, then the file talks her down, and the choices that belong to the fight go away." },
 { "talk": "cage", "picks": ["Step away from the feed", "Whose papers"] },
-{ "said": ["She feeds another sheaf into the shredder", "Torres cost us one hospital bill", "When I've finished, dear", "The plan cabinet's. The Architect's own papers", "Then I'll keep what's left", "I'll write down what I've destroyed, accurately", "The shredder runs on, empty"],
+{ "said": ["She feeds another sheaf into the shredder", "Torres cost us one hospital bill", "When I've finished, dear", "The plan cabinet's. The Architect's own papers", "The rest of the night can wait", "Give me a pencil", "I'll write down what I've destroyed, accurately", "The shredder runs on, empty"],
   "notSaid": ["I keep records. I don't read them aloud", "Another box"] },
 { "expect": { "sorensen_fate": "talked" } },
 { "tasks": { "stop_the_shredding": "completed" } },
