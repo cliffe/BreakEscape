@@ -249,7 +249,9 @@ Victoria Sterling: What matters is who knows first, and who pays them for knowin
     -> ethics_discussion
 // Pass 5 blind (B-1): always on offer until the read starts, whatever branch the
 // player took and after a rebuff. Low influence gets her curt answer below.
-+ {not rfid_clone_started} [Is that your training lab on the whiteboard?]
+// Post-fix M1: the label says what it does (as Ffion's "Lean in and let the cloner read her badge"
+// does), so the one way to the clone is never an unmarked pick among the topics.
++ {not rfid_clone_started} [Ask about the training lab on the whiteboard, standing close so the cloner can read her card.]
     -> clone_rfid_opportunity
 + {rfid_clone_started && not rfid_clone_complete && not read_dropped} [Keep her talking about the lab]
     -> clone_rfid_distraction
@@ -275,6 +277,10 @@ Victoria Sterling: What matters is who knows first, and who pays them for knowin
     { victoria_influence < 10:
         Victoria Sterling: You argue with the person interviewing you. Brave. Not useful.
     }
+    // Post-fix M1: leaving before the read is allowed, but the player is told what is left.
+    { not rfid_clone_started and not victoria_card_cloned:
+        Narrator: Her card isn't in the cloner yet. To copy it, come back and ask about the whiteboard.
+    }
     ~ idle_quiet = true
     #exit_conversation
     -> idle
@@ -287,7 +293,12 @@ Victoria Sterling: What matters is who knows first, and who pays them for knowin
     -> start
 }
 ~ topic_zero_day_philosophy = true
-Victoria Sterling: Zero Day is simple. A vulnerability is worth something to somebody.
+// Post-fix m2: she only uses the name once the player has heard it from Ffion; a stranger gets "the training side".
+{ ffion_said_zero_day:
+    Victoria Sterling: Zero Day is simple. A vulnerability is worth something to somebody.
+- else:
+    Victoria Sterling: The training side is simple. A vulnerability is worth something to somebody.
+}
 Victoria Sterling: We find it, we price it, and we find the somebody.
 * [And what do the buyers do with these exploits?]
     ~ victoria_influence = victoria_influence + 5
@@ -520,7 +531,7 @@ Victoria Sterling: The lab's the easy part. The money is in knowing who'll pay, 
     ~ victoria_influence = victoria_influence + 5
     # influence_increased
     -> clone_check_2
-* [Who typically buys from Zero Day?]
+* [Who typically buys from {ffion_said_zero_day:Zero Day|your training side}?]
     ~ victoria_suspicious = victoria_suspicious + 5
     Victoria Sterling: People who'd rather I didn't say. That's most of what they're paying for.
     -> clone_check_2
