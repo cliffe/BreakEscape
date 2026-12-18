@@ -287,6 +287,7 @@ export function trayHiddenUnderGroup(lefts, pinnedRight) {
 
 export const TRAY_UNDER_CLASS = 'tray-under-hud';
 export const TRAY_NOTEPAD_PIN_CLASS = 'tray-notepad-pinned';
+export const TRAY_PHONE_PIN_CLASS = 'tray-phone-pinned';
 
 /** Hide the slots scrolled under the portrait group; show the rest (all, while the tray fits). */
 function trayApplyClip(container, layout) {
@@ -326,36 +327,74 @@ export function trayNotepadSlot(container) {
         .find(el => el.querySelector?.('.inventory-item')?.scenarioData?.type === 'notepad') || null;
 }
 
-/** The pinned Notepad's box (width plus margins, strip px); 0 when there is none. */
-function trayNotepadBox(container) {
+/**
+ * The phone's slot (the first phone item in the tray): pinned right of the Notepad, so a full
+ * tray never scrolls away HaX's hints and the story texts. A tray with no phone has none.
+ */
+export function trayPhoneSlot(container) {
+    if (typeof container?.querySelectorAll !== 'function') return null;
+    return [...container.querySelectorAll(':scope > .inventory-slot')]
+        .find(el => el.querySelector?.('.inventory-item')?.scenarioData?.type === 'phone') || null;
+}
+
+/** The pinned slots in strip order, each with the class it carries: the Notepad, then the phone. */
+function trayPinnedSlots(container) {
+    const out = [];
     const np = trayNotepadSlot(container);
-    if (!np || !np.offsetWidth || typeof getComputedStyle !== 'function') return { w: 0, mL: 0 };
-    const s = getComputedStyle(np);
+    if (np) out.push({ el: np, cls: TRAY_NOTEPAD_PIN_CLASS });
+    const ph = trayPhoneSlot(container);
+    if (ph && ph !== np) out.push({ el: ph, cls: TRAY_PHONE_PIN_CLASS });
+    return out;
+}
+
+/** One pinned slot's box (width plus margins, strip px); 0 when it is absent or not laid out. */
+function trayPinBox(el) {
+    if (!el || !el.offsetWidth || typeof getComputedStyle !== 'function') return { w: 0, mL: 0 };
+    const s = getComputedStyle(el);
     const mL = parseFloat(s.marginLeft) || 0;
-    return { w: np.offsetWidth + mL + (parseFloat(s.marginRight) || 0), mL };
+    return { w: el.offsetWidth + mL + (parseFloat(s.marginRight) || 0), mL };
 }
 
-/** Everything that stays at the strip's left while slots scroll: the group, then the Notepad. */
+/** Everything that stays at the strip's left while slots scroll: the group, the Notepad, the phone. */
 function trayPinnedRight(container) {
-    return trayGroupRight(container) + trayNotepadBox(container).w;
+    return trayPinnedSlots(container).reduce((sum, p) => sum + trayPinBox(p.el).w, trayGroupRight(container));
 }
 
-/** Stick the Notepad just right of the group (the group's own sticky offset is its padding). */
+/** Stick the pinned slots just right of the group, in order (the group's own sticky offset is its padding). */
 function trayPinNotepad(container) {
-    const np = trayNotepadSlot(container);
-    if (!np || typeof getComputedStyle !== 'function') return;
+    const pinned = trayPinnedSlots(container);
+    // A slot that stopped being pinned (a phone added before it, or the pinned one removed) drops its
+    // pin class and stuck left, so two slots never overlap at the pinned edge. Only slots that carry a
+    // pin class are touched. The class lives in CSS, which also carries the order.
+    const pinnedEls = new Set(pinned.map(p => p.el));
+    for (const el of container.querySelectorAll(':scope > .inventory-slot')) {
+        if (pinnedEls.has(el)) continue;
+        let was = false;
+        for (const c of [TRAY_NOTEPAD_PIN_CLASS, TRAY_PHONE_PIN_CLASS]) {
+            if (el.classList.contains(c)) { el.classList.remove(c); was = true; }
+        }
+        if (was && el.style.left) el.style.left = '';
+    }
+    if (!pinned.length || typeof getComputedStyle !== 'function') return;
     const pad = parseFloat(getComputedStyle(container).paddingLeft) || 0;
-    // classList.add of a token already present still rewrites the class attribute and queues a
-    // mutation record; the tray's observer watches class, so guard it or the observer loops forever.
-    if (!np.classList.contains(TRAY_NOTEPAD_PIN_CLASS)) np.classList.add(TRAY_NOTEPAD_PIN_CLASS);
-    const left = `${Math.max(0, trayGroupRight(container) - pad + trayNotepadBox(container).mL)}px`;
-    if (np.style.left !== left) np.style.left = left;
+    let edge = trayGroupRight(container);
+    for (const { el, cls } of pinned) {
+        // a slot scrolled under the group stays hidden otherwise: a pinned slot is never clipped
+        if (el.classList.contains(TRAY_UNDER_CLASS)) el.classList.remove(TRAY_UNDER_CLASS);
+        // classList.add of a token already present still rewrites the class attribute and queues a
+        // mutation record; the tray's observer watches class, so guard it or the observer loops forever.
+        if (!el.classList.contains(cls)) el.classList.add(cls);
+        const box = trayPinBox(el);
+        const left = `${Math.max(0, edge - pad + box.mL)}px`;
+        if (el.style.left !== left) el.style.left = left;
+        edge += box.w;
+    }
 }
 
-/** The slots that scroll: every visible one except the pinned Notepad. */
+/** The slots that scroll: every visible one except the pinned Notepad and phone. */
 function trayVisibleSlots(container) {
-    const np = trayNotepadSlot(container);
-    return [...container.querySelectorAll(':scope > .inventory-slot')].filter(el => el !== np && el.offsetWidth > 0);
+    const pinned = new Set(trayPinnedSlots(container).map(p => p.el));
+    return [...container.querySelectorAll(':scope > .inventory-slot')].filter(el => !pinned.has(el) && el.offsetWidth > 0);
 }
 
 /** Measure the strip and work out its snapped layout (null where there is no layout to read). */
@@ -496,7 +535,7 @@ export function revealTraySlot(slot) {
     const container = slot?.parentElement;
     if (!container || container.id !== 'inventory-container') return;
     updateTrayOverflow();
-    if (slot === trayNotepadSlot(container)) return; // pinned: always in view
+    if (slot === trayNotepadSlot(container) || slot === trayPhoneSlot(container)) return; // pinned: always in view
     const layout = trayMeasure(container);
     if (layout?.overflow) {
         const i = trayVisibleSlots(container).indexOf(slot);

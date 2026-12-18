@@ -39,7 +39,7 @@ for (const [a, b] of [
 writeFileSync(join(dir, 'inventory.mjs'), code);
 globalThis.window = { addEventListener() {} };
 globalThis.document = { getElementById: () => null };
-const { trayNotepadSlot, TRAY_NOTEPAD_PIN_CLASS } = await import(pathToFileURL(join(dir, 'inventory.mjs')).href);
+const { trayNotepadSlot, trayPhoneSlot, TRAY_NOTEPAD_PIN_CLASS, TRAY_PHONE_PIN_CLASS } = await import(pathToFileURL(join(dir, 'inventory.mjs')).href);
 
 const slot = (type) => ({ querySelector: () => ({ scenarioData: { type } }) });
 const strip = (slots) => ({ querySelectorAll: () => slots });
@@ -59,11 +59,35 @@ test('no Notepad slot gives null (a tray without one is unchanged)', () => {
 test('the pin is wired into the tray maths and styled as pixel UI', () => {
     assert.equal(TRAY_NOTEPAD_PIN_CLASS, 'tray-notepad-pinned');
     // the scrolling slots leave the Notepad out, and the pinned width counts it
-    assert.match(source, /filter\(el => el !== np && el\.offsetWidth > 0\)/);
-    assert.match(source, /trayGroupRight\(container\) \+ trayNotepadBox\(container\)\.w/);
+    assert.match(source, /filter\(el => !pinned\.has\(el\) && el\.offsetWidth > 0\)/);
+    assert.match(source, /reduce\(\(sum, p\) => sum \+ trayPinBox\(p\.el\)\.w, trayGroupRight\(container\)\)/);
     assert.match(source, /trayPinNotepad\(container\);\s*\n\s*let side/);
     const css = readFileSync(join(root, 'css/ui-themes.css'), 'utf8');
     const rule = css.match(/\.inventory-slot\.tray-notepad-pinned \{[^}]*\}/)?.[0] || '';
     assert.match(rule, /position: sticky/);
     assert.doesNotMatch(rule, /border-radius/);
+});
+
+test('the phone slot is found wherever it sits, and a tray without one gives null', () => {
+    const ph = slot('phone');
+    assert.equal(trayPhoneSlot(strip([slot('key'), ph, slot('note')])), ph);
+    assert.equal(trayPhoneSlot(strip([ph, slot('key')])), ph);
+    assert.equal(trayPhoneSlot(strip([slot('key'), slot('note')])), null);
+    assert.equal(trayPhoneSlot(strip([])), null);
+    assert.equal(trayPhoneSlot(null), null);
+});
+
+test('the phone pin is wired in after the Notepad and styled as pixel UI', () => {
+    assert.equal(TRAY_PHONE_PIN_CLASS, 'tray-phone-pinned');
+    assert.match(source, /slot === trayNotepadSlot\(container\) \|\| slot === trayPhoneSlot\(container\)/);
+    const css = readFileSync(join(root, 'css/ui-themes.css'), 'utf8');
+    const rule = css.match(/\.inventory-slot\.tray-phone-pinned \{\s*position: sticky;[^}]*\}/)?.[0] || '';
+    assert.match(rule, /position: sticky/);
+    assert.doesNotMatch(rule, /border-radius/);
+    // a sticky slot rests at its own place until the strip scrolls: the pinned ones are drawn first
+    assert.match(css, /#inventory-container > #player-hud-buttons \{ order: -3; \}/);
+    assert.match(css, /\.inventory-slot\.tray-notepad-pinned \{ order: -2; \}/);
+    assert.match(css, /\.inventory-slot\.tray-phone-pinned \{ order: -1; \}/);
+    const back = css.match(/\.tray-overflows > \.inventory-slot\.tray-phone-pinned \{[^}]*\}/)?.[0] || '';
+    assert.match(back, /background-color: var\(--tray-backing\)/);
 });
