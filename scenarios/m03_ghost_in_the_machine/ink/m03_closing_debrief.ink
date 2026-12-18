@@ -337,6 +337,10 @@ Agent HaX: We've got the case, and Sable's name is on the sale. What we don't ha
     - else:
         Agent HaX: One hospital on Danny Foster's survey was sold last night, and we don't know which. We're checking them one at a time.
     }
+- danny_fate == "exposed":
+    Agent HaX: The sale was still open when we pulled you out. Zero Day's gone quiet since. We're treating it as sold.
+- danny_fate == "left":
+    Agent HaX: The sale was still open when we pulled you out. Zero Day's gone quiet since. We're treating it as sold.
 - else:
     { danny_scene_opened:
         Agent HaX: Somewhere on Danny's survey is the next hospital, still on St. Catherine's build. We're checking them one at a time.
@@ -387,6 +391,7 @@ Agent HaX: We've got the case, and Sable's name is on the sale. What we don't ha
         Agent HaX: You held him to it. I won't argue.
     }
     Agent HaX: He'll likely serve time. The deception's real and he's cooperating, so less than he fears.
+    Agent HaX: He'll talk, through a solicitor, in his own time.
     { defended_danny:
         Agent HaX: His solicitor's heard the part of the comms log where you told Sterling what drawing that survey had cost him. She'll use it. It won't change the charge.
     }

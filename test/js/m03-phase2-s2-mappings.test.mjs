@@ -46,8 +46,8 @@ const OLD = { agent_0x99: 67, closing_debrief: 14, terry_mott: 2, victoria_sterl
 // Office-life alignment (Dec 16) appended HaX 83-84 (npc_attacked:ffion_rees: receptionist_attacked and text; wh_staff_upset by day).
 // Friction pass (18 Dec) appended HaX 85 (terry_ordered_out hallway text).
 // Round 3 (18 Dec) appended Terry 14 (player_resumed:terry_mott -> reopen_menu after a reload with a menu open).
-// PX fix batch (18 Dec) appended HaX 86 (M2 office-entry paper-trail text).
-const NEW = { agent_0x99: 21, closing_debrief: 9, terry_mott: 14, victoria_sterling: 2, danny_foster: 1 };
+// PX fix batch (18 Dec) appended HaX 86 (M2 office-entry paper-trail text) and HaX 87-88 (M5 sale still live).
+const NEW = { agent_0x99: 23, closing_debrief: 9, terry_mott: 14, victoria_sterling: 2, danny_foster: 1 };
 
 test('lists grew only at the end by the planned counts', () => {
     for (const [id, n] of Object.entries(OLD)) assert.equal(npcs[id].eventMappings.length, n + NEW[id], id);

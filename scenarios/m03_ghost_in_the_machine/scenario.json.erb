@@ -1678,6 +1678,20 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "globalVars.clone_call_done === true && globalVars.debrief_played !== true",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 1500, "message": "Cabinet, the wall safe, and the drive in her desk. That's the paper trail." }
+            },
+            {
+              "_comment": "M5: after Danny is exposed, the sale is still live. Delay clears the existing exposed text. Appended last.",
+              "eventPattern": "global_variable_changed:danny_fate",
+              "condition": "value === 'exposed' && globalVars.danny_named_sites !== true && globalVars.next_site_sold !== true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 4500, "message": "He's not giving us the list tonight. That sale's still live." }
+            },
+            {
+              "_comment": "M5: same when Danny is left to decide.",
+              "eventPattern": "global_variable_changed:danny_fate",
+              "condition": "value === 'left' && globalVars.danny_named_sites !== true && globalVars.next_site_sold !== true && globalVars.debrief_played !== true",
+              "onceOnly": true,
+              "sendTimedMessage": { "delay": 4500, "message": "He's not giving us the list tonight. That sale's still live." }
             }
           ]
         },
