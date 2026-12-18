@@ -1,0 +1,27 @@
+{
+ "globals": {
+  "insider_identified": true,
+  "insider_confronted": true,
+  "insider_hostile": true,
+  "reeves_stance": "hostile",
+  "night_security_supervisor_ko": true
+ },
+ "steps": [
+  {
+   "note": "r48 (S2-11, S2-14, S2-15): hostile and won. No arrest is set, so the KO branch plays with the stance line."
+  },
+  {
+   "talk": "debrief",
+   "knot": "insider_status"
+  },
+  {
+   "said": [
+    "He chose to fight you, and he lost"
+   ],
+   "notSaid": [
+    "held his wrists out",
+    "one more thing you should know"
+   ]
+  }
+ ]
+}

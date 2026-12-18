@@ -1,0 +1,25 @@
+{
+ "globals": {
+  "ransom_decision_made": true,
+  "ghost_deal_accepted": true,
+  "ghost_keys_used": false,
+  "paid_ransom": true
+ },
+ "steps": [
+  {
+   "note": "r46 (S2-5): exposed, deal accepted but another route ran."
+  },
+  {
+   "talk": "debrief",
+   "knot": "hospital_exposed_path"
+  },
+  {
+   "said": [
+    "The deal never ran"
+   ],
+   "notSaid": [
+    "public example"
+   ]
+  }
+ ]
+}

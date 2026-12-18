@@ -1,0 +1,20 @@
+{
+ "globals": {
+  "ghost_deal_accepted": true,
+  "paid_ransom": true
+ },
+ "steps": [
+  {
+   "note": "r44 (S2-7): the player took Ghost's deal, then paid. Ghost says the deal never ran."
+  },
+  {
+   "talk": "ghost",
+   "knot": "ransom_paid_response"
+  },
+  {
+   "said": [
+    "You took my keys, then paid me anyway"
+   ]
+  }
+ ]
+}
