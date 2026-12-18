@@ -65,5 +65,54 @@ module BreakEscape
       assert_response :success, response.body
       assert_equal true, response.parsed_body['granted']
     end
+
+    # Both sides of one rule on one state: the room is served by the real gated-door NPC route but
+    # not promoted. The §3.6 object-action gate and the helpdesk phone-line check must agree, and
+    # both must open together when the room is earned. Promotion here is the PIN unlock of the
+    # split gated door (the credential branch of the unlock action, which removes the room from
+    # npcRouteRooms); the viaPass sync path needs a server-owned pass global this fixture lacks.
+    test 'a served route room refuses the phone to the object gate and the desk alike until promoted' do
+      data = HS.scenario('phoneLine' => LINE)
+      data['rooms']['lobby']['npcs'] << { 'id' => LINE, 'displayName' => 'Quay line', 'npcType' => 'phone', 'phoneId' => 'quay_phone' }
+      data['rooms']['lobby']['npcs'] << { 'id' => 'len', 'displayName' => 'Len', 'npcType' => 'person', 'position' => { 'x' => 3, 'y' => 3 },
+                                          'eventMappings' => [{ 'eventPattern' => 'len_never_fires', 'unlockDoor' => 'finance_office' }] }
+      data['rooms']['lobby']['objects'] << { 'type' => 'rfid_cloner', 'id' => 'cloner', 'name' => 'RFID cloner' }
+      data['rooms']['desk_room']['doors'] = [{ 'connectedRoom' => 'finance_office', 'direction' => 'north', 'requires' => '4455',
+                                               'gate' => { 'openFor' => ['len'], 'openRadius' => 72, 'playerMayPassIf' => 'courier_ready' } }]
+      data['rooms']['finance_office']['objects'] << { 'id' => 'quay_wall_phone', 'type' => 'phone', 'name' => 'Wall phone',
+                                                      'takeable' => false, 'phoneId' => 'quay_phone', 'npcIds' => [LINE] }
+      build_network_game({ 'unlockedRooms' => [], 'encounteredNPCs' => %w[sam len] }, data)
+      assert @game.gated_route_room?('len', 'finance_office'), 'the fixture door must split'
+
+      post game_path('unlock'), params: { targetType: 'door', targetId: 'finance_office', attempt: 'len', method: 'npc' }, as: :json
+      assert_response :success, response.body
+      assert_equal true, response.parsed_body['routeRoom']
+      @game.reload
+      assert_includes @game.player_state['npcRouteRooms'], 'finance_office'
+      assert_not_includes @game.player_state['unlockedRooms'], 'finance_office'
+
+      object_action = lambda do
+        post game_path('unlock'), params: { targetType: 'object', targetId: 'quay_wall_phone', method: 'unlocked' }, as: :json
+      end
+
+      object_action.call
+      assert_response :forbidden
+      assert_equal 'room_not_reachable', response.parsed_body['reason']
+      ask
+      assert_response :unprocessable_entity
+      assert_equal 'unavailable', response.parsed_body['reason']
+
+      post game_path('unlock'), params: { targetType: 'door', targetId: 'finance_office', attempt: '4455', method: 'pin' }, as: :json
+      assert_response :success, response.body
+      @game.reload
+      assert_includes @game.player_state['unlockedRooms'], 'finance_office'
+      assert_not_includes Array(@game.player_state['npcRouteRooms']), 'finance_office'
+
+      object_action.call
+      assert_response :success, response.body
+      ask
+      assert_response :success, response.body
+      assert_equal true, response.parsed_body['granted']
+    end
   end
 end
