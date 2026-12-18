@@ -955,7 +955,7 @@ export class PhoneChatMinigame extends MinigameScene {
 
             // 4. A minigame (#trigger_minigame, #helpdesk_request) is waiting on this line: stop
             // here, so what follows it is read when the minigame closes (see _openReturnLaunch)
-            if (this._returnLaunchWaiting(result.tags)) break;
+            if (this._returnLaunchWaiting?.(result.tags)) break;
 
             // Otherwise, keep reading the next line
             console.log('📖 Reading next line...');
@@ -1084,7 +1084,7 @@ export class PhoneChatMinigame extends MinigameScene {
 
         // #trigger_minigame / #helpdesk_request: the lines have shown, so open it now. The
         // story rests where it was read to; the reopened call carries on from there.
-        if (this._openReturnLaunch(accumulatedTags)) return;
+        if (this._openReturnLaunch?.(accumulatedTags)) return;
 
         // A ringer call that ends on #exit_conversation before any choice closes now, as on the
         // after-choice path, not through the story-end branch two seconds later (plan 2.5)
@@ -2049,7 +2049,7 @@ export class PhoneChatMinigame extends MinigameScene {
 
             // A minigame is waiting on this line: stop here, so what follows it is read when
             // the minigame closes (see _openReturnLaunch)
-            if (this._returnLaunchWaiting(result.tags)) break;
+            if (this._returnLaunchWaiting?.(result.tags)) break;
         }
 
         if (this.conversation !== conversation) {
@@ -2112,7 +2112,7 @@ export class PhoneChatMinigame extends MinigameScene {
         if (this._startLookup?.(accumulatedTags)) return;
 
         // #trigger_minigame / #helpdesk_request: the lines have shown, so open it now
-        if (this._openReturnLaunch(accumulatedTags)) return;
+        if (this._openReturnLaunch?.(accumulatedTags)) return;
 
         // Check if the story output contains the exit_conversation tag
         const shouldExit = accumulatedTags.some(tag => tag.includes('exit_conversation'));
