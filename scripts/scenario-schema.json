@@ -6369,6 +6369,7 @@
                     "leash": {"type": "boolean", "description": "true limits the chase to chaseRange from the NPC's post (npc-chase-leash.js)."},
                     "chaseRange": {"type": "number", "description": "With leash: how far from its post, in pixels, the NPC chases."},
                     "chaseAcrossRooms": {"type": "boolean", "description": "With leash: the NPC still follows the player out of its room."},
+                    "calmAfterLeashMs": {"type": "number", "exclusiveMinimum": 0, "description": "Opt-in, needs leash: true. Once the player has stayed outside the leash (out of the room, or past chaseRange) this many ms, the hostile NPC turns calm, walks back to its post and emits npc_calmed:<id> (a mapping can bark on it). Off when absent. Leave it off story and boss NPCs (npc-chase-leash.js stepLeashCalm)."},
                     "fightStyle": {"type": "string", "description": "How it fights (fight-styles.js): brawler (default), guarded, slugger or cower."},
                     "poise": {"type": "number", "minimum": 0, "maximum": 200, "description": "Poise damage its melee wind-up can take before it breaks (a jab adds 10, a cross 30). Style default: brawler 25, slugger 30, cower 0. 0 means every hit in the wind-up flinches it. No effect on a guarded NPC, whose wind-up is armoured. Scaled by the fight difficulty."},
                     "staggerMs": {"type": "number", "minimum": 200, "maximum": 2000, "description": "How long a poise break staggers it (default by style: brawler 700, slugger 1000, cower 400, guarded 900)."},
