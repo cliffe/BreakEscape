@@ -2837,7 +2837,7 @@
             "social_media": {
               "decayPerMin": 6,
               "urgentAt": 40,
-              "initial": 52
+              "initial": 48
             },
             "hunger": {
               "decayPerMin": 2,
@@ -2937,6 +2937,13 @@
               "eventPattern": "npc_attacked:ded_l_hargreaves",
               "onceOnly": true,
               "bark": "You think I'm in a cult? I study them! This is a nightmare."
+            },
+            {
+              "_comment": "Cue before her post: npc_left_post fires once per trip when her social_media need sends her from her post to the catalogue PC. Appended last so mapping indices stay stable. The bark system holds it while a chat is open.",
+              "eventPattern": "npc_left_post:ded_l_hargreaves",
+              "condition": "data.targetId === \"lodge_catalogue_pc\"",
+              "cooldown": 60000,
+              "bark": "I'll put tonight's photos up on the catalogue PC."
             }
           ]
         }
