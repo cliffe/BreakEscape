@@ -14,25 +14,21 @@ VAR scene_quiet = false
 
 === start ===
 #speaker:narrator
+// Friction round 2: one sentence a line (the old scene took about ten Skip clicks).
 { victoria_ko:
     // Pass 5 (R1-2): she is unconscious, so say so.
-    Narrator: Sterling is out cold on the conference room floor. You pull the door shut behind you.
-    Narrator: You walk out with the last of the afternoon's visitors. Nobody goes looking for her before the building shuts.
+    Narrator: Sterling is out cold on the conference room floor, and nobody will find her before the building shuts.
 - else:
-    { receptionist_ko:
-        Narrator: Sterling's card is saved in the cloner. You leave by the fire stairs before anyone wonders why the front desk is empty.
-    - else:
-        Narrator: Sterling's card is saved in the cloner. You sign out at the front desk and walk out into the afternoon with the last of the visitors.
-    }
+    Narrator: Sterling's card is saved in the cloner, and you walk out with the last of the visitors.
 }
 { reception_badge_cloned:
-    Narrator: Eleven o'clock that night, you're back. The receptionist's cloned badge opens the staff entrance.
+    Narrator: At eleven that night you're back: the receptionist's cloned badge opens the staff entrance.
 - else:
-    Narrator: Eleven o'clock that night, you're back, in through the staff entrance.
+    Narrator: At eleven that night you're back, in through the staff entrance.
 }
-Narrator: The main hallway is on its night lights. Somewhere to the east, a guard is doing his rounds.
+Narrator: The main hallway is on its night lights, and a guard is doing his rounds to the east.
 { not victoria_ko:
-    Narrator: Sterling has moved her laptop into the conference room tonight. The window there looks over the car park.
+    Narrator: Sterling has moved her laptop into the conference room, the one with the window over the car park.
 }
 ~ scene_quiet = true
 #exit_conversation
