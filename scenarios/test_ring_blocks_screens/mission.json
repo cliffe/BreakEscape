@@ -1,6 +1,6 @@
 {
   "display_name": "Test: Ring held behind title and brief",
-  "description": "Test of a scripted phone ring that must wait behind the title screen and the Mission Brief. The caller rings 3 seconds after the game loads; the ring window (20 s) must not run down while either screen is up. Nothing to solve.",
+  "description": "Test of a scripted phone ring that must wait behind the title screen and the Mission Brief. The caller rings 3 seconds after the game loads. The Mission Brief opens at once (an unanswered ring no longer holds it back), so the ring starts under the brief; the ring window (20 s) must not run down while either screen is up. Hold the title or the brief for 40 s, then continue. Nothing to solve.",
   "difficulty_level": 1,
   "collection": "test_scenarios",
   "estimated_duration_minutes": 2,
