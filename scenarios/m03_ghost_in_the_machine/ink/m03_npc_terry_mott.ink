@@ -47,6 +47,7 @@ VAR lie_caught = false
 // a plain last warning, not the police; and the way past him is said once, as narration.
 VAR grace_given = false
 VAR next_step_said = false
+VAR threat_heard = false // set once he has said "I won't be asking" / "I'm not talking"; second_warning owns the break
 // Round 3/4 (blind m03 leg 3, M1; R1 M3): which of his two last-chance menus is on screen
 // ("confront" = the police one, "trespass" = run past / attack), "none" when none. It is a synced
 // scenario GLOBAL, written with #set_global on the line before the menu (a delta, one short string,
@@ -175,10 +176,15 @@ VAR terry_menu_pending = "none" // Synced scenario global
 #speaker:npc
 #display:guard-suspicious
 Narrator: The torch finds you again. His hand stays off the radio. This time.
-Terry Mott: Back again. I'll say it plain, once. Nobody gets through this wing tonight unless I've a reason to let them, or a reason not to look.
-Terry Mott: Next time, I ring it in.
+{ threat_heard:
+    Terry Mott: I said I wouldn't ask again. I'm asking once. #delivery: tight and controlled, low and flat, a tired man holding his temper; the last words slow and clipped Every word clearly enunciated, his South London accent and age kept.
+- else:
+    Terry Mott: Back again. #delivery: tight and controlled, low and flat, a tired man holding his temper Every word clearly enunciated, his South London accent and age kept.
+}
+Terry Mott: Nobody gets through this wing tonight unless I've a reason to let them, or a reason not to look. #delivery: tight and controlled, low and flat, measured and quiet, a last warning Every word clearly enunciated, his South London accent and age kept.
+Terry Mott: Next time, I ring it in. #delivery: cold and final, flat and low, no shouting, each word measured Every word clearly enunciated, his South London accent and age kept.
 * [Alright. I'm going.]
-    Terry Mott: Good. Out you go.
+    Terry Mott: Good. Out you go. #delivery: curt and grudging, low and clipped, relieved but not showing it Every word clearly enunciated, his South London accent and age kept.
     -> next_step_note ->
     ~ idle_quiet = true
     #exit_conversation
@@ -289,6 +295,7 @@ Terry Mott: Next time, I ring it in.
     Terry Mott: Then you've taken the scenic route. Through the executive wing.
     // D5-18: the player said they're leaving, so it ends here.
     Terry Mott: Back the way you came. And if I see you in here again, I won't be asking.
+    ~ threat_heard = true
     -> next_step_note ->
     ~ ordered_out = true
     ~ idle_quiet = true
@@ -722,6 +729,7 @@ Terry Mott: I'm giving you one chance. Leave now, or I'm calling the police. #de
 * [Alright, I'm going.]
     Terry Mott: Good. Off you go. I see you in here again, I'm not talking. #delivery: curt and still angry, grudging on Good, then a hard warning with clipped, aggressive edges Every word clearly enunciated, his South London accent and age kept.
     Narrator: He steps aside, torch on you, and waits for you to go. #set_global:terry_ordered_out:true
+    ~ threat_heard = true
     ~ terry_menu_pending = "none"
     #set_global:terry_menu_pending:none
     -> next_step_note ->

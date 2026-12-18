@@ -1541,7 +1541,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "A car's pulled up at the front, engine running. I think she's about to leave. You've got eight minutes. Get to the conference room."
+                "message": "A car's pulled up at the front, engine running. She's about to leave. You've got eight minutes. Get to the conference room."
               }
             },
             {
@@ -1550,7 +1550,7 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "condition": "value === true",
               "onceOnly": true,
               "actions": [
-                { "type": "hint", "tone": "warning", "title": "STERLING GONE", "message": "Her car has pulled out. The interview and the deal have gone with her." }
+                { "type": "hint", "tone": "warning", "title": "STERLING GONE", "message": "Her car has pulled out." }
               ],
               "sendTimedMessage": {
                 "delay": 1500,
@@ -1663,14 +1663,14 @@ operational_log_content = "ZERO DAY TRANSACTION LOG (recovered from the training
               "eventPattern": "room_entered:main_hallway",
               "condition": "globalVars.terry_ordered_out === true && globalVars.guard_knocked_out !== true && globalVars.guard_attacking !== true && globalVars.debrief_played !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1200, "message": "Good, you're out of his torch. He's given you one more chance. Get him on your side, or stay out of his light." }
+              "sendTimedMessage": { "delay": 1200, "message": "Good, you're clear of him. He's given you one more chance." }
             },
             {
               "_comment": "Round 2 (blind m03 leg 2, m3), appended last: the fourth flag landed after Sterling was already alerted, so her clock starts now (arm 2). Arm 1 (alert after the flags) is announced by the car text above, which now names the eight minutes; the two are disjoint on who came last. Delay 7 s clears the distcc flag text (4 s). Phone text, not voiced.",
               "eventPattern": "global_variable_changed:night_confrontation_ready",
               "condition": "value === true && globalVars.sterling_alerted === true && globalVars.victoria_fate === '' && globalVars.debrief_played !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 7000, "message": "That's all four. And her car's out front with the engine running: she's leaving in eight minutes. Get to the conference room." }
+              "sendTimedMessage": { "delay": 7000, "message": "That's all four. And her car's out front with the engine running, and she's leaving in eight minutes. Get to the conference room." }
             }
           ]
         },

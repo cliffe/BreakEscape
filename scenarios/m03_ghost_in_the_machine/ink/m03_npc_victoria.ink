@@ -251,7 +251,7 @@ Victoria Sterling: What matters is who knows first, and who pays them for knowin
 // player took and after a rebuff. Low influence gets her curt answer below.
 // Post-fix M1: the label says what it does (as Ffion's "Lean in and let the cloner read her badge"
 // does), so the one way to the clone is never an unmarked pick among the topics.
-+ {not rfid_clone_started} [Step to the whiteboard and let the cloner read her card.]
++ {not rfid_clone_started} [Step to the whiteboard and let the cloner read her badge.]
     -> clone_rfid_opportunity
 + {rfid_clone_started && not rfid_clone_complete && not read_dropped} [Keep her talking about the lab]
     -> clone_rfid_distraction
@@ -279,7 +279,7 @@ Victoria Sterling: What matters is who knows first, and who pays them for knowin
     }
     // Post-fix M1: leaving before the read is allowed, but the player is told what is left.
     { not rfid_clone_started and not victoria_card_cloned:
-        Narrator: Her card isn't in the cloner yet. To copy it, come back and step up to the whiteboard.
+        Narrator: Her badge isn't in the cloner yet. To copy it, come back and step up to the whiteboard.
     }
     ~ idle_quiet = true
     #exit_conversation
@@ -531,7 +531,7 @@ Victoria Sterling: The lab's the easy part. The money is in knowing who'll pay, 
     ~ victoria_influence = victoria_influence + 5
     # influence_increased
     -> clone_check_2
-* [Who typically buys from {ffion_said_zero_day:Zero Day|your training side}?]
+* [Who typically buys from {ffion_said_zero_day:Zero Day|you}?]
     ~ victoria_suspicious = victoria_suspicious + 5
     Victoria Sterling: People who'd rather I didn't say. That's most of what they're paying for.
     -> clone_check_2

@@ -293,7 +293,7 @@ Agent HaX: We've got the case, and Sable's name is on the sale. What we don't ha
         Agent HaX: Our people checked your decode of the Architect's directive against the drive. Command has been working from it since first thing.
     - else:
         // Round 3 (blind m03 leg 3, m1): the player did not decode it, so HQ did.
-        Agent HaX: You didn't get to decode the Architect's directive, so our people did, from the drive you found. Command has been working from it since first thing.
+        Agent HaX: Our people decoded the Architect's directive from the drive you found. Command has been working from it since first thing.
     }
 - else:
     // Pass 5 (R1-3): neutral, so it reads true for a player who never saw the drive.
