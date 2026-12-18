@@ -285,10 +285,15 @@ Agent HaX: We've got the case, and Sable's name is on the sale. What we don't ha
 // Architect revelation menu are cut. A6's phone line has already given the gist to every
 // player who found the drive; the decode is the puzzle's payoff. ND-15: one line for decoders.
 { usb_seen or lore_directive_found:
-    { directive_decoded and not directive_guessed:
+    {
+    - directive_decoded and not directive_guessed:
         Agent HaX: You've read the Architect's directive. Command has been working from your copy since first thing.
+    - directive_decoded:
+        // Round 3 (m1): a decode that needed guesses; HQ checked it against the drive.
+        Agent HaX: Our people checked your decode of the Architect's directive against the drive. Command has been working from it since first thing.
     - else:
-        Agent HaX: Our people read the Architect's directive off your drive. Command has been working from it since first thing.
+        // Round 3 (blind m03 leg 3, m1): the player did not decode it, so HQ did.
+        Agent HaX: Our people decoded the Architect's directive from the drive you found. Command has been working from it since first thing.
     }
 - else:
     // Pass 5 (R1-3): neutral, so it reads true for a player who never saw the drive.
