@@ -1,0 +1,6 @@
+{
+  "display_name": "Test: combat hint after a declined tutorial",
+  "description": "Engine check: a player who declined the tutorial gets a one-off 'Press F or right-click to punch.' on the first tap or E on a hostile NPC. Not shown after the tutorial, or twice.",
+  "difficulty_level": 1,
+  "collection": "testing"
+}

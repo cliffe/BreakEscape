@@ -189,6 +189,20 @@ export function blockedDamage(damage, scale) {
   return Math.max(1, Math.round(damage * s));
 }
 
+/**
+ * What a player's block takes from one hit: the damage that gets through and the raw damage the strain gain uses.
+ * `chip` is the NPC's opt-in hostile.blockChip, a cap in HP on what a blocked hit lets through. Without it (undefined,
+ * not a positive number) the result is exactly blockedDamage(damage, scale) and the raw hit, as before. With it, the
+ * strain reads the hit whose normal chip would equal the cap, so a bigger attackDamage punishes a masher
+ * without shortening a careful blocker's guard.
+ */
+export function blockedHit(damage, scale, chip) {
+  const through = blockedDamage(damage, scale);
+  if (!(typeof chip === 'number' && chip > 0) || !(through > chip)) return { through, strainRaw: damage };
+  const s = typeof scale === 'number' && scale >= 0 ? scale : 1;
+  return { through: chip, strainRaw: s > 0 ? Math.min(damage, chip / s) : damage };
+}
+
 const FACING_DEGREES = {
   'right': 0, 'down-right': 45, 'down': 90, 'down-left': 135,
   'left': 180, 'up-left': 225, 'up': 270, 'up-right': 315

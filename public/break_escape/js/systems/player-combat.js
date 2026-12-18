@@ -1157,7 +1157,7 @@ export class PlayerCombat {
     // Check if NPC is now KO (after damage)
     const isKO = window.npcHostileSystem && window.npcHostileSystem.isNPCKO(npcId);
     // A hit that took a boss across a phase threshold (read once; never on a KO). It takes the flash mode below, so the
-    // boss is not shoved or flinched as the beat starts, and the swing the crossing called off cannot stagger it
+    // boss is not shoved or flinched as the beat starts (a committed swing is not called off; it resolves and the beat follows it)
     const crossed = !isKO && (window.npcHostileSystem.takeCrossing?.(npcId) || 0) > 0;
 
     // A crossing hit that also breaks the guard takes this branch and returns: the guard-break stagger and hit animation play at the
@@ -1244,11 +1244,14 @@ export class PlayerCombat {
     const push = () => {
       if (!npcSprite || isGone(npcSprite) || !window.player) return;
       const kb = punchKnockbackFor(window.gameScenario);
+      // Push away from the NPC's reach point (sprite y + _reachDy, 0 for 80 px sprites), as the landing in npc-combat.js does:
+      // the source y is shifted by the same amount, so the push direction is reach point minus player.
+      const srcY = window.player.y - (npcSprite._reachDy || 0);
       if (mode === 'break') {
         const strength = Math.min(kb ? kb.strength : 120, 120); // a short push
-        applyKnockback(npcSprite, window.player.x, window.player.y, strength, kb ? kb.duration : 250);
-      } else if (kb) applyKnockback(npcSprite, window.player.x, window.player.y, kb.strength, kb.duration);
-      else applyKnockback(npcSprite, window.player.x, window.player.y);
+        applyKnockback(npcSprite, window.player.x, srcY, strength, kb ? kb.duration : 250);
+      } else if (kb) applyKnockback(npcSprite, window.player.x, srcY, kb.strength, kb.duration);
+      else applyKnockback(npcSprite, window.player.x, srcY);
     };
     const pushes = !!npcSprite && !isKO && mode !== 'flash';
     if (npcSprite && !isKO) {

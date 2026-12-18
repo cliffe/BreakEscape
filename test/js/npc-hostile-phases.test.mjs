@@ -21,7 +21,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const { NPCCombat } = await import(engineModuleUrl('systems/npc-combat.js', { stubs }));
 const hostileMod = await import(engineModuleUrl('systems/npc-hostile.js', { stubs: { 'systems/npc-sprites.js': STUB_NPC_SPRITES } }));
 const { COMBAT_CONFIG } = await import(engineModuleUrl('config/combat-config.js'));
-const { resolveWorkingHostile } = await import(engineModuleUrl('systems/hostile-phases.js'));
+const { blockedHit } = await import(engineModuleUrl('systems/fight-styles.js'));
+const { resolveWorkingHostile } =await import(engineModuleUrl('systems/hostile-phases.js'));
 const realDateNow = Date.now;
 const T0 = 10000;
 
@@ -195,18 +196,213 @@ test('the resolver returns the identical object for the same phase and dial, a n
   assert.equal(beh.config.hostile, resolveWorkingHostile(beh.config.hostileBase, { phase: 2, dial: 'standard' }));
 });
 
-test('a crossing calls off a running melee wind-up: it never lands and opens no punish window', () => {
+test('a crossing leaves a committed melee wind-up alone: no cancel, the beat waits until the swing resolves (R7c)', () => {
   const { id } = setup();
-  const landed = [];
   combat.attacks.set(id, { phase: 'windup', startedAt: scene.time.now });
   combat.npcAttacking.add(id);
   assert.ok(combat.attackRecord(id));
   sys.damageNPC(id, 35);
-  assert.equal(combat.attackRecord(id), null);
-  assert.equal(combat.npcAttacking.has(id), false);
-  assert.equal(combat.punishEnd.has(id), false);
-  scene.tick(3000);
-  assert.deepEqual(landed, []);
+  assert.ok(combat.attackRecord(id), 'the swing is still open');
+  assert.equal(combat.npcAttacking.has(id), true);
+  assert.equal(combat.outcomesFor(id).cancelledByPhase, 0);
+  assert.equal(combat.inPhaseBeat(id), false, 'no beat yet');
+  assert.equal(combat.beatPending.has(id), true);
+  combat.cancelAttack(id, 'range'); // the swing ends
+  assert.equal(combat.inPhaseBeat(id), true, 'the beat starts at resolution');
+  assert.equal(combat.beatPending.has(id), false);
+});
+
+// R7c: a crossing no longer cancels a committed melee swing. Real performAttack, real timers, a fake sprite that can finish its swing.
+function armSwing(opts) {
+  const s = setup(opts);
+  const listeners = [];
+  const played = [];
+  s.sprite.play = (k) => played.push(k);
+  s.sprite.once = (ev, fn) => { if (ev === 'animationcomplete') listeners.push(fn); };
+  s.sprite.off = (ev, fn) => { const i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1); };
+  s.sprite.scene = scene;
+  window.player = { x: 110, y: 100, lastDirection: 'left', body: null };
+  const dmg = [];
+  window.playerHealth = { damage: (a) => dmg.push(a), isKO: () => false, getHP: () => 100, getMaxHP: () => 100 };
+  window.playerCombat = {};
+  window.rooms = {};
+  const finishSwing = () => { const key = played[played.length - 1]; [...listeners].forEach((fn) => fn({ key })); };
+  const untilSwing = () => { for (let i = 0; i < 80 && !combat.isInSwing(s.id); i++) scene.tick(50); };
+  return { ...s, dmg, finishSwing, untilSwing };
+}
+
+test('R7c: a crossing mid-windup keeps the swing; it lands with the old numbers; the beat starts at the landing', () => {
+  const { id, st, sprite, dmg, finishSwing, untilSwing } = armSwing();
+  assert.equal(st.attackDamage, 10);
+  combat.performAttack(id, sprite, st);
+  assert.equal(combat.isInWindup(id), true);
+  sys.damageNPC(id, 35);                 // phase 2: attackDamage 12
+  assert.equal(st.attackDamage, 12);
+  assert.deepEqual(phaseEv(), [`npc_phase:${id}`, `npc_phase:${id}:2`], 'the phase change shows at once');
+  assert.equal(hostileMod.phaseEvents().filter((e) => e.npcId === id).length >= 1, true);
+  assert.ok(combat.attackRecord(id), 'the windup is not cancelled');
+  assert.equal(combat.outcomesFor(id).cancelledByPhase, 0);
+  assert.equal(combat.inPhaseBeat(id), false, 'the beat waits for the swing');
+  untilSwing();
+  assert.equal(combat.isInSwing(id), true);
+  assert.equal(combat.inPhaseBeat(id), false);
+  finishSwing();
+  assert.deepEqual(dmg, [10], 'the committed swing used the stats it started with');
+  assert.equal(combat.outcomesFor(id).landed, 1);
+  assert.equal(combat.outcomesFor(id).cancelledByPhase, 0);
+  assert.equal(combat.inPhaseBeat(id), true, 'the beat starts when the swing resolves');
+  assert.equal(combat.beatFrom.get(id), scene.time.now);
+  assert.equal(combat.beatUntil.get(id) - combat.beatFrom.get(id), COMBAT_CONFIG.npc.phaseBeatMs);
+  // the next swing uses the new phase's numbers
+  scene.tick(COMBAT_CONFIG.npc.phaseBeatMs + 10);
+  combat.performAttack(id, sprite, st);
+  untilSwing();
+  finishSwing();
+  assert.deepEqual(dmg, [10, 12]);
+});
+
+test('R7c: a crossing mid-swing keeps the swing too', () => {
+  const { id, st, sprite, dmg, finishSwing, untilSwing } = armSwing();
+  combat.performAttack(id, sprite, st);
+  untilSwing();
+  assert.equal(combat.isInSwing(id), true);
+  sys.damageNPC(id, 35);
+  assert.equal(combat.isInSwing(id), true, 'the swing carries on');
+  assert.equal(combat.inPhaseBeat(id), false);
+  finishSwing();
+  assert.deepEqual(dmg, [10]);
+  assert.equal(combat.inPhaseBeat(id), true);
+});
+
+test('R7c: two phases crossed during one windup give one beat and both phase entries', () => {
+  const { id, st, sprite, dmg, finishSwing, untilSwing } = armSwing();
+  combat.performAttack(id, sprite, st);
+  sys.damageNPC(id, 35);                 // phase 2
+  sys.damageNPC(id, 35);                 // 30 HP: phase 3
+  assert.equal(st.phase, 3);
+  assert.deepEqual(hostileMod.phaseEvents().filter((e) => e.npcId === id).map((e) => e.phase), [2, 3]);
+  assert.equal(combat.beatPending.size, 1);
+  untilSwing();
+  finishSwing();
+  assert.deepEqual(dmg, [10]);
+  assert.equal(combat.beatUntil.get(id) - combat.beatFrom.get(id), COMBAT_CONFIG.npc.phaseBeatMs, 'one beat, not two');
+  assert.equal(combat.beatPending.size, 0);
+});
+
+test('R7c: a swing that ends by a miss or a cancel still starts the deferred beat', () => {
+  for (const reason of ['hit', 'poise', 'guardBreak', 'ui', 'grace', 'timeout', 'range', 'wall', 'phase']) {
+    const { id, st, sprite } = armSwing();
+    combat.performAttack(id, sprite, st);
+    sys.damageNPC(id, 35);
+    assert.equal(combat.beatPending.has(id), true, reason);
+    combat.cancelAttack(id, reason);
+    const staggers = reason === 'poise' || reason === 'guardBreak';
+    if (staggers) combat.stagger(id, 700); // the engine staggers right after the cancel (poiseHit, guard break)
+    if (staggers) {
+      // R7c R1 M1: the earned stagger comes first; the beat starts when it ends
+      assert.equal(combat.staggeredUntil.get(id), scene.time.now + 700, reason);
+      assert.equal(combat.beatFrom.get(id), combat.staggeredUntil.get(id), `${reason}: the beat starts after the stagger`);
+      assert.equal(combat.inPhaseBeat(id), false, `${reason}: no beat inside the stagger`);
+      scene.tick(700);
+    }
+    assert.equal(combat.inPhaseBeat(id), true, `${reason}: the beat starts`);
+    assert.equal(combat.beatPending.has(id), false, reason);
+  }
+});
+
+test('R7c R1 M1: a poise break on a deferred swing staggers first, the beat starts at the end of the stagger', () => {
+  const { id, st, sprite } = armSwing({ base: bossBase({ fightStyle: 'brawler' }) }); // a style with poise (guarded is armoured)
+  combat.performAttack(id, sprite, st);
+  sys.damageNPC(id, 35);
+  assert.equal(combat.beatPending.has(id), true);
+  let broken = 'none';
+  for (let i = 0; i < 20 && broken !== 'broken'; i++) broken = combat.poiseHit(id, 'cross');
+  assert.equal(broken, 'broken');
+  const until = combat.staggeredUntil.get(id);
+  assert.ok(until > scene.time.now);
+  assert.equal(combat.beatFrom.get(id), until, 'the beat follows the stagger');
+  assert.equal(combat.beatUntil.get(id), until + COMBAT_CONFIG.npc.phaseBeatMs);
+  assert.equal(combat.inPhaseBeat(id), false, 'the stagger is not eaten by the beat');
+});
+
+test('R7c R1 M1: a parry on a deferred swing: the beat follows the parry stagger and the riposte is open', () => {
+  const { id, st, sprite, untilSwing, finishSwing, dmg } = armSwing();
+  window.playerCombat = { consumeParry: () => true, playHitAnimation() {}, isBlocking: false };
+  combat.performAttack(id, sprite, st);
+  sys.damageNPC(id, 35);
+  untilSwing();
+  finishSwing();
+  assert.equal(combat.outcomesFor(id).parried, 1);
+  assert.deepEqual(dmg, [], 'a parry takes no damage');
+  const until = combat.staggeredUntil.get(id);
+  assert.equal(until, scene.time.now + COMBAT_CONFIG.block.parryStaggerMs);
+  assert.equal(combat.beatFrom.get(id), until, 'the beat starts when the parry stagger ends');
+  assert.equal(combat.inPhaseBeat(id), false, 'player-combat gives the riposte only outside the beat');
+  assert.equal(combat.takeRiposte(id), true, 'the riposte is open');
+  scene.tick(COMBAT_CONFIG.block.parryStaggerMs);
+  assert.equal(combat.inPhaseBeat(id), true, 'the beat runs after the stagger');
+});
+
+test('R7c R1 m5: a blocked deferred swing chips from the damage it started with, then the beat starts', () => {
+  const { id, st, sprite, untilSwing, finishSwing, dmg } = armSwing();
+  window.playerCombat = { consumeParry: () => false, playHitAnimation() {}, isBlocking: true, addStrain() {}, showBlockedHit() {} };
+  const startDamage = st.attackDamage;
+  combat.performAttack(id, sprite, st);
+  sys.damageNPC(id, 35);                 // phase 2: more damage
+  assert.ok(st.attackDamage > startDamage);
+  untilSwing();
+  finishSwing();
+  assert.equal(combat.outcomesFor(id).blocked, 1);
+  const chip = combat.hostileConfigFor(id)?.blockChip;
+  assert.deepEqual(dmg, [blockedHit(startDamage, COMBAT_CONFIG.block.damageScale, chip).through]);
+  assert.equal(combat.inPhaseBeat(id), true, 'the beat starts when the blocked swing resolves');
+  assert.equal(combat.beatFrom.get(id), scene.time.now);
+});
+
+test('R7c: a crossing with no attack starts the beat at once, as before', () => {
+  const { id } = setup();
+  sys.damageNPC(id, 35);
+  assert.equal(combat.inPhaseBeat(id), true);
+  assert.equal(combat.beatPending.size, 0);
+  assert.equal(combat.beatFrom.get(id), scene.time.now);
+});
+
+test('R7c: a KO or a dormant boss drops the pending beat and never starts one', () => {
+  // KO'd during the deferred windup
+  let a = armSwing();
+  combat.performAttack(a.id, a.sprite, a.st);
+  sys.damageNPC(a.id, 35);
+  assert.equal(combat.beatPending.has(a.id), true);
+  sys.damageNPC(a.id, 500);              // KO
+  assert.equal(a.st.isKO, true);
+  scene.tick(5000);
+  assert.equal(combat.beatPending.has(a.id), false);
+  assert.equal(combat.inPhaseBeat(a.id), false);
+  assert.equal(combat.beatUntil.has(a.id), false);
+  // a KO cancel on its own
+  a = armSwing();
+  combat.performAttack(a.id, a.sprite, a.st);
+  sys.damageNPC(a.id, 35);
+  combat.cancelAttack(a.id, 'ko');
+  assert.equal(combat.beatPending.has(a.id), false);
+  assert.equal(combat.inPhaseBeat(a.id), false);
+  // goes dormant (calm) mid-swing
+  a = armSwing();
+  combat.performAttack(a.id, a.sprite, a.st);
+  sys.damageNPC(a.id, 35);
+  sys.setNPCHostile(a.id, false);
+  assert.equal(combat.beatPending.has(a.id), false);
+  scene.tick(5000);
+  assert.equal(combat.inPhaseBeat(a.id), false);
+  assert.equal(combat.beatUntil.has(a.id), false);
+  // not hostile at the moment the swing resolves: no beat even if the flag was somehow left
+  a = armSwing();
+  combat.performAttack(a.id, a.sprite, a.st);
+  sys.damageNPC(a.id, 35);
+  a.st.isHostile = false;
+  combat.cancelAttack(a.id, 'range');
+  assert.equal(combat.inPhaseBeat(a.id), false);
+  assert.equal(combat.beatPending.has(a.id), false);
 });
 
 test('a crossing calls off a ring wind-up and restarts its cooldown', () => {

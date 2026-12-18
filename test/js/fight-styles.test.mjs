@@ -150,8 +150,9 @@ test('wiring: NPC combat uses the style and the player block', () => {
     const kbBlock = pc.match(/const push = \(\) => \{([\s\S]*?)\n    \};/);
     assert.ok(kbBlock, 'the push is one closure, started only when pushes is true');
     assert.match(kbBlock[1], /punchKnockbackFor\(window\.gameScenario\)/);
-    assert.match(kbBlock[1], /applyKnockback\(npcSprite, window\.player\.x, window\.player\.y, kb\.strength, kb\.duration\)/);
-    assert.match(kbBlock[1], /else applyKnockback\(npcSprite, window\.player\.x, window\.player\.y\)/);
+    assert.match(kbBlock[1], /applyKnockback\(npcSprite, window\.player\.x, srcY, kb\.strength, kb\.duration\)/);
+    assert.match(kbBlock[1], /else applyKnockback\(npcSprite, window\.player\.x, srcY\)/);
+    assert.match(kbBlock[1], /const srcY = window\.player\.y - \(npcSprite\._reachDy \|\| 0\)/, 'the push comes from the reach point');
     assert.equal(pc.match(/applyKnockback\(npcSprite/g).length, 3, 'no applyKnockback on the punch path outside the push closure (break, configured, default)');
 });
 
