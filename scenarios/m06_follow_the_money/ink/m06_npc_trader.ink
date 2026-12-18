@@ -255,11 +255,11 @@ Dani Okonkwo: Irina and Satoshi do compliance.
 // The tag sits on the line that carries the substance (the wallets), so the task
 // counts as soon as it is heard, however the chat is closed afterwards.
 
-Dani Okonkwo: Between us? Some of it's weird. Big round sums going in late at night. Same wallets, like clockwork. #delivery: lowering his voice
+Dani Okonkwo: Between us? Some of it's weird. The same few wallets, like clockwork, always after dark. #delivery: lowering his voice
 
 Dani Okonkwo: I put the wallet names in the daily report. It's on the desk. A few have got "ENTROPY" right there in the address. #complete_task:question_the_trader
 
-Dani Okonkwo: Flagged it to Irina. She said she's on it.
+Dani Okonkwo: I put holds on the big ones over the summer. They came back released inside a day, every time, on Irina's override. So I stopped putting holds on them.
 
 Dani Okonkwo: Honestly? I just want to keep my job and not think about it too hard.
 

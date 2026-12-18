@@ -1,0 +1,43 @@
+{
+ "globals": {
+  "insider_evidence_partial": true
+ },
+ "steps": [
+  {
+   "note": "r53 (S2-19): accuse and push. The chat closes. On the next talk (after a page reload) she is cold and answers business only."
+  },
+  {
+   "talk": "kim",
+   "knot": "accuse_kim",
+   "picks": [
+    "Guilt is a very good cover"
+   ]
+  },
+  {
+   "said": [
+    "From now on you get what the job needs from me",
+    "[end]"
+   ]
+  },
+  {
+   "expect": {
+    "accused_wrong_suspect": true
+   }
+  },
+  {
+   "talk": "kim",
+   "knot": "returning",
+   "reload": "page"
+  },
+  {
+   "said": [
+    "Ask what you need and go."
+   ],
+   "notSaid": [
+    "Was it you?",
+    "Tell me about Gary Whitlock",
+    "Anything odd on nights"
+   ]
+  }
+ ]
+}

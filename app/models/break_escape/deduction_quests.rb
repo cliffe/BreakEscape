@@ -49,7 +49,7 @@ module BreakEscape
       when 'unlocked' then Array(player_state['unlockedObjects']).include?(id)
       when 'held' then deduction_holds_item?(id)
       when 'log_read' then Array(player_state['logsRead']).include?(id) # written by slice 2; read defensively
-      when 'feed_fact' then served_feed_fact_ids.include?(id.delete_prefix('se_intel_'))
+      when 'feed_fact' then feed_fact_read?(id) # ticks on the read (grantFact), not on the NPC's own serve
       when 'talked' then global_true?(id)
       else false
       end

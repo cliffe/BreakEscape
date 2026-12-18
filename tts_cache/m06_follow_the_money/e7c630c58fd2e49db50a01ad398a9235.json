@@ -1,0 +1,13 @@
+{
+  "key": "e7c630c58fd2e49db50a01ad398a9235",
+  "npc": "irina_volkova",
+  "text": "I did believe it. Every line of that mixer was a promise to someone who needed hiding. He kept the promise and sold the hiding.",
+  "voice": "Kore",
+  "style": "Brilliant academic cryptographer, mid-thirties, Moscow-educated and ten years in British academia, guarded and precise. Speak with a consistent light Russian accent in fluent English throughout — do not shift to any other accent. Low-to-mid pitch; measured pace. Dry and tightly controlled.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m06_follow_the_money",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T13:49:35Z"
+}

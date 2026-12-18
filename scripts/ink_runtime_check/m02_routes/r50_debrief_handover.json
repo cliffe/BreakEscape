@@ -1,0 +1,25 @@
+{
+ "globals": {
+  "insider_identified": true,
+  "insider_confronted": true,
+  "reeves_stance": "handover",
+  "insider_asset_arrested": true
+ },
+ "steps": [
+  {
+   "note": "r50 (S2-17): handover stance gets its own line, not the quiet one."
+  },
+  {
+   "talk": "debrief",
+   "knot": "insider_status"
+  },
+  {
+   "said": [
+    "You handed him straight to us"
+   ],
+   "notSaid": [
+    "held his wrists out"
+   ]
+  }
+ ]
+}

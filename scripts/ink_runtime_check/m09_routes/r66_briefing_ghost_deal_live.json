@@ -1,0 +1,9 @@
+{
+"imports": { "m02_completed": true, "m02_ghost_deal_accepted": true, "m02_ghost_keys_used": true },
+"steps": [
+{ "note": "R66 (S2): m02 deal accepted and the keys used. The deal is live, so the wall names it." },
+{ "talk": "briefing", "picks": ["Before I answer", "Walk me through the wall"] },
+{ "said": ["You made a deal with Ghost to get the hospital back. Ghost walked."],
+  "notSaid": ["the board kept its secret"] }
+]
+}
