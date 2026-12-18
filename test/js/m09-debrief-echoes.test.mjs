@@ -68,15 +68,12 @@ test('old_coyote: the two-line cap holds', () => {
     const alone = run('the_archive', { old_coyote_told: true });
     assert.ok(alone.includes(TOLD));
     assert.equal(spoken(alone).length, 2);
-    // Sorensen + Noor fill the cap: told is dropped, as the KO line is.
-    for (const v of [{ old_coyote_told: true, sorensen_fate: 'talked' }, { old_coyote_ko: true, sorensen_fate: 'talked' },
-        { old_coyote_told: true, legacy_files_saved: true }]) {
+    // Sorensen talked + legacy saved fill the cap (Noor sits outside it): told and KO drop.
+    for (const v of [{ old_coyote_told: true, sorensen_fate: 'talked', legacy_files_saved: true },
+        { old_coyote_ko: true, sorensen_fate: 'talked', legacy_files_saved: true }]) {
         const l = run('the_archive', v);
-        assert.ok(!l.includes(TOLD) && !l.includes(KO), JSON.stringify(v));
-        assert.equal(spoken(l).length, 2);
+        assert.ok(!l.includes(TOLD) && !l.includes(KO) && !l.includes(ORDER), JSON.stringify(v));
     }
-    const orderCap = run('the_archive', { old_coyote_ko: true, sorensen_fate: 'talked' });
-    assert.ok(!orderCap.includes(ORDER) && !orderCap.includes(KO), 'order line yields to the cap');
 });
 
 test('hatch bins: letters and derek_file arms, outside the cap', () => {
