@@ -9,5 +9,13 @@
   "scenario": "m10_full_disclosure",
   "source": "generate",
   "generated": "2026-12-18",
-  "recorded_at": "2026-12-18T15:22:22Z"
+  "recorded_at": "2026-12-18T15:22:22Z",
+  "voice_fx": {
+    "preset": "entropy-comms",
+    "recipe": "entropy-comms-b-2026-11-24",
+    "clean": "clean/62482c506d72572c0a97244405c60641.mp3",
+    "clean_md5": "d2d5906fb86e91eb429211fdd4bfd9be",
+    "baked_md5": "c80c05ad2a260e1ba559a8eaf9b7d450",
+    "baked": "2026-12-18"
+  }
 }
