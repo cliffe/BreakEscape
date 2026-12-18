@@ -2799,15 +2799,16 @@ rec_maps << call_map("global_variable_changed:cage_opened", "value === true && #
     }
   },
 
-<%# Carry-over (CONTRACT §5.2; FA §3.1, §22): 46 imports (43, plus m08's
-    accused_vector, accused_phantom and named_on_evidence at alignment R1 m9) and eight
+<%# Carry-over (CONTRACT §5.2; FA §3.1, §22): 47 imports (43, plus m08's
+    accused_vector, accused_phantom and named_on_evidence at alignment R1 m9, plus
+    m02 ghost_keys_used at S2: a Ghost deal counts only if the keys were used) and eight
     `completed`, read-only, all through m09_carryover_vars.ink. The default
     branch of every import is the never-played canon. %>
   "importGlobals": [
 <% imports = [
   ['m01_first_contact', 'final_choice', '""'], ['m01_first_contact', 'maya_ko', 'false'], ['m01_first_contact', 'kevin_ko', 'false'], ['m01_first_contact', 'sarah_ko', 'false'],
   ['m02_ransomed_trust', 'gary_protected', 'false'], ['m02_ransomed_trust', 'insider_asset_arrested', 'false'], ['m02_ransomed_trust', 'reeves_fate', '""'],
-  ['m02_ransomed_trust', 'patient_assaulted', 'false'], ['m02_ransomed_trust', 'exposed_hospital', 'false'], ['m02_ransomed_trust', 'ghost_deal_accepted', 'false'], ['m02_ransomed_trust', 'paid_ransom', 'false'],
+  ['m02_ransomed_trust', 'patient_assaulted', 'false'], ['m02_ransomed_trust', 'exposed_hospital', 'false'], ['m02_ransomed_trust', 'ghost_deal_accepted', 'false'], ['m02_ransomed_trust', 'ghost_keys_used', 'false'], ['m02_ransomed_trust', 'paid_ransom', 'false'],
   ['m03_ghost_in_the_machine', 'victoria_fate', '""'], ['m03_ghost_in_the_machine', 'danny_fate', '""'], ['m03_ghost_in_the_machine', 'danny_ko', 'false'], ['m03_ghost_in_the_machine', 'directive_decoded', 'false'],
   ['m04_critical_failure', 'crew_lost', 'false'], ['m04_critical_failure', 'disclosure_choice', '""'], ['m04_critical_failure', 'voltage_captured', 'false'], ['m04_critical_failure', 'lore_safehouse_address_found', 'false'],
   ['m05_insider_trading', 'recruiter_deal_accepted', 'false'], ['m05_insider_trading', 'recruiter_deal_confessed', 'false'], ['m05_insider_trading', 'found_pipeline_list', 'false'], ['m05_insider_trading', 'torres_turned', 'false'], ['m05_insider_trading', 'final_choice', '""'],
