@@ -1584,7 +1584,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:bed2_crisis_over",
               "condition": "value === true && !globalVars.ransom_decision_made && !globalVars.ghost_key_material_obtained",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4000, "message": "Back to the server room. If Ghost's key drive is still in the lockbox, take it. Then the Recovery Console." }
+              "sendTimedMessage": { "delay": 4000, "skipIfGlobal": "ransom_decision_made", "message": "Back to the server room. If Ghost's key drive is still in the lockbox, take it. Then the Recovery Console." }
             },
             {
               "_comment": "S7a 2.3.9: a bedside save leaves Ghost on the ward network, so Estates bring the lights back by hand (timer ward3_lights_estates). After a port-17 cut the lights came back at once and this stays silent.",
