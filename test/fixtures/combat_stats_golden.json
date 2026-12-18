@@ -7343,6 +7343,13 @@
     "test_rf_mender"
    ]
   },
+  "test_ring_blocks_screens": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "caller"
+   ]
+  },
   "test_room_preload": {
    "fightDifficulty": "standard",
    "hostile": {
