@@ -2,8 +2,8 @@ VAR helpdesk_it_desk_result = ""
 VAR reset_done = false
 
 === start ===
-IT desk. Ring back when you have the details.
--> END
+IT desk. How can I help?
+-> desk
 
 === ring_call ===
 IT desk. How can I help?
