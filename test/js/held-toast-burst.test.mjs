@@ -65,7 +65,7 @@ test('fix 6 R3: reopening an unlocked item drops a held unlock reaction, and onl
     assert.equal(dropHeldUnlockFeedback(other, null), 0, 'no item id: no drop');
     // unlock-system.js asks for it whenever it sees an item that is already unlocked
     const src = readFileSync(join(js, 'systems/unlock-system.js'), 'utf8');
-    assert.equal(src.split('window.dropHeldUnlockFeedback?.(lockItemId(lockable))').length - 1, 4, 'both already-unlocked branches of handleUnlock, plus the two container opening paths of unlockTarget (fix 10)');
+    assert.equal(src.split('window.dropHeldUnlockFeedback?.(lockItemId(lockable))').length - 1, 5, 'both already-unlocked branches of handleUnlock, plus the two container opening paths of unlockTarget (fix 10), plus the log terminal opening after a swipe');
 });
 
 test('fix 8 R1: every unlock toast of every kind is tagged, so a reopen drops it', () => {
