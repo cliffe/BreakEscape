@@ -1,0 +1,13 @@
+{
+  "key": "335f62acae39b84aabd04a71e9a941d7",
+  "npc": "narrator",
+  "text": "Sterling's office is the locked door on the north wall, and it's on his round. To get in, he has to be looking the other way, or on your side.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T10:12:23Z"
+}

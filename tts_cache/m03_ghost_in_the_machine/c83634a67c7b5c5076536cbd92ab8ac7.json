@@ -1,0 +1,13 @@
+{
+  "key": "c83634a67c7b5c5076536cbd92ab8ac7",
+  "npc": "narrator",
+  "text": "The torch finds you again. His hand stays off the radio. This time.",
+  "voice": "Algenib",
+  "style": "Cinematic noir detective voice over narrator.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "m03_ghost_in_the_machine",
+  "source": "generate",
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T10:11:58Z"
+}
