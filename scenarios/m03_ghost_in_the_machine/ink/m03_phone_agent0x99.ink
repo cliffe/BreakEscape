@@ -95,9 +95,13 @@ VAR hint_sterling_night_given = false
 VAR hint_danny_given = false
 VAR hint_guard_given = false
 VAR hint_safe_given = false
+VAR hint_safe_detail_given = false
 VAR hint_clone_given = false
 VAR hint_guard_hostile_given = false
 VAR cloner_explained = false
+VAR copy_said = false
+VAR extract_offered = false
+VAR sable_named = false
 // M13: status lines once per state. Reset when that state changes.
 VAR said_conference = false
 VAR said_office_unread = false
@@ -156,7 +160,7 @@ VAR said_guard_unseen = false
     -> hint_guard_hostile
 + {(guard_detection_count > 0 or guard_challenged) and not guard_attacking and not guard_knocked_out and not guard_told_safetynet and not guard_bribed and not hint_guard_given} [The guard keeps stopping me. How do I get past him?]
     -> hint_guard
-+ {clone_call_done and whiteboard_seen and not catalogue_seen and not hint_safe_given} [I can't get the server room wall safe open.]
++ {clone_call_done and whiteboard_seen and not catalogue_seen and not hint_safe_detail_given} [I can't get the server room wall safe open.]
     -> hint_safe
 + {clone_read_dropped and not victoria_card_cloned and not clone_call_done and not hint_clone_given} [Sterling stepped away and the read dropped.]
     -> hint_clone
@@ -175,7 +179,10 @@ VAR said_guard_unseen = false
 + [Where do I stand?]
     -> report_progress
 + [Nothing right now]
-    Copy. Go carefully, {player_name()}.
+    { not copy_said:
+        ~ copy_said = true
+        Copy. Go carefully.
+    }
     #exit_conversation
     -> DONE
 
@@ -304,9 +311,14 @@ He goes down if you fight him, but it goes on the record and it ends any claim t
 
 === hint_safe ===
 #speaker:agent_0x99
-~ hint_safe_given = true
-The code isn't on the board. The board says Sable re-coded the safe and mailed the night team the new one.
-So it's on her office machine, an unsent message saved as raw source. Decode it at the CyberChef workstation for the four digits.
+{ not hint_safe_given:
+    ~ hint_safe_given = true
+    Decode the whiteboard first. It says where the new code went.
+- else:
+    ~ hint_safe_detail_given = true
+    The code isn't on the board. The board says Sable re-coded the safe and saved the new one, never sent.
+    So it's on her office machine, a message saved but never sent, as raw source. Decode it at the CyberChef workstation.
+}
 + [I'll look]
     -> hub
 
@@ -350,9 +362,6 @@ Get caught at it and he won't argue. He'll come for you.
 ~ hint_password_given = true
 People never change the default. That IT slip on her monitor tells you the format.
 The founding year's on the plaque in reception. Put the two together.
-{whiteboard_seen or clone_call_done:
-    The wall safe's a different code. She mails it to the night team from her office. Check what's sitting on her machine unsent.
-}
 + [I'll look]
     -> hub
 
@@ -408,7 +417,7 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
     { reception_badge_cloned or receptionist_ko:
         You've got the staff badge. Conference room next: Sterling's card, at the whiteboard.
     - else:
-        Still the afternoon. Get through the conference reader to reach Sterling. Stuck on the reader? Ask me how to clone a card.
+        Still the afternoon. Get through the conference reader to reach Sterling.{ not cloner_explained: Stuck on the reader? Ask me how to clone a card.}
     }
     -> report_end
 }
@@ -447,7 +456,7 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
 }
 // A12: a thorough player hears the paper-trail nudge first; the others hear it after the flags.
 { player_approach == "cautious" and not (draft_seen or roster_seen or usb_seen) and not said_office_unread:
-    Sterling's office is still unread, if you want her paper as well as her servers.
+    Sterling's office hasn't been searched yet, if you want her paper as well as her servers.
     ~ said_office_unread = true
 }
 { flag_scan_submitted and flag_ftp_submitted and flag_http_submitted:
@@ -463,7 +472,7 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
     That drive's still unread. The CyberChef workstation's in the server room.
 }
 { player_approach != "cautious" and not (draft_seen or roster_seen or usb_seen) and not said_office_unread:
-    Sterling's office is still unread, if you want her paper as well as her servers.
+    Sterling's office hasn't been searched yet, if you want her paper as well as her servers.
     ~ said_office_unread = true
 }
 { guard_knocked_out:
@@ -499,7 +508,8 @@ distcc is the one that matters -- that's where the operational logs sit. Submit 
 === report_end ===
 + [Thanks.]
     Good. Back to it.
-    -> hub
+    #exit_conversation
+    -> DONE
 
 === on_victoria_computer_accessed ===
 #speaker:agent_0x99
@@ -530,9 +540,9 @@ Client roster, transaction records, anything to the Architect.
 }
 There it is. The ProFTPD backdoor, line item on invoice ZDS-2024-0847. Twenty-five thousand, part of a package to Ghost.
 And a line under it: "Target Selection Consultation", ten thousand. They chose the hospital for Ghost.
-Target line: St. Catherine's Regional. Sable's sign-off on the approval.
+Target line: St. Catherine's Regional. Sable's sign-off on the approval.{ not sable_named: That's Sterling's name on their side.}
 St. Catherine's had the buyer's invoice. Now we have the seller's ledger, and a case with a name.
-I'm sending the ledger to Command tonight. The Architect signed off this sale too.
+I'm sending the ledger to Command tonight. Sable's approval cites A.
 -> m2_revelation_choices
 
 // Pass 3c: choices live in text-free knots. When the phone reopens with changed
@@ -655,7 +665,6 @@ Base64 first, then whatever's under it. Message me when it reads.
 ~ relay_card_sent = true
 Well. That's one way to end a job interview.
 Her card came off when she went down. Pick it up.
-There's a spare in your kit anyway. Nightshade had a sniffer on the conference reader and caught her keys when she badged in.
 Either card opens the server room tonight.
 // Pass 5 (R1-1): say what to do next, not only what's in the kit.
 // Pass 2 blind fixes: say that the hallway ends the day (testers didn't know).
@@ -688,10 +697,11 @@ Sending the copy again. Check your kit.
 === extract_call ===
 // lint: call-knot
 #speaker:agent_0x99
-{ extract_choices > 0:
+{ extract_offered:
     Still in there. That search team's getting restless.
 - else:
-    Last look. Once you're out, the search team has that building.
+    ~ extract_offered = true
+    Good. Walk out when you're ready. The team's outside.
 }
 { not catalogue_seen:
     The server room safe's still shut, for one.
@@ -700,10 +710,12 @@ Sending the copy again. Check your kit.
 
 === extract_choices ===
 // lint: call-knot
-+ [Bring me in.]
-    Good. The team's outside. Say the word and I'll bring you in.
++ {sterling_gone} [On my way. #ending_check]
     #complete_task:call_in_after_sweep
-    -> extract_confirm
+    -> extract_go_escaped
++ {not sterling_gone} [On my way. #ending_check]
+    #complete_task:call_in_after_sweep
+    -> extract_go
 + [Not yet. I'm still looking.]
     { sterling_gone:
         Go on, then. The evidence isn't going anywhere.
@@ -712,13 +724,6 @@ Sending the copy again. Check your kit.
     }
     #exit_conversation
     -> DONE
-
-=== extract_confirm ===
-// lint: call-knot
-+ {sterling_gone} [On my way. #ending_check]
-    -> extract_go_escaped
-+ {not sterling_gone} [On my way. #ending_check]
-    -> extract_go
 
 === extract_go ===
 // lint: call-knot
@@ -736,6 +741,6 @@ Leave her to us.
 #set_global:victoria_choice_made:true
 #skip_task:victoria_choice_made
 ~ victoria_choice_made = true
-She won't get far. We've got enough to charge her.
+She's in the wind. We've got enough to charge her.
 #exit_conversation
 -> DONE

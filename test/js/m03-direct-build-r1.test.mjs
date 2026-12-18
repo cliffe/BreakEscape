@@ -290,7 +290,7 @@ test('A18: the new global is declared and the new mapping is last on her list', 
 
 // ---- A12: the paper-trail nudge comes before or after the flags report by approach, never both.
 const REPORT = { clone_call_done: true, night_confrontation_ready: false };
-const NUDGE = "Sterling's office is still unread";
+const NUDGE = "Sterling's office hasn't been searched yet";
 const NOTHING = 'Nothing in from their network yet';
 test('A12: cautious hears the paper nudge first, once', () => {
     const t = run('m03_phone_agent0x99.json', { ...REPORT, player_approach: 'cautious' }, 'report_progress').text;
@@ -311,7 +311,7 @@ test('A13: the KO line says the card came off, and does not say she is wearing i
     const t = run('m03_phone_agent0x99.json', {}, 'on_victoria_ko_card').text;
     assert.ok(t.includes('Her card came off when she went down. Pick it up.'));
     assert.ok(!/wearing|clone it while/.test(t));
-    assert.ok(t.includes('There\'s a spare in your kit'));
+    assert.ok(!t.includes('There\'s a spare in your kit'));
 });
 test('R3 m1: the directive labels test the timing only the decoded text gives', () => {
     const hidden = run('m03_phone_agent0x99.json', {}, 'directive_answer_choices');

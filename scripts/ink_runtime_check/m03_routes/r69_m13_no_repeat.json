@@ -9,6 +9,6 @@
 {"talk": "phone", "reload": true, "knot": "report_progress", "picks": ["Thanks"]},
 {"said": ["Sterling's in the conference room"]},
 {"talk": "phone", "reload": true, "knot": "report_progress", "picks": ["Thanks"]},
-{"notSaid": ["Sterling's in the conference room", "office is still unread", "hasn't clocked you yet"]},
+{"notSaid": ["Sterling's in the conference room", "hasn't been searched yet", "hasn't clocked you yet"]},
 {"maxRun": 9}
 ]}
