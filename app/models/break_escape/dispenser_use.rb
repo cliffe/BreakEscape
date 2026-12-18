@@ -28,7 +28,7 @@ module BreakEscape
       # try committed) can show it. It is the server's own minted item: no secrets in it.
       return dispense_answer(:ok, success: false, held: true, kind: kind, item: held.deep_dup, message: HELD_MESSAGES[kind]) if held
 
-      item = BreakEscape::Dispensers.item_for(kind)
+      item = BreakEscape::Dispensers.item_for(kind, lure: BreakEscape::Dispensers.lure_for(scenario_data, dispenser_id))
       add_inventory_item!(item)
       dispense_answer(:ok, success: true, kind: kind, added: [item], removed: [])
     end

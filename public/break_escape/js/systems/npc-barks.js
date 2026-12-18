@@ -775,11 +775,26 @@ export default class NPCBarkSystem {
       icon.setAttribute('aria-hidden', 'true');
       el.appendChild(icon);
       el.appendChild(textSpan);
+      // Open control (E6): the toast body takes no pointer events, so a tap on the room under
+      // it reaches the room; opening the thread is this small button's job
+      const openBtn = document.createElement('button');
+      openBtn.className = 'npc-bark-open';
+      openBtn.textContent = 'Open';
+      openBtn.setAttribute('aria-label', 'Open the thread');
+      openBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        el.click();   // the toast's own open handler (set below)
+      });
+      openBtn.addEventListener('mouseenter', () => this._pauseAutoClose(el));
+      openBtn.addEventListener('mouseleave', () => this._resumeAutoClose(el));
+      el.appendChild(openBtn);
       // Dismiss (x) button
       const dismissBtn = document.createElement('button');
       dismissBtn.className = 'npc-bark-dismiss';
       dismissBtn.textContent = '×';
       dismissBtn.setAttribute('aria-label', 'Dismiss');
+      dismissBtn.addEventListener('mouseenter', () => this._pauseAutoClose(el));
+      dismissBtn.addEventListener('mouseleave', () => this._resumeAutoClose(el));
       dismissBtn.addEventListener('click', e => {
         e.stopPropagation();
         this._removeBark(el);

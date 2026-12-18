@@ -1183,7 +1183,9 @@ export class NPCCombat {
 
     // Knockback
     if (window.player) {
-      applyKnockback(window.player, npcSprite.x, npcSprite.y);
+      // Push from the NPC's reach centre (the point the swing, the cover test and the facing all use), not the raw
+      // sprite centre: a tall NPC's centre sits above its feet, so a player between the two was pushed into it.
+      applyKnockback(window.player, npcSprite.x, npcSprite.y + (npcSprite._reachDy || 0));
     }
 
     // Screen effects

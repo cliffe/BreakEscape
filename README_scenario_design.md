@@ -1541,6 +1541,16 @@ Warnings: the room holds NPCs (opening it records them as met). Things to know w
 
 Demo and proof table: `scenarios/test_needs_open_room`. How it works: `docs/achitechture/NPC_NEEDS_SYSTEM.md` 5.11.
 
+### Who takes the dropped food (`lure` on a fridge)
+
+Food from a fridge (cake or pizza) is a droppable magnet. By default every hungry NPC in the room sees it, others hear by word of mouth, and whoever arrives first eats, so the player cannot tell who will come. To make it predictable, set the opt-in field on the fridge object:
+
+```json
+{ "type": "undercounter_fridge", "id": "bar_fridge", "lure": "nearest" }
+```
+
+With `"lure": "nearest"` the server stamps `magnet.lure` on the food it gives (`Dispensers.item_for`, `Dispensers.lure_for`, `lib/break_escape/dispensers.rb`). When that food is dropped, the NPCs in the drop's room that it would tempt are put in order of distance from the drop. The nearest is served first, the next after it has started eating, and so on until the servings run out (the usual two). Others still see the food but wait. Word of mouth is skipped, so an NPC in another room learns of it only by walking into the room. If someone ahead never comes, the order lifts after 45 seconds of needs clock (`LURE_HOLD_MS`) and the open scramble resumes. An NPC who is full, has left the room, or is KO'd, hostile or hidden does not hold the order, and an urgent NPC behind a nearer one waits for its turn instead of parking. The order is client only and not saved: after a reload the dropped copy keeps `affordance.magnet.lure`, so word of mouth stays off, but the order is lost and whoever sees the food goes at once. Any other value, or no field, changes nothing. Every serve emits `magnet_serving:<food id>` with `npcId`, `magnetId` and `left`, and `lure` (`"nearest"`) only for lured food, so a mapping can name who ate and use `data.lure === 'nearest'` to ignore food that was not lured. A `lure` value that is not `"nearest"` gets a validator warning. Tests: `test/js/npc-magnet.test.mjs`, `test/js/npc-news.test.mjs`, `test/unit/break_escape/dispensers_test.rb`, `test/controllers/break_escape/dispense_test.rb`.
+
 ### Away timing and the return warning (`awayTiming`, `npc_return_warning`, `overMinigame`)
 
 An NPC with a need source in another room leaves its post to use it. To make the absence a window the player can plan around, give the NPC:

@@ -210,6 +210,21 @@ test('an empty office: no announce; the knower tells whoever comes within range 
     assert.deepEqual(o.told(), [['tom', 'grace']]);
 });
 
+test('lure nearest: no word of mouth at all, while the same setup without the field tells (unchanged)', () => {
+    const people = () => ({ grace: { rec: { needs: calm() } }, tom: { pos: at(3), rec: { needs: calm() } } });
+    const plain = office(people());
+    plain.know('grace');
+    plain.ticks(2);
+    assert.deepEqual(plain.told(), [['tom', 'grace']]);
+    const lured = office(people(), { objects: [cake({}, { lure: 'nearest' })] });
+    lured.know('grace');
+    lured.ticks(20);
+    assert.deepEqual(lured.told(), []);
+    assert.equal(lured.evs('announced').length, 0);
+    assert.equal(lured.spoken.length, 0);
+    assert.equal(lured.knows('tom'), false);
+});
+
 test('a knower away from its own room, or busy on a job, does not tell until it is back', () => {
     const o = office({ grace: { room: 'lounge', rec: { needs: calm() } }, tom: { pos: at(2), room: 'lounge', rec: { needs: calm() } } });
     o.know('grace');

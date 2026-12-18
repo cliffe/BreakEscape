@@ -635,7 +635,7 @@ test('wiring: scene registered, texture and screen glow set, API call shape, sch
     assert.match(read('systems/lighting.js'), /\|log_filter_terminal\|ops_log_terminal\|/);
     const schemas = JSON.parse(readFileSync(join(here, '../../scripts/minigame-data-schemas.json'), 'utf8'));
     assert.deepEqual(schemas.ops_log_terminal.required, ['logSource']);
-    assert.deepEqual(schemas.ops_log_terminal.optional, ['anomaly', 'flagActionLabel', 'flagCue', 'instructionText', 'flagActions', 'completionActions', 'burnOnWrongFlag', 'burnMessage']);
+    assert.deepEqual(schemas.ops_log_terminal.optional, ['anomaly', 'flagActionLabel', 'flagCue', 'instructionText', 'flagActions', 'completionActions', 'burnOnWrongFlag', 'burnMessage', 'flaggedNote']);
     assert.equal(schemas.ops_log_terminal.optional.includes('title'), false, 'the title is the source\'s, from the server (m12)');
     assert.deepEqual(schemas.log_filter_terminal, {
         required: ['logEntries'],
@@ -763,6 +763,25 @@ test('flag: a right pick marks that row, runs flagActions then completionActions
     assert.equal(flagNote(m).textContent, 'FLAGGED');
     assert.deepEqual([set.length, done.length], [1, 1], 'nothing runs twice');
     unhook();
+});
+
+test('flag: flaggedNote replaces the FLAGGED note (text only); blank, non-string or over-long falls back', async () => {
+    for (const [data, want] of [
+        [{ flaggedNote: 'Logged. That print opened the door early.' }, 'Logged. That print opened the door early.'],
+        [{ flaggedNote: '<b>x</b>' }, '<b>x</b>'],
+        [{}, 'FLAGGED'],
+        [{ flaggedNote: '   ' }, 'FLAGGED'],
+        [{ flaggedNote: 42 }, 'FLAGGED'],
+        [{ flaggedNote: 'x'.repeat(161) }, 'FLAGGED']
+    ]) {
+        hooks();
+        const m = await openFlaggable({ data });
+        pick(m, 1);
+        const n = flagNote(m);
+        assert.equal(n.textContent, want);
+        assert.equal(n.innerHTMLSets.length, 0, 'set through textContent, never innerHTML');
+        unhook();
+    }
 });
 
 test('flag: reopened with the done global set (a reload), the row shows flagged and no control is offered', async () => {

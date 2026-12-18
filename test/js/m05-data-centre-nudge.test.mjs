@@ -111,6 +111,7 @@ test('reload does not resend a fired nudge or lose a pending one', { skip }, () 
 
 test('flip: standard text fires, then patricia_ko turns true, re-entry gives exactly one KO text', { skip }, () => {
     const mgr = fresh();
+    mgr.phoneTextGapMs = 0; // text pacing (E6) has its own tests; here only which nudge fires
     const enter = () => {
         for (const x of [std, ko]) {
             mgr._handleEventMapping('hax', 'room_entered:data_center', mgr._buildMappingConfig(x.m, x.i), {});
