@@ -1,13 +1,13 @@
 {
-  "key": "abd80fe072fdc35185a4f804e91d1fa6",
+  "key": "7792df259f369319f0b7253bc205c2ec",
   "npc": "briefing_cutscene",
-  "text": "Bring me a name I can say in court.",
+  "text": "The plane leaves in ninety minutes. The team follows tonight. Bring me a name I can say in court.",
   "voice": "Charon",
   "style": "SAFETYNET's director. Consistent British Received Pronunciation accent throughout -- do not shift to any other accent. Low, deliberate, unhurried. Tonight he can finally prove what he has suspected for months, and he will not say the name until he can; under the control is grief for two agents he sent.",
   "language": "en-GB",
   "model": "gemini-3.8-flash-tts",
   "scenario": "m09_digital_archaeology",
   "source": "generate",
-  "generated": "2026-11-17",
-  "recorded_at": "2026-11-17T10:20:05Z"
+  "generated": "2026-12-18",
+  "recorded_at": "2026-12-18T03:34:55Z"
 }

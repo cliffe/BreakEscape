@@ -1729,7 +1729,7 @@ torres_journal_excerpt = "Met the Recruiter again. Debt relief plus a standing r
             { "eventPattern": "npc_attacked:dr_halloran", "onceOnly": true, "setGlobal": { "qdc_staff_struck": true } },
             { "eventPattern": "global_variable_changed:qdc_staff_upset", "condition": "value === true", "onceOnly": true, "setGlobal": { "qdc_staff_struck": true } },
             { "eventPattern": "global_variable_changed:qdc_staff_struck", "condition": "value === true", "onceOnly": true,
-              "sendTimedMessage": { "delay": 2500, "message": "Leave QDC's staff alone. They've done nothing to you." } },
+              "sendTimedMessage": { "delay": 2500, "message": "Leave QDC's staff alone. They've done nothing to you. Walk out of the room and they'll stop swinging." } },
 <%# W walkthrough finding 3: reading the leaflet ticks the task on its own; the pair above still adds the 'same hand' text when the journal is also read. Appended last (index rule). %>
             { "eventPattern": "global_variable_changed:found_pamphlet", "condition": "value === true", "onceOnly": true, "completeTask": "find_entropy_pamphlet" }
           ]
