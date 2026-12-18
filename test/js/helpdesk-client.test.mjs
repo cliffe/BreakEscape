@@ -52,6 +52,20 @@ for (const [name, want] of [
     });
 }
 
+test('a refusal that burns the desk mirrors the server globals; a refusal without them writes only the result', async () => {
+    const globals = [];
+    const refuse = (body) => async () => { throw Object.assign(new Error('x'), { status: 422, body }); };
+    H.reset();
+    H.configure({ request: refuse({ reason: 'refused', triesLeft: 0, globals: { it_desk_burned: true } }),
+                  emit() {}, setGlobal: (n, v) => globals.push({ n, v }), onGranted() {} });
+    assert.equal((await H.send(ask)).result, 'refused');
+    assert.deepEqual(globals, [{ n: 'helpdesk_it_desk_result', v: 'refused' }, { n: 'it_desk_burned', v: true }]);
+    globals.length = 0;
+    H.configure({ request: refuse({ reason: 'refused', triesLeft: 1 }), emit() {}, setGlobal: (n, v) => globals.push({ n, v }) });
+    await H.send(ask);
+    assert.deepEqual(globals, [{ n: 'helpdesk_it_desk_result', v: 'refused' }]);
+});
+
 test('a network failure and an unreadable answer are errors', async () => {
     H.reset();
     H.configure({ request: async () => { throw new Error('down'); }, emit() {}, setGlobal() {} });

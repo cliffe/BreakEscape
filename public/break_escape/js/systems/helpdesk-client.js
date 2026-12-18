@@ -136,13 +136,14 @@ export async function send({ deskId, username, what, answers, pcId } = {}) {
         emit('helpdesk_answered', detail);
         emit(`helpdesk_answered:${deskId}`, detail);
     }
-    if (result === 'granted') {
-        // A reset can open a found mailbox: the server already holds these globals, the browser mirrors them.
-        if (body && body.globals && typeof body.globals === 'object') {
-            for (const [name, value] of Object.entries(body.globals)) {
-                try { setGlobal(name, value); } catch (e) { console.warn('[helpdesk-client] global not written', e); }
-            }
+    // A reset can open a found mailbox, and a refusal that uses up the tries can burn the desk
+    // (onFailGlobal): the server already holds these globals, the browser mirrors them.
+    if ((result === 'granted' || result === 'refused') && body && body.globals && typeof body.globals === 'object') {
+        for (const [name, value] of Object.entries(body.globals)) {
+            try { setGlobal(name, value); } catch (e) { console.warn('[helpdesk-client] global not written', e); }
         }
+    }
+    if (result === 'granted') {
         try { (cfg.onGranted || defaultOnGranted)(body); } catch (e) { console.warn('[helpdesk-client] onGranted threw', e); }
     }
     return { result, body };

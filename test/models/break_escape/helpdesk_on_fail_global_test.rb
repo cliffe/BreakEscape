@@ -86,7 +86,7 @@ module BreakEscape
       assert_equal [:unprocessable_entity, { reason: 'unavailable' }], ask(RIGHT_SAM).values_at(:status, :body)
       travel_to T0 + (HelpdeskModel::DESK_STOP_SECONDS * 3)
       assert_equal [:unprocessable_entity, { reason: 'unavailable' }], ask(RIGHT_SAM).values_at(:status, :body)
-      assert_nil @game.account_resets_view['sam']
+      assert_not @game.account_reset?('sam', 'password')
     end
 
     test 'the field is a server-owned global' do
@@ -112,7 +112,7 @@ module BreakEscape
       @game.merge_global_variables!(BURN => false)
       res = ask(RIGHT_SAM)
       assert_equal 'unavailable', res[:body][:reason]
-      assert_nil @game.account_resets_view['sam']
+      assert_not @game.account_reset?('sam', 'password')
     end
   end
 end
