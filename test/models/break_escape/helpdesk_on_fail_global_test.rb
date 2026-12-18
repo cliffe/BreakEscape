@@ -70,6 +70,24 @@ module BreakEscape
       assert_not burned?
     end
 
+    test 'an unavailable or unknown-desk answer never uses a try or burns; only wrong answers do' do
+      tries = -> { @game.send(:helpdesk_tries_view).values.sum { |e| e['n'].to_i } }
+      3.times do
+        # a reset this desk does not offer, and a desk that does not exist: refused before any try is judged
+        assert_equal 'unavailable', @game.request_helpdesk!('it_desk', 'sokafor', 'email', WRONG, nil)[:body][:reason]
+        assert_equal 'not_found', @game.request_helpdesk!('no_such_desk', 'sokafor', 'password', WRONG, nil)[:body][:reason]
+      end
+      assert_equal 0, tries.call
+      assert_not burned?
+
+      # a desk already burned answers unavailable and its count stays where it was
+      2.times { ask(WRONG) }
+      assert burned?
+      before = tries.call
+      3.times { assert_equal 'unavailable', ask(WRONG)[:body][:reason] }
+      assert_equal before, tries.call
+    end
+
     test 'a desk with no onFailGlobal is unchanged when its tries run out' do
       game = build(with_field: false)
       2.times { ask(WRONG, game: game) }
