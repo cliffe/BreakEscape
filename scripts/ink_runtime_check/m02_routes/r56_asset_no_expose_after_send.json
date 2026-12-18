@@ -1,0 +1,8 @@
+{
+ "globals": { "exposed_hospital": true },
+ "steps": [
+  { "note": "r56 (S5-18): once the relay has sent, Reeves's stance choice no longer offers going public." },
+  { "talk": "asset", "knot": "confrontation_choice" },
+  { "said": ["What happens now is your call"], "notSaid": ["You go public"] }
+ ]
+}
