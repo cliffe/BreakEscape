@@ -13,6 +13,6 @@
 {"set":{"exec_wing_entered":true,"exec_office_entered":true,"flag_scan_submitted":true,"flag_ftp_submitted":true,"flag_http_submitted":true,"flag_distcc_submitted":true}},
 {"talk":"danny","picks":["SAFETYNET. I'm investigating","This isn't my call","only one that'll hold"]},
 {"set":{"night_confrontation_ready":true}},
-{"talk":"victoria","picks":["need to talk","read your approvals","story you tell","Go. I've got"]},
+{"talk":"victoria","picks":["need to talk","read your approvals","story you tell","Let her walk"]},
 {"talk":"debrief","picks":["She goes dark","We have the sectors","So that drive","He'll come in","When do we go at"]}
 ]}

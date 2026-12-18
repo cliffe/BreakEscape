@@ -466,7 +466,7 @@ test('R3 m3: closed before the ring, then tried the reader: the not-ringing vari
 test('M5: the recruit line does not leak Danny\'s statement and follows the new label', () => {
     const t = run('m03_npc_victoria.json', { danny_fate: 'protected', usb_seen: true }, 'confrontation_recruit').text;
     assert.ok(!/statement|sealed/.test(t));
-    assert.ok(t.includes("You know about Phase 2, so you have the what."));
+    assert.ok(t.includes("You've read the directive, so you know it's weeks. I know which week, and where."));
 });
 
 // ---- M8: the night task does not name Danny; the induction sheet carries the job id.
