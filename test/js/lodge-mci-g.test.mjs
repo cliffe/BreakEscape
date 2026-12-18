@@ -135,13 +135,18 @@ test('one catch never moves an NPC more than one stage: -35 to Cold (-55), a -70
     assert.equal(inf(c, 'ded_l_wrona'), -39, 'Friendly stops at the last Cool value');
 });
 
-test('Wrona: standing at his post when he comes back costs nothing, a seen pick still does (owner, 18 Dec)', () => {
+test('Wrona: standing at his post when he comes back costs nothing; a pick open there, or a pick started in view, still does (owner, 18 Dec)', () => {
     const t = setup();
-    t.dispatcher.emit('npc_caught_at_post:ded_l_wrona', { npcId: 'ded_l_wrona' });
-    assert.equal(inf(t, 'ded_l_wrona'), 0, 'the post catch is disabled in place');
+    t.dispatcher.emit('npc_caught_at_post:ded_l_wrona', { npcId: 'ded_l_wrona', playerDistance: 4, inMinigame: false });
+    assert.equal(inf(t, 'ded_l_wrona'), 0, 'proximity alone no longer costs');
     assert.ok(!t.g.ded_l_wrona_caught_n, 'no catch counted');
     t.dispatcher.emit('lockpick_used_in_view', { npcId: 'ded_l_wrona', lockable: {} });
     assert.equal(inf(t, 'ded_l_wrona'), -20, 'the pick catch is untouched');
+    const m = setup();
+    m.dispatcher.emit('npc_caught_at_post:ded_l_wrona', { npcId: 'ded_l_wrona', playerDistance: 4, inMinigame: true });
+    assert.equal(inf(m, 'ded_l_wrona'), -20, 'a pick open on his bag as he returns costs -20');
+    m.dispatcher.emit('npc_caught_at_post:ded_l_wrona', { npcId: 'ded_l_wrona', inMinigame: true });
+    assert.equal(inf(m, 'ded_l_wrona'), -20, 'inside the 60 s window a repeat moves nothing');
     const o = setup();
     o.dispatcher.emit('npc_caught_at_post:ded_l_oduya', { npcId: 'ded_l_oduya' });
     assert.equal(inf(o, 'ded_l_oduya'), -20, 'the other four keep their post catch');
