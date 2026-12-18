@@ -112,9 +112,9 @@ test('Irina: the three appeals read differently and each gets its own reply', ()
   runTo(s);
   const labels = texts(s);
   assert.ok(labels.some((t) => /answer for it later/.test(t)));
-  assert.ok(labels.some((t) => /only story left to tell/.test(t)));
+  assert.ok(labels.some((t) => /in custody/.test(t)));
   const replies = [];
-  for (const re of [/believed in the privacy/, /answer for it later/, /only story left to tell/]) {
+  for (const re of [/built it believing/, /answer for it later/, /in custody/]) {
     const t = story('m06_npc_irina_volkova.json');
     t.variablesState.satoshi_confronted = true;
     t.variablesState.assets_decided = true;
