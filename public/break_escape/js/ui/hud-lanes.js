@@ -840,6 +840,18 @@ function placeRingLayer(doc, win, lanes, measure, timerBox = null) {
   const layer = doc.getElementById('phone-ring-layer');
   if (!layer) return null;
   const clear = () => { for (const k of ['top', 'left', 'transform']) if (layer.style[k]) layer.style[k] = ''; };
+  // A ringing banner (not the hold or waiting pill) steps aside while any panel or minigame is open.
+  // The ringer owns the call: the ringtone and the nudges run on, and the next pass after the panel
+  // closes shows the banner again only if the ringer still has it in the layer (an answered,
+  // declined or missed call took it out of the layer, so nothing comes back).
+  const call = layer.querySelector('.incoming-call');
+  const ringing = !!call && !call.classList.contains('incoming-call-hold');
+  if (ringing && panelOpenIn(doc, win)) {
+    clear();
+    layer.style.display = 'none';
+    return null;
+  }
+  if (layer.style.display) layer.style.display = '';
   // Only a banner over a minigame needs placing; the tutorial step panel has its own spot (CSS)
   if (!shownRect(layer.querySelector('.incoming-call')) || layer.classList.contains('under-tutorial')) { clear(); return null; }
   const mg = measure();
@@ -1441,6 +1453,11 @@ export function startHudLanes(doc = document, win = window) {
     // The incoming-call banner comes and goes inside its layer (item 5d)
     const ring = doc.getElementById('phone-ring-layer');
     if (ring && !attached.has(ring)) { attached.add(ring); mo.observe(ring, { childList: true, attributes: true, attributeFilter: ['class'] }); }
+    // A workstation popup opening or closing (display toggled) hides or returns a ringing banner
+    for (const sel of POPUP_ROOTS) {
+      const pop = doc.querySelector(sel);
+      if (pop && !attached.has(pop)) { attached.add(pop); mo.observe(pop, { attributes: true, attributeFilter: ['style'] }); }
+    }
   };
   mo = new win.MutationObserver((records) => {
     // The measuring hosts come and go on body; that must not queue another pass (review R1 M1)

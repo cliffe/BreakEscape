@@ -1,0 +1,190 @@
+// The ringing banner steps aside while any panel or minigame is open and returns on close if the
+// call is still ringing. Real ringer, real NPCManager and real hud-lanes (applyLanes) on the ring
+// harness's jsdom window. The ringtone belongs to the ringer, not the banner, so it runs on while
+// the banner is hidden. A call answered, declined or missed meanwhile does not come back.
+import './helpers/phaser-alive-fs.mjs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { makeWorld } from './phone-ring-harness.mjs';
+import { applyLanes } from '../../public/break_escape/js/ui/hud-lanes.js';
+
+const npc = { id: 'caller', displayName: 'Caller One' };
+const ringConfig = () => ({ handlerIndex: 0, knot: 'ring_call', conversationMode: 'phone-chat', ring: true, once: true, cooldown: 0 });
+
+async function ringing() {
+    const w = makeWorld({ npcs: [npc] });
+    w.nm._handleEventMapping('caller', 'room_entered', ringConfig(), {});
+    await w.advance(300);
+    assert.ok(w.banner(), 'the call rings');
+    const layer = w.win.document.getElementById('phone-ring-layer');
+    const lanes = () => applyLanes(w.win.document, w.win);
+    const hidden = () => layer.style.display === 'none';
+    const shown = () => !!w.banner() && layer.style.display !== 'none';
+    return { w, layer, lanes, hidden, shown };
+}
+
+test('hidden while a minigame is open, shown again on close while still ringing', async () => {
+    const { w, layer, lanes, hidden, shown } = await ringing();
+    try {
+        lanes();
+        assert.ok(shown(), 'shown with nothing open');
+        w.fw.startMinigame('pin', null, {});
+        lanes();
+        assert.ok(hidden(), 'hidden over the panel');
+        assert.ok(w.banner(), 'the ringer still holds the banner');
+        assert.equal(layer.style.top, '', 'no inline placement left over the panel');
+        w.fw.endMinigame(true);
+        lanes();
+        assert.ok(shown(), 'back on close');
+    } finally { w.restore(); }
+});
+
+test('a workstation popup counts as a panel', async () => {
+    const { w, lanes, hidden, shown } = await ringing();
+    try {
+        const laptop = w.win.document.createElement('div');
+        laptop.id = 'laptop-popup';
+        laptop.style.display = 'block';
+        w.win.document.body.appendChild(laptop);
+        lanes();
+        assert.ok(hidden(), 'hidden over the popup');
+        laptop.style.display = 'none';
+        lanes();
+        assert.ok(shown(), 'back when the popup closes');
+    } finally { w.restore(); }
+});
+
+test('two panels in a row: never shown while one is open, shown at the end', async () => {
+    const { w, lanes, hidden, shown } = await ringing();
+    try {
+        for (const type of ['pin', 'notes']) {
+            w.fw.startMinigame(type, null, {});
+            lanes();
+            assert.ok(hidden(), `${type} open: hidden`);
+            lanes();
+            assert.ok(hidden(), `${type} open: still hidden on the next pass`);
+            w.fw.endMinigame(true);
+            lanes();
+            assert.ok(shown(), `${type} closed: shown`);
+        }
+        // Panel B opened straight after A closed, with no pass between: still hidden
+        w.fw.startMinigame('pin', null, {});
+        w.fw.endMinigame(true);
+        w.fw.startMinigame('notes', null, {});
+        lanes();
+        assert.ok(hidden());
+        w.fw.endMinigame(true);
+        lanes();
+        assert.ok(shown());
+    } finally { w.restore(); }
+});
+
+test('declined while hidden: no banner on close', async () => {
+    const { w, layer, lanes } = await ringing();
+    try {
+        w.fw.startMinigame('pin', null, {});
+        lanes();
+        assert.equal(w.win.phoneRinger.decline('caller'), true);
+        lanes();
+        assert.equal(w.banner(), null, 'the decline took the banner out');
+        w.fw.endMinigame(true);
+        await w.advance(300);
+        lanes();
+        assert.equal(w.banner(), null, 'no ghost banner after the panel closes');
+        assert.equal(layer.style.display, '', 'the layer is not left hidden');
+    } finally { w.restore(); }
+});
+
+test('answered while hidden: no ringing banner on close (the hold pill is not hidden)', async () => {
+    const { w, layer, lanes } = await ringing();
+    try {
+        w.fw.startMinigame('pin', null, {});
+        lanes();
+        w.win.phoneRinger.answer('caller');
+        await w.advance(100);
+        lanes();
+        assert.ok(layer.querySelector('.incoming-call-hold'), 'the hold pill shows over the panel');
+        assert.equal(layer.style.display, '', 'a pill is not a ringing banner and is not hidden');
+        w.fw.endMinigame(true);
+        await w.advance(1000);
+        lanes();
+        assert.equal(layer.querySelector('.incoming-call-answer'), null, 'no Answer button comes back');
+        assert.equal(layer.style.display, '');
+    } finally { w.restore(); }
+});
+
+test('missed while hidden: no banner on close', async () => {
+    const { w, layer, lanes } = await ringing();
+    try {
+        w.fw.startMinigame('pin', null, {});
+        lanes();
+        await w.advance(60000);
+        lanes();
+        assert.equal(w.banner(), null, 'the ring timed out');
+        w.fw.endMinigame(true);
+        await w.advance(300);
+        lanes();
+        assert.equal(w.banner(), null);
+        assert.equal(layer.style.display, '');
+    } finally { w.restore(); }
+});
+
+test('room change after a decline: the declined call is not shown again', async () => {
+    const { w, lanes } = await ringing();
+    try {
+        assert.equal(w.win.phoneRinger.decline('caller'), true);
+        lanes();
+        assert.equal(w.banner(), null);
+        for (let i = 0; i < 4; i++) {
+            w.nm._handleEventMapping('caller', 'room_entered', ringConfig(), {});
+            w.dispatcher.emit('room_entered', { roomId: `room_${i}` });
+            await w.advance(300);
+            lanes();
+            assert.equal(w.banner(), null, `room hop ${i + 1}: still gone`);
+        }
+        // and the same with a panel opened and closed across a hop
+        w.fw.startMinigame('pin', null, {});
+        w.dispatcher.emit('room_entered', { roomId: 'room_x' });
+        lanes();
+        w.fw.endMinigame(true);
+        await w.advance(300);
+        lanes();
+        assert.equal(w.banner(), null);
+    } finally { w.restore(); }
+});
+
+test('the ringtone runs on while the banner is hidden and stops with the call', async () => {
+    const w = makeWorld({ npcs: [npc] });
+    try {
+        const plays = [];
+        const stops = [];
+        w.win.soundManager = { sounds: { phone_ringtone: {} }, play: (n, o) => plays.push([n, o]), stop: (n) => stops.push(n) };
+        w.nm._handleEventMapping('caller', 'room_entered', ringConfig(), {});
+        await w.advance(300);
+        assert.deepEqual(plays.filter(p => p[0] === 'phone_ringtone').length, 1, 'ringtone started once');
+        const lanes = () => applyLanes(w.win.document, w.win);
+        w.fw.startMinigame('pin', null, {});
+        lanes();
+        assert.equal(w.win.document.getElementById('phone-ring-layer').style.display, 'none');
+        await w.advance(2000);
+        assert.equal(stops.includes('phone_ringtone'), false, 'hiding the banner does not stop the ring');
+        w.win.phoneRinger.decline('caller');
+        assert.ok(stops.includes('phone_ringtone'), 'the decline stops it');
+    } finally { w.restore(); }
+});
+
+test('the ringer asks the lanes to place again when a panel opens, closes or a popup closes', async () => {
+    const { w } = await ringing();
+    try {
+        let n = 0;
+        w.win.hudLanesRelayout = () => { n++; };
+        w.fw.startMinigame('pin', null, {});
+        assert.ok(n >= 1, 'on open');
+        const before = n;
+        w.fw.endMinigame(true);
+        assert.ok(n > before, 'on close');
+        const mid = n;
+        w.win.phoneRinger.onPopupClosed();
+        assert.ok(n > mid, 'on popup close');
+    } finally { w.restore(); }
+});
