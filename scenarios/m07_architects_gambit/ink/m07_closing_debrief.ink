@@ -101,35 +101,18 @@ Narrator: A borrowed office at the grid site, not long after the abort. On the s
 === the_win ===
 
 {grid_saved and not countdown_expired:
-    {breakers_lost:
-        Director Magnus Netherton: The sequence is terminated. All twenty-three transformers held. One hundred and thirty-five substations are carrying load, twelve are not.
+    Director Magnus Netherton: The sequence is terminated. All twenty-three transformers held. The projection said two hundred and forty to three hundred and eighty-five dead. That number is now zero.
+- else:
+    { countdown_expired:
+        Director Magnus Netherton: The sequence was stopped, late and not tidily. The first step ran before the abort went through, and Seattle went dark. Steps two to four never ran.
     - else:
-        Director Magnus Netherton: The sequence is terminated. All twenty-three transformers held. One hundred and forty-seven substations are carrying load.
+        Director Magnus Netherton: The sequence was stopped. Late, and not tidily, but stopped.
     }
-    Director Magnus Netherton: The projection said two hundred and forty to three hundred and eighty-five dead. That number is now zero.
-- else:
-    Director Magnus Netherton: The sequence was stopped. Late, and not tidily, but stopped.
 }
 
-{countdown_expired:
-    Director Magnus Netherton: The first step ran before the abort went through, and Seattle went dark. Steps two to four never ran. Crews are bringing it back one substation at a time.
-}
-
-// PASS 5 alignment r1 (M1): the VM work, at game-design level. The debrief
-// only opens with all four flags in, so this is never conditional on them.
-Director Magnus Netherton: Their backup server gave an operator's name and a flag to anyone who asked. Its listener read out the password. And that account could make itself root.
-{countdown_expired:
-    Director Magnus Netherton: Three mistakes they made, and you used all three.
-- else:
-    Director Magnus Netherton: Three mistakes they made, and you used all three before the clock ran out.
-}
-// Round 2 trim: the "How close was it?" stop is cut (run guard: the stretch to
-// team_reaction stays at nine lines or fewer).
-
-// Blind A m8: the team stopped (or cut short) one of the three, so they didn't all "go ahead".
-{team_assignment == "":
-    Director Magnus Netherton: The other three operations went ahead on schedule. Nobody was waiting for any of them.
-}
+// Round 3 trim: the substation count, the Seattle recovery and the VM recap now
+// play after the first choice (revision_payoff), so the opening run to
+// team_reaction is four lines or fewer on every route.
 
 -> covered_operation
 
@@ -196,7 +179,8 @@ Director Magnus Netherton: Two Digital Vanguard insiders were detained on the tw
 
 = covered_none
 // Phase 4 dialogue C1 (D7-40): airborne in the briefing, so it circled.
-Director Magnus Netherton: There is no tasking record for the tactical team. It circled over Denver all night and went nowhere. I will need an explanation in writing. Not tonight.
+Director Magnus Netherton: There is no tasking record for the tactical team. It circled over Denver all night and went nowhere. The other three operations went ahead on schedule, with nobody waiting for them.
+Director Magnus Netherton: I will need an explanation in writing. Not tonight.
 -> team_reaction
 
 // Phase 4 dialogue C1 (D7-1, beat 2): after the team's result. No reply
@@ -215,6 +199,25 @@ Director Magnus Netherton: There is no tasking record for the tactical team. It 
 // or could not act, and for players who never found it at all.
 // ================================================
 === revision_payoff ===
+
+{grid_saved and not countdown_expired:
+    {breakers_lost:
+        Director Magnus Netherton: One hundred and thirty-five substations are carrying load, twelve are not.
+    - else:
+        Director Magnus Netherton: One hundred and forty-seven substations are carrying load.
+    }
+}
+{countdown_expired:
+    Director Magnus Netherton: Crews are bringing Seattle back one substation at a time.
+}
+// PASS 5 alignment r1 (M1): the VM work, at game-design level. The debrief
+// only opens with all four flags in, so this is never conditional on them.
+Director Magnus Netherton: Their backup server gave an operator's name and a flag to anyone who asked. Its listener read out the password. And that account could make itself root.
+{countdown_expired:
+    Director Magnus Netherton: Three mistakes they made, and you used all three.
+- else:
+    Director Magnus Netherton: Three mistakes they made, and you used all three before the clock ran out.
+}
 
 { projection_revised and team_redirected:
     -> revision_lesson
