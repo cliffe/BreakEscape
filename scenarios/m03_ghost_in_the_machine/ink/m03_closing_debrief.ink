@@ -60,6 +60,7 @@ VAR sterling_alerted = false // Synced scenario global: Terry reached Sterling, 
 VAR sterling_gone = false // Synced scenario global: Sterling left by the clock before any confrontation
 VAR next_site_sold = false // Synced scenario global: the next hospital's sale clock ran out
 VAR bag_seen = false // Synced scenario global: the player read Sterling's packed bag
+VAR paper_trail_promised = false // Synced scenario global: player said "I'll get everything" on the revelation call
 
 // Root divert. When a conversation has ended (-> DONE), the engine restores only
 // its variables on the next talk and continues from the root (npc-conversation-
@@ -561,6 +562,9 @@ Agent HaX: {reception_badge_cloned or victoria_card_cloned or draft_seen or rost
         Agent HaX: The exploit catalogue was in the wall safe, and you didn't open it.
     }
     Agent HaX: Enough to charge and enough to warn. Not everything.
+    { paper_trail_promised:
+        Agent HaX: You said you'd get everything. You got the part that convicts her.
+    }
 }
 // A4 fix pass (S3): the briefing approach, named back in the player's own words.
 // One line for each value mission_approach writes: "I'll be thorough" = cautious,

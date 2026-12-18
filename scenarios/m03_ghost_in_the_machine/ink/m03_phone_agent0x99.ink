@@ -53,6 +53,8 @@ VAR victoria_ko = false
 VAR sterling_gone = false // Synced scenario global
 // Pass 5 (P3-19): synced, so the hub can re-offer calls whose text the player missed.
 VAR revelation_heard = false
+// m26: set when the player promises the whole paper trail at the revelation call.
+VAR paper_trail_promised = false
 VAR pc_call_done = false
 // Local: the catalogue and PC calls have been heard.
 VAR catalogue_call_heard = false
@@ -578,6 +580,8 @@ I'm sending the ledger to Command tonight. Sable's approval cites A.
 === m2_revelation_impact_choices ===
 // lint: call-knot
 + [I'll get everything]
+    #set_global:paper_trail_promised:true
+    ~ paper_trail_promised = true
     -> m2_revelation_end
 + [We take the whole network down]
     One page at a time. Starting tonight.
