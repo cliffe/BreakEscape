@@ -29,6 +29,9 @@ import { hostileMayChase, shouldRefreshChaseAnchor, nearestPatrolPost, resolveCh
 import { resolveFightStyle, pickFleeHeading } from './fight-styles.js';
 import { isGone } from '../utils/phaser-alive.js';
 
+// Route-room preview re-asks per NPC (preload games), counted apart from the asks made at registration,
+// so a refused room is not asked for forever and a long route still gets its re-asks
+const ROUTE_ASK_LIMIT = 4;
 // A route walker plans his leg this long after swinging a shut door open: openDoor rebuilds the world grid 250 ms later.
 const ROUTE_LEAF_SETTLE_MS = 300;
 // A shut side door opens for a walker once he is this near its centre (he walks to the floor beside it first), so a
@@ -340,6 +343,10 @@ export class NPCBehaviorManager {
 
         this._tickStartWhen();
         for (const [npcId, behavior] of this.behaviors) {
+            // A previewed room does not move or patrol. A walk-in walker (never an out-walk: those hide at once in a dormant room) that spawned in such a room is the
+            // actor, not an occupant (plan 6): it must tick to reach the door, and the door it opens wakes the room.
+            // Without this it stood frozen until the player opened that door (m05 torres_seen, proof-103 run 10).
+            if (window.roomDormancy?.isNpcDormant?.(npcId) && !(behavior._walk?.dir === 'in' && !behavior._walk.done)) continue;
             behavior.update(time, delta, playerPos);
         }
         // NPC walk-in/walk-out (systems/npc-walk.js installs it). A hidden NPC's update
@@ -558,7 +565,8 @@ export class NPCBehaviorManager {
         // A startHostile NPC created hidden turns hostile on its first reveal, so the one
         // npc_hostile_state_changed fires with it on screen (see the NPCBehavior constructor)
         // (a KO'd pending NPC stays down: clear the flag either way)
-        if (visible && behavior._startHostileOnReveal) {
+        // (In a dormant room the flag stays set: NPCManager.onRoomWoken arms it at wake.)
+        if (visible && behavior._startHostileOnReveal && !window.roomDormancy?.isNpcDormant?.(npcId)) {
             behavior._startHostileOnReveal = false;
             if (!window.npcHostileSystem?.isNPCKO?.(npcId)) behavior.setHostile(true);
         }
@@ -740,7 +748,12 @@ export class NPCBehavior {
                     // A hostile a mapping hid can't attack: announce it when it is revealed
                     // (setNPCVisible), not now, or the fight music would start for nobody
                     // (or whose sprite starts hidden, a restored initiallyHidden hostile)
-                    if (this.sprite?.visible !== false) {
+                    if (window.roomDormancy?.isNpcDormant?.(npcId)) {
+                        // A previewed room's guard is not a live threat until its room wakes: no health bar,
+                        // no fight music (anyHostilesAlive skips it too). NPCManager.onRoomWoken announces it.
+                        // Not recorded as hidden: that would be saved and would outlive the wake.
+                        this._announceRestoredOnWake = true;
+                    } else if (this.sprite?.visible !== false) {
                         window.npcHostileSystem.announceRestoredHostile?.(npcId, this.config.hostile, this);
                     } else {
                         // Counted and announced must agree: until the reveal it neither counts
@@ -750,7 +763,8 @@ export class NPCBehavior {
                 }
             }
         } else if (this.config.hostile.startHostile) {
-            if (this.sprite?.visible === false) {
+            if (this.sprite?.visible === false || window.roomDormancy?.isNpcDormant?.(this.npcId)) {
+                // (A dormant room's NPC waits for its wake the same way; onRoomWoken arms it.)
                 // Hidden at creation (initiallyHidden or a mapping): hostile only once shown, so
                 // it neither cues the fight music nor counts as a live hostile while unseen
                 this._startHostileOnReveal = true;
@@ -1000,6 +1014,38 @@ export class NPCBehavior {
     }
 
     /**
+     * Pre-load one route room. With room preload on it is a dormant preview (a plain load would build the room
+     * live, and the first-entry handshake would never run), counted against the planner's budget, and never
+     * asked from a dormant room (a preview must not cascade into more previews). With preload off it is the
+     * plain speculative load, as before. Returns true when a request was started.
+     */
+    _askRouteRoom(roomId, reask = false) {
+        if (!window.loadRoom || (window.rooms && window.rooms[roomId])) return false;
+        const rp = window.roomPreload;
+        let opts = { speculative: true };
+        if (rp?.enabled?.()) {
+            if (rp.isDormant?.(this.roomId) || window.rooms?.[this.roomId]?.dormant) return false;
+            if (rp.routeBudgetOpen && !rp.routeBudgetOpen()) return false;
+            opts = { preview: true };
+            this._routeAskGen = rp.reachGeneration?.();
+            if (reask) this._routeAsks = (this._routeAsks || 0) + 1;
+        }
+        window.loadRoom(roomId, opts).catch(err => {
+            console.warn(`⚠️ Failed to pre-load room ${roomId}:`, err);
+        });
+        return true;
+    }
+
+    /** Preload games only: ask again for a route room still missing once the reached set has grown (bounded). */
+    _reaskRouteRoom(roomId) {
+        const rp = window.roomPreload;
+        if (!rp?.enabled?.() || (this._routeAsks || 0) >= ROUTE_ASK_LIMIT) return false;
+        if (this._routeAskGen !== undefined && this._routeAskGen === rp.reachGeneration?.()) return false;
+        if (window.gameScenario?.rooms?.[roomId]?.locked) return false;
+        return this._askRouteRoom(roomId, true);
+    }
+
+    /**
      * Validate multi-room route configuration
      * Checks that all rooms exist and are properly connected
      * Pre-loads all route rooms for immediate access
@@ -1085,10 +1131,7 @@ export class NPCBehavior {
                         console.log(`🔒 Not pre-loading locked route room ${roomId} (its route action loads it)`);
                         continue;
                     }
-                    // Pre-load the room if not already loaded
-                    window.loadRoom(roomId, { speculative: true }).catch(err => {
-                        console.warn(`⚠️ Failed to pre-load room ${roomId}:`, err);
-                    });
+                    this._askRouteRoom(roomId);
                 }
             }
 
@@ -1205,7 +1248,11 @@ export class NPCBehavior {
         }
         if (roomId === null || this.roomId === roomId) return;
         console.log(`🚪 [${this.npcId}] Moved from ${this.roomId} to ${roomId}`);
+        const fromRoom = this.roomId;
         this.roomId = roomId;
+        // Room preload S3b: a walker crossing from an awake room into a dormant one wakes it (no mid-path freeze).
+        // Wake comes from awake rooms only; a walker that is itself dormant is not moving at all
+        if (fromRoom && window.roomDormancy?.isDormant?.(roomId)) window.roomWake?.onWalkerEntered?.(roomId, fromRoom);
         // A route walker's room is where he is (sight checks, LOS read npc.roomId);
         // so is a walk-in/walk-out walker's (npc-walk.js sets this._walk)
         if (this._walk || (this.config?.patrol?.multiRoom && this.config.patrol.route?.length > 0)) {
@@ -2989,6 +3036,7 @@ export class NPCBehavior {
         // Never head into a room that isn't loaded (locked, no route action run yet)
         if (!window.rooms?.[nextSegment.room]) {
             console.warn(`⚠️ [${this.npcId}] Next route room ${nextSegment.room} not loaded, retrying in 2s`);
+            this._reaskRouteRoom?.(nextSegment.room);   // optional: a few tests drive this method on a bare object
             this._pathRetryAfter = this.clockNow() + 2000;
             this.patrolTarget = null;
             this.currentPath = [];

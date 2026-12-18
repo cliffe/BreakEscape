@@ -68,6 +68,7 @@ export function world({ locked = false, closed = false, annex = false, dockLoade
         // set w.openRoomForNpc to stand in for doors.js openRoomForNpc (absent by default)
         openRoomForNpc: (s, id, o) => (w.openRoomForNpc ? w.openRoomForNpc(s, id, o) : Promise.resolve({ ok: false, why: 'absent' })),
         requestSync: () => { syncs++; },
+        isDormant: (id) => w.dormant.has(id),
         now: () => clock,
         wait: (ms) => { clock += ms; return Promise.resolve(); },
         fade: (sprite, to) => { fades.push(to); sprite.alpha = to; return Promise.resolve(); }
@@ -82,7 +83,7 @@ export function world({ locked = false, closed = false, annex = false, dockLoade
     };
     const w = {
         emits, fades, rooms, pfm, npcs, npcManager, visibility, manager, loads, opened, view, player: null,
-        dockLoadsOnRequest: true, openedOpts: [], doorSprite,
+        dockLoadsOnRequest: true, dormant: new Set(), openedOpts: [], doorSprite,
         get syncs() { return syncs; },
         get clock() { return clock; },
         loadDock,

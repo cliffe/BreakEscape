@@ -200,6 +200,8 @@ export function initNPCHostileSystem() {
   return {
     setNPCHostile: (npcId, isHostile, config) => setNPCHostile(npcId, isHostile, config),
     isNPCHostile: (npcId) => isNPCHostile(npcId),
+    /** A failed preview build removed this NPC: forget its hostile state so a fresh load starts clean (S3b, R3 m2). */
+    forgetNpc: (npcId) => { npcHostileStates.delete(npcId); },
     // True when a state exists. Unlike getState it never creates one (the KO wake preview reads it)
     hasHostileState: (npcId) => npcHostileStates.has(npcId),
     // True when the per-tab keep list names this NPC (a kept-hostile NPC whose room is not loaded)

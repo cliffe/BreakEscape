@@ -140,5 +140,26 @@ module BreakEscape
       assert_equal %w[c_a_said plain_fact], game.client_inventory[0]['revealsFacts']
       assert_equal 'c_a_motive', objects_of(room(game, 'lobby')).find { |o| o['id'] == 'desk' }['triggerOnInteract'][0]['fact']
     end
+
+    test 'room preview (preload) holds no cell tie and equals the normal payload; the locked office is 403' do
+      scenario = DeductionCaseScenario.scenario.merge('roomPreload' => true)
+      game = DeductionCaseScenario.create(break_escape_missions(:ceo_exfil), @player, scenario: scenario)
+      get room_game_url(game, room_id: 'lobby'), params: { preview: 1 }, as: :json
+      assert_response :success
+      body = response.parsed_body
+      assert_equal true, body['preview']
+      assert_empty DeductionCaseScenario.cell_ties(body)
+      text = JSON.generate(body)
+      assert_not_includes text, 'se_intel_c_a_motive'
+      assert_not_includes text, 'se_intel_c_a_said'
+      assert_not_includes text, 'secret twist'
+      previewed = body['room']
+
+      get room_game_url(game, room_id: 'lobby'), as: :json
+      assert_equal response.parsed_body['room'], previewed
+
+      get room_game_url(game, room_id: 'office'), params: { preview: 1 }, as: :json
+      assert_response :forbidden
+    end
   end
 end

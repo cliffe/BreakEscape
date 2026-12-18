@@ -26,6 +26,12 @@ export const WALK_DEFAULT_TIMEOUT_MS = 20000;
 export const WALK_FADE_MS = 400;
 export const WALK_VIEW_MARGIN = TILE_SIZE;
 export const WALK_LOAD_WAIT_MS = 3000;
+// In a preload game the walk's preview joins the paced build queue behind the planner's previews (one build per
+// idle callback), so it is given the time to reach the front. The wait still ends the moment the load settles.
+export const WALK_PREVIEW_WAIT_MS = 20000;
+// A walk-in waits for the preview only while the NPC is hidden, and stops this long before the walk's own timeout so
+// the doorway-fade fallback still has time to run. A walk-out keeps the 3 s wait: the NPC is on screen, standing still.
+export const WALK_FALLBACK_MARGIN_MS = 2000;
 export const WALK_STALL_MS = 3000;       // no movement for this long: re-plan, then fall back to the fade
 export const WALK_PLAYER_BLOCK_MS = 800;   // held still this long with the player against it: re-path round the player
 export const WALK_PLAYER_REPATH_MAX = 3;   // re-paths per walk; then the stall rule takes over
@@ -367,6 +373,8 @@ function makeEnv(manager, env) {
         doorGates: () => w.doorGates || null,
         hostile: () => w.npcHostileSystem || null,
         loadRoom: (id, opts) => w.loadRoom?.(id, opts),
+        preloadOn: () => w.roomPreload?.enabled?.() === true,
+        isDormant: (id) => w.roomDormancy?.isNpcDormant?.(id) === true,
         openDoorForNpc: (sprite, id, o) => w.openDoorForNpc?.(sprite, id, o),
         openRoomForNpc: (sprite, id, o) => w.openRoomForNpc?.(sprite, id, o),
         requestSync: () => w.stateSync?.requestSoon?.(),
@@ -446,15 +454,27 @@ export function installNpcWalk(manager, env = {}) {
         return hp ? { x: hp.x, y: hp.y } : null;
     }
 
-    async function ensureLoaded(roomId) {
+    /** How long a walk waits for a far room's load: see WALK_FALLBACK_MARGIN_MS. Never shorter than the plain wait. */
+    function loadWaitMs(w) {
+        if (!E.preloadOn?.() || w?.dir !== 'in') return WALK_LOAD_WAIT_MS;
+        const left = w.timeoutMs - (E.now() - w.startedAt) - WALK_FALLBACK_MARGIN_MS;
+        return Math.max(WALK_LOAD_WAIT_MS, Math.min(WALK_PREVIEW_WAIT_MS, left));
+    }
+
+    async function ensureLoaded(roomId, w) {
         const ready = () => !!E.rooms()[roomId] && !!roomBounds(roomId);
         if (ready()) return true;
         // loadRoom settles when the load is over. It resolves without a room when the server
         // refuses (403 for a room the player never unlocked): stop then, do not wait out the 3 s.
         let settled = false;
-        try { const p = E.loadRoom(roomId, { speculative: true }); Promise.resolve(p).catch(() => {}).then(() => { settled = true; }); } catch (e) { return false; }
+        // In a preload game the room is built as a dormant preview (a plain load would build it live and skip the
+        // first-entry handshake; the walker wakes it as it crosses). Preload off: the plain speculative load, unchanged.
+        const preview = !!E.preloadOn?.();
+        const loadOpts = preview ? { preview: true } : { speculative: true };
+        const waitMs = loadWaitMs(w);
+        try { const p = E.loadRoom(roomId, loadOpts); Promise.resolve(p).catch(() => {}).then(() => { settled = true; }); } catch (e) { return false; }
         const t0 = E.now();
-        while (E.now() - t0 < WALK_LOAD_WAIT_MS) {
+        while (E.now() - t0 < waitMs) {
             await E.wait(100);
             if (ready()) return true;
             if (settled) { await E.wait(0); return ready(); }
@@ -616,7 +636,7 @@ export function installNpcWalk(manager, env = {}) {
         const pick = (args) => bfsOutOfView({ ...args, clear: 1, avoidWalls: true }) || bfsOutOfView({ ...args, avoidWalls: true });
         if (from && typeof from === 'object') {
             const room = from.room || near;
-            if (room !== near && !(await ensureLoaded(room))) return null;
+            if (room !== near && !(await ensureLoaded(room, w))) return null;
             const pt = tileToWorld(room, from);
             if (!pt) return null;
             const shown = inView(pt.x, pt.y, sprite);
@@ -653,9 +673,9 @@ export function installNpcWalk(manager, env = {}) {
                 } catch (e) { log(`${w.id}: opening ${d.far} failed: ${e?.message || e}`); }
                 if (w.done) return null;
             }
-            const ok = await ensureLoaded(d.far);
+            const ok = await ensureLoaded(d.far, w);
             if (w.done) return null;
-            if (!ok) { log(`${w.id}: ${d.far} did not load (refused, or not there in ${WALK_LOAD_WAIT_MS} ms)`); continue; }
+            if (!ok) { log(`${w.id}: ${d.far} did not load (refused, or not there in time)`); continue; }
             if (pass === 'hook') openByHook(w, d);
             const p2 = E.pfm();
             const farB = roomBounds(d.far);
@@ -828,7 +848,7 @@ export function installNpcWalk(manager, env = {}) {
         const vo = viewOpts(sprite);
         if (to && typeof to === 'object') {
             const room = to.room || near;
-            if (room !== near && !(await ensureLoaded(room))) return { fadeInPlace: true };
+            if (room !== near && !(await ensureLoaded(room, w))) return { fadeInPlace: true };
             const pt = tileToWorld(room, to);
             return pt ? { ...pt, how: 'walked', farRoom: room !== near ? room : null } : { fadeInPlace: true };
         }
@@ -844,7 +864,7 @@ export function installNpcWalk(manager, env = {}) {
             const pass = await doorPassable(w, d);
             if (w.done) return null;
             if (!pass) continue;
-            const ok = await ensureLoaded(d.far);
+            const ok = await ensureLoaded(d.far, w);
             if (w.done) return null;
             if (!ok) continue;
             if (pass === 'hook') openByHook(w, d);
@@ -937,7 +957,9 @@ export function installNpcWalk(manager, env = {}) {
             endWalk(cur, 'cancelled');
         }
         const home = homeRoomOf(id, behavior);
-        if (!behavior || !sprite || !E.rooms()[home] || (cur?.dir === 'in' && !sprite.visible)) {
+        // An NPC in a dormant preview room is, in a plain game, an NPC in an unloaded room: hidden at once.
+        // Walking it out would open a door and wake the room early (preload must not change that).
+        if (!behavior || !sprite || !E.rooms()[home] || (cur?.dir === 'in' && !sprite.visible) || E.isDormant?.(id)) {
             manager.setNPCVisible(id, false);
             emit(`npc_left:${id}`, { npcId: id, to: typeof opts.to === 'string' ? opts.to : null, how: 'instant' });
             return settled('instant');

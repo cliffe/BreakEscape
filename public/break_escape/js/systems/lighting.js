@@ -1223,7 +1223,8 @@ export class LightingSystem {
       const room = window.rooms?.[state.roomId];
       if (!a || !room?.map) continue;
       const rx = room.position.x, ry = room.position.y;
-      const inView = !(rx > view.right || ry > view.bottom || rx + room.map.widthInPixels < view.x || ry + room.map.heightInPixels < view.y);
+      const inView = !(rx > view.right || ry > view.bottom || rx + room.map.widthInPixels < view.x || ry + room.map.heightInPixels < view.y)
+        && !window.roomDormancy?.isDormant?.(state.roomId);   // a previewed room is not drawn
       if (!inView) {
         if (a.shown) {
           a.fog.forEach(f => f.items.forEach(i => i.img.setVisible(false)));
@@ -1348,6 +1349,23 @@ export class LightingSystem {
     state.on = startsOn;
     state.panels.forEach(p => { p.level = startsOn ? 1 : 0; p.strikeAt = null; });
     this.rooms.set(roomId, state);
+  }
+
+  /**
+   * Forget a room's lighting state and free what it owns (room preload: a discarded preview is built
+   * again, and registerRoom ignores a room it already holds, so the stale entry would keep the old
+   * room's destroyed sprites and the rebuilt room would never light). Returns true if a state existed.
+   */
+  unregisterRoom(roomId) {
+    const state = this.rooms.get(roomId);
+    if (!state) return false;
+    if (state.offTimer) { clearTimeout(state.offTimer); state.offTimer = null; }
+    try { this.destroyAtmosphere(state); } catch (e) { /* sprites already gone */ }
+    for (const e of state.emitters || []) {
+      try { e.glow?.destroy(); e.leds?.forEach(l => l.img.destroy()); e.flames?.forEach(f => f.img.destroy()); } catch (err) { /* already destroyed */ }
+    }
+    this.rooms.delete(roomId);
+    return true;
   }
 
   /** Derive a room's lighting state from its (resolved) config. */
@@ -1930,7 +1948,7 @@ export class LightingSystem {
       this.updatePanels(state, time);
       this.refreshEmitters(state, time);
       state.level = this.roomLevel(state);
-      if (rx > view.right || ry > view.bottom || rx + rw < view.x || ry + rh < view.y) {
+      if (rx > view.right || ry > view.bottom || rx + rw < view.x || ry + rh < view.y || window.roomDormancy?.isDormant?.(state.roomId)) {
         state.emitters.forEach(e => { e.glow.setVisible(false); e.leds.forEach(l => l.img.setVisible(false)); e.flames.forEach(f => f.img.setVisible(false)); });
         continue;
       }
@@ -2269,9 +2287,11 @@ export class LightingSystem {
     const room = window.rooms[state.roomId];
     const gv = window.gameState?.globalVariables || {};
     const angles = this.npcTorchAngles || (this.npcTorchAngles = new Map());
+    if (window.roomDormancy?.isDormant?.(state.roomId)) return;   // no beams in a previewed room
     for (const npc of npcs.values()) {
       const torch = npc.behavior?.torch;
       if (!torch) continue;
+      if (window.roomDormancy?.isNpcDormant?.(npc.id)) continue;
       const sp = npc._sprite;
       if (!sp?.active || !sp.visible) continue;
       if (typeof torch === 'object' && torch.condition) {
