@@ -20,7 +20,7 @@
 . "$(dirname "${BASH_SOURCE[0]}")/clean-lib.sh"
 # Ignored paths that are safe to lose with the worktree, including the playtest
 # clutter a train's live check leaves (server logs, per-game flag XML, pipes).
-SAFE='^(\.bundle/|node_modules|log/|tmp/(cache|pids|sockets|storage)/|tmp/(restart|local_secret|development_secret)\.txt$|test/dummy/(log|tmp|storage)/|tmp/keyless-[0-9]+\.log$|tmp/in-use$|(tmp/delete/|tools/playtest/)([^/]+-flags-game[0-9]+\.xml|[0-9]+\.pid)$|(tmp/delete/|tools/playtest/)pipes-[0-9]+/|.*__pycache__/|coverage/)'
+SAFE='^(\.bundle/|node_modules|log/|tmp/(cache|pids|sockets|storage)/|tmp/(restart|local_secret|development_secret)\.txt$|test/dummy/(log|tmp|storage)/|tmp/keyless-[0-9]+\.log(\.[0-9]+)?$|tmp/dl53_probe[^/]*/|tmp/lodge-route-audit/|tmp/inventory-notepad-[a-z]+-[^/]+/|tmp/delete/|tmp/in-use$|(tmp/delete/|tools/playtest/)([^/]+-flags-game[0-9]+\.xml|[0-9]+\.pid)$|(tmp/delete/|tools/playtest/)pipes-[0-9]+/|.*__pycache__/|coverage/)'
 case "${1:-}" in --apply) CLEAN_APPLY=1;; ""|--dry-run) ;; *) echo "usage: $0 [--apply]" >&2; exit 2;; esac
 cd "$CHECKOUT" || exit 1
 now=$(date +%s)
