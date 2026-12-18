@@ -43,6 +43,10 @@ VAR victoria_fate = "" // Synced scenario global
 VAR guard_told_safetynet = false // Synced scenario global
 VAR sterling_gone = false // Synced scenario global (t3: a lie after she has left must not send him walking)
 VAR lie_caught = false
+// Round 2 (blind m03 leg 2, m1/m2): the first return after he ordered the player out is
+// a plain last warning, not the police; and the way past him is said once, as narration.
+VAR grace_given = false
+VAR next_step_said = false
 
 // Root divert. When a conversation has ended (-> DONE), the engine restores only
 // its variables on the next talk and continues from the root (npc-conversation-
@@ -143,6 +147,10 @@ VAR lie_caught = false
     #exit_conversation
     -> guard_idle
 }
+{ ordered_out and not grace_given:
+    ~ grace_given = true
+    -> second_warning
+}
 { ordered_out:
     #display:guard-hostile
     Narrator: The torch finds you again.
@@ -150,6 +158,36 @@ VAR lie_caught = false
     -> hostile_count
 }
 -> start
+
+// Round 2 (blind m03 leg 2, m1/m2): the first time he finds a player he ordered out, he
+// says plainly what stands between them and the wing, and the player can still talk.
+// The police threat is the second return. The same three outs as suspicious_path.
+=== second_warning ===
+#speaker:npc
+#display:guard-suspicious
+Narrator: The torch finds you again. His hand stays off the radio. This time.
+Terry Mott: Back again. I'll say it plain, once. Nobody gets through this wing tonight unless I've a reason to let them, or a reason not to look.
+Terry Mott: Next time, I ring it in.
+* [Alright. I'm going.]
+    Terry Mott: Good. Out you go.
+    -> next_step_note ->
+    ~ idle_quiet = true
+    #exit_conversation
+    -> guard_idle
+* {not bribe_offered} [(Offer him something.) Maybe we can work something out.]
+    -> offer_bribe
+* {not guard_told_safetynet} [I'm with SAFETYNET. This is an active ENTROPY investigation.]
+    -> safetynet_reveal
+
+// What the player is up against, said once after he has turned them away: the way into
+// Sterling's office is locked, he walks past it, and only his eyes or his attitude
+// change that. No method named beyond that. A tunnel, so each leave exit can use it.
+=== next_step_note ===
+{ not next_step_said:
+    ~ next_step_said = true
+    Narrator: Sterling's office is the locked door on the north wall, and it's on his round. To get in, he has to be looking the other way, or on your side.
+}
+->->
 
 // Fix pass 2026-10-17 (regression F4, the Restart ruling): a Restart that calmed him
 // undid the fight, so his "I warned you" memory goes with it. The challenge and the
@@ -221,6 +259,7 @@ VAR lie_caught = false
     Terry Mott: Then you've taken the scenic route. Through the executive wing.
     // D5-18: the player said they're leaving, so it ends here.
     Terry Mott: Back the way you came. And if I see you in here again, I won't be asking.
+    -> next_step_note ->
     ~ ordered_out = true
     ~ idle_quiet = true
     #exit_conversation
@@ -651,6 +690,7 @@ Terry Mott: I'm giving you one chance. Leave now, or I'm calling the police. #de
 * [Alright, I'm going.]
     Terry Mott: Good. Off you go. I see you in here again, I'm not talking. #delivery: curt and still angry, grudging on Good, then a hard warning with clipped, aggressive edges Every word clearly enunciated, his South London accent and age kept.
     Narrator: He steps aside, torch on you, and waits for you to go. #set_global:terry_ordered_out:true
+    -> next_step_note ->
     ~ ordered_out = true
     ~ idle_quiet = true
     #exit_conversation
@@ -697,6 +737,7 @@ Narrator: The guard reaches for his radio.
 * [Okay, okay. I'm leaving now.]
     Terry Mott: Then go. Slowly. Back the way you came. #delivery: tight and wary, low and clipped, the radio still in his hand Every word clearly enunciated, his South London accent and age kept.
     Narrator: He steps aside, torch on you, and waits for you to go. #set_global:terry_ordered_out:true
+    -> next_step_note ->
     ~ ordered_out = true
     ~ idle_quiet = true
     #exit_conversation

@@ -410,3 +410,38 @@ test('conversation_closed:<npcId> on the dispatcher restarts the cooldown (wired
     inView(); watcher.update(30000, { force: true });
     assert.equal(emitted.filter(e => e.name === 'player_spotted:guard').length, 2);
 });
+
+test('entryGrace: no challenge for the first moments after the player walks into the room; a sighting that holds fires when it ends', () => {
+    assert.equal(getSightChallengeConfig({ id: 'g', los: { challengeOnSight: true } }).entryGrace, 0, 'off by default');
+    assert.equal(getSightChallengeConfig({ id: 'g', los: { challengeOnSight: { entryGrace: 3000 } } }).entryGrace, 3000);
+    const { emitted, watcher } = setup({ entryGrace: 3000 });
+    window.currentPlayerRoom = 'corridor';
+    inView(); watcher.update(1000, { force: true });           // not his room: nothing, but the room is noted
+    window.currentPlayerRoom = 'lobby';                         // walks in, already in his cone
+    assert.deepEqual(watcher.update(2000, { force: true }), [], 'in the grace');
+    assert.deepEqual(watcher.update(4900, { force: true }), [], 'still in the grace');
+    assert.equal(emitted.length, 0);
+    assert.deepEqual(watcher.update(5100, { force: true }), ['guard'], 'grace over, still in sight: he challenges');
+    assert.equal(emitted.length, 1);
+});
+
+test('entryGrace: turning straight back out is never challenged, and every new entry gets a new grace', () => {
+    const { emitted, watcher } = setup({ entryGrace: 3000, cooldown: 0 });
+    window.currentPlayerRoom = 'corridor'; inView(); watcher.update(1000, { force: true });
+    window.currentPlayerRoom = 'lobby'; watcher.update(2000, { force: true });
+    outOfView(); watcher.update(3000, { force: true });        // left his cone inside the grace
+    window.currentPlayerRoom = 'corridor'; watcher.update(3500, { force: true });
+    inView(); window.currentPlayerRoom = 'lobby';              // back in
+    watcher.update(6000, { force: true });                      // 2.5 s after the first entry, but only 0 after this one
+    assert.equal(emitted.length, 0);
+    watcher.update(9100, { force: true });
+    assert.equal(emitted.length, 1);
+});
+
+test('entryGrace is not applied to a guard without it (old behaviour: challenge at once on walking in)', () => {
+    const { emitted, watcher } = setup({ cooldown: 0 });
+    window.currentPlayerRoom = 'corridor'; inView(); watcher.update(1000, { force: true });
+    window.currentPlayerRoom = 'lobby';
+    assert.deepEqual(watcher.update(2000, { force: true }), ['guard']);
+    assert.equal(emitted.length, 1);
+});

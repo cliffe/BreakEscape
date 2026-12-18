@@ -251,7 +251,7 @@ Victoria Sterling: What matters is who knows first, and who pays them for knowin
 // player took and after a rebuff. Low influence gets her curt answer below.
 // Post-fix M1: the label says what it does (as Ffion's "Lean in and let the cloner read her badge"
 // does), so the one way to the clone is never an unmarked pick among the topics.
-+ {not rfid_clone_started} [Ask about the training lab on the whiteboard, standing close so the cloner can read her card.]
++ {not rfid_clone_started} [Step to the whiteboard and let the cloner read her card.]
     -> clone_rfid_opportunity
 + {rfid_clone_started && not rfid_clone_complete && not read_dropped} [Keep her talking about the lab]
     -> clone_rfid_distraction
@@ -442,7 +442,7 @@ Victoria Sterling: You find a hole in an NHS trust's patient records. The vendor
 #speaker:victoria_sterling
 Narrator: You get up and go to the board, close to Victoria.
 { victoria_influence >= 20:
-    Victoria Sterling: Yes. An isolated network, real services. Students practise on it from the server room.
+    Victoria Sterling: That's the lab. An isolated network, real services. Students practise on it from the server room.
 - else:
     // Cycle 3 note: the sarcasm only for a player who has given her reason.
     { victoria_suspicious >= 5:

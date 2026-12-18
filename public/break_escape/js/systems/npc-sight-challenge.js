@@ -16,6 +16,8 @@
  *                                          //   (or { "name": value } to match values)
  *       "skipIfGlobal": "badge_shown"      // never while this global is truthy
  *     }
+ *     "entryGrace": 3000                 // ms after the player walks into the room before he can challenge
+ *                                        //   (default 0). A sighting that still holds when it ends fires then.
  *   }
  *
  * `"challengeOnSight": true` is the same as `{}` (all defaults); `"enabled": false`
@@ -130,6 +132,7 @@ export function getSightChallengeConfig(npc) {
         rooms: Array.isArray(cfg.rooms) ? cfg.rooms.filter(r => typeof r === 'string') : null,
         requireGlobal: cfg.requireGlobal ?? null,
         skipIfGlobal: cfg.skipIfGlobal ?? null,
+        entryGrace: Number.isFinite(Number(cfg.entryGrace)) && Number(cfg.entryGrace) > 0 ? Number(cfg.entryGrace) : 0,
         near: normaliseNear(cfg.near)
     };
 }
@@ -239,6 +242,11 @@ export class SightChallengeWatcher {
             if (!cfg) continue;
             const state = this._state.get(npc.id) || { inSight: false, firedThisSighting: false, lastFired: 0 };
             this._state.set(npc.id, state);
+            // The player's room changed (a door, a reload): the entry grace counts from here
+            if (state.roomSeen !== playerRoom) {
+                state.roomSeen = playerRoom;
+                state.roomEnteredAt = now;
+            }
 
             // With `near`, the player may be across a room boundary (a door) from him
             const roomOk = cfg.near && cfg.rooms
@@ -272,6 +280,8 @@ export class SightChallengeWatcher {
             if (!requiredGlobalsHold(cfg.requireGlobal, globals)) continue;
             if (skippedByGlobal(cfg.skipIfGlobal, globals)) continue;
             if (state.lastFired && now - state.lastFired < cfg.cooldown) continue;
+            // Just walked in: a moment to look round, or to turn straight back out, before he challenges
+            if (cfg.entryGrace && now - state.roomEnteredAt < cfg.entryGrace) continue;
 
             state.firedThisSighting = true;
             state.lastFired = now;
