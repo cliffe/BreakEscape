@@ -363,10 +363,24 @@ function trayPinnedRight(container) {
 /** Stick the pinned slots just right of the group, in order (the group's own sticky offset is its padding). */
 function trayPinNotepad(container) {
     const pinned = trayPinnedSlots(container);
+    // A slot that stopped being pinned (a phone added before it, or the pinned one removed) drops its
+    // pin class and stuck left, so two slots never overlap at the pinned edge. Only slots that carry a
+    // pin class are touched. The class lives in CSS, which also carries the order.
+    const pinnedEls = new Set(pinned.map(p => p.el));
+    for (const el of container.querySelectorAll(':scope > .inventory-slot')) {
+        if (pinnedEls.has(el)) continue;
+        let was = false;
+        for (const c of [TRAY_NOTEPAD_PIN_CLASS, TRAY_PHONE_PIN_CLASS]) {
+            if (el.classList.contains(c)) { el.classList.remove(c); was = true; }
+        }
+        if (was && el.style.left) el.style.left = '';
+    }
     if (!pinned.length || typeof getComputedStyle !== 'function') return;
     const pad = parseFloat(getComputedStyle(container).paddingLeft) || 0;
     let edge = trayGroupRight(container);
     for (const { el, cls } of pinned) {
+        // a slot scrolled under the group stays hidden otherwise: a pinned slot is never clipped
+        if (el.classList.contains(TRAY_UNDER_CLASS)) el.classList.remove(TRAY_UNDER_CLASS);
         // classList.add of a token already present still rewrites the class attribute and queues a
         // mutation record; the tray's observer watches class, so guard it or the observer loops forever.
         if (!el.classList.contains(cls)) el.classList.add(cls);

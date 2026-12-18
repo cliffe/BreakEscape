@@ -168,3 +168,55 @@ test('repeat updates write no class or left once the pins are set', async () => 
     mo.disconnect();
     assert.equal(recs.length, 0, `repeat updates queued ${recs.length} records`);
 });
+
+// R1 minors 1 and 2: pins follow the tray as items come and go, and never leave a stale class behind.
+const PIN_CLASSES = [TRAY_NOTEPAD_PIN_CLASS, TRAY_PHONE_PIN_CLASS];
+const pinnedOf = (slots) => slots.filter(s => PIN_CLASSES.some(c => s.classList.contains(c)));
+
+test('a second phone scrolled under the HUD is pinned and shown once the first phone is removed', () => {
+    const slots = fill(['notepad', 'phone', 'phone', ...many(12)], 400);
+    container.scrollLeft = 10_000;
+    layout(400);
+    updateTrayOverflow();
+    assert.ok(slots[2].classList.contains('tray-under-hud'), 'setup: the second phone is scrolled under the group');
+    slots[1].remove();
+    layout(400);
+    updateTrayOverflow();
+    assert.ok(slots[2].classList.contains(TRAY_PHONE_PIN_CLASS), 'the second phone is now the pinned phone');
+    assert.ok(!slots[2].classList.contains('tray-under-hud'), 'a pinned slot is never hidden');
+});
+
+test('a phone inserted before the pinned one leaves exactly one pinned phone and no stale left', () => {
+    const slots = fill(['notepad', ...many(3), 'phone', ...many(8)], 400);
+    const old = slots[4];
+    assert.ok(old.classList.contains(TRAY_PHONE_PIN_CLASS), 'setup: the first phone is pinned');
+    assert.ok(old.style.left, 'setup: it has a stuck left');
+    const added = mkSlot('phone');
+    slots[1].before(added);
+    layout(400);
+    updateTrayOverflow();
+    const phones = [...container.querySelectorAll(`.${TRAY_PHONE_PIN_CLASS}`)];
+    assert.deepEqual(phones, [added]);
+    assert.ok(!old.classList.contains(TRAY_PHONE_PIN_CLASS));
+    assert.equal(old.style.left, '', 'the old phone slot has no inline left');
+    assert.equal(pinnedOf([...container.querySelectorAll(':scope > .inventory-slot')]).length, 2);
+});
+
+test('a phone added mid-game then removed leaves the last non-pinned item reachable', () => {
+    const slots = fill(['notepad', ...many(12)], 400);
+    const last = slots[slots.length - 1];
+    const added = mkSlot('phone');
+    slots[1].before(added);
+    layout(400);
+    updateTrayOverflow();
+    assert.ok(added.classList.contains(TRAY_PHONE_PIN_CLASS));
+    added.remove();
+    layout(400);
+    updateTrayOverflow();
+    assert.deepEqual(pinnedOf([...container.querySelectorAll(':scope > .inventory-slot')]), [slots[0]]);
+    container.scrollLeft = GROUP + 13 * PITCH - 400; // the browser's end stop (scrollWidth - width)
+    layout(400);
+    updateTrayOverflow();
+    assert.ok(!last.classList.contains('tray-under-hud'), 'the last item is shown at the end of the strip');
+    assert.ok(!last.style.left, 'no pinned left on it');
+});
