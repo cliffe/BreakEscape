@@ -2203,6 +2203,18 @@
       ],
       "objects": [
         {
+          "type": "pc",
+          "id": "lodge_bar_pc",
+          "name": "Taproom PC",
+          "takeable": false,
+          "position": { "x": 1.6, "y": 2.2 },
+          "observations": "An old PC at the end of the counter, the guests' feed page still open on it.",
+          "private": true,
+          "owner": ["ded_l_oduya"],
+          "affordance": { "satisfies": ["social_media"], "restores": 18, "useSeconds": 20, "useFrom": { "dx": 0, "dy": 1.5 } },
+          "minigameData": {}
+        },
+        {
           "type": "safe", "id": "lodge_till", "name": "Bar till", "sprite": "lodge_gb_pedestal1", "position": { "x": 4.8, "y": 2.4 },
           "takeable": false, "locked": true, "lockType": "pin", "requires": "2580", "maxAttempts": 3,
           "wrongPinHint": "Kwame wrote it on the night's cash-up slip by the bar mat.",
