@@ -1,0 +1,7 @@
+{"steps":[
+{"note": "M14: clock escape tells the cost once, with a covert-car reason. Fail-first."},
+{"set": {"terry_to_sterling": true, "sterling_alerted": true, "sterling_gone": true, "victoria_fate": "escaped", "victoria_choice_made": true, "danny_fate": "", "danny_ko": false, "bag_seen": false, "usb_seen": false, "player_approach": "diplomatic"}},
+{"talk": "debrief", "reload": true, "picks": [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
+{"said": ["Our car watched her go", "no warrant", "That's the cost"], "notSaid": ["What we don't have is her", "Nobody gets to question her now", "clock ran out before you reached her"]},
+{"maxRun": 9}
+]}

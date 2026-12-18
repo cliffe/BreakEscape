@@ -261,21 +261,21 @@ Agent HaX: We've got the evidence and the name either way. The Architect loses a
 Agent HaX: Sterling's in the wind.
 { sterling_gone:
     Agent HaX: She left before you got to her. Our car watched her go.
-    Agent HaX: That's the cost. No interview, no arrest, and no deal.
+    Agent HaX: No warrant, orders to stay covert. That's the cost: no interview, no arrest, no deal.
 - else:
     Agent HaX: Our car watched her go. No warrant, and orders to stay covert.
 }
 { bag_seen:
     Agent HaX: That bag under her desk was packed for Friday. She went early.
 }
-Agent HaX: We've got the case, and Sable's name is on the sale. What we don't have is her.
+Agent HaX: We've got the case, and Sable's name is on the sale.
 * [She can run. The proof stays here.]
     ~ handler_trust = handler_trust + 5
     # influence_increased
     Agent HaX: A cold read, and a defensible one. She'll surface. We'll be holding the file when she does.
     -> phase_2_discussion
 * {sterling_gone} [I was too slow getting to her.]
-    Agent HaX: You were, and it cost us. Nobody gets to question her now.
+    Agent HaX: You were. Next we watch the hospitals on her list.
     -> phase_2_discussion
 * {not sterling_gone} [She goes dark, rebuilds, comes back as someone else. The cost of letting her walk.]
     Agent HaX: It is. But she walks knowing we can prove all of it. That changes how she moves.
@@ -577,7 +577,7 @@ Agent HaX: {reception_badge_cloned or victoria_card_cloned or draft_seen or rost
     - victoria_fate == "arrested":
         Agent HaX: You said you'd stay flexible and read the situation. You read it, and it said handcuffs. Fair.
     - victoria_fate == "escaped" and sterling_gone:
-        Agent HaX: You said you'd stay flexible and read the situation. Sterling's clock ran out before you reached her.
+        Agent HaX: You said you'd stay flexible and read the situation. She ran, and ENTROPY will hear she got clear.
     - victoria_fate == "escaped":
         Agent HaX: You said you'd stay flexible and read the situation. You read it as letting her walk. I'd have read it differently.
     - else:
