@@ -4390,7 +4390,7 @@ export class NPCBehavior {
         this.playAnimation('idle', this.direction);
         const arrivedPos = this.npcBodyPos();
         this.homePosition = { x: arrivedPos.x, y: arrivedPos.y };
-        console.log(`🏥 [${this.npcId}] Arrived at emergency target (within tolerance), stopping patrol`);
+        console.log(`🏥 [${this.npcId}] Arrived (goToAndStay) within tolerance, stopping patrol`);
 
         // Arrival hook: fire a per-NPC event the moment a scripted goToAndStay move
         // completes, so a scenario can react when the NPC actually reaches the target

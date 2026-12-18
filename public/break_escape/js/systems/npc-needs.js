@@ -4297,7 +4297,13 @@ export class NPCNeedsSystem {
                 this.world.stowHeld?.(id, job.itemId);
             }
             this._worldChanged();
-        } else if (job.carrying) { this.world.consumeHeld(id, job.itemId); this._worldChanged(); }
+        } else if (job.carrying) {
+            this.world.consumeHeld(id, job.itemId);
+            // A plain carried item is left (consumed) here, after the use dwell: say so in the
+            // console, since the walk home after it can look like the NPC never let go
+            console.log(`[needs] ${id} left ${job.itemId} at ${job.targetId}`);
+            this._worldChanged();
+        }
         const rec = this.world.getNpc(id) || {};
         this._log(id, 'used', { need: job.need || undefined, tag: job.tag || undefined, target: job.targetId, item: job.itemId || undefined, outcome: outcome || undefined, level: n ? round2(s.levels[job.need]) : undefined, payloadPresent: rec.usePayload !== undefined });
         this._emit(`npc_used:${job.targetId}`, {
