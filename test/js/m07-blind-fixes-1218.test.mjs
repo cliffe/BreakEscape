@@ -118,9 +118,3 @@ test('Debrief: Mercer walked because the player let him', () => {
   const out = runKnot('m07_closing_debrief.json', 'the_people', { mercer_fate: 'escaped', mercer_ko: false, hollis_ko: false });
   assert.match(out, /because you let him walk out of that room/);
 });
-
-test('Debrief is shorter: no "Go on" two-way choices left in the cut stretches', () => {
-  const src = read('m07_closing_debrief.ink');
-  const choices = (src.match(/^\s*[*+] /gm) || []).length;
-  assert.ok(choices <= 24, `debrief has ${choices} choice lines (was 34)`);
-});

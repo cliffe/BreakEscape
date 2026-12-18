@@ -315,9 +315,12 @@ Director Magnus Netherton: I will need an explanation for that in writing. Not t
 // player. It used to be heard only by the "hardened" stance.
 // Phase 4 dialogue C1 (D7-1, beat 3): the player can say the twist.
 = revision_lesson
-// Blind playtest m07 (18 Dec, m2): the two-way reply is cut, the point stays.
-Director Magnus Netherton: Every figure you were briefed with came from material we captured. The Architect let us capture it. Our threat desk did not derive one of those numbers.
--> operations_gone_dark
+Director Magnus Netherton: Every figure you were briefed with came from material we captured.
++ [He let us capture it.]
+    Director Magnus Netherton: Yes. Our threat desk did not derive one of those numbers.
++ [Then whose numbers were they?]
+    Director Magnus Netherton: His. The Architect let us capture them. Our threat desk did not derive one.
+- -> operations_gone_dark
 
 
 // ================================================
@@ -376,9 +379,11 @@ Director Magnus Netherton: Every figure you were briefed with came from material
 // Phase 4 dialogue C1 (D7-1, beat 6): the line is the reply to either choice,
 // so it can't add to the last read-out's run. The closing narrator line is cut.
 = deaths
-// Blind playtest m07 (18 Dec, m2): the "Is there more?" / "(Wait.)" screen is cut.
-Director Magnus Netherton: Two of our people died in those operations. Names withheld until the families are told.
--> the_people
++ [Is there more, sir?]
+    Director Magnus Netherton: Two of our people died in those operations. Names withheld until the families are told.
++ [(Wait.)]
+    Director Magnus Netherton: And two of our people died in them. Names withheld until the families are told.
+- -> the_people
 
 = between
 + {not asked_on_me} [How many of those are on me?]
@@ -615,7 +620,9 @@ Agent HaX: He was measuring you tonight. You gave him a clean reading.
 Agent HaX: The calls. He had your handset tonight, and your designation.
 Agent HaX: He knew you were in Portland. He knew there was one team and three targets.
 // Phase 4 dialogue C1 (D7-1, beat 7, thin)
-Agent HaX: I've been through the tasking chain twice. There's no point where he could have learned any of that.
++ [Nobody outside SAFETYNET knew that.]
++ [How?]
+- Agent HaX: I've been through the tasking chain twice. There's no point where he could have learned any of that.
 Director Magnus Netherton: Then explain it.
 Agent HaX: I can't, sir. That's the report.
 Narrator: Nobody fills the pause.
@@ -626,8 +633,10 @@ Agent HaX: The variable was you. Something in that building could have shown us 
 // Phase 4 dialogue C1 (D7-1): Tomb Gamma moved to the hub (q_tomb), for a
 // player who found it. Beat 8 before "Look at me".
 = coda_close
-// Blind playtest m07 (18 Dec, m2): the two replies are cut, so the coda runs straight on.
-Director Magnus Netherton: Agent. Look at me.
++ [Then he got what he came for.]
++ [What does he do with a reading?]
+    Director Magnus Netherton: Uses it. That is next year's problem, not tonight's.
+- Director Magnus Netherton: Agent. Look at me.
 {countdown_expired:
     Director Magnus Netherton: Seattle lost power for a while. The rest of three states never did. Nothing either of you has said changes that.
 - else:
@@ -786,8 +795,10 @@ Director Magnus Netherton: When your leave ends, report to headquarters. I will 
 
 // Phase 4 dialogue C1 (D7-1, fixer's addition): the stance reply and the
 // handoff ran 13 lines without a choice.
-// Blind playtest m07 (18 Dec, m2): the "Why without windows?" screen is cut.
-Director Magnus Netherton: Somebody told him where we were sending our agent before the order went out.
++ [Why without windows, sir?]
++ [(Say nothing.)]
+    Agent HaX: Sir?
+- Director Magnus Netherton: Somebody told him where we were sending our agent before the order went out.
 Director Magnus Netherton: Until I know who, every briefing I give is a message to ENTROPY with a delay on it.
 
 Director Magnus Netherton: So we stop giving them. And we find out who has been reading.
