@@ -5,7 +5,8 @@
 import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeWorld } from './phone-ring-harness.mjs';
+import { readFileSync } from 'node:fs';
+import { makeWorld, endCall } from './phone-ring-harness.mjs';
 import { applyLanes } from '../../public/break_escape/js/ui/hud-lanes.js';
 
 const npc = { id: 'caller', displayName: 'Caller One' };
@@ -294,30 +295,58 @@ test('pill: gone after a miss once the panel is closed', async () => {
     } finally { w.restore(); }
 });
 
-test('pill: gone after the call conversation ends', async () => {
+test('pill: absent at every step of the real path: panel, close, answer, call, conversation end', async () => {
     const { w, lanes } = await ringing();
     try {
         const doc = w.win.document;
+        const pill = () => doc.getElementById('phone-ring-waiting-pill');
         w.fw.startMinigame('pin', null, {});
         lanes();
-        w.win.phoneRinger.answer('caller');
-        await w.advance(100);
-        w.win.phoneRinger.close();
+        assert.ok(pill(), 'pill while the call rings behind the panel');
         w.fw.endMinigame(true);
         await w.advance(300);
         lanes();
-        assert.equal(doc.getElementById('phone-ring-waiting-pill'), null, 'conversation over: no waiting pill');
+        assert.equal(pill(), null, 'panel closed: the banner is back, no pill');
+        assert.ok(w.banner(), 'the banner shows again');
+        w.click('.incoming-call-answer');
+        await w.advance(700);
+        lanes();
+        assert.equal(pill(), null, 'answered: no pill');
+        assert.equal(w.fw.currentMinigame?._sceneType, 'phone-chat', 'the call opened as a phone-chat');
+        endCall(w);
+        await w.advance(1000);
+        lanes();
+        assert.equal(pill(), null, 'conversation ended: no pill');
+        await w.advance(5000);
+        lanes();
+        assert.equal(pill(), null, 'and none comes back once the phone-chat closes');
     } finally { w.restore(); }
 });
 
-test('pill: z-index sits above minigames (1500) and below the pause (2500) and confirm (3000) overlays', async () => {
+/** The z-index of the first rule for `selector` in a stylesheet under public/break_escape/css. */
+function cssZ(file, selector) {
+    const css = readFileSync(new URL(`../../public/break_escape/css/${file}`, import.meta.url), 'utf8');
+    const esc = selector.replace(/[.]/g, '\\.');
+    const m = css.match(new RegExp(`(?:^|\\n)${esc}\\s*\\{[^}]*?z-index:\\s*(\\d+)`));
+    assert.ok(m, `${selector} has a z-index in ${file}`);
+    return Number(m[1]);
+}
+
+test('pill: z-index sits above minigames and below the pause and confirm overlays, read from the CSS', async () => {
+    const minigame = cssZ('minigames-framework.css', '.minigame-container');
+    const pause = cssZ('game-menu.css', '.game-menu-overlay');
+    const modal = cssZ('modals.css', '.modal-overlay');
+    const confirm = cssZ('notifications.css', '.game-confirm-overlay');
+    const ring = cssZ('phone-ring.css', '#phone-ring-layer');
     const { w, lanes } = await ringing();
     try {
         w.fw.startMinigame('pin', null, {});
         lanes();
         const z = Number(w.win.document.getElementById('phone-ring-waiting-pill').style.zIndex);
-        assert.ok(z > 1500, 'over the minigame layer');
-        assert.ok(z < 2500, 'under the pause menu and confirm dialogs');
-        assert.equal(z, 2300, 'the same layer as #phone-ring-layer');
+        assert.ok(z > minigame, `over the minigame layer (${minigame})`);
+        assert.ok(z < pause, `under the pause menu (${pause})`);
+        assert.ok(z < modal, `under the modal overlay (${modal})`);
+        assert.ok(z < confirm, `under confirm dialogs (${confirm})`);
+        assert.equal(z, ring, 'the same layer as #phone-ring-layer');
     } finally { w.restore(); }
 });
