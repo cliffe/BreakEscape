@@ -6,7 +6,7 @@
 // week and would still cover for each other). Recovery is physical (he picks up a dropped item of his). Truth rule (S12 as amended by MISTAKES_COST_INFO_PLAN 6.1): no confirmed source and no narrator line states anything false; hearsay is reported speech and may be false. DL8: show-me and gossip grants
 // are gated only on se_intel_<fact> and ded_l_wrona_questions. ded_l_wrona_wary is the Cool band (the band sets it on crossing -20,
 // crossed by a catch or a push, never written by a mapping); a Cool thaw clears it.
-// The innocent hand-in hands over the harbour lamp (#give_item). It opens the sea door while pq_ded_l_wrona_tool holds (set by the quest reward, cleared on a wrong accusation).
+// The innocent hand-in hands over the harbour lamp (#give_item), a keepsake. The sea door opens at go-below while pq_ded_l_wrona_tool holds (set by the quest reward, cleared on a wrong accusation); the lamp itself does nothing, and his line says so.
 // Resting point: hub.topics.
 // Personal quest (S7d, PQ plan §3.3): Tomasz asks the player to get him into his locked tablet for tonight's
 // high water on the first meeting (sets pq_ded_l_wrona_taken). The hand-in (#quest:ded_l_wrona) is role-neutral
@@ -391,7 +391,7 @@ Narrator: You hand him the tide table. #quest:ded_l_wrona
 }
 Tomasz Wrona: Good. A pilot pays his debts.
 #give_item:lamp:lodge_harbour_lamp
-Tomasz Wrona: Take my old harbour lamp. If you ever need the back way down, the sea door by the terrace opens when you carry this lamp.
+Tomasz Wrona: Take my old harbour lamp. When you go below, the sea door by the terrace will be open.
 -> hub.topics
 
 === wrona_quest_refused ===

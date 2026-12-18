@@ -104,7 +104,13 @@ Open your casebook, go north through the porch into the foyer. The door bolts be
 + { not (tool_bags_text and tool_devices_text and tool_raffle_text and tool_vestry_text and tool_office_text) } [How does the kit work?] -> kit_menu
 
 === hub_wait ===
-{&Fine. I'll be here. Not panicking.|Fine. I'll be in the van with a thermos of coffee.|Go ahead. I'll read the tide tables. They're gripping.} #exit_conversation
+// The exit now says the next step, so it gives something: a state-based nudge, not a random bark.
+{ any_public():
+    Fine. Keep handing members in or unmasking them. When you think all five are done, choose Report in.
+- else:
+    Fine. Talk to the members first and watch your casebook fill. Call me when you've something for the board.
+}
+#exit_conversation
 -> hub
 
 === report_in ===
