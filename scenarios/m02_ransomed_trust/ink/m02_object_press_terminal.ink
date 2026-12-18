@@ -431,7 +431,11 @@ Bundle cleared from this relay.
 // The send or the no-send has run. Nothing prints here, so a reopen shows only what changed;
 // the one choice is the close, and its ending check lets the player keep going instead.
 === sent_awaiting_close ===
-+ [Close the relay. #ending_check]
++ {insider_identified or insider_confronted or night_security_supervisor_ko} [Close the relay. #ending_check]
+    -> close_decision
+// Walk-out route: no ending question here. The ambush runs first, and the debrief's ending check
+// asks after the last scene. This condition must match close_decision's exactly.
++ {not (insider_identified or insider_confronted or night_security_supervisor_ko)} [Close the relay.]
     -> close_decision
 // "Keep going" on the ending check leaves this thread open, so there is a way out that does not
 // end the mission: step away, finish the optional objectives, and come back to close.
