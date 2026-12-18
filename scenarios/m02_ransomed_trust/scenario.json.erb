@@ -166,6 +166,7 @@ ops_escrow_bed4 = [
   "show_scenario_brief": "once",
   "pcWallpaper": "assets/mini-games/desktop-wallpaper-m02.png",
   "pcWallpaperFocus": [0.28, 0.5],
+  "holdTimedTextsWhileTalking": true,
 
   "validSprites": [
     "vivian_ashby",
@@ -947,7 +948,7 @@ ops_escrow_bed4 = [
               "condition": "!globalVars.bed2_crisis_live",
               "onceOnly": true,
               "setGlobal": { "lockpicking_guide_offered": true },
-              "sendTimedMessage": { "delay": 7000, "message": "If you want the lockpicking guide, ask. Keep the picks out of sight of staff." }
+              "sendTimedMessage": { "delay": 7000, "skipIfGlobal": "lockpicking_guide_hint_given", "message": "If you want the lockpicking guide, ask. Keep the picks out of sight of staff." }
             },
             {
               "eventPattern": "global_variable_changed:noticed_struck_booking",
@@ -975,7 +976,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:read_ransom_cto",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 4500, "message": "Read what they left on Kim's screen. Not a demand, a note about Gary's emails. Ghost wants more than money. Remember that when you decide." }
+              "sendTimedMessage": { "delay": 4500, "message": "That note on Kim's screen isn't a demand. It's about Gary's emails. Ghost wants more than money. Remember that when you decide." }
             },
 <% %w[reception_lobby hospital_ward it_department server_room emergency_equipment_storage dr_kim_office security_office office_corridor staff_room ward_hall ward_vestibule ward_approach].each do |r| %>
             {
@@ -1061,7 +1062,7 @@ ops_escrow_bed4 = [
                   the warning sank. Now it waits until the player leaves IT for the handover room,
                   and it carries the server-room route the keycard text used to give (BS1). %>
               "eventPattern": "room_entered:staff_room",
-              "condition": "globalVars.cover_burned === true && !globalVars.cover_restored && !globalVars.reached_security_office && !globalVars.debrief_played",
+              "condition": "globalVars.cover_burned === true && !globalVars.cover_restored && !globalVars.reached_security_office && !globalVars.debrief_played && !globalVars.val_opened_office && !globalVars.staff_lanyard_obtained && !globalVars.has_countersigned_badge",
               "onceOnly": true,
               "sendTimedMessage": { "delay": 1500, "message": "Val can expose you. Her Security Office, west end of the corridor, is the only way to the server room. Get a lanyard or vouch." }
             },
@@ -1457,7 +1458,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:slow_path_window_open",
               "condition": "value === true && !globalVars.patient_bed4_ko",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "The ward's radioed. Mr Pryce in Bed 4, ventilator out of sync, and nobody's coming. You're the nearest hands. Get there." }
+              "sendTimedMessage": { "delay": 6000, "deliverWhileTalking": true, "message": "The ward's radioed. Mr Pryce in Bed 4, ventilator out of sync, and nobody's coming. You're the nearest hands. Get there." }
             },
             {
               "eventPattern": "global_variable_changed:bed4_manually_stabilised",
@@ -1469,7 +1470,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:patient_bed4_deceased",
               "condition": "value === true && globalVars.flag_proftpd_submitted",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 6000, "message": "The ward's told me about Bed 4. I'm sorry. The boardroom comms relay is the last thing you do here, when you can face it." }
+              "sendTimedMessage": { "delay": 6000, "deliverWhileTalking": true, "message": "The ward's told me about Bed 4. I'm sorry. The boardroom comms relay is the last thing you do here, when you can face it." }
             },
 <%# Pass 4: patients can be punched (player-combat.js has no non-combatant flag; logged
     for the engine). The story owns it: HaX reacts on the first blow, and the debrief
@@ -1617,7 +1618,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:ghost_clinical_cut",
               "condition": "value === true && globalVars.bed2_crisis_live === true && !globalVars.bed2_pump_isolated",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Port 17's dead. The pump's still on Ghost's rate. Get to Bed 2, or Doyle finds it by hand." }
+              "sendTimedMessage": { "delay": 2000, "deliverWhileTalking": true, "message": "Port 17's dead. The pump's still on Ghost's rate. Get to Bed 2, or Doyle finds it by hand." }
             },
             {
               "_comment": "S8 setter, no text: on the escrow route Bed 4's window has closed (bagged). bed2_late_decline starts from it, so Mrs Hargreaves never dies while the player is still busy with Pryce. On HaX's list: he is never knocked out and registers at game start.",
@@ -1645,7 +1646,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:bed2_pump_hijacked",
               "condition": "value === true && !globalVars.ghost_clinical_cut",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 5000, "message": "Ward 3, now. Find which pump they're on and pull it off the network." }
+              "sendTimedMessage": { "delay": 5000, "deliverWhileTalking": true, "message": "Ward 3, now. Find which pump they're on and pull it off the network." }
             },
             {
               "_comment": "Run 5: the ransom's cost shown in play, not only in the debrief. HaX names what the money now funds. Appended last (indexed).",
@@ -1705,7 +1706,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:bed2_pump_hijacked",
               "condition": "value === true && globalVars.port17_lead_seen === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 9000, "message": "The grey lead you saw on port 17 is Ghost's way onto the ward. Pulling it cuts them off. The pump they changed stays changed." }
+              "sendTimedMessage": { "delay": 9000, "deliverWhileTalking": true, "message": "The grey lead you saw on port 17 is Ghost's way onto the ward. Pulling it cuts them off. The pump they changed stays changed." }
             },
             {
               "_comment": "F1: flag 4's text, before the restore decision. Moved out of the flag-4 mapping so a player who decided first is not sent after a drive they no longer need. No setGlobal, so no twin. Appended last (indexed).",
@@ -1740,7 +1741,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:patient_bed2_deceased",
               "condition": "value === true && !globalVars.in_hospital_ward",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 2000, "message": "Ward 3 just rang. Mrs Hargreaves has died. They couldn't hold her pressure on paper obs." }
+              "sendTimedMessage": { "delay": 2000, "deliverWhileTalking": true, "message": "Ward 3 just rang. Mrs Hargreaves has died. They couldn't hold her pressure on paper obs." }
             },
             {
               "_comment": "PX part B M10: 90 s into the 180 s pump window with no pull and no cut. delayMs re-checks the condition, so a pull, a cut or an arrest meanwhile drops it. No setGlobal. Appended last (indexed).",
@@ -1748,14 +1749,14 @@ ops_escrow_bed4 = [
               "condition": "globalVars.bed2_crisis_live === true && !globalVars.bed2_pump_isolated && !globalVars.ghost_clinical_cut && !globalVars.bed2_reset_underway",
               "onceOnly": true,
               "delayMs": 90000,
-              "sendTimedMessage": { "delay": 0, "message": "Ninety seconds on Bed 2. Doyle's checking her by hand and can't find it. It's the pump. Get it off the network." }
+              "sendTimedMessage": { "delay": 0, "deliverWhileTalking": true, "message": "Ninety seconds on Bed 2. Doyle's checking her by hand and can't find it. It's the pump. Get it off the network." }
             },
             {
               "_comment": "PX part B M10: the arrest for a player off the ward (Doyle's and Raval's barks now play only on the ward). Appended last (indexed).",
               "eventPattern": "global_variable_changed:bed2_arrested",
               "condition": "value === true && !globalVars.in_hospital_ward",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "Ward 3 radioed. Bed 2 has arrested. They're doing compressions." }
+              "sendTimedMessage": { "delay": 1000, "deliverWhileTalking": true, "message": "Ward 3 radioed. Bed 2 has arrested. They're doing compressions." }
             },
             {
               "_comment": "PX part B M10: on-ward twin of the pre-decision bed2_back text, which now goes only to a player off the ward. The player saw the revive, so this gives only the cause and the stake. Appended last (indexed).",
@@ -1791,7 +1792,7 @@ ops_escrow_bed4 = [
               "condition": "globalVars.bed2_crisis_live === true && !globalVars.bed2_pump_reset",
               "onceOnly": true,
               "delayMs": 30000,
-              "sendTimedMessage": { "delay": 0, "message": "Ward's radioed. Doyle's going pump by pump down the bay." }
+              "sendTimedMessage": { "delay": 0, "deliverWhileTalking": true, "message": "Ward's radioed. Doyle's going pump by pump down the bay." }
             },
             {
               "_comment": "PX fix R1 m2: the on-ward twin of the bed2_back text for a player who has already made the decision; the cause of the arrest is otherwise lost. Appended last (indexed).",
@@ -1813,7 +1814,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:bed2_135_reached",
               "condition": "value === true && globalVars.in_hospital_ward !== true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 0, "message": "Ward's radioed. Her pressure's still dropping." }
+              "sendTimedMessage": { "delay": 0, "deliverWhileTalking": true, "message": "Ward's radioed. Her pressure's still dropping." }
             },
             {
               "_comment": "ZDVM: the invoice from Ghost's folder (set by the flag-2 mapping). Appended (indexed).",
@@ -1939,7 +1940,7 @@ ops_escrow_bed4 = [
               "eventPattern": "global_variable_changed:bed2_pump_hijacked",
               "condition": "value === true",
               "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "You read my log. One pump on Ward 3 is mine now. So are the lights. Three minutes." }
+              "sendTimedMessage": { "delay": 1000, "deliverWhileTalking": true, "message": "You read my log. One pump on Ward 3 is mine now. So are the lights. Three minutes." }
             },
             {
               "_comment": "Retired: port 17 cannot be pulled before the strike, so this condition never holds. It stays at this index because once-only records are keyed by position.",
@@ -5289,6 +5290,7 @@ ops_escrow_bed4 = [
     "network_isolated": false,
 
     "lockpicking_guide_offered": false,
+    "lockpicking_guide_hint_given": false,
     "ssh_guide_offered": false,
     "privesc_guide_offered": false,
     "scanning_guide_offered": false,

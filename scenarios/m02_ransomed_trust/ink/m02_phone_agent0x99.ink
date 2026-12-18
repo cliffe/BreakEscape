@@ -18,7 +18,7 @@ VAR hint_pin_given = false
 VAR pin_hint_narrowed = false
 VAR keypad_hint_pointed = false
 VAR hint_ransom_given = false
-VAR lockpicking_guide_hint_given = false
+VAR lockpicking_guide_hint_given = false // Synced scenario global (set_global in request_lockpicking_guide); read by the timed offer's skipIfGlobal
 VAR ssh_guide_hint_given = false
 VAR privesc_guide_hint_given = false
 VAR scanning_guide_hint_given = false
@@ -527,6 +527,7 @@ The exploit gets you root on the backup server. Ghost's operational log is in th
 === request_lockpicking_guide ===
 #speaker:agent_0x99
 ~ lockpicking_guide_hint_given = true
+#set_global:lockpicking_guide_hint_given:true
 #give_item:lab-workstation:m02_lockpicking_field_guide
 
 Lockpicking guide uploaded to your terminal.
