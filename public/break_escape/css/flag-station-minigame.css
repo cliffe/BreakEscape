@@ -188,6 +188,15 @@
     font-size: 20px;
 }
 
+/* S8: a received item's picture at native size, as in the inventory tray */
+.reward-item-img {
+    max-width: 48px;
+    max-height: 48px;
+    flex: none;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+}
+
 .no-flags-yet {
     color: #666;
     font-style: italic;

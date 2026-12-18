@@ -123,6 +123,46 @@ test('R1: a labelled set_global reward (previously silent) shows its label', () 
     assert.match(box.innerHTML, /Evidence filed/);
 });
 
+test('R1 (S8): a received item shows its picture and name, never the "[ITEM]" glyph', () => {
+    const { s } = makeStation();
+    const box = el();
+    s.showRewards(box, [
+        { type: 'give_item', item: { type: 'keycard', sprite: 'keycard-red', name: 'Server Keycard' } },
+        { type: 'give_item', item: { type: 'notes', name: 'Ghost log' }, label: 'Ghost log filed' },
+    ]);
+    assert.doesNotMatch(box.innerHTML, /\[ITEM\]/);
+    assert.match(box.innerHTML, /<img class="reward-item-img" src="\/break_escape\/assets\/objects\/keycard-red\.png"[^>]*data-fallback-type="keycard"/);
+    assert.match(box.innerHTML, /Received: Server Keycard/);
+    assert.match(box.innerHTML, /src="\/break_escape\/assets\/objects\/notes\.png"/);
+    assert.match(box.innerHTML, /Ghost log filed/);
+});
+
+test('R1 (S8): an unsafe or missing sprite key gives no picture, and the name still shows', () => {
+    const { s } = makeStation();
+    const box = el();
+    s.showRewards(box, [
+        { type: 'give_item', item: { type: 'x', sprite: '../evil"onerror=alert(1)', name: 'Odd <b>thing</b>' } },
+        { type: 'give_item', item: { name: 'No type' } },
+    ]);
+    assert.doesNotMatch(box.innerHTML, /\[ITEM\]|evil|onerror|<b>/);
+    assert.doesNotMatch(box.innerHTML, /<img/);
+    assert.match(box.innerHTML, /Received: Odd &lt;b&gt;thing&lt;\/b&gt;/);
+    assert.match(box.innerHTML, /Received: No type/);
+    assert.equal(FlagStationMinigame.rewardItemKey({ type: 'key' }), 'key');
+});
+
+test('R1 (S8): a broken item picture falls back to the type image once, then is removed', () => {
+    const { s } = makeStation();
+    let removed = false;
+    const img = { src: '/break_escape/assets/objects/keycard-red.png', dataset: { fallbackType: 'keycard' }, remove: () => { removed = true; } };
+    s.wireRewardImages({ querySelectorAll: () => [img] });
+    img.onerror();
+    assert.equal(img.src, '/break_escape/assets/objects/keycard.png');
+    assert.equal(removed, false);
+    img.onerror();
+    assert.equal(removed, true);
+});
+
 // ── R7 ───────────────────────────────────────────────────────────────────────
 test('R7: a hint-only response is neutral info with a soft sound, never the success tick', async () => {
     const { sounds, events } = world();
