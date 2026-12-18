@@ -1,0 +1,25 @@
+{
+ "globals": {
+  "ghost_deal_accepted": true,
+  "ransom_decision_made": true,
+  "paid_ransom": true,
+  "ghost_keys_used": false
+ },
+ "steps": [
+  {
+   "note": "r54c (S2-22): deal accepted, then paid. The press-terminal hint hides the publish-deal option."
+  },
+  {
+   "talk": "phone",
+   "knot": "hint_press_terminal_choices"
+  },
+  {
+   "said": [
+    "What's the right choice here?"
+   ],
+   "notSaid": [
+    "I agreed to publish"
+   ]
+  }
+ ]
+}

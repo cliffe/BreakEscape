@@ -367,3 +367,30 @@ puts JSON.generate({ 'scenarios' => n, 'hits' => hits, 'failed' => failed })`;
   assert.ok(scenarios > 150, `only ${scenarios} scenarios rendered`);
   assert.deepEqual(hits, []);
 });
+
+// E1: holdTimedTextsWhileTalking (root) and deliverWhileTalking (timedMessages entry, sendTimedMessage) are declared booleans.
+test('E1 keys: declared booleans pass; a non-boolean is a schema error', { skip }, async () => {
+  const phone = (j, root, msg, map) => {
+    if (root !== undefined) j.holdTimedTextsWhileTalking = root;
+    j.rooms.r1.npcs.push({
+      id: 'hax', displayName: 'HaX', npcType: 'phone', phoneId: 'p1', storyPath: 'x.json',
+      timedMessages: [{ message: 'hi', delay: 1000, ...(msg === undefined ? {} : { deliverWhileTalking: msg }) }],
+      eventMappings: [{ eventPattern: 'room_entered:r1', sendTimedMessage: { delay: 1000, message: 'yo', ...(map === undefined ? {} : { deliverWhileTalking: map }) } }]
+    });
+  };
+  const [ok, badRoot, badMsg, badMap] = schemaLines([
+    scenario((j) => phone(j, true, true, true)),
+    scenario((j) => phone(j, 'yes', true, true)),
+    scenario((j) => phone(j, true, 'yes', true)),
+    scenario((j) => phone(j, true, true, 1))
+  ]);
+  assert.deepEqual(ok, []);
+  assert.equal(badRoot.length, 1, JSON.stringify(badRoot));
+  assert.match(badRoot[0], /holdTimedTextsWhileTalking/);
+  assert.equal(badMsg.length, 1, JSON.stringify(badMsg));
+  assert.match(badMsg[0], /timedMessages\/0\/deliverWhileTalking/);
+  assert.equal(badMap.length, 1, JSON.stringify(badMap));
+  assert.match(badMap[0], /sendTimedMessage\/deliverWhileTalking/);
+  const [full] = await fullRuns([scenario((j) => phone(j, true, true, true))]);
+  assert.deepEqual(full.lines.filter((l) => /holdTimedTextsWhileTalking|deliverWhileTalking/.test(l)), []);
+});

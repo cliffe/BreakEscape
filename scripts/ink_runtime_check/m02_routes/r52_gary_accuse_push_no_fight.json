@@ -1,0 +1,39 @@
+{
+ "globals": {
+  "insider_evidence_partial": true,
+  "gave_keycard": true
+ },
+ "steps": [
+  {
+   "note": "r52 (S2-18): accuse and push. The chat closes; afterwards the accuse option is gone, even after a page reload. (The #hostile tag is not observable here; the ink has no #hostile:gary_whitlock.)"
+  },
+  {
+   "talk": "gary",
+   "knot": "accuse_gary",
+   "picks": [
+    "access, the knowledge"
+   ]
+  },
+  {
+   "said": [
+    "Get out.",
+    "[end]"
+   ]
+  },
+  {
+   "expect": {
+    "accused_wrong_suspect": true
+   }
+  },
+  {
+   "talk": "gary",
+   "knot": "start",
+   "reload": "page"
+  },
+  {
+   "notSaid": [
+    "Was that you?"
+   ]
+  }
+ ]
+}

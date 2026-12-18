@@ -1,0 +1,21 @@
+{
+ "globals": {
+  "ghost_deal_accepted": true,
+  "paid_ransom": false,
+  "ward_recovering": false
+ },
+ "steps": [
+  {
+   "note": "r45c (S2-8, offline twin): the player took Ghost's deal, then used the offline keys (offline route). Ghost says there is no deal."
+  },
+  {
+   "talk": "ghost",
+   "knot": "ransom_refused_response"
+  },
+  {
+   "said": [
+    "There's no deal, and I owe you nothing"
+   ]
+  }
+ ]
+}
