@@ -152,7 +152,7 @@ module BreakEscape
     end
 
     test 'the warning is plain text: control characters dropped, 200 characters at most' do
-      game = build(warning: "Careful\u0000 now\n" + ('x' * 400))
+      game = build(warning: "Careful\u0007 now\n" + ('x' * 400))
       warning = ask(WRONG, game: game)[:body][:warning]
       assert_operator warning.length, :<=, 200
       assert_no_match(/[[:cntrl:]]/, warning)
