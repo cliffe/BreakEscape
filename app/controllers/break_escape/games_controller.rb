@@ -818,6 +818,7 @@ module BreakEscape
       return render_error("Ink script not found for #{npc['storyPath']}", :not_found) unless text
 
       story = JSON.parse(text)
+      record_talk_encounter(npc['id'])
       # The speakers this story names that the client may not have loaded yet (their rooms are
       # still stripped): their names and header art keys only, and only for this host's story.
       roster = ink_speaker_roster(npc)
@@ -3888,6 +3889,20 @@ module BreakEscape
       # This ensures NPCs are tracked even if loadRoom() uses cached data
       track_npc_encounters(room_id, room_data)
       room_data
+    end
+
+    # GET /ink is what a conversation start fetches. The room GET records the encounter too, but a
+    # form POST made straight after a talk can beat it (a race under load), so a helpdesk saw the desk
+    # NPC as never met. Record it here, only when the server already counts the NPC's room as served
+    # (Game#encounter_npc_at_talk!). GET /ink is not in with_game_lock (it is hit often by barks and
+    # chatter), so the lock is taken only when the fast unlocked check says a write may be due, and
+    # with_lock reloads the row so the check is repeated under it. Never stops the story loading.
+    def record_talk_encounter(npc_id)
+      return if Array(@game.player_state['encounteredNPCs']).include?(npc_id)
+
+      unmask_rollback_failure { @game.with_lock { @game.encounter_npc_at_talk!(npc_id) } }
+    rescue StandardError => e
+      Rails.logger.error "[BreakEscape] talk encounter not recorded for #{npc_id}: #{e.message}"
     end
 
     def track_npc_encounters(room_id, room_data)

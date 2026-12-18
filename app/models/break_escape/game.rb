@@ -1215,6 +1215,28 @@ module BreakEscape
       end
     end
 
+    # A conversation starts (GET /ink for a room NPC). Record the NPC as encountered only when the
+    # server already counts one of its rooms as served to this player (unlocked, the start room, the
+    # awareness world room or a route room: the rooms GET /room serves and tracks). The room is read
+    # from the scenario and the player_state the server wrote, never from the request. An NPC the
+    # scenario does not place, or whose rooms are all unserved, records nothing. Adds one id to the
+    # existing list (deduped, as track_npc_encounters does); nothing is sent back. Caller holds the
+    # game lock. Answers true when it wrote.
+    def encounter_npc_at_talk!(npc_id)
+      return false unless npc_id.is_a?(String) && npc_id.present?
+      return false if Array(player_state['encounteredNPCs']).include?(npc_id)
+      return false unless npc_scenario_room_ids(npc_id).any? { |room_id| room_reached_durably?(room_id) }
+
+      encounter_npc!(npc_id) # adds, logs and saves
+      begin
+        note_npcs_met!([npc_id]) # metAt, as the room GET does; its own rescue so the record stands
+        save!
+      rescue StandardError => e
+        Rails.logger.error "[BreakEscape] note_npcs_met! failed: #{e.message}"
+      end
+      true
+    end
+
     # Merge the client's global variables. A null value deletes the key: the
     # client sends null for a global that no longer exists (the SIEM minigame
     # deletes its state key). Does not save!; the caller does.
