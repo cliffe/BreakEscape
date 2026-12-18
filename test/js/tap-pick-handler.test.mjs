@@ -264,6 +264,27 @@ test('handler E7: a far hostile tapped alone gets the toast and no walk', () => 
     assert.equal(w.pendingNpcTalk.get(), null);
 });
 
+test('handler E7 R2: a tap on the empty part of an in-reach hostile\'s frame walks (no toast, no talk); a tap on her figure toasts', () => {
+    const player = { x: 126, y: 71 };
+    const thug = npc('thug', 150, 60, { depth: 80 });
+    const w = world({ player, npcs: [thug], hostile: ['thug'] });
+    w.tap(185, 60);                              // inside her 80 px frame (110..190), off her 20 px figure (140..160)
+    assert.ok(walkedTo(w.log), w.log.join());
+    assert.ok(!w.log.some(l => l.startsWith('talk') || l.startsWith('toast')), w.log.join());
+    const w2 = world({ player, npcs: [thug], hostile: ['thug'] });
+    w2.tap(150, 60);                             // on her figure
+    assert.deepEqual(w2.log, ['talk:thug']);     // tryInteractWithNPC shows the toast
+    assert.ok(!walkedTo(w2.log));
+});
+
+test('handler E7 R2: a frame-only tap beside or behind a far hostile also walks, with no toast', () => {
+    const w = world({ player: { x: 100, y: 100 }, npcs: [npc('thug', 300, 100, { depth: 50 })], hostile: ['thug'] });
+    w.ovr.out.add('thug');
+    w.tap(335, 100);                             // her frame, off her figure
+    assert.ok(walkedTo(w.log), w.log.join());
+    assert.ok(!w.log.some(l => l.startsWith('toast') || l.startsWith('talk')), w.log.join());
+});
+
 test('handler: in-reach item and far item both under the tap: the in-reach one acts at once (overlap plan D1 rule 2)', () => {
     const player = { x: 100, y: 100 };
     const coffee = sprite('coffee', 110, 110, 20, 20, { depth: 50 });

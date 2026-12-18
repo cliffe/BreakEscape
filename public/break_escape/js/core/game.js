@@ -2964,12 +2964,17 @@ export async function create() {
 
         // A hostile under the tap with nothing else under it: the "past talking" toast, no punch and
         // no walk into melee, near or far (E7). Objects and doors above took the tap first.
-        if (hostileAtTap) {
-            if (isObjectInInteractionRange(hostileAtTap)) {
-                facePlayerToward(hostileAtTap.x, hostileAtTap.y);
-                if (window.tryInteractWithNPC) window.tryInteractWithNPC(hostileAtTap);
-            } else if (hostileAtTap.npcId) {
-                window.showPastTalkingToast?.(hostileAtTap.npcId);
+        // Only a tap on her figure: a tap on the empty part of her 80 px frame falls through to
+        // normal movement, so a chased player can still tap the ground beside or behind her to flee.
+        // (isObjectInInteractionRange includes interactionLineClear, the same test
+        // tryInteractWithNPC makes, so the in-reach branch never returns silently.)
+        const hostileOnFigure = npcsUnderTap.find(n => yieldDeps.hostile(n) && sameRoomAsPlayer(n) && npcOnFigure(n)) || null;
+        if (hostileOnFigure) {
+            if (isObjectInInteractionRange(hostileOnFigure)) {
+                facePlayerToward(hostileOnFigure.x, hostileOnFigure.y);
+                if (window.tryInteractWithNPC) window.tryInteractWithNPC(hostileOnFigure);
+            } else if (hostileOnFigure.npcId) {
+                window.showPastTalkingToast?.(hostileOnFigure.npcId);
             }
             return;
         }

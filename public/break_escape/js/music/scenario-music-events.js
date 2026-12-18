@@ -519,11 +519,13 @@ export function initScenarioMusicEvents(scenario) {
             // emitter only fires for a hostile, not KO'd NPC, so a peaceful hide never switches
             window.eventDispatcher.on('npc_hidden', handler);
             _cleanupFns.push(() => window.eventDispatcher.off('npc_hidden', handler));
-            // The last hostile calming down (hostile.calmAfterLeashMs) ends the fight too. A respawn
-            // reset (reset: true) is not a calm-down and keeps its own music handling.
-            const calmHandler = (data) => { if (data?.isHostile === false && !data.reset) handler(data); };
-            window.eventDispatcher.on('npc_hostile_state_changed', calmHandler);
-            _cleanupFns.push(() => window.eventDispatcher.off('npc_hostile_state_changed', calmHandler));
+            // The last hostile calming down after the leash (hostile.calmAfterLeashMs) ends the fight
+            // too. Only that event: a story or ink setNPCHostile(false), or influence recovery, must not
+            // switch tracks mid-scene. npc_calmed:<id> is emitted after the hostile system already reads
+            // calm, so anyHostilesAlive sees it. The dispatcher's trailing * matches every id.
+            const calmHandler = (data) => handler(data);
+            window.eventDispatcher.on('npc_calmed:*', calmHandler);
+            _cleanupFns.push(() => window.eventDispatcher.off('npc_calmed:*', calmHandler));
             console.log(`${TAG} Registered 'all_hostiles_ko' (via npc_ko) → '${entry.track || entry.playlist}'`);
 
         } else {
