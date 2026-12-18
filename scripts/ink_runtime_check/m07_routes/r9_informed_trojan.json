@@ -127,7 +127,7 @@
     1
    ]
   },
-  { "said": ["You read their schedule before you made the call", "I logged it."], "notSaid": ["Your field notes say the Trojan Horse projection was understated", "You had no way to know", "You found out what you had chosen"] },
+  { "said": ["You read their schedule before you made the call", "I logged the correction."], "notSaid": ["Your field notes say the Trojan Horse projection was understated", "You had no way to know", "You found out what you had chosen"] },
   {
    "note": "Run-length guard (Phase 4 dialogue C1, D7-1): no conversation, the debrief included, runs more than nine lines without a choice."
   },
